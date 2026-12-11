@@ -2,7 +2,7 @@ import { routePartykitRequest } from 'partyserver'
 import { YServer } from 'y-partyserver'
 import * as Y from 'yjs'
 import { convertLegacyOrgs, needsLegacyOrgConversion } from '../src/model/legacyOrgs'
-import { migrate, needsMigration } from '../src/model/migrate'
+import { ensureLegacyUsers, migrate, needsLegacyUsers, needsMigration } from '../src/model/migrate'
 import { backupsToKeep, DAY } from './backups'
 
 interface Env {
@@ -76,6 +76,10 @@ export class AddressBook extends YServer<Env> {
     if (needsLegacyOrgConversion(this.document)) {
       await this.takeBackup()
       convertLegacyOrgs(this.document)
+    }
+    if (needsLegacyUsers(this.document)) {
+      await this.takeBackup()
+      ensureLegacyUsers(this.document)
     }
   }
 

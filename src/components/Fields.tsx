@@ -4,7 +4,7 @@ import type * as Y from 'yjs'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import type { FieldDef } from '@/model/fields'
-import { addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, storedLabels } from '@/model/ops'
+import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, storedLabels } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { RemoveButton } from './Grouped'
@@ -17,6 +17,7 @@ export const fmtTime = (t?: unknown) =>
 
 /** Tiny, unobtrusive "i": who changed this field when, and its earlier values. */
 export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp; thing?: YThing; fieldKey?: string; className?: string }) {
+  const { doc } = useApp()
   const history = prop ? historyOf(prop) : []
   const removed = thing && fieldKey ? deletedPropsOf(thing, fieldKey).slice(0, 10) : []
   return (
@@ -32,10 +33,10 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
         {prop && (
           <div className="grid gap-0.5">
             <p>
-              Geändert <b>{fmtTime(prop.get('updatedAt'))}</b> von <b>{String(prop.get('updatedBy') ?? '?')}</b>
+              Geändert <b>{fmtTime(prop.get('updatedAt'))}</b> von <b>{whoName(doc, prop.get('updatedBy'))}</b>
             </p>
             <p className="text-muted-foreground">
-              Angelegt {fmtTime(prop.get('createdAt'))} von {String(prop.get('createdBy') ?? '?')}
+              Angelegt {fmtTime(prop.get('createdAt'))} von {whoName(doc, prop.get('createdBy'))}
             </p>
           </div>
         )}
@@ -51,7 +52,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                   </span>
                   {h.comment && <span className="block text-muted-foreground italic">{h.comment}</span>}
                   <span className="text-[10px] text-muted-foreground">
-                    bis {fmtTime(i === 0 ? prop?.get('updatedAt') : history[i - 1].at)} · zuvor geändert von {h.by ?? '?'}
+                    bis {fmtTime(i === 0 ? prop?.get('updatedAt') : history[i - 1].at)} · zuvor geändert von {whoName(doc, h.by)}
                   </span>
                 </li>
               ))}
@@ -70,7 +71,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                     {propValue(p) || historyOf(p)[0]?.value || '–'}
                   </span>
                   <span className="text-[10px] text-muted-foreground">
-                    gelöscht {fmtTime(p.get('deletedAt'))} von {String(p.get('deletedBy') ?? '?')}
+                    gelöscht {fmtTime(p.get('deletedAt'))} von {whoName(doc, p.get('deletedBy'))}
                   </span>
                 </li>
               ))}

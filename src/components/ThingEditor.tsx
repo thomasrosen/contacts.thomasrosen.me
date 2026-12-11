@@ -29,6 +29,7 @@ import {
   setCore,
   softDeleteThing,
   val,
+  whoName,
   type Link,
 } from '@/model/ops'
 import { getRoots, KIND, type YThing } from '@/model/schema'
@@ -219,7 +220,7 @@ export function ThingEditor({ id }: { id: string }) {
               .
             </>
           ) : (
-            <>Im Papierkorb (von {String(t.get('deletedBy') ?? '?')}).</>
+            <>Im Papierkorb (von {whoName(doc, t.get('deletedBy'))}).</>
           )}
         </p>
       )}
@@ -275,9 +276,9 @@ export function ThingEditor({ id }: { id: string }) {
       <ConnectionsGroup id={id} thing={t} />
 
       <p className="px-6 text-center text-xs text-muted-foreground">
-        Angelegt {fmtTime(t.get('createdAt'))} von {String(t.get('createdBy') ?? '?')}
+        Angelegt {fmtTime(t.get('createdAt'))} von {whoName(doc, t.get('createdBy'))}
         <br />
-        Geändert {fmtTime(t.get('updatedAt'))} von {String(t.get('updatedBy') ?? '?')}
+        Geändert {fmtTime(t.get('updatedAt'))} von {whoName(doc, t.get('updatedBy'))}
       </p>
 
       <PhotoDialog thing={t} open={photoOpen} onOpenChange={setPhotoOpen} />

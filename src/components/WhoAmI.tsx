@@ -1,0 +1,91 @@
+import { Loader2, UserPlus } from 'lucide-react'
+import { useState } from 'react'
+import type * as Y from 'yjs'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { matchesName } from '@/model/filter'
+import { createThing, displayName, liveThings, uid } from '@/model/ops'
+import { KIND } from '@/model/schema'
+import { ThingAvatar } from './ThingAvatar'
+
+/**
+ * Second login step: pick yourself from the people in the network (or add yourself).
+ * Everything you change is then recorded under that person.
+ */
+export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean; onPick: (id: string) => void }) {
+  const [q, setQ] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [given, setGiven] = useState('')
+  const [family, setFamily] = useState('')
+  const people = liveThings(doc, KIND.person)
+    .filter(([, t]) => matchesName(t, q))
+    .map(([id, t]) => ({ id, t, name: displayName(t), legacy: id.startsWith('user-') }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+
+  return (
+    <div className="flex h-svh items-center justify-center bg-muted/30 p-4">
+      <div className="flex max-h-full w-full max-w-md flex-col gap-3 rounded-2xl border bg-background p-5 shadow-sm">
+        <div>
+          <h1 className="text-lg font-semibold">Wer bist du?</h1>
+          <p className="text-sm text-muted-foreground">Wähl dich aus dem Netzwerk aus. Deine Änderungen werden dann dir zugeordnet.</p>
+        </div>
+        {!creating ? (
+          <>
+            <Input autoFocus className="h-10 text-base" placeholder="Namen suchen…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="-mx-2 min-h-0 flex-1 overflow-y-auto" style={{ maxHeight: '55svh' }}>
+              {people.map(({ id, t, name, legacy }) => (
+                <button key={id} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted" onClick={() => onPick(id)}>
+                  <ThingAvatar thing={t} size={36} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{name}</span>
+                    {legacy && <span className="block text-xs text-muted-foreground">früherer Benutzername</span>}
+                  </span>
+                </button>
+              ))}
+              {loading && !people.length && (
+                <p className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" /> Kontakte werden geladen…
+                </p>
+              )}
+              {!loading && !people.length && <p className="px-2 py-3 text-sm text-muted-foreground">Niemand gefunden.</p>}
+            </div>
+            <Button variant="outline" className="h-10" onClick={() => setCreating(true)}>
+              <UserPlus /> Ich bin noch nicht drin – mich anlegen
+            </Button>
+          </>
+        ) : (
+          <form
+            className="grid gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!given.trim() && !family.trim()) return
+              const id = uid()
+              createThing(
+                doc,
+                id,
+                KIND.person,
+                [
+                  { key: 'givenName', value: given.trim() },
+                  { key: 'familyName', value: family.trim() },
+                ].filter((p) => p.value),
+                id,
+              )
+              onPick(id)
+            }}
+          >
+            <Input autoFocus className="h-10 text-base" placeholder="Vorname" value={given} onChange={(e) => setGiven(e.target.value)} />
+            <Input className="h-10 text-base" placeholder="Nachname" value={family} onChange={(e) => setFamily(e.target.value)} />
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" className="h-10 flex-1" onClick={() => setCreating(false)}>
+                Zurück
+              </Button>
+              <Button type="submit" className="h-10 flex-1" disabled={!given.trim() && !family.trim()}>
+                Anlegen und los
+              </Button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}

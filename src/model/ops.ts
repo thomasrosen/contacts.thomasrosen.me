@@ -269,6 +269,34 @@ export function personHint(doc: Y.Doc, id: string, t: YThing | undefined) {
   return note ? note.split('\n')[0].slice(0, 40) + (note.split('\n')[0].length > 40 ? '…' : '') : ''
 }
 
+// ---------------------------------------------------------------- who changed something
+
+/**
+ * Stamps (createdBy, updatedBy, history `by` …) hold a person id; older entries hold a free-text
+ * name, mapped to a person in meta.users. Merged people resolve to the person they were merged into.
+ */
+export function resolveWho(doc: Y.Doc, by: unknown): string {
+  if (typeof by !== 'string' || !by) return ''
+  const { things, meta } = getRoots(doc)
+  let id = things.has(by) ? by : ((meta.get('users') as Y.Map<string> | undefined)?.get(by) ?? '')
+  if (!id) return by
+  for (let i = 0; i < 10; i++) {
+    const next = things.get(id)?.get('mergedInto') as string | undefined
+    if (!next || !things.has(next)) break
+    id = next
+  }
+  return id
+}
+
+/** Display name for a stamp value. */
+export function whoName(doc: Y.Doc, by: unknown): string {
+  if (by === 'system') return 'System'
+  const id = resolveWho(doc, by)
+  if (!id) return '?'
+  const t = getRoots(doc).things.get(id)
+  return t ? displayName(t) : id
+}
+
 // ---------------------------------------------------------------- core members
 
 export function setCore(doc: Y.Doc, id: string, on: boolean) {

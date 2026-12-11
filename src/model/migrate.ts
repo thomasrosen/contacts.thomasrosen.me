@@ -205,3 +205,66 @@ export function migrate(doc: Y.Doc): boolean {
   ensureDefaults(doc)
   return true
 }
+
+// ---------------------------------------------------------------- former user names → people
+
+const fnv = (s: string) => {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
+  return (h >>> 0).toString(36)
+}
+
+/** Free-text editor names (from before people picked themselves) that have no person yet. */
+function legacyNames(doc: Y.Doc) {
+  const { things, meta } = getRoots(doc)
+  const users = meta.get('users') as Y.Map<string> | undefined
+  const names = new Set<string>()
+  const add = (v: unknown) => {
+    if (typeof v !== 'string' || !v || v === 'system' || things.has(v) || users?.has(v)) return
+    names.add(v)
+  }
+  for (const [, t] of things) {
+    for (const k of ['createdBy', 'updatedBy', 'deletedBy']) add(t.get(k))
+    for (const [, p] of (t.get('props') as Y.Map<Y.Map<unknown>> | undefined)?.entries() ?? []) {
+      for (const k of ['createdBy', 'updatedBy', 'deletedBy']) add(p.get(k))
+      for (const h of (p.get('history') as Y.Array<{ by?: string }> | undefined)?.toArray() ?? []) add(h.by)
+    }
+    for (const [, ph] of (t.get('photos') as Y.Map<Y.Map<unknown>> | undefined)?.entries() ?? []) add(ph.get('addedBy'))
+  }
+  return [...names].sort()
+}
+
+export const needsLegacyUsers = (doc: Y.Doc) => legacyNames(doc).length > 0
+
+/**
+ * Every former editor name becomes a person ("Thomas" → person "Thomas"), mapped in meta.users.
+ * Existing entries are not rewritten; the app resolves old names through this map. Merging such a
+ * person into the real one later makes all old changes show the real person.
+ */
+export function ensureLegacyUsers(doc: Y.Doc) {
+  const names = legacyNames(doc)
+  if (!names.length) return 0
+  const { things, meta } = getRoots(doc)
+  const now = Date.now()
+  doc.transact(() => {
+    let users = meta.get('users') as Y.Map<string> | undefined
+    if (!users) {
+      users = new Y.Map<string>()
+      meta.set('users', users)
+    }
+    for (const name of names) {
+      const id = `user-${fnv(name)}`
+      if (!things.has(id)) {
+        const t = newThing(KIND.person, undefined, now)
+        const s = { at: now, by: 'system' }
+        setProps(t, [
+          newProp('givenName', name, 0, s),
+          newProp('note', new Y.Text('Automatisch angelegt aus einem früheren Benutzernamen. Gern mit der richtigen Person zusammenführen.'), 1, s),
+        ])
+        things.set(id, t)
+      }
+      users.set(name, id)
+    }
+  }, ORIGIN)
+  return names.length
+}

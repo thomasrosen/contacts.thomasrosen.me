@@ -8,6 +8,7 @@ import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
 import { useSyncStatus } from '@/components/Settings'
 import { signOutAndWipe } from '@/model/sync'
 import { ThingEditor } from '@/components/ThingEditor'
+import { WhoAmI } from '@/components/WhoAmI'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,7 +17,7 @@ import { Ctx, useApp, type Selection, type View } from '@/context'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { EMPTY_FILTER, type Filter } from '@/model/filter'
-import { currentPhoto, liveThings } from '@/model/ops'
+import { currentPhoto, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
 import { getRoots } from '@/model/schema'
 import { getSync } from '@/model/sync'
@@ -25,10 +26,10 @@ import { cn } from '@/lib/utils'
 const COLORS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777']
 
 export default function App() {
+  // the shared password; who you are is chosen in the next step (WhoAmI)
   const [session, setSession] = useState(() => {
-    const user = localStorage.getItem('user')
     const key = localStorage.getItem('key')
-    return user && key !== null ? { user, key } : null
+    return key !== null ? { key } : null
   })
   const [keyRejected, setKeyRejected] = useState(false)
   return (
@@ -36,7 +37,6 @@ export default function App() {
       <ErrorBoundary>
         {session ? (
           <Main
-            user={session.user}
             accessKey={session.key}
             onKeyRejected={() => {
               // the shared password was changed: ask for the new one, keep name and local data
@@ -60,22 +60,19 @@ export default function App() {
   )
 }
 
-function Login({ onDone, rejected }: { onDone: (s: { user: string; key: string }) => void; rejected?: boolean }) {
-  const [user, setUser] = useState(() => localStorage.getItem('user') ?? '')
+function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rejected?: boolean }) {
   const [key, setKey] = useState('')
   const [error, setError] = useState('')
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!user.trim()) return setError('Bitte einen Namen eingeben.')
     try {
       const res = await fetch(`/api/check?key=${encodeURIComponent(key)}`)
       if (res.status === 401) return setError('Passwort falsch.')
     } catch {
       // offline: accept, sync starts once online
     }
-    localStorage.setItem('user', user.trim())
     localStorage.setItem('key', key)
-    onDone({ user: user.trim(), key })
+    onDone({ key })
   }
   return (
     <div className="flex h-full items-center justify-center bg-muted/30 p-4">
@@ -83,12 +80,8 @@ function Login({ onDone, rejected }: { onDone: (s: { user: string; key: string }
         <img src="/icon.svg" alt="" className="size-12 rounded-xl" />
         <h1 className="text-lg font-semibold">Kontakte</h1>
         <div className="grid gap-1">
-          <Label>Dein Name</Label>
-          <Input autoFocus value={user} onChange={(e) => setUser(e.target.value)} placeholder="z. B. Thomas" />
-        </div>
-        <div className="grid gap-1">
-          <Label>Gemeinsames Passwort</Label>
-          <Input type="password" value={key} onChange={(e) => setKey(e.target.value)} />
+          <Label>Passwort</Label>
+          <Input autoFocus type="password" className="h-10 text-base" value={key} onChange={(e) => setKey(e.target.value)} />
         </div>
         {rejected && !error && <p className="text-sm text-amber-700">Das gemeinsame Passwort wurde geändert. Bitte das neue eingeben.</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
@@ -180,9 +173,17 @@ const loadFilter = (): Filter => {
   }
 }
 
-function Main({ user, accessKey, onKeyRejected }: { user: string; accessKey: string; onKeyRejected: () => void }) {
+function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: () => void }) {
   const sync = useMemo(() => getSync(accessKey), [accessKey])
   const { doc, provider, status } = sync
+  // who is using the app: a person id from the network (chosen in WhoAmI)
+  const [userId, setUserId] = useState<string | null>(() => localStorage.getItem('userId'))
+  const pickUser = (id: string | null) => {
+    if (id) localStorage.setItem('userId', id)
+    else localStorage.removeItem('userId')
+    setUserId(id)
+  }
+  const user = userId ?? ''
 
   // A rejected password looks like a failing connection; ask the server whether the key is still valid.
   useEffect(() => {
@@ -225,9 +226,10 @@ function Main({ user, accessKey, onKeyRejected }: { user: string; accessKey: str
   }, [filter])
 
   useEffect(() => {
+    if (!user) return provider.awareness.setLocalState(null)
     const color = COLORS[[...user].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length]
     const focus = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : null
-    provider.awareness.setLocalState({ user: { name: user, color }, focus })
+    provider.awareness.setLocalState({ user: { name: whoName(doc, user), color }, focus })
   }, [provider, user, selection])
 
   useEffect(() => {
@@ -260,10 +262,21 @@ function Main({ user, accessKey, onKeyRejected }: { user: string; accessKey: str
     filter,
     setFilter,
     openCategories: () => setCategoriesOpen(true),
+    switchUser: () => pickUser(null),
     compact,
     listOpen,
     setListOpen,
   }
+
+  // the chosen person may have been merged into another one (follow it) or deleted (choose again)
+  const synced = provider.synced || status.lastSyncAt > 0
+  const me = userId ? resolveWho(doc, userId) : ''
+  useEffect(() => {
+    if (userId && me && me !== userId && getRoots(doc).things.has(me)) pickUser(me)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, userId])
+  const meMissing = !!userId && localReady && synced && (!getRoots(doc).things.has(me) || isDeleted(getRoots(doc).things.get(me)))
+  const choosing = !userId || meMissing
 
   // old-format data only (the server converts it; things appear with the first sync)
   const oldFormat = localReady && getRoots(doc).things.size === 0 && doc.getMap('persons').size > 0
@@ -273,6 +286,8 @@ function Main({ user, accessKey, onKeyRejected }: { user: string; accessKey: str
     <Ctx.Provider value={ctx}>
       {oldFormat ? (
         <WaitingForServer />
+      ) : choosing ? (
+        <WhoAmI doc={doc} loading={!synced && !localReady} onPick={pickUser} />
       ) : (
         <div className="relative flex h-svh overflow-hidden">
           {listOpen && (

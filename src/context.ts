@@ -11,6 +11,7 @@ export type AppCtx = {
   doc: Y.Doc
   provider: YProvider
   status: Sync['status']
+  /** person id of whoever uses the app (stamps store this) */
   user: string
   accessKey: string
   selection: Selection
@@ -22,6 +23,8 @@ export type AppCtx = {
   filter: Filter
   setFilter: (f: Filter) => void
   openCategories: () => void
+  /** forget who you are and pick again */
+  switchUser: () => void
   /** narrow screens: panels cover the whole window */
   compact: boolean
   listOpen: boolean

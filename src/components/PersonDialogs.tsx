@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
 import { usePhotoSrc } from '@/hooks/usePhoto'
-import { addPhoto, currentPhoto, deletePhoto, displayName, getThing, kindOf, photosOf, propsOf, propValue, restoreThing, selectPhoto, uid } from '@/model/ops'
+import { addPhoto, currentPhoto, deletePhoto, displayName, getThing, kindOf, photosOf, propsOf, propValue, restoreThing, selectPhoto, uid, whoName } from '@/model/ops'
 import { resizePhoto, storePhoto } from '@/model/photos'
 import { fieldsFor } from '@/model/fields'
 import type { YThing } from '@/model/schema'
@@ -82,7 +82,7 @@ export function PhotoDialog({ thing: person, open, onOpenChange }: { thing: YThi
             <div className="grid grid-cols-4 gap-2">
               {photos.map((ph) => (
                 <div key={ph.id} className="group relative">
-                  <button className="block w-full" title={`Verwenden (hinzugefügt von ${ph.addedBy})`} onClick={() => selectPhoto(doc, user, person, ph.id)}>
+                  <button className="block w-full" title={`Verwenden (hinzugefügt von ${whoName(doc, ph.addedBy)})`} onClick={() => selectPhoto(doc, user, person, ph.id)}>
                     <Thumb id={ph.id} className={cn(ph.current && 'ring-2 ring-primary ring-offset-2')} />
                   </button>
                   <button

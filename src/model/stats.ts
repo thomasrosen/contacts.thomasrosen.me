@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { getRoots, KIND, type HistoryItem, type YProp } from './schema'
-import { categoryOf, displayName, kindOf, liveCategories, liveLinks, liveThings, orgLinksOf, propsOf, propValue, val, type Link } from './ops'
+import { categoryOf, displayName, kindOf, liveCategories, liveLinks, liveThings, orgLinksOf, propsOf, propValue, resolveWho, val, whoName, type Link } from './ops'
 
 /** Shortest path (as node ids) in an undirected graph given by adjacency, or null. */
 export function shortestPath(adj: Map<string, Set<string>>, from: string, to: string): string[] | null {
@@ -123,7 +123,8 @@ export function computeStats(doc: Y.Doc) {
   const contrib = new Map<string, number>()
   const add = (who: unknown) => {
     if (typeof who !== 'string' || !who || who === 'system') return
-    contrib.set(who, (contrib.get(who) ?? 0) + 1)
+    const id = resolveWho(doc, who) // former names and merged people count for the same person
+    contrib.set(id, (contrib.get(id) ?? 0) + 1)
   }
   for (const [, t] of things) {
     add(t.get('createdBy'))
@@ -137,7 +138,7 @@ export function computeStats(doc: Y.Doc) {
   }
   const contribTotal = [...contrib.values()].reduce((a, b) => a + b, 0)
   const contributors = [...contrib.entries()]
-    .map(([name, n]) => ({ name, n, share: contribTotal ? n / contribTotal : 0 }))
+    .map(([id, n]) => ({ name: whoName(doc, id), n, share: contribTotal ? n / contribTotal : 0 }))
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'de'))
 
   return {

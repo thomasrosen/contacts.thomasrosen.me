@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Tags,
   Upload,
+  UserRound,
   Users,
   Wifi,
 } from 'lucide-react'
@@ -33,13 +34,14 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import type { PresenceState } from '@/hooks/useY'
-import { addPhoto, getThing, uid } from '@/model/ops'
+import { addPhoto, getThing, resolveWho, uid, whoName } from '@/model/ops'
 import { hasPendingPhotos, resizePhoto, storePhoto } from '@/model/photos'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { importVCards } from '@/model/vcard'
 import { fmtTime } from './Fields'
 import { ResetDialog, type ResetMode } from './Recovery'
+import { ThingAvatar } from './ThingAvatar'
 import { PresenceDots } from './PresenceDots'
 
 export type Status = 'connecting' | 'connected' | 'disconnected'
@@ -117,7 +119,9 @@ export function SyncStatus({ presence }: { presence: PresenceState[] }) {
 
 /** Large user button at the bottom of the list: settings, import/export, sign out. */
 export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
-  const { doc, user, selection, accessKey, openCategories } = useApp()
+  const { doc, user, selection, accessKey, openCategories, switchUser } = useApp()
+  const me = getThing(doc, resolveWho(doc, user))
+  const myName = whoName(doc, user)
   const vcfRef = useRef<HTMLInputElement>(null)
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
@@ -128,11 +132,9 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-sidebar-accent">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-            {user.slice(0, 1).toUpperCase()}
-          </span>
+          <ThingAvatar thing={me} size={36} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{user}</span>
+            <span className="block truncate text-sm font-medium">{myName}</span>
             <span className="block truncate text-[11px] text-muted-foreground">Einstellungen · Abmelden</span>
           </span>
           <ChevronsUpDown className="size-4 text-muted-foreground" />
@@ -140,9 +142,12 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
         <DropdownMenuContent side="top" align="start" className="w-64">
           <DropdownMenuGroup>
             <DropdownMenuLabel className="font-normal text-muted-foreground">
-              Angemeldet als <span className="font-medium text-foreground">{user}</span>
+              Angemeldet als <span className="font-medium text-foreground">{myName}</span>
             </DropdownMenuLabel>
           </DropdownMenuGroup>
+          <DropdownMenuItem onClick={switchUser}>
+            <UserRound /> Person wechseln
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={openCategories}>
             <Tags /> Kategorien verwalten…
