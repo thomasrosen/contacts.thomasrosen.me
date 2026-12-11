@@ -3,8 +3,16 @@ import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
 import { migrate } from './migrate'
 
-export const ROOM = 'main'
+/**
+ * The address book on the server (one Durable Object per room). Changing it starts a fresh, empty
+ * address book; the old room keeps its data (and backups) untouched as an archive.
+ * 2026-12-11: fresh start, previous room "main".
+ */
+export const ROOM = 'adressbuch-2'
 const DB_NAME = `contacts-${ROOM}`
+/** Local copies of earlier rooms: deleted so they can never be synced into the new one. */
+const OLD_DB_NAMES = ['contacts-main']
+for (const name of OLD_DB_NAMES) indexedDB.deleteDatabase(name)
 
 /**
  * Local-first setup:
@@ -15,7 +23,10 @@ const DB_NAME = `contacts-${ROOM}`
  */
 function startSync(key: string) {
   const doc = new Y.Doc()
-  const local = new IndexeddbPersistence(DB_NAME, doc)
+  return startSyncWith(doc, new IndexeddbPersistence(DB_NAME, doc), key)
+}
+
+function startSyncWith(doc: Y.Doc, local: IndexeddbPersistence, key: string) {
   const provider = new YProvider(window.location.host, ROOM, doc, {
     party: 'address-book',
     protocol: window.location.protocol === 'https:' ? 'wss' : 'ws',
@@ -41,7 +52,10 @@ let current: Sync | null = null
 
 /** One sync instance per page (survives React StrictMode double effects). */
 export function getSync(key: string): Sync {
-  if (current?.key !== key) current = startSync(key)
+  if (current?.key !== key) {
+    current?.provider.destroy() // e.g. after a password change: keep the document, reconnect with the new key
+    current = current ? startSyncWith(current.doc, current.local, key) : startSync(key)
+  }
   // dev only: lets tests simulate going offline via the console
   if (import.meta.env.DEV) (window as unknown as { __sync: Sync }).__sync = current
   return current

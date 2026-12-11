@@ -27,18 +27,41 @@ const COLORS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2'
 export default function App() {
   const [session, setSession] = useState(() => {
     const user = localStorage.getItem('user')
-    return user ? { user, key: localStorage.getItem('key') ?? '' } : null
+    const key = localStorage.getItem('key')
+    return user && key !== null ? { user, key } : null
   })
+  const [keyRejected, setKeyRejected] = useState(false)
   return (
     <>
-      <ErrorBoundary>{session ? <Main user={session.user} accessKey={session.key} /> : <Login onDone={(s) => setSession(s)} />}</ErrorBoundary>
+      <ErrorBoundary>
+        {session ? (
+          <Main
+            user={session.user}
+            accessKey={session.key}
+            onKeyRejected={() => {
+              // the shared password was changed: ask for the new one, keep name and local data
+              localStorage.removeItem('key')
+              setKeyRejected(true)
+              setSession(null)
+            }}
+          />
+        ) : (
+          <Login
+            rejected={keyRejected}
+            onDone={(s) => {
+              setKeyRejected(false)
+              setSession(s)
+            }}
+          />
+        )}
+      </ErrorBoundary>
       <UpdatePrompt />
     </>
   )
 }
 
-function Login({ onDone }: { onDone: (s: { user: string; key: string }) => void }) {
-  const [user, setUser] = useState('')
+function Login({ onDone, rejected }: { onDone: (s: { user: string; key: string }) => void; rejected?: boolean }) {
+  const [user, setUser] = useState(() => localStorage.getItem('user') ?? '')
   const [key, setKey] = useState('')
   const [error, setError] = useState('')
   const submit = async (e: React.FormEvent) => {
@@ -67,6 +90,7 @@ function Login({ onDone }: { onDone: (s: { user: string; key: string }) => void 
           <Label>Gemeinsames Passwort</Label>
           <Input type="password" value={key} onChange={(e) => setKey(e.target.value)} />
         </div>
+        {rejected && !error && <p className="text-sm text-amber-700">Das gemeinsame Passwort wurde geändert. Bitte das neue eingeben.</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit">Los</Button>
         <button
@@ -156,9 +180,30 @@ const loadFilter = (): Filter => {
   }
 }
 
-function Main({ user, accessKey }: { user: string; accessKey: string }) {
+function Main({ user, accessKey, onKeyRejected }: { user: string; accessKey: string; onKeyRejected: () => void }) {
   const sync = useMemo(() => getSync(accessKey), [accessKey])
   const { doc, provider, status } = sync
+
+  // A rejected password looks like a failing connection; ask the server whether the key is still valid.
+  useEffect(() => {
+    let alive = true
+    const check = async () => {
+      try {
+        const res = await fetch(`/api/check?key=${encodeURIComponent(accessKey)}`)
+        if (alive && res.status === 401) onKeyRejected()
+      } catch {
+        /* offline */
+      }
+    }
+    void check()
+    const onStatus = ({ status }: { status: string }) => status === 'disconnected' && void check()
+    provider.on('status', onStatus)
+    return () => {
+      alive = false
+      provider.off('status', onStatus)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [provider, accessKey])
   const compact = useCompact()
   const [selection, setSelection] = useState<Selection>({ kind: 'none' })
   const [view, setView] = useState<View>('all')

@@ -35,7 +35,7 @@ import { useApp } from '@/context'
 import type { PresenceState } from '@/hooks/useY'
 import { addPhoto, getThing, uid } from '@/model/ops'
 import { hasPendingPhotos, resizePhoto, storePhoto } from '@/model/photos'
-import { listBackups, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
+import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { importVCards } from '@/model/vcard'
 import { fmtTime } from './Fields'
@@ -277,7 +277,7 @@ function ServerDialog({ open, onOpenChange, accessKey }: { open: boolean; onOpen
             <a
               key={b.id}
               className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-muted"
-              href={`/parties/address-book/main/backups/${b.id}?key=${encodeURIComponent(accessKey)}`}
+              href={`/parties/address-book/${ROOM}/backups/${b.id}?key=${encodeURIComponent(accessKey)}`}
               download={`kontakte-backup-${new Date(b.createdAt).toISOString().slice(0, 10)}.yjs`}
             >
               <span>{fmtTime(b.createdAt)}</span>
