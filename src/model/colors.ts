@@ -57,17 +57,18 @@ function fromHsl(h: number, s: number, l: number) {
 }
 
 /**
- * The quiet version of a category colour: same hue, much less saturated and with low contrast
- * on white (about 1.6:1), so the line is still visible but doesn't draw attention.
+ * The quiet version of a category colour: same hue, much less saturated and dark – essentially a
+ * dark grey with a faint tint. All muted colours look alike at first glance but stand apart
+ * clearly from the vivid ones.
  */
 export function mutedOf(hex: string) {
   const [h, s] = hsl(hex)
-  const sat = s * 0.35
-  // pick the lightness that gives luminance ≈ 0.6 (contrast with white ≈ 1.6:1)
+  const sat = s * 0.22
+  // pick the lightness that gives luminance ≈ 0.07 (a dark grey)
   let lo = 0, hi = 1
   for (let i = 0; i < 20; i++) {
     const mid = (lo + hi) / 2
-    if (luminance(fromHsl(h, sat, mid)) < 0.6) lo = mid
+    if (luminance(fromHsl(h, sat, mid)) < 0.07) lo = mid
     else hi = mid
   }
   return fromHsl(h, sat, (lo + hi) / 2)
