@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sidebar, SidebarContent, SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { Ctx, LeftSidebarCtx, useApp, type Filter, type Selection, type View } from '@/context'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { currentPhoto } from '@/model/ops'
@@ -24,8 +25,12 @@ export default function App() {
     const user = localStorage.getItem('user')
     return user ? { user, key: localStorage.getItem('key') ?? '' } : null
   })
-  if (!session) return <Login onDone={(s) => setSession(s)} />
-  return <Main user={session.user} accessKey={session.key} />
+  return (
+    <>
+      {session ? <Main user={session.user} accessKey={session.key} /> : <Login onDone={(s) => setSession(s)} />}
+      <UpdatePrompt />
+    </>
+  )
 }
 
 function Login({ onDone }: { onDone: (s: { user: string; key: string }) => void }) {
@@ -172,6 +177,7 @@ function Main({ user, accessKey }: { user: string; accessKey: string }) {
               <SidebarProvider
                 shortcut="i"
                 cookieName="sidebar_right"
+                defaultOpen={false}
                 className="h-full min-h-0"
                 style={{ '--sidebar-width': '26rem' } as CSSProperties}
               >

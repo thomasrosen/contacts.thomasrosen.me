@@ -11,8 +11,8 @@ export default defineConfig({
     tailwindcss(),
     cloudflare(),
     VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      registerType: 'prompt',
+      injectRegister: false,
       manifest: {
         name: 'Kontakte',
         short_name: 'Kontakte',
@@ -25,6 +25,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: '/index.html',
+        importScripts: ['/sw-transition.js'],
         navigateFallbackDenylist: [/^\/parties\//, /^\/api\//],
       },
     }),
