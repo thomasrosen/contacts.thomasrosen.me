@@ -23,10 +23,17 @@ Offline/PWA testen: `npm run build && npm run preview`, Seite laden, Server stop
 
 ## Deploy (Cloudflare Workers Free)
 
-```bash
-npx wrangler login
-npx wrangler secret put ACCESS_KEY   # gemeinsames Passwort, sonst ist die App offen
-npm run deploy                       # → https://contacts.<account>.workers.dev
-```
+Automatisch: jeder Push auf `main` deployt per GitHub Action (`.github/workflows/deploy.yml`)
+nach https://contacts.thomasrosen.me. Manuell neu starten: Actions → Deploy → „Run workflow“.
+
+Benötigtes GitHub-Secret (Settings → Secrets and variables → Actions):
+- `CLOUDFLARE_API_TOKEN` – Cloudflare API-Token (Vorlage „Edit Cloudflare Workers“)
+
+Die Account-ID steht in `wrangler.jsonc`.
+
+Das App-Passwort `ACCESS_KEY` liegt als Secret direkt beim Worker (einmalig per `npx wrangler secret put ACCESS_KEY`)
+und bleibt bei Deploys erhalten.
+
+Manuell vom eigenen Rechner: `npx wrangler login && npm run deploy`
 
 Backup vom Server: `GET /parties/address-book/main/backup?key=<ACCESS_KEY>`
