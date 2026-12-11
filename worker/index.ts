@@ -1,6 +1,7 @@
 import { routePartykitRequest } from 'partyserver'
 import { YServer } from 'y-partyserver'
 import * as Y from 'yjs'
+import { convertLegacyOrgs, needsLegacyOrgConversion } from '../src/model/legacyOrgs'
 import { migrate, needsMigration } from '../src/model/migrate'
 import { backupsToKeep, DAY } from './backups'
 
@@ -72,6 +73,10 @@ export class AddressBook extends YServer<Env> {
     // keep a copy of the pre-migration state, then convert the schema (exactly once, here on the server)
     if (hasData && (!hasBackup || needsMigration(this.document))) await this.takeBackup()
     migrate(this.document)
+    if (needsLegacyOrgConversion(this.document)) {
+      await this.takeBackup()
+      convertLegacyOrgs(this.document)
+    }
   }
 
   /** Compaction: fold the update log into one snapshot. */
