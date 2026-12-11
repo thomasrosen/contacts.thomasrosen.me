@@ -1,4 +1,4 @@
-import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation, type SimulationNodeDatum } from 'd3-force'
+import { forceCollide, forceLink, forceManyBody, forceSimulation, type Simulation, type SimulationNodeDatum } from 'd3-force'
 
 /*
  * Graph layout, made calm and repeatable:
@@ -11,7 +11,8 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
  * - the layout is computed to rest before it is shown (no jiggling); dragging still animates
  */
 
-export type LayoutNode = SimulationNodeDatum & { id: string; core: boolean; org: boolean; label: string; degree: number; group: number; ax: number; ay: number }
+/** ax/ay: centre of the node's group; ring: target distance from that centre (tree depth) */
+export type LayoutNode = SimulationNodeDatum & { id: string; core: boolean; org: boolean; label: string; degree: number; group: number; ax: number; ay: number; ring: number }
 export type LayoutEdge = { key: string; a: string; b: string; weight: number; source: LayoutNode | string; target: LayoutNode | string }
 
 /** base size by kind, plus a little more for well-connected people and organisations */
@@ -31,7 +32,7 @@ const seeded = (seed: number) => {
   return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296
 }
 
-/** Connected groups (union-find), sorted: groups with core members and big groups first. */
+/** Connected groups (union-find), biggest first (groups with core members before others of equal size). */
 function groups(ids: string[], edges: { a: string; b: string }[], core: (id: string) => boolean) {
   const parent = new Map(ids.map((id) => [id, id]))
   const find = (x: string): string => {
@@ -45,53 +46,83 @@ function groups(ids: string[], edges: { a: string; b: string }[], core: (id: str
   for (const id of ids) by.set(find(id), [...(by.get(find(id)) ?? []), id])
   return [...by.values()]
     .map((members) => members.sort())
-    .sort((x, y) => Number(y.some(core)) - Number(x.some(core)) || y.length - x.length || (x[0] < y[0] ? -1 : 1))
+    .sort((x, y) => y.length - x.length || Number(y.some(core)) - Number(x.some(core)) || (x[0] < y[0] ? -1 : 1))
 }
+
+const RING = 150 // distance between tree levels
+const SPOT = 80 // room per node on a ring
 
 /**
- * Circles of friends inside a connected group (deterministic label propagation): every node
- * repeatedly takes the label most common among its neighbours, in a fixed order.
+ * Radial tree layout of one connected group: the best-connected member (preferably a core member)
+ * sits in the middle, its contacts on the first ring, their contacts further out. Every branch gets
+ * an angular sector proportional to its size, so a chain or a small cluster stays together and
+ * strands point outwards instead of crossing the middle.
  */
-function communities(ids: string[], edges: { a: string; b: string; weight: number }[]) {
-  const nb = new Map<string, Map<string, number>>(ids.map((id) => [id, new Map()]))
-  for (const e of edges) {
-    nb.get(e.a)?.set(e.b, (nb.get(e.a)?.get(e.b) ?? 0) + e.weight)
-    nb.get(e.b)?.set(e.a, (nb.get(e.b)?.get(e.a) ?? 0) + e.weight)
+function radialTree(members: string[], adj: Map<string, string[]>, info: (id: string) => { core: boolean; degree: number }) {
+  const score = (id: string) => (info(id).core ? 1000 : 0) + info(id).degree
+  const root = [...members].sort((a, b) => score(b) - score(a) || (a < b ? -1 : 1))[0]
+  const children = new Map<string, string[]>(members.map((id) => [id, []]))
+  const depth = new Map<string, number>([[root, 0]])
+  let frontier = [root]
+  while (frontier.length) {
+    const next: string[] = []
+    for (const n of frontier)
+      for (const m of [...(adj.get(n) ?? [])].sort((a, b) => score(b) - score(a) || (a < b ? -1 : 1)))
+        if (!depth.has(m)) {
+          depth.set(m, depth.get(n)! + 1)
+          children.get(n)!.push(m)
+          next.push(m)
+        }
+    frontier = next
   }
-  const label = new Map(ids.map((id) => [id, id]))
-  const order = [...ids].sort((a, b) => hash(a) - hash(b))
-  for (let round = 0; round < 15; round++) {
-    let changed = false
-    for (const id of order) {
-      const score = new Map<string, number>()
-      for (const [o, w] of nb.get(id)!) score.set(label.get(o)!, (score.get(label.get(o)!) ?? 0) + w)
-      if (!score.size) continue
-      let best = label.get(id)!, bestScore = score.get(best) ?? 0
-      for (const [l, sc] of score) if (sc > bestScore || (sc === bestScore && l < best)) [best, bestScore] = [l, sc]
-      if (best !== label.get(id)) {
-        label.set(id, best)
-        changed = true
-      }
+  const size = new Map<string, number>()
+  const sizeOf = (id: string): number => {
+    if (size.has(id)) return size.get(id)!
+    const v = 1 + children.get(id)!.reduce((s, c) => s + sizeOf(c), 0)
+    size.set(id, v)
+    return v
+  }
+  sizeOf(root)
+  // ring radii: far enough apart, and big enough to give every node on the ring some room
+  const perRing = new Map<number, number>()
+  for (const d of depth.values()) perRing.set(d, (perRing.get(d) ?? 0) + 1)
+  const radii = [0]
+  for (let d = 1; d <= Math.max(...depth.values()); d++) radii[d] = Math.max(radii[d - 1] + RING, ((perRing.get(d) ?? 0) * SPOT) / (2 * Math.PI))
+  // sectors
+  const angle = new Map<string, number>()
+  const place = (id: string, from: number, to: number) => {
+    angle.set(id, (from + to) / 2)
+    const kids = children.get(id)!
+    const total = kids.reduce((s, c) => s + sizeOf(c), 0)
+    let a = from
+    for (const c of kids) {
+      const span = ((to - from) * sizeOf(c)) / total
+      place(c, a, a + span)
+      a += span
     }
-    if (!changed) break
   }
-  return label
+  place(root, 0, Math.PI * 2)
+  const pos = new Map<string, { x: number; y: number; ring: number }>()
+  for (const id of members) {
+    const r = radii[depth.get(id)!]
+    pos.set(id, { x: Math.cos(angle.get(id)!) * r, y: Math.sin(angle.get(id)!) * r, ring: r })
+  }
+  return { pos, extent: radii[radii.length - 1] + 80 }
 }
 
-/** Area centres: first group in the middle, the others on a golden-angle spiral around it. */
-function anchors(sizes: number[]) {
-  const out: { x: number; y: number }[] = []
-  let used = 0
-  sizes.forEach((n, i) => {
-    if (i === 0) out.push({ x: 0, y: 0 })
-    else {
-      const r = Math.sqrt(used) * 75 + Math.sqrt(n) * 40 + 140
-      const a = i * 2.399963
-      out.push({ x: Math.cos(a) * r, y: Math.sin(a) * r })
+/** Place groups as islands: the biggest in the middle, the others around it without overlapping. */
+function packIslands(extents: number[]) {
+  const placed: { x: number; y: number; r: number }[] = []
+  extents.forEach((r, i) => {
+    if (i === 0) return placed.push({ x: 0, y: 0, r })
+    for (let step = 0; ; step++) {
+      const a = i * 2.399963 + step * 0.35
+      const dist = placed[0].r + r + 60 + step * 25
+      const c = { x: Math.cos(a) * dist, y: Math.sin(a) * dist, r }
+      if (placed.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > p.r + r + 40)) return placed.push(c)
     }
-    used += n
   })
-  return out
+  return placed
 }
 
 export function buildLayout(
@@ -100,48 +131,47 @@ export function buildLayout(
   pairs: { key: string; a: string; b: string; weight: number }[],
   previous: Map<string, LayoutNode>,
 ) {
+  const adj = new Map<string, string[]>(ids.map((id) => [id, []]))
+  for (const p of pairs) {
+    adj.get(p.a)?.push(p.b)
+    adj.get(p.b)?.push(p.a)
+  }
   const gs = groups(ids, pairs, (id) => info(id).core)
-  const as = anchors(gs.map((g) => g.length))
-  const label = communities(ids, pairs)
+  const trees = gs.map((members) => radialTree(members, adj, info))
+  const islands = packIslands(trees.map((t) => t.extent))
   const nodes = new Map<string, LayoutNode>()
   gs.forEach((members, gi) => {
-    // circles of friends of this group, each with its own sub-area around the group's centre
-    const byLabel = new Map<string, string[]>()
-    for (const id of members) byLabel.set(label.get(id)!, [...(byLabel.get(label.get(id)!) ?? []), id])
-    const circles = [...byLabel.values()].sort(
-      (x, y) => Number(y.some((id) => info(id).core)) - Number(x.some((id) => info(id).core)) || y.length - x.length || (x[0] < y[0] ? -1 : 1),
-    )
-    const sub = anchors(circles.map((c) => c.length)).map((a) => ({ x: as[gi].x + a.x * 1.15, y: as[gi].y + a.y * 1.15 }))
-    circles.forEach((circle, ci) => {
-      for (const id of circle) {
-        const h = hash(id)
-        const prev = previous.get(id)
-        const angle = ((h % 3600) / 3600) * Math.PI * 2
-        const dist = 20 + (((h >>> 12) % 1000) / 1000) * Math.sqrt(circle.length) * 30
-        nodes.set(id, {
-          ...info(id),
-          id,
-          group: gi,
-          ax: sub[ci].x,
-          ay: sub[ci].y,
-          x: prev?.x ?? sub[ci].x + Math.cos(angle) * dist,
-          y: prev?.y ?? sub[ci].y + Math.sin(angle) * dist,
-        })
-      }
-    })
+    const { x: cx, y: cy } = islands[gi]
+    for (const id of members) {
+      const t = trees[gi].pos.get(id)!
+      const prev = previous.get(id)
+      nodes.set(id, { ...info(id), id, group: gi, ax: cx, ay: cy, ring: t.ring, x: prev?.x ?? cx + t.x, y: prev?.y ?? cy + t.y })
+    }
   })
-  // new nodes next to the neighbours they already have
-  for (const id of ids) {
-    if (previous.has(id)) continue
-    const known = pairs.filter((p) => p.a === id || p.b === id).map((p) => previous.get(p.a === id ? p.b : p.a)).filter(Boolean) as LayoutNode[]
-    if (!known.length) continue
-    const n = nodes.get(id)!
-    const h = hash(id)
-    n.x = known.reduce((s, k) => s + (k.x ?? 0), 0) / known.length + ((h % 61) - 30)
-    n.y = known.reduce((s, k) => s + (k.y ?? 0), 0) / known.length + (((h >>> 8) % 61) - 30)
-  }
   const edges: LayoutEdge[] = pairs.map((p) => ({ ...p, source: p.a, target: p.b }))
   return { nodes, edges, fresh: ids.filter((id) => !previous.has(id)).length }
+}
+
+/** Keeps each node near its tree ring around its group's centre (angles stay free). */
+function forceRing(strength = 0.12) {
+  let nodes: LayoutNode[] = []
+  const force = (alpha: number) => {
+    for (const n of nodes) {
+      const dx = (n.x ?? 0) - n.ax, dy = (n.y ?? 0) - n.ay
+      const d = Math.hypot(dx, dy)
+      if (n.ring === 0) {
+        n.vx! -= dx * strength * alpha
+        n.vy! -= dy * strength * alpha
+        continue
+      }
+      if (d < 1e-6) continue
+      const k = ((n.ring - d) / d) * strength * alpha
+      n.vx! += dx * k
+      n.vy! += dy * k
+    }
+  }
+  force.initialize = (ns: LayoutNode[]) => void (nodes = ns)
+  return force
 }
 
 /**
@@ -190,8 +220,6 @@ function forceNodeEdge(edges: LayoutEdge[], gap = 10) {
 }
 
 export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: LayoutNode[], edges: LayoutEdge[]) {
-  const degree = new Map<string, number>()
-  for (const e of edges) for (const id of [e.a, e.b]) degree.set(id, (degree.get(id) ?? 0) + 1)
   sim
     .randomSource(seeded(42))
     .nodes(nodes)
@@ -199,14 +227,15 @@ export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: Layout
       'link',
       forceLink<LayoutNode, LayoutEdge>(edges)
         .id((d) => d.id)
-        .distance((e) => 55 + 8 * e.weight)
-        .strength((e) => 1 / Math.min(degree.get(e.a) ?? 1, degree.get(e.b) ?? 1)),
+        .distance((e) => 90 + 8 * e.weight)
+        .strength(0.25),
     )
-    .force('charge', forceManyBody<LayoutNode>().strength((d) => (d.core ? -800 : -520)).distanceMax(1000))
+    .force('charge', forceManyBody<LayoutNode>().strength(-350).distanceMax(450))
     .force('collide', forceCollide<LayoutNode>(collideRadius).strength(1).iterations(3))
+    .force('ring', forceRing(0.18))
     .force('nodeEdge', forceNodeEdge(edges))
-    .force('x', forceX<LayoutNode>((d) => d.ax).strength((d) => (d.core ? 0.15 : 0.04)))
-    .force('y', forceY<LayoutNode>((d) => d.ay).strength((d) => (d.core ? 0.15 : 0.04)))
+    .force('x', null)
+    .force('y', null)
 }
 
 /** Run the simulation to rest synchronously (bounded work for big graphs). */
