@@ -1,0 +1,157 @@
+import type * as Y from 'yjs'
+import { getRoots, KIND, type HistoryItem, type YProp } from './schema'
+import { categoryOf, displayName, kindOf, liveCategories, liveLinks, liveThings, orgLinksOf, propsOf, propValue, val, type Link } from './ops'
+
+/** Shortest path (as node ids) in an undirected graph given by adjacency, or null. */
+export function shortestPath(adj: Map<string, Set<string>>, from: string, to: string): string[] | null {
+  if (from === to) return [from]
+  const prev = new Map<string, string>([[from, '']])
+  let frontier = [from]
+  while (frontier.length) {
+    const next: string[] = []
+    for (const n of frontier)
+      for (const m of adj.get(n) ?? []) {
+        if (prev.has(m)) continue
+        prev.set(m, n)
+        if (m === to) {
+          const path = [to]
+          let c = n
+          while (c) {
+            path.unshift(c)
+            c = prev.get(c)!
+          }
+          return path
+        }
+        next.push(m)
+      }
+    frontier = next
+  }
+  return null
+}
+
+export function adjacency(pairs: { a: string; b: string }[]) {
+  const adj = new Map<string, Set<string>>()
+  for (const { a, b } of pairs) {
+    if (!adj.has(a)) adj.set(a, new Set())
+    if (!adj.has(b)) adj.set(b, new Set())
+    adj.get(a)!.add(b)
+    adj.get(b)!.add(a)
+  }
+  return adj
+}
+
+export type Stats = ReturnType<typeof computeStats>
+
+export function computeStats(doc: Y.Doc) {
+  const { things } = getRoots(doc)
+  const persons = liveThings(doc, KIND.person)
+  const orgs = liveThings(doc, KIND.org)
+  const links = liveLinks(doc)
+  const isOrg = (id: string) => kindOf(things.get(id)) === KIND.org
+  const personLinks = links.filter((l) => !isOrg(l.from) && !isOrg(l.to))
+  const orgLinks = links.filter((l) => isOrg(l.from) || isOrg(l.to))
+
+  // connections per category, and who has the most of each
+  const categories = liveCategories(doc)
+    .map((c) => {
+      const ls = links.filter((l) => l.category === c.id)
+      const per = new Map<string, number>()
+      for (const l of ls) for (const id of [l.from, l.to]) if (!isOrg(id)) per.set(id, (per.get(id) ?? 0) + 1)
+      const best = Math.max(0, ...per.values())
+      const top = [...per.entries()].filter(([, n]) => n === best && best > 0).map(([id]) => displayName(things.get(id)))
+      return { ...c, count: ls.length, share: links.length ? ls.length / links.length : 0, top, topCount: best }
+    })
+    .filter((c) => c.count > 0)
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'de'))
+
+  // degrees of separation between people (person ↔ person links only)
+  const adj = adjacency(personLinks.map((l) => ({ a: l.from, b: l.to })))
+  const ids = persons.map(([id]) => id)
+  let sum = 0, pairsReached = 0, max = 0, min = Infinity
+  for (const start of ids) {
+    const dist = new Map<string, number>([[start, 0]])
+    let frontier = [start]
+    while (frontier.length) {
+      const next: string[] = []
+      for (const n of frontier)
+        for (const m of adj.get(n) ?? [])
+          if (!dist.has(m)) {
+            dist.set(m, dist.get(n)! + 1)
+            next.push(m)
+          }
+      frontier = next
+    }
+    for (const [id, d] of dist)
+      if (id > start) {
+        sum += d
+        pairsReached++
+        max = Math.max(max, d)
+        min = Math.min(min, d)
+      }
+  }
+  const totalPairs = (ids.length * (ids.length - 1)) / 2
+  const separation = {
+    min: pairsReached ? min : 0,
+    max,
+    avg: pairsReached ? sum / pairsReached : 0,
+    reachedShare: totalPairs ? pairsReached / totalPairs : 0,
+    isolated: ids.filter((id) => !adj.has(id)).length,
+  }
+
+  // how much is known about people
+  const has = (fn: (id: string, t: Y.Map<unknown>) => boolean) => {
+    const n = persons.filter(([id, t]) => fn(id, t)).length
+    return { n, share: persons.length ? n / persons.length : 0 }
+  }
+  const filled = (t: Y.Map<unknown>, key: string, label?: string) =>
+    propsOf(t, key).some(([, p]) => propValue(p).trim() && (!label || String(p.get('label') ?? '').toLowerCase() === label))
+  const coverage = [
+    { label: 'Vorname', ...has((_, t) => !!val(t, 'givenName')) },
+    { label: 'Nachname', ...has((_, t) => !!val(t, 'familyName')) },
+    { label: 'Spitzname', ...has((_, t) => !!val(t, 'nickname')) },
+    { label: 'Organisation / Arbeit', ...has((id, t) => orgLinksOf(doc, id).length > 0 || !!val(t, 'org')) },
+    { label: 'Wohnort / Adresse', ...has((_, t) => !!val(t, 'adr')) },
+    { label: 'Social Media', ...has((_, t) => filled(t, 'social')) },
+    { label: 'Telefon', ...has((_, t) => filled(t, 'tel')) },
+    { label: 'E-Mail', ...has((_, t) => filled(t, 'email')) },
+    { label: 'Geburtstag', ...has((_, t) => filled(t, 'date', 'geburtstag')) },
+    { label: 'Foto', ...has((_, t) => !!t.get('photo')) },
+    { label: 'Notiz', ...has((_, t) => filled(t, 'note')) },
+  ]
+
+  // contributions: every creation, every saved version of a field and every deletion counts once
+  const contrib = new Map<string, number>()
+  const add = (who: unknown) => {
+    if (typeof who !== 'string' || !who || who === 'system') return
+    contrib.set(who, (contrib.get(who) ?? 0) + 1)
+  }
+  for (const [, t] of things) {
+    add(t.get('createdBy'))
+    if (t.get('deletedAt')) add(t.get('deletedBy'))
+    for (const [, p] of ((t.get('props') as Y.Map<YProp> | undefined)?.entries() ?? []) as Iterable<[string, YProp]>) {
+      const history = (p.get('history') as Y.Array<HistoryItem> | undefined)?.toArray() ?? []
+      for (const h of history) add(h.by)
+      add(p.get('updatedBy'))
+      if (p.get('deletedAt')) add(p.get('deletedBy'))
+    }
+  }
+  const contribTotal = [...contrib.values()].reduce((a, b) => a + b, 0)
+  const contributors = [...contrib.entries()]
+    .map(([name, n]) => ({ name, n, share: contribTotal ? n / contribTotal : 0 }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'de'))
+
+  return {
+    persons: persons.length,
+    orgs: orgs.length,
+    links: links.length,
+    personLinks: personLinks.length,
+    orgLinks: orgLinks.length,
+    categories,
+    separation,
+    coverage,
+    contributors,
+    contribTotal,
+  }
+}
+
+export const linkLabel = (doc: Y.Doc, l: Link) => categoryOf(doc, l.category).label

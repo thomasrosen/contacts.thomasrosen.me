@@ -14,6 +14,7 @@ import {
   kindOf,
   linksBetween,
   liveCategories,
+  liveLinks,
   mergeThings,
   propsOf,
   propValue,
@@ -24,6 +25,7 @@ import {
   type Link,
 } from '@/model/ops'
 import { KIND, type Direction, type YThing } from '@/model/schema'
+import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { CategoryPicker } from './Categories'
 import { NoteRow } from './Fields'
@@ -136,6 +138,34 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
   )
 }
 
+/** How two people are connected: the shortest chain of contacts between them. */
+function PathInfo({ a, b }: { a: string; b: string }) {
+  const { doc, clickThing } = useApp()
+  const path = shortestPath(adjacency(liveLinks(doc).map((l) => ({ a: l.from, b: l.to }))), a, b)
+  return (
+    <Group title="Weg zwischen den beiden">
+      <div className="px-3 py-2.5 text-sm">
+        {!path ? (
+          <span className="text-muted-foreground">Keine Verbindung über andere Kontakte.</span>
+        ) : (
+          <>
+            <span className="text-muted-foreground">{path.length - 1 === 1 ? 'Direkt verbunden' : `${path.length - 1} Schritte: `}</span>
+            {path.length > 2 &&
+              path.map((id, i) => (
+                <span key={id}>
+                  {i > 0 && <span className="text-muted-foreground"> → </span>}
+                  <button className="font-medium hover:underline" onClick={() => clickThing(id, false)}>
+                    {displayName(getThing(doc, id))}
+                  </button>
+                </span>
+              ))}
+          </>
+        )}
+      </div>
+    </Group>
+  )
+}
+
 const MERGE_KEYS: Record<string, string> = { givenName: 'Vorname', familyName: 'Nachname', nickname: 'Spitzname', date: 'Datum', org: 'Firma', name: 'Name' }
 
 /** Panel for 2+ selected entries: connect them, or merge them into one. */
@@ -181,6 +211,8 @@ export function MultiPanel({ ids }: { ids: string[] }) {
         <h2 className="mt-2 text-lg font-semibold">{ids.length} ausgewählt</h2>
         <p className="text-sm text-muted-foreground">{things.map(shortName).join(', ')}</p>
       </div>
+
+      {two && <PathInfo a={ids[0]} b={ids[1]} />}
 
       <Group title="Verbinden">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">

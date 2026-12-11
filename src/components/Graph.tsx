@@ -11,8 +11,10 @@ import { textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
 import { categoryOf, currentPhoto, dirRelative, displayName, getThing, initials, kindOf, liveCategories, pairKey, personHint, type Link } from '@/model/ops'
 import { getRoots, KIND, type Direction } from '@/model/schema'
+import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
+import { StatsButton } from './Stats'
 import { buildLayout, configure, fitView, newSimulation, radius, settle, type LayoutEdge, type LayoutNode } from './graphLayout'
 
 type Node = LayoutNode
@@ -309,8 +311,21 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
       const ids = selection.ids.filter((id) => visible.has(id))
       if (ids.length === 1) return around(ids[0])
       if (ids.length > 1) {
+        // the network between them: direct links plus the shortest path between every two of them
         const set = new Set(ids)
-        return { primary: set, nodes: set, edges: new Set(pairList.filter(([, p]) => set.has(p.a) && set.has(p.b)).map(([key]) => key)) }
+        const nodes = new Set(ids)
+        const es = new Set(pairList.filter(([, p]) => set.has(p.a) && set.has(p.b)).map(([key]) => key))
+        const adj = adjacency(pairList.map(([, p]) => p))
+        for (let i = 0; i < ids.length; i++)
+          for (let j = i + 1; j < ids.length; j++) {
+            const path = shortestPath(adj, ids[i], ids[j])
+            if (!path) continue
+            path.forEach((id, n) => {
+              nodes.add(id)
+              if (n) es.add(pairKey(path[n - 1], id))
+            })
+          }
+        return { primary: set, nodes, edges: es }
       }
     }
     if (selection.kind === 'pair') {
@@ -541,7 +556,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
           {filter.query || filter.categories.length || filter.coreOnly ? 'Keine Treffer für den Filter.' : 'Noch keine Kontakte.'}
         </p>
       )}
-      <div className="absolute top-3 left-3 flex gap-2" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }} onPointerDown={(e) => e.stopPropagation()}>
         {!listOpen && (
           <Button variant="outline" className="h-10 bg-background shadow-sm" onClick={() => setListOpen(true)}>
             <PanelLeftOpen /> Kontakte
@@ -580,6 +595,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
             </div>
           </PopoverContent>
         </Popover>
+        <StatsButton />
       </div>
       <div
         className="absolute bottom-3 left-3 flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10"
