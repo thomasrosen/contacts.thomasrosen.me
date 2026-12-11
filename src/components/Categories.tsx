@@ -11,9 +11,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { COLOR_PAIRS, isNearWhite } from '@/model/colors'
+import { COLOR_PAIRS, isNearWhite, mutedOf } from '@/model/colors'
 import { useApp } from '@/context'
-import { categoryOf, categoryUsage, createCategory, getThing, liveCategories, setVal, softDeleteThing } from '@/model/ops'
+import { categoryOf, categoryUsage, createCategory, getThing, liveCategories, setVal, softDeleteThing, val } from '@/model/ops'
 import { cn } from '@/lib/utils'
 
 export const Dot = ({ color, className }: { color: string; className?: string }) => (
@@ -67,7 +67,7 @@ export function CategoryPicker({ value, onChange, target, className }: { value: 
 
 export function NewCategoryDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (o: boolean) => void; onCreate: (label: string, color: string) => void }) {
   const [label, setLabel] = useState('')
-  const [color, setColor] = useState(COLOR_PAIRS[6].muted)
+  const [color, setColor] = useState(COLOR_PAIRS[6].vivid)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
@@ -102,7 +102,7 @@ export function NewCategoryDialog({ open, onOpenChange, onCreate }: { open: bool
 export function ColorSwatch({ value, onChange, title = 'Farbe ändern', size = 32 }: { value: string; onChange: (c: string) => void; title?: string; size?: number }) {
   const { doc } = useApp()
   const nativeRef = useRef<HTMLInputElement>(null)
-  const used = [...new Set(liveCategories(doc).flatMap((c) => [c.color, c.prominent]).map((c) => c.toLowerCase()))]
+  const used = [...new Set(liveCategories(doc).map((c) => c.color.toLowerCase()))]
   const Swatch = ({ c, label }: { c: string; label?: string }) => (
     <button
       title={label ?? c}
@@ -129,15 +129,15 @@ export function ColorSwatch({ value, onChange, title = 'Farbe ändern', size = 3
             <div className="flex flex-wrap gap-1.5">{used.map((c) => <Swatch key={c} c={c} />)}</div>
           </>
         )}
-        <p className="mt-3 mb-1.5 text-xs font-medium text-muted-foreground">Vorschläge (kräftig / gedämpft)</p>
+        <p className="mt-3 mb-1.5 text-xs font-medium text-muted-foreground">Vorschläge</p>
         <div className="grid grid-cols-6 gap-1.5">
           {COLOR_PAIRS.map((p) => (
-            <Swatch key={p.vivid} c={p.vivid} label={`${p.name} kräftig`} />
-          ))}
-          {COLOR_PAIRS.map((p) => (
-            <Swatch key={p.muted} c={p.muted} label={`${p.name} gedämpft`} />
+            <Swatch key={p.vivid} c={p.vivid} label={p.name} />
           ))}
         </div>
+        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="inline-block size-3 rounded-full" style={{ background: mutedOf(value) }} /> Gedämpfte Variante (automatisch)
+        </p>
       </PopoverContent>
     </Popover>
   )
@@ -169,16 +169,18 @@ export function CategoriesDialog({ open, onOpenChange }: { open: boolean; onOpen
           <DialogDescription>Gelten für das ganze Adressbuch. Einseitig formulieren: „A kennt B“, „A arbeitet bei B“.</DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[60vh] gap-2 overflow-y-auto">
-          <div className="flex gap-2 px-1 text-[11px] text-muted-foreground">
-            <span className="w-[4.5rem]">Normal · Hervorg.</span>
-          </div>
           {cats.map((c) => {
             const t = getThing(doc, c.id)!
             const used = categoryUsage(doc, c.id)
             return (
               <div key={c.id} className="flex items-center gap-2">
-                <ColorSwatch value={c.color} title="Normale Farbe" onChange={(v) => setVal(doc, user, t, 'color', v)} />
-                <ColorSwatch value={c.prominent} title="Hervorgehobene Farbe" onChange={(v) => setVal(doc, user, t, 'colorProminent', v)} />
+                <ColorSwatch
+                  value={c.color}
+                  onChange={(v) => {
+                    setVal(doc, user, t, 'color', v)
+                    if (val(t, 'colorProminent')) setVal(doc, user, t, 'colorProminent', v)
+                  }}
+                />
                 <Input value={c.label} onChange={(e) => setVal(doc, user, t, 'label', e.target.value)} />
                 <select
                   className="h-8 shrink-0 rounded-md border bg-background pr-7 pl-2 text-xs"

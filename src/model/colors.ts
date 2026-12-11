@@ -34,3 +34,41 @@ export function luminance(hex: string) {
 /** black or white text, whichever reads better on this colour */
 export const textOn = (hex: string) => (luminance(hex) > 0.4 ? '#111111' : '#ffffff')
 export const isNearWhite = (hex: string) => luminance(hex) > 0.82
+
+// ---------------------------------------------------------------- automatic muted variant
+
+const toHex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')
+
+function hsl(hex: string) {
+  const [r, g, b] = rgb(hex).map((v) => v / 255)
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2
+  if (max === min) return [0, 0, l]
+  const d = max - min
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return [h / 6, s, l]
+}
+function fromHsl(h: number, s: number, l: number) {
+  const f = (n: number) => {
+    const k = (n + h * 12) % 12
+    return (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255
+  }
+  return toHex(f(0), f(8), f(4))
+}
+
+/**
+ * The quiet version of a category colour: same hue, much less saturated and with low contrast
+ * on white (about 1.6:1), so the line is still visible but doesn't draw attention.
+ */
+export function mutedOf(hex: string) {
+  const [h, s] = hsl(hex)
+  const sat = s * 0.35
+  // pick the lightness that gives luminance ≈ 0.6 (contrast with white ≈ 1.6:1)
+  let lo = 0, hi = 1
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2
+    if (luminance(fromHsl(h, sat, mid)) < 0.6) lo = mid
+    else hi = mid
+  }
+  return fromHsl(h, sat, (lo + hi) / 2)
+}

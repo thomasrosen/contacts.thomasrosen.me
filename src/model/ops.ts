@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { mutedOf } from './colors'
 import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, type YThing } from './schema'
 
 /*
@@ -329,17 +330,17 @@ export function deletePhoto(doc: Y.Doc, user: string, t: YThing, photoId: string
 
 // ---------------------------------------------------------------- categories
 
-/** color = normal colour; prominent = highlighted colour (falls back to the normal one) */
-export type CategoryInfo = { id: string; label: string; color: string; prominent: string; vcard?: string; target?: string; deleted: boolean }
+/** color = the chosen (vivid) colour, used when highlighted; muted = generated quiet variant */
+export type CategoryInfo = { id: string; label: string; color: string; muted: string; vcard?: string; target?: string; deleted: boolean }
 
 export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
   const t = getThing(doc, id)
-  if (!t) return { id, label: id, color: '#94a3b8', prominent: '#94a3b8', deleted: true }
+  if (!t) return { id, label: id, color: '#94a3b8', muted: mutedOf('#94a3b8'), deleted: true }
   return {
     id,
     label: val(t, 'label') || id,
-    color: val(t, 'color') || '#94a3b8',
-    prominent: val(t, 'colorProminent') || val(t, 'color') || '#94a3b8',
+    color: val(t, 'colorProminent') || val(t, 'color') || '#94a3b8',
+    muted: mutedOf(val(t, 'colorProminent') || val(t, 'color') || '#94a3b8'),
     vcard: val(t, 'vcard') || undefined,
     target: val(t, 'target') || undefined,
     deleted: isDeleted(t),

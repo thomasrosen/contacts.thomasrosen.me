@@ -79,7 +79,7 @@ function linesFor(doc: Parameters<typeof categoryOf>[0], a: string, links: Link[
   return [...by.entries()].map(([category, dirs]) => {
     const c = categoryOf(doc, category)
     const dir: Direction = dirs.has('both') || (dirs.has('ab') && dirs.has('ba')) ? 'both' : dirs.has('ab') ? 'ab' : 'ba'
-    return { category, color: mode(category) === 'prominent' ? c.prominent : c.color, label: c.label, dir }
+    return { category, color: mode(category) === 'prominent' ? c.color : c.muted, label: c.label, dir }
   })
 }
 
@@ -113,7 +113,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
       /* ignore */
     }
   }, [gv])
-  const modeOf = (cat: string): CatMode => gv.cats[cat] ?? 'normal'
+  const modeOf = (cat: string): CatMode => gv.cats[cat] ?? 'prominent'
 
   const nodeIds = filteredIds(doc, filter, { graph: true })
   const visible = new Set(nodeIds)
@@ -562,7 +562,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
             <div className="grid max-h-[50vh] min-w-0 grid-cols-1 gap-1.5 overflow-x-hidden overflow-y-auto">
               {liveCategories(doc).map((c) => (
                 <div key={c.id} className="flex min-w-0 items-center gap-2 text-sm">
-                  <Dot color={modeOf(c.id) === 'prominent' ? c.prominent : c.color} />
+                  <Dot color={modeOf(c.id) === 'prominent' ? c.color : c.muted} />
                   <span className="min-w-0 flex-1 truncate">{c.label}</span>
                   <div className="inline-flex shrink-0 rounded-md bg-muted p-0.5 text-xs">
                     {(['hidden', 'normal', 'prominent'] as CatMode[]).map((m) => (
