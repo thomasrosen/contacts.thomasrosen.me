@@ -1,25 +1,31 @@
 import { createContext, useContext } from 'react'
 import type * as Y from 'yjs'
 import type YProvider from 'y-partyserver/provider'
+import type { Filter } from '@/model/filter'
+import type { Sync } from '@/model/sync'
 
-export type Selection = { kind: 'persons'; ids: string[] } | { kind: 'connection'; id: string } | { kind: 'none' }
-export type View = 'all' | 'core' | 'trash'
-export type Filter = { query: string; categories: string[] }
+export type Selection = { kind: 'things'; ids: string[] } | { kind: 'pair'; a: string; b: string } | { kind: 'none' }
+export type View = 'all' | 'trash'
 
 export type AppCtx = {
   doc: Y.Doc
   provider: YProvider
+  status: Sync['status']
   user: string
   accessKey: string
   selection: Selection
   select: (s: Selection) => void
   /** plain click selects one, Cmd/Ctrl/Shift click toggles */
-  clickPerson: (id: string, additive: boolean) => void
+  clickThing: (id: string, additive: boolean) => void
   view: View
   setView: (v: View) => void
   filter: Filter
   setFilter: (f: Filter) => void
   openCategories: () => void
+  /** narrow screens: panels cover the whole window */
+  compact: boolean
+  listOpen: boolean
+  setListOpen: (open: boolean) => void
 }
 
 export const Ctx = createContext<AppCtx | null>(null)
@@ -28,6 +34,3 @@ export const useApp = () => {
   if (!c) throw new Error('no app context')
   return c
 }
-
-/** The left sidebar lives in an outer provider; this lets the header toggle it. */
-export const LeftSidebarCtx = createContext<{ toggle: () => void; closeMobile: () => void }>({ toggle: () => {}, closeMobile: () => {} })

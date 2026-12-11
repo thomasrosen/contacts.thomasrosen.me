@@ -1,0 +1,253 @@
+import { ExternalLink, Info, MessageSquare } from 'lucide-react'
+import { useState } from 'react'
+import type * as Y from 'yjs'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useApp } from '@/context'
+import type { FieldDef } from '@/model/fields'
+import { addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, storedLabels } from '@/model/ops'
+import type { YProp, YThing } from '@/model/schema'
+import { cn } from '@/lib/utils'
+import { RemoveButton } from './Grouped'
+import { YTextarea } from './YTextarea'
+
+export const fmtTime = (t?: unknown) =>
+  typeof t === 'number' ? new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–'
+
+// ------------------------------------------------------------------ info / history
+
+/** Tiny, unobtrusive "i": who changed this field when, and its earlier values. */
+export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp; thing?: YThing; fieldKey?: string; className?: string }) {
+  const history = prop ? historyOf(prop) : []
+  const removed = thing && fieldKey ? deletedPropsOf(thing, fieldKey).slice(0, 10) : []
+  return (
+    <Popover>
+      <PopoverTrigger
+        className={cn('mt-1.5 shrink-0 text-muted-foreground/40 hover:text-muted-foreground', className)}
+        title="Änderungen"
+        disabled={!prop && !removed.length}
+      >
+        <Info className="size-3" />
+      </PopoverTrigger>
+      <PopoverContent className="w-72 p-3 text-xs" align="end">
+        {prop && (
+          <div className="grid gap-0.5">
+            <p>
+              Geändert <b>{fmtTime(prop.get('updatedAt'))}</b> von <b>{String(prop.get('updatedBy') ?? '?')}</b>
+            </p>
+            <p className="text-muted-foreground">
+              Angelegt {fmtTime(prop.get('createdAt'))} von {String(prop.get('createdBy') ?? '?')}
+            </p>
+          </div>
+        )}
+        {history.length > 0 && (
+          <div className="mt-3">
+            <p className="mb-1 font-medium">Frühere Werte</p>
+            <ul className="grid max-h-52 gap-1.5 overflow-y-auto">
+              {history.map((h, i) => (
+                <li key={i} className="rounded-md bg-muted px-2 py-1">
+                  <span className="block break-words whitespace-pre-wrap">
+                    {h.label && <span className="mr-1 text-muted-foreground">{h.label}:</span>}
+                    {h.value || <i className="text-muted-foreground">leer</i>}
+                  </span>
+                  {h.comment && <span className="block text-muted-foreground italic">{h.comment}</span>}
+                  <span className="text-[10px] text-muted-foreground">
+                    bis {fmtTime(i === 0 ? prop?.get('updatedAt') : history[i - 1].at)} · zuvor geändert von {h.by ?? '?'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {prop && !history.length && <p className="mt-2 text-muted-foreground">Noch keine früheren Werte.</p>}
+        {removed.length > 0 && (
+          <div className="mt-3">
+            <p className="mb-1 font-medium">Gelöschte Einträge</p>
+            <ul className="grid max-h-40 gap-1.5 overflow-y-auto">
+              {removed.map(([id, p]) => (
+                <li key={id} className="rounded-md bg-muted px-2 py-1">
+                  <span className="block break-words">
+                    {p.get('label') ? <span className="mr-1 text-muted-foreground">{String(p.get('label'))}:</span> : null}
+                    {propValue(p) || historyOf(p)[0]?.value || '–'}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">
+                    gelöscht {fmtTime(p.get('deletedAt'))} von {String(p.get('deletedBy') ?? '?')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+// ------------------------------------------------------------------ labels
+
+/** Suggestions for every labelled field: defaults plus labels anyone in this address book typed. */
+export function LabelDatalists({ fields }: { fields: Record<string, FieldDef> }) {
+  const { doc } = useApp()
+  return (
+    <>
+      {Object.values(fields)
+        .filter((f) => f.labels)
+        .map((f) => (
+          <datalist key={f.key} id={`labels-${f.key}`}>
+            {[...new Set([...(f.labels ?? []), ...storedLabels(doc, f.key)])].map((l) => (
+              <option key={l} value={l} />
+            ))}
+          </datalist>
+        ))}
+    </>
+  )
+}
+
+/** Editable label with suggestions (a combobox): pick one or type a new one. */
+function LabelInput({ fieldKey, value, onChange }: { fieldKey: string; value: string; onChange: (v: string) => void }) {
+  const { doc } = useApp()
+  return (
+    <input
+      className="mt-0.5 w-24 shrink-0 truncate bg-transparent py-1 text-sm text-primary outline-none placeholder:text-primary/50"
+      list={`labels-${fieldKey}`}
+      value={value}
+      placeholder="Label"
+      title="Label – auswählen oder frei eingeben"
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={(e) => rememberLabel(doc, fieldKey, e.target.value)}
+    />
+  )
+}
+
+// ------------------------------------------------------------------ rows
+
+const SOCIAL_URL: Record<string, (u: string) => string> = {
+  instagram: (u) => `https://instagram.com/${u}`,
+  threads: (u) => `https://threads.net/@${u}`,
+  tiktok: (u) => `https://tiktok.com/@${u}`,
+  x: (u) => `https://x.com/${u}`,
+  bluesky: (u) => `https://bsky.app/profile/${u}`,
+  facebook: (u) => `https://facebook.com/${u}`,
+  linkedin: (u) => `https://linkedin.com/in/${u}`,
+  youtube: (u) => `https://youtube.com/@${u}`,
+  twitch: (u) => `https://twitch.tv/${u}`,
+  github: (u) => `https://github.com/${u}`,
+  snapchat: (u) => `https://snapchat.com/add/${u}`,
+}
+
+function linkFor(key: string, label: string, value: string): string | null {
+  const v = value.trim()
+  if (!v) return null
+  if (key === 'social') return SOCIAL_URL[label.toLowerCase()]?.(v.replace(/^@/, '')) ?? (/^https?:\/\//.test(v) ? v : null)
+  if (key === 'url') return /^https?:\/\//.test(v) ? v : `https://${v}`
+  if (key === 'email') return `mailto:${v}`
+  if (key === 'tel') return `tel:${v.replace(/\s/g, '')}`
+  if (key === 'adr') return `https://maps.apple.com/?q=${encodeURIComponent(v)}`
+  return null
+}
+
+/**
+ * One field row: [–] [label] value, optional comment, link, comment and info buttons.
+ * Without a propId it is an empty placeholder that creates the prop on first input
+ * (render it with the same React key as the first real row so focus is kept).
+ */
+export function PropRow({
+  thing,
+  def,
+  propId,
+  prop,
+  fixedLabel,
+  removable,
+  autoFocus,
+  defaultLabel,
+}: {
+  thing: YThing
+  def: FieldDef
+  propId?: string
+  prop?: YProp
+  /** small static caption instead of an editable label (e.g. "Vorname") */
+  fixedLabel?: string
+  removable: boolean
+  autoFocus?: boolean
+  defaultLabel?: string
+}) {
+  const { doc, user } = useApp()
+  const value = prop ? propValue(prop) : ''
+  const label = (prop?.get('label') as string) ?? ''
+  const comment = (prop?.get('comment') as string) ?? ''
+  const [commentOpen, setCommentOpen] = useState(false)
+  const link = linkFor(def.key, label, value)
+
+  const set = (field: 'value' | 'label' | 'comment', v: string) => {
+    if (propId) setProp(doc, user, thing, propId, field, v)
+    else if (v) addProp(doc, user, thing, def.key, field === 'value' ? { value: v, label: defaultLabel } : field === 'label' ? { label: v } : { comment: v, label: defaultLabel })
+  }
+
+  return (
+    <div className="group flex items-start gap-2 px-3 py-1.5">
+      {removable && propId && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
+      {fixedLabel ? (
+        <span className="mt-2 w-24 shrink-0 truncate text-[11px] text-muted-foreground">{fixedLabel}</span>
+      ) : def.labels ? (
+        <LabelInput fieldKey={def.key} value={propId ? label : (defaultLabel ?? '')} onChange={(v) => set('label', v)} />
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <input
+          className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground/60"
+          type={def.input === 'note' ? 'text' : def.input}
+          value={value}
+          placeholder={def.placeholder ?? def.label}
+          autoFocus={autoFocus}
+          onChange={(e) => set('value', e.target.value)}
+        />
+        {(comment || commentOpen) && propId && (
+          <input
+            className="w-full bg-transparent pb-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
+            value={comment}
+            placeholder="Kommentar, z. B. „nicht sicher, ob aktuell“"
+            autoFocus={commentOpen && !comment}
+            onChange={(e) => set('comment', e.target.value)}
+            onBlur={() => setCommentOpen(false)}
+          />
+        )}
+      </div>
+      {link && (
+        <a href={link} target="_blank" rel="noreferrer" className="mt-1.5 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title="Öffnen">
+          <ExternalLink className="size-3.5" />
+        </a>
+      )}
+      {propId && (
+        <button
+          className={cn('mt-1.5 hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
+          title="Kommentar"
+          onClick={() => setCommentOpen(true)}
+        >
+          <MessageSquare className="size-3.5" />
+        </button>
+      )}
+      <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
+    </div>
+  )
+}
+
+/** A note (multi-line, merged character by character). */
+export function NoteRow({ thing, propId, prop, removable, placeholder = 'Notiz' }: { thing: YThing; propId: string; prop: YProp; removable: boolean; placeholder?: string }) {
+  const { doc, user } = useApp()
+  const text = prop.get('value')
+  return (
+    <div className="flex items-start gap-2 px-3 py-1">
+      {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
+      {text && typeof text === 'object' ? (
+        <YTextarea
+          ytext={text as Y.Text}
+          rows={2}
+          onBeforeLocalEdit={(prev) => beforeTextEdit(doc, user, thing, propId, prev)}
+          placeholder={placeholder}
+          className="min-h-12 resize-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+        />
+      ) : (
+        <p className="flex-1 py-2 text-sm">{String(text ?? '')}</p>
+      )}
+      <InfoButton prop={prop} thing={thing} fieldKey="note" />
+    </div>
+  )
+}

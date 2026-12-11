@@ -1,7 +1,7 @@
 import { IndexeddbPersistence } from 'y-indexeddb'
 import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
-import { migrate } from './ops'
+import { migrate } from './migrate'
 
 export const ROOM = 'main'
 const DB_NAME = `contacts-${ROOM}`
@@ -10,7 +10,8 @@ const DB_NAME = `contacts-${ROOM}`
  * Local-first setup:
  * 1. IndexedDB holds the full document on this device (works offline, survives reloads).
  * 2. The YProvider syncs with the Durable Object whenever online and replays offline edits.
- * 3. The schema migration runs after the local load and after every server sync.
+ * 3. Schema migrations run on the server only (see migrate.ts); a device with an old local copy
+ *    shows the new format as soon as it has synced once.
  */
 function startSync(key: string) {
   const doc = new Y.Doc()
@@ -21,9 +22,18 @@ function startSync(key: string) {
     params: { key },
     maxBackoffTime: 5000,
   })
-  local.whenSynced.then(() => migrate(doc))
-  provider.on('sync', (synced: boolean) => synced && migrate(doc))
-  return { doc, local, provider, key }
+  const status = { lastSyncAt: Number(localStorage.getItem('lastSyncAt')) || 0 }
+  const mark = () => {
+    status.lastSyncAt = Date.now()
+    try {
+      localStorage.setItem('lastSyncAt', String(status.lastSyncAt))
+    } catch {
+      /* ignore */
+    }
+  }
+  provider.on('sync', (synced: boolean) => synced && mark())
+  doc.on('update', (_u: Uint8Array, origin: unknown) => origin === provider && mark())
+  return { doc, local, provider, key, status }
 }
 export type Sync = ReturnType<typeof startSync>
 
@@ -53,6 +63,7 @@ export async function loadBackup(key: string, id: number): Promise<Y.Doc> {
   if (!res.ok) throw new Error(`Backup nicht ladbar (${res.status})`)
   const doc = new Y.Doc()
   Y.applyUpdate(doc, new Uint8Array(await res.arrayBuffer()))
+  migrate(doc) // older backups use an older schema; this is a throw-away copy
   return doc
 }
 

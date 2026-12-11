@@ -5,12 +5,13 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
 import { usePhotoSrc } from '@/hooks/usePhoto'
-import { addPhoto, deletePhoto, displayName, entriesOf, notesOf, photosOf, restorePerson, tagsOf, uid, selectPhoto } from '@/model/ops'
+import { addPhoto, currentPhoto, deletePhoto, displayName, getThing, kindOf, photosOf, propsOf, propValue, restoreThing, selectPhoto, uid } from '@/model/ops'
 import { resizePhoto, storePhoto } from '@/model/photos'
-import { FIELDS, getRoots, typeLabel, type FieldKey, type YPerson } from '@/model/schema'
+import { fieldsFor } from '@/model/fields'
+import type { YThing } from '@/model/schema'
 import { listBackups, loadBackup, type BackupInfo } from '@/model/sync'
 import { cn } from '@/lib/utils'
-import { PersonAvatar } from './PersonAvatar'
+import { ThingAvatar } from './ThingAvatar'
 
 function Thumb({ id, className }: { id: string; className?: string }) {
   const src = usePhotoSrc(id)
@@ -21,7 +22,7 @@ function Thumb({ id, className }: { id: string; className?: string }) {
   )
 }
 
-export function PhotoDialog({ person, open, onOpenChange }: { person: YPerson; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function PhotoDialog({ thing: person, open, onOpenChange }: { thing: YThing; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { doc, user } = useApp()
   const fileRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -47,11 +48,11 @@ export function PhotoDialog({ person, open, onOpenChange }: { person: YPerson; o
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Foto von {displayName(person)}</DialogTitle>
+          <DialogTitle>{kindOf(person) === 'org' ? 'Logo' : 'Foto'} von {displayName(person)}</DialogTitle>
           <DialogDescription>Wird auf 512×512 verkleinert (ca. 30–45 KB). Frühere Fotos bleiben erhalten, bis sie gelöscht werden.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col items-center gap-3">
-          <PersonAvatar person={person} size={160} />
+          <ThingAvatar thing={person} size={160} />
           <div className="flex gap-2">
             <Button onClick={() => fileRef.current?.click()} disabled={busy}>
               {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />} Neues Foto…
@@ -101,43 +102,44 @@ export function PhotoDialog({ person, open, onOpenChange }: { person: YPerson; o
   )
 }
 
-function SnapshotPreview({ person }: { person: YPerson }) {
-  const rows = entriesOf(person).filter(([, e]) => String(e.get('value') ?? '').trim())
-  const notes = notesOf(person).map(([, n]) => (n.get('text') as Y.Text).toString()).filter((t) => t.trim())
-  const photo = person.get('photo') as string | undefined
+function SnapshotPreview({ thing }: { thing: YThing }) {
+  const fields = fieldsFor(kindOf(thing))
+  const rows = propsOf(thing).filter(([, p]) => p.get('key') !== 'note' && p.get('key') !== 'tag' && propValue(p).trim())
+  const notes = propsOf(thing, 'note').map(([, p]) => propValue(p)).filter((t) => t.trim())
+  const photo = currentPhoto(thing)
   return (
     <div className="grid gap-2 rounded-xl bg-muted/50 p-3 text-sm">
       <div className="flex items-center gap-3">
         {photo ? <Thumb id={photo} className="size-12 rounded-full" /> : null}
-        <span className="text-base font-semibold">{displayName(person)}</span>
+        <span className="text-base font-semibold">{displayName(thing)}</span>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-        {rows.map(([id, e]) => {
-          const field = e.get('field') as FieldKey
+        {rows.map(([id, p]) => {
+          const key = p.get('key') as string
+          const label = p.get('label') as string | undefined
           return (
             <div key={id} className="contents">
               <dt className="text-muted-foreground">
-                {FIELDS[field]?.label}
-                {FIELDS[field]?.types ? ` (${typeLabel(field, e.get('type') as string)})` : ''}
+                {fields[key]?.label ?? key}
+                {label ? ` (${label})` : ''}
               </dt>
-              <dd className="truncate">{String(e.get('value'))}</dd>
+              <dd className="truncate">{propValue(p)}</dd>
             </div>
           )
         })}
       </dl>
-      {tagsOf(person).length > 0 && <p className="text-muted-foreground">Schlagwörter: {tagsOf(person).join(', ')}</p>}
       {notes.map((t, i) => (
         <p key={i} className="whitespace-pre-wrap">
           {t}
         </p>
       ))}
-      {person.get('deletedAt') ? <p className="text-destructive">Damals im Papierkorb.</p> : null}
+      {thing.get('deletedAt') ? <p className="text-destructive">Damals im Papierkorb.</p> : null}
     </div>
   )
 }
 
-/** Older versions of one person, taken from the server's daily backups. */
-export function HistoryDialog({ personId, open, onOpenChange }: { personId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+/** Older versions of one person or organisation, taken from the server's daily backups. */
+export function HistoryDialog({ thingId: personId, open, onOpenChange }: { thingId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { doc, user, accessKey } = useApp()
   const [backups, setBackups] = useState<BackupInfo[] | null>(null)
   const [error, setError] = useState('')
@@ -155,14 +157,14 @@ export function HistoryDialog({ personId, open, onOpenChange }: { personId: stri
 
   useEffect(() => () => chosen?.doc.destroy(), [chosen])
 
-  const snap = chosen ? getRoots(chosen.doc).persons.get(personId) : undefined
+  const snap = chosen ? getThing(chosen.doc, personId) : undefined
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Verlauf</DialogTitle>
-          <DialogDescription>Stände aus den täglichen Server-Backups. Wiederherstellen überschreibt die aktuellen Angaben dieser Person.</DialogDescription>
+          <DialogDescription>Stände aus den täglichen Server-Backups. Wiederherstellen ersetzt die aktuellen Angaben. Einzelne Felder haben zusätzlich ihren eigenen Verlauf (ⓘ).</DialogDescription>
         </DialogHeader>
         {error && <p className="text-sm text-destructive">{error} – der Verlauf ist nur online verfügbar.</p>}
         <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
@@ -189,14 +191,14 @@ export function HistoryDialog({ personId, open, onOpenChange }: { personId: stri
             {backups && !backups.length && <p className="text-sm text-muted-foreground">Noch keine Backups – das erste entsteht spätestens heute Nacht.</p>}
           </div>
           <div className="grid content-start gap-3">
-            {chosen && !snap && <p className="text-sm text-muted-foreground">Die Person gab es zu diesem Zeitpunkt noch nicht.</p>}
+            {chosen && !snap && <p className="text-sm text-muted-foreground">Diesen Eintrag gab es zu diesem Zeitpunkt noch nicht.</p>}
             {snap && (
               <>
-                <SnapshotPreview person={snap} />
+                <SnapshotPreview thing={snap} />
                 <Button
                   onClick={() => {
                     if (!confirm('Diesen Stand wiederherstellen? Die aktuellen Angaben werden ersetzt.')) return
-                    restorePerson(doc, user, personId, snap)
+                    restoreThing(doc, user, personId, snap)
                     onOpenChange(false)
                   }}
                 >

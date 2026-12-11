@@ -1,6 +1,7 @@
 import { routePartykitRequest } from 'partyserver'
 import { YServer } from 'y-partyserver'
 import * as Y from 'yjs'
+import { migrate } from '../src/model/migrate'
 import { backupsToKeep, DAY } from './backups'
 
 interface Env {
@@ -25,7 +26,7 @@ const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 
 
 /** Photo ids that are still in use in a document (deleted history entries don't count). */
 function photoRefs(doc: Y.Doc, into: Set<string>) {
-  for (const [, p] of doc.getMap<Y.Map<unknown>>('persons')) {
+  for (const [, p] of [...doc.getMap<Y.Map<unknown>>('things'), ...doc.getMap<Y.Map<unknown>>('persons')]) {
     const photos = p.get('photos') as Y.Map<Y.Map<unknown>> | undefined
     for (const [id, m] of photos?.entries() ?? []) if (!m.get('deletedAt')) into.add(id)
   }
@@ -67,7 +68,10 @@ export class AddressBook extends YServer<Env> {
     })
     if (!(await this.ctx.storage.getAlarm())) await this.scheduleNextAlarm()
     const hasBackup = this.db().exec('SELECT 1 FROM backups LIMIT 1').toArray().length > 0
-    if (!hasBackup && this.document.getMap('persons').size > 0) await this.takeBackup()
+    const hasData = this.document.getMap('things').size > 0 || this.document.getMap('persons').size > 0
+    // keep a copy of the pre-migration state, then convert the schema (exactly once, here on the server)
+    if (hasData && (!hasBackup || ((this.document.getMap('meta').get('schemaVersion') as number) ?? 0) < 3)) await this.takeBackup()
+    migrate(this.document)
   }
 
   /** Compaction: fold the update log into one snapshot. */

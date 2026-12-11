@@ -1,0 +1,37 @@
+import { Minus, Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
+
+/** Inset grouped card, like iOS Settings/Contacts. */
+export function Group({ title, children }: { title?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="mx-3 mb-4">
+      {title && <h3 className="mb-1 px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>}
+      <div className="divide-y overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 [&>*]:border-border/70">{children}</div>
+    </section>
+  )
+}
+
+export const addRowClass = 'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50'
+export const AddRowContent = ({ label }: { label: string }) => (
+  <>
+    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-green-500 text-white">
+      <Plus className="size-3.5" strokeWidth={3} />
+    </span>
+    {label}
+  </>
+)
+export function AddRow({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button className={addRowClass} onClick={onClick}>
+      <AddRowContent label={label} />
+    </button>
+  )
+}
+
+export function RemoveButton({ onClick, title = 'Entfernen' }: { onClick: () => void; title?: string }) {
+  return (
+    <button className="mt-1.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600" title={title} onClick={onClick}>
+      <Minus className="size-3.5" strokeWidth={3} />
+    </button>
+  )
+}

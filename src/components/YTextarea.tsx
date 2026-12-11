@@ -9,9 +9,9 @@ import { Textarea } from '@/components/ui/textarea'
  */
 export function YTextarea({
   ytext,
-  onLocalEdit,
+  onBeforeLocalEdit,
   ...props
-}: { ytext: Y.Text; onLocalEdit?: () => void } & Omit<React.ComponentProps<'textarea'>, 'value' | 'onChange'>) {
+}: { ytext: Y.Text; onBeforeLocalEdit?: (previous: string) => void } & Omit<React.ComponentProps<'textarea'>, 'value' | 'onChange'>) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const [value, setValue] = useState(() => ytext.toString())
   const pendingSelection = useRef<[number, number] | null>(null)
@@ -61,12 +61,12 @@ export function YTextarea({
       endPrev--
       endNext--
     }
+    onBeforeLocalEdit?.(prev)
     ytext.doc!.transact(() => {
       if (endPrev > start) ytext.delete(start, endPrev - start)
       if (endNext > start) ytext.insert(start, next.slice(start, endNext))
     })
     setValue(next)
-    onLocalEdit?.()
   }
 
   return <Textarea ref={ref} value={value} onChange={onChange} {...props} />

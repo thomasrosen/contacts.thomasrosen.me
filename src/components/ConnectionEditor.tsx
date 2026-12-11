@@ -1,32 +1,36 @@
 import { ArrowLeft, ArrowLeftRight, ArrowRight, Merge, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
 import {
-  addRelation,
+  addLink,
+  addProp,
   categoryOf,
   connectAll,
+  dirRelative,
   displayName,
-  entriesOf,
-  firstValue,
+  getThing,
+  kindOf,
+  linksBetween,
   liveCategories,
-  mergePersons,
-  relationsOf,
-  setRelation,
-  softDeleteConnection,
-  softDeleteRelation,
-  touch,
+  mergeThings,
+  propsOf,
+  propValue,
+  setLinkDir,
+  setVal,
+  softDeleteThing,
+  val,
+  type Link,
 } from '@/model/ops'
-import { getRoots, type Direction, type YConnection, type YRelation } from '@/model/schema'
+import { KIND, type Direction, type YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { CategoryPicker } from './Categories'
-import { PersonAvatar } from './PersonAvatar'
-import { AddRow, Group, RemoveButton } from './PersonEditor'
-import { YTextarea } from './YTextarea'
+import { NoteRow } from './Fields'
+import { AddRow, Group, RemoveButton } from './Grouped'
+import { ThingAvatar } from './ThingAvatar'
 
-const shortName = (p: Y.Map<unknown> | undefined) => firstValue(p, 'givenName') || displayName(p)
+const shortName = (t: YThing | undefined) => (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
 
 /** Segmented control: A → B · A ↔ B · B → A */
 function DirectionPicker({ a, b, value, onChange }: { a: string; b: string; value: Direction; onChange: (d: Direction) => void }) {
@@ -57,145 +61,141 @@ function sentence(a: string, b: string, label: string, d: Direction) {
   return `${a} ${label} ${b} – und umgekehrt`
 }
 
-function TextRow({ label, value, placeholder, onChange }: { label: string; value: string; placeholder?: string; onChange: (v: string) => void }) {
-  return (
-    <label className="flex items-center gap-3 px-3 py-1.5 text-sm">
-      <span className="w-20 shrink-0 text-muted-foreground">{label}</span>
-      <input className="min-w-0 flex-1 bg-transparent py-1 outline-none placeholder:text-muted-foreground/50" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-    </label>
-  )
-}
+const targetOf = (ta: YThing | undefined, tb: YThing | undefined) => (kindOf(ta) === KIND.org || kindOf(tb) === KIND.org ? 'org' : 'person')
 
-function RelationCard({ c, rid, r, aName, bName }: { c: YConnection; rid: string; r: YRelation; aName: string; bName: string }) {
+function LinkCard({ l, a, aName, bName, target }: { l: Link; a: string; aName: string; bName: string; target: 'person' | 'org' }) {
   const { doc, user } = useApp()
-  const cat = categoryOf(doc, r.get('category') as string)
-  const dir = r.get('dir') as Direction
-  const str = (k: string) => (r.get(k) as string) ?? ''
-  const set = (k: string) => (v: string) => setRelation(doc, user, c, r, k, v)
+  const cat = categoryOf(doc, l.category)
+  const dir = dirRelative(l, a)
+  const note = propsOf(l.t, 'note')[0]
   return (
     <Group>
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5" data-relation={rid}>
-        <RemoveButton title="Beziehung entfernen" onClick={() => softDeleteRelation(doc, user, c, r)} />
-        <CategoryPicker className="max-w-48" value={r.get('category') as string} onChange={(id) => set('category')(id)} />
-        <DirectionPicker a={aName} b={bName} value={dir} onChange={(d) => set('dir')(d)} />
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+        <RemoveButton title="Beziehung entfernen" onClick={() => softDeleteThing(doc, user, l.id)} />
+        <CategoryPicker className="max-w-52" target={target} value={l.category} onChange={(id) => setVal(doc, user, l.t, 'category', id)} />
+        <DirectionPicker a={aName} b={bName} value={dir} onChange={(d) => setLinkDir(doc, user, l, a, d)} />
       </div>
       <p className="px-3 py-2 text-sm text-muted-foreground">{sentence(aName, bName, cat.label, dir)}</p>
-      <TextRow label="Seit" value={str('start')} placeholder="z. B. 2019 oder 2019-05-01" onChange={set('start')} />
-      <TextRow label="Bis" value={str('end')} placeholder="leer = besteht noch" onChange={set('end')} />
-      <TextRow label="Rolle" value={str('role')} placeholder="z. B. Werkstudent, Trauzeugin" onChange={set('role')} />
-      <TextRow label="Wo" value={str('place')} placeholder="z. B. Firma, Schule, Stadt" onChange={set('place')} />
-      <div className="px-3 py-1">
-        <YTextarea
-          ytext={r.get('note') as Y.Text}
-          rows={2}
-          onLocalEdit={() => touch(doc, user, c)}
-          placeholder="Notiz"
-          className="min-h-12 resize-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+      {note && typeof note[1].get('value') === 'object' ? (
+        <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder="Notiz, z. B. seit wann, wobei, …" />
+      ) : (
+        <AddRow
+          label={note ? `Notiz: ${propValue(note[1])}` : 'Notiz hinzufügen'}
+          onClick={() => addProp(doc, user, l.t, 'note', { value: note ? propValue(note[1]) : '', text: true })}
         />
-      </div>
+      )}
     </Group>
   )
 }
 
-export function ConnectionEditor({ id }: { id: string }) {
-  const { doc, user, select, clickPerson } = useApp()
-  const { persons, connections } = getRoots(doc)
-  const c = connections.get(id)
-  if (!c || c.get('deletedAt')) return <p className="p-4 text-sm text-muted-foreground">Verbindung gelöscht.</p>
-  const a = c.get('a') as string, b = c.get('b') as string
-  const pa = persons.get(a), pb = persons.get(b)
-  const aName = shortName(pa), bName = shortName(pb)
-  const rels = relationsOf(c, false, doc)
+export function ConnectionEditor({ a, b }: { a: string; b: string }) {
+  const { doc, user, select, clickThing } = useApp()
+  const ta = getThing(doc, a), tb = getThing(doc, b)
+  // show the person first when one side is an organisation ("Anna arbeitet bei Firma")
+  if (kindOf(ta) === KIND.org && kindOf(tb) !== KIND.org) return <ConnectionEditor a={b} b={a} />
+  const links = linksBetween(doc, a, b)
+  const aName = shortName(ta), bName = shortName(tb)
+  const target = targetOf(ta, tb)
 
   return (
-    <div className="pb-6">
-      <div className="flex items-center justify-center gap-4 px-4 pt-6 pb-4">
-        {[a, b].map((pid, i) => (
-          <button key={pid} className="flex w-28 flex-col items-center gap-1.5 text-center" onClick={() => clickPerson(pid, false)}>
-            <PersonAvatar person={persons.get(pid)} size={64} />
-            <span className="line-clamp-2 text-sm font-medium">{displayName(persons.get(pid))}</span>
-            <span className="sr-only">{i === 0 ? 'A' : 'B'}</span>
+    <div className="pb-8">
+      <div className="flex items-center justify-center gap-4 px-4 pt-2 pb-4">
+        {[a, b].map((pid) => (
+          <button key={pid} className="flex w-28 flex-col items-center gap-1.5 text-center" onClick={() => clickThing(pid, false)}>
+            <ThingAvatar thing={getThing(doc, pid)} size={64} />
+            <span className="line-clamp-2 text-sm font-medium">{displayName(getThing(doc, pid))}</span>
           </button>
         ))}
       </div>
-      {rels.map(([rid, r]) => (
-        <RelationCard key={rid} c={c} rid={rid} r={r} aName={aName} bName={bName} />
+      {links.map((l) => (
+        <LinkCard key={l.id} l={l} a={a} aName={aName} bName={bName} target={target} />
       ))}
+      {!links.length && <p className="px-6 pb-4 text-center text-sm text-muted-foreground">Keine Verbindung (mehr).</p>}
       <Group>
         <AddRow
-          label="Weitere Beziehung hinzufügen"
-          onClick={() => addRelation(doc, user, a, b, liveCategories(doc)[0]?.[0] ?? 'knows', 'both')}
+          label={links.length ? 'Weitere Beziehung hinzufügen' : 'Beziehung hinzufügen'}
+          onClick={() => addLink(doc, user, a, b, liveCategories(doc, target)[0]?.id ?? 'knows', target === 'org' ? 'ab' : 'both')}
         />
       </Group>
-      <div className="flex justify-center">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-destructive"
-          onClick={() => {
-            softDeleteConnection(doc, user, id)
-            select({ kind: 'none' })
-          }}
-        >
-          <Trash2 /> Verbindung löschen
-        </Button>
-      </div>
+      {links.length > 0 && (
+        <div className="flex justify-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive"
+            onClick={() => {
+              for (const l of links) softDeleteThing(doc, user, l.id)
+              select({ kind: 'none' })
+            }}
+          >
+            <Trash2 /> Alle Beziehungen löschen
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
 
-/** Panel for 2+ selected people: connect them, or merge them into one. */
+const MERGE_KEYS: Record<string, string> = { givenName: 'Vorname', familyName: 'Nachname', nickname: 'Spitzname', date: 'Datum', org: 'Firma', name: 'Name' }
+
+/** Panel for 2+ selected entries: connect them, or merge them into one. */
 export function MultiPanel({ ids }: { ids: string[] }) {
-  const { doc, user, select, clickPerson } = useApp()
-  const { persons } = getRoots(doc)
-  const [category, setCategory] = useState('knows')
-  const [dir, setDir] = useState<Direction>('both')
+  const { doc, user, select, clickThing } = useApp()
+  const things = ids.map((id) => getThing(doc, id))
+  const hasOrg = things.some((t) => kindOf(t) === KIND.org)
+  const sameKind = new Set(things.map(kindOf)).size === 1
+  const target = hasOrg ? 'org' : 'person'
+  const [category, setCategory] = useState(() => liveCategories(doc, target)[0]?.id ?? 'knows')
+  const [dir, setDir] = useState<Direction>(hasOrg ? 'ab' : 'both')
   const [merging, setMerging] = useState(false)
   const pairs = (ids.length * (ids.length - 1)) / 2
   const two = ids.length === 2
-  const oldest = [...ids].sort((x, y) => ((persons.get(x)?.get('createdAt') as number) ?? 0) - ((persons.get(y)?.get('createdAt') as number) ?? 0))[0]
-  const multiValueFields = new Set<string>()
+  const oldest = [...ids].sort((x, y) => ((getThing(doc, x)?.get('createdAt') as number) ?? 0) - ((getThing(doc, y)?.get('createdAt') as number) ?? 0))[0]
+  const conflicts = new Set<string>()
   if (merging) {
     const seen = new Map<string, Set<string>>()
-    for (const id of ids)
-      for (const [, e] of entriesOf(persons.get(id))) {
-        const f = e.get('field') as string
-        const v = String(e.get('value') ?? '').trim().toLowerCase()
-        if (!v || !['givenName', 'familyName', 'nickname', 'bday', 'org'].includes(f)) continue
-        seen.set(f, new Set([...(seen.get(f) ?? []), v]))
+    for (const t of things)
+      for (const [, p] of propsOf(t)) {
+        const key = p.get('key') as string
+        const v = propValue(p).trim().toLowerCase()
+        if (!v || !MERGE_KEYS[key]) continue
+        const k = `${key}|${p.get('label') ?? ''}`
+        seen.set(k, new Set([...(seen.get(k) ?? []), v]))
       }
-    for (const [f, vals] of seen) if (vals.size > 1) multiValueFields.add(f)
+    for (const [k, vals] of seen) if (vals.size > 1) conflicts.add(MERGE_KEYS[k.split('|')[0]])
   }
   const catLabel = categoryOf(doc, category).label
+  // an organisation pair is always shown "person → org"
+  const ordered = two && kindOf(things[0]) === KIND.org && kindOf(things[1]) !== KIND.org ? [ids[1], ids[0]] : ids
 
   return (
-    <div className="pb-6">
-      <div className="px-4 pt-6 pb-4 text-center">
+    <div className="pb-8">
+      <div className="px-4 pt-2 pb-4 text-center">
         <div className="flex justify-center -space-x-3">
           {ids.slice(0, 6).map((id) => (
-            <button key={id} onClick={() => clickPerson(id, false)} className="rounded-full ring-2 ring-background">
-              <PersonAvatar person={persons.get(id)} size={48} />
+            <button key={id} onClick={() => clickThing(id, false)} className="rounded-full ring-2 ring-background">
+              <ThingAvatar thing={getThing(doc, id)} size={48} />
             </button>
           ))}
         </div>
-        <h2 className="mt-2 text-lg font-semibold">{ids.length} Personen ausgewählt</h2>
-        <p className="text-sm text-muted-foreground">{ids.map((id) => shortName(persons.get(id))).join(', ')}</p>
+        <h2 className="mt-2 text-lg font-semibold">{ids.length} ausgewählt</h2>
+        <p className="text-sm text-muted-foreground">{things.map(shortName).join(', ')}</p>
       </div>
 
       <Group title="Verbinden">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
-          <CategoryPicker className="max-w-56" value={category} onChange={setCategory} />
-          {two && <DirectionPicker a={shortName(persons.get(ids[0]))} b={shortName(persons.get(ids[1]))} value={dir} onChange={setDir} />}
+          <CategoryPicker className="max-w-56" target={target} value={category} onChange={setCategory} />
+          {two && <DirectionPicker a={shortName(getThing(doc, ordered[0]))} b={shortName(getThing(doc, ordered[1]))} value={dir} onChange={setDir} />}
         </div>
         <p className="px-3 py-2 text-sm text-muted-foreground">
-          {two ? sentence(shortName(persons.get(ids[0])), shortName(persons.get(ids[1])), catLabel, dir) : `Alle ${pairs} Paare: „${catLabel}“, gegenseitig`}
+          {two ? sentence(shortName(getThing(doc, ordered[0])), shortName(getThing(doc, ordered[1])), catLabel, dir) : `Alle ${pairs} Paare: „${catLabel}“, gegenseitig`}
         </p>
         <div className="px-3 py-2.5">
           <Button
             className="w-full"
             onClick={() => {
-              connectAll(doc, user, ids, category, two ? dir : 'both')
-              select({ kind: 'none' })
+              connectAll(doc, user, ordered, category, two ? dir : 'both')
+              select(two ? { kind: 'pair', a: ordered[0], b: ordered[1] } : { kind: 'none' })
             }}
           >
             Verbinden
@@ -203,26 +203,28 @@ export function MultiPanel({ ids }: { ids: string[] }) {
         </div>
       </Group>
 
-      <Group title="Zusammenführen">
-        <p className="px-3 py-2.5 text-sm text-muted-foreground">Für doppelt angelegte Personen. Alle Angaben, Fotos und Verbindungen landen in einer Karte.</p>
-        <div className="px-3 py-2.5">
-          <Button variant="outline" className="w-full" onClick={() => setMerging(true)}>
-            <Merge /> Zu einer Person zusammenführen
-          </Button>
-        </div>
-      </Group>
+      {sameKind && (
+        <Group title="Zusammenführen">
+          <p className="px-3 py-2.5 text-sm text-muted-foreground">Für doppelt angelegte Einträge. Alle Angaben, Fotos und Verbindungen landen in einem.</p>
+          <div className="px-3 py-2.5">
+            <Button variant="outline" className="w-full" onClick={() => setMerging(true)}>
+              <Merge /> Zu einem Eintrag zusammenführen
+            </Button>
+          </div>
+        </Group>
+      )}
 
       <Dialog open={merging} onOpenChange={setMerging}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Zusammenführen?</DialogTitle>
             <DialogDescription>
-              Alles wird in <b>{displayName(persons.get(oldest))}</b> (die älteste Karte) übernommen, die anderen kommen in den Papierkorb.
+              Alles wird in <b>{displayName(getThing(doc, oldest))}</b> (den ältesten Eintrag) übernommen, die anderen kommen in den Papierkorb.
             </DialogDescription>
           </DialogHeader>
-          {multiValueFields.size > 0 ? (
+          {conflicts.size > 0 ? (
             <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800">
-              Unterschiedliche Werte bei {[...multiValueFields].map((f) => ({ givenName: 'Vorname', familyName: 'Nachname', nickname: 'Spitzname', bday: 'Geburtstag', org: 'Firma' })[f]).join(', ')}: Beide bleiben erhalten – den falschen kannst du danach löschen.
+              Unterschiedliche Werte bei {[...conflicts].join(', ')}: Beide bleiben erhalten – den falschen kannst du danach löschen.
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">Keine widersprüchlichen Angaben. Doppelte Werte werden zusammengefasst.</p>
@@ -233,9 +235,9 @@ export function MultiPanel({ ids }: { ids: string[] }) {
             </Button>
             <Button
               onClick={() => {
-                const target = mergePersons(doc, user, ids)
+                const into = mergeThings(doc, user, ids)
                 setMerging(false)
-                select({ kind: 'persons', ids: [target] })
+                select({ kind: 'things', ids: [into] })
               }}
             >
               Zusammenführen

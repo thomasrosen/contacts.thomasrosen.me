@@ -1,22 +1,22 @@
 import type * as Y from 'yjs'
-import { getRoots, type FieldKey, type YPerson } from './schema'
-import {
-  addEntry,
-  addNote,
-  categoryOf,
-  connectAll,
-  createPerson,
-  dirFor,
-  displayName,
-  entriesOf,
-  firstValue,
-  isDeleted,
-  liveConnections,
-  notesOf,
-  relationsOf,
-  setTags,
-  tagsOf,
-} from './ops'
+import { getRoots, KIND, type YThing } from './schema'
+import { addProp, categoryOf, connectAll, createThing, dirFor, displayName, isDeleted, kindOf, linksOf, propsOf, propValue, val } from './ops'
+
+// ------------------------------------------------------------------ labels ↔ vCard TYPE
+
+const TYPE_TO_LABEL: Record<string, string> = { cell: 'Mobil', mobile: 'Mobil', iphone: 'Mobil', home: 'Privat', work: 'Arbeit', other: 'Sonstige' }
+const LABEL_TO_TYPE: Record<string, string> = { mobil: 'cell', privat: 'home', arbeit: 'work' }
+/** Apple writes standard labels as _$!<Name>!$_ */
+const APPLE_LABELS: Record<string, string> = {
+  mobile: 'Mobil',
+  home: 'Privat',
+  work: 'Arbeit',
+  other: 'Sonstige',
+  homepage: 'Webseite',
+  anniversary: 'Jahrestag',
+  main: 'Haupt',
+}
+const ANNIVERSARY_LABELS = ['jahrestag', 'hochzeitstag']
 
 // ------------------------------------------------------------------ export
 
@@ -35,65 +35,90 @@ const fold = (line: string) => {
   return out.join('\r\n')
 }
 
-const SIMPLE: [FieldKey, string][] = [
-  ['nickname', 'NICKNAME'],
-  ['org', 'ORG'],
-  ['title', 'TITLE'],
-]
+const rev = (t: YThing) => `REV:${new Date((t.get('updatedAt') as number) ?? Date.now()).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')}`
+const notesText = (t: YThing) =>
+  propsOf(t, 'note')
+    .map(([, p]) => propValue(p).trim())
+    .filter(Boolean)
+    .join('\n\n')
 
-function personCard(doc: Y.Doc, id: string, p: YPerson): string {
+function personCard(doc: Y.Doc, id: string, p: YThing): string {
   const lines = ['BEGIN:VCARD', 'VERSION:4.0', `UID:urn:uuid:${id}`, `FN:${esc(displayName(p))}`]
-  lines.push(`N:${(['familyName', 'givenName', 'additionalName', 'prefix', 'suffix'] as FieldKey[]).map((f) => esc(firstValue(p, f))).join(';')}`)
-  for (const [field, prop] of SIMPLE) for (const [, e] of entriesOf(p, field)) if (e.get('value')) lines.push(`${prop}:${esc(e.get('value'))}`)
-  const bday = firstValue(p, 'bday')
-  if (bday) lines.push(`BDAY:${bday.replace(/-/g, '')}`)
-  for (const [, e] of entriesOf(p)) {
-    const field = e.get('field') as FieldKey
-    const value = (e.get('value') as string)?.trim()
-    const type = e.get('type') as string
-    if (!value) continue
-    const t = type && type !== 'other' ? `;TYPE=${type}` : ''
-    if (field === 'tel') lines.push(`TEL${t};VALUE=uri:tel:${value.replace(/\s/g, '')}`)
-    else if (field === 'email') lines.push(`EMAIL${t}:${value}`)
-    else if (field === 'url') lines.push(`URL${t}:${value}`)
-    else if (field === 'adr') lines.push(`ADR${t}:;;${esc(value)};;;;`)
-    else if (field === 'social') lines.push(`X-SOCIALPROFILE;TYPE=${type || 'other'}:${esc(value)}`)
+  lines.push(`N:${['familyName', 'givenName', 'additionalName', 'prefix', 'suffix'].map((f) => esc(val(p, f))).join(';')}`)
+  let item = 0
+  let bday = false, anniversary = false
+  /** a property with a free label: standard TYPE if it maps, else an Apple item group with X-ABLabel */
+  const labelled = (name: string, label: string | undefined, value: string) => {
+    const type = label ? LABEL_TO_TYPE[label.toLowerCase()] : undefined
+    if (!label || type) return lines.push(`${name}${type ? `;TYPE=${type}` : ''}:${value}`)
+    item++
+    lines.push(`item${item}.${name}:${value}`, `item${item}.X-ABLabel:${esc(label)}`)
   }
-  const tags = tagsOf(p)
-  if (tags.length) lines.push(`CATEGORIES:${tags.map(esc).join(',')}`)
-  const notes = notesOf(p).map(([, n]) => (n.get('text') as Y.Text).toString().trim()).filter(Boolean)
-  if (notes.length) lines.push(`NOTE:${esc(notes.join('\n\n'))}`)
-  for (const [, c] of liveConnections(doc)) {
-    const a = c.get('a') as string, b = c.get('b') as string
-    if (a !== id && b !== id) continue
-    const other = a === id ? b : a
-    for (const [, r] of relationsOf(c, false, doc)) {
-      if (dirFor(c, r, id) === 'in') continue // vCard RELATED points from this person to the other
-      const cat = getRoots(doc).categories.get(r.get('category') as string)
-      const vcardType = cat?.get('vcard') as string | undefined
-      const label = categoryOf(doc, r.get('category') as string).label
-      lines.push(`RELATED${vcardType ? `;TYPE=${vcardType}` : ''};LABEL="${label.replace(/"/g, "'")}":urn:uuid:${other}`)
+  for (const [, prop] of propsOf(p)) {
+    const key = prop.get('key') as string
+    const label = prop.get('label') as string | undefined
+    const value = propValue(prop).trim()
+    if (!value) continue
+    if (key === 'nickname') lines.push(`NICKNAME:${esc(value)}`)
+    else if (key === 'org') lines.push(`ORG:${esc(value)}`)
+    else if (key === 'title') lines.push(`TITLE:${esc(value)}`)
+    else if (key === 'tel') labelled('TEL', label, value)
+    else if (key === 'email') labelled('EMAIL', label, value)
+    else if (key === 'url') labelled('URL', label, value)
+    else if (key === 'adr') labelled('ADR', label, `;;${esc(value)};;;;`)
+    else if (key === 'social') lines.push(`X-SOCIALPROFILE;TYPE=${(label || 'other').toLowerCase().replace(/[^a-z0-9-]/g, '')}:${esc(value)}`)
+    else if (key === 'date') {
+      const d = value.replace(/-/g, '')
+      const l = (label ?? '').toLowerCase()
+      if (l === 'geburtstag' && !bday) {
+        bday = true
+        lines.push(`BDAY:${d}`)
+      } else if (ANNIVERSARY_LABELS.includes(l) && !anniversary) {
+        anniversary = true
+        lines.push(`ANNIVERSARY:${d}`)
+      } else {
+        item++
+        lines.push(`item${item}.X-ABDATE:${value}`, `item${item}.X-ABLabel:${esc(label || 'Datum')}`)
+      }
     }
   }
-  lines.push(`REV:${new Date((p.get('updatedAt') as number) ?? Date.now()).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')}`)
-  lines.push('END:VCARD')
+  const notes = notesText(p)
+  if (notes) lines.push(`NOTE:${esc(notes)}`)
+  const { things } = getRoots(doc)
+  for (const l of linksOf(doc, id)) {
+    if (dirFor(l, id) === 'in') continue // RELATED points from this card to the other
+    const other = l.from === id ? l.to : l.from
+    const cat = categoryOf(doc, l.category)
+    if (kindOf(things.get(other)) === KIND.org) continue
+    lines.push(`RELATED${cat.vcard ? `;TYPE=${cat.vcard}` : ''};LABEL="${cat.label.replace(/"/g, "'")}":urn:uuid:${other}`)
+  }
+  lines.push(rev(p), 'END:VCARD')
+  return lines.map(fold).join('\r\n')
+}
+
+function orgCard(id: string, t: YThing): string {
+  const name = displayName(t)
+  const lines = ['BEGIN:VCARD', 'VERSION:4.0', 'KIND:org', `UID:urn:uuid:${id}`, `FN:${esc(name)}`, `ORG:${esc(name)}`]
+  for (const [, p] of propsOf(t, 'url')) if (propValue(p).trim()) lines.push(`URL:${propValue(p).trim()}`)
+  const notes = notesText(t)
+  if (notes) lines.push(`NOTE:${esc(notes)}`)
+  lines.push(rev(t), 'END:VCARD')
   return lines.map(fold).join('\r\n')
 }
 
 export function exportVCards(doc: Y.Doc, ids?: string[]): string {
-  const { persons } = getRoots(doc)
   const cards: string[] = []
-  for (const [id, p] of persons) {
-    if (isDeleted(p)) continue
-    if (ids && !ids.includes(id)) continue
-    cards.push(personCard(doc, id, p))
+  for (const [id, t] of getRoots(doc).things) {
+    if (isDeleted(t) || (ids && !ids.includes(id))) continue
+    if (kindOf(t) === KIND.person) cards.push(personCard(doc, id, t))
+    else if (kindOf(t) === KIND.org) cards.push(orgCard(id, t))
   }
   return cards.join('\r\n') + '\r\n'
 }
 
 // ------------------------------------------------------------------ import
 
-type Prop = { name: string; params: Record<string, string[]>; value: string }
+type Prop = { group: string; name: string; params: Record<string, string[]>; value: string }
 
 const unesc = (v: string) => v.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1')
 
@@ -117,7 +142,9 @@ function parseCards(text: string): Prop[][] {
     const head = line.slice(0, colon)
     let value = line.slice(colon + 1)
     const [rawName, ...rawParams] = head.split(';')
-    const name = rawName.replace(/^[^.]+\./, '').toUpperCase() // strip Apple "item1." groups
+    const dot = rawName.indexOf('.')
+    const group = dot > 0 ? rawName.slice(0, dot).toLowerCase() : ''
+    const name = rawName.slice(dot + 1).toUpperCase()
     const params: Record<string, string[]> = {}
     for (const rp of rawParams) {
       const [k, v] = rp.includes('=') ? rp.split('=') : ['TYPE', rp]
@@ -128,15 +155,12 @@ function parseCards(text: string): Prop[][] {
     else if (name === 'END' && value.toUpperCase() === 'VCARD') {
       if (cur) cards.push(cur)
       cur = null
-    } else cur?.push({ name, params, value })
+    } else cur?.push({ group, name, params, value })
   }
   return cards
 }
 
-const typeOf = (params: Record<string, string[]>, allowed: string[], fallback: string) =>
-  (params.TYPE ?? []).find((t) => allowed.includes(t)) ?? fallback
-
-function normalizeBday(v: string) {
+function normalizeDate(v: string) {
   const m = v.match(/^(\d{4})-?(\d{2})-?(\d{2})/)
   return m ? `${m[1]}-${m[2]}-${m[3]}` : v
 }
@@ -163,94 +187,114 @@ export type ImportResult = { created: number; updated: number; photos: { personI
 
 /**
  * Import vCards (2.1/3.0/4.0, also Apple/Google exports). A card whose UID matches an existing
- * person is merged into it (only values that are not there yet are added), so re-importing an
- * export does not create duplicates. RELATED entries between imported cards become connections.
+ * person/organisation is merged into it (only values that are not there yet are added), so
+ * re-importing an export creates no duplicates. RELATED entries become connections.
  */
 export function importVCards(doc: Y.Doc, user: string, text: string): ImportResult {
-  const { persons } = getRoots(doc)
+  const { things } = getRoots(doc)
   const result: ImportResult = { created: 0, updated: 0, photos: [] }
-  const uidToPerson = new Map<string, string>()
+  const uidToThing = new Map<string, string>()
   const related: { from: string; uid: string; type?: string }[] = []
+  const alive = (id?: string) => !!id && things.has(id) && !isDeleted(things.get(id))
 
   doc.transact(() => {
     for (const card of parseCards(text)) {
+      const isOrg = card.some((p) => p.name === 'KIND' && p.value.toLowerCase() === 'org')
       const uidProp = card.find((p) => p.name === 'UID')?.value.replace(/^urn:uuid:/i, '')
-      const existingId = uidProp && persons.has(uidProp) && !isDeleted(persons.get(uidProp)) ? uidProp : undefined
-      const id = existingId ?? createPerson(doc, user)
-      const p = persons.get(id)!
+      const existingId = alive(uidProp) ? uidProp : undefined
+      const id = existingId ?? createThing(doc, user, isOrg ? KIND.org : KIND.person)
+      const t = things.get(id)!
       if (existingId) result.updated++
       else result.created++
-      if (uidProp) uidToPerson.set(uidProp, id)
+      if (uidProp) uidToThing.set(uidProp, id)
 
-      const have = new Set(entriesOf(p).map(([, e]) => `${e.get('field')}|${String(e.get('value')).trim().toLowerCase()}`))
-      const add = (field: FieldKey, value: string, type?: string) => {
-        value = value.trim()
-        if (!value) return
-        const key = `${field}|${value.toLowerCase()}`
-        if (have.has(key)) return
-        have.add(key)
-        addEntry(doc, user, p, field, { value, type })
+      const groupLabels = new Map<string, string>()
+      for (const p of card)
+        if (p.name === 'X-ABLABEL' && p.group) {
+          const raw = unesc(p.value)
+          const apple = raw.match(/^_\$!<(.+)>!\$_$/)
+          groupLabels.set(p.group, apple ? (APPLE_LABELS[apple[1].toLowerCase()] ?? apple[1]) : raw)
+        }
+      const labelOf = (p: Prop) => {
+        if (p.group && groupLabels.has(p.group)) return groupLabels.get(p.group)
+        for (const ty of p.params.TYPE ?? []) if (TYPE_TO_LABEL[ty]) return TYPE_TO_LABEL[ty]
+        return undefined
       }
 
-      let hasN = false
+      const sig = (key: string, value: string, label?: string) => `${key}|${(label ?? '').toLowerCase()}|${value.trim().toLowerCase()}`
+      const have = new Set(propsOf(t).map(([, p]) => sig(p.get('key') as string, propValue(p), p.get('label') as string)))
+      const add = (key: string, value: string, label?: string, textValue = false) => {
+        value = value.trim()
+        if (!value || have.has(sig(key, value, label))) return
+        have.add(sig(key, value, label))
+        addProp(doc, user, t, key, { value, label, text: textValue })
+      }
+
+      let hasName = false
       for (const prop of card) {
         const v = prop.value
         switch (prop.name) {
           case 'N': {
+            if (isOrg) break
             const [family = '', given = '', additional = '', prefix = '', suffix = ''] = v.split(/(?<!\\);/).map(unesc)
             add('familyName', family)
             add('givenName', given)
             add('additionalName', additional)
             add('prefix', prefix)
             add('suffix', suffix)
-            hasN = !!(family || given)
+            hasName = !!(family || given)
             break
           }
           case 'NICKNAME':
-            v.split(/(?<!\\),/).forEach((n) => add('nickname', unesc(n)))
+            if (!isOrg) v.split(/(?<!\\),/).forEach((n) => add('nickname', unesc(n)))
             break
           case 'ORG':
-            add('org', unesc(v.split(/(?<!\\);/)[0]))
+            if (isOrg) {
+              add('name', unesc(v.split(/(?<!\\);/)[0]))
+              hasName = true
+            } else add('org', unesc(v.split(/(?<!\\);/)[0]))
             break
           case 'TITLE':
-            add('title', unesc(v))
+            if (!isOrg) add('title', unesc(v))
             break
           case 'BDAY':
-            add('bday', normalizeBday(v))
+            add('date', normalizeDate(v), 'Geburtstag')
+            break
+          case 'ANNIVERSARY':
+            add('date', normalizeDate(v), 'Jahrestag')
+            break
+          case 'X-ABDATE':
+            add('date', normalizeDate(v), labelOf(prop) ?? 'Datum')
             break
           case 'TEL':
-            add('tel', v.replace(/^tel:/i, ''), typeOf(prop.params, ['cell', 'home', 'work'], prop.params.TYPE?.includes('mobile') ? 'cell' : 'other'))
+            add('tel', v.replace(/^tel:/i, ''), labelOf(prop))
             break
           case 'EMAIL':
-            add('email', v, typeOf(prop.params, ['home', 'work'], 'other'))
+            add('email', v, labelOf(prop))
             break
           case 'URL':
-            add('url', v, typeOf(prop.params, ['home', 'work'], 'other'))
+            add('url', v, labelOf(prop))
             break
           case 'ADR': {
-            const parts = v.split(/(?<!\\);/).map(unesc).map((s) => s.trim())
-            const [, ext, street, city, region, zip, country] = parts
+            const [, ext, street, city, region, zip, country] = v.split(/(?<!\\);/).map(unesc).map((s) => s.trim())
             const line = [ext, street, [zip, city].filter(Boolean).join(' '), region, country].filter(Boolean).join(', ')
-            add('adr', line, typeOf(prop.params, ['home', 'work'], 'other'))
+            add('adr', line, labelOf(prop))
             break
           }
           case 'X-SOCIALPROFILE': {
-            const user = prop.params['X-USER']?.[0] ?? v.replace(/^https?:\/\/(www\.)?[^/]+\//i, '').replace(/\/$/, '')
-            add('social', unesc(user), (prop.params.TYPE ?? [])[0] ?? 'other')
+            const name = prop.params['X-USER']?.[0] ?? v.replace(/^https?:\/\/(www\.)?[^/]+\//i, '').replace(/\/$/, '')
+            const service = (prop.params.TYPE ?? [])[0]
+            add('social', unesc(name), service ? service.charAt(0).toUpperCase() + service.slice(1) : undefined)
             break
           }
           case 'X-INSTAGRAM':
-            add('social', unesc(v), 'instagram')
+            add('social', unesc(v), 'Instagram')
             break
-          case 'NOTE': {
-            const note = unesc(v).trim()
-            if (note && !notesOf(p).some(([, n]) => (n.get('text') as Y.Text).toString().trim() === note)) addNote(doc, user, p, note)
+          case 'NOTE':
+            add('note', unesc(v), undefined, true)
             break
-          }
-          case 'CATEGORIES':
-            setTags(doc, user, p, [...tagsOf(p), ...v.split(/(?<!\\),/).map(unesc)])
-            break
-          case 'PHOTO': {
+          case 'PHOTO':
+          case 'LOGO': {
             const blob = photoFromProp(prop)
             if (blob) result.photos.push({ personId: id, blob })
             break
@@ -260,17 +304,16 @@ export function importVCards(doc: Y.Doc, user: string, text: string): ImportResu
             break
         }
       }
-      if (!hasN) {
+      if (!hasName) {
         const fn = card.find((x) => x.name === 'FN')?.value
-        if (fn && !firstValue(p, 'givenName') && !firstValue(p, 'familyName')) add('givenName', unesc(fn))
+        if (fn) add(isOrg ? 'name' : 'givenName', unesc(fn))
       }
     }
 
     for (const r of related) {
-      const to = uidToPerson.get(r.uid) ?? (persons.has(r.uid) && !isDeleted(persons.get(r.uid)) ? r.uid : undefined)
+      const to = uidToThing.get(r.uid) ?? (alive(r.uid) ? r.uid : undefined)
       if (!to || to === r.from) continue
-      const category = r.type === 'sibling' ? 'sibling' : 'knows'
-      connectAll(doc, user, [r.from, to], category, 'ab')
+      connectAll(doc, user, [r.from, to], r.type === 'sibling' ? 'sibling' : 'knows', 'ab')
     }
   })
   return result

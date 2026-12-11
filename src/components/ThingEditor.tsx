@@ -1,0 +1,259 @@
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Download, History, Star, Trash2, Undo2 } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useApp } from '@/context'
+import {
+  fieldsFor,
+  ORG_ADDABLE,
+  PERSON_ADDABLE,
+  PERSON_LIST_ALWAYS,
+  PERSON_LIST_KEYS,
+  PERSON_NAME_ALWAYS,
+  PERSON_NAME_KEYS,
+  type FieldDef,
+} from '@/model/fields'
+import {
+  addLink,
+  addProp,
+  categoryOf,
+  dirFor,
+  displayName,
+  getThing,
+  kindOf,
+  liveCategories,
+  linksOf,
+  propsOf,
+  setCore,
+  softDeleteThing,
+  val,
+  type Link,
+} from '@/model/ops'
+import { getRoots, KIND, type YThing } from '@/model/schema'
+import { download, exportVCards, fileSafe } from '@/model/vcard'
+import { cn } from '@/lib/utils'
+import { Dot } from './Categories'
+import { fmtTime, LabelDatalists, NoteRow, PropRow } from './Fields'
+import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
+import { HistoryDialog, PhotoDialog } from './PersonDialogs'
+import { PersonPicker } from './PersonPicker'
+import { ThingAvatar } from './ThingAvatar'
+
+type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[] }
+const LAYOUTS: Record<string, Layout> = {
+  person: { nameKeys: PERSON_NAME_KEYS, nameAlways: PERSON_NAME_ALWAYS, listKeys: PERSON_LIST_KEYS, listAlways: PERSON_LIST_ALWAYS, addable: PERSON_ADDABLE },
+  org: { nameKeys: ['name'], nameAlways: ['name'], listKeys: ['url'], listAlways: [], addable: ORG_ADDABLE },
+}
+/** fields whose rows carry a small fixed caption instead of an editable label */
+const CAPTIONED = (def: FieldDef) => !def.labels
+
+function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout: Layout; fields: Record<string, FieldDef>; lastAdded: string | null }) {
+  const rows: ReactNode[] = []
+  for (const key of layout.nameKeys) {
+    const def = fields[key]
+    const props = propsOf(thing, key)
+    const always = layout.nameAlways.includes(key)
+    if (!props.length && always) rows.push(<PropRow key={`${key}-0`} thing={thing} def={def} fixedLabel={def.label} removable={false} />)
+    props.forEach(([id, p], i) =>
+      rows.push(
+        <PropRow key={i === 0 ? `${key}-0` : id} thing={thing} def={def} propId={id} prop={p} fixedLabel={def.label} removable={!always || i > 0} autoFocus={id === lastAdded} />,
+      ),
+    )
+  }
+  return <Group>{rows}</Group>
+}
+
+function ListGroup({ thing, def, always, lastAdded, onAdd }: { thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
+  const { doc, user } = useApp()
+  const props = propsOf(thing, def.key)
+  if (!props.length && !always) return null
+  const fixed = CAPTIONED(def) ? def.label : undefined
+  return (
+    <Group>
+      {!props.length && <PropRow key={`${def.key}-0`} thing={thing} def={def} fixedLabel={fixed} removable={false} defaultLabel={def.labels?.[0]} />}
+      {props.map(([id, p], i) => (
+        <PropRow key={i === 0 ? `${def.key}-0` : id} thing={thing} def={def} propId={id} prop={p} fixedLabel={fixed} removable autoFocus={id === lastAdded} />
+      ))}
+      {props.length > 0 && <AddRow label={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: def.labels?.[0] }))} />}
+    </Group>
+  )
+}
+
+const DirIcon = ({ d }: { d: 'out' | 'in' | 'both' }) =>
+  d === 'both' ? <ArrowLeftRight className="size-3" /> : d === 'out' ? <ArrowRight className="size-3" /> : <ArrowLeft className="size-3" />
+
+/** Linked people and organisations, shown like the contact list (avatar, name, category badges). */
+function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
+  const { doc, user, select, clickThing } = useApp()
+  const byOther = new Map<string, Link[]>()
+  for (const l of linksOf(doc, id)) {
+    const other = l.from === id ? l.to : l.from
+    byOther.set(other, [...(byOther.get(other) ?? []), l])
+  }
+  const others = [...byOther.entries()].sort((a, b) => displayName(getThing(doc, a[0])).localeCompare(displayName(getThing(doc, b[0])), 'de'))
+  const isOrg = kindOf(thing) === KIND.org
+  return (
+    <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${others.length})`}>
+      {others.map(([other, links]) => {
+        const ot = getThing(doc, other)
+        return (
+          <div key={other} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50">
+            <button onClick={() => clickThing(other, false)} title="Öffnen">
+              <ThingAvatar thing={ot} size={36} />
+            </button>
+            <button className="min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: id, b: other })}>
+              <span className="block truncate text-sm font-medium">{displayName(ot)}</span>
+              <span className="mt-0.5 flex flex-wrap gap-1">
+                {links.map((l) => {
+                  const cat = categoryOf(doc, l.category)
+                  return (
+                    <span key={l.id} className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                      <Dot color={cat.color} className="size-2" />
+                      {cat.label}
+                      <DirIcon d={dirFor(l, id)} />
+                    </span>
+                  )
+                })}
+              </span>
+            </button>
+          </div>
+        )
+      })}
+      <PersonPicker
+        label={isOrg ? 'Person hinzufügen' : 'Verbindung hinzufügen'}
+        exclude={[id]}
+        kinds={isOrg ? [KIND.person] : [KIND.person, KIND.org]}
+        onPick={(other) => {
+          const otherIsOrg = kindOf(getThing(doc, other)) === KIND.org
+          const target = isOrg || otherIsOrg ? 'org' : 'person'
+          const category = liveCategories(doc, target)[0]?.id ?? 'knows'
+          if (isOrg) addLink(doc, user, other, id, category, 'ab')
+          else addLink(doc, user, id, other, category, otherIsOrg ? 'ab' : 'both')
+          select({ kind: 'pair', a: id, b: other })
+        }}
+      />
+    </Group>
+  )
+}
+
+function ActionButton({ icon, label, onClick, active }: { icon: ReactNode; label: string; onClick: () => void; active?: boolean }) {
+  return (
+    <button className="flex w-16 flex-col items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground" onClick={onClick}>
+      <span className={cn('flex size-10 items-center justify-center rounded-full bg-background shadow-xs ring-1 ring-black/5', active && 'text-amber-500')}>{icon}</span>
+      {label}
+    </button>
+  )
+}
+
+export function ThingEditor({ id }: { id: string }) {
+  const { doc, user, select, clickThing } = useApp()
+  const { core } = getRoots(doc)
+  const t = getThing(doc, id)
+  const [lastAdded, setLastAdded] = useState<string | null>(null)
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
+  const kind = kindOf(t) === KIND.org ? KIND.org : KIND.person
+  const isOrg = kind === KIND.org
+  const layout = LAYOUTS[kind]
+  const fields = fieldsFor(kind)
+  const deleted = !!t.get('deletedAt')
+  const mergedInto = t.get('mergedInto') as string | undefined
+  const name = displayName(t)
+  const sub = isOrg ? 'Organisation' : [val(t, 'title'), val(t, 'org')].filter(Boolean).join(' · ')
+  const notes = propsOf(t, 'note')
+  const add = (key: string) => {
+    const def = fields[key]
+    setLastAdded(addProp(doc, user, t, key, { label: def.labels?.[0], text: def.input === 'note' }))
+  }
+
+  return (
+    <div className="pb-8">
+      <LabelDatalists fields={fields} />
+      <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
+        <button onClick={() => setPhotoOpen(true)} title={isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}>
+          <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} />
+        </button>
+        <button className="text-xs font-medium text-primary" onClick={() => setPhotoOpen(true)}>
+          {isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}
+        </button>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>
+        {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
+        <div className="mt-3 flex gap-2">
+          <ActionButton icon={<Download className="size-4" />} label="vCard" onClick={() => download(`${fileSafe(name)}.vcf`, exportVCards(doc, [id]), 'text/vcard')} />
+          <ActionButton icon={<History className="size-4" />} label="Verlauf" onClick={() => setHistoryOpen(true)} />
+          {!isOrg && (
+            <ActionButton icon={<Star className={cn('size-4', core.has(id) && 'fill-current')} />} label="Kern" active={core.has(id)} onClick={() => setCore(doc, id, !core.has(id))} />
+          )}
+          {deleted ? (
+            <ActionButton icon={<Undo2 className="size-4" />} label="Zurück" onClick={() => softDeleteThing(doc, user, id, false)} />
+          ) : (
+            <ActionButton
+              icon={<Trash2 className="size-4" />}
+              label="Löschen"
+              onClick={() => {
+                softDeleteThing(doc, user, id)
+                select({ kind: 'none' })
+              }}
+            />
+          )}
+        </div>
+      </div>
+
+      {deleted && (
+        <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+          {mergedInto ? (
+            <>
+              Zusammengeführt in{' '}
+              <button className="font-medium underline" onClick={() => clickThing(mergedInto, false)}>
+                {displayName(getThing(doc, mergedInto))}
+              </button>
+              .
+            </>
+          ) : (
+            <>Im Papierkorb (von {String(t.get('deletedBy') ?? '?')}).</>
+          )}
+        </p>
+      )}
+
+      <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
+      {layout.listKeys.map((key) => (
+        <ListGroup key={key} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
+      ))}
+
+      {notes.length > 0 && (
+        <Group title="Notizen">
+          {notes.map(([nid, n]) => (
+            <NoteRow key={nid} thing={t} propId={nid} prop={n} removable placeholder={isOrg ? 'Notiz' : 'Woher kennen wir die Person? …'} />
+          ))}
+        </Group>
+      )}
+
+      <Group>
+        <DropdownMenu>
+          <DropdownMenuTrigger className={addRowClass}>
+            <AddRowContent label="Feld hinzufügen" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56">
+            {layout.addable.map((key) => (
+              <DropdownMenuItem key={key} onClick={() => add(key)}>
+                {fields[key].label}
+                {propsOf(t, key).length > 0 && <span className="ml-auto text-xs text-muted-foreground">weitere</span>}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </Group>
+
+      <ConnectionsGroup id={id} thing={t} />
+
+      <p className="px-6 text-center text-xs text-muted-foreground">
+        Angelegt {fmtTime(t.get('createdAt'))} von {String(t.get('createdBy') ?? '?')}
+        <br />
+        Geändert {fmtTime(t.get('updatedAt'))} von {String(t.get('updatedBy') ?? '?')}
+      </p>
+
+      <PhotoDialog thing={t} open={photoOpen} onOpenChange={setPhotoOpen} />
+      <HistoryDialog thingId={id} open={historyOpen} onOpenChange={setHistoryOpen} />
+    </div>
+  )
+}

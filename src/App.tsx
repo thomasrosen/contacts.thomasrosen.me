@@ -1,22 +1,24 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { AppSidebar } from '@/components/AppSidebar'
+import { ChevronLeft, CloudOff, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { Graph } from '@/components/Graph'
-import { Header, useSyncStatus } from '@/components/Header'
-import { PersonEditor } from '@/components/PersonEditor'
+import { ListPanel } from '@/components/ListPanel'
+import { useSyncStatus } from '@/components/Settings'
+import { ThingEditor } from '@/components/ThingEditor'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Sidebar, SidebarContent, SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar'
-import { TooltipProvider } from '@/components/ui/tooltip'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
-import { Ctx, LeftSidebarCtx, useApp, type Filter, type Selection, type View } from '@/context'
+import { Ctx, useApp, type Selection, type View } from '@/context'
+import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
-import { currentPhoto } from '@/model/ops'
+import { EMPTY_FILTER, type Filter } from '@/model/filter'
+import { currentPhoto, liveThings } from '@/model/ops'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
-import { getRoots } from '@/model/schema'
+import { getRoots, SCHEMA_VERSION } from '@/model/schema'
 import { getSync } from '@/model/sync'
+import { cn } from '@/lib/utils'
 
 const COLORS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777']
 
@@ -70,42 +72,29 @@ function Login({ onDone }: { onDone: (s: { user: string; key: string }) => void 
   )
 }
 
-/** Exposes the outer (left) sidebar's toggle to components inside the inner (right) provider. */
-function LeftBridge({ children }: { children: ReactNode }) {
-  const { toggleSidebar, setOpenMobile } = useSidebar()
-  const value = useMemo(() => ({ toggle: toggleSidebar, closeMobile: () => setOpenMobile(false) }), [toggleSidebar, setOpenMobile])
-  return <LeftSidebarCtx.Provider value={value}>{children}</LeftSidebarCtx.Provider>
-}
-
-function EditorSidebar() {
-  const { selection } = useApp()
-  const { isMobile, setOpen, setOpenMobile } = useSidebar()
-  const key = selection.kind === 'persons' ? selection.ids.join(',') : selection.kind === 'connection' ? selection.id : ''
-  // open the details panel whenever something gets selected
-  useEffect(() => {
-    if (!key) {
-      if (isMobile) setOpenMobile(false)
-      return
-    }
-    if (isMobile) setOpenMobile(true)
-    else setOpen(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
-
+/** Details of the selection. Only shown while something is selected; closing clears the selection. */
+function EditorPanel() {
+  const { selection, select, compact } = useApp()
+  if (selection.kind === 'none') return null
   return (
-    <Sidebar side="right" collapsible="offcanvas" className="border-l">
-      <SidebarContent className="bg-muted/40">
-        {selection.kind === 'persons' && selection.ids.length === 1 && <PersonEditor key={selection.ids[0]} id={selection.ids[0]} />}
-        {selection.kind === 'persons' && selection.ids.length > 1 && <MultiPanel ids={selection.ids} />}
-        {selection.kind === 'connection' && <ConnectionEditor key={selection.id} id={selection.id} />}
-        {selection.kind === 'none' && (
-          <div className="flex h-full flex-col items-center justify-center gap-1 p-6 text-center text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">Nichts ausgewählt</p>
-            <p>⌘-Klick wählt mehrere aus.</p>
-          </div>
+    <div className="flex h-full flex-col bg-muted">
+      <div className="flex shrink-0 items-center px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1">
+        {compact ? (
+          <Button variant="ghost" size="sm" className="text-primary" onClick={() => select({ kind: 'none' })}>
+            <ChevronLeft /> Zurück
+          </Button>
+        ) : (
+          <Button variant="ghost" size="icon-sm" className="ml-auto" title="Schließen (Esc)" onClick={() => select({ kind: 'none' })}>
+            <X />
+          </Button>
         )}
-      </SidebarContent>
-    </Sidebar>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {selection.kind === 'things' && selection.ids.length === 1 && <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />}
+        {selection.kind === 'things' && selection.ids.length > 1 && <MultiPanel ids={selection.ids} />}
+        {selection.kind === 'pair' && <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />}
+      </div>
+    </div>
   )
 }
 
@@ -116,8 +105,7 @@ function PhotoSync() {
   useEffect(() => {
     if (!online) return
     void flushPendingPhotos()
-    const ids = [...getRoots(doc).persons.values()].map((p) => currentPhoto(p)).filter((x): x is string => !!x)
-    void prefetchPhotos(ids)
+    void prefetchPhotos(liveThings(doc).map(([, t]) => currentPhoto(t)).filter((x): x is string => !!x))
   }, [online, doc])
   useEffect(() => {
     const f = () => void flushPendingPhotos()
@@ -127,74 +115,117 @@ function PhotoSync() {
   return null
 }
 
+/** Shown while this device only has data in an older format (converted by the server on first sync). */
+function UpgradeNotice() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2 bg-muted/30 p-6 text-center">
+      <CloudOff className="size-8 text-muted-foreground" />
+      <p className="font-medium">Neues Datenformat</p>
+      <p className="max-w-80 text-sm text-muted-foreground">
+        Diese Version speichert Kontakte in einem neuen Format. Bitte einmal mit dem Internet verbinden, dann geht es automatisch weiter.
+      </p>
+    </div>
+  )
+}
+
+const loadFilter = (): Filter => {
+  try {
+    return { ...EMPTY_FILTER, ...JSON.parse(localStorage.getItem('filter') ?? '{}'), query: '' }
+  } catch {
+    return EMPTY_FILTER
+  }
+}
+
 function Main({ user, accessKey }: { user: string; accessKey: string }) {
   const sync = useMemo(() => getSync(accessKey), [accessKey])
-  const { doc, provider } = sync
+  const { doc, provider, status } = sync
+  const compact = useCompact()
   const [selection, setSelection] = useState<Selection>({ kind: 'none' })
   const [view, setView] = useState<View>('all')
-  const [filter, setFilter] = useState<Filter>({ query: '', categories: [] })
+  const [filter, setFilter] = useState<Filter>(loadFilter)
+  const [listOpen, setListOpen] = useState(true)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   useDocVersion(doc)
   const presence: PresenceState[] = usePresence(provider).map(([, s]) => s)
   useMemo(() => setPhotoKey(accessKey), [accessKey])
+  const [localReady, setLocalReady] = useState(sync.local.synced)
+  useEffect(() => void sync.local.whenSynced.then(() => setLocalReady(true)), [sync])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('filter', JSON.stringify({ ...filter, query: '' }))
+    } catch {
+      /* ignore */
+    }
+  }, [filter])
 
   useEffect(() => {
     const color = COLORS[[...user].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length]
-    const focus = selection.kind === 'persons' && selection.ids.length === 1 ? selection.ids[0] : selection.kind === 'connection' ? selection.id : null
+    const focus = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : null
     provider.awareness.setLocalState({ user: { name: user, color }, focus })
   }, [provider, user, selection])
 
-  const clickPerson = (id: string, additive: boolean) =>
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !(e.target as HTMLElement)?.closest?.('[role=dialog],[role=menu]')) setSelection({ kind: 'none' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const clickThing = (id: string, additive: boolean) =>
     setSelection((cur) => {
-      if (!additive) return { kind: 'persons', ids: [id] }
-      const ids = cur.kind === 'persons' ? cur.ids : []
+      if (!additive) return { kind: 'things', ids: [id] }
+      const ids = cur.kind === 'things' ? cur.ids : []
       const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
-      return next.length ? { kind: 'persons', ids: next } : { kind: 'none' }
+      return next.length ? { kind: 'things', ids: next } : { kind: 'none' }
     })
 
   const ctx = {
     doc,
     provider,
+    status,
     user,
     accessKey,
     selection,
     select: setSelection,
-    clickPerson,
+    clickThing,
     view,
     setView,
     filter,
     setFilter,
     openCategories: () => setCategoriesOpen(true),
+    compact,
+    listOpen,
+    setListOpen,
   }
+
+  const oldFormat = localReady && ((getRoots(doc).meta.get('schemaVersion') as number) ?? 0) < SCHEMA_VERSION && doc.getMap('persons').size > 0
+  const editing = selection.kind !== 'none'
 
   return (
     <Ctx.Provider value={ctx}>
-      <TooltipProvider>
-        <SidebarProvider shortcut="b" cookieName="sidebar_left" className="h-svh" style={{ '--sidebar-width': '340px' } as CSSProperties}>
-          <LeftBridge>
-            <AppSidebar presence={presence} online={provider.wsconnected} />
-            <SidebarInset className="h-svh min-w-0 overflow-hidden">
-              <SidebarProvider
-                shortcut="i"
-                cookieName="sidebar_right"
-                defaultOpen={false}
-                className="h-full min-h-0"
-                style={{ '--sidebar-width': '26rem' } as CSSProperties}
-              >
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <Header presence={presence} />
-                  <div className="min-h-0 flex-1">
-                    <Graph presence={presence} />
-                  </div>
-                </div>
-                <EditorSidebar />
-              </SidebarProvider>
-            </SidebarInset>
-          </LeftBridge>
-        </SidebarProvider>
-        <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
-        <PhotoSync />
-      </TooltipProvider>
+      {oldFormat ? (
+        <UpgradeNotice />
+      ) : (
+        <div className="relative flex h-svh overflow-hidden">
+          {listOpen && (
+            <aside className={cn(compact ? 'absolute inset-0 z-20' : 'w-80 shrink-0 border-r')}>
+              <ListPanel presence={presence} />
+            </aside>
+          )}
+          <main className="relative min-w-0 flex-1">
+            <Graph presence={presence} />
+          </main>
+          {editing && (
+            <aside className={cn(compact ? 'absolute inset-0 z-30 animate-in duration-200 slide-in-from-right-8 fade-in-0' : 'w-[26rem] shrink-0 border-l')}>
+              <EditorPanel />
+            </aside>
+          )}
+        </div>
+      )}
+      <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
+      <PhotoSync />
     </Ctx.Provider>
   )
 }

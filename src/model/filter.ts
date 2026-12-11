@@ -1,46 +1,50 @@
 import type * as Y from 'yjs'
-import type { Filter } from '@/context'
-import { getRoots, type FieldKey, type YConnection, type YRelation } from './schema'
-import { displayName, entriesOf, isDeleted, liveConnections, relationsOf } from './ops'
+import { getRoots, KIND, type YThing } from './schema'
+import { displayName, isDeleted, kindOf, liveLinks, propsOf, propValue, type Link } from './ops'
 
-const NAME_KEYS: FieldKey[] = ['givenName', 'familyName', 'additionalName', 'nickname']
+export type Filter = { query: string; categories: string[]; coreOnly: boolean; showOrgs: boolean }
+export const EMPTY_FILTER: Filter = { query: '', categories: [], coreOnly: false, showOrgs: true }
+export const filterActive = (f: Filter) => !!f.categories.length || f.coreOnly || !f.showOrgs
 
-/** Search only looks at names: display name, first/last/middle names and nicknames. */
-export function matchesName(p: Y.Map<unknown>, query: string) {
+const NAME_KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']
+/** Kinds that appear in the list and as graph nodes. */
+export const NODE_KINDS: string[] = [KIND.person, KIND.org]
+
+/** Search only looks at names (display name, first/last/middle names, nicknames, org names). */
+export function matchesName(t: YThing, query: string) {
   const q = query.trim().toLowerCase()
   if (!q) return true
-  if (displayName(p).toLowerCase().includes(q)) return true
-  return entriesOf(p).some(([, e]) => NAME_KEYS.includes(e.get('field') as FieldKey) && String(e.get('value') ?? '').toLowerCase().includes(q))
+  if (displayName(t).toLowerCase().includes(q)) return true
+  return propsOf(t).some(([, p]) => NAME_KEYS.includes(p.get('key') as string) && propValue(p).toLowerCase().includes(q))
 }
 
-export const relationPasses = (r: YRelation, filter: Filter) => !filter.categories.length || filter.categories.includes(r.get('category') as string)
-
-/** Live connections with only the relations that pass the category filter (connections without any are dropped). */
-export function filteredConnections(doc: Y.Doc, filter: Filter): { id: string; c: YConnection; relations: [string, YRelation][] }[] {
-  return liveConnections(doc)
-    .map(([id, c]) => ({ id, c, relations: relationsOf(c, false, doc).filter(([, r]) => relationPasses(r, filter)) }))
-    .filter((x) => x.relations.length)
-}
+export const filteredLinks = (doc: Y.Doc, filter: Filter): Link[] =>
+  liveLinks(doc).filter((l) => !filter.categories.length || filter.categories.includes(l.category))
 
 /**
- * People matching the filter. With a category filter, only people that have at least one
- * relation of those categories are shown.
+ * Ids of people/organisations matching the filter.
+ * - trash: deleted ones instead of live ones
+ * - graph: organisations only when "showOrgs" is on (the list always shows them)
  */
-export function filteredPersonIds(doc: Y.Doc, filter: Filter, includeDeleted = false): string[] {
-  const { persons } = getRoots(doc)
+export function filteredIds(doc: Y.Doc, filter: Filter, opts: { trash?: boolean; graph?: boolean } = {}): string[] {
+  const { things, core } = getRoots(doc)
   let withCategory: Set<string> | null = null
-  if (filter.categories.length) {
+  if (filter.categories.length && !opts.trash) {
     withCategory = new Set()
-    for (const { c } of filteredConnections(doc, filter)) {
-      withCategory.add(c.get('a') as string)
-      withCategory.add(c.get('b') as string)
+    for (const l of filteredLinks(doc, filter)) {
+      withCategory.add(l.from)
+      withCategory.add(l.to)
     }
   }
   const out: string[] = []
-  for (const [id, p] of persons) {
-    if (!includeDeleted && isDeleted(p)) continue
+  for (const [id, t] of things) {
+    const kind = kindOf(t)
+    if (!NODE_KINDS.includes(kind)) continue
+    if (opts.trash ? !t.get('deletedAt') : isDeleted(t)) continue
+    if (kind === KIND.org && (filter.coreOnly || (opts.graph && !filter.showOrgs))) continue
+    if (kind === KIND.person && filter.coreOnly && !core.has(id)) continue
     if (withCategory && !withCategory.has(id)) continue
-    if (!matchesName(p, filter.query)) continue
+    if (!matchesName(t, filter.query)) continue
     out.push(id)
   }
   return out

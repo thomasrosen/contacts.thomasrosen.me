@@ -1,36 +1,47 @@
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation, type SimulationNodeDatum } from 'd3-force'
-import { Maximize, Minus, Plus } from 'lucide-react'
+import { Maximize, Minus, PanelLeftOpen, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { usePhotoSrc } from '@/hooks/usePhoto'
 import type { PresenceState } from '@/hooks/useY'
-import { filteredConnections, filteredPersonIds } from '@/model/filter'
-import { categoryOf, currentPhoto, displayName, initials } from '@/model/ops'
-import { getRoots, type Direction } from '@/model/schema'
+import { filteredIds, filteredLinks } from '@/model/filter'
+import { categoryOf, currentPhoto, dirRelative, displayName, getThing, initials, kindOf, pairKey, type Link } from '@/model/ops'
+import { getRoots, KIND, type Direction } from '@/model/schema'
 
-type Node = SimulationNodeDatum & { id: string; core: boolean }
-type Link = { id: string; source: Node | string; target: Node | string }
-/** One drawn line per category between two people. */
+type Node = SimulationNodeDatum & { id: string; core: boolean; org: boolean }
+type Edge = { key: string; a: string; b: string; source: Node | string; target: Node | string }
+/** One drawn line per category between two nodes (direction relative to a → b). */
 type Line = { category: string; color: string; label: string; dir: Direction }
 
-const radius = (core: boolean) => (core ? 24 : 16)
+const radius = (n: { core: boolean; org: boolean }) => (n.core ? 24 : n.org ? 18 : 16)
 
-function NodeDisc({ id, r, core, label }: { id: string; r: number; core: boolean; label: string }) {
+function NodeShape({ id, r, core, org, label }: { id: string; r: number; core: boolean; org: boolean; label: string }) {
   const { doc } = useApp()
-  const p = getRoots(doc).persons.get(id)
-  const src = usePhotoSrc(currentPhoto(p))
+  const t = getThing(doc, id)
+  const src = usePhotoSrc(currentPhoto(t))
+  const corner = r * 0.45
   return (
     <>
-      <clipPath id={`clip-${id}`}>
-        <circle r={r} />
-      </clipPath>
-      <circle r={r} className={core ? 'fill-zinc-700' : 'fill-zinc-400'} />
+      <clipPath id={`clip-${id}`}>{org ? <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={corner} /> : <circle r={r} />}</clipPath>
+      {org ? (
+        <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={corner} className={src ? 'fill-white stroke-zinc-300' : 'fill-slate-500'} strokeWidth={1} />
+      ) : (
+        <circle r={r} className={core ? 'fill-zinc-700' : 'fill-zinc-400'} />
+      )}
       {src ? (
-        <image href={src} x={-r} y={-r} width={r * 2} height={r * 2} clipPath={`url(#clip-${id})`} preserveAspectRatio="xMidYMid slice" />
+        <image
+          href={src}
+          x={org ? -r * 0.85 : -r}
+          y={org ? -r * 0.85 : -r}
+          width={org ? r * 1.7 : r * 2}
+          height={org ? r * 1.7 : r * 2}
+          clipPath={org ? undefined : `url(#clip-${id})`}
+          preserveAspectRatio={org ? 'xMidYMid meet' : 'xMidYMid slice'}
+        />
       ) : (
         <text textAnchor="middle" dy="0.35em" className="pointer-events-none fill-white font-semibold" style={{ fontSize: r * 0.75 }}>
-          {initials(p)}
+          {initials(t)}
         </text>
       )}
       <title>{label}</title>
@@ -38,13 +49,10 @@ function NodeDisc({ id, r, core, label }: { id: string; r: number; core: boolean
   )
 }
 
-/** Merge relations per category; direction becomes 'both' if both ways exist. */
-function linesFor(doc: Parameters<typeof categoryOf>[0], relations: [string, import('@/model/schema').YRelation][]): Line[] {
+/** Merge links of one pair per category; direction becomes 'both' if both ways exist. */
+function linesFor(doc: Parameters<typeof categoryOf>[0], a: string, links: Link[]): Line[] {
   const by = new Map<string, Set<Direction>>()
-  for (const [, r] of relations) {
-    const cat = r.get('category') as string
-    by.set(cat, new Set([...(by.get(cat) ?? []), r.get('dir') as Direction]))
-  }
+  for (const l of links) by.set(l.category, new Set([...(by.get(l.category) ?? []), dirRelative(l, a)]))
   return [...by.entries()].map(([category, dirs]) => {
     const c = categoryOf(doc, category)
     const dir: Direction = dirs.has('both') || (dirs.has('ab') && dirs.has('ba')) ? 'both' : dirs.has('ab') ? 'ab' : 'ba'
@@ -53,25 +61,33 @@ function linesFor(doc: Parameters<typeof categoryOf>[0], relations: [string, imp
 }
 
 /**
- * Force layout: connections are springs, core members are pulled strongly to the centre,
- * everyone else only weakly. Positions are computed, never stored.
+ * Force layout: links are springs, core members are pulled to the centre, everyone else only
+ * weakly. Positions are computed, never stored.
  */
 export function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, selection, clickPerson, select, filter } = useApp()
-  const { persons, core } = getRoots(doc)
+  const { doc, selection, clickThing, select, filter, listOpen, setListOpen } = useApp()
+  const { things, core } = getRoots(doc)
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 800, h: 600 })
   const [view, setView] = useState({ x: 0, y: 0, k: 1 })
   const [, setTick] = useState(0)
-  const sim = useRef<Simulation<Node, Link> | null>(null)
+  const sim = useRef<Simulation<Node, Edge> | null>(null)
   const nodesRef = useRef<Map<string, Node>>(new Map())
-  const [links, setLinks] = useState<Link[]>([])
+  const [edges, setEdges] = useState<Edge[]>([])
 
-  const nodeIds = filteredPersonIds(doc, filter)
+  const nodeIds = filteredIds(doc, filter, { graph: true })
   const visible = new Set(nodeIds)
-  const conns = filteredConnections(doc, filter).filter(({ c }) => visible.has(c.get('a') as string) && visible.has(c.get('b') as string))
-  const lineMap = new Map(conns.map(({ id, relations }) => [id, linesFor(doc, relations)]))
-  const signature = nodeIds.map((id) => id + (core.has(id) ? '*' : '')).join(',') + '|' + conns.map(({ id }) => id).join(',')
+  const pairs = new Map<string, { a: string; b: string; links: Link[] }>()
+  for (const l of filteredLinks(doc, filter)) {
+    if (!visible.has(l.from) || !visible.has(l.to)) continue
+    const key = pairKey(l.from, l.to)
+    const [a, b] = key.split('|')
+    const p = pairs.get(key) ?? { a, b, links: [] }
+    p.links.push(l)
+    pairs.set(key, p)
+  }
+  const lineMap = new Map([...pairs.entries()].map(([key, p]) => [key, linesFor(doc, p.a, p.links)]))
+  const signature = nodeIds.map((id) => id + (core.has(id) ? '*' : '')).join(',') + '|' + [...pairs.keys()].join(',')
 
   useEffect(() => {
     const el = containerRef.current!
@@ -82,26 +98,27 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
 
   useEffect(() => {
     if (!sim.current) {
-      sim.current = forceSimulation<Node, Link>()
+      sim.current = forceSimulation<Node, Edge>()
         .force('charge', forceManyBody().strength(-420))
-        .force('collide', forceCollide<Node>((d) => radius(d.core) + 18))
+        .force('collide', forceCollide<Node>((d) => radius(d) + 18))
         .on('tick', () => setTick((t) => t + 1))
     }
     const old = nodesRef.current
     const next = new Map<string, Node>()
     for (const id of nodeIds) {
       const prev = old.get(id)
-      next.set(id, prev ? { ...prev, core: core.has(id) } : { id, core: core.has(id), x: Math.random() * 60 - 30, y: Math.random() * 60 - 30 })
+      const base = { core: core.has(id), org: kindOf(things.get(id)) === KIND.org }
+      next.set(id, prev ? { ...prev, ...base } : { id, ...base, x: Math.random() * 60 - 30, y: Math.random() * 60 - 30 })
     }
     nodesRef.current = next
-    const ls: Link[] = conns.map(({ id, c }) => ({ id, source: c.get('a') as string, target: c.get('b') as string }))
+    const es: Edge[] = [...pairs.entries()].map(([key, p]) => ({ key, a: p.a, b: p.b, source: p.a, target: p.b }))
     const s = sim.current
     s.nodes([...next.values()])
-    s.force('link', forceLink<Node, Link>(ls).id((d) => d.id).distance((l) => 110 + 14 * (lineMap.get(l.id)?.length ?? 1)).strength(0.3))
+    s.force('link', forceLink<Node, Edge>(es).id((d) => d.id).distance((e) => 110 + 14 * (lineMap.get(e.key)?.length ?? 1)).strength(0.3))
     s.force('x', forceX<Node>(0).strength((d) => (d.core ? 0.2 : 0.04)))
     s.force('y', forceY<Node>(0).strength((d) => (d.core ? 0.2 : 0.04)))
     s.alpha(0.6).restart()
-    setLinks(ls)
+    setEdges(es)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature])
 
@@ -144,7 +161,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
       n.fx = null
       n.fy = null
       sim.current?.alphaTarget(0)
-      if (!d.moved) clickPerson(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
+      if (!d.moved) clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
     } else if (!d.moved) select({ kind: 'none' })
   }
   const zoomAt = (factor: number, mx = 0, my = 0) =>
@@ -157,8 +174,8 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
     zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left - size.w / 2, e.clientY - r.top - size.h / 2)
   }
 
-  const selectedIds = selection.kind === 'persons' ? selection.ids : []
-  const expanded = selection.kind === 'connection' ? selection.id : null
+  const selectedIds = selection.kind === 'things' ? selection.ids : []
+  const expanded = selection.kind === 'pair' ? pairKey(selection.a, selection.b) : null
   const focusColor = useMemo(() => {
     const m = new Map<string, string>()
     for (const s of presence) if (s.focus && s.user) m.set(s.focus, s.user.color)
@@ -186,21 +203,21 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
           ))}
         </defs>
         <g transform={`translate(${size.w / 2 + view.x},${size.h / 2 + view.y}) scale(${view.k})`}>
-          {links.map((l) => {
-            const s = l.source as Node, t = l.target as Node
+          {edges.map((e) => {
+            const s = e.source as Node, t = e.target as Node
             if (typeof s !== 'object' || typeof t !== 'object' || s.x == null || t.x == null) return null
-            const lines = lineMap.get(l.id) ?? []
-            const open = expanded === l.id
+            const lines = lineMap.get(e.key) ?? []
+            const open = expanded === e.key
             const dx = t.x! - s.x!, dy = t.y! - s.y!
             const len = Math.hypot(dx, dy) || 1
             const ux = dx / len, uy = dy / len
             const nx = -uy, ny = ux
             const spacing = open ? 18 : 3
-            const rs = radius(s.core) + 3, rt = radius(t.core) + 3
+            const rs = radius(s) + 3, rt = radius(t) + 3
             const angle = (Math.atan2(dy, dx) * 180) / Math.PI
             const readable = angle > 90 || angle < -90 ? angle + 180 : angle
             return (
-              <g key={l.id} className="cursor-pointer" onPointerDown={(e) => e.stopPropagation()} onClick={() => select({ kind: 'connection', id: l.id })}>
+              <g key={e.key} className="cursor-pointer" onPointerDown={(ev) => ev.stopPropagation()} onClick={() => select({ kind: 'pair', a: e.a, b: e.b })}>
                 <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} stroke="transparent" strokeWidth={lines.length * spacing + 14} />
                 {lines.map((ln, i) => {
                   const off = (i - (lines.length - 1) / 2) * spacing
@@ -223,7 +240,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
                       />
                       {open && (
                         <text
-                          transform={`translate(${(x1 + x2) / 2 + nx * 0},${(y1 + y2) / 2}) rotate(${readable})`}
+                          transform={`translate(${(x1 + x2) / 2},${(y1 + y2) / 2}) rotate(${readable})`}
                           dy={-4}
                           textAnchor="middle"
                           className="text-[10px] font-medium"
@@ -244,13 +261,15 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
           {nodes.map((n) => {
             const sel = selectedIds.includes(n.id)
             const other = focusColor.get(n.id)
-            const r = radius(n.core)
-            const name = displayName(persons.get(n.id))
+            const r = radius(n)
+            const name = displayName(things.get(n.id))
+            const ring = (pad: number, props: React.SVGProps<SVGRectElement & SVGCircleElement>) =>
+              n.org ? <rect x={-r - pad} y={-r - pad} width={(r + pad) * 2} height={(r + pad) * 2} rx={(r + pad) * 0.45} {...props} /> : <circle r={r + pad} {...props} />
             return (
               <g key={n.id} transform={`translate(${n.x ?? 0},${n.y ?? 0})`} className="cursor-pointer" onPointerDown={(e) => onPointerDown(e, n.id)}>
-                {other && <circle r={r + 7} fill="none" stroke={other} strokeWidth={3} strokeDasharray="4 3" />}
-                {sel && <circle r={r + 4} fill="none" stroke="#2563eb" strokeWidth={3} />}
-                <NodeDisc id={n.id} r={r} core={n.core} label={name} />
+                {other && ring(7, { fill: 'none', stroke: other, strokeWidth: 3, strokeDasharray: '4 3' })}
+                {sel && ring(4, { fill: 'none', stroke: '#2563eb', strokeWidth: 3 })}
+                <NodeShape id={n.id} r={r} core={n.core} org={n.org} label={name} />
                 <text textAnchor="middle" y={r + 14} className="pointer-events-none fill-foreground text-xs" paintOrder="stroke" stroke="white" strokeWidth={3}>
                   {name}
                 </text>
@@ -261,10 +280,26 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
       </svg>
       {nodes.length === 0 && (
         <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-          {filter.query || filter.categories.length ? 'Keine Treffer für den Filter.' : 'Noch keine Kontakte.'}
+          {filter.query || filter.categories.length || filter.coreOnly ? 'Keine Treffer für den Filter.' : 'Noch keine Kontakte.'}
         </p>
       )}
-      <div className="absolute right-3 bottom-3 flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10" onPointerDown={(e) => e.stopPropagation()}>
+      {!listOpen && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="absolute top-3 left-3 bg-background shadow-sm"
+          style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => setListOpen(true)}
+        >
+          <PanelLeftOpen /> Kontakte
+        </Button>
+      )}
+      <div
+        className="absolute right-3 bottom-3 flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10"
+        style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
         <Button variant="ghost" size="icon-sm" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25)}>
           <Plus />
         </Button>
