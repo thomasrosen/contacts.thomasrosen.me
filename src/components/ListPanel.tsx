@@ -1,5 +1,5 @@
-import { Building2, Check, ChevronDown, Filter as FilterIcon, PanelLeftClose, Plus, Star, Trash2, User, Users, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Building2, Check, ChevronDown, Filter as FilterIcon, Network, Plus, Star, Trash2, User, Users, X } from 'lucide-react'
+import { Fragment, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -23,13 +23,19 @@ import { PresenceDots } from './PresenceDots'
 import { SyncStatus, UserMenu } from './Settings'
 import { ThingAvatar } from './ThingAvatar'
 
+/** first letter for the A–Z sections (accents folded, other characters under #) */
+const initialOf = (name: string) => {
+  const c = name.replace(/^@/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase()
+  return /[A-Z]/.test(c) ? c : '#'
+}
+
 const VIEWS: { key: View; title: string; icon: typeof Users }[] = [
   { key: 'all', title: 'Alle Kontakte', icon: Users },
   { key: 'trash', title: 'Papierkorb', icon: Trash2 },
 ]
 
 export function ListPanel({ presence }: { presence: PresenceState[] }) {
-  const { doc, user, view, setView, filter, setFilter, selection, select, clickThing, compact, setListOpen } = useApp()
+  const { doc, user, view, setView, filter, setFilter, selection, select, clickThing, setListOpen } = useApp()
   const { things, core } = getRoots(doc)
   const [message, setMessage] = useState('')
   const selected = selection.kind === 'things' ? selection.ids : []
@@ -57,86 +63,84 @@ export function ListPanel({ presence }: { presence: PresenceState[] }) {
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="grid gap-2.5 border-b p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <DropdownMenu>
-            <DropdownMenuTrigger className="-ml-1.5 flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-base font-semibold hover:bg-sidebar-accent">
-              <viewInfo.icon className="size-4 text-muted-foreground" />
+            <DropdownMenuTrigger className="-ml-1 flex h-10 min-w-0 items-center gap-2 rounded-lg px-2 text-lg font-semibold hover:bg-sidebar-accent">
+              <viewInfo.icon className="size-5 text-muted-foreground" />
               <span className="truncate">{viewInfo.title}</span>
               <ChevronDown className="size-4 text-muted-foreground" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-52">
+            <DropdownMenuContent className="w-56">
               {VIEWS.map((v) => (
-                <DropdownMenuItem key={v.key} onClick={() => setView(v.key)}>
+                <DropdownMenuItem key={v.key} className="py-2.5 text-base" onClick={() => setView(v.key)}>
                   <v.icon /> <span className="flex-1">{v.title}</span>
                   {view === v.key && <Check />}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <span className="text-xs text-muted-foreground tabular-nums">{items.length}</span>
-          <div className="ml-auto flex gap-1">
+          <span className="text-sm text-muted-foreground tabular-nums">{items.length}</span>
+          <div className="ml-auto flex gap-2">
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant={filterActive(filter) ? 'secondary' : 'ghost'} size="icon-sm" title="Filter" />}>
-                <FilterIcon />
+              <DropdownMenuTrigger render={<Button size="icon-lg" className="size-10" title="Neu" />}>
+                <Plus className="size-5" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Anzeigen</DropdownMenuLabel>
-                  <DropdownMenuCheckboxItem checked={filter.coreOnly} closeOnClick={false} onCheckedChange={(v) => setFilter({ ...filter, coreOnly: v })}>
-                    <Star /> Nur Kernmitglieder
-                  </DropdownMenuCheckboxItem>
-                  <DropdownMenuCheckboxItem checked={filter.showOrgs} closeOnClick={false} onCheckedChange={(v) => setFilter({ ...filter, showOrgs: v })}>
-                    <Building2 /> Organisationen im Graph
-                  </DropdownMenuCheckboxItem>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Nach Verbindung</DropdownMenuLabel>
-                  {cats.map((c) => (
-                    <DropdownMenuCheckboxItem
-                      key={c.id}
-                      checked={filter.categories.includes(c.id)}
-                      closeOnClick={false}
-                      onCheckedChange={(v) => setFilter({ ...filter, categories: v ? [...filter.categories, c.id] : filter.categories.filter((x) => x !== c.id) })}
-                    >
-                      <Dot color={c.color} />
-                      {c.label}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuGroup>
-                {filterActive(filter) && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setFilter({ ...EMPTY_FILTER, query: filter.query })}>
-                      <X /> Filter zurücksetzen
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button size="icon-sm" title="Neu" />}>
-                <Plus />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuItem onClick={() => create(KIND.person)}>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem className="py-2.5 text-base" onClick={() => create(KIND.person)}>
                   <User /> Neue Person
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => create(KIND.org)}>
+                <DropdownMenuItem className="py-2.5 text-base" onClick={() => create(KIND.org)}>
                   <Building2 /> Neue Organisation
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="ghost" size="icon-sm" title="Liste schließen" onClick={() => setListOpen(false)}>
-              {compact ? <X /> : <PanelLeftClose />}
+            <Button variant="outline" className="h-10 gap-1.5 px-3" title="Graph anzeigen" onClick={() => setListOpen(false)}>
+              <Network className="size-4" /> Graph
             </Button>
           </div>
         </div>
-        <Input className="bg-background" placeholder="Name suchen…" value={filter.query} onChange={(e) => setFilter({ ...filter, query: e.target.value })} />
+        <div className="flex gap-2">
+          <Input className="h-10 min-w-0 flex-1 bg-background text-base" placeholder="Name suchen…" value={filter.query} onChange={(e) => setFilter({ ...filter, query: e.target.value })} />
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant={filterActive(filter) ? 'secondary' : 'outline'} size="icon-lg" className="size-10 shrink-0" title="Filter" />}>
+              <FilterIcon className="size-5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Anzeigen</DropdownMenuLabel>
+                <DropdownMenuCheckboxItem checked={filter.coreOnly} closeOnClick={false} onCheckedChange={(v) => setFilter({ ...filter, coreOnly: v })}>
+                  <Star /> Nur Kernmitglieder
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Nach Verbindung</DropdownMenuLabel>
+                {cats.map((c) => (
+                  <DropdownMenuCheckboxItem
+                    key={c.id}
+                    checked={filter.categories.includes(c.id)}
+                    closeOnClick={false}
+                    onCheckedChange={(v) => setFilter({ ...filter, categories: v ? [...filter.categories, c.id] : filter.categories.filter((x) => x !== c.id) })}
+                  >
+                    <Dot color={c.color} />
+                    {c.label}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuGroup>
+              {filterActive(filter) && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setFilter({ ...EMPTY_FILTER, query: filter.query, showOrgs: filter.showOrgs })}>
+                    <X /> Filter zurücksetzen
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
         {filterActive(filter) && (
           <div className="flex flex-wrap gap-1">
             {filter.coreOnly && <Chip onRemove={() => setFilter({ ...filter, coreOnly: false })}>Kernmitglieder</Chip>}
-            {!filter.showOrgs && <Chip onRemove={() => setFilter({ ...filter, showOrgs: true })}>ohne Organisationen im Graph</Chip>}
             {filter.categories.map((id) => {
               const c = categoryOf(doc, id)
               return (
@@ -150,21 +154,26 @@ export function ListPanel({ presence }: { presence: PresenceState[] }) {
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto py-1">
-        {items.map(({ id, t, name }) => {
+      <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+        {items.map(({ id, t, name }, i) => {
+          const letter = initialOf(name)
+          const header = i === 0 || initialOf(items[i - 1].name) !== letter
           const org = kindOf(t) === KIND.org
           const sub = org ? 'Organisation' : orgSummary(doc, id) || val(t, 'org') || val(t, 'nickname')
           const isSel = selected.includes(id)
           return (
+            <Fragment key={id}>
+            {header && (
+              <div className="sticky top-0 z-10 mt-1 bg-sidebar/95 px-4 py-1 text-xs font-semibold text-muted-foreground backdrop-blur first:mt-0">{letter}</div>
+            )}
             <button
-              key={id}
               className={cn(
-                'mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm',
+                'mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 py-2 text-left text-[15px]',
                 isSel ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent',
               )}
               onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
             >
-              <ThingAvatar thing={t} size={34} />
+              <ThingAvatar thing={t} size={38} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 font-medium">
                   <span className="truncate">{name}</span>
@@ -174,6 +183,7 @@ export function ListPanel({ presence }: { presence: PresenceState[] }) {
               </span>
               <PresenceDots who={presence.filter((s) => s.focus === id)} />
             </button>
+            </Fragment>
           )
         })}
         {!trash && !hasAny && (

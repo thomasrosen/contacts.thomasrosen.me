@@ -129,3 +129,6 @@
     }
 }
 html, body, #root { height: 100%; }
+
+/* Tailwind 4 resets the cursor of buttons; clickable things should show it */
+button:not(:disabled), [role='button'], summary, label[for], select { cursor: pointer; }

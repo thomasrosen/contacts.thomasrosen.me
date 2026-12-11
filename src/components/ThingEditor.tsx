@@ -104,7 +104,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
         const ot = getThing(doc, other)
         return (
           <div key={other} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50">
-            <button onClick={() => clickThing(other, false)} title="Öffnen">
+            <button className="transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">
               <ThingAvatar thing={ot} size={36} />
             </button>
             <button className="min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: id, b: other })}>
@@ -144,8 +144,8 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
 
 function ActionButton({ icon, label, onClick, active }: { icon: ReactNode; label: string; onClick: () => void; active?: boolean }) {
   return (
-    <button className="flex w-16 flex-col items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground" onClick={onClick}>
-      <span className={cn('flex size-10 items-center justify-center rounded-full bg-background shadow-xs ring-1 ring-black/5', active && 'text-amber-500')}>{icon}</span>
+    <button className="group flex w-16 flex-col items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground" onClick={onClick}>
+      <span className={cn('flex size-10 items-center justify-center rounded-full bg-background shadow-xs ring-1 ring-black/5 transition group-hover:scale-110 group-hover:shadow-sm', active && 'text-amber-500')}>{icon}</span>
       {label}
     </button>
   )
@@ -179,10 +179,10 @@ export function ThingEditor({ id }: { id: string }) {
     <div className="pb-8">
       <LabelDatalists fields={fields} />
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
-        <button onClick={() => setPhotoOpen(true)} title={isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}>
+        <button className="rounded-full transition hover:scale-105 hover:brightness-95 active:scale-95" onClick={() => setPhotoOpen(true)} title={isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}>
           <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} />
         </button>
-        <button className="text-xs font-medium text-primary" onClick={() => setPhotoOpen(true)}>
+        <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5" onClick={() => setPhotoOpen(true)}>
           {isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}
         </button>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>

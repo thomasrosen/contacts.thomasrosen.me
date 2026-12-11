@@ -101,7 +101,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
     <div className="pb-8">
       <div className="flex items-center justify-center gap-4 px-4 pt-2 pb-4">
         {[a, b].map((pid) => (
-          <button key={pid} className="flex w-28 flex-col items-center gap-1.5 text-center" onClick={() => clickThing(pid, false)}>
+          <button key={pid} className="flex w-28 flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105 hover:bg-black/5" title="Öffnen" onClick={() => clickThing(pid, false)}>
             <ThingAvatar thing={getThing(doc, pid)} size={64} />
             <span className="line-clamp-2 text-sm font-medium">{displayName(getThing(doc, pid))}</span>
           </button>
@@ -173,7 +173,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
       <div className="px-4 pt-2 pb-4 text-center">
         <div className="flex justify-center -space-x-3">
           {ids.slice(0, 6).map((id) => (
-            <button key={id} onClick={() => clickThing(id, false)} className="rounded-full ring-2 ring-background">
+            <button key={id} onClick={() => clickThing(id, false)} className="rounded-full ring-2 ring-background transition hover:z-10 hover:scale-110">
               <ThingAvatar thing={getThing(doc, id)} size={48} />
             </button>
           ))}

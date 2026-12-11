@@ -11,13 +11,15 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
  * - the layout is computed to rest before it is shown (no jiggling); dragging still animates
  */
 
-export type LayoutNode = SimulationNodeDatum & { id: string; core: boolean; org: boolean; label: string; group: number; ax: number; ay: number }
+export type LayoutNode = SimulationNodeDatum & { id: string; core: boolean; org: boolean; label: string; degree: number; group: number; ax: number; ay: number }
 export type LayoutEdge = { key: string; a: string; b: string; weight: number; source: LayoutNode | string; target: LayoutNode | string }
 
-export const radius = (n: { core: boolean; org: boolean }) => (n.core ? 24 : n.org ? 18 : 16)
+/** base size by kind, plus a little more for well-connected people and organisations */
+export const radius = (n: { core: boolean; org: boolean; degree?: number }) =>
+  (n.core ? 22 : n.org ? 17 : 15) + Math.min(12, Math.max(0, Math.sqrt(n.degree ?? 0) - 1) * 4)
 /** rough half width of the name label at 12px */
 const labelHalf = (label: string) => Math.min(70, label.length * 3.4 + 6)
-export const collideRadius = (n: LayoutNode) => Math.max(radius(n) + 14, labelHalf(n.label))
+export const collideRadius = (n: LayoutNode) => Math.max(radius(n) + 18, labelHalf(n.label))
 
 export function hash(s: string) {
   let h = 2166136261
@@ -94,7 +96,7 @@ function anchors(sizes: number[]) {
 
 export function buildLayout(
   ids: string[],
-  info: (id: string) => { core: boolean; org: boolean; label: string },
+  info: (id: string) => { core: boolean; org: boolean; label: string; degree: number },
   pairs: { key: string; a: string; b: string; weight: number }[],
   previous: Map<string, LayoutNode>,
 ) {
@@ -200,7 +202,7 @@ export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: Layout
         .distance((e) => 55 + 8 * e.weight)
         .strength((e) => 1 / Math.min(degree.get(e.a) ?? 1, degree.get(e.b) ?? 1)),
     )
-    .force('charge', forceManyBody<LayoutNode>().strength((d) => (d.core ? -700 : -450)).distanceMax(900))
+    .force('charge', forceManyBody<LayoutNode>().strength((d) => (d.core ? -800 : -520)).distanceMax(1000))
     .force('collide', forceCollide<LayoutNode>(collideRadius).strength(1).iterations(3))
     .force('nodeEdge', forceNodeEdge(edges))
     .force('x', forceX<LayoutNode>((d) => d.ax).strength((d) => (d.core ? 0.15 : 0.04)))

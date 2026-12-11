@@ -276,7 +276,7 @@ function Main({ user, accessKey, onKeyRejected }: { user: string; accessKey: str
       ) : (
         <div className="relative flex h-svh overflow-hidden">
           {listOpen && (
-            <aside className={cn(compact ? 'absolute inset-0 z-20' : 'w-80 shrink-0 border-r')}>
+            <aside className={cn(compact ? 'absolute inset-0 z-20' : 'w-[23rem] shrink-0 border-r')}>
               <ListPanel presence={presence} />
             </aside>
           )}

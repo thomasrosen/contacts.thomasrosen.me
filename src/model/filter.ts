@@ -4,7 +4,7 @@ import { displayName, isDeleted, kindOf, liveLinks, propsOf, propValue, type Lin
 
 export type Filter = { query: string; categories: string[]; coreOnly: boolean; showOrgs: boolean }
 export const EMPTY_FILTER: Filter = { query: '', categories: [], coreOnly: false, showOrgs: true }
-export const filterActive = (f: Filter) => !!f.categories.length || f.coreOnly || !f.showOrgs
+export const filterActive = (f: Filter) => !!f.categories.length || f.coreOnly
 
 const NAME_KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']
 /** Kinds that appear in the list and as graph nodes. */

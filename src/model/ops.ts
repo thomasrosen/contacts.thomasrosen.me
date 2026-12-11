@@ -224,7 +224,7 @@ export function displayName(t: YThing | undefined): string {
   const kind = kindOf(t)
   if (kind === KIND.org) return val(t, 'name') || 'Organisation ohne Namen'
   if (kind === KIND.category) return val(t, 'label') || 'Kategorie'
-  const full = [val(t, 'givenName'), val(t, 'familyName')].filter(Boolean).join(' ')
+  const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
   if (full) return full
   const nick = val(t, 'nickname')
   if (nick) return nick
@@ -237,6 +237,31 @@ export function initials(t: YThing | undefined) {
   const name = displayName(t).replace(/^@/, '')
   const parts = name.split(/\s+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+}
+
+/**
+ * Short hint shown under a person in the graph: nickname, else @instagram (or another profile),
+ * else the city of the first address, else the first organisation. Never phone numbers.
+ */
+export function personHint(doc: Y.Doc, id: string, t: YThing | undefined) {
+  if (!t || kindOf(t) !== KIND.person) return ''
+  const name = displayName(t)
+  const nick = val(t, 'nickname')
+  if (nick && nick !== name) return nick
+  const socials = propsOf(t, 'social').filter(([, p]) => propValue(p).trim())
+  const insta = socials.find(([, p]) => String(p.get('label') ?? '').toLowerCase() === 'instagram') ?? socials[0]
+  if (insta) {
+    const h = '@' + propValue(insta[1]).trim().replace(/^@/, '')
+    if (h !== name) return h
+  }
+  const adr = val(t, 'adr')
+  if (adr) {
+    const city = adr.split(',').pop()!.replace(/\b\d{4,5}\b/g, '').trim()
+    if (city) return city
+  }
+  const { things } = getRoots(doc)
+  const org = linksOf(doc, id).map((l) => things.get(l.from === id ? l.to : l.from)).find((o) => kindOf(o) === KIND.org)
+  return org ? displayName(org) : ''
 }
 
 // ---------------------------------------------------------------- core members
@@ -304,15 +329,17 @@ export function deletePhoto(doc: Y.Doc, user: string, t: YThing, photoId: string
 
 // ---------------------------------------------------------------- categories
 
-export type CategoryInfo = { id: string; label: string; color: string; vcard?: string; target?: string; deleted: boolean }
+/** color = normal colour; prominent = highlighted colour (falls back to the normal one) */
+export type CategoryInfo = { id: string; label: string; color: string; prominent: string; vcard?: string; target?: string; deleted: boolean }
 
 export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
   const t = getThing(doc, id)
-  if (!t) return { id, label: id, color: '#94a3b8', deleted: true }
+  if (!t) return { id, label: id, color: '#94a3b8', prominent: '#94a3b8', deleted: true }
   return {
     id,
     label: val(t, 'label') || id,
     color: val(t, 'color') || '#94a3b8',
+    prominent: val(t, 'colorProminent') || val(t, 'color') || '#94a3b8',
     vcard: val(t, 'vcard') || undefined,
     target: val(t, 'target') || undefined,
     deleted: isDeleted(t),
