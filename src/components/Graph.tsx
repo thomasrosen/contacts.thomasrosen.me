@@ -1,4 +1,4 @@
-import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation, type SimulationNodeDatum } from 'd3-force'
+import type { Simulation } from 'd3-force'
 import { Maximize, Minus, PanelLeftOpen, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -8,13 +8,13 @@ import type { PresenceState } from '@/hooks/useY'
 import { filteredIds, filteredLinks } from '@/model/filter'
 import { categoryOf, currentPhoto, dirRelative, displayName, getThing, initials, kindOf, pairKey, type Link } from '@/model/ops'
 import { getRoots, KIND, type Direction } from '@/model/schema'
+import { buildLayout, configure, fitView, newSimulation, radius, settle, type LayoutEdge, type LayoutNode } from './graphLayout'
 
-type Node = SimulationNodeDatum & { id: string; core: boolean; org: boolean }
-type Edge = { key: string; a: string; b: string; source: Node | string; target: Node | string }
+type Node = LayoutNode
+type Edge = LayoutEdge
 /** One drawn line per category between two nodes (direction relative to a → b). */
 type Line = { category: string; color: string; label: string; dir: Direction }
 
-const radius = (n: { core: boolean; org: boolean }) => (n.core ? 24 : n.org ? 18 : 16)
 
 function NodeShape({ id, r, org, label }: { id: string; r: number; org: boolean; label: string }) {
   const { doc } = useApp()
@@ -61,14 +61,16 @@ function linesFor(doc: Parameters<typeof categoryOf>[0], a: string, links: Link[
 }
 
 /**
- * Force layout: links are springs, core members are pulled to the centre, everyone else only
- * weakly. Positions are computed, never stored.
+ * Force layout (see graphLayout.ts): deterministic, connected groups get their own area, core
+ * members sit in the middle. Positions are computed, never stored.
+ * Zooming in keeps lines and names at the same size on screen (and nodes grow only slowly),
+ * so zooming in gives more overview instead of just bigger shapes.
  */
 export function Graph({ presence }: { presence: PresenceState[] }) {
   const { doc, selection, clickThing, select, filter, listOpen, setListOpen } = useApp()
   const { things, core } = getRoots(doc)
   const containerRef = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ w: 800, h: 600 })
+  const [size, setSize] = useState({ w: 0, h: 0 })
   const [view, setView] = useState({ x: 0, y: 0, k: 1 })
   const [, setTick] = useState(0)
   const sim = useRef<Simulation<Node, Edge> | null>(null)
@@ -96,31 +98,31 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
     return () => ro.disconnect()
   }, [])
 
+  const fitted = useRef(false)
   useEffect(() => {
-    if (!sim.current) {
-      sim.current = forceSimulation<Node, Edge>()
-        .force('charge', forceManyBody().strength(-420))
-        .force('collide', forceCollide<Node>((d) => radius(d) + 18))
-        .on('tick', () => setTick((t) => t + 1))
-    }
-    const old = nodesRef.current
-    const next = new Map<string, Node>()
-    for (const id of nodeIds) {
-      const prev = old.get(id)
-      const base = { core: core.has(id), org: kindOf(things.get(id)) === KIND.org }
-      next.set(id, prev ? { ...prev, ...base } : { id, ...base, x: Math.random() * 60 - 30, y: Math.random() * 60 - 30 })
-    }
-    nodesRef.current = next
-    const es: Edge[] = [...pairs.entries()].map(([key, p]) => ({ key, a: p.a, b: p.b, source: p.a, target: p.b }))
+    if (!sim.current) sim.current = newSimulation().on('tick', () => setTick((t) => t + 1))
+    const { nodes, edges: es, fresh } = buildLayout(
+      nodeIds,
+      (id) => ({ core: core.has(id), org: kindOf(things.get(id)) === KIND.org, label: displayName(things.get(id)) }),
+      [...pairs.entries()].map(([key, p]) => ({ key, a: p.a, b: p.b, weight: lineMap.get(key)?.length ?? 1 })),
+      nodesRef.current,
+    )
+    nodesRef.current = nodes
     const s = sim.current
-    s.nodes([...next.values()])
-    s.force('link', forceLink<Node, Edge>(es).id((d) => d.id).distance((e) => 110 + 14 * (lineMap.get(e.key)?.length ?? 1)).strength(0.3))
-    s.force('x', forceX<Node>(0).strength((d) => (d.core ? 0.2 : 0.04)))
-    s.force('y', forceY<Node>(0).strength((d) => (d.core ? 0.2 : 0.04)))
-    s.alpha(0.6).restart()
+    configure(s, [...nodes.values()], es)
+    // first time: full layout; later: only settle the changes, existing nodes stay roughly in place
+    settle(s, fitted.current ? (fresh ? 0.5 : 0.25) : 1)
     setEdges(es)
+    setTick((t) => t + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature])
+
+  // fit everything into view once the first layout and the real size are known
+  useEffect(() => {
+    if (fitted.current || !nodesRef.current.size || size.w < 50) return
+    fitted.current = true
+    setView(fitView([...nodesRef.current.values()], size.w, size.h))
+  }, [size, edges])
 
   useEffect(() => () => void sim.current?.stop(), [])
 
@@ -149,7 +151,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
       const p = toGraph(e.clientX, e.clientY)
       n.fx = p.x
       n.fy = p.y
-      sim.current?.alphaTarget(0.3).restart()
+      sim.current?.alphaTarget(0.2).restart()
     }
   }
   const onPointerUp = (e: React.PointerEvent) => {
@@ -161,6 +163,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
       n.fx = null
       n.fy = null
       sim.current?.alphaTarget(0)
+      if (d.moved) setTimeout(() => sim.current?.stop(), 1200)
       if (!d.moved) clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
     } else if (!d.moved) select({ kind: 'none' })
   }
@@ -185,6 +188,13 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
   const markerId = (color: string) => `arr-${color.replace(/[^a-z0-9]/gi, '')}`
 
   const nodes = [...nodesRef.current.values()]
+  // sizes in graph units that stay (almost) constant on screen when zoomed in
+  const k = view.k
+  const screen = 1 / Math.max(k, 1) // lines, names, rings: constant on screen above 100 %
+  const lineW = Math.max(2 * screen, 1 / k) // never thinner than 1px on screen
+  const nodeScale = Math.min(1, 1 / Math.sqrt(k)) // nodes grow only with √zoom
+  const rOf = (n: Node) => radius(n) * nodeScale
+  const showNames = k >= 0.45
   return (
     <div
       ref={containerRef}
@@ -221,13 +231,13 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
             const len = Math.hypot(dx, dy) || 1
             const ux = dx / len, uy = dy / len
             const nx = -uy, ny = ux
-            const spacing = open ? 18 : 3
-            const rs = radius(s) + 3, rt = radius(t) + 3
+            const spacing = (open ? 18 : 3) * screen
+            const rs = rOf(s) + 3 * screen, rt = rOf(t) + 3 * screen
             const angle = (Math.atan2(dy, dx) * 180) / Math.PI
             const readable = angle > 90 || angle < -90 ? angle + 180 : angle
             return (
               <g key={e.key} className="cursor-pointer" onPointerDown={(ev) => ev.stopPropagation()} onClick={() => select({ kind: 'pair', a: e.a, b: e.b })}>
-                <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} stroke="transparent" strokeWidth={lines.length * spacing + 14} />
+                <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} stroke="transparent" strokeWidth={lines.length * spacing + 14 / k} />
                 {lines.map((ln, i) => {
                   const off = (i - (lines.length - 1) / 2) * spacing
                   const x1 = s.x! + ux * rs + nx * off, y1 = s.y! + uy * rs + ny * off
@@ -242,7 +252,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
                         x2={x2}
                         y2={y2}
                         stroke={ln.color}
-                        strokeWidth={open ? 2.5 : 2}
+                        strokeWidth={open ? lineW * 1.25 : lineW}
                         strokeOpacity={open ? 1 : 0.85}
                         markerEnd={toB ? `url(#${markerId(ln.color)})` : undefined}
                         markerStart={toA ? `url(#${markerId(ln.color)})` : undefined}
@@ -250,13 +260,14 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
                       {open && (
                         <text
                           transform={`translate(${(x1 + x2) / 2},${(y1 + y2) / 2}) rotate(${readable})`}
-                          dy={-4}
+                          dy={-4 * screen}
                           textAnchor="middle"
-                          className="text-[10px] font-medium"
+                          className="font-medium"
+                          style={{ fontSize: 10 * screen }}
                           fill={ln.color}
                           paintOrder="stroke"
                           stroke="white"
-                          strokeWidth={3}
+                          strokeWidth={3 * screen}
                         >
                           {ln.label}
                         </text>
@@ -270,18 +281,28 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
           {nodes.map((n) => {
             const sel = selectedIds.includes(n.id)
             const other = focusColor.get(n.id)
-            const r = radius(n)
+            const r = rOf(n)
             const name = displayName(things.get(n.id))
             const ring = (pad: number, props: React.SVGProps<SVGRectElement & SVGCircleElement>) =>
               n.org ? <rect x={-r - pad} y={-r - pad} width={(r + pad) * 2} height={(r + pad) * 2} rx={(r + pad) * 0.45} {...props} /> : <circle r={r + pad} {...props} />
             return (
               <g key={n.id} transform={`translate(${n.x ?? 0},${n.y ?? 0})`} className="cursor-pointer" onPointerDown={(e) => onPointerDown(e, n.id)}>
-                {other && ring(7, { fill: 'none', stroke: other, strokeWidth: 3, strokeDasharray: '4 3' })}
-                {sel && ring(4, { fill: 'none', stroke: '#2563eb', strokeWidth: 3 })}
+                {other && ring(7 * screen, { fill: 'none', stroke: other, strokeWidth: 3 * screen, strokeDasharray: `${4 * screen} ${3 * screen}` })}
+                {sel && ring(4 * screen, { fill: 'none', stroke: '#2563eb', strokeWidth: 3 * screen })}
                 <NodeShape id={n.id} r={r} org={n.org} label={name} />
-                <text textAnchor="middle" y={r + 14} className="pointer-events-none fill-foreground text-xs" paintOrder="stroke" stroke="white" strokeWidth={3}>
-                  {name}
-                </text>
+                {(showNames || n.core || sel) && (
+                  <text
+                    textAnchor="middle"
+                    y={r + 15 * screen}
+                    className="pointer-events-none fill-foreground"
+                    style={{ fontSize: 12 * screen }}
+                    paintOrder="stroke"
+                    stroke="white"
+                    strokeWidth={3 * screen}
+                  >
+                    {name}
+                  </text>
+                )}
               </g>
             )
           })}
@@ -315,7 +336,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
         <Button variant="ghost" size="icon-sm" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8)}>
           <Minus />
         </Button>
-        <Button variant="ghost" size="icon-sm" className="rounded-none" title="Ansicht zurücksetzen" onClick={() => setView({ x: 0, y: 0, k: 1 })}>
+        <Button variant="ghost" size="icon-sm" className="rounded-none" title="Alles zeigen" onClick={() => setView(fitView(nodes, size.w, size.h))}>
           <Maximize />
         </Button>
       </div>
