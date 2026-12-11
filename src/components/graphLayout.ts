@@ -142,6 +142,51 @@ export function buildLayout(
   return { nodes, edges, fresh: ids.filter((id) => !previous.has(id)).length }
 }
 
+/**
+ * Keeps nodes off lines they don't belong to: if a node is closer to a foreign edge than its
+ * collision radius, node and edge are pushed apart (positions corrected like a collision).
+ */
+function forceNodeEdge(edges: LayoutEdge[], gap = 10) {
+  let nodes: LayoutNode[] = []
+  const force = (alpha: number) => {
+    if (nodes.length * edges.length > 400_000) return // too big: skip (keeps the UI responsive)
+    const k = Math.max(0.3, alpha * 4)
+    for (const e of edges) {
+      const a = e.source as LayoutNode, b = e.target as LayoutNode
+      if (typeof a !== 'object' || typeof b !== 'object') continue
+      const ax = a.x!, ay = a.y!, dx = b.x! - ax, dy = b.y! - ay
+      const len2 = dx * dx + dy * dy || 1
+      for (const n of nodes) {
+        if (n === a || n === b) continue
+        const t = Math.max(0, Math.min(1, ((n.x! - ax) * dx + (n.y! - ay) * dy) / len2))
+        const px = ax + t * dx, py = ay + t * dy
+        let ox = n.x! - px, oy = n.y! - py
+        let d = Math.hypot(ox, oy)
+        const min = radius(n) + gap
+        if (d >= min) continue
+        if (d < 1e-6) {
+          // exactly on the line: push perpendicular, direction from the id (deterministic)
+          ox = -dy
+          oy = dx
+          d = Math.sqrt(len2)
+          if (hash(n.id) & 1) (ox = -ox), (oy = -oy)
+        }
+        const push = ((min - Math.min(d, min)) / (d || 1)) * k
+        n.x! += ox * push * 0.7
+        n.y! += oy * push * 0.7
+        // the edge gives way a little, too
+        const wa = (1 - t) * 0.3 * push, wb = t * 0.3 * push
+        a.x! -= ox * wa
+        a.y! -= oy * wa
+        b.x! -= ox * wb
+        b.y! -= oy * wb
+      }
+    }
+  }
+  force.initialize = (ns: LayoutNode[]) => void (nodes = ns)
+  return force
+}
+
 export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: LayoutNode[], edges: LayoutEdge[]) {
   const degree = new Map<string, number>()
   for (const e of edges) for (const id of [e.a, e.b]) degree.set(id, (degree.get(id) ?? 0) + 1)
@@ -156,7 +201,8 @@ export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: Layout
         .strength((e) => 1 / Math.min(degree.get(e.a) ?? 1, degree.get(e.b) ?? 1)),
     )
     .force('charge', forceManyBody<LayoutNode>().strength((d) => (d.core ? -700 : -450)).distanceMax(900))
-    .force('collide', forceCollide<LayoutNode>(collideRadius).strength(0.9).iterations(2))
+    .force('collide', forceCollide<LayoutNode>(collideRadius).strength(1).iterations(3))
+    .force('nodeEdge', forceNodeEdge(edges))
     .force('x', forceX<LayoutNode>((d) => d.ax).strength((d) => (d.core ? 0.15 : 0.04)))
     .force('y', forceY<LayoutNode>((d) => d.ay).strength((d) => (d.core ? 0.15 : 0.04)))
 }
