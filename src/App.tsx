@@ -237,9 +237,15 @@ function Main({ user, accessKey }: { user: string; accessKey: string }) {
           )}
           <main className="relative min-w-0 flex-1">
             <Graph presence={presence} />
+            {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
+            {editing && !compact && (
+              <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 duration-200 fade-in-0 slide-in-from-right-4">
+                <EditorPanel />
+              </aside>
+            )}
           </main>
-          {editing && (
-            <aside className={cn(compact ? 'absolute inset-0 z-30 animate-in duration-200 slide-in-from-right-8 fade-in-0' : 'w-[26rem] shrink-0 border-l')}>
+          {editing && compact && (
+            <aside className="absolute inset-0 z-30 animate-in duration-200 fade-in-0 slide-in-from-right-8">
               <EditorPanel />
             </aside>
           )}

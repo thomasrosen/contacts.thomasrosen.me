@@ -44,8 +44,13 @@ export const PERSON_NAME_ALWAYS = ['givenName', 'familyName']
 /** Labelled list sections, in this order; social is always visible. */
 export const PERSON_LIST_KEYS = ['social', 'tel', 'email', 'url', 'adr', 'date', 'org', 'title']
 export const PERSON_LIST_ALWAYS = ['social']
-/** Offered under "Feld hinzufügen". */
-export const PERSON_ADDABLE = ['tel', 'email', 'social', 'url', 'adr', 'date', 'org', 'title', 'nickname', 'additionalName', 'prefix', 'suffix', 'note']
+/**
+ * Company/position (vCard ORG/TITLE) are no longer offered: people are linked to organisations
+ * instead ("arbeitet bei", "Mitglied bei" …). Old values stay visible while they are filled.
+ */
+export const PERSON_LEGACY_KEYS = ['org', 'title']
+/** Offered under "Feld hinzufügen" ("organisation" opens the organisation picker). */
+export const PERSON_ADDABLE = ['organisation', 'tel', 'email', 'social', 'url', 'adr', 'date', 'nickname', 'additionalName', 'prefix', 'suffix', 'note']
 
 export const ORG_FIELDS: Record<string, FieldDef> = {
   name: { key: 'name', label: 'Name', input: 'text', placeholder: 'Name der Organisation' },

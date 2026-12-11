@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { getRoots, KIND, type YThing } from './schema'
-import { addProp, categoryOf, connectAll, createThing, dirFor, displayName, isDeleted, kindOf, linksOf, propsOf, propValue, val } from './ops'
+import { addProp, categoryOf, connectAll, createThing, dirFor, displayName, findOrCreateOrg, isDeleted, kindOf, linksBetween, liveCategories, linksOf, propsOf, propValue, setVal, val } from './ops'
 
 // ------------------------------------------------------------------ labels ↔ vCard TYPE
 
@@ -82,9 +82,15 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
       }
     }
   }
+  const { things } = getRoots(doc)
+  // organisations the person is linked to → ORG (vCard has no richer way to say "works at")
+  if (!val(p, 'org'))
+    for (const l of linksOf(doc, id)) {
+      const other = l.from === id ? l.to : l.from
+      if (kindOf(things.get(other)) === KIND.org) lines.push(`ORG:${esc(displayName(things.get(other)))}`)
+    }
   const notes = notesText(p)
   if (notes) lines.push(`NOTE:${esc(notes)}`)
-  const { things } = getRoots(doc)
   for (const l of linksOf(doc, id)) {
     if (dirFor(l, id) === 'in') continue // RELATED points from this card to the other
     const other = l.from === id ? l.to : l.from
@@ -231,6 +237,8 @@ export function importVCards(doc: Y.Doc, user: string, text: string): ImportResu
       }
 
       let hasName = false
+      let orgName = ''
+      let title = ''
       for (const prop of card) {
         const v = prop.value
         switch (prop.name) {
@@ -252,10 +260,10 @@ export function importVCards(doc: Y.Doc, user: string, text: string): ImportResu
             if (isOrg) {
               add('name', unesc(v.split(/(?<!\\);/)[0]))
               hasName = true
-            } else add('org', unesc(v.split(/(?<!\\);/)[0]))
+            } else orgName = unesc(v.split(/(?<!\\);/)[0]).trim()
             break
           case 'TITLE':
-            if (!isOrg) add('title', unesc(v))
+            if (!isOrg) title = unesc(v).trim()
             break
           case 'BDAY':
             add('date', normalizeDate(v), 'Geburtstag')
@@ -308,6 +316,13 @@ export function importVCards(doc: Y.Doc, user: string, text: string): ImportResu
         const fn = card.find((x) => x.name === 'FN')?.value
         if (fn) add(isOrg ? 'name' : 'givenName', unesc(fn))
       }
+      // company → link to an organisation ("arbeitet bei"); the position goes into that link's note
+      if (orgName) {
+        const orgId = findOrCreateOrg(doc, user, orgName)
+        if (!linksBetween(doc, id, orgId).length) connectAll(doc, user, [id, orgId], categoryOf(doc, 'works-at').deleted ? (liveCategories(doc, 'org')[0]?.id ?? 'works-at') : 'works-at', 'ab')
+        const link = linksBetween(doc, id, orgId)[0]
+        if (title && link && !val(link.t, 'note').includes(title)) setVal(doc, user, link.t, 'note', [val(link.t, 'note'), `Position: ${title}`].filter(Boolean).join('\n'))
+      } else if (title) add('title', title)
     }
 
     for (const r of related) {

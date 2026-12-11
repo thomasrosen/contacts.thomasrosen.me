@@ -411,6 +411,22 @@ export function connectAll(doc: Y.Doc, user: string, ids: string[], category: st
   })
 }
 
+/** "arbeitet bei CSD Berlin · Mitglied bei Verein" – a person's links to organisations. */
+export function orgSummary(doc: Y.Doc, id: string) {
+  const { things } = getRoots(doc)
+  return linksOf(doc, id)
+    .filter((l) => kindOf(things.get(l.from === id ? l.to : l.from)) === KIND.org)
+    .map((l) => `${categoryOf(doc, l.category).label} ${displayName(things.get(l.from === id ? l.to : l.from))}`)
+    .join(' · ')
+}
+
+/** Find an organisation by name (case-insensitive) or create it. */
+export function findOrCreateOrg(doc: Y.Doc, user: string, name: string) {
+  const n = name.trim().toLowerCase()
+  const found = liveThings(doc, KIND.org).find(([, t]) => propsOf(t, 'name').some(([, p]) => propValue(p).trim().toLowerCase() === n))
+  return found ? found[0] : createThing(doc, user, KIND.org, [{ key: 'name', value: name.trim() }])
+}
+
 // ---------------------------------------------------------------- merge
 
 function copyProps(from: YThing, to: YThing, user: string) {

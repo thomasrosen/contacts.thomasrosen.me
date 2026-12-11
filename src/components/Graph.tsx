@@ -16,7 +16,7 @@ type Line = { category: string; color: string; label: string; dir: Direction }
 
 const radius = (n: { core: boolean; org: boolean }) => (n.core ? 24 : n.org ? 18 : 16)
 
-function NodeShape({ id, r, core, org, label }: { id: string; r: number; core: boolean; org: boolean; label: string }) {
+function NodeShape({ id, r, org, label }: { id: string; r: number; org: boolean; label: string }) {
   const { doc } = useApp()
   const t = getThing(doc, id)
   const src = usePhotoSrc(currentPhoto(t))
@@ -25,9 +25,9 @@ function NodeShape({ id, r, core, org, label }: { id: string; r: number; core: b
     <>
       <clipPath id={`clip-${id}`}>{org ? <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={corner} /> : <circle r={r} />}</clipPath>
       {org ? (
-        <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={corner} className={src ? 'fill-white stroke-zinc-300' : 'fill-slate-500'} strokeWidth={1} />
+        <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={corner} fill={src ? 'white' : 'url(#grad-org)'} className={src ? 'stroke-zinc-300' : undefined} strokeWidth={1} />
       ) : (
-        <circle r={r} className={core ? 'fill-zinc-700' : 'fill-zinc-400'} />
+        <circle r={r} fill="url(#grad-person)" />
       )}
       {src ? (
         <image
@@ -196,6 +196,15 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
     >
       <svg width={size.w} height={size.h} className="absolute inset-0">
         <defs>
+          {/* same gradients as the avatars in the list (ThingAvatar) */}
+          <linearGradient id="grad-person" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--color-zinc-300, #d4d4d8)" />
+            <stop offset="1" stopColor="var(--color-zinc-500, #71717a)" />
+          </linearGradient>
+          <linearGradient id="grad-org" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--color-slate-400, #94a3b8)" />
+            <stop offset="1" stopColor="var(--color-slate-600, #475569)" />
+          </linearGradient>
           {colors.map((c) => (
             <marker key={c} id={markerId(c)} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse" markerUnits="strokeWidth">
               <path d="M0,0 L10,5 L0,10 z" fill={c} />
@@ -269,7 +278,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
               <g key={n.id} transform={`translate(${n.x ?? 0},${n.y ?? 0})`} className="cursor-pointer" onPointerDown={(e) => onPointerDown(e, n.id)}>
                 {other && ring(7, { fill: 'none', stroke: other, strokeWidth: 3, strokeDasharray: '4 3' })}
                 {sel && ring(4, { fill: 'none', stroke: '#2563eb', strokeWidth: 3 })}
-                <NodeShape id={n.id} r={r} core={n.core} org={n.org} label={name} />
+                <NodeShape id={n.id} r={r} org={n.org} label={name} />
                 <text textAnchor="middle" y={r + 14} className="pointer-events-none fill-foreground text-xs" paintOrder="stroke" stroke="white" strokeWidth={3}>
                   {name}
                 </text>
@@ -296,7 +305,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
         </Button>
       )}
       <div
-        className="absolute right-3 bottom-3 flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10"
+        className="absolute bottom-3 left-3 flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10"
         style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
         onPointerDown={(e) => e.stopPropagation()}
       >

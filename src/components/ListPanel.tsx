@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { useApp, type View } from '@/context'
 import type { PresenceState } from '@/hooks/useY'
 import { EMPTY_FILTER, filteredIds, filterActive } from '@/model/filter'
-import { categoryOf, createThing, displayName, kindOf, liveCategories, liveThings, seedExample, val } from '@/model/ops'
+import { categoryOf, createThing, displayName, kindOf, liveCategories, liveThings, orgSummary, seedExample, val } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
@@ -153,7 +153,7 @@ export function ListPanel({ presence }: { presence: PresenceState[] }) {
       <div className="min-h-0 flex-1 overflow-y-auto py-1">
         {items.map(({ id, t, name }) => {
           const org = kindOf(t) === KIND.org
-          const sub = org ? 'Organisation' : val(t, 'org') || val(t, 'nickname')
+          const sub = org ? 'Organisation' : orgSummary(doc, id) || val(t, 'org') || val(t, 'nickname')
           const isSel = selected.includes(id)
           return (
             <button

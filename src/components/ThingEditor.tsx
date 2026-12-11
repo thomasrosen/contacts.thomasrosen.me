@@ -6,6 +6,7 @@ import {
   fieldsFor,
   ORG_ADDABLE,
   PERSON_ADDABLE,
+  PERSON_LEGACY_KEYS,
   PERSON_LIST_ALWAYS,
   PERSON_LIST_KEYS,
   PERSON_NAME_ALWAYS,
@@ -22,7 +23,9 @@ import {
   kindOf,
   liveCategories,
   linksOf,
+  orgSummary,
   propsOf,
+  propValue,
   setCore,
   softDeleteThing,
   val,
@@ -35,6 +38,7 @@ import { Dot } from './Categories'
 import { fmtTime, LabelDatalists, NoteRow, PropRow } from './Fields'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
 import { HistoryDialog, PhotoDialog } from './PersonDialogs'
+import { OrgLinkDialog } from './OrgLinkDialog'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -64,7 +68,8 @@ function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout
 
 function ListGroup({ thing, def, always, lastAdded, onAdd }: { thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
   const { doc, user } = useApp()
-  const props = propsOf(thing, def.key)
+  let props = propsOf(thing, def.key)
+  if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values
   if (!props.length && !always) return null
   const fixed = CAPTIONED(def) ? def.label : undefined
   return (
@@ -73,7 +78,9 @@ function ListGroup({ thing, def, always, lastAdded, onAdd }: { thing: YThing; de
       {props.map(([id, p], i) => (
         <PropRow key={i === 0 ? `${def.key}-0` : id} thing={thing} def={def} propId={id} prop={p} fixedLabel={fixed} removable autoFocus={id === lastAdded} />
       ))}
-      {props.length > 0 && <AddRow label={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: def.labels?.[0] }))} />}
+      {props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
+        <AddRow label={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: def.labels?.[0] }))} />
+      )}
     </Group>
   )
 }
@@ -151,6 +158,7 @@ export function ThingEditor({ id }: { id: string }) {
   const [lastAdded, setLastAdded] = useState<string | null>(null)
   const [photoOpen, setPhotoOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [orgOpen, setOrgOpen] = useState(false)
   if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
   const kind = kindOf(t) === KIND.org ? KIND.org : KIND.person
   const isOrg = kind === KIND.org
@@ -159,9 +167,10 @@ export function ThingEditor({ id }: { id: string }) {
   const deleted = !!t.get('deletedAt')
   const mergedInto = t.get('mergedInto') as string | undefined
   const name = displayName(t)
-  const sub = isOrg ? 'Organisation' : [val(t, 'title'), val(t, 'org')].filter(Boolean).join(' · ')
+  const sub = isOrg ? 'Organisation' : orgSummary(doc, id) || [val(t, 'title'), val(t, 'org')].filter(Boolean).join(' · ')
   const notes = propsOf(t, 'note')
   const add = (key: string) => {
+    if (key === 'organisation') return setOrgOpen(true)
     const def = fields[key]
     setLastAdded(addProp(doc, user, t, key, { label: def.labels?.[0], text: def.input === 'note' }))
   }
@@ -236,7 +245,7 @@ export function ThingEditor({ id }: { id: string }) {
           <DropdownMenuContent className="w-56">
             {layout.addable.map((key) => (
               <DropdownMenuItem key={key} onClick={() => add(key)}>
-                {fields[key].label}
+                {key === 'organisation' ? 'Organisation…' : fields[key].label}
                 {propsOf(t, key).length > 0 && <span className="ml-auto text-xs text-muted-foreground">weitere</span>}
               </DropdownMenuItem>
             ))}
@@ -254,6 +263,7 @@ export function ThingEditor({ id }: { id: string }) {
 
       <PhotoDialog thing={t} open={photoOpen} onOpenChange={setPhotoOpen} />
       <HistoryDialog thingId={id} open={historyOpen} onOpenChange={setHistoryOpen} />
+      {!isOrg && <OrgLinkDialog personId={id} open={orgOpen} onOpenChange={setOrgOpen} />}
     </div>
   )
 }
