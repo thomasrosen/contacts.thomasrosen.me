@@ -80,11 +80,27 @@ export async function storageInfo(key: string): Promise<StorageInfo> {
   return res.json()
 }
 
-/**
- * Sign out: delete everything this device stores locally (document, photos, caches, settings).
- * The server keeps everything.
- */
-export async function signOutAndWipe() {
+export const currentSync = () => current
+
+/** True once this device has exchanged its state with the server (tries to connect, waits up to timeoutMs). */
+export function waitForSync(timeoutMs = 6000): Promise<boolean> {
+  const s = current
+  if (!s) return Promise.resolve(true)
+  if (s.provider.wsconnected && s.provider.synced) return Promise.resolve(true)
+  if (!s.provider.shouldConnect) s.provider.connect()
+  return new Promise((resolve) => {
+    const done = (ok: boolean) => {
+      clearTimeout(timer)
+      s.provider.off('sync', onSync)
+      resolve(ok)
+    }
+    const onSync = (synced: boolean) => synced && s.provider.wsconnected && done(true)
+    const timer = setTimeout(() => done(false), timeoutMs)
+    s.provider.on('sync', onSync)
+  })
+}
+
+async function deleteLocalDocument() {
   if (current) {
     current.provider.destroy()
     await current.local.clearData() // deletes the IndexedDB database
@@ -95,6 +111,20 @@ export async function signOutAndWipe() {
     const req = indexedDB.deleteDatabase(DB_NAME)
     req.onsuccess = req.onerror = req.onblocked = () => resolve()
   })
+}
+
+/** Throw away this device's copy of the address book and load it fresh from the server (stays signed in). */
+export async function reloadFromServer() {
+  await deleteLocalDocument()
+  localStorage.removeItem('lastSyncAt')
+}
+
+/**
+ * Sign out: delete everything this device stores locally (document, photos, caches, settings).
+ * The server keeps everything.
+ */
+export async function signOutAndWipe() {
+  await deleteLocalDocument().catch(() => {})
   for (const name of await caches.keys()) await caches.delete(name)
   for (const reg of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await reg.unregister()
   localStorage.clear()

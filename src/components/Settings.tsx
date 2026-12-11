@@ -1,5 +1,6 @@
 import {
   ChevronsUpDown,
+  CloudDownload,
   CloudOff,
   Database,
   Download,
@@ -16,7 +17,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,9 +35,11 @@ import { useApp } from '@/context'
 import type { PresenceState } from '@/hooks/useY'
 import { addPhoto, getThing, uid } from '@/model/ops'
 import { hasPendingPhotos, resizePhoto, storePhoto } from '@/model/photos'
-import { listBackups, signOutAndWipe, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
-import { download, exportVCards, importVCards } from '@/model/vcard'
+import { listBackups, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
+import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
+import { importVCards } from '@/model/vcard'
 import { fmtTime } from './Fields'
+import { ResetDialog, type ResetMode } from './Recovery'
 import { PresenceDots } from './PresenceDots'
 
 export type Status = 'connecting' | 'connected' | 'disconnected'
@@ -58,7 +61,6 @@ export function useSyncStatus() {
   return { status, synced, online: status === 'connected' }
 }
 
-const today = () => new Date().toISOString().slice(0, 10)
 const fmtBytes = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`)
 
 /** Small sync indicator; click for details (last sync, problems, reconnect). */
@@ -119,7 +121,7 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
   const vcfRef = useRef<HTMLInputElement>(null)
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
-  const [logoutOpen, setLogoutOpen] = useState(false)
+  const [reset, setReset] = useState<ResetMode | null>(null)
   const selectedIds = selection.kind === 'things' ? selection.ids : []
 
   return (
@@ -163,18 +165,18 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
               <Download /> Exportieren
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-60">
-              <DropdownMenuItem onClick={() => download(`kontakte-${today()}.vcf`, exportVCards(doc), 'text/vcard')}>
+              <DropdownMenuItem onClick={() => downloadVcf(doc)}>
                 <Users /> Alle als vCard
               </DropdownMenuItem>
               {selectedIds.length > 0 && (
-                <DropdownMenuItem onClick={() => download(`auswahl-${today()}.vcf`, exportVCards(doc, selectedIds), 'text/vcard')}>
+                <DropdownMenuItem onClick={() => downloadVcf(doc, selectedIds)}>
                   <Users /> Auswahl als vCard ({selectedIds.length})
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onClick={() => download(`kontakte-${today()}.json`, JSON.stringify(doc.toJSON(), null, 2), 'application/json')}>
+              <DropdownMenuItem onClick={() => downloadJson(doc)}>
                 <FileJson /> JSON (lesbar)
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => download(`kontakte-${today()}.yjs`, Y.encodeStateAsUpdate(doc) as Uint8Array<ArrayBuffer>, 'application/octet-stream')}>
+              <DropdownMenuItem onClick={() => downloadYjs(doc)}>
                 <Download /> Komplett-Backup (.yjs)
               </DropdownMenuItem>
             </DropdownMenuSubContent>
@@ -182,8 +184,11 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
           <DropdownMenuItem onClick={() => setServerOpen(true)}>
             <Database /> Server-Backups & Speicher…
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setReset('reload')}>
+            <CloudDownload /> Daten neu vom Server laden…
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={() => setLogoutOpen(true)}>
+          <DropdownMenuItem variant="destructive" onClick={() => setReset('logout')}>
             <LogOut /> Abmelden
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -225,45 +230,8 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
         }}
       />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
-      <LogoutDialog open={logoutOpen} onOpenChange={setLogoutOpen} />
+      <ResetDialog mode={reset ?? 'logout'} open={!!reset} onOpenChange={(o) => !o && setReset(null)} />
     </>
-  )
-}
-
-function LogoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { online } = useSyncStatus()
-  const [busy, setBusy] = useState(false)
-  const risky = !online || hasPendingPhotos()
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Abmelden?</DialogTitle>
-          <DialogDescription>Alle Daten werden von diesem Gerät gelöscht. Auf dem Server bleibt alles erhalten.</DialogDescription>
-        </DialogHeader>
-        {risky && (
-          <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
-            {online ? 'Es werden noch Fotos hochgeladen.' : 'Du bist offline.'} Noch nicht übertragene Änderungen gehen verloren.
-          </p>
-        )}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Abbrechen
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true)
-              await signOutAndWipe()
-              location.reload()
-            }}
-          >
-            Abmelden und lokal löschen
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }
 

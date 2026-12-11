@@ -4,7 +4,9 @@ import { CategoriesDialog } from '@/components/Categories'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { Graph } from '@/components/Graph'
 import { ListPanel } from '@/components/ListPanel'
+import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
 import { useSyncStatus } from '@/components/Settings'
+import { signOutAndWipe } from '@/model/sync'
 import { ThingEditor } from '@/components/ThingEditor'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,7 +18,7 @@ import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { EMPTY_FILTER, type Filter } from '@/model/filter'
 import { currentPhoto, liveThings } from '@/model/ops'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
-import { getRoots, SCHEMA_VERSION } from '@/model/schema'
+import { getRoots } from '@/model/schema'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
 
@@ -29,7 +31,7 @@ export default function App() {
   })
   return (
     <>
-      {session ? <Main user={session.user} accessKey={session.key} /> : <Login onDone={(s) => setSession(s)} />}
+      <ErrorBoundary>{session ? <Main user={session.user} accessKey={session.key} /> : <Login onDone={(s) => setSession(s)} />}</ErrorBoundary>
       <UpdatePrompt />
     </>
   )
@@ -67,6 +69,17 @@ function Login({ onDone }: { onDone: (s: { user: string; key: string }) => void 
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit">Los</Button>
+        <button
+          type="button"
+          className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+          onClick={async () => {
+            if (!confirm('App auf diesem Gerät komplett zurücksetzen (Cache, gespeicherte Daten)?')) return
+            await signOutAndWipe()
+            location.reload()
+          }}
+        >
+          Probleme? App zurücksetzen
+        </button>
       </form>
     </div>
   )
@@ -115,15 +128,22 @@ function PhotoSync() {
   return null
 }
 
-/** Shown while this device only has data in an older format (converted by the server on first sync). */
-function UpgradeNotice() {
+/**
+ * Shown while this device only has data in the old format: the server converts it, so it is
+ * waiting for the first sync. Always offers a way out.
+ */
+function WaitingForServer() {
+  const { online } = useSyncStatus()
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 bg-muted/30 p-6 text-center">
+    <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-muted/30 p-6 text-center">
       <CloudOff className="size-8 text-muted-foreground" />
       <p className="font-medium">Neues Datenformat</p>
-      <p className="max-w-80 text-sm text-muted-foreground">
-        Diese Version speichert Kontakte in einem neuen Format. Bitte einmal mit dem Internet verbinden, dann geht es automatisch weiter.
+      <p className="max-w-96 text-sm text-muted-foreground">
+        {online
+          ? 'Verbunden – die Daten werden gerade vom Server geholt. Falls das hängen bleibt: Daten neu vom Server laden.'
+          : 'Die Kontakte werden auf dem Server in ein neues Format umgestellt. Bitte mit dem Internet verbinden, dann geht es automatisch weiter.'}
       </p>
+      <RecoveryActions />
     </div>
   )
 }
@@ -200,13 +220,14 @@ function Main({ user, accessKey }: { user: string; accessKey: string }) {
     setListOpen,
   }
 
-  const oldFormat = localReady && ((getRoots(doc).meta.get('schemaVersion') as number) ?? 0) < SCHEMA_VERSION && doc.getMap('persons').size > 0
+  // old-format data only (the server converts it; things appear with the first sync)
+  const oldFormat = localReady && getRoots(doc).things.size === 0 && doc.getMap('persons').size > 0
   const editing = selection.kind !== 'none'
 
   return (
     <Ctx.Provider value={ctx}>
       {oldFormat ? (
-        <UpgradeNotice />
+        <WaitingForServer />
       ) : (
         <div className="relative flex h-svh overflow-hidden">
           {listOpen && (

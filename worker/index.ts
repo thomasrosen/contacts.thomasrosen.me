@@ -1,7 +1,7 @@
 import { routePartykitRequest } from 'partyserver'
 import { YServer } from 'y-partyserver'
 import * as Y from 'yjs'
-import { migrate } from '../src/model/migrate'
+import { migrate, needsMigration } from '../src/model/migrate'
 import { backupsToKeep, DAY } from './backups'
 
 interface Env {
@@ -70,7 +70,7 @@ export class AddressBook extends YServer<Env> {
     const hasBackup = this.db().exec('SELECT 1 FROM backups LIMIT 1').toArray().length > 0
     const hasData = this.document.getMap('things').size > 0 || this.document.getMap('persons').size > 0
     // keep a copy of the pre-migration state, then convert the schema (exactly once, here on the server)
-    if (hasData && (!hasBackup || ((this.document.getMap('meta').get('schemaVersion') as number) ?? 0) < 3)) await this.takeBackup()
+    if (hasData && (!hasBackup || needsMigration(this.document))) await this.takeBackup()
     migrate(this.document)
   }
 

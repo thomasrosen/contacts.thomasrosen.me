@@ -90,18 +90,34 @@ export function ensureDefaults(doc: Y.Doc) {
   }, ORIGIN)
 }
 
-/** Convert a v2 document (persons/connections/categories maps) to v3 things. Idempotent. */
+/**
+ * Convert v2 data (persons/connections/categories maps) to v3 things. Safe to run any number of
+ * times: only entries that have no thing yet are converted. The decision does NOT depend on
+ * meta.schemaVersion, because older app versions still open somewhere reset that number.
+ */
+export function needsMigration(doc: Y.Doc) {
+  const { things } = getRoots(doc)
+  const connections = doc.getMap<Y.Map<unknown>>('connections')
+  return (
+    [...doc.getMap('categories').keys()].some((id) => !things.has(id)) ||
+    [...doc.getMap('persons').keys()].some((id) => !things.has(id)) ||
+    [...connections.entries()].some(([cid, c]) =>
+      [...((c.get('relations') as Y.Map<unknown> | undefined)?.keys() ?? [])].some((rid) => !things.has(`m3-${cid}-${rid}`)),
+    )
+  )
+}
+
 export function migrate(doc: Y.Doc): boolean {
   const { meta, things } = getRoots(doc)
-  const version = (meta.get('schemaVersion') as number) ?? 0
-  if (version >= SCHEMA_VERSION) {
-    ensureDefaults(doc)
-    return false
-  }
   const persons = doc.getMap<Y.Map<unknown>>('persons')
   const connections = doc.getMap<Y.Map<unknown>>('connections')
   const categories = doc.getMap<Y.Map<unknown>>('categories')
   const now = Date.now()
+  if (!needsMigration(doc)) {
+    if (meta.get('schemaVersion') !== SCHEMA_VERSION) doc.transact(() => meta.set('schemaVersion', SCHEMA_VERSION), ORIGIN)
+    ensureDefaults(doc)
+    return false
+  }
 
   doc.transact(() => {
     // categories
