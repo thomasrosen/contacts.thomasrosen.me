@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "contacts",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/parties/*", "/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "AddressBook", "class_name": "AddressBook" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AddressBook"] }],
+  "routes": [{ "pattern": "contacts.thomasrosen.me", "custom_domain": true }],
+  "workers_dev": false,
+  "observability": { "enabled": true }
+}
