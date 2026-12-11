@@ -220,6 +220,9 @@ function forceNodeEdge(edges: LayoutEdge[], gap = 10) {
 }
 
 export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: LayoutNode[], edges: LayoutEdge[]) {
+  const degree = new Map<string, number>()
+  for (const e of edges) for (const id of [e.a, e.b]) degree.set(id, (degree.get(id) ?? 0) + 1)
+  const deg = (id: string) => degree.get(id) ?? 0
   sim
     .randomSource(seeded(42))
     .nodes(nodes)
@@ -227,8 +230,9 @@ export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: Layout
       'link',
       forceLink<LayoutNode, LayoutEdge>(edges)
         .id((d) => d.id)
-        .distance((e) => 90 + 8 * e.weight)
-        .strength(0.25),
+        // someone who knows only one person sits close to that person
+        .distance((e) => (Math.min(deg(e.a), deg(e.b)) === 1 ? 60 : 90 + 8 * e.weight))
+        .strength((e) => (Math.min(deg(e.a), deg(e.b)) === 1 ? 0.9 : 0.25)),
     )
     .force('charge', forceManyBody<LayoutNode>().strength(-350).distanceMax(450))
     .force('collide', forceCollide<LayoutNode>(collideRadius).strength(1).iterations(3))
@@ -236,6 +240,107 @@ export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: Layout
     .force('nodeEdge', forceNodeEdge(edges))
     .force('x', null)
     .force('y', null)
+}
+
+// ---------------------------------------------------------------- untangling (post-processing)
+
+type P = { x: number; y: number }
+const cross = (o: P, a: P, b: P) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+/** proper intersection of segments p1-p2 and p3-p4 */
+function intersects(p1: P, p2: P, p3: P, p4: P) {
+  const d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2), d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4)
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
+}
+function segDist(p: P, a: P, b: P) {
+  const dx = b.x - a.x, dy = b.y - a.y
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)))
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy)
+}
+
+/**
+ * Local search after the force layout ("beautification"): every node, the ones with few
+ * connections first, tries spots around its contacts and moves to the one where its own lines are
+ * crossed least, it doesn't sit on a foreign line or on another node, and it stays close to its
+ * contacts. Deterministic. Skipped for very big graphs.
+ */
+export function untangle(nodes: LayoutNode[], edges: LayoutEdge[], passes = 5) {
+  if (nodes.length * edges.length > 120_000) return
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const adj = new Map<string, string[]>(nodes.map((n) => [n.id, []]))
+  for (const e of edges) {
+    adj.get(e.a)?.push(e.b)
+    adj.get(e.b)?.push(e.a)
+  }
+  const pos = (id: string): P => {
+    const n = byId.get(id)!
+    return { x: n.x ?? 0, y: n.y ?? 0 }
+  }
+  const cost = (n: LayoutNode, p: P) => {
+    const mine = adj.get(n.id)!
+    let c = 0
+    // crossings of my lines with all other lines
+    for (const o of mine) {
+      const q = pos(o)
+      for (const e of edges) {
+        if (e.a === n.id || e.b === n.id || e.a === o || e.b === o) continue
+        if (intersects(p, q, pos(e.a), pos(e.b))) c += 100
+      }
+    }
+    // sitting on a foreign line, or a foreign node sitting on one of my lines
+    const r = radius(n) + 14
+    for (const e of edges) {
+      if (e.a === n.id || e.b === n.id) continue
+      const d = segDist(p, pos(e.a), pos(e.b))
+      if (d < r) c += 60 * (1 - d / r) + 20
+    }
+    for (const m of nodes) {
+      if (m === n) continue
+      const mp = { x: m.x ?? 0, y: m.y ?? 0 }
+      const d = Math.hypot(mp.x - p.x, mp.y - p.y)
+      const min = collideRadius(m) + collideRadius(n) - 10
+      if (d < min) c += 80 * (1 - d / min) + 20
+      for (const o of mine) {
+        if (o === m.id) continue
+        const dl = segDist(mp, p, pos(o))
+        const rr = radius(m) + 10
+        if (dl < rr) c += 40 * (1 - dl / rr) + 10
+      }
+    }
+    // stay near my contacts (long lines are a mild cost)
+    for (const o of mine) c += Math.hypot(pos(o).x - p.x, pos(o).y - p.y) / 40
+    return c
+  }
+  const order = [...nodes].sort((a, b) => adj.get(a.id)!.length - adj.get(b.id)!.length || (a.id < b.id ? -1 : 1))
+  for (let pass = 0; pass < passes; pass++) {
+    let moved = 0
+    for (const n of order) {
+      if (n.fx != null) continue
+      const mine = adj.get(n.id)!
+      const here = pos(n.id)
+      let best = here, bestCost = cost(n, here)
+      if (bestCost < 1 && pass > 0) continue
+      // candidates: rings around the centroid of my contacts (or around myself if I have none)
+      const c = mine.length ? mine.reduce((s, o) => ({ x: s.x + pos(o).x / mine.length, y: s.y + pos(o).y / mine.length }), { x: 0, y: 0 }) : here
+      const radii = mine.length === 1 ? [70, 100, 140] : [0, 60, 110, 170]
+      for (const rr of radii)
+        for (let i = 0; i < (rr ? 16 : 1); i++) {
+          const a = (i / 16) * Math.PI * 2 + pass * 0.2
+          const p = { x: c.x + Math.cos(a) * rr, y: c.y + Math.sin(a) * rr }
+          const pc = cost(n, p)
+          if (pc < bestCost - 2) {
+            best = p
+            bestCost = pc
+          }
+        }
+      if (best !== here) {
+        n.x = best.x
+        n.y = best.y
+        n.vx = n.vy = 0
+        moved++
+      }
+    }
+    if (!moved) break
+  }
 }
 
 /** Run the simulation to rest synchronously (bounded work for big graphs). */

@@ -15,7 +15,7 @@ import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
 import { StatsButton } from './Stats'
-import { buildLayout, configure, fitView, newSimulation, radius, settle, type LayoutEdge, type LayoutNode } from './graphLayout'
+import { buildLayout, configure, fitView, newSimulation, radius, settle, untangle, type LayoutEdge, type LayoutNode } from './graphLayout'
 
 type Node = LayoutNode
 type Edge = LayoutEdge
@@ -153,6 +153,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
     const s = sim.current
     configure(s, [...nodes.values()], es)
     settle(s, fitted.current ? (fresh ? 0.5 : 0.25) : 1)
+    untangle([...nodes.values()], es)
     setEdges(es)
     setTick((t) => t + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
