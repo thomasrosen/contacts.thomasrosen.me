@@ -242,7 +242,8 @@ export function initials(t: YThing | undefined) {
 
 /**
  * Short hint shown under a person in the graph: nickname, else @instagram (or another profile),
- * else the city of the first address, else the first organisation. Never phone numbers.
+ * else the city of the first address, else the biggest organisation, else the first line of the
+ * notes. Never phone numbers.
  */
 export function personHint(doc: Y.Doc, id: string, t: YThing | undefined) {
   if (!t || kindOf(t) !== KIND.person) return ''
@@ -260,9 +261,12 @@ export function personHint(doc: Y.Doc, id: string, t: YThing | undefined) {
     const city = adr.split(',').pop()!.replace(/\b\d{4,5}\b/g, '').trim()
     if (city) return city
   }
-  const { things } = getRoots(doc)
-  const org = linksOf(doc, id).map((l) => things.get(l.from === id ? l.to : l.from)).find((o) => kindOf(o) === KIND.org)
-  return org ? displayName(org) : ''
+  const org = orgLinksOf(doc, id)[0]
+  if (org) return org.name
+  const note = propsOf(t, 'note')
+    .map(([, p]) => propValue(p).trim())
+    .find(Boolean)
+  return note ? note.split('\n')[0].slice(0, 40) + (note.split('\n')[0].length > 40 ? '…' : '') : ''
 }
 
 // ---------------------------------------------------------------- core members
@@ -439,12 +443,21 @@ export function connectAll(doc: Y.Doc, user: string, ids: string[], category: st
   })
 }
 
-/** "arbeitet bei CSD Berlin · Mitglied bei Verein" – a person's links to organisations. */
-export function orgSummary(doc: Y.Doc, id: string) {
+/** A person's organisations, biggest (most connections) first, ties alphabetical. */
+export function orgLinksOf(doc: Y.Doc, id: string) {
   const { things } = getRoots(doc)
+  const size = (orgId: string) => linksOf(doc, orgId).length
   return linksOf(doc, id)
-    .filter((l) => kindOf(things.get(l.from === id ? l.to : l.from)) === KIND.org)
-    .map((l) => `${categoryOf(doc, l.category).label} ${displayName(things.get(l.from === id ? l.to : l.from))}`)
+    .map((l) => ({ l, orgId: l.from === id ? l.to : l.from }))
+    .filter((x) => kindOf(things.get(x.orgId)) === KIND.org)
+    .map((x) => ({ ...x, name: displayName(things.get(x.orgId)), size: size(x.orgId) }))
+    .sort((a, b) => b.size - a.size || a.name.localeCompare(b.name, 'de'))
+}
+
+/** "arbeitet bei CSD Berlin · Mitglied bei Verein" – biggest organisation first. */
+export function orgSummary(doc: Y.Doc, id: string) {
+  return orgLinksOf(doc, id)
+    .map((x) => `${categoryOf(doc, x.l.category).label} ${x.name}`)
     .join(' · ')
 }
 

@@ -230,7 +230,7 @@ export function PropRow({
 }
 
 /** A note (multi-line, merged character by character). */
-export function NoteRow({ thing, propId, prop, removable, placeholder = 'Notiz' }: { thing: YThing; propId: string; prop: YProp; removable: boolean; placeholder?: string }) {
+export function NoteRow({ thing, propId, prop, removable, placeholder = 'Notiz', focusEnd }: { thing: YThing; propId: string; prop: YProp; removable: boolean; placeholder?: string; focusEnd?: boolean }) {
   const { doc, user } = useApp()
   const text = prop.get('value')
   return (
@@ -241,6 +241,8 @@ export function NoteRow({ thing, propId, prop, removable, placeholder = 'Notiz' 
           ytext={text as Y.Text}
           rows={2}
           onBeforeLocalEdit={(prev) => beforeTextEdit(doc, user, thing, propId, prev)}
+          autoFocus={focusEnd}
+          onFocus={(e) => focusEnd && e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
           placeholder={placeholder}
           className="min-h-12 resize-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
         />

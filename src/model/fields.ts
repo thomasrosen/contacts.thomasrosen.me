@@ -40,7 +40,7 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
 
 /** Name rows at the top of a person card, in this order. */
 export const PERSON_NAME_KEYS = ['prefix', 'givenName', 'additionalName', 'familyName', 'suffix', 'nickname']
-export const PERSON_NAME_ALWAYS = ['givenName', 'familyName']
+export const PERSON_NAME_ALWAYS = ['givenName', 'familyName', 'nickname']
 /** Labelled list sections, in this order; social is always visible. */
 export const PERSON_LIST_KEYS = ['social', 'tel', 'email', 'url', 'adr', 'date', 'org', 'title']
 export const PERSON_LIST_ALWAYS = ['social']

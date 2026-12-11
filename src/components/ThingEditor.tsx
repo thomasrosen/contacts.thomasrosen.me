@@ -229,13 +229,32 @@ export function ThingEditor({ id }: { id: string }) {
         <ListGroup key={key} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
       ))}
 
-      {notes.length > 0 && (
-        <Group title="Notizen">
-          {notes.map(([nid, n]) => (
-            <NoteRow key={nid} thing={t} propId={nid} prop={n} removable placeholder={isOrg ? 'Notiz' : 'Woher kennen wir die Person? …'} />
-          ))}
-        </Group>
-      )}
+      <Group title="Notizen">
+        {notes.map(([nid, n], i) => (
+          <NoteRow
+            key={i === 0 ? 'note-0' : nid}
+            thing={t}
+            propId={nid}
+            prop={n}
+            removable={notes.length > 1}
+            focusEnd={i === 0 && nid === lastAdded}
+            placeholder={isOrg ? 'Notiz' : 'Woher kennen wir die Person? …'}
+          />
+        ))}
+        {/* always visible: an empty note becomes a real one with the first keystroke */}
+        {!notes.length && (
+          <div className="px-3 py-1">
+            <textarea
+              key="note-0"
+              rows={2}
+              className="min-h-12 w-full resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
+              placeholder={isOrg ? 'Notiz' : 'Woher kennen wir die Person? …'}
+              value=""
+              onChange={(e) => e.target.value && setLastAdded(addProp(doc, user, t, 'note', { value: e.target.value, text: true }))}
+            />
+          </div>
+        )}
+      </Group>
 
       <Group>
         <DropdownMenu>
