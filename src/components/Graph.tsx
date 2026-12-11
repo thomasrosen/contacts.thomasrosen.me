@@ -551,7 +551,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
           <PopoverTrigger render={<Button variant="outline" className="h-10 bg-background shadow-sm" />}>
             <Eye /> Ansicht
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-80 p-3">
+          <PopoverContent align="start" className="w-[26rem] max-w-[calc(100vw-1.5rem)] p-3">
             <p className="mb-1 text-sm font-medium">Ansicht</p>
             <p className="mb-3 text-xs text-muted-foreground">Gilt nur in diesem Browser.</p>
             <label className="mb-3 flex items-center justify-between gap-2 text-sm">
@@ -559,9 +559,9 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
               <Switch checked={filter.showOrgs} onCheckedChange={(v) => setFilter({ ...filter, showOrgs: v })} />
             </label>
             <p className="mb-1.5 text-xs font-medium text-muted-foreground">Verbindungen</p>
-            <div className="grid max-h-[50vh] gap-1.5 overflow-y-auto">
+            <div className="grid max-h-[50vh] min-w-0 grid-cols-1 gap-1.5 overflow-x-hidden overflow-y-auto">
               {liveCategories(doc).map((c) => (
-                <div key={c.id} className="flex items-center gap-2 text-sm">
+                <div key={c.id} className="flex min-w-0 items-center gap-2 text-sm">
                   <Dot color={modeOf(c.id) === 'prominent' ? c.prominent : c.color} />
                   <span className="min-w-0 flex-1 truncate">{c.label}</span>
                   <div className="inline-flex shrink-0 rounded-md bg-muted p-0.5 text-xs">
