@@ -152,25 +152,25 @@ export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: Layout
       'link',
       forceLink<LayoutNode, LayoutEdge>(edges)
         .id((d) => d.id)
-        .distance((e) => 70 + 10 * e.weight + 4 * Math.min(degree.get(e.a) ?? 1, degree.get(e.b) ?? 1))
-        .strength((e) => 0.7 / Math.min(degree.get(e.a) ?? 1, degree.get(e.b) ?? 1)),
+        .distance((e) => 55 + 8 * e.weight)
+        .strength((e) => 1 / Math.min(degree.get(e.a) ?? 1, degree.get(e.b) ?? 1)),
     )
-    .force('charge', forceManyBody<LayoutNode>().strength((d) => (d.core ? -500 : -280)).distanceMax(420))
+    .force('charge', forceManyBody<LayoutNode>().strength((d) => (d.core ? -700 : -450)).distanceMax(900))
     .force('collide', forceCollide<LayoutNode>(collideRadius).strength(0.9).iterations(2))
-    .force('x', forceX<LayoutNode>((d) => d.ax).strength((d) => (d.core ? 0.25 : 0.12)))
-    .force('y', forceY<LayoutNode>((d) => d.ay).strength((d) => (d.core ? 0.25 : 0.12)))
+    .force('x', forceX<LayoutNode>((d) => d.ax).strength((d) => (d.core ? 0.15 : 0.04)))
+    .force('y', forceY<LayoutNode>((d) => d.ay).strength((d) => (d.core ? 0.15 : 0.04)))
 }
 
 /** Run the simulation to rest synchronously (bounded work for big graphs). */
 export function settle(sim: Simulation<LayoutNode, LayoutEdge>, alpha: number) {
   const n = sim.nodes().length
-  const ticks = Math.max(60, Math.min(400, Math.round(60000 / Math.max(1, n))))
+  const ticks = Math.max(150, Math.min(1000, Math.round(150000 / Math.max(1, n))))
   sim.alpha(alpha).stop()
   for (let i = 0; i < ticks && sim.alpha() > sim.alphaMin(); i++) sim.tick()
 }
 
 export function newSimulation() {
-  return forceSimulation<LayoutNode, LayoutEdge>().alphaDecay(0.03).velocityDecay(0.45).stop()
+  return forceSimulation<LayoutNode, LayoutEdge>().alphaDecay(0.015).velocityDecay(0.45).stop()
 }
 
 /** View transform that fits all nodes into the viewport. */
