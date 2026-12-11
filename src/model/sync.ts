@@ -1,44 +1,91 @@
 import { IndexeddbPersistence } from 'y-indexeddb'
 import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
+import { migrate } from './ops'
 
 export const ROOM = 'main'
-
-export type SyncState = {
-  /** local IndexedDB copy loaded */
-  local: boolean
-  /** websocket status */
-  status: 'connecting' | 'connected' | 'disconnected'
-  /** initial server sync done for this connection */
-  synced: boolean
-  /** server rejected our key */
-  unauthorized: boolean
-}
+const DB_NAME = `contacts-${ROOM}`
 
 /**
  * Local-first setup:
  * 1. IndexedDB holds the full document on this device (works offline, survives reloads).
  * 2. The YProvider syncs with the Durable Object whenever online and replays offline edits.
+ * 3. The schema migration runs after the local load and after every server sync.
  */
-let current: { key: string; sync: Sync } | null = null
-
-/** One sync instance per page (survives React StrictMode double effects). */
-export function getSync(key: string): Sync {
-  if (current?.key !== key) current = { key, sync: startSync(key) }
-  // dev only: lets tests simulate going offline via the console
-  if (import.meta.env.DEV) (window as unknown as { __sync: Sync }).__sync = current.sync
-  return current.sync
-}
-
 function startSync(key: string) {
   const doc = new Y.Doc()
-  const local = new IndexeddbPersistence(`contacts-${ROOM}`, doc)
+  const local = new IndexeddbPersistence(DB_NAME, doc)
   const provider = new YProvider(window.location.host, ROOM, doc, {
     party: 'address-book',
     protocol: window.location.protocol === 'https:' ? 'wss' : 'ws',
     params: { key },
     maxBackoffTime: 5000,
   })
-  return { doc, local, provider }
+  local.whenSynced.then(() => migrate(doc))
+  provider.on('sync', (synced: boolean) => synced && migrate(doc))
+  return { doc, local, provider, key }
 }
 export type Sync = ReturnType<typeof startSync>
+
+let current: Sync | null = null
+
+/** One sync instance per page (survives React StrictMode double effects). */
+export function getSync(key: string): Sync {
+  if (current?.key !== key) current = startSync(key)
+  // dev only: lets tests simulate going offline via the console
+  if (import.meta.env.DEV) (window as unknown as { __sync: Sync }).__sync = current
+  return current
+}
+
+const api = (key: string, path: string) => `/parties/address-book/${ROOM}${path}?key=${encodeURIComponent(key)}`
+
+export type BackupInfo = { id: number; createdAt: number; size: number }
+
+export async function listBackups(key: string): Promise<BackupInfo[]> {
+  const res = await fetch(api(key, '/backups'))
+  if (!res.ok) throw new Error(`Backups nicht erreichbar (${res.status})`)
+  return res.json()
+}
+
+/** Load a server backup into a separate, read-only Y.Doc. */
+export async function loadBackup(key: string, id: number): Promise<Y.Doc> {
+  const res = await fetch(api(key, `/backups/${id}`))
+  if (!res.ok) throw new Error(`Backup nicht ladbar (${res.status})`)
+  const doc = new Y.Doc()
+  Y.applyUpdate(doc, new Uint8Array(await res.arrayBuffer()))
+  return doc
+}
+
+export type StorageInfo = {
+  databaseBytes: number
+  document: number
+  photos: { n: number; bytes: number }
+  backups: { n: number; bytes: number }
+  limitBytes: number
+}
+export async function storageInfo(key: string): Promise<StorageInfo> {
+  const res = await fetch(api(key, '/storage'))
+  if (!res.ok) throw new Error(`Nicht erreichbar (${res.status})`)
+  return res.json()
+}
+
+/**
+ * Sign out: delete everything this device stores locally (document, photos, caches, settings).
+ * The server keeps everything.
+ */
+export async function signOutAndWipe() {
+  if (current) {
+    current.provider.destroy()
+    await current.local.clearData() // deletes the IndexedDB database
+    current.doc.destroy()
+    current = null
+  }
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase(DB_NAME)
+    req.onsuccess = req.onerror = req.onblocked = () => resolve()
+  })
+  for (const name of await caches.keys()) await caches.delete(name)
+  for (const reg of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await reg.unregister()
+  localStorage.clear()
+  sessionStorage.clear()
+}
