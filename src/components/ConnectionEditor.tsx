@@ -29,6 +29,7 @@ import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { CategoryPicker } from './Categories'
 import { NoteRow } from './Fields'
+import { LinkDetailRows } from './LinkDetails'
 import { AddRow, Group, RemoveButton } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -78,11 +79,12 @@ function LinkCard({ l, a, aName, bName, target }: { l: Link; a: string; aName: s
         <DirectionPicker a={aName} b={bName} value={dir} onChange={(d) => setLinkDir(doc, user, l, a, d)} />
       </div>
       <p className="px-3 py-2 text-sm text-muted-foreground">{sentence(aName, bName, cat.label, dir)}</p>
+      <LinkDetailRows l={l} target={target} />
       {note && typeof note[1].get('value') === 'object' ? (
-        <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder="Notiz, z. B. seit wann, wobei, …" />
+        <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder="Kommentar, z. B. wobei, woher, …" />
       ) : (
         <AddRow
-          label={note ? `Notiz: ${propValue(note[1])}` : 'Notiz hinzufügen'}
+          label={note ? `Kommentar: ${propValue(note[1])}` : 'Kommentar hinzufügen'}
           onClick={() => addProp(doc, user, l.t, 'note', { value: note ? propValue(note[1]) : '', text: true })}
         />
       )}
@@ -95,6 +97,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
   const ta = getThing(doc, a), tb = getThing(doc, b)
   // show the person first when one side is an organisation ("Anna arbeitet bei Firma")
   if (kindOf(ta) === KIND.org && kindOf(tb) !== KIND.org) return <ConnectionEditor a={b} b={a} />
+  // stable order (not by date), so a card does not jump away while its dates are typed
   const links = linksBetween(doc, a, b)
   const aName = shortName(ta), bName = shortName(tb)
   const target = targetOf(ta, tb)

@@ -165,9 +165,15 @@ function WaitingForServer() {
   )
 }
 
+/** Bump to reset saved view settings once, when their defaults change. */
+const FILTER_VERSION = 2
+
 const loadFilter = (): Filter => {
   try {
-    return { ...EMPTY_FILTER, ...JSON.parse(localStorage.getItem('filter') ?? '{}'), query: '' }
+    const saved = JSON.parse(localStorage.getItem('filter') ?? '{}')
+    // v2: organisations are hidden in the graph by default
+    if ((saved.v ?? 1) < FILTER_VERSION) delete saved.showOrgs
+    return { ...EMPTY_FILTER, ...saved, query: '' }
   } catch {
     return EMPTY_FILTER
   }
@@ -219,7 +225,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
 
   useEffect(() => {
     try {
-      localStorage.setItem('filter', JSON.stringify({ ...filter, query: '' }))
+      localStorage.setItem('filter', JSON.stringify({ ...filter, query: '', v: FILTER_VERSION }))
     } catch {
       /* ignore */
     }

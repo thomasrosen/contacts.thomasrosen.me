@@ -25,10 +25,14 @@ type Line = { category: string; color: string; label: string; dir: Direction }
 // ------------------------------------------------------------------ view settings (this browser only)
 
 export type CatMode = 'hidden' | 'normal' | 'prominent'
-type GraphView = { cats: Record<string, CatMode> }
+type GraphView = { cats: Record<string, CatMode>; v?: number }
+/** Bump to reset the saved per-category modes once (v2: everything "Hervor" by default). */
+const VIEW_VERSION = 2
 const loadView = (): GraphView => {
   try {
-    return { cats: {}, ...JSON.parse(localStorage.getItem('graphView') ?? '{}') }
+    const saved = JSON.parse(localStorage.getItem('graphView') ?? '{}')
+    if ((saved.v ?? 1) < VIEW_VERSION) return { cats: {}, v: VIEW_VERSION }
+    return { cats: {}, ...saved }
   } catch {
     return { cats: {} }
   }
@@ -554,7 +558,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
       </svg>
       {nodes.length === 0 && (
         <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-          {filter.query || filter.categories.length || filter.coreOnly ? 'Keine Treffer für den Filter.' : 'Noch keine Kontakte.'}
+          {filter.categories.length || filter.coreOnly ? 'Keine Treffer für den Filter.' : 'Noch keine Kontakte.'}
         </p>
       )}
       <div className="absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }} onPointerDown={(e) => e.stopPropagation()}>

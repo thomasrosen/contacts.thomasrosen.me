@@ -6,7 +6,7 @@ import { categoryOf, connectAll, findOrCreateOrg, linksBetween, liveCategories, 
  * People used to have free-text "Firma"/"Position" fields (vCard ORG/TITLE). They are now links to
  * organisations. Runs on the server (relative imports only); safe to repeat.
  * - Firma "X"     → organisation X (reused if one with that name exists) + link "arbeitet bei"
- * - Position "Y"  → "Position: Y" in that link's note
+ * - Position "Y"  → that link's role (further positions: "Position: Y" in its note)
  * The old fields are soft-deleted, so their values stay in the field history.
  */
 
@@ -33,8 +33,9 @@ export function convertLegacyOrgs(doc: Y.Doc) {
         const link = linksBetween(doc, id, orgId)[0]
         // positions belong to the first company (vCard has only one ORG/TITLE pair anyway)
         if (i === 0 && link && titles.length) {
+          if (!val(link.t, 'role')) setVal(doc, USER, link.t, 'role', titles[0])
           const note = val(link.t, 'note')
-          const add = titles.filter((x) => !note.includes(x)).map((x) => `Position: ${x}`)
+          const add = titles.slice(1).filter((x) => !note.includes(x)).map((x) => `Position: ${x}`)
           if (add.length) setVal(doc, USER, link.t, 'note', [note, ...add].filter(Boolean).join('\n'))
         }
         removeProp(doc, USER, t, propId)
