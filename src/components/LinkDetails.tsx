@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useApp } from '@/context'
-import { liveLinks, setVal, val, type Link } from '@/model/ops'
+import { MessageSquare } from 'lucide-react'
+import { liveLinks, propsOf, setProp, setVal, val, type Link } from '@/model/ops'
 import { formatPeriod, MONTH_NAMES, parsePartialDate, toIsoPartial } from '@/model/period'
 import { cn } from '@/lib/utils'
+import { InfoButton } from './Fields'
 
-const rowClass = 'flex items-center gap-3 px-3 py-1.5'
 const captionClass = 'w-14 shrink-0 text-sm text-muted-foreground'
 
 /** Year (typed) + optional month (picked). Stores "YYYY" or "YYYY-MM"; a stored day is kept. */
@@ -48,38 +49,84 @@ export function PartialDateInput({ value, onChange, placeholder }: { value: stri
   )
 }
 
-/** Role, start and end of one connection – the rows inside a connection card. */
-export function LinkDetailRows({ l, target }: { l: Link; target: 'person' | 'org' }) {
+/**
+ * Fields of a connection. They are ordinary props of the link (like a person's fields), so each
+ * one keeps who/when, its earlier values and an optional comment. A new field is one more entry.
+ */
+type LinkField = { key: string; label: string; input: 'text' | 'partialDate'; placeholder: (target: 'person' | 'org', l: Link) => string }
+const LINK_FIELDS: LinkField[] = [
+  { key: 'role', label: 'Rolle', input: 'text', placeholder: (target) => (target === 'org' ? 'z. B. Frontend Developer' : 'z. B. beste Freundin, Mitbewohner') },
+  { key: 'start', label: 'Von', input: 'partialDate', placeholder: () => 'Jahr' },
+  { key: 'end', label: 'Bis', input: 'partialDate', placeholder: (_, l) => (val(l.t, 'start') ? 'heute' : 'Jahr') },
+]
+
+/** caption · input · comment button · info (who changed it when, earlier values) */
+function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: 'person' | 'org' }) {
   const { doc, user } = useApp()
-  const start = val(l.t, 'start'), end = val(l.t, 'end')
-  const period = formatPeriod(start, end)
-  const roles = [...new Set(liveLinks(doc).map((x) => val(x.t, 'role').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'))
-  const listId = `roles-${l.id}`
+  const [commentOpen, setCommentOpen] = useState(false)
+  const entry = propsOf(l.t, field.key)[0]
+  const prop = entry?.[1]
+  const comment = (prop?.get('comment') as string) ?? ''
+  const value = val(l.t, field.key)
+  const set = (v: string) => setVal(doc, user, l.t, field.key, v)
+  const listId = `link-${field.key}-${l.id}`
+  const suggestions =
+    field.input === 'text' ? [...new Set(liveLinks(doc).map((x) => val(x.t, field.key).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')) : []
+  return (
+    <div className="group flex items-start gap-3 px-3 py-1.5">
+      <span className={cn(captionClass, 'mt-1.5')}>{field.label}</span>
+      <div className="min-w-0 flex-1">
+        {field.input === 'partialDate' ? (
+          <PartialDateInput value={value} placeholder={field.placeholder(target, l)} onChange={set} />
+        ) : (
+          <>
+            <input
+              className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground/60"
+              list={listId}
+              placeholder={field.placeholder(target, l)}
+              value={value}
+              onChange={(e) => set(e.target.value)}
+            />
+            <datalist id={listId}>
+              {suggestions.map((r) => (
+                <option key={r} value={r} />
+              ))}
+            </datalist>
+          </>
+        )}
+        {(comment || commentOpen) && entry && (
+          <input
+            className="w-full bg-transparent pt-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
+            value={comment}
+            placeholder="Kommentar, z. B. „ungefähr“"
+            autoFocus={commentOpen && !comment}
+            onChange={(e) => setProp(doc, user, l.t, entry[0], 'comment', e.target.value)}
+            onBlur={() => setCommentOpen(false)}
+          />
+        )}
+      </div>
+      {entry && (
+        <button
+          className={cn('mt-1.5 hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
+          title="Kommentar"
+          onClick={() => setCommentOpen(true)}
+        >
+          <MessageSquare className="size-3.5" />
+        </button>
+      )}
+      <InfoButton prop={prop} thing={l.t} fieldKey={field.key} />
+    </div>
+  )
+}
+
+/** The detail rows inside a connection card, plus the resulting period ("… · 2 Jahre"). */
+export function LinkDetailRows({ l, target }: { l: Link; target: 'person' | 'org' }) {
+  const period = formatPeriod(val(l.t, 'start'), val(l.t, 'end'))
   return (
     <>
-      <div className={rowClass}>
-        <span className={captionClass}>Rolle</span>
-        <input
-          className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground/60"
-          list={listId}
-          placeholder={target === 'org' ? 'z. B. Frontend Developer' : 'z. B. beste Freundin, Mitbewohner'}
-          value={val(l.t, 'role')}
-          onChange={(e) => setVal(doc, user, l.t, 'role', e.target.value)}
-        />
-        <datalist id={listId}>
-          {roles.map((r) => (
-            <option key={r} value={r} />
-          ))}
-        </datalist>
-      </div>
-      <div className={rowClass}>
-        <span className={captionClass}>Von</span>
-        <PartialDateInput value={start} placeholder="Jahr" onChange={(v) => setVal(doc, user, l.t, 'start', v)} />
-      </div>
-      <div className={rowClass}>
-        <span className={captionClass}>Bis</span>
-        <PartialDateInput value={end} placeholder={start ? 'heute' : 'Jahr'} onChange={(v) => setVal(doc, user, l.t, 'end', v)} />
-      </div>
+      {LINK_FIELDS.map((f) => (
+        <DetailRow key={f.key} l={l} field={f} target={target} />
+      ))}
       {period && <p className="px-3 py-1.5 text-xs text-muted-foreground">{period}</p>}
     </>
   )
