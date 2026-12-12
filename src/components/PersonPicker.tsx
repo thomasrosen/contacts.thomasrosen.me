@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -7,8 +8,23 @@ import { displayName, kindOf, liveThings } from '@/model/ops'
 import { AddRowContent, addRowClass } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 
-/** "+ …" row that opens a searchable list of people (and organisations). */
-export function PersonPicker({ label, exclude, kinds, onPick }: { label: string; exclude: string[]; kinds: string[]; onPick: (id: string) => void }) {
+/**
+ * "+ …" row that opens a searchable list of people (and organisations). With onCreate, a typed
+ * name that is not in the list can be created right away.
+ */
+export function PersonPicker({
+  label,
+  exclude,
+  kinds,
+  onPick,
+  onCreate,
+}: {
+  label: string
+  exclude: string[]
+  kinds: string[]
+  onPick: (id: string) => void
+  onCreate?: (name: string) => void
+}) {
   const { doc } = useApp()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -17,6 +33,8 @@ export function PersonPicker({ label, exclude, kinds, onPick }: { label: string;
     .map(([id, t]) => ({ id, t, name: displayName(t) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'))
     .slice(0, 50)
+  const name = q.trim().replace(/\s+/g, ' ')
+  const exact = items.some((i) => i.name.toLowerCase() === name.toLowerCase())
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className={addRowClass}>
@@ -40,7 +58,22 @@ export function PersonPicker({ label, exclude, kinds, onPick }: { label: string;
               {kindOf(t) === 'org' && <span className="ml-auto text-xs text-muted-foreground">Organisation</span>}
             </button>
           ))}
-          {!items.length && <p className="p-2 text-sm text-muted-foreground">Keine Treffer.</p>}
+          {onCreate && name && !exact && (
+            <button
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
+              onClick={() => {
+                setOpen(false)
+                setQ('')
+                onCreate(name)
+              }}
+            >
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-green-500 text-white">
+                <Plus className="size-4" />
+              </span>
+              <span className="truncate">„{name}“ neu anlegen</span>
+            </button>
+          )}
+          {!items.length && !(onCreate && name) && <p className="p-2 text-sm text-muted-foreground">{onCreate ? 'Namen eintippen, um eine neue Person anzulegen.' : 'Keine Treffer.'}</p>}
         </div>
       </PopoverContent>
     </Popover>

@@ -17,6 +17,7 @@ import {
   addLink,
   addProp,
   categoryOf,
+  createThing,
   dirFor,
   displayName,
   getThing,
@@ -27,6 +28,7 @@ import {
   propsOf,
   propValue,
   setCore,
+  setVal,
   softDeleteThing,
   sortByPeriod,
   val,
@@ -37,7 +39,7 @@ import { getRoots, KIND, type YThing } from '@/model/schema'
 import { formatPeriod } from '@/model/period'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
-import { Dot } from './Categories'
+import { CategoryPicker, Dot } from './Categories'
 import { fmtTime, LabelDatalists, NoteRow, PropRow } from './Fields'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
 import { HistoryDialog, PhotoDialog } from './PersonDialogs'
@@ -89,6 +91,12 @@ function ListGroup({ thing, def, always, lastAdded, onAdd }: { thing: YThing; de
   )
 }
 
+/** "Max Mustermann" → first and last name; a single word becomes the first name. */
+const splitName = (name: string) => {
+  const [given, ...rest] = name.trim().split(/\s+/)
+  return [{ key: 'givenName', value: given }, ...(rest.length ? [{ key: 'familyName', value: rest.join(' ') }] : [])]
+}
+
 const DirIcon = ({ d }: { d: 'out' | 'in' | 'both' }) =>
   d === 'both' ? <ArrowLeftRight className="size-3" /> : d === 'out' ? <ArrowRight className="size-3" /> : <ArrowLeft className="size-3" />
 
@@ -108,6 +116,10 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
     .map(([other, links]) => [other, sortByPeriod(links)] as const)
     .sort((a, b) => displayName(getThing(doc, a[0])).localeCompare(displayName(getThing(doc, b[0])), 'de'))
   const isOrg = kindOf(thing) === KIND.org
+  const connect = (other: string) => {
+    const category = liveCategories(doc, isOrg ? 'org' : 'person')[0]?.id ?? 'knows'
+    return isOrg ? addLink(doc, user, other, id, category, 'ab') : addLink(doc, user, id, other, category, 'both')
+  }
   return (
     <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${others.length})`}>
       {others.map(([other, links]) => {
@@ -148,11 +160,14 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
         exclude={[id]}
         kinds={[KIND.person]}
         onPick={(other) => {
-          const target = isOrg ? 'org' : 'person'
-          const category = liveCategories(doc, target)[0]?.id ?? 'knows'
-          if (isOrg) addLink(doc, user, other, id, category, 'ab')
-          else addLink(doc, user, id, other, category, 'both')
+          connect(other)
           select({ kind: 'pair', a: id, b: other })
+        }}
+        onCreate={(name) => {
+          // straight into the full editor of the new person, already connected; the banner there
+          // sets the kind of connection and leads back here
+          const other = createThing(doc, user, KIND.person, splitName(name))
+          select({ kind: 'things', ids: [other], origin: { id, link: connect(other) } })
         }}
       />
     </Group>
@@ -168,8 +183,39 @@ function ActionButton({ icon, label, onClick, active }: { icon: ReactNode; label
   )
 }
 
+/** Shown on a person just created from another one's connections: how they are connected, and the way back. */
+function OriginBanner({ origin }: { origin: { id: string; link: string } }) {
+  const { doc, user, select } = useApp()
+  const from = getThing(doc, origin.id)
+  const link = getThing(doc, origin.link)
+  if (!from || !link || link.get('deletedAt')) return null
+  const fromName = (kindOf(from) === KIND.person && val(from, 'givenName')) || displayName(from)
+  return (
+    <Group>
+      <div className="grid gap-2 px-3 py-2.5 text-sm">
+        <p className="text-muted-foreground">Neu angelegt und mit {displayName(from)} verbunden:</p>
+        <CategoryPicker
+          className="w-full"
+          target={kindOf(from) === KIND.org ? 'org' : 'person'}
+          value={val(link, 'category')}
+          onChange={(cat) => setVal(doc, user, link, 'category', cat)}
+        />
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <button className="font-medium text-primary hover:underline" onClick={() => select({ kind: 'things', ids: [origin.id] })}>
+            ← Zurück zu {fromName}
+          </button>
+          <button className="text-muted-foreground hover:underline" onClick={() => select({ kind: 'pair', a: origin.id, b: val(link, 'from') === origin.id ? val(link, 'to') : val(link, 'from') })}>
+            Rolle, Zeitraum, Richtung …
+          </button>
+        </div>
+      </div>
+    </Group>
+  )
+}
+
 export function ThingEditor({ id }: { id: string }) {
-  const { doc, user, select, clickThing } = useApp()
+  const { doc, user, select, clickThing, selection } = useApp()
+  const origin = selection.kind === 'things' && selection.ids.length === 1 && selection.ids[0] === id ? selection.origin : undefined
   const { core } = getRoots(doc)
   const t = getThing(doc, id)
   const [lastAdded, setLastAdded] = useState<string | null>(null)
@@ -240,6 +286,7 @@ export function ThingEditor({ id }: { id: string }) {
         </p>
       )}
 
+      {origin && <OriginBanner origin={origin} />}
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
       {layout.listKeys.map((key) => (
         <ListGroup key={key} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />

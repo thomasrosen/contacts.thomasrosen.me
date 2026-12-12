@@ -130,5 +130,11 @@
 }
 html, body, #root { height: 100%; }
 
+/*
+ * Feels like an app, not a web page: no pinch or double-tap zoom of the whole page (the graph
+ * zooms itself, see Graph.tsx; main.tsx also blocks Ctrl+wheel, Ctrl +/− and Safari gestures).
+ */
+html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
+
 /* Tailwind 4 resets the cursor of buttons; clickable things should show it */
 button:not(:disabled), [role='button'], summary, label[for], select { cursor: pointer; }
