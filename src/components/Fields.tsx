@@ -8,6 +8,7 @@ import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue,
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { RemoveButton } from './Grouped'
+import { SocialPhotoImport } from './SocialPhotoImport'
 import { YTextarea } from './YTextarea'
 
 export const fmtTime = (t?: unknown) =>
@@ -210,6 +211,7 @@ export function PropRow({
             onBlur={() => setCommentOpen(false)}
           />
         )}
+        {def.key === 'social' && propId && <SocialPhotoImport thing={thing} label={label} value={value} />}
       </div>
       {link && (
         <a href={link} target="_blank" rel="noreferrer" className="mt-1.5 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title="Öffnen">
