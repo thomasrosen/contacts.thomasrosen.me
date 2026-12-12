@@ -1,5 +1,5 @@
 import type { Simulation } from 'd3-force'
-import { Eye, Maximize, Minus, PanelLeftOpen, Plus } from 'lucide-react'
+import { Building2, Eye, Maximize, Minus, PanelLeftOpen, Plus, UserPlus } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -9,7 +9,7 @@ import { usePhotoSrc } from '@/hooks/usePhoto'
 import type { PresenceState } from '@/hooks/useY'
 import { textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
-import { categoryOf, currentPhoto, dirRelative, displayName, getThing, initials, kindOf, liveCategories, pairKey, personHint, type Link } from '@/model/ops'
+import { categoryOf, createThing, currentPhoto, dirRelative, displayName, getThing, initials, kindOf, liveCategories, pairKey, personHint, type Link } from '@/model/ops'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
@@ -617,6 +617,37 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
           <Maximize />
         </Button>
       </div>
+      {!listOpen && <CreateButtons />}
+    </div>
+  )
+}
+
+/**
+ * Round buttons at the bottom while the list is hidden: a new person, or a new organisation
+ * (only while organisations are shown in the graph – otherwise they are added from a person).
+ */
+function CreateButtons() {
+  const { doc, user, filter, setView, select } = useApp()
+  const create = (kind: string) => {
+    const id = createThing(doc, user, kind)
+    setView('all')
+    select({ kind: 'things', ids: [id] })
+  }
+  const cls = 'h-12 rounded-full px-5 text-base shadow-lg'
+  return (
+    <div
+      className="pointer-events-none absolute right-3 left-16 flex flex-wrap-reverse justify-end gap-2 [&>*]:pointer-events-auto"
+      style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      {filter.showOrgs && (
+        <Button className={cls} onClick={() => create(KIND.org)}>
+          <Building2 className="size-5" /> Neue Organisation
+        </Button>
+      )}
+      <Button className={cls} onClick={() => create(KIND.person)}>
+        <UserPlus className="size-5" /> Neue Person
+      </Button>
     </div>
   )
 }

@@ -110,7 +110,12 @@ function EditorPanel() {
     <div className="flex h-full flex-col bg-muted">
       <div className="flex shrink-0 items-center px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1">
         {compact ? (
-          <Button variant="ghost" size="sm" className="text-primary" onClick={() => select({ kind: 'none' })}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-primary"
+            onClick={() => select(selection.kind === 'things' && selection.origin ? { kind: 'things', ids: [selection.origin.id] } : { kind: 'none' })}
+          >
             <ChevronLeft /> Zurück
           </Button>
         ) : (
@@ -119,7 +124,8 @@ function EditorPanel() {
           </Button>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {/* keyed: another entry starts at the top */}
+      <div key={selection.kind === 'pair' ? `${selection.a}|${selection.b}` : selection.ids.join('|')} className="min-h-0 flex-1 overflow-y-auto">
         {selection.kind === 'things' && selection.ids.length === 1 && <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />}
         {selection.kind === 'things' && selection.ids.length > 1 && <MultiPanel ids={selection.ids} />}
         {selection.kind === 'pair' && <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />}

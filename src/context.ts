@@ -4,7 +4,8 @@ import type YProvider from 'y-partyserver/provider'
 import type { Filter } from '@/model/filter'
 import type { Sync } from '@/model/sync'
 
-export type Selection = { kind: 'things'; ids: string[] } | { kind: 'pair'; a: string; b: string } | { kind: 'none' }
+/** origin: the person this one was just created from (its connection editor offers a way back) */
+export type Selection = { kind: 'things'; ids: string[]; origin?: { id: string; link: string } } | { kind: 'pair'; a: string; b: string } | { kind: 'none' }
 export type View = 'all' | 'trash'
 
 export type AppCtx = {
