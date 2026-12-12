@@ -4,6 +4,7 @@ import * as Y from 'yjs'
 import { convertLegacyOrgs, needsLegacyOrgConversion } from '../src/model/legacyOrgs'
 import { ensureLegacyUsers, migrate, needsLegacyUsers, needsMigration } from '../src/model/migrate'
 import { backupsToKeep, DAY } from './backups'
+import { handleFetchProxy } from './fetchProxy'
 
 interface Env {
   AddressBook: DurableObjectNamespace<AddressBook>
@@ -215,6 +216,11 @@ export default {
 
     if (url.pathname === '/api/check') {
       return new Response(null, { status: authorized(request, env) ? 204 : 401 })
+    }
+
+    if (url.pathname === '/api/fetch') {
+      if (!authorized(request, env)) return new Response('Unauthorized', { status: 401 })
+      return handleFetchProxy(url)
     }
 
     const guard = (req: Request) => (authorized(req, env) ? undefined : new Response('Unauthorized', { status: 401 }))
