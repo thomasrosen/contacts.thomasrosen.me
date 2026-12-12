@@ -20,7 +20,8 @@ import * as Y from 'yjs'
  * first live entry with that key. Long text (notes) is a Y.Text → character-level merge.
  * Deletes are soft (deletedAt), so a concurrent edit is never lost and history stays readable.
  *
- * Links (connections) are things too: kind 'link' with props from, to, category, dir, note.
+ * Links (connections) are things too: kind 'link' with props from, to, category, dir, note, and
+ * optionally role, start, end (ISO dates cut off after the known part, e.g. "2023-10", see period.ts).
  */
 
 export const SCHEMA_VERSION = 3

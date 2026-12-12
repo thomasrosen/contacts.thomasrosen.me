@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
 import { matchesName } from '@/model/filter'
-import { connectAll, displayName, findOrCreateOrg, getThing, linksBetween, liveCategories, liveThings, val } from '@/model/ops'
+import { addLink, connectAll, LINK_DETAIL_KEYS, displayName, findOrCreateOrg, getThing, linksBetween, liveCategories, liveThings, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { CategoryPicker } from './Categories'
 import { ThingAvatar } from './ThingAvatar'
@@ -14,7 +14,7 @@ import { ThingAvatar } from './ThingAvatar'
  * they are related ("arbeitet bei", "Mitglied von" …) – that replaces vCard's company/position.
  */
 export function OrgLinkDialog({ personId, open, onOpenChange }: { personId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { doc, user } = useApp()
+  const { doc, user, select } = useApp()
   const [q, setQ] = useState('')
   const [category, setCategory] = useState(() => liveCategories(doc, 'org')[0]?.id ?? 'works-at')
   const person = getThing(doc, personId)
@@ -24,16 +24,21 @@ export function OrgLinkDialog({ personId, open, onOpenChange }: { personId: stri
     .sort((a, b) => a.name.localeCompare(b.name, 'de'))
   const exact = orgs.some((o) => o.name.toLowerCase() === q.trim().toLowerCase())
   const pick = (orgId: string) => {
-    connectAll(doc, user, [personId, orgId], category, 'ab')
+    // an existing link with role or dates is an experience entry of its own: a second one means another role there
+    const same = linksBetween(doc, personId, orgId).find((l) => l.category === category)
+    if (same && LINK_DETAIL_KEYS.some((k) => k !== 'note' && val(same.t, k))) addLink(doc, user, personId, orgId, category, 'ab')
+    else connectAll(doc, user, [personId, orgId], category, 'ab')
     setQ('')
     onOpenChange(false)
+    // straight to the connection, to fill in role and dates
+    select({ kind: 'pair', a: personId, b: orgId })
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Organisation hinzufügen</DialogTitle>
-          <DialogDescription>Wo ist {val(person, 'givenName') || displayName(person)} dabei?</DialogDescription>
+          <DialogDescription>Wo ist oder war {val(person, 'givenName') || displayName(person)} dabei? Rolle und Zeitraum trägst du danach ein.</DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2 text-sm">
           <span className="shrink-0 text-muted-foreground">{val(person, 'givenName') || displayName(person)}</span>

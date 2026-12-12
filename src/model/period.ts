@@ -1,0 +1,88 @@
+/*
+ * When a connection started and ended. Stored on the link as props `start` / `end`: an ISO 8601
+ * date cut off after the last part that is known – "2023", "2023-10" or a full "2023-10-04".
+ * The UI currently offers year and month; a full date can be stored later without migration.
+ * - no end   → still ongoing (if there is a start)
+ * - no start → only known when it ended
+ * - neither  → no dates known
+ * Missing parts count as the first (January, 1st) when calculating.
+ */
+
+export type PartialDate = { y: number; m?: number; d?: number }
+
+export function parsePartialDate(s: string | undefined): PartialDate | null {
+  const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?/.exec((s ?? '').trim())
+  if (!m) return null
+  const y = Number(m[1]), mo = m[2] ? Number(m[2]) : undefined, d = m[3] ? Number(m[3]) : undefined
+  if (mo !== undefined && (mo < 1 || mo > 12)) return { y }
+  return { y, m: mo, d }
+}
+
+export function toIsoPartial(p: PartialDate | null): string {
+  if (!p) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return String(p.y).padStart(4, '0') + (p.m ? `-${pad(p.m)}` + (p.d ? `-${pad(p.d)}` : '') : '')
+}
+
+const MONTHS = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.']
+export const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
+
+export function formatPartialDate(p: PartialDate) {
+  if (!p.m) return String(p.y)
+  return `${p.d ? `${p.d}. ` : ''}${MONTHS[p.m - 1]} ${p.y}`
+}
+
+const monthIndex = (p: PartialDate) => p.y * 12 + ((p.m ?? 1) - 1)
+const nowPartial = (): PartialDate => {
+  const d = new Date()
+  return { y: d.getFullYear(), m: d.getMonth() + 1 }
+}
+
+/** Length in months: a range given in months counts both ends ("Juni – Sept." = 4 months). */
+export function durationMonths(start: PartialDate | null, end: PartialDate | null): number | null {
+  if (!start) return null
+  const e = end ?? nowPartial()
+  const inclusive = start.m && (e.m || !end) ? 1 : 0
+  const n = monthIndex(e) - monthIndex(start) + inclusive
+  return n >= 0 ? n : null
+}
+
+export function formatDuration(months: number) {
+  const y = Math.floor(months / 12), m = months % 12
+  const parts = [y ? `${y} ${y === 1 ? 'Jahr' : 'Jahre'}` : '', m ? `${m} ${m === 1 ? 'Monat' : 'Monate'}` : ''].filter(Boolean)
+  return parts.join(' ') || 'unter 1 Monat'
+}
+
+/** "Juni 2026 – heute · 6 Monate", "2020 – 2022 · 2 Jahre", "bis Sept. 2025", or '' when unknown. */
+export function formatPeriod(startIso: string, endIso: string) {
+  const start = parsePartialDate(startIso), end = parsePartialDate(endIso)
+  if (!start && !end) return ''
+  const range = start ? `${formatPartialDate(start)} – ${end ? formatPartialDate(end) : 'heute'}` : `bis ${formatPartialDate(end!)}`
+  const months = durationMonths(start, end)
+  return months !== null ? `${range} · ${formatDuration(months)}` : range
+}
+
+/**
+ * Sort key, newest first: ongoing entries first, then by end, then by start.
+ * Entries without any date come last (key -Infinity).
+ */
+export function periodSortKey(startIso: string, endIso: string): [number, number] {
+  const start = parsePartialDate(startIso), end = parsePartialDate(endIso)
+  if (!start && !end) return [-Infinity, -Infinity]
+  const e = end ? monthIndex(end) : Infinity
+  return [e, start ? monthIndex(start) : -Infinity]
+}
+
+export const comparePeriods = (a: [number, number], b: [number, number]) => b[0] - a[0] || b[1] - a[1] || 0
+
+/** Total time covered by several periods (earliest start to latest end), e.g. for one organisation. */
+export function totalSpan(periods: { start: string; end: string }[]) {
+  const starts = periods.map((p) => parsePartialDate(p.start)).filter((p): p is PartialDate => !!p)
+  if (!starts.length) return ''
+  const first = starts.reduce((a, b) => (monthIndex(b) < monthIndex(a) ? b : a))
+  const ongoing = periods.some((p) => p.start && !p.end)
+  const ends = periods.map((p) => parsePartialDate(p.end)).filter((p): p is PartialDate => !!p)
+  const last = ongoing || !ends.length ? null : ends.reduce((a, b) => (monthIndex(b) > monthIndex(a) ? b : a))
+  const months = durationMonths(first, last)
+  return months !== null ? formatDuration(months) : ''
+}

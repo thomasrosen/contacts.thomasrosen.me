@@ -49,8 +49,8 @@ export const PERSON_LIST_ALWAYS = ['social']
  * instead ("arbeitet bei", "Mitglied bei" …). Old values stay visible while they are filled.
  */
 export const PERSON_LEGACY_KEYS = ['org', 'title']
-/** Offered under "Feld hinzufügen" ("organisation" opens the organisation picker). */
-export const PERSON_ADDABLE = ['organisation', 'tel', 'email', 'social', 'url', 'adr', 'date', 'nickname', 'additionalName', 'prefix', 'suffix', 'note']
+/** Offered under "Feld hinzufügen" (organisations are added under "Experience"). */
+export const PERSON_ADDABLE = ['tel', 'email', 'social', 'url', 'adr', 'date', 'nickname', 'additionalName', 'prefix', 'suffix', 'note']
 
 export const ORG_FIELDS: Record<string, FieldDef> = {
   name: { key: 'name', label: 'Name', input: 'text', placeholder: 'Name der Organisation' },

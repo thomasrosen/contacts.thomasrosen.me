@@ -28,17 +28,20 @@ import {
   propValue,
   setCore,
   softDeleteThing,
+  sortByPeriod,
   val,
   whoName,
   type Link,
 } from '@/model/ops'
 import { getRoots, KIND, type YThing } from '@/model/schema'
+import { formatPeriod } from '@/model/period'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
 import { fmtTime, LabelDatalists, NoteRow, PropRow } from './Fields'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
 import { HistoryDialog, PhotoDialog } from './PersonDialogs'
+import { ExperienceGroup } from './Experience'
 import { OrgLinkDialog } from './OrgLinkDialog'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
@@ -89,20 +92,29 @@ function ListGroup({ thing, def, always, lastAdded, onAdd }: { thing: YThing; de
 const DirIcon = ({ d }: { d: 'out' | 'in' | 'both' }) =>
   d === 'both' ? <ArrowLeftRight className="size-3" /> : d === 'out' ? <ArrowRight className="size-3" /> : <ArrowLeft className="size-3" />
 
-/** Linked people and organisations, shown like the contact list (avatar, name, category badges). */
+/**
+ * Connections to people, shown like the contact list (avatar, name, category badges, role and
+ * period). On a person only people are listed – organisations have their own list (Experience).
+ */
 function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   const { doc, user, select, clickThing } = useApp()
   const byOther = new Map<string, Link[]>()
   for (const l of linksOf(doc, id)) {
     const other = l.from === id ? l.to : l.from
+    if (kindOf(getThing(doc, other)) !== KIND.person) continue
     byOther.set(other, [...(byOther.get(other) ?? []), l])
   }
-  const others = [...byOther.entries()].sort((a, b) => displayName(getThing(doc, a[0])).localeCompare(displayName(getThing(doc, b[0])), 'de'))
+  const others = [...byOther.entries()]
+    .map(([other, links]) => [other, sortByPeriod(links)] as const)
+    .sort((a, b) => displayName(getThing(doc, a[0])).localeCompare(displayName(getThing(doc, b[0])), 'de'))
   const isOrg = kindOf(thing) === KIND.org
   return (
     <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${others.length})`}>
       {others.map(([other, links]) => {
         const ot = getThing(doc, other)
+        const details = links
+          .map((l) => [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'))].filter(Boolean).join(' · '))
+          .filter(Boolean)
         return (
           <div key={other} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50">
             <button className="transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">
@@ -110,6 +122,11 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
             </button>
             <button className="min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: id, b: other })}>
               <span className="block truncate text-sm font-medium">{displayName(ot)}</span>
+              {details.map((d, i) => (
+                <span key={i} className="block truncate text-xs text-muted-foreground">
+                  {d}
+                </span>
+              ))}
               <span className="mt-0.5 flex flex-wrap gap-1">
                 {links.map((l) => {
                   const cat = categoryOf(doc, l.category)
@@ -129,13 +146,12 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
       <PersonPicker
         label={isOrg ? 'Person hinzufügen' : 'Verbindung hinzufügen'}
         exclude={[id]}
-        kinds={isOrg ? [KIND.person] : [KIND.person, KIND.org]}
+        kinds={[KIND.person]}
         onPick={(other) => {
-          const otherIsOrg = kindOf(getThing(doc, other)) === KIND.org
-          const target = isOrg || otherIsOrg ? 'org' : 'person'
+          const target = isOrg ? 'org' : 'person'
           const category = liveCategories(doc, target)[0]?.id ?? 'knows'
           if (isOrg) addLink(doc, user, other, id, category, 'ab')
-          else addLink(doc, user, id, other, category, otherIsOrg ? 'ab' : 'both')
+          else addLink(doc, user, id, other, category, 'both')
           select({ kind: 'pair', a: id, b: other })
         }}
       />
@@ -171,7 +187,6 @@ export function ThingEditor({ id }: { id: string }) {
   const sub = isOrg ? 'Organisation' : orgSummary(doc, id) || [val(t, 'title'), val(t, 'org')].filter(Boolean).join(' · ')
   const notes = propsOf(t, 'note')
   const add = (key: string) => {
-    if (key === 'organisation') return setOrgOpen(true)
     const def = fields[key]
     setLastAdded(addProp(doc, user, t, key, { label: def.labels?.[0], text: def.input === 'note' }))
   }
@@ -187,7 +202,7 @@ export function ThingEditor({ id }: { id: string }) {
           {isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}
         </button>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>
-        {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
+        {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
         <div className="mt-3 flex gap-2">
           <ActionButton icon={<Download className="size-4" />} label="vCard" onClick={() => download(`${fileSafe(name)}.vcf`, exportVCards(doc, [id]), 'text/vcard')} />
           <ActionButton icon={<History className="size-4" />} label="Verlauf" onClick={() => setHistoryOpen(true)} />
@@ -265,7 +280,7 @@ export function ThingEditor({ id }: { id: string }) {
           <DropdownMenuContent className="w-56">
             {layout.addable.map((key) => (
               <DropdownMenuItem key={key} onClick={() => add(key)}>
-                {key === 'organisation' ? 'Organisation…' : fields[key].label}
+                {fields[key].label}
                 {propsOf(t, key).length > 0 && <span className="ml-auto text-xs text-muted-foreground">weitere</span>}
               </DropdownMenuItem>
             ))}
@@ -273,6 +288,7 @@ export function ThingEditor({ id }: { id: string }) {
         </DropdownMenu>
       </Group>
 
+      {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       <ConnectionsGroup id={id} thing={t} />
 
       <p className="px-6 text-center text-xs text-muted-foreground">

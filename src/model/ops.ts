@@ -1,5 +1,6 @@
 import * as Y from 'yjs'
 import { mutedOf } from './colors'
+import { comparePeriods, periodSortKey } from './period'
 import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, type YThing } from './schema'
 
 /*
@@ -452,6 +453,19 @@ export function addLink(doc: Y.Doc, user: string, from: string, to: string, cate
   ])
 }
 
+/**
+ * Details of a connection (all optional):
+ * - role: what someone is in it – a job title towards an organisation ("Frontend Developer"),
+ *   or e.g. "beste Freundin" between people
+ * - start / end: ISO date cut off after the known part ("2023-10"), see period.ts
+ * - note: free text
+ */
+export const LINK_DETAIL_KEYS = ['role', 'start', 'end', 'note'] as const
+
+export const linkPeriodKey = (l: Link) => periodSortKey(val(l.t, 'start'), val(l.t, 'end'))
+/** Newest first (ongoing on top), undated last. */
+export const sortByPeriod = (links: Link[]) => [...links].sort((x, y) => comparePeriods(linkPeriodKey(x), linkPeriodKey(y)))
+
 /** Set a link's direction relative to the ordered pair (a, b). */
 export function setLinkDir(doc: Y.Doc, user: string, l: Link, a: string, d: Direction) {
   const stored: Direction = d === 'both' || l.from === a ? d : d === 'ab' ? 'ba' : 'ab'
@@ -482,10 +496,23 @@ export function orgLinksOf(doc: Y.Doc, id: string) {
     .sort((a, b) => b.size - a.size || a.name.localeCompare(b.name, 'de'))
 }
 
-/** "arbeitet bei CSD Berlin · Mitglied bei Verein" – biggest organisation first. */
+/**
+ * "Frontend Developer bei Firma · arbeitet bei Verein": one entry per organisation, the most
+ * recent connection first (ongoing on top), undated ones by size. With a role, the role is shown.
+ */
 export function orgSummary(doc: Y.Doc, id: string) {
-  return orgLinksOf(doc, id)
-    .map((x) => `${categoryOf(doc, x.l.category).label} ${x.name}`)
+  const best = new Map<string, { l: Link; name: string }>()
+  for (const x of orgLinksOf(doc, id)) {
+    const cur = best.get(x.orgId)
+    if (!cur || comparePeriods(linkPeriodKey(x.l), linkPeriodKey(cur.l)) < 0) best.set(x.orgId, { l: x.l, name: x.name })
+  }
+  return [...best.values()]
+    .map((x, i) => ({ ...x, i }))
+    .sort((a, b) => comparePeriods(linkPeriodKey(a.l), linkPeriodKey(b.l)) || a.i - b.i)
+    .map(({ l, name }) => {
+      const role = val(l.t, 'role').trim()
+      return role ? `${role} bei ${name}` : `${categoryOf(doc, l.category).label} ${name}`
+    })
     .join(' · ')
 }
 
@@ -553,8 +580,10 @@ export function mergeThings(doc: Y.Doc, user: string, ids: string[]) {
           continue
         }
         const nid = addLink(doc, user, from, to, l.category, l.dir)
-        const note = val(l.t, 'note')
-        if (note) setVal(doc, user, things.get(nid)!, 'note', note)
+        for (const key of LINK_DETAIL_KEYS) {
+          const v = val(l.t, key)
+          if (v) setVal(doc, user, things.get(nid)!, key, v)
+        }
       }
       s.set('deletedAt', Date.now())
       s.set('deletedBy', user)

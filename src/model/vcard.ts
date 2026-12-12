@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { getRoots, KIND, type YThing } from './schema'
-import { addProp, categoryOf, connectAll, createThing, dirFor, displayName, findOrCreateOrg, isDeleted, kindOf, linksBetween, liveCategories, linksOf, propsOf, propValue, setVal, val } from './ops'
+import { addProp, categoryOf, connectAll, createThing, dirFor, displayName, findOrCreateOrg, isDeleted, kindOf, linksBetween, liveCategories, linksOf, propsOf, propValue, setVal, sortByPeriod, val } from './ops'
 
 // ------------------------------------------------------------------ labels ↔ vCard TYPE
 
@@ -84,11 +84,13 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
   }
   const { things } = getRoots(doc)
   // organisations the person is linked to → ORG (vCard has no richer way to say "works at")
-  if (!val(p, 'org'))
-    for (const l of linksOf(doc, id)) {
-      const other = l.from === id ? l.to : l.from
-      if (kindOf(things.get(other)) === KIND.org) lines.push(`ORG:${esc(displayName(things.get(other)))}`)
-    }
+  if (!val(p, 'org')) {
+    const orgLinks = sortByPeriod(linksOf(doc, id).filter((l) => kindOf(things.get(l.from === id ? l.to : l.from)) === KIND.org))
+    for (const l of orgLinks) lines.push(`ORG:${esc(displayName(things.get(l.from === id ? l.to : l.from)))}`)
+    // the role of the most recent one becomes the job title
+    const role = orgLinks.map((l) => val(l.t, 'role').trim()).find(Boolean)
+    if (role && !val(p, 'title')) lines.push(`TITLE:${esc(role)}`)
+  }
   const notes = notesText(p)
   if (notes) lines.push(`NOTE:${esc(notes)}`)
   for (const l of linksOf(doc, id)) {
@@ -316,12 +318,12 @@ export function importVCards(doc: Y.Doc, user: string, text: string): ImportResu
         const fn = card.find((x) => x.name === 'FN')?.value
         if (fn) add(isOrg ? 'name' : 'givenName', unesc(fn))
       }
-      // company → link to an organisation ("arbeitet bei"); the position goes into that link's note
+      // company → link to an organisation ("arbeitet bei"); the position becomes that link's role
       if (orgName) {
         const orgId = findOrCreateOrg(doc, user, orgName)
         if (!linksBetween(doc, id, orgId).length) connectAll(doc, user, [id, orgId], categoryOf(doc, 'works-at').deleted ? (liveCategories(doc, 'org')[0]?.id ?? 'works-at') : 'works-at', 'ab')
         const link = linksBetween(doc, id, orgId)[0]
-        if (title && link && !val(link.t, 'note').includes(title)) setVal(doc, user, link.t, 'note', [val(link.t, 'note'), `Position: ${title}`].filter(Boolean).join('\n'))
+        if (title && link && !val(link.t, 'role')) setVal(doc, user, link.t, 'role', title)
       } else if (title) add('title', title)
     }
 
