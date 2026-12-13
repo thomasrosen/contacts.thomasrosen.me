@@ -209,7 +209,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
     // layout input: connection weights by category, shared traits (anchors), sizes of the names
     const weightOf = (p: Pair) => [...new Set(p.links.map((l) => l.category))].reduce((s, c) => s + categoryWeight(c), 0)
-    const anchors = graphAnchors(doc, visible, (id) => core.has(id))
+    const anchors = graphAnchors(doc, visible)
     const signature =
       nodeIds.map((id) => id + (core.has(id) ? '*' : '') + ':' + label.name(id) + ':' + label.hint(id)).join(',') +
       '|' + [...pairs.entries()].map(([key, p]) => key + ':' + weightOf(p)).join(',') +

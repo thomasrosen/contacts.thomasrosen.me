@@ -4,8 +4,8 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
  * Graph layout: groups first, then the people in them. Deterministic (same data → same picture on
  * every device) and fast (well under 500 ms for a few thousand people), computed in a worker.
  *
- * 1. Core members have no pull: they are left out of grouping and forces and sit in the middle.
- *    People who only know core members (or nobody) circle around them.
+ * 1. Core members have no pull: they are left out of grouping and forces and are placed last,
+ *    next to the group they fit best, with the people who only know them circling around them.
  * 2. Groups are found with Louvain community detection (modularity), each community split into
  *    its connected parts afterwards (like Leiden, so a group is never two unrelated halves).
  *    Shared traits count as invisible anchors (an organisation, a street, a part of town, a
@@ -594,23 +594,15 @@ function islands(c: Ctx, groups: number[][], depth: number, gap: number, opts: {
   return { ...centre(c, all, laid.flatMap((p) => p.all.filter((i) => !isReal(c, i)))), islands: result }
 }
 
-/** Core members in the middle (no pull of their own), the people who only know them around them. */
-function centreLayout(c: Ctx, core: number[], loners: number[]): Placed {
-  const ids = [...core, ...loners]
-  if (!ids.length) return { ids: [], r: 0 }
-  // core: one in the middle, several on a small circle
-  if (core.length === 1) c.pos[core[0]] = { x: 0, y: 0 }
-  else {
-    const need = core.map((i) => 2 * c.box[i].hw + 10)
-    const R = Math.max(need.reduce((s, x) => s + x, 0) / (2 * Math.PI), 60)
-    core.forEach((i, k) => (c.pos[i] = { x: Math.cos((k / core.length) * 2 * Math.PI - Math.PI / 2) * R, y: Math.sin((k / core.length) * 2 * Math.PI - Math.PI / 2) * R }))
-  }
-  let inner = core.length ? enclose(core, c.pos, c.box).r : 0
-  // loners on rings around them, alphabetical
+/** A core member with the people who only know them (or nobody) on rings around them. */
+function sunLayout(c: Ctx, centre: number | null, loners: number[]): Placed {
+  const ids = centre == null ? [...loners] : [centre, ...loners]
+  if (centre != null) c.pos[centre] = { x: 0, y: 0 }
+  let inner = centre != null ? Math.hypot(c.box[centre].hw, c.box[centre].bottom) : 0
   const sorted = [...loners].sort((a, b) => (c.info[a].label < c.info[b].label ? -1 : c.info[a].label > c.info[b].label ? 1 : a - b))
   let k = 0
   while (k < sorted.length) {
-    const R = inner + 60
+    const R = centre == null && k === 0 && sorted.length === 1 ? 0 : inner + 40
     const circ = 2 * Math.PI * R
     const ring: number[] = []
     let used = 0
@@ -628,9 +620,102 @@ function centreLayout(c: Ctx, core: number[], loners: number[]): Placed {
     }
     inner = R + Math.max(...ring.map((i) => c.box[i].top + c.box[i].bottom)) + 10
   }
-  removeOverlaps(ids, c.pos, c.box, (i) => c.info[i].core && core.length === 1)
+  removeOverlaps(ids, c.pos, c.box, (i) => i === centre)
   const { r } = enclose(ids, c.pos, c.box)
   return { ids, r: Math.max(r, ...ids.map((i) => Math.hypot(c.pos[i].x, c.pos[i].y) + Math.hypot(c.box[i].hw, c.box[i].bottom))) }
+}
+
+/**
+ * Core members have no pull of their own and are placed last, where they fit best: next to the
+ * group they know the largest share of (shared traits break ties, then the number of
+ * connections), with the people who only know them around them. People who know nobody (or
+ * only several core members) form their own small circle. Nothing is fixed in the middle.
+ */
+function placeCore(c: Ctx, core: number[], loners: number[], req: LayoutRequest, index: Map<string, number>, circles: { x: number; y: number; r: number; ids: number[] }[]) {
+  // the core member each loner hangs on (the first one they know)
+  const coreSet = new Set(core)
+  const linked = new Map<number, Set<number>>(core.map((i) => [i, new Set<number>()]))
+  for (const p of req.pairs) {
+    const a = index.get(p.a), b = index.get(p.b)
+    if (a == null || b == null) continue
+    if (coreSet.has(a) && !coreSet.has(b)) linked.get(a)!.add(b)
+    if (coreSet.has(b) && !coreSet.has(a)) linked.get(b)!.add(a)
+  }
+  const lonerOf = new Map<number, number[]>(core.map((i) => [i, []]))
+  const free: number[] = []
+  for (const l of loners) {
+    const owner = core.find((k) => linked.get(k)!.has(l))
+    if (owner != null) lonerOf.get(owner)!.push(l)
+    else free.push(l)
+  }
+  // shared traits of core members (anchors are not tied to them in the layout)
+  const traits = new Map<number, Set<string>>()
+  for (const a of req.anchors) for (const m of a.members) if (coreSet.has(index.get(m) ?? -1)) traits.set(index.get(m)!, new Set([...(traits.get(index.get(m)!) ?? []), a.id]))
+  const memberTraits = new Map<number, Set<string>>()
+  for (const a of req.anchors) for (const m of a.members) {
+    const i = index.get(m)
+    if (i != null && !coreSet.has(i)) memberTraits.set(i, new Set([...(memberTraits.get(i) ?? []), a.id]))
+  }
+  const groupCircles = circles.filter((g) => g.ids.length > 1 || circles.length === 1)
+  const centroid = circles.length ? { x: circles.reduce((s, g) => s + g.x, 0) / circles.length, y: circles.reduce((s, g) => s + g.y, 0) / circles.length } : { x: 0, y: 0 }
+  const taken = [...circles]
+  const put = (centre: number | null, ls: number[], target: P | null) => {
+    if (centre == null && !ls.length) return
+    const sun = sunLayout(c, centre, ls)
+    const gap = taken.length ? GROUP_GAP * 0.6 : 0
+    // start right next to the target group, on its outer side, then spiral outwards to a free spot
+    let start = { x: 0, y: 0 }
+    if (target) start = target
+    else if (taken.length) {
+      const far = Math.max(...taken.map((t) => Math.hypot(t.x - centroid.x, t.y - centroid.y) + t.r))
+      start = { x: centroid.x, y: centroid.y + far + sun.r + gap }
+    }
+    let spot = start
+    const step = Math.max(8, sun.r * 0.12)
+    for (let t = 0; t < 100000; t++) {
+      const rr = step * Math.sqrt(t), a = t * 2.399963
+      const p = { x: start.x + Math.cos(a) * rr, y: start.y + Math.sin(a) * rr }
+      if (taken.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= q.r + sun.r + (q.ids.length > 1 || sun.ids.length > 1 ? gap : 16))) {
+        spot = p
+        break
+      }
+    }
+    for (const i of sun.ids) c.pos[i] = { x: c.pos[i].x + spot.x, y: c.pos[i].y + spot.y }
+    taken.push({ ...spot, r: sun.r, ids: sun.ids })
+  }
+  // most connected core member first
+  const order = [...core].sort((a, b) => linked.get(b)!.size - linked.get(a)!.size || a - b)
+  for (const k of order) {
+    const knows = linked.get(k)!
+    let best: (typeof groupCircles)[number] | null = null, bestScore = -1
+    for (const g of groupCircles) {
+      const known = g.ids.filter((i) => knows.has(i)).length
+      if (!known) continue
+      const shared = g.ids.filter((i) => [...(traits.get(k) ?? [])].some((t) => memberTraits.get(i)?.has(t))).length
+      const score = known / g.ids.length + (0.5 * shared) / g.ids.length + known * 1e-4
+      if (score > bestScore) {
+        best = g
+        bestScore = score
+      }
+    }
+    let target: P | null = null
+    if (best) {
+      // on the side of the group that faces the rest of the people this member knows
+      let sx = 0, sy = 0, sn = 0
+      for (const i of knows)
+        if (!best.ids.includes(i) && !lonerOf.get(k)!.includes(i)) {
+          sx += c.pos[i].x
+          sy += c.pos[i].y
+          sn++
+        }
+      const towards = sn ? { x: sx / sn, y: sy / sn } : centroid
+      const d = Math.hypot(towards.x - best.x, towards.y - best.y)
+      const dx = d < 1 ? 0 : towards.x - best.x, dy = d < 1 ? 1 : towards.y - best.y
+      target = { x: best.x + (dx / Math.max(d, 1)) * best.r, y: best.y + (dy / Math.max(d, 1)) * best.r }
+    }
+    put(k, lonerOf.get(k)!, target)
+  }
+  put(null, free, null)
 }
 
 /** A name for a group: its most shared trait (organisation, place, family), else its best-connected person. */
@@ -695,22 +780,28 @@ export function computeLayout(req: LayoutRequest): LayoutResult {
   const core: number[] = [], loners: number[] = [], rest: number[] = []
   for (let i = 0; i < n; i++) (isCore(i) ? core : c.adj[i].length ? rest : loners).push(i)
   for (let k = 0; k < anchors.length; k++) if (c.adj[n + k].length) rest.push(n + k)
-  const middle = centreLayout(c, core, loners)
   const previous = new Map<number, P>()
   if (!req.first) for (const [id, x, y] of req.previous) if (index.has(id)) previous.set(index.get(id)!, { x, y })
   const groups = rest.length ? communities(c, rest).filter((g) => g.some((i) => isReal(c, i))) : []
   const out: LayoutGroup[] = []
   const group = new Array<number>(n).fill(-1)
+  const circles: { x: number; y: number; r: number; ids: number[] }[] = []
   if (groups.length) {
-    const res = islands(c, groups, 0, GROUP_GAP, { centre: middle, previous })
+    const res = islands(c, groups, 0, GROUP_GAP, { previous })
     res.islands.forEach((isl, k) => {
       for (const i of isl.ids) group[i] = k
-      if (isl.ids.length >= 3) out.push({ x: isl.cx, y: isl.cy, r: isl.r, label: groupLabel(c, isl.all, isl.ids), size: isl.ids.length })
+      const { cx, cy, r } = enclose(isl.ids, c.pos, c.box)
+      circles.push({ x: cx, y: cy, r, ids: isl.ids })
+      if (isl.ids.length >= 3) out.push({ x: cx, y: cy, r, label: groupLabel(c, isl.all, isl.ids), size: isl.ids.length })
     })
+    // bridges between the groups take room, too
+    const inIsland = new Set(res.islands.flatMap((x) => x.ids))
+    for (const i of res.ids) if (!inIsland.has(i)) circles.push({ x: c.pos[i].x, y: c.pos[i].y, r: Math.hypot(c.box[i].hw, c.box[i].bottom), ids: [i] })
   }
+  placeCore(c, core, loners, req, index, circles)
   // last safety net: no overlapping names anywhere
   const all = Array.from({ length: n }, (_, i) => i)
-  removeOverlaps(all, c.pos, c.box, (i) => isCore(i) && core.length === 1, 30)
+  removeOverlaps(all, c.pos, c.box, undefined, 30)
   const nodes: LayoutNode[] = req.ids.map((id, i) => ({ ...req.info[i], id, group: group[i], x: c.pos[i].x, y: c.pos[i].y, vx: 0, vy: 0 }))
   return { nodes, groups: out }
 }

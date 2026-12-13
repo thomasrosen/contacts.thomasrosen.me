@@ -9,7 +9,8 @@ import { getRoots, KIND } from './schema'
  * Weights say how much a shared trait counts, compared to a connection (1): organisation first,
  * then places from fine to coarse, family name last (people with the same family name are often
  * not related). Only current things count (no end date). Organisations that are shown in the graph
- * are nodes of their own and pull through their connections instead.
+ * are nodes of their own and pull through their connections instead. Core members are listed too
+ * (they don't pull, but their traits help to place them next to the group they fit best).
  */
 export type GraphAnchor = { id: string; label: string; weight: number; members: string[] }
 
@@ -17,7 +18,7 @@ export const ANCHOR_WEIGHT = { org: 1, street: 0.8, sublocality: 0.55, postalCod
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/str(\.|asse)\b/g, 'straße')
 
-export function graphAnchors(doc: Y.Doc, visible: Set<string>, isCore: (id: string) => boolean): GraphAnchor[] {
+export function graphAnchors(doc: Y.Doc, visible: Set<string>): GraphAnchor[] {
   const { things } = getRoots(doc)
   const map = new Map<string, { label: string; weight: number; members: Set<string> }>()
   const add = (key: string, label: string, weight: number, id: string) => {
@@ -27,7 +28,7 @@ export function graphAnchors(doc: Y.Doc, visible: Set<string>, isCore: (id: stri
   }
   for (const id of visible) {
     const t = things.get(id)
-    if (kindOf(t) !== KIND.person || isCore(id)) continue
+    if (kindOf(t) !== KIND.person) continue
     for (const x of orgLinksOf(doc, id)) if (!val(x.l.t, 'end').trim() && !visible.has(x.orgId)) add('org:' + norm(x.name), x.name, ANCHOR_WEIGHT.org, id)
     const orgText = val(t, 'org').trim()
     if (orgText) add('org:' + norm(orgText), orgText, ANCHOR_WEIGHT.org, id)
