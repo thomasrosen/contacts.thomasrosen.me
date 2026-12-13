@@ -1,6 +1,7 @@
 import { ChevronLeft, CloudOff, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
+import { AddressPeople } from '@/components/AddressPeople'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { Graph } from '@/components/Graph'
 import { ListPanel } from '@/components/ListPanel'
@@ -114,7 +115,15 @@ function EditorPanel() {
             variant="ghost"
             size="sm"
             className="text-primary"
-            onClick={() => select(selection.kind === 'things' && selection.origin ? { kind: 'things', ids: [selection.origin.id] } : { kind: 'none' })}
+            onClick={() =>
+              select(
+                selection.kind === 'things' && selection.origin
+                  ? { kind: 'things', ids: [selection.origin.id] }
+                  : selection.kind === 'adr' && selection.from
+                    ? { kind: 'things', ids: [selection.from] }
+                    : { kind: 'none' },
+              )
+            }
           >
             <ChevronLeft /> Zurück
           </Button>
@@ -125,10 +134,14 @@ function EditorPanel() {
         )}
       </div>
       {/* keyed: another entry starts at the top */}
-      <div key={selection.kind === 'pair' ? `${selection.a}|${selection.b}` : selection.ids.join('|')} className="min-h-0 flex-1 overflow-y-auto">
+      <div
+        key={selection.kind === 'pair' ? `${selection.a}|${selection.b}` : selection.kind === 'adr' ? `adr|${selection.facet}|${JSON.stringify(selection.parts)}` : selection.ids.join('|')}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
         {selection.kind === 'things' && selection.ids.length === 1 && <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />}
         {selection.kind === 'things' && selection.ids.length > 1 && <MultiPanel ids={selection.ids} />}
         {selection.kind === 'pair' && <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />}
+        {selection.kind === 'adr' && <AddressPeople facet={selection.facet} parts={selection.parts} from={selection.from} />}
       </div>
     </div>
   )
@@ -246,7 +259,9 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !(e.target as HTMLElement)?.closest?.('[role=dialog],[role=menu]')) setSelection({ kind: 'none' })
+      // not while a menu, dialog or list of suggestions is open (Escape closes that first)
+      if (e.key !== 'Escape' || e.defaultPrevented || (e.target as HTMLElement)?.closest?.('[role=dialog],[role=menu],[role=combobox][aria-expanded=true]')) return
+      setSelection({ kind: 'none' })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

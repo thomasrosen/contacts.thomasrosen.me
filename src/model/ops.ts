@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { extraOf } from './address'
 import { mutedOf } from './colors'
 import { comparePeriods, parsePartialDate, periodSortKey } from './period'
 import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, type YThing } from './schema'
@@ -37,7 +38,8 @@ function propsMap(t: YThing) {
   return m
 }
 
-type PropInit = { value?: string; label?: string; comment?: string; text?: boolean }
+/** extra: further plain string attributes (an address's parts and period, see address.ts) */
+type PropInit = { value?: string; label?: string; comment?: string; text?: boolean; extra?: Record<string, string> }
 
 export function createThing(doc: Y.Doc, user: string, kind: string, props: ({ key: string } & PropInit)[] = [], id = uid()) {
   doc.transact(() => {
@@ -101,6 +103,7 @@ function addPropRaw(t: YThing, user: string, key: string, init: PropInit = {}) {
   p.set('value', init.text ? new Y.Text(init.value ?? '') : (init.value ?? ''))
   if (init.label) p.set('label', init.label)
   if (init.comment) p.set('comment', init.comment)
+  for (const [k, v] of Object.entries(init.extra ?? {})) if (v) p.set(k, v)
   p.set('order', order())
   p.set('createdAt', Date.now())
   p.set('createdBy', user)
@@ -123,7 +126,9 @@ function snapshotIfNeeded(p: YProp, user: string, prevValue?: string, force = fa
   const value = prevValue ?? propValue(p)
   const label = p.get('label') as string | undefined
   const comment = p.get('comment') as string | undefined
-  if (!value.trim() && !label && !comment) return
+  const extra = extraOf(p)
+  const hasExtra = Object.keys(extra).length > 0
+  if (!value.trim() && !label && !comment && !hasExtra) return
   if (!force && by === user && at && Date.now() - at < HISTORY_WINDOW) return
   let h = p.get('history') as Y.Array<HistoryItem> | undefined
   if (!h) {
@@ -131,14 +136,17 @@ function snapshotIfNeeded(p: YProp, user: string, prevValue?: string, force = fa
     p.set('history', h)
   }
   const last = h.length ? h.get(h.length - 1) : undefined
-  if (last && last.value === value && last.label === label && last.comment === comment) return
-  h.push([{ value, label, comment, at, by }])
+  if (last && last.value === value && last.label === label && last.comment === comment && JSON.stringify(last.extra ?? {}) === JSON.stringify(extra)) return
+  h.push([{ value, label, comment, at, by, ...(hasExtra ? { extra } : {}) }])
 }
 
 const propById = (t: YThing, id: string) => (t.get('props') as Y.Map<YProp> | undefined)?.get(id)
 
-/** Change value, label or comment of a prop; keeps who/when and a coalesced history. */
-export function setProp(doc: Y.Doc, user: string, t: YThing, propId: string, field: 'value' | 'label' | 'comment', v: string) {
+/**
+ * Change value, label, comment or another plain string attribute (e.g. an address part) of a
+ * prop; keeps who/when and a coalesced history.
+ */
+export function setProp(doc: Y.Doc, user: string, t: YThing, propId: string, field: string, v: string) {
   const p = propById(t, propId)
   if (!p) return
   if ((field === 'value' ? propValue(p) : ((p.get(field) as string) ?? '')) === v) return
@@ -518,16 +526,17 @@ export function findOrCreateOrg(doc: Y.Doc, user: string, name: string) {
 // ---------------------------------------------------------------- merge
 
 function copyProps(from: YThing, to: YThing, user: string) {
-  const sig = (p: YProp) => `${p.get('key')}|${p.get('label') ?? ''}|${propValue(p).trim().toLowerCase()}`
+  const sig = (p: YProp) => `${p.get('key')}|${p.get('label') ?? ''}|${propValue(p).trim().toLowerCase()}|${JSON.stringify(extraOf(p))}`
   const have = new Set(propsOf(to).map(([, p]) => sig(p)))
   for (const [, p] of propsOf(from)) {
-    if (!propValue(p).trim() || have.has(sig(p))) continue
+    if ((!propValue(p).trim() && !Object.keys(extraOf(p)).length) || have.has(sig(p))) continue
     have.add(sig(p))
     addPropRaw(to, user, p.get('key') as string, {
       value: propValue(p),
       label: p.get('label') as string,
       comment: p.get('comment') as string,
       text: p.get('value') instanceof Y.Text,
+      extra: extraOf(p),
     })
   }
 }
@@ -603,6 +612,7 @@ export function restoreThing(doc: Y.Doc, user: string, id: string, snapshot: YTh
         label: p.get('label') as string,
         comment: p.get('comment') as string,
         text: p.get('value') instanceof Y.Text,
+        extra: extraOf(p),
       })
     const photoId = currentPhoto(snapshot)
     if (photoId) {

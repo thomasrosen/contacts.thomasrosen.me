@@ -1,5 +1,6 @@
 import type * as Y from 'yjs'
 import { getRoots, KIND, type YThing } from './schema'
+import { addressFormat, countryCodeOf, countryName, hasParts, partsOf, splitStreet, type AddressParts } from './address'
 import { addProp, categoryOf, connectAll, createThing, dirFor, displayName, findOrCreateOrg, isDeleted, kindOf, linksBetween, liveCategories, linksOf, propsOf, propValue, setVal, sortByPeriod, val } from './ops'
 
 // ------------------------------------------------------------------ labels ↔ vCard TYPE
@@ -58,6 +59,17 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
     const key = prop.get('key') as string
     const label = prop.get('label') as string | undefined
     const value = propValue(prop).trim()
+    if (key === 'adr') {
+      const parts = partsOf(prop)
+      if (hasParts(parts)) {
+        const fmt = addressFormat(parts.country)
+        const streetFirst = !(fmt.lines[0]?.[0] && 'field' in fmt.lines[0][0] && fmt.lines[0][0].field === 'houseNumber')
+        const street = (streetFirst ? [parts.street, parts.houseNumber] : [parts.houseNumber, parts.street]).filter(Boolean).join(' ')
+        const locality = [parts.sublocality, parts.locality].filter(Boolean).join(', ')
+        labelled('ADR', label, ['', parts.extended, street, locality, parts.region, parts.postalCode, countryName(parts.country)].map((x) => esc(x ?? '')).join(';'))
+      } else if (value) labelled('ADR', label, `;;${esc(value)};;;;`)
+      continue
+    }
     if (!value) continue
     if (key === 'nickname') lines.push(`NICKNAME:${esc(value)}`)
     else if (key === 'org') lines.push(`ORG:${esc(value)}`)
@@ -65,7 +77,6 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
     else if (key === 'tel') labelled('TEL', label, value)
     else if (key === 'email') labelled('EMAIL', label, value)
     else if (key === 'url') labelled('URL', label, value)
-    else if (key === 'adr') labelled('ADR', label, `;;${esc(value)};;;;`)
     else if (key === 'social') lines.push(`X-SOCIALPROFILE;TYPE=${(label || 'other').toLowerCase().replace(/[^a-z0-9-]/g, '')}:${esc(value)}`)
     else if (key === 'date') {
       const d = value.replace(/-/g, '')
@@ -231,11 +242,11 @@ export function importVCards(doc: Y.Doc, user: string, text: string): ImportResu
 
       const sig = (key: string, value: string, label?: string) => `${key}|${(label ?? '').toLowerCase()}|${value.trim().toLowerCase()}`
       const have = new Set(propsOf(t).map(([, p]) => sig(p.get('key') as string, propValue(p), p.get('label') as string)))
-      const add = (key: string, value: string, label?: string, textValue = false) => {
+      const add = (key: string, value: string, label?: string, textValue = false, extra?: Record<string, string>) => {
         value = value.trim()
         if (!value || have.has(sig(key, value, label))) return
         have.add(sig(key, value, label))
-        addProp(doc, user, t, key, { value, label, text: textValue })
+        addProp(doc, user, t, key, { value, label, text: textValue, extra })
       }
 
       let hasName = false
@@ -288,7 +299,9 @@ export function importVCards(doc: Y.Doc, user: string, text: string): ImportResu
           case 'ADR': {
             const [, ext, street, city, region, zip, country] = v.split(/(?<!\\);/).map(unesc).map((s) => s.trim())
             const line = [ext, street, [zip, city].filter(Boolean).join(' '), region, country].filter(Boolean).join(', ')
-            add('adr', line, labelOf(prop))
+            const code = countryCodeOf(country ?? '')
+            const parts: AddressParts = { extended: ext, ...splitStreet(street ?? '', code), locality: city, region, postalCode: zip, country: code }
+            add('adr', line, labelOf(prop), false, Object.fromEntries(Object.entries(parts).filter(([, x]) => x)) as Record<string, string>)
             break
           }
           case 'X-SOCIALPROFILE': {
