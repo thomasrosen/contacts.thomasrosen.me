@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { useApp, type View } from '@/context'
 import type { PresenceState } from '@/hooks/useY'
 import { EMPTY_FILTER, filteredIds, filterActive } from '@/model/filter'
-import { categoryOf, createThing, displayName, kindOf, liveCategories, liveThings, orgSummary, seedExample, val } from '@/model/ops'
+import { categoryOf, createThing, displayName, kindOf, liveCategories, liveThings, personSubInfo, seedExample } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
@@ -159,7 +159,7 @@ export function ListPanel({ presence }: { presence: PresenceState[] }) {
           const letter = initialOf(name)
           const header = i === 0 || initialOf(items[i - 1].name) !== letter
           const org = kindOf(t) === KIND.org
-          const sub = org ? 'Organisation' : orgSummary(doc, id) || val(t, 'org') || val(t, 'nickname')
+          const sub = org ? 'Organisation' : personSubInfo(doc, id, t)
           const isSel = selected.includes(id)
           return (
             <Fragment key={id}>

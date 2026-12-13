@@ -9,7 +9,7 @@ import { usePhotoSrc } from '@/hooks/usePhoto'
 import type { PresenceState } from '@/hooks/useY'
 import { textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
-import { categoryOf, createThing, currentPhoto, dirRelative, displayName, getThing, initials, kindOf, liveCategories, pairKey, personHint, type Link } from '@/model/ops'
+import { categoryOf, createThing, currentPhoto, dirRelative, displayName, getThing, initials, kindOf, liveCategories, pairKey, personSubInfo, type Link } from '@/model/ops'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
@@ -516,7 +516,7 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
             const r = rOf(n)
             const t = things.get(n.id)
             const name = displayName(t)
-            const hint = personHint(doc, n.id, t)
+            const hint = personSubInfo(doc, n.id, t, 'short')
             const emph = emphasis?.nodes.has(n.id)
             const ring = (pad: number, props: React.SVGProps<SVGRectElement & SVGCircleElement>) =>
               n.org ? <rect x={-r - pad} y={-r - pad} width={(r + pad) * 2} height={(r + pad) * 2} rx={(r + pad) * 0.45} {...props} /> : <circle r={r + pad} {...props} />

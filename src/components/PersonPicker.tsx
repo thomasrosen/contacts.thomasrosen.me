@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { matchesName } from '@/model/filter'
-import { displayName, kindOf, liveThings } from '@/model/ops'
+import { displayName, kindOf, liveThings, personSubInfo } from '@/model/ops'
 import { AddRowContent, addRowClass } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -33,6 +33,7 @@ export function PersonPicker({
     .map(([id, t]) => ({ id, t, name: displayName(t) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'))
     .slice(0, 50)
+    .map((x) => ({ ...x, sub: personSubInfo(doc, x.id, x.t) }))
   const name = q.trim().replace(/\s+/g, ' ')
   const exact = items.some((i) => i.name.toLowerCase() === name.toLowerCase())
   return (
@@ -43,7 +44,7 @@ export function PersonPicker({
       <PopoverContent className="w-72 p-2" align="start">
         <Input autoFocus placeholder="Name suchen…" value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
         <div className="max-h-64 overflow-y-auto">
-          {items.map(({ id, t, name }) => (
+          {items.map(({ id, t, name, sub }) => (
             <button
               key={id}
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
@@ -54,7 +55,10 @@ export function PersonPicker({
               }}
             >
               <ThingAvatar thing={t} size={24} />
-              <span className="truncate">{name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{name}</span>
+                {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+              </span>
               {kindOf(t) === 'org' && <span className="ml-auto text-xs text-muted-foreground">Organisation</span>}
             </button>
           ))}

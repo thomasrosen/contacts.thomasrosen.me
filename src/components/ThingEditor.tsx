@@ -24,7 +24,7 @@ import {
   kindOf,
   liveCategories,
   linksOf,
-  orgSummary,
+  personSubInfo,
   propsOf,
   propValue,
   setCore,
@@ -124,6 +124,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
     <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${others.length})`}>
       {others.map(([other, links]) => {
         const ot = getThing(doc, other)
+        const sub = personSubInfo(doc, other, ot)
         const details = links
           .map((l) => [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'))].filter(Boolean).join(' · '))
           .filter(Boolean)
@@ -134,6 +135,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
             </button>
             <button className="min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: id, b: other })}>
               <span className="block truncate text-sm font-medium">{displayName(ot)}</span>
+              {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
               {details.map((d, i) => (
                 <span key={i} className="block truncate text-xs text-muted-foreground">
                   {d}
@@ -230,7 +232,7 @@ export function ThingEditor({ id }: { id: string }) {
   const deleted = !!t.get('deletedAt')
   const mergedInto = t.get('mergedInto') as string | undefined
   const name = displayName(t)
-  const sub = isOrg ? 'Organisation' : orgSummary(doc, id) || [val(t, 'title'), val(t, 'org')].filter(Boolean).join(' · ')
+  const sub = isOrg ? 'Organisation' : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
   const add = (key: string) => {
     const def = fields[key]
