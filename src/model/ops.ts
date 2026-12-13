@@ -230,7 +230,13 @@ export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) 
 
 export function historyOf(p: YProp): HistoryItem[] {
   const h = p.get('history') as Y.Array<HistoryItem> | undefined
-  return h ? [...h.toArray()].reverse() : []
+  if (!h) return []
+  // a dropped concurrent value may have been recorded by two devices at once: show it once
+  const seen = new Set<string>()
+  return h
+    .toArray()
+    .filter((e) => !e.conflict || (!seen.has(e.conflict) && !!seen.add(e.conflict)))
+    .reverse()
 }
 
 /** Props of a key that were deleted (newest first), to show in a field's history. */

@@ -1,6 +1,7 @@
 import { IndexeddbPersistence } from 'y-indexeddb'
 import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
+import { keepConflictLosers } from './conflicts'
 import { migrate } from './migrate'
 import { decodeUpdates } from './updates'
 
@@ -24,6 +25,8 @@ for (const name of OLD_DB_NAMES) indexedDB.deleteDatabase(name)
  */
 function startSync(key: string) {
   const doc = new Y.Doc()
+  // a plain field edited on two devices at once: the value that lost goes into its history
+  keepConflictLosers(doc)
   return startSyncWith(doc, new IndexeddbPersistence(DB_NAME, doc), key)
 }
 

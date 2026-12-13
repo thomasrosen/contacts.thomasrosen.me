@@ -1,5 +1,6 @@
 import { startTransition, useEffect, useState } from 'react'
 import type * as Y from 'yjs'
+import { personColor } from '@/model/colors'
 import { resolveWho, whoName } from '@/model/ops'
 import type YProvider from 'y-partyserver/provider'
 
@@ -51,7 +52,7 @@ export type PresenceState = {
    * id: the person this session belongs to. Older app versions only send `name`, which may itself be a
    * person id (when their copy wasn't synced yet), so receivers resolve both against their own document.
    */
-  user?: { id?: string; name: string; color: string }
+  user?: { id?: string; name: string; color: string; colorLight?: string }
   /** person or connection the user is looking at */
   focus?: string | null
 }
@@ -70,7 +71,7 @@ export function onlinePeople(doc: Y.Doc, presence: PresenceState[]): OnlinePerso
     const id = resolveWho(doc, s.user.id || s.user.name) || s.user.name
     const entry = byId.get(id)
     if (entry) entry.sessions.push(s)
-    else byId.set(id, { id, name: whoName(doc, id), color: s.user.color, sessions: [s] })
+    else byId.set(id, { id, name: whoName(doc, id), color: personColor(id), sessions: [s] })
   }
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
@@ -80,13 +81,18 @@ export function usePresence(provider: YProvider) {
   const [states, setStates] = useState<[number, PresenceState][]>([])
   useEffect(() => {
     const aw = provider.awareness
-    const f = () =>
-      setStates(
-        [...aw.getStates().entries()].filter(([id, s]) => id !== aw.clientID && (s as PresenceState).user) as [
-          number,
-          PresenceState,
-        ][],
-      )
+    // only who is online and what they look at: cursors and the field being edited change all the
+    // time while people type, and must not re-render list and graph
+    let signature = ''
+    const f = () => {
+      const next: [number, PresenceState][] = []
+      for (const [id, s] of aw.getStates() as Map<number, PresenceState>)
+        if (id !== aw.clientID && s.user) next.push([id, { user: s.user, focus: s.focus ?? null }])
+      const sig = JSON.stringify(next)
+      if (sig === signature) return
+      signature = sig
+      setStates(next)
+    }
     f()
     aw.on('change', f)
     return () => aw.off('change', f)

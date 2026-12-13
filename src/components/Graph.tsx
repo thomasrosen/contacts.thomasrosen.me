@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
-import { textOn } from '@/model/colors'
+import { personColor, textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
 import { categoryOf, createThing, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
@@ -301,7 +301,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
 
   const focusColor = useMemo(() => {
     const m = new Map<string, string>()
-    for (const s of presence) if (s.focus && s.user) m.set(s.focus, s.user.color)
+    for (const s of presence) if (s.focus && s.user) m.set(s.focus, s.user.id ? personColor(s.user.id) : s.user.color)
     return m
   }, [presence])
 

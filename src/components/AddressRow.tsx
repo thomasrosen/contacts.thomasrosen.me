@@ -24,6 +24,8 @@ import type { FieldDef } from '@/model/fields'
 import { propValue, removeProp, setProp } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
+import { useFieldFocus } from '@/hooks/useFieldPresence'
+import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
 import { RemoveButton } from './Grouped'
 import { PartialDateInput } from './LinkDetails'
@@ -106,6 +108,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const full = addressText(text, parts)
   const period = addressPeriod(prop)
   const fmt = addressFormat(parts.country)
+  const focus = useFieldFocus(propId)
 
   const commentInput = (comment || commentOpen) && (
     <input
@@ -129,10 +132,11 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
 
   if (!editing) {
     return (
-      <div className="group flex items-start gap-2 px-3 py-1.5">
+      <div className="group flex items-start gap-2 px-3 py-1.5" {...focus}>
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
         <LabelInput def={def} value={label} onChange={(v) => set('label', v)} />
-        <div className="min-w-0 flex-1 py-1 text-sm">
+        <div className="relative min-w-0 flex-1 py-1 text-sm">
+          <FieldPeople field={propId} />
           {hasParts(parts) ? (
             lines.map((line, i) => (
               <div key={i} className="break-words">
@@ -185,7 +189,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
 
   const guess = text.trim() && !hasParts(parts) ? guessParts(text, parts.country) : null
   return (
-    <div className="group grid gap-2.5 px-3 py-2">
+    <div className="group relative grid gap-2.5 px-3 py-2" {...focus}>
+      <FieldPeople field={propId} className="pointer-events-none absolute top-0 right-3 flex gap-0.5" />
       <div className="flex items-start gap-2">
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
         <LabelInput def={def} value={label} onChange={(v) => set('label', v)} />

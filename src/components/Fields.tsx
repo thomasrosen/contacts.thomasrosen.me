@@ -7,17 +7,23 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useApp } from '@/context'
 import type { FieldDef } from '@/model/fields'
 import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, storedLabels } from '@/model/ops'
-import type { YProp, YThing } from '@/model/schema'
+import type { HistoryItem, YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { RemoveButton } from './Grouped'
 import { SocialPhotoImport } from './SocialPhotoImport'
 import { TextSuggest } from './TextSuggest'
-import { YTextarea } from './YTextarea'
+import { useFieldFocus } from '@/hooks/useFieldPresence'
+import { FieldPeople } from './FieldPeople'
+import { NoteEditor } from './NoteEditor'
 
 export const fmtTime = (t?: unknown) =>
   typeof t === 'number' ? new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–'
 
 // ------------------------------------------------------------------ info / history
+
+const CONFLICT_FIELD: Record<string, string> = { value: 'geändert', label: 'Label geändert', comment: 'Kommentar geändert' }
+/** when a history value stopped being current: when the next newer regular entry was written */
+const until = (history: HistoryItem[], i: number) => history.slice(0, i).findLast((e) => !e.conflict)?.at
 
 /** Tiny, unobtrusive "i": who changed this field when, and its earlier values. */
 export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp; thing?: YThing; fieldKey?: string; className?: string }) {
@@ -56,9 +62,15 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                     {h.extra && (h.extra.start || h.extra.end) && <span className="block text-muted-foreground">{formatPeriod(h.extra.start ?? '', h.extra.end ?? '')}</span>}
                   </span>
                   {h.comment && <span className="block text-muted-foreground italic">{h.comment}</span>}
-                  <span className="text-[10px] text-muted-foreground">
-                    bis {fmtTime(i === 0 ? prop?.get('updatedAt') : history[i - 1].at)} · zuvor geändert von {whoName(doc, h.by)}
-                  </span>
+                  {h.conflict ? (
+                    <span className="text-[10px] text-amber-700 dark:text-amber-400">
+                      Gleichzeitig {CONFLICT_FIELD[h.field ?? 'value'] ?? 'geändert'}, dieser Wert wurde überschrieben · {fmtTime(h.at)}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-muted-foreground">
+                      bis {fmtTime(until(history, i) ?? prop?.get('updatedAt'))} · zuvor geändert von {whoName(doc, h.by)}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -176,15 +188,18 @@ export function PropRow({
     else if (v) addProp(doc, user, thing, def.key, field === 'value' ? { value: v, label: defaultLabel } : field === 'label' ? { label: v } : { comment: v, label: defaultLabel })
   }
 
+  const focus = useFieldFocus(propId)
+
   return (
-    <div className="group flex items-start gap-2 px-3 py-1.5">
+    <div className="group flex items-start gap-2 px-3 py-1.5" {...focus}>
       {removable && propId && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
       {fixedLabel ? (
         <span className="mt-2 w-24 shrink-0 truncate text-[11px] text-muted-foreground">{fixedLabel}</span>
       ) : def.labels ? (
         <LabelInput def={def} value={propId ? label : (defaultLabel ?? '')} onChange={(v) => set('label', v)} />
       ) : null}
-      <div className="min-w-0 flex-1">
+      <div className="relative min-w-0 flex-1">
+        <FieldPeople field={propId} />
         <input
           className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground/60"
           type={def.input === 'note' ? 'text' : def.input}
@@ -232,14 +247,12 @@ export function NoteRow({ thing, propId, prop, removable, placeholder = 'Notiz',
     <div className="flex items-start gap-2 px-3 py-1">
       {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
       {text && typeof text === 'object' ? (
-        <YTextarea
+        <NoteEditor
           ytext={text as Y.Text}
-          rows={2}
-          onBeforeLocalEdit={(prev) => beforeTextEdit(doc, user, thing, propId, prev)}
-          autoFocus={focusEnd}
-          onFocus={(e) => focusEnd && e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+          field={propId}
           placeholder={placeholder}
-          className="min-h-12 resize-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+          autoFocusEnd={focusEnd}
+          onBeforeLocalEdit={(prev) => beforeTextEdit(doc, user, thing, propId, prev)}
         />
       ) : (
         <p className="flex-1 py-2 text-sm">{String(text ?? '')}</p>

@@ -17,6 +17,7 @@ import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { Ctx, useApp, type Selection, type View } from '@/context'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
+import { personColor, personColorLight } from '@/model/colors'
 import { EMPTY_FILTER, type Filter } from '@/model/filter'
 import { currentPhoto, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
@@ -24,7 +25,6 @@ import { getRoots } from '@/model/schema'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
 
-const COLORS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777']
 
 export default function App() {
   // the shared password; who you are is chosen in the next step (WhoAmI)
@@ -254,12 +254,18 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     }
   }, [filter])
 
+  // what others see of this session; fields only, so the note editors' cursors stay untouched
+  const myName = user ? whoName(doc, user) : ''
   useEffect(() => {
-    if (!user) return provider.awareness.setLocalState(null)
-    const color = COLORS[[...user].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length]
-    const focus = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : null
-    provider.awareness.setLocalState({ user: { id: user, name: whoName(doc, user), color }, focus })
-  }, [provider, user, selection])
+    const aw = provider.awareness
+    if (!user) return aw.setLocalState(null)
+    if (!aw.getLocalState()) aw.setLocalState({})
+    aw.setLocalStateField('user', { id: user, name: myName, color: personColor(user), colorLight: personColorLight(user) })
+  }, [provider, user, myName])
+  const focusId = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : null
+  useEffect(() => {
+    if (user) provider.awareness.setLocalStateField('focus', focusId)
+  }, [provider, user, focusId])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
