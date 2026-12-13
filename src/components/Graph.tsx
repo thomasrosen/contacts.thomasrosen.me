@@ -146,7 +146,7 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, provider, status, selection, clickThing, select, filter, setFilter, listOpen, setListOpen } = useApp()
+  const { doc, provider, status, selection, clickThing, select, filter, setFilter, listOpen, setListOpen, compact } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
@@ -1097,13 +1097,13 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           <Maximize />
         </Button>
       </div>
-      {!listOpen && <CreateButtons />}
+      {(!listOpen || !compact) && <CreateButtons />}
     </div>
   )
 })
 
 /**
- * Round buttons at the bottom while the list is hidden: a new person, or a new organisation
+ * Round buttons at the bottom right (on desktop always, on mobile while the list is hidden): a new person, or a new organisation
  * (only while organisations are shown in the graph – otherwise they are added from a person).
  */
 function CreateButtons() {
