@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { matchesName } from '@/model/filter'
-import { displayName, kindOf, liveThings, personSubInfo } from '@/model/ops'
+import { collator, displayName, kindOf, liveThings, personSubInfo } from '@/model/ops'
 import { AddRowContent, addRowClass } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -31,7 +31,7 @@ export function PersonPicker({
   const items = liveThings(doc)
     .filter(([id, t]) => kinds.includes(kindOf(t)) && !exclude.includes(id) && matchesName(t, q))
     .map(([id, t]) => ({ id, t, name: displayName(t) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => collator.compare(a.name, b.name))
     .slice(0, 50)
     .map((x) => ({ ...x, sub: personSubInfo(doc, x.id, x.t) }))
   const name = q.trim().replace(/\s+/g, ' ')

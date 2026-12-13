@@ -4,7 +4,8 @@ import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { matchesName } from '@/model/filter'
-import { createThing, displayName, liveThings, personSubInfo, uid } from '@/model/ops'
+import { useDocVersion } from '@/hooks/useY'
+import { collator, createThing, displayName, liveThings, personSubInfo, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -12,15 +13,20 @@ import { ThingAvatar } from './ThingAvatar'
  * Second login step: pick yourself from the people in the network (or add yourself).
  * Everything you change is then recorded under that person.
  */
+/** big address books: only this many rows, searching finds the rest */
+const MAX_SHOWN = 100
+
 export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean; onPick: (id: string) => void }) {
   const [q, setQ] = useState('')
   const [creating, setCreating] = useState(false)
   const [given, setGiven] = useState('')
   const [family, setFamily] = useState('')
+  useDocVersion(doc, { throttleMs: 200 })
   const people = liveThings(doc, KIND.person)
     .filter(([, t]) => matchesName(t, q))
-    .map(([id, t]) => ({ id, t, name: displayName(t), legacy: id.startsWith('user-'), sub: personSubInfo(doc, id, t) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    .map(([id, t]) => ({ id, t, name: displayName(t), legacy: id.startsWith('user-') }))
+    .sort((a, b) => collator.compare(a.name, b.name))
+  const shown = people.slice(0, MAX_SHOWN).map((p) => ({ ...p, sub: personSubInfo(doc, p.id, p.t) }))
 
   return (
     <div className="flex h-svh items-center justify-center bg-muted/30 p-4">
@@ -33,7 +39,7 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
           <>
             <Input autoFocus className="h-10 text-base" placeholder="Namen suchen…" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="-mx-2 min-h-0 flex-1 overflow-y-auto" style={{ maxHeight: '55svh' }}>
-              {people.map(({ id, t, name, legacy, sub }) => (
+              {shown.map(({ id, t, name, legacy, sub }) => (
                 <button key={id} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted" onClick={() => onPick(id)}>
                   <ThingAvatar thing={t} size={36} />
                   <span className="min-w-0 flex-1">
@@ -44,6 +50,7 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
                   </span>
                 </button>
               ))}
+              {people.length > MAX_SHOWN && <p className="px-2 py-2 text-xs text-muted-foreground">… und {people.length - MAX_SHOWN} weitere. Namen suchen, um sie zu finden.</p>}
               {loading && !people.length && (
                 <p className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground">
                   <Loader2 className="size-4 animate-spin" /> Kontakte werden geladen…

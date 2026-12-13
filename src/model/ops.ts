@@ -10,6 +10,8 @@ import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, 
  */
 
 export const uid = () => crypto.randomUUID()
+/** Sorting names (German rules); much faster than localeCompare for long lists. */
+export const collator = new Intl.Collator('de')
 let orderSeq = 0
 /** Time based order value, so concurrent appends from two devices interleave sensibly. */
 const order = () => Date.now() + (orderSeq++ % 1000) / 1000
@@ -89,10 +91,24 @@ export function propsOf(t: YThing | undefined, key?: string): [string, YProp][] 
     .sort((a, b) => ((a[1].get('order') as number) ?? 0) - ((b[1].get('order') as number) ?? 0))
 }
 
-/** First non-empty value of a key ("single-valued" props). */
+/**
+ * First non-empty value of a key ("single-valued" props). Same result as
+ * propsOf(t, key).find(non-empty), without building and sorting a list (called very often).
+ */
 export const val = (t: YThing | undefined, key: string) => {
-  const p = propsOf(t, key).find(([, p]) => propValue(p).trim())
-  return p ? propValue(p[1]) : ''
+  const m = t?.get('props') as Y.Map<YProp> | undefined
+  if (!m) return ''
+  let best = '', bestOrder = Infinity
+  for (const p of m.values()) {
+    if (p.get('key') !== key || p.get('deletedAt')) continue
+    const o = (p.get('order') as number) ?? 0
+    if (o >= bestOrder) continue
+    const v = propValue(p)
+    if (!v.trim()) continue
+    best = v
+    bestOrder = o
+  }
+  return best
 }
 
 function addPropRaw(t: YThing, user: string, key: string, init: PropInit = {}) {
@@ -231,6 +247,14 @@ export function forgetLabel(doc: Y.Doc, key: string, label: string) {
 
 export function displayName(t: YThing | undefined): string {
   if (!t) return '?'
+  const ix = t.doc ? docIndex(t.doc) : null
+  if (!ix) return computeDisplayName(t)
+  let name = ix.names.get(t)
+  if (name === undefined) ix.names.set(t, (name = computeDisplayName(t)))
+  return name
+}
+
+function computeDisplayName(t: YThing): string {
   const kind = kindOf(t)
   if (kind === KIND.org) return val(t, 'name') || 'Organisation ohne Namen'
   if (kind === KIND.category) return val(t, 'label') || 'Kategorie'
@@ -433,23 +457,100 @@ export function linkOf(id: string, t: YThing): Link {
   return { id, t, from: val(t, 'from'), to: val(t, 'to'), category: val(t, 'category') || 'knows', dir: (val(t, 'dir') || 'both') as Direction }
 }
 
+// ---------------------------------------------------------------- index (fast lookups)
+
+/**
+ * Lookups that would otherwise scan the whole address book: all (not deleted) links, the links of
+ * each thing, and display names. Built once per document and then kept up to date from the
+ * changes (observeDeep), so asking for one person's links costs as much as that person has links.
+ *
+ * Inside a transaction the observers haven't run yet, so the index may be behind; callers then
+ * get null and fall back to scanning (writes are rare, reads are many).
+ */
+type DocIndex = {
+  /** link id → link (link things not deleted themselves; whether their ends live is checked on read) */
+  links: Map<string, Link>
+  /** thing id → ids of links that have it as from or to */
+  byThing: Map<string, Set<string>>
+  /** display names, dropped when the thing changes */
+  names: WeakMap<YThing, string>
+}
+const indexes = new WeakMap<Y.Doc, DocIndex>()
+
+function docIndex(doc: Y.Doc): DocIndex | null {
+  if ((doc as unknown as { _transaction: unknown })._transaction) return null
+  let ix = indexes.get(doc)
+  if (ix) return ix
+  const { things } = getRoots(doc)
+  const index: DocIndex = { links: new Map(), byThing: new Map(), names: new WeakMap() }
+  const unlink = (id: string) => {
+    const old = index.links.get(id)
+    if (!old) return
+    index.links.delete(id)
+    index.byThing.get(old.from)?.delete(id)
+    index.byThing.get(old.to)?.delete(id)
+  }
+  const refresh = (id: string) => {
+    unlink(id)
+    const t = things.get(id)
+    if (!t) return
+    index.names.delete(t)
+    if (kindOf(t) !== KIND.link || t.get('deletedAt')) return
+    const l = linkOf(id, t)
+    index.links.set(id, l)
+    for (const end of [l.from, l.to]) {
+      let set = index.byThing.get(end)
+      if (!set) index.byThing.set(end, (set = new Set()))
+      set.add(id)
+    }
+  }
+  for (const id of things.keys()) refresh(id)
+  things.observeDeep((events) => {
+    const changed = new Set<string>()
+    for (const e of events) {
+      if (e.target === things) for (const k of (e as Y.YMapEvent<YThing>).keysChanged) changed.add(k)
+      else changed.add(e.path[0] as string)
+    }
+    for (const id of changed) refresh(id)
+  })
+  indexes.set(doc, (ix = index))
+  return ix
+}
+
+/** Ends and category of a link are alive. */
+const linkAlive = (things: Y.Map<YThing>, l: Link) => !isDeleted(things.get(l.from)) && !isDeleted(things.get(l.to)) && !isDeleted(things.get(l.category))
+
 /** Links whose ends and category are alive. */
 export function liveLinks(doc: Y.Doc): Link[] {
   const { things } = getRoots(doc)
+  const ix = docIndex(doc)
+  if (ix) {
+    const out: Link[] = []
+    for (const l of ix.links.values()) if (linkAlive(things, l)) out.push(l)
+    return out
+  }
   const out: Link[] = []
   for (const [id, t] of things) {
     if (kindOf(t) !== KIND.link || isDeleted(t)) continue
     const l = linkOf(id, t)
-    if (isDeleted(things.get(l.from)) || isDeleted(things.get(l.to)) || isDeleted(things.get(l.category))) continue
-    out.push(l)
+    if (linkAlive(things, l)) out.push(l)
   }
   return out
 }
 
-export const linksBetween = (doc: Y.Doc, a: string, b: string) =>
-  liveLinks(doc).filter((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a))
+export const linksBetween = (doc: Y.Doc, a: string, b: string) => linksOf(doc, a).filter((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a))
 
-export const linksOf = (doc: Y.Doc, id: string) => liveLinks(doc).filter((l) => l.from === id || l.to === id)
+export function linksOf(doc: Y.Doc, id: string): Link[] {
+  const ix = docIndex(doc)
+  if (!ix) return liveLinks(doc).filter((l) => l.from === id || l.to === id)
+  const { things } = getRoots(doc)
+  const out: Link[] = []
+  for (const lid of ix.byThing.get(id) ?? []) {
+    const l = ix.links.get(lid)
+    if (l && linkAlive(things, l)) out.push(l)
+  }
+  return out
+}
 
 /** Direction of a link as seen from one of its ends. */
 export function dirFor(l: Link, viewer: string): 'out' | 'in' | 'both' {
@@ -513,7 +614,7 @@ export function orgLinksOf(doc: Y.Doc, id: string) {
     .map((l) => ({ l, orgId: l.from === id ? l.to : l.from }))
     .filter((x) => kindOf(things.get(x.orgId)) === KIND.org)
     .map((x) => ({ ...x, name: displayName(things.get(x.orgId)), size: size(x.orgId) }))
-    .sort((a, b) => b.size - a.size || a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => b.size - a.size || collator.compare(a.name, b.name))
 }
 
 /** Find an organisation by name (case-insensitive) or create it. */

@@ -42,6 +42,9 @@ export function adjacency(pairs: { a: string; b: string }[]) {
 
 export type Stats = ReturnType<typeof computeStats>
 
+const SEPARATION_EXACT = 1500
+const SEPARATION_SAMPLE = 300
+
 export function computeStats(doc: Y.Doc) {
   const { things } = getRoots(doc)
   const persons = liveThings(doc, KIND.person)
@@ -67,8 +70,13 @@ export function computeStats(doc: Y.Doc) {
   // degrees of separation between people (person ↔ person links only)
   const adj = adjacency(personLinks.map((l) => ({ a: l.from, b: l.to })))
   const ids = persons.map(([id]) => id)
+  // exact up to SEPARATION_EXACT people (a search from every person); above that, from an evenly
+  // spread sample of people, which estimates the average well and keeps the dialog fast
+  const sampled = ids.length > SEPARATION_EXACT
+  const starts = sampled ? ids.filter((_, i) => i % Math.ceil(ids.length / SEPARATION_SAMPLE) === 0) : ids
+  const startSet = new Set(starts)
   let sum = 0, pairsReached = 0, max = 0, min = Infinity
-  for (const start of ids) {
+  for (const start of starts) {
     const dist = new Map<string, number>([[start, 0]])
     let frontier = [start]
     while (frontier.length) {
@@ -82,20 +90,22 @@ export function computeStats(doc: Y.Doc) {
       frontier = next
     }
     for (const [id, d] of dist)
-      if (id > start) {
+      if (sampled ? id !== start && !(startSet.has(id) && id < start) : id > start) {
         sum += d
         pairsReached++
         max = Math.max(max, d)
         min = Math.min(min, d)
       }
   }
-  const totalPairs = (ids.length * (ids.length - 1)) / 2
+  const totalPairs = sampled ? (starts.length * (ids.length - 1)) - (starts.length * (starts.length - 1)) / 2 : (ids.length * (ids.length - 1)) / 2
   const separation = {
     min: pairsReached ? min : 0,
     max,
     avg: pairsReached ? sum / pairsReached : 0,
     reachedShare: totalPairs ? pairsReached / totalPairs : 0,
     isolated: ids.filter((id) => !adj.has(id)).length,
+    /** true: min/max/avg come from a sample of people (big address books) */
+    sampled,
   }
 
   // how much is known about people

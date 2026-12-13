@@ -108,7 +108,9 @@ export function waitForSync(timeoutMs = 6000): Promise<boolean> {
   const s = current
   if (!s) return Promise.resolve(true)
   if (s.provider.wsconnected && s.provider.synced) return Promise.resolve(true)
-  if (!s.provider.shouldConnect) void s.local.whenSynced.then(() => current === s && s.provider.connect())
+  if (!s.provider.shouldConnect) void s.local.whenSynced.then(() => {
+      if (current === s) s.provider.connect()
+    })
   return new Promise((resolve) => {
     const done = (ok: boolean) => {
       clearTimeout(timer)

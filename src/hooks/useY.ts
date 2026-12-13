@@ -1,16 +1,38 @@
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useState } from 'react'
 import type * as Y from 'yjs'
 import { resolveWho, whoName } from '@/model/ops'
 import type YProvider from 'y-partyserver/provider'
 
-/** Re-render on every change of the document (local or remote). */
-export function useDocVersion(doc: Y.Doc) {
+/**
+ * Re-render when the document changes (local or remote); returns a number that changes with it.
+ * - default: right away, for editors (a controlled input must show each typed letter at once)
+ * - throttleMs: at most that often and as a low-priority update, for big views (list, graph),
+ *   so typing elsewhere never waits for them
+ * - enabled: false stops listening (e.g. a closed dialog)
+ */
+export function useDocVersion(doc: Y.Doc, opts: { throttleMs?: number; enabled?: boolean } = {}) {
+  const { throttleMs = 0, enabled = true } = opts
   const [version, setVersion] = useState(0)
   useEffect(() => {
-    const f = () => setVersion((v) => v + 1)
+    if (!enabled) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const bump = () => setVersion((v) => v + 1)
+    const f = throttleMs
+      ? () => {
+          if (timer) return
+          timer = setTimeout(() => {
+            timer = undefined
+            startTransition(bump)
+          }, throttleMs)
+        }
+      : bump
     doc.on('update', f)
-    return () => doc.off('update', f)
-  }, [doc])
+    if (throttleMs) f() // catch up on changes made while not listening
+    return () => {
+      doc.off('update', f)
+      clearTimeout(timer)
+    }
+  }, [doc, throttleMs, enabled])
   return version
 }
 

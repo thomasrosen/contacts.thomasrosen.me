@@ -1,5 +1,5 @@
 import { ChevronLeft, CloudOff, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
 import { AddressPeople } from '@/components/AddressPeople'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
@@ -104,8 +104,10 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
 }
 
 /** Details of the selection. Only shown while something is selected; closing clears the selection. */
-function EditorPanel() {
-  const { selection, select, compact } = useApp()
+const EditorPanel = memo(function EditorPanel() {
+  const { doc, selection, select, compact } = useApp()
+  // editors show every change at once (typed letters, remote edits)
+  useDocVersion(doc)
   if (selection.kind === 'none') return null
   return (
     <div className="flex h-full flex-col bg-muted">
@@ -145,7 +147,7 @@ function EditorPanel() {
       </div>
     </div>
   )
-}
+})
 
 /** Keeps photos in sync: upload queued ones when online, prefetch current ones for offline use. */
 function PhotoSync() {
@@ -236,8 +238,10 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const [filter, setFilter] = useState<Filter>(loadFilter)
   const [listOpen, setListOpen] = useState(true)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
-  useDocVersion(doc)
-  const presence: PresenceState[] = usePresence(provider).map(([, s]) => s)
+  // only the few checks below; list, graph and editors listen to the document themselves
+  useDocVersion(doc, { throttleMs: 300 })
+  const presenceStates = usePresence(provider)
+  const presence: PresenceState[] = useMemo(() => presenceStates.map(([, s]) => s), [presenceStates])
   useMemo(() => setPhotoKey(accessKey), [accessKey])
   const [localReady, setLocalReady] = useState(sync.local.synced)
   useEffect(() => void sync.local.whenSynced.then(() => setLocalReady(true)), [sync])
@@ -275,7 +279,9 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       return next.length ? { kind: 'things', ids: next } : { kind: 'none' }
     })
 
-  const ctx = {
+  // memoised, so list, graph and editor only re-render when something they use changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ctx = useMemo(() => ({
     doc,
     provider,
     status,
@@ -293,7 +299,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     compact,
     listOpen,
     setListOpen,
-  }
+  }), [doc, provider, status, user, accessKey, selection, view, filter, compact, listOpen])
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
   const synced = provider.synced || status.lastSyncAt > 0
