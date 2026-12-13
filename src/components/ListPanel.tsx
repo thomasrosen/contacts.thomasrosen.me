@@ -36,7 +36,7 @@ const VIEWS: { key: View; title: string; icon: typeof Users }[] = [
 ]
 
 export const ListPanel = memo(function ListPanel({ presence }: { presence: PresenceState[] }) {
-  const { doc, user, view, setView, filter, setFilter, selection, select, clickThing, setListOpen } = useApp()
+  const { doc, user, view, setView, filter, setFilter, selection, select, clickThing, setListOpen, compact } = useApp()
   // changes show up a moment later, never in the way of typing
   const version = useDocVersion(doc, { throttleMs: 150 })
   // the rows only change when something they show changed (not e.g. a typed note)
@@ -93,6 +93,8 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
           </DropdownMenu>
           <span className="text-sm text-muted-foreground tabular-nums">{items.length}</span>
           <div className="ml-auto flex gap-2">
+            {/* on desktop the buttons for new people and organisations sit at the bottom right of the graph */}
+            {compact && (
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button size="icon-lg" className="size-10" title="Neu" />}>
                 <Plus className="size-5" />
@@ -106,6 +108,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
             <Button variant="outline" className="h-10 gap-1.5 px-3" title="Graph anzeigen" onClick={() => setListOpen(false)}>
               <Network className="size-4" /> Graph
             </Button>
