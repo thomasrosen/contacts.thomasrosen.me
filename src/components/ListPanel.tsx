@@ -41,7 +41,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   const version = useDocVersion(doc, { throttleMs: 150 })
   // the rows only change when something they show changed (not e.g. a typed note)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stamp = useMemo(() => docStamp(doc, { links: true, keys: VISIBLE_KEYS }) ?? String(Math.random()), [doc, version])
+  const stamp = useMemo(() => docStamp(doc, { links: true, keys: VISIBLE_KEYS }) ?? 'v' + version, [doc, version])
   const { things, core } = getRoots(doc)
   const [message, setMessage] = useState('')
   const selected = selection.kind === 'things' ? selection.ids : []

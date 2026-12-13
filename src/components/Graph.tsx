@@ -121,7 +121,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stamp = useMemo(() => docStamp(doc, { links: true, keys: VISIBLE_KEYS }) ?? String(Math.random()), [doc, version])
+  const stamp = useMemo(() => docStamp(doc, { links: true, keys: VISIBLE_KEYS }) ?? 'v' + version, [doc, version])
   const { things, core } = getRoots(doc)
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
