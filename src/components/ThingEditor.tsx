@@ -40,7 +40,8 @@ import { formatPeriod } from '@/model/period'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
-import { fmtTime, LabelDatalists, NoteRow, PropRow } from './Fields'
+import { AddressRow } from './AddressRow'
+import { fmtTime, NoteRow, PropRow } from './Fields'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
 import { HistoryDialog, PhotoDialog } from './PersonDialogs'
 import { ExperienceGroup } from './Experience'
@@ -72,7 +73,7 @@ function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout
   return <Group>{rows}</Group>
 }
 
-function ListGroup({ thing, def, always, lastAdded, onAdd }: { thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
+function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
   const { doc, user } = useApp()
   let props = propsOf(thing, def.key)
   if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values
@@ -81,9 +82,13 @@ function ListGroup({ thing, def, always, lastAdded, onAdd }: { thing: YThing; de
   return (
     <Group>
       {!props.length && <PropRow key={`${def.key}-0`} thing={thing} def={def} fixedLabel={fixed} removable={false} defaultLabel={def.labels?.[0]} />}
-      {props.map(([id, p], i) => (
-        <PropRow key={i === 0 ? `${def.key}-0` : id} thing={thing} def={def} propId={id} prop={p} fixedLabel={fixed} removable autoFocus={id === lastAdded} />
-      ))}
+      {props.map(([pid, p], i) =>
+        def.key === 'adr' ? (
+          <AddressRow key={pid} thingId={id} thing={thing} def={def} propId={pid} prop={p} removable autoFocus={pid === lastAdded} />
+        ) : (
+          <PropRow key={i === 0 ? `${def.key}-0` : pid} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
+        ),
+      )}
       {props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
         <AddRow label={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: def.labels?.[0] }))} />
       )}
@@ -241,7 +246,6 @@ export function ThingEditor({ id }: { id: string }) {
 
   return (
     <div className="pb-8">
-      <LabelDatalists fields={fields} />
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
         <button className="rounded-full transition hover:scale-105 hover:brightness-95 active:scale-95" onClick={() => setPhotoOpen(true)} title={isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}>
           <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} />
@@ -291,7 +295,7 @@ export function ThingEditor({ id }: { id: string }) {
       {origin && <OriginBanner origin={origin} />}
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
       {layout.listKeys.map((key) => (
-        <ListGroup key={key} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
+        <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
       ))}
 
       <Group title="Notizen">

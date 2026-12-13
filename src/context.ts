@@ -1,11 +1,17 @@
 import { createContext, useContext } from 'react'
 import type * as Y from 'yjs'
 import type YProvider from 'y-partyserver/provider'
+import type { AddressParts, AdrFacet } from '@/model/address'
 import type { Filter } from '@/model/filter'
 import type { Sync } from '@/model/sync'
 
 /** origin: the person this one was just created from (its connection editor offers a way back) */
-export type Selection = { kind: 'things'; ids: string[]; origin?: { id: string; link: string } } | { kind: 'pair'; a: string; b: string } | { kind: 'none' }
+/** adr: everyone sharing a part of an address (facet), opened from the address of `from` */
+export type Selection =
+  | { kind: 'things'; ids: string[]; origin?: { id: string; link: string } }
+  | { kind: 'pair'; a: string; b: string }
+  | { kind: 'adr'; facet: AdrFacet; parts: AddressParts; from?: string }
+  | { kind: 'none' }
 export type View = 'all' | 'trash'
 
 export type AppCtx = {

@@ -5,6 +5,7 @@ import { liveLinks, propsOf, setProp, setVal, val, type Link } from '@/model/ops
 import { formatPeriod, MONTH_NAMES, parsePartialDate, toIsoPartial } from '@/model/period'
 import { cn } from '@/lib/utils'
 import { InfoButton } from './Fields'
+import { TextSuggest } from './TextSuggest'
 
 const captionClass = 'w-14 shrink-0 text-sm text-muted-foreground'
 
@@ -69,7 +70,6 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: 'p
   const comment = (prop?.get('comment') as string) ?? ''
   const value = val(l.t, field.key)
   const set = (v: string) => setVal(doc, user, l.t, field.key, v)
-  const listId = `link-${field.key}-${l.id}`
   const suggestions =
     field.input === 'text' ? [...new Set(liveLinks(doc).map((x) => val(x.t, field.key).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')) : []
   return (
@@ -79,20 +79,7 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: 'p
         {field.input === 'partialDate' ? (
           <PartialDateInput value={value} placeholder={field.placeholder(target, l)} onChange={set} />
         ) : (
-          <>
-            <input
-              className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground/60"
-              list={listId}
-              placeholder={field.placeholder(target, l)}
-              value={value}
-              onChange={(e) => set(e.target.value)}
-            />
-            <datalist id={listId}>
-              {suggestions.map((r) => (
-                <option key={r} value={r} />
-              ))}
-            </datalist>
-          </>
+          <TextSuggest placeholder={field.placeholder(target, l)} value={value} onChange={set} suggestions={suggestions} />
         )}
         {(comment || commentOpen) && entry && (
           <input

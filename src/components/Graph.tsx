@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
 import { usePhotoSrc } from '@/hooks/usePhoto'
 import type { PresenceState } from '@/hooks/useY'
+import { addressMatchIds } from '@/model/addressSearch'
 import { textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
 import { categoryOf, createThing, currentPhoto, dirRelative, displayName, getThing, initials, kindOf, liveCategories, pairKey, personSubInfo, type Link } from '@/model/ops'
@@ -332,6 +333,11 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
           }
         return { primary: set, nodes, edges: es }
       }
+    }
+    if (selection.kind === 'adr') {
+      // everyone sharing that part of an address, and the links between them
+      const set = new Set(addressMatchIds(doc, selection.facet, selection.parts).filter((id) => visible.has(id)))
+      return { primary: set, nodes: set, edges: new Set(pairList.filter(([, p]) => set.has(p.a) && set.has(p.b)).map(([key]) => key)) }
     }
     if (selection.kind === 'pair') {
       const key = pairKey(selection.a, selection.b)

@@ -1,6 +1,8 @@
 import { ExternalLink, Info, MessageSquare } from 'lucide-react'
 import { useState } from 'react'
 import type * as Y from 'yjs'
+import { addressText, partsOf } from '@/model/address'
+import { formatPeriod } from '@/model/period'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import type { FieldDef } from '@/model/fields'
@@ -9,6 +11,7 @@ import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { RemoveButton } from './Grouped'
 import { SocialPhotoImport } from './SocialPhotoImport'
+import { TextSuggest } from './TextSuggest'
 import { YTextarea } from './YTextarea'
 
 export const fmtTime = (t?: unknown) =>
@@ -49,7 +52,8 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                 <li key={i} className="rounded-md bg-muted px-2 py-1">
                   <span className="block break-words whitespace-pre-wrap">
                     {h.label && <span className="mr-1 text-muted-foreground">{h.label}:</span>}
-                    {h.value || <i className="text-muted-foreground">leer</i>}
+                    {addressText(h.value, h.extra ?? {}) || <i className="text-muted-foreground">leer</i>}
+                    {h.extra && (h.extra.start || h.extra.end) && <span className="block text-muted-foreground">{formatPeriod(h.extra.start ?? '', h.extra.end ?? '')}</span>}
                   </span>
                   {h.comment && <span className="block text-muted-foreground italic">{h.comment}</span>}
                   <span className="text-[10px] text-muted-foreground">
@@ -69,7 +73,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                 <li key={id} className="rounded-md bg-muted px-2 py-1">
                   <span className="block break-words">
                     {p.get('label') ? <span className="mr-1 text-muted-foreground">{String(p.get('label'))}:</span> : null}
-                    {propValue(p) || historyOf(p)[0]?.value || '–'}
+                    {addressText(propValue(p), partsOf(p)) || historyOf(p)[0]?.value || '–'}
                   </span>
                   <span className="text-[10px] text-muted-foreground">
                     gelöscht {fmtTime(p.get('deletedAt'))} von {whoName(doc, p.get('deletedBy'))}
@@ -86,36 +90,24 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
 
 // ------------------------------------------------------------------ labels
 
-/** Suggestions for every labelled field: defaults plus labels anyone in this address book typed. */
-export function LabelDatalists({ fields }: { fields: Record<string, FieldDef> }) {
-  const { doc } = useApp()
-  return (
-    <>
-      {Object.values(fields)
-        .filter((f) => f.labels)
-        .map((f) => (
-          <datalist key={f.key} id={`labels-${f.key}`}>
-            {[...new Set([...(f.labels ?? []), ...storedLabels(doc, f.key)])].map((l) => (
-              <option key={l} value={l} />
-            ))}
-          </datalist>
-        ))}
-    </>
-  )
+/** Label suggestions of a field: its defaults plus (unless it keeps to its own) labels anyone in this address book typed. */
+export function labelSuggestions(doc: Y.Doc, def: FieldDef) {
+  return [...new Set([...(def.labels ?? []), ...(def.ownLabelsOnly ? [] : storedLabels(doc, def.key))])]
 }
 
 /** Editable label with suggestions (a combobox): pick one or type a new one. */
-function LabelInput({ fieldKey, value, onChange }: { fieldKey: string; value: string; onChange: (v: string) => void }) {
+export function LabelInput({ def, value, onChange }: { def: FieldDef; value: string; onChange: (v: string) => void }) {
   const { doc } = useApp()
   return (
-    <input
-      className="mt-0.5 w-24 shrink-0 truncate bg-transparent py-1 text-sm text-primary outline-none placeholder:text-primary/50"
-      list={`labels-${fieldKey}`}
+    <TextSuggest
+      className="mt-0.5 w-24 shrink-0"
+      inputClassName="truncate text-primary placeholder:text-primary/50"
+      suggestions={labelSuggestions(doc, def)}
       value={value}
       placeholder="Label"
       title="Label – auswählen oder frei eingeben"
-      onChange={(e) => onChange(e.target.value)}
-      onBlur={(e) => rememberLabel(doc, fieldKey, e.target.value)}
+      onChange={onChange}
+      onBlur={(v) => rememberLabel(doc, def.key, v)}
     />
   )
 }
@@ -190,7 +182,7 @@ export function PropRow({
       {fixedLabel ? (
         <span className="mt-2 w-24 shrink-0 truncate text-[11px] text-muted-foreground">{fixedLabel}</span>
       ) : def.labels ? (
-        <LabelInput fieldKey={def.key} value={propId ? label : (defaultLabel ?? '')} onChange={(v) => set('label', v)} />
+        <LabelInput def={def} value={propId ? label : (defaultLabel ?? '')} onChange={(v) => set('label', v)} />
       ) : null}
       <div className="min-w-0 flex-1">
         <input

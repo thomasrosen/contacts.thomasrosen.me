@@ -29,7 +29,8 @@ export const SCHEMA_VERSION = 3
 export type YThing = Y.Map<unknown>
 export type YProp = Y.Map<unknown>
 export type Direction = 'ab' | 'ba' | 'both'
-export type HistoryItem = { value: string; label?: string; comment?: string; at?: number; by?: string; deleted?: boolean }
+/** extra: an address's parts and period at that time (see address.ts) */
+export type HistoryItem = { value: string; label?: string; comment?: string; extra?: Record<string, string>; at?: number; by?: string; deleted?: boolean }
 
 export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category' } as const
 

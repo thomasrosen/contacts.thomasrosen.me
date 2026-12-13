@@ -9,6 +9,8 @@ export type FieldDef = {
   input: 'text' | 'tel' | 'email' | 'url' | 'date' | 'note'
   /** label suggestions (free text, the user may type anything); undefined = no label */
   labels?: string[]
+  /** suggest only `labels`, not the labels typed elsewhere in the address book */
+  ownLabelsOnly?: boolean
   placeholder?: string
   vcard?: string
 }
@@ -33,7 +35,7 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
   tel: { key: 'tel', label: 'Telefon', input: 'tel', labels: ['Mobil', ...HOME_WORK] },
   email: { key: 'email', label: 'E-Mail', input: 'email', labels: HOME_WORK },
   url: { key: 'url', label: 'Webseite', input: 'url', labels: [...HOME_WORK.slice(0, 2), 'Blog', 'Sonstige'], placeholder: 'https://' },
-  adr: { key: 'adr', label: 'Adresse', input: 'text', labels: HOME_WORK, placeholder: 'Straße, PLZ Ort' },
+  adr: { key: 'adr', label: 'Adresse', input: 'text', labels: ['Lived', 'Work', 'Born', 'Grew-Up'], ownLabelsOnly: true, placeholder: 'Straße, PLZ Ort' },
   date: { key: 'date', label: 'Datum', input: 'date', labels: ['Geburtstag', 'Jahrestag', 'Hochzeitstag', 'Todestag'] },
   note: { key: 'note', label: 'Notiz', input: 'note' },
 }
