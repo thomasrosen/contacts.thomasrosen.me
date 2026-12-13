@@ -8,16 +8,26 @@ import type YProvider from 'y-partyserver/provider'
  * - default: right away, for editors (a controlled input must show each typed letter at once)
  * - throttleMs: at most that often and as a low-priority update, for big views (list, graph),
  *   so typing elsewhere never waits for them
+ * - debounceMs: only once changes have paused that long (views that may lag behind a bit)
  * - enabled: false stops listening (e.g. a closed dialog)
  */
-export function useDocVersion(doc: Y.Doc, opts: { throttleMs?: number; enabled?: boolean } = {}) {
-  const { throttleMs = 0, enabled = true } = opts
+export function useDocVersion(doc: Y.Doc, opts: { throttleMs?: number; debounceMs?: number; enabled?: boolean } = {}) {
+  const { throttleMs = 0, debounceMs = 0, enabled = true } = opts
   const [version, setVersion] = useState(0)
   useEffect(() => {
     if (!enabled) return
     let timer: ReturnType<typeof setTimeout> | undefined
     const bump = () => setVersion((v) => v + 1)
-    const f = throttleMs
+    const f = debounceMs
+      ? () => {
+          // only once the changes have paused (e.g. typing stopped for a moment)
+          clearTimeout(timer)
+          timer = setTimeout(() => {
+            timer = undefined
+            startTransition(bump)
+          }, debounceMs)
+        }
+      : throttleMs
       ? () => {
           if (timer) return
           timer = setTimeout(() => {
@@ -27,12 +37,12 @@ export function useDocVersion(doc: Y.Doc, opts: { throttleMs?: number; enabled?:
         }
       : bump
     doc.on('update', f)
-    if (throttleMs) f() // catch up on changes made while not listening
+    if (throttleMs || debounceMs) f() // catch up on changes made while not listening
     return () => {
       doc.off('update', f)
       clearTimeout(timer)
     }
-  }, [doc, throttleMs, enabled])
+  }, [doc, throttleMs, debounceMs, enabled])
   return version
 }
 

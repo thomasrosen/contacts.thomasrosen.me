@@ -25,9 +25,18 @@ export const getThing = (doc: Y.Doc, id: string | undefined) => (id ? getRoots(d
 export const kindOf = (t: YThing | undefined) => (t?.get('kind') as string) ?? ''
 export const isDeleted = (t: YThing | undefined) => !t || !!t.get('deletedAt')
 
+/**
+ * Edits by the same person within this window keep the first stamp: every overwritten value stays
+ * in the document as a tombstone, so re-stamping on each change made it grow fast.
+ */
+const STAMP_WINDOW = 60 * 1000
+
 function stamp(t: Y.Map<unknown>, user: string) {
+  const at = t.get('updatedAt') as number | undefined
+  const by = t.get('updatedBy')
+  if (by === user && at && Date.now() - at < STAMP_WINDOW) return
   t.set('updatedAt', Date.now())
-  t.set('updatedBy', user)
+  if (by !== user) t.set('updatedBy', user)
 }
 export const touch = (doc: Y.Doc, user: string, t: YThing) => doc.transact(() => stamp(t, user))
 
@@ -523,6 +532,7 @@ function docIndex(doc: Y.Doc): DocIndex | null {
     index.linkVersion++
   }
   const refresh = (id: string) => {
+    const before = index.links.get(id)
     unlink(id)
     const t = things.get(id)
     const kind = t ? kindOf(t) : undefined
@@ -542,7 +552,9 @@ function docIndex(doc: Y.Doc): DocIndex | null {
     if (kind !== KIND.link || t.get('deletedAt')) return
     const l = linkOf(id, t)
     index.links.set(id, l)
-    index.linkVersion++
+    // only a change of ends, category or direction counts (not e.g. typing a note)
+    if (before && before.from === l.from && before.to === l.to && before.category === l.category && before.dir === l.dir) index.linkVersion--
+    else index.linkVersion++
     for (const end of [l.from, l.to]) {
       let set = index.byThing.get(end)
       if (!set) index.byThing.set(end, (set = new Set()))
@@ -567,6 +579,7 @@ function docIndex(doc: Y.Doc): DocIndex | null {
         // a thing's own fields: only deleting/restoring changes what is "live"
         const keys = (e as Y.YMapEvent<unknown>).keysChanged
         if (keys.has('deletedAt') || keys.has('kind') || keys.has('mergedInto')) index.structure++
+        if (keys.has('photo')) bumpKey('@photo')
       } else if (e.path[1] === 'props') {
         const props = things.get(id)?.get('props') as Y.Map<YProp> | undefined
         if (e.path.length === 2) for (const k of (e as Y.YMapEvent<YProp>).keysChanged) bumpKey(props?.get(k)?.get('key'))
@@ -575,9 +588,27 @@ function docIndex(doc: Y.Doc): DocIndex | null {
     }
     for (const id of changed) refresh(id)
   })
+  getRoots(doc).core.observe(() => bumpKey('@core'))
   indexes.set(doc, (ix = index))
   return ix
 }
+
+/**
+ * A value that changes exactly when something the deps cover changes (see memoDoc); null inside
+ * a transaction. Lets a view skip recomputing when an edit doesn't concern it.
+ */
+export function docStamp(doc: Y.Doc, deps: { keys?: string[]; links?: boolean }): string | null {
+  const ix = docIndex(doc)
+  if (!ix) return null
+  return `${ix.structure}|${deps.links ? ix.linkVersion : ''}|${(deps.keys ?? []).map((k) => ix.keyVersion.get(k) ?? 0).join(',')}`
+}
+
+/**
+ * Everything a person's or organisation's row shows (list, graph): name (and its fallbacks),
+ * sub-info (nickname, social, current organisation with its period), photo, core star, and the
+ * categories' labels and colours. '@photo' / '@core': the chosen photo, core members.
+ */
+export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'label', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
 
 /**
  * Cached result of `fn` that is computed again only when things are added or deleted, when links
@@ -586,8 +617,8 @@ function docIndex(doc: Y.Doc): DocIndex | null {
  */
 export function memoDoc<T>(doc: Y.Doc, name: string, deps: { keys?: string[]; links?: boolean }, fn: () => T): T {
   const ix = docIndex(doc)
-  if (!ix) return fn()
-  const stamp = `${ix.structure}|${deps.links ? ix.linkVersion : ''}|${(deps.keys ?? []).map((k) => ix.keyVersion.get(k) ?? 0).join(',')}`
+  const stamp = docStamp(doc, deps)
+  if (!ix || stamp === null) return fn()
   const hit = ix.memo.get(name)
   if (hit?.stamp === stamp) return hit.value as T
   const value = fn()

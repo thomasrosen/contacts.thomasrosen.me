@@ -9,7 +9,7 @@ import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
-import { categoryOf, createThing, currentPhoto, dirRelative, displayName, initials, kindOf, liveCategories, pairKey, personSubInfo, type Link } from '@/model/ops'
+import { categoryOf, createThing, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { adjacency, shortestPath } from '@/model/stats'
@@ -117,8 +117,11 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
   const { doc, selection, clickThing, select, filter, setFilter, listOpen, setListOpen } = useApp()
-  // the graph follows changes a moment later, never in the way of typing
-  const version = useDocVersion(doc, { throttleMs: 250 })
+  // the graph follows changes once editing pauses for a second, and only recomputes when
+  // something it shows changed (names, sub-info, photos, connections, categories, core members)
+  const version = useDocVersion(doc, { debounceMs: 1000 })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stamp = useMemo(() => docStamp(doc, { links: true, keys: VISIBLE_KEYS }) ?? String(Math.random()), [doc, version])
   const { things, core } = getRoots(doc)
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -173,7 +176,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
     return { nodeIds, visible, pairs, lineMap, degree, signature, label }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, version, filter, gv])
+  }, [doc, stamp, filter, gv])
 
   // ---------------------------------------------------------------- everything the canvas needs, outside React
   const st = useRef({

@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { useApp, type View } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { EMPTY_FILTER, filteredIds, filterActive } from '@/model/filter'
-import { categoryOf, collator, createThing, displayName, kindOf, liveCategories, liveThings, personSubInfo, seedExample } from '@/model/ops'
+import { categoryOf, collator, createThing, docStamp, VISIBLE_KEYS, displayName, kindOf, liveCategories, liveThings, personSubInfo, seedExample } from '@/model/ops'
 import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -39,6 +39,9 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   const { doc, user, view, setView, filter, setFilter, selection, select, clickThing, setListOpen } = useApp()
   // changes show up a moment later, never in the way of typing
   const version = useDocVersion(doc, { throttleMs: 150 })
+  // the rows only change when something they show changed (not e.g. a typed note)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stamp = useMemo(() => docStamp(doc, { links: true, keys: VISIBLE_KEYS }) ?? String(Math.random()), [doc, version])
   const { things, core } = getRoots(doc)
   const [message, setMessage] = useState('')
   const selected = selection.kind === 'things' ? selection.ids : []
@@ -56,10 +59,10 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
         .map((id) => ({ id, t: things.get(id)!, name: displayName(things.get(id)) }))
         .sort((a, b) => collator.compare(a.name, b.name)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc, version, filter, trash],
+    [doc, stamp, filter, trash],
   )
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const hasAny = useMemo(() => liveThings(doc).some(([, t]) => [KIND.person, KIND.org].includes(kindOf(t) as 'person')), [doc, version])
+  const hasAny = useMemo(() => liveThings(doc).some(([, t]) => [KIND.person, KIND.org].includes(kindOf(t) as 'person')), [doc, stamp])
   const viewInfo = VIEWS.find((v) => v.key === view)!
   const cats = liveCategories(doc)
 

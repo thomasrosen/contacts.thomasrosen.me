@@ -2,6 +2,7 @@ import { IndexeddbPersistence } from 'y-indexeddb'
 import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
 import { migrate } from './migrate'
+import { decodeUpdates } from './updates'
 
 /**
  * The address book on the server (one Durable Object per room). Changing it starts a fresh, empty
@@ -83,7 +84,7 @@ export async function loadBackup(key: string, id: number): Promise<Y.Doc> {
   const res = await fetch(api(key, `/backups/${id}`))
   if (!res.ok) throw new Error(`Backup nicht ladbar (${res.status})`)
   const doc = new Y.Doc()
-  Y.applyUpdate(doc, new Uint8Array(await res.arrayBuffer()))
+  for (const u of decodeUpdates(new Uint8Array(await res.arrayBuffer()))) Y.applyUpdate(doc, u)
   migrate(doc) // older backups use an older schema; this is a throw-away copy
   return doc
 }
