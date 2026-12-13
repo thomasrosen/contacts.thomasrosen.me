@@ -1,5 +1,5 @@
 import { ExternalLink, Info, MessageSquare } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import type * as Y from 'yjs'
 import { addressText, partsOf } from '@/model/address'
 import { formatPeriod } from '@/model/period'
@@ -14,7 +14,12 @@ import { SocialPhotoImport } from './SocialPhotoImport'
 import { TextSuggest } from './TextSuggest'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { FieldPeople } from './FieldPeople'
-import { NoteEditor } from './NoteEditor'
+
+// the editor (CodeMirror) is loaded on demand, so starting the app stays as fast as before
+const loadNoteEditor = () => import('./NoteEditor')
+const NoteEditor = lazy(() => loadNoteEditor().then((m) => ({ default: m.NoteEditor })))
+// fetched in the background shortly after start, so the first note opens without a flash
+setTimeout(() => void loadNoteEditor(), 3000)
 
 export const fmtTime = (t?: unknown) =>
   typeof t === 'number' ? new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–'
@@ -247,13 +252,15 @@ export function NoteRow({ thing, propId, prop, removable, placeholder = 'Notiz',
     <div className="flex items-start gap-2 px-3 py-1">
       {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
       {text && typeof text === 'object' ? (
-        <NoteEditor
-          ytext={text as Y.Text}
-          field={propId}
-          placeholder={placeholder}
-          autoFocusEnd={focusEnd}
-          onBeforeLocalEdit={(prev) => beforeTextEdit(doc, user, thing, propId, prev)}
-        />
+        <Suspense fallback={<p className="min-h-12 flex-1 py-2 text-sm whitespace-pre-wrap">{(text as Y.Text).toString()}</p>}>
+          <NoteEditor
+            ytext={text as Y.Text}
+            field={propId}
+            placeholder={placeholder}
+            autoFocusEnd={focusEnd}
+            onBeforeLocalEdit={(prev) => beforeTextEdit(doc, user, thing, propId, prev)}
+          />
+        </Suspense>
       ) : (
         <p className="flex-1 py-2 text-sm">{String(text ?? '')}</p>
       )}
