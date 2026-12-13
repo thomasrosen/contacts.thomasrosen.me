@@ -11,7 +11,8 @@ import { enterField, leaveField } from '@/hooks/useFieldPresence'
 /**
  * A note: plain text in a Y.Text, edited by several people at once (merged character by
  * character), with everyone's cursor and name shown. Markdown is stored as typed; only bold and
- * italic are displayed, their `*` markers stay visible (dimmed) and editable.
+ * italic are displayed (`**bold**`, `_italic_`; `*italic*` works too), their markers stay visible
+ * (dimmed) and editable.
  */
 export function NoteEditor({
   ytext,
@@ -120,23 +121,22 @@ const emphasis = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations },
 )
 
-/** number of `*` right before / after a position */
-const starsBefore = (s: EditorState, pos: number) => {
+/** number of `c` characters right before / after a position */
+const runBefore = (s: EditorState, pos: number, c: string) => {
   let n = 0
-  while (pos - n > 0 && s.sliceDoc(pos - n - 1, pos - n) === '*') n++
+  while (pos - n > 0 && s.sliceDoc(pos - n - 1, pos - n) === c) n++
   return n
 }
-const starsAfter = (s: EditorState, pos: number) => {
+const runAfter = (s: EditorState, pos: number, c: string) => {
   let n = 0
-  while (pos + n < s.doc.length && s.sliceDoc(pos + n, pos + n + 1) === '*') n++
+  while (pos + n < s.doc.length && s.sliceDoc(pos + n, pos + n + 1) === c) n++
   return n
 }
-/** does a run of n stars contain this marker (`*` italic, `**` bold; `***` is both) */
-const has = (n: number, len: number) => (len === 1 ? n === 1 || n >= 3 : n >= 2)
 
-/** ⌘B / ⌘I: wrap the selection in `**` / `*`, or unwrap it if it already is */
-function toggleMark(m: '**' | '*') {
+/** ⌘B / ⌘I: wrap the selection in `**` (bold) / `_` (italic), or unwrap it if it already is */
+function toggleMark(m: '**' | '_') {
   const len = m.length
+  const c = m[0]
   return (view: EditorView) => {
     const s = view.state
     view.dispatch(
@@ -149,7 +149,7 @@ function toggleMark(m: '**' | '*') {
         if (to < from) to = from
         const inner = s.sliceDoc(from, to)
         // markers right outside the selection: remove them
-        if (has(starsBefore(s, from), len) && has(starsAfter(s, to), len))
+        if (runBefore(s, from, c) >= len && runAfter(s, to, c) >= len)
           return {
             changes: [
               { from: from - len, to: from },
@@ -158,9 +158,7 @@ function toggleMark(m: '**' | '*') {
             range: EditorSelection.range(from - len, to - len),
           }
         // selection includes the markers: remove them
-        const lead = starsAfter(s, from)
-        const trail = starsBefore(s, to)
-        if (inner.length >= 2 * len + 1 && has(Math.min(lead, inner.length), len) && has(trail, len))
+        if (inner.length >= 2 * len + 1 && runAfter(s, from, c) >= len && runBefore(s, to, c) >= len)
           return {
             changes: [
               { from, to: from + len },
@@ -184,7 +182,7 @@ function toggleMark(m: '**' | '*') {
 
 const markKeymap = [
   { key: 'Mod-b', run: toggleMark('**') },
-  { key: 'Mod-i', run: toggleMark('*') },
+  { key: 'Mod-i', run: toggleMark('_') },
 ]
 
 const theme = EditorView.theme({
@@ -198,7 +196,7 @@ const theme = EditorView.theme({
   '.cm-md-strong': { fontWeight: '600' },
   '.cm-md-em': { fontStyle: 'italic' },
   // the markers stay upright, so `*` don't lean into the neighbouring word
-  '.cm-md-mark': { opacity: 0.6, fontStyle: 'normal', fontWeight: 'normal' },
+  '.cm-md-mark': { opacity: 0.3, fontStyle: 'normal', fontWeight: 'normal' },
   // others' cursors: always show who it is, in the app's font
   '.cm-ySelectionCaret': { borderLeftWidth: '2px', borderRightWidth: '0', marginRight: '0' },
   '.cm-ySelectionCaretDot': { display: 'none' },
