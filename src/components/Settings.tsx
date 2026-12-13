@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
-import type { PresenceState } from '@/hooks/useY'
+import { onlinePeople, type PresenceState } from '@/hooks/useY'
 import { addPhoto, getThing, resolveWho, uid, whoName } from '@/model/ops'
 import { hasPendingPhotos, resizePhoto, storePhoto } from '@/model/photos'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
@@ -42,7 +42,7 @@ import { importVCards } from '@/model/vcard'
 import { fmtTime } from './Fields'
 import { ResetDialog, type ResetMode } from './Recovery'
 import { ThingAvatar } from './ThingAvatar'
-import { PresenceDots } from './PresenceDots'
+import { onlineList, PresenceDots } from './PresenceDots'
 
 export type Status = 'connecting' | 'connected' | 'disconnected'
 
@@ -67,7 +67,8 @@ const fmtBytes = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Mat
 
 /** Small sync indicator; click for details (last sync, problems, reconnect). */
 export function SyncStatus({ presence }: { presence: PresenceState[] }) {
-  const { provider, status: info } = useApp()
+  const { provider, doc, status: info } = useApp()
+  const people = onlinePeople(doc, presence)
   const { status, synced, online } = useSyncStatus()
   const pending = hasPendingPhotos()
   const label = online && synced ? 'Synchron' : online ? 'Synchronisiere…' : 'Offline'
@@ -98,8 +99,8 @@ export function SyncStatus({ presence }: { presence: PresenceState[] }) {
           </p>
         )}
         {pending && <p className="mt-2 text-xs text-amber-700">Es warten noch Fotos auf das Hochladen.</p>}
-        {presence.length > 0 && (
-          <p className="mt-2 text-xs text-muted-foreground">Gerade online: {presence.map((p) => p.user?.name).join(', ')}</p>
+        {people.length > 0 && (
+          <p className="mt-2 text-xs text-muted-foreground">Gerade online: {onlineList(people)}</p>
         )}
         <Button
           size="sm"

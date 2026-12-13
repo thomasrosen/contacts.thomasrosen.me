@@ -254,7 +254,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     if (!user) return provider.awareness.setLocalState(null)
     const color = COLORS[[...user].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length]
     const focus = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : null
-    provider.awareness.setLocalState({ user: { name: whoName(doc, user), color }, focus })
+    provider.awareness.setLocalState({ user: { id: user, name: whoName(doc, user), color }, focus })
   }, [provider, user, selection])
 
   useEffect(() => {
