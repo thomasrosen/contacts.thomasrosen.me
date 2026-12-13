@@ -77,7 +77,7 @@ export function StatsButton() {
                 ))}
                 {!s.categories.length && <Row label="Noch keine Verbindungen" value="" />}
               </Section>
-              <Section title="Grade der Trennung (Personen)">
+              <Section title={s.separation.sampled ? 'Grade der Trennung (Personen, geschätzt)' : 'Grade der Trennung (Personen)'}>
                 <Row label="Durchschnitt" value={`${num(s.separation.avg)} Schritte`} />
                 <Row label="Kürzeste" value={`${s.separation.min} Schritt${s.separation.min === 1 ? '' : 'e'}`} />
                 <Row label="Längste" value={`${s.separation.max} Schritte`} />

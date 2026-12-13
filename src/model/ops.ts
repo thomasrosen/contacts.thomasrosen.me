@@ -10,6 +10,8 @@ import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, 
  */
 
 export const uid = () => crypto.randomUUID()
+/** Sorting names (German rules); much faster than localeCompare for long lists. */
+export const collator = new Intl.Collator('de')
 let orderSeq = 0
 /** Time based order value, so concurrent appends from two devices interleave sensibly. */
 const order = () => Date.now() + (orderSeq++ % 1000) / 1000
@@ -23,9 +25,18 @@ export const getThing = (doc: Y.Doc, id: string | undefined) => (id ? getRoots(d
 export const kindOf = (t: YThing | undefined) => (t?.get('kind') as string) ?? ''
 export const isDeleted = (t: YThing | undefined) => !t || !!t.get('deletedAt')
 
+/**
+ * Edits by the same person within this window keep the first stamp: every overwritten value stays
+ * in the document as a tombstone, so re-stamping on each change made it grow fast.
+ */
+const STAMP_WINDOW = 60 * 1000
+
 function stamp(t: Y.Map<unknown>, user: string) {
+  const at = t.get('updatedAt') as number | undefined
+  const by = t.get('updatedBy')
+  if (by === user && at && Date.now() - at < STAMP_WINDOW) return
   t.set('updatedAt', Date.now())
-  t.set('updatedBy', user)
+  if (by !== user) t.set('updatedBy', user)
 }
 export const touch = (doc: Y.Doc, user: string, t: YThing) => doc.transact(() => stamp(t, user))
 
@@ -54,8 +65,19 @@ export function createThing(doc: Y.Doc, user: string, kind: string, props: ({ ke
   return id
 }
 
-export const liveThings = (doc: Y.Doc, kind?: string): [string, YThing][] =>
-  [...getRoots(doc).things.entries()].filter(([, t]) => !isDeleted(t) && (!kind || kindOf(t) === kind))
+export function liveThings(doc: Y.Doc, kind?: string): [string, YThing][] {
+  const { things } = getRoots(doc)
+  const ids = kind ? docIndex(doc)?.byKind.get(kind) : undefined
+  if (ids) {
+    const out: [string, YThing][] = []
+    for (const id of ids) {
+      const t = things.get(id)
+      if (t && !isDeleted(t)) out.push([id, t])
+    }
+    return out
+  }
+  return [...things.entries()].filter(([, t]) => !isDeleted(t) && (!kind || kindOf(t) === kind))
+}
 
 export function softDeleteThing(doc: Y.Doc, user: string, id: string, deleted = true) {
   const t = getThing(doc, id)
@@ -89,10 +111,24 @@ export function propsOf(t: YThing | undefined, key?: string): [string, YProp][] 
     .sort((a, b) => ((a[1].get('order') as number) ?? 0) - ((b[1].get('order') as number) ?? 0))
 }
 
-/** First non-empty value of a key ("single-valued" props). */
+/**
+ * First non-empty value of a key ("single-valued" props). Same result as
+ * propsOf(t, key).find(non-empty), without building and sorting a list (called very often).
+ */
 export const val = (t: YThing | undefined, key: string) => {
-  const p = propsOf(t, key).find(([, p]) => propValue(p).trim())
-  return p ? propValue(p[1]) : ''
+  const m = t?.get('props') as Y.Map<YProp> | undefined
+  if (!m) return ''
+  let best = '', bestOrder = Infinity
+  for (const p of m.values()) {
+    if (p.get('key') !== key || p.get('deletedAt')) continue
+    const o = (p.get('order') as number) ?? 0
+    if (o >= bestOrder) continue
+    const v = propValue(p)
+    if (!v.trim()) continue
+    best = v
+    bestOrder = o
+  }
+  return best
 }
 
 function addPropRaw(t: YThing, user: string, key: string, init: PropInit = {}) {
@@ -194,7 +230,13 @@ export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) 
 
 export function historyOf(p: YProp): HistoryItem[] {
   const h = p.get('history') as Y.Array<HistoryItem> | undefined
-  return h ? [...h.toArray()].reverse() : []
+  if (!h) return []
+  // a dropped concurrent value may have been recorded by two devices at once: show it once
+  const seen = new Set<string>()
+  return h
+    .toArray()
+    .filter((e) => !e.conflict || (!seen.has(e.conflict) && !!seen.add(e.conflict)))
+    .reverse()
 }
 
 /** Props of a key that were deleted (newest first), to show in a field's history. */
@@ -231,6 +273,14 @@ export function forgetLabel(doc: Y.Doc, key: string, label: string) {
 
 export function displayName(t: YThing | undefined): string {
   if (!t) return '?'
+  const ix = t.doc ? docIndex(t.doc) : null
+  if (!ix) return computeDisplayName(t)
+  let name = ix.names.get(t)
+  if (name === undefined) ix.names.set(t, (name = computeDisplayName(t)))
+  return name
+}
+
+function computeDisplayName(t: YThing): string {
   const kind = kindOf(t)
   if (kind === KIND.org) return val(t, 'name') || 'Organisation ohne Namen'
   if (kind === KIND.category) return val(t, 'label') || 'Kategorie'
@@ -433,23 +483,190 @@ export function linkOf(id: string, t: YThing): Link {
   return { id, t, from: val(t, 'from'), to: val(t, 'to'), category: val(t, 'category') || 'knows', dir: (val(t, 'dir') || 'both') as Direction }
 }
 
+// ---------------------------------------------------------------- index (fast lookups)
+
+/**
+ * Lookups that would otherwise scan the whole address book: all (not deleted) links, the links of
+ * each thing, and display names. Built once per document and then kept up to date from the
+ * changes (observeDeep), so asking for one person's links costs as much as that person has links.
+ *
+ * Inside a transaction the observers haven't run yet, so the index may be behind; callers then
+ * get null and fall back to scanning (writes are rare, reads are many).
+ */
+type DocIndex = {
+  /** link id → link (link things not deleted themselves; whether their ends live is checked on read) */
+  links: Map<string, Link>
+  /** thing id → ids of links that have it as from or to */
+  byThing: Map<string, Set<string>>
+  /** kind → ids of things of that kind (deleted ones included) */
+  byKind: Map<string, Set<string>>
+  kindOf: Map<string, string>
+  /** display names, dropped when the thing changes */
+  names: WeakMap<YThing, string>
+  /** bumped when things are added, deleted, restored or change kind */
+  structure: number
+  /** bumped when any link changes */
+  linkVersion: number
+  /** prop key → bumped when a prop with that key changes anywhere */
+  keyVersion: Map<string, number>
+  memo: Map<string, { stamp: string; value: unknown }>
+}
+const indexes = new WeakMap<Y.Doc, DocIndex>()
+
+function docIndex(doc: Y.Doc): DocIndex | null {
+  if ((doc as unknown as { _transaction: unknown })._transaction) return null
+  let ix = indexes.get(doc)
+  if (ix) return ix
+  const { things } = getRoots(doc)
+  const index: DocIndex = {
+    links: new Map(),
+    byThing: new Map(),
+    byKind: new Map(),
+    kindOf: new Map(),
+    names: new WeakMap(),
+    structure: 0,
+    linkVersion: 0,
+    keyVersion: new Map(),
+    memo: new Map(),
+  }
+  const unlink = (id: string) => {
+    const old = index.links.get(id)
+    if (!old) return
+    index.links.delete(id)
+    index.byThing.get(old.from)?.delete(id)
+    index.byThing.get(old.to)?.delete(id)
+    index.linkVersion++
+  }
+  const refresh = (id: string) => {
+    const before = index.links.get(id)
+    unlink(id)
+    const t = things.get(id)
+    const kind = t ? kindOf(t) : undefined
+    const oldKind = index.kindOf.get(id)
+    if (oldKind !== kind) {
+      if (oldKind !== undefined) index.byKind.get(oldKind)?.delete(id)
+      if (kind !== undefined) {
+        let set = index.byKind.get(kind)
+        if (!set) index.byKind.set(kind, (set = new Set()))
+        set.add(id)
+        index.kindOf.set(id, kind)
+      } else index.kindOf.delete(id)
+      index.structure++
+    }
+    if (!t) return
+    index.names.delete(t)
+    if (kind !== KIND.link || t.get('deletedAt')) return
+    const l = linkOf(id, t)
+    index.links.set(id, l)
+    // only a change of ends, category or direction counts (not e.g. typing a note)
+    if (before && before.from === l.from && before.to === l.to && before.category === l.category && before.dir === l.dir) index.linkVersion--
+    else index.linkVersion++
+    for (const end of [l.from, l.to]) {
+      let set = index.byThing.get(end)
+      if (!set) index.byThing.set(end, (set = new Set()))
+      set.add(id)
+    }
+  }
+  const bumpKey = (key: unknown) => {
+    if (typeof key === 'string') index.keyVersion.set(key, (index.keyVersion.get(key) ?? 0) + 1)
+  }
+  for (const id of things.keys()) refresh(id)
+  things.observeDeep((events) => {
+    const changed = new Set<string>()
+    for (const e of events) {
+      if (e.target === things) {
+        for (const k of (e as Y.YMapEvent<YThing>).keysChanged) changed.add(k)
+        index.structure++
+        continue
+      }
+      const id = e.path[0] as string
+      changed.add(id)
+      if (e.path.length === 1) {
+        // a thing's own fields: only deleting/restoring changes what is "live"
+        const keys = (e as Y.YMapEvent<unknown>).keysChanged
+        if (keys.has('deletedAt') || keys.has('kind') || keys.has('mergedInto')) index.structure++
+        if (keys.has('photo')) bumpKey('@photo')
+      } else if (e.path[1] === 'props') {
+        const props = things.get(id)?.get('props') as Y.Map<YProp> | undefined
+        if (e.path.length === 2) for (const k of (e as Y.YMapEvent<YProp>).keysChanged) bumpKey(props?.get(k)?.get('key'))
+        else bumpKey(props?.get(e.path[2] as string)?.get('key'))
+      }
+    }
+    for (const id of changed) refresh(id)
+  })
+  getRoots(doc).core.observe(() => bumpKey('@core'))
+  indexes.set(doc, (ix = index))
+  return ix
+}
+
+/**
+ * A value that changes exactly when something the deps cover changes (see memoDoc); null inside
+ * a transaction. Lets a view skip recomputing when an edit doesn't concern it.
+ */
+export function docStamp(doc: Y.Doc, deps: { keys?: string[]; links?: boolean }): string | null {
+  const ix = docIndex(doc)
+  if (!ix) return null
+  return `${ix.structure}|${deps.links ? ix.linkVersion : ''}|${(deps.keys ?? []).map((k) => ix.keyVersion.get(k) ?? 0).join(',')}`
+}
+
+/**
+ * Everything a person's or organisation's row shows (list, graph): name (and its fallbacks),
+ * sub-info (nickname, social, current organisation with its period), photo, core star, and the
+ * categories' labels and colours. '@photo' / '@core': the chosen photo, core members.
+ */
+export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'label', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
+
+/**
+ * Cached result of `fn` that is computed again only when things are added or deleted, when links
+ * change (links: true) or when a prop with one of the given keys changes anywhere. For
+ * address-book wide lists that would otherwise be rebuilt on every typed letter (suggestions …).
+ */
+export function memoDoc<T>(doc: Y.Doc, name: string, deps: { keys?: string[]; links?: boolean }, fn: () => T): T {
+  const ix = docIndex(doc)
+  const stamp = docStamp(doc, deps)
+  if (!ix || stamp === null) return fn()
+  const hit = ix.memo.get(name)
+  if (hit?.stamp === stamp) return hit.value as T
+  const value = fn()
+  ix.memo.set(name, { stamp, value })
+  return value
+}
+
+/** Ends and category of a link are alive. */
+const linkAlive = (things: Y.Map<YThing>, l: Link) => !isDeleted(things.get(l.from)) && !isDeleted(things.get(l.to)) && !isDeleted(things.get(l.category))
+
 /** Links whose ends and category are alive. */
 export function liveLinks(doc: Y.Doc): Link[] {
   const { things } = getRoots(doc)
+  const ix = docIndex(doc)
+  if (ix)
+    return memoDoc(doc, 'liveLinks', { links: true }, () => {
+      const out: Link[] = []
+      for (const l of ix.links.values()) if (linkAlive(things, l)) out.push(l)
+      return out
+    })
   const out: Link[] = []
   for (const [id, t] of things) {
     if (kindOf(t) !== KIND.link || isDeleted(t)) continue
     const l = linkOf(id, t)
-    if (isDeleted(things.get(l.from)) || isDeleted(things.get(l.to)) || isDeleted(things.get(l.category))) continue
-    out.push(l)
+    if (linkAlive(things, l)) out.push(l)
   }
   return out
 }
 
-export const linksBetween = (doc: Y.Doc, a: string, b: string) =>
-  liveLinks(doc).filter((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a))
+export const linksBetween = (doc: Y.Doc, a: string, b: string) => linksOf(doc, a).filter((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a))
 
-export const linksOf = (doc: Y.Doc, id: string) => liveLinks(doc).filter((l) => l.from === id || l.to === id)
+export function linksOf(doc: Y.Doc, id: string): Link[] {
+  const ix = docIndex(doc)
+  if (!ix) return liveLinks(doc).filter((l) => l.from === id || l.to === id)
+  const { things } = getRoots(doc)
+  const out: Link[] = []
+  for (const lid of ix.byThing.get(id) ?? []) {
+    const l = ix.links.get(lid)
+    if (l && linkAlive(things, l)) out.push(l)
+  }
+  return out
+}
 
 /** Direction of a link as seen from one of its ends. */
 export function dirFor(l: Link, viewer: string): 'out' | 'in' | 'both' {
@@ -513,7 +730,7 @@ export function orgLinksOf(doc: Y.Doc, id: string) {
     .map((l) => ({ l, orgId: l.from === id ? l.to : l.from }))
     .filter((x) => kindOf(things.get(x.orgId)) === KIND.org)
     .map((x) => ({ ...x, name: displayName(things.get(x.orgId)), size: size(x.orgId) }))
-    .sort((a, b) => b.size - a.size || a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => b.size - a.size || collator.compare(a.name, b.name))
 }
 
 /** Find an organisation by name (case-insensitive) or create it. */

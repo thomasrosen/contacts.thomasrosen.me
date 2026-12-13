@@ -1,8 +1,12 @@
-import { routePartykitRequest } from 'partyserver'
-import { YServer } from 'y-partyserver'
+import * as decoding from 'lib0/decoding'
+import * as encoding from 'lib0/encoding'
+import { routePartykitRequest, Server, type Connection } from 'partyserver'
+import * as awarenessProtocol from 'y-protocols/awareness'
 import * as Y from 'yjs'
 import { convertLegacyOrgs, needsLegacyOrgConversion } from '../src/model/legacyOrgs'
 import { ensureLegacyUsers, migrate, needsLegacyUsers, needsMigration } from '../src/model/migrate'
+import { SCHEMA_VERSION } from '../src/model/schema'
+import { decodeUpdates, encodeUpdates } from '../src/model/updates'
 import { backupsToKeep, DAY } from './backups'
 
 interface Env {
@@ -14,6 +18,25 @@ interface Env {
 const MAX_PHOTO_BYTES = 300_000
 const PHOTO_GRACE_MS = 7 * DAY
 const PHOTO_ID = /^[0-9a-f-]{36}$/
+
+/** Stored pieces of the document are merged up to this size (also the most sent in one message). */
+const CHUNK_BYTES = 512 * 1024
+/** Below this size the server may load the whole document once (schema checks, photo clean-up). */
+const SMALL_DOC = 2 * 1024 * 1024
+/** Up to this size, downloads and backups are one plain Yjs update; above, a list of updates. */
+const MERGED_MAX = 8 * 1024 * 1024
+/** Pending updates are merged into chunks after this quiet time (and at the latest after MAX). */
+const COMPACT_WAIT = 5000
+const COMPACT_MAX_WAIT = 30000
+
+// y-protocols message types
+const MSG_SYNC = 0
+const MSG_AWARENESS = 1
+const MSG_QUERY_AWARENESS = 3
+const SYNC_STEP1 = 0
+const SYNC_STEP2 = 1
+const SYNC_UPDATE = 2
+const EMPTY_UPDATE = new Uint8Array([0, 0])
 
 async function gzip(data: Uint8Array) {
   return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())
@@ -33,69 +56,329 @@ function photoRefs(doc: Y.Doc, into: Set<string>) {
   }
 }
 
+function syncMessage(type: number, data: Uint8Array) {
+  const e = encoding.createEncoder()
+  encoding.writeVarUint(e, MSG_SYNC)
+  encoding.writeVarUint(e, type)
+  encoding.writeVarUint8Array(e, data)
+  return encoding.toUint8Array(e)
+}
+
+type ConnState = { awarenessIds?: number[] }
+
 /**
- * One Durable Object per address book ("room"). SQLite tables:
- * - snapshot: compacted Yjs state (rewritten after edits settle)
- * - updates:  every incoming Yjs update, appended immediately (nothing lost if evicted before compaction)
- * - backups:  daily gzip'd snapshots, thinned out automatically (see backupsToKeep); there is no delete API
- * - photos:   contact photos (small WebP/JPEG, resized in the browser), immutable by id
+ * One Durable Object per address book ("room").
+ *
+ * The server never builds the Yjs document in memory (a Y.Doc takes about 20× its stored size;
+ * the Durable Object has 128 MB). It stores the updates and works on them in binary form:
+ * - chunks:  the document as a list of merged Yjs updates of at most CHUNK_BYTES each
+ * - pending: incoming updates, appended immediately; merged into chunks once edits settle
+ * - meta:    the state vector (which changes the server has), kept up to date from the updates
+ * A device that connects tells what it has (state vector) and gets, chunk by chunk, only what it
+ * is missing; then every change is passed on to the other devices as it comes.
+ *
+ * Further tables:
+ * - backups: daily gzip'd snapshots, thinned out automatically (see backupsToKeep); there is no delete API
+ * - photos:  contact photos (small WebP/JPEG, resized in the browser), immutable by id
+ * - snapshot/updates: the storage of earlier versions, converted to chunks once (kept as is)
  */
-export class AddressBook extends YServer<Env> {
+export class AddressBook extends Server<Env> {
   static options = { hibernate: true }
-  static callbackOptions = { debounceWait: 5000, debounceMaxWait: 30000 }
+
+  /** client id → clock up to which the server has all of that client's changes */
+  private sv = new Map<number, number>()
+  /** client id → ranges stored beyond sv (an update arrived before an earlier one) */
+  private gaps = new Map<number, [number, number][]>()
+  private compactTimer: ReturnType<typeof setTimeout> | undefined
+  private firstPendingAt = 0
+  private awareness?: awarenessProtocol.Awareness
 
   private db() {
     return this.ctx.storage.sql
   }
 
-  async onLoad() {
+  async onStart() {
     const sql = this.db()
-    sql.exec(`CREATE TABLE IF NOT EXISTS snapshot (id INTEGER PRIMARY KEY CHECK (id = 1), state BLOB NOT NULL, updated_at INTEGER NOT NULL)`)
-    sql.exec(`CREATE TABLE IF NOT EXISTS updates (seq INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, data BLOB NOT NULL)`)
+    sql.exec(`CREATE TABLE IF NOT EXISTS chunks (seq INTEGER PRIMARY KEY AUTOINCREMENT, data BLOB NOT NULL, size INTEGER NOT NULL)`)
+    sql.exec(`CREATE TABLE IF NOT EXISTS pending (seq INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, data BLOB NOT NULL)`)
+    sql.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS backups (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, state_vector BLOB NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL, created_at INTEGER NOT NULL)`)
+    this.convertOldStorage()
 
-    const snap = sql.exec<{ state: ArrayBuffer }>('SELECT state FROM snapshot WHERE id = 1').toArray()[0]
-    if (snap) Y.applyUpdate(this.document, new Uint8Array(snap.state))
-    for (const row of sql.exec<{ data: ArrayBuffer }>('SELECT data FROM updates ORDER BY seq')) {
-      Y.applyUpdate(this.document, new Uint8Array(row.data))
+    const saved = this.getMeta('sv')
+    if (saved) {
+      const { sv, gaps } = JSON.parse(saved) as { sv: [number, number][]; gaps: [number, [number, number][]][] }
+      this.sv = new Map(sv)
+      this.gaps = new Map(gaps)
+    } else {
+      for (const u of this.allUpdates()) this.absorb(u)
+      this.saveSv()
     }
-  }
+    if (this.pendingCount()) this.scheduleCompaction()
 
-  async onStart() {
-    await super.onStart()
-    this.document.on('update', (update: Uint8Array) => {
-      this.db().exec('INSERT INTO updates (created_at, data) VALUES (?, ?)', Date.now(), update)
-    })
     if (!(await this.ctx.storage.getAlarm())) await this.scheduleNextAlarm()
-    const hasBackup = this.db().exec('SELECT 1 FROM backups LIMIT 1').toArray().length > 0
-    const hasData = this.document.getMap('things').size > 0 || this.document.getMap('persons').size > 0
-    // keep a copy of the pre-migration state, then convert the schema (exactly once, here on the server)
-    if (hasData && (!hasBackup || needsMigration(this.document))) await this.takeBackup()
-    migrate(this.document)
-    if (needsLegacyOrgConversion(this.document)) {
-      await this.takeBackup()
-      convertLegacyOrgs(this.document)
+    await this.checkData()
+  }
+
+  // ---------------------------------------------------------------- storage
+
+  private getMeta(key: string) {
+    return this.db().exec<{ value: string }>('SELECT value FROM meta WHERE key = ?', key).toArray()[0]?.value
+  }
+  private setMeta(key: string, value: string) {
+    this.db().exec('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value)
+  }
+
+  /** Earlier versions kept one snapshot plus a log of updates: becomes the first chunk + pending (once). */
+  private convertOldStorage() {
+    const sql = this.db()
+    if (sql.exec('SELECT 1 FROM chunks LIMIT 1').toArray().length) return
+    const old = sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('snapshot', 'updates')`).toArray()[0]
+    if (!old?.n) return
+    this.ctx.storage.transactionSync(() => {
+      const hasSnapshot = sql.exec(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'snapshot'`).toArray().length > 0
+      const snap = hasSnapshot ? sql.exec<{ state: ArrayBuffer }>('SELECT state FROM snapshot WHERE id = 1').toArray()[0] : undefined
+      if (snap) sql.exec('INSERT INTO chunks (data, size) VALUES (?, ?)', snap.state, snap.state.byteLength)
+      const hasUpdates = sql.exec(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'updates'`).toArray().length > 0
+      if (hasUpdates) {
+        sql.exec('INSERT INTO pending (created_at, data) SELECT created_at, data FROM updates ORDER BY seq')
+        sql.exec('DELETE FROM updates')
+      }
+    })
+  }
+
+  /** All stored updates in order, read one at a time (never all in memory at once). */
+  private *allUpdates(): Generator<Uint8Array> {
+    for (const row of this.db().exec<{ data: ArrayBuffer }>('SELECT data FROM chunks ORDER BY seq')) yield new Uint8Array(row.data)
+    for (const row of this.db().exec<{ data: ArrayBuffer }>('SELECT data FROM pending ORDER BY seq')) yield new Uint8Array(row.data)
+  }
+
+  private pendingCount() {
+    return this.db().exec<{ n: number }>('SELECT COUNT(*) AS n FROM pending').toArray()[0].n
+  }
+
+  private totalSize() {
+    const sql = this.db()
+    const chunks = sql.exec<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM chunks').toArray()[0].n
+    const pending = sql.exec<{ n: number }>('SELECT COALESCE(SUM(LENGTH(data)), 0) AS n FROM pending').toArray()[0].n
+    return chunks + pending
+  }
+
+  /** Track which changes are stored: only a gap-free run of a client's changes counts (never claims too much). */
+  private absorb(update: Uint8Array) {
+    const { from, to } = Y.parseUpdateMeta(update)
+    for (const [client, start] of from) {
+      const ranges = [...(this.gaps.get(client) ?? []), [start, to.get(client)!] as [number, number]].sort((a, b) => a[0] - b[0])
+      let cur = this.sv.get(client) ?? 0
+      const rest: [number, number][] = []
+      for (const r of ranges) {
+        if (r[0] <= cur) cur = Math.max(cur, r[1])
+        else rest.push(r)
+      }
+      if (cur) this.sv.set(client, cur)
+      const left = rest.filter((r) => r[1] > cur)
+      if (left.length) this.gaps.set(client, left)
+      else this.gaps.delete(client)
     }
-    if (needsLegacyUsers(this.document)) {
-      await this.takeBackup()
-      ensureLegacyUsers(this.document)
+  }
+  private saveSv() {
+    this.setMeta('sv', JSON.stringify({ sv: [...this.sv], gaps: [...this.gaps] }))
+  }
+  private stateVector() {
+    return Y.encodeStateVector(this.sv)
+  }
+
+  /** Store an incoming update and pass it on to the other devices. */
+  private append(update: Uint8Array, from?: Connection) {
+    if (bytesEqual(update, EMPTY_UPDATE)) return
+    this.db().exec('INSERT INTO pending (created_at, data) VALUES (?, ?)', Date.now(), update)
+    this.absorb(update)
+    this.saveSv()
+    this.scheduleCompaction()
+    const msg = syncMessage(SYNC_UPDATE, update)
+    for (const c of this.getConnections()) if (c !== from) this.send(c, msg)
+  }
+
+  private scheduleCompaction() {
+    const now = Date.now()
+    if (!this.compactTimer) this.firstPendingAt = now
+    if (this.compactTimer) clearTimeout(this.compactTimer)
+    const wait = Math.max(0, Math.min(COMPACT_WAIT, this.firstPendingAt + COMPACT_MAX_WAIT - now))
+    this.compactTimer = setTimeout(() => {
+      this.compactTimer = undefined
+      this.compact()
+    }, wait)
+  }
+
+  /** Fold pending updates into chunks of at most CHUNK_BYTES (merging only small pieces at a time). */
+  private compact() {
+    const sql = this.db()
+    const pending = sql.exec<{ seq: number; data: ArrayBuffer }>('SELECT seq, data FROM pending ORDER BY seq').toArray()
+    if (!pending.length) return
+    const last = sql.exec<{ seq: number; data: ArrayBuffer; size: number }>('SELECT seq, data, size FROM chunks ORDER BY seq DESC LIMIT 1').toArray()[0]
+    const groups: { replace?: number; parts: Uint8Array[]; size: number }[] = []
+    let cur: (typeof groups)[number] = last && last.size < CHUNK_BYTES ? { replace: last.seq, parts: [new Uint8Array(last.data)], size: last.size } : { parts: [], size: 0 }
+    for (const p of pending) {
+      const u = new Uint8Array(p.data)
+      if (cur.parts.length && cur.size + u.byteLength > CHUNK_BYTES) {
+        groups.push(cur)
+        cur = { parts: [], size: 0 }
+      }
+      cur.parts.push(u)
+      cur.size += u.byteLength
+    }
+    groups.push(cur)
+    const maxSeq = pending[pending.length - 1].seq
+    this.ctx.storage.transactionSync(() => {
+      for (const g of groups) {
+        if (!g.parts.length) continue
+        const merged = g.parts.length === 1 ? g.parts[0] : Y.mergeUpdates(g.parts)
+        if (g.replace !== undefined) sql.exec('UPDATE chunks SET data = ?, size = ? WHERE seq = ?', merged, merged.byteLength, g.replace)
+        else sql.exec('INSERT INTO chunks (data, size) VALUES (?, ?)', merged, merged.byteLength)
+      }
+      sql.exec('DELETE FROM pending WHERE seq <= ?', maxSeq)
+    })
+  }
+
+  /** The whole document as one update (small address books) or as a list of updates (see updates.ts). */
+  private wholeDocument() {
+    const parts = [...this.allUpdates()]
+    const size = parts.reduce((s, p) => s + p.byteLength, 0)
+    return size <= MERGED_MAX ? Y.mergeUpdates(parts) : encodeUpdates(parts)
+  }
+
+  /**
+   * Runs `f` on the whole document loaded into memory, and stores the changes it makes. Only for
+   * small address books (or when the schema version changed); big ones would not fit.
+   */
+  private async withDocument(f: (doc: Y.Doc) => void | Promise<void>) {
+    const doc = new Y.Doc()
+    for (const u of this.allUpdates()) Y.applyUpdate(doc, u)
+    doc.on('update', (u: Uint8Array) => this.append(u))
+    try {
+      await f(doc)
+    } finally {
+      doc.destroy()
     }
   }
 
-  /** Compaction: fold the update log into one snapshot. */
-  async onSave() {
-    const state = Y.encodeStateAsUpdate(this.document)
-    this.ctx.storage.transactionSync(() => {
-      const sql = this.db()
-      sql.exec(
-        'INSERT INTO snapshot (id, state, updated_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at',
-        state,
-        Date.now(),
-      )
-      sql.exec('DELETE FROM updates')
+  /**
+   * Schema conversions, exactly once and here on the server. Older app versions can still write
+   * old data, so small address books are checked on every start; big ones only when the schema
+   * version changed.
+   */
+  private async checkData() {
+    const size = this.totalSize()
+    if (!size) return
+    if (size > SMALL_DOC && this.getMeta('schemaChecked') === String(SCHEMA_VERSION)) return
+    const hasBackup = this.db().exec('SELECT 1 FROM backups LIMIT 1').toArray().length > 0
+    await this.withDocument(async (doc) => {
+      // keep a copy of the pre-migration state, then convert the schema
+      if (!hasBackup || needsMigration(doc)) await this.takeBackup()
+      migrate(doc)
+      if (needsLegacyOrgConversion(doc)) {
+        await this.takeBackup()
+        convertLegacyOrgs(doc)
+      }
+      if (needsLegacyUsers(doc)) {
+        await this.takeBackup()
+        ensureLegacyUsers(doc)
+      }
     })
+    this.setMeta('schemaChecked', String(SCHEMA_VERSION))
   }
+
+  // ---------------------------------------------------------------- connections (y-protocols)
+
+  private send(conn: Connection, msg: Uint8Array) {
+    try {
+      conn.send(msg)
+    } catch {
+      /* closed meanwhile */
+    }
+  }
+
+  private getAwareness() {
+    if (!this.awareness) {
+      const aw = new awarenessProtocol.Awareness(new Y.Doc())
+      aw.setLocalState(null)
+      clearInterval(aw._checkInterval) // no timer: lets the Durable Object hibernate
+      aw.on('update', ({ added, removed }: { added: number[]; removed: number[] }, conn: Connection<ConnState> | null) => {
+        if (!conn) return
+        const ids = new Set(conn.state?.awarenessIds ?? [])
+        for (const id of added) ids.add(id)
+        for (const id of removed) ids.delete(id)
+        conn.setState({ ...conn.state, awarenessIds: [...ids] })
+      })
+      this.awareness = aw
+    }
+    return this.awareness
+  }
+
+  private awarenessMessage(clients: number[]) {
+    const e = encoding.createEncoder()
+    encoding.writeVarUint(e, MSG_AWARENESS)
+    encoding.writeVarUint8Array(e, awarenessProtocol.encodeAwarenessUpdate(this.getAwareness(), clients))
+    return encoding.toUint8Array(e)
+  }
+
+  onConnect(conn: Connection) {
+    // ask the device what it has that the server is missing
+    this.send(conn, syncMessage(SYNC_STEP1, this.stateVector()))
+    const states = this.getAwareness().getStates()
+    if (states.size) this.send(conn, this.awarenessMessage([...states.keys()]))
+  }
+
+  onMessage(conn: Connection, message: string | ArrayBuffer | ArrayBufferView) {
+    if (typeof message === 'string') return // custom messages are not used
+    const data = message instanceof ArrayBuffer ? new Uint8Array(message) : new Uint8Array(message.buffer, message.byteOffset, message.byteLength)
+    try {
+      const d = decoding.createDecoder(data)
+      const type = decoding.readVarUint(d)
+      if (type === MSG_SYNC) {
+        const sub = decoding.readVarUint(d)
+        const payload = decoding.readVarUint8Array(d)
+        if (sub === SYNC_STEP1) {
+          // What the device is missing, chunk by chunk (each message stays small), then "done".
+          // Chunks whose changes the device already has are skipped; only their deletions are
+          // collected and sent once, merged (otherwise every reconnect would resend them per chunk).
+          const has = Y.decodeStateVector(payload)
+          const deletions: Uint8Array[] = []
+          for (const u of this.allUpdates()) {
+            const { to } = Y.parseUpdateMeta(u)
+            const known = [...to].every(([client, clock]) => (has.get(client) ?? 0) >= clock)
+            if (known) deletions.push(Y.diffUpdate(u, Y.encodeStateVector(to)))
+            else {
+              const diff = Y.diffUpdate(u, payload)
+              if (diff.byteLength > 2) this.send(conn, syncMessage(SYNC_UPDATE, diff))
+            }
+          }
+          const ds = deletions.length ? Y.mergeUpdates(deletions) : EMPTY_UPDATE
+          this.send(conn, syncMessage(SYNC_STEP2, ds))
+        } else if (sub === SYNC_STEP2 || sub === SYNC_UPDATE) this.append(payload, conn)
+      } else if (type === MSG_AWARENESS) {
+        const update = decoding.readVarUint8Array(d)
+        awarenessProtocol.applyAwarenessUpdate(this.getAwareness(), update, conn)
+        const e = encoding.createEncoder()
+        encoding.writeVarUint(e, MSG_AWARENESS)
+        encoding.writeVarUint8Array(e, update)
+        const msg = encoding.toUint8Array(e)
+        for (const c of this.getConnections()) this.send(c, msg)
+      } else if (type === MSG_QUERY_AWARENESS) {
+        this.send(conn, this.awarenessMessage([...this.getAwareness().getStates().keys()]))
+      }
+    } catch (err) {
+      console.error('message failed', err)
+    }
+  }
+
+  onClose(conn: Connection<ConnState>) {
+    const ids = conn.state?.awarenessIds ?? []
+    if (ids.length) awarenessProtocol.removeAwarenessStates(this.getAwareness(), [...ids], null)
+  }
+
+  // ---------------------------------------------------------------- backups, photos
 
   private async scheduleNextAlarm() {
     const next = new Date()
@@ -106,6 +389,7 @@ export class AddressBook extends YServer<Env> {
 
   async onAlarm() {
     try {
+      this.compact()
       await this.takeBackup()
       this.pruneBackups()
       await this.collectPhotos()
@@ -116,10 +400,10 @@ export class AddressBook extends YServer<Env> {
 
   /** Store a gzip'd snapshot, unless nothing changed since the last one. */
   private async takeBackup() {
-    const sv = Y.encodeStateVector(this.document)
+    const sv = this.stateVector()
     const last = this.db().exec<{ state_vector: ArrayBuffer }>('SELECT state_vector FROM backups ORDER BY id DESC LIMIT 1').toArray()[0]
     if (last && bytesEqual(new Uint8Array(last.state_vector), sv)) return
-    const data = await gzip(Y.encodeStateAsUpdate(this.document))
+    const data = await gzip(this.wholeDocument())
     this.db().exec('INSERT INTO backups (created_at, state_vector, data, size) VALUES (?, ?, ?, ?)', Date.now(), sv, data, data.byteLength)
   }
 
@@ -129,13 +413,21 @@ export class AddressBook extends YServer<Env> {
     for (const r of rows) if (!keep.has(r.id)) this.db().exec('DELETE FROM backups WHERE id = ?', r.id)
   }
 
-  /** Delete photos no longer used by the document or by any kept backup (after a grace period). */
+  /**
+   * Delete photos no longer used by the document or by any kept backup (after a grace period).
+   * Needs every document in memory, so it is skipped for big address books (photos are then kept).
+   */
   private async collectPhotos() {
+    if (this.totalSize() > SMALL_DOC) return
+    const backups = this.db().exec<{ id: number; size: number }>('SELECT id, size FROM backups').toArray()
+    if (backups.some((b) => b.size > SMALL_DOC / 4)) return
     const used = new Set<string>()
-    photoRefs(this.document, used)
-    for (const row of this.db().exec<{ data: ArrayBuffer }>('SELECT data FROM backups').toArray()) {
+    await this.withDocument((doc) => photoRefs(doc, used))
+    for (const { id } of backups) {
+      const row = this.db().exec<{ data: ArrayBuffer }>('SELECT data FROM backups WHERE id = ?', id).toArray()[0]
+      if (!row) continue
       const d = new Y.Doc()
-      Y.applyUpdate(d, await gunzip(new Uint8Array(row.data)))
+      for (const u of decodeUpdates(await gunzip(new Uint8Array(row.data)))) Y.applyUpdate(d, u)
       photoRefs(d, used)
       d.destroy()
     }
@@ -149,7 +441,7 @@ export class AddressBook extends YServer<Env> {
     const sql = this.db()
 
     if (path === '/backup' && request.method === 'GET') {
-      return new Response(Y.encodeStateAsUpdate(this.document), {
+      return new Response(this.wholeDocument(), {
         headers: {
           'content-type': 'application/octet-stream',
           'content-disposition': `attachment; filename="${this.name}-${new Date().toISOString().slice(0, 10)}.yjs"`,
@@ -191,7 +483,8 @@ export class AddressBook extends YServer<Env> {
       const one = <T>(q: string) => sql.exec(q).toArray()[0] as T
       return json({
         databaseBytes: this.ctx.storage.sql.databaseSize,
-        document: Y.encodeStateAsUpdate(this.document).byteLength,
+        document: this.totalSize(),
+        chunks: one<{ n: number }>('SELECT COUNT(*) AS n FROM chunks').n,
         photos: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM photos'),
         backups: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM backups'),
         limitBytes: 1_000_000_000,

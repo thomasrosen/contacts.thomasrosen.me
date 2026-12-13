@@ -1,27 +1,31 @@
 import type { Simulation } from 'd3-force'
 import { Building2, Eye, Maximize, Minus, PanelLeftOpen, Plus, UserPlus } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
-import { usePhotoSrc } from '@/hooks/usePhoto'
-import type { PresenceState } from '@/hooks/useY'
+import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
-import { textOn } from '@/model/colors'
+import { personColor, textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
-import { categoryOf, createThing, currentPhoto, dirRelative, displayName, getThing, initials, kindOf, liveCategories, pairKey, personSubInfo, type Link } from '@/model/ops'
+import { categoryOf, createThing, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
+import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
 import { StatsButton } from './Stats'
-import { buildLayout, configure, fitView, newSimulation, radius, settle, untangle, type LayoutEdge, type LayoutNode } from './graphLayout'
+import { computeLayout, configure, fitView, newSimulation, radius, type LayoutEdge, type LayoutNode, type LayoutRequest } from './graphLayout'
 
 type Node = LayoutNode
-type Edge = LayoutEdge
 /** One drawn line per category between two nodes (direction relative to a → b). */
 type Line = { category: string; color: string; label: string; dir: Direction }
+type Pair = { a: string; b: string; links: Link[] }
+type Emphasis = { primary: Set<string>; nodes: Set<string>; edges: Set<string> } | null
+type ViewT = { x: number; y: number; k: number }
+/** far enough out to see a few thousand people at once */
+const MIN_ZOOM = 0.03
 
 // ------------------------------------------------------------------ view settings (this browser only)
 
@@ -46,73 +50,84 @@ type NA = { x: number; y: number; s: number; o: number }
 type EA = { w: number; o: number; open: number }
 const ease = (cur: number, target: number, f: number) => (Math.abs(target - cur) < 0.002 ? target : cur + (target - cur) * f)
 
-function NodeShape({ id, r, org, label }: { id: string; r: number; org: boolean; label: string }) {
-  const { doc } = useApp()
-  const t = getThing(doc, id)
-  const src = usePhotoSrc(currentPhoto(t))
-  const corner = r * 0.45
-  return (
-    <>
-      <clipPath id={`clip-${id}`}>{org ? <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={corner} /> : <circle r={r} />}</clipPath>
-      {org ? (
-        <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={corner} fill={src ? 'white' : 'url(#grad-org)'} className={src ? 'stroke-zinc-300' : undefined} strokeWidth={1} />
-      ) : (
-        <circle r={r} fill="url(#grad-person)" />
-      )}
-      {src ? (
-        <image
-          href={src}
-          x={org ? -r * 0.85 : -r}
-          y={org ? -r * 0.85 : -r}
-          width={org ? r * 1.7 : r * 2}
-          height={org ? r * 1.7 : r * 2}
-          clipPath={org ? undefined : `url(#clip-${id})`}
-          preserveAspectRatio={org ? 'xMidYMid meet' : 'xMidYMid slice'}
-        />
-      ) : (
-        <text textAnchor="middle" dy="0.35em" className="pointer-events-none fill-white font-semibold" style={{ fontSize: r * 0.75 }}>
-          {initials(t)}
-        </text>
-      )}
-      <title>{label}</title>
-    </>
-  )
-}
-
 /** Merge links of one pair per category; direction becomes 'both' if both ways exist. */
-function linesFor(doc: Parameters<typeof categoryOf>[0], a: string, links: Link[], mode: (cat: string) => CatMode): Line[] {
+function linesFor(cat: (id: string) => ReturnType<typeof categoryOf>, a: string, links: Link[], mode: (cat: string) => CatMode): Line[] {
   const by = new Map<string, Set<Direction>>()
   for (const l of links) by.set(l.category, new Set([...(by.get(l.category) ?? []), dirRelative(l, a)]))
   return [...by.entries()].map(([category, dirs]) => {
-    const c = categoryOf(doc, category)
+    const c = cat(category)
     const dir: Direction = dirs.has('both') || (dirs.has('ab') && dirs.has('ba')) ? 'both' : dirs.has('ab') ? 'ab' : 'ba'
     return { category, color: mode(category) === 'prominent' ? c.color : c.muted, label: c.label, dir }
   })
 }
 
+// ------------------------------------------------------------------ layout in the background
+
+let worker: Worker | null | undefined
+/** One layout worker per page; null if workers aren't available (then the layout runs here). */
+function layoutWorker() {
+  if (worker === undefined) {
+    try {
+      worker = new Worker(new URL('./graphLayout.worker.ts', import.meta.url), { type: 'module' })
+    } catch {
+      worker = null
+    }
+  }
+  return worker
+}
+
+// ------------------------------------------------------------------ drawing helpers
+
+type Ctx2D = CanvasRenderingContext2D
+type Colors = { fg: string; muted: string; font: string; halo: string }
+
+function shapePath(c: Ctx2D, org: boolean, x: number, y: number, r: number) {
+  c.beginPath()
+  if (org) c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.45)
+  else c.arc(x, y, r, 0, Math.PI * 2)
+}
+
+/** Arrow head like the SVG marker (viewBox 10, refX 9, size 4.5 × stroke width). */
+function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: number, color: string) {
+  const len = Math.hypot(dx, dy) || 1
+  const ux = dx / len, uy = dy / len
+  const u = 0.45 * sw
+  const tipX = x + ux * u, tipY = y + uy * u
+  const bx = x - ux * 9 * u, by = y - uy * 9 * u
+  c.beginPath()
+  c.moveTo(tipX, tipY)
+  c.lineTo(bx - uy * 5 * u, by + ux * 5 * u)
+  c.lineTo(bx + uy * 5 * u, by - ux * 5 * u)
+  c.closePath()
+  c.fillStyle = color
+  c.fill()
+}
+
 /**
- * The network. Layout in graphLayout.ts (deterministic, groups get their own areas).
+ * The network, drawn on a canvas. Layout in graphLayout.ts (deterministic, groups get their own
+ * areas), computed in a background worker.
  * - selecting or hovering emphasises the node, its neighbours and the lines between them;
  *   with several selected, the network between them. Everything else steps back.
  * - sizes, line widths, splitting of bundles and new nodes are animated
  * - Apple-style input: scroll/two-finger swipe pans, pinch (trackpad or touch) zooms,
  *   dragging a node moves it, dragging the background pans
  * - zooming in keeps lines and names at the same size on screen
+ * - panning, zooming and animations only redraw the canvas (no React work); only what is on
+ *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
-export function Graph({ presence }: { presence: PresenceState[] }) {
+export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
   const { doc, selection, clickThing, select, filter, setFilter, listOpen, setListOpen } = useApp()
+  // the graph follows changes once editing pauses for a second, and only recomputes when
+  // something it shows changed (names, sub-info, photos, connections, categories, core members)
+  const version = useDocVersion(doc, { debounceMs: 1000 })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stamp = useMemo(() => docStamp(doc, { links: true, keys: VISIBLE_KEYS }) ?? 'v' + version, [doc, version])
   const { things, core } = getRoots(doc)
   const containerRef = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ w: 0, h: 0 })
-  const sizeRef = useRef(size)
-  sizeRef.current = size
-  const [view, setView] = useState({ x: 0, y: 0, k: 1 })
-  const [, setTick] = useState(0)
-  const sim = useRef<Simulation<Node, Edge> | null>(null)
-  const nodesRef = useRef<Map<string, Node>>(new Map())
-  const [edges, setEdges] = useState<Edge[]>([])
+  const canvasRef = useRef<HTMLCanvasElement>(null)
   const [hover, setHover] = useState<{ node?: string; pair?: string } | null>(null)
   const [gv, setGv] = useState<GraphView>(loadView)
+  const [empty, setEmpty] = useState(false)
   useEffect(() => {
     try {
       localStorage.setItem('graphView', JSON.stringify(gv))
@@ -122,181 +137,118 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
   }, [gv])
   const modeOf = (cat: string): CatMode => gv.cats[cat] ?? 'prominent'
 
-  const nodeIds = filteredIds(doc, filter, { graph: true })
-  const visible = new Set(nodeIds)
-  const pairs = new Map<string, { a: string; b: string; links: Link[] }>()
-  for (const l of filteredLinks(doc, filter)) {
-    if (!visible.has(l.from) || !visible.has(l.to) || modeOf(l.category) === 'hidden') continue
-    const key = pairKey(l.from, l.to)
-    const [a, b] = key.split('|')
-    const p = pairs.get(key) ?? { a, b, links: [] }
-    p.links.push(l)
-    pairs.set(key, p)
-  }
-  const lineMap = new Map([...pairs.entries()].map(([key, p]) => [key, linesFor(doc, p.a, p.links, modeOf)]))
-  const degree = new Map<string, number>()
-  for (const p of pairs.values()) for (const id of [p.a, p.b]) degree.set(id, (degree.get(id) ?? 0) + 1)
-  const signature = nodeIds.map((id) => id + (core.has(id) ? '*' : '')).join(',') + '|' + [...pairs.keys()].join(',')
-
-  useEffect(() => {
-    const el = containerRef.current!
-    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  const fitted = useRef(false)
-  useEffect(() => {
-    if (!sim.current) sim.current = newSimulation().on('tick', () => setTick((t) => t + 1))
-    const { nodes, edges: es, fresh } = buildLayout(
-      nodeIds,
-      (id) => ({ core: core.has(id), org: kindOf(things.get(id)) === KIND.org, label: displayName(things.get(id)), degree: degree.get(id) ?? 0 }),
-      [...pairs.entries()].map(([key, p]) => ({ key, a: p.a, b: p.b, weight: lineMap.get(key)?.length ?? 1 })),
-      nodesRef.current,
-    )
-    nodesRef.current = nodes
-    const s = sim.current
-    configure(s, [...nodes.values()], es)
-    settle(s, fitted.current ? (fresh ? 0.5 : 0.25) : 1)
-    untangle([...nodes.values()], es)
-    setEdges(es)
-    setTick((t) => t + 1)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature])
-
-  useEffect(() => {
-    if (fitted.current || !nodesRef.current.size || size.w < 50) return
-    fitted.current = true
-    setView(fitView([...nodesRef.current.values()], size.w, size.h))
-  }, [size, edges])
-
-  useEffect(() => () => void sim.current?.stop(), [])
-
-  // ---------------------------------------------------------------- input
-  const zoomAt = (factor: number, mx = 0, my = 0) =>
-    setView((v) => {
-      const k = Math.min(4, Math.max(0.15, v.k * factor))
-      return { k, x: mx - ((mx - v.x) * k) / v.k, y: my - ((my - v.y) * k) / v.k }
-    })
-  const local = (clientX: number, clientY: number) => {
-    const r = containerRef.current!.getBoundingClientRect()
-    return { x: clientX - r.left - sizeRef.current.w / 2, y: clientY - r.top - sizeRef.current.h / 2 }
-  }
-
-  // wheel = pan, ctrl+wheel (trackpad pinch) = zoom; Safari gesture events = pinch
-  useEffect(() => {
-    const el = containerRef.current!
-    let gestureScale = 1
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault()
-      const p = local(e.clientX, e.clientY)
-      if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), p.x, p.y)
-      else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }))
+  // ---------------------------------------------------------------- data (only when the document or filters change)
+  const data = useMemo(() => {
+    const nodeIds = filteredIds(doc, filter, { graph: true })
+    const visible = new Set(nodeIds)
+    const pairs = new Map<string, Pair>()
+    for (const l of filteredLinks(doc, filter)) {
+      if (!visible.has(l.from) || !visible.has(l.to) || (gv.cats[l.category] ?? 'prominent') === 'hidden') continue
+      const key = pairKey(l.from, l.to)
+      const [a, b] = key.split('|')
+      const p = pairs.get(key) ?? { a, b, links: [] }
+      p.links.push(l)
+      pairs.set(key, p)
     }
-    const onGestureStart = (e: Event) => {
-      e.preventDefault()
-      gestureScale = 1
+    const cats = new Map<string, ReturnType<typeof categoryOf>>()
+    const cat = (id: string) => {
+      let c = cats.get(id)
+      if (!c) cats.set(id, (c = categoryOf(doc, id)))
+      return c
     }
-    const onGestureChange = (e: Event) => {
-      e.preventDefault()
-      const g = e as Event & { scale: number; clientX: number; clientY: number }
-      const p = local(g.clientX, g.clientY)
-      zoomAt(g.scale / gestureScale, p.x, p.y)
-      gestureScale = g.scale
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    el.addEventListener('gesturestart', onGestureStart)
-    el.addEventListener('gesturechange', onGestureChange)
-    return () => {
-      el.removeEventListener('wheel', onWheel)
-      el.removeEventListener('gesturestart', onGestureStart)
-      el.removeEventListener('gesturechange', onGestureChange)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const hit = useRef<{ node?: string; pair?: string } | null>(null)
-  const drag = useRef<{ kind: 'pan' | 'node' | 'pinch'; id?: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; d0?: number; m0?: { x: number; y: number }; v0?: typeof view } | null>(null)
-  const toGraph = (clientX: number, clientY: number) => {
-    const p = local(clientX, clientY)
-    return { x: (p.x - view.x) / view.k, y: (p.y - view.y) / view.k }
-  }
-  const pinchInfo = () => {
-    const [a, b] = [...pointers.current.values()]
-    return { d: Math.hypot(a.x - b.x, a.y - b.y), m: local((a.x + b.x) / 2, (a.y + b.y) / 2) }
-  }
-  const onPointerDown = (e: React.PointerEvent) => {
-    containerRef.current!.setPointerCapture?.(e.pointerId)
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (pointers.current.size === 2) {
-      const { d, m } = pinchInfo()
-      if (drag.current?.kind === 'node') {
-        const n = nodesRef.current.get(drag.current.id!)
-        if (n) (n.fx = null), (n.fy = null)
+    const lineMap = new Map([...pairs.entries()].map(([key, p]) => [key, linesFor(cat, p.a, p.links, (c) => gv.cats[c] ?? 'prominent')]))
+    const degree = new Map<string, number>()
+    for (const p of pairs.values()) for (const id of [p.a, p.b]) degree.set(id, (degree.get(id) ?? 0) + 1)
+    const signature = nodeIds.map((id) => id + (core.has(id) ? '*' : '')).join(',') + '|' + [...pairs.keys()].join(',')
+    // names, hints, initials and photos are computed lazily, only for nodes that get drawn with them
+    const lazy = <T,>(f: (id: string) => T) => {
+      const cache = new Map<string, T>()
+      return (id: string) => {
+        if (!cache.has(id)) cache.set(id, f(id))
+        return cache.get(id)!
       }
-      drag.current = { kind: 'pinch', sx: 0, sy: 0, ox: 0, oy: 0, moved: true, d0: d, m0: m, v0: view }
-      return
     }
-    const h = hit.current
-    hit.current = null
-    if (h?.node) {
-      const n = nodesRef.current.get(h.node)!
-      drag.current = { kind: 'node', id: h.node, sx: e.clientX, sy: e.clientY, ox: n.x ?? 0, oy: n.y ?? 0, moved: false }
-    } else drag.current = { kind: 'pan', id: h?.pair, sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y, moved: false }
-  }
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    const d = drag.current
-    if (!d) return
-    if (d.kind === 'pinch') {
-      if (pointers.current.size < 2) return
-      const { d: dist, m } = pinchInfo()
-      const v0 = d.v0!
-      const k = Math.min(4, Math.max(0.15, (v0.k * dist) / d.d0!))
-      setView({ k, x: m.x - ((d.m0!.x - v0.x) * k) / v0.k, y: m.y - ((d.m0!.y - v0.y) * k) / v0.k })
-      return
+    const label = {
+      name: lazy((id) => displayName(things.get(id))),
+      hint: lazy((id) => personSubInfo(doc, id, things.get(id), 'short')),
+      initials: lazy((id) => initials(things.get(id))),
+      photo: lazy((id) => currentPhoto(things.get(id))),
     }
-    const dx = e.clientX - d.sx, dy = e.clientY - d.sy
-    if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true
-    if (d.kind === 'pan') {
-      if (d.moved) setView((v) => ({ ...v, x: d.ox + dx, y: d.oy + dy }))
-    } else if (d.moved) {
-      const n = nodesRef.current.get(d.id!)!
-      const p = toGraph(e.clientX, e.clientY)
-      n.fx = p.x
-      n.fy = p.y
-      sim.current?.alphaTarget(0.2).restart()
+    return { nodeIds, visible, pairs, lineMap, degree, signature, label }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, stamp, filter, gv])
+
+  // ---------------------------------------------------------------- everything the canvas needs, outside React
+  const st = useRef({
+    size: { w: 0, h: 0 },
+    view: { x: 0, y: 0, k: 1 } as ViewT,
+    nodes: new Map<string, Node>(),
+    /** edges of the current layout (ids only; ends looked up in `nodes`) */
+    edges: [] as { key: string; a: string; b: string }[],
+    data,
+    emphasis: null as Emphasis,
+    expanded: null as string | null,
+    selected: [] as string[],
+    focusColor: new Map<string, string>(),
+    anim: { nodes: new Map<string, NA>(), edges: new Map<string, EA>() },
+    targets: { nodes: new Map<string, { s: number; o: number }>(), edges: new Map<string, EA>() },
+    photos: new Map<string, HTMLImageElement | 'loading' | 'missing'>(),
+    colors: { fg: '#18181b', muted: '#71717a', font: 'sans-serif', halo: '#ffffff' } as Colors,
+    grad: null as null | { person: CanvasGradient; org: CanvasGradient },
+    fitted: false,
+    raf: 0,
+    sim: null as Simulation<Node, LayoutEdge> | null,
+    simDirty: true,
+    simRunning: false,
+  }).current
+
+  /** starts the animation loop (draws the next frame); set once the canvas is ready */
+  const kickRef = useRef<() => void>(() => {})
+
+  // ---------------------------------------------------------------- layout (background) when the structure changes
+  const seq = useRef(0)
+  useEffect(() => {
+    const { nodeIds, pairs, lineMap, degree, label } = data
+    const req: LayoutRequest = {
+      ids: nodeIds,
+      info: nodeIds.map((id) => ({ core: core.has(id), org: kindOf(things.get(id)) === KIND.org, label: label.name(id), degree: degree.get(id) ?? 0 })),
+      pairs: [...pairs.entries()].map(([key, p]) => ({ key, a: p.a, b: p.b, weight: lineMap.get(key)?.length ?? 1 })),
+      previous: [...st.nodes.values()].map((n) => [n.id, n.x ?? 0, n.y ?? 0]),
+      first: !st.fitted,
     }
-  }
-  const onPointerUp = (e: React.PointerEvent) => {
-    pointers.current.delete(e.pointerId)
-    const d = drag.current
-    if (d?.kind === 'pinch') {
-      if (pointers.current.size === 0) drag.current = null
-      return
+    const mine = ++seq.current
+    const apply = (nodes: Node[]) => {
+      if (mine !== seq.current) return // a newer layout is on its way
+      const prev = st.nodes
+      st.nodes = new Map(nodes.map((n) => {
+        const old = prev.get(n.id)
+        if (old?.fx != null) Object.assign(n, { x: old.x, y: old.y, fx: old.fx, fy: old.fy }) // being dragged
+        return [n.id, n]
+      }))
+      st.edges = req.pairs.map((p) => ({ key: p.key, a: p.a, b: p.b }))
+      st.simDirty = true
+      setEmpty(nodes.length === 0)
+      if (!st.fitted && nodes.length && st.size.w >= 50) {
+        st.fitted = true
+        st.view = fitView(nodes, st.size.w, st.size.h)
+      }
+      updateTargets()
+      kickRef.current()
     }
-    drag.current = null
-    if (!d) return
-    if (d.kind === 'node') {
-      const n = nodesRef.current.get(d.id!)!
-      n.fx = null
-      n.fy = null
-      sim.current?.alphaTarget(0)
-      if (d.moved) setTimeout(() => sim.current?.stop(), 1200)
-      else clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
-    } else if (!d.moved) {
-      if (d.id) {
-        const [a, b] = d.id.split('|')
-        select({ kind: 'pair', a, b })
-      } else select({ kind: 'none' })
-    }
-  }
+    const w = layoutWorker()
+    if (!w) return apply(computeLayout(req))
+    // big networks get the starting positions first, then the settled layout
+    const onMessage = (e: MessageEvent<{ seq: number; nodes: Node[] }>) => e.data.seq === mine && apply(e.data.nodes)
+    w.addEventListener('message', onMessage)
+    w.postMessage({ ...req, seq: mine })
+    return () => w.removeEventListener('message', onMessage)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.signature])
 
   // ---------------------------------------------------------------- emphasis (selection / hover)
   const selectedIds = selection.kind === 'things' ? selection.ids : []
-  const expanded = selection.kind === 'pair' ? pairKey(selection.a, selection.b) : null
-  const emphasis = useMemo(() => {
+  const emphasis: Emphasis = useMemo(() => {
+    const { pairs, visible } = data
     const pairList = [...pairs.entries()]
     const around = (id: string) => {
       const nodes = new Set([id]), es = new Set<string>()
@@ -345,224 +297,527 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
     }
     return null
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hover, selection, signature])
+  }, [hover, selection, data])
 
-  // ---------------------------------------------------------------- animated values
-  const anim = useRef({ nodes: new Map<string, NA>(), edges: new Map<string, EA>() })
-  const targets = useRef({ nodes: new Map<string, NA>(), edges: new Map<string, EA>() })
-  const tn = new Map<string, NA>()
-  for (const n of nodesRef.current.values()) {
-    const s = !emphasis ? 1 : emphasis.primary.has(n.id) ? 1.4 : emphasis.nodes.has(n.id) ? 1.18 : 0.78
-    const o = !emphasis || emphasis.nodes.has(n.id) ? 1 : 0.35
-    tn.set(n.id, { x: n.x ?? 0, y: n.y ?? 0, s, o })
-  }
-  const te = new Map<string, EA>()
-  for (const e of edges) {
-    const on = emphasis?.edges.has(e.key)
-    te.set(e.key, { w: !emphasis ? 1 : on ? 1.9 : 0.6, o: !emphasis ? 0.85 : on ? 1 : 0.18, open: expanded === e.key ? 1 : 0 })
-  }
-  targets.current = { nodes: tn, edges: te }
-  // new entries start invisible (new nodes grow from nothing)
-  for (const [id, t] of tn) if (!anim.current.nodes.has(id)) anim.current.nodes.set(id, { ...t, s: 0, o: 0 })
-  for (const [key, t] of te) if (!anim.current.edges.has(key)) anim.current.edges.set(key, { ...t, o: 0 })
+  const focusColor = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const s of presence) if (s.focus && s.user) m.set(s.focus, s.user.id ? personColor(s.user.id) : s.user.color)
+    return m
+  }, [presence])
 
-  const [, setFrame] = useState(0)
-  const raf = useRef(0)
+  /** animation targets from the emphasis (sizes, opacity, line widths, open bundle) */
+  function updateTargets() {
+    const em = st.emphasis
+    const tn = new Map<string, { s: number; o: number }>()
+    for (const id of st.nodes.keys()) {
+      const s = !em ? 1 : em.primary.has(id) ? 1.4 : em.nodes.has(id) ? 1.18 : 0.78
+      const o = !em || em.nodes.has(id) ? 1 : 0.35
+      tn.set(id, { s, o })
+    }
+    const te = new Map<string, EA>()
+    for (const e of st.edges) {
+      const on = em?.edges.has(e.key)
+      te.set(e.key, { w: !em ? 1 : on ? 1.9 : 0.6, o: !em ? 0.85 : on ? 1 : 0.18, open: st.expanded === e.key ? 1 : 0 })
+    }
+    st.targets = { nodes: tn, edges: te }
+  }
+
+  useEffect(() => {
+    st.data = data
+    st.emphasis = emphasis
+    st.expanded = selection.kind === 'pair' ? pairKey(selection.a, selection.b) : null
+    st.selected = selectedIds
+    st.focusColor = focusColor
+    updateTargets()
+    kickRef.current()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emphasis, selection, focusColor, data])
+
+  // ---------------------------------------------------------------- drawing
   useLayoutEffect(() => {
-    if (raf.current) return
+    const canvas = canvasRef.current!
+    const container = containerRef.current!
+    const c = canvas.getContext('2d')!
+    const css = getComputedStyle(container)
+    const probe = document.createElement('span')
+    probe.className = 'text-muted-foreground'
+    container.appendChild(probe)
+    st.colors = { fg: css.color || '#18181b', muted: getComputedStyle(probe).color || '#71717a', font: css.fontFamily || 'sans-serif', halo: '#ffffff' }
+    probe.remove()
+    // unit gradients (drawn under scale(r)), like the SVG's objectBoundingBox gradients
+    const grad = (top: string, bottom: string) => {
+      const g = c.createLinearGradient(0, -1, 0, 1)
+      g.addColorStop(0, top)
+      g.addColorStop(1, bottom)
+      return g
+    }
+    st.grad = { person: grad('#d4d4d8', '#71717a'), org: grad('#94a3b8', '#475569') }
+
+    const photo = (id: string) => {
+      const p = st.photos.get(id)
+      if (p) return typeof p === 'object' ? p : null
+      st.photos.set(id, 'loading')
+      const load = (src: string | null | undefined) => {
+        if (!src) return st.photos.set(id, 'missing')
+        const img = new Image()
+        img.onload = () => {
+          st.photos.set(id, img)
+          kickRef.current()
+        }
+        img.onerror = () => st.photos.set(id, 'missing')
+        img.src = src
+      }
+      const cached = cachedPhotoSrc(id)
+      if (cached) load(cached)
+      else void photoSrc(id).then(load)
+      return null
+    }
+
+    const draw = () => {
+      const { w, h } = st.size
+      const dpr = window.devicePixelRatio || 1
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr)
+        canvas.height = Math.round(h * dpr)
+      }
+      c.setTransform(1, 0, 0, 1, 0, 0)
+      c.clearRect(0, 0, canvas.width, canvas.height)
+      const { x: vx, y: vy, k } = st.view
+      c.setTransform(dpr * k, 0, 0, dpr * k, dpr * (w / 2 + vx), dpr * (h / 2 + vy))
+      const screen = 1 / Math.max(k, 1) // lines, names, rings: constant on screen above 100 %
+      const lineW = Math.max(2 * screen, 1 / k)
+      const nodeScale = Math.min(1, 1 / Math.sqrt(k))
+      const showNames = k >= 0.45
+      // visible area in graph coordinates (with a margin for names and rings)
+      const m = 120 / k
+      const x0 = (-w / 2 - vx) / k - m, x1 = (w / 2 - vx) / k + m
+      const y0 = (-h / 2 - vy) / k - m, y1 = (h / 2 - vy) / k + m
+      const { anim, nodes, data, emphasis: em, selected, focusColor, colors } = st
+      const disp = (id: string) => anim.nodes.get(id)
+      const rOf = (n: Node, d: NA) => radius(n) * nodeScale * d.s
+
+      // lines
+      for (const e of st.edges) {
+        const sN = nodes.get(e.a), tN = nodes.get(e.b)
+        const s = disp(e.a), t = disp(e.b), ea = anim.edges.get(e.key)
+        if (!sN || !tN || !s || !t || !ea || ea.o < 0.01) continue
+        if (Math.max(s.x, t.x) < x0 || Math.min(s.x, t.x) > x1 || Math.max(s.y, t.y) < y0 || Math.min(s.y, t.y) > y1) continue
+        const lines = data.lineMap.get(e.key) ?? []
+        const dx = t.x - s.x, dy = t.y - s.y
+        const len = Math.hypot(dx, dy) || 1
+        const ux = dx / len, uy = dy / len
+        const nx = -uy, ny = ux
+        // closed: tight parallel bundle; open: arcs whose ends stay together and spread in the middle
+        const apart = (3 + ea.open * 26) * screen
+        const rs = rOf(sN, s) + 3 * screen, rt = rOf(tN, t) + 3 * screen
+        const sw = lineW * ea.w * (1 + ea.open * 0.25)
+        const tiny = sw * k < 0.6 // thinner than a pixel on screen: no arrows
+        c.globalAlpha = ea.o
+        lines.forEach((ln, i) => {
+          const off = (i - (lines.length - 1) / 2) * apart
+          const endOff = (i - (lines.length - 1) / 2) * 3 * screen * (1 - ea.open)
+          const lx1 = s.x + ux * rs + nx * endOff, ly1 = s.y + uy * rs + ny * endOff
+          const lx2 = t.x - ux * rt + nx * endOff, ly2 = t.y - uy * rt + ny * endOff
+          // quadratic curve whose middle sits at `off`
+          const cx = (lx1 + lx2) / 2 + nx * (2 * off - endOff), cy = (ly1 + ly2) / 2 + ny * (2 * off - endOff)
+          c.beginPath()
+          c.moveTo(lx1, ly1)
+          c.quadraticCurveTo(cx, cy, lx2, ly2)
+          c.strokeStyle = ln.color
+          c.lineWidth = sw
+          c.stroke()
+          if (!tiny) {
+            if (ln.dir === 'ab' || ln.dir === 'both') arrow(c, lx2, ly2, lx2 - cx, ly2 - cy, sw, ln.color)
+            if (ln.dir === 'ba' || ln.dir === 'both') arrow(c, lx1, ly1, lx1 - cx, ly1 - cy, sw, ln.color)
+          }
+          if (ea.open > 0.05) {
+            const mx = 0.25 * lx1 + 0.5 * cx + 0.25 * lx2, my = 0.25 * ly1 + 0.5 * cy + 0.25 * ly2
+            const angle = Math.atan2(dy, dx)
+            const readable = angle > Math.PI / 2 || angle < -Math.PI / 2 ? angle + Math.PI : angle
+            const fs = 10 * screen
+            c.save()
+            c.globalAlpha = ea.o * ea.open
+            c.translate(mx, my)
+            c.rotate(readable)
+            c.font = `500 ${fs}px ${colors.font}`
+            const bw = c.measureText(ln.label).width + 12 * screen
+            c.beginPath()
+            c.roundRect(-bw / 2, -fs * 0.85, bw, fs * 1.7, fs * 0.85)
+            c.fillStyle = ln.color
+            c.fill()
+            c.fillStyle = textOn(ln.color)
+            c.textAlign = 'center'
+            c.textBaseline = 'middle'
+            c.fillText(ln.label, 0, 0)
+            c.restore()
+          }
+        })
+      }
+
+      // nodes
+      c.textAlign = 'center'
+      c.textBaseline = 'alphabetic'
+      c.lineJoin = 'round'
+      for (const n of nodes.values()) {
+        const d = disp(n.id)
+        if (!d || d.o < 0.01 || d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue
+        const r = rOf(n, d)
+        if (r <= 0.01) continue
+        const sel = selected.includes(n.id)
+        const other = focusColor.get(n.id)
+        const emph = em?.nodes.has(n.id)
+        const withName = showNames || n.core || sel || emph
+        const lab = data.label
+        c.globalAlpha = d.o
+        if (other) {
+          shapePath(c, n.org, d.x, d.y, r + 7 * screen)
+          c.setLineDash([4 * screen, 3 * screen])
+          c.strokeStyle = other
+          c.lineWidth = 3 * screen
+          c.stroke()
+          c.setLineDash([])
+        }
+        if (sel) {
+          shapePath(c, n.org, d.x, d.y, r + 4 * screen)
+          c.strokeStyle = '#2563eb'
+          c.lineWidth = 3 * screen
+          c.stroke()
+        }
+        // photos only once they are big enough on screen to be recognisable
+        const photoId = r * k > 6 ? lab.photo(n.id) : undefined
+        const img = photoId ? photo(photoId) : null
+        if (img) {
+          if (n.org) {
+            shapePath(c, true, d.x, d.y, r)
+            c.fillStyle = 'white'
+            c.fill()
+            c.strokeStyle = '#d4d4d8'
+            c.lineWidth = 1
+            c.stroke()
+            const box = r * 1.7, scale = Math.min(box / img.width, box / img.height)
+            c.drawImage(img, d.x - (img.width * scale) / 2, d.y - (img.height * scale) / 2, img.width * scale, img.height * scale)
+          } else {
+            c.save()
+            shapePath(c, false, d.x, d.y, r)
+            c.clip()
+            const side = Math.min(img.width, img.height)
+            c.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, d.x - r, d.y - r, r * 2, r * 2)
+            c.restore()
+          }
+        } else {
+          c.save()
+          c.translate(d.x, d.y)
+          c.scale(r, r)
+          shapePath(c, n.org, 0, 0, 1)
+          c.fillStyle = n.org ? st.grad!.org : st.grad!.person
+          c.fill()
+          c.restore()
+          if (r * k > 5) {
+            c.font = `600 ${r * 0.75}px ${colors.font}`
+            c.fillStyle = 'white'
+            c.textBaseline = 'middle'
+            c.fillText(lab.initials(n.id), d.x, d.y + r * 0.03)
+            c.textBaseline = 'alphabetic'
+          }
+        }
+        if (withName) {
+          const fs = 12 * screen
+          c.font = `${emph ? 600 : 400} ${fs}px ${colors.font}`
+          c.strokeStyle = colors.halo
+          c.lineWidth = 3 * screen
+          const ny = d.y + r + 15 * screen
+          const name = lab.name(n.id), hint = lab.hint(n.id)
+          c.strokeText(name, d.x, ny)
+          c.fillStyle = colors.fg
+          c.fillText(name, d.x, ny)
+          if (hint) {
+            c.font = `400 ${10 * screen}px ${colors.font}`
+            c.strokeText(hint, d.x, ny + 13 * screen)
+            c.fillStyle = colors.muted
+            c.fillText(hint, d.x, ny + 13 * screen)
+          }
+        }
+      }
+      c.globalAlpha = 1
+    }
+
+    /** one animation step: displayed values follow their targets; true while something moves */
     const step = () => {
-      raf.current = 0
-      const { nodes: tn, edges: te } = targets.current
-      const a = anim.current
+      const { nodes: tn, edges: te } = st.targets
+      const a = st.anim
       let moving = false
-      for (const [id, cur] of a.nodes) {
-        const t = tn.get(id)
-        if (!t) {
-          a.nodes.delete(id)
+      for (const [id, t] of tn) {
+        const n = st.nodes.get(id)
+        if (!n) continue
+        const cur = a.nodes.get(id)
+        const tx = n.x ?? 0, ty = n.y ?? 0
+        if (!cur) {
+          a.nodes.set(id, { x: tx, y: ty, s: 0, o: 0 }) // new nodes grow from nothing
+          moving = true
           continue
         }
-        const next = { x: ease(cur.x, t.x, 0.35), y: ease(cur.y, t.y, 0.35), s: ease(cur.s, t.s, 0.22), o: ease(cur.o, t.o, 0.22) }
-        if (next.x !== t.x || next.y !== t.y || next.s !== t.s || next.o !== t.o) moving = true
+        const next = { x: ease(cur.x, tx, 0.35), y: ease(cur.y, ty, 0.35), s: ease(cur.s, t.s, 0.22), o: ease(cur.o, t.o, 0.22) }
+        if (next.x !== tx || next.y !== ty || next.s !== t.s || next.o !== t.o) moving = true
         a.nodes.set(id, next)
       }
-      for (const [key, cur] of a.edges) {
-        const t = te.get(key)
-        if (!t) {
-          a.edges.delete(key)
+      for (const id of a.nodes.keys()) if (!tn.has(id)) a.nodes.delete(id)
+      for (const [key, t] of te) {
+        const cur = a.edges.get(key)
+        if (!cur) {
+          a.edges.set(key, { ...t, o: 0 })
+          moving = true
           continue
         }
         const next = { w: ease(cur.w, t.w, 0.22), o: ease(cur.o, t.o, 0.22), open: ease(cur.open, t.open, 0.2) }
         if (next.w !== t.w || next.o !== t.o || next.open !== t.open) moving = true
         a.edges.set(key, next)
       }
-      if (moving) {
-        setFrame((f) => f + 1)
-        raf.current = requestAnimationFrame(step)
+      for (const key of a.edges.keys()) if (!te.has(key)) a.edges.delete(key)
+      return moving
+    }
+
+    const frame = () => {
+      st.raf = 0
+      const moving = step()
+      draw()
+      if (moving || st.simRunning) st.raf = requestAnimationFrame(frame)
+    }
+    kickRef.current = () => {
+      if (!st.raf) st.raf = requestAnimationFrame(frame)
+    }
+    const offPhotos = onPhotosChanged(() => {
+      for (const [id, p] of st.photos) if (p === 'missing') st.photos.delete(id)
+      kickRef.current()
+    })
+    const ro = new ResizeObserver(([e]) => {
+      st.size = { w: e.contentRect.width, h: e.contentRect.height }
+      if (!st.fitted && st.nodes.size && st.size.w >= 50) {
+        st.fitted = true
+        st.view = fitView([...st.nodes.values()], st.size.w, st.size.h)
+      }
+      draw()
+      kickRef.current()
+    })
+    ro.observe(container)
+    kickRef.current()
+    return () => {
+      ro.disconnect()
+      offPhotos()
+      cancelAnimationFrame(st.raf)
+      st.raf = 0
+      st.sim?.stop()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // ---------------------------------------------------------------- input
+  const setView = (f: (v: ViewT) => ViewT) => {
+    st.view = f(st.view)
+    kickRef.current()
+  }
+  const zoomAt = (factor: number, mx = 0, my = 0) =>
+    setView((v) => {
+      const k = Math.min(4, Math.max(MIN_ZOOM, v.k * factor))
+      return { k, x: mx - ((mx - v.x) * k) / v.k, y: my - ((my - v.y) * k) / v.k }
+    })
+  const local = (clientX: number, clientY: number) => {
+    const r = containerRef.current!.getBoundingClientRect()
+    return { x: clientX - r.left - st.size.w / 2, y: clientY - r.top - st.size.h / 2 }
+  }
+  const toGraph = (clientX: number, clientY: number) => {
+    const p = local(clientX, clientY)
+    return { x: (p.x - st.view.x) / st.view.k, y: (p.y - st.view.y) / st.view.k }
+  }
+
+  /** What is under the pointer: a node (topmost first), else the nearest line bundle. */
+  const hitTest = (clientX: number, clientY: number): { node?: string; pair?: string } | null => {
+    const p = toGraph(clientX, clientY)
+    const k = st.view.k
+    const nodeScale = Math.min(1, 1 / Math.sqrt(k))
+    const screen = 1 / Math.max(k, 1)
+    const list = [...st.nodes.values()]
+    for (let i = list.length - 1; i >= 0; i--) {
+      const n = list[i]
+      const d = st.anim.nodes.get(n.id)
+      if (!d || d.o < 0.05) continue
+      const r = radius(n) * nodeScale * d.s
+      const dx = p.x - d.x, dy = p.y - d.y
+      if (n.org ? Math.max(Math.abs(dx), Math.abs(dy)) <= r : dx * dx + dy * dy <= r * r) return { node: n.id }
+    }
+    let best: string | undefined, bestD = Infinity
+    for (const e of st.edges) {
+      const s = st.anim.nodes.get(e.a), t = st.anim.nodes.get(e.b), ea = st.anim.edges.get(e.key)
+      if (!s || !t || !ea || ea.o < 0.05) continue
+      const lines = st.data.lineMap.get(e.key)?.length ?? 1
+      const tol = (lines * (3 + ea.open * 26) * screen + 14 / k) / 2
+      const dx = t.x - s.x, dy = t.y - s.y
+      const u = Math.max(0, Math.min(1, ((p.x - s.x) * dx + (p.y - s.y) * dy) / (dx * dx + dy * dy || 1)))
+      const dist = Math.hypot(p.x - s.x - u * dx, p.y - s.y - u * dy)
+      if (dist <= tol && dist < bestD) {
+        best = e.key
+        bestD = dist
       }
     }
-    raf.current = requestAnimationFrame(step)
-  })
-  useEffect(
-    () => () => {
-      cancelAnimationFrame(raf.current)
-      raf.current = 0
-    },
-    [],
-  )
+    return best ? { pair: best } : null
+  }
 
-  const focusColor = useMemo(() => {
-    const m = new Map<string, string>()
-    for (const s of presence) if (s.focus && s.user) m.set(s.focus, s.user.color)
-    return m
-  }, [presence])
-  const colors = [...new Set([...lineMap.values()].flat().map((l) => l.color))]
-  const markerId = (color: string) => `arr-${color.replace(/[^a-z0-9]/gi, '')}`
+  // wheel = pan, ctrl+wheel (trackpad pinch) = zoom; Safari gesture events = pinch
+  useEffect(() => {
+    const el = containerRef.current!
+    let gestureScale = 1
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const p = local(e.clientX, e.clientY)
+      if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), p.x, p.y)
+      else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }))
+    }
+    const onGestureStart = (e: Event) => {
+      e.preventDefault()
+      gestureScale = 1
+    }
+    const onGestureChange = (e: Event) => {
+      e.preventDefault()
+      const g = e as Event & { scale: number; clientX: number; clientY: number }
+      const p = local(g.clientX, g.clientY)
+      zoomAt(g.scale / gestureScale, p.x, p.y)
+      gestureScale = g.scale
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    el.addEventListener('gesturestart', onGestureStart)
+    el.addEventListener('gesturechange', onGestureChange)
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('gesturestart', onGestureStart)
+      el.removeEventListener('gesturechange', onGestureChange)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
-  const nodes = [...nodesRef.current.values()]
-  const k = view.k
-  const screen = 1 / Math.max(k, 1) // lines, names, rings: constant on screen above 100 %
-  const lineW = Math.max(2 * screen, 1 / k)
-  const nodeScale = Math.min(1, 1 / Math.sqrt(k))
-  const showNames = k >= 0.45
-  const disp = (id: string): NA => anim.current.nodes.get(id) ?? { x: 0, y: 0, ...targets.current.nodes.get(id), s: 1, o: 1 }
-  const rOf = (n: Node) => radius(n) * nodeScale * disp(n.id).s
-  const mouse = (e: React.PointerEvent) => e.pointerType === 'mouse'
+  /** The live simulation, only for dragging a node (the layout itself comes from the worker). */
+  const dragSim = () => {
+    if (!st.sim) {
+      st.sim = newSimulation().on('tick', () => kickRef.current())
+      st.sim.on('end', () => (st.simRunning = false))
+    }
+    if (st.simDirty) {
+      configure(st.sim, [...st.nodes.values()], st.edges.map((e) => ({ ...e, weight: st.data.lineMap.get(e.key)?.length ?? 1, source: e.a, target: e.b })))
+      st.simDirty = false
+    }
+    return st.sim
+  }
+
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const drag = useRef<{ kind: 'pan' | 'node' | 'pinch'; id?: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; d0?: number; m0?: { x: number; y: number }; v0?: ViewT } | null>(null)
+  const pinchInfo = () => {
+    const [a, b] = [...pointers.current.values()]
+    return { d: Math.hypot(a.x - b.x, a.y - b.y), m: local((a.x + b.x) / 2, (a.y + b.y) / 2) }
+  }
+  const onPointerDown = (e: React.PointerEvent) => {
+    containerRef.current!.setPointerCapture?.(e.pointerId)
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.current.size === 2) {
+      const { d, m } = pinchInfo()
+      if (drag.current?.kind === 'node') {
+        const n = st.nodes.get(drag.current.id!)
+        if (n) {
+          n.fx = null
+          n.fy = null
+        }
+      }
+      drag.current = { kind: 'pinch', sx: 0, sy: 0, ox: 0, oy: 0, moved: true, d0: d, m0: m, v0: st.view }
+      return
+    }
+    const h = hitTest(e.clientX, e.clientY)
+    if (h?.node) {
+      const n = st.nodes.get(h.node)!
+      drag.current = { kind: 'node', id: h.node, sx: e.clientX, sy: e.clientY, ox: n.x ?? 0, oy: n.y ?? 0, moved: false }
+    } else drag.current = { kind: 'pan', id: h?.pair, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
+  }
+  const lastHover = useRef<string>('')
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const d = drag.current
+    if (!d) {
+      if (e.pointerType !== 'mouse') return
+      const h = hitTest(e.clientX, e.clientY)
+      const key = h?.node ? 'n' + h.node : h?.pair ? 'p' + h.pair : ''
+      containerRef.current!.style.cursor = key ? 'pointer' : ''
+      if (key !== lastHover.current) {
+        lastHover.current = key
+        setHover(h)
+      }
+      return
+    }
+    if (d.kind === 'pinch') {
+      if (pointers.current.size < 2) return
+      const { d: dist, m } = pinchInfo()
+      const v0 = d.v0!
+      const k = Math.min(4, Math.max(MIN_ZOOM, (v0.k * dist) / d.d0!))
+      setView(() => ({ k, x: m.x - ((d.m0!.x - v0.x) * k) / v0.k, y: m.y - ((d.m0!.y - v0.y) * k) / v0.k }))
+      return
+    }
+    const dx = e.clientX - d.sx, dy = e.clientY - d.sy
+    if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true
+    if (d.kind === 'pan') {
+      if (d.moved) setView((v) => ({ ...v, x: d.ox + dx, y: d.oy + dy }))
+    } else if (d.moved) {
+      const sim = dragSim()
+      const n = st.nodes.get(d.id!)
+      if (!n) return
+      const p = toGraph(e.clientX, e.clientY)
+      n.fx = p.x
+      n.fy = p.y
+      st.simRunning = true
+      sim.alphaTarget(0.2).restart()
+      kickRef.current()
+    }
+  }
+  const onPointerUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId)
+    const d = drag.current
+    if (d?.kind === 'pinch') {
+      if (pointers.current.size === 0) drag.current = null
+      return
+    }
+    drag.current = null
+    if (!d) return
+    if (d.kind === 'node') {
+      const n = st.nodes.get(d.id!)
+      if (n) {
+        n.fx = null
+        n.fy = null
+      }
+      st.sim?.alphaTarget(0)
+      if (d.moved)
+        setTimeout(() => {
+          st.sim?.stop()
+          st.simRunning = false
+        }, 1200)
+      else clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
+    } else if (!d.moved) {
+      if (d.id) {
+        const [a, b] = d.id.split('|')
+        select({ kind: 'pair', a, b })
+      } else select({ kind: 'none' })
+    }
+  }
 
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full touch-none overflow-hidden bg-muted/30 select-none"
+      className="relative h-full w-full touch-none overflow-hidden bg-muted/30 text-foreground select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'mouse' || drag.current) return
+        lastHover.current = ''
+        setHover(null)
+      }}
     >
-      <svg width={size.w} height={size.h} className="absolute inset-0">
-        <defs>
-          <linearGradient id="grad-person" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--color-zinc-300, #d4d4d8)" />
-            <stop offset="1" stopColor="var(--color-zinc-500, #71717a)" />
-          </linearGradient>
-          <linearGradient id="grad-org" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--color-slate-400, #94a3b8)" />
-            <stop offset="1" stopColor="var(--color-slate-600, #475569)" />
-          </linearGradient>
-          {colors.map((c) => (
-            <marker key={c} id={markerId(c)} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse" markerUnits="strokeWidth">
-              <path d="M0,0 L10,5 L0,10 z" fill={c} />
-            </marker>
-          ))}
-        </defs>
-        <g transform={`translate(${size.w / 2 + view.x},${size.h / 2 + view.y}) scale(${k})`}>
-          {edges.map((e) => {
-            const sN = e.source as Node, tN = e.target as Node
-            if (typeof sN !== 'object' || typeof tN !== 'object') return null
-            const s = disp(sN.id), t = disp(tN.id)
-            const ea = anim.current.edges.get(e.key) ?? { w: 1, o: 0.85, open: 0 }
-            const lines = lineMap.get(e.key) ?? []
-            const dx = t.x - s.x, dy = t.y - s.y
-            const len = Math.hypot(dx, dy) || 1
-            const ux = dx / len, uy = dy / len
-            const nx = -uy, ny = ux
-            // closed: tight parallel bundle; open: arcs whose ends stay together and spread in the middle
-            const apart = (3 + ea.open * 26) * screen
-            const rs = rOf(sN) + 3 * screen, rt = rOf(tN) + 3 * screen
-            const angle = (Math.atan2(dy, dx) * 180) / Math.PI
-            const readable = angle > 90 || angle < -90 ? angle + 180 : angle
-            return (
-              <g
-                key={e.key}
-                className="cursor-pointer"
-                opacity={ea.o}
-                onPointerDown={() => (hit.current = { pair: e.key })}
-                onPointerEnter={(ev) => mouse(ev) && setHover({ pair: e.key })}
-                onPointerLeave={(ev) => mouse(ev) && setHover(null)}
-              >
-                <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} stroke="transparent" strokeWidth={lines.length * apart + 14 / k} />
-                {lines.map((ln, i) => {
-                  const off = (i - (lines.length - 1) / 2) * apart
-                  const endOff = (i - (lines.length - 1) / 2) * 3 * screen * (1 - ea.open)
-                  const x1 = s.x + ux * rs + nx * endOff, y1 = s.y + uy * rs + ny * endOff
-                  const x2 = t.x - ux * rt + nx * endOff, y2 = t.y - uy * rt + ny * endOff
-                  // quadratic curve whose middle sits at `off`
-                  const cx = (x1 + x2) / 2 + nx * (2 * off - endOff), cy = (y1 + y2) / 2 + ny * (2 * off - endOff)
-                  const toB = ln.dir === 'ab' || ln.dir === 'both'
-                  const toA = ln.dir === 'ba' || ln.dir === 'both'
-                  const mx = 0.25 * x1 + 0.5 * cx + 0.25 * x2, my = 0.25 * y1 + 0.5 * cy + 0.25 * y2
-                  const fs = 10 * screen
-                  const bw = ln.label.length * fs * 0.58 + 12 * screen
-                  return (
-                    <g key={ln.category}>
-                      <path
-                        d={`M${x1},${y1} Q${cx},${cy} ${x2},${y2}`}
-                        fill="none"
-                        stroke={ln.color}
-                        strokeWidth={lineW * ea.w * (1 + ea.open * 0.25)}
-                        markerEnd={toB ? `url(#${markerId(ln.color)})` : undefined}
-                        markerStart={toA ? `url(#${markerId(ln.color)})` : undefined}
-                      />
-                      {ea.open > 0.05 && (
-                        <g transform={`translate(${mx},${my}) rotate(${readable})`} opacity={ea.open} className="pointer-events-none">
-                          <rect x={-bw / 2} y={-fs * 0.85} width={bw} height={fs * 1.7} rx={fs * 0.85} fill={ln.color} />
-                          <text textAnchor="middle" dy="0.35em" className="font-medium" style={{ fontSize: fs }} fill={textOn(ln.color)}>
-                            {ln.label}
-                          </text>
-                        </g>
-                      )}
-                    </g>
-                  )
-                })}
-              </g>
-            )
-          })}
-          {nodes.map((n) => {
-            const d = disp(n.id)
-            const sel = selectedIds.includes(n.id)
-            const other = focusColor.get(n.id)
-            const r = rOf(n)
-            const t = things.get(n.id)
-            const name = displayName(t)
-            const hint = personSubInfo(doc, n.id, t, 'short')
-            const emph = emphasis?.nodes.has(n.id)
-            const ring = (pad: number, props: React.SVGProps<SVGRectElement & SVGCircleElement>) =>
-              n.org ? <rect x={-r - pad} y={-r - pad} width={(r + pad) * 2} height={(r + pad) * 2} rx={(r + pad) * 0.45} {...props} /> : <circle r={r + pad} {...props} />
-            return (
-              <g
-                key={n.id}
-                transform={`translate(${d.x},${d.y})`}
-                opacity={d.o}
-                className="cursor-pointer"
-                onPointerDown={() => (hit.current = { node: n.id })}
-                onPointerEnter={(ev) => mouse(ev) && setHover({ node: n.id })}
-                onPointerLeave={(ev) => mouse(ev) && setHover(null)}
-              >
-                {other && ring(7 * screen, { fill: 'none', stroke: other, strokeWidth: 3 * screen, strokeDasharray: `${4 * screen} ${3 * screen}` })}
-                {sel && ring(4 * screen, { fill: 'none', stroke: '#2563eb', strokeWidth: 3 * screen })}
-                <NodeShape id={n.id} r={r} org={n.org} label={name} />
-                {(showNames || n.core || sel || emph) && (
-                  <text
-                    textAnchor="middle"
-                    y={r + 15 * screen}
-                    className={cn('pointer-events-none fill-foreground', emph && 'font-semibold')}
-                    style={{ fontSize: 12 * screen }}
-                    paintOrder="stroke"
-                    stroke="white"
-                    strokeWidth={3 * screen}
-                  >
-                    {name}
-                    {hint && (
-                      <tspan x={0} dy={13 * screen} className="fill-muted-foreground font-normal" style={{ fontSize: 10 * screen }}>
-                        {hint}
-                      </tspan>
-                    )}
-                  </text>
-                )}
-              </g>
-            )
-          })}
-        </g>
-      </svg>
-      {nodes.length === 0 && (
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      {empty && (
         <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
           {filter.categories.length || filter.coreOnly ? 'Keine Treffer für den Filter.' : 'Noch keine Kontakte.'}
         </p>
@@ -619,14 +874,14 @@ export function Graph({ presence }: { presence: PresenceState[] }) {
         <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8)}>
           <Minus />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Alles zeigen" onClick={() => setView(fitView(nodes, size.w, size.h))}>
+        <Button variant="ghost" size="icon" className="rounded-none" title="Alles zeigen" onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h))}>
           <Maximize />
         </Button>
       </div>
       {!listOpen && <CreateButtons />}
     </div>
   )
-}
+})
 
 /**
  * Round buttons at the bottom while the list is hidden: a new person, or a new organisation

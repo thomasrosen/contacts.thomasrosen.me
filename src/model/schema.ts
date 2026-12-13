@@ -30,7 +30,19 @@ export type YThing = Y.Map<unknown>
 export type YProp = Y.Map<unknown>
 export type Direction = 'ab' | 'ba' | 'both'
 /** extra: an address's parts and period at that time (see address.ts) */
-export type HistoryItem = { value: string; label?: string; comment?: string; extra?: Record<string, string>; at?: number; by?: string; deleted?: boolean }
+export type HistoryItem = {
+  value: string
+  label?: string
+  comment?: string
+  extra?: Record<string, string>
+  at?: number
+  by?: string
+  deleted?: boolean
+  /** this value lost against a concurrent edit (id of the dropped Yjs item) */
+  conflict?: string
+  /** with conflict: which attribute was overwritten (value, label, comment, an address part) */
+  field?: string
+}
 
 export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category' } as const
 

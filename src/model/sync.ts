@@ -1,7 +1,9 @@
 import { IndexeddbPersistence } from 'y-indexeddb'
 import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
+import { keepConflictLosers } from './conflicts'
 import { migrate } from './migrate'
+import { decodeUpdates } from './updates'
 
 /**
  * The address book on the server (one Durable Object per room). Changing it starts a fresh, empty
@@ -23,6 +25,8 @@ for (const name of OLD_DB_NAMES) indexedDB.deleteDatabase(name)
  */
 function startSync(key: string) {
   const doc = new Y.Doc()
+  // a plain field edited on two devices at once: the value that lost goes into its history
+  keepConflictLosers(doc)
   return startSyncWith(doc, new IndexeddbPersistence(DB_NAME, doc), key)
 }
 
@@ -32,6 +36,13 @@ function startSyncWith(doc: Y.Doc, local: IndexeddbPersistence, key: string) {
     protocol: window.location.protocol === 'https:' ? 'wss' : 'ws',
     params: { key },
     maxBackoffTime: 5000,
+    // Connect only once the local copy is loaded: otherwise loading it from IndexedDB looks like a
+    // big local edit and the whole document is uploaded again on every page load, and the
+    // handshake would ask the server for everything instead of only what this device is missing.
+    connect: false,
+  })
+  void local.whenSynced.then(() => {
+    if (current?.provider === provider) provider.connect() // not if replaced or signed out meanwhile
   })
   const status = { lastSyncAt: Number(localStorage.getItem('lastSyncAt')) || 0 }
   const mark = () => {
@@ -76,7 +87,7 @@ export async function loadBackup(key: string, id: number): Promise<Y.Doc> {
   const res = await fetch(api(key, `/backups/${id}`))
   if (!res.ok) throw new Error(`Backup nicht ladbar (${res.status})`)
   const doc = new Y.Doc()
-  Y.applyUpdate(doc, new Uint8Array(await res.arrayBuffer()))
+  for (const u of decodeUpdates(new Uint8Array(await res.arrayBuffer()))) Y.applyUpdate(doc, u)
   migrate(doc) // older backups use an older schema; this is a throw-away copy
   return doc
 }
@@ -101,7 +112,9 @@ export function waitForSync(timeoutMs = 6000): Promise<boolean> {
   const s = current
   if (!s) return Promise.resolve(true)
   if (s.provider.wsconnected && s.provider.synced) return Promise.resolve(true)
-  if (!s.provider.shouldConnect) s.provider.connect()
+  if (!s.provider.shouldConnect) void s.local.whenSynced.then(() => {
+      if (current === s) s.provider.connect()
+    })
   return new Promise((resolve) => {
     const done = (ok: boolean) => {
       clearTimeout(timer)

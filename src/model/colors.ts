@@ -73,3 +73,23 @@ export function mutedOf(hex: string) {
   }
   return fromHsl(h, sat, (lo + hi) / 2)
 }
+
+// ---------------------------------------------------------------- people (presence, cursors)
+
+/**
+ * Colours for people (cursors, presence). Clearly different from each other, all dark enough for
+ * white text (contrast ≥ 4.5:1) and visible on white and dark backgrounds.
+ */
+const PERSON_COLORS = ['#D92D20', '#C2410C', '#A15C07', '#4D7C0F', '#15803D', '#0F766E', '#0E7490', '#1D4ED8', '#4338CA', '#6D28D9', '#A21CAF', '#BE185D', '#9F1239', '#475569']
+
+/** A person's colour, derived from their id: everyone sees the same colour for them, nobody picks it. */
+export function personColor(id: string) {
+  let h = 2166136261
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return PERSON_COLORS[(h >>> 0) % PERSON_COLORS.length]
+}
+/** the person colour as a translucent highlight (selections of others) */
+export const personColorLight = (id: string) => personColor(id) + '33'

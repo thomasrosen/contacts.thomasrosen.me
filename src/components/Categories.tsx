@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { COLOR_PAIRS, isNearWhite, mutedOf } from '@/model/colors'
 import { useApp } from '@/context'
+import { useDocVersion } from '@/hooks/useY'
 import { categoryOf, categoryUsage, createCategory, getThing, liveCategories, setVal, softDeleteThing, val } from '@/model/ops'
 import { cn } from '@/lib/utils'
 
@@ -147,6 +148,7 @@ export function ColorSwatch({ value, onChange, title = 'Farbe ändern', size = 3
 export function CategoriesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { doc, user } = useApp()
   const [creating, setCreating] = useState(false)
+  useDocVersion(doc, { enabled: open })
   // most used first, then alphabetical; frozen while the dialog is open so rows don't jump while typing
   const order = useMemo(
     () =>

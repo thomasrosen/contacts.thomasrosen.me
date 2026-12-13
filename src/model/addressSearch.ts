@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { addressText, hasParts, matchesFacet, partsOf, textMentions, type AddressParts, type AdrFacet, type AdrPartKey } from './address'
-import { liveThings, propsOf, propValue } from './ops'
+import { liveThings, memoDoc, propsOf, propValue } from './ops'
 import type { YProp, YThing } from './schema'
 
 export type AddressMatch = { id: string; t: YThing; propId: string; prop: YProp }
@@ -29,6 +29,10 @@ export const addressMatchIds = (doc: Y.Doc, facet: AdrFacet, wanted: AddressPart
 
 /** Values of one address part used anywhere in the address book (suggestions), most used first. */
 export function usedPartValues(doc: Y.Doc, key: AdrPartKey) {
+  return memoDoc(doc, 'adrParts:' + key, { keys: ['adr'] }, () => countPartValues(doc, key))
+}
+
+function countPartValues(doc: Y.Doc, key: AdrPartKey) {
   const count = new Map<string, number>()
   for (const [, t] of liveThings(doc))
     for (const [, p] of propsOf(t, 'adr')) {
