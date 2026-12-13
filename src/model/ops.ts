@@ -56,8 +56,19 @@ export function createThing(doc: Y.Doc, user: string, kind: string, props: ({ ke
   return id
 }
 
-export const liveThings = (doc: Y.Doc, kind?: string): [string, YThing][] =>
-  [...getRoots(doc).things.entries()].filter(([, t]) => !isDeleted(t) && (!kind || kindOf(t) === kind))
+export function liveThings(doc: Y.Doc, kind?: string): [string, YThing][] {
+  const { things } = getRoots(doc)
+  const ids = kind ? docIndex(doc)?.byKind.get(kind) : undefined
+  if (ids) {
+    const out: [string, YThing][] = []
+    for (const id of ids) {
+      const t = things.get(id)
+      if (t && !isDeleted(t)) out.push([id, t])
+    }
+    return out
+  }
+  return [...things.entries()].filter(([, t]) => !isDeleted(t) && (!kind || kindOf(t) === kind))
+}
 
 export function softDeleteThing(doc: Y.Doc, user: string, id: string, deleted = true) {
   const t = getThing(doc, id)
@@ -472,8 +483,18 @@ type DocIndex = {
   links: Map<string, Link>
   /** thing id → ids of links that have it as from or to */
   byThing: Map<string, Set<string>>
+  /** kind → ids of things of that kind (deleted ones included) */
+  byKind: Map<string, Set<string>>
+  kindOf: Map<string, string>
   /** display names, dropped when the thing changes */
   names: WeakMap<YThing, string>
+  /** bumped when things are added, deleted, restored or change kind */
+  structure: number
+  /** bumped when any link changes */
+  linkVersion: number
+  /** prop key → bumped when a prop with that key changes anywhere */
+  keyVersion: Map<string, number>
+  memo: Map<string, { stamp: string; value: unknown }>
 }
 const indexes = new WeakMap<Y.Doc, DocIndex>()
 
@@ -482,39 +503,96 @@ function docIndex(doc: Y.Doc): DocIndex | null {
   let ix = indexes.get(doc)
   if (ix) return ix
   const { things } = getRoots(doc)
-  const index: DocIndex = { links: new Map(), byThing: new Map(), names: new WeakMap() }
+  const index: DocIndex = {
+    links: new Map(),
+    byThing: new Map(),
+    byKind: new Map(),
+    kindOf: new Map(),
+    names: new WeakMap(),
+    structure: 0,
+    linkVersion: 0,
+    keyVersion: new Map(),
+    memo: new Map(),
+  }
   const unlink = (id: string) => {
     const old = index.links.get(id)
     if (!old) return
     index.links.delete(id)
     index.byThing.get(old.from)?.delete(id)
     index.byThing.get(old.to)?.delete(id)
+    index.linkVersion++
   }
   const refresh = (id: string) => {
     unlink(id)
     const t = things.get(id)
+    const kind = t ? kindOf(t) : undefined
+    const oldKind = index.kindOf.get(id)
+    if (oldKind !== kind) {
+      if (oldKind !== undefined) index.byKind.get(oldKind)?.delete(id)
+      if (kind !== undefined) {
+        let set = index.byKind.get(kind)
+        if (!set) index.byKind.set(kind, (set = new Set()))
+        set.add(id)
+        index.kindOf.set(id, kind)
+      } else index.kindOf.delete(id)
+      index.structure++
+    }
     if (!t) return
     index.names.delete(t)
-    if (kindOf(t) !== KIND.link || t.get('deletedAt')) return
+    if (kind !== KIND.link || t.get('deletedAt')) return
     const l = linkOf(id, t)
     index.links.set(id, l)
+    index.linkVersion++
     for (const end of [l.from, l.to]) {
       let set = index.byThing.get(end)
       if (!set) index.byThing.set(end, (set = new Set()))
       set.add(id)
     }
   }
+  const bumpKey = (key: unknown) => {
+    if (typeof key === 'string') index.keyVersion.set(key, (index.keyVersion.get(key) ?? 0) + 1)
+  }
   for (const id of things.keys()) refresh(id)
   things.observeDeep((events) => {
     const changed = new Set<string>()
     for (const e of events) {
-      if (e.target === things) for (const k of (e as Y.YMapEvent<YThing>).keysChanged) changed.add(k)
-      else changed.add(e.path[0] as string)
+      if (e.target === things) {
+        for (const k of (e as Y.YMapEvent<YThing>).keysChanged) changed.add(k)
+        index.structure++
+        continue
+      }
+      const id = e.path[0] as string
+      changed.add(id)
+      if (e.path.length === 1) {
+        // a thing's own fields: only deleting/restoring changes what is "live"
+        const keys = (e as Y.YMapEvent<unknown>).keysChanged
+        if (keys.has('deletedAt') || keys.has('kind') || keys.has('mergedInto')) index.structure++
+      } else if (e.path[1] === 'props') {
+        const props = things.get(id)?.get('props') as Y.Map<YProp> | undefined
+        if (e.path.length === 2) for (const k of (e as Y.YMapEvent<YProp>).keysChanged) bumpKey(props?.get(k)?.get('key'))
+        else bumpKey(props?.get(e.path[2] as string)?.get('key'))
+      }
     }
     for (const id of changed) refresh(id)
   })
   indexes.set(doc, (ix = index))
   return ix
+}
+
+/**
+ * Cached result of `fn` that is computed again only when things are added or deleted, when links
+ * change (links: true) or when a prop with one of the given keys changes anywhere. For
+ * address-book wide lists that would otherwise be rebuilt on every typed letter (suggestions …).
+ */
+export function memoDoc<T>(doc: Y.Doc, name: string, deps: { keys?: string[]; links?: boolean }, fn: () => T): T {
+  const ix = docIndex(doc)
+  if (!ix) return fn()
+  const stamp = `${ix.structure}|${deps.links ? ix.linkVersion : ''}|${(deps.keys ?? []).map((k) => ix.keyVersion.get(k) ?? 0).join(',')}`
+  const hit = ix.memo.get(name)
+  if (hit?.stamp === stamp) return hit.value as T
+  const value = fn()
+  ix.memo.set(name, { stamp, value })
+  return value
 }
 
 /** Ends and category of a link are alive. */
@@ -524,11 +602,12 @@ const linkAlive = (things: Y.Map<YThing>, l: Link) => !isDeleted(things.get(l.fr
 export function liveLinks(doc: Y.Doc): Link[] {
   const { things } = getRoots(doc)
   const ix = docIndex(doc)
-  if (ix) {
-    const out: Link[] = []
-    for (const l of ix.links.values()) if (linkAlive(things, l)) out.push(l)
-    return out
-  }
+  if (ix)
+    return memoDoc(doc, 'liveLinks', { links: true }, () => {
+      const out: Link[] = []
+      for (const l of ix.links.values()) if (linkAlive(things, l)) out.push(l)
+      return out
+    })
   const out: Link[] = []
   for (const [id, t] of things) {
     if (kindOf(t) !== KIND.link || isDeleted(t)) continue

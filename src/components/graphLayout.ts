@@ -219,6 +219,9 @@ function forceNodeEdge(edges: LayoutEdge[], gap = 10) {
   return force
 }
 
+/** from this many nodes on, the layout takes shortcuts */
+const BIG = 2000
+
 export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: LayoutNode[], edges: LayoutEdge[]) {
   const degree = new Map<string, number>()
   for (const e of edges) for (const id of [e.a, e.b]) degree.set(id, (degree.get(id) ?? 0) + 1)
@@ -234,8 +237,9 @@ export function configure(sim: Simulation<LayoutNode, LayoutEdge>, nodes: Layout
         .distance((e) => (Math.min(deg(e.a), deg(e.b)) === 1 ? 60 : 90 + 8 * e.weight))
         .strength((e) => (Math.min(deg(e.a), deg(e.b)) === 1 ? 0.9 : 0.25)),
     )
-    .force('charge', forceManyBody<LayoutNode>().strength(-350).distanceMax(450))
-    .force('collide', forceCollide<LayoutNode>(collideRadius).strength(1).iterations(3))
+    // big networks: coarser (but still good) forces, so the background layout finishes in seconds
+    .force('charge', forceManyBody<LayoutNode>().strength(-350).distanceMax(450).theta(nodes.length > BIG ? 1.5 : 0.9))
+    .force('collide', forceCollide<LayoutNode>(collideRadius).strength(1).iterations(nodes.length > BIG ? 1 : 3))
     .force('ring', forceRing(0.18))
     .force('nodeEdge', forceNodeEdge(edges))
     .force('x', null)
@@ -346,7 +350,7 @@ export function untangle(nodes: LayoutNode[], edges: LayoutEdge[], passes = 5) {
 /** Run the simulation to rest synchronously (bounded work for big graphs). */
 export function settle(sim: Simulation<LayoutNode, LayoutEdge>, alpha: number) {
   const n = sim.nodes().length
-  const ticks = Math.max(150, Math.min(1000, Math.round(150000 / Math.max(1, n))))
+  const ticks = n > BIG ? Math.max(40, Math.round(300000 / n)) : Math.max(150, Math.min(1000, Math.round(150000 / Math.max(1, n))))
   sim.alpha(alpha).stop()
   for (let i = 0; i < ticks && sim.alpha() > sim.alphaMin(); i++) sim.tick()
 }
@@ -367,6 +371,36 @@ export function fitView(nodes: LayoutNode[], w: number, h: number) {
     y1 = Math.max(y1, (n.y ?? 0) + r + 16)
   }
   const pad = 40
-  const k = Math.max(0.2, Math.min(1.5, Math.min((w - pad * 2) / (x1 - x0 || 1), (h - pad * 2) / (y1 - y0 || 1))))
+  const k = Math.max(0.03, Math.min(1.5, Math.min((w - pad * 2) / (x1 - x0 || 1), (h - pad * 2) / (y1 - y0 || 1))))
   return { k, x: -((x0 + x1) / 2) * k, y: -((y0 + y1) / 2) * k }
+}
+
+// ---------------------------------------------------------------- whole layout in one call (used by the worker)
+
+export type NodeInfo = { core: boolean; org: boolean; label: string; degree: number }
+export type LayoutRequest = {
+  ids: string[]
+  info: NodeInfo[]
+  pairs: { key: string; a: string; b: string; weight: number }[]
+  /** positions from the last layout, so the picture stays where it was */
+  previous: [string, number, number][]
+  /** first layout: settle fully; later: a calmer settle (more for new nodes) */
+  first: boolean
+}
+
+/**
+ * Layout to rest: build, settle the forces, untangle. Returns nodes with x/y.
+ * `early` gets the starting positions first when settling will take a while (big networks).
+ */
+export function computeLayout(req: LayoutRequest, early?: (nodes: LayoutNode[]) => void): LayoutNode[] {
+  const info = new Map(req.ids.map((id, i) => [id, req.info[i]]))
+  const previous = new Map(req.previous.map(([id, x, y]) => [id, { x, y } as LayoutNode]))
+  const { nodes, edges, fresh } = buildLayout(req.ids, (id) => info.get(id)!, req.pairs, previous)
+  const sim = newSimulation()
+  const list = [...nodes.values()]
+  if (early && list.length > 1000 && fresh > 100) early(list.map((n) => ({ ...n })))
+  configure(sim, list, edges)
+  settle(sim, req.first ? 1 : fresh ? 0.5 : 0.25)
+  untangle(list, edges)
+  return list.map((n) => ({ ...n, vx: 0, vy: 0 }))
 }

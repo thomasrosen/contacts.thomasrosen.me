@@ -15,6 +15,7 @@ import {
   linksBetween,
   liveCategories,
   liveLinks,
+  memoDoc,
   mergeThings,
   propsOf,
   propValue,
@@ -144,7 +145,8 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
 /** How two people are connected: the shortest chain of contacts between them. */
 function PathInfo({ a, b }: { a: string; b: string }) {
   const { doc, clickThing } = useApp()
-  const path = shortestPath(adjacency(liveLinks(doc).map((l) => ({ a: l.from, b: l.to }))), a, b)
+  const adj = memoDoc(doc, 'adjacency', { links: true }, () => adjacency(liveLinks(doc).map((l) => ({ a: l.from, b: l.to }))))
+  const path = shortestPath(adj, a, b)
   return (
     <Group title="Weg zwischen den beiden">
       <div className="px-3 py-2.5 text-sm">

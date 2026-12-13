@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { MessageSquare } from 'lucide-react'
-import { liveLinks, propsOf, setProp, setVal, val, type Link } from '@/model/ops'
+import { collator, liveLinks, memoDoc, propsOf, setProp, setVal, val, type Link } from '@/model/ops'
 import { formatPeriod, MONTH_NAMES, parsePartialDate, toIsoPartial } from '@/model/period'
 import { cn } from '@/lib/utils'
 import { InfoButton } from './Fields'
@@ -71,7 +71,11 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: 'p
   const value = val(l.t, field.key)
   const set = (v: string) => setVal(doc, user, l.t, field.key, v)
   const suggestions =
-    field.input === 'text' ? [...new Set(liveLinks(doc).map((x) => val(x.t, field.key).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')) : []
+    field.input === 'text'
+      ? memoDoc(doc, 'linkValues:' + field.key, { links: true, keys: [field.key] }, () =>
+          [...new Set(liveLinks(doc).map((x) => val(x.t, field.key).trim()).filter(Boolean))].sort(collator.compare),
+        )
+      : []
   return (
     <div className="group flex items-start gap-3 px-3 py-1.5">
       <span className={cn(captionClass, 'mt-1.5')}>{field.label}</span>
