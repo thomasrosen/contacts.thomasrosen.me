@@ -1,5 +1,5 @@
 import type { Simulation } from 'd3-force'
-import { Building2, Eye, Maximize, Minus, PanelLeftOpen, Plus, UserPlus } from 'lucide-react'
+import { Building2, Eye, Loader2, Maximize, Minus, PanelLeftOpen, Plus, UserPlus } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -12,11 +12,12 @@ import { filteredIds, filteredLinks } from '@/model/filter'
 import { categoryOf, createThing, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
+import { categoryWeight, graphAnchors } from '@/model/graphAnchors'
 import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
 import { StatsButton } from './Stats'
-import { computeLayout, configure, fitView, newSimulation, radius, type LayoutEdge, type LayoutNode, type LayoutRequest } from './graphLayout'
+import { boxOf, computeLayout, dragSimulation, fitView, radius, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
 
 type Node = LayoutNode
 /** One drawn line per category between two nodes (direction relative to a → b). */
@@ -30,7 +31,9 @@ const MIN_ZOOM = 0.03
 // ------------------------------------------------------------------ view settings (this browser only)
 
 export type CatMode = 'hidden' | 'normal' | 'prominent'
-type GraphView = { cats: Record<string, CatMode>; v?: number }
+/** lines of core members: as all others, faint (until emphasised), or hidden (until emphasised) */
+export type CoreLines = 'normal' | 'faint' | 'hidden'
+type GraphView = { cats: Record<string, CatMode>; coreLines?: CoreLines; v?: number }
 /** Bump to reset the saved per-category modes once (v2: everything "Hervor" by default). */
 const VIEW_VERSION = 2
 const loadView = (): GraphView => {
@@ -78,6 +81,33 @@ function layoutWorker() {
 
 // ------------------------------------------------------------------ drawing helpers
 
+let measureCtx: CanvasRenderingContext2D | null = null
+/** width of a text in px, as the canvas draws it */
+function textWidth(text: string, font: string) {
+  if (!text) return 0
+  measureCtx ??= document.createElement('canvas').getContext('2d')
+  if (!measureCtx) return text.length * 6.6
+  measureCtx.font = font
+  return measureCtx.measureText(text).width
+}
+
+/** Convex hull (monotone chain) of points. */
+function hull(points: { x: number; y: number }[]) {
+  const p = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+  if (p.length < 3) return p
+  const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+  const lower: typeof p = [], upper: typeof p = []
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop()
+    lower.push(q)
+  }
+  for (let i = p.length - 1; i >= 0; i--) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p[i]) <= 0) upper.pop()
+    upper.push(p[i])
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)]
+}
+
 type Ctx2D = CanvasRenderingContext2D
 type Colors = { fg: string; muted: string; font: string; halo: string }
 
@@ -116,18 +146,20 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, selection, clickThing, select, filter, setFilter, listOpen, setListOpen } = useApp()
+  const { doc, provider, status, selection, clickThing, select, filter, setFilter, listOpen, setListOpen } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stamp = useMemo(() => docStamp(doc, { links: true, keys: VISIBLE_KEYS }) ?? 'v' + version, [doc, version])
+  const stamp = useMemo(() => docStamp(doc, { links: true, keys: [...VISIBLE_KEYS, 'adr'] }) ?? 'v' + version, [doc, version])
   const { things, core } = getRoots(doc)
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [hover, setHover] = useState<{ node?: string; pair?: string } | null>(null)
   const [gv, setGv] = useState<GraphView>(loadView)
   const [empty, setEmpty] = useState(false)
+  /** the first layout is still being computed */
+  const [laying, setLaying] = useState(true)
   useEffect(() => {
     try {
       localStorage.setItem('graphView', JSON.stringify(gv))
@@ -136,6 +168,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
   }, [gv])
   const modeOf = (cat: string): CatMode => gv.cats[cat] ?? 'prominent'
+  const coreLines: CoreLines = gv.coreLines ?? 'normal'
 
   // ---------------------------------------------------------------- data (only when the document or filters change)
   const data = useMemo(() => {
@@ -159,7 +192,6 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const lineMap = new Map([...pairs.entries()].map(([key, p]) => [key, linesFor(cat, p.a, p.links, (c) => gv.cats[c] ?? 'prominent')]))
     const degree = new Map<string, number>()
     for (const p of pairs.values()) for (const id of [p.a, p.b]) degree.set(id, (degree.get(id) ?? 0) + 1)
-    const signature = nodeIds.map((id) => id + (core.has(id) ? '*' : '')).join(',') + '|' + [...pairs.keys()].join(',')
     // names, hints, initials and photos are computed lazily, only for nodes that get drawn with them
     const lazy = <T,>(f: (id: string) => T) => {
       const cache = new Map<string, T>()
@@ -174,7 +206,14 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       initials: lazy((id) => initials(things.get(id))),
       photo: lazy((id) => currentPhoto(things.get(id))),
     }
-    return { nodeIds, visible, pairs, lineMap, degree, signature, label }
+    // layout input: connection weights by category, shared traits (anchors), sizes of the names
+    const weightOf = (p: Pair) => [...new Set(p.links.map((l) => l.category))].reduce((s, c) => s + categoryWeight(c), 0)
+    const anchors = graphAnchors(doc, visible, (id) => core.has(id))
+    const signature =
+      nodeIds.map((id) => id + (core.has(id) ? '*' : '') + ':' + label.name(id) + ':' + label.hint(id)).join(',') +
+      '|' + [...pairs.entries()].map(([key, p]) => key + ':' + weightOf(p)).join(',') +
+      '|' + anchors.map((a) => a.id + ':' + a.members.join(',')).join(';')
+    return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, stamp, filter, gv])
 
@@ -197,9 +236,13 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     grad: null as null | { person: CanvasGradient; org: CanvasGradient },
     fitted: false,
     raf: 0,
-    sim: null as Simulation<Node, LayoutEdge> | null,
-    simDirty: true,
+    sim: null as Simulation<Node, undefined> | null,
     simRunning: false,
+    /** top-level groups of the layout, and where their names were drawn (screen) */
+    groups: [] as LayoutGroup[],
+    groupRects: [] as { g: number; x0: number; y0: number; x1: number; y1: number }[],
+    hoverGroup: -1,
+    coreLines: 'normal' as CoreLines,
   }).current
 
   /** starts the animation loop (draws the next frame); set once the canvas is ready */
@@ -208,17 +251,31 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // ---------------------------------------------------------------- layout (background) when the structure changes
   const seq = useRef(0)
   useEffect(() => {
-    const { nodeIds, pairs, lineMap, degree, label } = data
+    const { nodeIds, pairs, degree, label, anchors, weightOf } = data
+    const font = st.colors.font
     const req: LayoutRequest = {
       ids: nodeIds,
-      info: nodeIds.map((id) => ({ core: core.has(id), org: kindOf(things.get(id)) === KIND.org, label: label.name(id), degree: degree.get(id) ?? 0 })),
-      pairs: [...pairs.entries()].map(([key, p]) => ({ key, a: p.a, b: p.b, weight: lineMap.get(key)?.length ?? 1 })),
+      // names are measured as drawn (bold when emphasised: a little wider)
+      info: nodeIds.map((id) => ({
+        core: core.has(id),
+        org: kindOf(things.get(id)) === KIND.org,
+        label: label.name(id),
+        degree: degree.get(id) ?? 0,
+        nameW: textWidth(label.name(id), `600 12px ${font}`),
+        hintW: textWidth(label.hint(id), `400 10px ${font}`),
+      })),
+      pairs: [...pairs.entries()].map(([key, p]) => ({ key, a: p.a, b: p.b, weight: weightOf(p) })),
+      anchors,
       previous: [...st.nodes.values()].map((n) => [n.id, n.x ?? 0, n.y ?? 0]),
       first: !st.fitted,
     }
     const mine = ++seq.current
-    const apply = (nodes: Node[]) => {
+    const apply = ({ nodes, groups }: LayoutResult) => {
       if (mine !== seq.current) return // a newer layout is on its way
+      st.sim?.stop()
+      st.simRunning = false
+      st.groups = groups
+      st.hoverGroup = -1
       const prev = st.nodes
       st.nodes = new Map(nodes.map((n) => {
         const old = prev.get(n.id)
@@ -226,19 +283,18 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         return [n.id, n]
       }))
       st.edges = req.pairs.map((p) => ({ key: p.key, a: p.a, b: p.b }))
-      st.simDirty = true
       setEmpty(nodes.length === 0)
+      setLaying(nodes.length === 0)
       if (!st.fitted && nodes.length && st.size.w >= 50) {
         st.fitted = true
-        st.view = fitView(nodes, st.size.w, st.size.h)
+        st.view = fitView(nodes, st.size.w, st.size.h, st.groups)
       }
       updateTargets()
       kickRef.current()
     }
     const w = layoutWorker()
     if (!w) return apply(computeLayout(req))
-    // big networks get the starting positions first, then the settled layout
-    const onMessage = (e: MessageEvent<{ seq: number; nodes: Node[] }>) => e.data.seq === mine && apply(e.data.nodes)
+    const onMessage = (e: MessageEvent<LayoutResult & { seq: number }>) => e.data.seq === mine && apply(e.data)
     w.addEventListener('message', onMessage)
     w.postMessage({ ...req, seq: mine })
     return () => w.removeEventListener('message', onMessage)
@@ -323,6 +379,12 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   }
 
   useEffect(() => {
+    st.coreLines = coreLines
+    kickRef.current()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coreLines])
+
+  useEffect(() => {
     st.data = data
     st.emphasis = emphasis
     st.expanded = selection.kind === 'pair' ? pairKey(selection.a, selection.b) : null
@@ -396,11 +458,37 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       const disp = (id: string) => anim.nodes.get(id)
       const rOf = (n: Node, d: NA) => radius(n) * nodeScale * d.s
 
+      // the group whose name is under the pointer: a soft area around its members
+      if (st.hoverGroup >= 0) {
+        const corners: { x: number; y: number }[] = []
+        for (const n of nodes.values()) {
+          const d = disp(n.id)
+          if (n.group !== st.hoverGroup || !d) continue
+          const b = boxOf(n)
+          corners.push({ x: d.x - b.hw, y: d.y - b.top }, { x: d.x + b.hw, y: d.y - b.top }, { x: d.x - b.hw, y: d.y + b.bottom }, { x: d.x + b.hw, y: d.y + b.bottom })
+        }
+        const pts = hull(corners)
+        if (pts.length >= 3) {
+          c.beginPath()
+          pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)))
+          c.closePath()
+          c.fillStyle = c.strokeStyle = '#e8edf3'
+          c.lineWidth = 36
+          c.lineJoin = 'round'
+          c.fill()
+          c.stroke()
+        }
+      }
+
       // lines
       for (const e of st.edges) {
         const sN = nodes.get(e.a), tN = nodes.get(e.b)
         const s = disp(e.a), t = disp(e.b), ea = anim.edges.get(e.key)
         if (!sN || !tN || !s || !t || !ea || ea.o < 0.01) continue
+        // lines of core members: maybe faint or hidden (unless emphasised)
+        const coreEdge = (sN.core || tN.core) && !em?.edges.has(e.key)
+        if (coreEdge && st.coreLines === 'hidden') continue
+        const fade = coreEdge && st.coreLines === 'faint' ? 0.15 : 1
         if (Math.max(s.x, t.x) < x0 || Math.min(s.x, t.x) > x1 || Math.max(s.y, t.y) < y0 || Math.min(s.y, t.y) > y1) continue
         const lines = data.lineMap.get(e.key) ?? []
         const dx = t.x - s.x, dy = t.y - s.y
@@ -412,7 +500,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         const rs = rOf(sN, s) + 3 * screen, rt = rOf(tN, t) + 3 * screen
         const sw = lineW * ea.w * (1 + ea.open * 0.25)
         const tiny = sw * k < 0.6 // thinner than a pixel on screen: no arrows
-        c.globalAlpha = ea.o
+        c.globalAlpha = ea.o * fade
         lines.forEach((ln, i) => {
           const off = (i - (lines.length - 1) / 2) * apart
           const endOff = (i - (lines.length - 1) / 2) * 3 * screen * (1 - ea.open)
@@ -436,7 +524,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
             const readable = angle > Math.PI / 2 || angle < -Math.PI / 2 ? angle + Math.PI : angle
             const fs = 10 * screen
             c.save()
-            c.globalAlpha = ea.o * ea.open
+            c.globalAlpha = ea.o * fade * ea.open
             c.translate(mx, my)
             c.rotate(readable)
             c.font = `500 ${fs}px ${colors.font}`
@@ -466,7 +554,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         const sel = selected.includes(n.id)
         const other = focusColor.get(n.id)
         const emph = em?.nodes.has(n.id)
-        const withName = showNames || n.core || sel || emph
+        const withName = showNames
         const lab = data.label
         c.globalAlpha = d.o
         if (other) {
@@ -539,6 +627,70 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         }
       }
       c.globalAlpha = 1
+
+      // zoomed out: names of the groups, and as many names of people as fit without overlapping
+      // (most important first: core members, selected, emphasised, best connected)
+      c.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const toScreen = (x: number, y: number) => ({ x: w / 2 + vx + x * k, y: h / 2 + vy + y * k })
+      const taken: { x0: number; y0: number; x1: number; y1: number }[] = []
+      const free = (r: { x0: number; y0: number; x1: number; y1: number }) => !taken.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)
+      st.groupRects = []
+      const groupAlpha = Math.max(0, Math.min(1, (0.8 - k) / 0.3))
+      if (groupAlpha > 0.02 || st.hoverGroup >= 0) {
+        c.textAlign = 'center'
+        c.textBaseline = 'alphabetic'
+        st.groups.forEach((g, gi) => {
+          const hot = gi === st.hoverGroup
+          const p = toScreen(g.x, g.y - g.r)
+          const fs = hot ? 15 : 14
+          c.font = `600 ${fs}px ${colors.font}`
+          const tw = c.measureText(g.label).width
+          const rect = { x0: p.x - tw / 2 - 6, y0: p.y - fs - 4, x1: p.x + tw / 2 + 6, y1: p.y + 4 }
+          if (rect.x1 < 0 || rect.x0 > w || rect.y1 < 0 || rect.y0 > h) return
+          if (!hot && !free(rect)) return
+          taken.push(rect)
+          st.groupRects.push({ g: gi, ...rect })
+          c.globalAlpha = hot ? 1 : groupAlpha
+          c.strokeStyle = colors.halo
+          c.lineWidth = 4
+          c.lineJoin = 'round'
+          c.strokeText(g.label, p.x, p.y)
+          c.fillStyle = hot ? colors.fg : colors.muted
+          c.fillText(g.label, p.x, p.y)
+        })
+      }
+      if (!showNames) {
+        const lab = data.label
+        const cand: { n: Node; d: NA; prio: number; must: boolean }[] = []
+        for (const n of nodes.values()) {
+          const d = disp(n.id)
+          if (!d || d.o < 0.3 || d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue
+          const must = n.core || selected.includes(n.id) || !!em?.nodes.has(n.id)
+          if (!must && k < 0.12) continue
+          cand.push({ n, d, must, prio: (must ? 1e6 : 0) + n.degree })
+        }
+        cand.sort((a, b) => b.prio - a.prio || (a.n.id < b.n.id ? -1 : 1))
+        c.font = `400 11px ${colors.font}`
+        c.lineWidth = 3
+        let shown = 0
+        for (const { n, d, must } of cand) {
+          if (!must && shown >= 300) break
+          const p = toScreen(d.x, d.y)
+          const rs = rOf(n, d) * k
+          const tw = (n.nameW * 11) / 12
+          const rect = { x0: p.x - tw / 2 - 3, y0: p.y + rs + 1, x1: p.x + tw / 2 + 3, y1: p.y + rs + 16 }
+          if (!must && !free(rect)) continue
+          taken.push(rect)
+          shown++
+          c.globalAlpha = d.o
+          const name = lab.name(n.id)
+          c.strokeStyle = colors.halo
+          c.strokeText(name, p.x, p.y + rs + 12)
+          c.fillStyle = colors.fg
+          c.fillText(name, p.x, p.y + rs + 12)
+        }
+      }
+      c.globalAlpha = 1
     }
 
     /** one animation step: displayed values follow their targets; true while something moves */
@@ -593,7 +745,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       st.size = { w: e.contentRect.width, h: e.contentRect.height }
       if (!st.fitted && st.nodes.size && st.size.w >= 50) {
         st.fitted = true
-        st.view = fitView([...st.nodes.values()], st.size.w, st.size.h)
+        st.view = fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups)
       }
       draw()
       kickRef.current()
@@ -648,6 +800,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     for (const e of st.edges) {
       const s = st.anim.nodes.get(e.a), t = st.anim.nodes.get(e.b), ea = st.anim.edges.get(e.key)
       if (!s || !t || !ea || ea.o < 0.05) continue
+      if (st.coreLines === 'hidden' && (st.nodes.get(e.a)?.core || st.nodes.get(e.b)?.core) && !st.emphasis?.edges.has(e.key)) continue
       const lines = st.data.lineMap.get(e.key)?.length ?? 1
       const tol = (lines * (3 + ea.open * 26) * screen + 14 / k) / 2
       const dx = t.x - s.x, dy = t.y - s.y
@@ -693,21 +846,40 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  /** The live simulation, only for dragging a node (the layout itself comes from the worker). */
-  const dragSim = () => {
+  /** The name of a group (zoomed out) under the pointer. */
+  const groupAt = (clientX: number, clientY: number) => {
+    const r = containerRef.current!.getBoundingClientRect()
+    const x = clientX - r.left, y = clientY - r.top
+    return st.groupRects.find((g) => x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1)?.g ?? -1
+  }
+  const setHoverGroup = (g: number) => {
+    if (st.hoverGroup === g) return
+    st.hoverGroup = g
+    kickRef.current()
+  }
+  /** Zoom to a group (click on its name). */
+  const showGroup = (g: number) => {
+    const members = [...st.nodes.values()].filter((n) => n.group === g)
+    if (!members.length) return
+    const v = fitView(members, st.size.w, st.size.h)
+    setView(() => ({ ...v, k: Math.min(v.k, 1.2) }))
+  }
+
+  /**
+   * The live simulation while a node is dragged (the layout itself comes from the worker): only
+   * the node and its direct contacts move, everything else stays where it is.
+   */
+  const dragSim = (id: string) => {
     if (!st.sim) {
-      st.sim = newSimulation().on('tick', () => kickRef.current())
+      st.sim = dragSimulation([...st.nodes.values()], st.edges, id)
+      st.sim.on('tick', () => kickRef.current())
       st.sim.on('end', () => (st.simRunning = false))
-    }
-    if (st.simDirty) {
-      configure(st.sim, [...st.nodes.values()], st.edges.map((e) => ({ ...e, weight: st.data.lineMap.get(e.key)?.length ?? 1, source: e.a, target: e.b })))
-      st.simDirty = false
     }
     return st.sim
   }
 
   const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const drag = useRef<{ kind: 'pan' | 'node' | 'pinch'; id?: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; d0?: number; m0?: { x: number; y: number }; v0?: ViewT } | null>(null)
+  const drag = useRef<{ kind: 'pan' | 'node' | 'pinch'; id?: string; group?: number; sx: number; sy: number; ox: number; oy: number; moved: boolean; d0?: number; m0?: { x: number; y: number }; v0?: ViewT } | null>(null)
   const pinchInfo = () => {
     const [a, b] = [...pointers.current.values()]
     return { d: Math.hypot(a.x - b.x, a.y - b.y), m: local((a.x + b.x) / 2, (a.y + b.y) / 2) }
@@ -727,6 +899,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       drag.current = { kind: 'pinch', sx: 0, sy: 0, ox: 0, oy: 0, moved: true, d0: d, m0: m, v0: st.view }
       return
     }
+    const g = groupAt(e.clientX, e.clientY)
+    if (g >= 0) {
+      drag.current = { kind: 'pan', group: g, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
+      return
+    }
     const h = hitTest(e.clientX, e.clientY)
     if (h?.node) {
       const n = st.nodes.get(h.node)!
@@ -739,9 +916,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const d = drag.current
     if (!d) {
       if (e.pointerType !== 'mouse') return
-      const h = hitTest(e.clientX, e.clientY)
+      const g = groupAt(e.clientX, e.clientY)
+      setHoverGroup(g)
+      const h = g >= 0 ? null : hitTest(e.clientX, e.clientY)
       const key = h?.node ? 'n' + h.node : h?.pair ? 'p' + h.pair : ''
-      containerRef.current!.style.cursor = key ? 'pointer' : ''
+      containerRef.current!.style.cursor = key || g >= 0 ? 'pointer' : ''
       if (key !== lastHover.current) {
         lastHover.current = key
         setHover(h)
@@ -761,9 +940,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     if (d.kind === 'pan') {
       if (d.moved) setView((v) => ({ ...v, x: d.ox + dx, y: d.oy + dy }))
     } else if (d.moved) {
-      const sim = dragSim()
       const n = st.nodes.get(d.id!)
       if (!n) return
+      const sim = dragSim(n.id)
       const p = toGraph(e.clientX, e.clientY)
       n.fx = p.x
       n.fy = p.y
@@ -783,19 +962,28 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     if (!d) return
     if (d.kind === 'node') {
       const n = st.nodes.get(d.id!)
-      if (n) {
-        n.fx = null
-        n.fy = null
-      }
-      st.sim?.alphaTarget(0)
-      if (d.moved)
-        setTimeout(() => {
-          st.sim?.stop()
+      const sim = st.sim
+      sim?.alphaTarget(0)
+      // the node stays where it was dropped; its contacts settle for a moment
+      const release = () => {
+        sim?.stop()
+        if (st.sim === sim) {
+          st.sim = null
           st.simRunning = false
-        }, 1200)
-      else clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
+        }
+        if (n) {
+          n.fx = null
+          n.fy = null
+        }
+      }
+      if (d.moved) setTimeout(release, 900)
+      else {
+        release()
+        clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
+      }
     } else if (!d.moved) {
-      if (d.id) {
+      if (d.group != null) showGroup(d.group)
+      else if (d.id) {
         const [a, b] = d.id.split('|')
         select({ kind: 'pair', a, b })
       } else select({ kind: 'none' })
@@ -814,12 +1002,21 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         if (e.pointerType !== 'mouse' || drag.current) return
         lastHover.current = ''
         setHover(null)
+        setHoverGroup(-1)
       }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-      {empty && (
-        <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-          {filter.categories.length || filter.coreOnly ? 'Keine Treffer für den Filter.' : 'Noch keine Kontakte.'}
+      {(empty || laying) && (
+        <p className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+          {!empty || !(provider.synced || status.lastSyncAt > 0) ? (
+            <>
+              <Loader2 className="size-4 animate-spin" /> {empty ? 'Kontakte werden geladen…' : 'Layout wird berechnet…'}
+            </>
+          ) : filter.categories.length || filter.coreOnly ? (
+            'Keine Treffer für den Filter.'
+          ) : (
+            'Noch keine Kontakte.'
+          )}
         </p>
       )}
       <div className="absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }} onPointerDown={(e) => e.stopPropagation()}>
@@ -839,6 +1036,20 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
               Organisationen anzeigen
               <Switch checked={filter.showOrgs} onCheckedChange={(v) => setFilter({ ...filter, showOrgs: v })} />
             </label>
+            <div className="mb-3 flex min-w-0 items-center gap-2 text-sm">
+              <span className="min-w-0 flex-1">Linien der Kernmitglieder</span>
+              <div className="inline-flex shrink-0 rounded-md bg-muted p-0.5 text-xs">
+                {(['hidden', 'faint', 'normal'] as CoreLines[]).map((m) => (
+                  <button
+                    key={m}
+                    className={cn('rounded px-1.5 py-1 text-muted-foreground', coreLines === m && 'bg-background text-foreground shadow-xs')}
+                    onClick={() => setGv((g) => ({ ...g, coreLines: m }))}
+                  >
+                    {m === 'hidden' ? 'Aus' : m === 'faint' ? 'Blass' : 'Normal'}
+                  </button>
+                ))}
+              </div>
+            </div>
             <p className="mb-1.5 text-xs font-medium text-muted-foreground">Verbindungen</p>
             <div className="grid max-h-[50vh] min-w-0 grid-cols-1 gap-1.5 overflow-x-hidden overflow-y-auto">
               {liveCategories(doc).map((c) => (
@@ -874,7 +1085,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8)}>
           <Minus />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Alles zeigen" onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h))}>
+        <Button variant="ghost" size="icon" className="rounded-none" title="Alles zeigen" onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
           <Maximize />
         </Button>
       </div>
