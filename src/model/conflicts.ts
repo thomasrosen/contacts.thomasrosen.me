@@ -25,7 +25,38 @@ const writeDelay = () => 1000 + Math.random() * 3000
 
 const idKey = (id: Y.ID) => `${id.client}:${id.clock}`
 
-type Found = { prop: YProp; field: string; value: string; id: string; at: number }
+type Found = {
+  prop: YProp
+  field: string
+  value: string
+  id: string
+  at: number
+  /** who typed the dropped value, if this transaction shows it */
+  by?: string
+  /** the value that won, and who wrote it (the stamp `updatedBy` is resolved separately and may name the other one) */
+  winner?: string
+  winnerBy?: string
+}
+
+/**
+ * Who wrote what, from the `updatedBy` writes visible in this transaction: client id → person.
+ * Also the item `updatedBy` currently comes from.
+ */
+function stampAuthors(prop: Y.Map<unknown>) {
+  const byClient = new Map<number, string>()
+  const byId = new Map<string, string>()
+  const current = prop._map.get('updatedBy')
+  let item: Y.Item | null = current ?? null
+  for (let steps = 0; item && steps < MAX_WALK; steps++, item = item.left) {
+    if (!(item.content instanceof Y.ContentAny)) continue
+    const content = item.content.getContent()
+    const v = content[content.length - 1]
+    if (typeof v !== 'string') continue
+    if (!byClient.has(item.id.client)) byClient.set(item.id.client, v)
+    byId.set(idKey(Y.createID(item.id.client, item.id.clock + item.length - 1)), v)
+  }
+  return { byClient, byId, current }
+}
 
 /** Plain-string values that lost a concurrent write in this transaction. */
 export function findConflicts(tr: Y.Transaction): Found[] {
@@ -54,7 +85,26 @@ export function findConflicts(tr: Y.Transaction): Found[] {
         if (typeof value !== 'string') continue
         const winner = current.content instanceof Y.ContentAny ? current.content.getContent()[0] : undefined
         if (value === winner) continue
-        out.push({ prop: type as YProp, field, value, id: idKey(lastId), at: Date.now() })
+        const authors = stampAuthors(type)
+        // the stamp is only written when the person changes: if the loser's stamp is the current
+        // one, the winner kept the stamp from before, i.e. the one the loser's replaced
+        const stampOrigin = authors.current?.origin
+        const winnerBy =
+          authors.byClient.get(current.id.client) ??
+          (authors.current?.id.client === item.id.client && stampOrigin ? authors.byId.get(idKey(stampOrigin)) : undefined)
+        out.push({
+          prop: type as YProp,
+          field,
+          value,
+          id: idKey(lastId),
+          at: Date.now(),
+          // likewise: a loser who was the last editor already wrote no stamp, it is the one the winner's replaced
+          by:
+            authors.byClient.get(item.id.client) ??
+            (authors.current?.id.client === current.id.client && stampOrigin ? authors.byId.get(idKey(stampOrigin)) : undefined),
+          winner: typeof winner === 'string' ? winner : undefined,
+          winnerBy,
+        })
       }
     }
   }
@@ -91,6 +141,7 @@ function record(doc: Y.Doc, found: Found[]) {
         label: f.field === 'label' ? f.value : current('label'),
         comment: f.field === 'comment' ? f.value : current('comment'),
         at: f.at,
+        by: f.by,
         conflict: f.id,
         field: f.field,
         ...(Object.keys(extra).length ? { extra } : {}),
@@ -102,12 +153,14 @@ function record(doc: Y.Doc, found: Found[]) {
         p.set('history', h)
       }
       h.push([entry])
+      // "changed by" should name whoever wrote the value that stayed
+      if (f.winnerBy && current(f.field) === f.winner && p.get('updatedBy') !== f.winnerBy) p.set('updatedBy', f.winnerBy)
     }
   }, 'conflict')
 }
 
 /** Watch a document for dropped concurrent values (from other devices) and keep them. Returns a stop function. */
-export function keepConflictLosers(doc: Y.Doc, delay = writeDelay) {
+export function keepConflictLosers(doc: Y.Doc, delay = writeDelay, unsureExtra = 3000) {
   let queue: Found[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
   const onTransaction = (tr: Y.Transaction) => {
@@ -115,13 +168,14 @@ export function keepConflictLosers(doc: Y.Doc, delay = writeDelay) {
     const found = findConflicts(tr)
     if (!found.length) return
     queue.push(...found)
+    // a device that cannot tell who typed the dropped value waits longer: one that can usually writes first
     if (timer === undefined)
       timer = setTimeout(() => {
         timer = undefined
         const batch = queue
         queue = []
         record(doc, batch)
-      }, delay())
+      }, delay() + (found.some((f) => !f.by) ? unsureExtra : 0))
   }
   doc.on('afterTransaction', onTransaction)
   return () => {

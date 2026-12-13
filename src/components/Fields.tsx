@@ -69,7 +69,8 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                   {h.comment && <span className="block text-muted-foreground italic">{h.comment}</span>}
                   {h.conflict ? (
                     <span className="text-[10px] text-amber-700 dark:text-amber-400">
-                      Gleichzeitig {CONFLICT_FIELD[h.field ?? 'value'] ?? 'geändert'}, dieser Wert wurde überschrieben · {fmtTime(h.at)}
+                      Gleichzeitig {CONFLICT_FIELD[h.field ?? 'value'] ?? 'geändert'}
+                      {h.by ? ` von ${whoName(doc, h.by)}` : ''}, dieser Wert wurde überschrieben · {fmtTime(h.at)}
                     </span>
                   ) : (
                     <span className="text-[10px] text-muted-foreground">
