@@ -4,7 +4,7 @@ import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { matchesName } from '@/model/filter'
-import { createThing, displayName, liveThings, uid } from '@/model/ops'
+import { createThing, displayName, liveThings, personSubInfo, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -19,7 +19,7 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
   const [family, setFamily] = useState('')
   const people = liveThings(doc, KIND.person)
     .filter(([, t]) => matchesName(t, q))
-    .map(([id, t]) => ({ id, t, name: displayName(t), legacy: id.startsWith('user-') }))
+    .map(([id, t]) => ({ id, t, name: displayName(t), legacy: id.startsWith('user-'), sub: personSubInfo(doc, id, t) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'))
 
   return (
@@ -33,12 +33,14 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
           <>
             <Input autoFocus className="h-10 text-base" placeholder="Namen suchen…" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="-mx-2 min-h-0 flex-1 overflow-y-auto" style={{ maxHeight: '55svh' }}>
-              {people.map(({ id, t, name, legacy }) => (
+              {people.map(({ id, t, name, legacy, sub }) => (
                 <button key={id} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted" onClick={() => onPick(id)}>
                   <ThingAvatar thing={t} size={36} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{name}</span>
-                    {legacy && <span className="block text-xs text-muted-foreground">früherer Benutzername</span>}
+                    {(legacy || sub) && (
+                      <span className="block truncate text-xs text-muted-foreground">{legacy ? 'früherer Benutzername' : sub}</span>
+                    )}
                   </span>
                 </button>
               ))}

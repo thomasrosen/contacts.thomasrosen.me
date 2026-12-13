@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 import { mutedOf } from './colors'
-import { comparePeriods, periodSortKey } from './period'
+import { comparePeriods, parsePartialDate, periodSortKey } from './period'
 import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, type YThing } from './schema'
 
 /*
@@ -242,32 +242,44 @@ export function initials(t: YThing | undefined) {
 }
 
 /**
- * Short hint shown under a person in the graph: nickname, else @instagram (or another profile),
- * else the city of the first address, else the biggest organisation, else the first line of the
- * notes. Never phone numbers.
+ * The organisation shown under a person: the oldest connection that is still ongoing (no end
+ * date), i.e. where the person has been the longest. Undated connections count as ongoing and
+ * come after the dated ones (bigger organisation first). Ended connections are never shown.
+ * Falls back to the free-text `org` field.
  */
-export function personHint(doc: Y.Doc, id: string, t: YThing | undefined) {
-  if (!t || kindOf(t) !== KIND.person) return ''
+export function currentOrgName(doc: Y.Doc, id: string, t: YThing | undefined) {
+  const startKey = (l: Link) => {
+    const s = parsePartialDate(val(l.t, 'start'))
+    return s ? s.y * 12 + (s.m ?? 1) - 1 : Infinity
+  }
+  const best = orgLinksOf(doc, id)
+    .filter((x) => !val(x.l.t, 'end').trim())
+    .map((x, i) => ({ ...x, i, start: startKey(x.l) }))
+    .sort((a, b) => (a.start === b.start ? a.i - b.i : a.start - b.start))[0]
+  return best?.name ?? val(t, 'org').trim()
+}
+
+/**
+ * The parts of a person's sub-info, in order: nickname, @instagram (or another profile),
+ * current organisation (see currentOrgName). Empty parts and parts equal to the name are left out.
+ */
+export function personSubInfoParts(doc: Y.Doc, id: string, t: YThing | undefined): string[] {
+  if (!t || kindOf(t) !== KIND.person) return []
   const name = displayName(t)
-  const nick = val(t, 'nickname')
-  if (nick && nick !== name) return nick
+  const nick = val(t, 'nickname').trim()
   const socials = propsOf(t, 'social').filter(([, p]) => propValue(p).trim())
   const insta = socials.find(([, p]) => String(p.get('label') ?? '').toLowerCase() === 'instagram') ?? socials[0]
-  if (insta) {
-    const h = '@' + propValue(insta[1]).trim().replace(/^@/, '')
-    if (h !== name) return h
-  }
-  const adr = val(t, 'adr')
-  if (adr) {
-    const city = adr.split(',').pop()!.replace(/\b\d{4,5}\b/g, '').trim()
-    if (city) return city
-  }
-  const org = orgLinksOf(doc, id)[0]
-  if (org) return org.name
-  const note = propsOf(t, 'note')
-    .map(([, p]) => propValue(p).trim())
-    .find(Boolean)
-  return note ? note.split('\n')[0].slice(0, 40) + (note.split('\n')[0].length > 40 ? '…' : '') : ''
+  const handle = insta ? '@' + propValue(insta[1]).trim().replace(/^@/, '') : ''
+  return [nick, handle, currentOrgName(doc, id, t)].filter((x) => x && x !== name)
+}
+
+/**
+ * Sub-info under a person, the same everywhere. `full` (lists, detail view): all parts joined
+ * with " • ". `short` (graph): only the first part that has content.
+ */
+export function personSubInfo(doc: Y.Doc, id: string, t: YThing | undefined, variant: 'full' | 'short' = 'full') {
+  const parts = personSubInfoParts(doc, id, t)
+  return variant === 'short' ? (parts[0] ?? '') : parts.join(' • ')
 }
 
 // ---------------------------------------------------------------- who changed something
@@ -494,26 +506,6 @@ export function orgLinksOf(doc: Y.Doc, id: string) {
     .filter((x) => kindOf(things.get(x.orgId)) === KIND.org)
     .map((x) => ({ ...x, name: displayName(things.get(x.orgId)), size: size(x.orgId) }))
     .sort((a, b) => b.size - a.size || a.name.localeCompare(b.name, 'de'))
-}
-
-/**
- * "Frontend Developer bei Firma · arbeitet bei Verein": one entry per organisation, the most
- * recent connection first (ongoing on top), undated ones by size. With a role, the role is shown.
- */
-export function orgSummary(doc: Y.Doc, id: string) {
-  const best = new Map<string, { l: Link; name: string }>()
-  for (const x of orgLinksOf(doc, id)) {
-    const cur = best.get(x.orgId)
-    if (!cur || comparePeriods(linkPeriodKey(x.l), linkPeriodKey(cur.l)) < 0) best.set(x.orgId, { l: x.l, name: x.name })
-  }
-  return [...best.values()]
-    .map((x, i) => ({ ...x, i }))
-    .sort((a, b) => comparePeriods(linkPeriodKey(a.l), linkPeriodKey(b.l)) || a.i - b.i)
-    .map(({ l, name }) => {
-      const role = val(l.t, 'role').trim()
-      return role ? `${role} bei ${name}` : `${categoryOf(doc, l.category).label} ${name}`
-    })
-    .join(' · ')
 }
 
 /** Find an organisation by name (case-insensitive) or create it. */
