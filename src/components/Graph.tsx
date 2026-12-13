@@ -33,7 +33,7 @@ const MIN_ZOOM = 0.03
 export type CatMode = 'hidden' | 'normal' | 'prominent'
 /** lines of core members: as all others, faint (until emphasised), or hidden (until emphasised) */
 export type CoreLines = 'normal' | 'faint' | 'hidden'
-type GraphView = { cats: Record<string, CatMode>; coreLines?: CoreLines; v?: number }
+type GraphView = { cats: Record<string, CatMode>; coreLines?: CoreLines; groupNames?: boolean; v?: number }
 /** Bump to reset the saved per-category modes once (v2: everything "Hervor" by default). */
 const VIEW_VERSION = 2
 const loadView = (): GraphView => {
@@ -169,6 +169,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   }, [gv])
   const modeOf = (cat: string): CatMode => gv.cats[cat] ?? 'prominent'
   const coreLines: CoreLines = gv.coreLines ?? 'normal'
+  const groupNames = gv.groupNames ?? false
 
   // ---------------------------------------------------------------- data (only when the document or filters change)
   const data = useMemo(() => {
@@ -243,6 +244,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     groupRects: [] as { g: number; x0: number; y0: number; x1: number; y1: number }[],
     hoverGroup: -1,
     coreLines: 'normal' as CoreLines,
+    groupNames: false,
   }).current
 
   /** starts the animation loop (draws the next frame); set once the canvas is ready */
@@ -380,9 +382,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
 
   useEffect(() => {
     st.coreLines = coreLines
+    st.groupNames = groupNames
+    if (!groupNames) st.hoverGroup = -1
     kickRef.current()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coreLines])
+  }, [coreLines, groupNames])
 
   useEffect(() => {
     st.data = data
@@ -636,7 +640,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       const free = (r: { x0: number; y0: number; x1: number; y1: number }) => !taken.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)
       st.groupRects = []
       const groupAlpha = Math.max(0, Math.min(1, (0.8 - k) / 0.3))
-      if (groupAlpha > 0.02 || st.hoverGroup >= 0) {
+      if (st.groupNames && (groupAlpha > 0.02 || st.hoverGroup >= 0)) {
         c.textAlign = 'center'
         c.textBaseline = 'alphabetic'
         st.groups.forEach((g, gi) => {
@@ -1035,6 +1039,10 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
             <label className="mb-3 flex items-center justify-between gap-2 text-sm">
               Organisationen anzeigen
               <Switch checked={filter.showOrgs} onCheckedChange={(v) => setFilter({ ...filter, showOrgs: v })} />
+            </label>
+            <label className="mb-3 flex items-center justify-between gap-2 text-sm">
+              Gruppennamen beim Rauszoomen
+              <Switch checked={groupNames} onCheckedChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
             </label>
             <div className="mb-3 flex min-w-0 items-center gap-2 text-sm">
               <span className="min-w-0 flex-1">Linien der Kernmitglieder</span>
