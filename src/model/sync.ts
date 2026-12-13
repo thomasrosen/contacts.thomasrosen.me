@@ -32,6 +32,13 @@ function startSyncWith(doc: Y.Doc, local: IndexeddbPersistence, key: string) {
     protocol: window.location.protocol === 'https:' ? 'wss' : 'ws',
     params: { key },
     maxBackoffTime: 5000,
+    // Connect only once the local copy is loaded: otherwise loading it from IndexedDB looks like a
+    // big local edit and the whole document is uploaded again on every page load, and the
+    // handshake would ask the server for everything instead of only what this device is missing.
+    connect: false,
+  })
+  void local.whenSynced.then(() => {
+    if (current?.provider === provider) provider.connect() // not if replaced or signed out meanwhile
   })
   const status = { lastSyncAt: Number(localStorage.getItem('lastSyncAt')) || 0 }
   const mark = () => {
@@ -101,7 +108,7 @@ export function waitForSync(timeoutMs = 6000): Promise<boolean> {
   const s = current
   if (!s) return Promise.resolve(true)
   if (s.provider.wsconnected && s.provider.synced) return Promise.resolve(true)
-  if (!s.provider.shouldConnect) s.provider.connect()
+  if (!s.provider.shouldConnect) void s.local.whenSynced.then(() => current === s && s.provider.connect())
   return new Promise((resolve) => {
     const done = (ok: boolean) => {
       clearTimeout(timer)
