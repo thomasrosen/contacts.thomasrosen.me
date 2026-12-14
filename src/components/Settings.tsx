@@ -9,6 +9,7 @@ import {
   FileUp,
   Loader2,
   LogOut,
+  Map as MapIcon,
   RefreshCw,
   Smartphone,
   Tags,
@@ -44,6 +45,7 @@ import { importVCards } from '@/model/vcard'
 import { fmtTime } from './Fields'
 import { IphoneSyncDialog } from './IphoneSync'
 import { ResetDialog, type ResetMode } from './Recovery'
+import { LoadAllDialog } from './GeoDialogs'
 import { ThingAvatar } from './ThingAvatar'
 import { onlineList, PresenceDots } from './PresenceDots'
 
@@ -129,6 +131,7 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
   const vcfRef = useRef<HTMLInputElement>(null)
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
+  const [mapsOpen, setMapsOpen] = useState(false)
   const [iphoneOpen, setIphoneOpen] = useState(false)
   const [reset, setReset] = useState<ResetMode | null>(null)
   const selectedIds = selection.kind === 'things' ? selection.ids : []
@@ -197,6 +200,9 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
           <DropdownMenuItem onClick={() => setIphoneOpen(true)}>
             <Smartphone /> Aufs iPhone (Kontakte-App)…
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setMapsOpen(true)}>
+            <MapIcon /> Karten für alle Adressen laden…
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setServerOpen(true)}>
             <Database /> Server-Backups & Speicher…
           </DropdownMenuItem>
@@ -245,6 +251,7 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
           onMessage('Backup zusammengeführt')
         }}
       />
+      <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
       <IphoneSyncDialog open={iphoneOpen} onOpenChange={setIphoneOpen} doc={doc} user={user} />
       <ResetDialog mode={reset ?? 'logout'} open={!!reset} onOpenChange={(o) => !o && setReset(null)} />
@@ -285,6 +292,7 @@ function ServerDialog({ open, onOpenChange, accessKey }: { open: boolean; onOpen
             <p className="text-muted-foreground">
               {fmtBytes(info.databaseBytes)} von {fmtBytes(info.limitBytes)} belegt · Daten {fmtBytes(info.document)} · {info.photos.n} Fotos (
               {fmtBytes(info.photos.bytes)}) · {info.backups.n} Backups ({fmtBytes(info.backups.bytes)})
+              {info.geo && ` · ${info.geo.n} Kartenorte (${fmtBytes(info.geo.bytes)})`}
             </p>
           </div>
         )}

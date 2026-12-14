@@ -1,0 +1,332 @@
+import * as maplibregl from 'maplibre-gl'
+import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
+import type { Point } from 'geojson'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import { Compass, Download, Loader2, Maximize, Minus, PanelLeftOpen, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { useApp } from '@/context'
+import { useDocVersion } from '@/hooks/useY'
+import { personColor } from '@/model/colors'
+import { filteredIds } from '@/model/filter'
+import { geoEntry, onGeoChanged, useGeoVersion } from '@/model/geoCache'
+import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
+import { peoplePlaces, placeOf, type MapPlace } from '@/model/geoPeople'
+import { currentPhoto, displayName, getThing, initials, kindOf, propsOf } from '@/model/ops'
+import { cachedPhotoSrc, photoSrc } from '@/model/photos'
+import { hasParts, partsOf } from '@/model/address'
+import { targetOf } from '@/model/geoData'
+import { CreateButtons } from './Graph'
+import { LoadAllDialog } from './GeoDialogs'
+import { MainViewSwitch } from './MainViewSwitch'
+import { COLORS, mapStyle, placeData } from './mapStyle'
+
+maplibregl.setWorkerUrl(workerUrl)
+
+type Camera = { center: [number, number]; zoom: number; bearing: number }
+const loadCamera = (): Camera | null => {
+  try {
+    return JSON.parse(localStorage.getItem('mapCamera') ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+// ---------------------------------------------------------------- people markers (HTML, Apple style)
+
+function avatar(doc: ReturnType<typeof useApp>['doc'], id: string, size: number) {
+  const t = getThing(doc, id)
+  const el = document.createElement('span')
+  const org = kindOf(t) === 'org'
+  el.className = 'map-avatar'
+  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.38)}px;border-radius:${org ? '24%' : '50%'}`
+  const photo = currentPhoto(t)
+  const show = (src: string) => {
+    el.textContent = ''
+    const img = document.createElement('img')
+    img.src = src
+    img.alt = ''
+    img.draggable = false
+    img.style.objectFit = org ? 'contain' : 'cover'
+    el.style.background = org ? '#fff' : ''
+    el.appendChild(img)
+  }
+  el.textContent = initials(t)
+  const cached = photo && cachedPhotoSrc(photo)
+  if (cached) show(cached)
+  else if (photo) void photoSrc(photo).then((s) => s && show(s))
+  return el
+}
+
+/** One marker: up to three faces, the number of people, a name below when zoomed in. */
+function markerEl(doc: ReturnType<typeof useApp>['doc'], ids: string[], title: string, label: string, selected: boolean) {
+  const el = document.createElement('button')
+  el.className = 'map-pin' + (selected ? ' is-selected' : '')
+  el.title = title
+  const faces = document.createElement('span')
+  faces.className = 'map-faces'
+  const shown = ids.slice(0, 3)
+  shown.forEach((id, i) => {
+    const a = avatar(doc, id, ids.length === 1 ? 38 : 32)
+    a.style.zIndex = String(10 - i)
+    a.style.boxShadow = `0 0 0 2.5px #fff, 0 2px 6px rgba(0,0,0,.35)`
+    if (ids.length === 1) a.style.outline = `2px solid ${personColor(id)}`
+    faces.appendChild(a)
+  })
+  el.appendChild(faces)
+  if (ids.length > 1) {
+    const n = document.createElement('span')
+    n.className = 'map-count'
+    n.textContent = String(ids.length)
+    el.appendChild(n)
+  }
+  if (label) {
+    const l = document.createElement('span')
+    l.className = 'map-label'
+    l.textContent = label
+    el.appendChild(l)
+  }
+  return el
+}
+
+const unique = (s: string) => [...new Set(String(s ?? '').split(',').filter(Boolean))]
+
+// ---------------------------------------------------------------- component
+
+/**
+ * The people on a globe (MapLibre). Only data on this device is drawn: the continents and the
+ * places that were loaded (see geoData.ts). Each person is shown at every address they have, at
+ * the most exact place known (house, street, area, town or country). Nearby places are grouped;
+ * clicking a group zooms in, clicking a place opens who is there.
+ */
+export default function WorldMap() {
+  const { doc, filter, select, selection, listOpen, setListOpen, compact } = useApp()
+  const version = useDocVersion(doc, { debounceMs: 800 })
+  const geoVersion = useGeoVersion()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<MLMap | null>(null)
+  const [ready, setReady] = useState(false)
+  const [loadAll, setLoadAll] = useState(false)
+  const [progress, setProgress] = useState<GeoProgress>({ done: 0, total: 0, failed: 0 })
+  useEffect(() => onGeoProgress(setProgress), [])
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ids = useMemo(() => filteredIds(doc, filter, { graph: true }), [doc, version, filter])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const { places, unplaced } = useMemo(() => peoplePlaces(doc, ids), [doc, ids, version, geoVersion])
+  const placesRef = useRef<MapPlace[]>(places)
+  placesRef.current = places
+  const selectedKey = selection.kind === 'adr' ? targetOf(selection.facet, selection.parts)?.key ?? null : null
+  const selectedIds = selection.kind === 'things' ? selection.ids : []
+  const selRef = useRef({ key: selectedKey, ids: selectedIds })
+  selRef.current = { key: selectedKey, ids: selectedIds }
+
+  // ---------------------------------------------------------------- the map
+  useEffect(() => {
+    const cam = loadCamera()
+    const map = new maplibregl.Map({
+      container: containerRef.current!,
+      style: mapStyle({ globe: true }),
+      center: cam?.center ?? [10, 40],
+      zoom: cam?.zoom ?? 1.6,
+      bearing: cam?.bearing ?? 0,
+      attributionControl: false,
+      renderWorldCopies: false,
+      maxZoom: 18.5,
+      minZoom: 0.6,
+      pitchWithRotate: false,
+      fadeDuration: 150,
+    })
+    map.touchZoomRotate.disableRotation()
+    mapRef.current = map
+    const markers = new Map<string, { m: maplibregl.Marker; sig: string }>()
+
+    const save = () => {
+      const c = map.getCenter()
+      localStorage.setItem('mapCamera', JSON.stringify({ center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing() }))
+    }
+
+    const syncMarkers = () => {
+      if (!map.getSource('people')) return
+      const seen = new Set<string>()
+      const zoom = map.getZoom()
+      for (const f of map.querySourceFeatures('people')) {
+        const p = f.properties as Record<string, unknown>
+        const cluster = !!p.cluster
+        const id = cluster ? `c${p.cluster_id}` : `p${p.key}`
+        if (seen.has(id)) continue
+        seen.add(id)
+        const people = unique(p.ids as string)
+        const place = cluster ? undefined : placesRef.current.find((x) => x.key === p.key)
+        const sel = selRef.current
+        const selected = (!!place && place.key === sel.key) || people.some((x) => sel.ids.includes(x))
+        const label = zoom >= 9 ? (people.length === 1 ? displayName(getThing(doc, people[0])) : (place?.entry.name ?? '')) : ''
+        const sig = `${people.join(',')}|${label}|${selected}`
+        const known = markers.get(id)
+        if (known?.sig === sig) continue
+        known?.m.remove()
+        const title = people.map((x) => displayName(getThing(doc, x))).join(', ') + (place ? ` – ${place.entry.name}` : '')
+        const el = markerEl(doc, people, title, label, selected)
+        el.addEventListener('click', (e) => {
+          e.stopPropagation()
+          if (cluster) {
+            const src = map.getSource('people') as GeoJSONSource
+            void src.getClusterExpansionZoom(p.cluster_id as number).then((z) => map.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: Math.min(z + 0.5, 18) }))
+          } else if (place) select({ kind: 'adr', facet: place.target.facet, parts: place.target.parts })
+        })
+        const coords = (f.geometry as Point).coordinates as [number, number]
+        const m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(coords).addTo(map)
+        markers.set(id, { m, sig })
+      }
+      for (const [id, { m }] of markers)
+        if (!seen.has(id)) {
+          m.remove()
+          markers.delete(id)
+        }
+    }
+    let raf = 0
+    const scheduleSync = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(syncMarkers)
+    }
+
+    map.on('load', () => {
+      map.addSource('people', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+        cluster: true,
+        clusterRadius: 44,
+        clusterMaxZoom: 17,
+        clusterProperties: { ids: [['concat', ['accumulated'], ',', ['get', 'ids']], ['get', 'ids']] },
+      })
+      // invisible: only there so the grouped points can be read for the HTML markers
+      map.addLayer({ id: 'people', type: 'circle', source: 'people', paint: { 'circle-radius': 1, 'circle-opacity': 0 } })
+      setReady(true)
+    })
+    map.on('moveend', () => {
+      save()
+      scheduleSync()
+    })
+    map.on('zoomend', scheduleSync)
+    map.on('sourcedata', (e: maplibregl.MapSourceDataEvent) => e.sourceId === 'people' && e.isSourceLoaded && scheduleSync())
+    map.on('click', () => select({ kind: 'none' }))
+    ;(map as unknown as { __sync: () => void }).__sync = scheduleSync
+
+    const ro = new ResizeObserver(() => map.resize())
+    ro.observe(containerRef.current!)
+    // dev only: lets screenshots/tests reach the map
+    if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = map
+    return () => {
+      ro.disconnect()
+      cancelAnimationFrame(raf)
+      map.remove()
+      mapRef.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // map data that arrived (from others or just loaded)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    const update = () => {
+      const { shapes, labels } = placeData()
+      ;(map.getSource('places') as GeoJSONSource | undefined)?.setData(shapes)
+      ;(map.getSource('labels') as GeoJSONSource | undefined)?.setData(labels)
+    }
+    update()
+    return onGeoChanged(update)
+  }, [ready])
+
+  // the people
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    const features = places.map((p) => ({ type: 'Feature' as const, properties: { key: p.key, ids: p.ids.join(',') }, geometry: { type: 'Point' as const, coordinates: p.entry.center } }))
+    ;(map.getSource('people') as GeoJSONSource).setData({ type: 'FeatureCollection', features })
+    ;(map as unknown as { __sync: () => void }).__sync()
+  }, [places, ready, selectedKey, selectedIds.join(',')])
+
+  // follow the selection: a place, or the places of one person
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    const pad = compact ? 40 : { top: 80, bottom: 80, left: 60, right: 460 }
+    let bounds: maplibregl.LngLatBounds | null = null
+    const extend = (b: [number, number, number, number], c: [number, number]) => {
+      const box = b[0] === b[2] ? [c[0] - 0.002, c[1] - 0.0015, c[0] + 0.002, c[1] + 0.0015] : b
+      bounds = (bounds ?? new maplibregl.LngLatBounds([box[0], box[1]], [box[2], box[3]])).extend([box[0], box[1], box[2], box[3]])
+    }
+    if (selectedKey) {
+      const e = geoEntry(selectedKey)
+      if (e && !e.missing) extend(e.bbox, e.center)
+    } else if (selectedIds.length === 1) {
+      for (const [, prop] of propsOf(getThing(doc, selectedIds[0]), 'adr')) {
+        const parts = partsOf(prop)
+        const at = hasParts(parts) ? placeOf(parts) : null
+        if (at && (at.entry.kind === 'house' || at.entry.kind === 'street')) extend(at.entry.bbox, at.entry.center)
+        else if (at) extend([at.entry.center[0], at.entry.center[1], at.entry.center[0], at.entry.center[1]], at.entry.center)
+      }
+    }
+    if (bounds) map.fitBounds(bounds, { padding: pad, maxZoom: 17, duration: 1200 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, selectedKey, selectedIds.join(',')])
+
+  const zoomBy = (d: number) => mapRef.current?.easeTo({ zoom: (mapRef.current?.getZoom() ?? 2) + d, duration: 250 })
+  const showAll = () => {
+    const map = mapRef.current
+    if (!map || !places.length) return map?.easeTo({ zoom: 1.6, bearing: 0 })
+    const b = new maplibregl.LngLatBounds(places[0].entry.center, places[0].entry.center)
+    for (const p of places) b.extend(p.entry.center)
+    map.fitBounds(b, { padding: 80, maxZoom: 12, duration: 1000 })
+  }
+
+  return (
+    <div className="world-map relative h-full w-full overflow-hidden" style={{ background: `radial-gradient(ellipse at 50% 40%, #1b2747 0%, ${COLORS.space} 70%)` }}>
+      <div className="map-stars pointer-events-none absolute inset-0" />
+      {/* MapLibre makes its container position: relative, so it gets a wrapper */}
+      <div className="absolute inset-0">
+        <div ref={containerRef} className="h-full w-full" />
+      </div>
+      <div className="pointer-events-none absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}>
+        {!listOpen && (
+          <Button variant="secondary" className="h-10 bg-background shadow-sm" onClick={() => setListOpen(true)}>
+            <PanelLeftOpen /> Kontakte
+          </Button>
+        )}
+        {!listOpen && <MainViewSwitch className="bg-background shadow-sm" />}
+        {progress.total > 0 ? (
+          <span className="flex h-10 items-center gap-2 rounded-lg bg-background/90 px-3 text-sm shadow-sm backdrop-blur">
+            <Loader2 className="size-4 animate-spin" /> Karte wird geladen … {progress.done}/{progress.total}
+          </span>
+        ) : (
+          unplaced > 0 && (
+            <Button variant="secondary" className="h-10 bg-background/90 shadow-sm backdrop-blur" onClick={() => setLoadAll(true)} title="Kartendaten für alle Adressen laden">
+              <Download /> {unplaced} {unplaced === 1 ? 'Adresse' : 'Adressen'} noch ohne Karte
+            </Button>
+          )
+        )}
+      </div>
+      <div className="absolute bottom-3 left-3 flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10" style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+        <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomBy(1)}>
+          <Plus />
+        </Button>
+        <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomBy(-1)}>
+          <Minus />
+        </Button>
+        <Button variant="ghost" size="icon" className="rounded-none" title="Nach Norden ausrichten" onClick={() => mapRef.current?.easeTo({ bearing: 0, pitch: 0 })}>
+          <Compass />
+        </Button>
+        <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
+          <Maximize />
+        </Button>
+      </div>
+      <span className="pointer-events-none absolute bottom-1 left-16 text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}>
+        © OpenStreetMap · Natural Earth
+      </span>
+      {(!listOpen || !compact) && <CreateButtons />}
+      <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
+    </div>
+  )
+}

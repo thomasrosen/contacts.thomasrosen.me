@@ -1106,7 +1106,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
  * Round buttons at the bottom right (on desktop always, on mobile while the list is hidden): a new person, or a new organisation
  * (only while organisations are shown in the graph – otherwise they are added from a person).
  */
-function CreateButtons() {
+export function CreateButtons() {
   const { doc, user, filter, setView, select } = useApp()
   const create = (kind: string) => {
     const id = createThing(doc, user, kind)

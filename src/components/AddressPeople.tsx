@@ -5,6 +5,7 @@ import { addressMatches, matchText, type AddressMatch } from '@/model/addressSea
 import { displayName, getThing, kindOf, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { Group } from './Grouped'
+import { PlacePanel } from './PlacePanel'
 import { ThingAvatar } from './ThingAvatar'
 
 function MatchRow({ m, onOpen }: { m: AddressMatch; onOpen: () => void }) {
@@ -43,6 +44,7 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
           </button>
         )}
       </div>
+      <PlacePanel facet={facet} parts={parts} />
       <Group title={`${people} ${people === 1 ? 'Person' : 'Personen'}`}>
         {exact.map((m) => (
           <MatchRow key={m.propId} m={m} onOpen={() => clickThing(m.id, false)} />
