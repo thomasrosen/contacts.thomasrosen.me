@@ -491,3 +491,33 @@ export function entryFeatures(e: GeoEntry): DrawFeature[] {
 
 /** Size of an entry as stored (bytes of JSON). */
 export const entrySize = (e: GeoEntry) => JSON.stringify(e).length
+
+/**
+ * The part of a place to show when zooming to it: for a country or region with far-away parts
+ * (France with its overseas departments, the US with Alaska and Hawaii) only the part around its
+ * centre, otherwise the whole place.
+ */
+export function focusBox(e: GeoEntry): [number, number, number, number] {
+  if (e.kind !== 'country' && e.kind !== 'region') return e.bbox
+  let best: LngLat[] | null = null
+  let bestArea = -1
+  for (const f of e.f) {
+    if (!f.main || !f.poly || !f.g[0]) continue
+    const ring = decode(f.g[0], e.p)
+    if (inRing(e.center, ring)) {
+      best = ring
+      break
+    }
+    const a = ringArea(ring)
+    if (a > bestArea) [best, bestArea] = [ring, a]
+  }
+  if (!best) return e.bbox
+  let w = Infinity, s = Infinity, east = -Infinity, n = -Infinity
+  for (const [x, y] of best) {
+    w = Math.min(w, x)
+    s = Math.min(s, y)
+    east = Math.max(east, x)
+    n = Math.max(n, y)
+  }
+  return [w, s, east, n]
+}

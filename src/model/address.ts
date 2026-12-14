@@ -323,7 +323,9 @@ export function matchesFacet(facet: AdrFacet, wanted: AddressParts, parts: Addre
     const w = norm(wanted[k])
     if (!w) return true
     const v = norm(parts[k])
-    if (k === 'country' && !v) return true
+    // an address without a country is in the default country (as it is shown and put on the map);
+    // for places inside a country it does not rule anything out
+    if (k === 'country' && !v) return facet !== 'country' || w === norm(DEFAULT_COUNTRY)
     return v === w
   })
 }

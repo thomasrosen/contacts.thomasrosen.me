@@ -16,7 +16,7 @@ import { peoplePlaces, placeOf, type MapPlace } from '@/model/geoPeople'
 import { currentPhoto, displayName, getThing, initials, kindOf, propsOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { hasParts, partsOf } from '@/model/address'
-import { targetOf } from '@/model/geoData'
+import { focusBox, targetOf } from '@/model/geoData'
 import { CreateButtons } from './Graph'
 import { LoadAllDialog } from './GeoDialogs'
 import { MainViewSwitch } from './MainViewSwitch'
@@ -260,7 +260,7 @@ export default function WorldMap() {
     }
     if (selectedKey) {
       const e = geoEntry(selectedKey)
-      if (e && !e.missing) extend(e.bbox, e.center)
+      if (e && !e.missing) extend(focusBox(e), e.center)
     } else if (selectedIds.length === 1) {
       for (const [, prop] of propsOf(getThing(doc, selectedIds[0]), 'adr')) {
         const parts = partsOf(prop)
