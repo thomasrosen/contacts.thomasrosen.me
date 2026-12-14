@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef } from 'react'
 import { geoEntry, onGeoChanged } from '@/model/geoCache'
+import { focusBox } from '@/model/geoData'
 import { mapStyle, placeData } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -20,10 +21,11 @@ export default function PlaceMap({ placeKey }: { placeKey: string }) {
   useEffect(() => {
     const e = geoEntry(placeKey)
     if (!e || !ref.current) return
-    const flat = e.kind === 'house' || e.kind === 'street' || e.kind === 'area' || e.kind === 'city'
     const map = new maplibregl.Map({
       container: ref.current,
-      style: mapStyle({ globe: !flat, focus: placeKey }),
+      // flat: a globe this small would leave most of the picture empty
+      style: mapStyle({ globe: false, focus: placeKey }),
+      renderWorldCopies: false,
       center: e.center,
       zoom: POINT_ZOOM[e.kind] ?? 12,
       interactive: false,
@@ -33,7 +35,7 @@ export default function PlaceMap({ placeKey }: { placeKey: string }) {
     const fit = () => {
       const cur = geoEntry(placeKey)
       if (!cur) return
-      const [w, s, east, n] = cur.bbox
+      const [w, s, east, n] = focusBox(cur)
       const tiny = Math.abs(east - w) < 0.0006 && Math.abs(n - s) < 0.0006
       if (tiny) map.jumpTo({ center: cur.center, zoom: POINT_ZOOM[cur.kind] ?? 12 })
       else map.fitBounds([w, s, east, n], { padding: 24, maxZoom: cur.kind === 'house' ? 18 : 17, duration: 0 })

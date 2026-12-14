@@ -3,24 +3,68 @@ import { useApp } from '@/context'
 import { addressPeriod, facetLabel, FACET_TITLE, type AddressParts, type AdrFacet } from '@/model/address'
 import { addressMatches, matchText, type AddressMatch } from '@/model/addressSearch'
 import { displayName, getThing, kindOf, val } from '@/model/ops'
+import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { Group } from './Grouped'
 import { PlacePanel } from './PlacePanel'
 import { ThingAvatar } from './ThingAvatar'
 
-function MatchRow({ m, onOpen }: { m: AddressMatch; onOpen: () => void }) {
+const lineClass = 'block truncate text-xs text-muted-foreground'
+
+/** What one address says besides the place: label ("Lived"), period, the address itself. */
+function MatchLines({ m }: { m: AddressMatch }) {
   const label = (m.prop.get('label') as string) ?? ''
   const period = addressPeriod(m.prop)
   return (
-    <button className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={onOpen}>
-      <ThingAvatar thing={m.t} size={36} />
+    <>
+      {(label || period) && <span className={lineClass}>{[label, period].filter(Boolean).join(' · ')}</span>}
+      <span className={lineClass}>{matchText(m)}</span>
+    </>
+  )
+}
+
+const periodOf = (m: AddressMatch) => periodSortKey((m.prop.get('start') as string) ?? '', (m.prop.get('end') as string) ?? '')
+
+/**
+ * One row per person. Several addresses of the person at this place (lived there twice, home and
+ * work) are shown under the name as a small timeline, newest first, like organisations in Experience.
+ */
+function PersonRow({ matches, onOpen }: { matches: AddressMatch[]; onOpen: () => void }) {
+  const t = matches[0].t
+  const span = matches.length > 1 ? totalSpan(matches.map((m) => ({ start: (m.prop.get('start') as string) ?? '', end: (m.prop.get('end') as string) ?? '' }))) : ''
+  return (
+    <button className="flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={onOpen}>
+      <ThingAvatar thing={t} size={36} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{displayName(m.t)}</span>
-        <span className="block truncate text-xs text-muted-foreground">{[label, period].filter(Boolean).join(' · ')}</span>
-        <span className="block truncate text-xs text-muted-foreground">{matchText(m)}</span>
+        <span className="block truncate text-sm font-medium">{displayName(t)}</span>
+        {matches.length === 1 ? (
+          <MatchLines m={matches[0]} />
+        ) : (
+          <>
+            {span && <span className={lineClass}>{span}</span>}
+            <ol className="mt-1.5">
+              {matches.map((m, i) => (
+                <li key={m.propId} className="relative pb-2 pl-5 last:pb-0">
+                  <span className="absolute top-1 left-0.5 size-2 rounded-full bg-muted-foreground/40" />
+                  {i < matches.length - 1 && <span className="absolute top-3.5 bottom-0 left-[6.5px] w-px bg-border" />}
+                  <MatchLines m={m} />
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
       </span>
     </button>
   )
+}
+
+/** Matches grouped by person, newest address first; people in the order of their newest address, then by name. */
+function byPerson(matches: AddressMatch[]) {
+  const groups = new Map<string, AddressMatch[]>()
+  for (const m of matches) groups.set(m.id, [...(groups.get(m.id) ?? []), m])
+  return [...groups.values()]
+    .map((ms) => [...ms].sort((a, b) => comparePeriods(periodOf(a), periodOf(b))))
+    .sort((a, b) => comparePeriods(periodOf(a[0]), periodOf(b[0])) || displayName(a[0].t).localeCompare(displayName(b[0].t), 'de'))
 }
 
 /** Everyone with an address that shares one part (street, street + number, town, postcode …). */
@@ -29,7 +73,9 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
   const { exact, text } = addressMatches(doc, facet, parts)
   const fromThing = getThing(doc, from)
   const fromName = fromThing ? (kindOf(fromThing) === KIND.person && val(fromThing, 'givenName')) || displayName(fromThing) : ''
-  const people = new Set(exact.map((m) => m.id)).size
+  const people = byPerson(exact)
+  // someone already listed above is not repeated below
+  const textOnly = byPerson(text.filter((m) => !people.some((g) => g[0].id === m.id)))
   return (
     <div className="pb-8">
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
@@ -45,16 +91,16 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
         )}
       </div>
       <PlacePanel facet={facet} parts={parts} />
-      <Group title={`${people} ${people === 1 ? 'Person' : 'Personen'}`}>
-        {exact.map((m) => (
-          <MatchRow key={m.propId} m={m} onOpen={() => clickThing(m.id, false)} />
+      <Group title={`${people.length} ${people.length === 1 ? 'Person' : 'Personen'}`}>
+        {people.map((ms) => (
+          <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
         ))}
-        {!exact.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">Niemand.</p>}
+        {!people.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">Niemand.</p>}
       </Group>
-      {text.length > 0 && (
+      {textOnly.length > 0 && (
         <Group title="Nur im Adresstext erwähnt">
-          {text.map((m) => (
-            <MatchRow key={m.propId} m={m} onOpen={() => clickThing(m.id, false)} />
+          {textOnly.map((ms) => (
+            <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
           ))}
         </Group>
       )}
