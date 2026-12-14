@@ -4,6 +4,7 @@ import { getServerByName, routePartykitRequest, Server, type Connection } from '
 import * as awarenessProtocol from 'y-protocols/awareness'
 import * as Y from 'yjs'
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../src/model/carddav'
+import { geo } from './geo'
 import { convertLegacyOrgs, needsLegacyOrgConversion } from '../src/model/legacyOrgs'
 import { ensureLegacyUsers, migrate, needsLegacyUsers, needsMigration } from '../src/model/migrate'
 import { currentPhoto, displayName, softDeleteThing } from '../src/model/ops'
@@ -674,12 +675,15 @@ function authorized(request: Request, env: Env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url)
 
     // contacts on the iPhone (CardDAV): signs in itself (HTTP Basic), see AddressBook.dav
     if (url.pathname === '/.well-known/carddav') return Response.redirect(new URL(DAV_ROOT, url).toString(), 301)
     if (url.pathname === '/dav' || url.pathname.startsWith(DAV_ROOT)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
+
+    // address suggestions from OpenStreetMap (cached and throttled, see geo.ts)
+    if (url.pathname.startsWith('/api/geo/')) return authorized(request, env) ? geo(request, ctx) : new Response('Unauthorized', { status: 401 })
 
     if (url.pathname === '/api/check') {
       return new Response(null, { status: authorized(request, env) ? 204 : 401 })
