@@ -1,5 +1,5 @@
 import { ChevronLeft, CloudOff, Loader2, X } from 'lucide-react'
-import { lazy, memo, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
 import { SocialServicesDialog } from '@/components/SocialServices'
 import { AddressPeople } from '@/components/AddressPeople'
@@ -16,7 +16,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
-import { Ctx, useApp, type MainView, type Selection, type View } from '@/context'
+import { Ctx, useApp, type ActionsTarget, type MainView, type Selection, type View } from '@/context'
+import { ActionsMenu, BottomBar } from '@/components/PersonActions'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { personColor, personColorLight } from '@/model/colors'
@@ -197,6 +198,8 @@ function WaitingForServer() {
   )
 }
 
+const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
+
 /** Bump to reset saved view settings once, when their defaults change. */
 const FILTER_VERSION = 2
 
@@ -245,6 +248,26 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   }, [provider, accessKey])
   const compact = useCompact()
   const [selection, setSelection] = useState<Selection>({ kind: 'none' })
+  const selectionRef = useRef(selection)
+  selectionRef.current = selection
+  // the chosen people (Auswahl), kept across views; see AppCtx.picked
+  const [pickedState, setPickedState] = useState<string[]>([])
+  const pickedRef = useRef(pickedState)
+  const setPicked = (next: string[]) => {
+    const prev = pickedRef.current
+    pickedRef.current = next
+    setPickedState(next)
+    // while the panel shows exactly the chosen people, it follows the choice
+    setSelection((cur) =>
+      cur.kind === 'things' && prev.length > 0 && sameIds(cur.ids, prev) ? (next.length ? { kind: 'things', ids: next } : { kind: 'none' }) : cur,
+    )
+  }
+  const togglePick = (ids: string[], on?: boolean) => {
+    const cur = pickedRef.current
+    const add = on ?? !ids.every((id) => cur.includes(id))
+    setPicked(add ? [...cur, ...ids.filter((id) => !cur.includes(id))] : cur.filter((id) => !ids.includes(id)))
+  }
+  const [actions, setActions] = useState<ActionsTarget | null>(null)
   const [view, setView] = useState<View>('all')
   const [filter, setFilter] = useState<Filter>(loadFilter)
   const [listOpen, setListOpen] = useState(true)
@@ -295,19 +318,32 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     const onKey = (e: KeyboardEvent) => {
       // not while a menu, dialog or list of suggestions is open (Escape closes that first)
       if (e.key !== 'Escape' || e.defaultPrevented || (e.target as HTMLElement)?.closest?.('[role=dialog],[role=menu],[role=combobox][aria-expanded=true]')) return
-      setSelection({ kind: 'none' })
+      // first the open panel, then the chosen people
+      if (selectionRef.current.kind !== 'none') setSelection({ kind: 'none' })
+      else setPicked([])
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const clickThing = (id: string, additive: boolean) =>
-    setSelection((cur) => {
-      if (!additive) return { kind: 'things', ids: [id] }
-      const ids = cur.kind === 'things' ? cur.ids : []
-      const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
-      return next.length ? { kind: 'things', ids: next } : { kind: 'none' }
-    })
+  // Cmd/Ctrl/Shift click adds to the chosen people (starting with the one that is open) and shows them
+  const clickThing = (id: string, additive: boolean) => {
+    if (!additive) return setSelection({ kind: 'things', ids: [id] })
+    const cur = selectionRef.current
+    const base = pickedRef.current.length ? pickedRef.current : cur.kind === 'things' ? cur.ids : []
+    const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id]
+    pickedRef.current = next
+    setPickedState(next)
+    setSelection(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
+  }
+
+  // merged or deleted meanwhile (here or on another device): no longer chosen
+  const pickedKey = pickedState.filter((id) => {
+    const t = getRoots(doc).things.get(id)
+    return t && !isDeleted(t)
+  }).join('|')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const picked = useMemo(() => (pickedKey ? pickedKey.split('|') : []), [pickedKey])
 
   // memoised, so list, graph and editor only re-render when something they use changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -332,7 +368,11 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     setListOpen,
     mainView,
     setMainView,
-  }), [doc, provider, status, user, accessKey, selection, view, filter, compact, listOpen, mainView])
+    picked,
+    togglePick,
+    clearPicked: () => setPicked([]),
+    openActions: setActions,
+  }), [doc, provider, status, user, accessKey, selection, view, filter, compact, listOpen, mainView, picked])
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
   const synced = provider.synced || status.lastSyncAt > 0
@@ -381,6 +421,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             ) : (
               <Graph presence={presence} />
             )}
+            <BottomBar />
             {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
             {editing && !compact && (
               <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 duration-200 fade-in-0 slide-in-from-right-4">
@@ -397,6 +438,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       )}
       <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
       <SocialServicesDialog open={socialOpen} onOpenChange={setSocialOpen} />
+      <ActionsMenu target={actions} onClose={() => setActions(null)} />
       <PhotoSync />
       {!oldFormat && !choosing && <GeoSync />}
     </Ctx.Provider>

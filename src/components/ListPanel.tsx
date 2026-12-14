@@ -1,4 +1,4 @@
-import { CircleX, ListFilter, Search, Star, Trash2, X } from 'lucide-react'
+import { CircleCheck, CircleX, ListFilter, Search, Star, Trash2, X } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,8 +21,8 @@ import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
-import { CreateButtons } from './Graph'
 import { AppHeader, roundButton } from './MainViewSwitch'
+import { noCallout, useLongPress } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -60,7 +60,7 @@ function sortItems(items: Item[], sort: Sort): Item[] {
 }
 
 export const ListPanel = memo(function ListPanel({ presence }: { presence: PresenceState[] }) {
-  const { doc, user, view, setView, filter, setFilter, selection, clickThing, compact } = useApp()
+  const { doc, user, view, setView, filter, setFilter, selection, picked } = useApp()
   // changes show up a moment later, never in the way of typing
   const version = useDocVersion(doc, { throttleMs: 150 })
   // the rows only change when something they show changed (not e.g. a typed note)
@@ -199,37 +199,59 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
         {(hasAny || trash) && items.length === 0 && <p className="p-4 text-sm text-muted-foreground">{trash ? 'Der Papierkorb ist leer.' : 'Keine Treffer.'}</p>}
           </>
         }
-        renderItem={({ id, t, name }) => {
-          const org = kindOf(t) === KIND.org
-          const sub = org ? 'Organisation' : personSubInfo(doc, id, t)
-          const isSel = selected.includes(id)
-          return (
-            <button
-              className={cn(
-                'mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-[15px]',
-                isSel ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent',
-              )}
-              onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
-            >
-              <ThingAvatar thing={t} size={38} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1 font-medium">
-                  <span className="truncate">{name}</span>
-                  {core.has(id) && <Star className={cn('size-3 shrink-0', isSel ? 'fill-white text-white' : 'fill-amber-400 text-amber-400')} />}
-                </span>
-                {sub && <span className={cn('block truncate text-xs', isSel ? 'text-white/80' : 'text-muted-foreground')}>{sub}</span>}
-              </span>
-              <PresenceDots who={presence.filter((s) => s.focus === id)} />
-            </button>
-          )
-        }}
+        renderItem={({ id, t, name }) => (
+          <Row
+            id={id}
+            t={t}
+            name={name}
+            core={core.has(id)}
+            open={selected.includes(id)}
+            picked={picked.includes(id)}
+            presence={presence.filter((s) => s.focus === id)}
+          />
+        )}
       />
-
-      {/* on the phone the buttons for new people sit at the bottom right, as on graph and map */}
-      {compact && !trash && <CreateButtons />}
     </div>
   )
 })
+
+/**
+ * One contact. Open: blue. Chosen (long press → Auswählen, or Cmd/Shift click): a blue check on the
+ * picture and a light blue row. Holding it opens the menu.
+ */
+function Row({ id, t, name, core, open, picked, presence }: { id: string; t: YThing; name: string; core: boolean; open: boolean; picked: boolean; presence: PresenceState[] }) {
+  const { doc, clickThing } = useApp()
+  const press = useLongPress([id])
+  const org = kindOf(t) === KIND.org
+  const sub = org ? 'Organisation' : personSubInfo(doc, id, t)
+  return (
+    <button
+      className={cn(
+        'mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-[15px]',
+        noCallout,
+        open ? 'bg-blue-600 text-white' : picked ? 'bg-blue-600/10 hover:bg-blue-600/15' : 'hover:bg-sidebar-accent',
+      )}
+      aria-pressed={picked}
+      {...press}
+      onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
+    >
+      <span className="relative shrink-0">
+        <ThingAvatar thing={t} size={38} />
+        {picked && (
+          <CircleCheck className={cn('absolute -right-1 -bottom-1 size-[18px] rounded-full fill-blue-600 text-white ring-2', open ? 'ring-blue-600' : 'ring-sidebar')} />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1 font-medium">
+          <span className="truncate">{name}</span>
+          {core && <Star className={cn('size-3 shrink-0', open ? 'fill-white text-white' : 'fill-amber-400 text-amber-400')} />}
+        </span>
+        {sub && <span className={cn('block truncate text-xs', open ? 'text-white/80' : 'text-muted-foreground')}>{sub}</span>}
+      </span>
+      <PresenceDots who={presence} />
+    </button>
+  )
+}
 
 const ROW_H = 54
 const HEADER_H = 28

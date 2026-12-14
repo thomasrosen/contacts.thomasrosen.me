@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Merge, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Merge, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -175,7 +175,10 @@ const MERGE_KEYS: Record<string, string> = { givenName: 'Vorname', familyName: '
 
 /** Panel for 2+ selected entries: connect them, or merge them into one. */
 export function MultiPanel({ ids }: { ids: string[] }) {
-  const { doc, user, select, clickThing } = useApp()
+  const { doc, user, select, clickThing, picked, clearPicked } = useApp()
+  // shown from the chosen people (Auswahl): once connected or merged, the choice is done
+  const fromPicked = ids.every((id) => picked.includes(id))
+  const done = () => fromPicked && clearPicked()
   const things = ids.map((id) => getThing(doc, id))
   const hasOrg = things.some((t) => kindOf(t) === KIND.org)
   const sameKind = new Set(things.map(kindOf)).size === 1
@@ -232,6 +235,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
             className="w-full"
             onClick={() => {
               connectAll(doc, user, ordered, category, two ? dir : 'both')
+              done()
               select(two ? { kind: 'pair', a: ordered[0], b: ordered[1] } : { kind: 'none' })
             }}
           >
@@ -249,6 +253,14 @@ export function MultiPanel({ ids }: { ids: string[] }) {
             </Button>
           </div>
         </Group>
+      )}
+
+      {fromPicked && (
+        <div className="flex justify-center">
+          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={clearPicked}>
+            <X /> Auswahl aufheben
+          </Button>
+        </div>
       )}
 
       <Dialog open={merging} onOpenChange={setMerging}>
@@ -274,6 +286,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
               onClick={() => {
                 const into = mergeThings(doc, user, ids)
                 setMerging(false)
+                done()
                 select({ kind: 'things', ids: [into] })
               }}
             >
