@@ -115,11 +115,11 @@ export function labelSuggestions(doc: Y.Doc, def: FieldDef) {
 }
 
 /** Editable label with suggestions (a combobox): pick one or type a new one. */
-export function LabelInput({ def, value, onChange }: { def: FieldDef; value: string; onChange: (v: string) => void }) {
+export function LabelInput({ def, value, onChange, className }: { def: FieldDef; value: string; onChange: (v: string) => void; className?: string }) {
   const { doc } = useApp()
   return (
     <TextSuggest
-      className="mt-0.5 w-24 shrink-0"
+      className={className ?? 'mt-0.5 w-24 shrink-0'}
       inputClassName="truncate text-primary placeholder:text-primary/50"
       suggestions={labelSuggestions(doc, def)}
       value={value}

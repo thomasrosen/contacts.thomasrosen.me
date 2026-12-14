@@ -228,7 +228,7 @@ function layers(focus: string | null): LayerSpecification[] {
 }
 
 /** The whole style; `focus` highlights one place (its building, street or outline). */
-export function mapStyle(opts: { globe: boolean; focus?: string | null }): StyleSpecification {
+export function mapStyle(opts: { globe: boolean; focus?: string | null; labels?: boolean }): StyleSpecification {
   const { land, lakes } = worldFeatures()
   const { shapes, labels } = placeData()
   return {
@@ -241,6 +241,6 @@ export function mapStyle(opts: { globe: boolean; focus?: string | null }): Style
       places: { type: 'geojson', data: shapes, tolerance: 0.3 },
       labels: { type: 'geojson', data: labels },
     },
-    layers: layers(opts.focus ?? null),
+    layers: layers(opts.focus ?? null).filter((l) => opts.labels !== false || l.type !== 'symbol'),
   }
 }

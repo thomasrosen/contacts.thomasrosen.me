@@ -1,5 +1,5 @@
-import { Check, ExternalLink, MessageSquare, Pencil, Plus } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, ExternalLink, MapPin, MessageSquare, Pencil, Plus } from 'lucide-react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
 import { Button } from '@/components/ui/button'
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox'
@@ -28,6 +28,9 @@ import { bookHits } from '@/model/addressSearch'
 import type { FieldDef } from '@/model/fields'
 import { partsAround, placeDetails, searchPlaces, type PlaceHit } from '@/model/geocode'
 import { propValue, removeProp, setProp } from '@/model/ops'
+import { useGeoVersion } from '@/model/geoCache'
+import { PLACE_FACETS, targetOf } from '@/model/geoData'
+import { placeOf } from '@/model/geoPeople'
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
@@ -252,6 +255,36 @@ function DateRow({ label, value, placeholder, onChange, comment, onComment }: { 
  * An address: label, then either the address to read (each part can be clicked to see who else
  * has it) or, while editing, its name, its parts and when the person lived/worked there.
  */
+const PlaceThumb = lazy(() => import('./PlaceThumb'))
+const THUMB = 76
+
+/** The map next to an address: the most exact place that is loaded; a click shows the place and who else is there. */
+function AddressPreview({ parts, from }: { parts: AddressParts; from: string }) {
+  const { select } = useApp()
+  useGeoVersion()
+  const at = placeOf(parts)
+  // not loaded yet: the most exact place it could be, where it can be loaded
+  const target = at?.target ?? PLACE_FACETS.map((f) => targetOf(f, parts)).find((t) => !!t)
+  if (!target) return null
+  return (
+    <button
+      className="shrink-0 transition hover:scale-[1.03]"
+      title={at ? `${at.entry.name} – auf der Karte, wer noch dort ist` : 'Noch keine Karte – hier laden'}
+      onClick={() => select({ kind: 'adr', facet: target.facet, parts: target.parts, from })}
+    >
+      {at ? (
+        <Suspense fallback={<span className="block rounded-xl bg-[#f3f1ec] ring-1 ring-black/10" style={{ width: THUMB, height: THUMB }} />}>
+          <PlaceThumb placeKey={at.entry.key} size={THUMB} />
+        </Suspense>
+      ) : (
+        <span className="flex items-center justify-center rounded-xl bg-muted text-muted-foreground ring-1 ring-black/5" style={{ width: THUMB, height: THUMB }}>
+          <MapPin className="size-5" />
+        </span>
+      )}
+    </button>
+  )
+}
+
 export function AddressRow({ thingId, thing, def, propId, prop, removable, autoFocus }: { thingId: string; thing: YThing; def: FieldDef; propId: string; prop: YProp; removable: boolean; autoFocus?: boolean }) {
   const { doc, user, select, accessKey } = useApp()
   const text = propValue(prop)
@@ -310,51 +343,61 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         </button>
       )
     }
+    const iconClass = 'text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground'
     return (
-      <div className="group flex items-start gap-2 px-3 py-1.5" {...focus}>
+      <div className="group flex items-start gap-2 px-3 py-2" {...focus}>
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
-        <LabelInput def={def} value={label} onChange={(v) => set('label', v)} />
-        <div className="relative min-w-0 flex-1 py-1 text-sm">
-          <FieldPeople field={propId} />
-          {text.trim() && !(hasParts(parts) && sameText(text, lines)) && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
-          {lines.map((line, i) => (
-            <div key={i} className="break-words">
-              {line.map((tok, j) => ('sep' in tok ? <span key={j}>{tok.sep}</span> : partButton(tok.field, tok.value, j)))}
-            </div>
-          ))}
-          {areas.length > 0 && (
-            <div className="mt-0.5 text-xs break-words text-muted-foreground">
-              {areas.map((a, i) => (
-                <span key={a.field}>
-                  {i > 0 && ' · '}
-                  {partButton(a.field, a.value, a.field)}
-                </span>
-              ))}
-            </div>
-          )}
-          {!text.trim() && !hasParts(parts) && (
-            <button className="text-muted-foreground/60" onClick={() => setEditing(true)}>
-              {def.placeholder}
+        <div className="min-w-0 flex-1">
+          {/* like Apple Contacts: the label small above the address */}
+          <div className="flex items-center gap-2">
+            <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="min-w-0 flex-1 text-[13px]" />
+            {full && (
+              <a href={`https://maps.apple.com/?q=${encodeURIComponent(full)}`} target="_blank" rel="noreferrer" className={iconClass} title="In Apple Karten öffnen">
+                <ExternalLink className="size-3.5" />
+              </a>
+            )}
+            <button className={iconClass} title="Bearbeiten" onClick={() => setEditing(true)}>
+              <Pencil className="size-3.5" />
             </button>
-          )}
-          {period && <p className="mt-0.5 text-xs text-muted-foreground">{period}</p>}
-          {partComments.map(([k, c]) => (
-            <p key={k} className="text-xs text-muted-foreground italic">
-              {FIELD_LABEL[k]}: {c}
-            </p>
-          ))}
-          {commentInput}
+            {commentButton}
+            <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
+          </div>
+          {/* like Apple Calendar: the address, and a small map of the place next to it */}
+          <div className="flex items-center gap-3">
+            <div className="relative min-w-0 flex-1 py-0.5 text-[15px] leading-snug">
+              <FieldPeople field={propId} />
+              {text.trim() && !(hasParts(parts) && sameText(text, lines)) && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
+              {lines.map((line, i) => (
+                <div key={i} className={cn('break-words', (text.trim() || i > 0) && hasParts(parts) && 'text-muted-foreground')}>
+                  {line.map((tok, j) => ('sep' in tok ? <span key={j}>{tok.sep}</span> : partButton(tok.field, tok.value, j)))}
+                </div>
+              ))}
+              {areas.length > 0 && (
+                <div className="mt-0.5 text-xs break-words text-muted-foreground">
+                  {areas.map((a, i) => (
+                    <span key={a.field}>
+                      {i > 0 && ' · '}
+                      {partButton(a.field, a.value, a.field)}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {!text.trim() && !hasParts(parts) && (
+                <button className="text-muted-foreground/60" onClick={() => setEditing(true)}>
+                  {def.placeholder}
+                </button>
+              )}
+              {period && <p className="mt-0.5 text-xs text-muted-foreground">{period}</p>}
+              {partComments.map(([k, c]) => (
+                <p key={k} className="text-xs text-muted-foreground italic">
+                  {FIELD_LABEL[k]}: {c}
+                </p>
+              ))}
+              {commentInput}
+            </div>
+            {hasParts(parts) && <AddressPreview parts={parts} from={thingId} />}
+          </div>
         </div>
-        {full && (
-          <a href={`https://maps.apple.com/?q=${encodeURIComponent(full)}`} target="_blank" rel="noreferrer" className="mt-1.5 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title="In Karten öffnen">
-            <ExternalLink className="size-3.5" />
-          </a>
-        )}
-        <button className="mt-1.5 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title="Bearbeiten" onClick={() => setEditing(true)}>
-          <Pencil className="size-3.5" />
-        </button>
-        {commentButton}
-        <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
       </div>
     )
   }
