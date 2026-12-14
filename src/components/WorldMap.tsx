@@ -289,7 +289,7 @@ export default function WorldMap() {
       <div className="absolute inset-0">
         <div ref={containerRef} className="h-full w-full" />
       </div>
-      <div className="pointer-events-none absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
+      <div className="pointer-events-none absolute top-3 right-(--edge-r) left-(--edge-l) flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
         <MainViewNav />
         {progress.total > 0 ? (
           <span className="flex h-10 items-center gap-2 rounded-lg bg-background/90 px-3 text-sm shadow-sm backdrop-blur">
@@ -303,7 +303,7 @@ export default function WorldMap() {
           )
         )}
       </div>
-      <div className="absolute bottom-3 left-3 flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10" style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+      <div className="absolute bottom-(--edge-b) left-(--edge-l) flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10">
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomBy(1)}>
           <Plus />
         </Button>
@@ -317,7 +317,7 @@ export default function WorldMap() {
           <Maximize />
         </Button>
       </div>
-      <span className="pointer-events-none absolute bottom-1 left-16 text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}>
+      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--edge-l)+3.25rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}>
         © OpenStreetMap · Natural Earth
       </span>
       {(!listOpen || !compact) && <CreateButtons />}

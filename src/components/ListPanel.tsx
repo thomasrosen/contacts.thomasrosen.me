@@ -90,8 +90,8 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   const cats = liveCategories(doc)
 
   return (
-    <div className="relative flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="grid gap-2.5 border-b px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3">
+    <div className="relative flex h-full flex-col bg-sidebar pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground">
+      <div className="grid gap-2.5 border-b px-3 pt-[max(0.5rem,var(--safe-t))] pb-3">
         <AppHeader presence={presence} count={items.length} onMessage={setMessage} />
         <div className="flex gap-2">
           <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-black/5 px-3.5 focus-within:ring-3 focus-within:ring-ring/50">
@@ -300,7 +300,7 @@ function VirtualList({ items, sections, renderItem, footer }: { items: Item[]; s
   const push = next ? Math.min(0, next.top - scroll.top - HEADER_H) : 0 // the next letter pushes it out
 
   return (
-    <div ref={ref} className="relative min-h-0 flex-1 overflow-y-auto pb-2">
+    <div ref={ref} className="relative min-h-0 flex-1 overflow-y-auto pb-[calc(var(--safe-b)+0.5rem)] max-lg:pb-[calc(var(--safe-b)+5rem)]">
       {pinned && scroll.top > 0 && (
         <div className="pointer-events-none sticky top-0 z-20 h-0">
           <div className="flex h-7 items-center bg-sidebar/95 px-4 text-xs font-semibold text-muted-foreground backdrop-blur" style={{ transform: `translateY(${push}px)` }}>

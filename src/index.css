@@ -131,6 +131,22 @@
 html, body, #root { height: 100%; }
 
 /*
+ * iPhone: notch/Dynamic Island, home indicator and the rounded corners in landscape
+ * (index.html sets viewport-fit=cover, so the page reaches under them). --edge-*: distance of
+ * floating buttons from the screen edge, never less than 0.75rem.
+ */
+:root {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --edge-t: max(0.75rem, var(--safe-t));
+  --edge-r: max(0.75rem, var(--safe-r));
+  --edge-b: max(0.75rem, var(--safe-b));
+  --edge-l: max(0.75rem, var(--safe-l));
+}
+
+/*
  * Feels like an app, not a web page: no pinch or double-tap zoom of the whole page (the graph
  * zooms itself, see Graph.tsx; main.tsx also blocks Ctrl+wheel, Ctrl +/− and Safari gestures).
  */

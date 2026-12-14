@@ -121,8 +121,8 @@ const EditorPanel = memo(function EditorPanel() {
   useDocVersion(doc)
   if (selection.kind === 'none') return null
   return (
-    <div className="flex h-full flex-col bg-muted">
-      <div className="flex shrink-0 items-center px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1">
+    <div className={cn('flex h-full flex-col bg-muted', compact && 'pr-(--safe-r) pl-(--safe-l)')}>
+      <div className="flex shrink-0 items-center px-2 pt-[max(0.5rem,var(--safe-t))] pb-1">
         {compact ? (
           <Button
             variant="ghost"
@@ -149,7 +149,7 @@ const EditorPanel = memo(function EditorPanel() {
       {/* keyed: another entry starts at the top */}
       <div
         key={selection.kind === 'pair' ? `${selection.a}|${selection.b}` : selection.kind === 'adr' ? `adr|${selection.facet}|${JSON.stringify(selection.parts)}` : selection.ids.join('|')}
-        className="min-h-0 flex-1 overflow-y-auto"
+        className={cn('min-h-0 flex-1 overflow-y-auto', compact && 'pb-(--safe-b)')}
       >
         {selection.kind === 'things' && selection.ids.length === 1 && <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />}
         {selection.kind === 'things' && selection.ids.length > 1 && <MultiPanel ids={selection.ids} />}
@@ -364,10 +364,12 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
           <main
             className="relative min-w-0 flex-1"
             // the toolbars of graph and map: below the floating header on the phone
-            style={{ '--toolbar-top': compact ? 'calc(max(0.5rem, env(safe-area-inset-top)) + 3.75rem)' : 'max(0.75rem, env(safe-area-inset-top))' } as React.CSSProperties}
+            style={{ '--toolbar-top': compact ? 'calc(max(0.5rem, var(--safe-t)) + 3.75rem)' : 'var(--edge-t)' } as React.CSSProperties}
           >
             {compact && !listOpen && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] [&_button]:pointer-events-auto">
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[max(0.5rem,var(--safe-t))] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
+                {/* the map runs up under the status bar; a soft fade keeps the clock readable */}
+                <div className="absolute inset-x-0 top-0 -z-10 h-[calc(var(--safe-t)+1rem)] bg-gradient-to-b from-background/70 to-transparent" />
                 <AppHeader presence={presence} floating onMessage={setNote} />
                 {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
               </div>
