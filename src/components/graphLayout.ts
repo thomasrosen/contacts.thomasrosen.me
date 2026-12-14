@@ -354,13 +354,31 @@ function forceBoxes(c: Ctx, strength = 0.7) {
 function forceLayout(c: Ctx, members: number[], dens = 0): Placed {
   const real = members.filter((i) => isReal(c, i))
   const inGroup = new Set(members)
-  // starting spots: a sunflower, best-connected in the middle
+  // starting spots: the best-connected (anchors first) in the middle, then everyone next to the
+  // people they know who are already placed (breadth first), so contacts start out close together
   const strength = (i: number) => c.adj[i].reduce((s, [j, w]) => s + (inGroup.has(j) ? w : 0), 0)
-  const order = [...members].sort((a, b) => Number(isReal(c, a)) - Number(isReal(c, b)) || strength(b) - strength(a) || a - b)
-  const nodes: SimNode[] = order.map((i, k) => {
-    const rr = 34 * Math.sqrt(k + 0.5), a = k * 2.399963
-    return { i, x: Math.cos(a) * rr, y: Math.sin(a) * rr }
-  })
+  const byStrength = [...members].sort((a, b) => Number(isReal(c, a)) - Number(isReal(c, b)) || strength(b) - strength(a) || a - b)
+  const start = new Map<number, P>()
+  let ring = 0
+  for (const root of byStrength) {
+    if (start.has(root)) continue
+    const a0 = ring * 2.399963
+    start.set(root, ring ? { x: Math.cos(a0) * 60 * Math.sqrt(ring), y: Math.sin(a0) * 60 * Math.sqrt(ring) } : { x: 0, y: 0 })
+    ring++
+    const queue = [root]
+    while (queue.length) {
+      const i = queue.shift()!
+      const next = c.adj[i].filter(([j]) => inGroup.has(j) && !start.has(j)).sort((x, y) => y[1] - x[1] || x[0] - y[0])
+      for (const [j] of next) {
+        const placed = c.adj[j].filter(([k]) => start.has(k)).map(([k]) => start.get(k)!)
+        const m = placed.reduce((s, q) => ({ x: s.x + q.x / placed.length, y: s.y + q.y / placed.length }), { x: 0, y: 0 })
+        const a = (hash(String(j)) % 360) * (Math.PI / 180)
+        start.set(j, { x: m.x + Math.cos(a) * 50, y: m.y + Math.sin(a) * 50 })
+        queue.push(j)
+      }
+    }
+  }
+  const nodes: SimNode[] = byStrength.map((i) => ({ i, ...start.get(i)! }))
   const byI = new Map(nodes.map((n) => [n.i, n]))
   const links: { source: SimNode; target: SimNode; w: number; anchor: boolean }[] = []
   for (const i of members)
@@ -386,6 +404,7 @@ function forceLayout(c: Ctx, members: number[], dens = 0): Placed {
   const ticks = Math.min(260, 120 + Math.round(4000 / Math.max(10, nodes.length)))
   for (let t = 0; t < ticks; t++) sim.tick()
   for (const n of nodes) c.pos[n.i] = { x: n.x!, y: n.y! }
+  untangle(c, real)
   removeOverlaps(real, c.pos, c.box)
   return centre(c, real, members.filter((i) => !isReal(c, i)))
 }
@@ -400,6 +419,82 @@ function packLayout(c: Ctx, real: number[]): Placed {
   })
   removeOverlaps(order, c.pos, c.box)
   return centre(c, order)
+}
+
+const cross = (o: P, a: P, b: P) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+/** proper intersection of segments p1-p2 and p3-p4 */
+function intersects(p1: P, p2: P, p3: P, p4: P) {
+  const d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2), d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4)
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
+}
+function segDist(p: P, a: P, b: P) {
+  const dx = b.x - a.x, dy = b.y - a.y
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)))
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy)
+}
+
+/**
+ * Fewer crossing lines inside a loose group (the force layout stops in the first calm state it
+ * finds, which can leave someone on the far side of the people they know). Every person, the
+ * least connected first, tries spots around their contacts and takes the one where their lines
+ * cross least, no name is covered, no line runs through someone else, and lines stay short.
+ * Only within the group, so the rest of the picture stays as it is.
+ */
+function untangle(c: Ctx, real: number[], passes = 3) {
+  if (real.length < 3 || real.length > 40) return
+  const set = new Set(real)
+  const nb = new Map(real.map((i) => [i, c.adj[i].filter(([j]) => set.has(j)).map(([j]) => j)]))
+  const edges: [number, number][] = []
+  for (const i of real) for (const j of nb.get(i)!) if (i < j) edges.push([i, j])
+  const overlaps = (i: number, p: P, j: number) => {
+    const q = c.pos[j], a = c.box[i], b = c.box[j]
+    return Math.abs(p.x - q.x) < a.hw + b.hw && Math.min(p.y + a.bottom, q.y + b.bottom) > Math.max(p.y - a.top, q.y - b.top)
+  }
+  const cost = (i: number, p: P) => {
+    let k = 0
+    const mine = nb.get(i)!
+    for (const o of mine)
+      for (const [a, b] of edges) {
+        if (a === i || b === i || a === o || b === o) continue
+        if (intersects(p, c.pos[o], c.pos[a], c.pos[b])) k += 100
+      }
+    const r = radius(c.info[i]) + 8
+    for (const [a, b] of edges) if (a !== i && b !== i && segDist(p, c.pos[a], c.pos[b]) < r) k += 50
+    for (const j of real) {
+      if (j === i) continue
+      if (overlaps(i, p, j)) k += 200
+      for (const o of mine) if (o !== j && segDist(c.pos[j], p, c.pos[o]) < radius(c.info[j]) + 6) k += 30
+    }
+    for (const o of mine) k += Math.hypot(c.pos[o].x - p.x, c.pos[o].y - p.y) / 30
+    return k
+  }
+  const order = [...real].sort((a, b) => nb.get(a)!.length - nb.get(b)!.length || a - b)
+  for (let pass = 0; pass < passes; pass++) {
+    let moved = 0
+    for (const i of order) {
+      const mine = nb.get(i)!
+      if (!mine.length) continue
+      const here = c.pos[i]
+      let best = here, bestCost = cost(i, here)
+      if (bestCost < 20) continue
+      const m = mine.reduce((s, o) => ({ x: s.x + c.pos[o].x / mine.length, y: s.y + c.pos[o].y / mine.length }), { x: 0, y: 0 })
+      for (const rr of mine.length === 1 ? [80, 120, 170] : [0, 60, 110, 170])
+        for (let k = 0; k < (rr ? 12 : 1); k++) {
+          const a = (k / 12) * Math.PI * 2 + pass * 0.25
+          const p = { x: m.x + Math.cos(a) * rr, y: m.y + Math.sin(a) * rr }
+          const pc = cost(i, p)
+          if (pc < bestCost - 5) {
+            best = p
+            bestCost = pc
+          }
+        }
+      if (best !== here) {
+        c.pos[i] = best
+        moved++
+      }
+    }
+    if (!moved) break
+  }
 }
 
 /** density of connections between the real members */
