@@ -43,7 +43,7 @@ export function CategoryPicker({ value, onChange, target, className }: { value: 
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" size="sm" className={cn('justify-between gap-2', className)} />}>
+        <DropdownMenuTrigger render={<Button variant="secondary" size="sm" className={cn('justify-between gap-2', className)} />}>
           <span className="flex min-w-0 items-center gap-2">
             <Dot color={cat.color} />
             <span className="truncate">{cat.label}</span>
@@ -120,7 +120,7 @@ export function ColorSwatch({ value, onChange, title = 'Farbe ändern', size = 3
         title={title}
       />
       <PopoverContent className="w-72 p-3" align="start">
-        <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => nativeRef.current?.click()}>
+        <Button variant="secondary" size="sm" className="w-full justify-start" onClick={() => nativeRef.current?.click()}>
           <Pipette /> Eigene Farbe wählen…
         </Button>
         <input ref={nativeRef} type="color" value={value} onChange={(e) => onChange(e.target.value)} className="sr-only" />
@@ -170,7 +170,7 @@ export function CategoriesDialog({ open, onOpenChange }: { open: boolean; onOpen
           <DialogTitle>Kategorien</DialogTitle>
           <DialogDescription>Gelten für das ganze Adressbuch. Einseitig formulieren: „A kennt B“, „A arbeitet bei B“.</DialogDescription>
         </DialogHeader>
-        <div className="grid max-h-[60vh] gap-2 overflow-y-auto">
+        <div className="-mx-1 grid max-h-[60vh] gap-2 overflow-y-auto p-1">
           {cats.map((c) => {
             const t = getThing(doc, c.id)!
             const used = categoryUsage(doc, c.id)
@@ -214,7 +214,7 @@ export function CategoriesDialog({ open, onOpenChange }: { open: boolean; onOpen
             )
           })}
         </div>
-        <Button variant="outline" onClick={() => setCreating(true)}>
+        <Button onClick={() => setCreating(true)}>
           <Plus /> Neue Kategorie
         </Button>
         <NewCategoryDialog open={creating} onOpenChange={setCreating} onCreate={(l, col) => createCategory(doc, user, l, col)} />

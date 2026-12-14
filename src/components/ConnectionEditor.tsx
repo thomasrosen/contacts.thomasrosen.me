@@ -244,7 +244,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
         <Group title="Zusammenführen">
           <p className="px-3 py-2.5 text-sm text-muted-foreground">Für doppelt angelegte Einträge. Alle Angaben, Fotos und Verbindungen landen in einem.</p>
           <div className="px-3 py-2.5">
-            <Button variant="outline" className="w-full" onClick={() => setMerging(true)}>
+            <Button variant="secondary" className="w-full" onClick={() => setMerging(true)}>
               <Merge /> Zu einem Eintrag zusammenführen
             </Button>
           </div>
@@ -267,7 +267,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
             <p className="text-sm text-muted-foreground">Keine widersprüchlichen Angaben. Doppelte Werte werden zusammengefasst.</p>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setMerging(false)}>
+            <Button variant="secondary" onClick={() => setMerging(false)}>
               Abbrechen
             </Button>
             <Button

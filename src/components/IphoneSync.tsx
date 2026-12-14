@@ -40,7 +40,7 @@ export function IphoneSyncDialog({ open, onOpenChange, doc, user }: { open: bool
           <p className="text-muted-foreground">
             Damit neue Kontakte vom iPhone hier landen: Einstellungen → Apps → Kontakte → Standardaccount auf dieses Konto stellen.
           </p>
-          <Button variant="outline" disabled={!email} onClick={() => download('kontakte.mobileconfig', mobileconfig(host, email ?? ''), 'application/x-apple-aspen-config')}>
+          <Button variant="secondary" disabled={!email} onClick={() => download('kontakte.mobileconfig', mobileconfig(host, email ?? ''), 'application/x-apple-aspen-config')}>
             <Download /> Profil fürs iPhone laden
           </Button>
           <p className="text-xs text-muted-foreground">Das Profil auf dem iPhone öffnen, dann unter Einstellungen → Profil geladen installieren; das Passwort wird dabei abgefragt.</p>

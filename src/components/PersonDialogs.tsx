@@ -58,7 +58,7 @@ export function PhotoDialog({ thing: person, open, onOpenChange }: { thing: YThi
               {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />} Neues Foto…
             </Button>
             {photos.some((p) => p.current) && (
-              <Button variant="outline" onClick={() => selectPhoto(doc, user, person, null)}>
+              <Button variant="secondary" onClick={() => selectPhoto(doc, user, person, null)}>
                 Kein Foto
               </Button>
             )}

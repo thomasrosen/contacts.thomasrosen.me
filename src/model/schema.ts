@@ -44,7 +44,7 @@ export type HistoryItem = {
   field?: string
 }
 
-export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category' } as const
+export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService' } as const
 
 /** Default relation categories. Labels are one-directional: "A <label> B". */
 export const DEFAULT_CATEGORIES: { id: string; label: string; color: string; vcard?: string; target?: 'person' | 'org' }[] = [
