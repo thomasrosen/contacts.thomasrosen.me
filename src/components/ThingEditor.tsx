@@ -40,12 +40,13 @@ import {
   whoName,
   type Link,
 } from '@/model/ops'
-import { getRoots, KIND, type YThing } from '@/model/schema'
+import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
 import { formatPeriod } from '@/model/period'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
 import { AddressRow } from './AddressRow'
+import { comparePeriods, periodSortKey } from '@/model/period'
 import { fmtTime, NoteRow, PropRow } from './Fields'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
 import { HistoryDialog, PhotoDialog } from './PersonDialogs'
@@ -99,6 +100,11 @@ function ListGroup({ id, thing, def, always, docked, lastAdded, onAdd }: { id: s
   const { doc, user } = useApp()
   let props = propsOf(thing, def.key)
   if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values
+  // places newest first (ongoing, then by end and start); undated ones keep their order at the end
+  if (def.key === 'adr') {
+    const key = (p: YProp) => periodSortKey(String(p.get('start') ?? ''), String(p.get('end') ?? ''))
+    props = props.map((e, i) => ({ e, i, k: key(e[1]) })).sort((a, b) => comparePeriods(a.k, b.k) || a.i - b.i).map((x) => x.e)
+  }
   if (!props.length && !always) return null
   const fixed = CAPTIONED(def) ? def.label : undefined
   return (

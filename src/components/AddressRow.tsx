@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
 import { Button } from '@/components/ui/button'
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import {
   addressFormat,
@@ -33,6 +33,7 @@ import { PLACE_FACETS, targetOf } from '@/model/geoData'
 import { placeOf } from '@/model/geoPeople'
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
+import { useCompact } from '@/hooks/useCompact'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
@@ -258,30 +259,46 @@ function DateRow({ label, value, placeholder, onChange, comment, onComment }: { 
 const PlaceThumb = lazy(() => import('./PlaceThumb'))
 const THUMB = 76
 
-/** The map next to an address: the most exact place that is loaded; a click shows the place and who else is there. */
-function AddressPreview({ parts, from }: { parts: AddressParts; from: string }) {
+/**
+ * The map next to an address: the most exact place that is loaded, as tall as the whole entry
+ * (from the label down); a click shows the place and who else is there.
+ */
+function AddressPreview({ parts, from, children }: { parts: AddressParts; from: string; children?: ReactNode }) {
   const { select } = useApp()
   useGeoVersion()
+  const box = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(THUMB)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    // in steps, so a little more text does not draw the picture again
+    const ro = new ResizeObserver(() => setHeight(Math.max(THUMB, Math.ceil(el.clientHeight / 12) * 12)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const at = placeOf(parts)
   // not loaded yet: the most exact place it could be, where it can be loaded
   const target = at?.target ?? PLACE_FACETS.map((f) => targetOf(f, parts)).find((t) => !!t)
   if (!target) return null
   return (
-    <button
-      className="shrink-0 transition hover:scale-[1.03]"
-      title={at ? `${at.entry.name} – auf der Karte, wer noch dort ist` : 'Noch keine Karte – hier laden'}
-      onClick={() => select({ kind: 'adr', facet: target.facet, parts: target.parts, from })}
-    >
-      {at ? (
-        <Suspense fallback={<span className="block rounded-xl bg-[#f3f1ec] ring-1 ring-black/10" style={{ width: THUMB, height: THUMB }} />}>
-          <PlaceThumb placeKey={at.entry.key} size={THUMB} />
-        </Suspense>
-      ) : (
-        <span className="flex items-center justify-center rounded-xl bg-muted text-muted-foreground ring-1 ring-black/5" style={{ width: THUMB, height: THUMB }}>
-          <MapPin className="size-5" />
-        </span>
-      )}
-    </button>
+    <div ref={box} className="relative shrink-0 self-stretch overflow-hidden rounded-xl" style={{ width: THUMB, minHeight: THUMB }}>
+      <button
+        className="absolute inset-0 transition hover:brightness-95"
+        title={at ? `${at.entry.name} – auf der Karte, wer noch dort ist` : 'Noch keine Karte – hier laden'}
+        onClick={() => select({ kind: 'adr', facet: target.facet, parts: target.parts, from })}
+      >
+        {at ? (
+          <Suspense fallback={<span className="block size-full rounded-xl bg-[#f3f1ec] ring-1 ring-black/10" />}>
+            <PlaceThumb placeKey={at.entry.key} width={THUMB} height={height} />
+          </Suspense>
+        ) : (
+          <span className="flex size-full items-center justify-center rounded-xl bg-muted text-muted-foreground ring-1 ring-black/5">
+            <MapPin className="size-5" />
+          </span>
+        )}
+      </button>
+      {children}
+    </div>
   )
 }
 
@@ -299,6 +316,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const [focusField, setFocusField] = useState<AdrPartKey | null>(null)
   const latestPick = useRef(0)
   const focus = useFieldFocus(propId)
+  const compact = useCompact()
   const set = (field: string, v: string) => setProp(doc, user, thing, propId, field, v)
   const get = (field: string) => ((prop.get(field) as string | undefined) ?? '').trim()
   const lines = addressLines(parts)
@@ -316,9 +334,9 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       onBlur={() => setCommentOpen(false)}
     />
   )
-  const commentButton = (
+  const commentButton = (className = 'mt-1.5') => (
     <button
-      className={cn('mt-1.5 hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
+      className={cn(className, 'hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
       title="Kommentar zur Adresse"
       onClick={() => setCommentOpen(true)}
     >
@@ -343,60 +361,106 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         </button>
       )
     }
-    const iconClass = 'text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground'
+    const iconClass = 'shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground'
+    const named = !!text.trim() && !(hasParts(parts) && sameText(text, lines))
+    const address = (asButtons: boolean) => (
+      <>
+        {named && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
+        {lines.map((line, i) => (
+          <div key={i} className={cn('break-words', (named || i > 0) && hasParts(parts) && 'text-muted-foreground')}>
+            {line.map((tok, j) => ('sep' in tok ? <span key={j}>{tok.sep}</span> : asButtons ? partButton(tok.field, tok.value, j) : <span key={j}>{tok.value}</span>))}
+          </div>
+        ))}
+        {areas.length > 0 && (
+          <div className="break-words text-muted-foreground">
+            {areas.map((a, i) => (
+              <span key={a.field}>
+                {i > 0 && ' · '}
+                {asButtons ? partButton(a.field, a.value, a.field) : a.value}
+              </span>
+            ))}
+          </div>
+        )}
+      </>
+    )
+    // every part that can be looked up, once each (for the menu)
+    const menuParts: { field: AdrPartKey; value: string }[] = []
+    for (const tok of [...lines.flat(), ...areas]) {
+      if ('sep' in tok || !facetOfField(tok.field) || menuParts.some((m) => facetOfField(m.field) === facetOfField(tok.field))) continue
+      menuParts.push({ field: tok.field, value: tok.value })
+    }
+    const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} className={hasParts(parts) ? 'absolute top-1 right-1 mt-0 flex size-5 items-center justify-center rounded-full bg-white/85 text-muted-foreground shadow-sm' : undefined} />
     return (
       <div className="group flex items-start gap-2 px-3 py-2" {...focus}>
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
-        <div className="min-w-0 flex-1">
-          {/* like Apple Contacts: the label small above the address */}
-          <div className="flex items-center gap-2">
-            <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="min-w-0 flex-1 text-[13px]" />
-            {full && (
-              <a href={`https://maps.apple.com/?q=${encodeURIComponent(full)}`} target="_blank" rel="noreferrer" className={iconClass} title="In Apple Karten öffnen">
-                <ExternalLink className="size-3.5" />
-              </a>
-            )}
-            <button className={iconClass} title="Bearbeiten" onClick={() => setEditing(true)}>
-              <Pencil className="size-3.5" />
-            </button>
-            {commentButton}
-            <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
-          </div>
-          {/* like Apple Calendar: the address, and a small map of the place next to it */}
-          <div className="flex items-center gap-3">
-            <div className="relative min-w-0 flex-1 py-0.5 text-[15px] leading-snug">
-              <FieldPeople field={propId} />
-              {text.trim() && !(hasParts(parts) && sameText(text, lines)) && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
-              {lines.map((line, i) => (
-                <div key={i} className={cn('break-words', (text.trim() || i > 0) && hasParts(parts) && 'text-muted-foreground')}>
-                  {line.map((tok, j) => ('sep' in tok ? <span key={j}>{tok.sep}</span> : partButton(tok.field, tok.value, j)))}
-                </div>
-              ))}
-              {areas.length > 0 && (
-                <div className="mt-0.5 text-xs break-words text-muted-foreground">
-                  {areas.map((a, i) => (
-                    <span key={a.field}>
-                      {i > 0 && ' · '}
-                      {partButton(a.field, a.value, a.field)}
-                    </span>
-                  ))}
-                </div>
+        <div className="flex min-w-0 flex-1 items-stretch gap-3">
+          {/* like Apple Contacts: the label above the address, all in one size */}
+          <div className="relative min-w-0 flex-1 text-[15px] leading-snug">
+            <FieldPeople field={propId} />
+            <div className="flex items-center gap-2">
+              <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="min-w-0 flex-1" inputClassName="py-0 text-[15px] leading-snug font-medium" />
+              {full && (
+                <a href={`https://maps.apple.com/?q=${encodeURIComponent(full)}`} target="_blank" rel="noreferrer" className={cn(iconClass, 'max-lg:hidden')} title="In Apple Karten öffnen">
+                  <ExternalLink className="size-3.5" />
+                </a>
               )}
-              {!text.trim() && !hasParts(parts) && (
-                <button className="text-muted-foreground/60" onClick={() => setEditing(true)}>
-                  {def.placeholder}
-                </button>
-              )}
-              {period && <p className="mt-0.5 text-xs text-muted-foreground">{period}</p>}
-              {partComments.map(([k, c]) => (
-                <p key={k} className="text-xs text-muted-foreground italic">
-                  {FIELD_LABEL[k]}: {c}
-                </p>
-              ))}
-              {commentInput}
+              <button className={cn(iconClass, 'max-lg:hidden')} title="Bearbeiten" onClick={() => setEditing(true)}>
+                <Pencil className="size-3.5" />
+              </button>
+              {commentButton(cn('shrink-0', !comment && 'max-lg:hidden'))}
+              {!hasParts(parts) && info}
             </div>
-            {hasParts(parts) && <AddressPreview parts={parts} from={thingId} />}
+            {!text.trim() && !hasParts(parts) ? (
+              <button className="text-muted-foreground/60" onClick={() => setEditing(true)}>
+                {def.placeholder}
+              </button>
+            ) : compact ? (
+              // on a phone: a tap opens a menu – edit first, then each part to see who else is there
+              <DropdownMenu>
+                <DropdownMenuTrigger nativeButton={false} render={<div role="button" tabIndex={0} className="block w-full cursor-pointer text-left" />}>{address(false)}</DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-64">
+                  <DropdownMenuItem onClick={() => setEditing(true)}>
+                    <Pencil /> Bearbeiten
+                  </DropdownMenuItem>
+                  {full && (
+                    <DropdownMenuItem render={<a href={`https://maps.apple.com/?q=${encodeURIComponent(full)}`} target="_blank" rel="noreferrer" />}>
+                      <ExternalLink /> In Apple Karten öffnen
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onClick={() => setCommentOpen(true)}>
+                    <MessageSquare /> Kommentar
+                  </DropdownMenuItem>
+                  {menuParts.length > 0 && <DropdownMenuSeparator />}
+                  {menuParts.map(({ field, value }) => {
+                    const facet = facetOfField(field)!
+                    const wanted = facetParts(facet, parts)
+                    return (
+                      <DropdownMenuItem key={field} onClick={() => select({ kind: 'adr', facet, parts: wanted, from: thingId })}>
+                        <span className="min-w-0">
+                          <span className="block truncate">{value}</span>
+                          <span className="block text-xs text-muted-foreground">{FIELD_LABEL[field]} · Wer noch?</span>
+                        </span>
+                      </DropdownMenuItem>
+                    )
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              address(true)
+            )}
+            {period && <p className="mt-0.5 text-xs text-muted-foreground">{period}</p>}
+            {partComments.map(([k, c]) => (
+              <p key={k} className="text-xs text-muted-foreground italic">
+                {FIELD_LABEL[k]}: {c}
+              </p>
+            ))}
+            {commentInput}
           </div>
+          {hasParts(parts) && (
+            <AddressPreview parts={parts} from={thingId}>
+              {info}
+            </AddressPreview>
+          )}
         </div>
       </div>
     )
@@ -455,7 +519,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
         <LabelInput def={def} value={label} onChange={(v) => set('label', v)} />
         <span className="flex-1" />
-        {commentButton}
+        {commentButton()}
         <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
       </div>
       {commentInput}
