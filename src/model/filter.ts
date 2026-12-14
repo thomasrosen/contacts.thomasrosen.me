@@ -2,8 +2,10 @@ import type * as Y from 'yjs'
 import { getRoots, KIND, type YThing } from './schema'
 import { displayName, isDeleted, kindOf, liveLinks, propsOf, propValue, type Link } from './ops'
 
-export type Filter = { query: string; categories: string[]; coreOnly: boolean; showOrgs: boolean }
-export const EMPTY_FILTER: Filter = { query: '', categories: [], coreOnly: false, showOrgs: false }
+/** Order of the list: first name, last name, recently changed, recently added. */
+export type Sort = 'name' | 'familyName' | 'updated' | 'created'
+export type Filter = { query: string; categories: string[]; coreOnly: boolean; showOrgs: boolean; sort: Sort }
+export const EMPTY_FILTER: Filter = { query: '', categories: [], coreOnly: false, showOrgs: false, sort: 'name' }
 export const filterActive = (f: Filter) => !!f.categories.length || f.coreOnly
 
 const NAME_KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']

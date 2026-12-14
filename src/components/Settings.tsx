@@ -1,6 +1,5 @@
 import {
   AtSign,
-  ChevronsUpDown,
   CloudDownload,
   CloudOff,
   Database,
@@ -34,8 +33,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
+import { cn } from '@/lib/utils'
 import { onlinePeople, type PresenceState } from '@/hooks/useY'
 import { addPhoto, getThing, resolveWho, uid, whoName } from '@/model/ops'
 import { hasPendingPhotos, resizePhoto, storePhoto } from '@/model/photos'
@@ -70,61 +69,62 @@ export function useSyncStatus() {
 
 const fmtBytes = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`)
 
-/** Small sync indicator; click for details (last sync, problems, reconnect). */
-export function SyncStatus({ presence }: { presence: PresenceState[] }) {
+/** Short state of the connection, with its icon (green when everything is on the server). */
+export function SyncLabel({ className }: { className?: string }) {
+  const { synced, online } = useSyncStatus()
+  return (
+    <span className={cn('inline-flex items-center gap-1', className)}>
+      {online && synced ? (
+        <Wifi className="size-3 text-green-600" />
+      ) : online ? (
+        <Loader2 className="size-3 animate-spin" />
+      ) : (
+        <CloudOff className="size-3 text-amber-600" />
+      )}
+      {online && synced ? 'Synchron' : online ? 'Synchronisiere…' : 'Offline'}
+    </span>
+  )
+}
+
+/** Details of the sync (last sync, problems, who is online, reconnect); shown when the title is tapped. */
+export function SyncDetails({ presence }: { presence: PresenceState[] }) {
   const { provider, doc, status: info } = useApp()
   const people = onlinePeople(doc, presence)
   const { status, synced, online } = useSyncStatus()
   const pending = hasPendingPhotos()
-  const label = online && synced ? 'Synchron' : online ? 'Synchronisiere…' : 'Offline'
   return (
-    <Popover>
-      <PopoverTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-sidebar-accent">
-        {online && synced ? (
-          <Wifi className="size-3.5 text-green-600" />
-        ) : online ? (
-          <Loader2 className="size-3.5 animate-spin" />
-        ) : (
-          <CloudOff className="size-3.5 text-amber-600" />
-        )}
-        <span>{label}</span>
-        <span className="ml-auto">
-          <PresenceDots who={presence} />
-        </span>
-      </PopoverTrigger>
-      <PopoverContent side="top" align="start" className="w-72 text-sm">
-        <p className="font-medium">{online ? (synced ? 'Mit dem Server synchronisiert' : 'Synchronisiere gerade…') : 'Keine Verbindung zum Server'}</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Zuletzt synchronisiert: {info.lastSyncAt ? fmtTime(info.lastSyncAt) : 'noch nie'}
+    <>
+      <p className="font-medium">{online ? (synced ? 'Mit dem Server synchronisiert' : 'Synchronisiere gerade…') : 'Keine Verbindung zum Server'}</p>
+      <p className="mt-1 text-xs text-muted-foreground">Zuletzt synchronisiert: {info.lastSyncAt ? fmtTime(info.lastSyncAt) : 'noch nie'}</p>
+      {!online && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Alle Änderungen werden auf diesem Gerät gespeichert und übertragen, sobald wieder eine Verbindung besteht
+          {status === 'connecting' ? ' (versuche zu verbinden)' : ''}.
         </p>
-        {!online && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Alle Änderungen werden auf diesem Gerät gespeichert und übertragen, sobald wieder eine Verbindung besteht
-            {status === 'connecting' ? ' (versuche zu verbinden)' : ''}.
-          </p>
-        )}
-        {pending && <p className="mt-2 text-xs text-amber-700">Es warten noch Fotos auf das Hochladen.</p>}
-        {people.length > 0 && (
-          <p className="mt-2 text-xs text-muted-foreground">Gerade online: {onlineList(people)}</p>
-        )}
-        <Button
-          size="sm"
-          variant="secondary"
-          className="mt-3 w-full"
-          onClick={() => {
-            provider.disconnect()
-            provider.connect()
-          }}
-        >
-          <RefreshCw /> Neu verbinden
-        </Button>
-      </PopoverContent>
-    </Popover>
+      )}
+      {pending && <p className="mt-2 text-xs text-amber-700">Es warten noch Fotos auf das Hochladen.</p>}
+      {people.length > 0 && (
+        <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <PresenceDots who={presence} /> Gerade online: {onlineList(people)}
+        </p>
+      )}
+      <Button
+        size="sm"
+        variant="secondary"
+        className="mt-3 w-full"
+        onClick={() => {
+          provider.disconnect()
+          provider.connect()
+        }}
+      >
+        <RefreshCw /> Neu verbinden
+      </Button>
+    </>
   )
 }
 
-/** Large user button at the bottom of the list: settings, import/export, sign out. */
-export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
+/** Round button with your own picture, top left of the header: settings, import/export, sign out. */
+export function UserMenu({ onMessage, className }: { onMessage: (m: string) => void; className?: string }) {
   const { doc, user, selection, accessKey, openCategories, openSocialServices, switchUser } = useApp()
   const me = getThing(doc, resolveWho(doc, user))
   const myName = whoName(doc, user)
@@ -139,15 +139,10 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-sidebar-accent">
-          <ThingAvatar thing={me} size={36} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{myName}</span>
-            <span className="block truncate text-[11px] text-muted-foreground">Einstellungen · Abmelden</span>
-          </span>
-          <ChevronsUpDown className="size-4 text-muted-foreground" />
+        <DropdownMenuTrigger className={cn('flex shrink-0 items-center justify-center rounded-full', className)} title={`${myName} · Einstellungen`}>
+          <ThingAvatar thing={me} size={40} />
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="w-64">
+        <DropdownMenuContent align="start" className="w-64">
           <DropdownMenuGroup>
             <DropdownMenuLabel className="font-normal text-muted-foreground">
               Angemeldet als <span className="font-medium text-foreground">{myName}</span>

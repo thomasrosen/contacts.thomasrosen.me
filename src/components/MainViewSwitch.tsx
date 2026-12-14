@@ -1,46 +1,130 @@
-import { Check, ChevronDown, Globe2, Network } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Check, Ellipsis, Globe2, List, Network, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp, type MainView } from '@/context'
+import type { PresenceState } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
+import { SyncDetails, SyncLabel, UserMenu } from './Settings'
 
 export const MAIN_VIEWS: { key: MainView; title: string; hint: string; icon: typeof Network }[] = [
   { key: 'graph', title: 'Graph', hint: 'Wer mit wem verbunden ist', icon: Network },
   { key: 'map', title: 'Karte', hint: 'Wer wo wohnt und arbeitet', icon: Globe2 },
 ]
 
+/** Round, slightly see-through button of the header (like the buttons in iOS). */
+export const roundButton = 'flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors'
+/** On the list's background, and floating above graph or map. */
+const surface = (floating?: boolean) =>
+  floating ? 'bg-background/80 shadow-sm ring-1 ring-black/5 backdrop-blur-xl hover:bg-background' : 'bg-black/5 hover:bg-black/10'
+
 /**
- * Graph or map: a dropdown. In the list it also hides the list (as the old "Graph" button did),
- * so the chosen view gets the whole window.
+ * The header: your picture (settings) on the left, the title in the middle (tap: sync details),
+ * on the right the menu for list, graph and map (phone) or the button that hides the list (desktop).
+ * floating: on the phone above graph or map, without a background of its own.
  */
-export function MainViewSwitch({ hideList, className }: { hideList?: boolean; className?: string }) {
-  const { mainView, setMainView, setListOpen } = useApp()
-  const cur = MAIN_VIEWS.find((v) => v.key === mainView) ?? MAIN_VIEWS[0]
+export function AppHeader({ presence, count, floating, onMessage }: { presence: PresenceState[]; count?: number; floating?: boolean; onMessage: (m: string) => void }) {
+  const { view, compact, setListOpen } = useApp()
+  return (
+    <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
+      <UserMenu onMessage={onMessage} className={cn(roundButton, 'hover:opacity-85', floating && 'shadow-sm ring-2 ring-background/80')} />
+      <Popover>
+        <PopoverTrigger
+          className={cn(
+            'mx-auto flex min-w-0 max-w-full flex-col items-center rounded-2xl px-3 py-1 leading-tight',
+            floating ? 'bg-background/80 shadow-sm ring-1 ring-black/5 backdrop-blur-xl' : 'hover:bg-black/5',
+          )}
+        >
+          <span className="max-w-full truncate text-[17px] font-semibold">{view === 'trash' ? 'Papierkorb' : 'Kontakte'}</span>
+          <span className="flex max-w-full items-center gap-1 truncate text-[11px] text-muted-foreground">
+            {count !== undefined && (
+              <>
+                <span className="tabular-nums">{count}</span>
+                <span aria-hidden>·</span>
+              </>
+            )}
+            <SyncLabel />
+          </span>
+        </PopoverTrigger>
+        <PopoverContent align="center" className="w-72 text-sm">
+          <SyncDetails presence={presence} />
+        </PopoverContent>
+      </Popover>
+      {compact ? (
+        <ViewMenu className={cn(roundButton, surface(floating))} />
+      ) : (
+        <button className={cn(roundButton, surface(floating))} title="Seitenleiste ausblenden" onClick={() => setListOpen(false)}>
+          <PanelLeftClose className="size-5" />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Phone: the ••• menu chooses what fills the screen – list, graph or map. */
+function ViewMenu({ className }: { className?: string }) {
+  const { mainView, setMainView, listOpen, setListOpen } = useApp()
+  const current = listOpen ? 'list' : mainView
+  const items = [{ key: 'list' as const, title: 'Liste', hint: 'Alle Kontakte von A bis Z', icon: List }, ...MAIN_VIEWS]
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="secondary" className={cn('h-10 gap-1.5 px-3', className)} title="Graph oder Karte anzeigen" />}>
-        <cur.icon className="size-4" /> {cur.title}
-        <ChevronDown className="size-3.5 opacity-60" />
+      <DropdownMenuTrigger className={className} title="Ansicht wechseln">
+        <Ellipsis className="size-5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
-        {MAIN_VIEWS.map((v) => (
+        {items.map((v) => (
           <DropdownMenuItem
             key={v.key}
             className="py-2"
             onClick={() => {
+              if (v.key === 'list') return setListOpen(true)
               setMainView(v.key)
-              if (hideList) setListOpen(false)
+              setListOpen(false)
             }}
           >
+            <span className="flex w-4 justify-center">{current === v.key && <Check />}</span>
             <v.icon />
             <span className="flex-1">
               <span className="block">{v.title}</span>
               <span className="block text-xs text-muted-foreground">{v.hint}</span>
             </span>
-            {mainView === v.key && <Check />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/**
+ * Desktop, top left of graph and map: shows the list again when it is hidden, and switches
+ * between graph and map. On the phone the header's ••• menu does this, so nothing is shown here.
+ */
+export function MainViewNav() {
+  const { compact, listOpen, setListOpen, mainView, setMainView } = useApp()
+  if (compact) return null
+  return (
+    <>
+      {!listOpen && (
+        <button className={cn(roundButton, 'size-10', surface(true))} title="Seitenleiste einblenden" onClick={() => setListOpen(true)}>
+          <PanelLeftOpen className="size-5" />
+        </button>
+      )}
+      <div className="flex h-10 items-center rounded-full bg-background/80 p-1 shadow-sm ring-1 ring-black/5 backdrop-blur-xl" role="radiogroup" aria-label="Ansicht">
+        {MAIN_VIEWS.map((v) => (
+          <button
+            key={v.key}
+            role="radio"
+            aria-checked={mainView === v.key}
+            title={v.hint}
+            className={cn(
+              'flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
+              mainView === v.key && 'bg-foreground text-background hover:text-background',
+            )}
+            onClick={() => setMainView(v.key)}
+          >
+            <v.icon className="size-4" /> {v.title}
+          </button>
+        ))}
+      </div>
+    </>
   )
 }

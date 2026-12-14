@@ -1,5 +1,5 @@
 import type { Simulation } from 'd3-force'
-import { Building2, Eye, Loader2, Maximize, Minus, PanelLeftOpen, Plus, UserPlus } from 'lucide-react'
+import { Building2, Eye, Loader2, Maximize, Minus, Plus, UserPlus } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -16,6 +16,7 @@ import { categoryWeight, graphAnchors } from '@/model/graphAnchors'
 import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
+import { MainViewNav } from './MainViewSwitch'
 import { StatsButton } from './Stats'
 import { boxOf, computeLayout, dragSimulation, fitView, radius, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
 
@@ -146,7 +147,7 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, provider, status, selection, clickThing, select, filter, setFilter, listOpen, setListOpen, compact } = useApp()
+  const { doc, provider, status, selection, clickThing, select, filter, setFilter, listOpen, compact } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
@@ -1023,12 +1024,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           )}
         </p>
       )}
-      <div className="absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }} onPointerDown={(e) => e.stopPropagation()}>
-        {!listOpen && (
-          <Button variant="secondary" className="h-10 bg-background shadow-sm" onClick={() => setListOpen(true)}>
-            <PanelLeftOpen /> Kontakte
-          </Button>
-        )}
+      <div className="absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'var(--toolbar-top)' }} onPointerDown={(e) => e.stopPropagation()}>
+        <MainViewNav />
         <Popover>
           <PopoverTrigger render={<Button variant="secondary" className="h-10 bg-background shadow-sm" />}>
             <Eye /> Ansicht

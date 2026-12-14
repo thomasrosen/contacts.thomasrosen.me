@@ -16,7 +16,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 
 ## Karte (Globus, offline)
 
-Graph oder Karte: Dropdown oben in der Liste. Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:
+Graph oder Karte: am Computer der Umschalter oben links neben der Seitenleiste, auf dem Handy das •••-Menü oben rechts (Liste, Graph, Karte). Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:
 - Kontinente und große Seen: Natural Earth 1:50m, vereinfacht, in der App (`src/model/world.json`, ~200 KB)
 - je Ort einer Adresse (Land, Ort, Straße, Haus; Stadtteil/Region auf Wunsch) ein kleiner Eintrag mit Umriss und etwas Umgebung
   (`src/model/geoData.ts`): von OpenStreetMap über den Worker (`/api/geo/place` = Nominatim, `/api/geo/overpass`), im Browser vereinfacht (`geoFetch.ts`)

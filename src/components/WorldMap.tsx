@@ -3,7 +3,7 @@ import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import type { Point } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { Compass, Download, Loader2, Maximize, Minus, PanelLeftOpen, Plus } from 'lucide-react'
+import { Compass, Download, Loader2, Maximize, Minus, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -19,7 +19,7 @@ import { hasParts, partsOf } from '@/model/address'
 import { focusBox, targetOf } from '@/model/geoData'
 import { CreateButtons } from './Graph'
 import { LoadAllDialog } from './GeoDialogs'
-import { MainViewSwitch } from './MainViewSwitch'
+import { MainViewNav } from './MainViewSwitch'
 import { COLORS, mapStyle, placeData } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -101,7 +101,7 @@ const unique = (s: string) => [...new Set(String(s ?? '').split(',').filter(Bool
  * clicking a group zooms in, clicking a place opens who is there.
  */
 export default function WorldMap() {
-  const { doc, filter, select, selection, listOpen, setListOpen, compact } = useApp()
+  const { doc, filter, select, selection, listOpen, compact } = useApp()
   const version = useDocVersion(doc, { debounceMs: 800 })
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -289,13 +289,8 @@ export default function WorldMap() {
       <div className="absolute inset-0">
         <div ref={containerRef} className="h-full w-full" />
       </div>
-      <div className="pointer-events-none absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}>
-        {!listOpen && (
-          <Button variant="secondary" className="h-10 bg-background shadow-sm" onClick={() => setListOpen(true)}>
-            <PanelLeftOpen /> Kontakte
-          </Button>
-        )}
-        {!listOpen && <MainViewSwitch className="bg-background shadow-sm" />}
+      <div className="pointer-events-none absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
+        <MainViewNav />
         {progress.total > 0 ? (
           <span className="flex h-10 items-center gap-2 rounded-lg bg-background/90 px-3 text-sm shadow-sm backdrop-blur">
             <Loader2 className="size-4 animate-spin" /> Karte wird geladen … {progress.done}/{progress.total}
