@@ -1,0 +1,87 @@
+/*
+ * Address suggestions from OpenStreetMap, passed through this worker so that
+ * - every answer is cached (the same question never reaches OSM twice within 30 days),
+ * - requests are spaced out per upstream, and a refusal (429/403) pauses all requests for a while,
+ * - OSM sees one identifiable client (User-Agent) as its usage policies ask.
+ *
+ * Photon (photon.komoot.io, built for search-as-you-type) answers the suggestions. Nominatim is
+ * only asked once per picked suggestion, for the full breakdown of the place (Kiez, Stadtteil,
+ * Stadtbezirk, Kreis …); its policy allows at most one request per second and no autocomplete.
+ */
+
+const USER_AGENT = 'contacts.thomasrosen.me address autocomplete (+https://contacts.thomasrosen.me)'
+const CACHE_SECONDS = 30 * 24 * 3600
+const LAYERS = new Set(['house', 'street', 'locality', 'district', 'city', 'county', 'state', 'country', 'other'])
+
+type Upstream = { spacing: number; next: number; pausedUntil: number }
+const upstreams: Record<'photon' | 'nominatim', Upstream> = {
+  photon: { spacing: 250, next: 0, pausedUntil: 0 },
+  nominatim: { spacing: 1100, next: 0, pausedUntil: 0 },
+}
+const PAUSE_MS = 10 * 60 * 1000
+/** Give up instead of queueing longer than this (the user has typed on by then). */
+const MAX_WAIT_MS = 4000
+
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...extra } })
+
+async function callUpstream(name: keyof typeof upstreams, target: string): Promise<Response> {
+  const u = upstreams[name]
+  const now = Date.now()
+  if (now < u.pausedUntil) return json({ error: 'paused' }, 503, { 'retry-after': String(Math.ceil((u.pausedUntil - now) / 1000)) })
+  const at = Math.max(now, u.next)
+  if (at - now > MAX_WAIT_MS) return json({ error: 'busy' }, 503, { 'retry-after': '2' })
+  u.next = at + u.spacing
+  if (at > now) await new Promise((r) => setTimeout(r, at - now))
+  const res = await fetch(target, { headers: { 'user-agent': USER_AGENT, referer: 'https://contacts.thomasrosen.me/', accept: 'application/json' } })
+  if (res.status === 429 || res.status === 403) {
+    u.pausedUntil = Date.now() + PAUSE_MS
+    return json({ error: 'refused' }, 503, { 'retry-after': String(PAUSE_MS / 1000) })
+  }
+  if (!res.ok) return json({ error: 'upstream' }, 502)
+  return new Response(await res.text(), { headers: { 'content-type': 'application/json' } })
+}
+
+/** /api/geo/search?q=…&layer=street&layer=house  ·  /api/geo/lookup?osm=W123 */
+export async function geo(request: Request, ctx: ExecutionContext): Promise<Response> {
+  const url = new URL(request.url)
+  let name: keyof typeof upstreams
+  let target: URL
+  let cacheKey: URL
+  if (url.pathname === '/api/geo/search') {
+    const q = (url.searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ').slice(0, 200)
+    if (q.length < 2) return json({ features: [] })
+    const layers = url.searchParams.getAll('layer').filter((l) => LAYERS.has(l)).sort()
+    target = new URL('https://photon.komoot.io/api/')
+    target.searchParams.set('q', q)
+    target.searchParams.set('lang', 'de')
+    target.searchParams.set('limit', '8')
+    for (const l of layers) target.searchParams.append('layer', l)
+    name = 'photon'
+    cacheKey = new URL('https://geo-cache.invalid/search')
+    cacheKey.searchParams.set('q', q.toLowerCase())
+    for (const l of layers) cacheKey.searchParams.append('layer', l)
+  } else if (url.pathname === '/api/geo/lookup') {
+    const osm = url.searchParams.get('osm') ?? ''
+    if (!/^[NWR]\d{1,12}$/.test(osm)) return json({ error: 'bad id' }, 400)
+    target = new URL('https://nominatim.openstreetmap.org/lookup')
+    target.searchParams.set('osm_ids', osm)
+    target.searchParams.set('format', 'jsonv2')
+    target.searchParams.set('addressdetails', '1')
+    target.searchParams.set('accept-language', 'de')
+    name = 'nominatim'
+    cacheKey = new URL(`https://geo-cache.invalid/lookup/${osm}`)
+  } else return json({ error: 'not found' }, 404)
+
+  const cache = caches.default
+  const cached = await cache.match(cacheKey.toString())
+  if (cached) return cached
+  const res = await callUpstream(name, target.toString())
+  if (res.ok) {
+    const stored = new Response(res.body, res)
+    stored.headers.set('cache-control', `public, max-age=${CACHE_SECONDS}`)
+    ctx.waitUntil(cache.put(cacheKey.toString(), stored.clone()))
+    return stored
+  }
+  return res
+}

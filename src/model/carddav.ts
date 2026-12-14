@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import { addressFormat, countryCodeOf, countryName, hasParts, partsOf, splitStreet, ADR_PART_KEYS, type AddressParts } from './address'
+import { addressFormat, countryCodeOf, countryName, hasParts, partsOf, splitStreet, ADR_PART_KEYS, AREA_KEYS, type AddressParts } from './address'
 import { SOCIAL_SERVICES } from './fields'
 import {
   addPhoto,
@@ -484,8 +484,10 @@ function applyList(doc: Y.Doc, user: string, t: YThing, key: ListKey, base: Entr
       continue
     }
     if (key === 'adr') {
-      for (const k of ADR_PART_KEYS) setProp(doc, user, t, propId, k, e.parts?.[k] ?? '')
-      setProp(doc, user, t, propId, 'value', adrText(e))
+      // the iPhone knows only the postal parts: Kiez, Stadtteil, Stadtbezirk, Kreis stay as they are
+      for (const k of ADR_PART_KEYS) if (!AREA_KEYS.includes(k) || e.parts?.[k]) setProp(doc, user, t, propId, k, e.parts?.[k] ?? '')
+      // with parts, the text is the address's name (kept); without, it is the address itself
+      if (!(e.parts && hasParts(e.parts))) setProp(doc, user, t, propId, 'value', adrText(e))
     } else setProp(doc, user, t, propId, 'value', e.value)
     if (!sameLabel(b.label, e.label)) setProp(doc, user, t, propId, 'label', label(e))
   }
@@ -496,7 +498,7 @@ function applyList(doc: Y.Doc, user: string, t: YThing, key: ListKey, base: Entr
   for (const e of added) if (!current.some((c) => n(c.value) === n(e.value))) addEntry(doc, user, t, key, e)
 }
 
-/** an address with parts keeps no text of its own (the app formats the parts) */
+/** a new address with parts gets no name (the app formats the parts) */
 const adrText = (e: Entry) => {
   if (e.parts && hasParts(e.parts)) return ''
   const [box, ext, street, city, region, zip, country] = e.value.split(';')
