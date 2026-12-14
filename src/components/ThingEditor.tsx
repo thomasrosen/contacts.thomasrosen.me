@@ -322,7 +322,7 @@ export function ThingEditor({ id }: { id: string }) {
 
       <Group>
         {layout.quickAdd.map((key) => (
-          <AddRow key={key} label={`${fields[key].label} hinzufügen`} onClick={() => add(key)} />
+          <AddRow key={key} label={fields[key].label} onClick={() => add(key)} />
         ))}
       </Group>
 
