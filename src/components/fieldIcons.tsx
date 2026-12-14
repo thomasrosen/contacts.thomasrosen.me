@@ -29,31 +29,13 @@ const PATHS: Record<string, string> = {
   note: 'm580-180 200-200H610q-12.75 0-21.37 8.62Q580-362.75 580-350v170Zm-400 60q-24.75 0-42.37-17.63Q120-155.25 120-180v-600q0-24.75 17.63-42.38Q155.25-840 180-840h600q24.75 0 42.38 17.62Q840-804.75 840-780v395q0 12.44-5 23.72T822-342L618-138q-8 8-19.28 13-11.28 5-23.72 5H180Zm150-300h110q12.75 0 21.38-8.68 8.62-8.67 8.62-21.5 0-12.82-8.62-21.32-8.63-8.5-21.38-8.5H330q-12.75 0-21.37 8.68-8.63 8.67-8.63 21.5 0 12.82 8.63 21.32 8.62 8.5 21.37 8.5Zm0-160h300q12.75 0 21.38-8.68 8.62-8.67 8.62-21.5 0-12.82-8.62-21.32-8.63-8.5-21.38-8.5H330q-12.75 0-21.37 8.68-8.63 8.67-8.63 21.5 0 12.82 8.63 21.32 8.62 8.5 21.37 8.5Z',
 }
 
-const NAME_COLOR = '#8e8e93'
-const FIELD_COLORS: Record<string, string> = {
-  name: NAME_COLOR,
-  nickname: NAME_COLOR,
-  additionalName: NAME_COLOR,
-  prefix: NAME_COLOR,
-  suffix: NAME_COLOR,
-  adr: '#ff9500',
-  tel: '#34c759',
-  email: '#007aff',
-  social: '#ff2d55',
-  url: '#5ac8fa',
-  date: '#ff3b30',
-  note: '#ffcc00',
-}
-
-/** Filled icon: white symbol on a small coloured tile (like iOS Settings). */
+/** Filled icon in the text colour, in front of a field's name. */
 export function FieldIcon({ field }: { field: string }) {
   const d = PATHS[field]
   if (!d) return null
   return (
-    <span className="flex size-5 shrink-0 items-center justify-center rounded-[6px] text-white" style={{ background: FIELD_COLORS[field] ?? NAME_COLOR }}>
-      <svg viewBox="0 -960 960 960" className="size-3.5!" fill="currentColor" aria-hidden>
-        <path d={d} />
-      </svg>
-    </span>
+    <svg viewBox="0 -960 960 960" className="size-4! shrink-0" fill="currentColor" aria-hidden>
+      <path d={d} />
+    </svg>
   )
 }
