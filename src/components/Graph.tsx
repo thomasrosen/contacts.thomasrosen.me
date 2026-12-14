@@ -1024,7 +1024,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           )}
         </p>
       )}
-      <div className="absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'var(--toolbar-top)' }} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="absolute top-3 right-(--edge-r) left-(--edge-l) flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'var(--toolbar-top)' }} onPointerDown={(e) => e.stopPropagation()}>
         <MainViewNav />
         <Popover>
           <PopoverTrigger render={<Button variant="secondary" className="h-10 bg-background shadow-sm" />}>
@@ -1080,8 +1080,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <StatsButton />
       </div>
       <div
-        className="absolute bottom-3 left-3 flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10"
-        style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        className="absolute bottom-(--edge-b) left-(--edge-l) flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10"
         onPointerDown={(e) => e.stopPropagation()}
       >
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25)}>
@@ -1113,8 +1112,7 @@ export function CreateButtons() {
   const cls = 'h-12 rounded-full px-5 text-base shadow-lg'
   return (
     <div
-      className="pointer-events-none absolute right-3 left-16 flex flex-wrap-reverse justify-end gap-2 [&>*]:pointer-events-auto"
-      style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+      className="pointer-events-none absolute right-(--edge-r) bottom-(--edge-b) left-[calc(var(--edge-l)+3.25rem)] flex flex-wrap-reverse justify-end gap-2 [&>*]:pointer-events-auto"
       onPointerDown={(e) => e.stopPropagation()}
     >
       {filter.showOrgs && (
