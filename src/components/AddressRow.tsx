@@ -405,10 +405,10 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
         <div className="flex min-w-0 flex-1 items-stretch gap-3">
           {/* like Apple Contacts: the label above the address, all in one size */}
-          <div className="relative min-w-0 flex-1 text-[15px] leading-snug">
+          <div className="relative min-w-0 flex-1 text-sm leading-snug">
             <FieldPeople field={propId} />
             <div className="flex items-center gap-2">
-              <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="min-w-0 flex-1" inputClassName="py-0 text-[15px] leading-snug font-medium" />
+              <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="min-w-0 flex-1" inputClassName="py-0 text-sm leading-snug font-medium" />
               {full && (
                 <DropdownMenu>
                   <DropdownMenuTrigger className={cn(iconClass, 'max-lg:hidden data-popup-open:opacity-100')} title="In Karten-App öffnen">
