@@ -15,6 +15,7 @@ export type FieldDef = {
   vcard?: string
 }
 
+/** Known service names, only to spell imported vCard types nicely ("instagram" → "Instagram"). */
 export const SOCIAL_SERVICES = [
   'Instagram', 'Threads', 'TikTok', 'Snapchat', 'X', 'Bluesky', 'Mastodon', 'Facebook', 'LinkedIn',
   'YouTube', 'Twitch', 'Discord', 'Telegram', 'Signal', 'WhatsApp', 'GitHub',
@@ -31,7 +32,8 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
   suffix: { key: 'suffix', label: 'Namenszusatz', input: 'text', placeholder: 'jun.' },
   org: { key: 'org', label: 'Firma', input: 'text' },
   title: { key: 'title', label: 'Position', input: 'text' },
-  social: { key: 'social', label: 'Social Media', input: 'text', labels: SOCIAL_SERVICES, placeholder: 'Benutzername' },
+  // the label of a social entry is picked from the address book's social media templates (see SocialServicePicker)
+  social: { key: 'social', label: 'Social Media', input: 'text', labels: [], placeholder: 'Benutzername' },
   tel: { key: 'tel', label: 'Telefon', input: 'tel', labels: ['Mobil', ...HOME_WORK] },
   email: { key: 'email', label: 'E-Mail', input: 'email', labels: HOME_WORK },
   url: { key: 'url', label: 'Webseite', input: 'url', labels: [...HOME_WORK.slice(0, 2), 'Blog', 'Sonstige'], placeholder: 'https://' },
@@ -43,16 +45,21 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
 /** Name rows at the top of a person card, in this order. */
 export const PERSON_NAME_KEYS = ['prefix', 'givenName', 'additionalName', 'familyName', 'suffix', 'nickname']
 export const PERSON_NAME_ALWAYS = ['givenName', 'familyName', 'nickname']
-/** Labelled list sections, in this order; social is always visible. */
-export const PERSON_LIST_KEYS = ['social', 'tel', 'email', 'url', 'adr', 'date', 'org', 'title']
-export const PERSON_LIST_ALWAYS = ['social']
+/** Labelled list sections, in this order (the same order as under "Feld hinzufügen"). */
+export const PERSON_LIST_KEYS = ['adr', 'tel', 'email', 'social', 'url', 'date', 'org', 'title']
+export const PERSON_LIST_ALWAYS: string[] = []
 /**
  * Company/position (vCard ORG/TITLE) are no longer offered: people are linked to organisations
  * instead ("arbeitet bei", "Mitglied bei" …). Old values stay visible while they are filled.
  */
 export const PERSON_LEGACY_KEYS = ['org', 'title']
-/** Offered under "Feld hinzufügen" (organisations are added under "Experience"). */
-export const PERSON_ADDABLE = ['tel', 'email', 'social', 'url', 'adr', 'date', 'nickname', 'additionalName', 'prefix', 'suffix', 'note']
+/**
+ * Offered under "Feld hinzufügen", in groups (names, ways to reach someone, dates, note);
+ * organisations are added under "Experience".
+ */
+export const PERSON_ADDABLE = [['nickname', 'additionalName', 'prefix', 'suffix'], ['adr', 'tel', 'email', 'social', 'url'], ['date'], ['note']]
+/** Shortcut buttons next to "Feld hinzufügen", shown while the field is still empty. */
+export const PERSON_QUICK_ADD = ['adr', 'social']
 
 export const ORG_FIELDS: Record<string, FieldDef> = {
   name: { key: 'name', label: 'Name', input: 'text', placeholder: 'Name der Organisation' },
@@ -63,7 +70,8 @@ export const ORG_FIELDS: Record<string, FieldDef> = {
   note: { key: 'note', label: 'Notiz', input: 'note' },
 }
 /** Labelled list sections of an organisation, in this order (phone etc. also come from the iPhone). */
-export const ORG_LIST_KEYS = ['url', 'tel', 'email', 'adr']
-export const ORG_ADDABLE = ['name', 'url', 'tel', 'email', 'adr', 'note']
+export const ORG_LIST_KEYS = ['adr', 'tel', 'email', 'url']
+export const ORG_ADDABLE = [['name'], ['adr', 'tel', 'email', 'url'], ['note']]
+export const ORG_QUICK_ADD = ['adr']
 
 export const fieldsFor = (kind: string) => (kind === 'org' ? ORG_FIELDS : PERSON_FIELDS)

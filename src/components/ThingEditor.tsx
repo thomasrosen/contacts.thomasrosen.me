@@ -1,17 +1,20 @@
 import { ArrowLeft, ArrowLeftRight, ArrowRight, Download, History, Star, Trash2, Undo2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Fragment, useState, type ReactNode } from 'react'
+import type * as Y from 'yjs'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import {
   fieldsFor,
   ORG_ADDABLE,
   ORG_LIST_KEYS,
+  ORG_QUICK_ADD,
   PERSON_ADDABLE,
   PERSON_LEGACY_KEYS,
   PERSON_LIST_ALWAYS,
   PERSON_LIST_KEYS,
   PERSON_NAME_ALWAYS,
   PERSON_NAME_KEYS,
+  PERSON_QUICK_ADD,
   type FieldDef,
 } from '@/model/fields'
 import {
@@ -25,6 +28,7 @@ import {
   kindOf,
   liveCategories,
   linksOf,
+  liveSocialServices,
   personSubInfo,
   propsOf,
   propValue,
@@ -46,28 +50,45 @@ import { fmtTime, NoteRow, PropRow } from './Fields'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
 import { HistoryDialog, PhotoDialog } from './PersonDialogs'
 import { ExperienceGroup } from './Experience'
+import { FIELD_ICONS } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
 
-type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[] }
+type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[][]; quickAdd: string[] }
 const LAYOUTS: Record<string, Layout> = {
-  person: { nameKeys: PERSON_NAME_KEYS, nameAlways: PERSON_NAME_ALWAYS, listKeys: PERSON_LIST_KEYS, listAlways: PERSON_LIST_ALWAYS, addable: PERSON_ADDABLE },
-  org: { nameKeys: ['name'], nameAlways: ['name'], listKeys: ORG_LIST_KEYS, listAlways: [], addable: ORG_ADDABLE },
+  person: { nameKeys: PERSON_NAME_KEYS, nameAlways: PERSON_NAME_ALWAYS, listKeys: PERSON_LIST_KEYS, listAlways: PERSON_LIST_ALWAYS, addable: PERSON_ADDABLE, quickAdd: PERSON_QUICK_ADD },
+  org: { nameKeys: ['name'], nameAlways: ['name'], listKeys: ORG_LIST_KEYS, listAlways: [], addable: ORG_ADDABLE, quickAdd: ORG_QUICK_ADD },
 }
+/** Label a new entry starts with: the first suggestion; for social media the first template. */
+const firstLabel = (doc: Y.Doc, def: FieldDef) => (def.key === 'social' ? liveSocialServices(doc)[0]?.label : def.labels?.[0])
 /** fields whose rows carry a small fixed caption instead of an editable label */
 const CAPTIONED = (def: FieldDef) => !def.labels
 
 function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout: Layout; fields: Record<string, FieldDef>; lastAdded: string | null }) {
   const rows: ReactNode[] = []
+  // a removable row (e.g. "Zweiter Vorname") has a remove button in front: indent the others the
+  // same, so all names start in one line; the caption sits tiny above the value, not beside it
+  const indent = layout.nameKeys.some((key) => propsOf(thing, key).length > (layout.nameAlways.includes(key) ? 1 : 0))
   for (const key of layout.nameKeys) {
     const def = fields[key]
     const props = propsOf(thing, key)
     const always = layout.nameAlways.includes(key)
-    if (!props.length && always) rows.push(<PropRow key={`${key}-0`} thing={thing} def={def} fixedLabel={def.label} removable={false} />)
+    if (!props.length && always) rows.push(<PropRow key={`${key}-0`} thing={thing} def={def} fixedLabel={def.label} captionAbove indent={indent} removable={false} />)
     props.forEach(([id, p], i) =>
       rows.push(
-        <PropRow key={i === 0 ? `${key}-0` : id} thing={thing} def={def} propId={id} prop={p} fixedLabel={def.label} removable={!always || i > 0} autoFocus={id === lastAdded} />,
+        <PropRow
+          key={i === 0 ? `${key}-0` : id}
+          thing={thing}
+          def={def}
+          propId={id}
+          prop={p}
+          fixedLabel={def.label}
+          captionAbove
+          indent={indent}
+          removable={!always || i > 0}
+          autoFocus={id === lastAdded}
+        />,
       ),
     )
   }
@@ -82,7 +103,7 @@ function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; t
   const fixed = CAPTIONED(def) ? def.label : undefined
   return (
     <Group>
-      {!props.length && <PropRow key={`${def.key}-0`} thing={thing} def={def} fixedLabel={fixed} removable={false} defaultLabel={def.labels?.[0]} />}
+      {!props.length && <PropRow key={`${def.key}-0`} thing={thing} def={def} fixedLabel={fixed} removable={false} defaultLabel={firstLabel(doc, def)} />}
       {props.map(([pid, p], i) =>
         def.key === 'adr' ? (
           <AddressRow key={pid} thingId={id} thing={thing} def={def} propId={pid} prop={p} removable autoFocus={pid === lastAdded} />
@@ -91,7 +112,7 @@ function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; t
         ),
       )}
       {props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
-        <AddRow label={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: def.labels?.[0] }))} />
+        <AddRow label={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
       )}
     </Group>
   )
@@ -240,9 +261,11 @@ export function ThingEditor({ id }: { id: string }) {
   const name = displayName(t)
   const sub = isOrg ? 'Organisation' : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
+  // shortcut buttons for fields that are still empty (afterwards "Weitere: …" and the menu add more)
+  const quick = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => {
     const def = fields[key]
-    setLastAdded(addProp(doc, user, t, key, { label: def.labels?.[0], text: def.input === 'note' }))
+    setLastAdded(addProp(doc, user, t, key, { label: firstLabel(doc, def), text: def.input === 'note' }))
   }
 
   return (
@@ -332,14 +355,40 @@ export function ThingEditor({ id }: { id: string }) {
             <AddRowContent label="Feld hinzufügen" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56">
-            {layout.addable.map((key) => (
-              <DropdownMenuItem key={key} onClick={() => add(key)}>
-                {fields[key].label}
-                {propsOf(t, key).length > 0 && <span className="ml-auto text-xs text-muted-foreground">weitere</span>}
-              </DropdownMenuItem>
+            {layout.addable.map((keys, gi) => (
+              <Fragment key={gi}>
+                {gi > 0 && <DropdownMenuSeparator />}
+                {keys.map((key) => {
+                  const Icon = FIELD_ICONS[key]
+                  return (
+                    <DropdownMenuItem key={key} onClick={() => add(key)}>
+                      {Icon && <Icon />}
+                      {fields[key].label}
+                      {propsOf(t, key).length > 0 && <span className="ml-auto text-xs text-muted-foreground">weitere</span>}
+                    </DropdownMenuItem>
+                  )
+                })}
+              </Fragment>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        {quick.length > 0 && (
+          <div className="flex flex-wrap gap-2 px-3 py-2.5">
+            {quick.map((key) => {
+              const Icon = FIELD_ICONS[key]
+              return (
+                <button
+                  key={key}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-foreground/80 transition hover:bg-muted-foreground/15 hover:text-foreground"
+                  onClick={() => add(key)}
+                >
+                  {Icon && <Icon className="size-3.5 text-muted-foreground" />}
+                  {fields[key].label}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </Group>
 
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}

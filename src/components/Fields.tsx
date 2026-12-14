@@ -6,11 +6,12 @@ import { formatPeriod } from '@/model/period'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import type { FieldDef } from '@/model/fields'
-import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, storedLabels } from '@/model/ops'
+import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, socialLink, storedLabels } from '@/model/ops'
 import type { HistoryItem, YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { RemoveButton } from './Grouped'
 import { SocialPhotoImport } from './SocialPhotoImport'
+import { SocialServicePicker } from './SocialServices'
 import { TextSuggest } from './TextSuggest'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { FieldPeople } from './FieldPeople'
@@ -132,24 +133,10 @@ export function LabelInput({ def, value, onChange }: { def: FieldDef; value: str
 
 // ------------------------------------------------------------------ rows
 
-const SOCIAL_URL: Record<string, (u: string) => string> = {
-  instagram: (u) => `https://instagram.com/${u}`,
-  threads: (u) => `https://threads.net/@${u}`,
-  tiktok: (u) => `https://tiktok.com/@${u}`,
-  x: (u) => `https://x.com/${u}`,
-  bluesky: (u) => `https://bsky.app/profile/${u}`,
-  facebook: (u) => `https://facebook.com/${u}`,
-  linkedin: (u) => `https://linkedin.com/in/${u}`,
-  youtube: (u) => `https://youtube.com/@${u}`,
-  twitch: (u) => `https://twitch.tv/${u}`,
-  github: (u) => `https://github.com/${u}`,
-  snapchat: (u) => `https://snapchat.com/add/${u}`,
-}
-
-function linkFor(key: string, label: string, value: string): string | null {
+function linkFor(doc: Y.Doc, key: string, label: string, value: string): string | null {
   const v = value.trim()
   if (!v) return null
-  if (key === 'social') return SOCIAL_URL[label.toLowerCase()]?.(v.replace(/^@/, '')) ?? (/^https?:\/\//.test(v) ? v : null)
+  if (key === 'social') return socialLink(doc, label, v)
   if (key === 'url') return /^https?:\/\//.test(v) ? v : `https://${v}`
   if (key === 'email') return `mailto:${v}`
   if (key === 'tel') return `tel:${v.replace(/\s/g, '')}`
@@ -168,6 +155,8 @@ export function PropRow({
   propId,
   prop,
   fixedLabel,
+  captionAbove,
+  indent,
   removable,
   autoFocus,
   defaultLabel,
@@ -178,6 +167,10 @@ export function PropRow({
   prop?: YProp
   /** small static caption instead of an editable label (e.g. "Vorname") */
   fixedLabel?: string
+  /** show fixedLabel tiny above the value (only once filled) instead of in a column to the left */
+  captionAbove?: boolean
+  /** keep the room of the remove button, so values line up with removable rows */
+  indent?: boolean
   removable: boolean
   autoFocus?: boolean
   defaultLabel?: string
@@ -187,7 +180,7 @@ export function PropRow({
   const label = (prop?.get('label') as string) ?? ''
   const comment = (prop?.get('comment') as string) ?? ''
   const [commentOpen, setCommentOpen] = useState(false)
-  const link = linkFor(def.key, label, value)
+  const link = linkFor(doc, def.key, label, value)
 
   const set = (field: 'value' | 'label' | 'comment', v: string) => {
     if (propId) setProp(doc, user, thing, propId, field, v)
@@ -198,19 +191,22 @@ export function PropRow({
 
   return (
     <div className="group flex items-start gap-2 px-3 py-1.5" {...focus}>
-      {removable && propId && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
-      {fixedLabel ? (
+      {removable && propId ? <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} /> : indent ? <span className="w-5 shrink-0" /> : null}
+      {captionAbove ? null : fixedLabel ? (
         <span className="mt-2 w-24 shrink-0 truncate text-[11px] text-muted-foreground">{fixedLabel}</span>
+      ) : def.key === 'social' ? (
+        <SocialServicePicker value={propId ? label : (defaultLabel ?? '')} onChange={(v) => set('label', v)} />
       ) : def.labels ? (
         <LabelInput def={def} value={propId ? label : (defaultLabel ?? '')} onChange={(v) => set('label', v)} />
       ) : null}
       <div className="relative min-w-0 flex-1">
         <FieldPeople field={propId} />
+        {captionAbove && fixedLabel && value && <span className="-mb-1 block pt-0.5 text-[10px] leading-none text-muted-foreground/60">{fixedLabel}</span>}
         <input
           className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground/60"
           type={def.input === 'note' ? 'text' : def.input}
           value={value}
-          placeholder={def.placeholder ?? def.label}
+          placeholder={captionAbove ? def.label : (def.placeholder ?? def.label)}
           autoFocus={autoFocus}
           onChange={(e) => set('value', e.target.value)}
         />

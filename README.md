@@ -10,6 +10,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 - `src/model/vcard.ts` – vCard-4.0-Export
 - `src/model/carddav.ts` + `worker/carddav.ts` – Kontakte auf dem iPhone (CardDAV, siehe unten)
 - `src/model/sync.ts` – IndexedDB-Persistenz + WebSocket-Provider
+- Social-Media-Vorlagen (Einstellungen → „Social-Media-Vorlagen…“): Name + Link mit `%` für den Benutzernamen, z. B. `instagram.com/%`; Dinge der Art `socialService` im Dokument, synchronisiert wie die Kategorien
 - `src/model/conflicts.ts` – bei gleichzeitigen Änderungen eines Felds landet der überschriebene Wert in dessen Historie
 - `src/components/` – UI (shadcn/ui): Liste (virtualisiert), Graph (Canvas; Layout mit d3-force im Web Worker `graphLayout.worker.ts`), Editoren; Notizen mit CodeMirror (`NoteEditor.tsx`: Cursor der anderen, Markdown fett/kursiv), wer gerade in welchem Feld ist (`FieldPeople.tsx`)
 

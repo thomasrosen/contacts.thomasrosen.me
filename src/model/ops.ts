@@ -284,6 +284,7 @@ function computeDisplayName(t: YThing): string {
   const kind = kindOf(t)
   if (kind === KIND.org) return val(t, 'name') || 'Organisation ohne Namen'
   if (kind === KIND.category) return val(t, 'label') || 'Kategorie'
+  if (kind === KIND.socialService) return val(t, 'label') || 'Social Media'
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
   if (full) return full
   const nick = val(t, 'nickname')
@@ -467,6 +468,47 @@ export function createCategory(doc: Y.Doc, user: string, label: string, color = 
   ]
   if (target) props.push({ key: 'target', value: target })
   return createThing(doc, user, KIND.category, props)
+}
+
+// ---------------------------------------------------------------- social media templates
+
+/**
+ * A social media service the address book knows: its name (the label of a social entry) and a
+ * link template, e.g. "instagram.com/%" – "%" stands for the username. Shared by everyone, edited
+ * in the settings like the categories; the label dropdown of social entries offers exactly these.
+ */
+export type SocialService = { id: string; label: string; url: string }
+
+export function liveSocialServices(doc: Y.Doc): SocialService[] {
+  return liveThings(doc, KIND.socialService)
+    .map(([id, t]) => ({ id, label: val(t, 'label'), url: val(t, 'url'), at: (t.get('createdAt') as number) ?? 0 }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ id, label, url }) => ({ id, label, url }))
+}
+
+export function createSocialService(doc: Y.Doc, user: string, label: string, url: string) {
+  return createThing(doc, user, KIND.socialService, [
+    { key: 'label', value: label },
+    { key: 'url', value: url },
+  ].filter((p) => p.value))
+}
+
+/** "instagram.com/%" + "@max" → "https://instagram.com/max" (without "%" the username is appended). */
+export function fillSocialTemplate(template: string, username: string) {
+  const u = username.trim().replace(/^@/, '')
+  const t = template.trim()
+  if (!t || !u) return null
+  const url = t.includes('%') ? t.replaceAll('%', u) : t + u
+  return /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : `https://${url}`
+}
+
+/** Link of a social entry: via the template of its service, or the value itself when it is a URL. */
+export function socialLink(doc: Y.Doc, label: string, value: string) {
+  const v = value.trim()
+  if (!v) return null
+  if (/^https?:\/\//.test(v)) return v
+  const service = liveSocialServices(doc).find((s) => s.label.trim().toLowerCase() === label.trim().toLowerCase())
+  return service ? fillSocialTemplate(service.url, v) : null
 }
 
 export function categoryUsage(doc: Y.Doc, id: string) {

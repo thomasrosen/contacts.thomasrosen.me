@@ -1,6 +1,7 @@
 import { ChevronLeft, CloudOff, X } from 'lucide-react'
 import { memo, useEffect, useMemo, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
+import { SocialServicesDialog } from '@/components/SocialServices'
 import { AddressPeople } from '@/components/AddressPeople'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { Graph } from '@/components/Graph'
@@ -238,6 +239,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const [filter, setFilter] = useState<Filter>(loadFilter)
   const [listOpen, setListOpen] = useState(true)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
+  const [socialOpen, setSocialOpen] = useState(false)
   // only the few checks below; list, graph and editors listen to the document themselves
   useDocVersion(doc, { throttleMs: 300 })
   const presenceStates = usePresence(provider)
@@ -301,6 +303,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     filter,
     setFilter,
     openCategories: () => setCategoriesOpen(true),
+    openSocialServices: () => setSocialOpen(true),
     switchUser: () => pickUser(null),
     compact,
     listOpen,
@@ -351,6 +354,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
         </div>
       )}
       <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
+      <SocialServicesDialog open={socialOpen} onOpenChange={setSocialOpen} />
       <PhotoSync />
     </Ctx.Provider>
   )

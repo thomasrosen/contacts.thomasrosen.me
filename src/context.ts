@@ -30,6 +30,7 @@ export type AppCtx = {
   filter: Filter
   setFilter: (f: Filter) => void
   openCategories: () => void
+  openSocialServices: () => void
   /** forget who you are and pick again */
   switchUser: () => void
   /** narrow screens: panels cover the whole window */

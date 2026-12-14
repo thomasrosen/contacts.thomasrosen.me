@@ -1,4 +1,5 @@
 import {
+  AtSign,
   ChevronsUpDown,
   CloudDownload,
   CloudOff,
@@ -122,7 +123,7 @@ export function SyncStatus({ presence }: { presence: PresenceState[] }) {
 
 /** Large user button at the bottom of the list: settings, import/export, sign out. */
 export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
-  const { doc, user, selection, accessKey, openCategories, switchUser } = useApp()
+  const { doc, user, selection, accessKey, openCategories, openSocialServices, switchUser } = useApp()
   const me = getThing(doc, resolveWho(doc, user))
   const myName = whoName(doc, user)
   const vcfRef = useRef<HTMLInputElement>(null)
@@ -155,6 +156,9 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={openCategories}>
             <Tags /> Kategorien verwalten…
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={openSocialServices}>
+            <AtSign /> Social-Media-Vorlagen…
           </DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
