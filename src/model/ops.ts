@@ -1,5 +1,5 @@
 import * as Y from 'yjs'
-import { extraOf } from './address'
+import { countryName, extraOf, partsOf } from './address'
 import { mutedOf } from './colors'
 import { comparePeriods, parsePartialDate, periodSortKey } from './period'
 import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, type YThing } from './schema'
@@ -319,8 +319,34 @@ export function currentOrgName(doc: Y.Doc, id: string, t: YThing | undefined) {
 }
 
 /**
+ * The place shown under a person: the town of the most current address. Ongoing addresses (no
+ * end date) come first, the one moved to last on top; then undated ones, then ended ones (most
+ * recent first). Birth places and where someone grew up only when there is nothing else.
+ * Town = locality, else Stadtteil, else region, else country; old text-only addresses use their
+ * last part without the postcode.
+ */
+export function currentPlace(t: YThing | undefined) {
+  const past = (p: YProp) => /born|grew|geboren|aufgewachsen|kindheit/i.test(String(p.get('label') ?? ''))
+  const str = (p: YProp, k: string) => String(p.get(k) ?? '').trim()
+  const tier = (p: YProp) => (past(p) ? 3 : str(p, 'end') ? 2 : str(p, 'start') ? 0 : 1)
+  const placeOf = (p: YProp) => {
+    const a = partsOf(p)
+    const town = (a.locality || a.sublocality || a.cityDistrict || a.region || countryName(a.country) || '').trim()
+    if (town) return town
+    const text = propValue(p).trim()
+    return text.includes(',') ? text.split(',').pop()!.replace(/\b\d{4,5}\b/g, '').trim() : ''
+  }
+  const best = propsOf(t, 'adr')
+    .map(([, p], i) => ({ p, i, tier: tier(p), key: periodSortKey(str(p, 'start'), str(p, 'end')), place: placeOf(p) }))
+    .filter((x) => x.place)
+    .sort((a, b) => a.tier - b.tier || comparePeriods(a.key, b.key) || a.i - b.i)[0]
+  return best?.place ?? ''
+}
+
+/**
  * The parts of a person's sub-info, in order: nickname, @instagram (or another profile),
- * current organisation (see currentOrgName). Empty parts and parts equal to the name are left out.
+ * current organisation (see currentOrgName), current place (see currentPlace). Empty parts,
+ * repeated parts and parts equal to the name are left out.
  */
 export function personSubInfoParts(doc: Y.Doc, id: string, t: YThing | undefined): string[] {
   if (!t || kindOf(t) !== KIND.person) return []
@@ -329,7 +355,8 @@ export function personSubInfoParts(doc: Y.Doc, id: string, t: YThing | undefined
   const socials = propsOf(t, 'social').filter(([, p]) => propValue(p).trim())
   const insta = socials.find(([, p]) => String(p.get('label') ?? '').toLowerCase() === 'instagram') ?? socials[0]
   const handle = insta ? '@' + propValue(insta[1]).trim().replace(/^@/, '') : ''
-  return [nick, handle, currentOrgName(doc, id, t)].filter((x) => x && x !== name)
+  const parts = [nick, handle, currentOrgName(doc, id, t), currentPlace(t)].filter((x) => x && x !== name)
+  return [...new Set(parts)]
 }
 
 /**
