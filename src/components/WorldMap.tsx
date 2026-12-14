@@ -17,9 +17,9 @@ import { currentPhoto, displayName, getThing, initials, kindOf, propsOf } from '
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { hasParts, partsOf } from '@/model/address'
 import { focusBox, targetOf } from '@/model/geoData'
-import { CreateButtons } from './Graph'
 import { LoadAllDialog } from './GeoDialogs'
 import { MainViewNav } from './MainViewSwitch'
+import { longPress } from './PersonActions'
 import { COLORS, mapStyle, placeData } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -101,7 +101,7 @@ const unique = (s: string) => [...new Set(String(s ?? '').split(',').filter(Bool
  * clicking a group zooms in, clicking a place opens who is there.
  */
 export default function WorldMap() {
-  const { doc, filter, select, selection, listOpen, compact } = useApp()
+  const { doc, filter, select, selection, compact, picked, openActions } = useApp()
   const version = useDocVersion(doc, { debounceMs: 800 })
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -119,8 +119,10 @@ export default function WorldMap() {
   placesRef.current = places
   const selectedKey = selection.kind === 'adr' ? targetOf(selection.facet, selection.parts)?.key ?? null : null
   const selectedIds = selection.kind === 'things' ? selection.ids : []
-  const selRef = useRef({ key: selectedKey, ids: selectedIds })
-  selRef.current = { key: selectedKey, ids: selectedIds }
+  // pins of the open and of the chosen people are marked
+  const markedIds = [...selectedIds, ...picked]
+  const selRef = useRef({ key: selectedKey, ids: markedIds })
+  selRef.current = { key: selectedKey, ids: markedIds }
 
   // ---------------------------------------------------------------- the map
   useEffect(() => {
@@ -168,8 +170,18 @@ export default function WorldMap() {
         known?.m.remove()
         const title = people.map((x) => displayName(getThing(doc, x))).join(', ') + (place ? ` – ${place.entry.name}` : '')
         const el = markerEl(doc, people, title, label, selected)
+        // long press (or right click): the menu for the people of this pin
+        const lp = longPress((x, y) => openActions({ ids: people, x, y }))
+        el.addEventListener('pointerdown', (e) => lp.down(e, el))
+        el.addEventListener('pointermove', (e) => lp.move(e))
+        for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, lp.cancel)
+        el.addEventListener('contextmenu', (e) => {
+          e.stopPropagation()
+          lp.contextMenu(e, el)
+        })
         el.addEventListener('click', (e) => {
           e.stopPropagation()
+          if (lp.takeFired()) return
           if (cluster) {
             const src = map.getSource('people') as GeoJSONSource
             void src.getClusterExpansionZoom(p.cluster_id as number).then((z) => map.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: Math.min(z + 0.5, 18) }))
@@ -246,7 +258,7 @@ export default function WorldMap() {
     const features = places.map((p) => ({ type: 'Feature' as const, properties: { key: p.key, ids: p.ids.join(',') }, geometry: { type: 'Point' as const, coordinates: p.entry.center } }))
     ;(map.getSource('people') as GeoJSONSource).setData({ type: 'FeatureCollection', features })
     ;(map as unknown as { __sync: () => void }).__sync()
-  }, [places, ready, selectedKey, selectedIds.join(',')])
+  }, [places, ready, selectedKey, markedIds.join(',')])
 
   // follow the selection: a place, or the places of one person
   useEffect(() => {
@@ -320,7 +332,6 @@ export default function WorldMap() {
       <span className="pointer-events-none absolute bottom-1 left-[calc(var(--edge-l)+3.25rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}>
         © OpenStreetMap · Natural Earth
       </span>
-      {(!listOpen || !compact) && <CreateButtons />}
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
     </div>
   )

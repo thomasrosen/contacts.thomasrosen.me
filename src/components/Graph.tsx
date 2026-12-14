@@ -1,5 +1,5 @@
 import type { Simulation } from 'd3-force'
-import { Building2, Eye, Loader2, Maximize, Minus, Plus, UserPlus } from 'lucide-react'
+import { Eye, Loader2, Maximize, Minus, Plus } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -9,7 +9,7 @@ import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { personColor, textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
-import { categoryOf, createThing, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
+import { categoryOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { categoryWeight, graphAnchors } from '@/model/graphAnchors'
@@ -147,7 +147,7 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, provider, status, selection, clickThing, select, filter, setFilter, listOpen, compact } = useApp()
+  const { doc, provider, status, selection, clickThing, select, filter, setFilter, picked, openActions } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
@@ -305,7 +305,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   }, [data.signature])
 
   // ---------------------------------------------------------------- emphasis (selection / hover)
-  const selectedIds = selection.kind === 'things' ? selection.ids : []
+  // ringed: the open and the chosen people
+  const selectedIds = useMemo(() => [...new Set([...(selection.kind === 'things' ? selection.ids : []), ...picked])], [selection, picked])
   const emphasis: Emphasis = useMemo(() => {
     const { pairs, visible } = data
     const pairList = [...pairs.entries()]
@@ -398,7 +399,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     updateTargets()
     kickRef.current()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [emphasis, selection, focusColor, data])
+  }, [emphasis, selection, selectedIds, focusColor, data])
 
   // ---------------------------------------------------------------- drawing
   useLayoutEffect(() => {
@@ -889,7 +890,12 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const [a, b] = [...pointers.current.values()]
     return { d: Math.hypot(a.x - b.x, a.y - b.y), m: local((a.x + b.x) / 2, (a.y + b.y) / 2) }
   }
+  // holding a node still opens its menu (select, call, mail …)
+  const hold = useRef(0)
   const onPointerDown = (e: React.PointerEvent) => {
+    clearTimeout(hold.current)
+    // right click: the menu (onContextMenu), no pan or click
+    if (e.pointerType === 'mouse' && e.button !== 0) return
     containerRef.current!.setPointerCapture?.(e.pointerId)
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pointers.current.size === 2) {
@@ -913,6 +919,14 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     if (h?.node) {
       const n = st.nodes.get(h.node)!
       drag.current = { kind: 'node', id: h.node, sx: e.clientX, sy: e.clientY, ox: n.x ?? 0, oy: n.y ?? 0, moved: false }
+      const id = h.node, x = e.clientX, y = e.clientY
+      hold.current = window.setTimeout(() => {
+        const d = drag.current
+        if (d?.kind !== 'node' || d.id !== id || d.moved) return
+        drag.current = null
+        navigator.vibrate?.(8)
+        openActions({ ids: [id], x, y })
+      }, 450)
     } else drag.current = { kind: 'pan', id: h?.pair, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
   }
   const lastHover = useRef<string>('')
@@ -941,7 +955,10 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       return
     }
     const dx = e.clientX - d.sx, dy = e.clientY - d.sy
-    if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true
+    if (Math.abs(dx) + Math.abs(dy) > 4) {
+      d.moved = true
+      clearTimeout(hold.current)
+    }
     if (d.kind === 'pan') {
       if (d.moved) setView((v) => ({ ...v, x: d.ox + dx, y: d.oy + dy }))
     } else if (d.moved) {
@@ -957,6 +974,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
   }
   const onPointerUp = (e: React.PointerEvent) => {
+    clearTimeout(hold.current)
     pointers.current.delete(e.pointerId)
     const d = drag.current
     if (d?.kind === 'pinch') {
@@ -1003,6 +1021,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onContextMenu={(e) => {
+        e.preventDefault()
+        const h = hitTest(e.clientX, e.clientY)
+        if (h?.node) openActions({ ids: [h.node], x: e.clientX, y: e.clientY })
+      }}
       onPointerLeave={(e) => {
         if (e.pointerType !== 'mouse' || drag.current) return
         lastHover.current = ''
@@ -1093,36 +1116,6 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           <Maximize />
         </Button>
       </div>
-      {(!listOpen || !compact) && <CreateButtons />}
     </div>
   )
 })
-
-/**
- * Round buttons at the bottom right (on desktop always, on mobile while the list is hidden): a new person, or a new organisation
- * (only while organisations are shown in the graph – otherwise they are added from a person).
- */
-export function CreateButtons() {
-  const { doc, user, filter, setView, select } = useApp()
-  const create = (kind: string) => {
-    const id = createThing(doc, user, kind)
-    setView('all')
-    select({ kind: 'things', ids: [id] })
-  }
-  const cls = 'h-12 rounded-full px-5 text-base shadow-lg'
-  return (
-    <div
-      className="pointer-events-none absolute right-(--edge-r) bottom-(--edge-b) left-[calc(var(--edge-l)+3.25rem)] flex flex-wrap-reverse justify-end gap-2 [&>*]:pointer-events-auto"
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      {filter.showOrgs && (
-        <Button className={cls} onClick={() => create(KIND.org)}>
-          <Building2 className="size-5" /> Neue Organisation
-        </Button>
-      )}
-      <Button className={cls} onClick={() => create(KIND.person)}>
-        <UserPlus className="size-5" /> Neue Person
-      </Button>
-    </div>
-  )
-}

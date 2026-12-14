@@ -14,6 +14,10 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 - `src/model/conflicts.ts` – bei gleichzeitigen Änderungen eines Felds landet der überschriebene Wert in dessen Historie
 - `src/components/` – UI (shadcn/ui): Liste (virtualisiert), Graph (Canvas; Layout mit d3-force im Web Worker `graphLayout.worker.ts`), Editoren; Notizen mit CodeMirror (`NoteEditor.tsx`: Cursor der anderen, Markdown fett/kursiv), wer gerade in welchem Feld ist (`FieldPeople.tsx`)
 
+## Auswahl und Long-Press-Menü
+
+Lange auf eine Person drücken (Liste, Graph, Karten-Pin, Personen an einer Adresse) oder Rechtsklick öffnet ein Menü wie in Apples Kontakte-App: Auswählen, Nachricht, Anrufen, E-Mail, Öffnen (`src/components/PersonActions.tsx`). Am Computer wählt auch Cmd/Shift-Klick aus. Die Auswahl bleibt beim Wechsel zwischen Liste, Graph und Karte erhalten und steht unten links („3 ausgewählt“, antippen: verbinden oder zusammenführen); unten rechts immer „Neue Person“ (Organisationen kommen über eine Person dazu).
+
 ## Karte (Globus, offline)
 
 Graph oder Karte: am Computer der Umschalter oben links neben der Seitenleiste, auf dem Handy das •••-Menü oben rechts (Liste, Graph, Karte). Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:
