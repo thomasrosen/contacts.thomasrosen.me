@@ -67,10 +67,6 @@ export default function PlaceThumb({ placeKey, width, height }: { placeKey: stri
   return (
     <span className="relative block overflow-hidden rounded-xl bg-[#f3f1ec] ring-1 ring-black/10" style={{ width, height }}>
       {src ? <img src={src} alt="" className="size-full" draggable={false} /> : <div ref={ref} style={{ width, height }} />}
-      {/* the spot, like the pin in Apple Calendar */}
-      <span className="absolute top-1/2 left-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#ff3b30] shadow-md ring-2 ring-white">
-        <span className="size-1.5 rounded-full bg-white" />
-      </span>
     </span>
   )
 }
