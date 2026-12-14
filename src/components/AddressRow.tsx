@@ -362,6 +362,15 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       )
     }
     const iconClass = 'shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground'
+    const q = encodeURIComponent(full)
+    const mapLinks = [
+      ['In Apple Karten öffnen', `https://maps.apple.com/?q=${q}`],
+      ['In Google Maps öffnen', `https://www.google.com/maps/search/?api=1&query=${q}`],
+    ].map(([title, href]) => (
+      <DropdownMenuItem key={href} render={<a href={href} target="_blank" rel="noreferrer" />}>
+        <ExternalLink /> {title}
+      </DropdownMenuItem>
+    ))
     const named = !!text.trim() && !(hasParts(parts) && sameText(text, lines))
     const address = (asButtons: boolean) => (
       <>
@@ -391,7 +400,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     }
     const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} className={hasParts(parts) ? 'absolute top-1 right-1 mt-0 flex size-5 items-center justify-center rounded-full bg-white/85 text-muted-foreground shadow-sm' : undefined} />
     return (
-      <div className="group flex items-start gap-2 px-3 py-2" {...focus}>
+      // with the map the right edge is as narrow as top and bottom, so it sits in the corner
+      <div className={cn('group flex items-start gap-2 py-2 pl-3', hasParts(parts) ? 'pr-2' : 'pr-3')} {...focus}>
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
         <div className="flex min-w-0 flex-1 items-stretch gap-3">
           {/* like Apple Contacts: the label above the address, all in one size */}
@@ -400,9 +410,14 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             <div className="flex items-center gap-2">
               <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="min-w-0 flex-1" inputClassName="py-0 text-[15px] leading-snug font-medium" />
               {full && (
-                <a href={`https://maps.apple.com/?q=${encodeURIComponent(full)}`} target="_blank" rel="noreferrer" className={cn(iconClass, 'max-lg:hidden')} title="In Apple Karten öffnen">
-                  <ExternalLink className="size-3.5" />
-                </a>
+                <DropdownMenu>
+                  <DropdownMenuTrigger className={cn(iconClass, 'max-lg:hidden data-popup-open:opacity-100')} title="In Karten-App öffnen">
+                    <ExternalLink className="size-3.5" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52">
+                    {mapLinks}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
               <button className={cn(iconClass, 'max-lg:hidden')} title="Bearbeiten" onClick={() => setEditing(true)}>
                 <Pencil className="size-3.5" />
@@ -422,11 +437,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                   <DropdownMenuItem onClick={() => setEditing(true)}>
                     <Pencil /> Bearbeiten
                   </DropdownMenuItem>
-                  {full && (
-                    <DropdownMenuItem render={<a href={`https://maps.apple.com/?q=${encodeURIComponent(full)}`} target="_blank" rel="noreferrer" />}>
-                      <ExternalLink /> In Apple Karten öffnen
-                    </DropdownMenuItem>
-                  )}
+                  {full && mapLinks}
                   <DropdownMenuItem onClick={() => setCommentOpen(true)}>
                     <MessageSquare /> Kommentar
                   </DropdownMenuItem>
