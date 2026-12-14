@@ -433,6 +433,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       <div className="mt-1 grid gap-1">
         <DateRow label="Von" value={start} placeholder="Jahr" onChange={(v) => set('start', v)} comment={get(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} />
         <DateRow label="Bis" value={end} placeholder={start ? 'heute' : 'Jahr'} onChange={(v) => set('end', v)} comment={get(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} />
+        {period && <p className="pl-10 text-xs text-muted-foreground">{period}</p>}
       </div>
       <div className="flex items-center gap-2">
         {hidden.length > 0 && (
@@ -455,7 +456,6 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {period && <span className="min-w-0 truncate text-xs text-muted-foreground">{period}</span>}
         <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setEditing(false)}>
           <Check /> Fertig
         </Button>
