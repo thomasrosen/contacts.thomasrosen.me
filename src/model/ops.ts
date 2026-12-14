@@ -52,7 +52,7 @@ function propsMap(t: YThing) {
 /** extra: further plain string attributes (an address's parts and period, see address.ts) */
 type PropInit = { value?: string; label?: string; comment?: string; text?: boolean; extra?: Record<string, string> }
 
-export function createThing(doc: Y.Doc, user: string, kind: string, props: ({ key: string } & PropInit)[] = [], id = uid()) {
+export function createThing(doc: Y.Doc, user: string, kind: string, props: ({ key: string } & PropInit)[] = [], id: string = uid()) {
   doc.transact(() => {
     const t = new Y.Map<unknown>()
     getRoots(doc).things.set(id, t)

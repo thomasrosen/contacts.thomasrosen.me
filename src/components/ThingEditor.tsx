@@ -5,6 +5,7 @@ import { useApp } from '@/context'
 import {
   fieldsFor,
   ORG_ADDABLE,
+  ORG_LIST_KEYS,
   PERSON_ADDABLE,
   PERSON_LEGACY_KEYS,
   PERSON_LIST_ALWAYS,
@@ -52,7 +53,7 @@ import { ThingAvatar } from './ThingAvatar'
 type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[] }
 const LAYOUTS: Record<string, Layout> = {
   person: { nameKeys: PERSON_NAME_KEYS, nameAlways: PERSON_NAME_ALWAYS, listKeys: PERSON_LIST_KEYS, listAlways: PERSON_LIST_ALWAYS, addable: PERSON_ADDABLE },
-  org: { nameKeys: ['name'], nameAlways: ['name'], listKeys: ['url'], listAlways: [], addable: ORG_ADDABLE },
+  org: { nameKeys: ['name'], nameAlways: ['name'], listKeys: ORG_LIST_KEYS, listAlways: [], addable: ORG_ADDABLE },
 }
 /** fields whose rows carry a small fixed caption instead of an editable label */
 const CAPTIONED = (def: FieldDef) => !def.labels

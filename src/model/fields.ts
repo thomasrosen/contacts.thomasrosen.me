@@ -57,8 +57,13 @@ export const PERSON_ADDABLE = ['tel', 'email', 'social', 'url', 'adr', 'date', '
 export const ORG_FIELDS: Record<string, FieldDef> = {
   name: { key: 'name', label: 'Name', input: 'text', placeholder: 'Name der Organisation' },
   url: { key: 'url', label: 'Webseite', input: 'url', labels: ['Webseite', 'Social Media', 'Sonstige'], placeholder: 'https://' },
+  tel: { key: 'tel', label: 'Telefon', input: 'tel', labels: ['Arbeit', 'Mobil', 'Sonstige'] },
+  email: { key: 'email', label: 'E-Mail', input: 'email', labels: ['Arbeit', 'Sonstige'] },
+  adr: { key: 'adr', label: 'Adresse', input: 'text', labels: ['Arbeit', 'Sonstige'], placeholder: 'Straße, PLZ Ort' },
   note: { key: 'note', label: 'Notiz', input: 'note' },
 }
-export const ORG_ADDABLE = ['name', 'url', 'note']
+/** Labelled list sections of an organisation, in this order (phone etc. also come from the iPhone). */
+export const ORG_LIST_KEYS = ['url', 'tel', 'email', 'adr']
+export const ORG_ADDABLE = ['name', 'url', 'tel', 'email', 'adr', 'note']
 
 export const fieldsFor = (kind: string) => (kind === 'org' ? ORG_FIELDS : PERSON_FIELDS)
