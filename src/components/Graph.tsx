@@ -1025,12 +1025,12 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       )}
       <div className="absolute top-3 right-3 left-3 flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }} onPointerDown={(e) => e.stopPropagation()}>
         {!listOpen && (
-          <Button variant="outline" className="h-10 bg-background shadow-sm" onClick={() => setListOpen(true)}>
+          <Button variant="secondary" className="h-10 bg-background shadow-sm" onClick={() => setListOpen(true)}>
             <PanelLeftOpen /> Kontakte
           </Button>
         )}
         <Popover>
-          <PopoverTrigger render={<Button variant="outline" className="h-10 bg-background shadow-sm" />}>
+          <PopoverTrigger render={<Button variant="secondary" className="h-10 bg-background shadow-sm" />}>
             <Eye /> Ansicht
           </PopoverTrigger>
           <PopoverContent align="start" className="w-[26rem] max-w-[calc(100vw-1.5rem)] p-3">

@@ -121,7 +121,7 @@ function ImportDialog({ thing, source, onClose }: { thing: YThing; source: NonNu
             Bild via unavatar.io
           </a>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="secondary" onClick={onClose}>
               Abbrechen
             </Button>
             <Button onClick={accept} disabled={!blob || saving}>

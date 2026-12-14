@@ -144,7 +144,7 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
             https://instagram.com/max.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid max-h-[60vh] gap-3 overflow-y-auto">
+        <div className="-mx-1 grid max-h-[60vh] gap-3 overflow-y-auto p-1">
           {!services.length && <p className="text-sm text-muted-foreground">Noch keine Vorlagen.</p>}
           {services.map((s) => {
             const t = getThing(doc, s.id)!
@@ -186,7 +186,7 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
             )
           })}
         </div>
-        <Button variant="outline" onClick={() => setCreating(true)}>
+        <Button onClick={() => setCreating(true)}>
           <Plus /> Neue Vorlage
         </Button>
         <NewSocialServiceDialog open={creating} onOpenChange={setCreating} onCreate={(l, u) => createSocialService(doc, user, l, u)} />

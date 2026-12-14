@@ -50,7 +50,7 @@ import { fmtTime, NoteRow, PropRow } from './Fields'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
 import { HistoryDialog, PhotoDialog } from './PersonDialogs'
 import { ExperienceGroup } from './Experience'
-import { FIELD_ICONS } from './fieldIcons'
+import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
@@ -95,7 +95,7 @@ function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout
   return <Group>{rows}</Group>
 }
 
-function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
+function ListGroup({ id, thing, def, always, docked, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; docked: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
   const { doc, user } = useApp()
   let props = propsOf(thing, def.key)
   if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values
@@ -111,7 +111,7 @@ function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; t
           <PropRow key={i === 0 ? `${def.key}-0` : pid} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
         ),
       )}
-      {props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
+      {docked && props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
         <AddRow label={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
       )}
     </Group>
@@ -261,8 +261,6 @@ export function ThingEditor({ id }: { id: string }) {
   const name = displayName(t)
   const sub = isOrg ? 'Organisation' : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
-  // shortcut buttons for fields that are still empty (afterwards "Weitere: …" and the menu add more)
-  const quick = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => {
     const def = fields[key]
     setLastAdded(addProp(doc, user, t, key, { label: firstLabel(doc, def), text: def.input === 'note' }))
@@ -319,8 +317,14 @@ export function ThingEditor({ id }: { id: string }) {
       {origin && <OriginBanner origin={origin} />}
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
       {layout.listKeys.map((key) => (
-        <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
+        <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} docked={!layout.quickAdd.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
       ))}
+
+      <Group>
+        {layout.quickAdd.map((key) => (
+          <AddRow key={key} label={`${fields[key].label} hinzufügen`} onClick={() => add(key)} />
+        ))}
+      </Group>
 
       <Group title="Notizen">
         {notes.map(([nid, n], i) => (
@@ -358,37 +362,16 @@ export function ThingEditor({ id }: { id: string }) {
             {layout.addable.map((keys, gi) => (
               <Fragment key={gi}>
                 {gi > 0 && <DropdownMenuSeparator />}
-                {keys.map((key) => {
-                  const Icon = FIELD_ICONS[key]
-                  return (
-                    <DropdownMenuItem key={key} onClick={() => add(key)}>
-                      {Icon && <Icon />}
-                      {fields[key].label}
-                      {propsOf(t, key).length > 0 && <span className="ml-auto text-xs text-muted-foreground">weitere</span>}
-                    </DropdownMenuItem>
-                  )
-                })}
+                {keys.map((key) => (
+                  <DropdownMenuItem key={key} onClick={() => add(key)}>
+                    <FieldIcon field={key} />
+                    {fields[key].label}
+                  </DropdownMenuItem>
+                ))}
               </Fragment>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        {quick.length > 0 && (
-          <div className="flex flex-wrap gap-2 px-3 py-2.5">
-            {quick.map((key) => {
-              const Icon = FIELD_ICONS[key]
-              return (
-                <button
-                  key={key}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-foreground/80 transition hover:bg-muted-foreground/15 hover:text-foreground"
-                  onClick={() => add(key)}
-                >
-                  {Icon && <Icon className="size-3.5 text-muted-foreground" />}
-                  {fields[key].label}
-                </button>
-              )
-            })}
-          </div>
-        )}
       </Group>
 
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}

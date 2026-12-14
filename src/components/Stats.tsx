@@ -44,7 +44,7 @@ export function StatsButton() {
   const s = useMemo(() => (open ? computeStats(doc) : null), [open])
   return (
     <>
-      <Button variant="outline" className="h-10 bg-background shadow-sm" onClick={() => setOpen(true)}>
+      <Button variant="secondary" className="h-10 bg-background shadow-sm" onClick={() => setOpen(true)}>
         <BarChart3 /> Statistik
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

@@ -58,7 +58,7 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
               )}
               {!loading && !people.length && <p className="px-2 py-3 text-sm text-muted-foreground">Niemand gefunden.</p>}
             </div>
-            <Button variant="outline" className="h-10" onClick={() => setCreating(true)}>
+            <Button variant="secondary" className="h-10" onClick={() => setCreating(true)}>
               <UserPlus /> Ich bin noch nicht drin – mich anlegen
             </Button>
           </>
@@ -85,7 +85,7 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
             <Input autoFocus className="h-10 text-base" placeholder="Vorname" value={given} onChange={(e) => setGiven(e.target.value)} />
             <Input className="h-10 text-base" placeholder="Nachname" value={family} onChange={(e) => setFamily(e.target.value)} />
             <div className="flex gap-2">
-              <Button type="button" variant="outline" className="h-10 flex-1" onClick={() => setCreating(false)}>
+              <Button type="button" variant="secondary" className="h-10 flex-1" onClick={() => setCreating(false)}>
                 Zurück
               </Button>
               <Button type="submit" className="h-10 flex-1" disabled={!given.trim() && !family.trim()}>

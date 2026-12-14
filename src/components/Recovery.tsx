@@ -15,15 +15,15 @@ export function BackupButtons({ doc }: { doc: Y.Doc | undefined }) {
   if (!doc) return null
   return (
     <div className="grid gap-1.5">
-      <Button variant="outline" className="justify-start" onClick={() => downloadYjs(doc)}>
+      <Button variant="secondary" className="justify-start" onClick={() => downloadYjs(doc)}>
         <Download /> Komplett-Backup (.yjs) <span className="ml-auto text-xs text-muted-foreground">empfohlen</span>
       </Button>
       {newFormat(doc) && (
-        <Button variant="outline" className="justify-start" onClick={() => downloadVcf(doc)}>
+        <Button variant="secondary" className="justify-start" onClick={() => downloadVcf(doc)}>
           <Users /> Alle als vCard <span className="ml-auto text-xs text-muted-foreground">für andere Apps</span>
         </Button>
       )}
-      <Button variant="outline" className="justify-start" onClick={() => downloadJson(doc)}>
+      <Button variant="secondary" className="justify-start" onClick={() => downloadJson(doc)}>
         <FileJson /> JSON <span className="ml-auto text-xs text-muted-foreground">lesbar</span>
       </Button>
     </div>
@@ -78,7 +78,7 @@ export function ResetDialog({ mode, open, onOpenChange }: { mode: ResetMode; ope
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Abbrechen
           </Button>
           {phase === 'unsynced' ? (
@@ -106,10 +106,10 @@ export function RecoveryActions({ showBackups = true }: { showBackups?: boolean 
       <Button onClick={() => location.reload()}>
         <RefreshCw /> Seite neu laden
       </Button>
-      <Button variant="outline" onClick={() => setMode('reload')}>
+      <Button variant="secondary" onClick={() => setMode('reload')}>
         <CloudDownload /> Daten neu vom Server laden
       </Button>
-      <Button variant="outline" onClick={() => setMode('logout')}>
+      <Button variant="secondary" onClick={() => setMode('logout')}>
         <LogOut /> Abmelden und neu starten
       </Button>
       {showBackups && doc && (

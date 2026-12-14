@@ -58,8 +58,8 @@ export const PERSON_LEGACY_KEYS = ['org', 'title']
  * organisations are added under "Experience".
  */
 export const PERSON_ADDABLE = [['nickname', 'additionalName', 'prefix', 'suffix'], ['adr', 'tel', 'email', 'social', 'url'], ['date'], ['note']]
-/** Shortcut buttons next to "Feld hinzufügen", shown while the field is still empty. */
-export const PERSON_QUICK_ADD = ['adr', 'social']
+/** "… hinzufügen" buttons right above the notes, always there (they invite filling these in). */
+export const PERSON_QUICK_ADD = ['adr', 'tel', 'email', 'social']
 
 export const ORG_FIELDS: Record<string, FieldDef> = {
   name: { key: 'name', label: 'Name', input: 'text', placeholder: 'Name der Organisation' },
@@ -72,6 +72,6 @@ export const ORG_FIELDS: Record<string, FieldDef> = {
 /** Labelled list sections of an organisation, in this order (phone etc. also come from the iPhone). */
 export const ORG_LIST_KEYS = ['adr', 'tel', 'email', 'url']
 export const ORG_ADDABLE = [['name'], ['adr', 'tel', 'email', 'url'], ['note']]
-export const ORG_QUICK_ADD = ['adr']
+export const ORG_QUICK_ADD = ['adr', 'tel', 'email', 'url']
 
 export const fieldsFor = (kind: string) => (kind === 'org' ? ORG_FIELDS : PERSON_FIELDS)

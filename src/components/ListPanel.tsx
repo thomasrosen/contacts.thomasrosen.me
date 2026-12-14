@@ -109,7 +109,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
               </DropdownMenuContent>
             </DropdownMenu>
             )}
-            <Button variant="outline" className="h-10 gap-1.5 px-3" title="Graph anzeigen" onClick={() => setListOpen(false)}>
+            <Button variant="secondary" className="h-10 gap-1.5 bg-black/5 px-3 hover:bg-black/10" title="Graph anzeigen" onClick={() => setListOpen(false)}>
               <Network className="size-4" /> Graph
             </Button>
           </div>
@@ -117,7 +117,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
         <div className="flex gap-2">
           <Input className="h-10 min-w-0 flex-1 bg-background text-base" placeholder="Name suchen…" value={filter.query} onChange={(e) => setFilter({ ...filter, query: e.target.value })} />
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant={filterActive(filter) ? 'secondary' : 'outline'} size="icon-lg" className="size-10 shrink-0" title="Filter" />}>
+            <DropdownMenuTrigger render={<Button variant={filterActive(filter) ? 'default' : 'secondary'} size="icon-lg" className={cn('size-10 shrink-0', !filterActive(filter) && 'bg-black/5 hover:bg-black/10')} title="Filter" />}>
               <FilterIcon className="size-5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
@@ -176,7 +176,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
         {!trash && !hasAny && (
           <div className="grid gap-2 p-4 text-sm text-muted-foreground">
             Noch keine Kontakte.
-            <Button variant="outline" size="sm" onClick={() => seedExample(doc, user)}>
+            <Button variant="secondary" size="sm" onClick={() => seedExample(doc, user)}>
               Beispieldaten anlegen
             </Button>
           </div>

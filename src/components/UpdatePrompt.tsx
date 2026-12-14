@@ -85,7 +85,7 @@ export function UpdatePrompt() {
           </p>
           <BackupButtons doc={currentSync()?.doc} />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setUnsynced(false)}>
+            <Button variant="secondary" onClick={() => setUnsynced(false)}>
               Später
             </Button>
             <Button variant="destructive" onClick={() => void update(true)}>

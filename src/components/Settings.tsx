@@ -107,7 +107,7 @@ export function SyncStatus({ presence }: { presence: PresenceState[] }) {
         )}
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           className="mt-3 w-full"
           onClick={() => {
             provider.disconnect()

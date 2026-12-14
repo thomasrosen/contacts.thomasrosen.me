@@ -205,7 +205,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       </label>
       {guess && hasParts(guess) && (
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           className="justify-self-start"
           title={linesToText(addressLines(guess))}
