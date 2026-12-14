@@ -1,26 +1,32 @@
-import { Check, ExternalLink, MessageSquare, Pencil, Wand2 } from 'lucide-react'
-import { useState } from 'react'
+import { Check, ExternalLink, Globe, MessageSquare, Pencil, Plus } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
 import { Button } from '@/components/ui/button'
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import {
   addressFormat,
   addressLines,
   addressPeriod,
   addressText,
+  areaParts,
+  commentKey,
   COUNTRIES,
-  countryName,
+  editOrder,
   facetLabel,
   facetOfField,
   facetParts,
-  guessParts,
   hasParts,
   linesToText,
   partsOf,
+  type AddressParts,
+  type AdrFieldKey,
   type AdrPartKey,
 } from '@/model/address'
-import { usedPartValues } from '@/model/addressSearch'
+import { bookHits } from '@/model/addressSearch'
 import type { FieldDef } from '@/model/fields'
+import { partsAround, placeDetails, searchPlaces, type PlaceHit } from '@/model/geocode'
 import { propValue, removeProp, setProp } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -29,21 +35,32 @@ import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
 import { RemoveButton } from './Grouped'
 import { PartialDateInput } from './LinkDetails'
-import { TextSuggest } from './TextSuggest'
+import { useSyncStatus } from './Settings'
 
-const boxClass =
-  'h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
-/** Is the free text just the parts written out (with or without the country)? Then it is not shown twice. */
+/** Is the name just the parts written out (old entries kept the whole address as text)? Then it is not shown twice. */
 const sameText = (text: string, lines: ReturnType<typeof addressLines>) => {
   const flat = (s: string) => s.toLowerCase().replace(/[\s,]+/g, ' ').trim()
   const withoutCountry = lines.filter((l) => !l.some((t) => 'field' in t && t.field === 'country'))
   return [linesToText(lines), linesToText(withoutCountry)].some((x) => flat(x) === flat(text))
 }
-const captionClass = 'mb-0.5 block text-[11px] text-muted-foreground'
-/** narrow inputs */
-const NARROW: Partial<Record<AdrPartKey, string>> = { houseNumber: 'w-20 shrink-0', postalCode: 'w-28 shrink-0' }
-/** parts that get suggestions from the rest of the address book */
-const SUGGESTED: AdrPartKey[] = ['street', 'sublocality', 'locality', 'region']
+
+/** Behind the small plus: shown once filled or picked there. */
+const MORE_FIELDS: AdrPartKey[] = ['neighbourhood', 'sublocality', 'cityDistrict', 'county', 'region', 'extended']
+const FIELD_LABEL: Record<AdrFieldKey, string> = {
+  street: 'Straße',
+  houseNumber: 'Nr.',
+  extended: 'Adresszusatz',
+  neighbourhood: 'Kiez / Veedel / Viertel',
+  sublocality: 'Stadtteil',
+  cityDistrict: 'Stadtbezirk',
+  postalCode: 'PLZ',
+  locality: 'Ort',
+  county: 'Kreis',
+  region: 'Bundesland',
+  country: 'Land',
+  start: 'Von',
+  end: 'Bis',
+}
 
 type Country = (typeof COUNTRIES)[number]
 
@@ -58,7 +75,7 @@ function CountryPicker({ value, onChange }: { value: string; onChange: (code: st
       isItemEqualToValue={(a, b) => a.code === b.code}
       autoHighlight
     >
-      <ComboboxInput className="w-full" placeholder={`Land wählen (Format: ${countryName(addressFormat(value).country)})`} showClear={!!selected} />
+      <ComboboxInput className="h-10 w-full" placeholder="Land" showClear={!!selected} />
       <ComboboxContent>
         <ComboboxEmpty>Kein Land gefunden.</ComboboxEmpty>
         <ComboboxList>
@@ -73,28 +90,171 @@ function CountryPicker({ value, onChange }: { value: string; onChange: (code: st
   )
 }
 
-/** One address part with a small caption above it. */
-function PartInput({ field, label, placeholder, value, onChange, autoFocus }: { field: AdrPartKey; label: string; placeholder?: string; value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
-  const { doc } = useApp()
+/** A comment under one field of the address, opened from the small speech bubble in it. */
+function FieldComment({ value, open, onChange, onClose }: { value: string; open: boolean; onChange: (v: string) => void; onClose: () => void }) {
+  if (!value && !open) return null
   return (
-    <label className={cn('min-w-0', NARROW[field] ?? 'flex-1')}>
-      <span className={captionClass}>{label}</span>
-      {SUGGESTED.includes(field) ? (
-        <TextSuggest value={value} onChange={onChange} suggestions={usedPartValues(doc, field)} placeholder={placeholder} inputClassName={boxClass} showTrigger={false} autoFocus={autoFocus} />
-      ) : (
-        <input className={boxClass} value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} />
-      )}
-    </label>
+    <input
+      className="w-full bg-transparent px-2.5 pt-0.5 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
+      value={value}
+      placeholder="Kommentar, z. B. „ungefähr“"
+      autoFocus={open && !value}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={onClose}
+    />
+  )
+}
+
+function CommentToggle({ has, onClick, className }: { has: boolean; onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      className={cn('flex size-5 shrink-0 items-center justify-center rounded hover:text-foreground', has ? 'text-primary' : 'text-muted-foreground/60 opacity-0 group-hover/ff:opacity-100', className)}
+      title="Kommentar"
+      onClick={onClick}
+    >
+      <MessageSquare className="size-3" />
+    </button>
+  )
+}
+
+const fieldBox =
+  'h-10 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 pr-7 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
+
+/**
+ * A field whose label sits inside it: as placeholder while empty, small at the top once filled.
+ * With suggestions from the address book and (online) from OpenStreetMap; picking one fills the
+ * empty fields around it.
+ */
+function PlaceField({
+  field,
+  label,
+  hint,
+  value,
+  onChange,
+  onPick,
+  context,
+  comment,
+  onComment,
+  className,
+  autoFocus,
+}: {
+  field: AdrPartKey | 'name'
+  label: string
+  /** longer text while empty, e.g. with an example */
+  hint?: string
+  value: string
+  onChange: (v: string) => void
+  onPick?: (hit: PlaceHit) => void
+  /** narrows the OSM search, e.g. the town for a street */
+  context?: string
+  comment?: string
+  onComment?: (v: string) => void
+  className?: string
+  autoFocus?: boolean
+}) {
+  const { doc, accessKey } = useApp()
+  const { online } = useSyncStatus()
+  const [query, setQuery] = useState<string | null>(null)
+  const [osmHits, setOsmHits] = useState<PlaceHit[]>([])
+  const [commentOpen, setCommentOpen] = useState(false)
+  const searching = !!onPick && query !== null
+
+  // OSM: only while online, after a pause in typing, from three characters on (see geocode.ts)
+  useEffect(() => {
+    if (!searching || !online || (query ?? '').trim().length < 3) return
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => {
+      searchPlaces(field, query!, context ?? '', accessKey, ctrl.signal)
+        .then(setOsmHits)
+        .catch(() => setOsmHits([]))
+    }, 450)
+    return () => {
+      clearTimeout(timer)
+      ctrl.abort()
+    }
+  }, [searching, online, query, field, context, accessKey])
+
+  const osm = searching && online && (query ?? '').trim().length >= 3 ? osmHits : []
+  const book = searching ? bookHits(doc, field, query!) : []
+  const seen = new Set(book.map((h) => `${h.value}|${h.detail}`.toLowerCase()))
+  const items = [...book, ...osm.filter((h) => !seen.has(`${h.value}|${h.detail}`.toLowerCase()))].slice(0, 8)
+  const filled = !!value
+
+  return (
+    <div className={cn('min-w-0', className)}>
+      <Autocomplete
+        value={value}
+        onValueChange={(v, d) => {
+          if (d.reason === 'item-press') return
+          onChange(v)
+          setQuery(v)
+        }}
+        items={items}
+        filteredItems={items}
+        itemToStringValue={(h: PlaceHit) => h.value}
+        onOpenChange={(open) => {
+          if (!open) setQuery(null)
+        }}
+      >
+        <div className="group/ff relative">
+          <AutocompleteInput className={cn(fieldBox, filled && 'pt-3.5')} autoFocus={autoFocus} aria-label={label} />
+          <span
+            className={cn(
+              'pointer-events-none absolute left-2.5 max-w-[calc(100%-2.5rem)] truncate transition-all',
+              filled ? 'top-1 text-[10px] leading-none text-muted-foreground' : 'top-1/2 -translate-y-1/2 text-sm text-muted-foreground/70',
+            )}
+          >
+            {filled ? label : (hint ?? label)}
+          </span>
+          {onComment && <CommentToggle has={!!comment} onClick={() => setCommentOpen(true)} className="absolute top-1/2 right-1.5 -translate-y-1/2" />}
+        </div>
+        {items.length > 0 && (
+          <AutocompleteContent className="min-w-[min(20rem,var(--available-width))]">
+            <AutocompleteList>
+              {(h: PlaceHit) => (
+                <AutocompleteItem key={h.key} value={h} onClick={() => onPick?.(h)} className="items-start">
+                  {h.source === 'osm' && <Globe className="mt-0.5 size-3.5 text-muted-foreground" />}
+                  <span className="min-w-0">
+                    <span className="block truncate">{h.value}</span>
+                    {h.detail && <span className="block truncate text-xs text-muted-foreground">{h.detail}</span>}
+                  </span>
+                </AutocompleteItem>
+              )}
+            </AutocompleteList>
+            {osm.length > 0 && <p className="border-t px-2.5 py-1 text-[10px] text-muted-foreground">Vorschläge: © OpenStreetMap</p>}
+          </AutocompleteContent>
+        )}
+      </Autocomplete>
+      {onComment && <FieldComment value={comment ?? ''} open={commentOpen} onChange={onComment} onClose={() => setCommentOpen(false)} />}
+    </div>
+  )
+}
+
+/** Von / Bis with its comment. */
+function DateRow({ label, value, placeholder, onChange, comment, onComment }: { label: string; value: string; placeholder: string; onChange: (v: string) => void; comment: string; onComment: (v: string) => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="group/ff">
+      <div className="flex items-center gap-2">
+        <span className="w-8 shrink-0 text-sm text-muted-foreground">{label}</span>
+        <PartialDateInput value={value} placeholder={placeholder} onChange={onChange} />
+        <CommentToggle has={!!comment} onClick={() => setOpen(true)} />
+      </div>
+      <div className="pl-8">
+        <FieldComment value={comment} open={open} onChange={onComment} onClose={() => setOpen(false)} />
+      </div>
+    </div>
   )
 }
 
 /**
  * An address: label, then either the address to read (each part can be clicked to see who else
- * has it) or, while editing, the address as text, its parts in the layout of its country, and
- * when the person lived/worked there.
+ * has it) or, while editing, its name, its parts and when the person lived/worked there.
  */
 export function AddressRow({ thingId, thing, def, propId, prop, removable, autoFocus }: { thingId: string; thing: YThing; def: FieldDef; propId: string; prop: YProp; removable: boolean; autoFocus?: boolean }) {
-  const { doc, user, select } = useApp()
+  const { doc, user, select, accessKey } = useApp()
   const text = propValue(prop)
   const parts = partsOf(prop)
   const label = (prop.get('label') as string) ?? ''
@@ -103,12 +263,16 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const end = (prop.get('end') as string) ?? ''
   const [editing, setEditing] = useState(() => !!autoFocus || (!text.trim() && !hasParts(parts)))
   const [commentOpen, setCommentOpen] = useState(false)
-  const set = (field: string, v: string) => setProp(doc, user, thing, propId, field, v)
-  const lines = addressLines(parts)
-  const full = addressText(text, parts)
-  const period = addressPeriod(prop)
-  const fmt = addressFormat(parts.country)
+  const [shown, setShown] = useState<AdrPartKey[]>([])
+  const [focusField, setFocusField] = useState<AdrPartKey | null>(null)
+  const latestPick = useRef(0)
   const focus = useFieldFocus(propId)
+  const set = (field: string, v: string) => setProp(doc, user, thing, propId, field, v)
+  const get = (field: string) => ((prop.get(field) as string | undefined) ?? '').trim()
+  const lines = addressLines(parts)
+  const areas = areaParts(parts)
+  const full = hasParts(parts) ? addressText('', parts) : text.trim()
+  const period = addressPeriod(prop)
 
   const commentInput = (comment || commentOpen) && (
     <input
@@ -123,7 +287,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const commentButton = (
     <button
       className={cn('mt-1.5 hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
-      title="Kommentar"
+      title="Kommentar zur Adresse"
       onClick={() => setCommentOpen(true)}
     >
       <MessageSquare className="size-3.5" />
@@ -131,46 +295,55 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   )
 
   if (!editing) {
+    const partComments = (Object.keys(FIELD_LABEL) as AdrFieldKey[]).map((k) => [k, get(commentKey(k))] as const).filter(([, c]) => c)
+    const partButton = (field: AdrPartKey, value: string, key: number | string) => {
+      const facet = facetOfField(field)
+      if (!facet) return <span key={key}>{value}</span>
+      const wanted = facetParts(facet, parts)
+      return (
+        <button
+          key={key}
+          className="rounded-sm text-left decoration-muted-foreground/50 underline-offset-2 hover:underline"
+          title={`${FIELD_LABEL[field]} · Wer hat noch ${facetLabel(facet, wanted)}?`}
+          onClick={() => select({ kind: 'adr', facet, parts: wanted, from: thingId })}
+        >
+          {value}
+        </button>
+      )
+    }
     return (
       <div className="group flex items-start gap-2 px-3 py-1.5" {...focus}>
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
         <LabelInput def={def} value={label} onChange={(v) => set('label', v)} />
         <div className="relative min-w-0 flex-1 py-1 text-sm">
           <FieldPeople field={propId} />
-          {hasParts(parts) ? (
-            lines.map((line, i) => (
-              <div key={i} className="break-words">
-                {line.map((tok, j) => {
-                  if ('sep' in tok) return <span key={j}>{tok.sep}</span>
-                  const facet = facetOfField(tok.field)
-                  if (!facet) return <span key={j}>{tok.value}</span>
-                  const wanted = facetParts(facet, parts)
-                  return (
-                    <button
-                      key={j}
-                      className="rounded-sm text-left decoration-muted-foreground/50 underline-offset-2 hover:underline"
-                      title={`Wer hat noch ${facetLabel(facet, wanted)}?`}
-                      onClick={() => select({ kind: 'adr', facet, parts: wanted, from: thingId })}
-                    >
-                      {tok.value}
-                    </button>
-                  )
-                })}
-              </div>
-            ))
-          ) : text.trim() ? (
-            <p className="break-words whitespace-pre-wrap">{text}</p>
-          ) : (
+          {text.trim() && !(hasParts(parts) && sameText(text, lines)) && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
+          {lines.map((line, i) => (
+            <div key={i} className="break-words">
+              {line.map((tok, j) => ('sep' in tok ? <span key={j}>{tok.sep}</span> : partButton(tok.field, tok.value, j)))}
+            </div>
+          ))}
+          {areas.length > 0 && (
+            <div className="mt-0.5 text-xs break-words text-muted-foreground">
+              {areas.map((a, i) => (
+                <span key={a.field}>
+                  {i > 0 && ' · '}
+                  {partButton(a.field, a.value, a.field)}
+                </span>
+              ))}
+            </div>
+          )}
+          {!text.trim() && !hasParts(parts) && (
             <button className="text-muted-foreground/60" onClick={() => setEditing(true)}>
               {def.placeholder}
             </button>
           )}
-          {hasParts(parts) && text.trim() && !sameText(text, lines) && (
-            <p className="mt-0.5 text-xs break-words text-muted-foreground" title="Adresse als Text">
-              {text}
-            </p>
-          )}
           {period && <p className="mt-0.5 text-xs text-muted-foreground">{period}</p>}
+          {partComments.map(([k, c]) => (
+            <p key={k} className="text-xs text-muted-foreground italic">
+              {FIELD_LABEL[k]}: {c}
+            </p>
+          ))}
           {commentInput}
         </div>
         {full && (
@@ -187,9 +360,54 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     )
   }
 
-  const guess = text.trim() && !hasParts(parts) ? guessParts(text, parts.country) : null
+  // ------------------------------------------------------------ editing
+  const fmt = addressFormat(parts.country)
+  const { numberFirst, zipFirst } = editOrder(parts.country)
+  const labelOf = (k: AdrPartKey) => (k === 'region' || k === 'postalCode' || k === 'locality' ? fmt.labels[k] : FIELD_LABEL[k])
+  // countries whose postal address needs the region (US state …) show it next to the country
+  const regionInMain = !['DE', 'AT', 'CH'].includes(fmt.country) && fmt.lines.some((l) => l.some((t) => 'field' in t && t.field === 'region'))
+  const more = MORE_FIELDS.filter((k) => !(k === 'region' && regionInMain))
+  const visibleMore = more.filter((k) => get(k) || shown.includes(k))
+  const hidden = more.filter((k) => !visibleMore.includes(k))
+
+  /** Fill in the empty fields around a picked suggestion; nothing already filled in is overwritten. */
+  const pick = (field: AdrPartKey | 'name', hit: PlaceHit) => {
+    const n = ++latestPick.current
+    if (field === 'name') {
+      if (hit.name) set('value', hit.name)
+    } else set(field, hit.value)
+    const apply = (p: AddressParts) =>
+      doc.transact(() => {
+        for (const [k, v] of Object.entries(partsAround(field, p)) as [AdrPartKey, string][]) if (k !== field && v && !get(k)) set(k, v)
+      })
+    apply(hit.parts)
+    if (hit.source === 'osm')
+      void placeDetails(hit, accessKey).then((p) => {
+        if (n === latestPick.current) apply(p)
+      })
+  }
+
+  const place = (field: AdrPartKey, className?: string, context?: string): ReactNode => (
+    <PlaceField
+      key={field}
+      field={field}
+      label={labelOf(field)}
+      value={(prop.get(field) as string) ?? ''}
+      onChange={(v) => set(field, v)}
+      onPick={field === 'houseNumber' || field === 'extended' ? undefined : (h) => pick(field, h)}
+      context={context}
+      comment={get(commentKey(field))}
+      onComment={(v) => set(commentKey(field), v)}
+      className={className}
+      autoFocus={focusField === field}
+    />
+  )
+  const town = [get('postalCode'), get('locality')].filter(Boolean).join(' ')
+  const street = [place('street', 'flex-1', town), place('houseNumber', 'w-20 shrink-0')]
+  const postal = [place('postalCode', 'w-28 shrink-0'), place('locality', 'flex-1', get('region'))]
+
   return (
-    <div className="group relative grid gap-2.5 px-3 py-2" {...focus}>
+    <div className="group relative grid gap-1.5 px-3 py-2" {...focus}>
       <FieldPeople field={propId} className="pointer-events-none absolute top-0 right-3 flex gap-0.5" />
       <div className="flex items-start gap-2">
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
@@ -199,53 +417,50 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
       </div>
       {commentInput}
-      <label>
-        <span className={captionClass}>Adresse als Text</span>
-        <input className={boxClass} value={text} placeholder="z. B. Hauptstraße 12, 10115 Berlin" autoFocus={autoFocus && !hasParts(parts)} onChange={(e) => set('value', e.target.value)} />
-      </label>
-      {guess && hasParts(guess) && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="justify-self-start"
-          title={linesToText(addressLines(guess))}
-          onClick={() => {
-            for (const [k, v] of Object.entries(guess)) if (v) set(k, v)
-          }}
-        >
-          <Wand2 /> In Bestandteile übernehmen
-        </Button>
-      )}
-      <div>
-        <span className={captionClass}>Land</span>
-        <CountryPicker value={parts.country ?? ''} onChange={(code) => set('country', code)} />
-      </div>
-      {fmt.lines.map((line, i) => (
-        <div key={i} className="flex gap-2">
-          {line.map((tok) =>
-            'sep' in tok ? null : (
-              <PartInput
-                key={tok.field}
-                field={tok.field}
-                label={fmt.labels[tok.field]}
-                placeholder={fmt.placeholders[tok.field]}
-                value={(prop.get(tok.field) as string) ?? ''}
-                onChange={(v) => set(tok.field, v)}
-              />
-            ),
-          )}
+      <PlaceField field="name" label="Name" hint="Name, z. B. Gasthaus Nolden" value={text} onChange={(v) => set('value', v)} onPick={(h) => pick('name', h)} autoFocus={autoFocus && !hasParts(parts)} />
+      <div className="flex gap-1.5">{numberFirst ? [...street].reverse() : street}</div>
+      <div className="flex gap-1.5">{zipFirst ? postal : [...postal].reverse()}</div>
+      <div className="flex gap-1.5">
+        {regionInMain && place('region', 'flex-1')}
+        <div className="min-w-0 flex-1">
+          <CountryPicker value={parts.country ?? ''} onChange={(code) => set('country', code)} />
         </div>
-      ))}
-      <div className="grid grid-cols-[3rem_1fr] items-center gap-x-2 gap-y-1.5">
-        <span className="text-sm text-muted-foreground">Von</span>
-        <PartialDateInput value={start} placeholder="Jahr" onChange={(v) => set('start', v)} />
-        <span className="text-sm text-muted-foreground">Bis</span>
-        <PartialDateInput value={end} placeholder={start ? 'heute' : 'Jahr'} onChange={(v) => set('end', v)} />
       </div>
-      {period && <p className="text-xs text-muted-foreground">{period}</p>}
-      <Button size="sm" variant="secondary" className="justify-self-end" onClick={() => setEditing(false)}>
-        <Check /> Fertig
-      </Button>
+      {visibleMore.length > 0 && (
+        <div className="grid grid-cols-2 gap-1.5">
+          {visibleMore.map((k) => place(k, k === 'extended' ? 'col-span-2' : undefined, k === 'county' || k === 'region' || k === 'extended' ? '' : get('locality')))}
+        </div>
+      )}
+      <div className="mt-1 grid gap-1">
+        <DateRow label="Von" value={start} placeholder="Jahr" onChange={(v) => set('start', v)} comment={get(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} />
+        <DateRow label="Bis" value={end} placeholder={start ? 'heute' : 'Jahr'} onChange={(v) => set('end', v)} comment={get(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} />
+      </div>
+      <div className="flex items-center gap-2">
+        {hidden.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" />}>
+              <Plus /> Weitere Felder
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56">
+              {hidden.map((k) => (
+                <DropdownMenuItem
+                  key={k}
+                  onClick={() => {
+                    setShown((s) => [...s, k])
+                    setFocusField(k)
+                  }}
+                >
+                  {labelOf(k)}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {period && <span className="min-w-0 truncate text-xs text-muted-foreground">{period}</span>}
+        <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setEditing(false)}>
+          <Check /> Fertig
+        </Button>
+      </div>
     </div>
   )
 }

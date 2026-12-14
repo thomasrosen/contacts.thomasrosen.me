@@ -4,22 +4,44 @@ import { formatPeriod } from './period'
 import type { YProp } from './schema'
 
 /*
- * Addresses (prop key `adr`). The prop's `value` is the address as free text ("Adresse als Text",
- * everything entered before addresses had parts stays there). Next to it, the same prop holds the
- * parts of the address and when the person lived/worked there, each as a plain string attribute:
+ * Addresses (prop key `adr`). The prop's `value` is the address's name ("Gasthaus Nolden"); older
+ * entries hold the whole address as text there, which is still shown when there are no parts.
+ * Next to it, the same prop holds the parts of the address and when the person lived/worked
+ * there, each as a plain string attribute:
  *
- *   street, houseNumber, extended, sublocality, postalCode, locality, region, country (ISO code),
+ *   street, houseNumber, extended, neighbourhood (Kiez/Veedel), sublocality (Stadtteil),
+ *   cityDistrict (Stadtbezirk), postalCode, locality, county (Kreis), region, country (ISO code),
  *   start, end (ISO dates cut off after the known part, like on connections, see period.ts)
+ *
+ * Each of these can carry a comment in `<key>Comment` ("ungefähr", "nicht sicher" …).
  *
  * Which parts are offered, in which order and with which names, depends on the country
  * (formats from Google's libaddressinput, see addressFormatData.ts).
  */
 
-export const ADR_PART_KEYS = ['street', 'houseNumber', 'extended', 'sublocality', 'postalCode', 'locality', 'region', 'country'] as const
+export const ADR_PART_KEYS = [
+  'street',
+  'houseNumber',
+  'extended',
+  'neighbourhood',
+  'sublocality',
+  'cityDistrict',
+  'postalCode',
+  'locality',
+  'county',
+  'region',
+  'country',
+] as const
 export type AdrPartKey = (typeof ADR_PART_KEYS)[number]
 export type AddressParts = Partial<Record<AdrPartKey, string>>
+/** Areas between street and town that are not part of a postal address (shown on their own line). */
+export const AREA_KEYS: AdrPartKey[] = ['neighbourhood', 'sublocality', 'cityDistrict', 'county']
+/** Fields of an address that can carry a comment. */
+export const ADR_FIELD_KEYS = [...ADR_PART_KEYS, 'start', 'end'] as const
+export type AdrFieldKey = (typeof ADR_FIELD_KEYS)[number]
+export const commentKey = (k: AdrFieldKey) => `${k}Comment` as const
 /** String attributes an address prop carries besides value/label/comment (kept in history, merge, restore). */
-export const ADR_EXTRA_KEYS = [...ADR_PART_KEYS, 'start', 'end'] as const
+export const ADR_EXTRA_KEYS = [...ADR_FIELD_KEYS, ...ADR_FIELD_KEYS.map(commentKey)] as const
 
 export const DEFAULT_COUNTRY = 'DE'
 
@@ -93,7 +115,7 @@ const REGION_TYPES: Record<string, string> = {
 }
 const ZIP_TYPES: Record<string, string> = { postal: 'PLZ', zip: 'ZIP-Code', pin: 'PIN-Code', eircode: 'Eircode' }
 const LOCALITY_TYPES: Record<string, string> = { city: 'Ort', district: 'Bezirk', post_town: 'Post Town', suburb: 'Suburb' }
-const SUBLOCALITY_TYPES: Record<string, string> = { suburb: 'Ortsteil', neighborhood: 'Viertel', district: 'Bezirk', townland: 'Townland', village_township: 'Dorf / Gemeinde' }
+const SUBLOCALITY_TYPES: Record<string, string> = { suburb: 'Stadtteil', neighborhood: 'Viertel', district: 'Bezirk', townland: 'Townland', village_township: 'Dorf / Gemeinde' }
 
 export type FormatToken = { field: AdrPartKey } | { sep: string }
 export type AddressFormat = {
@@ -103,6 +125,9 @@ export type AddressFormat = {
   labels: Record<AdrPartKey, string>
   placeholders: Partial<Record<AdrPartKey, string>>
 }
+
+/** Fine to coarse: what a value of one field says about the fields after it. */
+export const HIERARCHY: AdrPartKey[] = ['houseNumber', 'street', 'neighbourhood', 'sublocality', 'cityDistrict', 'postalCode', 'locality', 'county', 'region', 'country']
 
 const LETTER: Record<string, AdrPartKey> = { C: 'locality', S: 'region', Z: 'postalCode', D: 'sublocality' }
 
@@ -141,7 +166,10 @@ export function addressFormat(country: string | undefined): AddressFormat {
       street: 'Straße',
       houseNumber: 'Nr.',
       extended: 'Adresszusatz',
-      sublocality: SUBLOCALITY_TYPES[types.d ?? 'suburb'] ?? 'Ortsteil',
+      neighbourhood: 'Kiez / Veedel / Viertel',
+      sublocality: SUBLOCALITY_TYPES[types.d ?? 'suburb'] ?? 'Stadtteil',
+      cityDistrict: 'Stadtbezirk',
+      county: 'Kreis',
       postalCode: ZIP_TYPES[types.z ?? 'postal'] ?? 'PLZ',
       locality: LOCALITY_TYPES[types.l ?? 'city'] ?? 'Ort',
       region: EXTRA_REGION[code] ?? REGION_TYPES[types.s ?? 'province'] ?? 'Region',
@@ -152,6 +180,14 @@ export function addressFormat(country: string | undefined): AddressFormat {
 }
 
 export type FilledToken = { field: AdrPartKey; value: string } | { sep: string }
+
+/** Street before house number, postcode before town – the order the inputs are shown in. */
+export function editOrder(country: string | undefined) {
+  const fmt = addressFormat(country)
+  const flat = fmt.lines.flat().filter((t): t is { field: AdrPartKey } => 'field' in t).map((t) => t.field)
+  const zi = flat.indexOf('postalCode'), ci = flat.indexOf('locality')
+  return { numberFirst: flat.indexOf('houseNumber') < flat.indexOf('street'), zipFirst: zi >= 0 && ci >= 0 ? zi < ci : false }
+}
 
 /** The parts laid out for display: lines of filled fields and the separators between them. */
 export function addressLines(parts: AddressParts): FilledToken[][] {
@@ -173,9 +209,15 @@ export function addressLines(parts: AddressParts): FilledToken[][] {
     if (filled.length) out.push(filled)
   }
   // parts this country's format has no place for (entered under another country) are not lost
-  for (const k of ADR_PART_KEYS) if (k !== 'country' && !placed.has(k) && parts[k]?.trim()) out.push([{ field: k, value: parts[k]!.trim() }])
+  for (const k of ADR_PART_KEYS) if (k !== 'country' && !AREA_KEYS.includes(k) && !placed.has(k) && parts[k]?.trim()) out.push([{ field: k, value: parts[k]!.trim() }])
   if (parts.country) out.push([{ field: 'country', value: countryName(parts.country) }])
   return out
+}
+
+/** Kiez, Stadtteil, Stadtbezirk, Kreis – unless the country's postal format already shows them. */
+export function areaParts(parts: AddressParts): { field: AdrPartKey; value: string }[] {
+  const placed = new Set(addressFormat(parts.country).lines.flat().map((t) => ('field' in t ? t.field : '')))
+  return AREA_KEYS.filter((k) => !placed.has(k) && parts[k]?.trim()).map((k) => ({ field: k, value: parts[k]!.trim() }))
 }
 
 export const linesToText = (lines: FilledToken[][]) => lines.map((l) => l.map((t) => ('sep' in t ? t.sep : t.value)).join('')).join(', ')
@@ -203,58 +245,20 @@ export function splitStreet(s: string, country?: string): { street: string; hous
   return { street: t, houseNumber: '' }
 }
 
-/**
- * Best guess at the parts of an address typed as text, e.g. "Hauptstraße 12, 10115 Berlin" or
- * "221B Baker Street, London NW1 6XE, UK". Only meant as a starting point to be checked.
- */
-export function guessParts(text: string, country?: string): AddressParts {
-  const chunks = text
-    .split(/\n|,/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-  const out: AddressParts = {}
-  const last = chunks[chunks.length - 1]
-  const lastCode = last ? countryCodeOf(last) : ''
-  if (lastCode && chunks.length > 1) {
-    out.country = lastCode
-    chunks.pop()
-  } else if (country) out.country = country
-  const rest: string[] = []
-  for (const c of chunks) {
-    const zipFirst = /^(?:[A-Z]{1,2}-)?(\d{4,5}|\d{3}\s?\d{2})\s+(.+)$/.exec(c)
-    const zipLast = /^(.+?)\s+([A-Z]{1,2}\d[\dA-Z]?\s?\d[A-Z]{2}|\d{5}(?:-\d{4})?)$/.exec(c)
-    if (!out.locality && zipFirst) {
-      out.postalCode = zipFirst[1]
-      out.locality = zipFirst[2]
-    } else if (!out.locality && zipLast && rest.length) {
-      out.postalCode = zipLast[2]
-      out.locality = zipLast[1]
-    } else rest.push(c)
-  }
-  const streetIdx = rest.findIndex((c) => /\d/.test(c))
-  if (streetIdx >= 0) {
-    Object.assign(out, splitStreet(rest[streetIdx], out.country))
-    rest.splice(streetIdx, 1)
-  } else if (rest.length > 1 || out.locality) {
-    out.street = rest.shift()
-  }
-  if (!out.locality && rest.length) out.locality = rest.pop()
-  if (rest.length) out.extended = rest.join(', ')
-  for (const k of ADR_PART_KEYS) if (!out[k]) delete out[k]
-  return out
-}
-
 // ---------------------------------------------------------------- who else has this part
 
 /** A clickable part of an address; `streetAddress` is street + house number. */
-export type AdrFacet = 'street' | 'streetAddress' | 'postalCode' | 'locality' | 'sublocality' | 'region' | 'country'
+export type AdrFacet = 'street' | 'streetAddress' | 'postalCode' | 'locality' | 'neighbourhood' | 'sublocality' | 'cityDistrict' | 'county' | 'region' | 'country'
 /** Which parts have to be equal for an address to share a facet (country: only if both have one). */
 const FACET_KEYS: Record<AdrFacet, AdrPartKey[]> = {
   street: ['street', 'locality', 'country'],
   streetAddress: ['street', 'houseNumber', 'locality', 'country'],
   postalCode: ['postalCode', 'country'],
   locality: ['locality', 'country'],
+  neighbourhood: ['neighbourhood', 'locality', 'country'],
   sublocality: ['sublocality', 'locality', 'country'],
+  cityDistrict: ['cityDistrict', 'locality', 'country'],
+  county: ['county', 'country'],
   region: ['region', 'country'],
   country: ['country'],
 }
@@ -264,7 +268,10 @@ const FACET_MAIN: Record<AdrFacet, AdrPartKey[]> = {
   streetAddress: ['street', 'houseNumber'],
   postalCode: ['postalCode'],
   locality: ['locality'],
+  neighbourhood: ['neighbourhood'],
   sublocality: ['sublocality'],
+  cityDistrict: ['cityDistrict'],
+  county: ['county'],
   region: ['region'],
   country: ['country'],
 }
@@ -273,7 +280,10 @@ export const FACET_TITLE: Record<AdrFacet, string> = {
   streetAddress: 'Adresse',
   postalCode: 'Postleitzahl',
   locality: 'Ort',
-  sublocality: 'Ortsteil',
+  neighbourhood: 'Kiez / Veedel / Viertel',
+  sublocality: 'Stadtteil',
+  cityDistrict: 'Stadtbezirk',
+  county: 'Kreis',
   region: 'Region',
   country: 'Land',
 }
