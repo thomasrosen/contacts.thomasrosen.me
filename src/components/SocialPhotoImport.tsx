@@ -40,8 +40,9 @@ export function SocialPhotoImport({ thing, label, value }: { thing: YThing; labe
   if (!source) return null
   return (
     <>
-      <button className="flex items-center gap-1 pb-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => setOpen(true)}>
-        <Download className="size-3" /> Profilbild von {source.name} laden
+      <button className="flex max-w-full items-center gap-1 pb-1 text-left text-xs whitespace-nowrap text-muted-foreground hover:text-foreground" onClick={() => setOpen(true)}>
+        <Download className="size-3 shrink-0" />
+        <span className="truncate">Bild von {source.name} laden</span>
       </button>
       {open && <ImportDialog thing={thing} source={source} onClose={() => setOpen(false)} />}
     </>
