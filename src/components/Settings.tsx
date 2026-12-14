@@ -9,6 +9,7 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
+  Smartphone,
   Tags,
   Upload,
   UserRound,
@@ -40,6 +41,7 @@ import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } fro
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { importVCards } from '@/model/vcard'
 import { fmtTime } from './Fields'
+import { IphoneSyncDialog } from './IphoneSync'
 import { ResetDialog, type ResetMode } from './Recovery'
 import { ThingAvatar } from './ThingAvatar'
 import { onlineList, PresenceDots } from './PresenceDots'
@@ -126,6 +128,7 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
   const vcfRef = useRef<HTMLInputElement>(null)
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
+  const [iphoneOpen, setIphoneOpen] = useState(false)
   const [reset, setReset] = useState<ResetMode | null>(null)
   const selectedIds = selection.kind === 'things' ? selection.ids : []
 
@@ -187,6 +190,9 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
               </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+          <DropdownMenuItem onClick={() => setIphoneOpen(true)}>
+            <Smartphone /> Aufs iPhone (Kontakte-App)…
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setServerOpen(true)}>
             <Database /> Server-Backups & Speicher…
           </DropdownMenuItem>
@@ -236,6 +242,7 @@ export function UserMenu({ onMessage }: { onMessage: (m: string) => void }) {
         }}
       />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
+      <IphoneSyncDialog open={iphoneOpen} onOpenChange={setIphoneOpen} doc={doc} user={user} />
       <ResetDialog mode={reset ?? 'logout'} open={!!reset} onOpenChange={(o) => !o && setReset(null)} />
     </>
   )

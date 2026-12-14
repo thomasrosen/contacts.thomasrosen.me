@@ -8,6 +8,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 - `src/model/schema.ts` – Datenmodell (Feldnamen nach vCard 4.0), Merge-Regeln
 - `src/model/ops.ts` – alle Änderungen am Dokument (anlegen, verbinden, Soft-Delete …)
 - `src/model/vcard.ts` – vCard-4.0-Export
+- `src/model/carddav.ts` + `worker/carddav.ts` – Kontakte auf dem iPhone (CardDAV, siehe unten)
 - `src/model/sync.ts` – IndexedDB-Persistenz + WebSocket-Provider
 - `src/model/conflicts.ts` – bei gleichzeitigen Änderungen eines Felds landet der überschriebene Wert in dessen Historie
 - `src/components/` – UI (shadcn/ui): Liste (virtualisiert), Graph (Canvas; Layout mit d3-force im Web Worker `graphLayout.worker.ts`), Editoren; Notizen mit CodeMirror (`NoteEditor.tsx`: Cursor der anderen, Markdown fett/kursiv), wer gerade in welchem Feld ist (`FieldPeople.tsx`)
@@ -40,3 +41,16 @@ und bleibt bei Deploys erhalten.
 Manuell vom eigenen Rechner: `npx wrangler login && npm run deploy`
 
 Backup vom Server: `GET /parties/address-book/main/backup?key=<ACCESS_KEY>`
+
+## Kontakte auf dem iPhone (CardDAV)
+
+Personen und Organisationen erscheinen als normales Kontakte-Konto auf dem iPhone (und am Mac) und lassen sich dort bearbeiten.
+In der App: Einstellungen → „Aufs iPhone (Kontakte-App)…“ (Anleitung und Profil zum Installieren).
+
+- Server `contacts.thomasrosen.me` (`/.well-known/carddav` → `/dav/`), Benutzername = E-Mail-Adresse einer Person im Adressbuch,
+  Passwort = Secret `CARDDAV_PASSWORD` (`npx wrangler secret put CARDDAV_PASSWORD`; ohne gilt `ACCESS_KEY`). Änderungen werden dieser Person zugeordnet.
+- vCard 3.0 im Apple-Format (bei 4.0 zeigt das iPhone Umlaute falsch an). Lesen und schreiben: Namen, Spitzname, Telefon, E-Mail, Webseite,
+  Adresse, Daten, Social Media, erste Notiz, Foto. Nur lesen: Firma/Position (aus der aktuellen Organisation) und alle Verbindungen als „Verwandte Namen“.
+- Vom iPhone wird nur der Unterschied zur Version übernommen, die das iPhone hatte (`card_versions`), mit den normalen Operationen aus `ops.ts`.
+- Löschen am iPhone ist ausgeschaltet (`CARDDAV_DELETES` in `worker/index.ts`): der Kontakt kommt beim nächsten Abgleich zurück.
+- Kein Push: das iPhone fragt selbst nach (beim Öffnen der Kontakte-App und alle paar Minuten bis stündlich).

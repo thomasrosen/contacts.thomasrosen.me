@@ -1,21 +1,36 @@
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
-import { routePartykitRequest, Server, type Connection } from 'partyserver'
+import { getServerByName, routePartykitRequest, Server, type Connection } from 'partyserver'
 import * as awarenessProtocol from 'y-protocols/awareness'
 import * as Y from 'yjs'
+import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../src/model/carddav'
 import { convertLegacyOrgs, needsLegacyOrgConversion } from '../src/model/legacyOrgs'
 import { ensureLegacyUsers, migrate, needsLegacyUsers, needsMigration } from '../src/model/migrate'
-import { SCHEMA_VERSION } from '../src/model/schema'
+import { currentPhoto, displayName, softDeleteThing } from '../src/model/ops'
+import { ROOM } from '../src/model/room'
+import { getRoots, KIND, SCHEMA_VERSION } from '../src/model/schema'
 import { decodeUpdates, encodeUpdates } from '../src/model/updates'
 import { backupsToKeep, DAY } from './backups'
+import { basicAuth, DAV_ROOT, handleDav, hash, unauthorized, type DavStore } from './carddav'
 
 interface Env {
   AddressBook: DurableObjectNamespace<AddressBook>
   /** Optional shared password. If unset, access is open (local dev). */
   ACCESS_KEY?: string
+  /** Password of the CardDAV accounts (iPhone); falls back to ACCESS_KEY. */
+  CARDDAV_PASSWORD?: string
 }
 
 const MAX_PHOTO_BYTES = 300_000
+/** photos set on the iPhone come as they are (not resized in the browser) */
+const MAX_CARDDAV_PHOTO_BYTES = 1_000_000
+/**
+ * Deleting a contact on the iPhone: off for now (decided 2026-12). The contact stays in the app and
+ * comes back to the iPhone with the next sync. true = soft delete in the app (restorable there).
+ */
+const CARDDAV_DELETES: boolean = false
+/** Earlier versions of a card are kept this long (to apply an edit made on an older copy). */
+const CARD_VERSION_DAYS = 90
 const PHOTO_GRACE_MS = 7 * DAY
 const PHOTO_ID = /^[0-9a-f-]{36}$/
 
@@ -104,6 +119,9 @@ export class AddressBook extends Server<Env> {
     sql.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS backups (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, state_vector BLOB NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL, created_at INTEGER NOT NULL)`)
+    sql.exec(`CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`)
+    sql.exec(`CREATE INDEX IF NOT EXISTS cards_seq ON cards (seq)`)
+    sql.exec(`CREATE TABLE IF NOT EXISTS card_versions (id TEXT NOT NULL, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (id, etag))`)
     this.convertOldStorage()
 
     const saved = this.getMeta('sv')
@@ -393,6 +411,7 @@ export class AddressBook extends Server<Env> {
       await this.takeBackup()
       this.pruneBackups()
       await this.collectPhotos()
+      this.db().exec('DELETE FROM card_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM cards WHERE cards.id = card_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
     } finally {
       await this.scheduleNextAlarm()
     }
@@ -435,8 +454,160 @@ export class AddressBook extends Server<Env> {
     for (const { id } of old) if (!used.has(id)) this.db().exec('DELETE FROM photos WHERE id = ?', id)
   }
 
+  // ---------------------------------------------------------------- CardDAV (contacts on the iPhone, see carddav.ts)
+
+  /**
+   * The cards table holds every person and organisation as the iPhone gets it (vCard without the
+   * photo; the photo is added when sent). It is brought up to date from the document only when a
+   * CardDAV request comes and the document changed since; a card whose content changed gets the
+   * next sequence number (= ctag / sync token).
+   */
+  private async refreshCards() {
+    const state = hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))
+    if (this.getMeta('cardsState') === state) return
+    await this.withDocument((doc) => this.writeCards(doc))
+    this.setMeta('cardsState', state)
+  }
+
+  private writeCards(doc: Y.Doc) {
+    const sql = this.db()
+    let seq = Number(this.getMeta('cardSeq') ?? 0)
+    const old = new Map(sql.exec<{ id: string; etag: string; deleted: number }>('SELECT id, etag, deleted FROM cards').toArray().map((r) => [r.id, r]))
+    /** e-mail address → [person id, name]: who signs in with which address */
+    const users: Record<string, [string, string]> = {}
+    const now = Date.now()
+    this.ctx.storage.transactionSync(() => {
+      for (const [id, t] of getRoots(doc).things) {
+        const kind = t.get('kind')
+        if ((kind !== KIND.person && kind !== KIND.org) || t.get('deletedAt')) continue
+        const model = modelOf(doc, id, t)
+        if (kind === KIND.person) for (const e of model.lists.email) users[e.value.trim().toLowerCase()] ??= [id, displayName(t)]
+        const photoId = currentPhoto(t) ?? null
+        const vcard = toVCard(id, model)
+        const etag = hash(`${vcard}|${photoId ?? ''}`)
+        const prev = old.get(id)
+        old.delete(id)
+        if (prev && prev.etag === etag && !prev.deleted) continue
+        seq++
+        sql.exec(
+          `INSERT INTO cards (id, etag, vcard, photo_id, seq, deleted) VALUES (?, ?, ?, ?, ?, 0)
+           ON CONFLICT(id) DO UPDATE SET etag = excluded.etag, vcard = excluded.vcard, photo_id = excluded.photo_id, seq = excluded.seq, deleted = 0`,
+          id, etag, vcard, photoId, seq,
+        )
+        sql.exec('INSERT OR IGNORE INTO card_versions (id, etag, vcard, photo_id, created_at) VALUES (?, ?, ?, ?, ?)', id, etag, vcard, photoId, now)
+      }
+      for (const [id, r] of old) {
+        if (r.deleted) continue
+        seq++
+        sql.exec('UPDATE cards SET deleted = 1, seq = ? WHERE id = ?', seq, id)
+      }
+      this.setMeta('cardSeq', String(seq))
+      this.setMeta('cardUsers', JSON.stringify(users))
+    })
+  }
+
+  private photoOf(photoId: string | null | undefined) {
+    if (!photoId) return undefined
+    const row = this.db().exec<{ mime: string; data: ArrayBuffer }>('SELECT mime, data FROM photos WHERE id = ?', photoId).toArray()[0]
+    return row ? { id: photoId, mime: row.mime, data: new Uint8Array(row.data) } : undefined
+  }
+
+  /** A photo set on the iPhone: stored like the ones uploaded from the browser. */
+  private storePhoto = (data: Uint8Array, mime: string) => {
+    const type = photoType(data) || mime
+    if (!/^image\/(jpeg|png|webp)$/.test(type) || data.byteLength > MAX_CARDDAV_PHOTO_BYTES) return null
+    const id = crypto.randomUUID()
+    this.db().exec('INSERT INTO photos (id, mime, data, size, created_at) VALUES (?, ?, ?, ?, ?)', id, type, data, data.byteLength, Date.now())
+    return id
+  }
+
+  /**
+   * Sign-in: e-mail address of a person in the address book + the CardDAV password (one for
+   * everybody for now, like the app's own password). Changes are recorded under that person.
+   */
+  private async dav(request: Request): Promise<Response> {
+    const auth = basicAuth(request)
+    const password = this.env.CARDDAV_PASSWORD || this.env.ACCESS_KEY
+    if (!auth || (password && auth.password !== password)) return unauthorized()
+    await this.refreshCards()
+    const users = JSON.parse(this.getMeta('cardUsers') ?? '{}') as Record<string, [string, string]>
+    const who = users[auth.user.trim().toLowerCase()]
+    if (!who) return unauthorized()
+    const [userId, userName] = who
+    const sql = this.db()
+    const store: DavStore = {
+      userName,
+      seq: () => Number(this.getMeta('cardSeq') ?? 0),
+      cards: () => sql.exec<{ id: string; etag: string }>('SELECT id, etag FROM cards WHERE deleted = 0').toArray(),
+      changes: (since) =>
+        sql
+          .exec<{ id: string; etag: string; deleted: number }>('SELECT id, etag, deleted FROM cards WHERE seq > ? ORDER BY seq', since)
+          .toArray()
+          .map((r) => ({ id: r.id, etag: r.etag, deleted: !!r.deleted })),
+      card: (id) => {
+        const row = sql.exec<{ etag: string; vcard: string; photo_id: string | null }>('SELECT etag, vcard, photo_id FROM cards WHERE id = ? AND deleted = 0', id).toArray()[0]
+        return row ? { id, etag: row.etag, vcard: withPhoto(row.vcard, this.photoOf(row.photo_id)) } : undefined
+      },
+      put: (id, body, ifMatch, ifNoneMatch) => this.davPut(userId, id, body, ifMatch, ifNoneMatch),
+      remove: (id) => this.davDelete(userId, id),
+    }
+    return handleDav(request, store)
+  }
+
+  /**
+   * A card changed or created on the iPhone. Only the difference to the card the iPhone had
+   * (If-Match → that version) is applied, so changes made in the app meanwhile are kept.
+   * No ETag in the answer: the server stores its own version, which the iPhone then fetches.
+   */
+  private async davPut(user: string, id: string, body: string, ifMatch: string | null, ifNoneMatch: string | null) {
+    const sql = this.db()
+    const row = sql.exec<{ etag: string; vcard: string; photo_id: string | null; deleted: number }>('SELECT etag, vcard, photo_id, deleted FROM cards WHERE id = ?', id).toArray()[0]
+    if (row?.deleted) return new Response('Deleted in the app', { status: 412 })
+    if (row && ifNoneMatch?.trim() === '*') return new Response('Exists', { status: 412 })
+    if (!row && ifMatch) return new Response('Not found', { status: 412 })
+    let next: CardModel
+    try {
+      next = parseVCard(body)
+    } catch {
+      return new Response('Invalid vCard', { status: 400 })
+    }
+    if (row) {
+      const version = ifMatch ? sql.exec<{ vcard: string; photo_id: string | null }>('SELECT vcard, photo_id FROM card_versions WHERE id = ? AND etag = ?', id, ifMatch).toArray()[0] : row
+      if (!version) return new Response('Unknown version', { status: 412 })
+      const base = parseVCard(version.vcard)
+      base.photo = this.photoOf(version.photo_id)
+      await this.withDocument((doc) => applyCard(doc, user, id, base, next, this.storePhoto))
+    } else {
+      if (!/^[A-Za-z0-9_.-]{1,128}$/.test(id)) return new Response('Invalid name', { status: 400 })
+      let exists = false
+      await this.withDocument((doc) => {
+        exists = getRoots(doc).things.has(id)
+        if (!exists) createFromCard(doc, user, id, next, this.storePhoto)
+      })
+      if (exists) return new Response('Exists', { status: 412 })
+    }
+    await this.refreshCards()
+    return new Response(null, { status: row ? 204 : 201 })
+  }
+
+  private async davDelete(user: string, id: string) {
+    const row = this.db().exec<{ deleted: number }>('SELECT deleted FROM cards WHERE id = ?', id).toArray()[0]
+    if (!row || row.deleted) return new Response('Not found', { status: 404 })
+    if (CARDDAV_DELETES) {
+      await this.withDocument((doc) => softDeleteThing(doc, user, id))
+      await this.refreshCards()
+      return new Response(null, { status: 204 })
+    }
+    // ignored: the card counts as changed, so the iPhone downloads it again with the next sync
+    const seq = Number(this.getMeta('cardSeq') ?? 0) + 1
+    this.db().exec('UPDATE cards SET seq = ? WHERE id = ?', seq, id)
+    this.setMeta('cardSeq', String(seq))
+    return new Response(null, { status: 204 })
+  }
+
   async onRequest(request: Request) {
     const url = new URL(request.url)
+    if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.dav(request)
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
 
@@ -505,6 +676,10 @@ function authorized(request: Request, env: Env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+
+    // contacts on the iPhone (CardDAV): signs in itself (HTTP Basic), see AddressBook.dav
+    if (url.pathname === '/.well-known/carddav') return Response.redirect(new URL(DAV_ROOT, url).toString(), 301)
+    if (url.pathname === '/dav' || url.pathname.startsWith(DAV_ROOT)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
 
     if (url.pathname === '/api/check') {
       return new Response(null, { status: authorized(request, env) ? 204 : 401 })

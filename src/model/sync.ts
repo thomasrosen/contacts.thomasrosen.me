@@ -3,14 +3,11 @@ import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
 import { keepConflictLosers } from './conflicts'
 import { migrate } from './migrate'
+import { ROOM } from './room'
 import { decodeUpdates } from './updates'
 
-/**
- * The address book on the server (one Durable Object per room). Changing it starts a fresh, empty
- * address book; the old room keeps its data (and backups) untouched as an archive.
- * 2026-12-11: fresh start, previous room "main".
- */
-export const ROOM = 'adressbuch-2'
+export { ROOM }
+
 const DB_NAME = `contacts-${ROOM}`
 /** Local copies of earlier rooms: deleted so they can never be synced into the new one. */
 const OLD_DB_NAMES = ['contacts-main']
