@@ -15,8 +15,11 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
  * 3. Every group is laid out on its own, as an island: a group where (nearly) everybody knows
  *    everybody becomes an even circle; a looser one gets a small force layout, around its anchors;
  *    a big one is split again into sub-groups (islands within the island).
- * 4. The islands are packed with a clear gap between them (connected groups close to each other,
- *    big ones closer to the middle). People who belong to several groups about equally ("bridges")
+ * 4. The islands are packed with a clear gap between them. Related groups sit close to each other:
+ *    connections between them, and shared traits of their people (same organisation, same town,
+ *    same postcode area or region), so groups in Bonn end up next to groups in Köln, not Berlin.
+ *    After a change, groups stay where they were and the picture is turned back to match the last
+ *    one, so the graph does not spin. People who belong to several groups about equally ("bridges")
  *    are not put into one of them: they sit in the gap between their groups.
  * 5. Every node takes the room of its name label (a rectangle, measured text width): no two names
  *    overlap, in groups and between them.
@@ -35,7 +38,7 @@ export type NodeInfo = {
 export type LayoutNode = SimulationNodeDatum & NodeInfo & { id: string; group: number }
 export type LayoutEdge = { key: string; a: string; b: string; weight: number; source: LayoutNode | string; target: LayoutNode | string }
 /** a shared trait (organisation, address part, family name): pulls its members together, never drawn */
-export type Anchor = { id: string; label: string; weight: number; members: string[] }
+export type Anchor = { id: string; label: string; weight: number; members: string[]; between?: boolean }
 export type LayoutGroup = { x: number; y: number; r: number; label: string; size: number }
 export type LayoutResult = { nodes: LayoutNode[]; groups: LayoutGroup[] }
 
@@ -246,6 +249,8 @@ type Ctx = {
   adj: Adj // without core members; real ↔ real and real ↔ anchor
   pos: P[]
   anchorLabel: string[]
+  /** shared traits (anchors and wider areas) by member, to arrange the top-level groups */
+  traits: { weight: number; members: number[] }[]
 }
 type Placed = { ids: number[]; r: number } // positions in ctx.pos, centred on (0, 0)
 
@@ -523,20 +528,52 @@ function leafLayout(c: Ctx, members: number[]): Placed {
  * Packs islands (circles) with `gap` between them; connected islands attract each other,
  * everything is pulled gently to the middle. `fixed` islands stay where they are.
  */
-function packCircles(items: { r: number; x?: number; y?: number; fixed?: boolean }[], links: [number, number, number][], gap: number) {
+function packCircles(items: { r: number; x?: number; y?: number; fixed?: boolean; home?: boolean }[], links: [number, number, number][], gap: number) {
   type N = SimulationNodeDatum & { k: number; r: number }
-  // starting spots: on a spiral, biggest first (or where the group was before)
-  const order = items.map((_, k) => k).sort((a, b) => Number(!!items[b].fixed) - Number(!!items[a].fixed) || items[b].r - items[a].r || a - b)
   const nodes: N[] = items.map((it, k) => ({ k, r: it.r, x: it.x, y: it.y, ...(it.fixed ? { fx: it.x ?? 0, fy: it.y ?? 0 } : {}) }))
-  let dist = 0
-  order.forEach((k, idx) => {
-    const n = nodes[k]
-    if (n.x != null && n.y != null) return
-    const a = idx * 2.399963
-    dist = idx === 0 ? 0 : Math.max(dist, (items[order[0]].r + n.r + gap) * Math.sqrt(idx / 2))
-    n.x = Math.cos(a) * dist
-    n.y = Math.sin(a) * dist
-  })
+  // starting spots (where the group was before, if it was): one after the other, the group most
+  // related to those already placed next, as close as possible to the ones it is related to
+  const sim: Map<number, number>[] = items.map(() => new Map())
+  for (const [a, b, w] of links) {
+    sim[a].set(b, (sim[a].get(b) ?? 0) + w)
+    sim[b].set(a, (sim[b].get(a) ?? 0) + w)
+  }
+  const placed: number[] = []
+  const pull = new Array<number>(items.length).fill(0)
+  const place = (k: number) => {
+    placed.push(k)
+    for (const [j, w] of sim[k]) pull[j] += w
+  }
+  for (let k = 0; k < items.length; k++) if (nodes[k].x != null && nodes[k].y != null) place(k)
+  const left = new Set(items.map((_, k) => k).filter((k) => !placed.includes(k)))
+  while (left.size) {
+    let next = -1
+    for (const k of left) if (next < 0 || pull[k] > pull[next] + 1e-9 || (Math.abs(pull[k] - pull[next]) <= 1e-9 && (items[k].r > items[next].r || (items[k].r === items[next].r && k < next)))) next = k
+    left.delete(next)
+    const n = nodes[next]
+    let tx = 0, ty = 0, tw = 0
+    for (const j of placed) {
+      const w = sim[next].get(j)
+      if (!w) continue
+      tx += nodes[j].x! * w
+      ty += nodes[j].y! * w
+      tw += w
+    }
+    const target = tw ? { x: tx / tw, y: ty / tw } : { x: 0, y: 0 }
+    const step = Math.max(6, n.r * 0.15)
+    let spot = target
+    for (let t = 0; t < 20000 && placed.length; t++) {
+      const rr = step * Math.sqrt(t), a = t * 2.399963
+      const p = { x: target.x + Math.cos(a) * rr, y: target.y + Math.sin(a) * rr }
+      if (placed.every((j) => Math.hypot(p.x - nodes[j].x!, p.y - nodes[j].y!) >= nodes[j].r + n.r + gap)) {
+        spot = p
+        break
+      }
+    }
+    n.x = spot.x
+    n.y = spot.y
+    place(next)
+  }
   if (items.length > 1) {
     const maxW = Math.max(1, ...links.map((l) => l[2]))
     const sim = forceSimulation<N>(nodes)
@@ -550,8 +587,9 @@ function packCircles(items: { r: number; x?: number; y?: number; fixed?: boolean
           .distance((l) => (l.source as N).r + (l.target as N).r + gap)
           .strength((l) => 0.04 + 0.25 * (l.w / maxW)),
       )
-      .force('x', forceX<N>(0).strength(0.05))
-      .force('y', forceY<N>(0).strength(0.05))
+      // groups that were there before stay close to their old place, the others are pulled to the middle
+      .force('x', forceX<N>((n) => (items[n.k].home ? items[n.k].x! : 0)).strength((n) => (items[n.k].home ? 0.4 : 0.05)))
+      .force('y', forceY<N>((n) => (items[n.k].home ? items[n.k].y! : 0)).strength((n) => (items[n.k].home ? 0.4 : 0.05)))
       .stop()
     for (let t = 0; t < 240; t++) sim.tick()
   }
@@ -615,7 +653,7 @@ function findBridges(c: Ctx, groups: number[][]) {
 }
 
 /** Islands for the given groups, packed; bridges placed between their groups. */
-function islands(c: Ctx, groups: number[][], depth: number, gap: number, opts: { centre?: Placed; previous?: Map<number, P> } = {}): Placed & { islands: { cx: number; cy: number; r: number; ids: number[]; all: number[] }[] } {
+function islands(c: Ctx, groups: number[][], depth: number, gap: number, opts: { centre?: Placed; previous?: Map<number, P>; arrange?: boolean } = {}): Placed & { islands: { cx: number; cy: number; r: number; ids: number[]; all: number[] }[] } {
   const { bridges } = findBridges(c, groups)
   const parts = groups.map((g) => g.filter((i) => !bridges.has(i))).filter((g) => g.some((i) => isReal(c, i)))
   const laid = parts.map((g) => {
@@ -630,7 +668,25 @@ function islands(c: Ctx, groups: number[][], depth: number, gap: number, opts: {
     for (const [j, w] of c.adj[i]) {
       const kj = islandOf.get(j)
       if (kj == null || kj <= k) continue
+      // top level: shared traits are counted below, by members (not through the anchor's island)
+      if (opts.arrange && (!isReal(c, i) || !isReal(c, j))) continue
       lw.set(k + ',' + kj, (lw.get(k + ',' + kj) ?? 0) + w)
+    }
+  // top level: groups whose people share traits belong near each other (same organisation, same
+  // town, same area): per trait, its weight × the number of members the smaller side has
+  if (opts.arrange)
+    for (const t of c.traits) {
+      const per = new Map<number, number>()
+      for (const i of t.members) {
+        const k = islandOf.get(i)
+        if (k != null) per.set(k, (per.get(k) ?? 0) + 1)
+      }
+      const ks = [...per.keys()].sort((x, y) => x - y)
+      for (let s = 0; s < ks.length; s++)
+        for (let u = s + 1; u < ks.length; u++) {
+          const key = ks[s] + ',' + ks[u]
+          lw.set(key, (lw.get(key) ?? 0) + t.weight * Math.min(per.get(ks[s])!, per.get(ks[u])!))
+        }
     }
   // a bridge ties its islands together, too
   for (const b of bridges) {
@@ -646,7 +702,7 @@ function islands(c: Ctx, groups: number[][], depth: number, gap: number, opts: {
     // where the group was before (if most of it was there)
     const prev = opts.previous && p.ids.map((i) => opts.previous!.get(i)).filter((x): x is P => !!x)
     const at = prev && prev.length >= p.ids.length / 2 ? { x: prev.reduce((s, q) => s + q.x, 0) / prev.length, y: prev.reduce((s, q) => s + q.y, 0) / prev.length } : {}
-    return { r: p.r, ...at }
+    return { r: p.r, ...at, home: 'x' in at }
   })
   const centres = packCircles(opts.centre ? [{ r: opts.centre.r, x: 0, y: 0, fixed: true }, ...items] : items, links, gap)
   const result: { cx: number; cy: number; r: number; ids: number[]; all: number[] }[] = []
@@ -687,6 +743,59 @@ function islands(c: Ctx, groups: number[][], depth: number, gap: number, opts: {
   const all = [...placed, ...bridgeList]
   if (opts.centre) return { ids: all, r: enclose(all, c.pos, c.box).r, islands: result }
   return { ...centre(c, all, laid.flatMap((p) => p.all.filter((i) => !isReal(c, i)))), islands: result }
+}
+
+/**
+ * Turns (and if need be mirrors) the arrangement of the groups so it matches the last picture as
+ * well as possible: a change in the data should not make the whole graph spin. Every group moves
+ * as a whole (its inside keeps its shape and its names stay level), people between the groups
+ * move with the turn. Least squares fit (Procrustes) of the people who were there before.
+ */
+function alignTo(c: Ctx, res: Placed & { islands: { cx: number; cy: number; ids: number[]; all: number[] }[] }, previous: Map<number, P>) {
+  const pts = res.ids.filter((i) => isReal(c, i) && previous.has(i))
+  if (pts.length < 3) return
+  let ax = 0, ay = 0, bx = 0, by = 0
+  for (const i of pts) {
+    ax += c.pos[i].x
+    ay += c.pos[i].y
+    bx += previous.get(i)!.x
+    by += previous.get(i)!.y
+  }
+  ax /= pts.length
+  ay /= pts.length
+  bx /= pts.length
+  by /= pts.length
+  // best rotation, plain and mirrored (x → −x)
+  const fit = (m: number) => {
+    let sc = 0, ss = 0
+    for (const i of pts) {
+      const px = (c.pos[i].x - ax) * m, py = c.pos[i].y - ay
+      const qx = previous.get(i)!.x - bx, qy = previous.get(i)!.y - by
+      sc += px * qx + py * qy
+      ss += px * qy - py * qx
+    }
+    return { m, angle: Math.atan2(ss, sc), score: Math.hypot(sc, ss) }
+  }
+  const plain = fit(1), mirrored = fit(-1)
+  const { m, angle } = mirrored.score > plain.score * 1.05 ? mirrored : plain
+  const cos = Math.cos(angle), sin = Math.sin(angle)
+  const map = (p: P) => {
+    const x = (p.x - ax) * m, y = p.y - ay
+    return { x: bx + x * cos - y * sin, y: by + x * sin + y * cos }
+  }
+  const inIsland = new Set<number>()
+  for (const isl of res.islands) {
+    // the group's own centre goes where the turn puts it; its people keep their places around it
+    const to = map({ x: isl.cx, y: isl.cy })
+    const dx = to.x - isl.cx, dy = to.y - isl.cy
+    for (const i of isl.all) {
+      c.pos[i] = { x: c.pos[i].x + dx, y: c.pos[i].y + dy }
+      inIsland.add(i)
+    }
+    isl.cx = to.x
+    isl.cy = to.y
+  }
+  for (const i of res.ids) if (!inIsland.has(i)) c.pos[i] = map(c.pos[i])
 }
 
 /** A core member with the people who only know them (or nobody) on rings around them. */
@@ -838,7 +947,8 @@ function groupLabel(c: Ctx, all: number[], real: number[]): string {
 export function computeLayout(req: LayoutRequest): LayoutResult {
   const n = req.ids.length
   const index = new Map(req.ids.map((id, i) => [id, i]))
-  const anchors = req.anchors.filter((a) => a.members.filter((m) => index.has(m) && !req.info[index.get(m)!].core).length >= 2)
+  const nonCore = (a: Anchor) => a.members.map((m) => index.get(m)).filter((i): i is number => i != null && !req.info[i].core)
+  const anchors = req.anchors.filter((a) => !a.between && nonCore(a).length >= 2)
   const c: Ctx = {
     n,
     ids: req.ids,
@@ -847,6 +957,7 @@ export function computeLayout(req: LayoutRequest): LayoutResult {
     adj: Array.from({ length: n + anchors.length }, () => []),
     pos: Array.from({ length: n + anchors.length }, () => ({ x: 0, y: 0 })),
     anchorLabel: anchors.map((a) => a.label),
+    traits: req.anchors.map((a) => ({ weight: a.weight, members: nonCore(a) })).filter((t) => t.members.length >= 2),
   }
   // anchors have no box (they are never drawn)
   for (let k = 0; k < anchors.length; k++) c.box.push({ hw: 0, top: 0, bottom: 0 })
@@ -882,7 +993,8 @@ export function computeLayout(req: LayoutRequest): LayoutResult {
   const group = new Array<number>(n).fill(-1)
   const circles: { x: number; y: number; r: number; ids: number[] }[] = []
   if (groups.length) {
-    const res = islands(c, groups, 0, GROUP_GAP, { previous })
+    const res = islands(c, groups, 0, GROUP_GAP, { previous, arrange: true })
+    if (previous.size) alignTo(c, res, previous)
     res.islands.forEach((isl, k) => {
       for (const i of isl.ids) group[i] = k
       const { cx, cy, r } = enclose(isl.ids, c.pos, c.box)
@@ -893,7 +1005,7 @@ export function computeLayout(req: LayoutRequest): LayoutResult {
     const inIsland = new Set(res.islands.flatMap((x) => x.ids))
     for (const i of res.ids) if (!inIsland.has(i)) circles.push({ x: c.pos[i].x, y: c.pos[i].y, r: Math.hypot(c.box[i].hw, c.box[i].bottom), ids: [i] })
   }
-  placeCore(c, core, loners, req, index, circles)
+  placeCore(c, core, loners, { ...req, anchors: req.anchors.filter((a) => !a.between) }, index, circles)
   // last safety net: no overlapping names anywhere
   const all = Array.from({ length: n }, (_, i) => i)
   removeOverlaps(all, c.pos, c.box, undefined, 30)
