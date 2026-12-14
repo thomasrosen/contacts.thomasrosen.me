@@ -1,5 +1,5 @@
-import { ChevronLeft, CloudOff, X } from 'lucide-react'
-import { memo, useEffect, useMemo, useState } from 'react'
+import { ChevronLeft, CloudOff, Loader2, X } from 'lucide-react'
+import { lazy, memo, Suspense, useEffect, useMemo, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
 import { SocialServicesDialog } from '@/components/SocialServices'
 import { AddressPeople } from '@/components/AddressPeople'
@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
-import { Ctx, useApp, type Selection, type View } from '@/context'
+import { Ctx, useApp, type MainView, type Selection, type View } from '@/context'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { personColor, personColorLight } from '@/model/colors'
@@ -25,6 +25,15 @@ import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
 import { getRoots } from '@/model/schema'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
+import { GeoSync } from '@/components/GeoSync'
+
+/** The map (MapLibre, ~1 MB) is only loaded when it is shown; the service worker keeps it for offline use. */
+const WorldMap = lazy(() => import('@/components/WorldMap'))
+const MapLoading = () => (
+  <div className="flex h-full items-center justify-center gap-2 bg-[#0b1020] text-sm text-white/70">
+    <Loader2 className="size-4 animate-spin" /> Karte wird geladen…
+  </div>
+)
 
 
 export default function App() {
@@ -238,6 +247,11 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const [view, setView] = useState<View>('all')
   const [filter, setFilter] = useState<Filter>(loadFilter)
   const [listOpen, setListOpen] = useState(true)
+  const [mainView, setMainViewState] = useState<MainView>(() => (localStorage.getItem('mainView') === 'map' ? 'map' : 'graph'))
+  const setMainView = (v: MainView) => {
+    localStorage.setItem('mainView', v)
+    setMainViewState(v)
+  }
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [socialOpen, setSocialOpen] = useState(false)
   // only the few checks below; list, graph and editors listen to the document themselves
@@ -308,7 +322,9 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     compact,
     listOpen,
     setListOpen,
-  }), [doc, provider, status, user, accessKey, selection, view, filter, compact, listOpen])
+    mainView,
+    setMainView,
+  }), [doc, provider, status, user, accessKey, selection, view, filter, compact, listOpen, mainView])
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
   const synced = provider.synced || status.lastSyncAt > 0
@@ -338,7 +354,13 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             </aside>
           )}
           <main className="relative min-w-0 flex-1">
-            <Graph presence={presence} />
+            {mainView === 'map' ? (
+              <Suspense fallback={<MapLoading />}>
+                <WorldMap />
+              </Suspense>
+            ) : (
+              <Graph presence={presence} />
+            )}
             {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
             {editing && !compact && (
               <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 duration-200 fade-in-0 slide-in-from-right-4">
@@ -356,6 +378,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
       <SocialServicesDialog open={socialOpen} onOpenChange={setSocialOpen} />
       <PhotoSync />
+      {!oldFormat && !choosing && <GeoSync />}
     </Ctx.Provider>
   )
 }

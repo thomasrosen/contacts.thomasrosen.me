@@ -34,6 +34,8 @@ const CARDDAV_DELETES: boolean = false
 const CARD_VERSION_DAYS = 90
 const PHOTO_GRACE_MS = 7 * DAY
 const PHOTO_ID = /^[0-9a-f-]{36}$/
+/** one place's map data (a big city with its surroundings is a few hundred KB) */
+const MAX_GEO_BYTES = 2_000_000
 
 /** Stored pieces of the document are merged up to this size (also the most sent in one message). */
 const CHUNK_BYTES = 512 * 1024
@@ -96,6 +98,8 @@ type ConnState = { awarenessIds?: number[] }
  * Further tables:
  * - backups: daily gzip'd snapshots, thinned out automatically (see backupsToKeep); there is no delete API
  * - photos:  contact photos (small WebP/JPEG, resized in the browser), immutable by id
+ * - geo:     map data of the places in the address book (a shared cache, not part of the document,
+ *            see src/model/geoData.ts); built in the browsers, every device downloads all of it
  * - snapshot/updates: the storage of earlier versions, converted to chunks once (kept as is)
  */
 export class AddressBook extends Server<Env> {
@@ -122,6 +126,8 @@ export class AddressBook extends Server<Env> {
     sql.exec(`CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL, created_at INTEGER NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`)
     sql.exec(`CREATE INDEX IF NOT EXISTS cards_seq ON cards (seq)`)
+    sql.exec(`CREATE TABLE IF NOT EXISTS geo (key TEXT PRIMARY KEY, data TEXT NOT NULL, size INTEGER NOT NULL, updated_at INTEGER NOT NULL)`)
+    sql.exec(`CREATE INDEX IF NOT EXISTS geo_updated ON geo (updated_at)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS card_versions (id TEXT NOT NULL, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (id, etag))`)
     this.convertOldStorage()
 
@@ -651,6 +657,35 @@ export class AddressBook extends Server<Env> {
       }
     }
 
+    // map data (cache): everything changed since a time, or one entry to store
+    if (path === '/geo' && request.method === 'GET') {
+      const since = Number(url.searchParams.get('since') ?? 0) || 0
+      const rows = sql.exec<{ data: string; updated_at: number }>('SELECT data, updated_at FROM geo WHERE updated_at > ? ORDER BY updated_at LIMIT 300', since).toArray()
+      const until = rows.length ? rows[rows.length - 1].updated_at : since
+      return new Response(`{"until":${until},"more":${rows.length === 300},"entries":[${rows.map((r) => r.data).join(',')}]}`, { headers: { 'content-type': 'application/json' } })
+    }
+    const geoEntry = path.match(/^\/geo\/(.+)$/)
+    if (geoEntry && request.method === 'PUT') {
+      const key = decodeURIComponent(geoEntry[1])
+      const data = await request.text()
+      if (key.length > 400 || data.length > MAX_GEO_BYTES) return new Response('Too large', { status: 413 })
+      try {
+        const e = JSON.parse(data) as { key?: string; v?: number }
+        if (e.key !== key || typeof e.v !== 'number') return new Response('Bad entry', { status: 400 })
+      } catch {
+        return new Response('Bad entry', { status: 400 })
+      }
+      const last = sql.exec<{ n: number }>('SELECT COALESCE(MAX(updated_at), 0) AS n FROM geo').toArray()[0].n
+      sql.exec(
+        'INSERT INTO geo (key, data, size, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, size = excluded.size, updated_at = excluded.updated_at',
+        key,
+        data,
+        data.length,
+        Math.max(Date.now(), last + 1),
+      )
+      return new Response(null, { status: 204 })
+    }
+
     if (path === '/storage' && request.method === 'GET') {
       const one = <T>(q: string) => sql.exec(q).toArray()[0] as T
       return json({
@@ -659,6 +694,7 @@ export class AddressBook extends Server<Env> {
         chunks: one<{ n: number }>('SELECT COUNT(*) AS n FROM chunks').n,
         photos: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM photos'),
         backups: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM backups'),
+        geo: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM geo'),
         limitBytes: 1_000_000_000,
       })
     }

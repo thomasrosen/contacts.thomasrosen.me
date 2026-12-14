@@ -13,6 +13,8 @@ export type Selection =
   | { kind: 'adr'; facet: AdrFacet; parts: AddressParts; from?: string }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
+/** What the big area next to the list shows. */
+export type MainView = 'graph' | 'map'
 
 export type AppCtx = {
   doc: Y.Doc
@@ -37,6 +39,8 @@ export type AppCtx = {
   compact: boolean
   listOpen: boolean
   setListOpen: (open: boolean) => void
+  mainView: MainView
+  setMainView: (v: MainView) => void
 }
 
 export const Ctx = createContext<AppCtx | null>(null)

@@ -5,6 +5,7 @@ import { keepConflictLosers } from './conflicts'
 import { migrate } from './migrate'
 import { ROOM } from './room'
 import { decodeUpdates } from './updates'
+import { clearGeoCache } from './geoCache'
 
 export { ROOM }
 
@@ -94,6 +95,7 @@ export type StorageInfo = {
   document: number
   photos: { n: number; bytes: number }
   backups: { n: number; bytes: number }
+  geo?: { n: number; bytes: number }
   limitBytes: number
 }
 export async function storageInfo(key: string): Promise<StorageInfo> {
@@ -149,6 +151,7 @@ export async function reloadFromServer() {
  */
 export async function signOutAndWipe() {
   await deleteLocalDocument().catch(() => {})
+  await clearGeoCache().catch(() => {})
   for (const name of await caches.keys()) await caches.delete(name)
   for (const reg of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await reg.unregister()
   localStorage.clear()

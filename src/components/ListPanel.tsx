@@ -1,4 +1,4 @@
-import { Building2, Check, ChevronDown, Filter as FilterIcon, Network, Plus, Star, Trash2, User, Users, X } from 'lucide-react'
+import { Building2, Check, ChevronDown, Filter as FilterIcon, Plus, Star, Trash2, User, Users, X } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,6 +20,7 @@ import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
+import { MainViewSwitch } from './MainViewSwitch'
 import { PresenceDots } from './PresenceDots'
 import { SyncStatus, UserMenu } from './Settings'
 import { ThingAvatar } from './ThingAvatar'
@@ -36,7 +37,7 @@ const VIEWS: { key: View; title: string; icon: typeof Users }[] = [
 ]
 
 export const ListPanel = memo(function ListPanel({ presence }: { presence: PresenceState[] }) {
-  const { doc, user, view, setView, filter, setFilter, selection, select, clickThing, setListOpen, compact } = useApp()
+  const { doc, user, view, setView, filter, setFilter, selection, select, clickThing, compact } = useApp()
   // changes show up a moment later, never in the way of typing
   const version = useDocVersion(doc, { throttleMs: 150 })
   // the rows only change when something they show changed (not e.g. a typed note)
@@ -109,9 +110,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
               </DropdownMenuContent>
             </DropdownMenu>
             )}
-            <Button variant="secondary" className="h-10 gap-1.5 bg-black/5 px-3 hover:bg-black/10" title="Graph anzeigen" onClick={() => setListOpen(false)}>
-              <Network className="size-4" /> Graph
-            </Button>
+            <MainViewSwitch hideList className="bg-black/5 hover:bg-black/10" />
           </div>
         </div>
         <div className="flex gap-2">

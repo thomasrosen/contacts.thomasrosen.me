@@ -14,6 +14,16 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 - `src/model/conflicts.ts` – bei gleichzeitigen Änderungen eines Felds landet der überschriebene Wert in dessen Historie
 - `src/components/` – UI (shadcn/ui): Liste (virtualisiert), Graph (Canvas; Layout mit d3-force im Web Worker `graphLayout.worker.ts`), Editoren; Notizen mit CodeMirror (`NoteEditor.tsx`: Cursor der anderen, Markdown fett/kursiv), wer gerade in welchem Feld ist (`FieldPeople.tsx`)
 
+## Karte (Globus, offline)
+
+Graph oder Karte: Dropdown oben in der Liste. Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:
+- Kontinente und große Seen: Natural Earth 1:50m, vereinfacht, in der App (`src/model/world.json`, ~200 KB)
+- je Ort einer Adresse (Land, Ort, Straße, Haus; Stadtteil/Region auf Wunsch) ein kleiner Eintrag mit Umriss und etwas Umgebung
+  (`src/model/geoData.ts`): von OpenStreetMap über den Worker (`/api/geo/place` = Nominatim, `/api/geo/overpass`), im Browser vereinfacht (`geoFetch.ts`)
+- Einträge sind ein Cache, nicht im Dokument (keine Historie): Tabelle `geo` im Durable Object, jedes Gerät lädt alles in IndexedDB (`geoCache.ts`)
+- gemessen: Haus ~1 KB, Straße ~3 KB, Bonn mit Umgebung ~8 KB, Berlin ~57 KB, Tokyo ~127 KB, Land 4–24 KB
+- neue Adressen werden automatisch geladen; „Karten für alle Adressen laden…“ in den Einstellungen; einzelne Orte in der Orts-Seitenleiste (nur der Ort / mit Umgebung)
+
 Schnell bleiben bei vielen Kontakten: Verbindungen, Namen und Listen über das ganze Adressbuch kommen aus einem Index in `ops.ts` (`docIndex`, `memoDoc`), der aus den Änderungen nachgeführt wird. Liste und Graph zeichnen gebündelt neu (`useDocVersion` mit `throttleMs`), nur die Editoren sofort.
 
 ## Lokal

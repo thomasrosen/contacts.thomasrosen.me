@@ -138,3 +138,93 @@ html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
 
 /* Tailwind 4 resets the cursor of buttons; clickable things should show it */
 button:not(:disabled), [role='button'], summary, label[for], select { cursor: pointer; }
+
+/* ---------------------------------------------------------------- map (WorldMap.tsx) */
+
+/* a few stars behind the globe */
+.map-stars {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1px 1px at 78% 12%, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1.5px 1.5px at 64% 82%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 30% 70%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 90% 55%, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1px 1px at 45% 35%, rgba(255, 255, 255, 0.35), transparent 60%),
+    radial-gradient(1.5px 1.5px at 8% 88%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(1px 1px at 55% 6%, rgba(255, 255, 255, 0.5), transparent 60%);
+}
+.world-map .maplibregl-canvas:focus {
+  outline: none;
+}
+.map-pin {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.map-pin:hover,
+.map-pin.is-selected {
+  transform: scale(1.12);
+  z-index: 5;
+}
+.map-faces {
+  display: flex;
+}
+.map-faces > * + * {
+  margin-left: -14px;
+}
+.map-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(#d4d4d8, #71717a);
+  user-select: none;
+}
+.map-avatar img {
+  width: 100%;
+  height: 100%;
+}
+.map-count {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #fff;
+  z-index: 20;
+}
+.map-label {
+  position: absolute;
+  top: 100%;
+  margin-top: 3px;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1d1d1f;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 2px #fff,
+    0 0 3px #fff;
+}
+.map-pin.is-selected .map-avatar {
+  box-shadow:
+    0 0 0 2.5px #fff,
+    0 0 0 5px #007aff,
+    0 2px 8px rgba(0, 0, 0, 0.35) !important;
+}

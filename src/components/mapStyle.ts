@@ -1,0 +1,246 @@
+import type { FeatureCollection } from 'geojson'
+import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl'
+import { geoEntries } from '@/model/geoCache'
+import { decode, entryFeatures, type DrawFeature, type LngLat } from '@/model/geoData'
+import world from '@/model/world.json'
+
+/*
+ * How the map looks (roughly like Apple Maps): light land, soft blue water, green parks, white
+ * streets, yellow motorways, dashed country borders. Everything comes from data on this device:
+ * the continents (Natural Earth, bundled) and the places in the cache (geoCache.ts). No tiles,
+ * no glyph server: labels are drawn with the system font.
+ */
+
+export const COLORS = {
+  space: '#0b1020',
+  water: '#a5d2f3',
+  land: '#f3f1ec',
+  urban: '#ebe7df',
+  park: '#c9e8b6',
+  forest: '#bddfa6',
+  building: '#e4e0d8',
+  buildingLine: '#d2ccc2',
+  road: '#ffffff',
+  roadCase: '#dcd7ce',
+  motorway: '#fcd277',
+  motorwayCase: '#e3ad4b',
+  trunk: '#fde5a1',
+  trunkCase: '#e8c46c',
+  border: '#9d90c4',
+  outline: '#bdb6aa',
+  text: '#3c3c43',
+  textMuted: '#6e6e73',
+  halo: 'rgba(255,255,255,0.9)',
+  focus: '#ff9f0a',
+  focusFill: '#ffd9a0',
+}
+const FONT = ['system-ui', 'Geist Variable', 'sans-serif']
+
+// ---------------------------------------------------------------- data
+
+let worldCache: { land: DrawFeature[]; lakes: DrawFeature[] } | null = null
+function worldFeatures() {
+  if (worldCache) return worldCache
+  const w = world as unknown as { p: number; land: number[][][]; lakes: number[][][] }
+  const poly = (rings: number[][]): DrawFeature => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: rings.map((r) => decode(r, w.p)) } })
+  worldCache = { land: w.land.map(poly), lakes: w.lakes.map(poly) }
+  return worldCache
+}
+
+const fc = (features: unknown[]) => ({ type: 'FeatureCollection' as const, features }) as FeatureCollection
+
+/** All shapes of all cached places, and a label point per place. */
+export function placeData() {
+  const shapes: DrawFeature[] = []
+  const labels: { type: 'Feature'; properties: Record<string, string>; geometry: { type: 'Point'; coordinates: LngLat } }[] = []
+  for (const e of geoEntries().values()) {
+    if (e.missing) continue
+    shapes.push(...entryFeatures(e))
+    if (e.kind !== 'house' && e.kind !== 'street') labels.push({ type: 'Feature', properties: { name: e.name, kind: e.kind, key: e.key }, geometry: { type: 'Point', coordinates: e.center } })
+  }
+  return { shapes: fc(shapes), labels: fc(labels) }
+}
+
+// ---------------------------------------------------------------- style
+
+const is = (c: string): ExpressionSpecification => ['==', ['get', 'c'], c]
+const kindIs = (k: string): ExpressionSpecification => ['==', ['get', 'kind'], k]
+const zoomed = (stops: [number, number][]): ExpressionSpecification => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops.flat()] as ExpressionSpecification
+
+function layers(focus: string | null): LayerSpecification[] {
+  const focused: ExpressionSpecification = ['all', ['==', ['get', 'key'], focus ?? ''], ['get', 'main']]
+  const road = (s: string[]): ExpressionSpecification => ['all', is('road'), ['in', ['get', 's'], ['literal', s]]]
+  const out: LayerSpecification[] = [
+    { id: 'water-bg', type: 'background', paint: { 'background-color': COLORS.water } },
+    { id: 'land', type: 'fill', source: 'world-land', paint: { 'fill-color': COLORS.land, 'fill-antialias': true } },
+    { id: 'lakes', type: 'fill', source: 'world-lakes', paint: { 'fill-color': COLORS.water } },
+    // towns: a slightly darker area, like built-up land
+    { id: 'urban', type: 'fill', source: 'places', filter: ['all', is('outline'), kindIs('city')], minzoom: 5, paint: { 'fill-color': COLORS.urban, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0, 7, 0.8] } },
+    { id: 'forest', type: 'fill', source: 'places', filter: is('forest'), minzoom: 8, paint: { 'fill-color': COLORS.forest } },
+    { id: 'park', type: 'fill', source: 'places', filter: is('park'), minzoom: 9, paint: { 'fill-color': COLORS.park } },
+    { id: 'water', type: 'fill', source: 'places', filter: is('water'), minzoom: 7, paint: { 'fill-color': COLORS.water } },
+    {
+      id: 'river',
+      type: 'line',
+      source: 'places',
+      filter: is('river'),
+      minzoom: 6,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': COLORS.water, 'line-width': zoomed([[6, 0.8], [10, 2], [14, 5], [17, 9]]) },
+    },
+    // outlines of areas and towns, borders of countries and regions
+    { id: 'outline', type: 'line', source: 'places', filter: ['all', is('outline'), ['!=', ['get', 'kind'], 'city']], minzoom: 10, paint: { 'line-color': COLORS.outline, 'line-width': 1, 'line-dasharray': [3, 2] } },
+    { id: 'city-outline', type: 'line', source: 'places', filter: ['all', is('outline'), kindIs('city')], minzoom: 7, paint: { 'line-color': COLORS.outline, 'line-width': 0.8, 'line-opacity': 0.7 } },
+    { id: 'region-border', type: 'line', source: 'places', filter: ['all', is('border'), kindIs('region')], minzoom: 4, paint: { 'line-color': COLORS.border, 'line-width': 0.8, 'line-opacity': 0.6, 'line-dasharray': [2, 2] } },
+    {
+      id: 'country-border',
+      type: 'line',
+      source: 'places',
+      filter: ['all', is('border'), kindIs('country')],
+      layout: { 'line-join': 'round' },
+      paint: { 'line-color': COLORS.border, 'line-width': zoomed([[1, 0.6], [5, 1.2], [10, 2]]), 'line-dasharray': [4, 2] },
+    },
+    // buildings
+    { id: 'building', type: 'fill', source: 'places', filter: is('building'), minzoom: 14, paint: { 'fill-color': COLORS.building, 'fill-outline-color': COLORS.buildingLine } },
+    // streets: casing below, fill above (main roads wider and coloured)
+    {
+      id: 'street-case',
+      type: 'line',
+      source: 'places',
+      filter: is('street'),
+      minzoom: 12,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': COLORS.roadCase, 'line-width': zoomed([[12, 1.5], [15, 7], [18, 22]]) },
+    },
+    {
+      id: 'road-case',
+      type: 'line',
+      source: 'places',
+      filter: is('road'),
+      minzoom: 7,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['match', ['get', 's'], 'motorway', COLORS.motorwayCase, 'trunk', COLORS.trunkCase, COLORS.roadCase],
+        'line-width': zoomed([[7, 1], [11, 3], [15, 12], [18, 28]]),
+      },
+    },
+    {
+      id: 'street',
+      type: 'line',
+      source: 'places',
+      filter: is('street'),
+      minzoom: 12,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': COLORS.road, 'line-width': zoomed([[12, 0.8], [15, 5], [18, 19]]) },
+    },
+    {
+      id: 'road',
+      type: 'line',
+      source: 'places',
+      filter: is('road'),
+      minzoom: 7,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['match', ['get', 's'], 'motorway', COLORS.motorway, 'trunk', COLORS.trunk, COLORS.road],
+        'line-width': zoomed([[7, 0.5], [11, 1.8], [15, 9], [18, 24]]),
+      },
+    },
+    { id: 'road-major', type: 'line', source: 'places', filter: road(['motorway', 'trunk']), minzoom: 5, maxzoom: 7, paint: { 'line-color': COLORS.motorway, 'line-width': 0.8 } },
+    // the place this map is about
+    { id: 'focus-fill', type: 'fill', source: 'places', filter: ['all', focused, ['==', ['geometry-type'], 'Polygon'], ['==', ['get', 'c'], 'building']], paint: { 'fill-color': COLORS.focusFill, 'fill-outline-color': COLORS.focus } },
+    {
+      id: 'focus-line',
+      type: 'line',
+      source: 'places',
+      filter: ['all', focused, ['!=', ['get', 'c'], 'building']],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': COLORS.focus, 'line-opacity': 0.75, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['match', ['get', 'c'], 'street', 2, 2.5], 15, ['match', ['get', 'c'], 'street', 6, 2.5], 18, ['match', ['get', 'c'], 'street', 14, 3]] },
+    },
+    // labels (system font, no glyph server)
+    {
+      id: 'street-label',
+      type: 'symbol',
+      source: 'places',
+      filter: ['all', is('street'), ['!=', ['get', 'n'], '']],
+      minzoom: 15,
+      layout: { 'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11, 'symbol-spacing': 300 },
+      paint: { 'text-color': COLORS.textMuted, 'text-halo-color': COLORS.halo, 'text-halo-width': 1.5 },
+    },
+    {
+      id: 'river-label',
+      type: 'symbol',
+      source: 'places',
+      filter: ['all', is('river'), ['!=', ['get', 'n'], '']],
+      minzoom: 11,
+      layout: { 'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11, 'text-letter-spacing': 0.05, 'symbol-spacing': 400 },
+      paint: { 'text-color': '#4a7fb0', 'text-halo-color': 'rgba(255,255,255,0.6)', 'text-halo-width': 1 },
+    },
+    {
+      id: 'lake-label',
+      type: 'symbol',
+      source: 'places',
+      filter: ['all', is('water'), ['!=', ['get', 'n'], '']],
+      minzoom: 12,
+      layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11 },
+      paint: { 'text-color': '#4a7fb0', 'text-halo-color': 'rgba(255,255,255,0.6)', 'text-halo-width': 1 },
+    },
+    {
+      id: 'park-label',
+      type: 'symbol',
+      source: 'places',
+      filter: ['all', is('park'), ['!=', ['get', 'n'], '']],
+      minzoom: 13,
+      layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11 },
+      paint: { 'text-color': '#4f7a3a', 'text-halo-color': COLORS.halo, 'text-halo-width': 1 },
+    },
+    {
+      id: 'area-label',
+      type: 'symbol',
+      source: 'labels',
+      filter: kindIs('area'),
+      minzoom: 11,
+      maxzoom: 16,
+      layout: { 'text-field': ['upcase', ['get', 'name']], 'text-font': FONT, 'text-size': 11, 'text-letter-spacing': 0.1 },
+      paint: { 'text-color': COLORS.textMuted, 'text-halo-color': COLORS.halo, 'text-halo-width': 1.5 },
+    },
+    {
+      id: 'city-label',
+      type: 'symbol',
+      source: 'labels',
+      filter: kindIs('city'),
+      minzoom: 4.5,
+      maxzoom: 13,
+      layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': zoomed([[5, 11], [9, 14], [12, 17]]) },
+      paint: { 'text-color': COLORS.text, 'text-halo-color': COLORS.halo, 'text-halo-width': 1.5 },
+    },
+    {
+      id: 'country-label',
+      type: 'symbol',
+      source: 'labels',
+      filter: ['in', ['get', 'kind'], ['literal', ['country', 'region']]],
+      minzoom: 1.5,
+      maxzoom: 7,
+      layout: { 'text-field': ['upcase', ['get', 'name']], 'text-font': FONT, 'text-size': ['match', ['get', 'kind'], 'country', 12, 10], 'text-letter-spacing': 0.12 },
+      paint: { 'text-color': '#7a6f9e', 'text-halo-color': COLORS.halo, 'text-halo-width': 1.2 },
+    },
+  ]
+  return out
+}
+
+/** The whole style; `focus` highlights one place (its building, street or outline). */
+export function mapStyle(opts: { globe: boolean; focus?: string | null }): StyleSpecification {
+  const { land, lakes } = worldFeatures()
+  const { shapes, labels } = placeData()
+  return {
+    version: 8,
+    projection: { type: opts.globe ? 'globe' : 'mercator' },
+    sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] },
+    sources: {
+      'world-land': { type: 'geojson', data: fc(land), tolerance: 0.5 },
+      'world-lakes': { type: 'geojson', data: fc(lakes), tolerance: 0.5 },
+      places: { type: 'geojson', data: shapes, tolerance: 0.3 },
+      labels: { type: 'geojson', data: labels },
+    },
+    layers: layers(opts.focus ?? null),
+  }
+}
