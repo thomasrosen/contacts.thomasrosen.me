@@ -6,6 +6,7 @@ import { AddressPeople } from '@/components/AddressPeople'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { Graph } from '@/components/Graph'
 import { ListPanel } from '@/components/ListPanel'
+import { AppHeader } from '@/components/MainViewSwitch'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
 import { useSyncStatus } from '@/components/Settings'
 import { signOutAndWipe } from '@/model/sync'
@@ -253,6 +254,13 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     setMainViewState(v)
   }
   const [categoriesOpen, setCategoriesOpen] = useState(false)
+  // a short message from the settings menu (e.g. after an import) while the list is hidden
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    if (!note) return
+    const t = setTimeout(() => setNote(''), 5000)
+    return () => clearTimeout(t)
+  }, [note])
   const [socialOpen, setSocialOpen] = useState(false)
   // only the few checks below; list, graph and editors listen to the document themselves
   useDocVersion(doc, { throttleMs: 300 })
@@ -353,7 +361,17 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               <ListPanel presence={presence} />
             </aside>
           )}
-          <main className="relative min-w-0 flex-1">
+          <main
+            className="relative min-w-0 flex-1"
+            // the toolbars of graph and map: below the floating header on the phone
+            style={{ '--toolbar-top': compact ? 'calc(max(0.5rem, env(safe-area-inset-top)) + 3.75rem)' : 'max(0.75rem, env(safe-area-inset-top))' } as React.CSSProperties}
+          >
+            {compact && !listOpen && (
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] [&_button]:pointer-events-auto">
+                <AppHeader presence={presence} floating onMessage={setNote} />
+                {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
+              </div>
+            )}
             {mainView === 'map' ? (
               <Suspense fallback={<MapLoading />}>
                 <WorldMap />

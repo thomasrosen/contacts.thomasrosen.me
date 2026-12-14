@@ -1,4 +1,4 @@
-import { Building2, Check, ChevronDown, Filter as FilterIcon, Plus, Star, Trash2, User, Users, X } from 'lucide-react'
+import { CircleX, ListFilter, Search, Star, Trash2, X } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -8,21 +8,22 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
-import { useApp, type View } from '@/context'
+import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
-import { EMPTY_FILTER, filteredIds, filterActive } from '@/model/filter'
-import { categoryOf, collator, createThing, docStamp, VISIBLE_KEYS, displayName, kindOf, liveCategories, liveThings, personSubInfo, seedExample } from '@/model/ops'
+import { EMPTY_FILTER, filteredIds, filterActive, type Sort } from '@/model/filter'
+import { categoryOf, collator, docStamp, VISIBLE_KEYS, displayName, kindOf, liveCategories, liveThings, personSubInfo, seedExample, val } from '@/model/ops'
 import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
-import { MainViewSwitch } from './MainViewSwitch'
+import { CreateButtons } from './Graph'
+import { AppHeader, roundButton } from './MainViewSwitch'
 import { PresenceDots } from './PresenceDots'
-import { SyncStatus, UserMenu } from './Settings'
 import { ThingAvatar } from './ThingAvatar'
 
 /** first letter for the A–Z sections (accents folded, other characters under #) */
@@ -31,13 +32,35 @@ const initialOf = (name: string) => {
   return /[A-Z]/.test(c) ? c : '#'
 }
 
-const VIEWS: { key: View; title: string; icon: typeof Users }[] = [
-  { key: 'all', title: 'Alle Kontakte', icon: Users },
-  { key: 'trash', title: 'Papierkorb', icon: Trash2 },
+const SORTS: { key: Sort; title: string }[] = [
+  { key: 'name', title: 'Vorname' },
+  { key: 'familyName', title: 'Nachname' },
+  { key: 'updated', title: 'Zuletzt geändert' },
+  { key: 'created', title: 'Zuletzt hinzugefügt' },
 ]
 
+type Item = { id: string; t: YThing; name: string; letter?: string }
+
+/** By name: A–Z with a letter per section; by date: newest first, without sections. */
+function sortItems(items: Item[], sort: Sort): Item[] {
+  if (sort === 'updated' || sort === 'created') {
+    const at = (t: YThing) => ((sort === 'updated' ? t.get('updatedAt') : t.get('createdAt')) as number | undefined) ?? 0
+    return items.sort((a, b) => at(b.t) - at(a.t) || collator.compare(a.name, b.name))
+  }
+  if (sort === 'familyName') {
+    // people by last name (then first name), organisations by their name
+    const keyed = items.map((it) => {
+      const family = kindOf(it.t) === KIND.person ? val(it.t, 'familyName') : ''
+      return { it, key: family ? `${family} ${it.name}` : it.name }
+    })
+    keyed.sort((a, b) => collator.compare(a.key, b.key))
+    return keyed.map(({ it, key }) => ({ ...it, letter: initialOf(key) }))
+  }
+  return items.sort((a, b) => collator.compare(a.name, b.name)).map((it) => ({ ...it, letter: initialOf(it.name) }))
+}
+
 export const ListPanel = memo(function ListPanel({ presence }: { presence: PresenceState[] }) {
-  const { doc, user, view, setView, filter, setFilter, selection, select, clickThing, compact } = useApp()
+  const { doc, user, view, setView, filter, setFilter, selection, clickThing, compact } = useApp()
   // changes show up a moment later, never in the way of typing
   const version = useDocVersion(doc, { throttleMs: 150 })
   // the rows only change when something they show changed (not e.g. a typed note)
@@ -54,76 +77,63 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
     return () => clearTimeout(t)
   }, [message])
 
+  const byDate = filter.sort === 'updated' || filter.sort === 'created'
   const items = useMemo(
-    () =>
-      filteredIds(doc, filter, { trash })
-        .map((id) => ({ id, t: things.get(id)!, name: displayName(things.get(id)) }))
-        .sort((a, b) => collator.compare(a.name, b.name)),
+    () => sortItems(filteredIds(doc, filter, { trash }).map((id) => ({ id, t: things.get(id)!, name: displayName(things.get(id)) })), filter.sort),
+    // the dates change with every edit, the names only with visible ones
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc, stamp, filter, trash],
+    [doc, byDate ? version : stamp, filter, trash],
   )
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const hasAny = useMemo(() => liveThings(doc).some(([, t]) => [KIND.person, KIND.org].includes(kindOf(t) as 'person')), [doc, stamp])
-  const viewInfo = VIEWS.find((v) => v.key === view)!
+  const narrowed = filterActive(filter) || trash || filter.sort !== 'name'
   const cats = liveCategories(doc)
 
-  const create = (kind: string) => {
-    const id = createThing(doc, user, kind)
-    setView('all')
-    select({ kind: 'things', ids: [id] })
-  }
-
   return (
-    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="grid gap-2.5 border-b p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <div className="flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="-ml-1 flex h-10 min-w-0 items-center gap-2 rounded-lg px-2 text-lg font-semibold hover:bg-sidebar-accent">
-              <viewInfo.icon className="size-5 text-muted-foreground" />
-              <span className="truncate">{viewInfo.title}</span>
-              <ChevronDown className="size-4 text-muted-foreground" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56">
-              {VIEWS.map((v) => (
-                <DropdownMenuItem key={v.key} className="py-2.5 text-base" onClick={() => setView(v.key)}>
-                  <v.icon /> <span className="flex-1">{v.title}</span>
-                  {view === v.key && <Check />}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <span className="text-sm text-muted-foreground tabular-nums">{items.length}</span>
-          <div className="ml-auto flex gap-2">
-            {/* on desktop the buttons for new people and organisations sit at the bottom right of the graph */}
-            {compact && (
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button size="icon-lg" className="size-10" title="Neu" />}>
-                <Plus className="size-5" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem className="py-2.5 text-base" onClick={() => create(KIND.person)}>
-                  <User /> Neue Person
-                </DropdownMenuItem>
-                <DropdownMenuItem className="py-2.5 text-base" onClick={() => create(KIND.org)}>
-                  <Building2 /> Neue Organisation
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            )}
-            <MainViewSwitch hideList className="bg-black/5 hover:bg-black/10" />
-          </div>
-        </div>
+    <div className="relative flex h-full flex-col bg-sidebar text-sidebar-foreground">
+      <div className="grid gap-2.5 border-b px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3">
+        <AppHeader presence={presence} count={items.length} onMessage={setMessage} />
         <div className="flex gap-2">
-          <Input className="h-10 min-w-0 flex-1 bg-background text-base" placeholder="Name suchen…" value={filter.query} onChange={(e) => setFilter({ ...filter, query: e.target.value })} />
+          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-black/5 px-3.5 focus-within:ring-3 focus-within:ring-ring/50">
+            <Search className="size-[18px] shrink-0 text-muted-foreground" />
+            <input
+              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+              placeholder={trash ? 'Im Papierkorb suchen' : 'Suchen'}
+              value={filter.query}
+              onChange={(e) => setFilter({ ...filter, query: e.target.value })}
+            />
+            {filter.query && (
+              <button className="-mr-1 flex size-6 items-center justify-center rounded-full text-muted-foreground" title="Suche leeren" onClick={() => setFilter({ ...filter, query: '' })}>
+                <CircleX className="size-[18px] fill-muted-foreground/40 text-sidebar" />
+              </button>
+            )}
+          </label>
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant={filterActive(filter) ? 'default' : 'secondary'} size="icon-lg" className={cn('size-10 shrink-0', !filterActive(filter) && 'bg-black/5 hover:bg-black/10')} title="Filter" />}>
-              <FilterIcon className="size-5" />
+            <DropdownMenuTrigger
+              className={cn(roundButton, 'size-10', narrowed ? 'bg-primary text-primary-foreground hover:bg-primary/80' : 'bg-black/5 hover:bg-black/10')}
+              title="Filtern und sortieren"
+            >
+              <ListFilter className="size-5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Sortieren nach</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={filter.sort} onValueChange={(v) => setFilter({ ...filter, sort: v as Sort })}>
+                  {SORTS.map((o) => (
+                    <DropdownMenuRadioItem key={o.key} value={o.key} closeOnClick={false}>
+                      {o.title}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Anzeigen</DropdownMenuLabel>
                 <DropdownMenuCheckboxItem checked={filter.coreOnly} closeOnClick={false} onCheckedChange={(v) => setFilter({ ...filter, coreOnly: v })}>
                   <Star /> Nur Kernmitglieder
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={trash} closeOnClick={false} onCheckedChange={(v) => setView(v ? 'trash' : 'all')}>
+                  <Trash2 /> Papierkorb
                 </DropdownMenuCheckboxItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
@@ -144,7 +154,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
               {filterActive(filter) && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setFilter({ ...EMPTY_FILTER, query: filter.query, showOrgs: filter.showOrgs })}>
+                  <DropdownMenuItem onClick={() => setFilter({ ...EMPTY_FILTER, query: filter.query, showOrgs: filter.showOrgs, sort: filter.sort })}>
                     <X /> Filter zurücksetzen
                   </DropdownMenuItem>
                 </>
@@ -152,8 +162,13 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        {filterActive(filter) && (
+        {(filterActive(filter) || trash) && (
           <div className="flex flex-wrap gap-1">
+            {trash && (
+              <Chip onRemove={() => setView('all')}>
+                <Trash2 className="size-3" /> Papierkorb
+              </Chip>
+            )}
             {filter.coreOnly && <Chip onRemove={() => setFilter({ ...filter, coreOnly: false })}>Kernmitglieder</Chip>}
             {filter.categories.map((id) => {
               const c = categoryOf(doc, id)
@@ -170,6 +185,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
 
       <VirtualList
         items={items}
+        sections={!byDate}
         footer={
           <>
         {!trash && !hasAny && (
@@ -209,15 +225,12 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
         }}
       />
 
-      <div className="grid gap-1 border-t p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <SyncStatus presence={presence} />
-        <UserMenu onMessage={setMessage} />
-      </div>
+      {/* on the phone the buttons for new people sit at the bottom right, as on graph and map */}
+      {compact && !trash && <CreateButtons />}
     </div>
   )
 })
 
-type Item = { id: string; t: YThing; name: string }
 const ROW_H = 54
 const HEADER_H = 28
 const OVERSCAN = 600 // px drawn above and below the visible part
@@ -226,7 +239,7 @@ const OVERSCAN = 600 // px drawn above and below the visible part
  * The A–Z list, drawing only the rows on screen (a few thousand contacts stay smooth).
  * Rows have a fixed height; the letter of the section at the top stays pinned like a sticky header.
  */
-function VirtualList({ items, renderItem, footer }: { items: Item[]; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
+function VirtualList({ items, sections, renderItem, footer }: { items: Item[]; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [scroll, setScroll] = useState({ top: 0, height: 800 })
   useLayoutEffect(() => {
@@ -254,8 +267,8 @@ function VirtualList({ items, renderItem, footer }: { items: Item[]; renderItem:
     const headers: { letter: string; top: number }[] = []
     let top = 0, prev = ''
     for (const item of items) {
-      const letter = initialOf(item.name)
-      if (letter !== prev) {
+      const letter = item.letter ?? ''
+      if (sections && letter !== prev) {
         rows.push({ kind: 'header', letter, top })
         headers.push({ letter, top })
         top += HEADER_H
@@ -265,7 +278,7 @@ function VirtualList({ items, renderItem, footer }: { items: Item[]; renderItem:
       top += ROW_H
     }
     return { rows, headers, height: top }
-  }, [items])
+  }, [items, sections])
 
   // binary search for the first row that reaches into the drawn area
   const from = scroll.top - OVERSCAN, to = scroll.top + scroll.height + OVERSCAN
