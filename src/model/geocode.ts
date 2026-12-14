@@ -24,14 +24,38 @@ export type PlaceHit = {
 /** Which kinds of OSM results fit a field (Photon layers). */
 const LAYERS: Partial<Record<AdrPartKey | 'name', string[]>> = {
   name: [],
-  street: ['street', 'house'],
+  street: ['street'],
   neighbourhood: ['locality', 'district'],
   sublocality: ['district', 'locality'],
-  cityDistrict: ['district', 'city'],
+  cityDistrict: ['district', 'locality'],
   locality: ['city'],
-  postalCode: [],
   county: ['county'],
   region: ['state'],
+}
+
+/**
+ * A field only offers what it is about: a street field only streets, a Stadtteil field only
+ * named areas (no clubs, shops or allotments that carry the name). The name field offers anything.
+ */
+function fitsField(field: AdrPartKey | 'name', p: PhotonProps) {
+  if (field === 'name') return true
+  const area = p.osm_key === 'place' || p.osm_key === 'boundary'
+  switch (field) {
+    case 'street':
+      return p.type === 'street' && p.osm_key === 'highway'
+    case 'locality':
+      return p.type === 'city' && area
+    case 'neighbourhood':
+    case 'sublocality':
+    case 'cityDistrict':
+      return (p.type === 'district' || p.type === 'locality') && area
+    case 'county':
+      return p.type === 'county' && area
+    case 'region':
+      return p.type === 'state' && area
+    default:
+      return false
+  }
 }
 export const geocodable = (field: AdrPartKey | 'name') => field in LAYERS
 
@@ -69,6 +93,7 @@ function photonParts(p: PhotonProps, field: AdrPartKey | 'name'): AddressParts {
     region: p.state ?? named('state'),
     country: p.countrycode?.toUpperCase(),
   }
+  if (field === 'street' && p.type === 'street') parts.street = p.name
   if ((p.type === 'district' || p.type === 'locality') && (field === 'neighbourhood' || field === 'sublocality' || field === 'cityDistrict')) parts[field] = p.name
   for (const k of Object.keys(parts) as AdrPartKey[]) if (!parts[k]) delete parts[k]
   return parts
@@ -160,10 +185,10 @@ export async function searchPlaces(field: AdrPartKey | 'name', query: string, co
   const seen = new Set<string>()
   for (const f of data.features ?? []) {
     const p = f.properties
+    if (!fitsField(field, p)) continue
     const parts = photonParts(p, field)
     const value = hitValue(field, parts, p)
     if (!value) continue
-    if (field === 'postalCode' && !value.startsWith(q)) continue
     const without: AdrPartKey[] = field === 'name' ? (isNamedPlace(p) ? [] : ['street', 'houseNumber']) : field === 'street' ? ['street'] : field === 'postalCode' ? ['postalCode'] : [field]
     // for telling places apart, the areas Photon names are shown even though they are not filled in
     const detail = describe({ neighbourhood: p.locality, sublocality: p.district, ...parts }, without)

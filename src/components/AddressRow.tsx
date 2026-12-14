@@ -1,4 +1,4 @@
-import { Check, ExternalLink, Globe, MessageSquare, Pencil, Plus } from 'lucide-react'
+import { Check, ExternalLink, MessageSquare, Pencil, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
 import { Button } from '@/components/ui/button'
@@ -214,8 +214,7 @@ function PlaceField({
           <AutocompleteContent className="min-w-[min(20rem,var(--available-width))]">
             <AutocompleteList>
               {(h: PlaceHit) => (
-                <AutocompleteItem key={h.key} value={h} onClick={() => onPick?.(h)} className="items-start">
-                  {h.source === 'osm' && <Globe className="mt-0.5 size-3.5 text-muted-foreground" />}
+                <AutocompleteItem key={h.key} value={h} onClick={() => onPick?.(h)}>
                   <span className="min-w-0">
                     <span className="block truncate">{h.value}</span>
                     {h.detail && <span className="block truncate text-xs text-muted-foreground">{h.detail}</span>}
