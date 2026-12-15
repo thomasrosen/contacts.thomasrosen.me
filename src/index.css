@@ -138,12 +138,36 @@ html, body, #root { height: 100%; }
 :root {
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
-  --safe-b: env(safe-area-inset-bottom, 0px);
+  /* --below: page height hidden under Safari's bottom bar (see .app-frame) */
+  --safe-b: calc(env(safe-area-inset-bottom, 0px) + var(--below, 0px));
   --safe-l: env(safe-area-inset-left, 0px);
   --edge-t: max(0.75rem, var(--safe-t));
   --edge-r: max(0.75rem, var(--safe-r));
   --edge-b: max(0.75rem, var(--safe-b));
   --edge-l: max(0.75rem, var(--safe-l));
+}
+
+/*
+ * Installed app (black-translucent): iOS 26/27 lays a blur under the status bar that cannot be
+ * turned off; UI near the top keeps this much more distance so it is not inside the blur.
+ */
+:root { --blur-gap: 0px; }
+@media (display-mode: standalone) {
+  :root { --blur-gap: 1.25rem; }
+}
+
+/*
+ * The frame of the app. Safari (iOS 26/27) cuts fixed boxes off above its bottom bar; a normal
+ * box as tall as the large viewport may reach under it (experiment), and the buttons are lifted
+ * by the difference.
+ */
+.app-frame { position: fixed; inset: 0; }
+@supports (-webkit-touch-callout: none) {
+  @media not all and (display-mode: standalone) {
+    html, body { overflow: hidden; }
+    :root { --below: max(0px, calc(100lvh - 100dvh)); }
+    .app-frame { position: absolute; inset: 0 0 auto 0; height: 100lvh; }
+  }
 }
 
 /*

@@ -123,7 +123,7 @@ const EditorPanel = memo(function EditorPanel() {
   if (selection.kind === 'none') return null
   return (
     <div className={cn('flex h-full flex-col bg-muted', compact && 'pr-(--safe-r) pl-(--safe-l)')}>
-      <div className="flex shrink-0 items-center px-2 pt-[max(0.5rem,var(--safe-t))] pb-1">
+      <div className="flex shrink-0 items-center px-2 pt-[max(0.5rem,calc(var(--safe-t)+var(--blur-gap)))] pb-1">
         {compact ? (
           <Button
             variant="ghost"
@@ -408,7 +408,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       ) : choosing ? (
         <WhoAmI doc={doc} loading={!synced && !localReady} onPick={pickUser} />
       ) : (
-        <div className="fixed inset-0 flex overflow-hidden" /* fixed, not 100dvh: only a fixed box reaches under Safari's bars and the status bar */>
+        <div className="app-frame flex overflow-hidden" /* see index.css: reaches under the status bar and Safari's bars */>
           {listOpen && (
             <aside className={cn(compact ? 'absolute inset-0 z-20' : 'w-[23rem] shrink-0 border-r')}>
               <ListPanel presence={presence} />
@@ -417,10 +417,10 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
           <main
             className="relative min-w-0 flex-1"
             // the toolbars of graph and map: below the floating header on the phone
-            style={{ '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'var(--edge-t)' } as React.CSSProperties}
+            style={{ '--toolbar-top': compact ? 'calc(var(--safe-t) + var(--blur-gap) + 4.25rem)' : 'var(--edge-t)' } as React.CSSProperties}
           >
             {compact && !listOpen && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+var(--blur-gap)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
                 {/* graph and map run up under the status bar, edge to edge, without a band over them */}
                 <AppHeader presence={presence} floating onMessage={setNote} />
                 {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
