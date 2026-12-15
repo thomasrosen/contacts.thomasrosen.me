@@ -275,6 +275,21 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     localStorage.setItem('mainView', v)
     setMainViewState(v)
   }
+  // iOS paints the area under the status bar (and Safari its bars) in the page's colour: dark
+  // over the globe, so the map reaches the edge without a light band
+  const darkTop = mainView === 'map' && !(compact && listOpen)
+  useEffect(() => {
+    const color = darkTop ? '#0b1020' : '#ffffff'
+    document.documentElement.style.backgroundColor = darkTop ? color : ''
+    document.body.style.backgroundColor = darkTop ? color : ''
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (!meta) {
+      meta = document.createElement('meta')
+      meta.name = 'theme-color'
+      document.head.appendChild(meta)
+    }
+    meta.content = color
+  }, [darkTop])
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   // a short message from the settings menu (e.g. after an import) while the list is hidden
   const [note, setNote] = useState('')
