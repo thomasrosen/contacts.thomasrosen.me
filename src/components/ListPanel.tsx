@@ -22,7 +22,7 @@ import { getRoots, KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
 import { AppHeader, roundButton } from './MainViewSwitch'
-import { noCallout, useLongPress } from './PersonActions'
+import { noCallout, PersonContextMenu } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -217,14 +217,16 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
 
 /**
  * One contact. Open: blue. Chosen (long press → Auswählen, or Cmd/Shift click): a blue check on the
- * picture and a light blue row. Holding it opens the menu.
+ * picture and a light blue row. Right click or holding it opens its context menu.
  */
 function Row({ id, t, name, core, open, picked, presence }: { id: string; t: YThing; name: string; core: boolean; open: boolean; picked: boolean; presence: PresenceState[] }) {
   const { doc, clickThing } = useApp()
-  const press = useLongPress([id])
   const org = kindOf(t) === KIND.org
   const sub = org ? 'Organisation' : personSubInfo(doc, id, t)
   return (
+    <PersonContextMenu
+      ids={[id]}
+      render={
     <button
       className={cn(
         'mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-[15px]',
@@ -232,8 +234,9 @@ function Row({ id, t, name, core, open, picked, presence }: { id: string; t: YTh
         open ? 'bg-blue-600 text-white' : picked ? 'bg-blue-600/10 hover:bg-blue-600/15' : 'hover:bg-sidebar-accent',
       )}
       aria-pressed={picked}
-      {...press}
       onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
+    />
+      }
     >
       <span className="relative shrink-0">
         <ThingAvatar thing={t} size={38} />
@@ -249,7 +252,7 @@ function Row({ id, t, name, core, open, picked, presence }: { id: string; t: YTh
         {sub && <span className={cn('block truncate text-xs', open ? 'text-white/80' : 'text-muted-foreground')}>{sub}</span>}
       </span>
       <PresenceDots who={presence} />
-    </button>
+    </PersonContextMenu>
   )
 }
 

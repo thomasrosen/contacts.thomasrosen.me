@@ -8,7 +8,7 @@ import { KIND } from '@/model/schema'
 import { Group } from './Grouped'
 import { PlacePanel } from './PlacePanel'
 import { ThingAvatar } from './ThingAvatar'
-import { noCallout, useLongPress } from './PersonActions'
+import { noCallout, PersonContextMenu } from './PersonActions'
 import { cn } from '@/lib/utils'
 
 const lineClass = 'block truncate text-xs text-muted-foreground'
@@ -33,10 +33,9 @@ const periodOf = (m: AddressMatch) => periodSortKey((m.prop.get('start') as stri
  */
 function PersonRow({ matches, onOpen }: { matches: AddressMatch[]; onOpen: () => void }) {
   const t = matches[0].t
-  const press = useLongPress([matches[0].id])
   const span = matches.length > 1 ? totalSpan(matches.map((m) => ({ start: (m.prop.get('start') as string) ?? '', end: (m.prop.get('end') as string) ?? '' }))) : ''
   return (
-    <button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', noCallout)} {...press} onClick={onOpen}>
+    <PersonContextMenu ids={[matches[0].id]} render={<button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', noCallout)} onClick={onOpen} />}>
       <ThingAvatar thing={t} size={36} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{displayName(t)}</span>
@@ -57,7 +56,7 @@ function PersonRow({ matches, onOpen }: { matches: AddressMatch[]; onOpen: () =>
           </>
         )}
       </span>
-    </button>
+    </PersonContextMenu>
   )
 }
 

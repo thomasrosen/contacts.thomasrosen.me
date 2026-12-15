@@ -19,7 +19,7 @@ import { hasParts, partsOf } from '@/model/address'
 import { focusBox, targetOf } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
 import { MainViewNav } from './MainViewSwitch'
-import { longPress } from './PersonActions'
+import { PersonContextMenu, pointOf } from './PersonActions'
 import { COLORS, mapStyle, placeData } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -101,7 +101,7 @@ const unique = (s: string) => [...new Set(String(s ?? '').split(',').filter(Bool
  * clicking a group zooms in, clicking a place opens who is there.
  */
 export default function WorldMap() {
-  const { doc, filter, select, selection, compact, picked, openActions } = useApp()
+  const { doc, filter, select, selection, compact, picked } = useApp()
   const version = useDocVersion(doc, { debounceMs: 800 })
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -170,18 +170,10 @@ export default function WorldMap() {
         known?.m.remove()
         const title = people.map((x) => displayName(getThing(doc, x))).join(', ') + (place ? ` – ${place.entry.name}` : '')
         const el = markerEl(doc, people, title, label, selected)
-        // long press (or right click): the menu for the people of this pin
-        const lp = longPress((x, y) => openActions({ ids: people, x, y }))
-        el.addEventListener('pointerdown', (e) => lp.down(e, el))
-        el.addEventListener('pointermove', (e) => lp.move(e))
-        for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, lp.cancel)
-        el.addEventListener('contextmenu', (e) => {
-          e.stopPropagation()
-          lp.contextMenu(e, el)
-        })
+        // for the context menu (right click / long press): who is on this pin
+        el.dataset.people = people.join(',')
         el.addEventListener('click', (e) => {
           e.stopPropagation()
-          if (lp.takeFired()) return
           if (cluster) {
             const src = map.getSource('people') as GeoJSONSource
             void src.getClusterExpansionZoom(p.cluster_id as number).then((z) => map.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: Math.min(z + 0.5, 18) }))
@@ -295,6 +287,8 @@ export default function WorldMap() {
   }
 
   return (
+    // right click or long press on a pin: the context menu for its people
+    <PersonContextMenu resolve={(e) => (pointOf(e)?.target?.closest<HTMLElement>('.map-pin')?.dataset.people?.split(',').filter(Boolean) ?? null)}>
     <div className="world-map relative h-full w-full overflow-hidden" style={{ background: `radial-gradient(ellipse at 50% 40%, #1b2747 0%, ${COLORS.space} 70%)` }}>
       <div className="map-stars pointer-events-none absolute inset-0" />
       {/* MapLibre makes its container position: relative, so it gets a wrapper */}
@@ -334,5 +328,6 @@ export default function WorldMap() {
       </span>
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
     </div>
+    </PersonContextMenu>
   )
 }

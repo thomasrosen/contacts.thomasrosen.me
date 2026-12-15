@@ -13,8 +13,6 @@ export type Selection =
   | { kind: 'adr'; facet: AdrFacet; parts: AddressParts; from?: string }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
-/** Who the long-press menu is about, and where it was opened (a row, or a point on graph or map). */
-export type ActionsTarget = { ids: string[]; x: number; y: number; rect?: { left: number; top: number; width: number; height: number } }
 /** What the big area next to the list shows. */
 export type MainView = 'graph' | 'map'
 
@@ -51,8 +49,6 @@ export type AppCtx = {
   /** add or remove one or more; ids already picked are removed when `on` is left out */
   togglePick: (ids: string[], on?: boolean) => void
   clearPicked: () => void
-  /** the long-press menu (select, call, mail, …) */
-  openActions: (t: ActionsTarget) => void
 }
 
 export const Ctx = createContext<AppCtx | null>(null)
