@@ -76,9 +76,12 @@ function ReachItem({ icon: Icon, title, entries }: { icon: typeof Phone; title: 
       </ContextMenuSubTrigger>
       <ContextMenuSubContent>
         {entries.map((e, i) => (
-          <ContextMenuItem key={i} render={<a href={e.href} />} className="flex-col items-start gap-0">
-            <span>{e.label || title}</span>
-            <span className="text-xs text-muted-foreground">{e.value}</span>
+          <ContextMenuItem key={i} render={<a href={e.href} />} className="py-1.5">
+            {/* label and number as one block: close together, apart from the next entry */}
+            <span className="grid leading-tight">
+              <span>{e.label || title}</span>
+              <span className="text-xs text-muted-foreground pointer-coarse:text-sm">{e.value}</span>
+            </span>
           </ContextMenuItem>
         ))}
       </ContextMenuSubContent>
