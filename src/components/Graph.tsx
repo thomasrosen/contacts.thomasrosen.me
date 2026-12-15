@@ -1045,7 +1045,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     <PersonContextMenu resolve={menuFor} onOpen={onMenuOpen}>
     <div
       ref={containerRef}
-      className="relative h-full w-full touch-none overflow-hidden bg-muted/30 text-foreground select-none"
+      className="relative h-full w-full touch-none overflow-hidden text-foreground select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

@@ -14,7 +14,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; hint: string; icon: typ
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
 export const roundButton = 'flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors'
 /** Everything that floats above graph or map (buttons, switch, zoom): one look for all of them. */
-export const floatSurface = 'bg-background/85 shadow-sm ring-1 ring-black/10 backdrop-blur-xl dark:ring-white/15'
+export const floatSurface = 'bg-background shadow-lg dark:bg-secondary dark:shadow-black/60'
 /** On the list's background, and floating above graph or map. */
 const surface = (floating?: boolean) =>
   floating ? cn(floatSurface, 'hover:bg-background') : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'

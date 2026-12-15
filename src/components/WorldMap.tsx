@@ -101,7 +101,7 @@ const unique = (s: string) => [...new Set(String(s ?? '').split(',').filter(Bool
  * clicking a group zooms in, clicking a place opens who is there.
  */
 export default function WorldMap() {
-  const { doc, filter, select, selection, compact, picked } = useApp()
+  const { doc, filter, select, selection, compact, picked, listOpen } = useApp()
   const version = useDocVersion(doc, { debounceMs: 800 })
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -234,6 +234,15 @@ export default function WorldMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // desktop: the map reaches under the list; its middle (and the globe) is in the free part
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    const left = !compact && listOpen ? 24.5 * rem : 0
+    if (map.getPadding().left !== left) map.easeTo({ padding: { left, top: 0, right: 0, bottom: 0 }, duration: map.loaded() ? 250 : 0 })
+  }, [compact, listOpen])
+
   // map data that arrived (from others or just loaded)
   useEffect(() => {
     const map = mapRef.current
@@ -299,7 +308,7 @@ export default function WorldMap() {
       <div className="absolute inset-0">
         <div ref={containerRef} className="h-full w-full" />
       </div>
-      <div className="pointer-events-none absolute top-3 right-(--edge-r) left-(--edge-l) flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
+      <div className="pointer-events-none absolute top-3 right-(--edge-r) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
         <MainViewNav />
         {progress.total > 0 ? (
           <span className={cn('flex h-10 items-center gap-2 rounded-lg px-3 text-sm', floatSurface)}>
@@ -313,7 +322,7 @@ export default function WorldMap() {
           )
         )}
       </div>
-      <div className={cn('absolute bottom-(--edge-b) left-(--edge-l) flex flex-col overflow-hidden rounded-lg', floatSurface)}>
+      <div className={cn('absolute bottom-(--edge-b) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-col overflow-hidden rounded-lg', floatSurface)}>
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomBy(1)}>
           <Plus />
         </Button>
@@ -327,7 +336,7 @@ export default function WorldMap() {
           <Maximize />
         </Button>
       </div>
-      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--edge-l)+3.25rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
+      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l)+3.25rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         © OpenStreetMap · Natural Earth
       </span>
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />

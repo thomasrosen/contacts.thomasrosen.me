@@ -222,7 +222,7 @@ export function BottomBar() {
       className={cn(
         'pointer-events-none absolute right-(--edge-r) bottom-(--edge-b) flex items-end justify-between gap-2 [&>*]:pointer-events-auto',
         // graph and map have their zoom buttons bottom left
-        overList ? 'left-(--edge-l) z-25' : 'left-[calc(var(--edge-l)+3.25rem)] z-10',
+        overList ? 'left-(--edge-l) z-25' : 'left-[calc(var(--pane-l,0px)+var(--edge-l)+3.25rem)] z-10',
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >

@@ -24,13 +24,14 @@ export function globeLight(map: MLMap) {
     if (!fade || !w || !h) return
     // globe radius in px: from how far one hundredth of a degree reaches at the centre
     const c = map.getCenter()
+    // the centre on screen (not the middle of the canvas: the map is padded beside the list)
     const a = map.project(c), b = map.project([c.lng, Math.min(c.lat + 0.01, 89.99)])
     const R = Math.hypot(a.x - b.x, a.y - b.y) / ((0.01 * Math.PI) / 180)
     // the visible disc is a bit smaller (perspective camera): focal length f, centre at f + R
     const fov = ((map.getVerticalFieldOfView?.() ?? 36.87) * Math.PI) / 180
     const f = h / 2 / Math.tan(fov / 2)
     const r = f * Math.tan(Math.asin(Math.min(1, R / (f + R))))
-    const at = `circle at ${w / 2}px ${h / 2}px`
+    const at = `circle at ${a.x}px ${a.y}px`
     const px = (k: number) => `${(r * k).toFixed(1)}px`
     const dark = isDark()
     const glow = dark ? '96 140 230' : '150 195 255'

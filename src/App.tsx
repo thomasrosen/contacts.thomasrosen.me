@@ -413,12 +413,12 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       ) : (
         <div className="app-frame flex overflow-hidden" /* see index.css: reaches under the status bar and Safari's bars */>
           {listOpen && (
-            // desktop: a card like the editor on the right (margin, rounded, shadow)
-            <aside className={cn(compact ? 'absolute inset-0 z-20' : 'relative z-20 w-[24.5rem] shrink-0 py-3 pl-3')}>
+            // desktop: a card like the editor on the right (margin, rounded, shadow), above the map
+            <aside className={cn('absolute z-20', compact ? 'inset-0' : 'inset-y-0 left-0 w-(--list-w) py-3 pl-3')}>
               {compact ? (
                 <ListPanel presence={presence} />
               ) : (
-                <div className="h-full overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 dark:ring-white/15">
+                <div className="h-full overflow-hidden rounded-2xl shadow-xl dark:shadow-black">
                   <ListPanel presence={presence} />
                 </div>
               )}
@@ -426,8 +426,14 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
           )}
           <main
             className="relative min-w-0 flex-1"
-            // the toolbars of graph and map: below the floating header on the phone
-            style={{ '--toolbar-top': compact ? 'calc(var(--safe-t) + var(--blur-gap) + 4.25rem)' : 'var(--edge-t)' } as React.CSSProperties}
+            style={
+              {
+                // the toolbars of graph and map: below the floating header on the phone
+                '--toolbar-top': compact ? 'calc(var(--safe-t) + var(--blur-gap) + 4.25rem)' : 'var(--edge-t)',
+                // desktop: the list floats above the left part; graph and map buttons start next to it
+                '--pane-l': !compact && listOpen ? 'var(--list-w)' : '0px',
+              } as React.CSSProperties
+            }
           >
             {compact && !listOpen && (
               <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+var(--blur-gap)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
@@ -441,12 +447,15 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 <WorldMap />
               </Suspense>
             ) : (
-              <Graph presence={presence} />
+              // the graph only uses the space next to the list (the map reaches under it)
+              <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
+                <Graph presence={presence} />
+              </div>
             )}
             <BottomBar />
             {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
             {editing && !compact && (
-              <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 dark:ring-white/15 duration-200 fade-in-0 slide-in-from-right-4">
+              <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-xl dark:shadow-black duration-200 fade-in-0 slide-in-from-right-4">
                 <EditorPanel />
               </aside>
             )}

@@ -121,7 +121,7 @@
   }
 }
 
-:root { color-scheme: light dark; }
+:root { color-scheme: light dark; --list-w: 24.5rem; }
 
 @layer base {
   * {
