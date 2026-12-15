@@ -1,4 +1,4 @@
-import { CircleCheck, Circle, Mail, MessageCircle, Phone, SquareArrowOutUpRight, UserPlus } from 'lucide-react'
+import { CircleCheck, Circle, Eye, Mail, MessageCircle, Phone, UserPlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -123,7 +123,7 @@ function PersonMenuItems({ ids }: { ids: string[] }) {
           {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? 'Abwählen' : 'Auswählen'}
         </ContextMenuItem>
         <ContextMenuItem onClick={() => clickThing(id, false)}>
-          <SquareArrowOutUpRight /> Öffnen
+          <Eye /> Öffnen
         </ContextMenuItem>
       </ContextMenuGroup>
       {(sms.length > 0 || tel.length > 0 || mail.length > 0) && <ContextMenuSeparator />}
@@ -187,7 +187,7 @@ export function PersonContextMenu({
       }}
     >
       <ContextMenuTrigger render={render ?? <div className="contents" />}>{children}</ContextMenuTrigger>
-      <ContextMenuContent className="w-56">
+      <ContextMenuContent className="w-56 pointer-coarse:w-64">
         <PersonMenuItems ids={resolve ? resolved : (ids ?? [])} />
       </ContextMenuContent>
     </ContextMenu>
