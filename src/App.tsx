@@ -406,8 +406,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
           >
             {compact && !listOpen && (
               <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[max(0.5rem,var(--safe-t))] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
-                {/* the map runs up under the status bar; a soft fade keeps the clock readable */}
-                <div className="absolute inset-x-0 top-0 -z-10 h-[calc(var(--safe-t)+1rem)] bg-gradient-to-b from-background/70 to-transparent" />
+                {/* graph and map run up under the status bar, edge to edge, without a band over them */}
                 <AppHeader presence={presence} floating onMessage={setNote} />
                 {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
               </div>
