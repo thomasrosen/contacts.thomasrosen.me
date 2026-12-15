@@ -321,7 +321,7 @@ export default function WorldMap() {
           <Maximize />
         </Button>
       </div>
-      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--edge-l)+3.25rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}>
+      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--edge-l)+3.25rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         © OpenStreetMap · Natural Earth
       </span>
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />

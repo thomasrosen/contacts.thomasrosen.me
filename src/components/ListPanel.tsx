@@ -91,7 +91,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
 
   return (
     <div className="relative flex h-full flex-col bg-sidebar pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground">
-      <div className="grid gap-2.5 border-b px-3 pt-[max(0.5rem,var(--safe-t))] pb-3">
+      <div className="grid gap-2.5 border-b px-3 pt-[max(0.5rem,calc(var(--safe-t)+var(--blur-gap)))] pb-3">
         <AppHeader presence={presence} count={items.length} onMessage={setMessage} />
         <div className="flex gap-2">
           <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-black/5 px-3.5 focus-within:ring-3 focus-within:ring-ring/50">
