@@ -14,10 +14,12 @@ export const MAIN_VIEWS: { key: MainView; title: string; hint: string; icon: typ
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
 export const roundButton = 'flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors'
 /** Everything that floats above graph or map (buttons, switch, zoom): one look for all of them. */
-export const floatSurface = 'bg-background shadow-lg dark:bg-secondary dark:shadow-black/60'
+export const floatSurface = 'bg-sidebar text-sidebar-foreground shadow-lg'
+/** A pill above graph or map, as tall as „Neue Person“ (h-12, fully rounded). */
+export const floatPill = cn('h-12 rounded-full px-5 text-sm hover:bg-sidebar-accent', floatSurface)
 /** On the list's background, and floating above graph or map. */
 const surface = (floating?: boolean) =>
-  floating ? cn(floatSurface, 'hover:bg-background') : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
+  floating ? cn(floatSurface, 'hover:bg-sidebar-accent') : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
 
 /**
  * The header: your picture (settings) on the left, the title in the middle (tap: sync details),
@@ -106,11 +108,11 @@ export function MainViewNav() {
   return (
     <>
       {!listOpen && (
-        <button className={cn(roundButton, 'size-10', surface(true))} title="Seitenleiste einblenden" onClick={() => setListOpen(true)}>
+        <button className={cn(roundButton, 'size-12', surface(true))} title="Seitenleiste einblenden" onClick={() => setListOpen(true)}>
           <PanelLeftOpen className="size-5" />
         </button>
       )}
-      <div className={cn('flex h-10 items-center gap-0.5 rounded-lg p-1', floatSurface)} role="radiogroup" aria-label="Ansicht">
+      <div className={cn('flex h-12 items-center gap-0.5 rounded-full p-1', floatSurface)} role="radiogroup" aria-label="Ansicht">
         {MAIN_VIEWS.map((v) => (
           <button
             key={v.key}
@@ -118,7 +120,7 @@ export function MainViewNav() {
             aria-checked={mainView === v.key}
             title={v.hint}
             className={cn(
-              'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
+              'flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
               mainView === v.key && 'bg-foreground/10 text-foreground',
             )}
             onClick={() => setMainView(v.key)}

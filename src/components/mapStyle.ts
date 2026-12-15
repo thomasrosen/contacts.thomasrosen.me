@@ -2,6 +2,7 @@ import type { FeatureCollection } from 'geojson'
 import type { ExpressionSpecification, LayerSpecification, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import landColors from '@/model/land-colors.png'
+import satellite from '@/model/satellite.webp'
 import { geoEntries } from '@/model/geoCache'
 import { decode, entryFeatures, type DrawFeature, type LngLat } from '@/model/geoData'
 import world from '@/model/world.json'
@@ -44,6 +45,11 @@ export const COLORS = {
   texBrightnessMin: 0,
   texBrightnessMax: 1,
   texSaturation: 0,
+  /** the satellite picture (satellite.webp) when zoomed in */
+  satOpacity: 0.45,
+  satBrightnessMin: 0.15,
+  satBrightnessMax: 1,
+  satSaturation: -0.2,
 }
 type Palette = typeof COLORS
 
@@ -78,11 +84,18 @@ export const DARK_COLORS: Palette = {
   texBrightnessMin: 0.04,
   texBrightnessMax: 0.7,
   texSaturation: 0.15,
+  satOpacity: 0.6,
+  satBrightnessMin: 0,
+  satBrightnessMax: 0.75,
+  satSaturation: -0.1,
 }
 /*
  * land-colors.png: Natural Earth II (public domain, naturalearthdata.com), 36 × 36 pixels in Web
  * Mercator (~2 KB): the average colour of the land per pixel, spread into the sea. Drawn smoothly
  * under an ocean shape (world minus land), so it only shows on the land and the coasts stay sharp.
+ *
+ * satellite.webp: NASA Blue Marble Next Generation (August 2004, public domain; via NASA GIBS),
+ * 4096 × 4096 in Web Mercator (~5–10 km per pixel), sea flattened to one colour; ~660 KB.
  */
 const MAX_LAT = 85.0511287798
 const FONT = ['system-ui', 'Geist Variable', 'sans-serif']
@@ -149,7 +162,23 @@ function layers(focus: string | null, COLORS: Palette): LayerSpecification[] {
         'raster-fade-duration': 0,
       },
     },
-    // the sea over the picture: cuts it off at the coasts (sharp edges)
+    // satellite colours when zoomed in (a city is only a few blurred pixels: just a hint of
+    // green, built-up land and water under the drawn places)
+    {
+      id: 'satellite',
+      type: 'raster',
+      source: 'satellite',
+      minzoom: 3,
+      paint: {
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0, 5.5, COLORS.satOpacity],
+        'raster-brightness-min': COLORS.satBrightnessMin,
+        'raster-brightness-max': COLORS.satBrightnessMax,
+        'raster-saturation': COLORS.satSaturation,
+        'raster-resampling': 'linear',
+        'raster-fade-duration': 0,
+      },
+    },
+    // the sea over the pictures: cuts them off at the coasts (sharp edges)
     { id: 'sea', type: 'fill', source: 'world-sea', paint: { 'fill-color': COLORS.water } },
     { id: 'lakes', type: 'fill', source: 'world-lakes', paint: { 'fill-color': COLORS.water } },
     // towns: a slightly darker area, like built-up land
@@ -318,6 +347,7 @@ export function mapStyle(opts: { globe: boolean; focus?: string | null; labels?:
       'world-land': { type: 'geojson', data: fc([LAND_RECT]) },
       'world-lakes': { type: 'geojson', data: fc(lakes), tolerance: 0.5 },
       'world-sea': { type: 'geojson', data: fc(sea), tolerance: 0.5 },
+      satellite: { type: 'image', url: satellite, coordinates: [[-180, MAX_LAT], [180, MAX_LAT], [180, -MAX_LAT], [-180, -MAX_LAT]] },
       'land-colors': { type: 'image', url: landColors, coordinates: [[-180, MAX_LAT], [180, MAX_LAT], [180, -MAX_LAT], [-180, -MAX_LAT]] },
       places: { type: 'geojson', data: shapes, tolerance: 0.3 },
       labels: { type: 'geojson', data: labels },

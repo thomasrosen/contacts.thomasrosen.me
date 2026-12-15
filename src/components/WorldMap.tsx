@@ -17,7 +17,7 @@ import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { hasParts, partsOf } from '@/model/address'
 import { focusBox, targetOf } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
-import { floatSurface, MainViewNav } from './MainViewSwitch'
+import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { globeLight } from './globeLight'
@@ -311,18 +311,18 @@ export default function WorldMap() {
       <div className="pointer-events-none absolute top-3 right-(--edge-r) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
         <MainViewNav />
         {progress.total > 0 ? (
-          <span className={cn('flex h-10 items-center gap-2 rounded-lg px-3 text-sm', floatSurface)}>
+          <span className={cn('flex items-center gap-2', floatPill)}>
             <Loader2 className="size-4 animate-spin" /> Karte wird geladen … {progress.done}/{progress.total}
           </span>
         ) : (
           unplaced > 0 && (
-            <Button variant="secondary" className={cn('h-10 hover:bg-background', floatSurface)} onClick={() => setLoadAll(true)} title="Kartendaten für alle Adressen laden">
+            <Button variant="secondary" className={floatPill} onClick={() => setLoadAll(true)} title="Kartendaten für alle Adressen laden">
               <Download /> {unplaced} {unplaced === 1 ? 'Adresse' : 'Adressen'} noch ohne Karte
             </Button>
           )
         )}
       </div>
-      <div className={cn('absolute bottom-(--edge-b) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-col overflow-hidden rounded-lg', floatSurface)}>
+      <div className={cn('absolute bottom-(--edge-b) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent', floatSurface)}>
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomBy(1)}>
           <Plus />
         </Button>
@@ -336,8 +336,8 @@ export default function WorldMap() {
           <Maximize />
         </Button>
       </div>
-      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l)+3.25rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
-        © OpenStreetMap · Natural Earth
+      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l)+3.75rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
+        © OpenStreetMap · Natural Earth · NASA
       </span>
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
     </div>
