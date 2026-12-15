@@ -8,7 +8,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { personColor } from '@/model/colors'
 import { filteredIds } from '@/model/filter'
 import { geoEntry, onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
@@ -71,7 +70,6 @@ function markerEl(doc: ReturnType<typeof useApp>['doc'], ids: string[], title: s
     const a = avatar(doc, id, ids.length === 1 ? 38 : 32)
     a.style.zIndex = String(10 - i)
     a.style.boxShadow = `0 0 0 2.5px #fff, 0 2px 6px rgba(0,0,0,.35)`
-    if (ids.length === 1) a.style.outline = `2px solid ${personColor(id)}`
     faces.appendChild(a)
   })
   el.appendChild(faces)
