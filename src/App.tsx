@@ -408,7 +408,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       ) : choosing ? (
         <WhoAmI doc={doc} loading={!synced && !localReady} onPick={pickUser} />
       ) : (
-        <div className="relative flex h-dvh overflow-hidden">
+        <div className="fixed inset-0 flex overflow-hidden" /* fixed, not 100dvh: only a fixed box reaches under Safari's bars and the status bar */>
           {listOpen && (
             <aside className={cn(compact ? 'absolute inset-0 z-20' : 'w-[23rem] shrink-0 border-r')}>
               <ListPanel presence={presence} />
