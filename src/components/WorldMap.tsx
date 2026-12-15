@@ -3,7 +3,7 @@ import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import type { Point } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { Compass, Download, Loader2, Maximize, Minus, Plus } from 'lucide-react'
+import { Download, Loader2, LocateFixed, Minus, Plus, Users } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -21,6 +21,7 @@ import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { globeLight } from './globeLight'
+import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -106,6 +107,8 @@ export default function WorldMap() {
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MLMap | null>(null)
+  const locRef = useRef<ReturnType<typeof myLocation> | null>(null)
+  const [locState, setLocState] = useState<LocationState>('off')
   const [ready, setReady] = useState(false)
   const [loadAll, setLoadAll] = useState(false)
   const [progress, setProgress] = useState<GeoProgress>({ done: 0, total: 0, failed: 0 })
@@ -223,7 +226,10 @@ export default function WorldMap() {
     if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = map
     const offDark = followDark(map, {})
     const offLight = globeLight(map)
+    locRef.current = myLocation(map, setLocState)
     return () => {
+      locRef.current?.stop()
+      locRef.current = null
       offDark()
       offLight()
       ro.disconnect()
@@ -322,18 +328,24 @@ export default function WorldMap() {
           )
         )}
       </div>
-      <div className={cn('absolute bottom-(--edge-b) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent', floatSurface)}>
+      <div className={cn('absolute bottom-(--edge-b) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)}>
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomBy(1)}>
           <Plus />
         </Button>
         <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomBy(-1)}>
           <Minus />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Nach Norden ausrichten" onClick={() => mapRef.current?.easeTo({ bearing: 0, pitch: 0 })}>
-          <Compass />
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn('rounded-none', locState === 'on' && 'text-[#0a84ff]!', locState === 'denied' && 'opacity-50')}
+          title={locState === 'denied' ? 'Standort nicht erlaubt (in den Browser-Einstellungen freigeben)' : 'Mein Standort'}
+          onClick={() => locRef.current?.locate()}
+        >
+          {locState === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />}
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
-          <Maximize />
+        <Button variant="ghost" size="icon" className="rounded-none" title="Alle Personen zeigen" onClick={showAll}>
+          <Users />
         </Button>
       </div>
       <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l)+3.75rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>

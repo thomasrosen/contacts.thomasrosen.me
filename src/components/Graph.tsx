@@ -1,5 +1,5 @@
 import type { Simulation } from 'd3-force'
-import { Eye, Loader2, Maximize, Minus, Plus } from 'lucide-react'
+import { Eye, Loader2, Minus, Plus, Users } from 'lucide-react'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -1127,7 +1127,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <StatsButton />
       </div>
       <div
-        className={cn('absolute bottom-(--edge-b) left-(--edge-l) flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent', floatSurface)}
+        className={cn('absolute bottom-(--edge-b) left-(--edge-l) flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25)}>
@@ -1136,8 +1136,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8)}>
           <Minus />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Alles zeigen" onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
-          <Maximize />
+        <Button variant="ghost" size="icon" className="rounded-none" title="Alle Personen zeigen" onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
+          <Users />
         </Button>
       </div>
     </div>

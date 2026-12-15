@@ -283,3 +283,15 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
       0 0 3px #000;
   }
 }
+
+/* my location on the map (myLocation.ts): a blue dot with a white ring, the accuracy around it */
+.my-location { position: relative; width: 0; height: 0; pointer-events: none; }
+.my-location-dot {
+  position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%;
+  background: #0a84ff; box-shadow: 0 0 0 3px #fff, 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+.my-location-accuracy {
+  position: absolute; left: calc(-1 * var(--acc, 0px)); top: calc(-1 * var(--acc, 0px));
+  width: calc(2 * var(--acc, 0px)); height: calc(2 * var(--acc, 0px)); border-radius: 50%;
+  background: rgba(10, 132, 255, 0.15);
+}

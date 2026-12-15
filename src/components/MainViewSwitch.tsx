@@ -16,7 +16,7 @@ export const roundButton = 'flex size-11 shrink-0 items-center justify-center ro
 /** Everything that floats above graph or map (buttons, switch, zoom): one look for all of them. */
 export const floatSurface = 'bg-sidebar text-sidebar-foreground shadow-lg'
 /** A pill above graph or map, as tall as „Neue Person“ (h-12, fully rounded). */
-export const floatPill = cn('h-12 rounded-full px-5 text-sm hover:bg-sidebar-accent', floatSurface)
+export const floatPill = cn('h-12 gap-2 rounded-full px-5 text-base hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)
 /** On the list's background, and floating above graph or map. */
 const surface = (floating?: boolean) =>
   floating ? cn(floatSurface, 'hover:bg-sidebar-accent') : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
@@ -120,12 +120,12 @@ export function MainViewNav() {
             aria-checked={mainView === v.key}
             title={v.hint}
             className={cn(
-              'flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
+              'flex h-10 items-center gap-2 rounded-full px-4 text-base font-medium text-muted-foreground transition-colors hover:text-foreground',
               mainView === v.key && 'bg-foreground/10 text-foreground',
             )}
             onClick={() => setMainView(v.key)}
           >
-            <v.icon className="size-4" /> {v.title}
+            <v.icon className="size-5" /> {v.title}
           </button>
         ))}
       </div>
