@@ -28,11 +28,12 @@ import { getRoots } from '@/model/schema'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
+import { useDark } from '@/hooks/useDark'
 
 /** The map (MapLibre, ~1 MB) is only loaded when it is shown; the service worker keeps it for offline use. */
 const WorldMap = lazy(() => import('@/components/WorldMap'))
 const MapLoading = () => (
-  <div className="flex h-full items-center justify-center gap-2 bg-[#0b1020] text-sm text-white/70">
+  <div className="flex h-full items-center justify-center gap-2 bg-[#03050c] text-sm text-white/70">
     <Loader2 className="size-4 animate-spin" /> Karte wird geladen…
   </div>
 )
@@ -96,7 +97,7 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
           <Label>Passwort</Label>
           <Input autoFocus type="password" className="h-10 text-base" value={key} onChange={(e) => setKey(e.target.value)} />
         </div>
-        {rejected && !error && <p className="text-sm text-amber-700">Das gemeinsame Passwort wurde geändert. Bitte das neue eingeben.</p>}
+        {rejected && !error && <p className="text-sm text-amber-700 dark:text-amber-400">Das gemeinsame Passwort wurde geändert. Bitte das neue eingeben.</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit">Los</Button>
         <button
@@ -277,11 +278,13 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   }
   // iOS paints the area under the status bar (and Safari its bars) in the page's colour: dark
   // over the globe, so the map reaches the edge without a light band
+  // (dark mode: black under the list, the page colour over the graph)
   const darkTop = mainView === 'map' && !(compact && listOpen)
+  const dark = useDark()
   useEffect(() => {
-    const color = darkTop ? '#0b1020' : '#ffffff'
-    document.documentElement.style.backgroundColor = darkTop ? color : ''
-    document.body.style.backgroundColor = darkTop ? color : ''
+    const color = darkTop ? '#03050c' : !dark ? '#ffffff' : compact && listOpen ? '#000000' : '#0a0a0a'
+    document.documentElement.style.backgroundColor = darkTop || dark ? color : ''
+    document.body.style.backgroundColor = darkTop || dark ? color : ''
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement('meta')
@@ -289,7 +292,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       document.head.appendChild(meta)
     }
     meta.content = color
-  }, [darkTop])
+  }, [darkTop, dark, compact, listOpen])
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   // a short message from the settings menu (e.g. after an import) while the list is hidden
   const [note, setNote] = useState('')
@@ -410,14 +413,27 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       ) : (
         <div className="app-frame flex overflow-hidden" /* see index.css: reaches under the status bar and Safari's bars */>
           {listOpen && (
-            <aside className={cn(compact ? 'absolute inset-0 z-20' : 'w-[23rem] shrink-0 border-r')}>
-              <ListPanel presence={presence} />
+            // desktop: a card like the editor on the right (margin, rounded, shadow), above the map
+            <aside className={cn('absolute z-20', compact ? 'inset-0' : 'inset-y-0 left-0 w-(--list-w) py-3 pl-3')}>
+              {compact ? (
+                <ListPanel presence={presence} />
+              ) : (
+                <div className="h-full overflow-hidden rounded-2xl shadow-lg">
+                  <ListPanel presence={presence} />
+                </div>
+              )}
             </aside>
           )}
           <main
             className="relative min-w-0 flex-1"
-            // the toolbars of graph and map: below the floating header on the phone
-            style={{ '--toolbar-top': compact ? 'calc(var(--safe-t) + var(--blur-gap) + 4.25rem)' : 'var(--edge-t)' } as React.CSSProperties}
+            style={
+              {
+                // the toolbars of graph and map: below the floating header on the phone
+                '--toolbar-top': compact ? 'calc(var(--safe-t) + var(--blur-gap) + 4.25rem)' : 'var(--edge-t)',
+                // desktop: the list floats above the left part; graph and map buttons start next to it
+                '--pane-l': !compact && listOpen ? 'var(--list-w)' : '0px',
+              } as React.CSSProperties
+            }
           >
             {compact && !listOpen && (
               <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+var(--blur-gap)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
@@ -431,12 +447,15 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 <WorldMap />
               </Suspense>
             ) : (
-              <Graph presence={presence} />
+              // the graph only uses the space next to the list (the map reaches under it)
+              <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
+                <Graph presence={presence} />
+              </div>
             )}
             <BottomBar />
             {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
             {editing && !compact && (
-              <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 duration-200 fade-in-0 slide-in-from-right-4">
+              <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-lg duration-200 fade-in-0 slide-in-from-right-4">
                 <EditorPanel />
               </aside>
             )}

@@ -62,7 +62,7 @@ export function PlacePanel({ facet, parts }: { facet: AdrFacet; parts: AddressPa
 
   return (
     <div className="mx-3 mb-4">
-      <div className="relative h-44 overflow-hidden rounded-xl bg-[#f3f1ec] shadow-xs ring-1 ring-black/5">
+      <div className="relative h-44 overflow-hidden rounded-xl bg-[#f3f1ec] dark:bg-[#2b2c30] shadow-xs ring-1 ring-black/5 dark:ring-white/10">
         {shown ? (
           <button
             className="absolute inset-0 cursor-pointer"

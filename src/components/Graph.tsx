@@ -1,5 +1,6 @@
 import type { Simulation } from 'd3-force'
-import { Eye, Loader2, Maximize, Minus, Plus } from 'lucide-react'
+import { Eye, Loader2, Minus, Plus, Users } from 'lucide-react'
+import { isDark, onDarkChange } from '@/hooks/useDark'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -16,7 +17,7 @@ import { categoryWeight, graphAnchors } from '@/model/graphAnchors'
 import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
-import { MainViewNav } from './MainViewSwitch'
+import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
 import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { StatsButton } from './Stats'
 import { boxOf, computeLayout, dragSimulation, fitView, radius, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
@@ -111,7 +112,7 @@ function hull(points: { x: number; y: number }[]) {
 }
 
 type Ctx2D = CanvasRenderingContext2D
-type Colors = { fg: string; muted: string; font: string; halo: string }
+type Colors = { fg: string; muted: string; font: string; halo: string; hull: string; orgBg: string; orgLine: string; selected: string }
 
 function shapePath(c: Ctx2D, org: boolean, x: number, y: number, r: number) {
   c.beginPath()
@@ -235,7 +236,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     anim: { nodes: new Map<string, NA>(), edges: new Map<string, EA>() },
     targets: { nodes: new Map<string, { s: number; o: number }>(), edges: new Map<string, EA>() },
     photos: new Map<string, HTMLImageElement | 'loading' | 'missing'>(),
-    colors: { fg: '#18181b', muted: '#71717a', font: 'sans-serif', halo: '#ffffff' } as Colors,
+    colors: { fg: '#18181b', muted: '#71717a', font: 'sans-serif', halo: '#ffffff', hull: '#e8edf3', orgBg: '#ffffff', orgLine: '#d4d4d8', selected: '#2563eb' } as Colors,
     grad: null as null | { person: CanvasGradient; org: CanvasGradient },
     fitted: false,
     raf: 0,
@@ -407,12 +408,6 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const canvas = canvasRef.current!
     const container = containerRef.current!
     const c = canvas.getContext('2d')!
-    const css = getComputedStyle(container)
-    const probe = document.createElement('span')
-    probe.className = 'text-muted-foreground'
-    container.appendChild(probe)
-    st.colors = { fg: css.color || '#18181b', muted: getComputedStyle(probe).color || '#71717a', font: css.fontFamily || 'sans-serif', halo: '#ffffff' }
-    probe.remove()
     // unit gradients (drawn under scale(r)), like the SVG's objectBoundingBox gradients
     const grad = (top: string, bottom: string) => {
       const g = c.createLinearGradient(0, -1, 0, 1)
@@ -420,7 +415,33 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       g.addColorStop(1, bottom)
       return g
     }
-    st.grad = { person: grad('#d4d4d8', '#71717a'), org: grad('#94a3b8', '#475569') }
+    // colours from the page (dark mode follows the system and may change while open)
+    const readColors = () => {
+      const dark = isDark()
+      const css = getComputedStyle(container)
+      const probe = document.createElement('span')
+      probe.className = 'text-muted-foreground'
+      container.appendChild(probe)
+      st.colors = {
+        fg: css.color || '#18181b',
+        muted: getComputedStyle(probe).color || '#71717a',
+        font: css.fontFamily || 'sans-serif',
+        halo: dark ? '#0a0a0a' : '#ffffff',
+        hull: dark ? '#1f2633' : '#e8edf3',
+        orgBg: '#ffffff',
+        orgLine: dark ? '#52525b' : '#d4d4d8',
+        selected: dark ? '#3b82f6' : '#2563eb',
+      }
+      probe.remove()
+      st.grad = dark
+        ? { person: grad('#a1a1aa', '#52525b'), org: grad('#94a3b8', '#334155') }
+        : { person: grad('#d4d4d8', '#71717a'), org: grad('#94a3b8', '#475569') }
+    }
+    readColors()
+    const offDark = onDarkChange(() => {
+      readColors()
+      kickRef.current()
+    })
 
     const photo = (id: string) => {
       const p = st.photos.get(id)
@@ -479,7 +500,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           c.beginPath()
           pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)))
           c.closePath()
-          c.fillStyle = c.strokeStyle = '#e8edf3'
+          c.fillStyle = c.strokeStyle = colors.hull
           c.lineWidth = 36
           c.lineJoin = 'round'
           c.fill()
@@ -574,7 +595,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         }
         if (sel) {
           shapePath(c, n.org, d.x, d.y, r + 4 * screen)
-          c.strokeStyle = '#2563eb'
+          c.strokeStyle = colors.selected
           c.lineWidth = 3 * screen
           c.stroke()
         }
@@ -584,9 +605,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         if (img) {
           if (n.org) {
             shapePath(c, true, d.x, d.y, r)
-            c.fillStyle = 'white'
+            c.fillStyle = colors.orgBg
             c.fill()
-            c.strokeStyle = '#d4d4d8'
+            c.strokeStyle = colors.orgLine
             c.lineWidth = 1
             c.stroke()
             const box = r * 1.7, scale = Math.min(box / img.width, box / img.height)
@@ -762,6 +783,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     return () => {
       ro.disconnect()
       offPhotos()
+      offDark()
       cancelAnimationFrame(st.raf)
       st.raf = 0
       st.sim?.stop()
@@ -1023,7 +1045,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     <PersonContextMenu resolve={menuFor} onOpen={onMenuOpen}>
     <div
       ref={containerRef}
-      className="relative h-full w-full touch-none overflow-hidden bg-muted/30 text-foreground select-none"
+      className="relative h-full w-full touch-none overflow-hidden text-foreground select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -1052,7 +1074,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       <div className="absolute top-3 right-(--edge-r) left-(--edge-l) flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'var(--toolbar-top)' }} onPointerDown={(e) => e.stopPropagation()}>
         <MainViewNav />
         <Popover>
-          <PopoverTrigger render={<Button variant="secondary" className="h-10 bg-background shadow-sm" />}>
+          <PopoverTrigger render={<Button variant="secondary" className={floatPill} />}>
             <Eye /> Ansicht
           </PopoverTrigger>
           <PopoverContent align="start" className="w-[26rem] max-w-[calc(100vw-1.5rem)] p-3">
@@ -1105,7 +1127,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <StatsButton />
       </div>
       <div
-        className="absolute bottom-(--edge-b) left-(--edge-l) flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10"
+        className={cn('absolute bottom-(--edge-b) left-(--edge-l) flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25)}>
@@ -1114,8 +1136,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8)}>
           <Minus />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Alles zeigen" onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
-          <Maximize />
+        <Button variant="ghost" size="icon" className="rounded-none" title="Alle Personen zeigen" onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
+          <Users />
         </Button>
       </div>
     </div>

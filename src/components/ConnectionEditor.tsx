@@ -107,7 +107,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
     <div className="pb-8">
       <div className="flex items-center justify-center gap-4 px-4 pt-2 pb-4">
         {[a, b].map((pid) => (
-          <button key={pid} className="flex w-28 flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105 hover:bg-black/5" title="Öffnen" onClick={() => clickThing(pid, false)}>
+          <button key={pid} className="flex w-28 flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105 hover:bg-black/5 dark:hover:bg-white/10" title="Öffnen" onClick={() => clickThing(pid, false)}>
             <ThingAvatar thing={getThing(doc, pid)} size={64} />
             <span className="line-clamp-2 text-sm font-medium">{displayName(getThing(doc, pid))}</span>
           </button>
@@ -272,7 +272,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
             </DialogDescription>
           </DialogHeader>
           {conflicts.size > 0 ? (
-            <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800">
+            <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">
               Unterschiedliche Werte bei {[...conflicts].join(', ')}: Beide bleiben erhalten – den falschen kannst du danach löschen.
             </p>
           ) : (

@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useApp } from '@/context'
 import { computeStats } from '@/model/stats'
 import { Dot } from './Categories'
+import { floatPill } from './MainViewSwitch'
 
 const pct = (x: number) => `${Math.round(x * 100)} %`
 const num = (x: number, d = 1) => x.toLocaleString('de-DE', { maximumFractionDigits: d })
@@ -27,7 +28,7 @@ function Row({ label, value, share, sub }: { label: ReactNode; value: ReactNode;
         {share !== undefined && <span className="w-12 text-right text-muted-foreground tabular-nums">{pct(share)}</span>}
       </div>
       {share !== undefined && (
-        <div className="mt-1 h-1 overflow-hidden rounded-full bg-black/5">
+        <div className="mt-1 h-1 overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
           <div className="h-full rounded-full bg-primary/60" style={{ width: `${share * 100}%` }} />
         </div>
       )}
@@ -44,7 +45,7 @@ export function StatsButton() {
   const s = useMemo(() => (open ? computeStats(doc) : null), [open])
   return (
     <>
-      <Button variant="secondary" className="h-10 bg-background shadow-sm" onClick={() => setOpen(true)}>
+      <Button variant="secondary" className={floatPill} onClick={() => setOpen(true)}>
         <BarChart3 /> Statistik
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

@@ -75,7 +75,7 @@ export function SyncLabel({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>
       {online && synced ? (
-        <Wifi className="size-3 text-green-600" />
+        <Wifi className="size-3 text-green-600 dark:text-green-400" />
       ) : online ? (
         <Loader2 className="size-3 animate-spin" />
       ) : (
@@ -102,7 +102,7 @@ export function SyncDetails({ presence }: { presence: PresenceState[] }) {
           {status === 'connecting' ? ' (versuche zu verbinden)' : ''}.
         </p>
       )}
-      {pending && <p className="mt-2 text-xs text-amber-700">Es warten noch Fotos auf das Hochladen.</p>}
+      {pending && <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">Es warten noch Fotos auf das Hochladen.</p>}
       {people.length > 0 && (
         <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
           <PresenceDots who={presence} /> Gerade online: {onlineList(people)}

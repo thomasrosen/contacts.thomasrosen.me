@@ -94,7 +94,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
       <div className="grid gap-2.5 border-b px-3 pt-[max(0.5rem,calc(var(--safe-t)+var(--blur-gap)))] pb-3">
         <AppHeader presence={presence} count={items.length} onMessage={setMessage} />
         <div className="flex gap-2">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-black/5 px-3.5 focus-within:ring-3 focus-within:ring-ring/50">
+          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-black/5 dark:bg-white/10 px-3.5 focus-within:ring-3 focus-within:ring-ring/50">
             <Search className="size-[18px] shrink-0 text-muted-foreground" />
             <input
               className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
@@ -110,7 +110,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
           </label>
           <DropdownMenu>
             <DropdownMenuTrigger
-              className={cn(roundButton, 'size-10', narrowed ? 'bg-primary text-primary-foreground hover:bg-primary/80' : 'bg-black/5 hover:bg-black/10')}
+              className={cn(roundButton, 'size-10', narrowed ? 'bg-primary text-primary-foreground hover:bg-primary/80' : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15')}
               title="Filtern und sortieren"
             >
               <ListFilter className="size-5" />

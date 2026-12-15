@@ -3,7 +3,7 @@ import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import type { Point } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { Compass, Download, Loader2, Maximize, Minus, Plus } from 'lucide-react'
+import { Download, Loader2, LocateFixed, Minus, Plus, Users } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -17,9 +17,12 @@ import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { hasParts, partsOf } from '@/model/address'
 import { focusBox, targetOf } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
-import { MainViewNav } from './MainViewSwitch'
+import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
+import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
-import { COLORS, mapStyle, placeData } from './mapStyle'
+import { globeLight } from './globeLight'
+import { myLocation, type LocationState } from './myLocation'
+import { COLORS, followDark, mapStyle, placeData } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -99,11 +102,13 @@ const unique = (s: string) => [...new Set(String(s ?? '').split(',').filter(Bool
  * clicking a group zooms in, clicking a place opens who is there.
  */
 export default function WorldMap() {
-  const { doc, filter, select, selection, compact, picked } = useApp()
+  const { doc, filter, select, selection, compact, picked, listOpen } = useApp()
   const version = useDocVersion(doc, { debounceMs: 800 })
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MLMap | null>(null)
+  const locRef = useRef<ReturnType<typeof myLocation> | null>(null)
+  const [locState, setLocState] = useState<LocationState>('off')
   const [ready, setReady] = useState(false)
   const [loadAll, setLoadAll] = useState(false)
   const [progress, setProgress] = useState<GeoProgress>({ done: 0, total: 0, failed: 0 })
@@ -219,7 +224,14 @@ export default function WorldMap() {
     ro.observe(containerRef.current!)
     // dev only: lets screenshots/tests reach the map
     if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = map
+    const offDark = followDark(map, {})
+    const offLight = globeLight(map)
+    locRef.current = myLocation(map, setLocState)
     return () => {
+      locRef.current?.stop()
+      locRef.current = null
+      offDark()
+      offLight()
       ro.disconnect()
       cancelAnimationFrame(raf)
       map.remove()
@@ -227,6 +239,15 @@ export default function WorldMap() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // desktop: the map reaches under the list; its middle (and the globe) is in the free part
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    const left = !compact && listOpen ? 24.5 * rem : 0
+    if (map.getPadding().left !== left) map.easeTo({ padding: { left, top: 0, right: 0, bottom: 0 }, duration: map.loaded() ? 250 : 0 })
+  }, [compact, listOpen])
 
   // map data that arrived (from others or just loaded)
   useEffect(() => {
@@ -287,42 +308,48 @@ export default function WorldMap() {
   return (
     // right click or long press on a pin: the context menu for its people
     <PersonContextMenu resolve={(e) => (pointOf(e)?.target?.closest<HTMLElement>('.map-pin')?.dataset.people?.split(',').filter(Boolean) ?? null)}>
-    <div className="world-map relative h-full w-full overflow-hidden" style={{ background: `radial-gradient(ellipse at 50% 40%, #1b2747 0%, ${COLORS.space} 70%)` }}>
+    <div className="world-map relative h-full w-full overflow-hidden" style={{ background: `radial-gradient(ellipse at 50% 40%, #0a1024 0%, ${COLORS.space} 70%)` }}>
       <div className="map-stars pointer-events-none absolute inset-0" />
       {/* MapLibre makes its container position: relative, so it gets a wrapper */}
       <div className="absolute inset-0">
         <div ref={containerRef} className="h-full w-full" />
       </div>
-      <div className="pointer-events-none absolute top-3 right-(--edge-r) left-(--edge-l) flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
+      <div className="pointer-events-none absolute top-3 right-(--edge-r) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
         <MainViewNav />
         {progress.total > 0 ? (
-          <span className="flex h-10 items-center gap-2 rounded-lg bg-background/90 px-3 text-sm shadow-sm backdrop-blur">
+          <span className={cn('flex items-center gap-2', floatPill)}>
             <Loader2 className="size-4 animate-spin" /> Karte wird geladen … {progress.done}/{progress.total}
           </span>
         ) : (
           unplaced > 0 && (
-            <Button variant="secondary" className="h-10 bg-background/90 shadow-sm backdrop-blur" onClick={() => setLoadAll(true)} title="Kartendaten für alle Adressen laden">
+            <Button variant="secondary" className={floatPill} onClick={() => setLoadAll(true)} title="Kartendaten für alle Adressen laden">
               <Download /> {unplaced} {unplaced === 1 ? 'Adresse' : 'Adressen'} noch ohne Karte
             </Button>
           )
         )}
       </div>
-      <div className="absolute bottom-(--edge-b) left-(--edge-l) flex flex-col overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10">
+      <div className={cn('absolute bottom-(--edge-b) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)}>
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomBy(1)}>
           <Plus />
         </Button>
         <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomBy(-1)}>
           <Minus />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Nach Norden ausrichten" onClick={() => mapRef.current?.easeTo({ bearing: 0, pitch: 0 })}>
-          <Compass />
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn('rounded-none', locState === 'on' && 'text-[#0a84ff]!', locState === 'denied' && 'opacity-50')}
+          title={locState === 'denied' ? 'Standort nicht erlaubt (in den Browser-Einstellungen freigeben)' : 'Mein Standort'}
+          onClick={() => locRef.current?.locate()}
+        >
+          {locState === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />}
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
-          <Maximize />
+        <Button variant="ghost" size="icon" className="rounded-none" title="Alle Personen zeigen" onClick={showAll}>
+          <Users />
         </Button>
       </div>
-      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--edge-l)+3.25rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
-        © OpenStreetMap · Natural Earth
+      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l)+3.75rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
+        © OpenStreetMap · Natural Earth · NASA
       </span>
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
     </div>

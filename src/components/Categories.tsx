@@ -107,7 +107,7 @@ export function ColorSwatch({ value, onChange, title = 'Farbe ändern', size = 3
   const Swatch = ({ c, label }: { c: string; label?: string }) => (
     <button
       title={label ?? c}
-      className={cn('size-7 rounded-full transition hover:scale-110', isNearWhite(c) && 'ring-1 ring-black/15', c.toLowerCase() === value.toLowerCase() && 'ring-2 ring-foreground ring-offset-2')}
+      className={cn('size-7 rounded-full transition hover:scale-110', isNearWhite(c) && 'ring-1 ring-black/15 dark:ring-white/10', c.toLowerCase() === value.toLowerCase() && 'ring-2 ring-foreground ring-offset-2')}
       style={{ background: c }}
       onClick={() => onChange(c)}
     />
@@ -115,7 +115,7 @@ export function ColorSwatch({ value, onChange, title = 'Farbe ändern', size = 3
   return (
     <Popover>
       <PopoverTrigger
-        className={cn('shrink-0 rounded-full transition hover:scale-105', isNearWhite(value) && 'ring-1 ring-black/15')}
+        className={cn('shrink-0 rounded-full transition hover:scale-105', isNearWhite(value) && 'ring-1 ring-black/15 dark:ring-white/10')}
         style={{ background: value, width: size, height: size }}
         title={title}
       />

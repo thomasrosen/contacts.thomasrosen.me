@@ -1,5 +1,8 @@
 import type { FeatureCollection } from 'geojson'
-import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl'
+import type { ExpressionSpecification, LayerSpecification, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import { isDark, onDarkChange } from '@/hooks/useDark'
+import landColors from '@/model/land-colors.png'
+import satellite from '@/model/satellite.webp'
 import { geoEntries } from '@/model/geoCache'
 import { decode, entryFeatures, type DrawFeature, type LngLat } from '@/model/geoData'
 import world from '@/model/world.json'
@@ -12,8 +15,8 @@ import world from '@/model/world.json'
  */
 
 export const COLORS = {
-  space: '#0b1020',
-  water: '#a5d2f3',
+  space: '#03050c',
+  water: '#94c8ec',
   land: '#f3f1ec',
   urban: '#ebe7df',
   park: '#c9e8b6',
@@ -31,21 +34,91 @@ export const COLORS = {
   text: '#3c3c43',
   textMuted: '#6e6e73',
   halo: 'rgba(255,255,255,0.9)',
+  waterText: '#4a7fb0',
+  waterHalo: 'rgba(255,255,255,0.6)',
+  parkText: '#4f7a3a',
+  countryText: '#7a6f9e',
   focus: '#ff9f0a',
   focusFill: '#ffd9a0',
+  /** the coloured land picture (land-colors.webp) on top of the land, see layers() */
+  texOpacity: 0.55,
+  texBrightnessMin: 0,
+  texBrightnessMax: 1,
+  texSaturation: 0,
+  /** the satellite picture (satellite.webp) when zoomed in */
+  satOpacity: 0.45,
+  satBrightnessMin: 0.15,
+  satBrightnessMax: 1,
+  satSaturation: -0.2,
 }
+type Palette = typeof COLORS
+
+/** Dark mode (system setting): dark land, deep blue water, dimmed streets, light labels. */
+export const DARK_COLORS: Palette = {
+  space: '#03050c',
+  water: '#0f2446',
+  land: '#3a423e',
+  urban: '#333438',
+  park: '#263a2b',
+  forest: '#233528',
+  building: '#3b3c41',
+  buildingLine: '#4a4b50',
+  road: '#4d4e54',
+  roadCase: '#2c2d31',
+  motorway: '#a07a37',
+  motorwayCase: '#6e5425',
+  trunk: '#857048',
+  trunkCase: '#5a4b2f',
+  border: '#8a80b8',
+  outline: '#5d5953',
+  text: '#e5e5ea',
+  textMuted: '#a1a1a6',
+  halo: 'rgba(0,0,0,0.7)',
+  waterText: '#80b2e0',
+  waterHalo: 'rgba(0,0,0,0.5)',
+  parkText: '#8fbf78',
+  countryText: '#b3a9db',
+  focus: '#ff9f0a',
+  focusFill: '#7a521a',
+  texOpacity: 0.8,
+  texBrightnessMin: 0.04,
+  texBrightnessMax: 0.7,
+  texSaturation: 0.15,
+  satOpacity: 0.6,
+  satBrightnessMin: 0,
+  satBrightnessMax: 0.75,
+  satSaturation: -0.1,
+}
+/*
+ * land-colors.png: Natural Earth II (public domain, naturalearthdata.com), 36 × 36 pixels in Web
+ * Mercator (~2 KB): the average colour of the land per pixel, spread into the sea. Drawn smoothly
+ * under an ocean shape (world minus land), so it only shows on the land and the coasts stay sharp.
+ *
+ * satellite.webp: NASA Blue Marble Next Generation (August 2004, public domain; via NASA GIBS),
+ * 4096 × 4096 in Web Mercator (~5–10 km per pixel), sea flattened to one colour; ~660 KB.
+ */
+const MAX_LAT = 85.0511287798
 const FONT = ['system-ui', 'Geist Variable', 'sans-serif']
 
 // ---------------------------------------------------------------- data
 
-let worldCache: { land: DrawFeature[]; lakes: DrawFeature[] } | null = null
+let worldCache: { sea: DrawFeature[]; lakes: DrawFeature[] } | null = null
+/**
+ * The sea (world minus land, cut into 30° cells so every piece is simple to draw) and the big
+ * lakes. The land is everything else: a plain rectangle under the sea.
+ */
 function worldFeatures() {
   if (worldCache) return worldCache
-  const w = world as unknown as { p: number; land: number[][][]; lakes: number[][][] }
+  const w = world as unknown as { p: number; sea: number[][][]; lakes: number[][][] }
   const poly = (rings: number[][]): DrawFeature => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: rings.map((r) => decode(r, w.p)) } })
-  worldCache = { land: w.land.map(poly), lakes: w.lakes.map(poly) }
+  worldCache = { sea: w.sea.map(poly), lakes: w.lakes.map(poly) }
   return worldCache
 }
+const LAND_RECT: DrawFeature = {
+  type: 'Feature',
+  properties: {},
+  geometry: { type: 'Polygon', coordinates: [[[-180, -MAX_LAT], [180, -MAX_LAT], [180, MAX_LAT], [-180, MAX_LAT], [-180, -MAX_LAT]]] },
+} as DrawFeature
 
 const fc = (features: unknown[]) => ({ type: 'FeatureCollection' as const, features }) as FeatureCollection
 
@@ -67,12 +140,46 @@ const is = (c: string): ExpressionSpecification => ['==', ['get', 'c'], c]
 const kindIs = (k: string): ExpressionSpecification => ['==', ['get', 'kind'], k]
 const zoomed = (stops: [number, number][]): ExpressionSpecification => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops.flat()] as ExpressionSpecification
 
-function layers(focus: string | null): LayerSpecification[] {
+function layers(focus: string | null, COLORS: Palette): LayerSpecification[] {
   const focused: ExpressionSpecification = ['all', ['==', ['get', 'key'], focus ?? ''], ['get', 'main']]
   const road = (s: string[]): ExpressionSpecification => ['all', is('road'), ['in', ['get', 's'], ['literal', s]]]
   const out: LayerSpecification[] = [
     { id: 'water-bg', type: 'background', paint: { 'background-color': COLORS.water } },
-    { id: 'land', type: 'fill', source: 'world-land', paint: { 'fill-color': COLORS.land, 'fill-antialias': true } },
+    { id: 'land', type: 'fill', source: 'world-land', paint: { 'fill-color': COLORS.land, 'fill-antialias': false } },
+    // colour of the land seen from far away (green forests, yellow deserts, white ice): a tiny
+    // blurred picture, faded out before the detailed places take over
+    {
+      id: 'land-colors',
+      type: 'raster',
+      source: 'land-colors',
+      maxzoom: 7,
+      paint: {
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3.5, COLORS.texOpacity, 6.5, 0],
+        'raster-brightness-min': COLORS.texBrightnessMin,
+        'raster-brightness-max': COLORS.texBrightnessMax,
+        'raster-saturation': COLORS.texSaturation,
+        'raster-resampling': 'linear',
+        'raster-fade-duration': 0,
+      },
+    },
+    // satellite colours when zoomed in (a city is only a few blurred pixels: just a hint of
+    // green, built-up land and water under the drawn places)
+    {
+      id: 'satellite',
+      type: 'raster',
+      source: 'satellite',
+      minzoom: 3,
+      paint: {
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0, 5.5, COLORS.satOpacity],
+        'raster-brightness-min': COLORS.satBrightnessMin,
+        'raster-brightness-max': COLORS.satBrightnessMax,
+        'raster-saturation': COLORS.satSaturation,
+        'raster-resampling': 'linear',
+        'raster-fade-duration': 0,
+      },
+    },
+    // the sea over the pictures: cuts them off at the coasts (sharp edges)
+    { id: 'sea', type: 'fill', source: 'world-sea', paint: { 'fill-color': COLORS.water } },
     { id: 'lakes', type: 'fill', source: 'world-lakes', paint: { 'fill-color': COLORS.water } },
     // towns: a slightly darker area, like built-up land
     { id: 'urban', type: 'fill', source: 'places', filter: ['all', is('outline'), kindIs('city')], minzoom: 5, paint: { 'fill-color': COLORS.urban, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0, 7, 0.8] } },
@@ -173,7 +280,7 @@ function layers(focus: string | null): LayerSpecification[] {
       filter: ['all', is('river'), ['!=', ['get', 'n'], '']],
       minzoom: 11,
       layout: { 'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11, 'text-letter-spacing': 0.05, 'symbol-spacing': 400 },
-      paint: { 'text-color': '#4a7fb0', 'text-halo-color': 'rgba(255,255,255,0.6)', 'text-halo-width': 1 },
+      paint: { 'text-color': COLORS.waterText, 'text-halo-color': COLORS.waterHalo, 'text-halo-width': 1 },
     },
     {
       id: 'lake-label',
@@ -182,7 +289,7 @@ function layers(focus: string | null): LayerSpecification[] {
       filter: ['all', is('water'), ['!=', ['get', 'n'], '']],
       minzoom: 12,
       layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11 },
-      paint: { 'text-color': '#4a7fb0', 'text-halo-color': 'rgba(255,255,255,0.6)', 'text-halo-width': 1 },
+      paint: { 'text-color': COLORS.waterText, 'text-halo-color': COLORS.waterHalo, 'text-halo-width': 1 },
     },
     {
       id: 'park-label',
@@ -191,7 +298,7 @@ function layers(focus: string | null): LayerSpecification[] {
       filter: ['all', is('park'), ['!=', ['get', 'n'], '']],
       minzoom: 13,
       layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11 },
-      paint: { 'text-color': '#4f7a3a', 'text-halo-color': COLORS.halo, 'text-halo-width': 1 },
+      paint: { 'text-color': COLORS.parkText, 'text-halo-color': COLORS.halo, 'text-halo-width': 1 },
     },
     {
       id: 'area-label',
@@ -221,26 +328,44 @@ function layers(focus: string | null): LayerSpecification[] {
       minzoom: 1.5,
       maxzoom: 7,
       layout: { 'text-field': ['upcase', ['get', 'name']], 'text-font': FONT, 'text-size': ['match', ['get', 'kind'], 'country', 12, 10], 'text-letter-spacing': 0.12 },
-      paint: { 'text-color': '#7a6f9e', 'text-halo-color': COLORS.halo, 'text-halo-width': 1.2 },
+      paint: { 'text-color': COLORS.countryText, 'text-halo-color': COLORS.halo, 'text-halo-width': 1.2 },
     },
   ]
   return out
 }
 
 /** The whole style; `focus` highlights one place (its building, street or outline). */
-export function mapStyle(opts: { globe: boolean; focus?: string | null; labels?: boolean }): StyleSpecification {
-  const { land, lakes } = worldFeatures()
+export function mapStyle(opts: { globe: boolean; focus?: string | null; labels?: boolean; dark?: boolean }): StyleSpecification {
+  const { sea, lakes } = worldFeatures()
   const { shapes, labels } = placeData()
   return {
     version: 8,
     projection: { type: opts.globe ? 'globe' : 'mercator' },
-    sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] },
+    // no atmosphere from MapLibre: its glow is a thin hard band; globeLight.ts draws a softer one
+    sky: { 'atmosphere-blend': 0 },
     sources: {
-      'world-land': { type: 'geojson', data: fc(land), tolerance: 0.5 },
+      'world-land': { type: 'geojson', data: fc([LAND_RECT]) },
       'world-lakes': { type: 'geojson', data: fc(lakes), tolerance: 0.5 },
+      'world-sea': { type: 'geojson', data: fc(sea), tolerance: 0.5 },
+      satellite: { type: 'image', url: satellite, coordinates: [[-180, MAX_LAT], [180, MAX_LAT], [180, -MAX_LAT], [-180, -MAX_LAT]] },
+      'land-colors': { type: 'image', url: landColors, coordinates: [[-180, MAX_LAT], [180, MAX_LAT], [180, -MAX_LAT], [-180, -MAX_LAT]] },
       places: { type: 'geojson', data: shapes, tolerance: 0.3 },
       labels: { type: 'geojson', data: labels },
     },
-    layers: layers(opts.focus ?? null).filter((l) => opts.labels !== false || l.type !== 'symbol'),
+    layers: layers(opts.focus ?? null, (opts.dark ?? isDark()) ? DARK_COLORS : COLORS).filter((l) => opts.labels !== false || l.type !== 'symbol'),
   }
+}
+
+/**
+ * Keeps an open map in step with dark mode: when the system setting changes, the colours of all
+ * layers are swapped in place (sources, camera and markers stay). Returns the unsubscribe.
+ */
+export function followDark(map: MapLibreMap, opts: { focus?: string | null }) {
+  return onDarkChange(() => {
+    if (!map.isStyleLoaded()) return
+    for (const l of layers(opts.focus ?? null, isDark() ? DARK_COLORS : COLORS)) {
+      if (!map.getLayer(l.id) || !('paint' in l) || !l.paint) continue
+      for (const [k, v] of Object.entries(l.paint)) map.setPaintProperty(l.id, k as Parameters<MapLibreMap['setPaintProperty']>[1], v)
+    }
+  })
 }
