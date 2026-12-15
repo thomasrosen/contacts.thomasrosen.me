@@ -417,10 +417,10 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
           <main
             className="relative min-w-0 flex-1"
             // the toolbars of graph and map: below the floating header on the phone
-            style={{ '--toolbar-top': compact ? 'calc(max(0.5rem, var(--safe-t)) + 3.75rem)' : 'var(--edge-t)' } as React.CSSProperties}
+            style={{ '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'var(--edge-t)' } as React.CSSProperties}
           >
             {compact && !listOpen && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[max(0.5rem,var(--safe-t))] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
                 {/* graph and map run up under the status bar, edge to edge, without a band over them */}
                 <AppHeader presence={presence} floating onMessage={setNote} />
                 {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
