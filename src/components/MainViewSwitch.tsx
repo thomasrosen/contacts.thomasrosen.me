@@ -15,7 +15,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; hint: string; icon: typ
 export const roundButton = 'flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors'
 /** On the list's background, and floating above graph or map. */
 const surface = (floating?: boolean) =>
-  floating ? 'bg-background/80 shadow-sm ring-1 ring-black/5 backdrop-blur-xl hover:bg-background' : 'bg-black/5 hover:bg-black/10'
+  floating ? 'bg-background/80 shadow-sm ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-xl hover:bg-background' : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
 
 /**
  * The header: your picture (settings) on the left, the title in the middle (tap: sync details),
@@ -31,7 +31,7 @@ export function AppHeader({ presence, count, floating, onMessage }: { presence: 
         <PopoverTrigger
           className={cn(
             'mx-auto flex min-w-0 max-w-full flex-col items-center rounded-2xl px-3 py-1 leading-tight',
-            floating ? 'bg-background/80 shadow-sm ring-1 ring-black/5 backdrop-blur-xl' : 'hover:bg-black/5',
+            floating ? 'bg-background/80 shadow-sm ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-xl' : 'hover:bg-black/5 dark:hover:bg-white/10',
           )}
         >
           <span className="max-w-full truncate text-[17px] font-semibold">{view === 'trash' ? 'Papierkorb' : 'Kontakte'}</span>
@@ -108,7 +108,7 @@ export function MainViewNav() {
           <PanelLeftOpen className="size-5" />
         </button>
       )}
-      <div className="flex h-10 items-center rounded-full bg-background/80 p-1 shadow-sm ring-1 ring-black/5 backdrop-blur-xl" role="radiogroup" aria-label="Ansicht">
+      <div className="flex h-10 items-center rounded-full bg-background/80 p-1 shadow-sm ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-xl" role="radiogroup" aria-label="Ansicht">
         {MAIN_VIEWS.map((v) => (
           <button
             key={v.key}

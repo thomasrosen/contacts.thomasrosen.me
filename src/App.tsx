@@ -28,6 +28,7 @@ import { getRoots } from '@/model/schema'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
+import { useDark } from '@/hooks/useDark'
 
 /** The map (MapLibre, ~1 MB) is only loaded when it is shown; the service worker keeps it for offline use. */
 const WorldMap = lazy(() => import('@/components/WorldMap'))
@@ -96,7 +97,7 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
           <Label>Passwort</Label>
           <Input autoFocus type="password" className="h-10 text-base" value={key} onChange={(e) => setKey(e.target.value)} />
         </div>
-        {rejected && !error && <p className="text-sm text-amber-700">Das gemeinsame Passwort wurde geändert. Bitte das neue eingeben.</p>}
+        {rejected && !error && <p className="text-sm text-amber-700 dark:text-amber-400">Das gemeinsame Passwort wurde geändert. Bitte das neue eingeben.</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit">Los</Button>
         <button
@@ -277,11 +278,13 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   }
   // iOS paints the area under the status bar (and Safari its bars) in the page's colour: dark
   // over the globe, so the map reaches the edge without a light band
+  // (dark mode: black under the list, the page colour over the graph)
   const darkTop = mainView === 'map' && !(compact && listOpen)
+  const dark = useDark()
   useEffect(() => {
-    const color = darkTop ? '#0b1020' : '#ffffff'
-    document.documentElement.style.backgroundColor = darkTop ? color : ''
-    document.body.style.backgroundColor = darkTop ? color : ''
+    const color = darkTop ? '#0b1020' : !dark ? '#ffffff' : compact && listOpen ? '#000000' : '#0a0a0a'
+    document.documentElement.style.backgroundColor = darkTop || dark ? color : ''
+    document.body.style.backgroundColor = darkTop || dark ? color : ''
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement('meta')
@@ -289,7 +292,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       document.head.appendChild(meta)
     }
     meta.content = color
-  }, [darkTop])
+  }, [darkTop, dark, compact, listOpen])
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   // a short message from the settings menu (e.g. after an import) while the list is hidden
   const [note, setNote] = useState('')
@@ -436,7 +439,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             <BottomBar />
             {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
             {editing && !compact && (
-              <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 duration-200 fade-in-0 slide-in-from-right-4">
+              <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 duration-200 fade-in-0 slide-in-from-right-4">
                 <EditorPanel />
               </aside>
             )}

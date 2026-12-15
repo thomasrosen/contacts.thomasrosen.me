@@ -288,11 +288,11 @@ function AddressPreview({ parts, from, children }: { parts: AddressParts; from: 
         onClick={() => select({ kind: 'adr', facet: target.facet, parts: target.parts, from })}
       >
         {at ? (
-          <Suspense fallback={<span className="block size-full rounded-xl bg-[#f3f1ec] ring-1 ring-black/10" />}>
+          <Suspense fallback={<span className="block size-full rounded-xl bg-[#f3f1ec] dark:bg-[#2b2c30] ring-1 ring-black/10 dark:ring-white/10" />}>
             <PlaceThumb placeKey={at.entry.key} width={THUMB} height={height} />
           </Suspense>
         ) : (
-          <span className="flex size-full items-center justify-center rounded-xl bg-muted text-muted-foreground ring-1 ring-black/5">
+          <span className="flex size-full items-center justify-center rounded-xl bg-muted text-muted-foreground ring-1 ring-black/5 dark:ring-white/10">
             <MapPin className="size-5" />
           </span>
         )}
@@ -398,7 +398,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       if ('sep' in tok || !facetOfField(tok.field) || menuParts.some((m) => facetOfField(m.field) === facetOfField(tok.field))) continue
       menuParts.push({ field: tok.field, value: tok.value })
     }
-    const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} className={hasParts(parts) ? 'absolute top-1 right-1 mt-0 flex size-5 items-center justify-center rounded-full bg-white/85 text-muted-foreground shadow-sm' : undefined} />
+    const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} className={hasParts(parts) ? 'absolute top-1 right-1 mt-0 flex size-5 items-center justify-center rounded-full bg-white/85 dark:bg-black/70 text-muted-foreground shadow-sm' : undefined} />
     return (
       // with the map the right edge is as narrow as top and bottom, so it sits in the corner
       <div className={cn('group flex items-start gap-2 py-2 pl-3', hasParts(parts) ? 'pr-2' : 'pr-3')} {...focus}>

@@ -212,7 +212,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
 function ActionButton({ icon, label, onClick, active }: { icon: ReactNode; label: string; onClick: () => void; active?: boolean }) {
   return (
     <button className="group flex w-16 flex-col items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground" onClick={onClick}>
-      <span className={cn('flex size-10 items-center justify-center rounded-full bg-background shadow-xs ring-1 ring-black/5 transition group-hover:scale-110 group-hover:shadow-sm', active && 'text-amber-500')}>{icon}</span>
+      <span className={cn('flex size-10 items-center justify-center rounded-full bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10 transition group-hover:scale-110 group-hover:shadow-sm', active && 'text-amber-500')}>{icon}</span>
       {label}
     </button>
   )
@@ -278,7 +278,7 @@ export function ThingEditor({ id }: { id: string }) {
         <button className="rounded-full transition hover:scale-105 hover:brightness-95 active:scale-95" onClick={() => setPhotoOpen(true)} title={isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}>
           <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} />
         </button>
-        <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5" onClick={() => setPhotoOpen(true)}>
+        <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => setPhotoOpen(true)}>
           {isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}
         </button>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>

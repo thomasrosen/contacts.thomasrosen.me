@@ -1,5 +1,6 @@
 import type { Simulation } from 'd3-force'
 import { Eye, Loader2, Maximize, Minus, Plus } from 'lucide-react'
+import { isDark, onDarkChange } from '@/hooks/useDark'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -111,7 +112,7 @@ function hull(points: { x: number; y: number }[]) {
 }
 
 type Ctx2D = CanvasRenderingContext2D
-type Colors = { fg: string; muted: string; font: string; halo: string }
+type Colors = { fg: string; muted: string; font: string; halo: string; hull: string; orgBg: string; orgLine: string; selected: string }
 
 function shapePath(c: Ctx2D, org: boolean, x: number, y: number, r: number) {
   c.beginPath()
@@ -235,7 +236,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     anim: { nodes: new Map<string, NA>(), edges: new Map<string, EA>() },
     targets: { nodes: new Map<string, { s: number; o: number }>(), edges: new Map<string, EA>() },
     photos: new Map<string, HTMLImageElement | 'loading' | 'missing'>(),
-    colors: { fg: '#18181b', muted: '#71717a', font: 'sans-serif', halo: '#ffffff' } as Colors,
+    colors: { fg: '#18181b', muted: '#71717a', font: 'sans-serif', halo: '#ffffff', hull: '#e8edf3', orgBg: '#ffffff', orgLine: '#d4d4d8', selected: '#2563eb' } as Colors,
     grad: null as null | { person: CanvasGradient; org: CanvasGradient },
     fitted: false,
     raf: 0,
@@ -407,12 +408,6 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const canvas = canvasRef.current!
     const container = containerRef.current!
     const c = canvas.getContext('2d')!
-    const css = getComputedStyle(container)
-    const probe = document.createElement('span')
-    probe.className = 'text-muted-foreground'
-    container.appendChild(probe)
-    st.colors = { fg: css.color || '#18181b', muted: getComputedStyle(probe).color || '#71717a', font: css.fontFamily || 'sans-serif', halo: '#ffffff' }
-    probe.remove()
     // unit gradients (drawn under scale(r)), like the SVG's objectBoundingBox gradients
     const grad = (top: string, bottom: string) => {
       const g = c.createLinearGradient(0, -1, 0, 1)
@@ -420,7 +415,33 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       g.addColorStop(1, bottom)
       return g
     }
-    st.grad = { person: grad('#d4d4d8', '#71717a'), org: grad('#94a3b8', '#475569') }
+    // colours from the page (dark mode follows the system and may change while open)
+    const readColors = () => {
+      const dark = isDark()
+      const css = getComputedStyle(container)
+      const probe = document.createElement('span')
+      probe.className = 'text-muted-foreground'
+      container.appendChild(probe)
+      st.colors = {
+        fg: css.color || '#18181b',
+        muted: getComputedStyle(probe).color || '#71717a',
+        font: css.fontFamily || 'sans-serif',
+        halo: dark ? '#0a0a0a' : '#ffffff',
+        hull: dark ? '#1f2633' : '#e8edf3',
+        orgBg: '#ffffff',
+        orgLine: dark ? '#52525b' : '#d4d4d8',
+        selected: dark ? '#3b82f6' : '#2563eb',
+      }
+      probe.remove()
+      st.grad = dark
+        ? { person: grad('#a1a1aa', '#52525b'), org: grad('#94a3b8', '#334155') }
+        : { person: grad('#d4d4d8', '#71717a'), org: grad('#94a3b8', '#475569') }
+    }
+    readColors()
+    const offDark = onDarkChange(() => {
+      readColors()
+      kickRef.current()
+    })
 
     const photo = (id: string) => {
       const p = st.photos.get(id)
@@ -479,7 +500,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           c.beginPath()
           pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)))
           c.closePath()
-          c.fillStyle = c.strokeStyle = '#e8edf3'
+          c.fillStyle = c.strokeStyle = colors.hull
           c.lineWidth = 36
           c.lineJoin = 'round'
           c.fill()
@@ -574,7 +595,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         }
         if (sel) {
           shapePath(c, n.org, d.x, d.y, r + 4 * screen)
-          c.strokeStyle = '#2563eb'
+          c.strokeStyle = colors.selected
           c.lineWidth = 3 * screen
           c.stroke()
         }
@@ -584,9 +605,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         if (img) {
           if (n.org) {
             shapePath(c, true, d.x, d.y, r)
-            c.fillStyle = 'white'
+            c.fillStyle = colors.orgBg
             c.fill()
-            c.strokeStyle = '#d4d4d8'
+            c.strokeStyle = colors.orgLine
             c.lineWidth = 1
             c.stroke()
             const box = r * 1.7, scale = Math.min(box / img.width, box / img.height)
@@ -762,6 +783,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     return () => {
       ro.disconnect()
       offPhotos()
+      offDark()
       cancelAnimationFrame(st.raf)
       st.raf = 0
       st.sim?.stop()

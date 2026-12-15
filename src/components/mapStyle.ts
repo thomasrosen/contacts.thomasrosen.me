@@ -1,5 +1,6 @@
 import type { FeatureCollection } from 'geojson'
-import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl'
+import type { ExpressionSpecification, LayerSpecification, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import { isDark, onDarkChange } from '@/hooks/useDark'
 import { geoEntries } from '@/model/geoCache'
 import { decode, entryFeatures, type DrawFeature, type LngLat } from '@/model/geoData'
 import world from '@/model/world.json'
@@ -31,8 +32,42 @@ export const COLORS = {
   text: '#3c3c43',
   textMuted: '#6e6e73',
   halo: 'rgba(255,255,255,0.9)',
+  waterText: '#4a7fb0',
+  waterHalo: 'rgba(255,255,255,0.6)',
+  parkText: '#4f7a3a',
+  countryText: '#7a6f9e',
   focus: '#ff9f0a',
   focusFill: '#ffd9a0',
+}
+type Palette = typeof COLORS
+
+/** Dark mode (system setting): dark land, deep blue water, dimmed streets, light labels. */
+export const DARK_COLORS: Palette = {
+  space: '#0b1020',
+  water: '#1b2c42',
+  land: '#2b2c30',
+  urban: '#333438',
+  park: '#263a2b',
+  forest: '#233528',
+  building: '#3b3c41',
+  buildingLine: '#4a4b50',
+  road: '#4d4e54',
+  roadCase: '#2c2d31',
+  motorway: '#a07a37',
+  motorwayCase: '#6e5425',
+  trunk: '#857048',
+  trunkCase: '#5a4b2f',
+  border: '#8a80b8',
+  outline: '#5d5953',
+  text: '#e5e5ea',
+  textMuted: '#a1a1a6',
+  halo: 'rgba(0,0,0,0.7)',
+  waterText: '#80b2e0',
+  waterHalo: 'rgba(0,0,0,0.5)',
+  parkText: '#8fbf78',
+  countryText: '#b3a9db',
+  focus: '#ff9f0a',
+  focusFill: '#7a521a',
 }
 const FONT = ['system-ui', 'Geist Variable', 'sans-serif']
 
@@ -67,7 +102,7 @@ const is = (c: string): ExpressionSpecification => ['==', ['get', 'c'], c]
 const kindIs = (k: string): ExpressionSpecification => ['==', ['get', 'kind'], k]
 const zoomed = (stops: [number, number][]): ExpressionSpecification => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops.flat()] as ExpressionSpecification
 
-function layers(focus: string | null): LayerSpecification[] {
+function layers(focus: string | null, COLORS: Palette): LayerSpecification[] {
   const focused: ExpressionSpecification = ['all', ['==', ['get', 'key'], focus ?? ''], ['get', 'main']]
   const road = (s: string[]): ExpressionSpecification => ['all', is('road'), ['in', ['get', 's'], ['literal', s]]]
   const out: LayerSpecification[] = [
@@ -173,7 +208,7 @@ function layers(focus: string | null): LayerSpecification[] {
       filter: ['all', is('river'), ['!=', ['get', 'n'], '']],
       minzoom: 11,
       layout: { 'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11, 'text-letter-spacing': 0.05, 'symbol-spacing': 400 },
-      paint: { 'text-color': '#4a7fb0', 'text-halo-color': 'rgba(255,255,255,0.6)', 'text-halo-width': 1 },
+      paint: { 'text-color': COLORS.waterText, 'text-halo-color': COLORS.waterHalo, 'text-halo-width': 1 },
     },
     {
       id: 'lake-label',
@@ -182,7 +217,7 @@ function layers(focus: string | null): LayerSpecification[] {
       filter: ['all', is('water'), ['!=', ['get', 'n'], '']],
       minzoom: 12,
       layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11 },
-      paint: { 'text-color': '#4a7fb0', 'text-halo-color': 'rgba(255,255,255,0.6)', 'text-halo-width': 1 },
+      paint: { 'text-color': COLORS.waterText, 'text-halo-color': COLORS.waterHalo, 'text-halo-width': 1 },
     },
     {
       id: 'park-label',
@@ -191,7 +226,7 @@ function layers(focus: string | null): LayerSpecification[] {
       filter: ['all', is('park'), ['!=', ['get', 'n'], '']],
       minzoom: 13,
       layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11 },
-      paint: { 'text-color': '#4f7a3a', 'text-halo-color': COLORS.halo, 'text-halo-width': 1 },
+      paint: { 'text-color': COLORS.parkText, 'text-halo-color': COLORS.halo, 'text-halo-width': 1 },
     },
     {
       id: 'area-label',
@@ -221,14 +256,14 @@ function layers(focus: string | null): LayerSpecification[] {
       minzoom: 1.5,
       maxzoom: 7,
       layout: { 'text-field': ['upcase', ['get', 'name']], 'text-font': FONT, 'text-size': ['match', ['get', 'kind'], 'country', 12, 10], 'text-letter-spacing': 0.12 },
-      paint: { 'text-color': '#7a6f9e', 'text-halo-color': COLORS.halo, 'text-halo-width': 1.2 },
+      paint: { 'text-color': COLORS.countryText, 'text-halo-color': COLORS.halo, 'text-halo-width': 1.2 },
     },
   ]
   return out
 }
 
 /** The whole style; `focus` highlights one place (its building, street or outline). */
-export function mapStyle(opts: { globe: boolean; focus?: string | null; labels?: boolean }): StyleSpecification {
+export function mapStyle(opts: { globe: boolean; focus?: string | null; labels?: boolean; dark?: boolean }): StyleSpecification {
   const { land, lakes } = worldFeatures()
   const { shapes, labels } = placeData()
   return {
@@ -241,6 +276,20 @@ export function mapStyle(opts: { globe: boolean; focus?: string | null; labels?:
       places: { type: 'geojson', data: shapes, tolerance: 0.3 },
       labels: { type: 'geojson', data: labels },
     },
-    layers: layers(opts.focus ?? null).filter((l) => opts.labels !== false || l.type !== 'symbol'),
+    layers: layers(opts.focus ?? null, (opts.dark ?? isDark()) ? DARK_COLORS : COLORS).filter((l) => opts.labels !== false || l.type !== 'symbol'),
   }
+}
+
+/**
+ * Keeps an open map in step with dark mode: when the system setting changes, the colours of all
+ * layers are swapped in place (sources, camera and markers stay). Returns the unsubscribe.
+ */
+export function followDark(map: MapLibreMap, opts: { focus?: string | null }) {
+  return onDarkChange(() => {
+    if (!map.isStyleLoaded()) return
+    for (const l of layers(opts.focus ?? null, isDark() ? DARK_COLORS : COLORS)) {
+      if (!map.getLayer(l.id) || !('paint' in l) || !l.paint) continue
+      for (const [k, v] of Object.entries(l.paint)) map.setPaintProperty(l.id, k as Parameters<MapLibreMap['setPaintProperty']>[1], v)
+    }
+  })
 }

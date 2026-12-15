@@ -19,7 +19,7 @@ import { focusBox, targetOf } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
 import { MainViewNav } from './MainViewSwitch'
 import { PersonContextMenu, pointOf } from './PersonActions'
-import { COLORS, mapStyle, placeData } from './mapStyle'
+import { COLORS, followDark, mapStyle, placeData } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -219,7 +219,9 @@ export default function WorldMap() {
     ro.observe(containerRef.current!)
     // dev only: lets screenshots/tests reach the map
     if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = map
+    const offDark = followDark(map, {})
     return () => {
+      offDark()
       ro.disconnect()
       cancelAnimationFrame(raf)
       map.remove()

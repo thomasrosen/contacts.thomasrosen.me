@@ -3,7 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-@custom-variant dark (&:is(.dark *));
+/* dark mode follows the system setting (no switch in the app) */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -83,7 +84,8 @@
     --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
+@media (prefers-color-scheme: dark) {
+  :root {
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
@@ -107,7 +109,8 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
+    /* the list of people: pure black, so OLED screens switch those pixels off */
+    --sidebar: #000;
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.488 0.243 264.376);
     --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -115,7 +118,10 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+  }
 }
+
+:root { color-scheme: light dark; }
 
 @layer base {
   * {
@@ -267,4 +273,13 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
     0 0 0 2.5px #fff,
     0 0 0 5px #007aff,
     0 2px 8px rgba(0, 0, 0, 0.35) !important;
+}
+@media (prefers-color-scheme: dark) {
+  .map-label {
+    color: #f5f5f7;
+    text-shadow:
+      0 0 2px #000,
+      0 0 2px #000,
+      0 0 3px #000;
+  }
 }

@@ -5,7 +5,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef } from 'react'
 import { geoEntry, onGeoChanged } from '@/model/geoCache'
 import { focusBox } from '@/model/geoData'
-import { mapStyle, placeData } from './mapStyle'
+import { followDark, mapStyle, placeData } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -49,10 +49,12 @@ export default function PlaceMap({ placeKey }: { placeKey: string }) {
       ;(map.getSource('labels') as GeoJSONSource | undefined)?.setData(labels)
       fit()
     })
+    const offDark = followDark(map, { focus: placeKey })
     const ro = new ResizeObserver(() => map.resize())
     ro.observe(ref.current)
     return () => {
       off()
+      offDark()
       ro.disconnect()
       map.remove()
     }

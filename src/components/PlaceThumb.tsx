@@ -4,12 +4,13 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 import { geoEntry } from '@/model/geoCache'
 import { focusBox } from '@/model/geoData'
+import { useDark } from '@/hooks/useDark'
 import { mapStyle } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
 
 const ZOOM: Record<string, number> = { house: 16, street: 15.5, area: 12.5, city: 10, region: 6, country: 4 }
-/** key|version|width x height → picture; drawn once, then only the image is kept (no WebGL context per address). */
+/** key|version|width x height|light/dark → picture; drawn once, then only the image is kept (no WebGL context per address). */
 const pictures = new Map<string, string>()
 
 /**
@@ -18,8 +19,10 @@ const pictures = new Map<string, string>()
  */
 export default function PlaceThumb({ placeKey, width, height }: { placeKey: string; width: number; height: number }) {
   const e = geoEntry(placeKey)
-  const id = `${placeKey}|${e?.at}|${width}x${height}`
-  const [src, setSrc] = useState(() => pictures.get(id))
+  const dark = useDark()
+  const id = `${placeKey}|${e?.at}|${width}x${height}|${dark ? 'dark' : 'light'}`
+  const [, setDrawn] = useState(0)
+  const src = pictures.get(id)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (src || !e || !ref.current) return
@@ -28,7 +31,7 @@ export default function PlaceThumb({ placeKey, width, height }: { placeKey: stri
     const map = new maplibregl.Map({
       container: ref.current,
       // only a building or street is highlighted; an outline would cover the whole little picture
-      style: mapStyle({ globe: false, focus: e.kind === 'house' || e.kind === 'street' ? placeKey : null, labels: false }),
+      style: mapStyle({ globe: false, focus: e.kind === 'house' || e.kind === 'street' ? placeKey : null, labels: false, dark }),
       center: e.center,
       zoom: ZOOM[e.kind] ?? 12,
       interactive: false,
@@ -51,7 +54,7 @@ export default function PlaceThumb({ placeKey, width, height }: { placeKey: stri
       try {
         const url = map.getCanvas().toDataURL('image/webp', 0.85)
         pictures.set(id, url)
-        setSrc(url)
+        setDrawn((n) => n + 1)
       } catch {
         /* keep the live map */
         return
@@ -65,7 +68,7 @@ export default function PlaceThumb({ placeKey, width, height }: { placeKey: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
   return (
-    <span className="relative block overflow-hidden rounded-xl bg-[#f3f1ec] ring-1 ring-black/10" style={{ width, height }}>
+    <span className="relative block overflow-hidden rounded-xl bg-[#f3f1ec] dark:bg-[#2b2c30] ring-1 ring-black/10 dark:ring-white/10" style={{ width, height }}>
       {src ? <img src={src} alt="" className="size-full" draggable={false} /> : <div ref={ref} style={{ width, height }} />}
     </span>
   )

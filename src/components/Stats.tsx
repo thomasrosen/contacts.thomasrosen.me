@@ -27,7 +27,7 @@ function Row({ label, value, share, sub }: { label: ReactNode; value: ReactNode;
         {share !== undefined && <span className="w-12 text-right text-muted-foreground tabular-nums">{pct(share)}</span>}
       </div>
       {share !== undefined && (
-        <div className="mt-1 h-1 overflow-hidden rounded-full bg-black/5">
+        <div className="mt-1 h-1 overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
           <div className="h-full rounded-full bg-primary/60" style={{ width: `${share * 100}%` }} />
         </div>
       )}

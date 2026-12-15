@@ -81,13 +81,13 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
   return (
     <div className="pb-8">
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
-        <span className="flex size-16 items-center justify-center rounded-full bg-background text-muted-foreground shadow-xs ring-1 ring-black/5">
+        <span className="flex size-16 items-center justify-center rounded-full bg-background text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
           <MapPin className="size-7" />
         </span>
         <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{FACET_TITLE[facet]}</p>
         <h2 className="text-2xl font-semibold tracking-tight">{facetLabel(facet, parts)}</h2>
         {fromThing && (
-          <button className="mt-1 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5" onClick={() => select({ kind: 'things', ids: [from!] })}>
+          <button className="mt-1 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => select({ kind: 'things', ids: [from!] })}>
             ← Zurück zu {fromName}
           </button>
         )}
