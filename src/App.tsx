@@ -408,7 +408,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       ) : choosing ? (
         <WhoAmI doc={doc} loading={!synced && !localReady} onPick={pickUser} />
       ) : (
-        <div className="relative flex h-svh overflow-hidden">
+        <div className="relative flex h-dvh overflow-hidden">
           {listOpen && (
             <aside className={cn(compact ? 'absolute inset-0 z-20' : 'w-[23rem] shrink-0 border-r')}>
               <ListPanel presence={presence} />
