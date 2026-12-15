@@ -17,6 +17,7 @@ import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
 import { MainViewNav } from './MainViewSwitch'
+import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { StatsButton } from './Stats'
 import { boxOf, computeLayout, dragSimulation, fitView, radius, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
 
@@ -147,7 +148,7 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, provider, status, selection, clickThing, select, filter, setFilter, picked, openActions } = useApp()
+  const { doc, provider, status, selection, clickThing, select, filter, setFilter, picked } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
@@ -890,12 +891,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const [a, b] = [...pointers.current.values()]
     return { d: Math.hypot(a.x - b.x, a.y - b.y), m: local((a.x + b.x) / 2, (a.y + b.y) / 2) }
   }
-  // holding a node still opens its menu (select, call, mail …)
-  const hold = useRef(0)
   const onPointerDown = (e: React.PointerEvent) => {
-    clearTimeout(hold.current)
-    // right click: the menu (onContextMenu), no pan or click
-    if (e.pointerType === 'mouse' && e.button !== 0) return
+    // right click: the context menu, no pan or click; a tap that closes a menu does nothing else
+    if ((e.pointerType === 'mouse' && e.button !== 0) || personMenuBusy()) return
     containerRef.current!.setPointerCapture?.(e.pointerId)
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pointers.current.size === 2) {
@@ -919,14 +917,6 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     if (h?.node) {
       const n = st.nodes.get(h.node)!
       drag.current = { kind: 'node', id: h.node, sx: e.clientX, sy: e.clientY, ox: n.x ?? 0, oy: n.y ?? 0, moved: false }
-      const id = h.node, x = e.clientX, y = e.clientY
-      hold.current = window.setTimeout(() => {
-        const d = drag.current
-        if (d?.kind !== 'node' || d.id !== id || d.moved) return
-        drag.current = null
-        navigator.vibrate?.(8)
-        openActions({ ids: [id], x, y })
-      }, 450)
     } else drag.current = { kind: 'pan', id: h?.pair, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
   }
   const lastHover = useRef<string>('')
@@ -955,10 +945,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       return
     }
     const dx = e.clientX - d.sx, dy = e.clientY - d.sy
-    if (Math.abs(dx) + Math.abs(dy) > 4) {
-      d.moved = true
-      clearTimeout(hold.current)
-    }
+    if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true
     if (d.kind === 'pan') {
       if (d.moved) setView((v) => ({ ...v, x: d.ox + dx, y: d.oy + dy }))
     } else if (d.moved) {
@@ -974,7 +961,6 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
   }
   const onPointerUp = (e: React.PointerEvent) => {
-    clearTimeout(hold.current)
     pointers.current.delete(e.pointerId)
     const d = drag.current
     if (d?.kind === 'pinch') {
@@ -1013,7 +999,28 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
   }
 
+  /** Right click or long press: the context menu of the node under it (none on empty space). */
+  const menuFor = (e: Event | undefined) => {
+    const p = pointOf(e)
+    const h = p && groupAt(p.x, p.y) < 0 ? hitTest(p.x, p.y) : null
+    return h?.node ? [h.node] : null
+  }
+  // the held node does not start a drag or a click once its menu is open
+  const onMenuOpen = () => {
+    const d = drag.current
+    if (d?.kind === 'node') {
+      const n = st.nodes.get(d.id!)
+      if (n) {
+        n.fx = null
+        n.fy = null
+      }
+    }
+    drag.current = null
+    pointers.current.clear()
+  }
+
   return (
+    <PersonContextMenu resolve={menuFor} onOpen={onMenuOpen}>
     <div
       ref={containerRef}
       className="relative h-full w-full touch-none overflow-hidden bg-muted/30 text-foreground select-none"
@@ -1021,11 +1028,6 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onContextMenu={(e) => {
-        e.preventDefault()
-        const h = hitTest(e.clientX, e.clientY)
-        if (h?.node) openActions({ ids: [h.node], x: e.clientX, y: e.clientY })
-      }}
       onPointerLeave={(e) => {
         if (e.pointerType !== 'mouse' || drag.current) return
         lastHover.current = ''
@@ -1117,5 +1119,6 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         </Button>
       </div>
     </div>
+    </PersonContextMenu>
   )
 })

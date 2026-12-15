@@ -16,8 +16,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
-import { Ctx, useApp, type ActionsTarget, type MainView, type Selection, type View } from '@/context'
-import { ActionsMenu, BottomBar } from '@/components/PersonActions'
+import { Ctx, useApp, type MainView, type Selection, type View } from '@/context'
+import { BottomBar } from '@/components/PersonActions'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { personColor, personColorLight } from '@/model/colors'
@@ -267,7 +267,6 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     const add = on ?? !ids.every((id) => cur.includes(id))
     setPicked(add ? [...cur, ...ids.filter((id) => !cur.includes(id))] : cur.filter((id) => !ids.includes(id)))
   }
-  const [actions, setActions] = useState<ActionsTarget | null>(null)
   const [view, setView] = useState<View>('all')
   const [filter, setFilter] = useState<Filter>(loadFilter)
   const [listOpen, setListOpen] = useState(true)
@@ -371,7 +370,6 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     picked,
     togglePick,
     clearPicked: () => setPicked([]),
-    openActions: setActions,
   }), [doc, provider, status, user, accessKey, selection, view, filter, compact, listOpen, mainView, picked])
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
@@ -438,7 +436,6 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       )}
       <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
       <SocialServicesDialog open={socialOpen} onOpenChange={setSocialOpen} />
-      <ActionsMenu target={actions} onClose={() => setActions(null)} />
       <PhotoSync />
       {!oldFormat && !choosing && <GeoSync />}
     </Ctx.Provider>
