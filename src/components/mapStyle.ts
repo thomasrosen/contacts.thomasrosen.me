@@ -1,6 +1,7 @@
 import type { FeatureCollection } from 'geojson'
 import type { ExpressionSpecification, LayerSpecification, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
 import { isDark, onDarkChange } from '@/hooks/useDark'
+import landColors from '@/model/land-colors.webp'
 import { geoEntries } from '@/model/geoCache'
 import { decode, entryFeatures, type DrawFeature, type LngLat } from '@/model/geoData'
 import world from '@/model/world.json'
@@ -13,8 +14,8 @@ import world from '@/model/world.json'
  */
 
 export const COLORS = {
-  space: '#0b1020',
-  water: '#a5d2f3',
+  space: '#03050c',
+  water: '#94c8ec',
   land: '#f3f1ec',
   urban: '#ebe7df',
   park: '#c9e8b6',
@@ -38,14 +39,19 @@ export const COLORS = {
   countryText: '#7a6f9e',
   focus: '#ff9f0a',
   focusFill: '#ffd9a0',
+  /** the coloured land picture (land-colors.webp) on top of the land, see layers() */
+  texOpacity: 0.55,
+  texBrightnessMin: 0,
+  texBrightnessMax: 1,
+  texSaturation: 0,
 }
 type Palette = typeof COLORS
 
 /** Dark mode (system setting): dark land, deep blue water, dimmed streets, light labels. */
 export const DARK_COLORS: Palette = {
-  space: '#0b1020',
-  water: '#1b2c42',
-  land: '#2b2c30',
+  space: '#03050c',
+  water: '#0f2446',
+  land: '#3a423e',
   urban: '#333438',
   park: '#263a2b',
   forest: '#233528',
@@ -68,7 +74,17 @@ export const DARK_COLORS: Palette = {
   countryText: '#b3a9db',
   focus: '#ff9f0a',
   focusFill: '#7a521a',
+  texOpacity: 0.8,
+  texBrightnessMin: 0.04,
+  texBrightnessMax: 0.7,
+  texSaturation: 0.15,
 }
+/*
+ * land-colors.webp: Natural Earth II (public domain, naturalearthdata.com) in Web Mercator. The
+ * colours are very coarse (¼°, blurred); only the coast (alpha, from world.json) is sharper so the
+ * colours stay on the land. 1024 × 1024, ~47 KB.
+ */
+const MAX_LAT = 85.0511287798
 const FONT = ['system-ui', 'Geist Variable', 'sans-serif']
 
 // ---------------------------------------------------------------- data
@@ -108,6 +124,22 @@ function layers(focus: string | null, COLORS: Palette): LayerSpecification[] {
   const out: LayerSpecification[] = [
     { id: 'water-bg', type: 'background', paint: { 'background-color': COLORS.water } },
     { id: 'land', type: 'fill', source: 'world-land', paint: { 'fill-color': COLORS.land, 'fill-antialias': true } },
+    // colour of the land seen from far away (green forests, yellow deserts, white ice): a tiny
+    // blurred picture, faded out before the detailed places take over
+    {
+      id: 'land-colors',
+      type: 'raster',
+      source: 'land-colors',
+      maxzoom: 9,
+      paint: {
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3.5, COLORS.texOpacity, 6.5, 0],
+        'raster-brightness-min': COLORS.texBrightnessMin,
+        'raster-brightness-max': COLORS.texBrightnessMax,
+        'raster-saturation': COLORS.texSaturation,
+        'raster-resampling': 'linear',
+        'raster-fade-duration': 0,
+      },
+    },
     { id: 'lakes', type: 'fill', source: 'world-lakes', paint: { 'fill-color': COLORS.water } },
     // towns: a slightly darker area, like built-up land
     { id: 'urban', type: 'fill', source: 'places', filter: ['all', is('outline'), kindIs('city')], minzoom: 5, paint: { 'fill-color': COLORS.urban, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0, 7, 0.8] } },
@@ -269,10 +301,12 @@ export function mapStyle(opts: { globe: boolean; focus?: string | null; labels?:
   return {
     version: 8,
     projection: { type: opts.globe ? 'globe' : 'mercator' },
-    sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] },
+    // no atmosphere from MapLibre: its glow is a thin hard band; globeLight.ts draws a softer one
+    sky: { 'atmosphere-blend': 0 },
     sources: {
       'world-land': { type: 'geojson', data: fc(land), tolerance: 0.5 },
       'world-lakes': { type: 'geojson', data: fc(lakes), tolerance: 0.5 },
+      'land-colors': { type: 'image', url: landColors, coordinates: [[-180, MAX_LAT], [180, MAX_LAT], [180, -MAX_LAT], [-180, -MAX_LAT]] },
       places: { type: 'geojson', data: shapes, tolerance: 0.3 },
       labels: { type: 'geojson', data: labels },
     },

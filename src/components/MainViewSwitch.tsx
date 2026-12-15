@@ -13,9 +13,11 @@ export const MAIN_VIEWS: { key: MainView; title: string; hint: string; icon: typ
 
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
 export const roundButton = 'flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors'
+/** Everything that floats above graph or map (buttons, switch, zoom): one look for all of them. */
+export const floatSurface = 'bg-background/85 shadow-sm ring-1 ring-black/10 backdrop-blur-xl dark:ring-white/15'
 /** On the list's background, and floating above graph or map. */
 const surface = (floating?: boolean) =>
-  floating ? 'bg-background/80 shadow-sm ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-xl hover:bg-background' : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
+  floating ? cn(floatSurface, 'hover:bg-background') : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
 
 /**
  * The header: your picture (settings) on the left, the title in the middle (tap: sync details),
@@ -31,7 +33,7 @@ export function AppHeader({ presence, count, floating, onMessage }: { presence: 
         <PopoverTrigger
           className={cn(
             'mx-auto flex min-w-0 max-w-full flex-col items-center rounded-2xl px-3 py-1 leading-tight',
-            floating ? 'bg-background/80 shadow-sm ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-xl' : 'hover:bg-black/5 dark:hover:bg-white/10',
+            floating ? floatSurface : 'hover:bg-black/5 dark:hover:bg-white/10',
           )}
         >
           <span className="max-w-full truncate text-[17px] font-semibold">{view === 'trash' ? 'Papierkorb' : 'Kontakte'}</span>
@@ -108,7 +110,7 @@ export function MainViewNav() {
           <PanelLeftOpen className="size-5" />
         </button>
       )}
-      <div className="flex h-10 items-center rounded-full bg-background/80 p-1 shadow-sm ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-xl" role="radiogroup" aria-label="Ansicht">
+      <div className={cn('flex h-10 items-center gap-0.5 rounded-lg p-1', floatSurface)} role="radiogroup" aria-label="Ansicht">
         {MAIN_VIEWS.map((v) => (
           <button
             key={v.key}
@@ -116,8 +118,8 @@ export function MainViewNav() {
             aria-checked={mainView === v.key}
             title={v.hint}
             className={cn(
-              'flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
-              mainView === v.key && 'bg-foreground text-background hover:text-background',
+              'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
+              mainView === v.key && 'bg-foreground/10 text-foreground',
             )}
             onClick={() => setMainView(v.key)}
           >

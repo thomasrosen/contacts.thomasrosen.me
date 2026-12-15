@@ -33,7 +33,7 @@ import { useDark } from '@/hooks/useDark'
 /** The map (MapLibre, ~1 MB) is only loaded when it is shown; the service worker keeps it for offline use. */
 const WorldMap = lazy(() => import('@/components/WorldMap'))
 const MapLoading = () => (
-  <div className="flex h-full items-center justify-center gap-2 bg-[#0b1020] text-sm text-white/70">
+  <div className="flex h-full items-center justify-center gap-2 bg-[#03050c] text-sm text-white/70">
     <Loader2 className="size-4 animate-spin" /> Karte wird geladen…
   </div>
 )
@@ -282,7 +282,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const darkTop = mainView === 'map' && !(compact && listOpen)
   const dark = useDark()
   useEffect(() => {
-    const color = darkTop ? '#0b1020' : !dark ? '#ffffff' : compact && listOpen ? '#000000' : '#0a0a0a'
+    const color = darkTop ? '#03050c' : !dark ? '#ffffff' : compact && listOpen ? '#000000' : '#0a0a0a'
     document.documentElement.style.backgroundColor = darkTop || dark ? color : ''
     document.body.style.backgroundColor = darkTop || dark ? color : ''
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
@@ -413,8 +413,15 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       ) : (
         <div className="app-frame flex overflow-hidden" /* see index.css: reaches under the status bar and Safari's bars */>
           {listOpen && (
-            <aside className={cn(compact ? 'absolute inset-0 z-20' : 'w-[23rem] shrink-0 border-r')}>
-              <ListPanel presence={presence} />
+            // desktop: a card like the editor on the right (margin, rounded, shadow)
+            <aside className={cn(compact ? 'absolute inset-0 z-20' : 'relative z-20 w-[24.5rem] shrink-0 py-3 pl-3')}>
+              {compact ? (
+                <ListPanel presence={presence} />
+              ) : (
+                <div className="h-full overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 dark:ring-white/15">
+                  <ListPanel presence={presence} />
+                </div>
+              )}
             </aside>
           )}
           <main
@@ -439,7 +446,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             <BottomBar />
             {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
             {editing && !compact && (
-              <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 duration-200 fade-in-0 slide-in-from-right-4">
+              <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-xl ring-1 ring-black/10 dark:ring-white/15 duration-200 fade-in-0 slide-in-from-right-4">
                 <EditorPanel />
               </aside>
             )}
