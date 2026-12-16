@@ -48,10 +48,10 @@ export const COLORS = {
   texBrightnessMax: 1,
   texSaturation: 0,
   /** the satellite picture (satellite.webp) when zoomed in */
-  satOpacity: 0.45,
-  satBrightnessMin: 0.15,
+  satOpacity: 0.5,
+  satBrightnessMin: 0.2,
   satBrightnessMax: 1,
-  satSaturation: -0.2,
+  satSaturation: 0.25,
 }
 type Palette = typeof COLORS
 
@@ -154,14 +154,15 @@ function layers(focus: string | null, COLORS: Palette): LayerSpecification[] {
     // the land turns a plain grey when zoomed in, so towns and streets stand on a quiet ground
     { id: 'land', type: 'fill', source: 'world-land', paint: { 'fill-color': ['interpolate', ['linear'], ['zoom'], SAT_OUT[0], COLORS.land, SAT_OUT[1], COLORS.landNear], 'fill-antialias': false } },
     // colour of the land seen from far away (green forests, yellow deserts, white ice): a tiny
-    // blurred picture, faded out before the detailed places take over
+    // blurred picture; stays under the satellite picture so the land keeps its colours, and
+    // fades out with it when zoomed in close
     {
       id: 'land-colors',
       type: 'raster',
       source: 'land-colors',
-      maxzoom: SAT_IN[1] + 1,
+      maxzoom: SAT_OUT[1],
       paint: {
-        'raster-opacity': ['interpolate', ['linear'], ['zoom'], SAT_IN[0], COLORS.texOpacity, SAT_IN[1] + 1, 0],
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], SAT_OUT[0], COLORS.texOpacity, SAT_OUT[1], 0],
         'raster-brightness-min': COLORS.texBrightnessMin,
         'raster-brightness-max': COLORS.texBrightnessMax,
         'raster-saturation': COLORS.texSaturation,
