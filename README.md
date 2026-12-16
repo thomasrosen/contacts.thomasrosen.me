@@ -20,7 +20,7 @@ Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Pers
 
 ## Statistik
 
-Dritte Ansicht neben Graph und Karte (`src/components/Dashboard.tsx`, Zahlen aus `src/model/stats.ts` und `src/model/dashboard.ts`): Personen, Organisationen, Verbindungen, Durchschnittsalter; Geburtsjahre, Geburtstage nach Monat und Wochentag (dieses Jahr oder bei Geburt), nächste Geburtstage, beliebteste Vornamen je Generation (Pew Research Center, Alpha/Beta nach McCrindle); Städte und Länder, in denen jemand gewohnt hat (ohne Arbeitsadressen); Verbindungen, Grade der Trennung, was wir wissen, wer beigetragen hat. Ein Klick auf eine Säule zeigt die Personen dahinter, jeder Name öffnet die Person in der Seitenleiste, jede Stadt und jedes Land alle, die dort gewohnt haben.
+Dritte Ansicht neben Graph und Karte (`src/components/Dashboard.tsx`, Zahlen aus `src/model/stats.ts` und `src/model/dashboard.ts`): Personen, Organisationen, Verbindungen, Durchschnittsalter; Geburtsjahre, Geburtstage nach Monat und Wochentag (dieses Jahr oder bei Geburt), nächste Geburtstage, beliebteste Vornamen je Generation (Pew Research Center, Alpha/Beta nach McCrindle); Städte und Länder, in denen jemand gewohnt hat (ohne Arbeitsadressen); Verbindungen, Grade der Trennung, was wir wissen, wer beigetragen hat. Oben lässt sich auswählen, worum es geht: alle Personen oder nur die mit einer Person oder Organisation verbundenen (Suche, du zuerst), und welche Arten von Verbindung zählen (eine oder mehrere, `scopeOf` in `stats.ts`). Generationen stehen von neu nach alt. Ein Klick auf eine Säule zeigt die Personen dahinter, jeder Name öffnet die Person in der Seitenleiste, jede Stadt und jedes Land alle, die dort gewohnt haben.
 
 ## Karte (Globus, offline)
 

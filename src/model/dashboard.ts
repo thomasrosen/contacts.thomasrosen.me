@@ -57,8 +57,9 @@ function sortBuckets<T extends Bucket>(m: Map<string, T>) {
   return [...m.values()].sort((a, b) => b.ids.length - a.ids.length || collator.compare(a.label, b.label))
 }
 
-export function computeDashboard(doc: Y.Doc, today = new Date()) {
-  const persons = liveThings(doc, KIND.person)
+/** ids: only these people (see scopeOf in stats.ts); left out: everyone */
+export function computeDashboard(doc: Y.Doc, ids?: Set<string>, today = new Date()) {
+  const persons = liveThings(doc, KIND.person).filter(([id]) => !ids || ids.has(id))
   const byId = new Map(persons)
   const names = new Map<string, string>()
   const name = (id: string) => {

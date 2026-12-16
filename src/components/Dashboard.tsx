@@ -1,13 +1,16 @@
-import { ChevronDown } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { Check, ChevronDown, Search, Users, X } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { facetParts, type AdrFacet } from '@/model/address'
 import { computeDashboard, type Bucket, type PlaceBucket } from '@/model/dashboard'
-import { displayName, getThing } from '@/model/ops'
-import { computeStats } from '@/model/stats'
+import { collator, displayName, getThing, isDeleted, kindOf, liveCategories, liveThings } from '@/model/ops'
+import { KIND } from '@/model/schema'
+import { ALL_SCOPE, computeStats, scopeOf, type StatsScope } from '@/model/stats'
 import { Dot } from './Categories'
+import { ThingAvatar } from './ThingAvatar'
 import { MainViewNav } from './MainViewSwitch'
 
 /*
@@ -200,8 +203,8 @@ function Columns({ items, short, ticks, values = true, height = 'h-36' }: { item
               aria-pressed={picked === i}
               disabled={!n}
               className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end outline-none"
-              onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(i)}
-              onFocus={() => setHover(i)}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && n > 0 && setHover(i)}
+              onFocus={() => n > 0 && setHover(i)}
               onBlur={() => setHover(null)}
               onClick={() => setPicked(picked === i ? null : i)}
             >
@@ -355,13 +358,14 @@ function GenerationsCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
     <Card title="Beliebteste Vornamen" meta={`${people(d.withYear)} mit Geburtsjahr`}>
       <ul className="divide-y divide-foreground/[0.07]">
         <GenerationRow label="Alle" from={0} count={d.persons} names={d.firstNames} />
-        {d.generations.map((g) => (
+        {/* newest first: that is where names change fastest */}
+        {[...d.generations].reverse().map((g) => (
           <GenerationRow key={g.key} label={g.label} from={g.from} to={g.key === 'beta' ? undefined : g.to} count={g.count} names={g.names} />
         ))}
       </ul>
       <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
-        Generationen nach Pew Research Center: Greatest 1901–1927, Silent 1928–1945, Babyboomer 1946–1964, Gen X 1965–1980, Millennials 1981–1996, Gen Z
-        1997–2012. Für Gen Alpha (2013–2024) und Gen Beta (ab 2025) gibt es keine offizielle Grenze, hier die übliche nach McCrindle.
+        Generationen nach Pew Research Center: Gen Z 1997–2012, Millennials 1981–1996, Gen X 1965–1980, Babyboomer 1946–1964, Silent 1928–1945, Greatest
+        1901–1927. Für Gen Beta (ab 2025) und Gen Alpha (2013–2024) gibt es keine offizielle Grenze, hier die übliche nach McCrindle.
       </p>
     </Card>
   )
@@ -376,17 +380,161 @@ function Kpi({ value, label }: { value: ReactNode; label: string }) {
   )
 }
 
+// ---------------------------------------------------------------- what the numbers are about
+
+/** Everyone, or the people connected to one person or organisation: a list with a search, you first. */
+function FocusPicker({ focus, onChange }: { focus: string | null; onChange: (id: string | null) => void }) {
+  const { doc, user } = useApp()
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const things = useMemo(
+    () =>
+      open
+        ? [...liveThings(doc, KIND.person), ...liveThings(doc, KIND.org)]
+            .map(([id, t]) => ({ id, t, name: displayName(t), org: kindOf(t) === KIND.org }))
+            .sort((a, b) => (a.id === user ? -1 : b.id === user ? 1 : collator.compare(a.name, b.name)))
+        : [],
+    [doc, user, open],
+  )
+  const needle = q.trim().toLowerCase()
+  const hits = (needle ? things.filter((x) => x.name.toLowerCase().includes(needle)) : things).slice(0, 80)
+  const current = focus ? getThing(doc, focus) : undefined
+  const pick = (id: string | null) => {
+    onChange(id)
+    setOpen(false)
+    setQ('')
+  }
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        className={cn(
+          'flex h-10 max-w-full min-w-0 items-center gap-2 rounded-full bg-card pr-3 text-sm ring-1 ring-foreground/[0.09] transition-colors hover:bg-foreground/[0.04]',
+          current ? 'pl-1' : 'pl-3.5',
+        )}
+      >
+        {current ? (
+          <>
+            <ThingAvatar thing={current} size={32} />
+            <span className="truncate">
+              <span className="text-muted-foreground">verbunden mit </span>
+              <span className="font-medium">{focus === user ? 'dir' : displayName(current)}</span>
+            </span>
+          </>
+        ) : (
+          <>
+            <Users className="size-4 text-muted-foreground" />
+            <span className="font-medium">Alle Personen</span>
+          </>
+        )}
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1.5rem)] gap-1 p-1.5">
+        <label className="flex items-center gap-2 rounded-md bg-foreground/[0.05] px-2.5">
+          <Search className="size-4 text-muted-foreground" />
+          <input
+            autoFocus
+            className="h-9 min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm"
+            placeholder="Person oder Organisation suchen…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && hits[0] && pick(hits[0].id)}
+          />
+        </label>
+        <div className="max-h-[min(22rem,60svh)] overflow-y-auto overscroll-contain">
+          {!needle && (
+            <PickRow active={!focus} onClick={() => pick(null)}>
+              <span className="flex size-7 items-center justify-center rounded-full bg-foreground/[0.06]">
+                <Users className="size-4" />
+              </span>
+              <span className="flex-1">Alle Personen</span>
+            </PickRow>
+          )}
+          {hits.map((x) => (
+            <PickRow key={x.id} active={focus === x.id} onClick={() => pick(x.id)}>
+              <ThingAvatar thing={x.t} size={28} />
+              <span className="min-w-0 flex-1 truncate">
+                {x.name}
+                {x.id === user && <span className="text-muted-foreground"> (du)</span>}
+              </span>
+              {x.org && <span className="text-xs text-muted-foreground">Organisation</span>}
+            </PickRow>
+          ))}
+          {!hits.length && <p className="px-2.5 py-3 text-sm text-muted-foreground">Niemand gefunden.</p>}
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+function PickRow({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className="flex w-full items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left text-sm hover:bg-foreground/[0.05]" onClick={onClick}>
+      {children}
+      {active && <Check className="size-4 shrink-0" />}
+    </button>
+  )
+}
+
+/** Kinds of connection that count: none chosen = all; one click adds or removes a kind. */
+function CategoryChips({ cats, onChange }: { cats: string[]; onChange: (cats: string[]) => void }) {
+  const { doc } = useApp()
+  const all = liveCategories(doc)
+  const chip = (on: boolean) =>
+    cn(
+      'flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors',
+      on ? 'bg-foreground text-background' : 'bg-card text-foreground ring-1 ring-foreground/[0.09] hover:bg-foreground/[0.04]',
+    )
+  return (
+    // phone: one row that scrolls sideways; wider: wraps
+    <div className="-mx-(--edge-l) flex gap-1.5 overflow-x-auto px-(--edge-l) pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+      <button type="button" className={chip(!cats.length)} onClick={() => onChange([])}>
+        Alle Verbindungen
+      </button>
+      {all.map((c) => {
+        const on = cats.includes(c.id)
+        return (
+          <button key={c.id} type="button" aria-pressed={on} className={chip(on)} onClick={() => onChange(on ? cats.filter((x) => x !== c.id) : [...cats, c.id])}>
+            <Dot color={c.color} /> {c.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function loadScope(): StatsScope {
+  try {
+    const v = JSON.parse(localStorage.getItem('statsScope') ?? '')
+    return { focus: typeof v.focus === 'string' ? v.focus : null, cats: Array.isArray(v.cats) ? v.cats.filter((x: unknown) => typeof x === 'string') : [] }
+  } catch {
+    return ALL_SCOPE
+  }
+}
+
 // ---------------------------------------------------------------- the view
 
 export function Dashboard() {
-  const { doc, compact, selection } = useApp()
+  const { doc, user, compact, selection } = useApp()
   // the numbers follow changes, but not on every keystroke (the degrees of separation take a moment)
   const version = useDocVersion(doc, { throttleMs: 2000 })
+  const [rawScope, setScope] = useState<StatsScope>(loadScope)
+  useEffect(() => localStorage.setItem('statsScope', JSON.stringify(rawScope)), [rawScope])
+  // a chosen person or kind that was deleted meanwhile no longer narrows anything
+  const scope = useMemo<StatsScope>(() => {
+    const live = new Set(liveCategories(doc).map((c) => c.id))
+    return { focus: rawScope.focus && !isDeleted(getThing(doc, rawScope.focus)) ? rawScope.focus : null, cats: rawScope.cats.filter((c) => live.has(c)) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, rawScope, version])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const s = useMemo(() => computeStats(doc), [doc, version])
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const d = useMemo(() => computeDashboard(doc), [doc, version])
+  const scoped = useMemo(() => scopeOf(doc, scope), [doc, scope, version])
+  const s = useMemo(() => computeStats(doc, scoped), [doc, scoped])
+  const d = useMemo(() => computeDashboard(doc, scoped.all ? undefined : scoped.ids), [doc, scoped])
   const editing = selection.kind !== 'none'
+  const focusName = scope.focus ? (scope.focus === user ? 'dir' : displayName(getThing(doc, scope.focus))) : ''
+  const catNames = liveCategories(doc).filter((c) => scope.cats.includes(c.id)).map((c) => c.label)
+  const subtitle = scoped.all
+    ? `Alles über deine ${fmt(s.persons)} Kontakte auf einen Blick.`
+    : `${people(s.persons)}${scope.focus ? `, verbunden mit ${focusName}` : ''}${catNames.length ? ` · nur Verbindungen: ${catNames.join(', ')}` : ''}`
 
   return (
     <div className="absolute inset-0 bg-[#fafafa] pl-(--pane-l) dark:bg-background">
@@ -401,8 +549,20 @@ export function Dashboard() {
         >
           <header className="mb-5 px-1">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Statistik</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Alles über deine {fmt(s.persons)} Kontakte auf einen Blick.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
           </header>
+
+          <div className="mb-6 grid gap-2.5 px-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <FocusPicker focus={scope.focus} onChange={(focus) => setScope({ ...scope, focus })} />
+              {!scoped.all && (
+                <button type="button" className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground" onClick={() => setScope(ALL_SCOPE)}>
+                  <X className="size-3.5" /> Zurücksetzen
+                </button>
+              )}
+            </div>
+            <CategoryChips cats={scope.cats} onChange={(cats) => setScope({ ...scope, cats })} />
+          </div>
 
           <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Kpi value={fmt(s.persons)} label="Personen" />
