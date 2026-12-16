@@ -125,8 +125,9 @@ export function SyncDetails({ presence }: { presence: PresenceState[] }) {
 
 /** Round button with your own picture, top left of the header: settings, import/export, sign out. */
 export function UserMenu({ onMessage, className }: { onMessage: (m: string) => void; className?: string }) {
-  const { doc, user, selection, accessKey, openCategories, openSocialServices, switchUser } = useApp()
-  const me = getThing(doc, resolveWho(doc, user))
+  const { doc, user, selection, select, accessKey, openCategories, openSocialServices, switchUser } = useApp()
+  const myId = resolveWho(doc, user)
+  const me = getThing(doc, myId)
   const myName = whoName(doc, user)
   const vcfRef = useRef<HTMLInputElement>(null)
   const yjsRef = useRef<HTMLInputElement>(null)
@@ -144,9 +145,16 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-64">
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="font-normal text-muted-foreground">
-              Angemeldet als <span className="font-medium text-foreground">{myName}</span>
-            </DropdownMenuLabel>
+            {me ? (
+              // tap your own name to open your profile card
+              <DropdownMenuItem className="block text-muted-foreground" title="Eigenes Profil öffnen" onClick={() => select({ kind: 'things', ids: [myId] })}>
+                Angemeldet als <span className="font-medium text-foreground underline-offset-2 hover:underline">{myName}</span>
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuLabel className="font-normal text-muted-foreground">
+                Angemeldet als <span className="font-medium text-foreground">{myName}</span>
+              </DropdownMenuLabel>
+            )}
           </DropdownMenuGroup>
           <DropdownMenuItem onClick={switchUser}>
             <UserRound /> Person wechseln

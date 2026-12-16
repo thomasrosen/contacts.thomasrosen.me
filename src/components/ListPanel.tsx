@@ -16,7 +16,7 @@ import {
 import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { EMPTY_FILTER, filteredIds, filterActive, type Sort } from '@/model/filter'
-import { categoryOf, collator, docStamp, VISIBLE_KEYS, displayName, kindOf, liveCategories, liveThings, personSubInfo, seedExample, val } from '@/model/ops'
+import { categoryOf, collator, docStamp, VISIBLE_KEYS, displayName, isDeleted, kindOf, liveCategories, liveThings, personSubInfo, resolveWho, seedExample, val } from '@/model/ops'
 import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -39,7 +39,7 @@ const SORTS: { key: Sort; title: string }[] = [
   { key: 'created', title: 'Zuletzt hinzugefügt' },
 ]
 
-type Item = { id: string; t: YThing; name: string; letter?: string }
+type Item = { id: string; t: YThing; name: string; letter?: string; mine?: boolean }
 
 /** By name: A–Z with a letter per section; by date: newest first, without sections. */
 function sortItems(items: Item[], sort: Sort): Item[] {
@@ -87,6 +87,14 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const hasAny = useMemo(() => liveThings(doc).some(([, t]) => [KIND.person, KIND.org].includes(kindOf(t) as 'person')), [doc, stamp])
   const narrowed = filterActive(filter) || trash || filter.sort !== 'name'
+  // like Apple Contacts: your own card first, whatever the sort (not while searching, filtering or in the trash)
+  const myId = resolveWho(doc, user)
+  const myThing = myId ? things.get(myId) : undefined
+  const mine = useMemo<Item | undefined>(
+    () => (!trash && !filter.query.trim() && !filterActive(filter) && myThing && !isDeleted(myThing) ? { id: myId, t: myThing, name: displayName(myThing), mine: true } : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [myId, myThing, stamp, filter, trash],
+  )
   const cats = liveCategories(doc)
 
   return (
@@ -185,6 +193,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
 
       <VirtualList
         items={items}
+        mine={mine}
         sections={!byDate}
         footer={
           <>
@@ -199,11 +208,12 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
         {(hasAny || trash) && items.length === 0 && <p className="p-4 text-sm text-muted-foreground">{trash ? 'Der Papierkorb ist leer.' : 'Keine Treffer.'}</p>}
           </>
         }
-        renderItem={({ id, t, name }) => (
+        renderItem={({ id, t, name, mine }) => (
           <Row
             id={id}
             t={t}
             name={name}
+            mine={mine}
             core={core.has(id)}
             open={selected.includes(id)}
             picked={picked.includes(id)}
@@ -219,10 +229,10 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
  * One contact. Open: blue. Chosen (long press → Auswählen, or Cmd/Shift click): a blue check on the
  * picture and a light blue row. Right click or holding it opens its context menu.
  */
-function Row({ id, t, name, core, open, picked, presence }: { id: string; t: YThing; name: string; core: boolean; open: boolean; picked: boolean; presence: PresenceState[] }) {
+function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; t: YThing; name: string; mine?: boolean; core: boolean; open: boolean; picked: boolean; presence: PresenceState[] }) {
   const { doc, clickThing } = useApp()
   const org = kindOf(t) === KIND.org
-  const sub = org ? 'Organisation' : personSubInfo(doc, id, t)
+  const sub = mine ? 'Meine Karte' : org ? 'Organisation' : personSubInfo(doc, id, t)
   return (
     <PersonContextMenu
       ids={[id]}
@@ -264,7 +274,7 @@ const OVERSCAN = 600 // px drawn above and below the visible part
  * The A–Z list, drawing only the rows on screen (a few thousand contacts stay smooth).
  * Rows have a fixed height; the letter of the section at the top stays pinned like a sticky header.
  */
-function VirtualList({ items, sections, renderItem, footer }: { items: Item[]; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
+function VirtualList({ items, mine, sections, renderItem, footer }: { items: Item[]; mine?: Item; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [scroll, setScroll] = useState({ top: 0, height: 800 })
   useLayoutEffect(() => {
@@ -291,6 +301,11 @@ function VirtualList({ items, sections, renderItem, footer }: { items: Item[]; s
     const rows: ({ kind: 'header'; letter: string; top: number } | { kind: 'item'; item: Item; top: number })[] = []
     const headers: { letter: string; top: number }[] = []
     let top = 0, prev = ''
+    // your own card on top, above the first letter (it also stays at its place in the list)
+    if (mine) {
+      rows.push({ kind: 'item', item: mine, top })
+      top += ROW_H
+    }
     for (const item of items) {
       const letter = item.letter ?? ''
       if (sections && letter !== prev) {
@@ -303,7 +318,7 @@ function VirtualList({ items, sections, renderItem, footer }: { items: Item[]; s
       top += ROW_H
     }
     return { rows, headers, height: top }
-  }, [items, sections])
+  }, [items, mine, sections])
 
   // binary search for the first row that reaches into the drawn area
   const from = scroll.top - OVERSCAN, to = scroll.top + scroll.height + OVERSCAN
@@ -340,7 +355,7 @@ function VirtualList({ items, sections, renderItem, footer }: { items: Item[]; s
               {row.letter}
             </div>
           ) : (
-            <div key={row.item.id} className="absolute inset-x-0" style={{ top: row.top, height: ROW_H }}>
+            <div key={(row.item.mine ? 'mine:' : '') + row.item.id} className="absolute inset-x-0" style={{ top: row.top, height: ROW_H }}>
               {renderItem(row.item)}
             </div>
           ),
