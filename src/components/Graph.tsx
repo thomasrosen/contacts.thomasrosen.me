@@ -19,7 +19,6 @@ import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
 import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
 import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
-import { StatsButton } from './Stats'
 import { boxOf, computeLayout, dragSimulation, fitView, radius, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
 
 type Node = LayoutNode
@@ -1124,7 +1123,6 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
             </div>
           </PopoverContent>
         </Popover>
-        <StatsButton />
       </div>
       <div
         className={cn('absolute bottom-(--edge-b) left-(--edge-l) flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)}

@@ -4,6 +4,7 @@ import { CategoriesDialog } from '@/components/Categories'
 import { SocialServicesDialog } from '@/components/SocialServices'
 import { AddressPeople } from '@/components/AddressPeople'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
+import { Dashboard } from '@/components/Dashboard'
 import { Graph } from '@/components/Graph'
 import { ListPanel } from '@/components/ListPanel'
 import { AppHeader } from '@/components/MainViewSwitch'
@@ -271,7 +272,10 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const [view, setView] = useState<View>('all')
   const [filter, setFilter] = useState<Filter>(loadFilter)
   const [listOpen, setListOpen] = useState(true)
-  const [mainView, setMainViewState] = useState<MainView>(() => (localStorage.getItem('mainView') === 'map' ? 'map' : 'graph'))
+  const [mainView, setMainViewState] = useState<MainView>(() => {
+    const v = localStorage.getItem('mainView')
+    return v === 'map' || v === 'stats' ? v : 'graph'
+  })
   const setMainView = (v: MainView) => {
     localStorage.setItem('mainView', v)
     setMainViewState(v)
@@ -446,6 +450,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               <Suspense fallback={<MapLoading />}>
                 <WorldMap />
               </Suspense>
+            ) : mainView === 'stats' ? (
+              <Dashboard />
             ) : (
               // the graph only uses the space next to the list (the map reaches under it)
               <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
