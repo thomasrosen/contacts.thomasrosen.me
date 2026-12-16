@@ -33,7 +33,7 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
   familyName: { key: 'familyName', label: 'Nachname', input: 'text' },
   additionalName: { key: 'additionalName', label: 'Zweiter Vorname', input: 'text' },
   // the label says what kind of name it is ("Dragname", "Künstlername" …); empty = "Spitzname"
-  nickname: { key: 'nickname', label: 'Spitzname', input: 'text', labels: ['Rufname', 'Künstlername', 'Dragname', 'Gamertag'], optionalLabel: true },
+  nickname: { key: 'nickname', label: 'Spitzname', input: 'text', labels: ['Rufname', 'Künstlername', 'Dragname'], optionalLabel: true },
   prefix: { key: 'prefix', label: 'Titel', input: 'text', placeholder: 'Dr.' },
   suffix: { key: 'suffix', label: 'Namenszusatz', input: 'text', placeholder: 'jun.' },
   org: { key: 'org', label: 'Firma', input: 'text' },
