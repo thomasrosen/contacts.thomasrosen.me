@@ -328,14 +328,31 @@ export function ThingEditor({ id }: { id: string }) {
         <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
       ))}
 
-      {/* quick adds only for kinds not yet filled: a filled one has its plus row under its own group */}
-      {quickAdd.length > 0 && (
-        <Group>
-          {quickAdd.map((key) => (
-            <AddRow key={key} label={fields[key].label} onClick={() => add(key)} />
-          ))}
-        </Group>
-      )}
+      {/* quick adds only for kinds not yet filled (a filled one has its plus row under its own
+          group), followed by the menu for all other fields */}
+      <Group>
+        {quickAdd.map((key) => (
+          <AddRow key={key} label={fields[key].label} onClick={() => add(key)} />
+        ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger className={addRowClass}>
+            <AddRowContent label="Feld hinzufügen" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56">
+            {layout.addable.map((keys, gi) => (
+              <Fragment key={gi}>
+                {gi > 0 && <DropdownMenuSeparator />}
+                {keys.map((key) => (
+                  <DropdownMenuItem key={key} onClick={() => add(key)}>
+                    <FieldIcon field={key} />
+                    {fields[key].label}
+                  </DropdownMenuItem>
+                ))}
+              </Fragment>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </Group>
 
       <Group title="Notizen">
         {notes.map(([nid, n], i) => (
@@ -362,27 +379,6 @@ export function ThingEditor({ id }: { id: string }) {
             />
           </div>
         )}
-      </Group>
-
-      <Group>
-        <DropdownMenu>
-          <DropdownMenuTrigger className={addRowClass}>
-            <AddRowContent label="Feld hinzufügen" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56">
-            {layout.addable.map((keys, gi) => (
-              <Fragment key={gi}>
-                {gi > 0 && <DropdownMenuSeparator />}
-                {keys.map((key) => (
-                  <DropdownMenuItem key={key} onClick={() => add(key)}>
-                    <FieldIcon field={key} />
-                    {fields[key].label}
-                  </DropdownMenuItem>
-                ))}
-              </Fragment>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
       </Group>
 
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
