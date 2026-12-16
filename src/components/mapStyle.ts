@@ -18,6 +18,8 @@ export const COLORS = {
   space: '#03050c',
   water: '#94c8ec',
   land: '#f3f1ec',
+  /** the land when zoomed in close (satellite gone): plain and quiet, like the ground of the towns */
+  landNear: '#f0efec',
   urban: '#ebe7df',
   park: '#c9e8b6',
   forest: '#bddfa6',
@@ -46,10 +48,10 @@ export const COLORS = {
   texBrightnessMax: 1,
   texSaturation: 0,
   /** the satellite picture (satellite.webp) when zoomed in */
-  satOpacity: 0.45,
-  satBrightnessMin: 0.15,
+  satOpacity: 0.5,
+  satBrightnessMin: 0.2,
   satBrightnessMax: 1,
-  satSaturation: -0.2,
+  satSaturation: 0.25,
 }
 type Palette = typeof COLORS
 
@@ -58,6 +60,7 @@ export const DARK_COLORS: Palette = {
   space: '#03050c',
   water: '#0f2446',
   land: '#3a423e',
+  landNear: '#2a2b2f',
   urban: '#333438',
   park: '#263a2b',
   forest: '#233528',
@@ -98,6 +101,9 @@ export const DARK_COLORS: Palette = {
  * 4096 × 4096 in Web Mercator (~5–10 km per pixel), sea flattened to one colour; ~660 KB.
  */
 const MAX_LAT = 85.0511287798
+/** zoom levels where the satellite picture fades in (from the globe) and out again (close up) */
+const SAT_IN: [number, number] = [2.2, 3.6]
+const SAT_OUT: [number, number] = [7, 8.5]
 const FONT = ['system-ui', 'Geist Variable', 'sans-serif']
 
 // ---------------------------------------------------------------- data
@@ -145,16 +151,18 @@ function layers(focus: string | null, COLORS: Palette): LayerSpecification[] {
   const road = (s: string[]): ExpressionSpecification => ['all', is('road'), ['in', ['get', 's'], ['literal', s]]]
   const out: LayerSpecification[] = [
     { id: 'water-bg', type: 'background', paint: { 'background-color': COLORS.water } },
-    { id: 'land', type: 'fill', source: 'world-land', paint: { 'fill-color': COLORS.land, 'fill-antialias': false } },
+    // the land turns a plain grey when zoomed in, so towns and streets stand on a quiet ground
+    { id: 'land', type: 'fill', source: 'world-land', paint: { 'fill-color': ['interpolate', ['linear'], ['zoom'], SAT_OUT[0], COLORS.land, SAT_OUT[1], COLORS.landNear], 'fill-antialias': false } },
     // colour of the land seen from far away (green forests, yellow deserts, white ice): a tiny
-    // blurred picture, faded out before the detailed places take over
+    // blurred picture; stays under the satellite picture so the land keeps its colours, and
+    // fades out with it when zoomed in close
     {
       id: 'land-colors',
       type: 'raster',
       source: 'land-colors',
-      maxzoom: 7,
+      maxzoom: SAT_OUT[1],
       paint: {
-        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3.5, COLORS.texOpacity, 6.5, 0],
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], SAT_OUT[0], COLORS.texOpacity, SAT_OUT[1], 0],
         'raster-brightness-min': COLORS.texBrightnessMin,
         'raster-brightness-max': COLORS.texBrightnessMax,
         'raster-saturation': COLORS.texSaturation,
@@ -162,15 +170,16 @@ function layers(focus: string | null, COLORS: Palette): LayerSpecification[] {
         'raster-fade-duration': 0,
       },
     },
-    // satellite colours when zoomed in (a city is only a few blurred pixels: just a hint of
-    // green, built-up land and water under the drawn places)
+    // satellite colours in between (a country or a region: mountains, forests, deserts), to find
+    // your way; gone again when zoomed in close, where its 5–10 km pixels only look smudgy
     {
       id: 'satellite',
       type: 'raster',
       source: 'satellite',
-      minzoom: 3,
+      minzoom: SAT_IN[0],
+      maxzoom: SAT_OUT[1],
       paint: {
-        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0, 5.5, COLORS.satOpacity],
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], SAT_IN[0], 0, SAT_IN[1], COLORS.satOpacity, SAT_OUT[0], COLORS.satOpacity, SAT_OUT[1], 0],
         'raster-brightness-min': COLORS.satBrightnessMin,
         'raster-brightness-max': COLORS.satBrightnessMax,
         'raster-saturation': COLORS.satSaturation,
