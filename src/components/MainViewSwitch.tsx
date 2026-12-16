@@ -1,4 +1,4 @@
-import { Check, Ellipsis, Globe2, List, Network, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Check, Globe2, List, Network, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp, type MainView } from '@/context'
@@ -64,15 +64,17 @@ export function AppHeader({ presence, count, floating, onMessage }: { presence: 
   )
 }
 
-/** Phone: the ••• menu chooses what fills the screen – list, graph or map. */
+/** Phone: the menu chooses what fills the screen – list, graph or map. */
 function ViewMenu({ className }: { className?: string }) {
   const { mainView, setMainView, listOpen, setListOpen } = useApp()
   const current = listOpen ? 'list' : mainView
   const items = [{ key: 'list' as const, title: 'Liste', hint: 'Alle Kontakte von A bis Z', icon: List }, ...MAIN_VIEWS]
+  // The button shows the icon of the view that is open, so it reads as „switch the view“.
+  const active = items.find((v) => v.key === current) ?? items[0]
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={className} title="Ansicht wechseln">
-        <Ellipsis className="size-5" />
+      <DropdownMenuTrigger className={className} title={`Ansicht: ${active.title} – wechseln`} aria-label={`Ansicht wechseln (gerade: ${active.title})`}>
+        <active.icon className="size-5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         {items.map((v) => (
@@ -100,7 +102,7 @@ function ViewMenu({ className }: { className?: string }) {
 
 /**
  * Desktop, top left of graph and map: shows the list again when it is hidden, and switches
- * between graph and map. On the phone the header's ••• menu does this, so nothing is shown here.
+ * between graph and map. On the phone the header's view menu does this, so nothing is shown here.
  */
 export function MainViewNav() {
   const { compact, listOpen, setListOpen, mainView, setMainView } = useApp()
