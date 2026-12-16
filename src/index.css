@@ -170,6 +170,21 @@ html, body, #root { height: 100%; }
     box-shadow: 0 0 0 max(24px, var(--safe-t)) var(--page-bg, var(--background));
   }
 }
+/*
+ * Installed app in full screen on the desktop (main.tsx sets data-fullscreen): the corners of the
+ * screen itself, black like the bezel and the band beside the camera notch.
+ */
+@media (pointer: fine) {
+  html[data-fullscreen] .app-corners {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    border-radius: 16px;
+    box-shadow: 0 0 0 24px #000;
+  }
+}
 
 /*
  * The frame of the app. Safari (iOS 26/27) cuts fixed boxes off above its bottom bar; a normal
