@@ -285,8 +285,6 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     const color = darkTop ? '#03050c' : !dark ? '#ffffff' : compact && listOpen ? '#000000' : '#0a0a0a'
     document.documentElement.style.backgroundColor = darkTop || dark ? color : ''
     document.body.style.backgroundColor = darkTop || dark ? color : ''
-    // the rounded corners of the installed app (index.css, .app-corners) in the same colour
-    document.documentElement.style.setProperty('--page-bg', color)
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement('meta')

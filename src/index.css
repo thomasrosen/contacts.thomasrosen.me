@@ -154,9 +154,9 @@ html, body, #root { height: 100%; }
 }
 
 /*
- * Installed app on a phone: iOS now paints a solid band (in the page colour) under the status bar.
- * Small rounded corners at the four corners of the content, in the same colour, frame graph and
- * map like a window below that band. --page-bg is set in App.tsx together with theme-color.
+ * Installed app on a phone: iOS paints a solid black band under the status bar (in light mode
+ * too). Rounded black corners at the four corners of the content frame graph and map like a
+ * window below that band.
  */
 .app-corners { display: none; }
 @media (display-mode: standalone) and (pointer: coarse) {
@@ -166,8 +166,8 @@ html, body, #root { height: 100%; }
     inset: var(--safe-t) 0 0 0;
     z-index: 40;
     pointer-events: none;
-    border-radius: 12px;
-    box-shadow: 0 0 0 max(24px, var(--safe-t)) var(--page-bg, var(--background));
+    border-radius: 32px;
+    box-shadow: 0 0 0 max(40px, var(--safe-t)) #000;
   }
 }
 /*
