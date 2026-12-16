@@ -7,7 +7,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 - `worker/index.ts` – Cloudflare Worker + Durable Object `AddressBook` (Yjs-Relay ohne Dokument im Speicher, SQLite: `chunks` + `pending`)
 - `src/model/schema.ts` – Datenmodell (Feldnamen nach vCard 4.0), Merge-Regeln
 - `src/model/ops.ts` – alle Änderungen am Dokument (anlegen, verbinden, Soft-Delete …)
-- `src/model/vcard.ts` – vCard-4.0-Export
+- `src/model/vcard.ts` – vCard-4.0-Export, `src/model/vcardImport.ts` – Import mit Best-Match
 - `src/model/carddav.ts` + `worker/carddav.ts` – Kontakte auf dem iPhone (CardDAV, siehe unten)
 - `src/model/sync.ts` – IndexedDB-Persistenz + WebSocket-Provider
 - Social-Media-Vorlagen (Einstellungen → „Social-Media-Vorlagen…“): Name + Link mit `%` für den Benutzernamen, z. B. `instagram.com/%`; Dinge der Art `socialService` im Dokument, synchronisiert wie die Kategorien
@@ -17,6 +17,10 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 ## Auswahl und Long-Press-Menü
 
 Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Personen an einer Adresse) öffnet ihr Kontextmenü (shadcn/Base UI `ContextMenu`, `src/components/ui/context-menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail (`src/components/PersonActions.tsx`). Ein Tipp neben das Menü schließt es nur. Am Computer wählt auch Cmd/Shift-Klick aus. Die Auswahl bleibt beim Wechsel zwischen Liste, Graph und Karte erhalten und steht unten links („3 ausgewählt“, antippen: verbinden oder zusammenführen); unten rechts immer „Neue Person“ (Organisationen kommen über eine Person dazu).
+
+## vCard importieren
+
+Bei jedem Kontakt „Import“ (neben „vCard“), oder für eine ganze Datei Einstellungen → Importieren → vCard-Datei (`src/model/vcardImport.ts`, Dialog in `src/components/VCardImport.tsx`). Alles wird als normale Änderung eingetragen (mit wer/wann und Verlauf), und nur, was noch fehlt: Namen, die leer sind, Telefon, E-Mail, Webseiten, Adressen, Daten, Social Media, Notizen, Foto. Nur bei Unsicherem fragt ein Dialog, jeweils mit dem besten Treffer vorausgewählt: zu welchem Kontakt eine Karte gehört (gleiche ID, E-Mail, Telefonnummer oder ähnlicher Name), jede Verbindung (Firma/Position → Organisation mit Rolle, verwandte Namen → Person und Art der Verbindung, auch Apples Mother/Sister … ) und Namen oder Fotos, die einen anderen Wert ersetzen würden (aus). Ist nichts unsicher, wird direkt übernommen.
 
 ## Statistik
 

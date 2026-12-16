@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Download, History, Star, Trash2, Undo2 } from 'lucide-react'
-import { Fragment, useState, type ReactNode } from 'react'
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Download, History, Star, Trash2, Undo2, Upload } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
@@ -55,6 +55,8 @@ import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
+import { startImport, type ImportRequest } from '@/model/vcardImport'
+import { VCardImportDialog } from './VCardImport'
 
 type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[][]; quickAdd: string[] }
 const LAYOUTS: Record<string, Layout> = {
@@ -257,6 +259,14 @@ export function ThingEditor({ id }: { id: string }) {
   const [photoOpen, setPhotoOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [orgOpen, setOrgOpen] = useState(false)
+  const vcfRef = useRef<HTMLInputElement>(null)
+  const [importReq, setImportReq] = useState<ImportRequest | null>(null)
+  const [importNote, setImportNote] = useState('')
+  useEffect(() => {
+    if (!importNote) return
+    const timer = setTimeout(() => setImportNote(''), 6000)
+    return () => clearTimeout(timer)
+  }, [importNote])
   if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
   const kind = kindOf(t) === KIND.org ? KIND.org : KIND.person
   const isOrg = kind === KIND.org
@@ -283,8 +293,9 @@ export function ThingEditor({ id }: { id: string }) {
         </button>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex gap-1 sm:gap-2">
           <ActionButton icon={<Download className="size-4" />} label="vCard" onClick={() => download(`${fileSafe(name)}.vcf`, exportVCards(doc, [id]), 'text/vcard')} />
+          {!deleted && <ActionButton icon={<Upload className="size-4" />} label="Import" onClick={() => vcfRef.current?.click()} />}
           <ActionButton icon={<History className="size-4" />} label="Verlauf" onClick={() => setHistoryOpen(true)} />
           {!isOrg && (
             <ActionButton icon={<Star className={cn('size-4', core.has(id) && 'fill-current')} />} label="Kern" active={core.has(id)} onClick={() => setCore(doc, id, !core.has(id))} />
@@ -302,6 +313,21 @@ export function ThingEditor({ id }: { id: string }) {
             />
           )}
         </div>
+        {importNote && <p className="mt-2 text-xs text-muted-foreground">{importNote}</p>}
+        <input
+          ref={vcfRef}
+          type="file"
+          accept=".vcf,.vcard,text/vcard,text/x-vcard"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            const { message, request } = await startImport(doc, user, f, id)
+            if (message) setImportNote(message)
+            if (request) setImportReq(request)
+          }}
+        />
       </div>
 
       {deleted && (
@@ -389,6 +415,7 @@ export function ThingEditor({ id }: { id: string }) {
         Geändert {fmtTime(t.get('updatedAt'))} von {whoName(doc, t.get('updatedBy'))}
       </p>
 
+      {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={setImportNote} />}
       <PhotoDialog thing={t} open={photoOpen} onOpenChange={setPhotoOpen} />
       <HistoryDialog thingId={id} open={historyOpen} onOpenChange={setHistoryOpen} />
       {!isOrg && <OrgLinkDialog personId={id} open={orgOpen} onOpenChange={setOrgOpen} />}
