@@ -96,7 +96,7 @@ function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout
   return <Group>{rows}</Group>
 }
 
-function ListGroup({ id, thing, def, always, docked, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; docked: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
+function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
   const { doc, user } = useApp()
   let props = propsOf(thing, def.key)
   if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values
@@ -117,7 +117,8 @@ function ListGroup({ id, thing, def, always, docked, lastAdded, onAdd }: { id: s
           <PropRow key={i === 0 ? `${def.key}-0` : pid} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
         ),
       )}
-      {docked && props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
+      {/* every filled group carries its own plus row at its end */}
+      {props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
         <AddRow label={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
       )}
     </Group>
@@ -267,6 +268,7 @@ export function ThingEditor({ id }: { id: string }) {
   const name = displayName(t)
   const sub = isOrg ? 'Organisation' : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
+  const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => {
     const def = fields[key]
     setLastAdded(addProp(doc, user, t, key, { label: firstLabel(doc, def), text: def.input === 'note' }))
@@ -323,14 +325,17 @@ export function ThingEditor({ id }: { id: string }) {
       {origin && <OriginBanner origin={origin} />}
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
       {layout.listKeys.map((key) => (
-        <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} docked={!layout.quickAdd.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
+        <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
       ))}
 
-      <Group>
-        {layout.quickAdd.map((key) => (
-          <AddRow key={key} label={fields[key].label} onClick={() => add(key)} />
-        ))}
-      </Group>
+      {/* quick adds only for kinds not yet filled: a filled one has its plus row under its own group */}
+      {quickAdd.length > 0 && (
+        <Group>
+          {quickAdd.map((key) => (
+            <AddRow key={key} label={fields[key].label} onClick={() => add(key)} />
+          ))}
+        </Group>
+      )}
 
       <Group title="Notizen">
         {notes.map(([nid, n], i) => (
