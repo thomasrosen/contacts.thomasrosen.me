@@ -12,14 +12,15 @@ window.addEventListener('keydown', (e) => {
 for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, (e) => e.preventDefault())
 
 // Installed app in full screen on the desktop: html[data-fullscreen] rounds the corners of the
-// screen (index.css, .app-corners). Chrome does not always report display-mode: fullscreen for
-// an app window, so a window as large as the screen counts too.
+// screen (index.css, .app-corners). Chrome on the Mac does not report display-mode: fullscreen
+// after the green button, and below the camera notch the page is shorter than the screen; so a
+// window as wide as the screen without a title bar (outer height = inner height) counts too.
 const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen)')
 const markFullscreen = () => {
   const full =
     matchMedia('(display-mode: fullscreen)').matches ||
-    (installed.matches && innerWidth >= screen.width && innerHeight >= screen.height) ||
-    !!document.fullscreenElement
+    !!document.fullscreenElement ||
+    (installed.matches && innerWidth >= screen.width && (innerHeight >= screen.height || outerHeight - innerHeight <= 1))
   document.documentElement.toggleAttribute('data-fullscreen', full && installed.matches)
 }
 markFullscreen()
