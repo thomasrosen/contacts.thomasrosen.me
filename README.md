@@ -18,6 +18,10 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 
 Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Personen an einer Adresse) öffnet ihr Kontextmenü (shadcn/Base UI `ContextMenu`, `src/components/ui/context-menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail (`src/components/PersonActions.tsx`). Ein Tipp neben das Menü schließt es nur. Am Computer wählt auch Cmd/Shift-Klick aus. Die Auswahl bleibt beim Wechsel zwischen Liste, Graph und Karte erhalten und steht unten links („3 ausgewählt“, antippen: verbinden oder zusammenführen); unten rechts immer „Neue Person“ (Organisationen kommen über eine Person dazu).
 
+## Statistik
+
+Dritte Ansicht neben Graph und Karte (`src/components/Dashboard.tsx`, Zahlen aus `src/model/stats.ts` und `src/model/dashboard.ts`): Personen, Organisationen, Verbindungen, Durchschnittsalter; Geburtsjahre, Geburtstage nach Monat und Wochentag (dieses Jahr oder bei Geburt), nächste Geburtstage, beliebteste Vornamen je Generation (Pew Research Center, Alpha/Beta nach McCrindle); Städte und Länder, in denen jemand gewohnt hat (ohne Arbeitsadressen); Verbindungen, Grade der Trennung, was wir wissen, wer beigetragen hat. Ein Klick auf eine Säule zeigt die Personen dahinter, jeder Name öffnet die Person in der Seitenleiste, jede Stadt und jedes Land alle, die dort gewohnt haben.
+
 ## Karte (Globus, offline)
 
 Graph oder Karte: am Computer der Umschalter oben links neben der Seitenleiste, auf dem Handy das •••-Menü oben rechts (Liste, Graph, Karte). Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:

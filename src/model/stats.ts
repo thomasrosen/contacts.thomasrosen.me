@@ -61,7 +61,7 @@ export function computeStats(doc: Y.Doc) {
       const per = new Map<string, number>()
       for (const l of ls) for (const id of [l.from, l.to]) if (!isOrg(id)) per.set(id, (per.get(id) ?? 0) + 1)
       const best = Math.max(0, ...per.values())
-      const top = [...per.entries()].filter(([, n]) => n === best && best > 0).map(([id]) => displayName(things.get(id)))
+      const top = [...per.entries()].filter(([, n]) => n === best && best > 0).map(([id]) => ({ id, name: displayName(things.get(id)) }))
       return { ...c, count: ls.length, share: links.length ? ls.length / links.length : 0, top, topCount: best }
     })
     .filter((c) => c.count > 0)
@@ -148,7 +148,7 @@ export function computeStats(doc: Y.Doc) {
   }
   const contribTotal = [...contrib.values()].reduce((a, b) => a + b, 0)
   const contributors = [...contrib.entries()]
-    .map(([id, n]) => ({ name: whoName(doc, id), n, share: contribTotal ? n / contribTotal : 0 }))
+    .map(([id, n]) => ({ id: things.has(id) ? id : '', name: whoName(doc, id), n, share: contribTotal ? n / contribTotal : 0 }))
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'de'))
 
   return {

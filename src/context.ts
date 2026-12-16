@@ -14,7 +14,7 @@ export type Selection =
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'graph' | 'map'
+export type MainView = 'graph' | 'map' | 'stats'
 
 export type AppCtx = {
   doc: Y.Doc
