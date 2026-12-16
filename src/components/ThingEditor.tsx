@@ -62,7 +62,7 @@ const LAYOUTS: Record<string, Layout> = {
   org: { nameKeys: ['name'], nameAlways: ['name'], listKeys: ORG_LIST_KEYS, listAlways: [], addable: ORG_ADDABLE, quickAdd: ORG_QUICK_ADD },
 }
 /** Label a new entry starts with: the first suggestion; for social media the first template. */
-const firstLabel = (doc: Y.Doc, def: FieldDef) => (def.key === 'social' ? liveSocialServices(doc)[0]?.label : def.labels?.[0])
+const firstLabel = (doc: Y.Doc, def: FieldDef) => (def.key === 'social' ? liveSocialServices(doc)[0]?.label : def.optionalLabel ? undefined : def.labels?.[0])
 /** fields whose rows carry a small fixed caption instead of an editable label */
 const CAPTIONED = (def: FieldDef) => !def.labels
 
