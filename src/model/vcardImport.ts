@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { parseProps, parseVCard, unesc, LIST_KEYS, NAME_KEYS, type CardModel, type Entry, type ListKey, type Prop } from './carddav'
-import { hasParts } from './address'
+import { hasParts, type AddressParts } from './address'
 import {
   addLink,
   addPhoto,
@@ -321,43 +321,51 @@ function categoryForLabel(doc: Y.Doc, label: string | undefined, type?: string):
 
 // ------------------------------------------------------------------ plan
 
+/** One value the card adds, editable in the dialog before it is imported. */
 export type FieldChange = {
+  id: string
   key: string
-  /** what the row says, e.g. "Telefon (Mobil)" */
-  title: string
   value: string
-  /** sure → always; otherwise a checkbox */
-  sure: boolean
-  /** replaces this value (names) */
+  label?: string
+  /** take it over (a value that replaces another one starts off) */
+  include: boolean
+  /** replaces this value (first/last name …) instead of being one more */
   replaces?: string
-  entry?: Entry
+  /** the address's parts; dropped when the address is edited by hand */
+  parts?: AddressParts
+  /** the value as it came from the vCard */
+  original: string
 }
 
 export type Plan = {
   card: ImportCard
-  /** contact id or 'new' (or 'skip' when importing a whole file) */
+  /** contact id, 'new' or 'skip' */
   target: string
   candidates: Candidate[]
-  /** the target was certain (same id/e-mail/phone, or opened from that contact) */
+  /** the target was certain (same id/e-mail/phone, or chosen by hand) */
   targetSure: boolean
+  fields: FieldChange[]
   conns: Conn[]
+  /** take the photo over */
   photo: boolean
 }
 
 export function planFor(doc: Y.Doc, card: ImportCard, fixedTarget?: string): Plan {
   const candidates = matchCard(doc, card)
-  let target: string
-  let targetSure: boolean
-  if (fixedTarget) {
-    target = fixedTarget
-    targetSure = true
-  } else {
+  let target = fixedTarget ?? 'new'
+  let targetSure = !!fixedTarget
+  if (!fixedTarget) {
     const [best, second] = candidates
     target = best && best.score >= LIKELY ? best.id : 'new'
     targetSure = !best || (best.score >= SURE && (!second || second.score < SURE))
-    if (!best) target = 'new'
   }
-  return { card, target, candidates, targetSure, conns: connsFor(doc, card, target), photo: !!card.card.photo }
+  return withTarget(doc, { card, target, candidates, targetSure, fields: [], conns: [], photo: false }, target, targetSure)
+}
+
+/** The plan for another contact: fields, connections and photo are worked out again. */
+export function withTarget(doc: Y.Doc, plan: Plan, target: string, sure = true): Plan {
+  const p = { ...plan, target, targetSure: sure }
+  return { ...p, fields: fieldChanges(doc, p), conns: connsFor(doc, p.card, target), photo: !!p.card.card.photo && !photoReplaces(doc, p) }
 }
 
 /** The connections of a card, each with its best match (recomputed when the target changes). */
@@ -406,9 +414,6 @@ export function connsFor(doc: Y.Doc, c: ImportCard, target: string): Conn[] {
   return conns
 }
 
-const LIST_TITLES: Record<ListKey, string> = { tel: 'Telefon', email: 'E-Mail', url: 'Webseite', adr: 'Adresse', date: 'Datum', social: 'Social Media' }
-const NAME_TITLES: Record<string, string> = { givenName: 'Vorname', familyName: 'Nachname', additionalName: 'Zweiter Vorname', prefix: 'Titel', suffix: 'Namenszusatz', nickname: 'Spitzname', name: 'Name' }
-
 const listNorm: Record<ListKey, (v: string) => string> = {
   tel: (v) => v.replace(/[^\d]/g, '').replace(/^(00|0)/, '').slice(-9) || v.trim(),
   email: (v) => v.trim().toLowerCase(),
@@ -431,10 +436,12 @@ function existingAdrLines(t: YThing) {
 }
 
 /** What the card adds to the contact (nothing that is already there). */
-export function fieldChanges(doc: Y.Doc, plan: Plan): FieldChange[] {
+export function fieldChanges(doc: Y.Doc, plan: Pick<Plan, 'card' | 'target'>): FieldChange[] {
   const c = plan.card.card
   const t = plan.target !== 'new' && plan.target !== 'skip' ? getThing(doc, plan.target) : undefined
   const out: FieldChange[] = []
+  let n = 0
+  const push = (f: Omit<FieldChange, 'id' | 'original' | 'include'> & { include?: boolean }) => out.push({ include: true, ...f, id: `f${n++}`, original: f.value })
   const nameKeys: string[] = c.kind === 'org' ? ['name'] : [...NAME_KEYS, 'nickname']
   for (const k of nameKeys) {
     const v = (k === 'name' ? c.org : k === 'nickname' ? c.nickname : c.name[k as (typeof NAME_KEYS)[number]]).trim()
@@ -442,25 +449,28 @@ export function fieldChanges(doc: Y.Doc, plan: Plan): FieldChange[] {
     const have = t ? propsOf(t, k).map(([, p]) => propValue(p).trim()) : []
     if (have.some((h) => h.toLowerCase() === v.toLowerCase())) continue
     const current = have.find(Boolean)
-    // a second nickname is just one more; another first or last name would replace it: ask
-    if (current && k !== 'nickname') out.push({ key: k, title: NAME_TITLES[k], value: v, sure: false, replaces: current })
-    else out.push({ key: k, title: NAME_TITLES[k], value: v, sure: true })
+    // a second nickname is just one more; another first or last name would replace it: off at first
+    if (current && k !== 'nickname') push({ key: k, value: v, replaces: current, include: false })
+    else push({ key: k, value: v })
   }
   for (const key of LIST_KEYS) {
-    const n = listNorm[key]
-    const have = new Set(t ? (key === 'adr' ? existingAdrLines(t) : propsOf(t, key).map(([, p]) => n(propValue(p)))) : [])
+    const norm = listNorm[key]
+    const have = new Set(t ? (key === 'adr' ? existingAdrLines(t) : propsOf(t, key).map(([, p]) => norm(propValue(p)))) : [])
     for (const e of c.lists[key]) {
-      const shown = key === 'adr' ? adrLine(e) : e.value
-      const k = n(key === 'adr' ? [shown, ...Object.values(e.parts ?? {})].join(' ') : e.value)
-      if (key === 'adr' ? isSameAdr(have, e) : have.has(k)) continue
-      have.add(k)
-      out.push({ key, title: e.label ? `${LIST_TITLES[key]} (${e.label})` : LIST_TITLES[key], value: shown, sure: true, entry: e })
+      if (key === 'adr' ? isSameAdr(have, e) : have.has(norm(e.value))) continue
+      if (key === 'adr') {
+        have.add(norm(adrLine(e)))
+        push({ key, value: adrLine(e), label: e.label, parts: e.parts && hasParts(e.parts) ? e.parts : undefined })
+      } else {
+        have.add(norm(e.value))
+        push({ key, value: e.value, label: e.label })
+      }
     }
   }
   // a person's position without a company: kept as a plain field, as before
-  if (c.kind === 'person' && c.title && !c.org && !(t && propsOf(t, 'title').some(([, p]) => propValue(p).trim() === c.title))) out.push({ key: 'title', title: 'Position', value: c.title, sure: true })
+  if (c.kind === 'person' && c.title && !c.org && !(t && propsOf(t, 'title').some(([, p]) => propValue(p).trim() === c.title))) push({ key: 'title', value: c.title })
   const notes = t ? propsOf(t, 'note').map(([, p]) => normName(propValue(p))) : []
-  for (const note of plan.card.notes) if (!notes.some((h) => h.includes(normName(note)))) out.push({ key: 'note', title: 'Notiz', value: note, sure: true })
+  for (const note of plan.card.notes) if (!notes.some((h) => h.includes(normName(note)))) push({ key: 'note', value: note })
   return out
 }
 
@@ -472,20 +482,10 @@ function isSameAdr(have: Set<string>, e: Entry) {
   return [...have].some((h) => words.length > 0 && words.every((w) => h.includes(w)))
 }
 
-/** whether the photo replaces a current one (then it's a choice, off by default) */
-export const photoReplaces = (doc: Y.Doc, plan: Plan) => !!plan.card.card.photo && plan.target !== 'new' && !!currentPhoto(getThing(doc, plan.target))
-
-/** Nothing to ask: the contact is certain, there are no connections and nothing would be replaced. */
-export const isSure = (doc: Y.Doc, plan: Plan) => plan.targetSure && !plan.conns.length && fieldChanges(doc, plan).every((f) => f.sure) && !photoReplaces(doc, plan)
+/** whether the photo replaces a current one (then it starts off; the old one stays in the photo list) */
+export const photoReplaces = (doc: Y.Doc, plan: Pick<Plan, 'card' | 'target'>) => !!plan.card.card.photo && plan.target !== 'new' && !!currentPhoto(getThing(doc, plan.target))
 
 // ------------------------------------------------------------------ apply
-
-export type Decisions = {
-  /** keys of not-sure field changes that were ticked (`${key}|${value}`) */
-  fields: Set<string>
-  photo: boolean
-}
-export const changeKey = (f: FieldChange) => `${f.key}|${f.value}`
 
 export type Applied = { id: string; created: boolean; fields: number; links: number; photo?: { blob: Blob } }
 
@@ -498,12 +498,12 @@ const splitFullName = (name: string) => {
  * Apply plans: first every contact's fields (so contacts made from the file exist), then the
  * connections. Photos come back to be stored (async).
  */
-export function applyPlans(doc: Y.Doc, user: string, plans: Plan[], ds: Decisions[]): Applied[] {
+export function applyPlans(doc: Y.Doc, user: string, plans: Plan[]): Applied[] {
   const done: (Applied | null)[] = []
   const byFileUid = new Map<string, string>()
   doc.transact(() => {
-    plans.forEach((p, i) => {
-      const r = applyFields(doc, user, p, ds[i])
+    plans.forEach((p) => {
+      const r = applyFields(doc, user, p)
       done.push(r)
       if (r && p.card.uid) byFileUid.set(p.card.uid, r.id)
     })
@@ -515,28 +515,29 @@ export function applyPlans(doc: Y.Doc, user: string, plans: Plan[], ds: Decision
   return done.filter((r): r is Applied => !!r)
 }
 
-function applyFields(doc: Y.Doc, user: string, plan: Plan, d: Decisions): Applied | null {
+function applyFields(doc: Y.Doc, user: string, plan: Plan): Applied | null {
   if (plan.target === 'skip') return null
-  const changes = fieldChanges(doc, plan)
   let res: Applied | null = null
   doc.transact(() => {
     const created = plan.target === 'new'
     const id = created ? createThing(doc, user, plan.card.card.kind === 'org' ? KIND.org : KIND.person) : plan.target
     const t = getThing(doc, id)!
     let fields = 0
-    for (const f of changes) {
-      if (!f.sure && !d.fields.has(changeKey(f))) continue
+    for (const f of plan.fields) {
+      const value = f.value.trim()
+      if (!f.include || !value) continue
       fields++
-      if (f.replaces) setVal(doc, user, t, f.key, f.value)
-      else if (f.key === 'note') addProp(doc, user, t, 'note', { value: f.value, text: true })
-      else if (f.key === 'adr' && f.entry) {
-        const parts = f.entry.parts && hasParts(f.entry.parts) ? f.entry.parts : undefined
-        addProp(doc, user, t, 'adr', { value: parts ? '' : f.value, label: f.entry.label?.trim() || undefined, extra: (parts ?? {}) as Record<string, string> })
-      } else addProp(doc, user, t, f.key, { value: f.value, label: f.entry?.label?.trim() || undefined })
+      const label = f.label?.trim() || undefined
+      if (f.replaces) setVal(doc, user, t, f.key, value)
+      else if (f.key === 'note') addProp(doc, user, t, 'note', { value, text: true })
+      else if (f.key === 'adr') {
+        // an address edited by hand is its text; untouched, its parts (the app formats them)
+        const parts = f.parts && value === f.original ? f.parts : undefined
+        addProp(doc, user, t, 'adr', { value: parts ? '' : value, label, extra: (parts ?? {}) as Record<string, string> })
+      } else addProp(doc, user, t, f.key, { value, label })
     }
     const photo = plan.card.card.photo
-    const wantPhoto = !!photo && (photoReplaces(doc, plan) ? d.photo : true)
-    res = { id, created, fields, links: 0, photo: wantPhoto && photo ? { blob: new Blob([photo.data as BlobPart], { type: photo.mime }) } : undefined }
+    res = { id, created, fields, links: 0, photo: plan.photo && photo ? { blob: new Blob([photo.data as BlobPart], { type: photo.mime }) } : undefined }
   })
   return res
 }
@@ -566,31 +567,26 @@ function applyConns(doc: Y.Doc, user: string, id: string, conns: Conn[], byFileU
   return links
 }
 
-/** Default decisions: only what is sure. */
-export const defaultDecisions = (): Decisions => ({ fields: new Set(), photo: false })
-
-
 // ------------------------------------------------------------------ running it
 
-export type ImportRequest = { plans: Plan[]; cards: ImportCard[]; fixedTarget?: string }
+export type ImportRequest = { plans: Plan[]; cards: ImportCard[] }
 
-/** Read a file into plans. With a contact: the card that fits it best (a file can hold several). */
-export function prepareImport(doc: Y.Doc, text: string, fixedTarget?: string): ImportRequest | string {
+/** Read a file: every card with its best match. */
+export function prepareImport(doc: Y.Doc, text: string): ImportRequest | string {
   const cards = parseFile(text)
   if (!cards.length) return 'Keine vCard in der Datei gefunden.'
-  if (fixedTarget) {
-    const score = (c: ImportCard) => matchCard(doc, c).find((x) => x.id === fixedTarget)?.score ?? 0
-    const best = cards.length === 1 ? cards[0] : [...cards].sort((a, b) => score(b) - score(a))[0]
-    return { cards, fixedTarget, plans: [planFor(doc, best, fixedTarget)] }
-  }
   return { cards, plans: cards.map((c) => planFor(doc, c)) }
 }
 
-export const decisionsFor = (doc: Y.Doc, p: Plan): Decisions => ({ fields: new Set(), photo: !photoReplaces(doc, p) })
+/** Cards of a file, the one most like a contact first. */
+export function cardsByMatch(doc: Y.Doc, cards: ImportCard[], id: string) {
+  const score = (c: ImportCard) => matchCard(doc, c).find((x) => x.id === id)?.score ?? 0
+  return cards.map((c) => ({ c, score: score(c) })).sort((a, b) => b.score - a.score)
+}
 
 /** Apply plans, then store their photos. Returns a short summary. */
-export async function runImport(doc: Y.Doc, user: string, plans: Plan[], decisions: Decisions[]): Promise<string> {
-  const done = applyPlans(doc, user, plans, decisions)
+export async function runImport(doc: Y.Doc, user: string, plans: Plan[]): Promise<string> {
+  const done = applyPlans(doc, user, plans)
   let photos = 0
   for (const r of done) {
     if (!r.photo) continue
@@ -612,17 +608,5 @@ export async function runImport(doc: Y.Doc, user: string, plans: Plan[], decisio
     links && `${links} ${links === 1 ? 'Verbindung' : 'Verbindungen'}`,
     photos && `${photos} ${photos === 1 ? 'Foto' : 'Fotos'}`,
   ].filter(Boolean)
-  return fields || links || photos || created ? `Aus vCard übernommen: ${parts.join(', ')}` : 'Die vCard enthält nichts Neues.'
+  return parts.length ? `Aus vCard übernommen: ${parts.join(', ')}` : 'Die vCard enthält nichts Neues.'
 }
-
-/**
- * Read the file and import right away when nothing is uncertain; otherwise hand back the request
- * for the dialog.
- */
-export async function startImport(doc: Y.Doc, user: string, file: File, fixedTarget?: string): Promise<{ message?: string; request?: ImportRequest }> {
-  const req = prepareImport(doc, await file.text(), fixedTarget)
-  if (typeof req === 'string') return { message: req }
-  if (req.plans.every((p) => isSure(doc, p))) return { message: await runImport(doc, user, req.plans, req.plans.map((p) => decisionsFor(doc, p))) }
-  return { request: req }
-}
-

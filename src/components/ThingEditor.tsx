@@ -55,8 +55,8 @@ import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
-import { startImport, type ImportRequest } from '@/model/vcardImport'
-import { VCardImportDialog } from './VCardImport'
+import { planFor, prepareImport, type ImportRequest } from '@/model/vcardImport'
+import { CardChooserDialog, VCardImportDialog } from './VCardImport'
 
 type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[][]; quickAdd: string[] }
 const LAYOUTS: Record<string, Layout> = {
@@ -260,7 +260,8 @@ export function ThingEditor({ id }: { id: string }) {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [orgOpen, setOrgOpen] = useState(false)
   const vcfRef = useRef<HTMLInputElement>(null)
-  const [importReq, setImportReq] = useState<ImportRequest | null>(null)
+  const [importReq, setImportReq] = useState<{ request: ImportRequest; single: boolean } | null>(null)
+  const [chooser, setChooser] = useState<ImportRequest | null>(null)
   const [importNote, setImportNote] = useState('')
   useEffect(() => {
     if (!importNote) return
@@ -323,9 +324,10 @@ export function ThingEditor({ id }: { id: string }) {
             const f = e.target.files?.[0]
             e.target.value = ''
             if (!f) return
-            const { message, request } = await startImport(doc, user, f, id)
-            if (message) setImportNote(message)
-            if (request) setImportReq(request)
+            const req = prepareImport(doc, await f.text())
+            if (typeof req === 'string') setImportNote(req)
+            else if (req.cards.length === 1) setImportReq({ single: true, request: { cards: req.cards, plans: [planFor(doc, req.cards[0], id)] } })
+            else setChooser(req)
           }}
         />
       </div>
@@ -415,7 +417,22 @@ export function ThingEditor({ id }: { id: string }) {
         Geändert {fmtTime(t.get('updatedAt'))} von {whoName(doc, t.get('updatedBy'))}
       </p>
 
-      {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={setImportNote} />}
+      {chooser && (
+        <CardChooserDialog
+          request={chooser}
+          contactId={id}
+          onClose={() => setChooser(null)}
+          onPick={(card) => {
+            setChooser(null)
+            setImportReq({ single: true, request: { cards: chooser.cards, plans: [planFor(doc, card, id)] } })
+          }}
+          onAll={() => {
+            setChooser(null)
+            setImportReq({ single: false, request: chooser })
+          }}
+        />
+      )}
+      {importReq && <VCardImportDialog request={importReq.request} single={importReq.single} onClose={() => setImportReq(null)} onDone={setImportNote} />}
       <PhotoDialog thing={t} open={photoOpen} onOpenChange={setPhotoOpen} />
       <HistoryDialog thingId={id} open={historyOpen} onOpenChange={setHistoryOpen} />
       {!isOrg && <OrgLinkDialog personId={id} open={orgOpen} onOpenChange={setOrgOpen} />}
