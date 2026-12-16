@@ -181,8 +181,9 @@ html, body, #root { height: 100%; }
     inset: 0;
     z-index: 40;
     pointer-events: none;
-    border-radius: 16px;
-    box-shadow: 0 0 0 24px #000;
+    /* concentric with the list card: its 1rem radius + its 0.75rem distance from the edge */
+    border-radius: 28px;
+    box-shadow: 0 0 0 40px #000;
   }
 }
 
