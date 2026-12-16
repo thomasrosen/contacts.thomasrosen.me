@@ -124,7 +124,7 @@ const EditorPanel = memo(function EditorPanel() {
   if (selection.kind === 'none') return null
   return (
     <div className={cn('flex h-full flex-col bg-muted', compact && 'pr-(--safe-r) pl-(--safe-l)')}>
-      <div className="flex shrink-0 items-center px-2 pt-[max(0.5rem,calc(var(--safe-t)+var(--blur-gap)))] pb-1">
+      <div className="flex shrink-0 items-center px-2 pt-[max(0.5rem,var(--safe-t))] pb-1">
         {compact ? (
           <Button
             variant="ghost"
@@ -285,6 +285,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     const color = darkTop ? '#03050c' : !dark ? '#ffffff' : compact && listOpen ? '#000000' : '#0a0a0a'
     document.documentElement.style.backgroundColor = darkTop || dark ? color : ''
     document.body.style.backgroundColor = darkTop || dark ? color : ''
+    // the rounded corners of the installed app (index.css, .app-corners) in the same colour
+    document.documentElement.style.setProperty('--page-bg', color)
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement('meta')
@@ -429,14 +431,14 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             style={
               {
                 // the toolbars of graph and map: below the floating header on the phone
-                '--toolbar-top': compact ? 'calc(var(--safe-t) + var(--blur-gap) + 4.25rem)' : 'var(--edge-t)',
+                '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'var(--edge-t)',
                 // desktop: the list floats above the left part; graph and map buttons start next to it
                 '--pane-l': !compact && listOpen ? 'var(--list-w)' : '0px',
               } as React.CSSProperties
             }
           >
             {compact && !listOpen && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+var(--blur-gap)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
                 {/* graph and map run up under the status bar, edge to edge, without a band over them */}
                 <AppHeader presence={presence} floating onMessage={setNote} />
                 {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
@@ -465,6 +467,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               <EditorPanel />
             </aside>
           )}
+          <div className="app-corners" aria-hidden />
         </div>
       )}
       <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />

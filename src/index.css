@@ -154,12 +154,36 @@ html, body, #root { height: 100%; }
 }
 
 /*
- * Installed app (black-translucent): iOS 26/27 lays a blur under the status bar that cannot be
- * turned off; UI near the top keeps this much more distance so it is not inside the blur.
+ * Installed app on a phone: iOS now paints a solid band (in the page colour) under the status bar.
+ * Small rounded corners at the four corners of the content, in the same colour, frame graph and
+ * map like a window below that band. --page-bg is set in App.tsx together with theme-color.
  */
-:root { --blur-gap: 0px; }
-@media (display-mode: standalone) {
-  :root { --blur-gap: 1.25rem; }
+.app-corners { display: none; }
+@media (display-mode: standalone) and (pointer: coarse) {
+  .app-corners {
+    display: block;
+    position: fixed;
+    inset: var(--safe-t) 0 0 0;
+    z-index: 40;
+    pointer-events: none;
+    border-radius: 12px;
+    box-shadow: 0 0 0 max(24px, var(--safe-t)) var(--page-bg, var(--background));
+  }
+}
+/*
+ * Installed app in full screen on the desktop (main.tsx sets data-fullscreen): the corners of the
+ * screen itself, black like the bezel and the band beside the camera notch.
+ */
+@media (pointer: fine) {
+  html[data-fullscreen] .app-corners {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    border-radius: 16px;
+    box-shadow: 0 0 0 24px #000;
+  }
 }
 
 /*
