@@ -6,7 +6,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { facetParts, type AdrFacet } from '@/model/address'
 import { computeDashboard, type Bucket, type PlaceBucket } from '@/model/dashboard'
-import { collator, displayName, getThing, isDeleted, kindOf, liveCategories, liveThings } from '@/model/ops'
+import { collator, displayName, getThing, isDeleted, kindOf, liveCategories, liveLinks, liveThings, linksOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { ALL_SCOPE, computeStats, scopeOf, type StatsScope } from '@/model/stats'
 import { Dot } from './Categories'
@@ -406,15 +406,11 @@ function FocusPicker({ focus, onChange }: { focus: string | null; onChange: (id:
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        className={cn(
-          'flex h-10 max-w-full min-w-0 items-center gap-2 rounded-full bg-card pr-3 text-sm ring-1 ring-foreground/[0.09] transition-colors hover:bg-foreground/[0.04]',
-          current ? 'pl-1' : 'pl-3.5',
-        )}
-      >
+      {/* an organisation's square picture sits a little further in, so its corners follow the round button */}
+      <PopoverTrigger className={cn(pickerButton, !current ? 'pl-3.5' : kindOf(current) === KIND.org ? 'pl-1.5' : 'pl-1')}>
         {current ? (
           <>
-            <ThingAvatar thing={current} size={32} />
+            <ThingAvatar thing={current} size={kindOf(current) === KIND.org ? 28 : 32} />
             <span className="truncate">
               <span className="text-muted-foreground">verbunden mit </span>
               <span className="font-medium">{focus === user ? 'dir' : displayName(current)}</span>
@@ -475,30 +471,73 @@ function PickRow({ active, onClick, children }: { active: boolean; onClick: () =
   )
 }
 
-/** Kinds of connection that count: none chosen = all; one click adds or removes a kind. */
-function CategoryChips({ cats, onChange }: { cats: string[]; onChange: (cats: string[]) => void }) {
-  const { doc } = useApp()
+/** The look of both pickers above the numbers: white like the tiles below, round. */
+const pickerButton =
+  'flex h-10 max-w-full min-w-0 items-center gap-2 rounded-full bg-card pr-3 text-sm ring-1 ring-foreground/[0.07] outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:ring-foreground/25 data-[popup-open]:bg-foreground/[0.03]'
+
+/**
+ * Kinds of connection that count (none chosen = all), in a dropdown. With a person or
+ * organisation chosen, the kinds they have come first (with how many), then the others; each
+ * part alphabetical. The choice stays when another person is chosen.
+ */
+function CategoryPicker({ cats, focus, onChange }: { cats: string[]; focus: string | null; onChange: (cats: string[]) => void }) {
+  const { doc, user } = useApp()
   const all = liveCategories(doc)
-  const chip = (on: boolean) =>
-    cn(
-      'flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors',
-      on ? 'bg-foreground text-background' : 'bg-card text-foreground ring-1 ring-foreground/[0.09] hover:bg-foreground/[0.04]',
-    )
+  const counts = new Map<string, number>()
+  for (const l of focus ? linksOf(doc, focus) : liveLinks(doc)) counts.set(l.category, (counts.get(l.category) ?? 0) + 1)
+  const byLabel = (a: { label: string }, b: { label: string }) => collator.compare(a.label, b.label)
+  const used = all.filter((c) => counts.has(c.id)).sort(byLabel)
+  const unused = all.filter((c) => !counts.has(c.id)).sort(byLabel)
+  const chosen = all.filter((c) => cats.includes(c.id))
+  const toggle = (id: string) => onChange(cats.includes(id) ? cats.filter((x) => x !== id) : [...cats, id])
+  const focusName = focus ? (focus === user ? 'dir' : displayName(getThing(doc, focus))) : ''
+  const row = (c: (typeof all)[number]) => (
+    <PickRow key={c.id} active={cats.includes(c.id)} onClick={() => toggle(c.id)}>
+      <span className="flex size-7 shrink-0 items-center justify-center">
+        <Dot color={c.color} />
+      </span>
+      <span className="min-w-0 flex-1 truncate">{c.label}</span>
+      {counts.has(c.id) && <span className="text-xs text-muted-foreground tabular-nums">{fmt(counts.get(c.id)!)}</span>}
+    </PickRow>
+  )
   return (
-    // phone: one row that scrolls sideways; wider: wraps
-    <div className="-mx-(--edge-l) flex gap-1.5 overflow-x-auto px-(--edge-l) pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-      <button type="button" className={chip(!cats.length)} onClick={() => onChange([])}>
-        Alle Verbindungen
-      </button>
-      {all.map((c) => {
-        const on = cats.includes(c.id)
-        return (
-          <button key={c.id} type="button" aria-pressed={on} className={chip(on)} onClick={() => onChange(on ? cats.filter((x) => x !== c.id) : [...cats, c.id])}>
-            <Dot color={c.color} /> {c.label}
-          </button>
-        )
-      })}
-    </div>
+    <Popover>
+      <PopoverTrigger className={cn(pickerButton, 'pl-3.5')}>
+        {chosen.length === 1 ? (
+          <>
+            <Dot color={chosen[0].color} />
+            <span className="truncate font-medium">{chosen[0].label}</span>
+          </>
+        ) : chosen.length > 1 ? (
+          <>
+            {/* the colours of the chosen kinds, overlapping */}
+            <span className="flex shrink-0 -space-x-1">
+              {chosen.slice(0, 5).map((c) => (
+                <span key={c.id} className="size-3 rounded-full ring-2 ring-card" style={{ background: c.color }} />
+              ))}
+            </span>
+            <span className="truncate font-medium">Verbindungsarten wählen</span>
+          </>
+        ) : (
+          <span className="truncate font-medium">Alle Verbindungsarten</span>
+        )}
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 max-w-[calc(100vw-1.5rem)] gap-0 p-1.5">
+        <div className="max-h-[min(24rem,60svh)] overflow-y-auto overscroll-contain">
+          <PickRow active={!cats.length} onClick={() => onChange([])}>
+            <span className="flex size-7 shrink-0 items-center justify-center">
+              <span className="size-2.5 rounded-full ring-1 ring-foreground/30" />
+            </span>
+            <span className="flex-1">Alle Verbindungsarten</span>
+          </PickRow>
+          {used.length > 0 && <p className="px-1.5 pt-2.5 pb-1 text-xs text-muted-foreground">{focus ? `Bei ${focusName}` : 'Verwendet'}</p>}
+          {used.map(row)}
+          {unused.length > 0 && <p className="px-1.5 pt-2.5 pb-1 text-xs text-muted-foreground">{used.length ? 'Weitere' : 'Verbindungsarten'}</p>}
+          {unused.map(row)}
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -552,16 +591,16 @@ export function Dashboard() {
             <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
           </header>
 
-          <div className="mb-6 grid gap-2.5 px-1">
-            <div className="flex min-w-0 items-center gap-2">
+          <div className="mb-6 px-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <FocusPicker focus={scope.focus} onChange={(focus) => setScope({ ...scope, focus })} />
+              <CategoryPicker cats={scope.cats} focus={scope.focus} onChange={(cats) => setScope({ ...scope, cats })} />
               {!scoped.all && (
                 <button type="button" className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground" onClick={() => setScope(ALL_SCOPE)}>
                   <X className="size-3.5" /> Zurücksetzen
                 </button>
               )}
             </div>
-            <CategoryChips cats={scope.cats} onChange={(cats) => setScope({ ...scope, cats })} />
           </div>
 
           <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
