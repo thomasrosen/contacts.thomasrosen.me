@@ -243,7 +243,7 @@ function DateRow({ label, value, placeholder, onChange, comment, onComment, appr
     <div className="group/ff">
       <div className="flex items-center gap-2">
         <span className="w-8 shrink-0 text-sm text-muted-foreground">{label}</span>
-        <PartialDateInput value={value} placeholder={placeholder} onChange={onChange} approx={approx} onApprox={onApprox} />
+        <PartialDateInput value={value} placeholder={placeholder} onChange={onChange} approx={approx} onApprox={onApprox} later={label === 'Von'} />
         <CommentToggle has={!!comment} onClick={() => setOpen(true)} />
       </div>
       <div className="pl-8">

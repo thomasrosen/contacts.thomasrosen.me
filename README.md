@@ -20,7 +20,7 @@ Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Pers
 
 ## Ungefähre Daten
 
-Hinter Von und Bis (Verbindungen und Adressen) sitzt ein kleines „≈“-Menü: genau, oder das echte Datum liegt bis zu 1, 2, 5, 10, 15, 20, 25, 50 oder 100 Jahre vor dem eingetragenen. Gespeichert als Zahl der Jahre: bei Verbindungen als `approx` am Datums-Feld `start`/`end`, bei Adressen als `startApprox`/`endApprox` (`src/model/period.ts`). Der Zeitraum zeigt dann die Spanne („2015 – 2012…2022 · bis zu 7 Jahre“). Eine Verbindung gilt als vorbei, sobald das eingetragene Bis-Datum erreicht ist; „irgendwann vor jetzt vorbei“ ist also Bis = dieses Jahr mit ≈.
+Hinter Von und Bis (Verbindungen und Adressen) sitzt ein kleines „≈“-Menü: genaue Angabe, oder bis zu 1, 2, 5, 10, 15, 20, 25, 50 oder 100 Jahre ungenau. Von ist das früheste, Bis das späteste Datum: das echte liegt bis zu N Jahre danach bzw. davor. Gespeichert als Zahl der Jahre: bei Verbindungen als `approx` am Datums-Feld `start`/`end`, bei Adressen als `startApprox`/`endApprox` (`src/model/period.ts`). Der Zeitraum zeigt dann die Spanne („2015…2020 – 2015…2022 · bis zu 7 Jahre“). Eine Verbindung gilt als vorbei, sobald das eingetragene Bis-Datum erreicht ist; „irgendwann vor jetzt vorbei“ ist also Bis = dieses Jahr mit ≈.
 
 ## Verwandtschaftsgrad
 
