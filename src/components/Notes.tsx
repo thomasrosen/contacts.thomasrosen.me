@@ -26,7 +26,7 @@ function useNoteText(prop: YProp | undefined) {
 }
 
 /**
- * A note in the person's card: only its first three lines, never editable here. A click opens
+ * A note in the person's card: only its first five lines, never editable here. A click opens
  * the note in a dialog, where it is edited.
  */
 export function NotePreview({ thing, propId, prop, removable, placeholder, onOpen }: { thing: YThing; propId: string; prop: YProp; removable: boolean; placeholder: string; onOpen: () => void }) {
@@ -46,11 +46,11 @@ export function NotePreview({ thing, propId, prop, removable, placeholder, onOpe
   return (
     <div className="flex items-start gap-2 px-3 py-1">
       {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
-      <button className="min-w-0 flex-1 cursor-text py-2 text-left text-sm" onClick={onOpen}>
-        <p ref={box} className={text.trim() ? 'line-clamp-3 break-words whitespace-pre-wrap' : 'text-muted-foreground/60'}>
+      <button className="group min-w-0 flex-1 cursor-text py-2 text-left text-sm" onClick={onOpen}>
+        <p ref={box} className={text.trim() ? 'line-clamp-5 break-words whitespace-pre-wrap' : 'text-muted-foreground/60'}>
           {text.trim() ? text : placeholder}
         </p>
-        {cut && <span className="mt-0.5 block text-xs font-medium text-primary">Mehr anzeigen</span>}
+        {cut && <span className="mt-2 inline-block cursor-pointer text-xs font-medium text-primary opacity-60 transition-opacity group-hover:opacity-100">Mehr anzeigen</span>}
       </button>
       <InfoButton prop={prop} thing={thing} fieldKey="note" />
     </div>
@@ -70,7 +70,7 @@ export function NoteDialog({ thing, propId, placeholder, onClose }: { thing: YTh
       <DialogContent
         showCloseButton={false}
         // phone: the whole screen; wider screens: a large centred window
-        className="flex flex-col gap-0 p-0 max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-0 max-sm:rounded-none max-sm:pt-[var(--safe-t)] max-sm:ring-0 sm:max-h-[min(85dvh,48rem)] sm:max-w-2xl"
+        className="flex flex-col gap-0 p-0 max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-0 max-sm:rounded-none max-sm:pt-[var(--safe-t)] max-sm:ring-0 sm:h-[calc(100dvh-3rem)] sm:max-w-2xl"
       >
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-3 pb-1">
           <DialogClose
@@ -80,8 +80,9 @@ export function NoteDialog({ thing, propId, placeholder, onClose }: { thing: YTh
           >
             <XIcon className="size-5" />
           </DialogClose>
-          <DialogTitle className="max-w-[60vw] truncate text-center text-xs font-normal text-muted-foreground sm:max-w-md">
-            Notiz zu {displayName(thing)}
+          <DialogTitle className="min-w-0 text-center font-normal">
+            <span className="block text-xs text-muted-foreground">Notiz zu</span>
+            <span className="block max-w-[60vw] truncate text-base font-semibold sm:max-w-md">{displayName(thing)}</span>
           </DialogTitle>
           <span />
         </div>
