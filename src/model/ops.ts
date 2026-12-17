@@ -406,7 +406,9 @@ export function setCore(doc: Y.Doc, id: string, on: boolean) {
 
 // ---------------------------------------------------------------- photos
 
-export type PhotoInfo = { id: string; addedAt: number; addedBy: string; current: boolean }
+/** Where a photo came from when it was loaded automatically from a social media profile. */
+export type PhotoSource = { service: string; user: string; propId: string }
+export type PhotoInfo = { id: string; addedAt: number; addedBy: string; current: boolean; source?: PhotoSource }
 
 const photosMap = (t: YThing) => {
   let m = t.get('photos') as Y.Map<Y.Map<unknown>> | undefined
@@ -422,7 +424,7 @@ export function photosOf(t: YThing | undefined): PhotoInfo[] {
   const current = currentPhoto(t)
   return [...(m?.entries() ?? [])]
     .filter(([, p]) => !p.get('deletedAt'))
-    .map(([id, p]) => ({ id, addedAt: p.get('addedAt') as number, addedBy: p.get('addedBy') as string, current: id === current }))
+    .map(([id, p]) => ({ id, addedAt: p.get('addedAt') as number, addedBy: p.get('addedBy') as string, current: id === current, source: p.get('source') as PhotoSource | undefined }))
     .sort((a, b) => b.addedAt - a.addedAt)
 }
 export const currentPhoto = (t: YThing | undefined) => {
@@ -431,15 +433,22 @@ export const currentPhoto = (t: YThing | undefined) => {
   return id && m && !m.get('deletedAt') ? id : undefined
 }
 
-export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string) {
+/** Adds a photo; `select: false` keeps the current one (e.g. a photo preloaded from social media). */
+export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { select?: boolean; source?: PhotoSource } = {}) {
   doc.transact(() => {
     const info = new Y.Map<unknown>()
     photosMap(t).set(photoId, info)
     info.set('addedAt', Date.now())
     info.set('addedBy', user)
-    t.set('photo', photoId)
+    if (opts.source) info.set('source', opts.source)
+    if (opts.select ?? true) t.set('photo', photoId)
     stamp(t, user)
   })
+}
+
+/** The newest photo preloaded for this social media entry and username, if any. */
+export function socialPhotoOf(t: YThing, propId: string, service: string, username: string) {
+  return photosOf(t).find((p) => p.source?.propId === propId && p.source.service === service && p.source.user === username)
 }
 export function selectPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string | null) {
   doc.transact(() => {
