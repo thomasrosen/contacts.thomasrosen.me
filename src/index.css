@@ -135,6 +135,16 @@
     }
 }
 html, body, #root { height: 100%; }
+/*
+ * iPhone and iPad: iOS draws the page only as far down as the root element reaches. At 100%
+ * (= the small viewport) the installed app opens one status bar short and keeps a band at the
+ * bottom, and Safari leaves the strip under its bottom bar empty. At 100vh (= the full screen in
+ * the installed app, the large viewport in Safari) iOS grows the app to the whole screen and
+ * draws under Safari's bar too. See github.com/LivingSparks10/ios-pwa-status-bar-gap.
+ */
+@supports (-webkit-touch-callout: none) {
+  html, body { height: 100vh; }
+}
 
 /*
  * iPhone: notch/Dynamic Island, home indicator and the rounded corners in landscape
@@ -195,11 +205,6 @@ html, body, #root { height: 100%; }
  * by the difference.
  */
 .app-frame { position: fixed; inset: 0; }
-/* the iPhone sometimes reports a viewport shorter than the screen (main.tsx sets --app-h then) */
-@media (display-mode: standalone) {
-  .app-frame { bottom: auto; height: var(--app-h, 100%); }
-  .app-corners { bottom: auto; height: calc(var(--app-h, 100%) - var(--safe-t)); }
-}
 @supports (-webkit-touch-callout: none) {
   @media not all and (display-mode: standalone) {
     html, body { overflow: hidden; }
