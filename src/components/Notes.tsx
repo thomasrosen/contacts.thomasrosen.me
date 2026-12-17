@@ -57,7 +57,7 @@ export function NotePreview({ thing, propId, prop, removable, placeholder, onOpe
   )
 }
 
-/** The place to edit a note: wider than the card, saved as you type, closed with "Schließen". */
+/** The place to edit a note: full screen on a phone, a wide window elsewhere; saved as you type, closed top left. */
 export function NoteDialog({ thing, propId, placeholder, onClose }: { thing: YThing; propId: string | null; placeholder: string; onClose: () => void }) {
   const { doc, user } = useApp()
   // keep the last note while the dialog fades out
@@ -67,19 +67,25 @@ export function NoteDialog({ thing, propId, placeholder, onClose }: { thing: YTh
   const value = prop?.get('value')
   return (
     <Dialog open={!!propId} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="flex max-h-[min(85dvh,48rem)] flex-col gap-0 p-0 sm:max-w-2xl">
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3 py-2">
-          <span />
-          <DialogTitle className="text-center font-normal">
-            <span className="block text-[11px] text-muted-foreground">Notiz zu</span>
-            <span className="block text-sm">{displayName(thing)}</span>
-          </DialogTitle>
-          <DialogClose className="flex items-center gap-1 justify-self-end rounded-md px-2 py-1 text-sm text-primary hover:bg-muted">
-            <XIcon className="size-4" />
-            Schließen
+      <DialogContent
+        showCloseButton={false}
+        // phone: the whole screen; wider screens: a large centred window
+        className="flex flex-col gap-0 p-0 max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-0 max-sm:rounded-none max-sm:pt-[var(--safe-t)] max-sm:ring-0 sm:max-h-[min(85dvh,48rem)] sm:max-w-2xl"
+      >
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-3 pb-1">
+          <DialogClose
+            className="flex size-10 items-center justify-center justify-self-start rounded-full bg-muted text-foreground transition hover:bg-muted/70 active:scale-95"
+            aria-label="Schließen"
+            title="Schließen"
+          >
+            <XIcon className="size-5" />
           </DialogClose>
+          <DialogTitle className="max-w-[60vw] truncate text-center text-xs font-normal text-muted-foreground sm:max-w-md">
+            Notiz zu {displayName(thing)}
+          </DialogTitle>
+          <span />
         </div>
-        <div className="min-h-[40dvh] flex-1 overflow-y-auto px-4 pt-4 pb-6">
+        <div className="min-h-[40dvh] flex-1 overflow-y-auto px-4 pt-2 pb-[calc(var(--safe-b)+1.5rem)]">
           {value && typeof value === 'object' && shown ? (
             <Suspense fallback={<p className="py-2 text-sm whitespace-pre-wrap">{(value as Y.Text).toString()}</p>}>
               <NoteEditor
