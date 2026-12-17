@@ -18,6 +18,10 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 
 Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Personen an einer Adresse) öffnet ihr Kontextmenü (shadcn/Base UI `ContextMenu`, `src/components/ui/context-menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail (`src/components/PersonActions.tsx`). Ein Tipp neben das Menü schließt es nur. Am Computer wählt auch Cmd/Shift-Klick aus. Die Auswahl bleibt beim Wechsel zwischen Liste, Graph und Karte erhalten und steht unten links („3 ausgewählt“, antippen: verbinden oder zusammenführen); unten rechts immer „Neue Person“ (Organisationen kommen über eine Person dazu).
 
+## Ungefähre Daten
+
+Hinter Von und Bis (Verbindungen und Adressen) sitzt ein kleines „≈“-Menü: genaue Angabe, oder bis zu 1, 2, 5, 10, 15, 20, 25, 50 oder 100 Jahre ungenau. Von ist das früheste, Bis das späteste Datum: das echte liegt bis zu N Jahre danach bzw. davor. Gespeichert als Zahl der Jahre: bei Verbindungen als `approx` am Datums-Feld `start`/`end`, bei Adressen als `startApprox`/`endApprox` (`src/model/period.ts`). Der Zeitraum zeigt dann die Spanne („2015…2020 – 2015…2022 · bis zu 7 Jahre“). Eine Verbindung gilt als vorbei, sobald das eingetragene Bis-Datum erreicht ist; „irgendwann vor jetzt vorbei“ ist also Bis = dieses Jahr mit ≈.
+
 ## Verwandtschaftsgrad
 
 Sind zwei Personen ausgewählt (oder ihre Verbindung offen), zeigt „Verwandtschaft“, wie sie verwandt sind (`relationOf` in `src/model/kinship.ts`, Anzeige in `src/components/KinshipInfo.tsx`). Grundlage sind nur die Arten der Kategorien: Elternteil/Kind ergeben die Generationen, Geschwister-Verbindungen stehen für gemeinsame Eltern, Paar (nicht beendet) für angeheiratete Verwandte. Gesucht wird der nächste gemeinsame Vorfahre; daraus folgen Name (Elternteil, Enkelkind, Geschwister/Halbgeschwister, Onkel/Tante, Neffe/Nichte, Großonkel …, Cousin/Cousine n. Grades, versetzt) und Grad nach § 1589 BGB (Generationen hoch und wieder runter). Angeheiratet: ein Partner-Schritt (Schwiegerelternteil, Schwiegerkind, Schwager/Schwägerin, Stiefelternteil, Stiefkind, sonst „… (angeheiratet)“).

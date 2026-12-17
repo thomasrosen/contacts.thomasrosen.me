@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { COUNTRY_CODES, RAW_FORMATS } from './addressFormatData'
-import { formatPeriod } from './period'
+import { formatPeriod, parseApprox } from './period'
 import type { YProp } from './schema'
 
 /*
@@ -40,8 +40,10 @@ export const AREA_KEYS: AdrPartKey[] = ['neighbourhood', 'sublocality', 'cityDis
 export const ADR_FIELD_KEYS = [...ADR_PART_KEYS, 'start', 'end'] as const
 export type AdrFieldKey = (typeof ADR_FIELD_KEYS)[number]
 export const commentKey = (k: AdrFieldKey) => `${k}Comment` as const
+/** How approximate an address's start / end are: `startApprox` / `endApprox` on the address (years). */
+export const approxKey = (k: 'start' | 'end') => `${k}Approx` as const
 /** String attributes an address prop carries besides value/label/comment (kept in history, merge, restore). */
-export const ADR_EXTRA_KEYS = [...ADR_FIELD_KEYS, ...ADR_FIELD_KEYS.map(commentKey)] as const
+export const ADR_EXTRA_KEYS = [...ADR_FIELD_KEYS, ...ADR_FIELD_KEYS.map(commentKey), approxKey('start'), approxKey('end')] as const
 
 export const DEFAULT_COUNTRY = 'DE'
 
@@ -342,7 +344,8 @@ export function textMentions(facet: AdrFacet, wanted: AddressParts, text: string
   })
 }
 
-export const addressPeriod = (p: YProp) => formatPeriod((p.get('start') as string) ?? '', (p.get('end') as string) ?? '')
+export const addressPeriod = (p: YProp) =>
+  formatPeriod((p.get('start') as string) ?? '', (p.get('end') as string) ?? '', { start: parseApprox(p.get(approxKey('start')) as string), end: parseApprox(p.get(approxKey('end')) as string) })
 
 /** Extra attributes of a prop worth copying (merge, restore, history). */
 export function extraOf(p: Y.Map<unknown>): Record<string, string> {

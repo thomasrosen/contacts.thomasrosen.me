@@ -29,6 +29,7 @@ import {
   getThing,
   kindOf,
   linkEnded,
+  linkApprox,
   linkLabel,
   linkOf,
   linksOf,
@@ -151,7 +152,7 @@ function LinkDetails({ l, id, dot = true }: { l: Link; id: string; dot?: boolean
   const { doc } = useApp()
   const cat = categoryOf(doc, l.category)
   const label = linkLabel(cat, l, id)
-  const detail = [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'))].filter(Boolean).join(' · ')
+  const detail = [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
   return (
     <>
       <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">

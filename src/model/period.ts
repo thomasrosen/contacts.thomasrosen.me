@@ -6,7 +6,24 @@
  * - no start → only known when it ended
  * - neither  → no dates known
  * Missing parts count as the first (January, 1st) when calculating.
+ *
+ * A date can be approximate, stored next to it as a whole number of years (see APPROX_YEARS;
+ * none = exact). The dates stay the outer bounds of the period: an approximate end is the latest
+ * it can be, the real end lies up to that many years before ("Bis 2026, ≈ −25" = sometime between
+ * 2001 and 2026); an approximate start is the earliest, the real start lies up to that many
+ * years after it.
  */
+
+/** The steps offered for "up to … years earlier". */
+export const APPROX_YEARS = [1, 2, 5, 10, 15, 20, 25, 50, 100]
+
+export const parseApprox = (s: string | undefined) => {
+  const n = Number((s ?? '').trim())
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0
+}
+
+/** Approximation in years of the start and the end of a period (0 = exact). */
+export type PeriodApprox = { start?: number; end?: number }
 
 export type PartialDate = { y: number; m?: number; d?: number }
 
@@ -53,13 +70,27 @@ export function formatDuration(months: number) {
   return parts.join(' ') || 'unter 1 Monat'
 }
 
-/** "Juni 2026 – heute · 6 Monate", "2020 – 2022 · 2 Jahre", "bis Sept. 2025", or '' when unknown. */
-export function formatPeriod(startIso: string, endIso: string) {
+/** An end that may be approximate: "2026", or "2001…2026" when it lies up to 25 years before. */
+export const formatApproxEnd = (p: PartialDate, years = 0, notBefore?: number) => (years ? `${Math.max(p.y - years, notBefore ?? -Infinity)}…${formatPartialDate(p)}` : formatPartialDate(p))
+/** A start that may be approximate: "2010", or "2010…2015" when it lies up to 5 years after. */
+export const formatApproxStart = (p: PartialDate, years = 0, notAfter?: number) => (years ? `${formatPartialDate(p)}…${Math.min(p.y + years, notAfter ?? Infinity)}` : formatPartialDate(p))
+
+/**
+ * "Juni 2026 – heute · 6 Monate", "2020 – 2022 · 2 Jahre", "bis Sept. 2025", or '' when unknown.
+ * Approximate dates show their span ("2001…2026"); the length then is an upper bound ("bis zu …").
+ */
+export function formatPeriod(startIso: string, endIso: string, approx: PeriodApprox = {}) {
   const start = parsePartialDate(startIso), end = parsePartialDate(endIso)
   if (!start && !end) return ''
-  const range = start ? `${formatPartialDate(start)} – ${end ? formatPartialDate(end) : 'heute'}` : `bis ${formatPartialDate(end!)}`
+  const as = start ? approx.start ?? 0 : 0, ae = end ? approx.end ?? 0 : 0
+  const range = start
+    ? `${formatApproxStart(start, as, (end ?? nowPartial()).y)} – ${end ? formatApproxEnd(end, ae, start.y) : 'heute'}`
+    : `bis ${formatApproxEnd(end!, ae)}`
   const months = durationMonths(start, end)
-  return months !== null ? `${range} · ${formatDuration(months)}` : range
+  if (months === null) return range
+  // the dates are the outer bounds, so the real period can only be shorter
+  const bound = as || ae ? 'bis zu ' : ''
+  return `${range} · ${bound}${formatDuration(months)}`
 }
 
 /**
