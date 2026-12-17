@@ -16,7 +16,7 @@ const POINT_ZOOM: Record<string, number> = { house: 17.5, street: 16, area: 13, 
  * A small still picture of one place with what is around it (all from this device): the
  * building, street or outline is highlighted, a pin marks the spot.
  */
-export default function PlaceMap({ placeKey }: { placeKey: string }) {
+export default function PlaceMap({ placeKey, onMap }: { placeKey: string; onMap?: (map: maplibregl.Map | null) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const e = geoEntry(placeKey)
@@ -41,6 +41,7 @@ export default function PlaceMap({ placeKey }: { placeKey: string }) {
       else map.fitBounds([w, s, east, n], { padding: 24, maxZoom: cur.kind === 'house' ? 18 : 17, duration: 0 })
     }
     fit()
+    onMap?.(map)
     new maplibregl.Marker({ color: '#ff3b30', scale: 0.8 }).setLngLat(e.center).addTo(map)
     const off = onGeoChanged(() => {
       if (!map.isStyleLoaded()) return
@@ -56,8 +57,10 @@ export default function PlaceMap({ placeKey }: { placeKey: string }) {
       off()
       offDark()
       ro.disconnect()
+      onMap?.(null)
       map.remove()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placeKey])
   return (
     <div className="absolute inset-0">

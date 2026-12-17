@@ -4,6 +4,7 @@ import type YProvider from 'y-partyserver/provider'
 import type { AddressParts, AdrFacet } from '@/model/address'
 import type { Filter } from '@/model/filter'
 import type { Sync } from '@/model/sync'
+import type { MapCamera } from '@/components/mapCamera'
 
 /** origin: the person this one was just created from (its connection editor offers a way back) */
 /** adr: everyone sharing a part of an address (facet), opened from the address of `from` */
@@ -41,6 +42,11 @@ export type AppCtx = {
   setListOpen: (open: boolean) => void
   mainView: MainView
   setMainView: (v: MainView) => void
+  /**
+   * Switch to the big map, looking at `cam`. Phone: it grows out of `from` (the small map that
+   * was tapped) to the whole screen, and the panel above it closes.
+   */
+  openMap: (cam: MapCamera, from?: DOMRect) => void
   /**
    * The chosen people (Auswahl): picked by long press or Cmd/Shift click, kept across list, graph
    * and map until they are connected, merged or unpicked. Shown bottom left.

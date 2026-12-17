@@ -1,5 +1,6 @@
 import { ChevronDown, Download, Globe2, Loader2, MapPinOff, RefreshCw } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import type { Map as MLMap } from 'maplibre-gl'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
@@ -52,10 +53,13 @@ function LoadMenu({ target, label, variant }: { target: GeoTarget; label: string
 
 /** The picture of a place (with its surroundings) above the list of who is there, and how to load it. */
 export function PlacePanel({ facet, parts }: { facet: AdrFacet; parts: AddressParts }) {
-  const { setMainView, setListOpen, compact } = useApp()
+  const { openMap } = useApp()
+  const mapRef = useRef<MLMap | null>(null)
   useGeoVersion()
   const target = targetOf(facet, parts)
   const loading = useLoading(target?.key)
+  // the big map is a separate chunk: fetch it now, so a tap on the small map opens it at once
+  useEffect(() => void import('./WorldMap'), [])
   if (!target) return null
   const entry = geoEntry(target.key)
   const shown = entry && !entry.missing
@@ -67,13 +71,15 @@ export function PlacePanel({ facet, parts }: { facet: AdrFacet; parts: AddressPa
           <button
             className="absolute inset-0 cursor-pointer"
             title="Auf der Karte zeigen"
-            onClick={() => {
-              setMainView('map')
-              if (compact) setListOpen(false)
+            onClick={(e) => {
+              // the big map opens right where this one looks, grown out of it
+              const m = mapRef.current
+              const c = m?.getCenter()
+              openMap({ center: c ? [c.lng, c.lat] : entry.center, zoom: m?.getZoom() ?? 15 }, e.currentTarget.getBoundingClientRect())
             }}
           >
             <Suspense fallback={null}>
-              <PlaceMap key={`${target.key}|${entry.at}`} placeKey={target.key} />
+              <PlaceMap key={`${target.key}|${entry.at}`} placeKey={target.key} onMap={(m) => (mapRef.current = m)} />
             </Suspense>
           </button>
         ) : (

@@ -17,6 +17,7 @@ import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { hasParts, partsOf } from '@/model/address'
 import { focusBox, targetOf } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
+import { onMapCamera, peekMapCamera, setMapShown, takeMapCamera } from './mapCamera'
 import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
@@ -127,9 +128,30 @@ export default function WorldMap() {
   const selRef = useRef({ key: selectedKey, ids: markedIds })
   selRef.current = { key: selectedKey, ids: markedIds }
 
+  // a small place map was tapped: look exactly where it looked (desktop: in the free middle,
+  // between the list and the editor card)
+  const editing = selection.kind !== 'none'
+  const editingRef = useRef(editing)
+  editingRef.current = editing
+  const jumpedRef = useRef(false)
+  const compactRef = useRef(compact)
+  compactRef.current = compact
+  const applyCamera = (map: MLMap, animate: boolean) => {
+    const cam = takeMapCamera()
+    if (!cam) return
+    jumpedRef.current = true
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    // phone: no flight, the map grows out of the small one instead (App.openMap)
+    const right = !compactRef.current && editingRef.current ? 26 * rem + 12 : 0
+    map.stop()
+    map.easeTo({ center: cam.center, zoom: cam.zoom, bearing: 0, offset: [-right / 2, 0], duration: animate && !compactRef.current ? 900 : 0 })
+  }
+
   // ---------------------------------------------------------------- the map
   useEffect(() => {
-    const cam = loadCamera()
+    // opened from a small place map: start right there, not at the last camera (fine-tuned once ready)
+    const intro = peekMapCamera()
+    const cam: Camera | null = intro ? { ...intro, bearing: 0 } : loadCamera()
     const map = new maplibregl.Map({
       container: containerRef.current!,
       style: mapStyle({ globe: true }),
@@ -210,6 +232,7 @@ export default function WorldMap() {
       // invisible: only there so the grouped points can be read for the HTML markers
       map.addLayer({ id: 'people', type: 'circle', source: 'people', paint: { 'circle-radius': 1, 'circle-opacity': 0 } })
       setReady(true)
+      map.once('idle', () => setMapShown(true))
     })
     map.on('moveend', () => {
       save()
@@ -234,6 +257,7 @@ export default function WorldMap() {
       offLight()
       ro.disconnect()
       cancelAnimationFrame(raf)
+      setMapShown(false)
       map.remove()
       mapRef.current = null
     }
@@ -271,10 +295,23 @@ export default function WorldMap() {
     ;(map as unknown as { __sync: () => void }).__sync()
   }, [places, ready, selectedKey, markedIds.join(',')])
 
+  // a small place map was tapped: look where it looked
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    applyCamera(map, false)
+    return onMapCamera(() => applyCamera(map, true))
+  }, [ready])
+
   // follow the selection: a place, or the places of one person
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
+    // just opened at a small map's spot: stay there
+    if (jumpedRef.current) {
+      jumpedRef.current = false
+      return
+    }
     const pad = compact ? 40 : { top: 80, bottom: 80, left: 60, right: 460 }
     let bounds: maplibregl.LngLatBounds | null = null
     const extend = (b: [number, number, number, number], c: [number, number]) => {

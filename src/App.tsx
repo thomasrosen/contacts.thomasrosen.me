@@ -29,6 +29,7 @@ import { getRoots } from '@/model/schema'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
+import { requestMapCamera, whenMapShown, type MapCamera } from '@/components/mapCamera'
 import { useDark } from '@/hooks/useDark'
 
 /** The map (MapLibre, ~1 MB) is only loaded when it is shown; the service worker keeps it for offline use. */
@@ -280,6 +281,35 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     localStorage.setItem('mainView', v)
     setMainViewState(v)
   }
+  const mainRef = useRef<HTMLElement>(null)
+  const openMap = (cam: MapCamera, from?: DOMRect) => {
+    requestMapCamera(cam)
+    setMainView('map')
+    if (!compact) return
+    setListOpen(false)
+    const el = mainRef.current
+    if (!el || !from || matchMedia('(prefers-reduced-motion: reduce)').matches) return setSelection({ kind: 'none' })
+    // Phone: the map is laid out full size, shifted so its middle sits on the small map, and
+    // cut to its size; then it grows to the whole screen above the panel, which closes after.
+    const r = el.getBoundingClientRect()
+    const dx = from.left + from.width / 2 - (r.left + r.width / 2)
+    const dy = from.top + from.height / 2 - (r.top + r.height / 2)
+    const ix = Math.max(0, (r.width - from.width) / 2), iy = Math.max(0, (r.height - from.height) / 2)
+    const start = { transform: `translate(${dx}px, ${dy}px)`, clipPath: `inset(${iy}px ${ix}px round 12px)` }
+    const end = { transform: 'translate(0, 0)', clipPath: 'inset(0px 0px round 0px)' }
+    // held on the small map until the big one is drawn (it may still be loading), then grows
+    const hold = el.animate([start, start], { duration: 1, fill: 'forwards' })
+    el.style.zIndex = '40'
+    void whenMapShown(1500)
+      .then(() => {
+        hold.cancel()
+        return el.animate([start, end], { duration: 450, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }).finished
+      })
+      .finally(() => {
+        el.style.zIndex = ''
+        setSelection({ kind: 'none' })
+      })
+  }
   // iOS paints the area under the status bar (and Safari its bars) in the page's colour: dark
   // over the globe, so the map reaches the edge without a light band
   // (dark mode: black under the list, the page colour over the graph)
@@ -389,6 +419,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     setListOpen,
     mainView,
     setMainView,
+    openMap,
     picked,
     togglePick,
     clearPicked: () => setPicked([]),
@@ -429,6 +460,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             </aside>
           )}
           <main
+            ref={mainRef}
             className="relative min-w-0 flex-1"
             style={
               {
