@@ -171,7 +171,7 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
     [open, relativeKey],
   )
   const redundant = open ? redundantSiblings(doc) : []
-  const missing = [!relative.length && 'Relative', !familyCategories(doc, 'sibling').length && 'Sibling', !parentCategories(doc).length && 'Parent oder Child'].filter(Boolean)
+  const missing = [!relative.length && '„Verwandt“', !familyCategories(doc, 'sibling').length && '„Geschwister“', !parentCategories(doc).length && '„Elternteil“ oder „Kind“'].filter(Boolean)
   return (
     <SheetDialog open={open} onOpenChange={onOpenChange} label="Verwandtschaft aufräumen">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -184,7 +184,7 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
           title="Verwandtschaft aufräumen"
         />
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
-          <p className="px-1 text-xs text-muted-foreground">Verbindungen, die nur „verwandt“ sagen (Familie: Relative), genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.</p>
+          <p className="px-1 text-xs text-muted-foreground">Verbindungen, die nur „verwandt“ sagen (Familie: Verwandt), genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.</p>
           {missing.length > 0 && (
             <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">
               Noch keine Kategorie ist bei „Familie“ als {missing.join(', ')} markiert. Das geht unter Einstellungen → Kategorien verwalten.
@@ -193,7 +193,7 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
           <section className="grid gap-2">
             {relative.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs text-muted-foreground">
-                <span>Ungenau (Relative):</span>
+                <span>Ungenau (Verwandt):</span>
                 {relative.map((c) => (
                   <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
                     <Dot color={c.color} className="size-2" />

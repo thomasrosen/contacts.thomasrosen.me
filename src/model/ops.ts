@@ -487,7 +487,8 @@ export type CategoryRef = { id: string; label: string; labelPast: string; color:
  */
 export type FamilyKind = 'couple' | 'relative' | 'sibling' | 'parent' | 'child'
 export const FAMILY_KINDS: FamilyKind[] = ['couple', 'relative', 'sibling', 'parent', 'child']
-export const FAMILY_LABELS: Record<FamilyKind, string> = { couple: 'Couple', relative: 'Relative', sibling: 'Sibling', parent: 'Parent', child: 'Child' }
+/** Shown in the app (stored are the English keys). */
+export const FAMILY_LABELS: Record<FamilyKind, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind' }
 export const familyKindFits = (k: FamilyKind, directed: boolean) => (k === 'parent' || k === 'child' ? directed : true)
 // categories saved before the field existed: read it from their vCard type
 const FAMILY_BY_VCARD: Record<string, FamilyKind> = { parent: 'parent', child: 'child', sibling: 'sibling', kin: 'relative', spouse: 'couple', sweetheart: 'couple' }

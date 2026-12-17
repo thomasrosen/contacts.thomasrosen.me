@@ -235,12 +235,12 @@ function FamilySelect({ directed, value, onChange }: { directed: boolean; value:
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted px-3 text-left text-sm">
-        <span className={cn('min-w-0 flex-1 truncate', !cur && 'text-muted-foreground')}>{cur ? FAMILY_LABELS[cur] : 'none'}</span>
+        <span className={cn('min-w-0 flex-1 truncate', !cur && 'text-muted-foreground')}>{cur ? FAMILY_LABELS[cur] : 'keine'}</span>
         <ChevronDown className="size-4 shrink-0 opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-60">
         <DropdownMenuItem onClick={() => onChange('')}>
-          <span className="flex-1 text-muted-foreground">none</span>
+          <span className="flex-1 text-muted-foreground">keine</span>
           {!cur && <Check />}
         </DropdownMenuItem>
         {kinds.map((k) => (
@@ -250,7 +250,7 @@ function FamilySelect({ directed, value, onChange }: { directed: boolean; value:
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <p className="px-2 py-1 text-xs text-muted-foreground">Fürs Aufräumen der Verwandtschaft und den Stammbaum.{directed ? ' Parent: Start ist Elternteil vom Ziel.' : ''}</p>
+        <p className="px-2 py-1 text-xs text-muted-foreground">Fürs Aufräumen der Verwandtschaft und den Stammbaum.{directed ? ' Elternteil: Start ist Elternteil vom Ziel. Kind: Start ist Kind vom Ziel.' : ''}</p>
       </DropdownMenuContent>
     </DropdownMenu>
   )
