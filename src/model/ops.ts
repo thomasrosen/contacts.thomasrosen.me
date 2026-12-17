@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import { countryName, extraOf, partsOf } from './address'
 import { mutedOf } from './colors'
-import { comparePeriods, parsePartialDate, periodSortKey } from './period'
+import { comparePeriods, parseApprox, parsePartialDate, periodSortKey, type PeriodApprox } from './period'
 import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, type YThing } from './schema'
 
 /*
@@ -693,6 +693,12 @@ export function setCategoryDirected(doc: Y.Doc, user: string, id: string, direct
 
 /** Has this connection ended (an end date that is not in the future)? */
 export const linkEnded = (l: Link) => endedBy(val(l.t, 'end'))
+
+/** How approximate a connection's start and end are, in years (stored as `approx` on the date). */
+export const linkApprox = (l: Link): PeriodApprox => ({
+  start: parseApprox(propsOf(l.t, 'start')[0]?.[1].get('approx') as string),
+  end: parseApprox(propsOf(l.t, 'end')[0]?.[1].get('approx') as string),
+})
 
 /** Is an end date ("2023", "2023-10" …) reached? */
 export function endedBy(endIso: string | undefined) {

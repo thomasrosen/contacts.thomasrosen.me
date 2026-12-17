@@ -6,7 +6,22 @@
  * - no start → only known when it ended
  * - neither  → no dates known
  * Missing parts count as the first (January, 1st) when calculating.
+ *
+ * A date can be approximate: then it is the latest it can be, and the real date lies up to that
+ * many years before it ("2026, ≈ −25 J" = sometime between 2001 and 2026). Stored next to the
+ * date as a whole number of years (see APPROX_YEARS); none = exact.
  */
+
+/** The steps offered for "up to … years earlier". */
+export const APPROX_YEARS = [1, 2, 5, 10, 15, 20, 25, 50, 100]
+
+export const parseApprox = (s: string | undefined) => {
+  const n = Number((s ?? '').trim())
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0
+}
+
+/** Approximation in years of the start and the end of a period (0 = exact). */
+export type PeriodApprox = { start?: number; end?: number }
 
 export type PartialDate = { y: number; m?: number; d?: number }
 
@@ -53,13 +68,23 @@ export function formatDuration(months: number) {
   return parts.join(' ') || 'unter 1 Monat'
 }
 
-/** "Juni 2026 – heute · 6 Monate", "2020 – 2022 · 2 Jahre", "bis Sept. 2025", or '' when unknown. */
-export function formatPeriod(startIso: string, endIso: string) {
+/** A date that may be approximate: "2026", or "2001…2026" when it lies up to 25 years before. */
+export const formatApproxDate = (p: PartialDate, years = 0, notBefore?: number) => (years ? `${Math.max(p.y - years, notBefore ?? -Infinity)}…${formatPartialDate(p)}` : formatPartialDate(p))
+
+/**
+ * "Juni 2026 – heute · 6 Monate", "2020 – 2022 · 2 Jahre", "bis Sept. 2025", or '' when unknown.
+ * Approximate ends show their span ("2001…2026"); the length then is a bound ("bis zu", "mind.").
+ */
+export function formatPeriod(startIso: string, endIso: string, approx: PeriodApprox = {}) {
   const start = parsePartialDate(startIso), end = parsePartialDate(endIso)
   if (!start && !end) return ''
-  const range = start ? `${formatPartialDate(start)} – ${end ? formatPartialDate(end) : 'heute'}` : `bis ${formatPartialDate(end!)}`
+  const as = start ? approx.start ?? 0 : 0, ae = end ? approx.end ?? 0 : 0
+  const range = start ? `${formatApproxDate(start, as)} – ${end ? formatApproxDate(end, ae, start.y) : 'heute'}` : `bis ${formatApproxDate(end!, ae)}`
   const months = durationMonths(start, end)
-  return months !== null ? `${range} · ${formatDuration(months)}` : range
+  if (months === null) return range
+  // an earlier real start makes it longer, an earlier real end shorter
+  const bound = as && ae ? 'ca. ' : ae ? 'bis zu ' : as ? 'mind. ' : ''
+  return `${range} · ${bound}${formatDuration(months)}`
 }
 
 /**

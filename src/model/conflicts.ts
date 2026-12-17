@@ -17,7 +17,7 @@ import type { HistoryItem, YProp } from './schema'
  * written after a random short delay and only if no device wrote it yet, and the history shows it once.
  */
 
-const WATCHED = new Set<string>(['value', 'label', 'comment', ...ADR_EXTRA_KEYS])
+const WATCHED = new Set<string>(['value', 'label', 'comment', 'approx', ...ADR_EXTRA_KEYS])
 /** how far to walk back along a key's items (offline series of edits of both sides) */
 const MAX_WALK = 400
 /** spread out, so the first device's entry usually reaches the others before they write theirs */

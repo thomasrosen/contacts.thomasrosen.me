@@ -11,6 +11,7 @@ import {
   addressPeriod,
   addressText,
   areaParts,
+  approxKey,
   commentKey,
   COUNTRIES,
   editOrder,
@@ -236,13 +237,13 @@ function PlaceField({
 }
 
 /** Von / Bis with its comment. */
-function DateRow({ label, value, placeholder, onChange, comment, onComment }: { label: string; value: string; placeholder: string; onChange: (v: string) => void; comment: string; onComment: (v: string) => void }) {
+function DateRow({ label, value, placeholder, onChange, comment, onComment, approx, onApprox }: { label: string; value: string; placeholder: string; onChange: (v: string) => void; comment: string; onComment: (v: string) => void; approx: string; onApprox: (v: string) => void }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="group/ff">
       <div className="flex items-center gap-2">
         <span className="w-8 shrink-0 text-sm text-muted-foreground">{label}</span>
-        <PartialDateInput value={value} placeholder={placeholder} onChange={onChange} />
+        <PartialDateInput value={value} placeholder={placeholder} onChange={onChange} approx={approx} onApprox={onApprox} />
         <CommentToggle has={!!comment} onClick={() => setOpen(true)} />
       </div>
       <div className="pl-8">
@@ -549,8 +550,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         </div>
       )}
       <div className="mt-1 grid gap-1">
-        <DateRow label="Von" value={start} placeholder="Jahr" onChange={(v) => set('start', v)} comment={get(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} />
-        <DateRow label="Bis" value={end} placeholder={start ? 'heute' : 'Jahr'} onChange={(v) => set('end', v)} comment={get(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} />
+        <DateRow label="Von" value={start} placeholder="Jahr" onChange={(v) => set('start', v)} comment={get(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} approx={get(approxKey('start'))} onApprox={(v) => set(approxKey('start'), v)} />
+        <DateRow label="Bis" value={end} placeholder={start ? 'heute' : 'Jahr'} onChange={(v) => set('end', v)} comment={get(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} approx={get(approxKey('end'))} onApprox={(v) => set(approxKey('end'), v)} />
         {period && <p className="pl-10 text-xs text-muted-foreground">{period}</p>}
       </div>
       <div className="flex items-center gap-2">

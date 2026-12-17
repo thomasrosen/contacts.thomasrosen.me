@@ -5,6 +5,7 @@ import {
   addPhoto,
   addProp,
   categoryOf,
+  linkApprox,
   linkLabel,
   createThing,
   currentPhoto,
@@ -141,7 +142,7 @@ export function modelOf(doc: Y.Doc, id: string, t: YThing): CardModel {
     const cat = categoryOf(doc, l.category)
     const ll = linkLabel(cat, l, id)
     const label = ll.arrow === 'in' ? `← ${ll.text}` : ll.text
-    const details = [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end')).split(' · ')[0]].filter(Boolean).join(', ')
+    const details = [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l)).split(' · ')[0]].filter(Boolean).join(', ')
     m.related.push({ value: displayName(o) + (details ? ` (${details})` : ''), label })
   }
   return m
