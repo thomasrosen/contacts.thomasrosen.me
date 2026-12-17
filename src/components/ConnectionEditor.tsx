@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Merge, Trash2, X } from 'lucide-react'
+import { Merge, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -15,6 +15,7 @@ import {
   linksBetween,
   liveCategories,
   liveLinks,
+  linkSentence,
   memoDoc,
   mergeThings,
   propsOf,
@@ -27,43 +28,14 @@ import {
 } from '@/model/ops'
 import { KIND, type Direction, type YThing } from '@/model/schema'
 import { adjacency, shortestPath } from '@/model/stats'
-import { cn } from '@/lib/utils'
 import { CategoryPicker } from './Categories'
+import { DirectionPicker } from './ConnectionDialog'
 import { NoteRow } from './Fields'
 import { LinkDetailRows } from './LinkDetails'
 import { AddRow, Group, RemoveButton } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 
 const shortName = (t: YThing | undefined) => (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
-
-/** Segmented control: A → B · A ↔ B · B → A */
-function DirectionPicker({ a, b, value, onChange }: { a: string; b: string; value: Direction; onChange: (d: Direction) => void }) {
-  const opts: { d: Direction; icon: typeof ArrowRight; title: string }[] = [
-    { d: 'ab', icon: ArrowRight, title: `${a} → ${b}` },
-    { d: 'both', icon: ArrowLeftRight, title: 'gegenseitig' },
-    { d: 'ba', icon: ArrowLeft, title: `${b} → ${a}` },
-  ]
-  return (
-    <div className="inline-flex rounded-lg bg-muted p-0.5">
-      {opts.map(({ d, icon: Icon, title }) => (
-        <button
-          key={d}
-          title={title}
-          className={cn('flex items-center rounded-md px-2.5 py-1 text-muted-foreground', value === d && 'bg-background text-foreground shadow-xs')}
-          onClick={() => onChange(d)}
-        >
-          <Icon className="size-4" />
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function sentence(a: string, b: string, label: string, d: Direction) {
-  if (d === 'ab') return `${a} ${label} ${b}`
-  if (d === 'ba') return `${b} ${label} ${a}`
-  return `${a} ${label} ${b} – und umgekehrt`
-}
 
 const targetOf = (ta: YThing | undefined, tb: YThing | undefined) => (kindOf(ta) === KIND.org || kindOf(tb) === KIND.org ? 'org' : 'person')
 
@@ -79,7 +51,7 @@ function LinkCard({ l, a, aName, bName, target }: { l: Link; a: string; aName: s
         <CategoryPicker className="max-w-52" target={target} value={l.category} onChange={(id) => setVal(doc, user, l.t, 'category', id)} />
         <DirectionPicker a={aName} b={bName} value={dir} onChange={(d) => setLinkDir(doc, user, l, a, d)} />
       </div>
-      <p className="px-3 py-2 text-sm text-muted-foreground">{sentence(aName, bName, cat.label, dir)}</p>
+      <p className="px-3 py-2 text-sm text-muted-foreground">{linkSentence(aName, bName, cat.label, dir)}</p>
       <LinkDetailRows l={l} target={target} />
       {note && typeof note[1].get('value') === 'object' ? (
         <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder="Kommentar, z. B. wobei, woher, …" />
@@ -228,7 +200,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
           {two && <DirectionPicker a={shortName(getThing(doc, ordered[0]))} b={shortName(getThing(doc, ordered[1]))} value={dir} onChange={setDir} />}
         </div>
         <p className="px-3 py-2 text-sm text-muted-foreground">
-          {two ? sentence(shortName(getThing(doc, ordered[0])), shortName(getThing(doc, ordered[1])), catLabel, dir) : `Alle ${pairs} Paare: „${catLabel}“, gegenseitig`}
+          {two ? linkSentence(shortName(getThing(doc, ordered[0])), shortName(getThing(doc, ordered[1])), catLabel, dir) : `Alle ${pairs} Paare: „${catLabel}“, gegenseitig`}
         </p>
         <div className="px-3 py-2.5">
           <Button

@@ -7,7 +7,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 - `worker/index.ts` – Cloudflare Worker + Durable Object `AddressBook` (Yjs-Relay ohne Dokument im Speicher, SQLite: `chunks` + `pending`)
 - `src/model/schema.ts` – Datenmodell (Feldnamen nach vCard 4.0), Merge-Regeln
 - `src/model/ops.ts` – alle Änderungen am Dokument (anlegen, verbinden, Soft-Delete …)
-- `src/model/vcard.ts` – vCard-4.0-Export
+- `src/model/vcard.ts` – vCard-4.0-Export, `src/model/vcardImport.ts` – Import mit Best-Match
 - `src/model/carddav.ts` + `worker/carddav.ts` – Kontakte auf dem iPhone (CardDAV, siehe unten)
 - `src/model/sync.ts` – IndexedDB-Persistenz + WebSocket-Provider
 - Social-Media-Vorlagen (Einstellungen → „Social-Media-Vorlagen…“): Name + Link mit `%` für den Benutzernamen, z. B. `instagram.com/%`; Dinge der Art `socialService` im Dokument, synchronisiert wie die Kategorien
@@ -17,6 +17,12 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 ## Auswahl und Long-Press-Menü
 
 Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Personen an einer Adresse) öffnet ihr Kontextmenü (shadcn/Base UI `ContextMenu`, `src/components/ui/context-menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail (`src/components/PersonActions.tsx`). Ein Tipp neben das Menü schließt es nur. Am Computer wählt auch Cmd/Shift-Klick aus. Die Auswahl bleibt beim Wechsel zwischen Liste, Graph und Karte erhalten und steht unten links („3 ausgewählt“, antippen: verbinden oder zusammenführen); unten rechts immer „Neue Person“ (Organisationen kommen über eine Person dazu).
+
+## vCard importieren
+
+Bei jedem Kontakt „Import“ (neben „vCard“), oder für eine ganze Datei Einstellungen → Importieren → vCard-Datei (`src/model/vcardImport.ts`, Dialog in `src/components/VCardImport.tsx`). Jede Karte erscheint wie im Editor, nur mit dem, was noch fehlt (Namen, Telefon, E-Mail, Webseiten, Adressen, Daten, Social Media, Notizen, Foto); Werte lassen sich vorher ändern oder weglassen. Oben „Importieren zu“: der beste Treffer (gleiche ID, E-Mail, Telefonnummer oder ähnlicher Name) mit Badge, grün wenn sicher, orange wenn nur ähnlich; antippen wählt einen anderen Kontakt, „neu anlegen“ oder „nicht importieren“. Verbindungen (Firma/Position → Organisation mit Rolle, verwandte Namen → Person, auch Apples Mother/Sister …) stehen wie im Editor, ein Tipp öffnet einen kleinen Dialog für Person und Art der Verbindung. Geschrieben wird erst beim Bestätigen, als normale Änderungen (nur hinzufügen, nichts löschen; ein abweichender Vor- oder Nachname ersetzt nur, wenn man ihn anhakt).
+
+Mehrere Karten: links die Liste (auf dem Handy über „2 von 12“ in der Kopfzeile), der grüne Pfeil markiert eine Karte als angeschaut und geht zur nächsten, „Alle importieren“ fragt nach, solange nicht alle angeschaut sind. Beim Import an einem Kontakt aus einer Datei mit mehreren Karten wählt man die passende Karte (beste zuerst) oder importiert alle.
 
 ## Statistik
 

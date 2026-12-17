@@ -11,6 +11,11 @@ export type FieldDef = {
   labels?: string[]
   /** suggest only `labels`, not the labels typed elsewhere in the address book */
   ownLabelsOnly?: boolean
+  /**
+   * the label is optional and shown as the small caption above the value (name rows); without
+   * one the caption is `label` (e.g. "Spitzname"), so a new entry starts without a label
+   */
+  optionalLabel?: boolean
   placeholder?: string
   vcard?: string
 }
@@ -27,7 +32,8 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
   givenName: { key: 'givenName', label: 'Vorname', input: 'text' },
   familyName: { key: 'familyName', label: 'Nachname', input: 'text' },
   additionalName: { key: 'additionalName', label: 'Zweiter Vorname', input: 'text' },
-  nickname: { key: 'nickname', label: 'Spitzname', input: 'text' },
+  // the label says what kind of name it is ("Dragname", "Künstlername" …); empty = "Spitzname"
+  nickname: { key: 'nickname', label: 'Spitzname', input: 'text', labels: ['Rufname', 'Künstlername', 'Dragname'], optionalLabel: true },
   prefix: { key: 'prefix', label: 'Titel', input: 'text', placeholder: 'Dr.' },
   suffix: { key: 'suffix', label: 'Namenszusatz', input: 'text', placeholder: 'jun.' },
   org: { key: 'org', label: 'Firma', input: 'text' },

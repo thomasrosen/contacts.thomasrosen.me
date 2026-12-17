@@ -115,7 +115,23 @@ export function labelSuggestions(doc: Y.Doc, def: FieldDef) {
 }
 
 /** Editable label with suggestions (a combobox): pick one or type a new one. */
-export function LabelInput({ def, value, onChange, className, inputClassName }: { def: FieldDef; value: string; onChange: (v: string) => void; className?: string; inputClassName?: string }) {
+export function LabelInput({
+  def,
+  value,
+  onChange,
+  className,
+  inputClassName,
+  placeholder = 'Label',
+  showTrigger,
+}: {
+  def: FieldDef
+  value: string
+  onChange: (v: string) => void
+  className?: string
+  inputClassName?: string
+  placeholder?: string
+  showTrigger?: boolean
+}) {
   const { doc } = useApp()
   return (
     <TextSuggest
@@ -123,7 +139,8 @@ export function LabelInput({ def, value, onChange, className, inputClassName }: 
       inputClassName={cn('truncate text-primary placeholder:text-primary/50', inputClassName)}
       suggestions={labelSuggestions(doc, def)}
       value={value}
-      placeholder="Label"
+      placeholder={placeholder}
+      showTrigger={showTrigger}
       title="Label – auswählen oder frei eingeben"
       onChange={onChange}
       onBlur={(v) => rememberLabel(doc, def.key, v)}
@@ -201,7 +218,20 @@ export function PropRow({
       ) : null}
       <div className="relative min-w-0 flex-1">
         <FieldPeople field={propId} />
-        {captionAbove && fixedLabel && value && <span className="-mb-1 block pt-0.5 text-[10px] leading-none text-muted-foreground/60">{fixedLabel}</span>}
+        {captionAbove && def.optionalLabel && propId && (value || label) ? (
+          // the caption is the label itself: click it to say what kind of name this is ("Dragname" …)
+          <LabelInput
+            def={def}
+            value={label}
+            onChange={(v) => set('label', v)}
+            placeholder={fixedLabel ?? def.label}
+            showTrigger={false}
+            className="-mb-1 w-40 max-w-full pt-0.5"
+            inputClassName="h-auto py-0 text-[10px] leading-none text-muted-foreground/60 placeholder:text-muted-foreground/60 hover:text-muted-foreground focus:text-foreground"
+          />
+        ) : (
+          captionAbove && fixedLabel && value && <span className="-mb-1 block pt-0.5 text-[10px] leading-none text-muted-foreground/60">{fixedLabel}</span>
+        )}
         <input
           className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground/60"
           type={def.input === 'note' ? 'text' : def.input}

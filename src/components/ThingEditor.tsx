@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Download, History, Star, Trash2, Undo2 } from 'lucide-react'
-import { Fragment, useState, type ReactNode } from 'react'
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Download, History, Star, Trash2, Undo2, Upload } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
@@ -57,6 +57,8 @@ import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
+import { planFor, prepareImport, type ImportRequest } from '@/model/vcardImport'
+import { CardChooserDialog, VCardImportDialog } from './VCardImport'
 
 type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[][]; quickAdd: string[] }
 const LAYOUTS: Record<string, Layout> = {
@@ -64,7 +66,7 @@ const LAYOUTS: Record<string, Layout> = {
   org: { nameKeys: ['name'], nameAlways: ['name'], listKeys: ORG_LIST_KEYS, listAlways: [], addable: ORG_ADDABLE, quickAdd: ORG_QUICK_ADD },
 }
 /** Label a new entry starts with: the first suggestion; for social media the first template. */
-const firstLabel = (doc: Y.Doc, def: FieldDef) => (def.key === 'social' ? liveSocialServices(doc)[0]?.label : def.labels?.[0])
+const firstLabel = (doc: Y.Doc, def: FieldDef) => (def.key === 'social' ? liveSocialServices(doc)[0]?.label : def.optionalLabel ? undefined : def.labels?.[0])
 /** fields whose rows carry a small fixed caption instead of an editable label */
 const CAPTIONED = (def: FieldDef) => !def.labels
 
@@ -261,6 +263,15 @@ export function ThingEditor({ id }: { id: string }) {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [orgOpen, setOrgOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
+  const vcfRef = useRef<HTMLInputElement>(null)
+  const [importReq, setImportReq] = useState<{ request: ImportRequest; single: boolean } | null>(null)
+  const [chooser, setChooser] = useState<ImportRequest | null>(null)
+  const [importNote, setImportNote] = useState('')
+  useEffect(() => {
+    if (!importNote) return
+    const timer = setTimeout(() => setImportNote(''), 6000)
+    return () => clearTimeout(timer)
+  }, [importNote])
   if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
   const kind = kindOf(t) === KIND.org ? KIND.org : KIND.person
   const isOrg = kind === KIND.org
@@ -297,8 +308,9 @@ export function ThingEditor({ id }: { id: string }) {
         </button>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex gap-1 sm:gap-2">
           <ActionButton icon={<Download className="size-4" />} label="vCard" onClick={() => download(`${fileSafe(name)}.vcf`, exportVCards(doc, [id]), 'text/vcard')} />
+          {!deleted && <ActionButton icon={<Upload className="size-4" />} label="Import" onClick={() => vcfRef.current?.click()} />}
           <ActionButton icon={<History className="size-4" />} label="Verlauf" onClick={() => setHistoryOpen(true)} />
           {!isOrg && (
             <ActionButton icon={<Star className={cn('size-4', core.has(id) && 'fill-current')} />} label="Kern" active={core.has(id)} onClick={() => setCore(doc, id, !core.has(id))} />
@@ -316,6 +328,22 @@ export function ThingEditor({ id }: { id: string }) {
             />
           )}
         </div>
+        {importNote && <p className="mt-2 text-xs text-muted-foreground">{importNote}</p>}
+        <input
+          ref={vcfRef}
+          type="file"
+          accept=".vcf,.vcard,text/vcard,text/x-vcard"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            const req = prepareImport(doc, await f.text())
+            if (typeof req === 'string') setImportNote(req)
+            else if (req.cards.length === 1) setImportReq({ single: true, request: { cards: req.cards, plans: [planFor(doc, req.cards[0], id)] } })
+            else setChooser(req)
+          }}
+        />
       </div>
 
       {deleted && (
@@ -388,6 +416,22 @@ export function ThingEditor({ id }: { id: string }) {
       </p>
 
       <NoteDialog thing={t} propId={noteOpen} placeholder={notePlaceholder} onClose={closeNote} />
+      {chooser && (
+        <CardChooserDialog
+          request={chooser}
+          contactId={id}
+          onClose={() => setChooser(null)}
+          onPick={(card) => {
+            setChooser(null)
+            setImportReq({ single: true, request: { cards: chooser.cards, plans: [planFor(doc, card, id)] } })
+          }}
+          onAll={() => {
+            setChooser(null)
+            setImportReq({ single: false, request: chooser })
+          }}
+        />
+      )}
+      {importReq && <VCardImportDialog request={importReq.request} single={importReq.single} onClose={() => setImportReq(null)} onDone={setImportNote} />}
       <PhotoDialog thing={t} open={photoOpen} onOpenChange={setPhotoOpen} />
       <HistoryDialog thingId={id} open={historyOpen} onOpenChange={setHistoryOpen} />
       {!isOrg && <OrgLinkDialog personId={id} open={orgOpen} onOpenChange={setOrgOpen} />}

@@ -772,6 +772,13 @@ export const linkPeriodKey = (l: Link) => periodSortKey(val(l.t, 'start'), val(l
 /** Newest first (ongoing on top), undated last. */
 export const sortByPeriod = (links: Link[]) => [...links].sort((x, y) => comparePeriods(linkPeriodKey(x), linkPeriodKey(y)))
 
+/** "Anna befreundet Ben – und umgekehrt": a connection as one line, seen from a. */
+export function linkSentence(a: string, b: string, label: string, d: Direction) {
+  if (d === 'ab') return `${a} ${label} ${b}`
+  if (d === 'ba') return `${b} ${label} ${a}`
+  return `${a} ${label} ${b} – und umgekehrt`
+}
+
 /** Set a link's direction relative to the ordered pair (a, b). */
 export function setLinkDir(doc: Y.Doc, user: string, l: Link, a: string, d: Direction) {
   const stored: Direction = d === 'both' || l.from === a ? d : d === 'ab' ? 'ba' : 'ab'
