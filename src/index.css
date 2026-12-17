@@ -169,6 +169,8 @@ html, body, #root { height: 100%; }
     border-radius: 32px;
     box-shadow: 0 0 0 max(40px, var(--safe-t)) #000;
   }
+  /* black like the band: whatever the frame does not cover reads as the bezel, never white */
+  html, body { background: #000; }
 }
 /*
  * Installed app in full screen on the desktop (main.tsx sets data-fullscreen): the corners of the
@@ -193,6 +195,11 @@ html, body, #root { height: 100%; }
  * by the difference.
  */
 .app-frame { position: fixed; inset: 0; }
+/* the iPhone sometimes reports a viewport shorter than the screen (main.tsx sets --app-h then) */
+@media (display-mode: standalone) {
+  .app-frame { bottom: auto; height: var(--app-h, 100%); }
+  .app-corners { bottom: auto; height: calc(var(--app-h, 100%) - var(--safe-t)); }
+}
 @supports (-webkit-touch-callout: none) {
   @media not all and (display-mode: standalone) {
     html, body { overflow: hidden; }
