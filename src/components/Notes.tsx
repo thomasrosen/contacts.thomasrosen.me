@@ -32,8 +32,6 @@ function useNoteText(prop: YProp | undefined) {
 export function NotePreview({ thing, propId, prop, removable, placeholder, onOpen }: { thing: YThing; propId: string; prop: YProp; removable: boolean; placeholder: string; onOpen: () => void }) {
   const { doc, user } = useApp()
   const text = useNoteText(prop)
-  // empty lines don't use up the five lines of the preview
-  const preview = text.split('\n').filter((l) => l.trim()).join('\n')
   const box = useRef<HTMLParagraphElement>(null)
   const [cut, setCut] = useState(false)
   useLayoutEffect(() => {
@@ -44,13 +42,13 @@ export function NotePreview({ thing, propId, prop, removable, placeholder, onOpe
     const ro = new ResizeObserver(check)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [preview])
+  }, [text])
   return (
     <div className="flex items-start gap-2 px-3 py-1">
       {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
       <button className="group min-w-0 flex-1 cursor-text py-2 text-left text-sm" onClick={onOpen}>
-        <p ref={box} className={preview ? 'line-clamp-5 break-words whitespace-pre-wrap' : 'text-muted-foreground/60'}>
-          {preview || placeholder}
+        <p ref={box} className={text.trim() ? 'line-clamp-5 break-words whitespace-pre-wrap' : 'text-muted-foreground/60'}>
+          {text.trim() ? text : placeholder}
         </p>
         {cut && <span className="mt-2 inline-block cursor-pointer text-xs font-medium text-primary opacity-60 transition-opacity group-hover:opacity-100">Mehr anzeigen</span>}
       </button>
