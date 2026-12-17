@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { birthYear, familyCategories, guessKin, isSibling, makeParent, makeSibling, parentCategories, parentIn, redundantSiblings, vagueKinLinks } from '@/model/kinship'
+import { birthYear, categoriesOfType, guessKin, isSibling, makeParent, makeSibling, parentCategories, parentIn, redundantSiblings, vagueKinLinks } from '@/model/kinship'
 import { categoryOf, displayName, getThing, isDeleted, kindOf, linkOf, linksBetween, setLinkCategory, softDeleteThing, val, type Link } from '@/model/ops'
 import { KIND, type Direction } from '@/model/schema'
 import { Dot } from './Categories'
@@ -90,13 +90,13 @@ function VagueRow({ linkId, original }: { linkId: string; original: string }) {
       </div>
     )
   const options = [
-    ...familyCategories(doc, 'sibling').map((c) => ({ key: 'sibling-' + c.id, cat: c.id, way: 'both' as Way, on: l.category === c.id, known: hasSibling, guessed: guess?.kind === 'sibling', run: () => makeSibling(doc, user, l, c.id) })),
+    ...categoriesOfType(doc, 'sibling').map((c) => ({ key: 'sibling-' + c.id, cat: c.id, way: 'both' as Way, on: l.category === c.id, known: hasSibling, guessed: guess?.kind === 'sibling', run: () => makeSibling(doc, user, l, c.id) })),
     ...parentCategories(doc).flatMap((c) =>
       [top, bottom].map((p) => ({
         key: `parent-${c.id}-${p}`,
         cat: c.id,
         // a parent kind points from the parent, a child kind from the child
-        way: ((p === top) === (c.family === 'parent') ? 'down' : 'up') as Way,
+        way: ((p === top) === (c.type === 'parent') ? 'down' : 'up') as Way,
         on: l.category === c.id && parentIn(doc, l) === p,
         known: hasParent(p),
         guessed: guess?.kind === 'parent' && guess.parent === p,
@@ -162,7 +162,7 @@ function RedundantRow({ l, shared, half }: { l: Link; shared: string[]; half: bo
 export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { doc, user } = useApp()
   useDocVersion(doc, { enabled: open })
-  const relative = familyCategories(doc, 'relative')
+  const relative = categoriesOfType(doc, 'relative')
   const relativeKey = relative.map((c) => c.id).join(',')
   // the list is taken when the dialog opens (or the categories change), so rows stay while choosing
   const rows = useMemo(
@@ -171,7 +171,7 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
     [open, relativeKey],
   )
   const redundant = open ? redundantSiblings(doc) : []
-  const missing = [!relative.length && '„Verwandt“', !familyCategories(doc, 'sibling').length && '„Geschwister“', !parentCategories(doc).length && '„Elternteil“ oder „Kind“'].filter(Boolean)
+  const missing = [!relative.length && '„Verwandt“', !categoriesOfType(doc, 'sibling').length && '„Geschwister“', !parentCategories(doc).length && '„Elternteil“ oder „Kind“'].filter(Boolean)
   return (
     <SheetDialog open={open} onOpenChange={onOpenChange} label="Verwandtschaft aufräumen">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -184,10 +184,10 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
           title="Verwandtschaft aufräumen"
         />
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
-          <p className="px-1 text-xs text-muted-foreground">Verbindungen, die nur „verwandt“ sagen (Familie: Verwandt), genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.</p>
+          <p className="px-1 text-xs text-muted-foreground">Verbindungen, die nur „verwandt“ sagen (Art: Verwandt), genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.</p>
           {missing.length > 0 && (
             <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">
-              Noch keine Kategorie ist bei „Familie“ als {missing.join(', ')} markiert. Das geht unter Einstellungen → Kategorien verwalten.
+              Noch keine Kategorie hat als „Art der Kategorie“ {missing.join(', ')} eingestellt. Das geht unter Einstellungen → Kategorien verwalten.
             </p>
           )}
           <section className="grid gap-2">
