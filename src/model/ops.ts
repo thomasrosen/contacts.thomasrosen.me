@@ -491,8 +491,6 @@ export const CATEGORY_TYPES: CategoryType[] = ['couple', 'relative', 'sibling', 
 /** Shown in the app (stored are the English keys). */
 export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind' }
 export const categoryTypeFits = (k: CategoryType, directed: boolean) => (k === 'parent' || k === 'child' ? directed : true)
-// categories saved before the field existed: read it from their vCard type
-const TYPE_BY_VCARD: Record<string, CategoryType> = { parent: 'parent', child: 'child', sibling: 'sibling', kin: 'relative', spouse: 'couple', sweetheart: 'couple' }
 
 /**
  * A kind of connection.
@@ -525,35 +523,20 @@ export type CategoryInfo = {
 
 const kindsOf = (s: string): EndKind[] => END_KINDS.filter((k) => s.split(',').map((x) => x.trim()).includes(k))
 
-/**
- * Categories saved before they could say whether they are directed: those towards organisations
- * are, and those whose connections point somewhere ("ab"/"ba") were used as directed.
- */
-const usedDirected = (doc: Y.Doc) =>
-  memoDoc(doc, 'usedDirected', { links: true }, () => {
-    const out = new Set<string>()
-    for (const l of liveLinks(doc)) if (l.dir !== 'both') out.add(l.category)
-    return out
-  })
-
 const colorOfCat = (t: YThing | undefined) => (t && (val(t, 'colorProminent') || val(t, 'color'))) || '#94a3b8'
 
 export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
   const t = getThing(doc, id)
   const color = colorOfCat(t)
   if (!t) return { id, label: id, labelPast: '', color, muted: mutedOf(color), directed: false, fromKinds: [], toKinds: [], deleted: true }
-  // older categories only know a "target": person ↔ person, person → org, or anything
-  const target = val(t, 'target')
-  const directedProp = val(t, 'directed')
-  const directed = directedProp ? directedProp === '1' : target === 'org' || usedDirected(doc).has(id)
-  const kindsSaved = !!directedProp
-  const fromKinds = kindsSaved ? kindsOf(val(t, 'fromKinds')) : target === 'org' || target === 'person' ? (['person'] as EndKind[]) : []
-  const toKinds = kindsSaved ? kindsOf(val(t, 'toKinds')) : target === 'org' ? (['org'] as EndKind[]) : target === 'person' ? (['person'] as EndKind[]) : []
+  // older categories got these fields written once (src/model/categoryFields.ts)
+  const directed = val(t, 'directed') === '1'
+  const fromKinds = kindsOf(val(t, 'fromKinds'))
+  const toKinds = kindsOf(val(t, 'toKinds'))
   const rid = val(t, 'reverse')
   const rt = rid && rid !== id ? getThing(doc, rid) : undefined
   const reverse = directed && rt && !isDeleted(rt) ? { id: rid, label: val(rt, 'label') || rid, labelPast: val(rt, 'labelPast').trim(), color: colorOfCat(rt), vcard: val(rt, 'vcard') || undefined } : undefined
-  const typeSaved = val(t, 'categoryType').trim()
-  const typeRaw = (typeSaved ? typeSaved : TYPE_BY_VCARD[val(t, 'vcard')]) as CategoryType | undefined
+  const typeRaw = val(t, 'categoryType').trim() as CategoryType
   const personal = (k: EndKind[]) => !k.length || k.includes('person')
   const type = typeRaw && CATEGORY_TYPES.includes(typeRaw) && categoryTypeFits(typeRaw, directed) && personal(fromKinds) && personal(directed ? toKinds : fromKinds) ? typeRaw : undefined
   return {
@@ -675,13 +658,11 @@ export function setCategoryType(doc: Y.Doc, user: string, id: string, type: Cate
   })
 }
 
-/** Save what may stand on the sides, so the old "target" no longer decides. */
+/** Save what may stand on the sides (undirected: the same for both). */
 export function setCategoryKinds(doc: Y.Doc, user: string, id: string, from: EndKind[], to: EndKind[]) {
   const t = getThing(doc, id)
   if (!t) return
-  const c = categoryOf(doc, id)
   doc.transact(() => {
-    if (!val(t, 'directed')) setVal(doc, user, t, 'directed', c.directed ? '1' : '0')
     setVal(doc, user, t, 'fromKinds', from.join(','))
     setVal(doc, user, t, 'toKinds', to.join(','))
   })

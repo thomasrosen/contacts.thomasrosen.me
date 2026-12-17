@@ -2,7 +2,7 @@ import { IndexeddbPersistence } from 'y-indexeddb'
 import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
 import { keepConflictLosers } from './conflicts'
-import { migrate } from './migrate'
+import { runMigrations } from './migrations'
 import { ROOM } from './room'
 import { decodeUpdates } from './updates'
 import { clearGeoCache } from './geoCache'
@@ -86,7 +86,7 @@ export async function loadBackup(key: string, id: number): Promise<Y.Doc> {
   if (!res.ok) throw new Error(`Backup nicht ladbar (${res.status})`)
   const doc = new Y.Doc()
   for (const u of decodeUpdates(new Uint8Array(await res.arrayBuffer()))) Y.applyUpdate(doc, u)
-  migrate(doc) // older backups use an older schema; this is a throw-away copy
+  await runMigrations(doc) // older backups use an older schema; this is a throw-away copy
   return doc
 }
 
