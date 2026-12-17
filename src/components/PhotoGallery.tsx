@@ -1,12 +1,13 @@
-import { LayoutGrid, X } from 'lucide-react'
+import { ImagePlus, LayoutGrid, Trash2, UserCheck, UserRound, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from '@/context'
 import { usePhotoSrc } from '@/hooks/usePhoto'
 import { cn } from '@/lib/utils'
-import { selectPhoto, type PhotoInfo } from '@/model/ops'
+import { deletePhoto, selectPhoto, type PhotoInfo } from '@/model/ops'
 import type { YThing } from '@/model/schema'
+import { PhotoDropArea, usePhotoUpload } from './PhotoUpload'
 
 /** Shared element ids: the avatar, the full-screen slide and the grid tile of a photo animate into each other. */
 const photoLayoutId = (id: string) => `photo-${id}`
@@ -29,12 +30,30 @@ const fmtDate = (t?: number) => (t ? new Date(t).toLocaleDateString('de-DE', { d
  * the photo follows the finger and rubber-bands at the ends), "Alle Bilder" shows a grid.
  * Photos fly from the avatar / grid tile to their place and back (shared layout animation).
  */
-export function PhotoGallery({ thing, name, photos, startId, onClose, contain }: { thing: YThing; name: string; photos: PhotoInfo[]; startId?: string; onClose: () => void; contain?: boolean }) {
+export function PhotoGallery({ thing, name, photos: all, startId, onClose, contain }: { thing: YThing; name: string; photos: PhotoInfo[]; startId?: string; onClose: () => void; contain?: boolean }) {
   const { doc, user } = useApp()
+  // the profile photo first, then the newest
+  const photos = [...all].sort((a, b) => Number(b.current) - Number(a.current))
+  const { pick, fileInput } = usePhotoUpload(thing)
   const [index, setIndex] = useState(() => Math.max(0, photos.findIndex((p) => p.id === startId)))
   const [grid, setGrid] = useState(false)
   const scroller = useRef<HTMLDivElement | null>(null)
   const current = photos[Math.min(index, photos.length - 1)]
+  const viewedId = useRef(current?.id)
+
+  // keep showing the same photo when the order changes (new profile photo, upload, delete)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const i = photos.findIndex((p) => p.id === viewedId.current)
+    const el = scroller.current
+    if (i >= 0 && i !== index) {
+      setIndex(i)
+      if (el) el.scrollLeft = i * el.clientWidth
+    } else viewedId.current = photos[Math.min(index, photos.length - 1)]?.id
+  })
+  useEffect(() => {
+    if (!all.length) onClose()
+  }, [all.length, onClose])
 
   // position the strip on the open photo before anything is measured or painted
   const attachScroller = useCallback(
@@ -73,8 +92,20 @@ export function PhotoGallery({ thing, name, photos, startId, onClose, contain }:
   if (!current) return null
   const caption = current.source ? `Von ${current.source.service} (${current.source.user})` : `Hinzugefügt am ${fmtDate(current.addedAt)}`
 
+  const remove = () => {
+    if (!confirm('Dieses Bild löschen? (In Server-Backups bleibt es noch eine Weile erhalten.)')) return
+    const next = photos[index + 1] ?? photos[index - 1]
+    viewedId.current = next?.id
+    deletePhoto(doc, user, thing, current.id)
+    // deleting the profile photo makes the next one the profile photo
+    if (current.current && next) selectPhoto(doc, user, thing, next.id)
+  }
+  const pill = 'flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm transition hover:bg-white/20 disabled:opacity-60 disabled:hover:bg-white/10'
+
   return createPortal(
-    <div className="fixed inset-0 z-[200] text-white" role="dialog" aria-modal aria-label={`Bilder von ${name}`}>
+    <PhotoDropArea thing={thing} dark className="fixed inset-0 z-[200] text-white">
+      {fileInput}
+      <div role="dialog" aria-modal aria-label={`Bilder von ${name}`}>
       <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
 
       {/* top bar */}
@@ -91,19 +122,26 @@ export function PhotoGallery({ thing, name, photos, startId, onClose, contain }:
           <div className="text-[11px] text-white/60">Bilder von</div>
           <div className="truncate text-sm font-semibold">{name}</div>
         </div>
-        <div className="justify-self-end">
-          <AnimatePresence initial={false}>
-            {!grid && photos.length > 1 && (
-              <motion.button
-                key="all"
-                className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm transition hover:bg-white/20"
-                onClick={() => setGrid(true)}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-              >
-                Alle Bilder <LayoutGrid className="size-4" />
-              </motion.button>
+        <div className="flex items-center gap-1.5 justify-self-end">
+          <AnimatePresence initial={false} mode="popLayout">
+            {!grid && (
+              <motion.div key="actions" className="flex items-center gap-1.5" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}>
+                <button className={cn(pill, 'px-2')} onClick={remove} title="Bild löschen" aria-label="Bild löschen">
+                  <Trash2 className="size-4" />
+                </button>
+                <button
+                  className={pill}
+                  disabled={current.current}
+                  onClick={() => selectPhoto(doc, user, thing, current.id)}
+                  title={current.current ? 'Ist das Profilbild' : 'Als Profilbild verwenden'}
+                >
+                  <UserCheck className="size-4" />
+                  <span className="hidden sm:inline">{current.current ? 'Profilbild' : 'Als Profilbild'}</span>
+                </button>
+                <button className={pill} onClick={() => setGrid(true)} title="Alle Bilder">
+                  <span className="hidden sm:inline">Alle Bilder</span> <LayoutGrid className="size-4" />
+                </button>
+              </motion.div>
             )}
           </AnimatePresence>
         </div>
@@ -112,11 +150,21 @@ export function PhotoGallery({ thing, name, photos, startId, onClose, contain }:
       {grid ? (
         <div className="absolute inset-0 overflow-y-auto pt-[calc(max(0.75rem,env(safe-area-inset-top))+3.5rem)] pb-[env(safe-area-inset-bottom)]">
           <div className="grid grid-cols-3 gap-0.5 sm:grid-cols-4 lg:grid-cols-6">
+            <button className="group aspect-square p-1.5" onClick={pick} title="Bild hochladen">
+              <span className="flex size-full flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-white/35 text-white/70 transition group-hover:border-white/70 group-hover:text-white">
+                <span className="relative">
+                  <UserRound className="size-8" strokeWidth={1.5} />
+                  <ImagePlus className="absolute -right-2 -bottom-1 size-4 rounded bg-black" />
+                </span>
+                <span className="text-xs font-medium">Bild hochladen</span>
+              </span>
+            </button>
             {photos.map((p, i) => (
               <button
                 key={p.id}
                 className="relative aspect-square"
                 onClick={() => {
+                  viewedId.current = p.id
                   setIndex(i)
                   setGrid(false)
                 }}
@@ -135,7 +183,10 @@ export function PhotoGallery({ thing, name, photos, startId, onClose, contain }:
             onScroll={(e) => {
               const el = e.currentTarget
               const i = Math.round(el.scrollLeft / el.clientWidth)
-              if (i !== index) setIndex(i)
+              if (i !== index) {
+                viewedId.current = photos[i]?.id
+                setIndex(i)
+              }
             }}
           >
             {photos.map((p) => (
@@ -154,17 +205,12 @@ export function PhotoGallery({ thing, name, photos, startId, onClose, contain }:
               {caption}
               {photos.length > 1 && ` · ${index + 1} von ${photos.length}`}
             </div>
-            {current.current ? (
-              <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70">Aktuelles Profilbild</span>
-            ) : (
-              <button className="pointer-events-auto rounded-full bg-white px-3 py-1 text-xs font-medium text-black transition hover:bg-white/85" onClick={() => selectPhoto(doc, user, thing, current.id)}>
-                Als Profilbild verwenden
-              </button>
-            )}
+            {current.current && <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70">Profilbild</span>}
           </motion.div>
         </>
       )}
-    </div>,
+      </div>
+    </PhotoDropArea>,
     document.body,
   )
 }
