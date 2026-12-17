@@ -9,15 +9,15 @@ import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { filteredIds } from '@/model/filter'
-import { geoEntry, onGeoChanged, useGeoVersion } from '@/model/geoCache'
+import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
-import { peoplePlaces, placeOf, type MapPlace } from '@/model/geoPeople'
-import { currentPhoto, displayName, getThing, initials, kindOf, propsOf } from '@/model/ops'
+import { peoplePlaces, type MapPlace } from '@/model/geoPeople'
+import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
-import { hasParts, partsOf } from '@/model/address'
-import { focusBox, targetOf } from '@/model/geoData'
+import { targetOf } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
-import { onMapCamera, peekMapCamera, setMapShown, takeMapCamera } from './mapCamera'
+import { onMapCamera, takeMapCamera } from './mapCamera'
+import { useUi } from '@/state/ui'
 import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
@@ -27,14 +27,6 @@ import { COLORS, followDark, mapStyle, placeData } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
 
-type Camera = { center: [number, number]; zoom: number; bearing: number }
-const loadCamera = (): Camera | null => {
-  try {
-    return JSON.parse(localStorage.getItem('mapCamera') ?? 'null')
-  } catch {
-    return null
-  }
-}
 
 // ---------------------------------------------------------------- people markers (HTML, Apple style)
 
@@ -128,30 +120,26 @@ export default function WorldMap() {
   const selRef = useRef({ key: selectedKey, ids: markedIds })
   selRef.current = { key: selectedKey, ids: markedIds }
 
-  // a small place map was tapped: look exactly where it looked (desktop: in the free middle,
-  // between the list and the editor card)
-  const editing = selection.kind !== 'none'
-  const editingRef = useRef(editing)
-  editingRef.current = editing
-  const jumpedRef = useRef(false)
+  // a small place map was tapped: turn to exactly where it looked, in the part of the map that
+  // is not covered (desktop: between list and editor card; phone: above the pulled-down sheet)
+  const editingRef = useRef(selection.kind !== 'none')
+  editingRef.current = selection.kind !== 'none'
   const compactRef = useRef(compact)
   compactRef.current = compact
-  const applyCamera = (map: MLMap, animate: boolean) => {
+  const applyCamera = (map: MLMap) => {
     const cam = takeMapCamera()
     if (!cam) return
-    jumpedRef.current = true
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-    // phone: no flight, the map grows out of the small one instead (App.openMap)
     const right = !compactRef.current && editingRef.current ? 26 * rem + 12 : 0
+    const bottom = compactRef.current && editingRef.current ? 7 * rem : 0
     map.stop()
-    map.easeTo({ center: cam.center, zoom: cam.zoom, bearing: 0, offset: [-right / 2, 0], duration: animate && !compactRef.current ? 900 : 0 })
+    map.flyTo({ center: cam.center, zoom: cam.zoom, bearing: 0, offset: [-right / 2, -bottom / 2], duration: 1400, essential: true })
   }
 
   // ---------------------------------------------------------------- the map
   useEffect(() => {
-    // opened from a small place map: start right there, not at the last camera (fine-tuned once ready)
-    const intro = peekMapCamera()
-    const cam: Camera | null = intro ? { ...intro, bearing: 0 } : loadCamera()
+    // where it was left (also after a reload)
+    const cam = useUi.getState().mapCamera
     const map = new maplibregl.Map({
       container: containerRef.current!,
       style: mapStyle({ globe: true }),
@@ -171,7 +159,7 @@ export default function WorldMap() {
 
     const save = () => {
       const c = map.getCenter()
-      localStorage.setItem('mapCamera', JSON.stringify({ center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing() }))
+      useUi.getState().set({ mapCamera: { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing() } })
     }
 
     const syncMarkers = () => {
@@ -232,7 +220,6 @@ export default function WorldMap() {
       // invisible: only there so the grouped points can be read for the HTML markers
       map.addLayer({ id: 'people', type: 'circle', source: 'people', paint: { 'circle-radius': 1, 'circle-opacity': 0 } })
       setReady(true)
-      map.once('idle', () => setMapShown(true))
     })
     map.on('moveend', () => {
       save()
@@ -240,7 +227,6 @@ export default function WorldMap() {
     })
     map.on('zoomend', scheduleSync)
     map.on('sourcedata', (e: maplibregl.MapSourceDataEvent) => e.sourceId === 'people' && e.isSourceLoaded && scheduleSync())
-    map.on('click', () => select({ kind: 'none' }))
     ;(map as unknown as { __sync: () => void }).__sync = scheduleSync
 
     const ro = new ResizeObserver(() => map.resize())
@@ -257,7 +243,6 @@ export default function WorldMap() {
       offLight()
       ro.disconnect()
       cancelAnimationFrame(raf)
-      setMapShown(false)
       map.remove()
       mapRef.current = null
     }
@@ -299,39 +284,9 @@ export default function WorldMap() {
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
-    applyCamera(map, false)
-    return onMapCamera(() => applyCamera(map, true))
+    applyCamera(map)
+    return onMapCamera(() => applyCamera(map))
   }, [ready])
-
-  // follow the selection: a place, or the places of one person
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map || !ready) return
-    // just opened at a small map's spot: stay there
-    if (jumpedRef.current) {
-      jumpedRef.current = false
-      return
-    }
-    const pad = compact ? 40 : { top: 80, bottom: 80, left: 60, right: 460 }
-    let bounds: maplibregl.LngLatBounds | null = null
-    const extend = (b: [number, number, number, number], c: [number, number]) => {
-      const box = b[0] === b[2] ? [c[0] - 0.002, c[1] - 0.0015, c[0] + 0.002, c[1] + 0.0015] : b
-      bounds = (bounds ?? new maplibregl.LngLatBounds([box[0], box[1]], [box[2], box[3]])).extend([box[0], box[1], box[2], box[3]])
-    }
-    if (selectedKey) {
-      const e = geoEntry(selectedKey)
-      if (e && !e.missing) extend(focusBox(e), e.center)
-    } else if (selectedIds.length === 1) {
-      for (const [, prop] of propsOf(getThing(doc, selectedIds[0]), 'adr')) {
-        const parts = partsOf(prop)
-        const at = hasParts(parts) ? placeOf(parts) : null
-        if (at && (at.entry.kind === 'house' || at.entry.kind === 'street')) extend(at.entry.bbox, at.entry.center)
-        else if (at) extend([at.entry.center[0], at.entry.center[1], at.entry.center[0], at.entry.center[1]], at.entry.center)
-      }
-    }
-    if (bounds) map.fitBounds(bounds, { padding: pad, maxZoom: 17, duration: 1200 })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, selectedKey, selectedIds.join(',')])
 
   const zoomBy = (d: number) => mapRef.current?.easeTo({ zoom: (mapRef.current?.getZoom() ?? 2) + d, duration: 250 })
   const showAll = () => {

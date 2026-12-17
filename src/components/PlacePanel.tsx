@@ -71,11 +71,11 @@ export function PlacePanel({ facet, parts }: { facet: AdrFacet; parts: AddressPa
           <button
             className="absolute inset-0 cursor-pointer"
             title="Auf der Karte zeigen"
-            onClick={(e) => {
-              // the big map opens right where this one looks, grown out of it
+            onClick={() => {
+              // the big map turns to right where this one looks
               const m = mapRef.current
               const c = m?.getCenter()
-              openMap({ center: c ? [c.lng, c.lat] : entry.center, zoom: m?.getZoom() ?? 15 }, e.currentTarget.getBoundingClientRect())
+              openMap({ center: c ? [c.lng, c.lat] : entry.center, zoom: m?.getZoom() ?? 15 })
             }}
           >
             <Suspense fallback={null}>

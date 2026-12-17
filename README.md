@@ -28,6 +28,12 @@ Mehrere Karten: links die Liste (auf dem Handy über „2 von 12“ in der Kopfz
 
 Dritte Ansicht neben Graph und Karte (`src/components/Dashboard.tsx`, Zahlen aus `src/model/stats.ts` und `src/model/dashboard.ts`): Personen, Organisationen, Verbindungen, Durchschnittsalter; Geburtsjahre, Geburtstage nach Monat und Wochentag (dieses Jahr oder bei Geburt), nächste Geburtstage, beliebteste Vornamen je Generation (Pew Research Center, Alpha/Beta nach McCrindle); Städte und Länder, in denen jemand gewohnt hat (ohne Arbeitsadressen); Verbindungen, Grade der Trennung, was wir wissen, wer beigetragen hat. Oben lässt sich auswählen, worum es geht: alle Personen oder nur die mit einer Person oder Organisation verbundenen (Suche, du zuerst), und welche Arten von Verbindung zählen (eine oder mehrere, `scopeOf` in `stats.ts`). Generationen stehen von neu nach alt. Ein Klick auf eine Säule zeigt die Personen dahinter, jeder Name öffnet die Person in der Seitenleiste, jede Stadt und jedes Land alle, die dort gewohnt haben.
 
+## Sheet und App-Zustand
+
+Was rechts (Computer) bzw. im Sheet (Handy) offen ist, liegt über Graph, Karte, Statistik oder Liste; die bleiben darunter, wie sie sind. Auf dem Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) mit drei Höhen (nur Kopf, halb, ganz); durch Ziehen verschwindet es nie, nur mit dem X. Der Kopf (`src/components/SheetNav.tsx`): links Zurück (Tippen: ein Schritt zurück, lange drücken oder Rechtsklick: Liste aller Schritte), Mitte der Titel, rechts Schließen. Jeder Klick auf eine Person (Liste, Graph, Karte) ist ein neuer Schritt; Schließen vergisst den Weg. Ein Tipp auf die kleine Karte eines Orts schiebt das Sheet nach unten und fährt die große Karte dorthin.
+
+Wo man in der App ist (Ansicht, Weg des Sheets, Auswahl, Filter, Kamera von Karte und Graph, Scrollposition von Statistik und Liste), steht in einem eigenen Store (Zustand, `src/state/ui.ts`), nur auf dem Gerät (localStorage `ui`), getrennt vom Adressbuch und nicht synchronisiert. Nach Neuladen oder Update ist alles wieder da.
+
 ## Karte (Globus, offline)
 
 Graph oder Karte: am Computer der Umschalter oben links neben der Seitenleiste, auf dem Handy das •••-Menü oben rechts (Liste, Graph, Karte). Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:

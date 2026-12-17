@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
+import { throttledSave, useUi } from '@/state/ui'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { personColor, textOn } from '@/model/colors'
@@ -47,6 +48,8 @@ const loadView = (): GraphView => {
     return { cats: {} }
   }
 }
+
+const saveCamera = throttledSave('graphCamera')
 
 // ------------------------------------------------------------------ animation
 
@@ -223,7 +226,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // ---------------------------------------------------------------- everything the canvas needs, outside React
   const st = useRef({
     size: { w: 0, h: 0 },
-    view: { x: 0, y: 0, k: 1 } as ViewT,
+    // where it was left (also after a reload); otherwise everything is fitted in once laid out
+    view: (useUi.getState().graphCamera ?? { x: 0, y: 0, k: 1 }) as ViewT,
     nodes: new Map<string, Node>(),
     /** edges of the current layout (ids only; ends looked up in `nodes`) */
     edges: [] as { key: string; a: string; b: string }[],
@@ -237,7 +241,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     photos: new Map<string, HTMLImageElement | 'loading' | 'missing'>(),
     colors: { fg: '#18181b', muted: '#71717a', font: 'sans-serif', halo: '#ffffff', hull: '#e8edf3', orgBg: '#ffffff', orgLine: '#d4d4d8', selected: '#2563eb' } as Colors,
     grad: null as null | { person: CanvasGradient; org: CanvasGradient },
-    fitted: false,
+    fitted: !!useUi.getState().graphCamera,
     raf: 0,
     sim: null as Simulation<Node, undefined> | null,
     simRunning: false,
@@ -793,6 +797,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // ---------------------------------------------------------------- input
   const setView = (f: (v: ViewT) => ViewT) => {
     st.view = f(st.view)
+    saveCamera(st.view)
     kickRef.current()
   }
   const zoomAt = (factor: number, mx = 0, my = 0) =>
@@ -1016,7 +1021,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       else if (d.id) {
         const [a, b] = d.id.split('|')
         select({ kind: 'pair', a, b })
-      } else select({ kind: 'none' })
+      }
+      // a tap on the background leaves the sheet as it is (it closes with its X)
     }
   }
 

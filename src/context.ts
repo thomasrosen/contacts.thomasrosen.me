@@ -5,6 +5,7 @@ import type { AddressParts, AdrFacet } from '@/model/address'
 import type { Filter } from '@/model/filter'
 import type { Sync } from '@/model/sync'
 import type { MapCamera } from '@/components/mapCamera'
+import type { SheetSnap } from '@/state/ui'
 
 /** origin: the person this one was just created from (its connection editor offers a way back) */
 /** adr: everyone sharing a part of an address (facet), opened from the address of `from` */
@@ -24,8 +25,17 @@ export type AppCtx = {
   /** person id of whoever uses the app (stamps store this) */
   user: string
   accessKey: string
+  /** what the sheet (editor panel) shows; none: closed */
   selection: Selection
+  /** opens something in the sheet, as a new step of its history (none closes it) */
   select: (s: Selection) => void
+  /** the sheet's way here, oldest first (the last one is `selection`) */
+  history: Selection[]
+  /** back to history entry `index` (default: one step back) */
+  back: (index?: number) => void
+  /** phone: how far the sheet is pulled up */
+  sheetSnap: SheetSnap
+  setSheetSnap: (s: SheetSnap) => void
   /** plain click selects one, Cmd/Ctrl/Shift click toggles */
   clickThing: (id: string, additive: boolean) => void
   view: View
@@ -42,11 +52,8 @@ export type AppCtx = {
   setListOpen: (open: boolean) => void
   mainView: MainView
   setMainView: (v: MainView) => void
-  /**
-   * Switch to the big map, looking at `cam`. Phone: it grows out of `from` (the small map that
-   * was tapped) to the whole screen, and the panel above it closes.
-   */
-  openMap: (cam: MapCamera, from?: DOMRect) => void
+  /** Switch to the big map and turn it to `cam` (phone: the sheet slides down out of the way). */
+  openMap: (cam: MapCamera) => void
   /**
    * The chosen people (Auswahl): picked by long press or Cmd/Shift click, kept across list, graph
    * and map until they are connected, merged or unpicked. Shown bottom left.

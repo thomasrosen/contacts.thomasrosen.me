@@ -1,5 +1,5 @@
-import { ChevronLeft, CloudOff, Loader2, X } from 'lucide-react'
-import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { CloudOff, Loader2 } from 'lucide-react'
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
 import { SocialServicesDialog } from '@/components/SocialServices'
 import { AddressPeople } from '@/components/AddressPeople'
@@ -22,14 +22,17 @@ import { BottomBar } from '@/components/PersonActions'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { personColor, personColorLight } from '@/model/colors'
-import { EMPTY_FILTER, type Filter } from '@/model/filter'
+import type { Filter } from '@/model/filter'
 import { currentPhoto, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
 import { getRoots } from '@/model/schema'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
-import { requestMapCamera, whenMapShown, type MapCamera } from '@/components/mapCamera'
+import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
+import { currentSelection, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
+import { SheetHeader } from '@/components/SheetNav'
+import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import { useDark } from '@/hooks/useDark'
 
 /** The map (MapLibre, ~1 MB) is only loaded when it is shown; the service worker keeps it for offline use. */
@@ -118,42 +121,42 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
   )
 }
 
-/** Details of the selection. Only shown while something is selected; closing clears the selection. */
-const EditorPanel = memo(function EditorPanel() {
-  const { doc, selection, select, compact } = useApp()
+/** Where each entry of the sheet was scrolled to, so going back returns to the same spot (like iOS). */
+const sheetScroll = new Map<string, number>()
+
+/**
+ * What the sheet shows: the editor of a person or organisation, several chosen ones, a connection
+ * or everyone at an address. A step forward slides in from the right, a step back from the left.
+ */
+function EditorBody({ className }: { className?: string }) {
+  const { doc, selection, history } = useApp()
+  const dir = useUi((u) => u.dir)
   // editors show every change at once (typed letters, remote edits)
   useDocVersion(doc)
+  const key = selectionKey(selection)
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.scrollTop = sheetScroll.get(key) ?? 0
+    const onScroll = () => sheetScroll.set(key, el.scrollTop)
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [key])
   if (selection.kind === 'none') return null
+  const animate = history.length > 1 || dir < 0
   return (
-    <div className={cn('flex h-full flex-col bg-muted', compact && 'pr-(--safe-r) pl-(--safe-l)')}>
-      <div className="flex shrink-0 items-center px-2 pt-[max(0.5rem,var(--safe-t))] pb-1">
-        {compact ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-primary"
-            onClick={() =>
-              select(
-                selection.kind === 'things' && selection.origin
-                  ? { kind: 'things', ids: [selection.origin.id] }
-                  : selection.kind === 'adr' && selection.from
-                    ? { kind: 'things', ids: [selection.from] }
-                    : { kind: 'none' },
-              )
-            }
-          >
-            <ChevronLeft /> Zurück
-          </Button>
-        ) : (
-          <Button variant="ghost" size="icon-sm" className="ml-auto" title="Schließen (Esc)" onClick={() => select({ kind: 'none' })}>
-            <X />
-          </Button>
-        )}
-      </div>
-      {/* keyed: another entry starts at the top */}
+    <div className="relative min-h-0 flex-1 overflow-hidden">
+      {/* keyed: each entry is its own page */}
       <div
-        key={selection.kind === 'pair' ? `${selection.a}|${selection.b}` : selection.kind === 'adr' ? `adr|${selection.facet}|${JSON.stringify(selection.parts)}` : selection.ids.join('|')}
-        className={cn('min-h-0 flex-1 overflow-y-auto', compact && 'pb-(--safe-b)')}
+        key={key}
+        ref={ref}
+        className={cn(
+          'absolute inset-0 overflow-y-auto overscroll-contain',
+          animate && 'animate-in duration-300 ease-out fade-in-0',
+          animate && (dir > 0 ? 'slide-in-from-right-16' : 'slide-in-from-left-16'),
+          className,
+        )}
       >
         {selection.kind === 'things' && selection.ids.length === 1 && <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />}
         {selection.kind === 'things' && selection.ids.length > 1 && <MultiPanel ids={selection.ids} />}
@@ -162,7 +165,77 @@ const EditorPanel = memo(function EditorPanel() {
       </div>
     </div>
   )
+}
+
+/** Desktop: the card on the right. Only shown while something is selected; closing clears the way. */
+const EditorPanel = memo(function EditorPanel() {
+  const { selection } = useApp()
+  if (selection.kind === 'none') return null
+  return (
+    <div className="flex h-full flex-col bg-muted">
+      <SheetHeader className="px-3 pt-3 pb-2" />
+      <EditorBody />
+    </div>
+  )
 })
+
+/** Height of the safe area at the bottom (home indicator), in px. */
+function useSafeBottom() {
+  const [px] = useState(() => {
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:fixed;visibility:hidden;height:var(--safe-b,0px)'
+    document.body.appendChild(probe)
+    const h = probe.getBoundingClientRect().height
+    probe.remove()
+    return h
+  })
+  return px
+}
+
+/**
+ * Phone: the sheet above graph, map, statistics or list (they stay as they are underneath). It is
+ * pulled between low (only its header shows), half and full height by its handle; dragging never
+ * closes it, its X does.
+ */
+function EditorSheet() {
+  const { selection, sheetSnap, setSheetSnap } = useApp()
+  const open = selection.kind !== 'none'
+  // handle (16) + header (44) + its padding (12) + the home indicator
+  const peek = Math.round(72 + useSafeBottom())
+  const snapPoints = useMemo(() => [peek, 0.5, 1], [peek])
+  const snap = sheetSnap === 'peek' ? peek : sheetSnap === 'half' ? 0.5 : 1
+  return (
+    <Drawer
+      open={open}
+      modal={false}
+      disablePointerDismissal
+      showSwipeHandle
+      snapPoints={snapPoints}
+      snapPoint={snap}
+      onSnapPointChange={(p, d) => {
+        // pulled below its lowest point: it stays, low, instead of closing
+        if (p === null) {
+          d.cancel()
+          return setSheetSnap('peek')
+        }
+        setSheetSnap(p === peek ? 'peek' : p === 0.5 ? 'half' : 'full')
+      }}
+      onOpenChange={(next, d) => {
+        // it closes only with its X (which clears the selection), never by dragging or Escape here
+        if (!next) d.cancel()
+      }}
+    >
+      <DrawerContent
+        className="bg-muted pr-(--safe-r) pl-(--safe-l) shadow-[0_-4px_24px_rgba(0,0,0,0.18)]"
+        // full height leaves a little of the screen above it, like iOS
+        style={{ '--drawer-content-height': 'calc(100dvh - var(--safe-t) - 0.75rem)', '--drawer-content-max-height': 'none' } as React.CSSProperties}
+      >
+        <SheetHeader className="px-3 pt-1 pb-2" />
+        <EditorBody className="pb-(--safe-b)" />
+      </DrawerContent>
+    </Drawer>
+  )
+}
 
 /** Keeps photos in sync: upload queued ones when online, prefetch current ones for offline use. */
 function PhotoSync() {
@@ -203,20 +276,6 @@ function WaitingForServer() {
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
-/** Bump to reset saved view settings once, when their defaults change. */
-const FILTER_VERSION = 2
-
-const loadFilter = (): Filter => {
-  try {
-    const saved = JSON.parse(localStorage.getItem('filter') ?? '{}')
-    // v2: organisations are hidden in the graph by default
-    if ((saved.v ?? 1) < FILTER_VERSION) delete saved.showOrgs
-    return { ...EMPTY_FILTER, ...saved, query: '' }
-  } catch {
-    return EMPTY_FILTER
-  }
-}
-
 function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: () => void }) {
   const sync = useMemo(() => getSync(accessKey), [accessKey])
   const { doc, provider, status } = sync
@@ -250,65 +309,44 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provider, accessKey])
   const compact = useCompact()
-  const [selection, setSelection] = useState<Selection>({ kind: 'none' })
-  const selectionRef = useRef(selection)
-  selectionRef.current = selection
-  // the chosen people (Auswahl), kept across views; see AppCtx.picked
-  const [pickedState, setPickedState] = useState<string[]>([])
-  const pickedRef = useRef(pickedState)
+  // where the app is (views, the sheet's way, chosen people, positions): its own store, kept on
+  // this device (see state/ui.ts), apart from the address book
+  const selection = useSelection()
+  const { navigate, replace, back, set: setUi } = useUi.getState()
+  const history = useUi((u) => u.history)
+  const pickedState = useUi((u) => u.picked)
+  const view = useUi((u) => u.view)
+  const filter = useUi((u) => u.filter)
+  const listOpen = useUi((u) => u.listOpen)
+  const mainView = useUi((u) => u.mainView)
+  const sheetSnap = useUi((u) => u.sheetSnap)
+  const setView = (v: View) => setUi({ view: v })
+  const setFilter = (f: Filter) => setUi({ filter: f })
+  const setListOpen = (open: boolean) => setUi({ listOpen: open })
+  const setMainView = (v: MainView) => setUi({ mainView: v })
+  const setSheetSnap = (snap: SheetSnap) => setUi({ sheetSnap: snap })
   const setPicked = (next: string[]) => {
-    const prev = pickedRef.current
-    pickedRef.current = next
-    setPickedState(next)
+    const prev = useUi.getState().picked
+    setUi({ picked: next })
     // while the panel shows exactly the chosen people, it follows the choice
-    setSelection((cur) =>
-      cur.kind === 'things' && prev.length > 0 && sameIds(cur.ids, prev) ? (next.length ? { kind: 'things', ids: next } : { kind: 'none' }) : cur,
-    )
+    const cur = currentSelection(useUi.getState().history)
+    if (cur.kind === 'things' && prev.length > 0 && sameIds(cur.ids, prev)) replace(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
   }
   const togglePick = (ids: string[], on?: boolean) => {
-    const cur = pickedRef.current
+    const cur = useUi.getState().picked
     const add = on ?? !ids.every((id) => cur.includes(id))
     setPicked(add ? [...cur, ...ids.filter((id) => !cur.includes(id))] : cur.filter((id) => !ids.includes(id)))
   }
-  const [view, setView] = useState<View>('all')
-  const [filter, setFilter] = useState<Filter>(loadFilter)
-  const [listOpen, setListOpen] = useState(true)
-  const [mainView, setMainViewState] = useState<MainView>(() => {
-    const v = localStorage.getItem('mainView')
-    return v === 'map' || v === 'stats' ? v : 'graph'
-  })
-  const setMainView = (v: MainView) => {
-    localStorage.setItem('mainView', v)
-    setMainViewState(v)
-  }
-  const mainRef = useRef<HTMLElement>(null)
-  const openMap = (cam: MapCamera, from?: DOMRect) => {
+  /**
+   * A small place map was tapped: the big map turns to that spot in the background, and the
+   * sheet (phone) slides down so it can be seen; it stays there to be pulled up again.
+   */
+  const openMap = (cam: MapCamera) => {
     requestMapCamera(cam)
     setMainView('map')
     if (!compact) return
     setListOpen(false)
-    const el = mainRef.current
-    if (!el || !from || matchMedia('(prefers-reduced-motion: reduce)').matches) return setSelection({ kind: 'none' })
-    // Phone: the map is laid out full size, shifted so its middle sits on the small map, and
-    // cut to its size; then it grows to the whole screen above the panel, which closes after.
-    const r = el.getBoundingClientRect()
-    const dx = from.left + from.width / 2 - (r.left + r.width / 2)
-    const dy = from.top + from.height / 2 - (r.top + r.height / 2)
-    const ix = Math.max(0, (r.width - from.width) / 2), iy = Math.max(0, (r.height - from.height) / 2)
-    const start = { transform: `translate(${dx}px, ${dy}px)`, clipPath: `inset(${iy}px ${ix}px round 12px)` }
-    const end = { transform: 'translate(0, 0)', clipPath: 'inset(0px 0px round 0px)' }
-    // held on the small map until the big one is drawn (it may still be loading), then grows
-    const hold = el.animate([start, start], { duration: 1, fill: 'forwards' })
-    el.style.zIndex = '40'
-    void whenMapShown(1500)
-      .then(() => {
-        hold.cancel()
-        return el.animate([start, end], { duration: 450, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }).finished
-      })
-      .finally(() => {
-        el.style.zIndex = ''
-        setSelection({ kind: 'none' })
-      })
+    setSheetSnap('peek')
   }
   // iOS paints the area under the status bar (and Safari its bars) in the page's colour: dark
   // over the globe, so the map reaches the edge without a light band
@@ -344,13 +382,6 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const [localReady, setLocalReady] = useState(sync.local.synced)
   useEffect(() => void sync.local.whenSynced.then(() => setLocalReady(true)), [sync])
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('filter', JSON.stringify({ ...filter, query: '', v: FILTER_VERSION }))
-    } catch {
-      /* ignore */
-    }
-  }, [filter])
 
   // what others see of this session; fields only, so the note editors' cursors stay untouched
   const myName = user ? whoName(doc, user) : ''
@@ -370,7 +401,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       // not while a menu, dialog or list of suggestions is open (Escape closes that first)
       if (e.key !== 'Escape' || e.defaultPrevented || (e.target as HTMLElement)?.closest?.('[role=dialog],[role=menu],[role=combobox][aria-expanded=true]')) return
       // first the open panel, then the chosen people
-      if (selectionRef.current.kind !== 'none') setSelection({ kind: 'none' })
+      if (useUi.getState().history.length) navigate({ kind: 'none' })
       else setPicked([])
     }
     window.addEventListener('keydown', onKey)
@@ -379,14 +410,28 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
 
   // Cmd/Ctrl/Shift click adds to the chosen people (starting with the one that is open) and shows them
   const clickThing = (id: string, additive: boolean) => {
-    if (!additive) return setSelection({ kind: 'things', ids: [id] })
-    const cur = selectionRef.current
-    const base = pickedRef.current.length ? pickedRef.current : cur.kind === 'things' ? cur.ids : []
+    if (!additive) return navigate({ kind: 'things', ids: [id] })
+    const cur = currentSelection(useUi.getState().history)
+    const picked = useUi.getState().picked
+    const base = picked.length ? picked : cur.kind === 'things' ? cur.ids : []
     const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id]
-    pickedRef.current = next
-    setPickedState(next)
-    setSelection(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
+    setUi({ picked: next })
+    if (cur.kind === 'things' && cur.ids.length > 1) replace(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
+    else navigate(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
   }
+
+  // the sheet's way after a reload: steps to people that were deleted meanwhile are left out
+  useEffect(() => {
+    if (!localReady) return
+    const alive = (id: string) => {
+      const t = getRoots(doc).things.get(id)
+      return !!t && !isDeleted(t)
+    }
+    const ok = (s: Selection) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : true)
+    const h = useUi.getState().history
+    if (!h.every(ok)) setUi({ history: h.filter(ok) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localReady])
 
   // merged or deleted meanwhile (here or on another device): no longer chosen
   const pickedKey = pickedState.filter((id) => {
@@ -405,7 +450,11 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     user,
     accessKey,
     selection,
-    select: setSelection,
+    select: navigate,
+    history,
+    back,
+    sheetSnap,
+    setSheetSnap,
     clickThing,
     view,
     setView,
@@ -423,7 +472,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     picked,
     togglePick,
     clearPicked: () => setPicked([]),
-  }), [doc, provider, status, user, accessKey, selection, view, filter, compact, listOpen, mainView, picked])
+  }), [doc, provider, status, user, accessKey, selection, history, sheetSnap, view, filter, compact, listOpen, mainView, picked])
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
   const synced = provider.synced || status.lastSyncAt > 0
@@ -460,7 +509,6 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             </aside>
           )}
           <main
-            ref={mainRef}
             className="relative min-w-0 flex-1"
             style={
               {
@@ -498,11 +546,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               </aside>
             )}
           </main>
-          {editing && compact && (
-            <aside className="absolute inset-0 z-30 animate-in duration-200 fade-in-0 slide-in-from-right-8">
-              <EditorPanel />
-            </aside>
-          )}
+          {compact && <EditorSheet />}
           <div className="app-corners" aria-hidden />
         </div>
       )}

@@ -12,9 +12,6 @@ export function requestMapCamera(cam: MapCamera) {
   for (const l of listeners) l()
 }
 
-/** What `takeMapCamera` would return, without taking it. */
-export const peekMapCamera = () => pending
-
 export function takeMapCamera(): MapCamera | null {
   const cam = pending
   pending = null
@@ -26,26 +23,3 @@ export function onMapCamera(fn: () => void) {
   return () => void listeners.delete(fn)
 }
 
-// Whether the world map is on screen with its style loaded: the phone's grow animation waits
-// for it, so it grows the map and not the „loading“ placeholder.
-let shown = false
-const shownWaiters = new Set<() => void>()
-
-export function setMapShown(on: boolean) {
-  shown = on
-  if (!on) return
-  for (const w of shownWaiters) w()
-  shownWaiters.clear()
-}
-
-/** Resolves once the world map is drawn, or after `maxMs` at the latest. */
-export function whenMapShown(maxMs: number) {
-  return new Promise<void>((resolve) => {
-    if (shown) return resolve()
-    shownWaiters.add(resolve)
-    setTimeout(() => {
-      shownWaiters.delete(resolve)
-      resolve()
-    }, maxMs)
-  })
-}

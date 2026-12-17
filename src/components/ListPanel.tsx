@@ -1,4 +1,5 @@
 import { CircleCheck, CircleX, ListFilter, Search, Star, Trash2, X } from 'lucide-react'
+import { useKeptScroll } from '@/state/ui'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -276,6 +277,7 @@ const OVERSCAN = 600 // px drawn above and below the visible part
  */
 function VirtualList({ items, mine, sections, renderItem, footer }: { items: Item[]; mine?: Item; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
+  useKeptScroll(ref, 'listScroll')
   const [scroll, setScroll] = useState({ top: 0, height: 800 })
   useLayoutEffect(() => {
     const el = ref.current!
