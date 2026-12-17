@@ -36,11 +36,12 @@ import {
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { onlinePeople, type PresenceState } from '@/hooks/useY'
-import { addPhoto, getThing, resolveWho, uid, whoName } from '@/model/ops'
-import { hasPendingPhotos, resizePhoto, storePhoto } from '@/model/photos'
+import { getThing, resolveWho, whoName } from '@/model/ops'
+import { hasPendingPhotos } from '@/model/photos'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
-import { importVCards } from '@/model/vcard'
+import { prepareImport, type ImportRequest } from '@/model/vcardImport'
+import { VCardImportDialog } from './VCardImport'
 import { fmtTime } from './Fields'
 import { IphoneSyncDialog } from './IphoneSync'
 import { ResetDialog, type ResetMode } from './Recovery'
@@ -135,6 +136,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
   const [mapsOpen, setMapsOpen] = useState(false)
   const [iphoneOpen, setIphoneOpen] = useState(false)
   const [reset, setReset] = useState<ResetMode | null>(null)
+  const [importReq, setImportReq] = useState<ImportRequest | null>(null)
   const selectedIds = selection.kind === 'things' ? selection.ids : []
 
   return (
@@ -228,17 +230,9 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           const f = e.target.files?.[0]
           e.target.value = ''
           if (!f) return
-          const res = importVCards(doc, user, await f.text())
-          for (const { personId, blob } of res.photos) {
-            try {
-              const id = uid()
-              await storePhoto(id, await resizePhoto(blob))
-              addPhoto(doc, user, getThing(doc, personId)!, id)
-            } catch {
-              /* ignore unreadable photos */
-            }
-          }
-          onMessage(`Import: ${res.created} neu, ${res.updated} ergänzt`)
+          const req = prepareImport(doc, await f.text())
+          if (typeof req === 'string') onMessage(req)
+          else setImportReq(req)
         }}
       />
       <input
@@ -254,6 +248,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           onMessage('Backup zusammengeführt')
         }}
       />
+      {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={onMessage} />}
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
       <IphoneSyncDialog open={iphoneOpen} onOpenChange={setIphoneOpen} doc={doc} user={user} />

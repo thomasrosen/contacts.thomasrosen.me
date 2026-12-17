@@ -247,12 +247,12 @@ export function toVCard(id: string, m: CardModel, rev?: number): string {
 
 // ------------------------------------------------------------------ vCard → model
 
-type Prop = { group: string; name: string; params: Record<string, string[]>; value: string }
+export type Prop = { group: string; name: string; params: Record<string, string[]>; value: string }
 
-const unesc = (v: string) => v.replace(/\\n/gi, '\n').replace(/\\([,;:\\])/g, '$1')
+export const unesc = (v: string) => v.replace(/\\n/gi, '\n').replace(/\\([,;:\\])/g, '$1')
 const splitUnescaped = (v: string, sep: string) => v.split(new RegExp(`(?<!\\\\)${sep}`))
 
-function parseProps(text: string): Prop[] {
+export function parseProps(text: string): Prop[] {
   const lines = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/)
   const out: Prop[] = []
   for (const line of lines) {

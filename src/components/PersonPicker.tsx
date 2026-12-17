@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useApp } from '@/context'
 import { matchesName } from '@/model/filter'
 import { collator, displayName, kindOf, liveThings, personSubInfo } from '@/model/ops'
-import { AddRowContent, addRowClass } from './Grouped'
+import { AddRowContent, addRowClass, appleGreen } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 
 /**
@@ -72,7 +72,7 @@ export function PersonPicker({
                 onCreate(name)
               }}
             >
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-green-500 text-white">
+              <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${appleGreen}`}>
                 <Plus className="size-4" />
               </span>
               <span className="truncate">„{name}“ neu anlegen</span>

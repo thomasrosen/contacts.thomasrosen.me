@@ -1,6 +1,9 @@
 import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+/** Apple's system green (light/dark), for every add and confirm button. */
+export const appleGreen = 'bg-[#34C759] text-white hover:bg-[#2DB14F] dark:bg-[#30D158] dark:hover:bg-[#2BBD4F]'
+
 /** Inset grouped card, like iOS Settings/Contacts. */
 export function Group({ title, children }: { title?: ReactNode; children: ReactNode }) {
   return (
@@ -14,7 +17,7 @@ export function Group({ title, children }: { title?: ReactNode; children: ReactN
 export const addRowClass = 'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50'
 export const AddRowContent = ({ label }: { label: string }) => (
   <>
-    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-green-500 text-white">
+    <span className={`flex size-5 shrink-0 items-center justify-center rounded-full ${appleGreen}`}>
       <Plus className="size-3.5" strokeWidth={3} />
     </span>
     {label}
