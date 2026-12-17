@@ -23,11 +23,12 @@ export const floatPill = cn('h-12 gap-2 rounded-full px-5 text-base hover:bg-sid
  * (the bottom belongs to „Neue Person“ and, on the phone, the sheet). Desktop: left of the editor card.
  */
 export const controlColumn = cn(
-  'absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] z-10 flex w-12 flex-col overflow-hidden rounded-full py-1 transition-[right] duration-200 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!',
+  // as wide as the round buttons next to it: the header's on the phone (2.75rem), the view switch on desktop (3rem), see --ctl
+  'absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] z-10 flex w-(--ctl) flex-col overflow-hidden rounded-full transition-[right] duration-200 [&>button]:size-(--ctl)! [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!',
   floatSurface,
 )
 /** The toolbar row at the top of graph and map leaves room for that column on the right. */
-export const toolbarRight = 'right-[calc(var(--pane-r,0px)+var(--edge-r)+3.5rem)]'
+export const toolbarRight = 'right-[calc(var(--pane-r,0px)+var(--edge-r)+var(--ctl)+0.5rem)]'
 /** On the list's background, and floating above graph or map. */
 const surface = (floating?: boolean) =>
   floating ? cn(floatSurface, 'hover:bg-sidebar-accent') : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
@@ -45,7 +46,7 @@ export function AppHeader({ presence, count, floating, onMessage }: { presence: 
       <Popover>
         <PopoverTrigger
           className={cn(
-            'mx-auto flex min-w-0 max-w-full flex-col items-center rounded-2xl px-3 py-1 leading-tight',
+            'mx-auto flex min-w-0 max-w-full flex-col items-center rounded-full px-5 py-1 leading-tight',
             floating ? floatSurface : 'hover:bg-black/5 dark:hover:bg-white/10',
           )}
         >

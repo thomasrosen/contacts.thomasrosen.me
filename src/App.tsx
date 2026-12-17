@@ -530,6 +530,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 '--pane-l': !compact && listOpen ? 'var(--list-w)' : '0px',
                 // desktop: the editor card floats above the right part; the buttons there move left of it
                 '--pane-r': !compact && editing ? 'calc(26rem + 0.75rem)' : '0px',
+                // size of the round buttons floating above graph and map
+                '--ctl': compact ? '2.75rem' : '3rem',
               } as React.CSSProperties
             }
           >
