@@ -23,9 +23,10 @@ export const AddRowContent = ({ label }: { label: string }) => (
     {label}
   </>
 )
-export function AddRow({ label, onClick }: { label: string; onClick: () => void }) {
+/** ariaLabel: what screen readers hear when the visible label leans on the plus icon */
+export function AddRow({ label, ariaLabel, onClick }: { label: string; ariaLabel?: string; onClick: () => void }) {
   return (
-    <button className={addRowClass} onClick={onClick}>
+    <button className={addRowClass} aria-label={ariaLabel} onClick={onClick}>
       <AddRowContent label={label} />
     </button>
   )

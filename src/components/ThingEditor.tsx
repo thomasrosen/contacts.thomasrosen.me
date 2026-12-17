@@ -128,7 +128,7 @@ function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; t
       )}
       {/* every filled group carries its own plus row at its end */}
       {props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
-        <AddRow label={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
+        <AddRow label={def.label} ariaLabel={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
       )}
     </Group>
   )
