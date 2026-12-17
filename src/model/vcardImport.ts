@@ -12,7 +12,8 @@ import {
   getThing,
   kindOf,
   linksBetween,
-  liveCategories,
+  fittingCategories,
+  type CategoryInfo,
   liveThings,
   personSubInfo,
   propsOf,
@@ -269,7 +270,6 @@ const RELATION_WORDS: [RegExp, string[], 'other' | 'sym'][] = [
   [/^(assistant|assistent|assistentin)$/i, ['assistent'], 'other'],
   [/^(cousin|cousine|aunt|uncle|tante|onkel|grand.*|oma|opa|großeltern.*|verwandte?r?)$/i, ['verwandt', 'familie', 'cousin', 'tante', 'onkel', 'großeltern'], 'sym'],
 ]
-const SYMMETRIC = new Set(['knows', 'sibling'])
 
 /** Apple's relation labels in German, for showing them */
 const RELATION_DE: Record<string, string> = {
@@ -312,28 +312,30 @@ export type Conn = {
 }
 
 function categoryForLabel(doc: Y.Doc, label: string | undefined, type?: string): { category: string; dir: Conn['dir'] } {
-  const cats = liveCategories(doc, 'person').filter((c) => !c.target || c.target === 'person')
+  const cats = fittingCategories(doc, 'person', 'person')
   const fallback = { category: cats.find((c) => c.id === 'knows')?.id ?? cats[0]?.id ?? 'knows', dir: 'both' as const }
   let l = (label ?? '').trim()
   // our own export writes the category's label, with ← when the connection points at the contact
   const back = l.startsWith('←')
   l = l.replace(/^←\s*/, '')
-  const dirOf = (id: string, d: 'ab' | 'ba'): Direction => (SYMMETRIC.has(id) ? 'both' : d)
+  const dirOf = (c: CategoryInfo, d: 'ab' | 'ba'): Direction => (c.directed ? d : 'both')
+  const lower = (s: string) => s.toLowerCase()
   if (l) {
-    const exact = cats.find((c) => c.label.toLowerCase() === l.toLowerCase())
-    if (exact) return { category: exact.id, dir: dirOf(exact.id, back ? 'ba' : 'ab') }
+    const exact = cats.find((c) => lower(c.label) === lower(l) || lower(c.labelPast) === lower(l))
+    if (exact) return { category: exact.id, dir: dirOf(exact, back ? 'ba' : 'ab') }
     for (const [re, words, how] of RELATION_WORDS) {
       if (!re.test(l)) continue
-      const c = cats.find((c) => words.some((w) => c.label.toLowerCase().includes(w))) ?? (words.includes('geschwister') ? cats.find((c) => c.id === 'sibling') : undefined)
+      const has = (s: string) => !!s && words.some((w) => lower(s).includes(w))
       // "Mother: Anna" on Bob's card: Anna is the mother → Anna <category> Bob
-      if (c) return { category: c.id, dir: how === 'sym' ? 'both' : dirOf(c.id, 'ba') }
+      const c = cats.find((c) => has(c.label)) ?? (words.includes('geschwister') ? cats.find((c) => c.id === 'sibling') : undefined)
+      if (c) return { category: c.id, dir: how === 'sym' ? 'both' : dirOf(c, 'ba') }
     }
-    const partial = cats.find((c) => c.label.toLowerCase().includes(l.toLowerCase()))
-    if (partial && l.length >= 4) return { category: partial.id, dir: dirOf(partial.id, 'ba') }
+    const partial = cats.find((c) => lower(c.label).includes(lower(l)))
+    if (partial && l.length >= 4) return { category: partial.id, dir: dirOf(partial, 'ba') }
   }
   if (type) {
     const byVcard = cats.find((c) => c.vcard === type)
-    if (byVcard) return { category: byVcard.id, dir: dirOf(byVcard.id, 'ab') }
+    if (byVcard) return { category: byVcard.id, dir: dirOf(byVcard, 'ab') }
   }
   return fallback
 }
@@ -396,7 +398,7 @@ export function connsFor(doc: Y.Doc, c: ImportCard, target: string): Conn[] {
   const known = (cands: Candidate[]) => !!exclude[0] && !!cands[0] && cands[0].score >= SURE && linksBetween(doc, exclude[0], cands[0].id).length > 0
   if (c.card.kind === 'person' && c.card.org) {
     const candidates = matchName(doc, c.card.org, KIND.org)
-    const cats = liveCategories(doc, 'org')
+    const cats = fittingCategories(doc, 'person', 'org')
     if (!known(candidates))
       conns.push({
         key: 'org',

@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { getRoots, KIND, type HistoryItem, type YProp } from './schema'
-import { categoryOf, displayName, kindOf, liveCategories, liveLinks, liveThings, orgLinksOf, propsOf, propValue, resolveWho, val, whoName, type Link } from './ops'
+import { categoryOf, linkLabel as catLinkLabel, displayName, kindOf, liveCategories, liveLinks, liveThings, orgLinksOf, propsOf, propValue, resolveWho, val, whoName, type Link } from './ops'
 
 /** Shortest path (as node ids) in an undirected graph given by adjacency, or null. */
 export function shortestPath(adj: Map<string, Set<string>>, from: string, to: string): string[] | null {
@@ -197,4 +197,4 @@ export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc, ALL_SCOPE
   }
 }
 
-export const linkLabel = (doc: Y.Doc, l: Link) => categoryOf(doc, l.category).label
+export const linkLabel = (doc: Y.Doc, l: Link) => catLinkLabel(categoryOf(doc, l.category), l).text

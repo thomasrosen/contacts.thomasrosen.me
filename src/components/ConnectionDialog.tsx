@@ -1,7 +1,8 @@
 import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, X } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { ReactNode } from 'react'
 import { useApp } from '@/context'
-import { categoryOf, linkSentence } from '@/model/ops'
+import { categoryFits, categoryOf, catSentence, endedBy, fitDir, type CategoryInfo } from '@/model/ops'
 import { formatPeriod } from '@/model/period'
 import type { Direction } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -10,26 +11,91 @@ import { Group } from './Grouped'
 import { PartialDateInput } from './LinkDetails'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
-/** Segmented control: A → B · A ↔ B · B → A */
-export function DirectionPicker({ a, b, value, onChange }: { a: string; b: string; value: Direction; onChange: (d: Direction) => void }) {
-  const opts: { d: Direction; icon: typeof ArrowRight; title: string }[] = [
-    { d: 'ab', icon: ArrowRight, title: `${a} → ${b}` },
-    { d: 'both', icon: ArrowLeftRight, title: 'gegenseitig' },
-    { d: 'ba', icon: ArrowLeft, title: `${b} → ${a}` },
-  ]
+/**
+ * The two ends of a connection with an arrow between them. Undirected categories read the same
+ * from both sides (↔, nothing to choose); for directed ones a tap on the arrow chooses the way it
+ * points – each option shown as the sentence it makes.
+ */
+export function DirectionRow({
+  a,
+  b,
+  avatarA,
+  avatarB,
+  cat,
+  value,
+  allowed = { ab: true, ba: true },
+  onChange,
+}: {
+  a: string
+  b: string
+  avatarA?: ReactNode
+  avatarB?: ReactNode
+  cat: CategoryInfo
+  value: Direction
+  allowed?: { ab: boolean; ba: boolean }
+  onChange: (d: Direction) => void
+}) {
+  const end = (name: string, avatar?: ReactNode, right?: boolean) => (
+    <span className={cn('flex min-w-0 flex-1 items-center gap-2', right && 'flex-row-reverse text-right')}>
+      {avatar}
+      <span className="truncate text-sm font-medium">{name}</span>
+    </span>
+  )
   return (
-    <div className="inline-flex rounded-lg bg-muted p-0.5">
-      {opts.map(({ d, icon: Icon, title }) => (
-        <button
-          key={d}
-          title={title}
-          className={cn('flex items-center rounded-md px-2.5 py-1 text-muted-foreground', value === d && 'bg-background text-foreground shadow-xs')}
-          onClick={() => onChange(d)}
-        >
-          <Icon className="size-4" />
-        </button>
-      ))}
+    <div className="flex items-center gap-2 px-3 py-2">
+      {end(a, avatarA)}
+      <DirectionArrow cat={cat} value={value} allowed={allowed} names={[a, b]} onChange={onChange} />
+      {end(b, avatarB, true)}
     </div>
+  )
+}
+
+/** Just the arrow: ↔ for undirected categories, otherwise a button to choose the way it points. */
+export function DirectionArrow({
+  cat,
+  value,
+  allowed = { ab: true, ba: true },
+  names: [a, b],
+  onChange,
+  large,
+}: {
+  cat: CategoryInfo
+  value: Direction
+  allowed?: { ab: boolean; ba: boolean }
+  /** short names of the two ends, for the choices ("von Peter zu Lena") */
+  names: [string, string]
+  onChange: (d: Direction) => void
+  large?: boolean
+}) {
+  const choice = (d: Direction) => (d === 'ab' ? `von ${a} zu ${b}` : d === 'ba' ? `von ${b} zu ${a}` : `${a} und ${b}, in beide Richtungen`)
+  const Icon = !cat.directed || value === 'both' ? ArrowLeftRight : value === 'ab' ? ArrowRight : ArrowLeft
+  const opts: Direction[] = [...(allowed.ab ? ['ab' as const] : []), ...(allowed.ba ? ['ba' as const] : []), 'both']
+  const arrowClass = cn('flex shrink-0 items-center justify-center rounded-full', large ? 'h-10 w-14' : 'h-8 w-12')
+  const iconClass = large ? 'size-6' : 'size-5'
+  if (!cat.directed)
+    return (
+      <span className={cn(arrowClass, 'text-muted-foreground')} title="Gilt für beide gleich">
+        <ArrowLeftRight className={iconClass} />
+      </span>
+    )
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={cn(arrowClass, 'bg-background text-foreground shadow-sm ring-1 ring-black/10 transition hover:bg-muted active:scale-95 dark:bg-muted dark:ring-white/15')} title="Richtung ändern">
+        <Icon className={iconClass} strokeWidth={2.5} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-72" align="center">
+        {opts.map((d) => {
+          const I = d === 'ab' ? ArrowRight : d === 'ba' ? ArrowLeft : ArrowLeftRight
+          return (
+            <DropdownMenuItem key={d} onClick={() => onChange(d)}>
+              <I />
+              <span className="min-w-0 flex-1">{choice(d)}</span>
+              {d === value && <Check />}
+            </DropdownMenuItem>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -46,13 +112,24 @@ export function ConnectionFields({ value: v, onChange, a, b, target }: { value: 
   const { doc } = useApp()
   const set = (patch: Partial<ConnDraft>) => onChange({ ...v, ...patch })
   const period = formatPeriod(v.start ?? '', v.end ?? '')
+  const cat = categoryOf(doc, v.category)
+  const allowedFor = (c: CategoryInfo) => categoryFits(c, 'person', target)
+  const sentence = (d: Direction) => catSentence(cat, endedBy(v.end), a, b, d)
   return (
     <Group>
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
-        <CategoryPicker className="max-w-52" target={target} value={v.category} onChange={(category) => set({ category })} />
-        {target === 'person' && <DirectionPicker a={a} b={b} value={v.dir} onChange={(dir) => set({ dir })} />}
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <CategoryPicker
+          className="min-w-0 flex-1"
+          ends={['person', target]}
+          value={v.category}
+          onChange={(category) => {
+            const c = categoryOf(doc, category)
+            set({ category, dir: fitDir(c, v.dir, allowedFor(c)) })
+          }}
+        />
       </div>
-      <p className="px-3 py-2 text-sm text-muted-foreground">{linkSentence(a, b, categoryOf(doc, v.category).label, target === 'org' ? 'ab' : v.dir)}</p>
+      <DirectionRow a={a} b={b} cat={cat} value={v.dir} allowed={allowedFor(cat)} onChange={(dir) => set({ dir })} />
+      <p className="px-3 py-2 text-sm text-muted-foreground">{sentence(v.dir)}</p>
       <div className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>Rolle</span>
         <input

@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { getRoots, KIND, type YThing } from './schema'
 import { addressFormat, countryName, hasParts, partsOf } from './address'
-import { categoryOf, dirFor, displayName, isDeleted, kindOf, linksOf, propsOf, propValue, sortByPeriod, val } from './ops'
+import { categoryOf, dirFor, linkLabel, displayName, isDeleted, kindOf, linksOf, propsOf, propValue, sortByPeriod, val } from './ops'
 
 // ------------------------------------------------------------------ labels → vCard TYPE
 
@@ -94,11 +94,15 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
   const notes = notesText(p)
   if (notes) lines.push(`NOTE:${esc(notes)}`)
   for (const l of linksOf(doc, id)) {
-    if (dirFor(l, id) === 'in') continue // RELATED points from this card to the other
     const other = l.from === id ? l.to : l.from
     const cat = categoryOf(doc, l.category)
     if (kindOf(things.get(other)) === KIND.org) continue
-    lines.push(`RELATED${cat.vcard ? `;TYPE=${cat.vcard}` : ''};LABEL="${cat.label.replace(/"/g, "'")}":urn:uuid:${other}`)
+    // RELATED points from this card to the other: a connection towards this card only when the
+    // category has a reverse ("ist Kind von")
+    const label = linkLabel(cat, l, id)
+    if (label.arrow === 'in') continue
+    const type = dirFor(l, id) === 'in' ? cat.reverse?.vcard : cat.vcard
+    lines.push(`RELATED${type ? `;TYPE=${type}` : ''};LABEL="${label.text.replace(/"/g, "'")}":urn:uuid:${other}`)
   }
   lines.push(rev(p), 'END:VCARD')
   return lines.map(fold).join('\r\n')

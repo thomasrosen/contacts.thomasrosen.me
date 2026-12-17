@@ -72,6 +72,8 @@ function setProps(t: YThing, props: Y.Map<unknown>[]) {
 }
 
 /** Default categories are created once; a deleted one stays deleted. */
+export const needsDefaults = (doc: Y.Doc) => DEFAULT_CATEGORIES.some((c) => !getRoots(doc).things.has(c.id))
+
 export function ensureDefaults(doc: Y.Doc) {
   const { things } = getRoots(doc)
   const now = Date.now()
@@ -83,7 +85,9 @@ export function ensureDefaults(doc: Y.Doc) {
       const s = { at: now, by: 'system' }
       const props = [newProp('label', c.label, 0, s), newProp('color', c.color, 1, s), newProp('order', String(100 + DEFAULT_CATEGORIES.indexOf(c)), 2, s)]
       if (c.vcard) props.push(newProp('vcard', c.vcard, 3, s))
-      if (c.target) props.push(newProp('target', c.target, 4, s))
+      props.push(newProp('directed', c.directed ? '1' : '0', 4, s), newProp('fromKinds', c.from.join(','), 5, s), newProp('toKinds', (c.to ?? c.from).join(','), 6, s))
+      for (const key of ['labelPast', 'reverse'] as const) if (c[key]) props.push(newProp(key, c[key], props.length, s))
+      props.push(newProp('categoryType', c.type ?? 'none', props.length, s))
       setProps(t, props)
       things.set(c.id, t)
     })

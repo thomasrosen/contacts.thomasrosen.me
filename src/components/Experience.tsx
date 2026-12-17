@@ -1,5 +1,5 @@
 import { useApp } from '@/context'
-import { categoryOf, displayName, getThing, kindOf, linkPeriodKey, linksOf, sortByPeriod, val, type Link } from '@/model/ops'
+import { categoryOf, displayName, getThing, kindOf, linkLabel, linkPeriodKey, linksOf, sortByPeriod, val, type Link } from '@/model/ops'
 import { comparePeriods, formatPeriod, totalSpan } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -12,7 +12,8 @@ const lineClass = 'block text-sm text-muted-foreground'
 function Entry({ l, orgName, onOpen }: { l: Link; orgName?: string; onOpen: () => void }) {
   const { doc } = useApp()
   const role = val(l.t, 'role').trim()
-  const cat = categoryOf(doc, l.category).label
+  const viewer = kindOf(getThing(doc, l.from)) === KIND.org ? l.to : l.from
+  const cat = linkLabel(categoryOf(doc, l.category), l, viewer).text
   const period = formatPeriod(val(l.t, 'start'), val(l.t, 'end'))
   const note = val(l.t, 'note').trim()
   // with a role: "Frontend Developer" / "Firma · arbeitet bei"; without: "Firma" / "arbeitet bei"

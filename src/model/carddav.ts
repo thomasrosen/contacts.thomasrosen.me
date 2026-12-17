@@ -5,9 +5,9 @@ import {
   addPhoto,
   addProp,
   categoryOf,
+  linkLabel,
   createThing,
   currentPhoto,
-  dirFor,
   displayName,
   kindOf,
   linksOf,
@@ -139,7 +139,8 @@ export function modelOf(doc: Y.Doc, id: string, t: YThing): CardModel {
   for (const l of links) {
     const o = things.get(other(l, id))
     const cat = categoryOf(doc, l.category)
-    const label = dirFor(l, id) === 'in' ? `← ${cat.label}` : cat.label
+    const ll = linkLabel(cat, l, id)
+    const label = ll.arrow === 'in' ? `← ${ll.text}` : ll.text
     const details = [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end')).split(' · ')[0]].filter(Boolean).join(', ')
     m.related.push({ value: displayName(o) + (details ? ` (${details})` : ''), label })
   }

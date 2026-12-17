@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { KIND } from './schema'
-import { categoryOf, connectAll, findOrCreateOrg, linksBetween, liveCategories, liveThings, propsOf, propValue, removeProp, setVal, val } from './ops'
+import { categoryOf, connectAll, findOrCreateOrg, linksBetween, fittingCategories, liveThings, propsOf, propValue, removeProp, setVal, val } from './ops'
 
 /*
  * People used to have free-text "Firma"/"Position" fields (vCard ORG/TITLE). They are now links to
@@ -22,7 +22,7 @@ export function convertLegacyOrgs(doc: Y.Doc) {
   if (!needsLegacyOrgConversion(doc)) return 0
   let converted = 0
   doc.transact(() => {
-    const category = categoryOf(doc, 'works-at').deleted ? (liveCategories(doc, 'org')[0]?.id ?? 'works-at') : 'works-at'
+    const category = categoryOf(doc, 'works-at').deleted ? (fittingCategories(doc, 'person', 'org')[0]?.id ?? 'works-at') : 'works-at'
     for (const [id, t] of liveThings(doc, KIND.person)) {
       const orgs = filled(t, 'org')
       if (!orgs.length) continue

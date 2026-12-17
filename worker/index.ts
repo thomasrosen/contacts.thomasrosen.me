@@ -6,8 +6,7 @@ import * as Y from 'yjs'
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../src/model/carddav'
 import { geo } from './geo'
 import { snapchatPhoto } from './snapchat'
-import { convertLegacyOrgs, needsLegacyOrgConversion } from '../src/model/legacyOrgs'
-import { ensureLegacyUsers, migrate, needsLegacyUsers, needsMigration } from '../src/model/migrate'
+import { runMigrations } from '../src/model/migrations'
 import { currentPhoto, displayName, softDeleteThing } from '../src/model/ops'
 import { ROOM } from '../src/model/room'
 import { getRoots, KIND, SCHEMA_VERSION } from '../src/model/schema'
@@ -300,17 +299,11 @@ export class AddressBook extends Server<Env> {
     if (size > SMALL_DOC && this.getMeta('schemaChecked') === String(SCHEMA_VERSION)) return
     const hasBackup = this.db().exec('SELECT 1 FROM backups LIMIT 1').toArray().length > 0
     await this.withDocument(async (doc) => {
-      // keep a copy of the pre-migration state, then convert the schema
-      if (!hasBackup || needsMigration(doc)) await this.takeBackup()
-      migrate(doc)
-      if (needsLegacyOrgConversion(doc)) {
-        await this.takeBackup()
-        convertLegacyOrgs(doc)
-      }
-      if (needsLegacyUsers(doc)) {
-        await this.takeBackup()
-        ensureLegacyUsers(doc)
-      }
+      if (!hasBackup) await this.takeBackup()
+      // every step in src/model/migrations.ts that has work, each after a copy of the state before
+      await runMigrations(doc, async (m) => {
+        if (m.id !== 'default-categories') await this.takeBackup() // that one only adds
+      })
     })
     this.setMeta('schemaChecked', String(SCHEMA_VERSION))
   }
