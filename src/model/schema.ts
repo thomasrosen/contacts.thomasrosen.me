@@ -49,7 +49,7 @@ export const KIND = { person: 'person', org: 'org', link: 'link', category: 'cat
 /**
  * Default relation categories. Labels read "A <label> B". Directed ones say what may stand at the
  * start and the end (from → to); undirected ones only `from` (both sides). labelPast: once ended,
- * labelReverse: a directed one read from its end ("B ist Kind von A").
+ * reverse: the category a directed one is when read from its end ("B ist Kind von A").
  */
 export type DefaultCategory = {
   id: string
@@ -61,17 +61,19 @@ export type DefaultCategory = {
   to?: ('person' | 'org')[]
   labelPast?: string
   reverse?: string
+  /** see FamilyKind in ops.ts */
+  family?: 'couple' | 'relative' | 'sibling' | 'parent' | 'child'
 }
 export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   { id: 'knows', label: 'kennt', color: '#64748b', vcard: 'acquaintance', directed: false, from: ['person'] },
-  { id: 'sibling', label: 'ist Geschwister von', color: '#16a34a', vcard: 'sibling', directed: false, from: ['person'] },
+  { id: 'sibling', label: 'ist Geschwister von', color: '#16a34a', vcard: 'sibling', directed: false, from: ['person'], family: 'sibling' },
   { id: 'works-at', label: 'arbeitet bei', color: '#d97706', directed: true, from: ['person'], to: ['org'] },
   { id: 'worked-at', label: 'hat gearbeitet bei', color: '#a16207', directed: true, from: ['person'], to: ['org'] },
   { id: 'volunteers-at', label: 'engagiert sich bei', color: '#0891b2', directed: true, from: ['person'], to: ['org'], labelPast: 'hat sich engagiert bei' },
   { id: 'founded', label: 'hat gegründet', color: '#7c3aed', directed: true, from: [], to: ['org'] },
   { id: 'member-of', label: 'ist Mitglied von', color: '#2563eb', directed: true, from: [], to: ['org'], labelPast: 'war Mitglied von' },
-  { id: 'parent', label: 'ist Elternteil von', color: '#0d9488', vcard: 'parent', directed: true, from: ['person'], to: ['person'], reverse: 'child' },
-  { id: 'child', label: 'ist Kind von', color: '#14b8a6', vcard: 'child', directed: true, from: ['person'], to: ['person'], reverse: 'parent' },
+  { id: 'parent', label: 'ist Elternteil von', color: '#0d9488', vcard: 'parent', directed: true, from: ['person'], to: ['person'], reverse: 'child', family: 'parent' },
+  { id: 'child', label: 'ist Kind von', color: '#14b8a6', vcard: 'child', directed: true, from: ['person'], to: ['person'], reverse: 'parent', family: 'child' },
 ]
 
 export const PALETTE = ['#64748b', '#2563eb', '#16a34a', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#dc2626', '#ca8a04', '#0d9488']

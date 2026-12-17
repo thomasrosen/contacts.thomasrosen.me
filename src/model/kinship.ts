@@ -1,31 +1,37 @@
 import type * as Y from 'yjs'
 import { parseBirthday } from './dashboard'
-import { categoryOf, displayName, getThing, kindOf, liveCategories, liveLinks, propsOf, propValue, setLinkCategory, setVal, val, type CategoryInfo, type Link } from './ops'
+import { categoryOf, displayName, getThing, kindOf, liveCategories, liveLinks, propsOf, propValue, setLinkCategory, setVal, val, type CategoryInfo, type FamilyKind, type Link } from './ops'
 import { KIND } from './schema'
 
 /*
- * Family connections: who is whose parent ("ist Elternteil von", category `parent`, directed),
- * siblings (`sibling`), and connections that only say "related" without how. Siblings follow from a
- * shared parent, so a sibling connection is only needed while the parents aren't in the address book.
+ * Family connections, by what their category means for the family (its `family` field, see
+ * FamilyKind): parent / child (directed), siblings, and "relative" ones that don't say how. Siblings
+ * follow from a shared parent, so a sibling connection is only needed while the parents aren't in
+ * the address book.
  */
 
-export const PARENT = 'parent'
-export const SIBLING = 'sibling'
+/** The live categories of one family kind. */
+export const familyCategories = (doc: Y.Doc, kind: FamilyKind) => liveCategories(doc).filter((c) => c.family === kind)
 
-/** Categories that only say "related" (by their name), not how: the ones to sort out. */
-export function vagueKinCategories(doc: Y.Doc): CategoryInfo[] {
-  return liveCategories(doc).filter((c) => c.id !== PARENT && c.id !== SIBLING && c.id !== categoryOf(doc, PARENT).reverse?.id && (!c.fromKinds.length || c.fromKinds.includes('person')) && /verwandt|familie/i.test([c.label, c.labelPast].join(' ')))
+/**
+ * The categories to say "parent and child" with: those of kind parent, and those of kind child
+ * that aren't just the reverse of one of them.
+ */
+export function parentCategories(doc: Y.Doc): CategoryInfo[] {
+  const parents = familyCategories(doc, 'parent')
+  return [...parents, ...familyCategories(doc, 'child').filter((c) => !parents.some((p) => p.reverse?.id === c.id))]
 }
 
-/** The parent in a connection that says so ("ist Elternteil von" one way, or its reverse "ist Kind von"), else null. */
+/** The parent in a connection that says so (a parent kind from its start, a child kind from its end), else null. */
 export function parentIn(doc: Y.Doc, l: Link): string | null {
   if (l.dir === 'both') return null
+  const family = categoryOf(doc, l.category).family
+  if (family !== 'parent' && family !== 'child') return null
   const [start, end] = l.dir === 'ab' ? [l.from, l.to] : [l.to, l.from]
-  if (l.category === PARENT) return start
-  const reverse = categoryOf(doc, PARENT).reverse?.id
-  if (reverse && l.category === reverse) return end
-  return null
+  return family === 'parent' ? start : end
 }
+
+export const isSibling = (doc: Y.Doc, l: Link) => categoryOf(doc, l.category).family === 'sibling'
 
 /** Person → their parents (by live parent / child connections). */
 export function parentsByChild(doc: Y.Doc): Map<string, Set<string>> {
@@ -58,10 +64,9 @@ export function guessKin(doc: Y.Doc, a: string, b: string): KinGuess {
   return null
 }
 
-/** The vague family connections between two people. */
-export function vagueKinLinks(doc: Y.Doc, categories: string[]): Link[] {
-  const cats = new Set(categories)
-  return liveLinks(doc).filter((l) => cats.has(l.category) && kindOf(getThing(doc, l.from)) === KIND.person && kindOf(getThing(doc, l.to)) === KIND.person)
+/** The connections between two people that only say "related" (category of kind relative). */
+export function vagueKinLinks(doc: Y.Doc): Link[] {
+  return liveLinks(doc).filter((l) => categoryOf(doc, l.category).family === 'relative' && kindOf(getThing(doc, l.from)) === KIND.person && kindOf(getThing(doc, l.to)) === KIND.person)
 }
 
 /** Sibling connections that are already given by a shared parent. */
@@ -71,7 +76,7 @@ export function redundantSiblings(doc: Y.Doc): RedundantSibling[] {
   const parents = parentsByChild(doc)
   const out: RedundantSibling[] = []
   for (const l of liveLinks(doc)) {
-    if (l.category !== SIBLING) continue
+    if (!isSibling(doc, l)) continue
     const pa = parents.get(l.from), pb = parents.get(l.to)
     if (!pa || !pb) continue
     const shared = [...pa].filter((p) => pb.has(p))
@@ -81,12 +86,13 @@ export function redundantSiblings(doc: Y.Doc): RedundantSibling[] {
   return out.sort((x, y) => displayName(getThing(doc, x.shared[0])).localeCompare(displayName(getThing(doc, y.shared[0])), 'de'))
 }
 
-/** Turn a connection into "parent is parent of the other end". */
-export function makeParent(doc: Y.Doc, user: string, l: Link, parent: string) {
+/** Turn a connection into "parent is parent of the other end", with a category of kind parent or child. */
+export function makeParent(doc: Y.Doc, user: string, l: Link, parent: string, cat: CategoryInfo) {
+  const start = cat.family === 'child' ? (parent === l.from ? l.to : l.from) : parent
   doc.transact(() => {
-    setVal(doc, user, l.t, 'category', PARENT)
-    setVal(doc, user, l.t, 'dir', parent === l.from ? 'ab' : 'ba')
+    setVal(doc, user, l.t, 'category', cat.id)
+    setVal(doc, user, l.t, 'dir', start === l.from ? 'ab' : 'ba')
   })
 }
 
-export const makeSibling = (doc: Y.Doc, user: string, l: Link) => setLinkCategory(doc, user, l, SIBLING)
+export const makeSibling = (doc: Y.Doc, user: string, l: Link, cat: string) => setLinkCategory(doc, user, l, cat)

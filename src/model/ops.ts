@@ -478,6 +478,21 @@ export const END_KINDS: EndKind[] = ['person', 'org']
 export type CategoryRef = { id: string; label: string; labelPast: string; color: string; vcard?: string }
 
 /**
+ * What a person ↔ person category means for the family, fixed values that code can rely on
+ * (instead of a category's id or name). Several categories may share one.
+ * - couple: a pair ("ist zusammen mit", "ist verheiratet mit")
+ * - relative: related, without saying how ("ist verwandt mit")
+ * - sibling: siblings
+ * - parent / child: directed only, the start is the parent / the child of the end
+ */
+export type FamilyKind = 'couple' | 'relative' | 'sibling' | 'parent' | 'child'
+export const FAMILY_KINDS: FamilyKind[] = ['couple', 'relative', 'sibling', 'parent', 'child']
+export const FAMILY_LABELS: Record<FamilyKind, string> = { couple: 'Couple', relative: 'Relative', sibling: 'Sibling', parent: 'Parent', child: 'Child' }
+export const familyKindFits = (k: FamilyKind, directed: boolean) => (k === 'parent' || k === 'child' ? directed : true)
+// categories saved before the field existed: read it from their vCard type
+const FAMILY_BY_VCARD: Record<string, FamilyKind> = { parent: 'parent', child: 'child', sibling: 'sibling', kin: 'relative', spouse: 'couple', sweetheart: 'couple' }
+
+/**
  * A kind of connection.
  * - color = the chosen (vivid) colour, used when highlighted; muted = generated quiet variant
  * - label: while it lasts ("datet", "ist zusammen mit"); labelPast: once it has ended ("hat gedatet", "ist Ex von")
@@ -488,6 +503,7 @@ export type CategoryRef = { id: string; label: string; labelPast: string; color:
  *   at each other.
  * - fromKinds / toKinds: what may stand at the start and at the end; empty = anything (undirected:
  *   both sides = fromKinds)
+ * - family: see FamilyKind
  */
 export type CategoryInfo = {
   id: string
@@ -498,6 +514,8 @@ export type CategoryInfo = {
   vcard?: string
   directed: boolean
   reverse?: CategoryRef
+  /** what it means for the family, if anything; only for person ↔ person */
+  family?: FamilyKind
   fromKinds: EndKind[]
   toKinds: EndKind[]
   deleted: boolean
@@ -532,6 +550,10 @@ export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
   const rid = val(t, 'reverse')
   const rt = rid && rid !== id ? getThing(doc, rid) : undefined
   const reverse = directed && rt && !isDeleted(rt) ? { id: rid, label: val(rt, 'label') || rid, labelPast: val(rt, 'labelPast').trim(), color: colorOfCat(rt), vcard: val(rt, 'vcard') || undefined } : undefined
+  const familySaved = val(t, 'family').trim()
+  const familyRaw = (familySaved ? familySaved : FAMILY_BY_VCARD[val(t, 'vcard')]) as FamilyKind | undefined
+  const personal = (k: EndKind[]) => !k.length || k.includes('person')
+  const family = familyRaw && FAMILY_KINDS.includes(familyRaw) && familyKindFits(familyRaw, directed) && personal(fromKinds) && personal(directed ? toKinds : fromKinds) ? familyRaw : undefined
   return {
     id,
     label: val(t, 'label') || id,
@@ -541,6 +563,7 @@ export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
     vcard: val(t, 'vcard') || undefined,
     directed,
     reverse,
+    family,
     fromKinds,
     toKinds: directed ? toKinds : fromKinds,
     deleted: isDeleted(t),
@@ -588,7 +611,7 @@ export function defaultDir(c: CategoryInfo, a: EndKind, b: EndKind): Direction {
   return f.ab || !f.ba ? 'ab' : 'ba'
 }
 
-export type NewCategory = { label: string; color?: string; labelPast?: string; directed?: boolean; reverse?: string; fromKinds?: EndKind[]; toKinds?: EndKind[] }
+export type NewCategory = { label: string; color?: string; labelPast?: string; directed?: boolean; reverse?: string; family?: FamilyKind; fromKinds?: EndKind[]; toKinds?: EndKind[] }
 
 export function createCategory(doc: Y.Doc, user: string, c: NewCategory) {
   const props = [
@@ -599,6 +622,7 @@ export function createCategory(doc: Y.Doc, user: string, c: NewCategory) {
     { key: 'toKinds', value: (c.directed ? (c.toKinds ?? []) : (c.fromKinds ?? [])).join(',') },
   ]
   if (c.labelPast?.trim()) props.push({ key: 'labelPast', value: c.labelPast.trim() })
+  props.push({ key: 'family', value: c.family && familyKindFits(c.family, !!c.directed) ? c.family : 'none' })
   let id = ''
   doc.transact(() => {
     id = createThing(doc, user, KIND.category, props)
@@ -631,6 +655,21 @@ export function setCategoryReverse(doc: Y.Doc, user: string, id: string, reverse
     setVal(doc, user, t, 'reverse', reverse)
     setVal(doc, user, rt, 'reverse', id)
     if (val(rt, 'directed') !== '1') setCategoryDirected(doc, user, reverse, true)
+  })
+}
+
+/**
+ * Save what a category means for the family ('' = nothing). Parent and child are each other's
+ * reverse, so a paired category gets the other one.
+ */
+export function setCategoryFamily(doc: Y.Doc, user: string, id: string, family: FamilyKind | '') {
+  const t = getThing(doc, id)
+  if (!t) return
+  const opposite = family === 'parent' ? 'child' : family === 'child' ? 'parent' : null
+  const rt = opposite && getThing(doc, val(t, 'reverse'))
+  doc.transact(() => {
+    setVal(doc, user, t, 'family', family || 'none')
+    if (rt && opposite) setVal(doc, user, rt, 'family', opposite)
   })
 }
 
@@ -894,7 +933,7 @@ export function docStamp(doc: Y.Doc, deps: { keys?: string[]; links?: boolean })
  * sub-info (nickname, social, current organisation with its period), photo, core star, and the
  * categories' labels and colours. '@photo' / '@core': the chosen photo, core members.
  */
-export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'label', 'labelPast', 'directed', 'reverse', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
+export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'label', 'labelPast', 'directed', 'reverse', 'family', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
 
 /**
  * Cached result of `fn` that is computed again only when things are added or deleted, when links

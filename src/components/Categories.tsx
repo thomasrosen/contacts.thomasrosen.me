@@ -18,10 +18,14 @@ import {
   categoryUsage,
   createCategory,
   END_KINDS,
+  FAMILY_KINDS,
+  FAMILY_LABELS,
+  familyKindFits,
   fittingCategories,
   getThing,
   liveCategories,
   setCategoryDirected,
+  setCategoryFamily,
   setCategoryKinds,
   setCategoryReverse,
   setVal,
@@ -29,6 +33,7 @@ import {
   val,
   type CategoryInfo,
   type EndKind,
+  type FamilyKind,
   type NewCategory,
 } from '@/model/ops'
 import { cn } from '@/lib/utils'
@@ -223,7 +228,37 @@ function ReverseSelect({ self, value, onChange }: { self?: string; value: string
   )
 }
 
-type CategoryDraft = { label: string; labelPast: string; color: string; directed: boolean; reverse: string; fromKinds: EndKind[]; toKinds: EndKind[] }
+/** What a category means for the family: one of the fixed kinds, or nothing. */
+function FamilySelect({ directed, value, onChange }: { directed: boolean; value: FamilyKind | ''; onChange: (v: FamilyKind | '') => void }) {
+  const kinds = FAMILY_KINDS.filter((k) => familyKindFits(k, directed))
+  const cur = value && familyKindFits(value, directed) ? value : ''
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted px-3 text-left text-sm">
+        <span className={cn('min-w-0 flex-1 truncate', !cur && 'text-muted-foreground')}>{cur ? FAMILY_LABELS[cur] : 'none'}</span>
+        <ChevronDown className="size-4 shrink-0 opacity-50" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-60">
+        <DropdownMenuItem onClick={() => onChange('')}>
+          <span className="flex-1 text-muted-foreground">none</span>
+          {!cur && <Check />}
+        </DropdownMenuItem>
+        {kinds.map((k) => (
+          <DropdownMenuItem key={k} onClick={() => onChange(k)}>
+            <span className="flex-1">{FAMILY_LABELS[k]}</span>
+            {k === cur && <Check />}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <p className="px-2 py-1 text-xs text-muted-foreground">Fürs Aufräumen der Verwandtschaft und den Stammbaum.{directed ? ' Parent: Start ist Elternteil vom Ziel.' : ''}</p>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+type CategoryDraft = { label: string; labelPast: string; color: string; directed: boolean; reverse: string; family: FamilyKind | ''; fromKinds: EndKind[]; toKinds: EndKind[] }
+
+const personToPerson = (v: CategoryDraft) => [v.fromKinds, v.directed ? v.toKinds : v.fromKinds].every((k) => !k.length || k.includes('person'))
 
 /** Everything about a category, as rows: names now and once ended, colour, direction, reverse, sides. */
 function CategoryFields({ self, value: v, onChange }: { self?: string; value: CategoryDraft; onChange: (patch: Partial<CategoryDraft>) => void }) {
@@ -279,13 +314,18 @@ function CategoryFields({ self, value: v, onChange }: { self?: string; value: Ca
           <KindSelect value={v.fromKinds} onChange={(fromKinds) => onChange({ fromKinds })} />
         </Row>
       )}
+      {personToPerson(v) && (
+        <Row label="Familie">
+          <FamilySelect directed={v.directed} value={v.family} onChange={(family) => onChange({ family })} />
+        </Row>
+      )}
     </div>
   )
 }
 
 const draftOf = (doc: ReturnType<typeof useApp>['doc'], c: CategoryInfo): CategoryDraft => {
   const t = getThing(doc, c.id)
-  return { label: val(t, 'label'), labelPast: val(t, 'labelPast'), color: c.color, directed: c.directed, reverse: c.reverse?.id ?? '', fromKinds: c.fromKinds, toKinds: c.toKinds }
+  return { label: val(t, 'label'), labelPast: val(t, 'labelPast'), color: c.color, directed: c.directed, reverse: c.reverse?.id ?? '', family: c.family ?? '', fromKinds: c.fromKinds, toKinds: c.toKinds }
 }
 
 /** Write a change from the fields to a category. */
@@ -301,6 +341,7 @@ function writeCategory(doc: ReturnType<typeof useApp>['doc'], user: string, c: C
     }
     if (patch.directed !== undefined) setCategoryDirected(doc, user, c.id, patch.directed)
     if (patch.reverse !== undefined) setCategoryReverse(doc, user, c.id, patch.reverse)
+    if (patch.family !== undefined) setCategoryFamily(doc, user, c.id, patch.family)
     if (patch.fromKinds || patch.toKinds) {
       const from = patch.fromKinds ?? c.fromKinds
       setCategoryKinds(doc, user, c.id, from, c.directed ? (patch.toKinds ?? c.toKinds) : from)
@@ -308,7 +349,7 @@ function writeCategory(doc: ReturnType<typeof useApp>['doc'], user: string, c: C
   })
 }
 
-const emptyDraft = (init: Partial<CategoryDraft> = {}): CategoryDraft => ({ label: '', labelPast: '', color: COLOR_PAIRS[6].vivid, directed: false, reverse: '', fromKinds: [], toKinds: [], ...init })
+const emptyDraft = (init: Partial<CategoryDraft> = {}): CategoryDraft => ({ label: '', labelPast: '', color: COLOR_PAIRS[6].vivid, directed: false, reverse: '', family: '', fromKinds: [], toKinds: [], ...init })
 
 /** "Neue Kategorie" from a connection's category picker. */
 export function NewCategoryDialog({
@@ -325,7 +366,7 @@ export function NewCategoryDialog({
   const [draft, setDraft] = useState(() => emptyDraft(initial))
   const create = () => {
     if (!draft.label.trim()) return
-    onCreate({ ...draft, label: draft.label.trim() })
+    onCreate({ ...draft, label: draft.label.trim(), family: draft.family || undefined })
     onOpenChange(false)
   }
   return (
@@ -370,7 +411,7 @@ function CategoryTile({ c, open, onToggle }: { c: CategoryInfo; open: boolean; o
   const { doc, user } = useApp()
   const used = categoryUsage(doc, c.id)
   const [deleting, setDeleting] = useState(false)
-  const summary = [c.directed ? (c.reverse ? `gerichtet, umgekehrt „${c.reverse.label}“` : 'gerichtet') : 'in beide Richtungen'].join(' · ')
+  const summary = [c.directed ? (c.reverse ? `gerichtet, umgekehrt „${c.reverse.label}“` : 'gerichtet') : 'in beide Richtungen', c.family && FAMILY_LABELS[c.family]].filter(Boolean).join(' · ')
   return (
     <div className="overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10">
       <div className="flex items-center gap-2 py-1 pr-1.5 pl-3">

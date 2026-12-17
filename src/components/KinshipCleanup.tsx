@@ -1,10 +1,10 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, Trash2, Undo2, X } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { birthYear, guessKin, makeParent, makeSibling, PARENT, parentIn, redundantSiblings, SIBLING, vagueKinCategories, vagueKinLinks } from '@/model/kinship'
+import { birthYear, familyCategories, guessKin, isSibling, makeParent, makeSibling, parentCategories, parentIn, redundantSiblings, vagueKinLinks } from '@/model/kinship'
 import { categoryOf, displayName, getThing, isDeleted, kindOf, linkOf, linksBetween, setLinkCategory, softDeleteThing, val, type Link } from '@/model/ops'
 import { KIND, type Direction } from '@/model/schema'
 import { Dot } from './Categories'
@@ -73,11 +73,9 @@ function VagueRow({ linkId, original }: { linkId: string; original: string }) {
   const l = linkOf(linkId, t)
   const top = l.from, bottom = l.to
   const guess = guessKin(doc, top, bottom)
-  const siblingOk = !categoryOf(doc, SIBLING).deleted
-  const parentOk = !categoryOf(doc, PARENT).deleted
   // what is already known about the two from other connections
   const others = linksBetween(doc, top, bottom).filter((x) => x.id !== l.id)
-  const hasSibling = others.some((x) => x.category === SIBLING)
+  const hasSibling = others.some((x) => isSibling(doc, x))
   const hasParent = (p: string) => others.some((x) => parentIn(doc, x) === p)
   if (isDeleted(t))
     return (
@@ -92,20 +90,19 @@ function VagueRow({ linkId, original }: { linkId: string; original: string }) {
       </div>
     )
   const options = [
-    ...(siblingOk
-      ? [{ key: 'sibling', cat: SIBLING, way: 'both' as Way, on: l.category === SIBLING, known: hasSibling, guessed: guess?.kind === 'sibling', run: () => makeSibling(doc, user, l) }]
-      : []),
-    ...(parentOk
-      ? [top, bottom].map((p) => ({
-          key: 'parent-' + p,
-          cat: PARENT,
-          way: (p === top ? 'down' : 'up') as Way,
-          on: l.category === PARENT && parentIn(doc, l) === p,
-          known: hasParent(p),
-          guessed: guess?.kind === 'parent' && guess.parent === p,
-          run: () => makeParent(doc, user, l, p),
-        }))
-      : []),
+    ...familyCategories(doc, 'sibling').map((c) => ({ key: 'sibling-' + c.id, cat: c.id, way: 'both' as Way, on: l.category === c.id, known: hasSibling, guessed: guess?.kind === 'sibling', run: () => makeSibling(doc, user, l, c.id) })),
+    ...parentCategories(doc).flatMap((c) =>
+      [top, bottom].map((p) => ({
+        key: `parent-${c.id}-${p}`,
+        cat: c.id,
+        // a parent kind points from the parent, a child kind from the child
+        way: ((p === top) === (c.family === 'parent') ? 'down' : 'up') as Way,
+        on: l.category === c.id && parentIn(doc, l) === p,
+        known: hasParent(p),
+        guessed: guess?.kind === 'parent' && guess.parent === p,
+        run: () => makeParent(doc, user, l, p, c),
+      })),
+    ),
   ]
   const changed = l.category !== original
   return (
@@ -165,18 +162,16 @@ function RedundantRow({ l, shared, half }: { l: Link; shared: string[]; half: bo
 export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { doc, user } = useApp()
   useDocVersion(doc, { enabled: open })
-  const vague = vagueKinCategories(doc)
-  const [cats, setCats] = useState<string[] | null>(null)
-  const chosen = cats ?? vague.map((c) => c.id)
-  const chosenKey = chosen.join(',')
+  const relative = familyCategories(doc, 'relative')
+  const relativeKey = relative.map((c) => c.id).join(',')
   // the list is taken when the dialog opens (or the categories change), so rows stay while choosing
   const rows = useMemo(
-    () => (open ? vagueKinLinks(doc, chosen).map((l) => ({ id: l.id, original: l.category })) : []),
+    () => (open ? vagueKinLinks(doc).map((l) => ({ id: l.id, original: l.category })) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [open, chosenKey],
+    [open, relativeKey],
   )
   const redundant = open ? redundantSiblings(doc) : []
-  const parentMissing = categoryOf(doc, PARENT).deleted
+  const missing = [!relative.length && 'Relative', !familyCategories(doc, 'sibling').length && 'Sibling', !parentCategories(doc).length && 'Parent oder Child'].filter(Boolean)
   return (
     <SheetDialog open={open} onOpenChange={onOpenChange} label="Verwandtschaft aufräumen">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -189,30 +184,28 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
           title="Verwandtschaft aufräumen"
         />
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
-          <p className="px-1 text-xs text-muted-foreground">Verbindungen, die nur „verwandt“ sagen, genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.</p>
-          {parentMissing && <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">Die Kategorie „ist Elternteil von“ ist gelöscht. Stell sie im Papierkorb wieder her, um Eltern einzutragen.</p>}
+          <p className="px-1 text-xs text-muted-foreground">Verbindungen, die nur „verwandt“ sagen (Familie: Relative), genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.</p>
+          {missing.length > 0 && (
+            <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">
+              Noch keine Kategorie ist bei „Familie“ als {missing.join(', ')} markiert. Das geht unter Einstellungen → Kategorien verwalten.
+            </p>
+          )}
           <section className="grid gap-2">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-              <span>Ungenau sind:</span>
-              {[...vague, ...(cats ?? []).filter((id) => !vague.some((c) => c.id === id)).map((id) => categoryOf(doc, id))].map((c) => {
-                const on = chosen.includes(c.id)
-                return (
-                  <button
-                    key={c.id}
-                    className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5', on ? 'bg-foreground text-background' : 'bg-muted')}
-                    onClick={() => setCats(on ? chosen.filter((x) => x !== c.id) : [...chosen, c.id])}
-                  >
+            {relative.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs text-muted-foreground">
+                <span>Ungenau (Relative):</span>
+                {relative.map((c) => (
+                  <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
                     <Dot color={c.color} className="size-2" />
                     {c.label}
-                  </button>
-                )
-              })}
-              {!vague.length && <span>keine Kategorie mit „verwandt“ oder „Familie“ im Namen</span>}
-            </div>
+                  </span>
+                ))}
+              </div>
+            )}
             {rows.map((r) => (
               <VagueRow key={r.id} linkId={r.id} original={r.original} />
             ))}
-            {!rows.length && <p className="text-sm text-muted-foreground">Nichts Ungenaues mehr.</p>}
+            {!rows.length && relative.length > 0 && <p className="text-sm text-muted-foreground">Nichts Ungenaues mehr.</p>}
           </section>
           <section className="grid gap-2">
             <div className="flex items-center justify-between gap-2">
