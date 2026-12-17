@@ -1,5 +1,5 @@
 import type { Simulation } from 'd3-force'
-import { Eye, Loader2, Minus, Plus, Users } from 'lucide-react'
+import { Eye, Loader2, LocateFixed, Minus, Plus, Users } from 'lucide-react'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -151,7 +151,7 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, provider, status, selection, clickThing, select, filter, setFilter, picked } = useApp()
+  const { doc, provider, status, user, selection, clickThing, select, filter, setFilter, picked } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
@@ -891,6 +891,20 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     kickRef.current()
   }
   /** Zoom to a group (click on its name). */
+  /** „Mich finden“: closer to your own dot, with the people nearest to you still around it. */
+  const showMe = () => {
+    const me = st.nodes.get(user)
+    if (!me) return
+    const near = [...st.nodes.values()]
+      .filter((n) => n.id !== user)
+      .sort((a, b) => Math.hypot((a.x ?? 0) - (me.x ?? 0), (a.y ?? 0) - (me.y ?? 0)) - Math.hypot((b.x ?? 0) - (me.x ?? 0), (b.y ?? 0) - (me.y ?? 0)))
+      .slice(0, 8)
+    const v = fitView([me, ...near], st.size.w, st.size.h)
+    // centred on you, not on the middle of the group
+    const k = Math.min(v.k, 1.6)
+    setView(() => ({ k, x: -(me.x ?? 0) * k, y: -(me.y ?? 0) * k }))
+  }
+
   const showGroup = (g: number) => {
     const members = [...st.nodes.values()].filter((n) => n.group === g)
     if (!members.length) return
@@ -1139,6 +1153,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         </Button>
         <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8)}>
           <Minus />
+        </Button>
+        <Button variant="ghost" size="icon" className="rounded-none" title="Mich finden" onClick={showMe}>
+          <LocateFixed />
         </Button>
         <Button variant="ghost" size="icon" className="rounded-none" title="Alle Personen zeigen" onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
           <Users />
