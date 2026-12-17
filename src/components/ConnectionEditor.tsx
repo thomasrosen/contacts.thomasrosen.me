@@ -39,6 +39,7 @@ import { DirectionArrow, DirectionRow } from './ConnectionDialog'
 import { NoteRow } from './Fields'
 import { LinkDetailRows } from './LinkDetails'
 import { AddRow, Group, RemoveButton } from './Grouped'
+import { KinshipInfo } from './KinshipInfo'
 import { ThingAvatar } from './ThingAvatar'
 
 const shortName = (t: YThing | undefined) => (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
@@ -123,6 +124,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
           </Fragment>
         ))}
       </div>
+      <KinshipInfo a={a} b={b} />
       {links.map((l) => (
         <LinkCard key={l.id} l={l} a={a} b={b} aName={aName} bName={bName} single={!!single} />
       ))}
@@ -234,6 +236,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
         <p className="text-sm text-muted-foreground">{things.map(shortName).join(', ')}</p>
       </div>
 
+      {two && <KinshipInfo a={ids[0]} b={ids[1]} />}
       {two && <PathInfo a={ids[0]} b={ids[1]} />}
 
       <Group title="Verbinden">
