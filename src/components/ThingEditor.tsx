@@ -32,6 +32,7 @@ import {
   personSubInfo,
   propsOf,
   propValue,
+  removeProp,
   setCore,
   setVal,
   softDeleteThing,
@@ -47,7 +48,8 @@ import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
 import { AddressRow } from './AddressRow'
 import { comparePeriods, periodSortKey } from '@/model/period'
-import { fmtTime, NoteRow, PropRow } from './Fields'
+import { fmtTime, PropRow } from './Fields'
+import { NoteDialog, NotePreview } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
 import { HistoryDialog, PhotoDialog } from './PersonDialogs'
 import { ExperienceGroup } from './Experience'
@@ -98,7 +100,7 @@ function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout
   return <Group>{rows}</Group>
 }
 
-function ListGroup({ id, thing, def, always, docked, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; docked: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
+function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
   const { doc, user } = useApp()
   let props = propsOf(thing, def.key)
   if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values
@@ -119,7 +121,8 @@ function ListGroup({ id, thing, def, always, docked, lastAdded, onAdd }: { id: s
           <PropRow key={i === 0 ? `${def.key}-0` : pid} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
         ),
       )}
-      {docked && props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
+      {/* every filled group carries its own plus row at its end */}
+      {props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
         <AddRow label={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
       )}
     </Group>
@@ -259,6 +262,7 @@ export function ThingEditor({ id }: { id: string }) {
   const [photoOpen, setPhotoOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [orgOpen, setOrgOpen] = useState(false)
+  const [noteOpen, setNoteOpen] = useState<string | null>(null)
   const vcfRef = useRef<HTMLInputElement>(null)
   const [importReq, setImportReq] = useState<{ request: ImportRequest; single: boolean } | null>(null)
   const [chooser, setChooser] = useState<ImportRequest | null>(null)
@@ -278,9 +282,19 @@ export function ThingEditor({ id }: { id: string }) {
   const name = displayName(t)
   const sub = isOrg ? 'Organisation' : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
+  const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => {
     const def = fields[key]
-    setLastAdded(addProp(doc, user, t, key, { label: firstLabel(doc, def), text: def.input === 'note' }))
+    const pid = addProp(doc, user, t, key, { label: firstLabel(doc, def), text: def.input === 'note' })
+    if (key === 'note') setNoteOpen(pid)
+    else setLastAdded(pid)
+  }
+  const notePlaceholder = isOrg ? 'Notiz' : 'Woher kennen wir die Person? …'
+  const closeNote = () => {
+    // a note left empty is not kept
+    const p = notes.find(([nid]) => nid === noteOpen)?.[1]
+    if (noteOpen && p && !propValue(p).trim()) removeProp(doc, user, t, noteOpen)
+    setNoteOpen(null)
   }
 
   return (
@@ -351,43 +365,27 @@ export function ThingEditor({ id }: { id: string }) {
       {origin && <OriginBanner origin={origin} />}
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
       {layout.listKeys.map((key) => (
-        <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} docked={!layout.quickAdd.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
+        <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
       ))}
 
-      <Group>
-        {layout.quickAdd.map((key) => (
-          <AddRow key={key} label={fields[key].label} onClick={() => add(key)} />
-        ))}
-      </Group>
-
       <Group title="Notizen">
-        {notes.map(([nid, n], i) => (
-          <NoteRow
-            key={i === 0 ? 'note-0' : nid}
-            thing={t}
-            propId={nid}
-            prop={n}
-            removable={notes.length > 1}
-            focusEnd={i === 0 && nid === lastAdded}
-            placeholder={isOrg ? 'Notiz' : 'Woher kennen wir die Person? …'}
-          />
+        {notes.map(([nid, n]) => (
+          <NotePreview key={nid} thing={t} propId={nid} prop={n} removable={notes.length > 1} placeholder={notePlaceholder} onOpen={() => setNoteOpen(nid)} />
         ))}
-        {/* always visible: an empty note becomes a real one with the first keystroke */}
+        {/* always visible: a click starts the first note */}
         {!notes.length && (
-          <div className="px-3 py-1">
-            <textarea
-              key="note-0"
-              rows={2}
-              className="min-h-12 w-full resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
-              placeholder={isOrg ? 'Notiz' : 'Woher kennen wir die Person? …'}
-              value=""
-              onChange={(e) => e.target.value && setLastAdded(addProp(doc, user, t, 'note', { value: e.target.value, text: true }))}
-            />
-          </div>
+          <button className="w-full cursor-text px-3 py-3 text-left text-sm text-muted-foreground/60" onClick={() => add('note')}>
+            {notePlaceholder}
+          </button>
         )}
       </Group>
 
+      {/* quick adds only for kinds not yet filled (a filled one has its plus row under its own
+          group), followed by the menu for all other fields */}
       <Group>
+        {quickAdd.map((key) => (
+          <AddRow key={key} label={fields[key].label} onClick={() => add(key)} />
+        ))}
         <DropdownMenu>
           <DropdownMenuTrigger className={addRowClass}>
             <AddRowContent label="Feld hinzufügen" />
@@ -417,6 +415,7 @@ export function ThingEditor({ id }: { id: string }) {
         Geändert {fmtTime(t.get('updatedAt'))} von {whoName(doc, t.get('updatedBy'))}
       </p>
 
+      <NoteDialog thing={t} propId={noteOpen} placeholder={notePlaceholder} onClose={closeNote} />
       {chooser && (
         <CardChooserDialog
           request={chooser}
