@@ -1,21 +1,38 @@
-import { Check, ChevronDown, Pipette, Plus, Settings2, Trash2 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { ArrowLeftRight, ArrowRight, Check, ChevronDown, Plus, Settings2, Trash2, X } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { COLOR_PAIRS, isNearWhite, mutedOf } from '@/model/colors'
+import { COLOR_PAIRS } from '@/model/colors'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { categoryOf, categoryUsage, createCategory, END_KINDS, fittingCategories, getThing, liveCategories, setCategoryDirected, setVal, softDeleteThing, val, categoryAlso, type CategoryInfo, type EndKind, type NewCategory } from '@/model/ops'
+import {
+  categoryOf,
+  categoryTitle,
+  categoryUsage,
+  createCategory,
+  END_KINDS,
+  fittingCategories,
+  getThing,
+  liveCategories,
+  setCategoryDirected,
+  setCategoryKinds,
+  setCategoryReverse,
+  setVal,
+  softDeleteThing,
+  val,
+  type CategoryInfo,
+  type EndKind,
+  type NewCategory,
+} from '@/model/ops'
 import { cn } from '@/lib/utils'
+import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
 export const Dot = ({ color, className }: { color: string; className?: string }) => (
   <span className={cn('inline-block size-2.5 shrink-0 rounded-full', className)} style={{ background: color }} />
@@ -29,31 +46,24 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
   const [creating, setCreating] = useState(false)
   const cat = categoryOf(doc, value)
   const fitting = fittingCategories(doc, ends[0], ends[1])
-  const item = (c: CategoryInfo) => {
-    const also = categoryAlso(c)
-    return (
-      <DropdownMenuItem key={c.id} onClick={() => onChange(c.id)} className="items-start">
-        <Dot color={c.color} className="mt-1" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate">{c.label}</span>
-          {also && <span className="block truncate text-xs text-muted-foreground">{also}</span>}
-        </span>
-        {c.id === value && <Check />}
-      </DropdownMenuItem>
-    )
-  }
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="secondary" size="sm" className={cn('justify-between gap-2', className)} />}>
           <span className="flex min-w-0 items-center gap-2">
             <Dot color={cat.color} />
-            <span className="truncate">{[cat.label, cat.labelPast].filter(Boolean).join(' / ')}</span>
+            <span className="truncate">{categoryTitle(cat)}</span>
           </span>
           <ChevronDown className="opacity-50" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-72">
-          {fitting.map(item)}
+          {fitting.map((c) => (
+            <DropdownMenuItem key={c.id} onClick={() => onChange(c.id)}>
+              <Dot color={c.color} />
+              <span className="min-w-0 flex-1 truncate">{categoryTitle(c)}</span>
+              {c.id === value && <Check />}
+            </DropdownMenuItem>
+          ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => setCreating(true)}>
             <Plus /> Neue Kategorie…
@@ -73,103 +83,234 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
   )
 }
 
-const fieldClass = 'h-8 text-sm'
+// ---------------------------------------------------------------- the fields of one category
 
-/** Toggle buttons for what may stand on one side; at least one stays on. */
-function KindToggles({ value, onChange }: { value: EndKind[]; onChange: (v: EndKind[]) => void }) {
+const inputClass = 'h-9 w-full min-w-0 rounded-lg bg-muted px-3 text-sm outline-none placeholder:text-muted-foreground/70 focus:ring-2 focus:ring-ring/40'
+
+/** One labelled line of the category editor. */
+function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="inline-flex rounded-lg bg-muted p-0.5">
-      {END_KINDS.map((k) => {
-        const on = value.includes(k)
-        return (
-          <button
-            key={k}
-            type="button"
-            className={cn('rounded-md px-2.5 py-1 text-xs text-muted-foreground', on && 'bg-background text-foreground shadow-xs')}
-            onClick={() => {
-              const next = on ? value.filter((x) => x !== k) : [...value, k]
-              if (next.length) onChange(END_KINDS.filter((x) => next.includes(x)))
-            }}
-          >
-            {KIND_NAMES[k]}
-          </button>
-        )
-      })}
+    <div className="flex items-center gap-3 px-3 py-2">
+      <span className="w-20 shrink-0 text-sm text-muted-foreground sm:w-24">{label}</span>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>
     </div>
   )
 }
 
-type CategoryDraft = Required<Omit<NewCategory, 'color'>>
+/** A text field that writes on every keystroke but keeps what is typed (also while it is empty). */
+function TextField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return <input className={inputClass} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+}
 
 /**
- * Everything about a category except name colour: its names (while it lasts, once it ended,
- * read from the other end), whether it is directed, and what may stand on which side.
+ * Colour: a round swatch that opens the system's own colour picker (on the Mac its colour panel),
+ * and the hex code to type in.
  */
-function CategoryFields({ value: v, onChange }: { value: CategoryDraft; onChange: (patch: Partial<CategoryDraft>) => void }) {
-  const caption = 'w-28 shrink-0 text-xs text-muted-foreground'
+function ColorField({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  const [text, setText] = useState(value)
+  // a new colour from outside (picker, someone else) replaces what is typed
+  const [seen, setSeen] = useState(value)
+  if (value !== seen) {
+    setSeen(value)
+    setText(value)
+  }
   return (
-    <div className="grid gap-2">
-      <label className="flex items-center gap-2">
-        <span className={caption}>Vorbei</span>
-        <Input className={fieldClass} value={v.labelPast} onChange={(e) => onChange({ labelPast: e.target.value })} placeholder="optional, z. B. „hat gedatet“, „ist Ex von“" />
+    <>
+      <label className="relative size-8 shrink-0 cursor-pointer rounded-full ring-1 ring-black/10 transition hover:scale-105 dark:ring-white/15" style={{ background: value }} title="Farbe wählen">
+        <input type="color" className="absolute inset-0 size-full cursor-pointer opacity-0" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#94a3b8'} onChange={(e) => onChange(e.target.value)} />
       </label>
-      <div className="flex items-center gap-2">
-        <span className={caption}>Richtung</span>
-        <div className="inline-flex rounded-lg bg-muted p-0.5">
-          {[
-            { d: false, label: 'gilt für beide gleich' },
-            { d: true, label: 'gerichtet' },
-          ].map((o) => (
-            <button
-              key={String(o.d)}
-              type="button"
-              className={cn('rounded-md px-2.5 py-1 text-xs text-muted-foreground', v.directed === o.d && 'bg-background text-foreground shadow-xs')}
-              onClick={() => onChange({ directed: o.d })}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      {v.directed && (
-        <>
-          <label className="flex items-center gap-2">
-            <span className={caption}>Umgekehrt</span>
-            <Input className={fieldClass} value={v.labelReverse} onChange={(e) => onChange({ labelReverse: e.target.value })} placeholder="optional, z. B. „ist Kind von“" />
-          </label>
-          {(v.labelPast || v.labelReversePast) && (
-            <label className="flex items-center gap-2">
-              <span className={caption}>Umgekehrt, vorbei</span>
-              <Input className={fieldClass} value={v.labelReversePast} onChange={(e) => onChange({ labelReversePast: e.target.value })} placeholder="optional" />
-            </label>
+      <input
+        className={cn(inputClass, 'w-28 flex-none font-mono uppercase')}
+        value={text}
+        spellCheck={false}
+        onChange={(e) => {
+          const v = e.target.value.trim()
+          setText(v)
+          const hex = v.startsWith('#') ? v : `#${v}`
+          if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) onChange(hex.toLowerCase())
+        }}
+      />
+    </>
+  )
+}
+
+/** Segmented control. */
+function Segments<T extends string | boolean>({ value, options, onChange }: { value: T; options: { v: T; label: ReactNode }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="inline-flex flex-wrap rounded-lg bg-muted p-0.5">
+      {options.map((o) => (
+        <button
+          key={String(o.v)}
+          type="button"
+          className={cn('flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm whitespace-nowrap text-muted-foreground', value === o.v && 'bg-background text-foreground shadow-xs')}
+          onClick={() => onChange(o.v)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Which kinds may stand on a side: badges in a dropdown; none chosen = all. */
+function KindSelect({ value, onChange }: { value: EndKind[]; onChange: (v: EndKind[]) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-muted px-2 py-1 text-left text-sm">
+        <span className="flex min-w-0 flex-1 flex-wrap gap-1">
+          {value.length ? (
+            value.map((k) => (
+              <span key={k} className="rounded-full bg-background px-2 py-0.5 text-xs shadow-xs">
+                {KIND_NAMES[k]}
+              </span>
+            ))
+          ) : (
+            <span className="px-1 text-muted-foreground">alle</span>
           )}
+        </span>
+        <ChevronDown className="size-4 shrink-0 opacity-50" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-56">
+        {END_KINDS.map((k) => (
+          <DropdownMenuCheckboxItem
+            key={k}
+            checked={value.includes(k)}
+            closeOnClick={false}
+            onCheckedChange={(on) => onChange(END_KINDS.filter((x) => (x === k ? on : value.includes(x))))}
+          >
+            {KIND_NAMES[k]}
+          </DropdownMenuCheckboxItem>
+        ))}
+        <DropdownMenuSeparator />
+        <p className="px-2 py-1 text-xs text-muted-foreground">Nichts ausgewählt: alle</p>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** The reverse of a directed category: another category, picked from the list. */
+function ReverseSelect({ self, value, onChange }: { self?: string; value: string; onChange: (id: string) => void }) {
+  const { doc } = useApp()
+  const cats = liveCategories(doc).filter((c) => c.id !== self)
+  const cur = value ? categoryOf(doc, value) : null
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted px-3 text-left text-sm">
+        {cur && !cur.deleted ? (
+          <>
+            <Dot color={cur.color} />
+            <span className="min-w-0 flex-1 truncate">{categoryTitle(cur)}</span>
+          </>
+        ) : (
+          <span className="flex-1 text-muted-foreground">keine</span>
+        )}
+        <ChevronDown className="size-4 shrink-0 opacity-50" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-72">
+        <DropdownMenuItem onClick={() => onChange('')}>
+          <span className="flex-1 text-muted-foreground">keine</span>
+          {!cur && <Check />}
+        </DropdownMenuItem>
+        {cats.map((c) => (
+          <DropdownMenuItem key={c.id} onClick={() => onChange(c.id)}>
+            <Dot color={c.color} />
+            <span className="min-w-0 flex-1 truncate">{categoryTitle(c)}</span>
+            {c.id === value && <Check />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+type CategoryDraft = { label: string; labelPast: string; color: string; directed: boolean; reverse: string; fromKinds: EndKind[]; toKinds: EndKind[] }
+
+/** Everything about a category, as rows: names now and once ended, colour, direction, reverse, sides. */
+function CategoryFields({ self, value: v, onChange }: { self?: string; value: CategoryDraft; onChange: (patch: Partial<CategoryDraft>) => void }) {
+  return (
+    <div className="divide-y divide-border/70">
+      <Row label="Jetzt">
+        <TextField value={v.label} onChange={(label) => onChange({ label })} placeholder="z. B. „ist zusammen mit“" />
+      </Row>
+      <Row label="Vorbei">
+        <TextField value={v.labelPast} onChange={(labelPast) => onChange({ labelPast })} placeholder="optional, z. B. „ist Ex von“" />
+      </Row>
+      <Row label="Farbe">
+        <ColorField value={v.color} onChange={(color) => onChange({ color })} />
+      </Row>
+      <Row label="Richtung">
+        <Segments
+          value={v.directed}
+          onChange={(directed) => onChange({ directed })}
+          options={[
+            {
+              v: false,
+              label: (
+                <>
+                  <ArrowLeftRight className="size-3.5" /> in beide Richtungen
+                </>
+              ),
+            },
+            {
+              v: true,
+              label: (
+                <>
+                  <ArrowRight className="size-3.5" /> gerichtet
+                </>
+              ),
+            },
+          ]}
+        />
+      </Row>
+      {v.directed ? (
+        <>
+          <Row label="Umgekehrt">
+            <ReverseSelect self={self} value={v.reverse} onChange={(reverse) => onChange({ reverse })} />
+          </Row>
+          <Row label="Von">
+            <KindSelect value={v.fromKinds} onChange={(fromKinds) => onChange({ fromKinds })} />
+          </Row>
+          <Row label="Zu">
+            <KindSelect value={v.toKinds} onChange={(toKinds) => onChange({ toKinds })} />
+          </Row>
         </>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={caption}>{v.directed ? 'Von' : 'Verbindet'}</span>
-        <KindToggles value={v.fromKinds} onChange={(fromKinds) => onChange({ fromKinds })} />
-      </div>
-      {v.directed && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={caption}>Zu</span>
-          <KindToggles value={v.toKinds} onChange={(toKinds) => onChange({ toKinds })} />
-        </div>
+      ) : (
+        <Row label="Verbindet">
+          <KindSelect value={v.fromKinds} onChange={(fromKinds) => onChange({ fromKinds })} />
+        </Row>
       )}
     </div>
   )
 }
 
-const emptyDraft = (init: Partial<CategoryDraft> = {}): CategoryDraft => ({
-  label: '',
-  labelPast: '',
-  labelReverse: '',
-  labelReversePast: '',
-  directed: false,
-  fromKinds: ['person'],
-  toKinds: ['person'],
-  ...init,
-})
+const draftOf = (doc: ReturnType<typeof useApp>['doc'], c: CategoryInfo): CategoryDraft => {
+  const t = getThing(doc, c.id)
+  return { label: val(t, 'label'), labelPast: val(t, 'labelPast'), color: c.color, directed: c.directed, reverse: c.reverse?.id ?? '', fromKinds: c.fromKinds, toKinds: c.toKinds }
+}
 
+/** Write a change from the fields to a category. */
+function writeCategory(doc: ReturnType<typeof useApp>['doc'], user: string, c: CategoryInfo, patch: Partial<CategoryDraft>) {
+  const t = getThing(doc, c.id)
+  if (!t) return
+  doc.transact(() => {
+    if (patch.label !== undefined) setVal(doc, user, t, 'label', patch.label)
+    if (patch.labelPast !== undefined) setVal(doc, user, t, 'labelPast', patch.labelPast)
+    if (patch.color !== undefined) {
+      setVal(doc, user, t, 'color', patch.color)
+      if (val(t, 'colorProminent')) setVal(doc, user, t, 'colorProminent', patch.color)
+    }
+    if (patch.directed !== undefined) setCategoryDirected(doc, user, c.id, patch.directed)
+    if (patch.reverse !== undefined) setCategoryReverse(doc, user, c.id, patch.reverse)
+    if (patch.fromKinds || patch.toKinds) {
+      const from = patch.fromKinds ?? c.fromKinds
+      setCategoryKinds(doc, user, c.id, from, c.directed ? (patch.toKinds ?? c.toKinds) : from)
+    }
+  })
+}
+
+const emptyDraft = (init: Partial<CategoryDraft> = {}): CategoryDraft => ({ label: '', labelPast: '', color: COLOR_PAIRS[6].vivid, directed: false, reverse: '', fromKinds: [], toKinds: [], ...init })
+
+/** "Neue Kategorie" from a connection's category picker. */
 export function NewCategoryDialog({
   open,
   onOpenChange,
@@ -182,100 +323,96 @@ export function NewCategoryDialog({
   initial?: Partial<CategoryDraft>
 }) {
   const [draft, setDraft] = useState(() => emptyDraft(initial))
-  const [color, setColor] = useState(COLOR_PAIRS[6].vivid)
+  const create = () => {
+    if (!draft.label.trim()) return
+    onCreate({ ...draft, label: draft.label.trim() })
+    onOpenChange(false)
+  }
   return (
-    <Dialog
+    <SheetDialog
       open={open}
       onOpenChange={(o) => {
         if (o) setDraft(emptyDraft(initial))
         onOpenChange(o)
       }}
+      label="Neue Kategorie"
+      className="h-auto"
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Neue Kategorie</DialogTitle>
-          <DialogDescription>So formulieren, dass „A … B“ einen Satz ergibt, z. B. „datet“, „ist Elternteil von“, „arbeitet bei“.</DialogDescription>
-        </DialogHeader>
-        <form
-          className="grid gap-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!draft.label.trim()) return
-            onCreate({ ...draft, label: draft.label.trim(), color, toKinds: draft.directed ? draft.toKinds : draft.fromKinds })
-            onOpenChange(false)
-          }}
-        >
-          <div className="flex items-center gap-2">
-            <ColorSwatch value={color} onChange={setColor} />
-            <Input autoFocus value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} placeholder="jetzt, z. B. „ist zusammen mit“" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <SheetHeader
+          left={
+            <RoundButton title="Abbrechen" onClick={() => onOpenChange(false)}>
+              <X className="size-5" />
+            </RoundButton>
+          }
+          title="Neue Kategorie"
+          right={
+            <RoundButton green title="Anlegen" onClick={create} disabled={!draft.label.trim()}>
+              <Check className="size-5" strokeWidth={3} />
+            </RoundButton>
+          }
+        />
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
+          <p className="px-3 pb-2 text-xs text-muted-foreground">So formulieren, dass „A … B“ einen Satz ergibt, z. B. „datet“, „ist Elternteil von“, „arbeitet bei“.</p>
+          <div className="overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10">
+            <CategoryFields value={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} />
           </div>
-          <CategoryFields value={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} />
-          <Button type="submit" disabled={!draft.label.trim()}>
-            Anlegen
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/** Colour picker: own colour (native picker) first, then colours in use, then suggestions. */
-export function ColorSwatch({ value, onChange, title = 'Farbe ändern', size = 32 }: { value: string; onChange: (c: string) => void; title?: string; size?: number }) {
-  const { doc } = useApp()
-  const nativeRef = useRef<HTMLInputElement>(null)
-  const used = [...new Set(liveCategories(doc).map((c) => c.color.toLowerCase()))]
-  const Swatch = ({ c, label }: { c: string; label?: string }) => (
-    <button
-      title={label ?? c}
-      className={cn('size-7 rounded-full transition hover:scale-110', isNearWhite(c) && 'ring-1 ring-black/15 dark:ring-white/10', c.toLowerCase() === value.toLowerCase() && 'ring-2 ring-foreground ring-offset-2')}
-      style={{ background: c }}
-      onClick={() => onChange(c)}
-    />
-  )
-  return (
-    <Popover>
-      <PopoverTrigger
-        className={cn('shrink-0 rounded-full transition hover:scale-105', isNearWhite(value) && 'ring-1 ring-black/15 dark:ring-white/10')}
-        style={{ background: value, width: size, height: size }}
-        title={title}
-      />
-      <PopoverContent className="w-72 p-3" align="start">
-        <Button variant="secondary" size="sm" className="w-full justify-start" onClick={() => nativeRef.current?.click()}>
-          <Pipette /> Eigene Farbe wählen…
-        </Button>
-        <input ref={nativeRef} type="color" value={value} onChange={(e) => onChange(e.target.value)} className="sr-only" />
-        {used.length > 0 && (
-          <>
-            <p className="mt-3 mb-1.5 text-xs font-medium text-muted-foreground">Bereits verwendet</p>
-            <div className="flex flex-wrap gap-1.5">{used.map((c) => <Swatch key={c} c={c} />)}</div>
-          </>
-        )}
-        <p className="mt-3 mb-1.5 text-xs font-medium text-muted-foreground">Vorschläge</p>
-        <div className="grid grid-cols-6 gap-1.5">
-          {COLOR_PAIRS.map((p) => (
-            <Swatch key={p.vivid} c={p.vivid} label={p.name} />
-          ))}
         </div>
-        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="inline-block size-3 rounded-full" style={{ background: mutedOf(value) }} /> Gedämpfte Variante (automatisch)
-        </p>
-      </PopoverContent>
-    </Popover>
+      </div>
+    </SheetDialog>
   )
 }
 
-const kindsText = (c: CategoryInfo) => {
-  const names = (ks: EndKind[]) => ks.map((k) => KIND_NAMES[k]).join(' und ')
-  return c.directed ? `${names(c.fromKinds)} → ${names(c.toKinds)}` : names(c.fromKinds)
+const usageText = (n: number) => `${n} ${n === 1 ? 'Verbindung' : 'Verbindungen'}`
+
+/** One category in the manage dialog: a header line, opened one at a time to edit. */
+function CategoryTile({ c, open, onToggle }: { c: CategoryInfo; open: boolean; onToggle: () => void }) {
+  const { doc, user } = useApp()
+  const used = categoryUsage(doc, c.id)
+  const [deleting, setDeleting] = useState(false)
+  const summary = [c.directed ? (c.reverse ? `gerichtet, umgekehrt „${c.reverse.label}“` : 'gerichtet') : 'in beide Richtungen'].join(' · ')
+  return (
+    <div className="overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10">
+      <div className="flex items-center gap-2 py-1 pr-1.5 pl-3">
+        <button className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 text-left" onClick={onToggle} aria-expanded={open}>
+          <Dot color={c.color} className="size-3" />
+          <span className="min-w-0 flex-1">
+            <span className="line-clamp-2 block text-sm font-medium">{categoryTitle(c)}</span>
+            {!open && <span className="block truncate text-xs text-muted-foreground">{summary}</span>}
+          </span>
+          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums">{usageText(used)}</span>
+          <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition', open && 'rotate-180')} />
+        </button>
+        <Button variant="ghost" size="icon-sm" title="Kategorie löschen" onClick={() => setDeleting(true)}>
+          <Trash2 />
+        </Button>
+      </div>
+      {deleting && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-red-500/5 px-3 py-2">
+          <span className="min-w-0 flex-1 text-sm">{used ? `„${c.label}“ löschen? ${usageText(used)} ${used === 1 ? 'wird' : 'werden'} dann ausgeblendet.` : `„${c.label}“ löschen?`}</span>
+          <Button size="sm" variant="ghost" onClick={() => setDeleting(false)}>
+            Abbrechen
+          </Button>
+          <Button size="sm" variant="destructive" onClick={() => softDeleteThing(doc, user, c.id)}>
+            Löschen
+          </Button>
+        </div>
+      )}
+      {open && (
+        <div className="border-t border-border/70">
+          <CategoryFields self={c.id} value={draftOf(doc, c)} onChange={(patch) => writeCategory(doc, user, c, patch)} />
+        </div>
+      )}
+    </div>
+  )
 }
 
-/** Manage the address book's categories: rename, recolour, names, direction, what they connect, delete. */
+/** Manage the address book's categories: names, colour, direction, reverse, what they connect, delete. */
 export function CategoriesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { doc, user } = useApp()
-  const [creating, setCreating] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
   useDocVersion(doc, { enabled: open })
-  // most used first, then alphabetical; frozen while the dialog is open so rows don't jump while typing
+  // most used first, then alphabetical; frozen while the dialog is open so tiles don't jump while typing
   const order = useMemo(
     () =>
       liveCategories(doc)
@@ -287,93 +424,37 @@ export function CategoriesDialog({ open, onOpenChange }: { open: boolean; onOpen
   )
   const cats = liveCategories(doc).sort((a, b) => {
     const ia = order.indexOf(a.id), ib = order.indexOf(b.id)
-    return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib)
+    return (ia < 0 ? -1 : ia) - (ib < 0 ? -1 : ib)
   })
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Kategorien</DialogTitle>
-          <DialogDescription>Gelten für das ganze Adressbuch. So formulieren, dass „A … B“ einen Satz ergibt: „A kennt B“, „A ist Elternteil von B“.</DialogDescription>
-        </DialogHeader>
-        <div className="-mx-1 grid max-h-[60vh] gap-2 overflow-y-auto p-1">
-          {cats.map((c) => {
-            const t = getThing(doc, c.id)!
-            const used = categoryUsage(doc, c.id)
-            const open = expanded === c.id
-            return (
-              <div key={c.id} className="rounded-xl ring-1 ring-black/5 dark:ring-white/10">
-                <div className="flex items-center gap-2 p-1.5">
-                  <ColorSwatch
-                    value={c.color}
-                    onChange={(v) => {
-                      setVal(doc, user, t, 'color', v)
-                      if (val(t, 'colorProminent')) setVal(doc, user, t, 'colorProminent', v)
-                    }}
-                  />
-                  <Input className={fieldClass} value={val(t, 'label')} onChange={(e) => setVal(doc, user, t, 'label', e.target.value)} />
-                  <span className="w-6 text-right text-xs text-muted-foreground tabular-nums" title="Verwendungen">
-                    {used}
-                  </span>
-                  <Button variant="ghost" size="icon-sm" title={open ? 'Zuklappen' : 'Richtung, Vergangenheit …'} onClick={() => setExpanded(open ? null : c.id)}>
-                    <ChevronDown className={cn('transition', open && 'rotate-180')} />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    title="Kategorie löschen"
-                    onClick={() => {
-                      if (used && !confirm(`„${c.label}“ wird ${used}× verwendet. Diese Verbindungen werden ausgeblendet. Trotzdem löschen?`)) return
-                      softDeleteThing(doc, user, c.id)
-                    }}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-                {!open ? (
-                  <button className="block w-full px-3 pb-2 text-left text-xs text-muted-foreground" onClick={() => setExpanded(c.id)}>
-                    {[c.directed ? (c.labelReverse ? `gerichtet, umgekehrt „${c.labelReverse}“` : 'gerichtet') : 'gilt für beide gleich', c.labelPast && `vorbei „${c.labelPast}“`, kindsText(c)].filter(Boolean).join(' · ')}
-                  </button>
-                ) : (
-                  <div className="px-3 pt-1 pb-3">
-                    <CategoryFields
-                      value={{
-                        label: c.label,
-                        labelPast: val(t, 'labelPast'),
-                        labelReverse: val(t, 'labelReverse'),
-                        labelReversePast: val(t, 'labelReversePast'),
-                        directed: c.directed,
-                        fromKinds: c.fromKinds,
-                        toKinds: c.toKinds,
-                      }}
-                      onChange={(patch) => {
-                        doc.transact(() => {
-                          for (const key of ['labelPast', 'labelReverse', 'labelReversePast'] as const) if (patch[key] !== undefined) setVal(doc, user, t, key, patch[key]!)
-                          if (patch.fromKinds) {
-                            setVal(doc, user, t, 'fromKinds', patch.fromKinds.join(','))
-                            if (!c.directed) setVal(doc, user, t, 'toKinds', patch.fromKinds.join(','))
-                          }
-                          if (patch.toKinds) setVal(doc, user, t, 'toKinds', patch.toKinds.join(','))
-                          if (patch.directed !== undefined) {
-                            // the kinds are written too, so the old "target" no longer decides
-                            setVal(doc, user, t, 'fromKinds', c.fromKinds.join(','))
-                            setVal(doc, user, t, 'toKinds', (patch.directed ? c.toKinds : c.fromKinds).join(','))
-                            setCategoryDirected(doc, user, c.id, patch.directed)
-                          }
-                        })
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
-            )
-          })}
+    <SheetDialog open={open} onOpenChange={onOpenChange} label="Kategorien">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <SheetHeader
+          left={
+            <RoundButton title="Schließen" onClick={() => onOpenChange(false)}>
+              <X className="size-5" />
+            </RoundButton>
+          }
+          title="Kategorien"
+          subtitle="für das ganze Adressbuch"
+          right={
+            <RoundButton
+              green
+              title="Neue Kategorie"
+              onClick={() => setExpanded(createCategory(doc, user, { label: 'Neue Kategorie', color: COLOR_PAIRS[6].vivid }))}
+            >
+              <Plus className="size-5" strokeWidth={3} />
+            </RoundButton>
+          }
+        />
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
+          <p className="px-3 text-xs text-muted-foreground">So formulieren, dass „A … B“ einen Satz ergibt: „A kennt B“, „A ist Elternteil von B“.</p>
+          {cats.map((c) => (
+            <CategoryTile key={c.id} c={c} open={expanded === c.id} onToggle={() => setExpanded(expanded === c.id ? null : c.id)} />
+          ))}
         </div>
-        <Button onClick={() => setCreating(true)}>
-          <Plus /> Neue Kategorie
-        </Button>
-        <NewCategoryDialog open={creating} onOpenChange={setCreating} onCreate={(c) => createCategory(doc, user, c)} />
-      </DialogContent>
-    </Dialog>
+      </div>
+    </SheetDialog>
   )
 }
+

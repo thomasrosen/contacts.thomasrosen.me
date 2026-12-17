@@ -474,25 +474,30 @@ export function deletePhoto(doc: Y.Doc, user: string, t: YThing, photoId: string
 export type EndKind = 'person' | 'org'
 export const END_KINDS: EndKind[] = ['person', 'org']
 
+/** The part of a category another one shows when it refers to it (its reverse). */
+export type CategoryRef = { id: string; label: string; labelPast: string; color: string; vcard?: string }
+
 /**
  * A kind of connection.
  * - color = the chosen (vivid) colour, used when highlighted; muted = generated quiet variant
  * - label: while it lasts ("datet", "ist zusammen mit"); labelPast: once it has ended ("hat gedatet", "ist Ex von")
  * - directed: "A ist Elternteil von B" is not the same as "B ist Elternteil von A". Undirected ones
  *   ("ist verwandt mit") read the same from both sides, their links are always stored as 'both'.
- * - labelReverse / labelReversePast: a directed one read from the other end ("ist Kind von")
- * - fromKinds / toKinds: what may stand at the start and at the end (undirected: both sides = fromKinds)
+ * - reverse: for a directed one, the category it is when read from the other end ("ist Kind von"
+ *   for "ist Elternteil von"). A category of its own, with its own names and colour; the two point
+ *   at each other.
+ * - fromKinds / toKinds: what may stand at the start and at the end; empty = anything (undirected:
+ *   both sides = fromKinds)
  */
 export type CategoryInfo = {
   id: string
   label: string
   labelPast: string
-  labelReverse: string
-  labelReversePast: string
   color: string
   muted: string
   vcard?: string
   directed: boolean
+  reverse?: CategoryRef
   fromKinds: EndKind[]
   toKinds: EndKind[]
   deleted: boolean
@@ -511,40 +516,46 @@ const usedDirected = (doc: Y.Doc) =>
     return out
   })
 
+const colorOfCat = (t: YThing | undefined) => (t && (val(t, 'colorProminent') || val(t, 'color'))) || '#94a3b8'
+
 export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
   const t = getThing(doc, id)
-  const color = (t && (val(t, 'colorProminent') || val(t, 'color'))) || '#94a3b8'
-  if (!t) return { id, label: id, labelPast: '', labelReverse: '', labelReversePast: '', color, muted: mutedOf(color), directed: false, fromKinds: ['person'], toKinds: ['person'], deleted: true }
+  const color = colorOfCat(t)
+  if (!t) return { id, label: id, labelPast: '', color, muted: mutedOf(color), directed: false, fromKinds: [], toKinds: [], deleted: true }
   // older categories only know a "target": person ↔ person, person → org, or anything
   const target = val(t, 'target')
-  const legacyTo: EndKind[] = target === 'org' ? ['org'] : target === 'person' ? ['person'] : ['person', 'org']
   const directedProp = val(t, 'directed')
   const directed = directedProp ? directedProp === '1' : target === 'org' || usedDirected(doc).has(id)
-  const fromKinds = kindsOf(val(t, 'fromKinds'))
-  const toKinds = kindsOf(val(t, 'toKinds'))
+  const kindsSaved = !!directedProp
+  const fromKinds = kindsSaved ? kindsOf(val(t, 'fromKinds')) : target === 'org' || target === 'person' ? (['person'] as EndKind[]) : []
+  const toKinds = kindsSaved ? kindsOf(val(t, 'toKinds')) : target === 'org' ? (['org'] as EndKind[]) : target === 'person' ? (['person'] as EndKind[]) : []
+  const rid = val(t, 'reverse')
+  const rt = rid && rid !== id ? getThing(doc, rid) : undefined
+  const reverse = directed && rt && !isDeleted(rt) ? { id: rid, label: val(rt, 'label') || rid, labelPast: val(rt, 'labelPast').trim(), color: colorOfCat(rt), vcard: val(rt, 'vcard') || undefined } : undefined
   return {
     id,
     label: val(t, 'label') || id,
     labelPast: val(t, 'labelPast').trim(),
-    labelReverse: val(t, 'labelReverse').trim(),
-    labelReversePast: val(t, 'labelReversePast').trim(),
     color,
     muted: mutedOf(color),
     vcard: val(t, 'vcard') || undefined,
     directed,
-    fromKinds: fromKinds.length ? fromKinds : target === 'org' ? ['person'] : legacyTo,
-    toKinds: toKinds.length ? toKinds : legacyTo,
+    reverse,
+    fromKinds,
+    toKinds: directed ? toKinds : fromKinds,
     deleted: isDeleted(t),
   }
 }
 
+const allows = (kinds: EndKind[], k: EndKind) => !kinds.length || kinds.includes(k)
+
 /** Whether a category may connect a thing of kind `a` to one of kind `b`, in which order(s). */
 export function categoryFits(c: CategoryInfo, a: EndKind, b: EndKind): { ab: boolean; ba: boolean } {
   if (!c.directed) {
-    const ok = c.fromKinds.includes(a) && c.fromKinds.includes(b)
+    const ok = allows(c.fromKinds, a) && allows(c.fromKinds, b)
     return { ab: ok, ba: ok }
   }
-  return { ab: c.fromKinds.includes(a) && c.toKinds.includes(b), ba: c.fromKinds.includes(b) && c.toKinds.includes(a) }
+  return { ab: allows(c.fromKinds, a) && allows(c.toKinds, b), ba: allows(c.fromKinds, b) && allows(c.toKinds, a) }
 }
 
 export const endKindOf = (t: YThing | undefined): EndKind => (kindOf(t) === KIND.org ? 'org' : 'person')
@@ -577,18 +588,62 @@ export function defaultDir(c: CategoryInfo, a: EndKind, b: EndKind): Direction {
   return f.ab || !f.ba ? 'ab' : 'ba'
 }
 
-export type NewCategory = { label: string; color?: string; labelPast?: string; directed?: boolean; labelReverse?: string; labelReversePast?: string; fromKinds?: EndKind[]; toKinds?: EndKind[] }
+export type NewCategory = { label: string; color?: string; labelPast?: string; directed?: boolean; reverse?: string; fromKinds?: EndKind[]; toKinds?: EndKind[] }
 
 export function createCategory(doc: Y.Doc, user: string, c: NewCategory) {
   const props = [
     { key: 'label', value: c.label },
     { key: 'color', value: c.color ?? PALETTE[Math.floor(Math.random() * PALETTE.length)] },
     { key: 'directed', value: c.directed ? '1' : '0' },
-    { key: 'fromKinds', value: (c.fromKinds ?? ['person']).join(',') },
-    { key: 'toKinds', value: (c.toKinds ?? c.fromKinds ?? ['person']).join(',') },
+    { key: 'fromKinds', value: (c.fromKinds ?? []).join(',') },
+    { key: 'toKinds', value: (c.directed ? (c.toKinds ?? []) : (c.fromKinds ?? [])).join(',') },
   ]
-  for (const key of ['labelPast', 'labelReverse', 'labelReversePast'] as const) if (c[key]?.trim()) props.push({ key, value: c[key]!.trim() })
-  return createThing(doc, user, KIND.category, props)
+  if (c.labelPast?.trim()) props.push({ key: 'labelPast', value: c.labelPast.trim() })
+  let id = ''
+  doc.transact(() => {
+    id = createThing(doc, user, KIND.category, props)
+    if (c.directed && c.reverse) setCategoryReverse(doc, user, id, c.reverse)
+  })
+  return id
+}
+
+/**
+ * Make two directed categories each other's reverse ("ist Elternteil von" ↔ "ist Kind von"), or
+ * with '' remove the pairing. Former partners of either are let go.
+ */
+export function setCategoryReverse(doc: Y.Doc, user: string, id: string, reverse: string) {
+  const t = getThing(doc, id)
+  if (!t) return
+  doc.transact(() => {
+    const unpair = (x: string) => {
+      const xt = getThing(doc, x)
+      const old = xt && val(xt, 'reverse')
+      if (!old) return
+      const ot = getThing(doc, old)
+      if (ot && val(ot, 'reverse') === x) setVal(doc, user, ot, 'reverse', '')
+      setVal(doc, user, xt, 'reverse', '')
+    }
+    unpair(id)
+    if (!reverse || reverse === id) return
+    unpair(reverse)
+    const rt = getThing(doc, reverse)
+    if (!rt) return
+    setVal(doc, user, t, 'reverse', reverse)
+    setVal(doc, user, rt, 'reverse', id)
+    if (val(rt, 'directed') !== '1') setCategoryDirected(doc, user, reverse, true)
+  })
+}
+
+/** Save what may stand on the sides, so the old "target" no longer decides. */
+export function setCategoryKinds(doc: Y.Doc, user: string, id: string, from: EndKind[], to: EndKind[]) {
+  const t = getThing(doc, id)
+  if (!t) return
+  const c = categoryOf(doc, id)
+  doc.transact(() => {
+    if (!val(t, 'directed')) setVal(doc, user, t, 'directed', c.directed ? '1' : '0')
+    setVal(doc, user, t, 'fromKinds', from.join(','))
+    setVal(doc, user, t, 'toKinds', to.join(','))
+  })
 }
 
 /**
@@ -598,10 +653,14 @@ export function createCategory(doc: Y.Doc, user: string, c: NewCategory) {
 export function setCategoryDirected(doc: Y.Doc, user: string, id: string, directed: boolean) {
   const t = getThing(doc, id)
   if (!t) return
+  const before = categoryOf(doc, id)
   const links = liveLinks(doc).filter((l) => l.category === id)
   doc.transact(() => {
     setVal(doc, user, t, 'directed', directed ? '1' : '0')
-    const c = { ...categoryOf(doc, id), directed }
+    setVal(doc, user, t, 'fromKinds', before.fromKinds.join(','))
+    setVal(doc, user, t, 'toKinds', (directed ? before.toKinds : before.fromKinds).join(','))
+    if (!directed && val(t, 'reverse')) setCategoryReverse(doc, user, id, '')
+    const c = { ...before, directed }
     const { things } = getRoots(doc)
     for (const l of links) {
       if (!directed && l.dir !== 'both') setVal(doc, user, l.t, 'dir', 'both')
@@ -623,20 +682,20 @@ export function endedBy(endIso: string | undefined) {
 
 /**
  * How a connection reads, as a verb phrase whose subject is `viewer` (or, without one, its start):
- * past form once it has ended, reverse form when read from the end of a directed one.
- * `arrow` says whether the phrase still needs an arrow to be understood (it points from viewer).
+ * past form once it has ended; read from the end of a directed one, its reverse category's words.
+ * `arrow` says whether the phrase still needs an arrow to be understood (it points from viewer);
+ * `color` is the colour of the category that is read.
  */
-export function linkLabel(c: CategoryInfo, l: Link, viewer?: string): { text: string; arrow: 'out' | 'in' | 'both' | null } {
+export function linkLabel(c: CategoryInfo, l: Link, viewer?: string): { text: string; arrow: 'out' | 'in' | 'both' | null; color: string } {
   const past = linkEnded(l)
   const fwd = (past && c.labelPast) || c.label
-  if (!c.directed) return { text: fwd, arrow: null }
+  if (!c.directed) return { text: fwd, arrow: null, color: c.color }
   const d = viewer ? dirFor(l, viewer) : l.dir === 'both' ? 'both' : 'out'
   if (d === 'in') {
-    const rev = (past && c.labelReversePast) || c.labelReverse
-    if (rev) return { text: rev, arrow: null }
-    return { text: fwd, arrow: 'in' }
+    if (c.reverse) return { text: (past && c.reverse.labelPast) || c.reverse.label, arrow: null, color: c.reverse.color }
+    return { text: fwd, arrow: 'in', color: c.color }
   }
-  return { text: fwd, arrow: d === 'both' ? 'both' : null }
+  return { text: fwd, arrow: d === 'both' ? 'both' : null, color: c.color }
 }
 
 /** Direction that fits a category after switching to it (undirected: 'both'; otherwise keep what fits). */
@@ -646,14 +705,8 @@ export function fitDir(cat: CategoryInfo, d: Direction, allowed: { ab: boolean; 
   return allowed.ab || !allowed.ba ? 'ab' : 'ba'
 }
 
-/** The other names of a category (past, reverse), shown small under its label. */
-export function categoryAlso(c: CategoryInfo) {
-  return [c.labelPast && `vorbei: ${c.labelPast}`, c.directed && c.labelReverse && `umgekehrt: ${c.labelReverse}`].filter(Boolean).join(' · ')
-}
-
-/** All names of a category in one line, e.g. "ist zusammen mit / ist Ex von". */
-export const categoryNames = (c: CategoryInfo) =>
-  [c.label, c.labelPast, c.labelReverse, c.labelReversePast].filter((x, i, all) => x && all.indexOf(x) === i).join(' / ')
+/** Both names of a category, e.g. "ist zusammen mit / ist Ex von". */
+export const categoryTitle = (c: { label: string; labelPast: string }) => [c.label, c.labelPast].filter((x, i, all) => x && all.indexOf(x) === i).join(' / ')
 
 // ---------------------------------------------------------------- social media templates
 
@@ -841,7 +894,7 @@ export function docStamp(doc: Y.Doc, deps: { keys?: string[]; links?: boolean })
  * sub-info (nickname, social, current organisation with its period), photo, core star, and the
  * categories' labels and colours. '@photo' / '@core': the chosen photo, core members.
  */
-export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'label', 'labelPast', 'directed', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
+export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'label', 'labelPast', 'directed', 'reverse', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
 
 /**
  * Cached result of `fn` that is computed again only when things are added or deleted, when links
@@ -937,14 +990,11 @@ export function linkSentence(a: string, b: string, label: string, d: Direction) 
   return `${a} ${label} ${b} – und umgekehrt`
 }
 
-/** A connection as one sentence from a's side, with its category's past and reverse forms. */
+/** A connection as one sentence from a's side, with its category's past form and reverse category. */
 export function catSentence(c: CategoryInfo, past: boolean, a: string, b: string, d: Direction) {
   const fwd = (past && c.labelPast) || c.label
   if (!c.directed) return `${a} ${fwd} ${b}`
-  if (d === 'ba') {
-    const rev = (past && c.labelReversePast) || c.labelReverse
-    return rev ? `${a} ${rev} ${b}` : `${b} ${fwd} ${a}`
-  }
+  if (d === 'ba') return c.reverse ? `${a} ${(past && c.reverse.labelPast) || c.reverse.label} ${b}` : `${b} ${fwd} ${a}`
   return linkSentence(a, b, fwd, d)
 }
 

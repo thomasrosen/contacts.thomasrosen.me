@@ -14,16 +14,26 @@ export const SIBLING = 'sibling'
 
 /** Categories that only say "related" (by their name), not how: the ones to sort out. */
 export function vagueKinCategories(doc: Y.Doc): CategoryInfo[] {
-  return liveCategories(doc).filter((c) => c.id !== PARENT && c.id !== SIBLING && c.fromKinds.includes('person') && /verwandt|familie/i.test([c.label, c.labelPast].join(' ')))
+  return liveCategories(doc).filter((c) => c.id !== PARENT && c.id !== SIBLING && c.id !== categoryOf(doc, PARENT).reverse?.id && (!c.fromKinds.length || c.fromKinds.includes('person')) && /verwandt|familie/i.test([c.label, c.labelPast].join(' ')))
 }
 
-/** Person → their parents (by live `parent` connections). */
+/** The parent in a connection that says so ("ist Elternteil von" one way, or its reverse "ist Kind von"), else null. */
+export function parentIn(doc: Y.Doc, l: Link): string | null {
+  if (l.dir === 'both') return null
+  const [start, end] = l.dir === 'ab' ? [l.from, l.to] : [l.to, l.from]
+  if (l.category === PARENT) return start
+  const reverse = categoryOf(doc, PARENT).reverse?.id
+  if (reverse && l.category === reverse) return end
+  return null
+}
+
+/** Person → their parents (by live parent / child connections). */
 export function parentsByChild(doc: Y.Doc): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>()
-  if (categoryOf(doc, PARENT).deleted) return out
   for (const l of liveLinks(doc)) {
-    if (l.category !== PARENT || l.dir === 'both') continue
-    const [parent, child] = l.dir === 'ab' ? [l.from, l.to] : [l.to, l.from]
+    const parent = parentIn(doc, l)
+    if (!parent) continue
+    const child = parent === l.from ? l.to : l.from
     out.set(child, new Set([...(out.get(child) ?? []), parent]))
   }
   return out

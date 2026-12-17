@@ -98,10 +98,10 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
     const cat = categoryOf(doc, l.category)
     if (kindOf(things.get(other)) === KIND.org) continue
     // RELATED points from this card to the other: a connection towards this card only when the
-    // category has words for that side ("ist Kind von")
+    // category has a reverse ("ist Kind von")
     const label = linkLabel(cat, l, id)
     if (label.arrow === 'in') continue
-    const type = dirFor(l, id) === 'in' ? (cat.vcard === 'parent' ? 'child' : undefined) : cat.vcard
+    const type = dirFor(l, id) === 'in' ? cat.reverse?.vcard : cat.vcard
     lines.push(`RELATED${type ? `;TYPE=${type}` : ''};LABEL="${label.text.replace(/"/g, "'")}":urn:uuid:${other}`)
   }
   lines.push(rev(p), 'END:VCARD')

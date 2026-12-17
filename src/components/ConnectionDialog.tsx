@@ -24,7 +24,6 @@ export function DirectionRow({
   cat,
   value,
   allowed = { ab: true, ba: true },
-  sentence,
   onChange,
 }: {
   a: string
@@ -34,7 +33,6 @@ export function DirectionRow({
   cat: CategoryInfo
   value: Direction
   allowed?: { ab: boolean; ba: boolean }
-  sentence: (d: Direction) => string
   onChange: (d: Direction) => void
 }) {
   const end = (name: string, avatar?: ReactNode, right?: boolean) => (
@@ -46,7 +44,7 @@ export function DirectionRow({
   return (
     <div className="flex items-center gap-2 px-3 py-2">
       {end(a, avatarA)}
-      <DirectionArrow cat={cat} value={value} allowed={allowed} sentence={sentence} onChange={onChange} />
+      <DirectionArrow cat={cat} value={value} allowed={allowed} names={[a, b]} onChange={onChange} />
       {end(b, avatarB, true)}
     </div>
   )
@@ -57,17 +55,19 @@ export function DirectionArrow({
   cat,
   value,
   allowed = { ab: true, ba: true },
-  sentence,
+  names: [a, b],
   onChange,
   large,
 }: {
   cat: CategoryInfo
   value: Direction
   allowed?: { ab: boolean; ba: boolean }
-  sentence: (d: Direction) => string
+  /** short names of the two ends, for the choices ("von Peter zu Lena") */
+  names: [string, string]
   onChange: (d: Direction) => void
   large?: boolean
 }) {
+  const choice = (d: Direction) => (d === 'ab' ? `von ${a} zu ${b}` : d === 'ba' ? `von ${b} zu ${a}` : `${a} und ${b}, in beide Richtungen`)
   const Icon = !cat.directed || value === 'both' ? ArrowLeftRight : value === 'ab' ? ArrowRight : ArrowLeft
   const opts: Direction[] = [...(allowed.ab ? ['ab' as const] : []), ...(allowed.ba ? ['ba' as const] : []), 'both']
   const arrowClass = cn('flex shrink-0 items-center justify-center rounded-full', large ? 'h-10 w-14' : 'h-8 w-12')
@@ -80,7 +80,7 @@ export function DirectionArrow({
     )
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn(arrowClass, 'bg-muted text-foreground transition hover:bg-muted/70')} title="Richtung ändern">
+      <DropdownMenuTrigger className={cn(arrowClass, 'bg-background text-foreground shadow-sm ring-1 ring-black/10 transition hover:bg-muted active:scale-95 dark:bg-muted dark:ring-white/15')} title="Richtung ändern">
         <Icon className={iconClass} strokeWidth={2.5} />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72" align="center">
@@ -89,7 +89,7 @@ export function DirectionArrow({
           return (
             <DropdownMenuItem key={d} onClick={() => onChange(d)}>
               <I />
-              <span className="min-w-0 flex-1">{sentence(d)}</span>
+              <span className="min-w-0 flex-1">{choice(d)}</span>
               {d === value && <Check />}
             </DropdownMenuItem>
           )
@@ -128,7 +128,7 @@ export function ConnectionFields({ value: v, onChange, a, b, target }: { value: 
           }}
         />
       </div>
-      <DirectionRow a={a} b={b} cat={cat} value={v.dir} allowed={allowedFor(cat)} sentence={sentence} onChange={(dir) => set({ dir })} />
+      <DirectionRow a={a} b={b} cat={cat} value={v.dir} allowed={allowedFor(cat)} onChange={(dir) => set({ dir })} />
       <p className="px-3 py-2 text-sm text-muted-foreground">{sentence(v.dir)}</p>
       <div className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>Rolle</span>

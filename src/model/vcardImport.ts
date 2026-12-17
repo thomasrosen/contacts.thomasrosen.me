@@ -323,17 +323,12 @@ function categoryForLabel(doc: Y.Doc, label: string | undefined, type?: string):
   if (l) {
     const exact = cats.find((c) => lower(c.label) === lower(l) || lower(c.labelPast) === lower(l))
     if (exact) return { category: exact.id, dir: dirOf(exact, back ? 'ba' : 'ab') }
-    const exactRev = cats.find((c) => c.labelReverse && (lower(c.labelReverse) === lower(l) || lower(c.labelReversePast) === lower(l)))
-    if (exactRev) return { category: exactRev.id, dir: dirOf(exactRev, back ? 'ab' : 'ba') }
     for (const [re, words, how] of RELATION_WORDS) {
       if (!re.test(l)) continue
       const has = (s: string) => !!s && words.some((w) => lower(s).includes(w))
       // "Mother: Anna" on Bob's card: Anna is the mother → Anna <category> Bob
       const c = cats.find((c) => has(c.label)) ?? (words.includes('geschwister') ? cats.find((c) => c.id === 'sibling') : undefined)
       if (c) return { category: c.id, dir: how === 'sym' ? 'both' : dirOf(c, 'ba') }
-      // "Child: Anna" on Bob's card, and a category "ist Elternteil von / ist Kind von": Bob → Anna
-      const r = cats.find((c) => has(c.labelReverse))
-      if (r) return { category: r.id, dir: dirOf(r, 'ab') }
     }
     const partial = cats.find((c) => lower(c.label).includes(lower(l)))
     if (partial && l.length >= 4) return { category: partial.id, dir: dirOf(partial, 'ba') }
@@ -341,9 +336,6 @@ function categoryForLabel(doc: Y.Doc, label: string | undefined, type?: string):
   if (type) {
     const byVcard = cats.find((c) => c.vcard === type)
     if (byVcard) return { category: byVcard.id, dir: dirOf(byVcard, 'ab') }
-    // vCard "child" on Bob's card: Bob is the parent
-    const reverse = type === 'child' ? cats.find((c) => c.vcard === 'parent') : undefined
-    if (reverse) return { category: reverse.id, dir: dirOf(reverse, 'ab') }
   }
   return fallback
 }

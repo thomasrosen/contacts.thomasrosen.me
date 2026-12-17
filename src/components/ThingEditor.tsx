@@ -156,7 +156,7 @@ function LinkDetails({ l, id, dot = true }: { l: Link; id: string; dot?: boolean
     <>
       <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
         <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-          {dot && <Dot color={cat.color} className={cn('size-2', linkEnded(l) && 'opacity-50')} />}
+          {dot && <Dot color={label.color} className={cn('size-2', linkEnded(l) && 'opacity-50')} />}
           {label.text}
           {label.arrow && <DirIcon d={label.arrow} />}
         </span>

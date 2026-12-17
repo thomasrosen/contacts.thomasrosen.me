@@ -67,7 +67,6 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
           cat={cat}
           value={dir}
           allowed={categoryFits(cat, ka, kb)}
-          sentence={sentence}
           onChange={(d) => setLinkDir(doc, user, l, a, d)}
         />
       )}
@@ -89,14 +88,13 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
 function SingleArrow({ l, a, b, aName, bName }: { l: Link; a: string; b: string; aName: string; bName: string }) {
   const { doc, user } = useApp()
   const cat = categoryOf(doc, l.category)
-  const past = linkEnded(l)
   return (
     <DirectionArrow
       large
       cat={cat}
       value={dirRelative(l, a)}
       allowed={categoryFits(cat, endKindOf(getThing(doc, a)), endKindOf(getThing(doc, b)))}
-      sentence={(d) => catSentence(cat, past, aName, bName, d)}
+      names={[aName, bName]}
       onChange={(d) => setLinkDir(doc, user, l, a, d)}
     />
   )
@@ -251,7 +249,6 @@ export function MultiPanel({ ids }: { ids: string[] }) {
             cat={cat}
             value={dir}
             allowed={allowed}
-            sentence={sentence}
             onChange={setDir}
           />
         )}
