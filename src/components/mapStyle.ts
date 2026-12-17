@@ -1,5 +1,5 @@
 import type { FeatureCollection } from 'geojson'
-import type { ExpressionSpecification, LayerSpecification, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import type { ExpressionSpecification, LayerSpecification, Map as MapLibreMap, SourceSpecification, StyleSpecification } from 'maplibre-gl'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import landColors from '@/model/land-colors.png'
 import satellite from '@/model/satellite.webp'
@@ -116,7 +116,11 @@ let worldCache: { sea: DrawFeature[]; lakes: DrawFeature[] } | null = null
 function worldFeatures() {
   if (worldCache) return worldCache
   const w = world as unknown as { p: number; sea: number[][][]; lakes: number[][][] }
-  const poly = (rings: number[][]): DrawFeature => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: rings.map((r) => decode(r, w.p)) } })
+  // on the globe MapLibre stretches whatever touches the edge of the map (±85.05°) to the pole:
+  // right for the Arctic sea, but the Ross Sea (down to -85.06°) cut a wedge into Antarctica
+  const south = -MAX_LAT + 0.1
+  const ring = (r: number[]): LngLat[] => decode(r, w.p).map(([x, y]) => [x, Math.max(south, y)])
+  const poly = (rings: number[][]): DrawFeature => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: rings.map(ring) } })
   worldCache = { sea: w.sea.map(poly), lakes: w.lakes.map(poly) }
   return worldCache
 }
@@ -125,6 +129,13 @@ const LAND_RECT: DrawFeature = {
   properties: {},
   geometry: { type: 'Polygon', coordinates: [[[-180, -MAX_LAT], [180, -MAX_LAT], [180, MAX_LAT], [-180, MAX_LAT], [-180, -MAX_LAT]]] },
 } as DrawFeature
+
+/**
+ * A picture of the whole world in Web Mercator, as the one tile of zoom 0 (used at every zoom).
+ * Not an image source: on the globe MapLibre stretches only tiles to the poles (beyond ±85°);
+ * an image source stops there and left a hole over Antarctica.
+ */
+const worldPicture = (url: string): SourceSpecification => ({ type: 'raster', tiles: [new URL(url, location.href).href], tileSize: 512, minzoom: 0, maxzoom: 0 })
 
 const fc = (features: unknown[]) => ({ type: 'FeatureCollection' as const, features }) as FeatureCollection
 
@@ -356,8 +367,8 @@ export function mapStyle(opts: { globe: boolean; focus?: string | null; labels?:
       'world-land': { type: 'geojson', data: fc([LAND_RECT]) },
       'world-lakes': { type: 'geojson', data: fc(lakes), tolerance: 0.5 },
       'world-sea': { type: 'geojson', data: fc(sea), tolerance: 0.5 },
-      satellite: { type: 'image', url: satellite, coordinates: [[-180, MAX_LAT], [180, MAX_LAT], [180, -MAX_LAT], [-180, -MAX_LAT]] },
-      'land-colors': { type: 'image', url: landColors, coordinates: [[-180, MAX_LAT], [180, MAX_LAT], [180, -MAX_LAT], [-180, -MAX_LAT]] },
+      satellite: worldPicture(satellite),
+      'land-colors': worldPicture(landColors),
       places: { type: 'geojson', data: shapes, tolerance: 0.3 },
       labels: { type: 'geojson', data: labels },
     },
