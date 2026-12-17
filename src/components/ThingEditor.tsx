@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowLeftRight, ArrowRight, Download, History, Star, Trash2, Undo2, Upload } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -22,6 +23,7 @@ import {
   addProp,
   categoryOf,
   createThing,
+  currentPhoto,
   dirFor,
   displayName,
   getThing,
@@ -30,6 +32,7 @@ import {
   linksOf,
   liveSocialServices,
   personSubInfo,
+  photosOf,
   propsOf,
   propValue,
   removeProp,
@@ -51,7 +54,9 @@ import { comparePeriods, periodSortKey } from '@/model/period'
 import { fmtTime, PropRow } from './Fields'
 import { NoteDialog, NotePreview } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
-import { HistoryDialog, PhotoDialog } from './PersonDialogs'
+import { HistoryDialog } from './PersonDialogs'
+import { PhotoDropArea, usePhotoUpload } from './PhotoUpload'
+import { HeroPhoto, PhotoGallery } from './PhotoGallery'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
@@ -259,7 +264,7 @@ export function ThingEditor({ id }: { id: string }) {
   const { core } = getRoots(doc)
   const t = getThing(doc, id)
   const [lastAdded, setLastAdded] = useState<string | null>(null)
-  const [photoOpen, setPhotoOpen] = useState(false)
+  const [galleryOpen, setGalleryOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [orgOpen, setOrgOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
@@ -267,6 +272,7 @@ export function ThingEditor({ id }: { id: string }) {
   const [importReq, setImportReq] = useState<{ request: ImportRequest; single: boolean } | null>(null)
   const [chooser, setChooser] = useState<ImportRequest | null>(null)
   const [importNote, setImportNote] = useState('')
+  const photoUpload = usePhotoUpload(t)
   useEffect(() => {
     if (!importNote) return
     const timer = setTimeout(() => setImportNote(''), 6000)
@@ -280,6 +286,8 @@ export function ThingEditor({ id }: { id: string }) {
   const deleted = !!t.get('deletedAt')
   const mergedInto = t.get('mergedInto') as string | undefined
   const name = displayName(t)
+  const photos = photosOf(t)
+  const heroId = currentPhoto(t)
   const sub = isOrg ? 'Organisation' : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
   const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
@@ -298,14 +306,20 @@ export function ThingEditor({ id }: { id: string }) {
   }
 
   return (
-    <div className="pb-8">
+    <PhotoDropArea thing={t} className="pb-8">
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
-        <button className="rounded-full transition hover:scale-105 hover:brightness-95 active:scale-95" onClick={() => setPhotoOpen(true)} title={isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}>
-          <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} />
+        <button
+          className={cn('transition hover:scale-105 hover:brightness-95 active:scale-95', isOrg ? 'rounded-[22%]' : 'rounded-full')}
+          onClick={() => (photos.length ? setGalleryOpen(true) : photoUpload.pick())}
+          title={photos.length ? 'Bilder ansehen' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
+        >
+          {heroId ? <HeroPhoto id={heroId} size={96} contain={isOrg} hidden={galleryOpen} /> : <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} />}
         </button>
-        <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => setPhotoOpen(true)}>
-          {isOrg ? 'Logo bearbeiten' : 'Foto bearbeiten'}
+        <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 disabled:opacity-60 dark:hover:bg-white/10" onClick={photoUpload.pick} disabled={photoUpload.busy}>
+          {photoUpload.busy ? 'Wird hochgeladen…' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
         </button>
+        {photoUpload.fileInput}
+        {photoUpload.error && <p className="text-xs text-destructive">{photoUpload.error}</p>}
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
         <div className="mt-3 flex gap-1 sm:gap-2">
@@ -432,9 +446,11 @@ export function ThingEditor({ id }: { id: string }) {
         />
       )}
       {importReq && <VCardImportDialog request={importReq.request} single={importReq.single} onClose={() => setImportReq(null)} onDone={setImportNote} />}
-      <PhotoDialog thing={t} open={photoOpen} onOpenChange={setPhotoOpen} />
+      <AnimatePresence>
+        {galleryOpen && photos.length > 0 && <PhotoGallery key="gallery" thing={t} name={name} photos={photos} startId={heroId ?? photos[0]?.id} contain={isOrg} onClose={() => setGalleryOpen(false)} />}
+      </AnimatePresence>
       <HistoryDialog thingId={id} open={historyOpen} onOpenChange={setHistoryOpen} />
       {!isOrg && <OrgLinkDialog personId={id} open={orgOpen} onOpenChange={setOrgOpen} />}
-    </div>
+    </PhotoDropArea>
   )
 }

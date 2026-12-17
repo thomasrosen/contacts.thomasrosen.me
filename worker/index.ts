@@ -5,6 +5,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import * as Y from 'yjs'
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../src/model/carddav'
 import { geo } from './geo'
+import { snapchatPhoto } from './snapchat'
 import { convertLegacyOrgs, needsLegacyOrgConversion } from '../src/model/legacyOrgs'
 import { ensureLegacyUsers, migrate, needsLegacyUsers, needsMigration } from '../src/model/migrate'
 import { currentPhoto, displayName, softDeleteThing } from '../src/model/ops'
@@ -720,6 +721,9 @@ export default {
 
     // address suggestions from OpenStreetMap (cached and throttled, see geo.ts)
     if (url.pathname.startsWith('/api/geo/')) return authorized(request, env) ? geo(request, ctx) : new Response('Unauthorized', { status: 401 })
+
+    // public Snapchat profile picture (no CORS on Snapchat's CDN, see snapchat.ts)
+    if (url.pathname === '/api/snapchat-photo') return authorized(request, env) ? snapchatPhoto(url) : new Response('Unauthorized', { status: 401 })
 
     if (url.pathname === '/api/check') {
       return new Response(null, { status: authorized(request, env) ? 204 : 401 })

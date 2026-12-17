@@ -250,7 +250,7 @@ export function PropRow({
             onBlur={() => setCommentOpen(false)}
           />
         )}
-        {def.key === 'social' && propId && <SocialPhotoImport thing={thing} label={label} value={value} />}
+        {def.key === 'social' && propId && prop && <SocialPhotoImport thing={thing} propId={propId} prop={prop} label={label} value={value} />}
       </div>
       {link && (
         <a href={link} target="_blank" rel="noreferrer" className="mt-1.5 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title="Öffnen">
