@@ -2,17 +2,19 @@ import { ArrowRight, Check, CircleCheck, Loader2, Plus, Search, X } from 'lucide
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
 import { fieldsFor, type FieldDef } from '@/model/fields'
 import { matchesName } from '@/model/filter'
-import { categoryOf, collator, displayName, getThing, kindOf, liveThings, personSubInfo } from '@/model/ops'
+import { categoryOf, collator, displayName, getThing, liveThings, personSubInfo, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { cardsByMatch, photoReplaces, runImport, withTarget, type Candidate, type Conn, type FieldChange, type ImportCard, type ImportRequest, type Plan } from '@/model/vcardImport'
 import { cn } from '@/lib/utils'
-import { CategoryPicker, Dot } from './Categories'
+import { Dot } from './Categories'
 import { LabelInput } from './Fields'
-import { Group } from './Grouped'
+import { appleGreen, Group } from './Grouped'
+import { ConnectionDialog } from './ConnectionDialog'
+import { MatchBadge } from './MatchBadge'
+import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { SocialServicePicker } from './SocialServices'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -70,7 +72,7 @@ function NewAvatar({ name, org, size }: { name: string; org?: boolean; size: num
       >
         {initialsOf(name)}
       </span>
-      <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-green-500 text-white ring-2 ring-background">
+      <span className={cn('absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full ring-2 ring-background', appleGreen)}>
         <Plus className="size-3" strokeWidth={3} />
       </span>
     </span>
@@ -83,24 +85,9 @@ const SkipAvatar = ({ size }: { size: number }) => (
   </span>
 )
 
-type BadgeTone = 'green' | 'orange' | 'gray'
-function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center rounded-full px-1.5 py-px text-[10px] font-medium whitespace-nowrap',
-        tone === 'green' && 'bg-green-500/15 text-green-700 dark:text-green-400',
-        tone === 'orange' && 'bg-orange-500/15 text-orange-700 dark:text-orange-400',
-        tone === 'gray' && 'bg-muted text-muted-foreground',
-      )}
-    >
-      {children}
-    </span>
-  )
+function Badge({ children }: { children: ReactNode }) {
+  return <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-1.5 py-px text-[10px] font-medium whitespace-nowrap text-muted-foreground">{children}</span>
 }
-
-const candidateBadge = (c: Candidate | undefined) =>
-  !c ? null : c.score >= 1 ? <Badge tone="green">{c.why}</Badge> : <Badge tone={c.score >= 0.95 ? 'green' : 'orange'}>{`${c.why} · ${Math.round(c.score * 100)} %`}</Badge>
 
 /** A row like in the contact list: avatar, name, a subline with badges. */
 function ThingRow({ avatar, name, sub, badges, onClick, className }: { avatar: ReactNode; name: ReactNode; sub?: ReactNode; badges?: ReactNode; onClick?: () => void; className?: string }) {
@@ -123,15 +110,8 @@ function ThingRow({ avatar, name, sub, badges, onClick, className }: { avatar: R
 
 // ------------------------------------------------------------------ choosing a person / organisation
 
-/**
- * Small dialog: which person (or organisation) is meant. Best matches first, a search for anyone
- * else, "neu anlegen" and "nicht …". `children` go above the list (kind of connection, role).
- */
-function PickDialog({
-  open,
-  onOpenChange,
-  title,
-  description,
+/** Best matches (with their percentage), "neu anlegen", "nicht …" and a search for anyone else. */
+function PickList({
   kind,
   candidates,
   value,
@@ -139,12 +119,7 @@ function PickDialog({
   skipLabel,
   exclude = [],
   onPick,
-  children,
 }: {
-  open: boolean
-  onOpenChange: (o: boolean) => void
-  title: string
-  description?: string
   kind: string
   candidates: Candidate[]
   value: string
@@ -152,7 +127,6 @@ function PickDialog({
   skipLabel: string
   exclude?: string[]
   onPick: (id: string) => void
-  children?: ReactNode
 }) {
   const { doc } = useApp()
   const [q, setQ] = useState('')
@@ -164,7 +138,7 @@ function PickDialog({
         .slice(0, 30)
     : []
   const sub = (id: string) => (kind === KIND.org ? 'Organisation' : personSubInfo(doc, id, getThing(doc, id), 'short'))
-  const row = (id: string, label: ReactNode, avatar: ReactNode, subline?: ReactNode, badges?: ReactNode) => (
+  const row = (id: string, label: ReactNode, avatar: ReactNode, subline?: ReactNode, badge?: ReactNode) => (
     <ThingRow
       key={id}
       avatar={avatar}
@@ -172,34 +146,30 @@ function PickDialog({
       sub={subline}
       badges={
         <>
-          {badges}
+          {badge}
           {value === id && <Check className="size-3.5 text-primary" />}
         </>
       }
       onClick={() => onPick(id)}
-      className={cn('rounded-lg', value === id && 'bg-primary/5')}
+      className={cn(value === id && 'bg-primary/5')}
     />
   )
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
-        </DialogHeader>
-        {children}
-        <div className="-mx-2 grid">
-          {candidates.map((c) => row(c.id, c.name, <ThingAvatar thing={getThing(doc, c.id)} size={36} />, sub(c.id), candidateBadge(c)))}
-          {row('new', `„${newName}“ neu anlegen`, <NewAvatar name={newName} org={kind === KIND.org} size={36} />)}
-          {row('skip', skipLabel, <SkipAvatar size={36} />)}
-        </div>
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-8" placeholder={kind === KIND.org ? 'Andere Organisation suchen…' : 'Andere Person suchen…'} value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        {found.length > 0 && <div className="-mx-2 -mt-2 grid">{found.map((f) => row(f.id, f.name, <ThingAvatar thing={f.t} size={36} />, sub(f.id)))}</div>}
-      </DialogContent>
-    </Dialog>
+    <>
+      {candidates.map((c) => row(c.id, c.name, <ThingAvatar thing={getThing(doc, c.id)} size={36} />, sub(c.id), <MatchBadge c={c} />))}
+      {row('new', `„${newName}“ neu anlegen`, <NewAvatar name={newName} org={kind === KIND.org} size={36} />)}
+      {row('skip', skipLabel, <SkipAvatar size={36} />)}
+      <div className="relative px-3 py-2">
+        <Search className="pointer-events-none absolute top-1/2 left-5.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          className="h-9 w-full rounded-lg bg-muted/60 pr-2 pl-8 text-sm outline-none placeholder:text-muted-foreground"
+          placeholder={kind === KIND.org ? 'Andere Organisation suchen…' : 'Andere Person suchen…'}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </div>
+      {found.map((f) => row(f.id, f.name, <ThingAvatar thing={f.t} size={36} />, sub(f.id)))}
+    </>
   )
 }
 
@@ -220,8 +190,7 @@ function MatchBox({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => void 
         <ThingRow
           avatar={<NewAvatar name={plan.card.name} org={kind === KIND.org} size={40} />}
           name={plan.card.name}
-          sub="Wird neu angelegt"
-          badges={plan.candidates[0] ? <Badge tone="orange">ähnlich: {plan.candidates[0].name}</Badge> : <Badge tone="green">noch nicht im Adressbuch</Badge>}
+          sub={plan.candidates[0] ? `Wird neu angelegt · ähnlich: ${plan.candidates[0].name}` : 'Wird neu angelegt, noch nicht im Adressbuch'}
           onClick={() => setOpen(true)}
         />
       ) : (
@@ -229,25 +198,31 @@ function MatchBox({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => void 
           avatar={<ThingAvatar thing={t} size={40} />}
           name={displayName(t)}
           sub={kind === KIND.org ? 'Organisation' : personSubInfo(doc, plan.target, t, 'short')}
-          badges={best ? candidateBadge(best) : <Badge tone="green">ausgewählt</Badge>}
+          badges={best ? <MatchBadge c={best} /> : <Badge>selbst gewählt</Badge>}
           onClick={() => setOpen(true)}
         />
       )}
-      <PickDialog
-        open={open}
-        onOpenChange={setOpen}
-        title="Zu welchem Kontakt?"
-        description={`„${plan.card.name}“ aus der vCard wird diesem Kontakt hinzugefügt.`}
-        kind={kind}
-        candidates={plan.candidates}
-        value={plan.target}
-        newName={plan.card.name}
-        skipLabel="Nicht importieren"
-        onPick={(id) => {
-          setOpen(false)
-          onChange(withTarget(doc, plan, id))
-        }}
-      />
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto px-2 sm:max-w-sm">
+          <DialogHeader className="px-2">
+            <DialogTitle>Zu welchem Kontakt?</DialogTitle>
+            <DialogDescription>„{plan.card.name}“ aus der vCard wird diesem Kontakt hinzugefügt.</DialogDescription>
+          </DialogHeader>
+          <div className="grid">
+            <PickList
+              kind={kind}
+              candidates={plan.candidates}
+              value={plan.target}
+              newName={plan.card.name}
+              skipLabel="Nicht importieren"
+              onPick={(id) => {
+                setOpen(false)
+                onChange(withTarget(doc, plan, id))
+              }}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </Group>
   )
 }
@@ -262,7 +237,7 @@ function FieldRow({ f, def, caption, onChange }: { f: FieldChange; def: FieldDef
   return (
     <div className={cn('flex items-start gap-2 px-3 py-1.5', off && 'bg-muted/30')}>
       <button
-        className={cn('mt-1.5 flex size-5 shrink-0 items-center justify-center rounded-full text-white', off ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600')}
+        className={cn('mt-1.5 flex size-5 shrink-0 items-center justify-center rounded-full text-white', off ? appleGreen : 'bg-red-500 hover:bg-red-600')}
         title={off ? 'Doch übernehmen' : 'Nicht übernehmen'}
         onClick={() => onChange({ ...f, include: !f.include })}
       >
@@ -291,58 +266,51 @@ function FieldRow({ f, def, caption, onChange }: { f: FieldChange; def: FieldDef
   )
 }
 
-/** One connection, like in the editor's list; a tap opens a small dialog to change it. */
+/** One connection, like in the editor's list; a tap opens the connection dialog. */
 function ConnRow({ conn: c, contactName, exclude, onChange }: { conn: Conn; contactName: string; exclude: string[]; onChange: (c: Conn) => void }) {
   const { doc } = useApp()
-  const [open, setOpen] = useState(false)
+  const [before, setBefore] = useState<Conn | null>(null)
   const kind = c.kind === 'org' ? KIND.org : KIND.person
   const t = getThing(doc, c.choice)
   const chosen = c.candidates.find((x) => x.id === c.choice)
   const cat = categoryOf(doc, c.category)
   const skip = c.choice === 'skip'
   const vcardSays = c.detail !== 'Verbindung' && c.detail !== 'Firma' ? c.detail : ''
+  const otherName = c.choice === 'new' || skip ? c.name : displayName(t)
+  const short = (n: string, th = t) => (c.kind === 'person' && th && val(th, 'givenName')) || n.split(' ')[0] || n
   const sub = [vcardSays && `in der vCard: ${vcardSays}`, c.role].filter(Boolean).join(' · ')
   return (
     <>
       <ThingRow
         avatar={skip ? <SkipAvatar size={36} /> : c.choice === 'new' ? <NewAvatar name={c.name} org={c.kind === 'org'} size={36} /> : <ThingAvatar thing={t} size={36} />}
-        name={<span className={cn(skip && 'text-muted-foreground line-through')}>{c.choice === 'new' || skip ? c.name : displayName(t)}</span>}
+        name={<span className={cn(skip && 'text-muted-foreground line-through')}>{otherName}</span>}
         sub={sub || undefined}
         badges={
           <>
-            {skip ? <Badge tone="gray">wird nicht verbunden</Badge> : c.choice === 'new' ? <Badge tone="gray">neu</Badge> : (candidateBadge(chosen) ?? <Badge tone="green">ausgewählt</Badge>)}
+            {skip ? <Badge>wird nicht verbunden</Badge> : c.choice === 'new' ? <Badge>neu</Badge> : chosen ? <MatchBadge c={chosen} /> : <Badge>selbst gewählt</Badge>}
             <span className={cn('inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground', skip && 'line-through')}>
               <Dot color={cat.color} className="size-2" />
               {cat.label}
             </span>
           </>
         }
-        onClick={() => setOpen(true)}
+        onClick={() => setBefore(c)}
       />
-      <PickDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={c.kind === 'org' ? 'Welche Organisation?' : 'Welche Person?'}
-        description={`In der vCard: ${vcardSays ? `${vcardSays} ` : ''}„${c.name}“`}
-        kind={kind}
-        candidates={c.candidates}
-        value={c.choice}
-        newName={c.name}
-        skipLabel="Nicht verbinden"
-        exclude={exclude}
-        onPick={(choice) => {
-          onChange({ ...c, choice })
-          setOpen(false)
-        }}
-      >
-        <div className="grid gap-2 rounded-xl bg-muted/50 p-2.5 text-sm">
-          <div className="flex items-center gap-2">
-            <span className="max-w-24 shrink-0 truncate text-muted-foreground">{contactName.split(' ')[0]}</span>
-            <CategoryPicker className="min-w-0 flex-1" target={c.kind} value={c.category} onChange={(category) => onChange({ ...c, category })} />
-          </div>
-          {c.kind === 'org' && <Input placeholder="Rolle, z. B. Trainerin" value={c.role ?? ''} onChange={(e) => onChange({ ...c, role: e.target.value || undefined })} />}
-        </div>
-      </PickDialog>
+      <ConnectionDialog
+        open={!!before}
+        onOpenChange={(o) => !o && setBefore(null)}
+        onCancel={() => before && onChange(before)}
+        from={contactName.split(' ')[0]}
+        to={skip ? '…' : c.kind === 'org' ? otherName : short(otherName)}
+        target={c.kind}
+        value={c}
+        onChange={(d) => onChange({ ...c, ...d })}
+        other={
+          <Group title={vcardSays ? `In der vCard: ${vcardSays} „${c.name}“` : `In der vCard: „${c.name}“`}>
+            <PickList kind={kind} candidates={c.candidates} value={c.choice} newName={c.name} skipLabel="Nicht verbinden" exclude={exclude} onPick={(choice) => onChange({ ...c, choice })} />
+          </Group>
+        }
+      />
     </>
   )
 }
@@ -372,7 +340,7 @@ function CardEditor({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => voi
           <CardAvatar card={plan.card} size={96} dim={!!photoUrl && !plan.photo} />
           {photoUrl && (
             <button
-              className={cn('absolute -right-1 bottom-0 flex size-7 items-center justify-center rounded-full text-white ring-2 ring-background', plan.photo ? 'bg-red-500' : 'bg-green-500')}
+              className={cn('absolute -right-1 bottom-0 flex size-7 items-center justify-center rounded-full text-white ring-2 ring-background', plan.photo ? 'bg-red-500' : appleGreen)}
               title={plan.photo ? 'Foto nicht übernehmen' : 'Foto übernehmen'}
               onClick={() => onChange({ ...plan, photo: !plan.photo })}
             >
@@ -390,7 +358,9 @@ function CardEditor({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => voi
         <p className="text-sm text-muted-foreground">{kind === KIND.org ? 'Organisation' : [plan.card.card.title, plan.card.card.org].filter(Boolean).join(' bei ') || 'aus der vCard'}</p>
       </div>
 
-      <MatchBox plan={plan} onChange={onChange} />
+      <div className="pb-4">
+        <MatchBox plan={plan} onChange={onChange} />
+      </div>
 
       {skipped ? (
         <p className="px-6 text-center text-sm text-muted-foreground">Diese Karte wird nicht importiert.</p>
@@ -445,8 +415,6 @@ function CardEditor({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => voi
 
 // ------------------------------------------------------------------ the dialog
 
-const roundButton = 'flex size-10 shrink-0 items-center justify-center rounded-full transition active:scale-95 disabled:opacity-60'
-
 /**
  * One dialog for one or many cards. single: one card into one contact (no list; the green button
  * imports it right away).
@@ -461,7 +429,6 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
   const [busy, setBusy] = useState(false)
   const multi = !single && plans.length > 1
   const plan = plans[index]
-  const showList = multi && (!compact || listOpen)
 
   const run = async () => {
     setBusy(true)
@@ -478,18 +445,36 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
     setIndex(i)
     setListOpen(false)
   }
+  const close = (
+    <RoundButton title="Schließen" onClick={onClose}>
+      <X className="size-5" />
+    </RoundButton>
+  )
+  const importAll = (
+    <button
+      className={cn('flex h-11 items-center gap-2 rounded-full px-5 text-base font-medium shadow-lg transition active:scale-95 disabled:opacity-60', appleGreen)}
+      onClick={() => (reviewed.size === plans.length ? run() : setConfirm(true))}
+      disabled={busy}
+    >
+      {busy ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" strokeWidth={3} />} Alle importieren
+    </button>
+  )
 
   const list = (
-    <div className={cn('flex min-h-0 flex-col bg-sidebar', compact ? 'absolute inset-0 z-10' : 'w-72 shrink-0 border-r')}>
+    <div className={cn('relative flex min-h-0 flex-col bg-sidebar', compact ? 'absolute inset-0 z-10 pt-[env(safe-area-inset-top)]' : 'w-72 shrink-0 border-r')}>
       <div className="flex h-16 shrink-0 items-center gap-3 px-3">
-        <button className={cn(roundButton, 'bg-muted hover:bg-muted/70')} title={compact ? 'Liste schließen' : 'Schließen'} onClick={compact ? () => setListOpen(false) : onClose}>
-          <X className="size-5" />
-        </button>
+        {compact ? (
+          <RoundButton title="Liste schließen" onClick={() => setListOpen(false)}>
+            <X className="size-5" />
+          </RoundButton>
+        ) : (
+          close
+        )}
         <span className="text-xs text-muted-foreground">
           {reviewed.size} von {plans.length} angeschaut
         </span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-20">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-24">
         {plans.map((p, i) => {
           const best = p.candidates.find((c) => c.id === p.target)
           return (
@@ -500,12 +485,12 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
             >
               <span className="relative shrink-0">
                 <CardAvatar card={p.card} size={38} />
-                {reviewed.has(i) && <CircleCheck className={cn('absolute -right-1 -bottom-1 size-[18px] rounded-full fill-green-500 text-white ring-2', i === index ? 'ring-blue-600' : 'ring-sidebar')} />}
+                {reviewed.has(i) && <CircleCheck className={cn('absolute -right-1 -bottom-1 size-[18px] rounded-full fill-[#34C759] text-white ring-2', i === index ? 'ring-blue-600' : 'ring-sidebar')} />}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium">{p.card.name}</span>
                 <span className={cn('flex items-center gap-1.5 text-xs', i === index ? 'text-white/80' : 'text-muted-foreground')}>
-                  {best && best.score < 0.95 && <span className="size-1.5 shrink-0 rounded-full bg-orange-500" title="unsicher" />}
+                  {best && best.score < 1 && <span className="size-1.5 shrink-0 rounded-full bg-orange-500" title="unsicher" />}
                   <span className="truncate">{p.target === 'skip' ? 'wird nicht importiert' : p.target === 'new' ? 'neu' : `zu ${displayName(getThing(doc, p.target))}`}</span>
                 </span>
               </span>
@@ -513,82 +498,61 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
           )
         })}
       </div>
+      {!compact && <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center [&>*]:pointer-events-auto">{importAll}</div>}
     </div>
   )
 
   return (
-    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent
-        showCloseButton={false}
-        className={cn(
-          'flex gap-0 overflow-hidden bg-muted p-0 dark:bg-background',
-          compact ? 'h-[calc(100dvh-1rem)] max-w-[calc(100%-1rem)]' : multi ? 'h-[min(860px,90dvh)] sm:max-w-4xl' : 'h-[min(860px,90dvh)] sm:max-w-lg',
-        )}
-      >
-        <DialogTitle className="sr-only">vCard importieren</DialogTitle>
-        {showList && list}
-        <div className="relative flex min-w-0 flex-1 flex-col">
-          <div className="grid h-16 shrink-0 grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3">
-            {multi && !compact ? (
-              <span />
-            ) : (
-              <button className={cn(roundButton, 'bg-background hover:bg-background/70')} title="Schließen" onClick={onClose}>
-                <X className="size-5" />
-              </button>
-            )}
-            <button className="min-w-0 text-center" onClick={() => setListOpen(true)} disabled={!(multi && compact)}>
-              <span className="block truncate text-sm font-semibold">{plan.card.name}</span>
-              <span className="block text-xs text-muted-foreground">{multi ? `${index + 1} von ${plans.length}` : 'vCard importieren'}</span>
-            </button>
-            {multi ? (
-              <button className={cn(roundButton, 'bg-green-500 text-white hover:bg-green-600')} title="Angeschaut, weiter" onClick={next}>
+    <SheetDialog onOpenChange={(o) => !o && !busy && onClose()} label="vCard importieren" className={multi ? 'sm:max-w-4xl' : undefined}>
+      {multi && (!compact || listOpen) && list}
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <SheetHeader
+          left={multi && !compact ? undefined : close}
+          title={plan.card.name}
+          subtitle={multi ? `${index + 1} von ${plans.length}` : 'vCard importieren'}
+          onTitleClick={multi && compact ? () => setListOpen(true) : undefined}
+          right={
+            multi ? (
+              <RoundButton green title="Angeschaut, weiter" onClick={next}>
                 <ArrowRight className="size-5" strokeWidth={3} />
-              </button>
+              </RoundButton>
             ) : (
-              <button className={cn(roundButton, 'bg-green-500 text-white hover:bg-green-600')} title="Übernehmen" onClick={run} disabled={busy}>
+              <RoundButton green title="Übernehmen" onClick={run} disabled={busy}>
                 {busy ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" strokeWidth={3} />}
-              </button>
-            )}
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <CardEditor key={index} plan={plan} onChange={(p) => setPlans((ps) => ps.map((x, i) => (i === index ? p : x)))} />
-          </div>
-          {multi && (
-            <Button
-              className="absolute right-4 bottom-4 h-11 rounded-full bg-green-500 px-5 text-base text-white shadow-lg hover:bg-green-600"
-              onClick={() => (reviewed.size === plans.length ? run() : setConfirm(true))}
-              disabled={busy}
-            >
-              {busy ? <Loader2 className="animate-spin" /> : <Check strokeWidth={3} />} Alle importieren
-            </Button>
-          )}
+              </RoundButton>
+            )
+          }
+        />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <CardEditor key={index} plan={plan} onChange={(p) => setPlans((ps) => ps.map((x, i) => (i === index ? p : x)))} />
         </div>
-        <Dialog open={confirm} onOpenChange={setConfirm}>
-          <DialogContent className="sm:max-w-sm">
-            <DialogHeader>
-              <DialogTitle>Wirklich alle importieren?</DialogTitle>
-              <DialogDescription>
-                Du hast {plans.length - reviewed.size} von {plans.length} Kontakten noch nicht überprüft. Sie werden so importiert, wie sie gerade zugeordnet sind.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="secondary" onClick={() => setConfirm(false)}>
-                Nein
-              </Button>
-              <Button
-                className="bg-green-500 text-white hover:bg-green-600"
-                onClick={() => {
-                  setConfirm(false)
-                  void run()
-                }}
-              >
-                Ja, alle importieren
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </DialogContent>
-    </Dialog>
+        {multi && compact && <div className="absolute right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))]">{importAll}</div>}
+      </div>
+      <Dialog open={confirm} onOpenChange={setConfirm}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Wirklich alle importieren?</DialogTitle>
+            <DialogDescription>
+              Du hast {plans.length - reviewed.size} von {plans.length} Kontakten noch nicht überprüft. Sie werden so importiert, wie sie gerade zugeordnet sind.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setConfirm(false)}>
+              Nein
+            </Button>
+            <Button
+              className={appleGreen}
+              onClick={() => {
+                setConfirm(false)
+                void run()
+              }}
+            >
+              Ja, alle importieren
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </SheetDialog>
   )
 }
 
@@ -600,28 +564,27 @@ export function CardChooserDialog({ request, contactId, onPick, onAll, onClose }
   const { doc } = useApp()
   const sorted = cardsByMatch(doc, request.cards, contactId)
   const contact = getThing(doc, contactId)
-  const first = kindOf(contact) === KIND.org ? displayName(contact) : displayName(contact).split(' ')[0]
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-sm">
-        <DialogHeader>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto px-2 sm:max-w-sm">
+        <DialogHeader className="px-2">
           <DialogTitle>{request.cards.length} Kontakte in der Datei</DialogTitle>
           <DialogDescription>Welcher gehört zu {displayName(contact)}? Oder alle importieren, jeder zu seinem passenden Kontakt.</DialogDescription>
         </DialogHeader>
-        <div className="-mx-2 grid">
-          {sorted.map(({ c, score }, i) => (
+        <div className="grid">
+          {sorted.map(({ c, match }, i) => (
             <ThingRow
               key={i}
               className="rounded-lg"
               avatar={<CardAvatar card={c} size={36} />}
               name={c.name}
               sub={c.card.kind === 'org' ? 'Organisation' : [c.card.title, c.card.org].filter(Boolean).join(' bei ') || undefined}
-              badges={score > 0 ? <Badge tone={score >= 0.95 ? 'green' : 'orange'}>{`passt zu ${first} · ${Math.round(score * 100)} %`}</Badge> : null}
+              badges={match ? <MatchBadge c={match} /> : null}
               onClick={() => onPick(c)}
             />
           ))}
         </div>
-        <Button variant="secondary" onClick={onAll}>
+        <Button variant="secondary" className="mx-2" onClick={onAll}>
           Alle {request.cards.length} importieren…
         </Button>
       </DialogContent>

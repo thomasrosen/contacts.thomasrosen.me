@@ -7,6 +7,7 @@ import { matchesName } from '@/model/filter'
 import { addLink, connectAll, LINK_DETAIL_KEYS, displayName, findOrCreateOrg, getThing, linksBetween, liveCategories, liveThings, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { CategoryPicker } from './Categories'
+import { appleGreen } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 
 /**
@@ -48,7 +49,7 @@ export function OrgLinkDialog({ personId, open, onOpenChange }: { personId: stri
         <div className="-mx-2 max-h-64 overflow-y-auto">
           {q.trim() && !exact && (
             <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => pick(findOrCreateOrg(doc, user, q))}>
-              <span className="flex size-7 items-center justify-center rounded-[22%] bg-green-500 text-white">
+              <span className={`flex size-7 items-center justify-center rounded-[22%] ${appleGreen}`}>
                 <Plus className="size-4" />
               </span>
               „{q.trim()}“ neu anlegen

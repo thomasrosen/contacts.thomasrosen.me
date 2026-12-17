@@ -183,54 +183,70 @@ export function nameScore(name: string, t: YThing) {
   return best
 }
 
-export type Candidate = { id: string; name: string; sub: string; score: number; why: string }
+/** One thing that was compared between the card and a contact (shown when the percentage is tapped). */
+export type Evidence = {
+  label: string
+  /** as in the vCard */
+  card: string
+  /** as in the contact */
+  contact: string
+  /** 0 … 1: how well it matches (identifiers are 0 or 1) */
+  match: number
+}
+export type Candidate = { id: string; name: string; sub: string; score: number; evidence: Evidence[] }
 
 const NORM: Partial<Record<ListKey, (v: string) => string>> = {
   tel: (v) => v.replace(/[^\d]/g, '').replace(/^(00|0)/, '').slice(-9),
   email: (v) => v.trim().toLowerCase(),
   social: (v) => v.trim().toLowerCase().replace(/^@/, ''),
 }
-const WHY: Partial<Record<ListKey, string>> = { tel: 'gleiche Telefonnummer', email: 'gleiche E-Mail', social: 'gleiches Social-Media-Profil' }
+const ID_LABELS: Partial<Record<ListKey, string>> = { email: 'E-Mail', tel: 'Telefon', social: 'Social Media' }
 
-/** People (or organisations) that could be the contact of a card, best first. */
+const subOf = (doc: Y.Doc, id: string, t: YThing) => (kindOf(t) === KIND.person ? personSubInfo(doc, id, t, 'short') : 'Organisation')
+
+/**
+ * People (or organisations) that could be the contact of a card, best first.
+ *
+ * Score: the same e-mail, phone number or social media profile says most (75 %), the name adds up
+ * to 15 % and the share of matching identifiers 10 %; without a shared identifier the name alone
+ * counts up to 90 %, less 15 % when both have e-mails/phones/profiles but none is the same.
+ */
 export function matchCard(doc: Y.Doc, c: ImportCard): Candidate[] {
   const kind = c.card.kind === 'org' ? KIND.org : KIND.person
   const keys = Object.keys(NORM) as ListKey[]
-  const mine = new Map(keys.map((k) => [k, new Set(c.card.lists[k].map((e) => NORM[k]!(e.value)).filter((v) => v.length >= 3))]))
+  const mine = new Map(keys.map((k) => [k, new Map(c.card.lists[k].map((e) => [NORM[k]!(e.value), e.value] as const).filter(([v]) => v.length >= 3))]))
   const out: Candidate[] = []
   for (const [id, t] of liveThings(doc, kind)) {
-    let score = 0
-    let why = ''
     if (c.uid && c.uid === id) {
-      score = 1
-      why = 'gleiche ID'
-    } else {
-      for (const k of keys) {
-        if (!mine.get(k)!.size) continue
-        if (propsOf(t, k).some(([, p]) => mine.get(k)!.has(NORM[k]!(propValue(p))))) {
-          score = 0.97
-          why = WHY[k]!
-          break
-        }
-      }
-      const ns = nameScore(c.name, t)
-      if (ns > score) {
-        score = ns
-        why = ns === 1 ? 'gleicher Name' : 'ähnlicher Name'
-      } else if (score && ns > 0.8) score = Math.min(1, score + 0.02)
+      out.push({ id, name: displayName(t), sub: subOf(doc, id, t), score: 1, evidence: [{ label: 'ID', card: c.uid, contact: id, match: 1 }] })
+      continue
     }
-    if (score >= 0.45) out.push({ id, name: displayName(t), sub: kind === KIND.person ? personSubInfo(doc, id, t, 'short') : '', score, why })
+    const ns = nameScore(c.name, t)
+    const evidence: Evidence[] = [{ label: 'Name', card: c.name, contact: displayName(t), match: ns }]
+    let compared = 0
+    let same = 0
+    for (const k of keys) {
+      const ours = mine.get(k)!
+      const theirs = propsOf(t, k).map(([, p]) => propValue(p).trim()).filter(Boolean)
+      if (!ours.size || !theirs.length) continue
+      compared++
+      const hit = theirs.find((v) => ours.has(NORM[k]!(v)))
+      if (hit) same++
+      evidence.push({ label: ID_LABELS[k]!, card: hit ? ours.get(NORM[k]!(hit))! : [...ours.values()].join(', '), contact: hit ?? theirs.join(', '), match: hit ? 1 : 0 })
+    }
+    const score = same ? Math.min(1, 0.75 + 0.15 * ns + 0.1 * (same / compared)) : Math.max(0, ns * 0.9 - (compared ? 0.15 : 0))
+    if (score >= 0.45) out.push({ id, name: displayName(t), sub: subOf(doc, id, t), score, evidence })
   }
   return out.sort((a, b) => b.score - a.score).slice(0, 8)
 }
 
-/** People or organisations with a name like this one, best first. */
+/** People or organisations with a name like this one, best first (only the name can be compared). */
 export function matchName(doc: Y.Doc, name: string, kind: string, exclude: string[] = []): Candidate[] {
   const out: Candidate[] = []
   for (const [id, t] of liveThings(doc, kind)) {
     if (exclude.includes(id)) continue
     const score = nameScore(name, t)
-    if (score >= 0.45) out.push({ id, name: displayName(t), sub: kind === KIND.person ? personSubInfo(doc, id, t, 'short') : '', score, why: score === 1 ? 'gleicher Name' : 'ähnlicher Name' })
+    if (score >= 0.45) out.push({ id, name: displayName(t), sub: subOf(doc, id, t), score, evidence: [{ label: 'Name', card: name, contact: displayName(t), match: score }] })
   }
   return out.sort((a, b) => b.score - a.score).slice(0, 8)
 }
@@ -285,9 +301,12 @@ export type Conn = {
   /** thing id, 'new' or 'skip' */
   choice: string
   category: string
-  /** seen from the contact: out = contact → other, in = other → contact */
-  dir: 'out' | 'in' | 'both'
+  /** seen from the contact: ab = contact → other, ba = other → contact */
+  dir: Direction
   role?: string
+  start?: string
+  end?: string
+  note?: string
   /** a card in the same file (RELATED with its UID): "new" means the contact made from that card */
   fileUid?: string
 }
@@ -299,22 +318,22 @@ function categoryForLabel(doc: Y.Doc, label: string | undefined, type?: string):
   // our own export writes the category's label, with ← when the connection points at the contact
   const back = l.startsWith('←')
   l = l.replace(/^←\s*/, '')
-  const dirOf = (id: string, d: 'out' | 'in'): Conn['dir'] => (SYMMETRIC.has(id) ? 'both' : d)
+  const dirOf = (id: string, d: 'ab' | 'ba'): Direction => (SYMMETRIC.has(id) ? 'both' : d)
   if (l) {
     const exact = cats.find((c) => c.label.toLowerCase() === l.toLowerCase())
-    if (exact) return { category: exact.id, dir: dirOf(exact.id, back ? 'in' : 'out') }
+    if (exact) return { category: exact.id, dir: dirOf(exact.id, back ? 'ba' : 'ab') }
     for (const [re, words, how] of RELATION_WORDS) {
       if (!re.test(l)) continue
       const c = cats.find((c) => words.some((w) => c.label.toLowerCase().includes(w))) ?? (words.includes('geschwister') ? cats.find((c) => c.id === 'sibling') : undefined)
       // "Mother: Anna" on Bob's card: Anna is the mother → Anna <category> Bob
-      if (c) return { category: c.id, dir: how === 'sym' ? 'both' : dirOf(c.id, 'in') }
+      if (c) return { category: c.id, dir: how === 'sym' ? 'both' : dirOf(c.id, 'ba') }
     }
     const partial = cats.find((c) => c.label.toLowerCase().includes(l.toLowerCase()))
-    if (partial && l.length >= 4) return { category: partial.id, dir: dirOf(partial.id, 'in') }
+    if (partial && l.length >= 4) return { category: partial.id, dir: dirOf(partial.id, 'ba') }
   }
   if (type) {
     const byVcard = cats.find((c) => c.vcard === type)
-    if (byVcard) return { category: byVcard.id, dir: dirOf(byVcard.id, 'out') }
+    if (byVcard) return { category: byVcard.id, dir: dirOf(byVcard.id, 'ab') }
   }
   return fallback
 }
@@ -387,7 +406,7 @@ export function connsFor(doc: Y.Doc, c: ImportCard, target: string): Conn[] {
         candidates,
         choice: pick(candidates),
         category: cats.find((x) => x.id === 'works-at')?.id ?? cats[0]?.id ?? 'works-at',
-        dir: 'out',
+        dir: 'ab',
         role: c.card.title || undefined,
       })
   }
@@ -395,7 +414,7 @@ export function connsFor(doc: Y.Doc, c: ImportCard, target: string): Conn[] {
     let candidates: Candidate[]
     if (r.uid && getThing(doc, r.uid) && !exclude.includes(r.uid)) {
       const t = getThing(doc, r.uid)!
-      candidates = [{ id: r.uid, name: displayName(t), sub: personSubInfo(doc, r.uid, t, 'short'), score: 1, why: 'gleiche ID' }]
+      candidates = [{ id: r.uid, name: displayName(t), sub: subOf(doc, r.uid, t), score: 1, evidence: [{ label: 'ID', card: r.uid, contact: r.uid, match: 1 }] }]
     } else candidates = r.name ? matchName(doc, r.name, KIND.person, exclude) : []
     if ((!r.name && !candidates.length) || known(candidates)) return
     const { category, dir } = categoryForLabel(doc, r.label, r.type)
@@ -554,14 +573,16 @@ function applyConns(doc: Y.Doc, user: string, id: string, conns: Conn[], byFileU
           ? createThing(doc, user, c.kind === 'org' ? KIND.org : KIND.person, c.kind === 'org' ? [{ key: 'name', value: c.name }] : splitFullName(c.name))
           : c.choice)
       if (other === id) continue
-      const [from, to, dir]: [string, string, Direction] = c.dir === 'in' ? [other, id, 'ab'] : [id, other, c.dir === 'both' ? 'both' : 'ab']
+      const [from, to, dir]: [string, string, Direction] = c.dir === 'ba' ? [other, id, 'ab'] : [id, other, c.dir]
       let link = linksBetween(doc, id, other).find((l) => l.category === c.category)
       if (!link) {
         addLink(doc, user, from, to, c.category, dir)
         link = linksBetween(doc, id, other).find((l) => l.category === c.category)
         links++
       }
-      if (c.role && link && !val(link.t, 'role').trim()) setVal(doc, user, link.t, 'role', c.role)
+      if (!link) continue
+      for (const k of ['role', 'start', 'end'] as const) if (c[k]?.trim() && !val(link.t, k).trim()) setVal(doc, user, link.t, k, c[k]!.trim())
+      if (c.note?.trim() && !val(link.t, 'note').trim()) setVal(doc, user, link.t, 'note', c.note.trim())
     }
   })
   return links
@@ -580,8 +601,8 @@ export function prepareImport(doc: Y.Doc, text: string): ImportRequest | string 
 
 /** Cards of a file, the one most like a contact first. */
 export function cardsByMatch(doc: Y.Doc, cards: ImportCard[], id: string) {
-  const score = (c: ImportCard) => matchCard(doc, c).find((x) => x.id === id)?.score ?? 0
-  return cards.map((c) => ({ c, score: score(c) })).sort((a, b) => b.score - a.score)
+  const matchOf = (c: ImportCard) => matchCard(doc, c).find((x) => x.id === id)
+  return cards.map((c) => ({ c, match: matchOf(c) })).sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0))
 }
 
 /** Apply plans, then store their photos. Returns a short summary. */
