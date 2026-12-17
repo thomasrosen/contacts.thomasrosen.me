@@ -208,8 +208,10 @@ export const noCallout = 'select-none [-webkit-touch-callout:none]'
  * created here but from a person (Experience).
  */
 export function BottomBar() {
-  const { doc, user, picked, compact, listOpen, setView, select } = useApp()
+  const { doc, user, picked, compact, listOpen, setView, select, selection } = useApp()
   const overList = compact && listOpen
+  // phone: sits just above the pulled-down sheet, which covers it when pulled up
+  const aboveSheet = compact && selection.kind !== 'none'
   const create = () => {
     const id = createThing(doc, user, KIND.person)
     setView('all')
@@ -220,9 +222,9 @@ export function BottomBar() {
   return (
     <div
       className={cn(
-        'pointer-events-none absolute right-(--edge-r) bottom-(--edge-b) flex items-end justify-between gap-2 [&>*]:pointer-events-auto',
-        // graph and map have their zoom buttons bottom left
-        overList ? 'left-(--edge-l) z-25' : 'left-[calc(var(--pane-l,0px)+var(--edge-l)+3.75rem)] z-10',
+        'pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] flex items-end justify-between gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto',
+        aboveSheet ? 'bottom-[calc(var(--sheet-peek)+0.75rem)]' : 'bottom-(--edge-b)',
+        overList ? 'left-(--edge-l) z-25' : 'left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10',
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >

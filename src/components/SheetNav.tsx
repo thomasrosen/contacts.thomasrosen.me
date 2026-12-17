@@ -112,9 +112,9 @@ export function SheetHeader({ className }: { className?: string }) {
   const { doc, selection, select } = useApp()
   const button = cn(roundButton, 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15')
   return (
-    <div className={cn('grid shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2', className)}>
+    <div className={cn('grid shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center gap-4', className)}>
       <BackButton className={button} />
-      <span className="min-w-0 truncate text-center text-[17px] font-semibold">{selectionTitle(doc, selection)}</span>
+      <span className="min-w-0 truncate px-1 text-center text-[17px] font-semibold">{selectionTitle(doc, selection)}</span>
       <button className={button} title="Schließen (Esc)" aria-label="Schließen" onClick={() => select({ kind: 'none' })}>
         <X className="size-5" />
       </button>

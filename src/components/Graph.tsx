@@ -18,7 +18,7 @@ import { categoryWeight, graphAnchors } from '@/model/graphAnchors'
 import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
-import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
+import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { boxOf, computeLayout, dragSimulation, fitView, radius, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
 
@@ -1076,7 +1076,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           )}
         </p>
       )}
-      <div className="absolute top-3 right-(--edge-r) left-(--edge-l) flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'var(--toolbar-top)' }} onPointerDown={(e) => e.stopPropagation()}>
+      <div className={cn('pointer-events-none absolute top-3 left-(--edge-l) flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }} onPointerDown={(e) => e.stopPropagation()}>
         <MainViewNav />
         <Popover>
           <PopoverTrigger render={<Button variant="secondary" className={floatPill} />}>
@@ -1131,7 +1131,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         </Popover>
       </div>
       <div
-        className={cn('absolute bottom-(--edge-b) left-(--edge-l) flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)}
+        className={controlColumn}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25)}>

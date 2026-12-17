@@ -18,6 +18,16 @@ export const roundButton = 'flex size-11 shrink-0 items-center justify-center ro
 export const floatSurface = 'bg-sidebar text-sidebar-foreground shadow-lg'
 /** A pill above graph or map, as tall as „Neue Person“ (h-12, fully rounded). */
 export const floatPill = cn('h-12 gap-2 rounded-full px-5 text-base hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)
+/**
+ * Zoom and the other round buttons of graph and map: a column top right, below the toolbar row
+ * (the bottom belongs to „Neue Person“ and, on the phone, the sheet). Desktop: left of the editor card.
+ */
+export const controlColumn = cn(
+  'absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] z-10 flex w-12 flex-col overflow-hidden rounded-full py-1 transition-[right] duration-200 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!',
+  floatSurface,
+)
+/** The toolbar row at the top of graph and map leaves room for that column on the right. */
+export const toolbarRight = 'right-[calc(var(--pane-r,0px)+var(--edge-r)+3.5rem)]'
 /** On the list's background, and floating above graph or map. */
 const surface = (floating?: boolean) =>
   floating ? cn(floatSurface, 'hover:bg-sidebar-accent') : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'

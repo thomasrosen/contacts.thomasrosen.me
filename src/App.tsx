@@ -200,8 +200,10 @@ function useSafeBottom() {
 function EditorSheet() {
   const { selection, sheetSnap, setSheetSnap } = useApp()
   const open = selection.kind !== 'none'
-  // handle (16) + header (44) + its padding (12) + the home indicator
-  const peek = Math.round(72 + useSafeBottom())
+  // header: 12 + 44 + 12, and the home indicator
+  const peek = Math.round(68 + useSafeBottom())
+  // „Neue Person“ sits just above the pulled-down sheet
+  useLayoutEffect(() => document.documentElement.style.setProperty('--sheet-peek', `${peek}px`), [peek])
   const snapPoints = useMemo(() => [peek, 0.5, 1], [peek])
   const snap = sheetSnap === 'peek' ? peek : sheetSnap === 'half' ? 0.5 : 1
   return (
@@ -209,7 +211,6 @@ function EditorSheet() {
       open={open}
       modal={false}
       disablePointerDismissal
-      showSwipeHandle
       snapPoints={snapPoints}
       snapPoint={snap}
       onSnapPointChange={(p, d) => {
@@ -226,11 +227,22 @@ function EditorSheet() {
       }}
     >
       <DrawerContent
+        // corners concentric with the round header buttons: their radius (22) + the gap around them (12)
         className="bg-muted pr-(--safe-r) pl-(--safe-l) shadow-[0_-4px_24px_rgba(0,0,0,0.18)]"
         // full height leaves a little of the screen above it, like iOS
-        style={{ '--drawer-content-height': 'calc(100dvh - var(--safe-t) - 0.75rem)', '--drawer-content-max-height': 'none' } as React.CSSProperties}
+        style={
+          {
+            '--drawer-content-height': 'calc(100dvh - var(--safe-t) - 0.75rem)',
+            '--drawer-content-max-height': 'none',
+            borderTopWidth: 0,
+            borderTopLeftRadius: 34,
+            borderTopRightRadius: 34,
+          } as React.CSSProperties
+        }
       >
-        <SheetHeader className="px-3 pt-1 pb-2" />
+        {/* the grip, drawn over the header so the buttons keep the same distance to top and sides */}
+        <span aria-hidden className="pointer-events-none absolute top-1.5 left-1/2 z-10 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/25" />
+        <SheetHeader className="p-3" />
         <EditorBody className="pb-(--safe-b)" />
       </DrawerContent>
     </Drawer>
@@ -516,6 +528,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'var(--edge-t)',
                 // desktop: the list floats above the left part; graph and map buttons start next to it
                 '--pane-l': !compact && listOpen ? 'var(--list-w)' : '0px',
+                // desktop: the editor card floats above the right part; the buttons there move left of it
+                '--pane-r': !compact && editing ? 'calc(26rem + 0.75rem)' : '0px',
               } as React.CSSProperties
             }
           >

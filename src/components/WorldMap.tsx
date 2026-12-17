@@ -18,7 +18,7 @@ import { targetOf } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
 import { onMapCamera, takeMapCamera } from './mapCamera'
 import { useUi } from '@/state/ui'
-import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
+import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { globeLight } from './globeLight'
@@ -306,7 +306,7 @@ export default function WorldMap() {
       <div className="absolute inset-0">
         <div ref={containerRef} className="h-full w-full" />
       </div>
-      <div className="pointer-events-none absolute top-3 right-(--edge-r) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
+      <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
         <MainViewNav />
         {progress.total > 0 ? (
           <span className={cn('flex items-center gap-2', floatPill)}>
@@ -320,7 +320,7 @@ export default function WorldMap() {
           )
         )}
       </div>
-      <div className={cn('absolute bottom-(--edge-b) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)}>
+      <div className={controlColumn}>
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomBy(1)}>
           <Plus />
         </Button>
@@ -340,7 +340,7 @@ export default function WorldMap() {
           <Users />
         </Button>
       </div>
-      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l)+3.75rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
+      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         © OpenStreetMap · Natural Earth · NASA
       </span>
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
