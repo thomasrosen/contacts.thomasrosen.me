@@ -470,41 +470,190 @@ export function deletePhoto(doc: Y.Doc, user: string, t: YThing, photoId: string
 
 // ---------------------------------------------------------------- categories
 
-/** color = the chosen (vivid) colour, used when highlighted; muted = generated quiet variant */
-export type CategoryInfo = { id: string; label: string; color: string; muted: string; vcard?: string; target?: string; deleted: boolean }
+/** What may stand on one side of a connection. */
+export type EndKind = 'person' | 'org'
+export const END_KINDS: EndKind[] = ['person', 'org']
+
+/**
+ * A kind of connection.
+ * - color = the chosen (vivid) colour, used when highlighted; muted = generated quiet variant
+ * - label: while it lasts ("datet", "ist zusammen mit"); labelPast: once it has ended ("hat gedatet", "ist Ex von")
+ * - directed: "A ist Elternteil von B" is not the same as "B ist Elternteil von A". Undirected ones
+ *   ("ist verwandt mit") read the same from both sides, their links are always stored as 'both'.
+ * - labelReverse / labelReversePast: a directed one read from the other end ("ist Kind von")
+ * - fromKinds / toKinds: what may stand at the start and at the end (undirected: both sides = fromKinds)
+ */
+export type CategoryInfo = {
+  id: string
+  label: string
+  labelPast: string
+  labelReverse: string
+  labelReversePast: string
+  color: string
+  muted: string
+  vcard?: string
+  directed: boolean
+  fromKinds: EndKind[]
+  toKinds: EndKind[]
+  deleted: boolean
+}
+
+const kindsOf = (s: string): EndKind[] => END_KINDS.filter((k) => s.split(',').map((x) => x.trim()).includes(k))
+
+/**
+ * Categories saved before they could say whether they are directed: those towards organisations
+ * are, and those whose connections point somewhere ("ab"/"ba") were used as directed.
+ */
+const usedDirected = (doc: Y.Doc) =>
+  memoDoc(doc, 'usedDirected', { links: true }, () => {
+    const out = new Set<string>()
+    for (const l of liveLinks(doc)) if (l.dir !== 'both') out.add(l.category)
+    return out
+  })
 
 export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
   const t = getThing(doc, id)
-  if (!t) return { id, label: id, color: '#94a3b8', muted: mutedOf('#94a3b8'), deleted: true }
+  const color = (t && (val(t, 'colorProminent') || val(t, 'color'))) || '#94a3b8'
+  if (!t) return { id, label: id, labelPast: '', labelReverse: '', labelReversePast: '', color, muted: mutedOf(color), directed: false, fromKinds: ['person'], toKinds: ['person'], deleted: true }
+  // older categories only know a "target": person ↔ person, person → org, or anything
+  const target = val(t, 'target')
+  const legacyTo: EndKind[] = target === 'org' ? ['org'] : target === 'person' ? ['person'] : ['person', 'org']
+  const directedProp = val(t, 'directed')
+  const directed = directedProp ? directedProp === '1' : target === 'org' || usedDirected(doc).has(id)
+  const fromKinds = kindsOf(val(t, 'fromKinds'))
+  const toKinds = kindsOf(val(t, 'toKinds'))
   return {
     id,
     label: val(t, 'label') || id,
-    color: val(t, 'colorProminent') || val(t, 'color') || '#94a3b8',
-    muted: mutedOf(val(t, 'colorProminent') || val(t, 'color') || '#94a3b8'),
+    labelPast: val(t, 'labelPast').trim(),
+    labelReverse: val(t, 'labelReverse').trim(),
+    labelReversePast: val(t, 'labelReversePast').trim(),
+    color,
+    muted: mutedOf(color),
     vcard: val(t, 'vcard') || undefined,
-    target: val(t, 'target') || undefined,
+    directed,
+    fromKinds: fromKinds.length ? fromKinds : target === 'org' ? ['person'] : legacyTo,
+    toKinds: toKinds.length ? toKinds : legacyTo,
     deleted: isDeleted(t),
   }
 }
 
-/** Live categories; with a target, those meant for it (or for anything) come first. */
-export function liveCategories(doc: Y.Doc, target?: string): CategoryInfo[] {
+/** Whether a category may connect a thing of kind `a` to one of kind `b`, in which order(s). */
+export function categoryFits(c: CategoryInfo, a: EndKind, b: EndKind): { ab: boolean; ba: boolean } {
+  if (!c.directed) {
+    const ok = c.fromKinds.includes(a) && c.fromKinds.includes(b)
+    return { ab: ok, ba: ok }
+  }
+  return { ab: c.fromKinds.includes(a) && c.toKinds.includes(b), ba: c.fromKinds.includes(b) && c.toKinds.includes(a) }
+}
+
+export const endKindOf = (t: YThing | undefined): EndKind => (kindOf(t) === KIND.org ? 'org' : 'person')
+
+/** Live categories; with the kinds of both ends, those that fit them come first. */
+export function liveCategories(doc: Y.Doc, ends?: [EndKind, EndKind]): CategoryInfo[] {
   const all = liveThings(doc, KIND.category)
     .map(([id, t]) => ({ info: categoryOf(doc, id), sort: Number(val(t, 'order')) || ((t.get('createdAt') as number) ?? 0) }))
     .sort((a, b) => a.sort - b.sort)
     .map((x) => x.info)
-  if (!target) return all
-  return [...all.filter((c) => !c.target || c.target === target), ...all.filter((c) => c.target && c.target !== target)]
+  if (!ends) return all
+  const fits = (c: CategoryInfo) => {
+    const f = categoryFits(c, ends[0], ends[1])
+    return f.ab || f.ba
+  }
+  return [...all.filter(fits), ...all.filter((c) => !fits(c))]
 }
 
-export function createCategory(doc: Y.Doc, user: string, label: string, color = PALETTE[Math.floor(Math.random() * PALETTE.length)], target?: string) {
+/** The categories that fit two ends; the first one is a good default for a new connection. */
+export const fittingCategories = (doc: Y.Doc, a: EndKind, b: EndKind) =>
+  liveCategories(doc, [a, b]).filter((c) => {
+    const f = categoryFits(c, a, b)
+    return f.ab || f.ba
+  })
+
+/** Direction for a new connection a–b of a category: undirected 'both', otherwise the way that fits. */
+export function defaultDir(c: CategoryInfo, a: EndKind, b: EndKind): Direction {
+  if (!c.directed) return 'both'
+  const f = categoryFits(c, a, b)
+  return f.ab || !f.ba ? 'ab' : 'ba'
+}
+
+export type NewCategory = { label: string; color?: string; labelPast?: string; directed?: boolean; labelReverse?: string; labelReversePast?: string; fromKinds?: EndKind[]; toKinds?: EndKind[] }
+
+export function createCategory(doc: Y.Doc, user: string, c: NewCategory) {
   const props = [
-    { key: 'label', value: label },
-    { key: 'color', value: color },
+    { key: 'label', value: c.label },
+    { key: 'color', value: c.color ?? PALETTE[Math.floor(Math.random() * PALETTE.length)] },
+    { key: 'directed', value: c.directed ? '1' : '0' },
+    { key: 'fromKinds', value: (c.fromKinds ?? ['person']).join(',') },
+    { key: 'toKinds', value: (c.toKinds ?? c.fromKinds ?? ['person']).join(',') },
   ]
-  if (target) props.push({ key: 'target', value: target })
+  for (const key of ['labelPast', 'labelReverse', 'labelReversePast'] as const) if (c[key]?.trim()) props.push({ key, value: c[key]!.trim() })
   return createThing(doc, user, KIND.category, props)
 }
+
+/**
+ * Save whether a category is directed, and turn its connections to match: undirected ones are
+ * always 'both'; directed ones that were 'both' get the direction their ends allow ('ab' otherwise).
+ */
+export function setCategoryDirected(doc: Y.Doc, user: string, id: string, directed: boolean) {
+  const t = getThing(doc, id)
+  if (!t) return
+  const links = liveLinks(doc).filter((l) => l.category === id)
+  doc.transact(() => {
+    setVal(doc, user, t, 'directed', directed ? '1' : '0')
+    const c = { ...categoryOf(doc, id), directed }
+    const { things } = getRoots(doc)
+    for (const l of links) {
+      if (!directed && l.dir !== 'both') setVal(doc, user, l.t, 'dir', 'both')
+      if (directed && l.dir === 'both') setVal(doc, user, l.t, 'dir', defaultDir(c, endKindOf(things.get(l.from)), endKindOf(things.get(l.to))))
+    }
+  })
+}
+
+/** Has this connection ended (an end date that is not in the future)? */
+export const linkEnded = (l: Link) => endedBy(val(l.t, 'end'))
+
+/** Is an end date ("2023", "2023-10" …) reached? */
+export function endedBy(endIso: string | undefined) {
+  const end = (endIso ?? '').trim()
+  if (!end) return false
+  const today = new Date().toISOString().slice(0, 10)
+  return end <= today.slice(0, end.length)
+}
+
+/**
+ * How a connection reads, as a verb phrase whose subject is `viewer` (or, without one, its start):
+ * past form once it has ended, reverse form when read from the end of a directed one.
+ * `arrow` says whether the phrase still needs an arrow to be understood (it points from viewer).
+ */
+export function linkLabel(c: CategoryInfo, l: Link, viewer?: string): { text: string; arrow: 'out' | 'in' | 'both' | null } {
+  const past = linkEnded(l)
+  const fwd = (past && c.labelPast) || c.label
+  if (!c.directed) return { text: fwd, arrow: null }
+  const d = viewer ? dirFor(l, viewer) : l.dir === 'both' ? 'both' : 'out'
+  if (d === 'in') {
+    const rev = (past && c.labelReversePast) || c.labelReverse
+    if (rev) return { text: rev, arrow: null }
+    return { text: fwd, arrow: 'in' }
+  }
+  return { text: fwd, arrow: d === 'both' ? 'both' : null }
+}
+
+/** Direction that fits a category after switching to it (undirected: 'both'; otherwise keep what fits). */
+export function fitDir(cat: CategoryInfo, d: Direction, allowed: { ab: boolean; ba: boolean }): Direction {
+  if (!cat.directed) return 'both'
+  if ((d === 'ab' && allowed.ab) || (d === 'ba' && allowed.ba)) return d
+  return allowed.ab || !allowed.ba ? 'ab' : 'ba'
+}
+
+/** The other names of a category (past, reverse), shown small under its label. */
+export function categoryAlso(c: CategoryInfo) {
+  return [c.labelPast && `vorbei: ${c.labelPast}`, c.directed && c.labelReverse && `umgekehrt: ${c.labelReverse}`].filter(Boolean).join(' · ')
+}
+
+/** All names of a category in one line, e.g. "ist zusammen mit / ist Ex von". */
+export const categoryNames = (c: CategoryInfo) =>
+  [c.label, c.labelPast, c.labelReverse, c.labelReversePast].filter((x, i, all) => x && all.indexOf(x) === i).join(' / ')
 
 // ---------------------------------------------------------------- social media templates
 
@@ -692,7 +841,7 @@ export function docStamp(doc: Y.Doc, deps: { keys?: string[]; links?: boolean })
  * sub-info (nickname, social, current organisation with its period), photo, core star, and the
  * categories' labels and colours. '@photo' / '@core': the chosen photo, core members.
  */
-export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'label', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
+export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'label', 'labelPast', 'directed', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
 
 /**
  * Cached result of `fn` that is computed again only when things are added or deleted, when links
@@ -788,10 +937,40 @@ export function linkSentence(a: string, b: string, label: string, d: Direction) 
   return `${a} ${label} ${b} – und umgekehrt`
 }
 
+/** A connection as one sentence from a's side, with its category's past and reverse forms. */
+export function catSentence(c: CategoryInfo, past: boolean, a: string, b: string, d: Direction) {
+  const fwd = (past && c.labelPast) || c.label
+  if (!c.directed) return `${a} ${fwd} ${b}`
+  if (d === 'ba') {
+    const rev = (past && c.labelReversePast) || c.labelReverse
+    return rev ? `${a} ${rev} ${b}` : `${b} ${fwd} ${a}`
+  }
+  return linkSentence(a, b, fwd, d)
+}
+
 /** Set a link's direction relative to the ordered pair (a, b). */
 export function setLinkDir(doc: Y.Doc, user: string, l: Link, a: string, d: Direction) {
   const stored: Direction = d === 'both' || l.from === a ? d : d === 'ab' ? 'ba' : 'ab'
   setVal(doc, user, l.t, 'dir', stored)
+}
+
+/** A new connection a–b with the first category that fits them. */
+export function addDefaultLink(doc: Y.Doc, user: string, a: string, b: string) {
+  const ka = endKindOf(getThing(doc, a)), kb = endKindOf(getThing(doc, b))
+  const c = fittingCategories(doc, ka, kb)[0] ?? categoryOf(doc, 'knows')
+  return addLink(doc, user, a, b, c.id, defaultDir(c, ka, kb))
+}
+
+/** Change a connection's category; its direction follows (undirected: 'both', directed: what fits its ends). */
+export function setLinkCategory(doc: Y.Doc, user: string, l: Link, category: string) {
+  const { things } = getRoots(doc)
+  const c = categoryOf(doc, category)
+  const f = categoryFits(c, endKindOf(things.get(l.from)), endKindOf(things.get(l.to)))
+  const dir: Direction = !c.directed ? 'both' : (l.dir === 'ab' && f.ab) || (l.dir === 'ba' && f.ba) ? l.dir : f.ab || !f.ba ? 'ab' : 'ba'
+  doc.transact(() => {
+    setVal(doc, user, l.t, 'category', category)
+    if (dir !== l.dir) setVal(doc, user, l.t, 'dir', dir)
+  })
 }
 
 /** Connect every pair of ids with a category (an existing same-category link is widened). */

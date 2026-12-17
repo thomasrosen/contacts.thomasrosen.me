@@ -11,7 +11,7 @@ import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { personColor, textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
-import { categoryOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
+import { categoryOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { categoryWeight, graphAnchors } from '@/model/graphAnchors'
@@ -24,7 +24,8 @@ import { boxOf, computeLayout, dragSimulation, fitView, radius, type LayoutGroup
 
 type Node = LayoutNode
 /** One drawn line per category between two nodes (direction relative to a → b). */
-type Line = { category: string; color: string; label: string; dir: Direction }
+/** dir null: an undirected category (no arrows); past: every connection of it here has ended (dashed) */
+type Line = { category: string; color: string; label: string; dir: Direction | null; past: boolean }
 type Pair = { a: string; b: string; links: Link[] }
 type Emphasis = { primary: Set<string>; nodes: Set<string>; edges: Set<string> } | null
 type ViewT = { x: number; y: number; k: number }
@@ -60,12 +61,14 @@ const ease = (cur: number, target: number, f: number) => (Math.abs(target - cur)
 
 /** Merge links of one pair per category; direction becomes 'both' if both ways exist. */
 function linesFor(cat: (id: string) => ReturnType<typeof categoryOf>, a: string, links: Link[], mode: (cat: string) => CatMode): Line[] {
-  const by = new Map<string, Set<Direction>>()
-  for (const l of links) by.set(l.category, new Set([...(by.get(l.category) ?? []), dirRelative(l, a)]))
-  return [...by.entries()].map(([category, dirs]) => {
+  const by = new Map<string, Link[]>()
+  for (const l of links) by.set(l.category, [...(by.get(l.category) ?? []), l])
+  return [...by.entries()].map(([category, ls]) => {
     const c = cat(category)
+    const dirs = new Set(ls.map((l) => dirRelative(l, a)))
     const dir: Direction = dirs.has('both') || (dirs.has('ab') && dirs.has('ba')) ? 'both' : dirs.has('ab') ? 'ab' : 'ba'
-    return { category, color: mode(category) === 'prominent' ? c.color : c.muted, label: c.label, dir }
+    const past = ls.every(linkEnded)
+    return { category, color: mode(category) === 'prominent' ? c.color : c.muted, label: (past && c.labelPast) || c.label, dir: c.directed ? dir : null, past }
   })
 }
 
@@ -544,7 +547,10 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           c.quadraticCurveTo(cx, cy, lx2, ly2)
           c.strokeStyle = ln.color
           c.lineWidth = sw
+          // ended connections: same colour, dashed
+          if (ln.past) c.setLineDash([Math.max(sw * 3, 4 * screen), Math.max(sw * 2.5, 3 * screen)])
           c.stroke()
+          if (ln.past) c.setLineDash([])
           if (!tiny) {
             if (ln.dir === 'ab' || ln.dir === 'both') arrow(c, lx2, ly2, lx2 - cx, ly2 - cy, sw, ln.color)
             if (ln.dir === 'ba' || ln.dir === 'both') arrow(c, lx1, ly1, lx1 - cx, ly1 - cy, sw, ln.color)

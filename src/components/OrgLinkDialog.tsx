@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
 import { matchesName } from '@/model/filter'
-import { addLink, connectAll, LINK_DETAIL_KEYS, displayName, findOrCreateOrg, getThing, linksBetween, liveCategories, liveThings, val } from '@/model/ops'
+import { addLink, connectAll, LINK_DETAIL_KEYS, displayName, findOrCreateOrg, getThing, linksBetween, fittingCategories, liveThings, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { CategoryPicker } from './Categories'
 import { appleGreen } from './Grouped'
@@ -17,7 +17,7 @@ import { ThingAvatar } from './ThingAvatar'
 export function OrgLinkDialog({ personId, open, onOpenChange }: { personId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { doc, user, select } = useApp()
   const [q, setQ] = useState('')
-  const [category, setCategory] = useState(() => liveCategories(doc, 'org')[0]?.id ?? 'works-at')
+  const [category, setCategory] = useState(() => fittingCategories(doc, 'person', 'org')[0]?.id ?? 'works-at')
   const person = getThing(doc, personId)
   const orgs = liveThings(doc, KIND.org)
     .filter(([, t]) => matchesName(t, q))
@@ -43,7 +43,7 @@ export function OrgLinkDialog({ personId, open, onOpenChange }: { personId: stri
         </DialogHeader>
         <div className="flex items-center gap-2 text-sm">
           <span className="shrink-0 text-muted-foreground">{val(person, 'givenName') || displayName(person)}</span>
-          <CategoryPicker className="min-w-0 flex-1" target="org" value={category} onChange={setCategory} />
+          <CategoryPicker className="min-w-0 flex-1" ends={['person', 'org']} value={category} onChange={setCategory} />
         </div>
         <Input autoFocus placeholder="Organisation suchen oder neu anlegen…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="-mx-2 max-h-64 overflow-y-auto">

@@ -1,27 +1,33 @@
 import { Merge, Trash2, X } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
 import {
-  addLink,
+  addDefaultLink,
   addProp,
+  categoryFits,
   categoryOf,
+  catSentence,
+  defaultDir,
+  endKindOf,
+  fitDir,
+  fittingCategories,
+  linkEnded,
+  setLinkCategory,
+  type EndKind,
   connectAll,
   dirRelative,
   displayName,
   getThing,
   kindOf,
   linksBetween,
-  liveCategories,
   liveLinks,
-  linkSentence,
   memoDoc,
   mergeThings,
   propsOf,
   propValue,
   setLinkDir,
-  setVal,
   softDeleteThing,
   val,
   type Link,
@@ -29,7 +35,7 @@ import {
 import { KIND, type Direction, type YThing } from '@/model/schema'
 import { adjacency, shortestPath } from '@/model/stats'
 import { CategoryPicker } from './Categories'
-import { DirectionPicker } from './ConnectionDialog'
+import { DirectionArrow, DirectionRow } from './ConnectionDialog'
 import { NoteRow } from './Fields'
 import { LinkDetailRows } from './LinkDetails'
 import { AddRow, Group, RemoveButton } from './Grouped'
@@ -37,22 +43,36 @@ import { ThingAvatar } from './ThingAvatar'
 
 const shortName = (t: YThing | undefined) => (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
 
-const targetOf = (ta: YThing | undefined, tb: YThing | undefined) => (kindOf(ta) === KIND.org || kindOf(tb) === KIND.org ? 'org' : 'person')
-
-function LinkCard({ l, a, aName, bName, target }: { l: Link; a: string; aName: string; bName: string; target: 'person' | 'org' }) {
+/** One connection of a pair; `single`: it is the only one, so its arrow sits between the big pictures on top. */
+function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: string; aName: string; bName: string; single?: boolean }) {
   const { doc, user } = useApp()
   const cat = categoryOf(doc, l.category)
   const dir = dirRelative(l, a)
   const note = propsOf(l.t, 'note')[0]
+  const ka = endKindOf(getThing(doc, a)), kb = endKindOf(getThing(doc, b))
+  const past = linkEnded(l)
+  const sentence = (d: Direction) => catSentence(cat, past, aName, bName, d)
   return (
     <Group>
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+      <div className="flex items-center gap-2 px-3 py-2.5">
         <RemoveButton title="Beziehung entfernen" onClick={() => softDeleteThing(doc, user, l.id)} />
-        <CategoryPicker className="max-w-52" target={target} value={l.category} onChange={(id) => setVal(doc, user, l.t, 'category', id)} />
-        <DirectionPicker a={aName} b={bName} value={dir} onChange={(d) => setLinkDir(doc, user, l, a, d)} />
+        <CategoryPicker className="min-w-0 flex-1" ends={[ka, kb]} value={l.category} onChange={(id) => setLinkCategory(doc, user, l, id)} />
       </div>
-      <p className="px-3 py-2 text-sm text-muted-foreground">{linkSentence(aName, bName, cat.label, dir)}</p>
-      <LinkDetailRows l={l} target={target} />
+      {!single && (
+        <DirectionRow
+          a={aName}
+          b={bName}
+          avatarA={<ThingAvatar thing={getThing(doc, a)} size={28} />}
+          avatarB={<ThingAvatar thing={getThing(doc, b)} size={28} />}
+          cat={cat}
+          value={dir}
+          allowed={categoryFits(cat, ka, kb)}
+          sentence={sentence}
+          onChange={(d) => setLinkDir(doc, user, l, a, d)}
+        />
+      )}
+      <p className="px-3 py-2 text-sm text-muted-foreground">{sentence(dir)}</p>
+      <LinkDetailRows l={l} target={kb === 'org' || ka === 'org' ? 'org' : 'person'} />
       {note && typeof note[1].get('value') === 'object' ? (
         <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder="Kommentar, z. B. wobei, woher, …" />
       ) : (
@@ -65,6 +85,23 @@ function LinkCard({ l, a, aName, bName, target }: { l: Link; a: string; aName: s
   )
 }
 
+/** The arrow of the only connection of a pair, between the two big pictures. */
+function SingleArrow({ l, a, b, aName, bName }: { l: Link; a: string; b: string; aName: string; bName: string }) {
+  const { doc, user } = useApp()
+  const cat = categoryOf(doc, l.category)
+  const past = linkEnded(l)
+  return (
+    <DirectionArrow
+      large
+      cat={cat}
+      value={dirRelative(l, a)}
+      allowed={categoryFits(cat, endKindOf(getThing(doc, a)), endKindOf(getThing(doc, b)))}
+      sentence={(d) => catSentence(cat, past, aName, bName, d)}
+      onChange={(d) => setLinkDir(doc, user, l, a, d)}
+    />
+  )
+}
+
 export function ConnectionEditor({ a, b }: { a: string; b: string }) {
   const { doc, user, select, clickThing } = useApp()
   const ta = getThing(doc, a), tb = getThing(doc, b)
@@ -73,26 +110,29 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
   // stable order (not by date), so a card does not jump away while its dates are typed
   const links = linksBetween(doc, a, b)
   const aName = shortName(ta), bName = shortName(tb)
-  const target = targetOf(ta, tb)
+  const single = links.length === 1 ? links[0] : undefined
 
   return (
     <div className="pb-8">
-      <div className="flex items-center justify-center gap-4 px-4 pt-2 pb-4">
-        {[a, b].map((pid) => (
-          <button key={pid} className="flex w-28 flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105 hover:bg-black/5 dark:hover:bg-white/10" title="Öffnen" onClick={() => clickThing(pid, false)}>
-            <ThingAvatar thing={getThing(doc, pid)} size={64} />
-            <span className="line-clamp-2 text-sm font-medium">{displayName(getThing(doc, pid))}</span>
-          </button>
+      <div className="flex items-center justify-center gap-2 px-4 pt-2 pb-4">
+        {[a, b].map((pid, i) => (
+          <Fragment key={pid}>
+            {i === 1 && single && <SingleArrow l={single} a={a} b={b} aName={aName} bName={bName} />}
+            <button className="flex w-28 flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105 hover:bg-black/5 dark:hover:bg-white/10" title="Öffnen" onClick={() => clickThing(pid, false)}>
+              <ThingAvatar thing={getThing(doc, pid)} size={64} />
+              <span className="line-clamp-2 text-sm font-medium">{displayName(getThing(doc, pid))}</span>
+            </button>
+          </Fragment>
         ))}
       </div>
       {links.map((l) => (
-        <LinkCard key={l.id} l={l} a={a} aName={aName} bName={bName} target={target} />
+        <LinkCard key={l.id} l={l} a={a} b={b} aName={aName} bName={bName} single={!!single} />
       ))}
       {!links.length && <p className="px-6 pb-4 text-center text-sm text-muted-foreground">Keine Verbindung (mehr).</p>}
       <Group>
         <AddRow
           label={links.length ? 'Weitere Beziehung hinzufügen' : 'Beziehung hinzufügen'}
-          onClick={() => addLink(doc, user, a, b, liveCategories(doc, target)[0]?.id ?? 'knows', target === 'org' ? 'ab' : 'both')}
+          onClick={() => addDefaultLink(doc, user, a, b)}
         />
       </Group>
       {links.length > 0 && (
@@ -154,9 +194,14 @@ export function MultiPanel({ ids }: { ids: string[] }) {
   const things = ids.map((id) => getThing(doc, id))
   const hasOrg = things.some((t) => kindOf(t) === KIND.org)
   const sameKind = new Set(things.map(kindOf)).size === 1
-  const target = hasOrg ? 'org' : 'person'
-  const [category, setCategory] = useState(() => liveCategories(doc, target)[0]?.id ?? 'knows')
-  const [dir, setDir] = useState<Direction>(hasOrg ? 'ab' : 'both')
+  // an organisation pair is always shown "person → org"
+  const ordered = ids.length === 2 && kindOf(things[0]) === KIND.org && kindOf(things[1]) !== KIND.org ? [ids[1], ids[0]] : ids
+  const ends: [EndKind, EndKind] = [endKindOf(getThing(doc, ordered[0])), hasOrg ? 'org' : 'person']
+  const [category, setCategory] = useState(() => fittingCategories(doc, ends[0], ends[1])[0]?.id ?? 'knows')
+  const cat = categoryOf(doc, category)
+  const allowed = categoryFits(cat, ends[0], ends[1])
+  const [dirChoice, setDir] = useState<Direction>(() => defaultDir(cat, ends[0], ends[1]))
+  const dir = fitDir(cat, dirChoice, allowed)
   const [merging, setMerging] = useState(false)
   const pairs = (ids.length * (ids.length - 1)) / 2
   const two = ids.length === 2
@@ -174,9 +219,8 @@ export function MultiPanel({ ids }: { ids: string[] }) {
       }
     for (const [k, vals] of seen) if (vals.size > 1) conflicts.add(MERGE_KEYS[k.split('|')[0]])
   }
-  const catLabel = categoryOf(doc, category).label
-  // an organisation pair is always shown "person → org"
-  const ordered = two && kindOf(things[0]) === KIND.org && kindOf(things[1]) !== KIND.org ? [ids[1], ids[0]] : ids
+  const nameOf = (i: number) => shortName(getThing(doc, ordered[i]))
+  const sentence = (d: Direction) => catSentence(cat, false, nameOf(0), nameOf(1), d)
 
   return (
     <div className="pb-8">
@@ -195,13 +239,23 @@ export function MultiPanel({ ids }: { ids: string[] }) {
       {two && <PathInfo a={ids[0]} b={ids[1]} />}
 
       <Group title="Verbinden">
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
-          <CategoryPicker className="max-w-56" target={target} value={category} onChange={setCategory} />
-          {two && <DirectionPicker a={shortName(getThing(doc, ordered[0]))} b={shortName(getThing(doc, ordered[1]))} value={dir} onChange={setDir} />}
+        <div className="flex items-center gap-2 px-3 py-2.5">
+          <CategoryPicker className="min-w-0 flex-1" ends={ends} value={category} onChange={setCategory} />
         </div>
-        <p className="px-3 py-2 text-sm text-muted-foreground">
-          {two ? linkSentence(shortName(getThing(doc, ordered[0])), shortName(getThing(doc, ordered[1])), catLabel, dir) : `Alle ${pairs} Paare: „${catLabel}“, gegenseitig`}
-        </p>
+        {two && (
+          <DirectionRow
+            a={nameOf(0)}
+            b={nameOf(1)}
+            avatarA={<ThingAvatar thing={getThing(doc, ordered[0])} size={28} />}
+            avatarB={<ThingAvatar thing={getThing(doc, ordered[1])} size={28} />}
+            cat={cat}
+            value={dir}
+            allowed={allowed}
+            sentence={sentence}
+            onChange={setDir}
+          />
+        )}
+        <p className="px-3 py-2 text-sm text-muted-foreground">{two ? sentence(dir) : `Alle ${pairs} Paare: „${cat.label}“${cat.directed ? ', gegenseitig' : ''}`}</p>
         <div className="px-3 py-2.5">
           <Button
             className="w-full"

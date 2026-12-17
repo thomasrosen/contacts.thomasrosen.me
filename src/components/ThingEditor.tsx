@@ -19,16 +19,18 @@ import {
   type FieldDef,
 } from '@/model/fields'
 import {
-  addLink,
+  addDefaultLink,
   addProp,
   categoryOf,
   createThing,
   currentPhoto,
-  dirFor,
   displayName,
+  endKindOf,
   getThing,
   kindOf,
-  liveCategories,
+  linkEnded,
+  linkLabel,
+  linkOf,
   linksOf,
   liveSocialServices,
   personSubInfo,
@@ -37,7 +39,7 @@ import {
   propValue,
   removeProp,
   setCore,
-  setVal,
+  setLinkCategory,
   linkPeriodKey,
   softDeleteThing,
   sortByPeriod,
@@ -148,14 +150,15 @@ const DirIcon = ({ d }: { d: 'out' | 'in' | 'both' }) =>
 function LinkDetails({ l, id, dot = true }: { l: Link; id: string; dot?: boolean }) {
   const { doc } = useApp()
   const cat = categoryOf(doc, l.category)
+  const label = linkLabel(cat, l, id)
   const detail = [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'))].filter(Boolean).join(' · ')
   return (
     <>
       <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
         <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-          {dot && <Dot color={cat.color} className="size-2" />}
-          {cat.label}
-          <DirIcon d={dirFor(l, id)} />
+          {dot && <Dot color={cat.color} className={cn('size-2', linkEnded(l) && 'opacity-50')} />}
+          {label.text}
+          {label.arrow && <DirIcon d={label.arrow} />}
         </span>
       </span>
       {detail && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
@@ -180,10 +183,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
     .map(([other, links]) => ({ other, links: sortByPeriod(links), name: displayName(getThing(doc, other)) }))
     .sort((a, b) => comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
   const isOrg = kindOf(thing) === KIND.org
-  const connect = (other: string) => {
-    const category = liveCategories(doc, isOrg ? 'org' : 'person')[0]?.id ?? 'knows'
-    return isOrg ? addLink(doc, user, other, id, category, 'ab') : addLink(doc, user, id, other, category, 'both')
-  }
+  const connect = (other: string) => (isOrg ? addDefaultLink(doc, user, other, id) : addDefaultLink(doc, user, id, other))
   return (
     <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${others.length})`}>
       {others.map(({ other, links, name }) => {
@@ -261,9 +261,9 @@ function OriginBanner({ origin }: { origin: { id: string; link: string } }) {
         <p className="text-muted-foreground">Neu angelegt und mit {displayName(from)} verbunden:</p>
         <CategoryPicker
           className="w-full"
-          target={kindOf(from) === KIND.org ? 'org' : 'person'}
+          ends={[endKindOf(getThing(doc, val(link, 'from'))), endKindOf(getThing(doc, val(link, 'to')))]}
           value={val(link, 'category')}
-          onChange={(cat) => setVal(doc, user, link, 'category', cat)}
+          onChange={(cat) => setLinkCategory(doc, user, linkOf(origin.link, link), cat)}
         />
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <button className="font-medium text-primary hover:underline" onClick={() => select({ kind: 'things', ids: [origin.id] })}>
