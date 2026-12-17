@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useApp } from '@/context'
 import { Check, ChevronDown, MessageSquare } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { collator, linkApprox, liveLinks, memoDoc, propsOf, setProp, setVal, val, type Link } from '@/model/ops'
+import { addProp, collator, linkApprox, liveLinks, memoDoc, propsOf, setProp, setVal, val, type Link } from '@/model/ops'
 import { APPROX_YEARS, formatPeriod, MONTH_NAMES, parseApprox, parsePartialDate, toIsoPartial } from '@/model/period'
 import { cn } from '@/lib/utils'
 import { InfoButton } from './Fields'
@@ -164,6 +164,9 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: 'p
   const comment = (prop?.get('comment') as string) ?? ''
   const value = val(l.t, field.key)
   const set = (v: string) => setVal(doc, user, l.t, field.key, v)
+  // a comment or ≈ may come before the value: the field is created for it then
+  const setAttr = (attr: 'comment' | 'approx', v: string) =>
+    entry ? setProp(doc, user, l.t, entry[0], attr, v) : v && addProp(doc, user, l.t, field.key, attr === 'comment' ? { comment: v } : { extra: { approx: v } })
   const suggestions =
     field.input === 'text'
       ? memoDoc(doc, 'linkValues:' + field.key, { links: true, keys: [field.key] }, () =>
@@ -186,32 +189,30 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: 'p
             placeholder={field.placeholder(target, l)}
             onChange={set}
             approx={(prop?.get('approx') as string) ?? ''}
-            onApprox={(v) => entry && setProp(doc, user, l.t, entry[0], 'approx', v)}
+            onApprox={(v) => setAttr('approx', v)}
             later={field.key === 'start'}
           />
         ) : (
           <TextSuggest placeholder={field.placeholder(target, l)} value={value} onChange={set} suggestions={suggestions} />
         )}
-        {(comment || commentOpen) && entry && (
+        {(comment || commentOpen) && (
           <input
             className="w-full bg-transparent pt-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
             value={comment}
             placeholder="Kommentar, z. B. „ungefähr“"
             autoFocus={commentOpen && !comment}
-            onChange={(e) => setProp(doc, user, l.t, entry[0], 'comment', e.target.value)}
+            onChange={(e) => setAttr('comment', e.target.value)}
             onBlur={() => setCommentOpen(false)}
           />
         )}
       </div>
-      {entry && (
-        <button
-          className={cn('mt-1.5 hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
-          title="Kommentar"
-          onClick={() => setCommentOpen(true)}
-        >
-          <MessageSquare className="size-3.5" />
-        </button>
-      )}
+      <button
+        className={cn('mt-1.5 hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
+        title="Kommentar"
+        onClick={() => setCommentOpen(true)}
+      >
+        <MessageSquare className="size-3.5" />
+      </button>
       <InfoButton prop={prop} thing={l.t} fieldKey={field.key} />
     </div>
   )
