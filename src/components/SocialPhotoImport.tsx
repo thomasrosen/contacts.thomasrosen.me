@@ -10,27 +10,42 @@ import { ThingAvatar } from './ThingAvatar'
 
 /**
  * Profile photo import for social media entries, via unavatar.io (CORS-enabled, no key needed;
- * the free tier allows 25 requests per day and IP). LinkedIn only for now: unavatar's Instagram
- * provider needs a paid plan, and LinkedIn/Instagram block direct server-side requests.
+ * the free tier allows 25 requests per day and IP). LinkedIn/Instagram block direct server-side
+ * requests, and unavatar's Instagram provider needs a paid plan, so Instagram uses the Threads
+ * provider (Threads accounts share the Instagram username).
  */
-const PROVIDERS: Record<string, { name: string; user: (v: string) => string | null; url: (u: string) => string }> = {
-  linkedin: {
-    name: 'LinkedIn',
-    // accepts "name", "@name", "linkedin.com/in/name", "https://www.linkedin.com/in/name/?…"
-    user: (v) => {
-      const s = v.trim().replace(/^@/, '')
-      const m = s.match(/linkedin\.com\/in\/([^/?#\s]+)/i)
-      if (m) return decodeURIComponent(m[1])
-      return /^[\w%.-]+$/.test(s) ? s : null
-    },
-    url: (u) => `https://unavatar.io/linkedin/user:${encodeURIComponent(u)}?fallback=false`,
-  },
+type Provider = { name: string; via?: string; user: (v: string) => string | null; url: (u: string) => string }
+
+/** "name", "@name" or a profile URL on one of `hosts` (first path segment, "@" stripped). */
+const username = (hosts: RegExp, path: RegExp = /^\/@?([^/?#\s]+)/) => (v: string) => {
+  const s = v.trim()
+  const url = s.match(/^(?:https?:\/\/)?(?:www\.|m\.)?([^/\s]+)(\/[^\s]*)?$/i)
+  if (url && hosts.test(url[1])) {
+    const m = (url[2] ?? '').match(path)
+    return m ? decodeURIComponent(m[1]).replace(/^@/, '') : null
+  }
+  const u = s.replace(/^@/, '')
+  return /^[\w%.-]+$/.test(u) ? u : null
+}
+
+const unavatar = (provider: string, prefix = '') => (u: string) => `https://unavatar.io/${provider}/${prefix}${encodeURIComponent(u)}?fallback=false`
+
+const THREADS = username(/^threads\.(net|com)$/i)
+const X: Provider = { name: 'X', user: username(/^(x|twitter)\.com$/i), url: unavatar('x') }
+
+const PROVIDERS: Record<string, Provider> = {
+  linkedin: { name: 'LinkedIn', user: username(/^linkedin\.com$/i, /^\/in\/([^/?#\s]+)/), url: unavatar('linkedin', 'user:') },
+  instagram: { name: 'Instagram', via: 'Threads', user: username(/^instagram\.com$/i), url: unavatar('threads') },
+  threads: { name: 'Threads', user: THREADS, url: unavatar('threads') },
+  snapchat: { name: 'Snapchat', user: username(/^snapchat\.com$/i, /^\/(?:add\/)?@?([^/?#\s]+)/), url: unavatar('snapchat') },
+  x: X,
+  twitter: X,
 }
 
 function photoImportFor(label: string, value: string) {
   const p = PROVIDERS[label.trim().toLowerCase()]
   const user = p && value.trim() ? p.user(value) : null
-  return p && user ? { name: p.name, user, url: p.url(user) } : null
+  return p && user ? { name: p.name, via: p.via, user, url: p.url(user) } : null
 }
 
 /** Small link under a social media value: load the profile photo, preview it, then take it over. */
@@ -100,7 +115,7 @@ function ImportDialog({ thing, source, onClose }: { thing: YThing; source: NonNu
         <DialogHeader>
           <DialogTitle>Profilbild von {source.name}</DialogTitle>
           <DialogDescription>
-            Für {displayName(thing)} ({source.user}). Das bisherige Foto bleibt in der Fotoliste erhalten.
+            Für {displayName(thing)} ({source.user}{source.via && `, Bild vom gleichnamigen ${source.via}-Profil`}). Das bisherige Foto bleibt in der Fotoliste erhalten.
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center justify-center gap-6 py-2">
