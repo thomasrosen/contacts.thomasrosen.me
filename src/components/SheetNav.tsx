@@ -1,0 +1,123 @@
+import { ChevronLeft, MapPin, Users, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import type * as Y from 'yjs'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useApp, type Selection } from '@/context'
+import { cn } from '@/lib/utils'
+import { facetLabel } from '@/model/address'
+import { displayName, getThing } from '@/model/ops'
+import { roundButton } from './MainViewSwitch'
+import { noCallout } from './PersonActions'
+import { ThingAvatar } from './ThingAvatar'
+
+/** The name of what the sheet shows: in its header and in the list of the back button. */
+export function selectionTitle(doc: Y.Doc, s: Selection): string {
+  switch (s.kind) {
+    case 'none':
+      return ''
+    case 'things':
+      return s.ids.length === 1 ? displayName(getThing(doc, s.ids[0])) : `${s.ids.length} ausgewählt`
+    case 'pair':
+      return `${displayName(getThing(doc, s.a))} & ${displayName(getThing(doc, s.b))}`
+    case 'adr':
+      return facetLabel(s.facet, s.parts)
+  }
+}
+
+function EntryIcon({ s }: { s: Selection }) {
+  const { doc } = useApp()
+  if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
+  const Icon = s.kind === 'adr' ? MapPin : Users
+  return (
+    <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <Icon className="size-3.5" />
+    </span>
+  )
+}
+
+const LONG_PRESS_MS = 450
+
+/**
+ * Back, like in iOS: a tap goes one step back (animated), a long press (finger or mouse) or a
+ * right click lists every step of the way, newest first, to jump back to.
+ */
+function BackButton({ className }: { className?: string }) {
+  const { doc, history, back } = useApp()
+  const [open, setOpen] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const longPressed = useRef(false)
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+  }
+  const earlier = history.slice(0, -1).map((s, i) => ({ s, i })).reverse()
+  const previous = earlier[0]
+  if (!previous) return <span />
+  return (
+    <DropdownMenu
+      open={open}
+      onOpenChange={(next, d) => {
+        // the button itself does not toggle the list: a tap goes back, a long press opens it
+        if (d.reason === 'trigger-press') return
+        setOpen(next)
+      }}
+    >
+      <DropdownMenuTrigger
+        className={cn(className, noCallout)}
+        title={`Zurück zu ${selectionTitle(doc, previous.s)} (gedrückt halten: alle)`}
+        aria-label={`Zurück zu ${selectionTitle(doc, previous.s)}`}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return
+          longPressed.current = false
+          stop()
+          timer.current = setTimeout(() => {
+            longPressed.current = true
+            navigator.vibrate?.(10)
+            setOpen(true)
+          }, LONG_PRESS_MS)
+        }}
+        onPointerUp={stop}
+        onPointerLeave={stop}
+        onPointerCancel={stop}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          stop()
+          setOpen(true)
+        }}
+        onClick={() => {
+          if (longPressed.current) return void (longPressed.current = false)
+          if (open) setOpen(false)
+          else back()
+        }}
+      >
+        <ChevronLeft className="size-6" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-64">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Zurück zu</DropdownMenuLabel>
+          {earlier.map(({ s, i }) => (
+            <DropdownMenuItem key={i} className="py-2" onClick={() => back(i)}>
+              <EntryIcon s={s} />
+              <span className="min-w-0 flex-1 truncate">{selectionTitle(doc, s)}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** Top of the sheet: back (left), the title of what is open, close (right). Sized like the list's header. */
+export function SheetHeader({ className }: { className?: string }) {
+  const { doc, selection, select } = useApp()
+  const button = cn(roundButton, 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15')
+  return (
+    <div className={cn('grid shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center gap-4', className)}>
+      <BackButton className={button} />
+      <span className="min-w-0 truncate px-1 text-center text-[17px] font-semibold">{selectionTitle(doc, selection)}</span>
+      <button className={button} title="Schließen (Esc)" aria-label="Schließen" onClick={() => select({ kind: 'none' })}>
+        <X className="size-5" />
+      </button>
+    </div>
+  )
+}

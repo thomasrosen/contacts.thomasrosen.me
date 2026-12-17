@@ -1,11 +1,12 @@
 import type { Simulation } from 'd3-force'
-import { Eye, Loader2, Minus, Plus, Users } from 'lucide-react'
+import { Eye, Loader2, LocateFixed, Minus, Plus, Users } from 'lucide-react'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
+import { throttledSave, useUi } from '@/state/ui'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { personColor, textOn } from '@/model/colors'
@@ -17,7 +18,7 @@ import { categoryWeight, graphAnchors } from '@/model/graphAnchors'
 import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
-import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
+import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { boxOf, computeLayout, dragSimulation, fitView, radius, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
 
@@ -47,6 +48,8 @@ const loadView = (): GraphView => {
     return { cats: {} }
   }
 }
+
+const saveCamera = throttledSave('graphCamera')
 
 // ------------------------------------------------------------------ animation
 
@@ -148,7 +151,7 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, provider, status, selection, clickThing, select, filter, setFilter, picked } = useApp()
+  const { doc, provider, status, user, selection, clickThing, select, filter, setFilter, picked } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
@@ -223,7 +226,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // ---------------------------------------------------------------- everything the canvas needs, outside React
   const st = useRef({
     size: { w: 0, h: 0 },
-    view: { x: 0, y: 0, k: 1 } as ViewT,
+    // where it was left (also after a reload); otherwise everything is fitted in once laid out
+    view: (useUi.getState().graphCamera ?? { x: 0, y: 0, k: 1 }) as ViewT,
     nodes: new Map<string, Node>(),
     /** edges of the current layout (ids only; ends looked up in `nodes`) */
     edges: [] as { key: string; a: string; b: string }[],
@@ -237,7 +241,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     photos: new Map<string, HTMLImageElement | 'loading' | 'missing'>(),
     colors: { fg: '#18181b', muted: '#71717a', font: 'sans-serif', halo: '#ffffff', hull: '#e8edf3', orgBg: '#ffffff', orgLine: '#d4d4d8', selected: '#2563eb' } as Colors,
     grad: null as null | { person: CanvasGradient; org: CanvasGradient },
-    fitted: false,
+    fitted: !!useUi.getState().graphCamera,
     raf: 0,
     sim: null as Simulation<Node, undefined> | null,
     simRunning: false,
@@ -793,6 +797,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // ---------------------------------------------------------------- input
   const setView = (f: (v: ViewT) => ViewT) => {
     st.view = f(st.view)
+    saveCamera(st.view)
     kickRef.current()
   }
   const zoomAt = (factor: number, mx = 0, my = 0) =>
@@ -886,6 +891,20 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     kickRef.current()
   }
   /** Zoom to a group (click on its name). */
+  /** „Mich finden“: closer to your own dot, with the people nearest to you still around it. */
+  const showMe = () => {
+    const me = st.nodes.get(user)
+    if (!me) return
+    const near = [...st.nodes.values()]
+      .filter((n) => n.id !== user)
+      .sort((a, b) => Math.hypot((a.x ?? 0) - (me.x ?? 0), (a.y ?? 0) - (me.y ?? 0)) - Math.hypot((b.x ?? 0) - (me.x ?? 0), (b.y ?? 0) - (me.y ?? 0)))
+      .slice(0, 8)
+    const v = fitView([me, ...near], st.size.w, st.size.h)
+    // centred on you, not on the middle of the group
+    const k = Math.min(v.k, 1.6)
+    setView(() => ({ k, x: -(me.x ?? 0) * k, y: -(me.y ?? 0) * k }))
+  }
+
   const showGroup = (g: number) => {
     const members = [...st.nodes.values()].filter((n) => n.group === g)
     if (!members.length) return
@@ -1016,7 +1035,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       else if (d.id) {
         const [a, b] = d.id.split('|')
         select({ kind: 'pair', a, b })
-      } else select({ kind: 'none' })
+      }
+      // a tap on the background leaves the sheet as it is (it closes with its X)
     }
   }
 
@@ -1070,7 +1090,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           )}
         </p>
       )}
-      <div className="absolute top-3 right-(--edge-r) left-(--edge-l) flex flex-wrap gap-2 [&>*]:pointer-events-auto pointer-events-none" style={{ top: 'var(--toolbar-top)' }} onPointerDown={(e) => e.stopPropagation()}>
+      <div className={cn('pointer-events-none absolute top-3 left-(--edge-l) flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }} onPointerDown={(e) => e.stopPropagation()}>
         <MainViewNav />
         <Popover>
           <PopoverTrigger render={<Button variant="secondary" className={floatPill} />}>
@@ -1125,7 +1145,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         </Popover>
       </div>
       <div
-        className={cn('absolute bottom-(--edge-b) left-(--edge-l) flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)}
+        className={controlColumn}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25)}>
@@ -1133,6 +1153,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         </Button>
         <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8)}>
           <Minus />
+        </Button>
+        <Button variant="ghost" size="icon" className="rounded-none" title="Mich finden" onClick={showMe}>
+          <LocateFixed />
         </Button>
         <Button variant="ghost" size="icon" className="rounded-none" title="Alle Personen zeigen" onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
           <Users />

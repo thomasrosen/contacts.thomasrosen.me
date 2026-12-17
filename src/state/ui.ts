@@ -1,0 +1,200 @@
+import { useLayoutEffect, type RefObject } from 'react'
+import { create } from 'zustand'
+import { createJSONStorage, persist } from 'zustand/middleware'
+import type { MainView, Selection, View } from '@/context'
+import { EMPTY_FILTER, type Filter } from '@/model/filter'
+
+/*
+ * Where the app is (not what is in it): which view is open, the way the sheet took (its history),
+ * what is chosen, where map, graph, statistics and list were scrolled to.
+ *
+ * Kept on this device only (localStorage `ui`), apart from the address book (Yjs) and never
+ * synced, so a reload or an update brings back exactly the same screen.
+ */
+
+export type MapCam = { center: [number, number]; zoom: number; bearing: number }
+export type GraphCam = { x: number; y: number; k: number }
+/** Phone: how far the sheet is pulled up. It never leaves by dragging, only by its X. */
+export type SheetSnap = 'peek' | 'half' | 'full'
+
+type Persisted = {
+  mainView: MainView
+  /** phone: the list covers graph/map; desktop: the list next to them */
+  listOpen: boolean
+  view: View
+  filter: Filter
+  /** the sheet's way here, oldest first; the last entry is what it shows. Empty: closed. */
+  history: Selection[]
+  sheetSnap: SheetSnap
+  picked: string[]
+  mapCamera: MapCam | null
+  graphCamera: GraphCam | null
+  statsScroll: number
+  listScroll: number
+}
+
+export type UiState = Persisted & {
+  /** the last move in the sheet: 1 forward, -1 back (only for its animation) */
+  dir: 1 | -1
+  set: (p: Partial<Persisted>) => void
+  /** opens `s` in the sheet (a step forward); `none` closes it and forgets the way */
+  navigate: (s: Selection) => void
+  /** shows `s` in place of what is open, without a new step */
+  replace: (s: Selection) => void
+  /** back to entry `index` of the history (default: one step) */
+  back: (index?: number) => void
+}
+
+/** Identity of an entry: the same thing twice in a row is one step. */
+export function selectionKey(s: Selection): string {
+  switch (s.kind) {
+    case 'none':
+      return 'none'
+    case 'things':
+      return 'things|' + s.ids.join('|')
+    case 'pair':
+      return `pair|${s.a}|${s.b}`
+    case 'adr':
+      return `adr|${s.facet}|${JSON.stringify(s.parts)}`
+  }
+}
+
+const MAX_HISTORY = 50
+const FILTER_VERSION = 2
+
+/** The settings from before this store (separate localStorage keys), taken over once. */
+function legacy(): Partial<Persisted> {
+  const out: Partial<Persisted> = {}
+  try {
+    const v = localStorage.getItem('mainView')
+    if (v === 'map' || v === 'stats' || v === 'graph') out.mainView = v
+    const f = JSON.parse(localStorage.getItem('filter') ?? 'null')
+    if (f) {
+      // v2: organisations are hidden in the graph by default
+      if ((f.v ?? 1) < FILTER_VERSION) delete f.showOrgs
+      delete f.v
+      out.filter = { ...EMPTY_FILTER, ...f, query: '' }
+    }
+    const cam = JSON.parse(localStorage.getItem('mapCamera') ?? 'null')
+    if (cam?.center) out.mapCamera = cam
+  } catch {
+    /* ignore */
+  }
+  return out
+}
+
+const defaults: Persisted = {
+  mainView: 'graph',
+  listOpen: true,
+  view: 'all',
+  filter: EMPTY_FILTER,
+  history: [],
+  sheetSnap: 'full',
+  picked: [],
+  mapCamera: null,
+  graphCamera: null,
+  statsScroll: 0,
+  listScroll: 0,
+}
+
+export const useUi = create<UiState>()(
+  persist(
+    (set, get) => ({
+      ...defaults,
+      ...legacy(),
+      dir: 1,
+      set: (p) => set(p),
+      navigate: (s) => {
+        const { history, sheetSnap } = get()
+        if (s.kind === 'none') return set({ history: [], dir: -1 })
+        const key = selectionKey(s)
+        const cur = history[history.length - 1]
+        if (cur && selectionKey(cur) === key) return set({ history: [...history.slice(0, -1), s] })
+        // going to where we just came from is a step back, not a new one (like iOS)
+        const prev = history[history.length - 2]
+        if (prev && selectionKey(prev) === key) return set({ history: history.slice(0, -1), dir: -1 })
+        set({
+          history: [...history, s].slice(-MAX_HISTORY),
+          dir: 1,
+          // a closed sheet opens fully; a pulled-down one comes half up to show what was tapped
+          sheetSnap: !history.length ? 'full' : sheetSnap === 'peek' ? 'half' : sheetSnap,
+        })
+      },
+      replace: (s) => {
+        const { history } = get()
+        if (s.kind === 'none') return set({ history: [], dir: -1 })
+        set({ history: history.length ? [...history.slice(0, -1), s] : [s] })
+      },
+      back: (index) => {
+        const { history } = get()
+        const i = index ?? history.length - 2
+        if (i < 0) return set({ history: [], dir: -1 })
+        set({ history: history.slice(0, i + 1), dir: -1 })
+      },
+    }),
+    {
+      name: 'ui',
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll }) => ({
+        mainView,
+        listOpen,
+        view,
+        filter,
+        history,
+        sheetSnap,
+        picked,
+        mapCamera,
+        graphCamera,
+        statsScroll,
+        listScroll,
+      }),
+    },
+  ),
+)
+
+const NONE: Selection = { kind: 'none' }
+export const currentSelection = (history: Selection[]): Selection => history[history.length - 1] ?? NONE
+/** What the sheet shows now (stable object while it does not change). */
+export const useSelection = () => useUi((s) => currentSelection(s.history))
+
+/** For positions that change on every frame (scrolling, panning): written at most every `ms`. */
+export function throttledSave<K extends keyof Persisted>(key: K, ms = 250) {
+  let t: ReturnType<typeof setTimeout> | null = null
+  let last: Persisted[K]
+  return (v: Persisted[K]) => {
+    last = v
+    if (t) return
+    t = setTimeout(() => {
+      t = null
+      useUi.getState().set({ [key]: last } as Partial<Persisted>)
+    }, ms)
+  }
+}
+
+/**
+ * Keeps the scroll position of `ref` under `key`: back where it was when the view comes back
+ * (switching views, reload). Content that is still growing is waited for a few frames.
+ */
+export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'listScroll') {
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const want = useUi.getState()[key]
+    let frames = 0
+    let raf = 0
+    const restore = () => {
+      el.scrollTop = want
+      if (Math.abs(el.scrollTop - want) > 1 && frames++ < 30) raf = requestAnimationFrame(restore)
+    }
+    restore()
+    const save = throttledSave(key)
+    const onScroll = () => save(el.scrollTop)
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      el.removeEventListener('scroll', onScroll)
+      useUi.getState().set({ [key]: el.scrollTop })
+    }
+  }, [ref, key])
+}

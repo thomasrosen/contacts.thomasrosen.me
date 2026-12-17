@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Search, Users, X } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useKeptScroll } from '@/state/ui'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -569,6 +570,8 @@ export function Dashboard() {
   const s = useMemo(() => computeStats(doc, scoped), [doc, scoped])
   const d = useMemo(() => computeDashboard(doc, scoped.all ? undefined : scoped.ids), [doc, scoped])
   const editing = selection.kind !== 'none'
+  const scrollRef = useRef<HTMLDivElement>(null)
+  useKeptScroll(scrollRef, 'statsScroll')
   const focusName = scope.focus ? (scope.focus === user ? 'dir' : displayName(getThing(doc, scope.focus))) : ''
   const catNames = liveCategories(doc).filter((c) => scope.cats.includes(c.id)).map((c) => c.label)
   const subtitle = scoped.all
@@ -577,7 +580,7 @@ export function Dashboard() {
 
   return (
     <div className="absolute inset-0 bg-[#fafafa] pl-(--pane-l) dark:bg-background">
-      <div className="h-full overflow-y-auto overscroll-contain">
+      <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain">
         <div
           className={cn(
             '@container mx-auto max-w-[84rem] pr-(--edge-r) pl-(--edge-l) transition-[padding] duration-200 sm:pr-6 sm:pl-6',

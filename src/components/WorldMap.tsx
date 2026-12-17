@@ -9,15 +9,16 @@ import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { filteredIds } from '@/model/filter'
-import { geoEntry, onGeoChanged, useGeoVersion } from '@/model/geoCache'
+import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
-import { peoplePlaces, placeOf, type MapPlace } from '@/model/geoPeople'
-import { currentPhoto, displayName, getThing, initials, kindOf, propsOf } from '@/model/ops'
+import { peoplePlaces, type MapPlace } from '@/model/geoPeople'
+import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
-import { hasParts, partsOf } from '@/model/address'
-import { focusBox, targetOf } from '@/model/geoData'
+import { targetOf } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
-import { floatPill, floatSurface, MainViewNav } from './MainViewSwitch'
+import { onMapCamera, takeMapCamera } from './mapCamera'
+import { useUi } from '@/state/ui'
+import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { globeLight } from './globeLight'
@@ -26,14 +27,6 @@ import { COLORS, followDark, mapStyle, placeData } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
 
-type Camera = { center: [number, number]; zoom: number; bearing: number }
-const loadCamera = (): Camera | null => {
-  try {
-    return JSON.parse(localStorage.getItem('mapCamera') ?? 'null')
-  } catch {
-    return null
-  }
-}
 
 // ---------------------------------------------------------------- people markers (HTML, Apple style)
 
@@ -127,9 +120,26 @@ export default function WorldMap() {
   const selRef = useRef({ key: selectedKey, ids: markedIds })
   selRef.current = { key: selectedKey, ids: markedIds }
 
+  // a small place map was tapped: turn to exactly where it looked, in the part of the map that
+  // is not covered (desktop: between list and editor card; phone: above the pulled-down sheet)
+  const editingRef = useRef(selection.kind !== 'none')
+  editingRef.current = selection.kind !== 'none'
+  const compactRef = useRef(compact)
+  compactRef.current = compact
+  const applyCamera = (map: MLMap) => {
+    const cam = takeMapCamera()
+    if (!cam) return
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    const right = !compactRef.current && editingRef.current ? 26 * rem + 12 : 0
+    const bottom = compactRef.current && editingRef.current ? 7 * rem : 0
+    map.stop()
+    map.flyTo({ center: cam.center, zoom: cam.zoom, bearing: 0, offset: [-right / 2, -bottom / 2], duration: 1400, essential: true })
+  }
+
   // ---------------------------------------------------------------- the map
   useEffect(() => {
-    const cam = loadCamera()
+    // where it was left (also after a reload)
+    const cam = useUi.getState().mapCamera
     const map = new maplibregl.Map({
       container: containerRef.current!,
       style: mapStyle({ globe: true }),
@@ -149,7 +159,7 @@ export default function WorldMap() {
 
     const save = () => {
       const c = map.getCenter()
-      localStorage.setItem('mapCamera', JSON.stringify({ center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing() }))
+      useUi.getState().set({ mapCamera: { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing() } })
     }
 
     const syncMarkers = () => {
@@ -217,7 +227,6 @@ export default function WorldMap() {
     })
     map.on('zoomend', scheduleSync)
     map.on('sourcedata', (e: maplibregl.MapSourceDataEvent) => e.sourceId === 'people' && e.isSourceLoaded && scheduleSync())
-    map.on('click', () => select({ kind: 'none' }))
     ;(map as unknown as { __sync: () => void }).__sync = scheduleSync
 
     const ro = new ResizeObserver(() => map.resize())
@@ -271,30 +280,13 @@ export default function WorldMap() {
     ;(map as unknown as { __sync: () => void }).__sync()
   }, [places, ready, selectedKey, markedIds.join(',')])
 
-  // follow the selection: a place, or the places of one person
+  // a small place map was tapped: look where it looked
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
-    const pad = compact ? 40 : { top: 80, bottom: 80, left: 60, right: 460 }
-    let bounds: maplibregl.LngLatBounds | null = null
-    const extend = (b: [number, number, number, number], c: [number, number]) => {
-      const box = b[0] === b[2] ? [c[0] - 0.002, c[1] - 0.0015, c[0] + 0.002, c[1] + 0.0015] : b
-      bounds = (bounds ?? new maplibregl.LngLatBounds([box[0], box[1]], [box[2], box[3]])).extend([box[0], box[1], box[2], box[3]])
-    }
-    if (selectedKey) {
-      const e = geoEntry(selectedKey)
-      if (e && !e.missing) extend(focusBox(e), e.center)
-    } else if (selectedIds.length === 1) {
-      for (const [, prop] of propsOf(getThing(doc, selectedIds[0]), 'adr')) {
-        const parts = partsOf(prop)
-        const at = hasParts(parts) ? placeOf(parts) : null
-        if (at && (at.entry.kind === 'house' || at.entry.kind === 'street')) extend(at.entry.bbox, at.entry.center)
-        else if (at) extend([at.entry.center[0], at.entry.center[1], at.entry.center[0], at.entry.center[1]], at.entry.center)
-      }
-    }
-    if (bounds) map.fitBounds(bounds, { padding: pad, maxZoom: 17, duration: 1200 })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, selectedKey, selectedIds.join(',')])
+    applyCamera(map)
+    return onMapCamera(() => applyCamera(map))
+  }, [ready])
 
   const zoomBy = (d: number) => mapRef.current?.easeTo({ zoom: (mapRef.current?.getZoom() ?? 2) + d, duration: 250 })
   const showAll = () => {
@@ -314,7 +306,7 @@ export default function WorldMap() {
       <div className="absolute inset-0">
         <div ref={containerRef} className="h-full w-full" />
       </div>
-      <div className="pointer-events-none absolute top-3 right-(--edge-r) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
+      <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
         <MainViewNav />
         {progress.total > 0 ? (
           <span className={cn('flex items-center gap-2', floatPill)}>
@@ -328,7 +320,7 @@ export default function WorldMap() {
           )
         )}
       </div>
-      <div className={cn('absolute bottom-(--edge-b) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex w-12 flex-col overflow-hidden rounded-full py-1 [&>button]:size-12 [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)}>
+      <div className={controlColumn}>
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomBy(1)}>
           <Plus />
         </Button>
@@ -348,7 +340,7 @@ export default function WorldMap() {
           <Users />
         </Button>
       </div>
-      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l)+3.75rem)] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
+      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         © OpenStreetMap · Natural Earth · NASA
       </span>
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />

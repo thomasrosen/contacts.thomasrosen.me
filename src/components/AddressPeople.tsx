@@ -71,10 +71,11 @@ function byPerson(matches: AddressMatch[]) {
 
 /** Everyone with an address that shares one part (street, street + number, town, postcode …). */
 export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: AddressParts; from?: string }) {
-  const { doc, select, clickThing } = useApp()
+  const { doc, select, clickThing, history } = useApp()
   const { exact, text } = addressMatches(doc, facet, parts)
   const fromThing = getThing(doc, from)
   const fromName = fromThing ? (kindOf(fromThing) === KIND.person && val(fromThing, 'givenName')) || displayName(fromThing) : ''
+  const prev = history[history.length - 2]
   const people = byPerson(exact)
   // someone already listed above is not repeated below
   const textOnly = byPerson(text.filter((m) => !people.some((g) => g[0].id === m.id)))
@@ -86,7 +87,8 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
         </span>
         <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{FACET_TITLE[facet]}</p>
         <h2 className="text-2xl font-semibold tracking-tight">{facetLabel(facet, parts)}</h2>
-        {fromThing && (
+        {/* only when the sheet's back button does not already lead there */}
+        {fromThing && !(prev?.kind === 'things' && prev.ids.length === 1 && prev.ids[0] === from) && (
           <button className="mt-1 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => select({ kind: 'things', ids: [from!] })}>
             ← Zurück zu {fromName}
           </button>
