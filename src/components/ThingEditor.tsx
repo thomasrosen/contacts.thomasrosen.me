@@ -38,6 +38,7 @@ import {
   removeProp,
   setCore,
   setVal,
+  linkPeriodKey,
   softDeleteThing,
   sortByPeriod,
   val,
@@ -45,7 +46,7 @@ import {
   type Link,
 } from '@/model/ops'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
-import { formatPeriod } from '@/model/period'
+import { formatPeriod, totalSpan } from '@/model/period'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
@@ -143,6 +144,25 @@ const splitName = (name: string) => {
 const DirIcon = ({ d }: { d: 'out' | 'in' | 'both' }) =>
   d === 'both' ? <ArrowLeftRight className="size-3" /> : d === 'out' ? <ArrowRight className="size-3" /> : <ArrowLeft className="size-3" />
 
+/** Kind of connection (as badge), role and period of one connection to a person. */
+function LinkDetails({ l, id, dot = true }: { l: Link; id: string; dot?: boolean }) {
+  const { doc } = useApp()
+  const cat = categoryOf(doc, l.category)
+  const detail = [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'))].filter(Boolean).join(' · ')
+  return (
+    <>
+      <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+          {dot && <Dot color={cat.color} className="size-2" />}
+          {cat.label}
+          <DirIcon d={dirFor(l, id)} />
+        </span>
+      </span>
+      {detail && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
+    </>
+  )
+}
+
 /**
  * Connections to people, shown like the contact list (avatar, name, category badges, role and
  * period). On a person only people are listed – organisations have their own list (Experience).
@@ -155,9 +175,10 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
     if (kindOf(getThing(doc, other)) !== KIND.person) continue
     byOther.set(other, [...(byOther.get(other) ?? []), l])
   }
+  // like Experience: newest connection first (ongoing on top), undated ones after, then by name
   const others = [...byOther.entries()]
-    .map(([other, links]) => [other, sortByPeriod(links)] as const)
-    .sort((a, b) => displayName(getThing(doc, a[0])).localeCompare(displayName(getThing(doc, b[0])), 'de'))
+    .map(([other, links]) => ({ other, links: sortByPeriod(links), name: displayName(getThing(doc, other)) }))
+    .sort((a, b) => comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
   const isOrg = kindOf(thing) === KIND.org
   const connect = (other: string) => {
     const category = liveCategories(doc, isOrg ? 'org' : 'person')[0]?.id ?? 'knows'
@@ -165,38 +186,37 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   }
   return (
     <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${others.length})`}>
-      {others.map(([other, links]) => {
+      {others.map(({ other, links, name }) => {
         const ot = getThing(doc, other)
         const sub = personSubInfo(doc, other, ot)
-        const details = links
-          .map((l) => [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'))].filter(Boolean).join(' · '))
-          .filter(Boolean)
+        const open = () => select({ kind: 'pair', a: id, b: other })
+        const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: val(l.t, 'start'), end: val(l.t, 'end') }))) : ''
         return (
-          <div key={other} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50">
-            <button className="transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">
+          <div key={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
+            <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">
               <ThingAvatar thing={ot} size={36} />
             </button>
-            <button className="min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: id, b: other })}>
-              <span className="block truncate text-sm font-medium">{displayName(ot)}</span>
-              {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-              {details.map((d, i) => (
-                <span key={i} className="block truncate text-xs text-muted-foreground">
-                  {d}
-                </span>
-              ))}
-              <span className="mt-0.5 flex flex-wrap gap-1">
-                {links.map((l) => {
-                  const cat = categoryOf(doc, l.category)
-                  return (
-                    <span key={l.id} className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                      <Dot color={cat.color} className="size-2" />
-                      {cat.label}
-                      <DirIcon d={dirFor(l, id)} />
-                    </span>
-                  )
-                })}
-              </span>
-            </button>
+            <div className="min-w-0 flex-1">
+              <button className="block w-full min-w-0 text-left" onClick={open}>
+                <span className="block truncate text-sm font-medium">{name}</span>
+                {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+                {links.length === 1 ? <LinkDetails l={links[0]} id={id} /> : span && <span className="block truncate text-xs text-muted-foreground">{span}</span>}
+              </button>
+              {links.length > 1 && (
+                // several connections to one person: a small timeline, each dot in its connection's colour
+                <ol className="mt-1.5">
+                  {links.map((l, i) => (
+                    <li key={l.id} className="relative pb-2 pl-4 last:pb-0">
+                      <Dot color={categoryOf(doc, l.category).color} className="absolute top-2 left-0 size-2" />
+                      {i < links.length - 1 && <span className="absolute top-[18px] bottom-0 left-[3.5px] w-px bg-border" />}
+                      <button className="block w-full min-w-0 text-left" onClick={open}>
+                        <LinkDetails l={l} id={id} dot={false} />
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
           </div>
         )
       })}
