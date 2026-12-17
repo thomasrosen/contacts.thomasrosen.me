@@ -1,4 +1,3 @@
-import { Check, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Candidate } from '@/model/vcardImport'
@@ -111,20 +110,16 @@ function MatchPopover({ anchor, c, pinned, onClose }: { anchor: HTMLElement; c: 
         <p className="text-sm font-medium">{Math.round(c.score * 100)} % Übereinstimmung</p>
         <ul className="grid gap-1.5">
           {c.evidence.map((e, i) => (
-            <li key={i} className="grid grid-cols-[1rem_1fr] gap-x-1.5">
-              <span className={cn('mt-px', e.match >= 1 ? 'text-green-600 dark:text-green-400' : e.match > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground')}>
-                {e.match >= 1 ? <Check className="size-3.5" strokeWidth={3} /> : e.match > 0 ? <span className="text-[10px] font-semibold">~</span> : <X className="size-3.5" />}
-              </span>
-              <span className="min-w-0">
-                <span className="font-medium">
-                  {e.label}
-                  {e.match > 0 && e.match < 1 && <span className="font-normal text-muted-foreground"> · {Math.round(e.match * 100)} % ähnlich</span>}
-                  {e.match >= 1 && <span className="font-normal text-muted-foreground"> · gleich</span>}
-                  {e.match === 0 && <span className="font-normal text-muted-foreground"> · verschieden</span>}
+            <li key={i} className="min-w-0">
+              <span className="font-medium">
+                {e.label}
+                <span className={cn('font-normal', e.match >= 1 ? 'text-green-600 dark:text-green-400' : e.match > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground')}>
+                  {' · '}
+                  {e.match >= 1 ? 'gleich' : e.match > 0 ? `${Math.round(e.match * 100)} % ähnlich` : 'verschieden'}
                 </span>
-                <span className="block truncate text-muted-foreground">vCard: {e.card}</span>
-                {e.label !== 'ID' && <span className="block truncate text-muted-foreground">Kontakt: {e.contact}</span>}
               </span>
+              <span className="block truncate text-muted-foreground">vCard: {e.card}</span>
+              {e.label !== 'ID' && <span className="block truncate text-muted-foreground">Kontakt: {e.contact}</span>}
             </li>
           ))}
         </ul>
