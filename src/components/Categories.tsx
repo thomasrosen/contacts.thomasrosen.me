@@ -43,6 +43,16 @@ export const Dot = ({ color, className }: { color: string; className?: string })
   <span className={cn('inline-block size-2.5 shrink-0 rounded-full', className)} style={{ background: color }} />
 )
 
+/** Small arrow after the dot: → a directed category, ↔ one that reads the same both ways. */
+const DirIcon = ({ directed }: { directed: boolean }) => {
+  const Icon = directed ? ArrowRight : ArrowLeftRight
+  return (
+    <span title={directed ? 'gerichtet' : 'in beide Richtungen'} className="-mx-0.5 shrink-0 text-muted-foreground">
+      <Icon className="size-3.5" />
+    </span>
+  )
+}
+
 const KIND_NAMES: Record<EndKind, string> = { person: 'Personen', org: 'Organisationen' }
 
 /** Dropdown to pick a category (with "new" and "manage" entries); only those that fit the two ends. */
@@ -57,6 +67,7 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
         <DropdownMenuTrigger render={<Button variant="secondary" size="sm" className={cn('justify-between gap-2', className)} />}>
           <span className="flex min-w-0 items-center gap-2">
             <Dot color={cat.color} />
+            <DirIcon directed={cat.directed} />
             <span className="truncate">{categoryTitle(cat)}</span>
           </span>
           <ChevronDown className="opacity-50" />
@@ -65,6 +76,7 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
           {fitting.map((c) => (
             <DropdownMenuItem key={c.id} onClick={() => onChange(c.id)}>
               <Dot color={c.color} />
+              <DirIcon directed={c.directed} />
               <span className="min-w-0 flex-1 truncate">{categoryTitle(c)}</span>
               {c.id === value && <Check />}
             </DropdownMenuItem>
