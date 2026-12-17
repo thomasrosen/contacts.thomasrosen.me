@@ -14,7 +14,7 @@ import { ThingAvatar } from './ThingAvatar'
  * requests, and unavatar's Instagram provider needs a paid plan, so Instagram uses the Threads
  * provider (Threads accounts share the Instagram username).
  */
-type Provider = { name: string; via?: string; user: (v: string) => string | null; url: (u: string) => string }
+type Provider = { name: string; via?: string; credit?: { label: string; href: string }; user: (v: string) => string | null; url: (u: string, key: string) => string }
 
 /** "name", "@name" or a profile URL on one of `hosts` (first path segment, "@" stripped). */
 const username = (hosts: RegExp, path: RegExp = /^\/@?([^/?#\s]+)/) => (v: string) => {
@@ -28,7 +28,7 @@ const username = (hosts: RegExp, path: RegExp = /^\/@?([^/?#\s]+)/) => (v: strin
   return /^[\w%.-]+$/.test(u) ? u : null
 }
 
-const unavatar = (provider: string, prefix = '') => (u: string) => `https://unavatar.io/${provider}/${prefix}${encodeURIComponent(u)}?fallback=false`
+const unavatar = (provider: string, prefix = '') => (u: string, _key: string) => `https://unavatar.io/${provider}/${prefix}${encodeURIComponent(u)}?fallback=false`
 
 const THREADS = username(/^threads\.(net|com)$/i)
 const X: Provider = { name: 'X', user: username(/^(x|twitter)\.com$/i), url: unavatar('x') }
@@ -37,20 +37,28 @@ const PROVIDERS: Record<string, Provider> = {
   linkedin: { name: 'LinkedIn', user: username(/^linkedin\.com$/i, /^\/in\/([^/?#\s]+)/), url: unavatar('linkedin', 'user:') },
   instagram: { name: 'Instagram', via: 'Threads', user: username(/^instagram\.com$/i), url: unavatar('threads') },
   threads: { name: 'Threads', user: THREADS, url: unavatar('threads') },
-  snapchat: { name: 'Snapchat', user: username(/^snapchat\.com$/i, /^\/(?:add\/)?@?([^/?#\s]+)/), url: unavatar('snapchat') },
+  // unavatar's Snapchat provider finds nothing; the worker reads the public profile page instead
+  snapchat: {
+    name: 'Snapchat',
+    credit: { label: 'Bild von snapchat.com', href: 'https://www.snapchat.com' },
+    user: username(/^snapchat\.com$/i, /^\/(?:add\/)?@?([^/?#\s]+)/),
+    url: (u, key) => `/api/snapchat-photo?user=${encodeURIComponent(u)}&key=${encodeURIComponent(key)}`,
+  },
   x: X,
   twitter: X,
 }
 
-function photoImportFor(label: string, value: string) {
+function photoImportFor(label: string, value: string, key: string) {
   const p = PROVIDERS[label.trim().toLowerCase()]
   const user = p && value.trim() ? p.user(value) : null
-  return p && user ? { name: p.name, via: p.via, user, url: p.url(user) } : null
+  const credit = p?.credit ?? { label: 'Bild via unavatar.io', href: 'https://unavatar.io' }
+  return p && user ? { name: p.name, via: p.via, credit, user, url: p.url(user, key) } : null
 }
 
 /** Small link under a social media value: load the profile photo, preview it, then take it over. */
 export function SocialPhotoImport({ thing, label, value }: { thing: YThing; label: string; value: string }) {
-  const source = photoImportFor(label, value)
+  const { accessKey } = useApp()
+  const source = photoImportFor(label, value, accessKey)
   const [open, setOpen] = useState(false)
   if (!source) return null
   return (
@@ -133,8 +141,8 @@ function ImportDialog({ thing, source, onClose }: { thing: YThing; source: NonNu
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <DialogFooter className="items-center sm:justify-between">
-          <a href="https://unavatar.io" target="_blank" rel="noreferrer" className="text-xs text-muted-foreground hover:text-foreground">
-            Bild via unavatar.io
+          <a href={source.credit.href} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground hover:text-foreground">
+            {source.credit.label}
           </a>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={onClose}>
