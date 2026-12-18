@@ -38,6 +38,9 @@ export function FamilyTree() {
   const family = byPerson.get(anchor) ?? byPerson.get(user) ?? list[0]
   const layout = family ? treeLayout(doc, family, opts) : null
 
+  // always from the store's latest state, so two quick toggles don't undo each other
+  const setOpt = (k: 'past' | 'dates', v: boolean) => set({ treeOptions: { ...useUi.getState().treeOptions, [k]: v } })
+  const toggle = (k: 'past' | 'dates') => setOpt(k, !useUi.getState().treeOptions[k])
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
@@ -251,20 +254,20 @@ export function FamilyTree() {
             <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1.5rem)] p-3">
               <p className="mb-1 text-sm font-medium">Ansicht</p>
               <p className="mb-3 text-xs text-muted-foreground">Die Familie und aktuelle Paare sind immer zu sehen. Gilt nur in diesem Browser.</p>
-              <label className="mb-3 flex items-center justify-between gap-3 text-sm">
+              <div className="mb-3 flex cursor-pointer items-center justify-between gap-3 text-sm" onClick={(e) => (e.target as HTMLElement).closest('[data-slot=switch]') || toggle('past')}>
                 <span>
                   Vergangene Paare
                   <span className="block text-xs text-muted-foreground">Ex, geschieden (gestrichelt)</span>
                 </span>
-                <Switch checked={opts.past} onCheckedChange={(v) => set({ treeOptions: { ...opts, past: v } })} />
-              </label>
-              <label className="flex items-center justify-between gap-3 text-sm">
+                <Switch checked={opts.past} onCheckedChange={(v) => setOpt('past', v)} />
+              </div>
+              <div className="flex cursor-pointer items-center justify-between gap-3 text-sm" onClick={(e) => (e.target as HTMLElement).closest('[data-slot=switch]') || toggle('dates')}>
                 <span>
                   Dates
                   <span className="block text-xs text-muted-foreground">Paar-Kategorien mit „date“ im Namen, z. B. „datet“, „hat gedatet“ (gepunktet)</span>
                 </span>
-                <Switch checked={opts.dates} onCheckedChange={(v) => set({ treeOptions: { ...opts, dates: v } })} />
-              </label>
+                <Switch checked={opts.dates} onCheckedChange={(v) => setOpt('dates', v)} />
+              </div>
             </PopoverContent>
           </Popover>
         </div>
@@ -298,7 +301,7 @@ function FamilyPicker({ families, current, onPick }: { families: Family[]; curre
   const words = norm(q).split(/\s+/).filter(Boolean)
   const shown = words.length
     ? families.filter((f) => {
-        const hay = norm([f.name, ...f.members.map((m) => displayName(getThing(doc, m)))].join(' '))
+        const hay = norm([...f.names, ...f.members.map((m) => displayName(getThing(doc, m)))].join(' '))
         return words.every((w) => hay.includes(w))
       })
     : families
@@ -327,10 +330,8 @@ function FamilyPicker({ families, current, onPick }: { families: Family[]; curre
             >
               <span className="flex w-4 shrink-0 justify-center">{f.id === current.id && <Check className="size-4" />}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate">{f.name}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {f.members.length} Personen{f.couples ? ' · Paare' : ''}
-                </span>
+                <span className="block">{f.names.join(' · ')}</span>
+                <span className="block text-xs text-muted-foreground">{f.members.length} Personen</span>
               </span>
             </button>
           ))}

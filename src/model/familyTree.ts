@@ -109,8 +109,8 @@ function kinOf(doc: Y.Doc): Kin {
 
 // ---------------------------------------------------------------- families
 
-/** couples: only couples (dates, exes, partners) without blood relatives – all of them are shown */
-export type Family = { id: string; name: string; members: string[]; couples?: boolean }
+/** name: the three most common surnames; names: all of them, most common first */
+export type Family = { id: string; name: string; names: string[]; members: string[] }
 
 class UnionFind {
   root = new Map<string, string>()
@@ -155,46 +155,30 @@ export function familiesOf(doc: Y.Doc): { list: Family[]; byPerson: Map<string, 
     }
     const list: Family[] = []
     for (const members of groups.values()) {
-      // a couple alone is not a family yet
-      if (members.length < 2 || !members.some((m) => blood.has(m))) continue
+      // only what holds now makes a family: blood relatives and current couples (exes and dates can be shown, but don't join)
+      if (members.length < 2) continue
       members.sort()
-      list.push({ id: members[0], name: familyName(doc, members), members })
+      list.push({ id: members[0], ...familyName(doc, members), members })
     }
     list.sort((a, b) => b.members.length - a.members.length || collator.compare(a.name, b.name))
     const byPerson = new Map<string, Family>()
     for (const f of list) for (const m of f.members) byPerson.set(m, f)
-    // whoever is in no family but is or was with someone (or dated): their couples are a tree too
-    const cu = new UnionFind()
-    for (const c of kin.couples) if (!byPerson.has(c.a) || !byPerson.has(c.b)) cu.union(c.a, c.b)
-    const cg = new Map<string, string[]>()
-    for (const x of cu.root.keys()) cg.set(cu.find(x), [...(cg.get(cu.find(x)) ?? []), x])
-    const extra: Family[] = []
-    for (const members of cg.values()) {
-      if (members.length < 2 || members.every((m) => byPerson.has(m))) continue
-      members.sort()
-      extra.push({ id: 'c:' + members[0], name: familyName(doc, members, true), members, couples: true })
-    }
-    extra.sort((a, b) => b.members.length - a.members.length || collator.compare(a.name, b.name))
-    for (const f of extra) for (const m of f.members) if (!byPerson.has(m)) byPerson.set(m, f)
-    list.push(...extra)
     return { list, byPerson }
   })
 }
 
 /** "Valencia", "Rosen · Müller": the surnames most of them share (or of the oldest). */
-function familyName(doc: Y.Doc, members: string[], couple = false) {
+function familyName(doc: Y.Doc, members: string[]): { name: string; names: string[] } {
   const count = new Map<string, number>()
   for (const m of members) {
     const s = surname(doc, m)
     if (s) count.set(s, (count.get(s) ?? 0) + 1)
   }
-  const names = [...count.entries()].sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]))
-  const shared = names.filter(([, n]) => n >= 2).slice(0, 3)
-  if (shared.length) return shared.map(([s]) => s).join(' · ')
-  if (names.length) return names.slice(0, 2).map(([s]) => s).join(' · ')
-  if (couple) return members.slice(0, 3).map((m) => displayName(getThing(doc, m))).join(' · ')
-  const oldest = [...members].sort((a, b) => (birthYearOf(doc, a) ?? 9999) - (birthYearOf(doc, b) ?? 9999))[0]
-  return `Familie von ${displayName(getThing(doc, oldest))}`
+  const names = [...count.entries()].sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0])).map(([s]) => s)
+  if (names.length) return { name: names.slice(0, 3).join(' · '), names }
+  // nobody has a surname: their first names
+  const first = members.map((m) => displayName(getThing(doc, m)))
+  return { name: first.slice(0, 3).join(' · '), names: first }
 }
 
 // ---------------------------------------------------------------- dates
@@ -269,7 +253,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   const members = new Set(family.members)
   const shown = new Set(members)
   const guests = new Set<string>()
-  const showCouple = (c: Couple) => c.kind === 'current' || !!family.couples || (c.kind === 'past' && opts.past) || (c.kind === 'date' && opts.dates)
+  const showCouple = (c: Couple) => c.kind === 'current' || (c.kind === 'past' && opts.past) || (c.kind === 'date' && opts.dates)
   // past partners and dates of the family, if wanted
   for (const c of kin.couples) {
     if (!showCouple(c) || c.kind === 'current') continue
