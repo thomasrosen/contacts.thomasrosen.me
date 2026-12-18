@@ -120,7 +120,8 @@ export function modelOf(doc: Y.Doc, id: string, t: YThing): CardModel {
         const parts = partsOf(p)
         if (!hasParts(parts) && !value) continue
         m.lists.adr.push({ value: adrValue(parts, value), label, parts, propId })
-      } else if (value) m.lists[key].push({ value, label, propId })
+      } else if (key === 'date' && !/^(\d{4}|-)-\d{2}-\d{2}$/.test(value)) continue // the iPhone only knows full dates or day + month
+      else if (value) m.lists[key].push({ value, label, propId })
     }
   }
   m.note = propsOf(t, 'note').map(([, p]) => propValue(p))[0] ?? ''

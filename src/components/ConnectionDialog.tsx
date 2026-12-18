@@ -8,7 +8,7 @@ import type { Direction } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { CategoryPicker } from './Categories'
 import { Group } from './Grouped'
-import { PartialDateInput } from './LinkDetails'
+import { DateInput } from './DateInput'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
 /**
@@ -141,11 +141,11 @@ export function ConnectionFields({ value: v, onChange, a, b, target }: { value: 
       </div>
       <div className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>Von</span>
-        <PartialDateInput value={v.start ?? ''} placeholder="Jahr" onChange={(start) => set({ start })} />
+        <DateInput value={v.start ?? ''} yearPlaceholder="JJJJ" needsYear onChange={(start) => set({ start })} />
       </div>
       <div className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>Bis</span>
-        <PartialDateInput value={v.end ?? ''} placeholder={v.start ? 'heute' : 'Jahr'} onChange={(end) => set({ end })} />
+        <DateInput value={v.end ?? ''} yearPlaceholder={v.start ? 'heute' : 'JJJJ'} needsYear onChange={(end) => set({ end })} />
       </div>
       {period && <p className="px-3 py-1.5 text-xs text-muted-foreground">{period}</p>}
       <div className="px-3 py-1">

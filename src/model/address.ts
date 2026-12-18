@@ -345,12 +345,12 @@ export function textMentions(facet: AdrFacet, wanted: AddressParts, text: string
 }
 
 export const addressPeriod = (p: YProp) =>
-  formatPeriod((p.get('start') as string) ?? '', (p.get('end') as string) ?? '', { start: parseApprox(p.get(approxKey('start')) as string), end: parseApprox(p.get(approxKey('end')) as string) })
+  formatPeriod((p.get('start') as string) ?? '', (p.get('end') as string) ?? '', { start: parseApprox(p.get(approxKey('start')) as string), end: parseApprox(p.get(approxKey('end')) as string, -1) })
 
 /** Extra attributes of a prop worth copying (merge, restore, history). */
 export function extraOf(p: Y.Map<unknown>): Record<string, string> {
   const out: Record<string, string> = {}
-  for (const k of ADR_EXTRA_KEYS) {
+  for (const k of [...ADR_EXTRA_KEYS, 'approx']) {
     const v = p.get(k)
     if (typeof v === 'string' && v) out[k] = v
   }

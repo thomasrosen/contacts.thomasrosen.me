@@ -697,7 +697,7 @@ export const linkEnded = (l: Link) => endedBy(val(l.t, 'end'))
 /** How approximate a connection's start and end are, in years (stored as `approx` on the date). */
 export const linkApprox = (l: Link): PeriodApprox => ({
   start: parseApprox(propsOf(l.t, 'start')[0]?.[1].get('approx') as string),
-  end: parseApprox(propsOf(l.t, 'end')[0]?.[1].get('approx') as string),
+  end: parseApprox(propsOf(l.t, 'end')[0]?.[1].get('approx') as string, -1),
 })
 
 /** Is an end date ("2023", "2023-10" …) reached? */
