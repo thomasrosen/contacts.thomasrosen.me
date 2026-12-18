@@ -16,7 +16,7 @@ export type Selection =
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'graph' | 'map' | 'stats'
+export type MainView = 'graph' | 'map' | 'stats' | 'tree'
 
 export type AppCtx = {
   doc: Y.Doc
@@ -54,6 +54,8 @@ export type AppCtx = {
   setMainView: (v: MainView) => void
   /** Switch to the big map and turn it to `cam` (phone: the sheet slides down out of the way). */
   openMap: (cam: MapCamera) => void
+  /** Switch to the family tree, show the family of a person and scroll to them. */
+  openTree: (id: string) => void
   /**
    * The chosen people (Auswahl): picked by long press or Cmd/Shift click, kept across list, graph
    * and map until they are connected, merged or unpicked. Shown bottom left.

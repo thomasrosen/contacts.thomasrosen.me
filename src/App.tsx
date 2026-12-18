@@ -6,6 +6,8 @@ import { AddressPeople } from '@/components/AddressPeople'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { Dashboard } from '@/components/Dashboard'
 import { Graph } from '@/components/Graph'
+import { FamilyTree } from '@/components/FamilyTree'
+import { requestTreeFocus } from '@/components/treeFocus'
 import { ListPanel } from '@/components/ListPanel'
 import { AppHeader } from '@/components/MainViewSwitch'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
@@ -360,6 +362,15 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     setListOpen(false)
     setSheetSnap('peek')
   }
+  /** The family tree, at the family of `id`, scrolled to them (phone: the sheet slides down). */
+  const openTree = (id: string) => {
+    requestTreeFocus(id)
+    setUi({ treeAnchor: id })
+    setMainView('tree')
+    if (!compact) return
+    setListOpen(false)
+    setSheetSnap('peek')
+  }
   // iOS paints the area under the status bar (and Safari its bars) in the page's colour: dark
   // over the globe, so the map reaches the edge without a light band
   // (dark mode: black under the list, the page colour over the graph)
@@ -481,6 +492,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     mainView,
     setMainView,
     openMap,
+    openTree,
     picked,
     togglePick,
     clearPicked: () => setPicked([]),
@@ -548,6 +560,10 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               </Suspense>
             ) : mainView === 'stats' ? (
               <Dashboard />
+            ) : mainView === 'tree' ? (
+              <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
+                <FamilyTree />
+              </div>
             ) : (
               // the graph only uses the space next to the list (the map reaches under it)
               <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
