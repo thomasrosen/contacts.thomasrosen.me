@@ -1,5 +1,6 @@
 import type * as Y from 'yjs'
 import { parseBirthday } from './dashboard'
+import { parseDateParts } from './period'
 import { categoryOf, displayName, getThing, kindOf, linkEnded, liveCategories, liveLinks, memoDoc, propsOf, propValue, setLinkCategory, setVal, val, type CategoryInfo, type CategoryType, type Link } from './ops'
 import { KIND } from './schema'
 
@@ -46,7 +47,7 @@ export function parentsByChild(doc: Y.Doc): Map<string, Set<string>> {
 
 export const birthYear = (doc: Y.Doc, id: string) => {
   const p = propsOf(getThing(doc, id), 'date').find(([, p]) => String(p.get('label') ?? '').toLowerCase() === 'geburtstag' && propValue(p).trim())
-  return (p && parseBirthday(propValue(p[1]).trim())?.y) || undefined
+  return (p && (parseBirthday(propValue(p[1]).trim())?.y ?? parseDateParts(propValue(p[1])).y)) || undefined
 }
 
 /** A guess what a vague "related" connection is: parent (older one first), sibling, or nothing. */

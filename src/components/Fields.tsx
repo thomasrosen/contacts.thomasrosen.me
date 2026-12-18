@@ -13,6 +13,7 @@ import { RemoveButton } from './Grouped'
 import { SocialPhotoImport } from './SocialPhotoImport'
 import { SocialServicePicker } from './SocialServices'
 import { TextSuggest } from './TextSuggest'
+import { DateInput } from './DateInput'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { FieldPeople } from './FieldPeople'
 
@@ -199,9 +200,16 @@ export function PropRow({
   const [commentOpen, setCommentOpen] = useState(false)
   const link = linkFor(doc, def.key, label, value)
 
-  const set = (field: 'value' | 'label' | 'comment', v: string) => {
+  const set = (field: 'value' | 'label' | 'comment' | 'approx', v: string) => {
     if (propId) setProp(doc, user, thing, propId, field, v)
-    else if (v) addProp(doc, user, thing, def.key, field === 'value' ? { value: v, label: defaultLabel } : field === 'label' ? { label: v } : { comment: v, label: defaultLabel })
+    else if (v)
+      addProp(
+        doc,
+        user,
+        thing,
+        def.key,
+        field === 'value' ? { value: v, label: defaultLabel } : field === 'label' ? { label: v } : field === 'approx' ? { extra: { approx: v }, label: defaultLabel } : { comment: v, label: defaultLabel },
+      )
   }
 
   const focus = useFieldFocus(propId)
@@ -232,6 +240,9 @@ export function PropRow({
         ) : (
           captionAbove && fixedLabel && value && <span className="-mb-1 block pt-0.5 text-[10px] leading-none text-muted-foreground/60">{fixedLabel}</span>
         )}
+        {def.input === 'date' ? (
+          <DateInput value={value} onChange={(v) => set('value', v)} approx={(prop?.get('approx') as string) ?? ''} onApprox={(v) => set('approx', v)} autoFocus={autoFocus} className="py-0.5" />
+        ) : (
         <input
           className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground/60"
           type={def.input === 'note' ? 'text' : def.input}
@@ -240,6 +251,7 @@ export function PropRow({
           autoFocus={autoFocus}
           onChange={(e) => set('value', e.target.value)}
         />
+        )}
         {(comment || commentOpen) && propId && (
           <input
             className="w-full bg-transparent pb-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"

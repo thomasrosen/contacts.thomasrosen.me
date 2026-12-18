@@ -68,7 +68,9 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
     else if (key === 'url') labelled('URL', label, value)
     else if (key === 'social') lines.push(`X-SOCIALPROFILE;TYPE=${(label || 'other').toLowerCase().replace(/[^a-z0-9-]/g, '')}:${esc(value)}`)
     else if (key === 'date') {
-      const d = value.replace(/-/g, '')
+      // a date without day or month ("1950", "1950-03", "--03") has no place in a vCard 3.0
+      if (!/^(\d{4}|-)-\d{2}-\d{2}$/.test(value)) continue
+      const d = value.startsWith('--') ? `--${value.slice(2).replace(/-/g, '')}` : value.replace(/-/g, '')
       const l = (label ?? '').toLowerCase()
       if (l === 'geburtstag' && !bday) {
         bday = true
