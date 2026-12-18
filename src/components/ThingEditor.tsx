@@ -257,7 +257,8 @@ function TreeRow({ id }: { id: string }) {
       <span className="min-w-0 flex-1">
         <span className="block">Person im Stammbaum anschauen</span>
         <span className="block truncate text-xs text-muted-foreground">
-          {inTree.family.name} · Generation {inTree.gen} von {inTree.generations}
+          {inTree.family.name}
+          {inTree.generations > 1 && ` · Generation ${inTree.gen} von ${inTree.generations}`}
         </span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

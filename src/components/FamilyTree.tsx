@@ -1,7 +1,7 @@
 import { Check, ChevronDown, Eye, LocateFixed, Minus, Plus, TreeDeciduous, Users } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
@@ -289,27 +289,55 @@ export function FamilyTree() {
   )
 }
 
-/** Choose the family: all of them, biggest first. */
+/** Choose the family: all of them, biggest first, searchable by name or by anyone in it. */
 function FamilyPicker({ families, current, onPick }: { families: Family[]; current: Family; onPick: (f: Family) => void }) {
+  const { doc } = useApp()
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const norm = (x: string) => x.toLocaleLowerCase('de').normalize('NFD').replace(/\p{M}/gu, '')
+  const words = norm(q).split(/\s+/).filter(Boolean)
+  const shown = words.length
+    ? families.filter((f) => {
+        const hay = norm([f.name, ...f.members.map((m) => displayName(getThing(doc, m)))].join(' '))
+        return words.every((w) => hay.includes(w))
+      })
+    : families
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="secondary" className={cn(floatPill, 'max-w-[min(22rem,calc(100vw-2rem))] min-w-0 shrink')} />}>
+    <Popover open={open} onOpenChange={(o) => {
+        setOpen(o)
+        if (!o) setQ('')
+      }}>
+      <PopoverTrigger render={<Button variant="secondary" className={cn(floatPill, 'max-w-[min(22rem,calc(100vw-2rem))] min-w-0 shrink')} />}>
         <Users />
         <span className="min-w-0 truncate">{current.name}</span>
         <ChevronDown className="size-4! opacity-60" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-h-[60vh] w-72 overflow-y-auto">
-        {families.map((f) => (
-          <DropdownMenuItem key={f.id} className="py-2" onClick={() => onPick(f)}>
-            <span className="flex w-4 justify-center">{f.id === current.id && <Check />}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate">{f.name}</span>
-              <span className="block text-xs text-muted-foreground">{f.members.length} Personen</span>
-            </span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1.5rem)] p-1.5">
+        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Familie oder Person suchen" className="mb-1 h-9" />
+        <div className="max-h-[55vh] overflow-y-auto">
+          {shown.map((f) => (
+            <button
+              key={f.id}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
+              onClick={() => {
+                onPick(f)
+                setOpen(false)
+                setQ('')
+              }}
+            >
+              <span className="flex w-4 shrink-0 justify-center">{f.id === current.id && <Check className="size-4" />}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{f.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {f.members.length} Personen{f.couples ? ' · Paare' : ''}
+                </span>
+              </span>
+            </button>
+          ))}
+          {!shown.length && <p className="px-2 py-3 text-sm text-muted-foreground">Keine Familie gefunden.</p>}
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 
