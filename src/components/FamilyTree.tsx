@@ -8,7 +8,9 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { familiesOf, lifeSpan, TREE, treeLayout, type Family, type TreeLayout, type TreeNode } from '@/model/familyTree'
-import { displayName, getThing } from '@/model/ops'
+import { addLink, createThing, displayName, getThing } from '@/model/ops'
+import { parentCategories } from '@/model/kinship'
+import { KIND } from '@/model/schema'
 import { throttledSave, useUi, type TreeCam } from '@/state/ui'
 import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { PersonContextMenu, pointOf } from './PersonActions'
@@ -315,6 +317,8 @@ const DASH = { solid: undefined, dashed: '7 5', dotted: '1.5 4' }
 
 /** All lines (one SVG under the people) and the notes on them. */
 function Lines({ layout }: { layout: TreeLayout }) {
+  const { select } = useApp()
+  const open = (pair?: [string, string]) => pair && select({ kind: 'pair', a: pair[0], b: pair[1] })
   return (
     <>
       <svg className="pointer-events-none absolute top-0 left-0 overflow-visible" width={layout.width} height={layout.height}>
@@ -332,12 +336,21 @@ function Lines({ layout }: { layout: TreeLayout }) {
             {p.title && <title>{p.title}</title>}
           </path>
         ))}
+        {/* wide invisible copies of the lines that open their connection */}
+        {layout.paths.map((p, i) =>
+          p.pair ? (
+            <path key={'hit' + i} d={p.d} fill="none" stroke="transparent" strokeWidth={14} className="pointer-events-auto cursor-pointer hover:stroke-foreground/10" onClick={() => open(p.pair)}>
+              <title>{p.title ? `${p.title} – Verbindung anschauen` : 'Verbindung anschauen'}</title>
+            </path>
+          ) : null,
+        )}
       </svg>
       {layout.texts.map((x, i) => (
         <div
           key={i}
           title={x.title}
-          className="absolute truncate text-center text-[10px] leading-[13px] text-muted-foreground"
+          className={cn('absolute truncate text-center text-[10px] leading-[13px] text-muted-foreground', x.pair && 'cursor-pointer hover:text-foreground')}
+          onClick={() => open(x.pair)}
           style={{ left: x.x - x.width / 2, top: x.y - (x.sub ? 26 : 13), width: x.width }}
         >
           <span className="block truncate">{x.text}</span>
@@ -350,18 +363,32 @@ function Lines({ layout }: { layout: TreeLayout }) {
 
 /** A person: round photo, name, years of life below. */
 function Person({ n, selected, onClick }: { n: TreeNode; selected: boolean; onClick: (e: React.MouseEvent) => void }) {
-  const { doc } = useApp()
+  const { doc, user, select } = useApp()
+  /** The unknown parent becomes a new person, already parent of the children; its editor opens. */
+  const create = () => {
+    const cat = parentCategories(doc)[0]
+    if (!cat) return
+    let id = ''
+    doc.transact(() => {
+      id = createThing(doc, user, KIND.person, [])
+      for (const c of n.children ?? []) {
+        if (cat.type === 'child') addLink(doc, user, c, id, cat.id, 'ab')
+        else addLink(doc, user, id, c, cat.id, 'ab')
+      }
+    })
+    select({ kind: 'things', ids: [id] })
+  }
   const { R, SLOT } = TREE
   const style = { left: n.x - SLOT / 2, top: n.y - R, width: SLOT }
   if (n.unknown)
     return (
-      <div className="absolute flex flex-col items-center" style={style} title="Gemeinsames Elternteil, nicht bekannt (vielleicht auch mehrere)">
-        <span className="flex items-center justify-center rounded-full border-2 border-dashed border-foreground/25 bg-background/60 text-xl font-semibold text-muted-foreground" style={{ width: R * 2, height: R * 2 }}>
+      <button className="group absolute flex flex-col items-center" style={style} title="Gemeinsames Elternteil, nicht bekannt (vielleicht auch mehrere) – antippen, um es anzulegen" onClick={create}>
+        <span className="flex transition group-hover:scale-105 group-hover:border-foreground/50 items-center justify-center rounded-full border-2 border-dashed border-foreground/25 bg-background/60 text-xl font-semibold text-muted-foreground" style={{ width: R * 2, height: R * 2 }}>
           ?
         </span>
         <span className="mt-2 max-w-full truncate text-[13px] leading-tight text-muted-foreground">Unbekannt</span>
-        <span className="text-[11px] text-muted-foreground/80">Elternteil</span>
-      </div>
+        <span className="text-[11px] text-muted-foreground/80 group-hover:text-foreground">Elternteil anlegen</span>
+      </button>
     )
   const t = getThing(doc, n.id)
   const years = lifeSpan(doc, n.id)
