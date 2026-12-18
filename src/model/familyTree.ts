@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { parseBirthday } from './dashboard'
 import { guessKin, parentIn } from './kinship'
-import { categoryOf, collator, displayName, getThing, kindOf, linkEnded, liveLinks, memoDoc, propsOf, propValue, val, type Link } from './ops'
+import { categoryOf, collator, displayName, getThing, kindOf, linkApprox, linkEnded, liveLinks, memoDoc, propsOf, propValue, val, type Link } from './ops'
 import { KIND } from './schema'
 
 /*
@@ -89,9 +89,13 @@ function kinOf(doc: Y.Doc): Kin {
         const dating = datingName(c.label) || datingName(c.labelPast)
         const kind: CoupleKind = dating ? 'date' : ended ? 'past' : 'current'
         const label = (ended && c.labelPast) || c.label
-        const start = yearOf(val(l.t, 'start')), end = yearOf(val(l.t, 'end'))
+        // approximate dates (≈): the year, marked as roughly
+        const ap = linkApprox(l)
+        const yStart = yearOf(val(l.t, 'start')), yEnd = yearOf(val(l.t, 'end'))
+        const start = yStart && ap.start ? `≈ ${yStart}` : yStart
+        const end = yEnd && ap.end ? `≈ ${yEnd}` : yEnd
         const years = ended ? (start && end ? `${start}–${end}` : end ? `bis ${end}` : start ? `ab ${start}` : '') : start ? `seit ${start}` : ''
-        return { kind, label, years, start }
+        return { kind, label, years, start: yStart }
       })
       // the strongest says what the couple is: together now, else past, else dates
       const rank = { current: 0, past: 1, date: 2 }
@@ -195,7 +199,7 @@ export function lifeSpan(doc: Y.Doc, id: string) {
 // ---------------------------------------------------------------- layout
 
 /** Size of a person in the tree: the photo (radius R) and the room for name and years below. */
-export const TREE = { R: 30, SLOT: 150, PARTNER_GAP: 30, BLOCK_GAP: 26, LABEL_BOTTOM: 76, ROW_GAP: 110, LANE: 10 }
+export const TREE = { R: 30, SLOT: 150, PARTNER_GAP: 30, BLOCK_GAP: 26, LABEL_BOTTOM: 76, ROW_GAP: 110, LANE: 14 }
 
 export type TreeNode = {
   id: string
@@ -208,11 +212,14 @@ export type TreeNode = {
   unknown?: boolean
   /** not part of the family, only shown as a past partner or date */
   guest?: boolean
+  /** unknown: the children it stands in for */
+  children?: string[]
 }
 export type LineStyle = 'solid' | 'dashed' | 'dotted'
-export type TreePath = { d: string; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string }
+/** pair: the two people whose connection the line stands for (a click opens it) */
+export type TreePath = { d: string; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string; pair?: [string, string] }
 /** a note on a line: what kind of couple and since when (centred on x, bottom at y) */
-export type TreeText = { x: number; y: number; text: string; sub?: string; width: number; kind: 'couple' | 'other'; title?: string }
+export type TreeText = { x: number; y: number; text: string; sub?: string; width: number; kind: 'couple' | 'other'; title?: string; pair?: [string, string] }
 export type TreeLayout = {
   family: Family
   nodes: Map<string, TreeNode>
@@ -539,11 +546,103 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
       place(rowsBlocks[r], idx.map((i) => wants[i]))
     } else place(row, wants)
   }
+  /**
+   * Fewer crossing lines: swap neighbouring blocks and turn partner blocks around (e.g. a pair
+   * whose one side has its parents on the right) while that lowers the number of crossings.
+   */
+  const untangle = () => {
+    const pos = new Map<string, number>()
+    const index = () => {
+      for (const row of rowsBlocks) {
+        let i = 0
+        for (const b of row) for (const m of b.members) pos.set(m, i++)
+      }
+    }
+    const edges = parentEdges.filter((e) => rowOf.get(e.child)! === rowOf.get(e.parent)! + 1)
+    const crossings = () => {
+      index()
+      let n = 0
+      for (let i = 0; i < edges.length; i++)
+        for (let j = i + 1; j < edges.length; j++) {
+          const a = edges[i], b = edges[j]
+          if (rowOf.get(a.parent) !== rowOf.get(b.parent)) continue
+          const dp = pos.get(a.parent)! - pos.get(b.parent)!, dc = pos.get(a.child)! - pos.get(b.child)!
+          if (dp * dc < 0) n++
+        }
+      return n
+    }
+    for (const row of rowsBlocks) row.sort((a, b) => a.x - b.x)
+    // after a change in one row, the rows below follow their parents (else a better order up
+    // here looks worse because the children still sit the old way)
+    const follow = (from: number) => {
+      for (let r = from + 1; r < rowCount; r++) {
+        index()
+        const key = (b: Block) => {
+          const ps = b.members.flatMap((m) => (parentMap.get(m) ?? []).filter((p) => rowOf.get(p) === r - 1).map((p) => pos.get(p)!))
+          return ps.length ? ps.reduce((x, y) => x + y, 0) / ps.length : null
+        }
+        const row = rowsBlocks[r]
+        const keys = new Map(row.map((b, i) => [b, key(b) ?? i]))
+        row.sort((x, y) => keys.get(x)! - keys.get(y)!)
+      }
+    }
+    const snapshot = () => rowsBlocks.map((row) => row.map((b) => ({ b, m: [...b.members] })))
+    const restore = (snap: ReturnType<typeof snapshot>) =>
+      snap.forEach((row, r) => {
+        rowsBlocks[r] = row.map(({ b, m }) => {
+          b.members = m
+          return b
+        })
+      })
+    let best = crossings()
+    const trial = (r: number, change: () => void) => {
+      const snap = snapshot()
+      change()
+      follow(r)
+      const c = crossings()
+      if (c < best) {
+        best = c
+        return true
+      }
+      restore(snap)
+      return false
+    }
+    for (let pass = 0; pass < 6 && best > 0; pass++) {
+      let improved = false
+      for (let r = 0; r < rowCount && best > 0; r++) {
+        const len = rowsBlocks[r].length
+        for (let i = 0; i < len; i++)
+          if (rowsBlocks[r][i].members.length > 1 && trial(r, () => rowsBlocks[r][i].members.reverse())) improved = true
+        for (let i = 0; i < len; i++)
+          for (let j = 0; j < len; j++) {
+            if (i === j) continue
+            if (
+              trial(r, () => {
+                const row = rowsBlocks[r]
+                const [b] = row.splice(i, 1)
+                row.splice(j, 0, b)
+              })
+            )
+              improved = true
+          }
+      }
+      if (!improved) break
+    }
+    // keep x in the new order
+    for (const row of rowsBlocks) {
+      let x = Math.min(...row.map((b) => b.x))
+      for (const b of row) {
+        b.x = x
+        x += width(b) + TREE.SLOT + TREE.BLOCK_GAP
+      }
+    }
+  }
   const sweep = (reorder: boolean) => {
     for (let r = 1; r < rowCount; r++) arrange(r, fromParents, fromChildren, reorder)
     for (let r = rowCount - 2; r >= 0; r--) arrange(r, fromChildren, fromParents, reorder)
   }
   for (let i = 0; i < 4; i++) sweep(true)
+  untangle()
   for (let i = 0; i < 6; i++) sweep(false)
   // children last, so they sit under their parents
   for (let r = 1; r < rowCount; r++) place(rowsBlocks[r], rowsBlocks[r].map(fromParents))
@@ -604,28 +703,28 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     const [a, b] = xOf(c.a) < xOf(c.b) ? [c.a, c.b] : [c.b, c.a]
     const xa = xOf(a), xb = xOf(b), ya = yOf(a), yb = yOf(b)
     if (ya !== yb) {
-      paths.push({ d: `M ${xa} ${ya} L ${xb} ${yb}`, style: 'dashed', kind: 'couple', title: c.title })
+      paths.push({ d: `M ${xa} ${ya} L ${xb} ${yb}`, style: 'dashed', kind: 'couple', title: c.title, pair: [a, b] })
       continue
     }
     if (adjacent(a, b)) {
-      paths.push({ d: `M ${xa + R + 6} ${ya} H ${xb - R - 6}`, style: styleOf(c.kind), kind: 'couple', title: c.title })
-      texts.push({ x: (xa + xb) / 2, y: ya - 6, text: c.label, sub: c.years || undefined, width: xb - xa - 2 * R - 12, kind: 'couple', title: c.title })
+      paths.push({ d: `M ${xa + R + 6} ${ya} H ${xb - R - 6}`, style: styleOf(c.kind), kind: 'couple', title: c.title, pair: [a, b] })
+      texts.push({ x: (xa + xb) / 2, y: ya - 6, text: c.label, sub: c.years || undefined, width: xb - xa - 2 * R - 12, kind: 'couple', title: c.title, pair: [a, b] })
     } else {
       // an arc over the ones between, low enough to stay below the lines down to this row
       const top = ya - R - 4, lift = 26
-      paths.push({ d: `M ${xa} ${top} C ${xa} ${top - lift} ${xb} ${top - lift} ${xb} ${top}`, style: styleOf(c.kind), kind: 'couple', title: c.title })
-      texts.push({ x: (xa + xb) / 2, y: top - 1, text: c.years ? `${c.label} · ${c.years}` : c.label, width: 140, kind: 'couple', title: c.title })
+      paths.push({ d: `M ${xa} ${top} C ${xa} ${top - lift} ${xb} ${top - lift} ${xb} ${top}`, style: styleOf(c.kind), kind: 'couple', title: c.title, pair: [a, b] })
+      texts.push({ x: (xa + xb) / 2, y: top - 1, text: c.years ? `${c.label} · ${c.years}` : c.label, width: 140, kind: 'couple', title: c.title, pair: [a, b] })
     }
   }
   for (const e of extras) {
     const [a, b] = xOf(e.a) < xOf(e.b) ? [e.a, e.b] : [e.b, e.a]
     const xa = xOf(a), xb = xOf(b), ya = yOf(a), yb = yOf(b)
     if (ya !== yb || adjacent(a, b)) {
-      paths.push({ d: `M ${xa + R + 6} ${ya} L ${xb - R - 6} ${yb}`, style: 'dashed', kind: 'other', title: e.label })
+      paths.push({ d: `M ${xa + R + 6} ${ya} L ${xb - R - 6} ${yb}`, style: 'dashed', kind: 'other', title: e.label, pair: [a, b] })
       texts.push({ x: (xa + xb) / 2, y: (ya + yb) / 2 - 6, text: e.label, width: Math.max(60, xb - xa - 2 * R - 12), kind: 'other' })
     } else {
       const top = ya - R - 4, lift = 26
-      paths.push({ d: `M ${xa} ${top} C ${xa} ${top - lift} ${xb} ${top - lift} ${xb} ${top}`, style: 'dashed', kind: 'other', title: e.label })
+      paths.push({ d: `M ${xa} ${top} C ${xa} ${top - lift} ${xb} ${top - lift} ${xb} ${top}`, style: 'dashed', kind: 'other', title: e.label, pair: [a, b] })
       texts.push({ x: (xa + xb) / 2, y: top - 1, text: e.label, width: 120, kind: 'other' })
     }
   }
@@ -646,7 +745,8 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     const cy = rows[u.cRow]
     const barY = cy - R - 34 - u.cLane * TREE.LANE
     const straight = u.hi - u.lo <= 1
-    paths.push({ d: `M ${u.ux} ${uy} V ${straight ? cy - R - 4 : barY - Math.min(round, Math.max(0, barY - uy))}`, style: 'solid', kind: 'child' })
+    const real0 = u.parents.find((p) => !unknown.has(p))
+    paths.push({ d: `M ${u.ux} ${uy} V ${straight ? cy - R - 4 : barY - Math.min(round, Math.max(0, barY - uy))}`, style: 'solid', kind: 'child', pair: real0 && straight ? [real0, u.children[0]] : undefined })
     if (straight) continue
     for (const c of u.children) {
       const cx = xOf(c), top = yOf(c) - R - 4
@@ -658,7 +758,8 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
         Math.abs(dx) < 1
           ? `M ${u.ux} ${barY - r} V ${top}`
           : `M ${u.ux} ${barY - r} Q ${u.ux} ${barY} ${u.ux + s * r} ${barY} H ${cx - s * r} Q ${cx} ${barY} ${cx} ${barY + r} V ${top}`
-      paths.push({ d, style: dashed ? 'dashed' : 'solid', kind: 'child', title: dashed ? 'vermutet' : undefined })
+      const real = u.parents.find((p) => !unknown.has(p))
+      paths.push({ d, style: dashed ? 'dashed' : 'solid', kind: 'child', title: dashed ? 'vermutet' : undefined, pair: real ? [real, c] : undefined })
     }
   }
 
@@ -666,7 +767,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   const nodes = new Map<string, TreeNode>()
   for (const id of ids) {
     const row = rowOf.get(id)!
-    nodes.set(id, { id, x: xOf(id), y: rows[row], row, gen: rowCount - row, unknown: unknown.has(id) || undefined, guest: guests.has(id) || undefined })
+    nodes.set(id, { id, x: xOf(id), y: rows[row], row, gen: rowCount - row, unknown: unknown.has(id) || undefined, guest: guests.has(id) || undefined, children: unknown.has(id) ? childrenOf.get(id) : undefined })
   }
   const maxX = Math.max(...ids.map(xOf)) + TREE.SLOT / 2
   return {
