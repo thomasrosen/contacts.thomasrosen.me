@@ -1,9 +1,11 @@
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Download, History, Star, Trash2, Undo2, Upload } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, ArrowRight, ChevronRight, Download, History, Star, Trash2, TreeDeciduous, Undo2, Upload } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
+import { personInTree } from '@/model/familyTree'
+import { useUi } from '@/state/ui'
 import {
   fieldsFor,
   ORG_ADDABLE,
@@ -187,6 +189,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   const connect = (other: string) => (isOrg ? addDefaultLink(doc, user, other, id) : addDefaultLink(doc, user, id, other))
   return (
     <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${others.length})`}>
+      {!isOrg && <TreeRow id={id} />}
       {others.map(({ other, links, name }) => {
         const ot = getThing(doc, other)
         const sub = personSubInfo(doc, other, ot)
@@ -237,6 +240,28 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
         }}
       />
     </Group>
+  )
+}
+
+/** Part of a family: jump to the person in the family tree, with their generation there. */
+function TreeRow({ id }: { id: string }) {
+  const { doc, openTree } = useApp()
+  const opts = useUi((u) => u.treeOptions)
+  const inTree = personInTree(doc, id, opts)
+  if (!inTree) return null
+  return (
+    <button className={cn(addRowClass, 'py-2')} onClick={() => openTree(id)}>
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] text-white">
+        <TreeDeciduous className="size-3.5" strokeWidth={2.5} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block">Person im Stammbaum anschauen</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {inTree.family.name} · Generation {inTree.gen} von {inTree.generations}
+        </span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+    </button>
   )
 }
 

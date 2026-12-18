@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { MainView, Selection, View } from '@/context'
 import { EMPTY_FILTER, type Filter } from '@/model/filter'
+import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
 
 /*
  * Where the app is (not what is in it): which view is open, the way the sheet took (its history),
@@ -14,6 +15,8 @@ import { EMPTY_FILTER, type Filter } from '@/model/filter'
 
 export type MapCam = { center: [number, number]; zoom: number; bearing: number }
 export type GraphCam = { x: number; y: number; k: number }
+/** where the family tree was looked at, and in which family */
+export type TreeCam = { x: number; y: number; k: number; family: string }
 /** Phone: how far the sheet is pulled up. It never leaves by dragging, only by its X. */
 export type SheetSnap = 'peek' | 'half' | 'full'
 
@@ -31,6 +34,11 @@ type Persisted = {
   graphCamera: GraphCam | null
   statsScroll: number
   listScroll: number
+  /** family tree: someone of the family that is shown (a person id, stays valid as the family grows) */
+  treeAnchor: string
+  /** family tree: also past couples, also dates */
+  treeOptions: TreeOptions
+  treeCamera: TreeCam | null
 }
 
 export type UiState = Persisted & {
@@ -67,7 +75,7 @@ function legacy(): Partial<Persisted> {
   const out: Partial<Persisted> = {}
   try {
     const v = localStorage.getItem('mainView')
-    if (v === 'map' || v === 'stats' || v === 'graph') out.mainView = v
+    if (v === 'map' || v === 'stats' || v === 'graph' || v === 'tree') out.mainView = v
     const f = JSON.parse(localStorage.getItem('filter') ?? 'null')
     if (f) {
       // v2: organisations are hidden in the graph by default
@@ -95,6 +103,9 @@ const defaults: Persisted = {
   graphCamera: null,
   statsScroll: 0,
   listScroll: 0,
+  treeAnchor: '',
+  treeOptions: DEFAULT_TREE_OPTIONS,
+  treeCamera: null,
 }
 
 export const useUi = create<UiState>()(
@@ -136,7 +147,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll }) => ({
+      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera }) => ({
         mainView,
         listOpen,
         view,
@@ -148,6 +159,9 @@ export const useUi = create<UiState>()(
         graphCamera,
         statsScroll,
         listScroll,
+        treeAnchor,
+        treeOptions,
+        treeCamera,
       }),
     },
   ),

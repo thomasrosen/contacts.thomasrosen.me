@@ -1,4 +1,4 @@
-import { BarChart3, Check, Globe2, List, Network, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { BarChart3, Check, Globe2, List, Network, PanelLeftClose, PanelLeftOpen, TreeDeciduous } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp, type MainView } from '@/context'
@@ -10,6 +10,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; hint: string; icon: typ
   { key: 'graph', title: 'Graph', hint: 'Wer mit wem verbunden ist', icon: Network },
   { key: 'map', title: 'Karte', hint: 'Wer wo wohnt und arbeitet', icon: Globe2 },
   { key: 'stats', title: 'Statistik', hint: 'Zahlen und Diagramme zu allen', icon: BarChart3 },
+  { key: 'tree', title: 'Stammbäume', hint: 'Familien über die Generationen', icon: TreeDeciduous },
 ]
 
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
