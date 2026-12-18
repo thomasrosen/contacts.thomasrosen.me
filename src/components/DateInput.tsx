@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { CalendarDays, Check } from 'lucide-react'
-import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { APPROX_YEARS, approxString, daysInMonth, MONTH_NAMES, parseApprox, parseDateParts, toIsoDate, type DateParts } from '@/model/period'
 import { cn } from '@/lib/utils'
 
 /*
- * A date where every part may be left out: day, month and year each get their own small field
- * that can be typed into or picked from a list (with an empty entry to clear it). A calendar
+ * A date where every part may be left out: day, month and year each get their own small field for
+ * digits (empty = not known); the month's name stands on the top edge of its field. A calendar
  * button opens the browser's date picker for an exact date. Optionally a "≈" menu says how
  * approximate the date is, in years after (+) or before (−) it.
  *
@@ -15,105 +14,83 @@ import { cn } from '@/lib/utils'
  * can follow the place of the person.
  */
 
+const yearsText = (n: number) => `${n} ${n === 1 ? 'Jahr' : 'Jahre'}`
+
 type Part = 'd' | 'm' | 'y'
 const DATE_ORDER: Part[] = ['d', 'm', 'y']
 const SEPARATOR = '.'
 
-type Option = { value: string; label: string; hint?: string }
-const EMPTY: Option = { value: '', label: '–', hint: 'leer lassen' }
+/** Three letters of each month, shown above the month field so the number is easy to check. */
+const MONTH_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
 
-const yearsText = (n: number) => `${n} ${n === 1 ? 'Jahr' : 'Jahre'}`
-
-/** One part of the date: a small text field with a list. Commits what it can understand. */
+/** One part of the date: a small field for digits only. Commits what it can understand; empty = left out. */
 function DatePart({
   value,
-  options,
+  digits,
   parse,
   onChange,
   placeholder,
   title,
+  caption,
   className,
   attention,
 }: {
   value?: number
-  options: Option[]
-  /** typed text → the part (undefined = empty), or null while it can't be understood (yet) */
+  /** at most this many digits; a stored value is shown padded with zeros to it ("04") */
+  digits: number
+  /** typed digits → the part (undefined = empty), or null while it can't be understood (yet) */
   parse: (text: string) => number | undefined | null
   onChange: (v: number | undefined) => void
   placeholder: string
   title: string
+  /** tiny text on the top edge of the field (the month's name) */
+  caption?: string
   className?: string
   /** this part is still needed (e.g. the month for a typed day) */
   attention?: boolean
 }) {
-  // what is typed stays local until it leaves the field; the stored part is shown otherwise
+  // what is typed stays as it is until it leaves the field; the stored part is shown otherwise
   const [draft, setDraft] = useState<string | null>(null)
-  const text = draft ?? (value ? String(value) : '')
-  const q = (draft ?? '').trim().toLowerCase()
-  const filtered = !q || (value !== undefined && q === String(value)) ? options : [EMPTY, ...options.filter((o) => o.value && (o.value.startsWith(q.replace(/^0/, '')) || o.hint?.toLowerCase().startsWith(q)))]
+  const text = draft ?? (value ? String(value).padStart(digits, '0') : '')
   return (
-    <Autocomplete
-      value={text}
-      onValueChange={(v) => {
-        setDraft(v)
-        const n = parse(v.trim())
-        if (n !== null && n !== value) onChange(n)
-      }}
-      items={options}
-      filteredItems={filtered}
-      itemToStringValue={(o: Option) => o.value}
-      openOnInputClick
-    >
-      <AutocompleteInput
+    <span className="relative shrink-0">
+      {caption && (
+        <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 text-[9px] leading-none text-muted-foreground">{caption}</span>
+      )}
+      <input
         className={cn(
-          'h-8 min-w-0 shrink-0 rounded-md bg-muted/60 px-1 text-center text-sm tabular-nums outline-none placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-ring/40',
+          'h-8 min-w-0 rounded-md bg-muted/60 px-1 text-center text-sm tabular-nums outline-none placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-ring/40',
           attention && 'ring-2 ring-amber-500/50',
           className,
         )}
-        inputMode="text"
+        inputMode="numeric"
+        maxLength={digits}
         placeholder={placeholder}
         title={title}
+        value={text}
+        onChange={(e) => {
+          const v = e.target.value.replace(/\D/g, '').slice(0, digits)
+          setDraft(v)
+          const n = parse(v)
+          if (n !== null && n !== value) onChange(n)
+        }}
         onBlur={() => setDraft(null)}
       />
-      <AutocompleteContent className="min-w-28">
-        <AutocompleteList>
-          {(o: Option) => (
-            <AutocompleteItem key={o.value || 'empty'} value={o}>
-              <span className={cn('w-8 tabular-nums', !o.value && 'text-muted-foreground')}>{o.label}</span>
-              {o.hint && <span className="flex-1 text-xs text-muted-foreground">{o.hint}</span>}
-              {o.value && String(value) === o.value && <Check className="size-3.5" />}
-            </AutocompleteItem>
-          )}
-        </AutocompleteList>
-      </AutocompleteContent>
-    </Autocomplete>
+    </span>
   )
-}
-
-const DAY_OPTIONS: Option[] = [EMPTY, ...Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))]
-const MONTH_OPTIONS: Option[] = [EMPTY, ...MONTH_NAMES.map((name, i) => ({ value: String(i + 1), label: String(i + 1), hint: name }))]
-const yearOptions = () => {
-  const now = new Date().getFullYear()
-  return [EMPTY, ...Array.from({ length: now + 10 - 1900 + 1 }, (_, i) => ({ value: String(now + 10 - i), label: String(now + 10 - i) }))]
 }
 
 const parseDay = (t: string) => {
   if (!t) return undefined
-  const n = /^\d{1,2}\.?$/.test(t) ? parseInt(t, 10) : NaN
+  const n = parseInt(t, 10)
   return n >= 1 && n <= 31 ? n : null
 }
 const parseMonth = (t: string) => {
   if (!t) return undefined
-  if (/^\d{1,2}\.?$/.test(t)) {
-    const n = parseInt(t, 10)
-    return n >= 1 && n <= 12 ? n : null
-  }
-  // a month name: "mär", "Dezember" (only when it can only be one)
-  const q = t.toLowerCase().replace(/\.$/, '')
-  const hits = MONTH_NAMES.map((name, i) => [name.toLowerCase(), i + 1] as const).filter(([name]) => q.length >= 3 && name.startsWith(q.replace('ae', 'ä')))
-  return hits.length === 1 ? hits[0][1] : null
+  const n = parseInt(t, 10)
+  return n >= 1 && n <= 12 ? n : null
 }
-const parseYear = (t: string) => (!t ? undefined : /^\d{4}$/.test(t) ? Number(t) : null)
+const parseYear = (t: string) => (!t ? undefined : t.length === 4 ? Number(t) : null)
 
 /** Opens the browser's own date picker (a hidden date field) for an exact date. */
 function CalendarButton({ parts, onPick }: { parts: DateParts; onPick: (p: DateParts) => void }) {
@@ -257,7 +234,7 @@ export function DateInput({
       <DatePart
         key="d"
         value={parts.d}
-        options={DAY_OPTIONS}
+        digits={2}
         parse={parseDay}
         onChange={(v) => setPart('d', v)}
         placeholder="TT"
@@ -269,11 +246,12 @@ export function DateInput({
       <DatePart
         key="m"
         value={parts.m}
-        options={MONTH_OPTIONS}
+        digits={2}
+        caption={parts.m ? MONTH_SHORT[parts.m - 1] : undefined}
         parse={parseMonth}
         onChange={(v) => setPart('m', v)}
         placeholder="MM"
-        title={parts.m ? `${MONTH_NAMES[parts.m - 1]} (kann leer bleiben)` : 'Monat (kann leer bleiben): Zahl oder Name'}
+        title={parts.m ? `${MONTH_NAMES[parts.m - 1]} (kann leer bleiben)` : 'Monat (kann leer bleiben)'}
         className="w-[calc(2ch+1rem)]"
         attention={!!waiting && !waiting.m && !!waiting.d}
       />
@@ -282,7 +260,7 @@ export function DateInput({
       <DatePart
         key="y"
         value={parts.y}
-        options={yearOptions()}
+        digits={4}
         parse={parseYear}
         onChange={(v) => setPart('y', v)}
         placeholder={yearPlaceholder}
