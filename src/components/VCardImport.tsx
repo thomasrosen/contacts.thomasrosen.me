@@ -1,7 +1,8 @@
-import { ArrowRight, Check, CircleCheck, Loader2, Plus, Search, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Check, ChevronDown, ChevronRight, ChevronUp, CircleX, ListFilter, Loader2, PanelLeft, Plus, Search, X } from 'lucide-react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { fieldsFor, type FieldDef } from '@/model/fields'
 import { matchesName } from '@/model/filter'
@@ -13,6 +14,7 @@ import { Dot } from './Categories'
 import { LabelInput } from './Fields'
 import { appleGreen, Group } from './Grouped'
 import { ConnectionDialog } from './ConnectionDialog'
+import { DECISIONS, DecisionButtons, DecisionMark, DecisionToggle, type Decision } from './DecisionToggle'
 import { MatchBadge } from './MatchBadge'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { SocialServicePicker } from './SocialServices'
@@ -22,8 +24,8 @@ import { ThingAvatar } from './ThingAvatar'
  * vCard import: every card of the file is shown like the contact editor, with only what it adds.
  * Values can be edited or left out before anything is written; the contact it goes to and every
  * connection come with their best match (badge: green when certain, orange when only likely),
- * a tap on them changes it. Several cards: a list on the left (a sheet on phones), the green
- * arrow marks one as checked and goes to the next, "Alle importieren" writes them all.
+ * a tap on them changes it. Several cards: a list on the left (a sheet on phones) with search and
+ * filter; each card is Ja, Nein or offen, and only the Ja ones are imported.
  */
 
 // ------------------------------------------------------------------ small pieces
@@ -415,141 +417,348 @@ function CardEditor({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => voi
 
 // ------------------------------------------------------------------ the dialog
 
+type Filter = 'all' | Decision
+
+/** „12 Ja · 3 Nein · 9 offen“ as small coloured symbols with numbers */
+function DecisionCounts({ counts }: { counts: Record<Decision, number> }) {
+  return (
+    <span className="flex items-center gap-2.5 text-xs text-muted-foreground tabular-nums">
+      {ORDER.map((d) => (
+          <span key={d.value} className="flex items-center gap-1" title={`${counts[d.value]} ${d.label}`}>
+            <d.Icon className={cn('size-3.5', d.text)} strokeWidth={3} />
+            {counts[d.value]} {d.value === 'open' ? 'offen' : d.label}
+          </span>
+        ))}
+    </span>
+  )
+}
+
+/** Ja · Nein · offen: the order of counts, menu and filter */
+const ORDER = [2, 0, 1].map((i) => DECISIONS[i])
+
+const nextDecision: Record<Decision, Decision> = { open: 'yes', yes: 'no', no: 'open' }
+
 /**
  * One dialog for one or many cards. single: one card into one contact (no list; the green button
- * imports it right away).
+ * imports it right away). Many: every card is Ja, Nein or offen (start), only Ja is imported.
+ * Moving between cards (‹ › or ⌃ ⌄) never decides anything.
  */
 export function VCardImportDialog({ request, single, onClose, onDone }: { request: ImportRequest; single?: boolean; onClose: () => void; onDone: (message: string) => void }) {
   const { doc, user, compact } = useApp()
   const [plans, setPlans] = useState(() => [...request.plans].sort((a, b) => collator.compare(a.card.name, b.card.name)))
+  const [decisions, setDecisions] = useState<Decision[]>(() => plans.map(() => 'open'))
   const [index, setIndex] = useState(0)
-  const [reviewed, setReviewed] = useState<Set<number>>(() => new Set())
   const [listOpen, setListOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [swipe, setSwipe] = useState(0)
+  const [enter, setEnter] = useState<'left' | 'right' | null>(null)
+  const touch = useRef<{ x: number; y: number; id: number; horizontal?: boolean } | null>(null)
   const multi = !single && plans.length > 1
   const plan = plans[index]
 
-  const run = async () => {
-    setBusy(true)
-    onDone(await runImport(doc, user, multi ? plans : [plan]))
-    onClose()
-  }
-  const next = () => {
-    const done = new Set(reviewed).add(index)
-    setReviewed(done)
-    const after = [...plans.keys()].find((i) => i > index && !done.has(i)) ?? [...plans.keys()].find((i) => !done.has(i))
-    if (after !== undefined) setIndex(after)
-  }
-  const go = (i: number) => {
+  const counts = { yes: 0, no: 0, open: 0 } as Record<Decision, number>
+  for (const d of decisions) counts[d]++
+  const q = query.trim().toLowerCase()
+  const targetName = (p: Plan) => (p.target === 'skip' ? 'wird nicht zugeordnet' : p.target === 'new' ? 'neu' : `zu ${displayName(getThing(doc, p.target))}`)
+  const visible = [...plans.keys()].filter(
+    (i) => (filter === 'all' || decisions[i] === filter) && (!q || plans[i].card.name.toLowerCase().includes(q) || targetName(plans[i]).toLowerCase().includes(q)),
+  )
+  // ‹ › walk the list as it is shown (search and filter), also when the current card just left it
+  const prev = visible.filter((i) => i < index).at(-1)
+  const next = visible.find((i) => i > index)
+
+  const decide = (i: number, d: Decision) => setDecisions((ds) => ds.map((x, j) => (j === i ? d : x)))
+  const decideAll = (d: Decision) => setDecisions((ds) => ds.map(() => d))
+  const go = (i: number | undefined) => {
+    if (i === undefined) return
+    setEnter(i > index ? 'right' : 'left')
     setIndex(i)
     setListOpen(false)
   }
+
+  // phone: swipe the card sideways for the next (←) or previous (→) one
+  const swipeable = multi && compact
+  const onTouchDown = (e: PointerEvent) => {
+    if (!swipeable || e.pointerType !== 'touch' || (e.target as HTMLElement).closest('input,textarea,[contenteditable=true],[data-no-swipe]')) return
+    touch.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+  }
+  const onTouchMove = (e: PointerEvent) => {
+    const t = touch.current
+    if (!t || t.id !== e.pointerId) return
+    const dx = e.clientX - t.x
+    const dy = e.clientY - t.y
+    if (t.horizontal === undefined && Math.hypot(dx, dy) > 10) t.horizontal = Math.abs(dx) > Math.abs(dy) * 1.3
+    if (t.horizontal) setSwipe((dx < 0 ? next : prev) === undefined ? dx / 4 : dx)
+  }
+  const onTouchUp = (e: PointerEvent) => {
+    const t = touch.current
+    touch.current = null
+    if (!t?.horizontal) return setSwipe(0)
+    const dx = e.clientX - t.x
+    setSwipe(0)
+    if (dx < -70) go(next)
+    else if (dx > 70) go(prev)
+  }
+
+  const run = async () => {
+    setBusy(true)
+    onDone(await runImport(doc, user, multi ? plans.filter((_, i) => decisions[i] === 'yes') : [plan]))
+    onClose()
+  }
+  const reviewOpen = () => {
+    setConfirm(false)
+    setQuery('')
+    setFilter('open')
+    go(decisions.indexOf('open'))
+  }
+
+  // desktop: ⌃ ⌄ with the arrow keys (not while typing)
+  useEffect(() => {
+    if (!multi || compact) return
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (confirm || (t && (t.closest('input,textarea,[contenteditable=true],[role=menu]') || t.isContentEditable))) return
+      const to = e.key === 'ArrowUp' ? prev : e.key === 'ArrowDown' ? next : undefined
+      if (to === undefined) return
+      e.preventDefault()
+      setIndex(to)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [multi, compact, confirm, prev, next])
+
   const close = (
     <RoundButton title="Schließen" onClick={onClose}>
       <X className="size-5" />
     </RoundButton>
   )
-  const importAll = (
+  const importButton = (wide?: boolean) => (
     <button
-      className={cn('flex h-11 items-center gap-2 rounded-full px-5 text-base font-medium shadow-lg transition active:scale-95 disabled:opacity-60', appleGreen)}
-      onClick={() => (reviewed.size === plans.length ? run() : setConfirm(true))}
-      disabled={busy}
+      className={cn('flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-[15px] font-semibold whitespace-nowrap transition active:scale-95 disabled:opacity-50', appleGreen, wide && 'h-11 px-6 shadow-lg')}
+      onClick={() => setConfirm(true)}
+      disabled={busy || counts.yes === 0}
     >
-      {busy ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" strokeWidth={3} />} Alle importieren
+      {busy ? <Loader2 className="size-5 animate-spin" /> : `${counts.yes} importieren`}
     </button>
   )
 
   const list = (
-    <div className={cn('relative flex min-h-0 flex-col bg-sidebar', compact ? 'absolute inset-0 z-10 pt-[env(safe-area-inset-top)]' : 'w-72 shrink-0 border-r')}>
-      <div className="flex h-16 shrink-0 items-center gap-3 px-3">
-        {compact ? (
-          <RoundButton title="Liste schließen" onClick={() => setListOpen(false)}>
-            <X className="size-5" />
+    <div className={cn('relative flex min-h-0 flex-col bg-sidebar', compact ? 'absolute inset-0 z-10 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]' : 'w-80 shrink-0 border-r')}>
+      <div className="flex shrink-0 items-center gap-3 px-3 pt-3">
+        {close}
+        <DropdownMenu>
+          <DropdownMenuTrigger className="-mx-1.5 min-w-0 flex-1 rounded-lg px-1.5 py-1 text-left hover:bg-sidebar-accent" title="Alle markieren…">
+            <span className="flex items-center gap-1 text-[15px] font-semibold">
+              {plans.length} Kontakte <ChevronDown className="size-4 text-muted-foreground" />
+            </span>
+            <DecisionCounts counts={counts} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-56">
+            {ORDER.map((d) => (
+                <DropdownMenuItem key={d.value} className="py-2" onClick={() => decideAll(d.value)}>
+                  <DecisionMark value={d.value} />
+                  Alle als {d.value === 'open' ? 'offen' : d.label} markieren
+                </DropdownMenuItem>
+              ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {compact && (
+          <RoundButton title="Zurück zum Kontakt" onClick={() => setListOpen(false)}>
+            <ChevronRight className="size-5" />
           </RoundButton>
-        ) : (
-          close
         )}
-        <span className="text-xs text-muted-foreground">
-          {reviewed.size} von {plans.length} angeschaut
-        </span>
+      </div>
+      <div className="flex shrink-0 items-center gap-2 px-3 pt-3 pb-2">
+        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-black/[0.06] px-3 dark:bg-white/10">
+          <Search className="size-4 shrink-0 text-muted-foreground" />
+          <input className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" placeholder="Suchen" value={query} onChange={(e) => setQuery(e.target.value)} />
+          {query && (
+            <button title="Suche leeren" onClick={() => setQuery('')}>
+              <CircleX className="size-4 fill-muted-foreground text-sidebar" />
+            </button>
+          )}
+        </label>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', filter === 'all' ? 'bg-black/[0.06] text-muted-foreground dark:bg-white/10' : 'bg-blue-600 text-white')}
+            title="Filtern"
+          >
+            <ListFilter className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuRadioGroup value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+              <DropdownMenuRadioItem value="all">Alle ({plans.length})</DropdownMenuRadioItem>
+              {ORDER.map((d) => (
+                  <DropdownMenuRadioItem key={d.value} value={d.value}>
+                    <d.Icon className={cn('size-3.5', d.text)} strokeWidth={3} />
+                    {d.value === 'open' ? 'Offen' : d.label} ({counts[d.value]})
+                  </DropdownMenuRadioItem>
+                ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-24">
-        {plans.map((p, i) => {
+        {visible.length === 0 && <p className="px-6 py-8 text-center text-sm text-muted-foreground">Keine Kontakte{q ? ` für „${query.trim()}“` : ''}.</p>}
+        {visible.map((i) => {
+          const p = plans[i]
           const best = p.candidates.find((c) => c.id === p.target)
+          const on = i === index
           return (
-            <button
-              key={i}
-              className={cn('mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 py-2 text-left', i === index ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')}
-              onClick={() => go(i)}
-            >
-              <span className="relative shrink-0">
+            <div key={i} className={cn('mx-1.5 flex items-center rounded-lg', on ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')}>
+              <button className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-left" onClick={() => go(i)}>
                 <CardAvatar card={p.card} size={38} />
-                {reviewed.has(i) && <CircleCheck className={cn('absolute -right-1 -bottom-1 size-[18px] rounded-full fill-[#34C759] text-white ring-2', i === index ? 'ring-blue-600' : 'ring-sidebar')} />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-medium">{p.card.name}</span>
-                <span className={cn('flex items-center gap-1.5 text-xs', i === index ? 'text-white/80' : 'text-muted-foreground')}>
-                  {best && best.score < 1 && <span className="size-1.5 shrink-0 rounded-full bg-orange-500" title="unsicher" />}
-                  <span className="truncate">{p.target === 'skip' ? 'wird nicht importiert' : p.target === 'new' ? 'neu' : `zu ${displayName(getThing(doc, p.target))}`}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-medium">{p.card.name}</span>
+                  <span className={cn('flex items-center gap-1.5 text-xs', on ? 'text-white/80' : 'text-muted-foreground')}>
+                    {best && best.score < 1 && <span className="size-1.5 shrink-0 rounded-full bg-orange-500" title="unsicher" />}
+                    <span className="truncate">{targetName(p)}</span>
+                  </span>
                 </span>
-              </span>
-            </button>
+              </button>
+              <button
+                className="flex size-10 shrink-0 items-center justify-center"
+                title={`${DECISIONS.find((d) => d.value === decisions[i])!.label} – antippen zum Ändern`}
+                onClick={() => decide(i, nextDecision[decisions[i]])}
+              >
+                <DecisionMark value={decisions[i]} className={cn(on && 'ring-2 ring-white', on && decisions[i] === 'open' && 'border-white text-white')} />
+              </button>
+            </div>
           )
         })}
       </div>
-      {!compact && <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center [&>*]:pointer-events-auto">{importAll}</div>}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] flex justify-center [&>*]:pointer-events-auto">{importButton(true)}</div>
     </div>
   )
 
+  const position = `${index + 1} von ${plans.length}`
+
   return (
-    <SheetDialog onOpenChange={(o) => !o && !busy && onClose()} label="vCard importieren" className={multi ? 'sm:max-w-4xl' : undefined}>
+    <SheetDialog onOpenChange={(o) => !o && !busy && onClose()} label="vCard importieren" className={multi ? 'sm:max-w-5xl' : undefined}>
       {multi && (!compact || listOpen) && list}
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <SheetHeader
-          left={multi && !compact ? undefined : close}
-          title={plan.card.name}
-          subtitle={multi ? `${index + 1} von ${plans.length}` : 'vCard importieren'}
-          onTitleClick={multi && compact ? () => setListOpen(true) : undefined}
-          right={
-            multi ? (
-              <RoundButton green title="Angeschaut, weiter" onClick={next}>
-                <ArrowRight className="size-5" strokeWidth={3} />
-              </RoundButton>
-            ) : (
+        {!multi ? (
+          <SheetHeader
+            left={close}
+            title={plan.card.name}
+            subtitle="vCard importieren"
+            right={
               <RoundButton green title="Übernehmen" onClick={run} disabled={busy}>
                 {busy ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" strokeWidth={3} />}
               </RoundButton>
-            )
-          }
-        />
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <CardEditor key={index} plan={plan} onChange={(p) => setPlans((ps) => ps.map((x, i) => (i === index ? p : x)))} />
+            }
+          />
+        ) : compact ? (
+          <div className="flex h-16 shrink-0 items-center gap-2 px-3">
+            <button className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full text-left active:opacity-70" onClick={() => setListOpen(true)} title="Liste öffnen">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background shadow-xs dark:bg-muted">
+                <PanelLeft className="size-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{plan.card.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{position}</span>
+              </span>
+            </button>
+            {importButton()}
+          </div>
+        ) : (
+          <div className="flex h-16 shrink-0 items-center gap-3 px-4">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{plan.card.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">{position}</span>
+            </span>
+            <DecisionToggle value={decisions[index]} onChange={(d) => decide(index, d)} className="w-64" />
+            <RoundButton title="Vorheriger (↑)" onClick={() => go(prev)} disabled={prev === undefined}>
+              <ChevronUp className="size-5" />
+            </RoundButton>
+            <RoundButton title="Nächster (↓)" onClick={() => go(next)} disabled={next === undefined}>
+              <ChevronDown className="size-5" />
+            </RoundButton>
+          </div>
+        )}
+        {multi && compact && (
+          <div className="mx-4 mb-1 flex h-1 shrink-0 overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10" title={`${counts.yes} Ja · ${counts.no} Nein · ${counts.open} offen`}>
+            <span className="bg-[#34C759] transition-[width] dark:bg-[#30D158]" style={{ width: `${(100 * counts.yes) / plans.length}%` }} />
+            <span className="bg-[#FF3B30] transition-[width] dark:bg-[#FF453A]" style={{ width: `${(100 * counts.no) / plans.length}%` }} />
+          </div>
+        )}
+        <div
+          className={cn('min-h-0 flex-1 overflow-x-hidden overflow-y-auto', swipeable && 'touch-pan-y pb-32')}
+          onPointerDown={onTouchDown}
+          onPointerMove={onTouchMove}
+          onPointerUp={onTouchUp}
+          onPointerCancel={() => {
+            touch.current = null
+            setSwipe(0)
+          }}
+        >
+          <div
+            key={index}
+            className={cn(!swipe && 'transition-transform duration-200', enter && 'animate-in fade-in-0 duration-200', enter === 'right' && 'slide-in-from-right-10', enter === 'left' && 'slide-in-from-left-10')}
+            style={swipe ? { transform: `translateX(${swipe}px) rotate(${swipe / 60}deg)`, opacity: 1 - Math.min(0.5, Math.abs(swipe) / 600) } : undefined}
+          >
+            <CardEditor plan={plan} onChange={(p) => setPlans((ps) => ps.map((x, i) => (i === index ? p : x)))} />
+          </div>
         </div>
-        {multi && compact && <div className="absolute right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))]">{importAll}</div>}
+        {multi && compact && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-muted via-muted/80 to-transparent pt-10 pb-[calc(1rem+env(safe-area-inset-bottom))] dark:from-background dark:via-background/80 [&>*]:pointer-events-auto">
+            <DecisionButtons value={decisions[index]} onChange={(d) => decide(index, d)} />
+          </div>
+        )}
       </div>
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Wirklich alle importieren?</DialogTitle>
-            <DialogDescription>
-              Du hast {plans.length - reviewed.size} von {plans.length} Kontakten noch nicht überprüft. Sie werden so importiert, wie sie gerade zugeordnet sind.
-            </DialogDescription>
+            <DialogTitle>
+              {counts.yes} {counts.yes === 1 ? 'Kontakt' : 'Kontakte'} importieren?
+            </DialogTitle>
           </DialogHeader>
-          <DialogFooter>
-            <Button variant="secondary" onClick={() => setConfirm(false)}>
-              Nein
-            </Button>
+          <ul className="grid gap-2.5 text-sm">
+            {counts.open > 0 && (
+              <li className="flex items-start gap-2.5">
+                <DecisionMark value="open" />
+                <span>
+                  <b>{counts.open} noch offen.</b> Die hast du noch nicht entschieden, sie werden nicht importiert.
+                </span>
+              </li>
+            )}
+            {counts.no > 0 && (
+              <li className="flex items-start gap-2.5">
+                <DecisionMark value="no" />
+                <span>
+                  <b>{counts.no} mit Nein</b> werden nicht importiert.
+                </span>
+              </li>
+            )}
+            <li className="flex items-start gap-2.5">
+              <DecisionMark value="yes" />
+              <span>
+                <b>{counts.yes} mit Ja</b> {counts.yes === 1 ? 'wird' : 'werden'} importiert.
+              </span>
+            </li>
+          </ul>
+          <div className="grid gap-2 pt-2">
             <Button
-              className={appleGreen}
+              className={cn('h-11 rounded-full text-[15px]', appleGreen)}
               onClick={() => {
                 setConfirm(false)
                 void run()
               }}
             >
-              Ja, alle importieren
+              {counts.yes} importieren
             </Button>
-          </DialogFooter>
+            {counts.open > 0 && (
+              <Button variant="secondary" className="h-11 rounded-full text-[15px]" onClick={reviewOpen}>
+                Die {counts.open} offenen anschauen
+              </Button>
+            )}
+            <Button variant="ghost" className="h-11 rounded-full text-[15px]" onClick={() => setConfirm(false)}>
+              Abbrechen
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </SheetDialog>
