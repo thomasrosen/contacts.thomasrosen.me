@@ -76,7 +76,7 @@ function LanguagePicker({ tag, custom, onPick, autoFocus }: { tag: string; custo
   )
 }
 
-function LevelPicker({ value, onChange }: { value: string; onChange: (key: string) => void }) {
+export function LevelPicker({ value, onChange }: { value: string; onChange: (key: string) => void }) {
   const label = LEVELS.find((l) => l.key === value)?.label ?? value
   return (
     <DropdownMenu>
