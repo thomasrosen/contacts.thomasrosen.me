@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { countryName, partsOf, type AddressParts } from './address'
 import { KIND, type YProp } from './schema'
+import { languageLabel, LEVEL_FIELD } from './languages'
 import { collator, displayName, liveThings, propsOf, propValue, val } from './ops'
 
 /*
@@ -11,6 +12,7 @@ import { collator, displayName, liveThings, propsOf, propValue, val } from './op
 
 export type Bucket = { key: string; label: string; ids: string[] }
 export type PlaceBucket = Bucket & { parts: AddressParts }
+export type LanguageBucket = Bucket & { tag: string; custom: string; native: string[] }
 
 /**
  * Generations as the Pew Research Center defines them (Greatest to Gen Z, 2019). Pew names no
@@ -172,8 +174,35 @@ export function computeDashboard(doc: Y.Doc, ids?: Set<string>, today = new Date
     allNames.set(key, n)
   }
 
+  // ---------------------------------------------------------------- languages
+  // every person once per language (several levels are one language); native ones apart
+  const languages = new Map<string, LanguageBucket>()
+  const perPerson: number[] = []
+  let withLanguage = 0
+  for (const [id, t] of persons) {
+    const mine = new Set<string>()
+    for (const [, p] of propsOf(t, 'lang')) {
+      const tag = propValue(p).trim()
+      if (!tag) continue
+      const custom = String(p.get('label') ?? '').trim()
+      const key = `${tag.toLowerCase()}|${custom}`
+      const b = languages.get(key) ?? { key, label: languageLabel(tag, custom), tag, custom, ids: [], native: [] }
+      if (!b.ids.includes(id)) b.ids.push(id)
+      if (p.get(LEVEL_FIELD) === 'native' && !b.native.includes(id)) b.native.push(id)
+      languages.set(key, b)
+      mine.add(key)
+    }
+    if (mine.size) withLanguage++
+    perPerson[mine.size] = (perPerson[mine.size] ?? 0) + 1
+  }
+  const languageCounts: Bucket[] = []
+  for (let n = 1; n < perPerson.length; n++) languageCounts.push({ key: String(n), label: String(n), ids: persons.filter(([, t]) => new Set(propsOf(t, 'lang').map(([, p]) => `${propValue(p).trim().toLowerCase()}|${String(p.get('label') ?? '').trim()}`).filter((k) => !k.startsWith('|'))).size === n).map(([id]) => id) })
+
   return {
     persons: persons.length,
+    languages: sortBuckets(languages),
+    languageCounts,
+    withLanguage,
     cities: sortBuckets(cities),
     countries: sortBuckets(countries),
     withPlace,

@@ -6,7 +6,7 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { facetParts, type AdrFacet } from '@/model/address'
-import { computeDashboard, type Bucket, type PlaceBucket } from '@/model/dashboard'
+import { computeDashboard, type Bucket, type PlaceBucket, type LanguageBucket } from '@/model/dashboard'
 import { collator, displayName, getThing, isDeleted, kindOf, liveCategories, liveLinks, liveThings, linksOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { ALL_SCOPE, computeStats, scopeOf, type StatsScope } from '@/model/stats'
@@ -155,6 +155,32 @@ function PlaceList({ items, facet, limit = 6 }: { items: PlaceBucket[]; facet: A
             className="min-w-0 truncate text-left underline decoration-foreground/20 underline-offset-[3px] hover:decoration-foreground"
             title={`Alle, die in ${b.label} gelebt haben`}
             onClick={() => select({ kind: 'adr', facet, parts: facetParts(facet, b.parts) })}
+          >
+            {b.label}
+          </button>
+        ),
+      }))}
+    />
+  )
+}
+
+/** Languages: the name opens everyone who speaks it in the side panel. */
+function LanguageList({ items, limit = 6 }: { items: LanguageBucket[]; limit?: number }) {
+  const { select } = useApp()
+  if (!items.length) return <Empty>Noch keine Sprachen eingetragen.</Empty>
+  return (
+    <BarList
+      limit={limit}
+      items={items.map((b) => ({
+        key: b.key,
+        value: b.ids.length,
+        sub: b.native.length ? `${fmt(b.native.length)} als Muttersprache` : undefined,
+        label: (
+          <button
+            type="button"
+            className="min-w-0 truncate text-left underline decoration-foreground/20 underline-offset-[3px] hover:decoration-foreground"
+            title={`Alle, die ${b.label} sprechen`}
+            onClick={() => select({ kind: 'lang', tag: b.tag, custom: b.custom || undefined })}
           >
             {b.label}
           </button>
@@ -645,6 +671,20 @@ export function Dashboard() {
             <p className="mb-4 break-inside-avoid px-1 text-xs leading-relaxed text-muted-foreground">
               Gezählt wird jede Person einmal pro Ort, an dem sie gewohnt hat, aufgewachsen oder geboren ist (Arbeitsadressen nicht). {fmt(d.withPlace)} von{' '}
               {fmt(d.persons)} Personen haben so eine Adresse.
+            </p>
+          </Group>
+
+          <Group title="Sprachen">
+            <Card title="Sprachen und Dialekte" meta={`${fmt(d.languages.length)} ${d.languages.length === 1 ? 'Sprache' : 'Sprachen'}`}>
+              <LanguageList items={d.languages} />
+            </Card>
+            {d.languageCounts.length > 0 && (
+              <Card title="Sprachen pro Person" meta={people(d.withLanguage)}>
+                <Columns items={d.languageCounts} short={(b) => b.label} />
+              </Card>
+            )}
+            <p className="mb-4 break-inside-avoid px-1 text-xs leading-relaxed text-muted-foreground">
+              Jede Person zählt einmal pro Sprache, egal wie viele Stufen eingetragen sind. {fmt(d.withLanguage)} von {fmt(d.persons)} Personen haben eine Sprache.
             </p>
           </Group>
 
