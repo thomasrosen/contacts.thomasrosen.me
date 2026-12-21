@@ -90,7 +90,7 @@ function applyDraft(doc: Y.Doc, user: string, draft: Y.Doc, templateId: string, 
   })
 }
 
-/** Everyone chosen, overlapping a little: in two staggered rows from four on (five: three above two), the rest as "+N". */
+/** Everyone chosen, side by side without overlapping: from four on in two staggered rows (five: three above two, the lower row in the gaps), the rest as "+N". */
 export function AvatarCluster({ ids, size = 56, max = 8 }: { ids: string[]; size?: number; max?: number }) {
   const { doc, clickThing } = useApp()
   const shown = ids.length > max ? ids.slice(0, max - 1) : ids
@@ -98,13 +98,15 @@ export function AvatarCluster({ ids, size = 56, max = 8 }: { ids: string[]; size
   const cells: (string | number)[] = rest ? [...shown, rest] : shown
   const perRow = cells.length <= 3 ? cells.length : Math.ceil(cells.length / 2)
   const rows = [cells.slice(0, perRow), cells.slice(perRow)].filter((r) => r.length)
-  const overlap = Math.round(size * 0.22)
+  const gap = Math.round(size * 0.1)
+  // honeycomb: the lower row sits in the gaps of the upper one (as long as the upper one, it moves half a step), as close as the circles allow
+  const rowStep = Math.ceil(((size + gap) * Math.sqrt(3)) / 2)
   return (
     <div className="flex flex-col items-center">
       {rows.map((row, ri) => (
-        <div key={ri} className="flex justify-center" style={{ marginTop: ri ? -overlap : 0 }}>
-          {row.map((c, i) => (
-            <div key={typeof c === 'string' ? c : 'rest'} className="relative rounded-full transition hover:z-10 hover:scale-110" style={{ marginLeft: i ? -overlap : 0 }}>
+        <div key={ri} className="flex justify-center" style={{ gap, marginTop: ri ? rowStep - size : 0, translate: ri && row.length === rows[0].length ? `${(size + gap) / 2}px` : undefined }}>
+          {row.map((c) => (
+            <div key={typeof c === 'string' ? c : 'rest'} className="relative rounded-full transition hover:z-10 hover:scale-110">
               {typeof c === 'string' ? (
                 <button className="block rounded-full" title={displayName(getThing(doc, c))} onClick={() => clickThing(c, false)}>
                   <ThingAvatar thing={getThing(doc, c)} size={size} />
