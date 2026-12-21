@@ -302,10 +302,12 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     if (!geoReady) return
     const { nodeIds, pairs, degree, label, anchors, weightOf, mode } = data
     const font = st.colors.font
-    // the last picture of this kind of grouping: the one on screen, else the one remembered
-    const mem = lastIslands.current?.mode === mode && st.nodes.size ? null : loadMemory(mode)
-    const previous: [string, number, number][] = mem ? mem.positions : [...st.nodes.values()].map((n) => [n.id, n.x ?? 0, n.y ?? 0])
-    const previousIslands = mem ? mem.islands : (lastIslands.current?.islands ?? [])
+    // the last picture of this kind of grouping: the one on screen, else the one remembered,
+    // else none (a new kind of grouping starts fresh, groups placed like on a map)
+    const onScreen = lastIslands.current?.mode === mode && st.nodes.size > 0
+    const mem = onScreen ? null : loadMemory(mode)
+    const previous: [string, number, number][] = onScreen ? [...st.nodes.values()].map((n) => [n.id, n.x ?? 0, n.y ?? 0]) : (mem?.positions ?? [])
+    const previousIslands = onScreen ? lastIslands.current!.islands : (mem?.islands ?? [])
     // where people live: mean of their current addresses on the map (if the map knows them)
     const geo: [string, number, number][] = []
     for (const id of nodeIds) {

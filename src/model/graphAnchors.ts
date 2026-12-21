@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { countryName, partsOf } from './address'
 import { GENERATIONS, parseBirthday } from './dashboard'
+import { languageLabel } from './languages'
 import { kindOf, orgLinksOf, propsOf, propValue, val } from './ops'
 import { getRoots, KIND } from './schema'
 
@@ -110,7 +111,7 @@ export function traitAnchors(doc: Y.Doc, visible: Set<string>, enabled: Iterable
     }
     for (const [, p] of propsOf(t, 'lang')) {
       const code = propValue(p).trim()
-      if (code) add('language', code.toLowerCase(), languageName(code), id)
+      if (code) add('language', code.toLowerCase(), languageLabel(code, String(p.get('label') ?? '')), id)
     }
     for (const [, p] of propsOf(t, 'social')) {
       const platform = String(p.get('label') ?? '').trim()
@@ -123,22 +124,6 @@ export function traitAnchors(doc: Y.Doc, visible: Set<string>, enabled: Iterable
     .map(([id, a]) => ({ id, label: a.label, weight: (a.weight * Math.log(N / a.members.size)) / Math.log(N), members: [...a.members].sort() }))
     .filter((a) => a.members.length >= 2 && a.weight >= 0.005)
     .sort((x, y) => (x.id < y.id ? -1 : 1))
-}
-
-const languageNames = (() => {
-  try {
-    return new Intl.DisplayNames(['de'], { type: 'language' })
-  } catch {
-    return null
-  }
-})()
-/** A language tag ("de", "ksh", "de-AT") → its German name ("Deutsch", "Kölsch", "Österreichisches Deutsch"). */
-export function languageName(code: string) {
-  try {
-    return languageNames?.of(code) ?? code
-  } catch {
-    return code
-  }
 }
 
 export function graphAnchors(doc: Y.Doc, visible: Set<string>): GraphAnchor[] {

@@ -45,6 +45,8 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
   url: { key: 'url', label: 'Webseite', input: 'url', labels: [...HOME_WORK.slice(0, 2), 'Blog', 'Sonstige'], placeholder: 'https://' },
   adr: { key: 'adr', label: 'Adresse', input: 'text', labels: ['Lived', 'Work', 'Born', 'Grew-Up'], ownLabelsOnly: true, placeholder: 'Straße, PLZ Ort' },
   date: { key: 'date', label: 'Datum', input: 'date', labels: ['Geburtstag', 'Jahrestag', 'Hochzeitstag', 'Todestag'] },
+  // value: BCP 47 tag ("de", "ksh", "de-AT"); levels with dates in `levels` (see languages.ts)
+  lang: { key: 'lang', label: 'Sprache', input: 'text', vcard: 'LANG' },
   note: { key: 'note', label: 'Notiz', input: 'note' },
 }
 
@@ -52,7 +54,7 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
 export const PERSON_NAME_KEYS = ['prefix', 'givenName', 'additionalName', 'familyName', 'suffix', 'nickname']
 export const PERSON_NAME_ALWAYS = ['givenName', 'familyName', 'nickname']
 /** Labelled list sections, in this order (the same order as the add buttons above the notes). */
-export const PERSON_LIST_KEYS = ['social', 'tel', 'email', 'adr', 'url', 'date', 'org', 'title']
+export const PERSON_LIST_KEYS = ['social', 'tel', 'email', 'adr', 'url', 'date', 'lang', 'org', 'title']
 export const PERSON_LIST_ALWAYS: string[] = []
 /**
  * Company/position (vCard ORG/TITLE) are no longer offered: people are linked to organisations
@@ -63,7 +65,7 @@ export const PERSON_LEGACY_KEYS = ['org', 'title']
  * Offered under "Feld hinzufügen", in groups (names, ways to reach someone, dates, note);
  * organisations are added under "Experience".
  */
-export const PERSON_ADDABLE = [['nickname', 'additionalName', 'prefix', 'suffix'], ['adr', 'tel', 'email', 'social', 'url'], ['date'], ['note']]
+export const PERSON_ADDABLE = [['nickname', 'additionalName', 'prefix', 'suffix'], ['adr', 'tel', 'email', 'social', 'url'], ['date', 'lang'], ['note']]
 /** "… hinzufügen" buttons right above the notes, always there (they invite filling these in). */
 export const PERSON_QUICK_ADD = ['social', 'tel', 'email', 'adr']
 

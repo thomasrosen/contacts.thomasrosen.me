@@ -66,6 +66,7 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
     else if (key === 'tel') labelled('TEL', label, value)
     else if (key === 'email') labelled('EMAIL', label, value)
     else if (key === 'url') labelled('URL', label, value)
+    else if (key === 'lang') lines.push(`LANG:${value}`)
     else if (key === 'social') lines.push(`X-SOCIALPROFILE;TYPE=${(label || 'other').toLowerCase().replace(/[^a-z0-9-]/g, '')}:${esc(value)}`)
     else if (key === 'date') {
       // a date without day or month ("1950", "1950-03", "--03") has no place in a vCard 3.0
