@@ -8,31 +8,41 @@
  *
  * Other dates (a birthday …) may also leave out the year: "--10-04" or "--10" (as in vCard).
  *
- * Any date can be approximate, stored next to it as a signed whole number of years (`approx`,
- * see APPROX_YEARS; none = exact): "+5" = the real date lies up to 5 years after the given one,
- * "-5" = up to 5 years before it. Older data stored the number without a sign; it then meant
- * "later" for a start and "earlier" for an end (see parseApprox).
+ * Any date can be approximate, stored next to it as whole years (`approx`, see APPROX_YEARS;
+ * none = exact): "+5" = the real date lies up to 5 years after the given one, "-5" = up to 5 years
+ * before it, "+2/-5" = between 5 years before and 2 years after it. Older data stored the number
+ * without a sign; it then meant "later" for a start and "earlier" for an end (see parseApprox).
  */
 
 /** The steps offered for "up to … years later / earlier". */
 export const APPROX_YEARS = [1, 2, 5, 10, 15, 20, 25, 50, 100]
 
+/** How approximate a date is: the real one lies up to `later` years after and up to `earlier` years before it. */
+export type Approx = { later: number; earlier: number }
+export const EXACT: Approx = { later: 0, earlier: 0 }
+export const isApprox = (a?: Approx) => !!a && (a.later > 0 || a.earlier > 0)
+
 /**
- * Signed years from a stored `approx` (0 = exact). `unsigned`: the direction of a number stored
- * without a sign (+1 later, -1 earlier), from before both directions were possible.
+ * Years from a stored `approx` ("+2", "-5", "+2/-5"; '' = exact). `unsigned`: the direction of a
+ * number stored without a sign (+1 later, -1 earlier), from before both directions were possible.
  */
-export const parseApprox = (s: string | undefined, unsigned: 1 | -1 = 1) => {
-  const t = (s ?? '').trim().replace('−', '-')
-  const n = Math.round(Number(t))
-  if (!Number.isFinite(n) || !n) return 0
-  return /^[+-]/.test(t) ? n : n * unsigned
+export const parseApprox = (s: string | undefined, unsigned: 1 | -1 = 1): Approx => {
+  const out = { ...EXACT }
+  for (const part of (s ?? '').replace(/−/g, '-').replace(/\s/g, '').split('/')) {
+    const n = Math.round(Number(part))
+    if (!part || !Number.isFinite(n) || !n) continue
+    const signed = /^[+-]/.test(part) ? n : n * unsigned
+    if (signed > 0) out.later = signed
+    else out.earlier = -signed
+  }
+  return out
 }
 
-/** Stored form of signed approx years: "+5", "-5", or '' when exact. */
-export const approxString = (n: number) => (n > 0 ? `+${n}` : n < 0 ? String(n) : '')
+/** Stored form: "+5", "-5", "+2/-5", or '' when exact. */
+export const approxString = (a: Approx) => [a.later ? `+${a.later}` : '', a.earlier ? `-${a.earlier}` : ''].filter(Boolean).join('/')
 
-/** Approximation in years of the start and the end of a period (0 = exact; + later, − earlier). */
-export type PeriodApprox = { start?: number; end?: number }
+/** Approximation of the start and the end of a period. */
+export type PeriodApprox = { start?: Approx; end?: Approx }
 
 /** The known parts of a date; any of them may be missing. */
 export type DateParts = { y?: number; m?: number; d?: number }
@@ -110,12 +120,14 @@ export function formatDuration(months: number) {
 
 /**
  * A date that may be approximate: "2010", "2010…2015" when it lies up to 5 years after it (+5),
- * "2001…2026" when up to 25 years before (−25). The span can be kept within `[min, max]` years.
+ * "2001…2026" when up to 25 years before (−25), "2005…2012" for +2/−5. The span can be kept
+ * within `[min, max]` years.
  */
-export function formatApproxDate(p: PartialDate, years = 0, min = -Infinity, max = Infinity) {
-  if (years > 0) return `${formatPartialDate(p)}…${Math.max(p.y, Math.min(p.y + years, max))}`
-  if (years < 0) return `${Math.min(p.y, Math.max(p.y + years, min))}…${formatPartialDate(p)}`
-  return formatPartialDate(p)
+export function formatApproxDate(p: PartialDate, a: Approx = EXACT, min = -Infinity, max = Infinity) {
+  const lo = Math.min(p.y, Math.max(p.y - a.earlier, min))
+  const hi = Math.max(p.y, Math.min(p.y + a.later, max))
+  if (lo === p.y && hi === p.y) return formatPartialDate(p)
+  return `${lo < p.y ? lo : formatPartialDate(p)}…${hi > p.y ? hi : formatPartialDate(p)}`
 }
 
 const shiftYears = (p: PartialDate, years: number): PartialDate => ({ ...p, y: p.y + years })
@@ -128,14 +140,14 @@ const shiftYears = (p: PartialDate, years: number): PartialDate => ({ ...p, y: p
 export function formatPeriod(startIso: string, endIso: string, approx: PeriodApprox = {}) {
   const start = parsePartialDate(startIso), end = parsePartialDate(endIso)
   if (!start && !end) return ''
-  const as = start ? approx.start ?? 0 : 0, ae = end ? approx.end ?? 0 : 0
+  const as = (start && approx.start) || EXACT, ae = (end && approx.end) || EXACT
   const range = start
-    ? `${formatApproxDate(start, as, -Infinity, (end ? shiftYears(end, Math.max(ae, 0)) : nowPartial()).y)} – ${end ? formatApproxDate(end, ae, shiftYears(start, Math.min(as, 0)).y) : 'heute'}`
+    ? `${formatApproxDate(start, as, -Infinity, (end ? shiftYears(end, ae.later) : nowPartial()).y)} – ${end ? formatApproxDate(end, ae, shiftYears(start, -as.earlier).y) : 'heute'}`
     : `bis ${formatApproxDate(end!, ae)}`
   // longest possible: from the earliest start to the latest end
-  const months = durationMonths(start && shiftYears(start, Math.min(as, 0)), end && shiftYears(end, Math.max(ae, 0)))
+  const months = durationMonths(start && shiftYears(start, -as.earlier), end && shiftYears(end, ae.later))
   if (months === null) return range
-  const bound = as || ae ? 'bis zu ' : ''
+  const bound = isApprox(as) || isApprox(ae) ? 'bis zu ' : ''
   return `${range} · ${bound}${formatDuration(months)}`
 }
 
