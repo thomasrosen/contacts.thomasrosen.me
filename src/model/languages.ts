@@ -184,10 +184,24 @@ export function knownName(tag: string): string {
 export function languageLabel(tag: string, custom?: string): string {
   if (custom?.trim()) return custom.trim()
   const known = knownName(tag)
-  if (known) return known
   const base = tag.split('-x-')[0]
-  const baseName = base !== tag ? knownName(base) : ''
-  return baseName ? `${baseName} (${tag.split('-x-')[1]})` : tag
+  const name = known || (base !== tag && knownName(base) ? `${knownName(base)} (${tag.split('-x-')[1]})` : tag)
+  // a dialect or regional language says which language it belongs to: "Kölsch (Deutsch)"
+  const primary = tag.split('-')[0]
+  const parent = PARENT[tag] ?? (tag.includes('-x-') && known ? (PARENT[primary] ?? primary) : '')
+  const parentName = parent && parent !== 'und' ? knownName(parent) : ''
+  return parentName && !name.includes(parentName) ? `${name} (${parentName})` : name
+}
+
+/** The language that a dialect or regional language with a code of its own belongs to. */
+const PARENT: Record<string, string> = {
+  ...Object.fromEntries(['gsw', 'bar', 'ksh', 'nds', 'sxu', 'pfl', 'swg', 'sli', 'vmf', 'wae'].map((t) => [t, 'de'])),
+  ...Object.fromEntries(['arz', 'ary', 'arq', 'apc', 'afb'].map((t) => [t, 'ar'])),
+  ...Object.fromEntries(['yue', 'nan', 'hak', 'wuu'].map((t) => [t, 'zh'])),
+  ...Object.fromEntries(['scn', 'nap', 'vec', 'lij', 'lmo', 'pms'].map((t) => [t, 'it'])),
+  ext: 'es',
+  ckb: 'ku',
+  kmr: 'ku',
 }
 
 /** A typed tag, cleaned up ("DE-at" → "de-AT"), or '' if it isn't one. */
@@ -220,8 +234,8 @@ export const LANGUAGES: LanguageOption[] = (() => {
   const seen = new Set<string>()
   const out: LanguageOption[] = []
   for (const tag of [...ISO_639_1, ...MORE, ...Object.keys(DIALECTS)]) {
-    const name = knownName(tag)
-    if (!name || seen.has(tag)) continue
+    if (!knownName(tag) || seen.has(tag)) continue
+    const name = languageLabel(tag)
     seen.add(tag)
     out.push({ tag, name })
   }

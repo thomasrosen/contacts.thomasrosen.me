@@ -21,7 +21,6 @@ function SpeakerRow({ s, showLanguage, onOpen }: { s: Speaker; showLanguage?: bo
           {s.entries.map((p, i) => (
             <li key={i} className={cn('relative', s.entries.length > 1 && 'pb-1.5 pl-5 last:pb-0')}>
               {s.entries.length > 1 && <span className={cn('absolute top-1.5 left-0.5 size-2 rounded-full', i === 0 ? 'bg-primary' : 'bg-muted-foreground/40')} />}
-              {s.entries.length > 1 && i < s.entries.length - 1 && <span className="absolute top-4 bottom-0 left-[6.5px] w-px bg-border" />}
               <LevelLine
                 language={showLanguage ? languageLabel(propValue(p).trim(), String(p.get('label') ?? '')) : ''}
                 level={levelOf(p)}
