@@ -11,16 +11,19 @@ import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { personColor, textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
-import { categoryOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
+import { categoryOf, propsOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
-import { categoryWeight, graphAnchors } from '@/model/graphAnchors'
+import { ALL_TRAITS, categoryWeight, graphAnchors, traitAnchors, TRAITS, type TraitKey } from '@/model/graphAnchors'
 import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
 import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
-import { boxOf, computeLayout, dragSimulation, fitView, radius, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
+import { boxOf, computeLayout, dragSimulation, fitView, radius, type IslandMemory, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
+import { loadGeo } from '@/model/geoCache'
+import { placeOf } from '@/model/geoPeople'
+import { partsOf } from '@/model/address'
 
 type Node = LayoutNode
 /** One drawn line per category between two nodes (direction relative to a → b). */
@@ -37,7 +40,9 @@ const MIN_ZOOM = 0.03
 export type CatMode = 'hidden' | 'normal' | 'prominent'
 /** lines of core members: as all others, faint (until emphasised), or hidden (until emphasised) */
 export type CoreLines = 'normal' | 'faint' | 'hidden'
-type GraphView = { cats: Record<string, CatMode>; coreLines?: CoreLines; groupNames?: boolean; v?: number }
+/** how groups are formed: by connections (with a few shared traits), or by connections and all traits */
+export type Grouping = 'links' | 'traits'
+type GraphView = { cats: Record<string, CatMode>; coreLines?: CoreLines; groupNames?: boolean; grouping?: Grouping; traitsOff?: TraitKey[]; v?: number }
 /** Bump to reset the saved per-category modes once (v2: everything "Hervor" by default). */
 const VIEW_VERSION = 2
 const loadView = (): GraphView => {
@@ -51,6 +56,29 @@ const loadView = (): GraphView => {
 }
 
 const saveCamera = throttledSave('graphCamera')
+
+/**
+ * The last layout of each kind of grouping on this device (positions and groups), so the next
+ * one starts from it, also after a reload or a switch to another view: groups stay where they
+ * were instead of the picture being laid out (and turned) anew.
+ */
+type LayoutMemory = { positions: [string, number, number][]; islands: IslandMemory[] }
+const memoryKey = (mode: string) => 'graphLayout:' + mode
+const loadMemory = (mode: string): LayoutMemory | null => {
+  try {
+    const m = JSON.parse(localStorage.getItem(memoryKey(mode)) ?? 'null')
+    return m && Array.isArray(m.positions) && Array.isArray(m.islands) ? m : null
+  } catch {
+    return null
+  }
+}
+const saveMemory = (mode: string, m: LayoutMemory) => {
+  try {
+    localStorage.setItem(memoryKey(mode), JSON.stringify({ positions: m.positions.map(([id, x, y]) => [id, Math.round(x), Math.round(y)]), islands: m.islands }))
+  } catch {
+    /* full or private mode: the next layout starts fresh */
+  }
+}
 
 // ------------------------------------------------------------------ animation
 
@@ -159,7 +187,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stamp = useMemo(() => docStamp(doc, { links: true, keys: [...VISIBLE_KEYS, 'adr'] }) ?? 'v' + version, [doc, version])
+  const stamp = useMemo(() => docStamp(doc, { links: true, keys: [...VISIBLE_KEYS, 'adr', 'date', 'lang'] }) ?? 'v' + version, [doc, version])
   const { things, core } = getRoots(doc)
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -178,6 +206,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const modeOf = (cat: string): CatMode => gv.cats[cat] ?? 'prominent'
   const coreLines: CoreLines = gv.coreLines ?? 'normal'
   const groupNames = gv.groupNames ?? false
+  const grouping: Grouping = gv.grouping ?? 'links'
+  const traitsOff = gv.traitsOff ?? []
 
   // ---------------------------------------------------------------- data (only when the document or filters change)
   const data = useMemo(() => {
@@ -217,12 +247,15 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
     // layout input: connection weights by category, shared traits (anchors), sizes of the names
     const weightOf = (p: Pair) => [...new Set(p.links.map((l) => l.category))].reduce((s, c) => s + categoryWeight(c), 0)
-    const anchors = graphAnchors(doc, visible)
+    const mode: Grouping = gv.grouping ?? 'links'
+    const off = new Set(gv.traitsOff ?? [])
+    const anchors = mode === 'traits' ? traitAnchors(doc, visible, ALL_TRAITS.filter((t) => !off.has(t))) : graphAnchors(doc, visible)
     const signature =
+      mode + '|' +
       nodeIds.map((id) => id + (core.has(id) ? '*' : '') + ':' + label.name(id) + ':' + label.hint(id)).join(',') +
       '|' + [...pairs.entries()].map(([key, p]) => key + ':' + weightOf(p)).join(',') +
       '|' + anchors.map((a) => a.id + ':' + a.members.join(',')).join(';')
-    return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf }
+    return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, stamp, filter, gv])
 
@@ -261,9 +294,34 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
 
   // ---------------------------------------------------------------- layout (background) when the structure changes
   const seq = useRef(0)
+  // map data (where people live) comes from this device's cache: read before the first layout
+  const [geoReady, setGeoReady] = useState(false)
+  useEffect(() => void loadGeo().then(() => setGeoReady(true)), [])
+  const lastIslands = useRef<{ mode: string; islands: IslandMemory[] } | null>(null)
   useEffect(() => {
-    const { nodeIds, pairs, degree, label, anchors, weightOf } = data
+    if (!geoReady) return
+    const { nodeIds, pairs, degree, label, anchors, weightOf, mode } = data
     const font = st.colors.font
+    // the last picture of this kind of grouping: the one on screen, else the one remembered,
+    // else none (a new kind of grouping starts fresh, groups placed like on a map)
+    const onScreen = lastIslands.current?.mode === mode && st.nodes.size > 0
+    const mem = onScreen ? null : loadMemory(mode)
+    const previous: [string, number, number][] = onScreen ? [...st.nodes.values()].map((n) => [n.id, n.x ?? 0, n.y ?? 0]) : (mem?.positions ?? [])
+    const previousIslands = onScreen ? lastIslands.current!.islands : (mem?.islands ?? [])
+    // where people live: mean of their current addresses on the map (if the map knows them)
+    const geo: [string, number, number][] = []
+    for (const id of nodeIds) {
+      let lon = 0, lat = 0, k = 0
+      for (const [, p] of propsOf(things.get(id), 'adr')) {
+        if (String(p.get('end') ?? '').trim()) continue
+        const at = placeOf(partsOf(p))
+        if (!at) continue
+        lon += at.entry.center[0]
+        lat += at.entry.center[1]
+        k++
+      }
+      if (k) geo.push([id, lon / k, lat / k])
+    }
     const req: LayoutRequest = {
       ids: nodeIds,
       // names are measured as drawn (bold when emphasised: a little wider)
@@ -277,12 +335,16 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       })),
       pairs: [...pairs.entries()].map(([key, p]) => ({ key, a: p.a, b: p.b, weight: weightOf(p) })),
       anchors,
-      previous: [...st.nodes.values()].map((n) => [n.id, n.x ?? 0, n.y ?? 0]),
-      first: !st.fitted,
+      previous,
+      previousIslands,
+      geo,
+      first: !previous.length,
     }
     const mine = ++seq.current
-    const apply = ({ nodes, groups }: LayoutResult) => {
+    const apply = ({ nodes, groups, islands }: LayoutResult) => {
       if (mine !== seq.current) return // a newer layout is on its way
+      lastIslands.current = { mode, islands }
+      saveMemory(mode, { positions: nodes.map((n) => [n.id, n.x ?? 0, n.y ?? 0]), islands })
       st.sim?.stop()
       st.simRunning = false
       st.groups = groups
@@ -310,7 +372,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     w.postMessage({ ...req, seq: mine })
     return () => w.removeEventListener('message', onMessage)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.signature])
+  }, [data.signature, geoReady])
 
   // ---------------------------------------------------------------- emphasis (selection / hover)
   // ringed: the open and the chosen people
@@ -1102,7 +1164,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           <PopoverTrigger render={<Button variant="secondary" className={floatPill} />}>
             <Eye /> Ansicht
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-[26rem] max-w-[calc(100vw-1.5rem)] p-3">
+          {/* one scroll area for the whole menu, nothing scrolls inside it */}
+          <PopoverContent align="start" className="block max-h-[min(80dvh,var(--available-height))] w-[26rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain p-3">
             <p className="mb-1 text-sm font-medium">Ansicht</p>
             <p className="mb-3 text-xs text-muted-foreground">Gilt nur in diesem Browser.</p>
             <label className="mb-3 flex items-center justify-between gap-2 text-sm">
@@ -1127,8 +1190,30 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
                 ))}
               </div>
             </div>
-            <p className="mb-1.5 text-xs font-medium text-muted-foreground">Verbindungen</p>
-            <div className="grid max-h-[50vh] min-w-0 grid-cols-1 gap-1.5 overflow-x-hidden overflow-y-auto">
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">Gruppieren</p>
+            <label className="mb-1 flex items-center justify-between gap-2 text-sm">
+              <span className="min-w-0">
+                Nach Merkmalen gruppieren
+                <span className="block text-xs text-muted-foreground">Zusätzlich zu den Verbindungen: Orte, Jahrgang, Sprachen …</span>
+              </span>
+              <Switch checked={grouping === 'traits'} onCheckedChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />
+            </label>
+            {grouping === 'traits' && (
+              <div className="mt-2 mb-1 flex flex-col gap-1.5 border-l-2 border-muted pl-3">
+                {TRAITS.map((t) => (
+                  <label key={t.key} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate">{t.label}</span>
+                    <Switch
+                      size="sm"
+                      checked={!traitsOff.includes(t.key)}
+                      onCheckedChange={(v) => setGv((g) => ({ ...g, traitsOff: v ? (g.traitsOff ?? []).filter((x) => x !== t.key) : [...(g.traitsOff ?? []), t.key] }))}
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
+            <p className="mt-3 mb-1.5 text-xs font-medium text-muted-foreground">Verbindungen</p>
+            <div className="grid min-w-0 grid-cols-1 gap-1.5">
               {liveCategories(doc).map((c) => (
                 <div key={c.id} className="flex min-w-0 items-center gap-2 text-sm">
                   <Dot color={modeOf(c.id) === 'prominent' ? c.color : c.muted} />

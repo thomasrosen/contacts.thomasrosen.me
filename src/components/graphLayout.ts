@@ -42,7 +42,9 @@ export type LayoutEdge = { key: string; a: string; b: string; weight: number; so
 /** a shared trait (organisation, address part, family name): pulls its members together, never drawn */
 export type Anchor = { id: string; label: string; weight: number; members: string[]; between?: boolean }
 export type LayoutGroup = { x: number; y: number; r: number; label: string; size: number }
-export type LayoutResult = { nodes: LayoutNode[]; groups: LayoutGroup[] }
+/** a top-level group as remembered for the next layout: stable key, fingerprint of its inside, its people */
+export type IslandMemory = [key: string, sig: string, ids: string[], full?: string]
+export type LayoutResult = { nodes: LayoutNode[]; groups: LayoutGroup[]; islands: IslandMemory[] }
 
 export type LayoutRequest = {
   ids: string[]
@@ -51,6 +53,10 @@ export type LayoutRequest = {
   anchors: Anchor[]
   /** positions from the last layout, so groups stay roughly where they were */
   previous: [string, number, number][]
+  /** the top-level groups of the last layout: they keep their key, place and (if unchanged) their inside */
+  previousIslands?: IslandMemory[]
+  /** where people live (longitude, latitude; mean of their current addresses): new groups are placed like on a map */
+  geo?: [string, number, number][]
   first: boolean
 }
 
@@ -89,20 +95,24 @@ type Adj = [number, number][][] // node → [neighbour, weight]
  * modularity gain until nothing moves, merge communities into nodes, repeat. Deterministic
  * (fixed node order). Returns a community number per node.
  */
-export function louvain(n: number, adj: Adj, gamma = 1): number[] {
+export function louvain(n: number, adj: Adj, gamma = 1, init?: number[], movable?: boolean[]): number[] {
   let g = { n, adj, self: new Array<number>(n).fill(0) }
   let of = Array.from({ length: n }, (_, i) => i)
   for (let level = 0; level < 20; level++) {
     const k = g.adj.map((es, i) => es.reduce((s, [, w]) => s + w, g.self[i]))
     const m2 = k.reduce((s, x) => s + x, 0)
     if (!m2) break
-    const c = Array.from({ length: g.n }, (_, i) => i)
-    const tot = k.slice()
-    let improved = false
+    // warm start: the first level begins with the given communities instead of every node alone
+    const warm = level === 0 && !!init
+    const c = warm ? init!.slice() : Array.from({ length: g.n }, (_, i) => i)
+    const tot = new Array<number>(g.n).fill(0)
+    for (let i = 0; i < g.n; i++) tot[c[i]] += k[i]
+    let improved = warm && new Set(c).size < g.n
     const neigh = new Map<number, number>()
     for (let pass = 0; pass < 30; pass++) {
       let moved = 0
       for (let i = 0; i < g.n; i++) {
+        if (warm && movable && !movable[i]) continue
         const ci = c[i]
         neigh.clear()
         for (const [j, w] of g.adj[i]) if (j !== i) neigh.set(c[j], (neigh.get(c[j]) ?? 0) + w)
@@ -251,6 +261,9 @@ type Ctx = {
   adj: Adj // without core members; real ↔ real and real ↔ anchor
   pos: P[]
   anchorLabel: string[]
+  anchorId: string[]
+  /** where people live, as unit vectors (for the map-like arrangement of the groups) */
+  geo: Map<number, [number, number, number]>
   /** shared traits (anchors and wider areas) by member, to arrange the top-level groups */
   traits: { weight: number; members: number[] }[]
 }
@@ -259,29 +272,77 @@ type Placed = { ids: number[]; r: number } // positions in ctx.pos, centred on (
 const isReal = (c: Ctx, i: number) => i < c.n
 
 /** Groups within `members`: Louvain on the subgraph, split into connected parts, biggest first. */
-function communities(c: Ctx, members: number[]): number[][] {
-  const local = new Map(members.map((g, i) => [g, i]))
-  const adj: Adj = members.map((g) => c.adj[g].filter(([j]) => local.has(j)).map(([j, w]) => [local.get(j)!, w]))
-  const comm = louvain(members.length, adj)
-  // connected parts of every community
-  const seen = new Array<boolean>(members.length).fill(false)
-  const out: number[][] = []
-  for (let s = 0; s < members.length; s++) {
-    if (seen[s]) continue
-    const part: number[] = []
+/** Modularity of a partition (how much more weight lies inside the communities than by chance). */
+export function modularity(adj: Adj, comm: number[], gamma = 1) {
+  const k = adj.map((es) => es.reduce((s, [, w]) => s + w, 0))
+  const m2 = k.reduce((s, x) => s + x, 0)
+  if (!m2) return 0
+  let inside = 0
+  const tot = new Map<number, number>()
+  adj.forEach((es, i) => {
+    tot.set(comm[i], (tot.get(comm[i]) ?? 0) + k[i])
+    for (const [j, w] of es) if (comm[j] === comm[i]) inside += w
+  })
+  let expected = 0
+  for (const t of tot.values()) expected += t * t
+  return inside / m2 - (gamma * expected) / (m2 * m2)
+}
+
+/** Every community split into its connected parts (like Leiden: a group is never two unrelated halves). */
+function connectedParts(adj: Adj, comm: number[]) {
+  const n = adj.length
+  const part = new Array<number>(n).fill(-1)
+  let parts = 0
+  for (let s = 0; s < n; s++) {
+    if (part[s] >= 0) continue
     const stack = [s]
-    seen[s] = true
+    part[s] = parts
     while (stack.length) {
       const i = stack.pop()!
-      part.push(members[i])
       for (const [j] of adj[i])
-        if (!seen[j] && comm[j] === comm[s]) {
-          seen[j] = true
+        if (part[j] < 0 && comm[j] === comm[s]) {
+          part[j] = parts
           stack.push(j)
         }
     }
-    out.push(part)
+    parts++
   }
+  return part
+}
+
+/**
+ * Groups within `members`: Louvain on the subgraph, split into connected parts, biggest first.
+ * Top level, with the groups of last time (`previous`: group key by node, `unchanged`: nodes whose
+ * old group is exactly as it was, connections to the outside included): Louvain starts from those
+ * groups and only the people around a change may move at first (like dynamic Leiden), so a
+ * small change moves a few people instead of reshuffling all groups, and no change moves nobody.
+ * The fresh result is taken instead only if it is clearly better (3 % more modularity).
+ */
+function communities(c: Ctx, members: number[], previous?: Map<number, string>, unchanged?: Set<number>): number[][] {
+  const local = new Map(members.map((g, i) => [g, i]))
+  const adj: Adj = members.map((g) => c.adj[g].filter(([j]) => local.has(j)).map(([j, w]) => [local.get(j)!, w]))
+  let comm = connectedParts(adj, louvain(members.length, adj))
+  if (previous?.size) {
+    // every old group starts as one community (named after its first member), new people alone
+    const first = new Map<string, number>()
+    const init = members.map((g, i) => {
+      const key = previous.get(g)
+      if (key == null) return i
+      if (!first.has(key)) first.set(key, i)
+      return first.get(key)!
+    })
+    // who may move: everybody whose old group changed, and the people they know (not through
+    // shared traits: a country everybody has would make everybody movable)
+    const movable = members.map((g) => !unchanged?.has(g))
+    for (let i = 0; i < members.length; i++)
+      if (!unchanged?.has(members[i]) && isReal(c, members[i])) for (const [j] of adj[i]) if (isReal(c, members[j])) movable[j] = true
+    const warm = connectedParts(adj, louvain(members.length, adj, 1, init, movable))
+    const qc = modularity(adj, comm), qw = modularity(adj, warm)
+    if (qw >= qc - 0.03 * Math.abs(qc)) comm = warm
+  }
+  const byPart = new Map<number, number[]>()
+  members.forEach((g, i) => byPart.set(comm[i], [...(byPart.get(comm[i]) ?? []), g]))
+  const out = [...byPart.values()]
   const realCount = (g: number[]) => g.filter((i) => isReal(c, i)).length
   return out.sort((a, b) => realCount(b) - realCount(a) || Math.min(...a) - Math.min(...b))
 }
@@ -358,7 +419,7 @@ function forceBoxes(c: Ctx, strength = 0.7) {
 }
 
 /** A small force layout for a loose group, around its anchors. */
-function forceLayout(c: Ctx, members: number[], dens = 0): Placed {
+function forceLayout(c: Ctx, members: number[], dens = 0, prev?: Map<number, P>): Placed {
   const real = members.filter((i) => isReal(c, i))
   const inGroup = new Set(members)
   // starting spots: the best-connected (anchors first) in the middle, then everyone next to the
@@ -366,6 +427,24 @@ function forceLayout(c: Ctx, members: number[], dens = 0): Placed {
   const strength = (i: number) => c.adj[i].reduce((s, [j, w]) => s + (inGroup.has(j) ? w : 0), 0)
   const byStrength = [...members].sort((a, b) => Number(isReal(c, a)) - Number(isReal(c, b)) || strength(b) - strength(a) || a - b)
   const start = new Map<number, P>()
+  // warm start: people who were here before start where they were (only the others are placed
+  // anew, next to the people they know), and the simulation only settles what changed
+  const warm = !!prev && real.filter((i) => prev.has(i)).length >= real.length / 2
+  if (warm) {
+    for (const i of real) if (prev!.has(i)) start.set(i, { ...prev!.get(i)! })
+    for (let round = 0, added = 1; round < 6 && added; round++) {
+      added = 0
+      for (const i of members) {
+        if (start.has(i)) continue
+        const placed = c.adj[i].filter(([j]) => start.has(j) && inGroup.has(j)).map(([j]) => start.get(j)!)
+        if (!placed.length) continue
+        const m = placed.reduce((s, q) => ({ x: s.x + q.x / placed.length, y: s.y + q.y / placed.length }), { x: 0, y: 0 })
+        const a = (hash(String(i)) % 360) * (Math.PI / 180)
+        start.set(i, isReal(c, i) ? { x: m.x + Math.cos(a) * 50, y: m.y + Math.sin(a) * 50 } : m)
+        added++
+      }
+    }
+  }
   let ring = 0
   for (const root of byStrength) {
     if (start.has(root)) continue
@@ -408,6 +487,7 @@ function forceLayout(c: Ctx, members: number[], dens = 0): Placed {
     .force('y', forceY<SimNode>(0).strength(0.06))
     .force('boxes', forceBoxes(c))
     .stop()
+  if (warm) sim.alpha(0.6)
   const ticks = Math.min(260, 120 + Math.round(4000 / Math.max(10, nodes.length)))
   for (let t = 0; t < ticks; t++) sim.tick()
   for (const n of nodes) c.pos[n.i] = { x: n.x!, y: n.y! }
@@ -513,7 +593,7 @@ function density(c: Ctx, real: number[]) {
   return e / ((real.length * (real.length - 1)) / 2)
 }
 
-function leafLayout(c: Ctx, members: number[]): Placed {
+function leafLayout(c: Ctx, members: number[], prev?: Map<number, P>): Placed {
   const real = members.filter((i) => isReal(c, i))
   if (real.length === 1) {
     c.pos[real[0]] = { x: 0, y: 0 }
@@ -523,14 +603,14 @@ function leafLayout(c: Ctx, members: number[]): Placed {
   // people who only share a trait (same town …) but aren't connected: packed closely around it
   if (dens === 0) return real.length <= 16 ? circleLayout(c, real) : packLayout(c, real)
   if (real.length >= 4 && ((real.length <= 40 && dens >= 0.6) || (real.length <= 20 && dens >= 0.45))) return circleLayout(c, real)
-  return forceLayout(c, members, dens)
+  return forceLayout(c, members, dens, prev)
 }
 
 /**
  * Packs islands (circles) with `gap` between them; connected islands attract each other,
  * everything is pulled gently to the middle. `fixed` islands stay where they are.
  */
-function packCircles(items: { r: number; x?: number; y?: number; fixed?: boolean; home?: boolean }[], links: [number, number, number][], gap: number) {
+function packCircles(items: { r: number; x?: number; y?: number; fixed?: boolean; home?: boolean; pull?: number }[], links: [number, number, number][], gap: number) {
   type N = SimulationNodeDatum & { k: number; r: number }
   const nodes: N[] = items.map((it, k) => ({ k, r: it.r, x: it.x, y: it.y, ...(it.fixed ? { fx: it.x ?? 0, fy: it.y ?? 0 } : {}) }))
   // starting spots (where the group was before, if it was): one after the other, the group most
@@ -578,6 +658,7 @@ function packCircles(items: { r: number; x?: number; y?: number; fixed?: boolean
   }
   if (items.length > 1) {
     const maxW = Math.max(1, ...links.map((l) => l[2]))
+    const free = (k: number) => (items[k].fixed || (items[k].home && (items[k].pull ?? 0.4) >= 0.4) ? 0 : items[k].home ? 0.15 : 1)
     const sim = forceSimulation<N>(nodes)
       .randomSource(seeded(11))
       .alphaDecay(0.03)
@@ -587,11 +668,12 @@ function packCircles(items: { r: number; x?: number; y?: number; fixed?: boolean
         'link',
         forceLink<N, { source: N | number; target: N | number; w: number }>(links.map(([a, b, w]) => ({ source: a, target: b, w })))
           .distance((l) => (l.source as N).r + (l.target as N).r + gap)
-          .strength((l) => 0.04 + 0.25 * (l.w / maxW)),
+          // groups that have their spot already (old place, map) are held by it, not by their relations
+          .strength((l) => (0.04 + 0.25 * (l.w / maxW)) * Math.min(free((l.source as N).k), free((l.target as N).k))),
       )
       // groups that were there before stay close to their old place, the others are pulled to the middle
-      .force('x', forceX<N>((n) => (items[n.k].home ? items[n.k].x! : 0)).strength((n) => (items[n.k].home ? 0.4 : 0.05)))
-      .force('y', forceY<N>((n) => (items[n.k].home ? items[n.k].y! : 0)).strength((n) => (items[n.k].home ? 0.4 : 0.05)))
+      .force('x', forceX<N>((n) => (items[n.k].home ? items[n.k].x! : 0)).strength((n) => (items[n.k].home ? (items[n.k].pull ?? 0.4) : 0.05)))
+      .force('y', forceY<N>((n) => (items[n.k].home ? items[n.k].y! : 0)).strength((n) => (items[n.k].home ? (items[n.k].pull ?? 0.4) : 0.05)))
       .stop()
     for (let t = 0; t < 240; t++) sim.tick()
   }
@@ -628,12 +710,47 @@ function packCircles(items: { r: number; x?: number; y?: number; fixed?: boolean
  * Lays out `members` (real nodes and anchors) around (0, 0): split into groups, every group an
  * island (recursively), islands packed, bridges in between.
  */
-function layoutCluster(c: Ctx, members: number[], depth: number): Placed {
+function layoutCluster(c: Ctx, members: number[], depth: number, prev?: Map<number, P>): Placed {
   const real = members.filter((i) => isReal(c, i))
-  if (real.length <= SPLIT_MIN || depth >= MAX_DEPTH) return leafLayout(c, members)
-  const groups = communities(c, members).filter((g) => g.some((i) => isReal(c, i)))
-  if (groups.length < 2) return leafLayout(c, members)
-  return islands(c, groups, depth, SUB_GAP)
+  // a trait (nearly) everybody here shares says nothing about sub-groups: left out inside
+  // (so a group of Berliners splits by part of town, workplace or age, not by "Berlin")
+  if (real.length <= SPLIT_MIN || depth >= MAX_DEPTH) return leafLayout(c, members, prev)
+  const inside = new Set(members)
+  const telling = depth > 0 ? members.filter((i) => isReal(c, i) || c.adj[i].filter(([j]) => inside.has(j)).length < real.length * 0.9) : members
+  const groups = communities(c, telling).filter((g) => g.some((i) => isReal(c, i)))
+  if (groups.length < 2) return leafLayout(c, members, prev)
+  return islands(c, groups, depth, SUB_GAP, { previous: prev })
+}
+
+/** Previous positions of a group's people relative to their middle (if at least half of them were there). */
+function relativeTo(prev: Map<number, P> | undefined, real: number[]): Map<number, P> | undefined {
+  if (!prev) return undefined
+  const known = real.filter((i) => prev.has(i))
+  if (!known.length || known.length < real.length / 2) return undefined
+  const mx = known.reduce((s, i) => s + prev.get(i)!.x, 0) / known.length
+  const my = known.reduce((s, i) => s + prev.get(i)!.y, 0) / known.length
+  return new Map(known.map((i) => [i, { x: prev.get(i)!.x - mx, y: prev.get(i)!.y - my }]))
+}
+
+/** Fingerprint of a group with everything it is connected to (also outside): did anything change around it? */
+function fullSignature(c: Ctx, members: number[]) {
+  const name = (i: number) => (isReal(c, i) ? c.ids[i] : 'a:' + c.anchorId[i - c.n])
+  const parts = members.map((i) => name(i) + ':' + c.adj[i].map(([j, w]) => name(j) + '*' + w.toFixed(3)).sort().join(',')).sort()
+  return (hash(parts.join(';')) >>> 0).toString(36) + '.' + members.length
+}
+
+/** Fingerprint of a group's inside: its people and traits, their connections and the size of their names. */
+function signature(c: Ctx, members: number[]) {
+  const name = (i: number) => (isReal(c, i) ? c.ids[i] : 'a:' + c.anchorId[i - c.n])
+  const inside = new Set(members)
+  const parts = members
+    .map((i) => {
+      const es = c.adj[i].filter(([j]) => inside.has(j)).map(([j, w]) => name(j) + '*' + w.toFixed(3)).sort()
+      const b = c.box[i]
+      return name(i) + '@' + [b.hw, b.top, b.bottom].map((x) => x.toFixed(1)).join('/') + ':' + es.join(',')
+    })
+    .sort()
+  return (hash(parts.join(';')) >>> 0).toString(36) + '.' + members.length
 }
 
 /** Which group every node is in, and who is a bridge (belongs to several groups about equally). */
@@ -655,12 +772,152 @@ function findBridges(c: Ctx, groups: number[][]) {
 }
 
 /** Islands for the given groups, packed; bridges placed between their groups. */
-function islands(c: Ctx, groups: number[][], depth: number, gap: number, opts: { centre?: Placed; previous?: Map<number, P>; arrange?: boolean } = {}): Placed & { islands: { cx: number; cy: number; r: number; ids: number[]; all: number[] }[] } {
+type V3 = [number, number, number]
+const dot3 = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const norm3 = (a: V3): V3 => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1
+  return [a[0] / l, a[1] / l, a[2] / l]
+}
+/** longitude, latitude (degrees) → point on the unit sphere */
+export const unitOf = (lon: number, lat: number): V3 => {
+  const a = (lon * Math.PI) / 180, b = (lat * Math.PI) / 180
+  return [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)]
+}
+
+/**
+ * Spots for top-level groups that have no old place (`items[k].home` unset), deterministic:
+ * 1. Groups whose people have addresses: like on a map around the middle of everybody, north up,
+ *    the distance squeezed (logarithmic: a few km between parts of town count about as much as
+ *    hundreds between cities). Fitted (turn, scale, shift) onto the groups that kept their old
+ *    place, so new groups land on the side of the picture where their region already is.
+ * 2. Groups without addresses: between the groups they are related to (connections, shared
+ *    traits), like rubber bands, repeated until it settles.
+ * 3. The rest: on a ring outside, at an angle that comes from their key.
+ * The groups are then pulled towards these spots while packing.
+ */
+function placeTargets(c: Ctx, laid: { ids: number[]; key?: string }[], items: { r: number; x?: number; y?: number; home?: boolean; pull?: number }[], links: [number, number, number][], gap: number) {
+  const K = laid.length
+  if (!K) return
+  // map position of every group (mean of its people's places)
+  const sum: V3 = [0, 0, 0]
+  const where = laid.map((p) => {
+    const v: V3 = [0, 0, 0]
+    let n = 0
+    for (const i of p.ids) {
+      const g = c.geo.get(i)
+      if (!g) continue
+      v[0] += g[0]; v[1] += g[1]; v[2] += g[2]
+      n++
+    }
+    sum[0] += v[0]; sum[1] += v[1]; sum[2] += v[2]
+    return n ? norm3(v) : null
+  })
+  const spot: (P | null)[] = items.map((it) => (it.home ? { x: it.x!, y: it.y! } : null))
+  if (where.some(Boolean)) {
+    const ref = norm3(sum)
+    const east = norm3(Math.abs(ref[2]) > 0.999 ? [1, 0, 0] : [-ref[1], ref[0], 0])
+    const north: V3 = [ref[1] * east[2] - ref[2] * east[1], ref[2] * east[0] - ref[0] * east[2], ref[0] * east[1] - ref[1] * east[0]]
+    const flat = where.map((v) => {
+      if (!v) return null
+      const km = Math.acos(Math.max(-1, Math.min(1, dot3(v, ref)))) * 6371
+      const e = dot3(v, east), n = dot3(v, north), l = Math.hypot(e, n)
+      const r = Math.log1p(km / 3)
+      return l < 1e-12 ? { x: 0, y: 0 } : { x: (e / l) * r, y: (-n / l) * r }
+    })
+    // size: about the radius the packed groups will take
+    const R = Math.sqrt(items.reduce((s, it) => s + (it.r + gap / 2) ** 2, 0))
+    const far = Math.max(1e-9, ...flat.map((q) => (q ? Math.hypot(q.x, q.y) : 0)))
+    let geo = flat.map((q) => q && { x: (q.x / far) * R, y: (q.y / far) * R })
+    const both = items.map((_, k) => k).filter((k) => spot[k] && geo[k])
+    if (both.length >= 2) {
+      // turn, scale (and maybe mirror) the map onto the old picture: least squares (Procrustes)
+      const m = (f: (k: number) => P) => both.reduce((s, k) => ({ x: s.x + f(k).x / both.length, y: s.y + f(k).y / both.length }), { x: 0, y: 0 })
+      const a = m((k) => geo[k]!), b = m((k) => spot[k]!)
+      let best = { mir: 1, ang: 0, sc: 1, score: -1 }
+      for (const mir of [1, -1]) {
+        let sc = 0, ss = 0, nn = 0
+        for (const k of both) {
+          const px = (geo[k]!.x - a.x) * mir, py = geo[k]!.y - a.y
+          const qx = spot[k]!.x - b.x, qy = spot[k]!.y - b.y
+          sc += px * qx + py * qy
+          ss += px * qy - py * qx
+          nn += px * px + py * py
+        }
+        const score = Math.hypot(sc, ss)
+        if (score > best.score * (mir === 1 ? 1 : 1.05)) best = { mir, ang: Math.atan2(ss, sc), sc: nn ? score / nn : 1, score }
+      }
+      const sc = Math.max(0.2, Math.min(5, best.sc)), cos = Math.cos(best.ang), sin = Math.sin(best.ang)
+      geo = geo.map((q) => {
+        if (!q) return null
+        const x = (q.x - a.x) * best.mir * sc, y = (q.y - a.y) * sc
+        return { x: b.x + x * cos - y * sin, y: b.y + x * sin + y * cos }
+      })
+    } else if (both.length === 1) {
+      const k = both[0], dx = spot[k]!.x - geo[k]!.x, dy = spot[k]!.y - geo[k]!.y
+      geo = geo.map((q) => q && { x: q.x + dx, y: q.y + dy })
+    } else if (spot.some(Boolean)) geo = geo.map(() => null) // no way to relate the map to the old picture
+    for (let k = 0; k < K; k++) if (!spot[k] && geo[k]) spot[k] = geo[k]
+  }
+  if (!spot.some(Boolean)) return // nothing to go by: packed by relations alone, as before
+  const fixedSpot = spot.map(Boolean)
+  const nb: [number, number][][] = items.map(() => [])
+  for (const [a, b, w] of links) {
+    nb[a].push([b, w])
+    nb[b].push([a, w])
+  }
+  const placedR = Math.max(...spot.map((q, k) => (q ? Math.hypot(q.x, q.y) + items[k].r : 0)))
+  const ring = (k: number) => {
+    const a = ((hash(laid[k].key ?? String(k)) % 3600) / 3600) * Math.PI * 2
+    const r = placedR + items[k].r + gap
+    return { x: Math.cos(a) * r, y: Math.sin(a) * r }
+  }
+  const cur = spot.map((q) => q)
+  for (let round = 0; round < 40; round++)
+    for (let k = 0; k < K; k++) {
+      if (fixedSpot[k]) continue
+      let x = 0, y = 0, w = 0
+      for (const [j, wj] of nb[k]) {
+        if (!cur[j]) continue
+        x += cur[j]!.x * wj
+        y += cur[j]!.y * wj
+        w += wj
+      }
+      cur[k] = w ? { x: x / w, y: y / w } : ring(k)
+    }
+  items.forEach((it, k) => {
+    if (it.home || !cur[k]) return
+    it.x = cur[k]!.x
+    it.y = cur[k]!.y
+    it.home = true
+    it.pull = fixedSpot[k] ? 0.25 : 0.12
+  })
+}
+
+type Island = { cx: number; cy: number; r: number; ids: number[]; all: number[]; key?: string; sig?: string }
+
+/**
+ * Islands for the given groups, packed; bridges placed between their groups.
+ * Top level (`keys`): a group that is unchanged since last time (same key, same fingerprint) keeps
+ * its inside and its place exactly; a changed one is laid out again, starting from where its people
+ * were, near its old place; a new one goes where it fits best (see `placeTargets`).
+ */
+function islands(c: Ctx, groups: number[][], depth: number, gap: number, opts: { centre?: Placed; previous?: Map<number, P>; arrange?: boolean; keys?: string[]; prevSig?: Map<string, string> } = {}): Placed & { islands: Island[]; anchored: boolean } {
   const { bridges } = findBridges(c, groups)
-  const parts = groups.map((g) => g.filter((i) => !bridges.has(i))).filter((g) => g.some((i) => isReal(c, i)))
-  const laid = parts.map((g) => {
-    const p = layoutCluster(c, g, depth + 1)
-    return { ...p, all: g }
+  const kept = groups.map((g, k) => ({ g: g.filter((i) => !bridges.has(i)), key: opts.keys?.[k] })).filter((x) => x.g.some((i) => isReal(c, i)))
+  const parts = kept.map((x) => x.g)
+  const prev = opts.previous
+  const laid = kept.map(({ g, key }) => {
+    const real = g.filter((i) => isReal(c, i))
+    const sig = key != null ? signature(c, g) : undefined
+    if (key != null && prev && opts.prevSig?.get(key) === sig && real.every((i) => prev.has(i))) {
+      // unchanged: exactly the old picture, around its old middle
+      for (const i of real) c.pos[i] = { ...prev.get(i)! }
+      const { cx, cy, r } = enclose(real, c.pos, c.box)
+      for (const i of g) c.pos[i] = isReal(c, i) ? { x: c.pos[i].x - cx, y: c.pos[i].y - cy } : { x: 0, y: 0 }
+      return { ids: real, r, all: g, key, sig, keep: { x: cx, y: cy } as P | null }
+    }
+    const p = layoutCluster(c, g, depth + 1, relativeTo(prev, real))
+    return { ...p, all: g, key, sig, keep: null as P | null }
   })
   // links between islands (sum of connection weights)
   const islandOf = new Map<number, number>()
@@ -700,18 +957,22 @@ function islands(c: Ctx, groups: number[][], depth: number, gap: number, opts: {
     const [a, b] = key.split(',').map(Number)
     return [a + off, b + off, w]
   })
-  const items = laid.map((p) => {
+  const items: { r: number; x?: number; y?: number; fixed?: boolean; home?: boolean; pull?: number }[] = laid.map((p) => {
+    if (p.keep) return { r: p.r, x: p.keep.x, y: p.keep.y, fixed: true, home: true }
     // where the group was before (if most of it was there)
-    const prev = opts.previous && p.ids.map((i) => opts.previous!.get(i)).filter((x): x is P => !!x)
-    const at = prev && prev.length >= p.ids.length / 2 ? { x: prev.reduce((s, q) => s + q.x, 0) / prev.length, y: prev.reduce((s, q) => s + q.y, 0) / prev.length } : {}
+    const was = prev && p.ids.map((i) => prev.get(i)).filter((x): x is P => !!x)
+    const at = was && was.length >= p.ids.length / 2 ? { x: was.reduce((s, q) => s + q.x, 0) / was.length, y: was.reduce((s, q) => s + q.y, 0) / was.length } : {}
     return { r: p.r, ...at, home: 'x' in at }
   })
+  // top level: groups that are new get a spot of their own (map-like, or between their relatives)
+  if (opts.arrange && !opts.centre) placeTargets(c, laid, items, links, gap)
+  const anchored = items.some((it) => it.home)
   const centres = packCircles(opts.centre ? [{ r: opts.centre.r, x: 0, y: 0, fixed: true }, ...items] : items, links, gap)
-  const result: { cx: number; cy: number; r: number; ids: number[]; all: number[] }[] = []
+  const result: Island[] = []
   laid.forEach((p, k) => {
     const { x, y } = centres[k + off]
     for (const i of p.all) c.pos[i] = { x: c.pos[i].x + x, y: c.pos[i].y + y }
-    result.push({ cx: x, cy: y, r: p.r, ids: p.ids, all: p.all })
+    result.push({ cx: x, cy: y, r: p.r, ids: p.ids, all: p.all, key: p.key, sig: p.sig })
   })
   // bridges: as close as possible to the middle of their contacts, in the free space between islands
   const placed = [...laid.flatMap((p) => p.ids), ...(opts.centre?.ids ?? [])]
@@ -743,8 +1004,9 @@ function islands(c: Ctx, groups: number[][], depth: number, gap: number, opts: {
     done.add(b)
   }
   const all = [...placed, ...bridgeList]
-  if (opts.centre) return { ids: all, r: enclose(all, c.pos, c.box).r, islands: result }
-  return { ...centre(c, all, laid.flatMap((p) => p.all.filter((i) => !isReal(c, i)))), islands: result }
+  // groups that stay where they were are not moved by centring the whole picture
+  if (opts.centre || (opts.arrange && anchored)) return { ids: all, r: enclose(all, c.pos, c.box).r, islands: result, anchored }
+  return { ...centre(c, all, laid.flatMap((p) => p.all.filter((i) => !isReal(c, i)))), islands: result, anchored }
 }
 
 /**
@@ -1022,6 +1284,8 @@ export function computeLayout(req: LayoutRequest): LayoutResult {
     adj: Array.from({ length: n + anchors.length }, () => []),
     pos: Array.from({ length: n + anchors.length }, () => ({ x: 0, y: 0 })),
     anchorLabel: anchors.map((a) => a.label),
+    anchorId: anchors.map((a) => a.id),
+    geo: new Map((req.geo ?? []).filter(([id]) => index.has(id)).map(([id, lon, lat]) => [index.get(id)!, unitOf(lon, lat)])),
     traits: req.anchors.map((a) => ({ weight: a.weight, members: nonCore(a) })).filter((t) => t.members.length >= 2),
   }
   // anchors have no box (they are never drawn)
@@ -1053,15 +1317,40 @@ export function computeLayout(req: LayoutRequest): LayoutResult {
   for (let k = 0; k < anchors.length; k++) if (c.adj[n + k].length) rest.push(n + k)
   const previous = new Map<number, P>()
   if (!req.first) for (const [id, x, y] of req.previous) if (index.has(id)) previous.set(index.get(id)!, { x, y })
-  const groups = rest.length ? communities(c, rest).filter((g) => g.some((i) => isReal(c, i))) : []
+  // the groups of last time: by person, and the fingerprints of their insides
+  const prevKey = new Map<number, string>()
+  const anchorIndex = new Map(anchors.map((a, k) => [a.id, n + k]))
+  const nameOf = (i: number) => (isReal(c, i) ? c.ids[i] : 'a:' + c.anchorId[i - n])
+  const unchanged = new Set<number>()
+  const prevSig = new Map<string, string>()
+  if (!req.first)
+    for (const [key, sig, ids, full] of req.previousIslands ?? []) {
+      prevSig.set(key, sig)
+      const found: number[] = []
+      for (const id of ids) {
+        const i = id.startsWith('a:') ? anchorIndex.get(id.slice(2)) : index.get(id)
+        if (i != null) {
+          prevKey.set(i, key)
+          found.push(i)
+        }
+      }
+      if (full && found.length === ids.length && fullSignature(c, found) === full) for (const i of found) unchanged.add(i)
+    }
+  const groups = rest.length ? communities(c, rest, prevKey, unchanged).filter((g) => g.some((i) => isReal(c, i))) : []
   const adopted = adoptLoners(c, groups, loners, req.anchors, index)
   if (adopted.size) loners.splice(0, loners.length, ...loners.filter((i) => !adopted.has(i)))
+  const keys = groupKeys(c, groups, prevKey)
   const out: LayoutGroup[] = []
+  const memory: IslandMemory[] = []
   const group = new Array<number>(n).fill(-1)
   const circles: { x: number; y: number; r: number; ids: number[] }[] = []
   if (groups.length) {
-    const res = islands(c, groups, 0, GROUP_GAP, { previous, arrange: true })
-    if (previous.size) alignTo(c, res, previous)
+    const res = islands(c, groups, 0, GROUP_GAP, { previous, arrange: true, keys, prevSig })
+    if (previous.size && !res.anchored) alignTo(c, res, previous)
+    // remembered whole (with the people between groups and the traits), so the next grouping
+    // starts from exactly these groups; `full` says whether a group changed, inside or outside
+    const sigOf = new Map(res.islands.map((isl) => [isl.key, isl.sig]))
+    groups.forEach((g, k) => memory.push([keys[k], sigOf.get(keys[k]) ?? '', g.map(nameOf).sort(), fullSignature(c, g)]))
     res.islands.forEach((isl, k) => {
       for (const i of isl.ids) group[i] = k
       const { cx, cy, r } = enclose(isl.ids, c.pos, c.box)
@@ -1077,7 +1366,44 @@ export function computeLayout(req: LayoutRequest): LayoutResult {
   const all = Array.from({ length: n }, (_, i) => i)
   removeOverlaps(all, c.pos, c.box, undefined, 30)
   const nodes: LayoutNode[] = req.ids.map((id, i) => ({ ...req.info[i], id, group: group[i], x: c.pos[i].x, y: c.pos[i].y, vx: 0, vy: 0 }))
-  return { nodes, groups: out }
+  return { nodes, groups: out, islands: memory }
+}
+
+/**
+ * A stable key for every group: the key of the old group most of its people were in (at least
+ * half of them; if two groups claim the same old one, the one with more of its people wins),
+ * else a new key from its first person.
+ */
+function groupKeys(c: Ctx, groups: number[][], prevKey: Map<number, string>) {
+  const claims: { k: number; key: string; count: number }[] = []
+  groups.forEach((g, k) => {
+    const real = g.filter((i) => isReal(c, i))
+    const per = new Map<string, number>()
+    for (const i of real) {
+      const key = prevKey.get(i)
+      if (key != null) per.set(key, (per.get(key) ?? 0) + 1)
+    }
+    let best: string | null = null, count = 0
+    for (const [key, x] of per) if (x > count || (x === count && best != null && key < best)) [best, count] = [key, x]
+    if (best != null && count >= real.length / 2) claims.push({ k, key: best, count })
+  })
+  claims.sort((a, b) => b.count - a.count || a.k - b.k)
+  const keys: (string | undefined)[] = groups.map(() => undefined)
+  const taken = new Set<string>()
+  for (const cl of claims)
+    if (!taken.has(cl.key)) {
+      keys[cl.k] = cl.key
+      taken.add(cl.key)
+    }
+  groups.forEach((g, k) => {
+    if (keys[k] != null) return
+    const first = g.filter((i) => isReal(c, i)).map((i) => c.ids[i]).sort()[0]
+    let key = 'g:' + first
+    for (let t = 2; taken.has(key); t++) key = 'g:' + first + '#' + t
+    keys[k] = key
+    taken.add(key)
+  })
+  return keys as string[]
 }
 
 // ------------------------------------------------------------------ dragging

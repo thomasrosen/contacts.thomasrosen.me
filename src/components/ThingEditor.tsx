@@ -56,6 +56,7 @@ import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
 import { AddressRow } from './AddressRow'
+import { LanguageRow } from './LanguageRow'
 import { comparePeriods, periodSortKey } from '@/model/period'
 import { fmtTime, PropRow } from './Fields'
 import { NoteDialog, NotePreview } from './Notes'
@@ -128,6 +129,8 @@ function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; t
       {props.map(([pid, p], i) =>
         def.key === 'adr' ? (
           <AddressRow key={pid} thingId={id} thing={thing} def={def} propId={pid} prop={p} removable autoFocus={pid === lastAdded} />
+        ) : def.key === 'lang' ? (
+          <LanguageRow key={pid} thing={thing} def={def} propId={pid} prop={p} removable autoFocus={pid === lastAdded} />
         ) : (
           <PropRow key={i === 0 ? `${def.key}-0` : pid} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
         ),
