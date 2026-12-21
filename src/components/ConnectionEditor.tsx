@@ -1,4 +1,4 @@
-import { Merge, Trash2, X } from 'lucide-react'
+import { ListPlus, Merge, Trash2, X } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -39,6 +39,7 @@ import { DirectionArrow, DirectionRow } from './ConnectionDialog'
 import { NoteRow } from './Fields'
 import { LinkDetailRows } from './LinkDetails'
 import { AddRow, Group, RemoveButton } from './Grouped'
+import { AvatarCluster, BulkEditDialog } from './BulkEdit'
 import { KinshipInfo } from './KinshipInfo'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -187,7 +188,7 @@ const MERGE_KEYS: Record<string, string> = { givenName: 'Vorname', familyName: '
 
 /** Panel for 2+ selected entries: connect them, or merge them into one. */
 export function MultiPanel({ ids }: { ids: string[] }) {
-  const { doc, user, select, clickThing, picked, clearPicked } = useApp()
+  const { doc, user, select, picked, clearPicked } = useApp()
   // shown from the chosen people (Auswahl): once connected or merged, the choice is done
   const fromPicked = ids.every((id) => picked.includes(id))
   const done = () => fromPicked && clearPicked()
@@ -203,6 +204,8 @@ export function MultiPanel({ ids }: { ids: string[] }) {
   const [dirChoice, setDir] = useState<Direction>(() => defaultDir(cat, ends[0], ends[1]))
   const dir = fitDir(cat, dirChoice, allowed)
   const [merging, setMerging] = useState(false)
+  const [bulk, setBulk] = useState(false)
+  const unpick = () => (fromPicked ? clearPicked() : select({ kind: 'none' }))
   const pairs = (ids.length * (ids.length - 1)) / 2
   const two = ids.length === 2
   const oldest = [...ids].sort((x, y) => ((getThing(doc, x)?.get('createdAt') as number) ?? 0) - ((getThing(doc, y)?.get('createdAt') as number) ?? 0))[0]
@@ -224,17 +227,27 @@ export function MultiPanel({ ids }: { ids: string[] }) {
 
   return (
     <div className="pb-8">
+      <div className="px-3 pt-1 pb-3">
+        <Button variant="destructive" className="w-full bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700" onClick={unpick}>
+          <X /> Auswahl aufheben
+        </Button>
+      </div>
       <div className="px-4 pt-2 pb-4 text-center">
-        <div className="flex justify-center -space-x-3">
-          {ids.slice(0, 6).map((id) => (
-            <button key={id} onClick={() => clickThing(id, false)} className="rounded-full ring-2 ring-background transition hover:z-10 hover:scale-110">
-              <ThingAvatar thing={getThing(doc, id)} size={48} />
-            </button>
-          ))}
-        </div>
+        <AvatarCluster ids={ids} />
         <h2 className="mt-2 text-lg font-semibold">{ids.length} ausgewählt</h2>
         <p className="text-sm text-muted-foreground">{things.map(shortName).join(', ')}</p>
       </div>
+
+      {!hasOrg && (
+        <Group title="Gemeinsam bearbeiten">
+          <p className="px-3 py-2.5 text-sm text-muted-foreground">Orte, Sprachen oder Organisationen bei allen {ids.length} hinzufügen.</p>
+          <div className="px-3 py-2.5">
+            <Button variant="secondary" className="w-full" onClick={() => setBulk(true)}>
+              <ListPlus /> Bei allen hinzufügen…
+            </Button>
+          </div>
+        </Group>
+      )}
 
       {two && <KinshipInfo a={ids[0]} b={ids[1]} />}
       {two && <PathInfo a={ids[0]} b={ids[1]} />}
@@ -281,14 +294,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
         </Group>
       )}
 
-      {fromPicked && (
-        <div className="flex justify-center">
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={clearPicked}>
-            <X /> Auswahl aufheben
-          </Button>
-        </div>
-      )}
-
+      <BulkEditDialog ids={ids} open={bulk} onOpenChange={setBulk} />
       <Dialog open={merging} onOpenChange={setMerging}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>

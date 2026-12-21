@@ -14,7 +14,8 @@ import { ThingAvatar } from './ThingAvatar'
  * Link a person to an organisation: pick an existing one or create it by name, and choose how
  * they are related ("arbeitet bei", "Mitglied von" …) – that replaces vCard's company/position.
  */
-export function OrgLinkDialog({ personId, open, onOpenChange }: { personId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+/** description: replaces the question under the title (e.g. for several people at once) */
+export function OrgLinkDialog({ personId, open, onOpenChange, description }: { personId: string; open: boolean; onOpenChange: (o: boolean) => void; description?: string }) {
   const { doc, user, select } = useApp()
   const [q, setQ] = useState('')
   const [category, setCategory] = useState(() => fittingCategories(doc, 'person', 'org')[0]?.id ?? 'works-at')
@@ -39,7 +40,7 @@ export function OrgLinkDialog({ personId, open, onOpenChange }: { personId: stri
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Organisation hinzufügen</DialogTitle>
-          <DialogDescription>Wo ist oder war {val(person, 'givenName') || displayName(person)} dabei? Rolle und Zeitraum trägst du danach ein.</DialogDescription>
+          <DialogDescription>{description ?? `Wo ist oder war ${val(person, 'givenName') || displayName(person)} dabei? Rolle und Zeitraum trägst du danach ein.`}</DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2 text-sm">
           <span className="shrink-0 text-muted-foreground">{val(person, 'givenName') || displayName(person)}</span>

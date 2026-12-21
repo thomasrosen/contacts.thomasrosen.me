@@ -1,4 +1,4 @@
-import { CircleCheck, Circle, Eye, Mail, MessageCircle, Phone, UserPlus } from 'lucide-react'
+import { CircleCheck, Circle, Eye, Mail, MessageCircle, Phone, UserPlus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -208,7 +208,7 @@ export const noCallout = 'select-none [-webkit-touch-callout:none]'
  * created here but from a person (Experience).
  */
 export function BottomBar() {
-  const { doc, user, picked, compact, listOpen, setView, select, selection } = useApp()
+  const { doc, user, picked, clearPicked, compact, listOpen, setView, select, selection } = useApp()
   const overList = compact && listOpen
   // phone: sits just above the pulled-down sheet, which covers it when pulled up
   const aboveSheet = compact && selection.kind !== 'none'
@@ -229,18 +229,29 @@ export function BottomBar() {
       onPointerDown={(e) => e.stopPropagation()}
     >
       {picked.length > 0 ? (
-        <button
-          className="flex h-12 min-w-0 animate-in items-center gap-2 rounded-full bg-blue-600 pr-4 pl-1.5 text-base font-medium text-white shadow-lg duration-200 fade-in-0 zoom-in-90 hover:bg-blue-700"
-          title="Ausgewählte verbinden oder zusammenführen"
-          onClick={() => select({ kind: 'things', ids: picked })}
-        >
-          <span className="flex shrink-0 -space-x-3">
-            {picked.slice(0, 3).map((id) => (
-              <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-blue-600" />
-            ))}
-          </span>
-          <span className="truncate whitespace-nowrap">{picked.length} ausgewählt</span>
-        </button>
+        // the red button right next to it ends the choice
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            className="flex h-12 min-w-0 animate-in items-center gap-2 rounded-full bg-blue-600 pr-4 pl-1.5 text-base font-medium text-white shadow-lg duration-200 fade-in-0 zoom-in-90 hover:bg-blue-700"
+            title="Ausgewählte verbinden, zusammenführen oder gemeinsam bearbeiten"
+            onClick={() => select({ kind: 'things', ids: picked })}
+          >
+            <span className="flex shrink-0 -space-x-3">
+              {picked.slice(0, 3).map((id) => (
+                <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-blue-600" />
+              ))}
+            </span>
+            <span className="truncate whitespace-nowrap">{picked.length} ausgewählt</span>
+          </button>
+          <button
+            className="flex size-9 shrink-0 animate-in items-center justify-center rounded-full bg-red-600 text-white shadow-lg duration-200 fade-in-0 zoom-in-90 hover:bg-red-700"
+            title="Auswahl aufheben"
+            aria-label="Auswahl aufheben"
+            onClick={clearPicked}
+          >
+            <X className="size-4.5" strokeWidth={2.5} />
+          </button>
+        </div>
       ) : (
         <span />
       )}
