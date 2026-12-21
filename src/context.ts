@@ -13,6 +13,8 @@ export type Selection =
   | { kind: 'things'; ids: string[]; origin?: { id: string; link: string } }
   | { kind: 'pair'; a: string; b: string }
   | { kind: 'adr'; facet: AdrFacet; parts: AddressParts; from?: string }
+  /** lang: everyone who speaks a language (tag; `custom`: a name typed in by hand), opened from `from` */
+  | { kind: 'lang'; tag: string; custom?: string; from?: string }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */

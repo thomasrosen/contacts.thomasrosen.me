@@ -14,6 +14,7 @@ import { filteredIds, filteredLinks } from '@/model/filter'
 import { categoryOf, propsOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
+import { languageSpeakers } from '@/model/languagePeople'
 import { ALL_TRAITS, categoryWeight, graphAnchors, traitAnchors, TRAITS, type TraitKey } from '@/model/graphAnchors'
 import { adjacency, shortestPath } from '@/model/stats'
 import { cn } from '@/lib/utils'
@@ -419,6 +420,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     if (selection.kind === 'adr') {
       // everyone sharing that part of an address, and the links between them
       const set = new Set(addressMatchIds(doc, selection.facet, selection.parts).filter((id) => visible.has(id)))
+      return { primary: set, nodes: set, edges: new Set(pairList.filter(([, p]) => set.has(p.a) && set.has(p.b)).map(([key]) => key)) }
+    }
+    if (selection.kind === 'lang') {
+      const { exact } = languageSpeakers(doc, selection.tag, selection.custom)
+      const set = new Set(exact.map((x) => x.id).filter((id) => visible.has(id)))
       return { primary: set, nodes: set, edges: new Set(pairList.filter(([, p]) => set.has(p.a) && set.has(p.b)).map(([key]) => key)) }
     }
     if (selection.kind === 'pair') {

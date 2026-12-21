@@ -126,7 +126,7 @@ function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; t
   return (
     <Group>
       {!props.length && <PropRow key={`${def.key}-0`} thing={thing} def={def} fixedLabel={fixed} removable={false} defaultLabel={firstLabel(doc, def)} />}
-      {def.key === 'lang' && <LanguageGroups thing={thing} def={def} props={props} lastAdded={lastAdded} />}
+      {def.key === 'lang' && <LanguageGroups thingId={id} thing={thing} def={def} props={props} lastAdded={lastAdded} />}
       {def.key !== 'lang' &&
         props.map(([pid, p], i) =>
           def.key === 'adr' ? (
