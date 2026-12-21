@@ -45,7 +45,7 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
   url: { key: 'url', label: 'Webseite', input: 'url', labels: [...HOME_WORK.slice(0, 2), 'Blog', 'Sonstige'], placeholder: 'https://' },
   adr: { key: 'adr', label: 'Adresse', input: 'text', labels: ['Lived', 'Work', 'Born', 'Grew-Up'], ownLabelsOnly: true, placeholder: 'Straße, PLZ Ort' },
   date: { key: 'date', label: 'Datum', input: 'date', labels: ['Geburtstag', 'Jahrestag', 'Hochzeitstag', 'Todestag'] },
-  // value: BCP 47 tag ("de", "ksh", "de-AT"); levels with dates in `levels` (see languages.ts)
+  // value: BCP 47 tag ("de", "ksh", "de-AT"); one entry per level reached, with `level` and `start` (see languages.ts)
   lang: { key: 'lang', label: 'Sprache', input: 'text', vcard: 'LANG' },
   note: { key: 'note', label: 'Notiz', input: 'note' },
 }

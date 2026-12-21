@@ -16,7 +16,7 @@ const ISO_639_1 =
 /** Regional languages and dialects with a code of their own (ISO 639-2/3), and regional variants. */
 const MORE = [
   // German-speaking area
-  'gsw', 'bar', 'ksh', 'nds', 'frr', 'stq', 'hsb', 'dsb', 'pfl', 'swg', 'sli', 'vmf', 'wae', 'de-AT', 'de-CH', 'nl-BE',
+  'gsw', 'bar', 'ksh', 'nds', 'sxu', 'frr', 'stq', 'hsb', 'dsb', 'pfl', 'swg', 'sli', 'vmf', 'wae', 'de-AT', 'de-CH', 'nl-BE',
   // elsewhere in Europe
   'sco', 'szl', 'csb', 'ast', 'ext', 'scn', 'nap', 'vec', 'lij', 'lmo', 'pms', 'fur', 'mwl', 'lad', 'rom', 'sma', 'smn', 'sms', 'ca-ES-valencia',
   // regional variants of big languages
@@ -29,8 +29,33 @@ const MORE = [
   'grc', 'goh', 'gmh', 'ang', 'non', 'got', 'tlh', 'jbo',
 ]
 
+/** Dialects without a code of their own (private use tags), so they can be picked from the list. */
+const DIALECTS: Record<string, string> = {
+  'de-x-berlin': 'Berlinerisch',
+  'de-x-hessisch': 'Hessisch',
+  'de-x-thuering': 'Thüringisch',
+  'de-x-ruhr': 'Ruhrdeutsch',
+  'de-x-saarland': 'Saarländisch',
+  'de-x-badisch': 'Badisch',
+  'de-x-ostfrank': 'Ostfränkisch',
+  'de-x-moselfr': 'Moselfränkisch',
+  'de-AT-x-wien': 'Wienerisch',
+  'de-AT-x-tirol': 'Tirolerisch',
+  'gsw-FR': 'Elsässisch',
+  'en-GB-scouse': 'Scouse (Liverpool)',
+  'en-GB-x-cockney': 'Cockney',
+  'en-US-x-south': 'Südstaaten-Englisch',
+  'es-ES-x-andaluz': 'Andalusisch',
+  'it-x-roman': 'Römisch (Romanesco)',
+  'ar-x-gulf': 'Golf-Arabisch',
+}
+
 /** German names for tags that some browsers (e.g. Chromium with reduced ICU data) don't know. */
 const OWN_NAMES: Record<string, string> = {
+  ...DIALECTS,
+  sxu: 'Obersächsisch',
+  nds: 'Plattdeutsch (Niederdeutsch)',
+  gsw: 'Schweizerdeutsch / Alemannisch',
   swg: 'Schwäbisch',
   apc: 'Levantinisches Arabisch',
   gsg: 'Deutsche Gebärdensprache',
@@ -89,10 +114,8 @@ const OWN_NAMES: Record<string, string> = {
   ve: 'Venda',
   vo: 'Volapük',
   za: 'Zhuang',
-  gsw: 'Schweizerdeutsch',
   bar: 'Bairisch',
   ksh: 'Kölsch',
-  nds: 'Niederdeutsch',
   frr: 'Nordfriesisch',
   stq: 'Saterfriesisch',
   hsb: 'Obersorbisch',
@@ -195,7 +218,7 @@ export type LanguageOption = { tag: string; name: string }
 export const LANGUAGES: LanguageOption[] = (() => {
   const seen = new Set<string>()
   const out: LanguageOption[] = []
-  for (const tag of [...ISO_639_1, ...MORE]) {
+  for (const tag of [...ISO_639_1, ...MORE, ...Object.keys(DIALECTS)]) {
     const name = knownName(tag)
     if (!name || seen.has(tag)) continue
     seen.add(tag)
@@ -226,25 +249,19 @@ export type LevelKey = (typeof LEVELS)[number]['key']
 /** short form for the row ("B2", "Muttersprache") */
 export const levelShort = (key: string) => (/^[ABC][12]$/.test(key) ? key : (LEVELS.find((l) => l.key === key)?.label ?? key))
 
-/** One level and when it was reached (ISO date, maybe partial; approx like on other dates). */
-export type LevelEntry = { l: string; d?: string; a?: string }
-
-export function parseLevels(json: unknown): LevelEntry[] {
-  if (typeof json !== 'string' || !json) return []
-  try {
-    const v = JSON.parse(json)
-    return Array.isArray(v) ? v.filter((x) => x && typeof x.l === 'string').map((x) => ({ l: x.l, ...(x.d ? { d: String(x.d) } : {}), ...(x.a ? { a: String(x.a) } : {}) })) : []
-  } catch {
-    return []
-  }
-}
-export const levelsString = (list: LevelEntry[]) => (list.length ? JSON.stringify(list) : '')
+/**
+ * Every entry is one prop `lang`: value = tag, `level` = level key, `start` = when it was reached
+ * (ISO date, maybe partial) with `startApprox` like on addresses; `label` only for a name typed in
+ * by hand. A language with several entries is shown as one timeline, newest on top.
+ */
+export const LEVEL_FIELD = 'level'
+export const START_FIELD = 'start'
+export const START_APPROX_FIELD = 'startApprox'
 
 /** Newest first (undated at the end, in the order entered). */
-export function sortLevels(list: LevelEntry[]): LevelEntry[] {
+export function newestFirst<T>(list: T[], date: (x: T) => string): T[] {
   return list
-    .map((e, i) => ({ e, i }))
-    .sort((a, b) => (a.e.d ? 0 : 1) - (b.e.d ? 0 : 1) || (b.e.d ?? '').localeCompare(a.e.d ?? '') || a.i - b.i)
+    .map((e, i) => ({ e, i, d: date(e) }))
+    .sort((a, b) => (a.d ? 0 : 1) - (b.d ? 0 : 1) || b.d.localeCompare(a.d) || a.i - b.i)
     .map((x) => x.e)
 }
-export const currentLevel = (list: LevelEntry[]) => sortLevels(list)[0]

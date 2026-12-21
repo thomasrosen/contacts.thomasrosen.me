@@ -56,7 +56,7 @@ import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
 import { AddressRow } from './AddressRow'
-import { LanguageRow } from './LanguageRow'
+import { LanguageGroups } from './LanguageRow'
 import { comparePeriods, periodSortKey } from '@/model/period'
 import { fmtTime, PropRow } from './Fields'
 import { NoteDialog, NotePreview } from './Notes'
@@ -126,15 +126,15 @@ function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; t
   return (
     <Group>
       {!props.length && <PropRow key={`${def.key}-0`} thing={thing} def={def} fixedLabel={fixed} removable={false} defaultLabel={firstLabel(doc, def)} />}
-      {props.map(([pid, p], i) =>
-        def.key === 'adr' ? (
-          <AddressRow key={pid} thingId={id} thing={thing} def={def} propId={pid} prop={p} removable autoFocus={pid === lastAdded} />
-        ) : def.key === 'lang' ? (
-          <LanguageRow key={pid} thing={thing} def={def} propId={pid} prop={p} removable autoFocus={pid === lastAdded} />
-        ) : (
-          <PropRow key={i === 0 ? `${def.key}-0` : pid} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
-        ),
-      )}
+      {def.key === 'lang' && <LanguageGroups thing={thing} def={def} props={props} lastAdded={lastAdded} />}
+      {def.key !== 'lang' &&
+        props.map(([pid, p], i) =>
+          def.key === 'adr' ? (
+            <AddressRow key={pid} thingId={id} thing={thing} def={def} propId={pid} prop={p} removable autoFocus={pid === lastAdded} />
+          ) : (
+            <PropRow key={i === 0 ? `${def.key}-0` : pid} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
+          ),
+        )}
       {/* every filled group carries its own plus row at its end */}
       {props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
         <AddRow label={def.label} ariaLabel={`Weitere: ${def.label}`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
