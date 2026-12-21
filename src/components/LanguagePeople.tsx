@@ -2,9 +2,10 @@ import { Languages } from 'lucide-react'
 import { useApp } from '@/context'
 import { languageSpeakers, levelOf, type Speaker } from '@/model/languagePeople'
 import { languageLabel, START_APPROX_FIELD, START_FIELD } from '@/model/languages'
-import { displayName, getThing, kindOf, propValue, val } from '@/model/ops'
+import { addProp, createThing, displayName, getThing, kindOf, propValue, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { Group } from './Grouped'
+import { PersonPicker } from './PersonPicker'
 import { LevelLine } from './LanguageRow'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
@@ -38,7 +39,7 @@ function SpeakerRow({ s, showLanguage, onOpen }: { s: Speaker; showLanguage?: bo
 
 /** Everyone who speaks a language or dialect, and below those with a related one (same base language). */
 export function LanguagePeople({ tag, custom, from }: { tag: string; custom?: string; from?: string }) {
-  const { doc, select, clickThing, history } = useApp()
+  const { doc, user, select, clickThing, history } = useApp()
   const { exact, related } = languageSpeakers(doc, tag, custom)
   const fromThing = getThing(doc, from)
   const fromName = fromThing ? (kindOf(fromThing) === KIND.person && val(fromThing, 'givenName')) || displayName(fromThing) : ''
@@ -59,6 +60,23 @@ export function LanguagePeople({ tag, custom, from }: { tag: string; custom?: st
           </button>
         )}
       </div>
+      {/* quickly add someone who speaks it too (level and date can follow in their editor) */}
+      <Group>
+        <PersonPicker
+          label="Person hinzufügen"
+          exclude={exact.map((x) => x.id)}
+          kinds={[KIND.person]}
+          onPick={(id) => addProp(doc, user, getThing(doc, id)!, 'lang', { value: tag, label: custom || undefined })}
+          onCreate={(name) => {
+            const [given, ...rest] = name.trim().split(/\s+/)
+            createThing(doc, user, KIND.person, [
+              { key: 'givenName', value: given },
+              ...(rest.length ? [{ key: 'familyName', value: rest.join(' ') }] : []),
+              { key: 'lang', value: tag, label: custom || undefined },
+            ])
+          }}
+        />
+      </Group>
       <Group title={`${exact.length} ${exact.length === 1 ? 'Person' : 'Personen'}`}>
         {[...exact].sort(byName).map((s) => (
           <SpeakerRow key={s.id} s={s} onOpen={() => clickThing(s.id, false)} />
