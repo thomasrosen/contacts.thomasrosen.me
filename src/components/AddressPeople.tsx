@@ -2,7 +2,7 @@ import { MapPin } from 'lucide-react'
 import { useApp } from '@/context'
 import { addressPeriod, facetLabel, FACET_TITLE, type AddressParts, type AdrFacet } from '@/model/address'
 import { addressMatches, matchText, type AddressMatch } from '@/model/addressSearch'
-import { displayName, getThing, kindOf, val } from '@/model/ops'
+import { displayName, getThing, kindOf, personSubInfo, val } from '@/model/ops'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { Group } from './Grouped'
@@ -32,13 +32,17 @@ const periodOf = (m: AddressMatch) => periodSortKey((m.prop.get('start') as stri
  * work) are shown under the name as a small timeline, newest first, like organisations in Experience.
  */
 function PersonRow({ matches, onOpen }: { matches: AddressMatch[]; onOpen: () => void }) {
+  const { doc } = useApp()
   const t = matches[0].t
+  // a line under the name, so people saved with a first name only can be told apart
+  const sub = personSubInfo(doc, matches[0].id, t)
   const span = matches.length > 1 ? totalSpan(matches.map((m) => ({ start: (m.prop.get('start') as string) ?? '', end: (m.prop.get('end') as string) ?? '' }))) : ''
   return (
     <PersonContextMenu ids={[matches[0].id]} render={<button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', noCallout)} onClick={onOpen} />}>
       <ThingAvatar thing={t} size={36} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{displayName(t)}</span>
+        {sub && <span className={lineClass}>{sub}</span>}
         {matches.length === 1 ? (
           <MatchLines m={matches[0]} />
         ) : (
