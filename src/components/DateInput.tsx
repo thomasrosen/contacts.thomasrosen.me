@@ -143,7 +143,7 @@ export function ApproxSelect({ value, year, onChange }: { value: Approx; year?: 
     <div className="min-w-0">
       <p className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">{side === 'earlier' ? 'Früher (−)' : 'Später (+)'}</p>
       {[0, ...APPROX_YEARS].map((n) => (
-        <DropdownMenuItem key={n} closeOnClick={false} onClick={() => onChange({ ...value, [side]: n })}>
+        <DropdownMenuItem key={n} closeOnClick={false} className="pointer-coarse:min-h-9" onClick={() => onChange({ ...value, [side]: n })}>
           <span className="flex-1 tabular-nums">{n ? `${side === 'earlier' ? '−' : '+'}${yearsText(n)}` : 'nicht'}</span>
           {value[side] === n ? <Check /> : <span className="size-4" />}
         </DropdownMenuItem>
@@ -162,20 +162,20 @@ export function ApproxSelect({ value, year, onChange }: { value: Approx; year?: 
       >
         {on ? `≈ ${short}${value.earlier && value.later ? '' : ' J'}` : '≈'}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-[min(32rem,var(--available-height))] w-80">
+      <DropdownMenuContent align="end" className="max-h-(--available-height) w-80">
         <p className="px-2 pt-1.5 pb-2 text-xs text-muted-foreground">
           Wie genau ist {year ?? 'das Jahr'}? Das echte Datum kann bis zu einigen Jahren früher und/oder später liegen.
           {span && <span className="mt-1 block font-medium text-foreground tabular-nums">Irgendwann {span}</span>}
         </p>
-        <div className="grid grid-cols-2 gap-1">
-          {column('earlier')}
-          {column('later')}
-        </div>
-        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => onChange(EXACT)}>
           <span className="flex-1">Genaue Angabe</span>
           {!on && <Check />}
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <div className="grid grid-cols-2 gap-1">
+          {column('earlier')}
+          {column('later')}
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   )
