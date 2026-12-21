@@ -125,6 +125,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
   const showPeople = () => select({ kind: 'lang', tag, custom: custom || undefined, from: thingId })
 
   if (!editing) {
+    const single = shown.every(([, p]) => !p.get(LEVEL_FIELD) && !p.get(START_FIELD))
     const lines = shown.map(([pid, p], k) => (
       <li key={pid} className={cn('relative', shown.length > 1 && 'pb-1 pl-5 last:pb-0')}>
         {shown.length > 1 && <span className={cn('absolute top-[7px] left-0.5 size-2 rounded-full', k === 0 ? 'bg-primary' : 'bg-muted-foreground/40')} />}
@@ -138,14 +139,15 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
       </>
     )
     return (
-      <div className="group flex items-start gap-2 px-3 py-2" {...focus}>
+      // just the name: centred on the remove button; with levels below: aligned to the first line
+      <div className={cn('group flex gap-2 px-3 py-2', single ? 'items-center [&>button]:mt-0' : 'items-start')} {...focus}>
         <RemoveButton title="Sprache entfernen" onClick={removeAll} />
         <div className="relative min-w-0 flex-1 text-sm leading-snug">
           <FieldPeople field={firstId} />
           {compact ? (
             // on a phone: a tap opens a menu – edit, or see who else speaks it
             <DropdownMenu>
-              <DropdownMenuTrigger nativeButton={false} render={<div role="button" tabIndex={0} className="block w-full cursor-pointer pt-1 text-left" />}>
+              <DropdownMenuTrigger nativeButton={false} render={<div role="button" tabIndex={0} className={cn('block w-full cursor-pointer text-left', !single && 'pt-1')} />}>
                 {body}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-64">
@@ -158,7 +160,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <div className="pt-1">
+            <div className={cn(!single && 'pt-1')}>
               <div className="flex items-center gap-2">
                 <button className="min-w-0 truncate rounded-sm text-left font-medium decoration-muted-foreground/50 underline-offset-2 hover:underline" title={`Wer spricht noch ${name}?`} onClick={showPeople}>
                   {name}
@@ -171,7 +173,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
             </div>
           )}
         </div>
-        <InfoButton prop={first} thing={thing} fieldKey={def.key} />
+        <InfoButton prop={first} thing={thing} fieldKey={def.key} className={cn(single && 'mt-0')} />
       </div>
     )
   }
