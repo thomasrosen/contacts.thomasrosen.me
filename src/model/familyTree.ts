@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { parseBirthday } from './dashboard'
 import { guessKin, parentIn } from './kinship'
+import { isApprox } from './period'
 import { categoryOf, collator, displayName, getThing, kindOf, linkApprox, linkEnded, liveLinks, memoDoc, propsOf, propValue, val, type Link } from './ops'
 import { KIND } from './schema'
 
@@ -92,8 +93,8 @@ function kinOf(doc: Y.Doc): Kin {
         // approximate dates (≈): the year, marked as roughly
         const ap = linkApprox(l)
         const yStart = yearOf(val(l.t, 'start')), yEnd = yearOf(val(l.t, 'end'))
-        const start = yStart && ap.start ? `≈ ${yStart}` : yStart
-        const end = yEnd && ap.end ? `≈ ${yEnd}` : yEnd
+        const start = yStart && isApprox(ap.start) ? `≈ ${yStart}` : yStart
+        const end = yEnd && isApprox(ap.end) ? `≈ ${yEnd}` : yEnd
         const years = ended ? (start && end ? `${start}–${end}` : end ? `bis ${end}` : start ? `ab ${start}` : '') : start ? `seit ${start}` : ''
         return { kind, label, years, start: yStart }
       })
