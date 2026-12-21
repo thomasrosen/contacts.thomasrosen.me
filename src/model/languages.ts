@@ -41,7 +41,7 @@ const DIALECTS: Record<string, string> = {
   'de-x-moselfr': 'Moselfränkisch',
   'de-AT-x-wien': 'Wienerisch',
   'de-AT-x-tirol': 'Tirolerisch',
-  'gsw-FR': 'Elsässisch',
+  'gsw-x-elsass': 'Elsässisch',
   'en-GB-scouse': 'Scouse (Liverpool)',
   'en-GB-x-cockney': 'Cockney',
   'en-US-x-south': 'Südstaaten-Englisch',
@@ -50,12 +50,12 @@ const DIALECTS: Record<string, string> = {
   'ar-x-gulf': 'Golf-Arabisch',
 }
 
-/** German names for tags that some browsers (e.g. Chromium with reduced ICU data) don't know. */
+/** Fallback German names, for tags the browser doesn't know (e.g. Chromium with reduced ICU data). */
 const OWN_NAMES: Record<string, string> = {
   ...DIALECTS,
   sxu: 'Obersächsisch',
-  nds: 'Plattdeutsch (Niederdeutsch)',
-  gsw: 'Schweizerdeutsch / Alemannisch',
+  nds: 'Niederdeutsch',
+  gsw: 'Schweizerdeutsch',
   swg: 'Schwäbisch',
   apc: 'Levantinisches Arabisch',
   gsg: 'Deutsche Gebärdensprache',
@@ -170,13 +170,15 @@ const names = (() => {
 })()
 
 /** The German name of a tag ("ksh" → "Kölsch"), or '' if nobody knows it. */
+/** The browser's name first; our list only where the browser knows none (or can't read the tag, e.g. "de-x-berlin"). */
 export function knownName(tag: string): string {
-  if (OWN_NAMES[tag]) return OWN_NAMES[tag]
   try {
-    return names?.of(tag) ?? ''
+    const name = names?.of(tag)
+    if (name) return name
   } catch {
-    return ''
+    /* private use tags make some browsers throw */
   }
+  return OWN_NAMES[tag] ?? ''
 }
 
 /** The name to show: own dialect name (label), else the tag's name, else its base language with the rest. */
