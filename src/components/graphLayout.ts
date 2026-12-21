@@ -12,6 +12,8 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
  *    postcode, a town, a family name): every member is tied to the anchor, so people of the same
  *    club end up together even if not every connection between them is entered. Anchors are
  *    never drawn; organisations that are hidden in the graph still pull this way.
+ *    People left without a group (they only know core members) join the group they share the
+ *    most with (town, region, country …), see `adoptLoners`.
  * 3. Every group is laid out on its own, as an island: a group where (nearly) everybody knows
  *    everybody becomes an even circle; a looser one gets a small force layout, around its anchors;
  *    a big one is split again into sub-groups (islands within the island).
@@ -943,6 +945,69 @@ function groupLabel(c: Ctx, all: number[], real: number[]): string {
   return 'rund um ' + c.info[top].label
 }
 
+/**
+ * People without a group of their own (no connection except to core members, no trait they share
+ * with just a few) still often share something wider with a group: the same town, region or
+ * country, the same family name. They join the group that fits best, instead of sitting next to
+ * the core member they know: per group, every shared trait counts with its weight times the
+ * share of the group's people that have it (so a small group where everybody lives in Dresden
+ * beats a big one with a single person from Dresden). In the group they hang on (up to three of)
+ * the people with the trait that fits best, with a light invisible tie, so they sit next to them.
+ * Changes `groups` and `c.adj`; returns the people placed this way.
+ */
+function adoptLoners(c: Ctx, groups: number[][], loners: number[], anchors: Anchor[], index: Map<string, number>) {
+  const adopted = new Set<number>()
+  if (!groups.length || !loners.length) return adopted
+  const lonerSet = new Set(loners)
+  const traitsOf = new Map<number, Anchor[]>()
+  for (const a of anchors)
+    for (const m of a.members) {
+      const i = index.get(m)
+      if (i != null && lonerSet.has(i)) traitsOf.set(i, [...(traitsOf.get(i) ?? []), a])
+    }
+  const groupOf = new Map<number, number>()
+  groups.forEach((g, k) => g.forEach((i) => groupOf.set(i, k)))
+  const size = groups.map((g) => g.filter((i) => isReal(c, i)).length)
+  const TIE = 0.5 // weight of the invisible tie (a connection counts 1)
+  for (const l of loners) {
+    const traits = traitsOf.get(l)
+    if (!traits) continue
+    // per group: score, and per trait the members of the group that have it
+    const per = new Map<number, { score: number; best: { value: number; members: number[] } | null }>()
+    for (const t of traits) {
+      const byGroup = new Map<number, number[]>()
+      for (const m of t.members) {
+        const i = index.get(m)
+        if (i == null || i === l || c.info[i].core) continue
+        const k = groupOf.get(i)
+        if (k != null) byGroup.set(k, [...(byGroup.get(k) ?? []), i])
+      }
+      for (const [k, ms] of byGroup) {
+        const value = (t.weight * ms.length) / size[k]
+        const g = per.get(k) ?? { score: 0, best: null }
+        g.score += value
+        if (!g.best || value > g.best.value + 1e-12) g.best = { value, members: ms }
+        per.set(k, g)
+      }
+    }
+    let bestK = -1, bestScore = 0
+    for (const [k, g] of per)
+      if (g.score > bestScore + 1e-12 || (Math.abs(g.score - bestScore) <= 1e-12 && bestK >= 0 && (size[k] > size[bestK] || (size[k] === size[bestK] && k < bestK)))) {
+        bestK = k
+        bestScore = g.score
+      }
+    if (bestK < 0) continue
+    const ties = [...per.get(bestK)!.best!.members].sort((a, b) => c.adj[b].length - c.adj[a].length || a - b).slice(0, 3)
+    for (const j of ties) {
+      c.adj[l].push([j, TIE])
+      c.adj[j].push([l, TIE])
+    }
+    groups[bestK].push(l)
+    adopted.add(l)
+  }
+  return adopted
+}
+
 /** Layout to rest: returns nodes with x/y and the top-level groups (for labels when zoomed out). */
 export function computeLayout(req: LayoutRequest): LayoutResult {
   const n = req.ids.length
@@ -989,6 +1054,8 @@ export function computeLayout(req: LayoutRequest): LayoutResult {
   const previous = new Map<number, P>()
   if (!req.first) for (const [id, x, y] of req.previous) if (index.has(id)) previous.set(index.get(id)!, { x, y })
   const groups = rest.length ? communities(c, rest).filter((g) => g.some((i) => isReal(c, i))) : []
+  const adopted = adoptLoners(c, groups, loners, req.anchors, index)
+  if (adopted.size) loners.splice(0, loners.length, ...loners.filter((i) => !adopted.has(i)))
   const out: LayoutGroup[] = []
   const group = new Array<number>(n).fill(-1)
   const circles: { x: number; y: number; r: number; ids: number[] }[] = []
