@@ -128,7 +128,6 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
     const lines = shown.map(([pid, p], k) => (
       <li key={pid} className={cn('relative', shown.length > 1 && 'pb-1 pl-5 last:pb-0')}>
         {shown.length > 1 && <span className={cn('absolute top-[7px] left-0.5 size-2 rounded-full', k === 0 ? 'bg-primary' : 'bg-muted-foreground/40')} />}
-        {shown.length > 1 && k < shown.length - 1 && <span className="absolute top-[17px] bottom-0 left-[6.5px] w-px bg-border" />}
         <LevelLine level={String(p.get(LEVEL_FIELD) ?? '')} start={String(p.get(START_FIELD) ?? '')} approx={String(p.get(START_APPROX_FIELD) ?? '')} className="text-sm text-muted-foreground" />
       </li>
     ))
@@ -146,7 +145,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
           {compact ? (
             // on a phone: a tap opens a menu – edit, or see who else speaks it
             <DropdownMenu>
-              <DropdownMenuTrigger nativeButton={false} render={<div role="button" tabIndex={0} className="block w-full cursor-pointer pt-0.5 text-left" />}>
+              <DropdownMenuTrigger nativeButton={false} render={<div role="button" tabIndex={0} className="block w-full cursor-pointer pt-1 text-left" />}>
                 {body}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-64">
@@ -159,7 +158,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <div className="pt-0.5">
+            <div className="pt-1">
               <div className="flex items-center gap-2">
                 <button className="min-w-0 truncate rounded-sm text-left font-medium decoration-muted-foreground/50 underline-offset-2 hover:underline" title={`Wer spricht noch ${name}?`} onClick={showPeople}>
                   {name}
