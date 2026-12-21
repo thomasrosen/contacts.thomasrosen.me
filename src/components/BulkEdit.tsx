@@ -104,7 +104,7 @@ export function AvatarCluster({ ids, size = 56, max = 8 }: { ids: string[]; size
       {rows.map((row, ri) => (
         <div key={ri} className="flex justify-center" style={{ marginTop: ri ? -overlap : 0 }}>
           {row.map((c, i) => (
-            <div key={typeof c === 'string' ? c : 'rest'} className="relative rounded-full ring-2 ring-muted transition hover:z-10 hover:scale-110" style={{ marginLeft: i ? -overlap : 0 }}>
+            <div key={typeof c === 'string' ? c : 'rest'} className="relative rounded-full transition hover:z-10 hover:scale-110" style={{ marginLeft: i ? -overlap : 0 }}>
               {typeof c === 'string' ? (
                 <button className="block rounded-full" title={displayName(getThing(doc, c))} onClick={() => clickThing(c, false)}>
                   <ThingAvatar thing={getThing(doc, c)} size={size} />
