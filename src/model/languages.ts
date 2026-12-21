@@ -1,12 +1,11 @@
 /*
  * Languages of a person (prop `lang`, vCard LANG). The value is a BCP 47 language tag, the way
- * browsers combine languages, regions, scripts and dialects: an ISO 639 code ("de", "ksh" for
- * Kölsch, "gsw" for Swiss German), optionally with a region or variant ("de-AT", "pt-BR",
- * "ca-ES-valencia"). A dialect that has no code of its own is the base language with a private
- * use part ("de-x-berlinerisch"); its name as typed is kept in the prop's label.
- *
- * Every language has a list of levels, each with the date it was reached (field `levels`, JSON):
- * [{ "l": "B2", "d": "2019-06", "a": "+1" }, …]. The level with the latest date is the current one.
+ * browsers combine languages, regions, scripts and dialects, in this order of preference:
+ * 1. an ISO 639 code of its own ("ksh" Kölsch, "bar" Bairisch, "gsw" Alemannisch)
+ * 2. a language with region or registered variant ("de-AT", "pt-BR", "ca-ES-valencia", "en-scouse")
+ * 3. the language plus a Glottolog code as private use part ("de-x-berl1235" Berlinerisch), see DIALECTS
+ * Only a name typed in by hand that is in none of the lists gets "und-x-<slug>", with the name in
+ * the prop's label. Levels: one prop per level reached, see LEVEL_FIELD.
  */
 
 /** ISO 639-1: the languages with a two-letter code (names come from the browser, in German). */
@@ -22,32 +21,31 @@ const MORE = [
   // regional variants of big languages
   'en-US', 'en-GB', 'en-AU', 'en-CA', 'en-IE', 'en-IN', 'es-ES', 'es-419', 'es-MX', 'es-AR', 'fr-FR', 'fr-CA', 'fr-CH', 'fr-BE', 'pt-PT', 'pt-BR', 'it-CH', 'zh-Hans', 'zh-Hant', 'sr-Latn', 'sr-Cyrl',
   // Arabic and Chinese varieties, Kurdish, creoles
-  'arz', 'ary', 'arq', 'apc', 'yue', 'nan', 'hak', 'wuu', 'ckb', 'kmr', 'pcm', 'tpi', 'haw',
+  'arz', 'ary', 'arq', 'apc', 'afb', 'yue', 'nan', 'hak', 'wuu', 'ckb', 'kmr', 'pcm', 'tpi', 'haw',
   // sign languages
   'gsg', 'ase', 'bfi', 'sgg', 'asq', 'fsl',
   // historical and constructed
   'grc', 'goh', 'gmh', 'ang', 'non', 'got', 'tlh', 'jbo',
 ]
 
-/** Dialects without a code of their own (private use tags), so they can be picked from the list. */
+/**
+ * Dialects without an ISO 639 code or registered BCP 47 variant: the language they belong to plus
+ * their Glottolog code (glottolog.org, always 4 letters + 4 digits) as private use part. "en-scouse"
+ * is a registered variant. Kept short on purpose: everything with a real code is in the lists above.
+ */
 const DIALECTS: Record<string, string> = {
-  'de-x-berlin': 'Berlinerisch',
-  'de-x-hessisch': 'Hessisch',
-  'de-x-thuering': 'Thüringisch',
-  'de-x-ruhr': 'Ruhrdeutsch',
-  'de-x-saarland': 'Saarländisch',
-  'de-x-badisch': 'Badisch',
-  'de-x-ostfrank': 'Ostfränkisch',
-  'de-x-moselfr': 'Moselfränkisch',
-  'de-AT-x-wien': 'Wienerisch',
-  'de-AT-x-tirol': 'Tirolerisch',
-  'gsw-x-elsass': 'Elsässisch',
-  'en-GB-scouse': 'Scouse (Liverpool)',
-  'en-GB-x-cockney': 'Cockney',
-  'en-US-x-south': 'Südstaaten-Englisch',
-  'es-ES-x-andaluz': 'Andalusisch',
-  'it-x-roman': 'Römisch (Romanesco)',
-  'ar-x-gulf': 'Golf-Arabisch',
+  'de-x-berl1235': 'Berlinerisch',
+  'de-x-hess1238': 'Hessisch',
+  'de-x-thur1252': 'Thüringisch',
+  'de-x-rhin1244': 'Rheinfränkisch',
+  'de-x-luxe1241': 'Moselfränkisch',
+  'gsw-x-lowa1241': 'Niederalemannisch (Badisch)',
+  'gsw-x-alsa1241': 'Elsässisch',
+  'bar-x-vien1238': 'Wienerisch',
+  'bar-x-tyro1234': 'Tirolerisch',
+  'en-scouse': 'Scouse (Liverpool)',
+  'en-x-sout3302': 'Südstaaten-Englisch',
+  'es-x-anda1279': 'Andalusisch',
 }
 
 /** Fallback German names, for tags the browser doesn't know (e.g. Chromium with reduced ICU data). */
@@ -58,6 +56,7 @@ const OWN_NAMES: Record<string, string> = {
   gsw: 'Schweizerdeutsch',
   swg: 'Schwäbisch',
   apc: 'Levantinisches Arabisch',
+  afb: 'Golf-Arabisch',
   gsg: 'Deutsche Gebärdensprache',
   bfi: 'Britische Gebärdensprache',
   sgg: 'Deutschschweizer Gebärdensprache',
