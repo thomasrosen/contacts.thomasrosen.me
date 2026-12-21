@@ -1,10 +1,11 @@
-import { ChevronLeft, MapPin, Users, X } from 'lucide-react'
+import { ChevronLeft, Languages, MapPin, Users, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp, type Selection } from '@/context'
 import { cn } from '@/lib/utils'
 import { facetLabel } from '@/model/address'
+import { languageLabel } from '@/model/languages'
 import { displayName, getThing } from '@/model/ops'
 import { roundButton } from './MainViewSwitch'
 import { noCallout } from './PersonActions'
@@ -21,13 +22,15 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
       return `${displayName(getThing(doc, s.a))} & ${displayName(getThing(doc, s.b))}`
     case 'adr':
       return facetLabel(s.facet, s.parts)
+    case 'lang':
+      return languageLabel(s.tag, s.custom)
   }
 }
 
 function EntryIcon({ s }: { s: Selection }) {
   const { doc } = useApp()
   if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
-  const Icon = s.kind === 'adr' ? MapPin : Users
+  const Icon = s.kind === 'adr' ? MapPin : s.kind === 'lang' ? Languages : Users
   return (
     <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
       <Icon className="size-3.5" />

@@ -2,6 +2,7 @@ import { CloudOff, Loader2 } from 'lucide-react'
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
 import { SocialServicesDialog } from '@/components/SocialServices'
+import { LanguagePeople } from '@/components/LanguagePeople'
 import { AddressPeople } from '@/components/AddressPeople'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { Dashboard } from '@/components/Dashboard'
@@ -164,6 +165,7 @@ function EditorBody({ className }: { className?: string }) {
         {selection.kind === 'things' && selection.ids.length > 1 && <MultiPanel ids={selection.ids} />}
         {selection.kind === 'pair' && <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />}
         {selection.kind === 'adr' && <AddressPeople facet={selection.facet} parts={selection.parts} from={selection.from} />}
+        {selection.kind === 'lang' && <LanguagePeople tag={selection.tag} custom={selection.custom} from={selection.from} />}
       </div>
     </div>
   )

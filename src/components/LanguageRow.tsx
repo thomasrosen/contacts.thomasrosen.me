@@ -1,13 +1,16 @@
-import { ChevronDown, Plus, X } from 'lucide-react'
+import { Check, ChevronDown, Pencil, Plus, Users, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
+import { useCompact } from '@/hooks/useCompact'
 import type { FieldDef } from '@/model/fields'
-import { canonicalTag, dialectTag, knownName, languageLabel, LANGUAGES, LEVEL_FIELD, LEVELS, newestFirst, START_APPROX_FIELD, START_FIELD, type LanguageOption } from '@/model/languages'
+import { canonicalTag, dialectTag, knownName, languageLabel, LANGUAGES, LEVEL_FIELD, LEVELS, levelShort, newestFirst, START_APPROX_FIELD, START_FIELD, type LanguageOption } from '@/model/languages'
 import { addProp, propValue, removeProp, setProp } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
+import { formatApproxDate, parseApprox, parsePartialDate } from '@/model/period'
 import { cn } from '@/lib/utils'
 import { DateInput } from './DateInput'
 import { FieldPeople } from './FieldPeople'
@@ -92,6 +95,13 @@ function LevelPicker({ value, onChange }: { value: string; onChange: (key: strin
   )
 }
 
+/** "B2 · seit 2019", "Muttersprache · seit ≈1985…1992"; with `language` in front when given. */
+export function LevelLine({ language, level, start, approx, className }: { language?: string; level: string; start: string; approx: string; className?: string }) {
+  const date = parsePartialDate(start)
+  const text = [language, level ? levelShort(level) : '', date ? `seit ${formatApproxDate(date, parseApprox(approx))}` : ''].filter(Boolean).join(' · ')
+  return text ? <span className={className}>{text}</span> : null
+}
+
 /** remove button, picker / level, delete: the same three columns in every row, so dots sit under the remove button */
 const COLUMNS = 'grid grid-cols-[1.25rem_minmax(0,1fr)_1.25rem] gap-x-2'
 
@@ -100,14 +110,73 @@ const COLUMNS = 'grid grid-cols-[1.25rem_minmax(0,1fr)_1.25rem] gap-x-2'
  * (BCP 47 tag), a level and the date it was reached. Shown as a timeline, newest on top; each
  * entry is edited on its own, and the picker changes the language of all of them.
  */
-function LanguageGroup({ thing, def, entries, autoFocus }: { thing: YThing; def: FieldDef; entries: [string, YProp][]; autoFocus?: boolean }) {
-  const { doc, user } = useApp()
+function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: string; thing: YThing; def: FieldDef; entries: [string, YProp][]; autoFocus?: boolean }) {
+  const { doc, user, select } = useApp()
+  const compact = useCompact()
   const [firstId, first] = entries[0]
   const focus = useFieldFocus(firstId)
   const tag = propValue(first).trim()
   const custom = ((first.get('label') as string) ?? '').trim()
   const set = (pid: string, field: string, v: string) => setProp(doc, user, thing, pid, field, v)
   const shown = newestFirst(entries, ([, p]) => String(p.get(START_FIELD) ?? ''))
+  const [editing, setEditing] = useState(() => !!autoFocus || !tag)
+  const name = languageLabel(tag, custom)
+  const removeAll = () => doc.transact(() => entries.forEach(([pid]) => removeProp(doc, user, thing, pid)))
+  const showPeople = () => select({ kind: 'lang', tag, custom: custom || undefined, from: thingId })
+
+  if (!editing) {
+    const lines = shown.map(([pid, p], k) => (
+      <li key={pid} className={cn('relative', shown.length > 1 && 'pb-1 pl-5 last:pb-0')}>
+        {shown.length > 1 && <span className={cn('absolute top-[7px] left-0.5 size-2 rounded-full', k === 0 ? 'bg-primary' : 'bg-muted-foreground/40')} />}
+        {shown.length > 1 && k < shown.length - 1 && <span className="absolute top-[17px] bottom-0 left-[6.5px] w-px bg-border" />}
+        <LevelLine level={String(p.get(LEVEL_FIELD) ?? '')} start={String(p.get(START_FIELD) ?? '')} approx={String(p.get(START_APPROX_FIELD) ?? '')} className="text-sm text-muted-foreground" />
+      </li>
+    ))
+    const body = (
+      <>
+        <span className="block font-medium">{name}</span>
+        <ol className={cn(shown.length > 1 && 'mt-0.5')}>{lines}</ol>
+      </>
+    )
+    return (
+      <div className="group flex items-start gap-2 px-3 py-2" {...focus}>
+        <RemoveButton title="Sprache entfernen" onClick={removeAll} />
+        <div className="relative min-w-0 flex-1 text-sm leading-snug">
+          <FieldPeople field={firstId} />
+          {compact ? (
+            // on a phone: a tap opens a menu – edit, or see who else speaks it
+            <DropdownMenu>
+              <DropdownMenuTrigger nativeButton={false} render={<div role="button" tabIndex={0} className="block w-full cursor-pointer pt-0.5 text-left" />}>
+                {body}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-64">
+                <DropdownMenuItem onClick={() => setEditing(true)}>
+                  <Pencil /> Bearbeiten
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={showPeople}>
+                  <Users /> Wer spricht noch {name}?
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <div className="pt-0.5">
+              <div className="flex items-center gap-2">
+                <button className="min-w-0 truncate rounded-sm text-left font-medium decoration-muted-foreground/50 underline-offset-2 hover:underline" title={`Wer spricht noch ${name}?`} onClick={showPeople}>
+                  {name}
+                </button>
+                <button className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title="Bearbeiten" onClick={() => setEditing(true)}>
+                  <Pencil className="size-3.5" />
+                </button>
+              </div>
+              <ol className={cn(shown.length > 1 && 'mt-0.5')}>{lines}</ol>
+            </div>
+          )}
+        </div>
+        <InfoButton prop={first} thing={thing} fieldKey={def.key} />
+      </div>
+    )
+  }
+
   const pick = (o: Option) =>
     doc.transact(() => {
       for (const [pid] of entries) {
@@ -121,7 +190,7 @@ function LanguageGroup({ thing, def, entries, autoFocus }: { thing: YThing; def:
       <div className={cn(COLUMNS, 'relative items-center')}>
         <FieldPeople field={firstId} />
         <div className="flex justify-center [&>button]:mt-0">
-          <RemoveButton title="Sprache entfernen" onClick={() => doc.transact(() => entries.forEach(([pid]) => removeProp(doc, user, thing, pid)))} />
+          <RemoveButton title="Sprache entfernen" onClick={removeAll} />
         </div>
         <LanguagePicker tag={tag} custom={custom} onPick={pick} autoFocus={autoFocus && !tag} />
         <InfoButton prop={first} thing={thing} fieldKey={def.key} />
@@ -131,9 +200,7 @@ function LanguageGroup({ thing, def, entries, autoFocus }: { thing: YThing; def:
         {shown.map(([pid, p], k) => (
           <li key={pid} className={cn(COLUMNS, 'grid-rows-[auto_auto]')}>
             <div className="row-span-2 flex flex-col items-center" aria-hidden>
-              <div className="flex h-9 items-center">
-                {shown.length > 1 && <span className={cn('size-2.5 rounded-full', k === 0 ? 'bg-primary' : 'bg-muted-foreground/40')} />}
-              </div>
+              <div className="flex h-9 items-center">{shown.length > 1 && <span className={cn('size-2.5 rounded-full', k === 0 ? 'bg-primary' : 'bg-muted-foreground/40')} />}</div>
               {k < shown.length - 1 && <div className="w-px flex-1 bg-border" />}
             </div>
             <LevelPicker value={String(p.get(LEVEL_FIELD) ?? '')} onChange={(l) => set(pid, LEVEL_FIELD, l)} />
@@ -158,32 +225,29 @@ function LanguageGroup({ thing, def, entries, autoFocus }: { thing: YThing; def:
           </li>
         ))}
       </ol>
-      {tag && (
-        <div className={COLUMNS}>
-          <button
-            className="col-start-2 inline-flex items-center gap-1 justify-self-start py-1 text-xs text-muted-foreground hover:text-foreground"
-            onClick={() =>
-              addProp(doc, user, thing, def.key, {
-                value: tag,
-                label: custom || undefined,
-              })
-            }
-          >
-            <Plus className="size-3" /> Weitere Stufe
-          </button>
+      <div className={cn(COLUMNS, 'items-center')}>
+        <div className="col-start-2 flex items-center gap-2">
+          {tag && (
+            <button className="inline-flex items-center gap-1 py-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => addProp(doc, user, thing, def.key, { value: tag, label: custom || undefined })}>
+              <Plus className="size-3" /> Weitere Stufe
+            </button>
+          )}
+          <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setEditing(false)} disabled={!tag}>
+            <Check /> Fertig
+          </Button>
         </div>
-      )}
+      </div>
     </div>
   )
 }
 
 /** The languages of a person: entries with the same language (and own name) form one timeline. */
-export function LanguageGroups({ thing, def, props, lastAdded }: { thing: YThing; def: FieldDef; props: [string, YProp][]; lastAdded: string | null }) {
+export function LanguageGroups({ thingId, thing, def, props, lastAdded }: { thingId: string; thing: YThing; def: FieldDef; props: [string, YProp][]; lastAdded: string | null }) {
   const groups = new Map<string, [string, YProp][]>()
   for (const e of props) {
     const tag = propValue(e[1]).trim()
     const key = tag ? `${tag}\u0000${String(e[1].get('label') ?? '').trim()}` : e[0]
     groups.set(key, [...(groups.get(key) ?? []), e])
   }
-  return [...groups.entries()].map(([key, entries]) => <LanguageGroup key={key} thing={thing} def={def} entries={entries} autoFocus={entries.some(([pid]) => pid === lastAdded)} />)
+  return [...groups.entries()].map(([key, entries]) => <LanguageGroup key={key} thingId={thingId} thing={thing} def={def} entries={entries} autoFocus={entries.some(([pid]) => pid === lastAdded)} />)
 }

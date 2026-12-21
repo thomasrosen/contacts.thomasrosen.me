@@ -12,6 +12,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { ChevronDownIcon, XIcon, CheckIcon } from "lucide-react"
+import { safeCollisionPadding } from "@/lib/safeArea"
 
 const Combobox = ComboboxPrimitive.Root
 
@@ -100,6 +101,7 @@ function ComboboxContent({
   return (
     <ComboboxPrimitive.Portal>
       <ComboboxPrimitive.Positioner
+        collisionPadding={safeCollisionPadding()}
         side={side}
         sideOffset={sideOffset}
         align={align}

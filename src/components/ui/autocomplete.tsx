@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete"
 import { cn } from "cn"
+import { safeCollisionPadding } from "@/lib/safeArea"
 
 /*
  * Free-text input with suggestions (Base UI Autocomplete), styled like shadcn's Combobox
@@ -28,7 +29,8 @@ function AutocompleteContent({
   Pick<AutocompletePrimitive.Positioner.Props, "side" | "align" | "sideOffset" | "alignOffset" | "anchor">) {
   return (
     <AutocompletePrimitive.Portal>
-      <AutocompletePrimitive.Positioner side={side} sideOffset={sideOffset} align={align} alignOffset={alignOffset} anchor={anchor} className="isolate z-50">
+      <AutocompletePrimitive.Positioner
+        collisionPadding={safeCollisionPadding()} side={side} sideOffset={sideOffset} align={align} alignOffset={alignOffset} anchor={anchor} className="isolate z-50">
         <AutocompletePrimitive.Popup
           data-slot="autocomplete-content"
           className={cn(
