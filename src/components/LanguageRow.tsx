@@ -132,7 +132,7 @@ function LanguageGroup({ thing, def, entries, autoFocus }: { thing: YThing; def:
           <li key={pid} className={cn(COLUMNS, 'grid-rows-[auto_auto]')}>
             <div className="row-span-2 flex flex-col items-center" aria-hidden>
               <div className="flex h-9 items-center">
-                <span className={cn('size-2.5 rounded-full', k === 0 ? 'bg-primary' : 'bg-muted-foreground/40')} />
+                {shown.length > 1 && <span className={cn('size-2.5 rounded-full', k === 0 ? 'bg-primary' : 'bg-muted-foreground/40')} />}
               </div>
               {k < shown.length - 1 && <div className="w-px flex-1 bg-border" />}
             </div>
