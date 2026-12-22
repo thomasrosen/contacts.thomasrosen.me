@@ -112,3 +112,7 @@ In der App: Einstellungen → „Aufs iPhone (Kontakte-App)…“ (Anleitung und
 - Vom iPhone wird nur der Unterschied zur Version übernommen, die das iPhone hatte (`card_versions`), mit den normalen Operationen aus `ops.ts`.
 - Löschen am iPhone ist ausgeschaltet (`CARDDAV_DELETES` in `worker/index.ts`): der Kontakt kommt beim nächsten Abgleich zurück.
 - Kein Push: das iPhone fragt selbst nach (beim Öffnen der Kontakte-App und alle paar Minuten bis stündlich).
+
+## Testkalender (vorübergehend)
+
+`/api/kalender-test/` (`worker/calendarTest.ts`): ein Wegwerf-Kalender (CalDAV), um zu sehen, was Apples Kalender-App beim Einladen macht. Getrennt vom Adressbuch, verschickt nichts. Wie man ihn entfernt, steht oben in der Datei.
