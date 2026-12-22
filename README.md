@@ -38,6 +38,10 @@ Einstellungen → „Kategorien verwalten…“ (`src/components/Categories.tsx`
 
 Einstellungen → „Verwandtschaft aufräumen…“ (`src/components/KinshipCleanup.tsx`, `src/model/kinship.ts`): Verbindungen aus Kategorien der Art `relative` zu Geschwistern (Art `sibling`) oder Elternteil → Kind (Art `parent`/`child`) machen (Vorschlag nach Geburtsjahr und Nachname), und Geschwister-Verbindungen entfernen, die sich schon aus einem gemeinsamen Elternteil ergeben.
 
+## Rechtsform von Organisationen
+
+Bei Organisationen: Rechtsform, gemeinnützig (ja/nein/unbekannt), gegründet und aufgelöst (`src/components/OrgDetails.tsx`). Die beiden Daten sind wie Geburtstag und Todestag einer Person gespeichert: Einträge `date`, das Label („Gegründet“, „Aufgelöst“) sagt, welches es ist. Die Rechtsform ist ein ELF-Code nach ISO 20275 (Liste der GLEIF, Version 1.6), z. B. `2HBR` für die deutsche GmbH; angeboten werden alle deutschen und die üblichen aus 32 weiteren europäischen Ländern (mit Türkei) und acht US-Bundesstaaten (`src/model/legalForms.ts`), jede mit Kürzel und ausgeschriebenem Namen, Eigenes bleibt als Text stehen. „Keine Rechtsform“ ist `9999`, leer heißt unbekannt. Gemeinnützig ist in Deutschland keine Rechtsform, sondern ein Steuerstatus: eine gGmbH ist als GmbH + gemeinnützig gespeichert und ausgewählt, nur unter dem Namen steht „gGmbH“.
+
 ## vCard importieren
 
 Bei jedem Kontakt „Import“ (neben „vCard“), oder für eine ganze Datei Einstellungen → Importieren → vCard-Datei (`src/model/vcardImport.ts`, Dialog in `src/components/VCardImport.tsx`). Jede Karte erscheint wie im Editor, nur mit dem, was noch fehlt (Namen, Telefon, E-Mail, Webseiten, Adressen, Daten, Social Media, Notizen, Foto); Werte lassen sich vorher ändern oder weglassen. Oben „Importieren zu“: der beste Treffer (gleiche ID, E-Mail, Telefonnummer oder ähnlicher Name) mit Badge, grün wenn sicher, orange wenn nur ähnlich; antippen wählt einen anderen Kontakt, „neu anlegen“ oder „nicht importieren“. Verbindungen (Firma/Position → Organisation mit Rolle, verwandte Namen → Person, auch Apples Mother/Sister …) stehen wie im Editor, ein Tipp öffnet einen kleinen Dialog für Person und Art der Verbindung. Geschrieben wird erst beim Bestätigen, als normale Änderungen (nur hinzufügen, nichts löschen; ein abweichender Vor- oder Nachname ersetzt nur, wenn man ihn anhakt).
@@ -62,7 +66,7 @@ Wo man in der App ist (Ansicht, Weg des Sheets, Auswahl, Filter, Kamera von Kart
 
 ## Karte (Globus, offline)
 
-Graph oder Karte: am Computer der Umschalter oben links neben der Seitenleiste, auf dem Handy das •••-Menü oben rechts (Liste, Graph, Karte). Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:
+Graph oder Karte: am Computer das Auswahlmenü oben links neben der Seitenleiste, auf dem Handy das •••-Menü oben rechts (Liste, Graph, Karte). Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:
 - Kontinente und große Seen: Natural Earth 1:50m, vereinfacht, in der App (`src/model/world.json`, ~200 KB)
 - je Ort einer Adresse (Land, Ort, Straße, Haus; Stadtteil/Region auf Wunsch) ein kleiner Eintrag mit Umriss und etwas Umgebung
   (`src/model/geoData.ts`): von OpenStreetMap über den Worker (`/api/geo/place` = Nominatim, `/api/geo/overpass`), im Browser vereinfacht (`geoFetch.ts`)

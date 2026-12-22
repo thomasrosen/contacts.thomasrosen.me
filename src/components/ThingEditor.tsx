@@ -9,6 +9,7 @@ import { useUi } from '@/state/ui'
 import {
   fieldsFor,
   ORG_ADDABLE,
+  ORG_DATE_LABELS,
   ORG_LIST_KEYS,
   ORG_QUICK_ADD,
   PERSON_ADDABLE,
@@ -26,6 +27,7 @@ import {
   categoryOf,
   createThing,
   currentPhoto,
+  dateWithLabel,
   displayName,
   endKindOf,
   getThing,
@@ -50,6 +52,7 @@ import {
   whoName,
   type Link,
 } from '@/model/ops'
+import { orgSubInfo } from '@/model/legalForms'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
 import { formatPeriod, totalSpan } from '@/model/period'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
@@ -67,6 +70,7 @@ import { HeroPhoto, PhotoGallery } from './PhotoGallery'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
+import { OrgDetails } from './OrgDetails'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
 import { planFor, prepareImport, type ImportRequest } from '@/model/vcardImport'
@@ -116,6 +120,11 @@ function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; t
   const { doc, user } = useApp()
   let props = propsOf(thing, def.key)
   if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values
+  // founded and dissolved have their own rows at the top of an organisation (OrgDetails)
+  if (def.key === 'date' && kindOf(thing) === KIND.org) {
+    const own = Object.values(ORG_DATE_LABELS).map((l) => dateWithLabel(thing, l)?.[0])
+    props = props.filter(([pid]) => !own.includes(pid))
+  }
   // places newest first (ongoing, then by end and start); undated ones keep their order at the end
   if (def.key === 'adr') {
     const key = (p: YProp) => periodSortKey(String(p.get('start') ?? ''), String(p.get('end') ?? ''))
@@ -338,7 +347,7 @@ export function ThingEditor({ id }: { id: string }) {
   const name = displayName(t)
   const photos = photosOf(t)
   const heroId = currentPhoto(t)
-  const sub = isOrg ? 'Organisation' : personSubInfo(doc, id, t)
+  const sub = isOrg ? orgSubInfo(t) : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
   const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => {
@@ -428,6 +437,7 @@ export function ThingEditor({ id }: { id: string }) {
 
       {origin && <OriginBanner origin={origin} />}
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
+      {isOrg && <OrgDetails thing={t} />}
       {layout.listKeys.map((key) => (
         <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
       ))}
