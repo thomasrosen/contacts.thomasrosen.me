@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Plus, Settings2, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Plus, Settings2, Trash2, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { createSocialService, getThing, liveSocialServices, liveThings, propsOf,
 import { fillTemplate, LANG_GROUP, parseTemplate, readUrl, USER_GROUP } from '@/model/profileTemplate'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
+import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { WrapInput } from './WrapInput'
 
 const EXAMPLE_USER = 'benutzername'
@@ -158,9 +159,9 @@ function TemplateInput({ value, onChange }: { value: string; onChange: (v: strin
         aria-label="Link-Vorlage"
         placeholder="instagram.com/%"
         className="px-2.5 py-1.5 font-mono text-[13px] leading-5"
-        wrapperClassName="rounded-lg border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+        wrapperClassName="rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
       />
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5 empty:hidden">
         {GROUP_NAMES.filter(([name]) => !used.includes(name)).map(([name, title, group]) => (
           <button key={name} type="button" className={cn('rounded-md px-1.5 py-0.5 text-xs hover:opacity-80', GROUP_COLORS[name])} onClick={() => insert(group)}>
             + {title}
@@ -224,24 +225,36 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
   useDocVersion(doc, { enabled: open })
   const services = liveSocialServices(doc)
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Vorlagen für Online-Profile</DialogTitle>
-          <DialogDescription>
-            Gelten für das ganze Adressbuch. Aus einem Namen wird damit ein Link und aus einem Link der Name. <TemplateHelp />
-          </DialogDescription>
-        </DialogHeader>
-        <div className="-mx-1 grid max-h-[60vh] gap-5 overflow-y-auto p-1">
-          {!services.length && <p className="text-sm text-muted-foreground">Noch keine Vorlagen.</p>}
+    <SheetDialog open={open} onOpenChange={onOpenChange} label="Vorlagen für Online-Profile" className="sm:max-w-xl">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <SheetHeader
+          left={
+            <RoundButton title="Schließen" onClick={() => onOpenChange(false)}>
+              <X className="size-5" />
+            </RoundButton>
+          }
+          title="Vorlagen für Online-Profile"
+          subtitle="für das ganze Adressbuch"
+          right={
+            <RoundButton green title="Neue Vorlage" onClick={() => setCreating(true)}>
+              <Plus className="size-5" strokeWidth={3} />
+            </RoundButton>
+          }
+        />
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
+          <p className="px-3 pb-1 text-xs text-muted-foreground">
+            Aus einem Namen wird damit ein Link und aus einem Link der Name. <TemplateHelp />
+          </p>
+          {!services.length && <p className="px-3 text-sm text-muted-foreground">Noch keine Vorlagen.</p>}
           {services.map((s) => {
             const t = getThing(doc, s.id)!
             const used = usage(doc, editing?.id === s.id ? editing.label : s.label)
             return (
-              <div key={s.id} className="grid min-w-0 gap-1.5">
+              <section key={s.id} aria-label={s.label} className="grid min-w-0 gap-2 rounded-2xl bg-foreground/[0.045] p-3 ring-1 ring-foreground/10 dark:bg-muted">
                 <div className="flex items-center gap-2">
-                  <Input
-                    className="min-w-0 flex-1 font-medium"
+                  <input
+                    className="-mx-1.5 min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-0.5 text-base font-semibold outline-none placeholder:text-muted-foreground/60 hover:bg-foreground/5 focus:bg-background"
+                    aria-label="Name der Vorlage"
                     value={s.label}
                     placeholder="Name"
                     onFocus={() => setEditing({ id: s.id, label: s.label })}
@@ -251,9 +264,7 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
                       setEditing(null)
                     }}
                   />
-                  <span className="w-6 text-right text-xs text-muted-foreground tabular-nums" title="Verwendungen">
-                    {used}
-                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{used === 1 ? '1 Profil' : `${used} Profile`}</span>
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -267,15 +278,12 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
                   </Button>
                 </div>
                 <TemplateInput value={s.url} onChange={(v) => setVal(doc, user, t, 'url', v)} />
-              </div>
+              </section>
             )
           })}
         </div>
-        <Button onClick={() => setCreating(true)}>
-          <Plus /> Neue Vorlage
-        </Button>
-        <NewSocialServiceDialog open={creating} onOpenChange={setCreating} onCreate={(l, u) => createSocialService(doc, user, l, u)} />
-      </DialogContent>
-    </Dialog>
+      </div>
+      <NewSocialServiceDialog open={creating} onOpenChange={setCreating} onCreate={(l, u) => createSocialService(doc, user, l, u)} />
+    </SheetDialog>
   )
 }
