@@ -493,18 +493,26 @@ export type CategoryRef = { id: string; label: string; labelPast: string; color:
 
 /**
  * Type of a category (stored as `categoryType`): fixed values that code can rely on instead of a
- * category's id or name. Several categories may share one. For now all are about family, between
- * persons; more can be added for other uses.
+ * category's id or name. Several categories may share one.
+ * About family, between persons:
  * - couple: a pair ("ist zusammen mit", "ist verheiratet mit")
  * - relative: related, without saying how ("ist verwandt mit")
  * - sibling: siblings
  * - parent / child: directed only, the start is the parent / the child of the end
+ * About structure, between organisations (see orgTree.ts):
+ * - part-of / umbrella: directed only, the start is below / above the end
  */
-export type CategoryType = 'couple' | 'relative' | 'sibling' | 'parent' | 'child'
-export const CATEGORY_TYPES: CategoryType[] = ['couple', 'relative', 'sibling', 'parent', 'child']
+export type CategoryType = 'couple' | 'relative' | 'sibling' | 'parent' | 'child' | 'part-of' | 'umbrella'
+export const CATEGORY_TYPES: CategoryType[] = ['couple', 'relative', 'sibling', 'parent', 'child', 'part-of', 'umbrella']
 /** Shown in the app (stored are the English keys). */
-export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind' }
-export const categoryTypeFits = (k: CategoryType, directed: boolean) => (k === 'parent' || k === 'child' ? directed : true)
+export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind', 'part-of': 'Teil von', umbrella: 'Dachorganisation' }
+const DIRECTED_TYPES: CategoryType[] = ['parent', 'child', 'part-of', 'umbrella']
+const OPPOSITE_TYPE: Partial<Record<CategoryType, CategoryType>> = { parent: 'child', child: 'parent', 'part-of': 'umbrella', umbrella: 'part-of' }
+/** What a type connects: organisations for the structure ones, else persons. */
+const typeEnds = (k: CategoryType): EndKind => (k === 'part-of' || k === 'umbrella' ? 'org' : 'person')
+/** Whether a category may have this type; with its sides (empty = anything), also whether they allow it. */
+export const categoryTypeFits = (k: CategoryType, directed: boolean, ...sides: EndKind[][]) =>
+  (directed || !DIRECTED_TYPES.includes(k)) && sides.every((s) => !s.length || s.includes(typeEnds(k)))
 
 /**
  * A kind of connection.
@@ -551,8 +559,7 @@ export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
   const rt = rid && rid !== id ? getThing(doc, rid) : undefined
   const reverse = directed && rt && !isDeleted(rt) ? { id: rid, label: val(rt, 'label') || rid, labelPast: val(rt, 'labelPast').trim(), color: colorOfCat(rt), vcard: val(rt, 'vcard') || undefined } : undefined
   const typeRaw = val(t, 'categoryType').trim() as CategoryType
-  const personal = (k: EndKind[]) => !k.length || k.includes('person')
-  const type = typeRaw && CATEGORY_TYPES.includes(typeRaw) && categoryTypeFits(typeRaw, directed) && personal(fromKinds) && personal(directed ? toKinds : fromKinds) ? typeRaw : undefined
+  const type = typeRaw && CATEGORY_TYPES.includes(typeRaw) && categoryTypeFits(typeRaw, directed, fromKinds, directed ? toKinds : fromKinds) ? typeRaw : undefined
   return {
     id,
     label: val(t, 'label') || id,
@@ -597,11 +604,15 @@ export function liveCategories(doc: Y.Doc, ends?: [EndKind, EndKind]): CategoryI
 }
 
 /** The categories that fit two ends; the first one is a good default for a new connection. */
-export const fittingCategories = (doc: Y.Doc, a: EndKind, b: EndKind) =>
-  liveCategories(doc, [a, b]).filter((c) => {
+export const fittingCategories = (doc: Y.Doc, a: EndKind, b: EndKind) => {
+  const all = liveCategories(doc, [a, b]).filter((c) => {
     const f = categoryFits(c, a, b)
     return f.ab || f.ba
   })
+  // between organisations those made for them come before the ones that fit anything ("hat gegründet")
+  const own = (c: CategoryInfo) => c.fromKinds.length > 0
+  return a === 'org' && b === 'org' ? [...all.filter(own), ...all.filter((c) => !own(c))] : all
+}
 
 /** Direction for a new connection a–b of a category: undirected 'both', otherwise the way that fits. */
 export function defaultDir(c: CategoryInfo, a: EndKind, b: EndKind): Direction {
@@ -658,13 +669,13 @@ export function setCategoryReverse(doc: Y.Doc, user: string, id: string, reverse
 }
 
 /**
- * Save a category's type ('' = none). Parent and child are each other's
+ * Save a category's type ('' = none). Parent and child (part-of and umbrella) are each other's
  * reverse, so a paired category gets the other one.
  */
 export function setCategoryType(doc: Y.Doc, user: string, id: string, type: CategoryType | '') {
   const t = getThing(doc, id)
   if (!t) return
-  const opposite = type === 'parent' ? 'child' : type === 'child' ? 'parent' : null
+  const opposite = type ? OPPOSITE_TYPE[type] : undefined
   const rt = opposite && getThing(doc, val(t, 'reverse'))
   doc.transact(() => {
     setVal(doc, user, t, 'categoryType', type || 'none')

@@ -57,6 +57,13 @@ function AutocompleteList({ className, ...props }: AutocompletePrimitive.List.Pr
   )
 }
 
+const AutocompleteGroup = AutocompletePrimitive.Group
+const AutocompleteCollection = AutocompletePrimitive.Collection
+
+function AutocompleteLabel({ className, ...props }: AutocompletePrimitive.GroupLabel.Props) {
+  return <AutocompletePrimitive.GroupLabel data-slot="autocomplete-label" className={cn("px-1.5 pt-2 pb-1 text-xs text-muted-foreground", className)} {...props} />
+}
+
 function AutocompleteItem({ className, ...props }: AutocompletePrimitive.Item.Props) {
   return (
     <AutocompletePrimitive.Item
@@ -80,5 +87,5 @@ function AutocompleteEmpty({ className, ...props }: AutocompletePrimitive.Empty.
   )
 }
 
-export { Autocomplete, AutocompleteInput, AutocompleteContent, AutocompleteList, AutocompleteItem, AutocompleteEmpty }
+export { Autocomplete, AutocompleteInput, AutocompleteContent, AutocompleteList, AutocompleteItem, AutocompleteEmpty, AutocompleteGroup, AutocompleteCollection, AutocompleteLabel }
 export type AutocompleteRootProps = React.ComponentProps<typeof AutocompletePrimitive.Root>

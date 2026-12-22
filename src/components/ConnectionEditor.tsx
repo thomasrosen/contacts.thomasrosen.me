@@ -35,6 +35,7 @@ import {
   type Link,
 } from '@/model/ops'
 import { KIND, type Direction, type YThing } from '@/model/schema'
+import { orgOrder } from '@/model/orgTree'
 import { adjacency, shortestPath } from '@/model/stats'
 import { CategoryPicker } from './Categories'
 import { DirectionArrow, DirectionRow } from './ConnectionDialog'
@@ -43,6 +44,7 @@ import { LinkDetailRows } from './LinkDetails'
 import { AddRow, Group, RemoveButton } from './Grouped'
 import { AvatarCluster, BulkEditDialog } from './BulkEdit'
 import { KinshipInfo } from './KinshipInfo'
+import { ParentMemberships } from './OrgStructure'
 import { ThingAvatar } from './ThingAvatar'
 
 const shortName = (t: YThing | undefined) => (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
@@ -75,7 +77,7 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
         />
       )}
       <p className="px-3 py-2 text-sm text-muted-foreground">{sentence(dir)}</p>
-      <LinkDetailRows l={l} target={kb === 'org' || ka === 'org' ? 'org' : 'person'} />
+      <LinkDetailRows l={l} target={ka === 'org' && kb === 'org' ? 'orgs' : kb === 'org' || ka === 'org' ? 'org' : 'person'} />
       {note && typeof note[1].get('value') === 'object' ? (
         <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder="Kommentar, z. B. wobei, woher, …" />
       ) : (
@@ -107,7 +109,9 @@ function SingleArrow({ l, a, b, aName, bName }: { l: Link; a: string; b: string;
 export function ConnectionEditor({ a, b }: { a: string; b: string }) {
   const { doc, user, select, clickThing } = useApp()
   const ta = getThing(doc, a), tb = getThing(doc, b)
-  // show the person first when one side is an organisation ("Anna arbeitet bei Firma")
+  // show the person first when one side is an organisation ("Anna arbeitet bei Firma"), and the
+  // lower one first when both are ("Volt Berlin gehört zu Volt Deutschland")
+  if (kindOf(ta) === KIND.org && linksBetween(doc, a, b).some((l) => orgOrder(doc, l)?.parent === a) && !linksBetween(doc, a, b).some((l) => orgOrder(doc, l)?.child === a)) return <ConnectionEditor a={b} b={a} />
   if (kindOf(ta) === KIND.org && kindOf(tb) !== KIND.org) return <ConnectionEditor a={b} b={a} />
   // stable order (not by date), so a card does not jump away while its dates are typed
   const links = linksBetween(doc, a, b)
@@ -138,6 +142,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
           onClick={() => addDefaultLink(doc, user, a, b)}
         />
       </Group>
+      <ParentMemberships person={a} org={b} />
       {links.length > 0 && (
         <div className="flex justify-center">
           <Button
