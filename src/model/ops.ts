@@ -280,6 +280,13 @@ export function displayName(t: YThing | undefined): string {
   return name
 }
 
+/** "2 Personen", "1 Organisation", "2 Personen, 1 Organisation" */
+export function countByKind(doc: Y.Doc, ids: string[]): string {
+  const orgs = ids.filter((id) => kindOf(getThing(doc, id)) === KIND.org).length
+  const people = ids.length - orgs
+  return [people && `${people} ${people === 1 ? 'Person' : 'Personen'}`, orgs && `${orgs} ${orgs === 1 ? 'Organisation' : 'Organisationen'}`].filter(Boolean).join(', ')
+}
+
 function computeDisplayName(t: YThing): string {
   const kind = kindOf(t)
   if (kind === KIND.org) return val(t, 'name') || 'Organisation ohne Namen'

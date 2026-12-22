@@ -529,7 +529,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       <FieldPeople field={propId} className="pointer-events-none absolute top-0 right-3 flex gap-0.5" />
       <div className="flex items-start gap-2">
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
-        <LabelInput def={def} value={label} onChange={(v) => set('label', v)} />
+        {/* wide enough for "Geschäftsstelle" */}
+        <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="mt-0.5 w-40 shrink-0" />
         <span className="flex-1" />
         {commentButton()}
         <InfoButton prop={prop} thing={thing} fieldKey={def.key} />

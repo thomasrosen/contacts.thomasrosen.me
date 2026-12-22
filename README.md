@@ -68,6 +68,7 @@ Graph oder Karte: am Computer der Umschalter oben links neben der Seitenleiste, 
   (`src/model/geoData.ts`): von OpenStreetMap über den Worker (`/api/geo/place` = Nominatim, `/api/geo/overpass`), im Browser vereinfacht (`geoFetch.ts`)
 - Einträge sind ein Cache, nicht im Dokument (keine Historie): Tabelle `geo` im Durable Object, jedes Gerät lädt alles in IndexedDB (`geoCache.ts`)
 - gemessen: Haus ~1 KB, Straße ~3 KB, Bonn mit Umgebung ~8 KB, Berlin ~57 KB, Tokyo ~127 KB, Land 4–24 KB
+- Personen (rund) und Organisationen (eckig, mit Logo) stehen an jeder ihrer Adressen; bei Organisationen heißen sie „Standorte“ (dasselbe Feld `adr`, eigene Label-Vorschläge wie Headquarter oder Geschäftsstelle in `src/model/fields.ts`). Der Schalter „Organisationen anzeigen“ gilt nur für den Graph
 - neue Adressen werden automatisch geladen; „Karten für alle Adressen laden…“ in den Einstellungen; einzelne Orte in der Orts-Seitenleiste (nur der Ort / mit Umgebung)
 
 Schnell bleiben bei vielen Kontakten: Verbindungen, Namen und Listen über das ganze Adressbuch kommen aus einem Index in `ops.ts` (`docIndex`, `memoDoc`), der aus den Änderungen nachgeführt wird. Liste und Graph zeichnen gebündelt neu (`useDocVersion` mit `throttleMs`), nur die Editoren sofort.

@@ -15,7 +15,7 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
 import { useApp } from '@/context'
-import { createThing, displayName, getThing, kindOf, propsOf, propValue } from '@/model/ops'
+import { countByKind, createThing, displayName, getThing, kindOf, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { ThingAvatar } from './ThingAvatar'
@@ -99,7 +99,7 @@ function PersonMenuItems({ ids }: { ids: string[] }) {
     return (
       <>
         <ContextMenuGroup>
-          <ContextMenuLabel>{live.length} Personen</ContextMenuLabel>
+          <ContextMenuLabel>{countByKind(doc, live)}</ContextMenuLabel>
           <ContextMenuItem onClick={() => togglePick(live, !allPicked)}>
             {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? 'Alle abwählen' : 'Alle auswählen'}
           </ContextMenuItem>

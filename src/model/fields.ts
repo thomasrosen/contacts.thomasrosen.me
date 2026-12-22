@@ -12,8 +12,8 @@ export type FieldDef = {
   /** suggest only `labels`, not the labels typed elsewhere in the address book */
   ownLabelsOnly?: boolean
   /**
-   * the label is optional and shown as the small caption above the value (name rows); without
-   * one the caption is `label` (e.g. "Spitzname"), so a new entry starts without a label
+   * a new entry starts without a label (the suggestions are only offered). In name rows the
+   * label is the small caption above the value; without one the caption is `label` ("Spitzname")
    */
   optionalLabel?: boolean
   placeholder?: string
@@ -74,7 +74,8 @@ export const ORG_FIELDS: Record<string, FieldDef> = {
   url: { key: 'url', label: 'Webseite', input: 'url', labels: ['Webseite', 'Social Media', 'Sonstige'], placeholder: 'https://' },
   tel: { key: 'tel', label: 'Telefon', input: 'tel', labels: ['Arbeit', 'Mobil', 'Sonstige'] },
   email: { key: 'email', label: 'E-Mail', input: 'email', labels: ['Arbeit', 'Sonstige'] },
-  adr: { key: 'adr', label: 'Adresse', input: 'text', labels: ['Arbeit', 'Sonstige'], placeholder: 'Straße, PLZ Ort' },
+  // where an organisation is: like a person's addresses, with its own suggestions for what is there
+  adr: { key: 'adr', label: 'Standort', input: 'text', labels: ['Headquarter', 'Geschäftsstelle', 'Hauptgebäude', 'Sekretariat', 'Filiale', 'Impressum', 'Postfach'], ownLabelsOnly: true, optionalLabel: true, placeholder: 'Straße, PLZ Ort' },
   note: { key: 'note', label: 'Notiz', input: 'note' },
 }
 /** Labelled list sections of an organisation, in this order (phone etc. also come from the iPhone). */
