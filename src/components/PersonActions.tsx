@@ -91,7 +91,7 @@ function ReachItem({ icon: Icon, title, entries }: { icon: typeof Phone; title: 
 }
 
 /** What the menu offers for one person (or organisation), or for the several people of a map pin. */
-function PersonMenuItems({ ids }: { ids: string[] }) {
+function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) => React.ReactNode }) {
   const { doc, picked, togglePick, clickThing } = useApp()
   const live = ids.filter((id) => getThing(doc, id))
   if (!live.length) return null
@@ -130,6 +130,7 @@ function PersonMenuItems({ ids }: { ids: string[] }) {
           <Eye /> Öffnen
         </ContextMenuItem>
       </ContextMenuGroup>
+      {extra?.(id)}
       {(sms.length > 0 || tel.length > 0 || mail.length > 0) && <ContextMenuSeparator />}
       <ReachItem icon={MessageCircle} title="Nachricht" entries={sms} />
       <ReachItem icon={Phone} title="Anrufen" entries={tel} />
@@ -141,18 +142,21 @@ function PersonMenuItems({ ids }: { ids: string[] }) {
 /**
  * The context menu of a person: right click, or a long press on touch screens. `ids` for a row;
  * `resolve` for an area (graph, map) that decides on opening whom the press was on – nobody: no menu.
+ * `extra`: more entries for one person, for the place they are shown in.
  * `render` is the element that becomes the trigger (default: a div with display: contents).
  */
 export function PersonContextMenu({
   ids,
   resolve,
   onOpen,
+  extra,
   render,
   children,
 }: {
   ids?: string[]
   resolve?: (e: Event | undefined) => string[] | null
   onOpen?: () => void
+  extra?: (id: string) => React.ReactNode
   render?: React.ReactElement
   children?: React.ReactNode
 }) {
@@ -192,7 +196,7 @@ export function PersonContextMenu({
     >
       <ContextMenuTrigger render={render ?? <div className="contents" />}>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-56 pointer-coarse:w-64">
-        <PersonMenuItems ids={resolve ? resolved : (ids ?? [])} />
+        <PersonMenuItems ids={resolve ? resolved : (ids ?? [])} extra={extra} />
       </ContextMenuContent>
     </ContextMenu>
   )

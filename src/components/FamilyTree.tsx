@@ -1,55 +1,115 @@
-import { Eye, LocateFixed, Minus, Plus, TreeDeciduous, Users } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Baby, Eye, Heart, LocateFixed, Minus, Plus, TreeDeciduous, UserRoundPlus, Users, UsersRound } from 'lucide-react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { ContextMenuGroup, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
 import { clampK, usePanZoom, type Cam } from '@/hooks/usePanZoom'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { familiesOf, lifeSpan, TREE, treeLayout, type TreeLayout, type TreeNode } from '@/model/familyTree'
-import { addLink, createThing, displayName, getThing } from '@/model/ops'
-import { parentCategories } from '@/model/kinship'
-import { KIND } from '@/model/schema'
+import { familiesOf, lifeSpan, pathData, TREE, treeLayout, type TreeLayout, type TreeNode, type TreePath, type TreePlus } from '@/model/familyTree'
+import { displayName, getThing } from '@/model/ops'
+import { canAdd, nameList, parentsOf, partnersOf, type Relative } from '@/model/relatives'
 import { throttledSave, useUi, type TreeCam } from '@/state/ui'
 import { DrawingPicker } from './DrawingPicker'
 import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
+import { TreeAdd, type Adding } from './TreeAdd'
 import { treeFocus } from './treeFocus'
+import { placeOf, useTreeMotion } from './useTreeMotion'
 
 /*
  * The family tree (Stammbaum) of one family: generations as rows (newest at the bottom), partners
  * side by side, children below the middle of their parents. Moving: usePanZoom. Layout: src/model/familyTree.ts.
+ * A change moves people to their new place (useTreeMotion); plus buttons add relatives (TreeAdd).
  */
 
 const saveCamera = throttledSave('treeCamera')
 
+/** The selected connection: bright pink, whatever its kind. */
+const PINK = '#ff2d55'
+/** Below this zoom the plus buttons would be too small to hit. */
+const PLUS_FROM = 0.4
+
+type Shift = { x: number; y: number }
+function shifted(l: TreeLayout, { x, y }: Shift): TreeLayout {
+  if (!x && !y) return l
+  const at = <T extends Shift>(p: T): T => ({ ...p, x: p.x + x, y: p.y + y })
+  return {
+    ...l,
+    nodes: new Map([...l.nodes].map(([id, n]) => [id, at(n)])),
+    paths: l.paths.map((p) => ({ ...p, pts: p.pts?.map(([px, py]) => [px + x, py + y]), arc: p.arc && [p.arc[0] + x, p.arc[1] + y, p.arc[2] + y, p.arc[3] + x, p.arc[4] + y] })),
+    texts: l.texts.map(at),
+    plus: l.plus.map((p) => ({ ...at(p), stub: p.stub?.map(([px, py]) => [px + x, py + y]) })),
+    rows: l.rows.map((r) => r + y),
+  }
+}
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1] ?? 0
+
+/** A tree as it is drawn: `fresh` moved by `shift`. */
+type Placed = { fresh: TreeLayout; layout: TreeLayout; shift: Shift }
+const NO_SHIFT: Shift = { x: 0, y: 0 }
+/** Put a new layout where most people stay where they were in the one before. */
+function placeLike(fresh: TreeLayout, before?: TreeLayout): Placed {
+  const stay = [...fresh.nodes.values()].flatMap((n) => {
+    const was = before?.nodes.get(n.id)
+    return was ? [{ x: was.x - n.x, y: was.y - n.y }] : []
+  })
+  const shift = { x: median(stay.map((s) => s.x)), y: median(stay.map((s) => s.y)) }
+  return { fresh, layout: shifted(fresh, shift), shift }
+}
+
 export function FamilyTree() {
-  const { doc, user, selection, clickThing, compact, openCategories } = useApp()
-  useDocVersion(doc, { throttleMs: 300 })
+  const { doc, user, compact, openCategories } = useApp()
+  const version = useDocVersion(doc, { throttleMs: 300 })
   const anchor = useUi((u) => u.treeAnchor)
   const opts = useUi((u) => u.treeOptions)
   const set = useUi((u) => u.set)
   const { list, byPerson } = familiesOf(doc)
   const family = byPerson.get(anchor) ?? byPerson.get(user) ?? list[0]
-  const layout = family ? treeLayout(doc, family, opts) : null
+  const fresh = family ? treeLayout(doc, family, opts) : null
+
+  // after a change most people stay exactly where they are on the screen: the new drawing is
+  // shifted by how far most of them moved in it (`shift` belongs to this visit only)
+  const [placed, setPlaced] = useState<Placed | null>(null)
+  let current = placed
+  if (fresh !== (placed?.fresh ?? null)) {
+    current = fresh && placeLike(fresh, placed?.layout)
+    setPlaced(current)
+  }
+  const layout = current?.layout ?? null
+  const shift = current?.shift ?? NO_SHIFT
+  const shiftRef = useRef(shift)
+  useLayoutEffect(() => {
+    shiftRef.current = shift
+  }, [shift])
 
   // always from the store's latest state, so two quick toggles don't undo each other
-  const setOpt = (k: 'past' | 'dates', v: boolean) => set({ treeOptions: { ...useUi.getState().treeOptions, [k]: v } })
+  const setOpt = (k: 'past' | 'dates' | 'plus', v: boolean) => set({ treeOptions: { ...useUi.getState().treeOptions, [k]: v } })
   const toggle = (k: 'past' | 'dates') => setOpt(k, !useUi.getState().treeOptions[k])
+  const plusOn = opts.plus !== false
   const familyId = family?.id ?? ''
-  const save = useCallback((c: Cam) => saveCamera({ ...c, family: familyId } satisfies TreeCam), [familyId])
+  const save = useCallback((c: Cam) => {
+    const { x, y } = shiftRef.current
+    saveCamera({ k: c.k, x: c.x + x * c.k, y: c.y + y * c.k, family: familyId } satisfies TreeCam)
+  }, [familyId])
   const { ref, size, cam, camRef, animate, setCam, view, centre: focus, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().treeCamera, save)
 
-  /** All of the family if it fits readably; else its top, or you if you're in it. */
-  const fit = (animated = true) => {
+  /** All of the family, however small; `readable`: only if one can read it then, else its top, or you if you're in it. */
+  const fit = (animated = true, readable = false) => {
     if (!layout || !size.w) return
-    const v = view()
-    const k = clampK(Math.max(compact ? 0.55 : 0.4, Math.min(1, v.w / layout.width, v.h / layout.height)))
+    const all = view()
+    // next to the numbers of the generations
+    const pad = compact ? 48 : 120
+    // phone: the buttons on the right are above the middle, where a wide tree ends up
+    const v = { ...all, left: all.left + pad, w: all.w - pad + (compact ? 60 : 0) }
+    const k = clampK(Math.max(!readable ? 0 : compact ? 0.55 : 0.4, Math.min(1, v.w / layout.width, v.h / layout.height)))
     const me = layout.nodes.get(user)
-    if ((layout.width * k > v.w || layout.height * k > v.h) && me) return focus(me, animated, k)
-    setCam({ k, x: v.left + (v.w - layout.width * k) / 2, y: v.top + Math.max(0, (v.h - layout.height * k) / 2) }, animated)
+    if (readable && (layout.width * k > v.w || layout.height * k > v.h) && me) return focus(me, animated, k)
+    const { x, y } = shift
+    setCam({ k, x: v.left + (v.w - layout.width * k) / 2 - x * k, y: v.top + Math.max(0, (v.h - layout.height * k) / 2) - y * k }, animated)
   }
 
   // a new family: where it was looked at last, else all of it; a requested person: centred
@@ -58,8 +118,16 @@ export function FamilyTree() {
     return treeFocus.on(() => setFocusTick((t) => t + 1))
   }, [])
   const shownFamily = useRef<string | null>(null)
+  const shownPeople = useRef<TreeLayout['nodes'] | null>(null)
   useEffect(() => {
     if (!layout || !size.w) return
+    // the same family with someone more or less (its id may be another then): nothing jumps
+    const people = shownPeople.current
+    shownPeople.current = layout.nodes
+    if (shownFamily.current !== null && people && [...people.keys()].some((id) => layout.nodes.has(id))) {
+      shownFamily.current = familyId
+      save(camRef.current)
+    }
     const pending = treeFocus.peek()
     const want = pending ? layout.nodes.get(pending) : undefined
     if (want) {
@@ -73,12 +141,55 @@ export function FamilyTree() {
     shownFamily.current = familyId
     const saved = useUi.getState().treeCamera
     if (first && saved?.family === familyId) return setCam(saved)
-    fit(!first)
+    fit(!first, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familyId, layout, size.w > 0, focusTick])
 
+  const world = useRef<HTMLDivElement>(null)
+  useTreeMotion(world, layout)
+
+  // ------------------------------------------------------------------ adding relatives
+  const [adding, setAdding] = useState<Adding | null>(null)
+  const anchorRef = useRef<HTMLSpanElement>(null)
+  const can = canAdd(doc)
+  const addAt = useCallback((r: Relative, x: number, y: number) => setAdding({ r, x, y }), [])
+  const closeAdd = useCallback(() => setAdding(null), [])
+  // someone just added who ended up off the screen (or below the editor): go there
+  const [added, setAdded] = useState<string | null>(null)
+  const addedNode = added ? layout?.nodes.get(added) : undefined
+  useEffect(() => {
+    if (!addedNode) return
+    setAdded(null)
+    const v = view(), c = camRef.current
+    const sx = c.x + addedNode.x * c.k, sy = c.y + addedNode.y * c.k
+    if (sx < v.left + 40 || sx > v.left + v.w - 40 || sy < v.top + 40 || sy > v.top + v.h - 60) focus(addedNode, true, c.k)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addedNode])
+  /** More entries in the menu of a person (right click, long press): there is not always room for a plus. */
+  const addItems = (id: string) => {
+    const n = layout?.nodes.get(id)
+    if (!n) return null
+    const parents = parentsOf(doc, id)
+    // after the menu has closed, so that it doesn't take the focus back
+    const item = (Icon: typeof Plus, label: string, r: Relative) => (
+      <ContextMenuItem onClick={() => setTimeout(() => addAt(r, n.x, n.y + TREE.R), 0)}>
+        <Icon /> {label}
+      </ContextMenuItem>
+    )
+    return (
+      <>
+        <ContextMenuSeparator />
+        <ContextMenuGroup>
+          {can.parent && parents.length < 2 && item(UserRoundPlus, 'Elternteil hinzufügen', { kind: 'parent', children: [id] })}
+          {parents.length ? can.parent && item(UsersRound, 'Geschwister hinzufügen', { kind: 'child', parents }) : can.sibling && item(UsersRound, 'Geschwister hinzufügen', { kind: 'sibling', of: id })}
+          {can.partner && item(Heart, partnersOf(doc, id).length ? 'Weiteren Partner hinzufügen' : 'Partner hinzufügen', { kind: 'partner', of: id })}
+          {can.parent && item(Baby, 'Kind hinzufügen', { kind: 'child', parents: [id] })}
+        </ContextMenuGroup>
+      </>
+    )
+  }
+
   // ------------------------------------------------------------------ what is shown
-  const selected = new Set(selection.kind === 'things' ? selection.ids : [])
   const me = layout?.nodes.get(user)
 
   return (
@@ -88,6 +199,7 @@ export function FamilyTree() {
         return id ? [id] : null
       }}
       onOpen={cancel}
+      extra={addItems}
     >
       <div
         ref={ref}
@@ -99,13 +211,14 @@ export function FamilyTree() {
             <Generations layout={layout} cam={cam} height={size.h} short={compact} />
             <div
               className={cn('absolute top-0 left-0 origin-top-left', animate && 'transition-transform duration-500 ease-out')}
-              style={{ transform, width: layout.width, height: layout.height }}
+              ref={world}
+              // lines stay visible when everything is far away
+              style={{ transform, width: layout.width, height: layout.height, '--line': `${Math.max(2, 1 / cam.k)}px` } as React.CSSProperties}
             >
-              <Lines layout={layout} />
-              {[...layout.nodes.values()].map((n) => (
-                <Person key={n.id} n={n} selected={selected.has(n.id)} onClick={(e) => clickThing(n.id, e.metaKey || e.ctrlKey || e.shiftKey)} />
-              ))}
+              <World layout={layout} version={version} plus={plusOn && cam.k >= PLUS_FROM} can={can} onAdd={addAt} />
+              <span ref={anchorRef} className="pointer-events-none absolute size-0" style={{ left: adding?.x ?? 0, top: adding?.y ?? 0 }} />
             </div>
+            <TreeAdd adding={adding} anchor={anchorRef} onClose={closeAdd} onAdded={setAdded} />
           </>
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
@@ -158,6 +271,13 @@ export function FamilyTree() {
                 </span>
                 <Switch checked={opts.dates} onCheckedChange={(v) => setOpt('dates', v)} />
               </div>
+              <div className="mt-3 flex cursor-pointer items-center justify-between gap-3 text-sm" onClick={(e) => (e.target as HTMLElement).closest('[data-slot=switch]') || setOpt('plus', !plusOn)}>
+                <span>
+                  Plus-Knöpfe
+                  <span className="block text-xs text-muted-foreground">Eltern, Geschwister, Kinder und Partner direkt hinzufügen (sonst mit Rechtsklick oder langem Drücken)</span>
+                </span>
+                <Switch checked={plusOn} onCheckedChange={(v) => setOpt('plus', v)} />
+              </div>
             </PopoverContent>
           </Popover>
         </div>
@@ -184,98 +304,160 @@ export function FamilyTree() {
 
 const DASH = { solid: undefined, dashed: '7 5', dotted: '1.5 4' }
 
+type WorldProps = {
+  layout: TreeLayout
+  /** changes with the document: names, photos, dates */
+  version: number
+  plus: boolean
+  can: ReturnType<typeof canAdd>
+  onAdd: (r: Relative, x: number, y: number) => void
+}
+
+/** Everything that moves with the camera; not drawn anew while it is moved. */
+const World = memo(function World({ layout, plus, can, onAdd }: WorldProps) {
+  const { selection, clickThing } = useApp()
+  const selected = new Set(selection.kind === 'things' ? selection.ids : [])
+  const pair = selection.kind === 'pair' ? [selection.a, selection.b] : []
+  return (
+    <>
+      <Lines layout={layout} pair={pair} />
+      {plus && layout.plus.map((p) => can[p.kind === 'child' ? 'parent' : p.kind] && <PlusButton key={p.id} p={p} onAdd={onAdd} />)}
+      {[...layout.nodes.values()].map((n) => (
+        <Person key={n.id} n={n} ring={selected.has(n.id) ? '#2563eb' : pair.includes(n.id) ? PINK : undefined} onClick={(e) => clickThing(n.id, e.metaKey || e.ctrlKey || e.shiftKey)} onAdd={onAdd} />
+      ))}
+    </>
+  )
+})
+
+/** The lines of a selected connection; brothers and sisters: both lines from their parents. */
+function linesOfPair(paths: TreePath[], [a, b]: string[]): TreePath[] {
+  if (!b) return []
+  const direct = paths.filter((p) => p.pairs.some(([x, y]) => (x === a && y === b) || (x === b && y === a)))
+  if (direct.length) return direct
+  const own = [a, b].map((id) => paths.find((p) => p.id === `child:${id}`))
+  const [x, y] = own
+  return x?.pts && y?.pts && x.pts[0].join() === y.pts[0].join() ? [x, y] : []
+}
+
 /** All lines (one SVG under the people) and the notes on them. */
-function Lines({ layout }: { layout: TreeLayout }) {
+function Lines({ layout, pair }: { layout: TreeLayout; pair: string[] }) {
   const { select } = useApp()
-  const open = (pair?: [string, string]) => pair && select({ kind: 'pair', a: pair[0], b: pair[1] })
+  const open = (p?: [string, string]) => p && select({ kind: 'pair', a: p[0], b: p[1] })
+  const line = (p: TreePath, chosen: boolean) => (
+    <path
+      key={(chosen ? 'chosen' : '') + p.id}
+      data-line={p.id}
+      d={pathData(p)}
+      fill="none"
+      // one opaque colour and width: where lines meet or lie on each other they read as one
+      className={chosen ? undefined : 'stroke-(--tree-line)'}
+      stroke={chosen ? PINK : undefined}
+      style={{ strokeWidth: chosen ? 'calc(var(--line) * 2)' : 'var(--line)' }}
+      strokeDasharray={DASH[p.style]}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {p.title && <title>{p.title}</title>}
+    </path>
+  )
   return (
     <>
       <svg className="pointer-events-none absolute top-0 left-0 overflow-visible" width={layout.width} height={layout.height}>
-        {layout.paths.map((p, i) => (
-          <path
-            key={i}
-            d={p.d}
-            fill="none"
-            // one opaque colour and width: where lines meet or lie on each other they read as one
-            className="stroke-(--tree-line)"
-            strokeWidth={2}
-            strokeDasharray={DASH[p.style]}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {p.title && <title>{p.title}</title>}
-          </path>
-        ))}
+        {layout.paths.map((p) => line(p, false))}
+        {/* on top of the others */}
+        {linesOfPair(layout.paths, pair).map((p) => line(p, true))}
         {/* wide invisible copies of the lines that open their connection */}
-        {layout.paths.map((p, i) =>
-          p.pair ? (
-            <path key={'hit' + i} d={p.d} fill="none" stroke="transparent" strokeWidth={14} className="pointer-events-auto cursor-pointer hover:stroke-foreground/10" onClick={() => open(p.pair)}>
+        {layout.paths.map((p) =>
+          p.pairs.length ? (
+            <path key={'hit' + p.id} data-line={p.id} d={pathData(p)} fill="none" stroke="transparent" strokeWidth={14} className="pointer-events-auto cursor-pointer hover:stroke-foreground/10" onClick={() => open(p.pairs[0])}>
               <title>{p.title ? `${p.title} – Verbindung anschauen` : 'Verbindung anschauen'}</title>
             </path>
           ) : null,
         )}
       </svg>
-      {layout.texts.map((x, i) => (
-        <div
-          key={i}
-          title={x.title}
-          className={cn('absolute truncate text-center text-[10px] leading-[13px] text-muted-foreground', x.pair && 'cursor-pointer hover:text-foreground')}
-          onClick={() => open(x.pair)}
-          style={{ left: x.x - x.width / 2, top: x.y - (x.sub ? 26 : 13), width: x.width }}
-        >
-          <span className="block truncate">{x.text}</span>
-          {x.sub && <span className="block truncate tabular-nums">{x.sub}</span>}
+      {layout.texts.map((x) => (
+        <div key={x.id} data-move={`text:${x.id}`} className="absolute top-0 left-0" style={{ transform: placeOf(x.x, x.y) }}>
+          <div
+            title={x.title}
+            className={cn('absolute bottom-0 -translate-x-1/2 text-center text-[10px] leading-[13px] text-muted-foreground', x.pair && 'cursor-pointer hover:text-foreground')}
+            onClick={() => open(x.pair)}
+            style={{ width: x.width }}
+          >
+            <span className="block truncate">{x.text}</span>
+            {x.sub && <span className="block truncate tabular-nums">{x.sub}</span>}
+          </div>
         </div>
       ))}
     </>
   )
 }
 
+/** Someone could be here: a small plus at the end of a dashed line. */
+function PlusButton({ p, onAdd }: { p: TreePlus; onAdd: WorldProps['onAdd'] }) {
+  const { doc } = useApp()
+  const about = nameList(doc, p.of)
+  const title = p.kind === 'parent' ? `Elternteil von ${about} hinzufügen` : p.kind === 'partner' ? `Partner von ${about} hinzufügen` : p.kind === 'sibling' ? `Geschwister von ${about} hinzufügen` : `Kind von ${about} hinzufügen`
+  const r: Relative = p.kind === 'parent' ? { kind: 'parent', children: p.of } : p.kind === 'child' ? { kind: 'child', parents: p.of } : { kind: p.kind, of: p.of[0] }
+  const d = TREE.PLUS * 2
+  return (
+    <div data-move={`plus:${p.id}`} className="absolute top-0 left-0" style={{ transform: placeOf(p.x, p.y) }}>
+      {p.stub && (
+        <svg className="pointer-events-none absolute overflow-visible" width={1} height={1}>
+          <path d={pathData({ pts: p.stub.map(([x, y]) => [x - p.x, y - p.y]) })} fill="none" className="stroke-(--tree-line)" strokeWidth={1.5} strokeDasharray="3 3" />
+        </svg>
+      )}
+      <button
+        title={title}
+        aria-label={title}
+        // easier to hit than it looks
+        className="absolute flex -translate-1/2 items-center justify-center rounded-full border border-foreground/30 bg-background text-muted-foreground transition-colors before:absolute before:-inset-1.5 hover:border-transparent hover:bg-[#34C759] hover:text-white pointer-coarse:before:-inset-2.5"
+        style={{ width: d, height: d }}
+        onClick={() => onAdd(r, p.x, p.y)}
+      >
+        <Plus className="size-3" strokeWidth={2.5} />
+      </button>
+    </div>
+  )
+}
+
 /** A person: round photo, name, years of life below. */
-function Person({ n, selected, onClick }: { n: TreeNode; selected: boolean; onClick: (e: React.MouseEvent) => void }) {
-  const { doc, user, select } = useApp()
-  /** The unknown parent becomes a new person, already parent of the children; its editor opens. */
-  const create = () => {
-    const cat = parentCategories(doc)[0]
-    if (!cat) return
-    let id = ''
-    doc.transact(() => {
-      id = createThing(doc, user, KIND.person, [])
-      for (const c of n.children ?? []) {
-        if (cat.type === 'child') addLink(doc, user, c, id, cat.id, 'ab')
-        else addLink(doc, user, id, c, cat.id, 'ab')
-      }
-    })
-    select({ kind: 'things', ids: [id] })
-  }
+function Person({ n, ring, onClick, onAdd }: { n: TreeNode; ring?: string; onClick: (e: React.MouseEvent) => void; onAdd: WorldProps['onAdd'] }) {
+  const { doc } = useApp()
   const { R, SLOT } = TREE
-  const style = { left: n.x - SLOT / 2, top: n.y - R, width: SLOT }
+  const box = { left: -SLOT / 2, top: -R, width: SLOT }
+  const outer = { 'data-move': `person:${n.id}`, className: 'absolute top-0 left-0', style: { transform: placeOf(n.x, n.y) } }
   if (n.unknown)
     return (
-      <button className="group absolute flex flex-col items-center" style={style} title="Gemeinsames Elternteil, nicht bekannt (vielleicht auch mehrere) – antippen, um es anzulegen" onClick={create}>
-        <span className="flex transition group-hover:scale-105 group-hover:border-foreground/50 items-center justify-center rounded-full border-2 border-dashed border-foreground/25 bg-background/60 text-xl font-semibold text-muted-foreground" style={{ width: R * 2, height: R * 2 }}>
-          ?
-        </span>
-        <span className="mt-2 max-w-full truncate text-[13px] leading-tight text-muted-foreground">Unbekannt</span>
-        <span className="text-[11px] text-muted-foreground/80 group-hover:text-foreground">Elternteil anlegen</span>
-      </button>
+      <div {...outer}>
+        <button className="group absolute flex flex-col items-center" style={box} title="Gemeinsames Elternteil, nicht bekannt (vielleicht auch mehrere) – antippen, um es anzulegen" onClick={() => onAdd({ kind: 'parent', children: n.children ?? [] }, n.x, n.y + R)}>
+          <span className="flex transition group-hover:scale-105 group-hover:border-foreground/50 items-center justify-center rounded-full border-2 border-dashed border-foreground/25 bg-background/60 text-xl font-semibold text-muted-foreground" style={{ width: R * 2, height: R * 2 }}>
+            ?
+          </span>
+          <span className="mt-2 max-w-full truncate text-[13px] leading-tight text-muted-foreground">Unbekannt</span>
+          <span className="text-[11px] text-muted-foreground/80 group-hover:text-foreground">Elternteil anlegen</span>
+        </button>
+      </div>
     )
   const t = getThing(doc, n.id)
   const years = lifeSpan(doc, n.id)
   return (
-    <div className={cn('absolute flex flex-col items-center', n.guest && 'opacity-75')} style={style}>
-      <button
-        data-person={n.id}
-        className={cn('rounded-full transition hover:scale-105', selected && 'ring-[3px] ring-[#2563eb] ring-offset-2 ring-offset-background')}
-        onClick={onClick}
-        title={displayName(t)}
-      >
-        <ThingAvatar thing={t} size={R * 2} className="shadow-sm" />
-      </button>
-      <button data-person={n.id} className="mt-1.5 max-w-full truncate px-1 text-[13px] leading-tight font-medium hover:underline" onClick={onClick}>
-        {displayName(t)}
-      </button>
-      {years && <span className="text-[11px] text-muted-foreground tabular-nums">{years}</span>}
+    <div {...outer}>
+      {/* the room beside the photo is left to the plus buttons there */}
+      <div className={cn('pointer-events-none absolute flex flex-col items-center [&>button]:pointer-events-auto', n.guest && 'opacity-75')} style={box}>
+        <button
+          data-person={n.id}
+          className={cn('rounded-full transition hover:scale-105', ring && 'ring-[3px] ring-(--ring-color) ring-offset-2 ring-offset-background')}
+          style={{ '--ring-color': ring } as React.CSSProperties}
+          onClick={onClick}
+          title={displayName(t)}
+        >
+          <ThingAvatar thing={t} size={R * 2} className="shadow-sm" />
+        </button>
+        <button data-person={n.id} className="mt-1.5 max-w-full truncate px-1 text-[13px] leading-tight font-medium hover:underline" onClick={onClick}>
+          {displayName(t)}
+        </button>
+        {years && <span className="text-[11px] text-muted-foreground tabular-nums">{years}</span>}
+      </div>
     </div>
   )
 }

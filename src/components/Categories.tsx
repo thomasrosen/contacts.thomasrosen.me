@@ -30,6 +30,7 @@ import {
   setCategoryReverse,
   setVal,
   softDeleteThing,
+  UNSET_CATEGORY,
   val,
   type CategoryInfo,
   type EndKind,
@@ -65,12 +66,16 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="secondary" size="sm" className={cn('justify-between gap-2', className)} />}>
-          <span className="flex min-w-0 items-center gap-2">
-            <Dot color={cat.color} />
-            <DirIcon directed={cat.directed} />
-            <span className="truncate">{categoryTitle(cat)}</span>
-          </span>
+        <DropdownMenuTrigger render={<Button variant="secondary" size="sm" className={cn('justify-between gap-2', value === UNSET_CATEGORY && 'bg-primary text-primary-foreground hover:bg-primary/85 aria-expanded:bg-primary/85 aria-expanded:text-primary-foreground', className)} />}>
+          {value === UNSET_CATEGORY ? (
+            <span className="truncate">Art der Verbindung wählen…</span>
+          ) : (
+            <span className="flex min-w-0 items-center gap-2">
+              <Dot color={cat.color} />
+              <DirIcon directed={cat.directed} />
+              <span className="truncate">{categoryTitle(cat)}</span>
+            </span>
+          )}
           <ChevronDown className="opacity-50" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-72">
