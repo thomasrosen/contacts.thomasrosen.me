@@ -10,18 +10,19 @@ import {
   categoryFits,
   categoryOf,
   catSentence,
+  connectAll,
   defaultDir,
+  dirRelative,
+  displayName,
+  type EndKind,
   endKindOf,
   fitDir,
   fittingCategories,
-  linkEnded,
-  setLinkCategory,
-  type EndKind,
-  connectAll,
-  dirRelative,
-  displayName,
   getThing,
+  isDepartment,
   kindOf,
+  type Link,
+  linkEnded,
   linksBetween,
   liveLinks,
   memoDoc,
@@ -29,10 +30,11 @@ import {
   personSubInfo,
   propsOf,
   propValue,
+  setLinkCategory,
   setLinkDir,
+  setVal,
   softDeleteThing,
   val,
-  type Link,
 } from '@/model/ops'
 import { KIND, type Direction, type YThing } from '@/model/schema'
 import { orgOrder } from '@/model/orgTree'
@@ -44,6 +46,7 @@ import { LinkDetailRows } from './LinkDetails'
 import { AddRow, Group, RemoveButton } from './Grouped'
 import { AvatarCluster, BulkEditDialog } from './BulkEdit'
 import { KinshipInfo } from './KinshipInfo'
+import { Choice } from './OrgDetails'
 import { ParentMemberships } from './OrgStructure'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -57,6 +60,9 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
   const note = propsOf(l.t, 'note')[0]
   const ka = endKindOf(getThing(doc, a)), kb = endKindOf(getThing(doc, b))
   const past = linkEnded(l)
+  // one organisation below another: a department of it, or one of its own
+  const order = orgOrder(doc, l)
+  const lower = order && getThing(doc, order.child)
   const sentence = (d: Direction) => catSentence(cat, past, aName, bName, d)
   return (
     <Group>
@@ -77,6 +83,20 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
         />
       )}
       <p className="px-3 py-2 text-sm text-muted-foreground">{sentence(dir)}</p>
+      {lower && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+          <span>{displayName(lower)} ist</span>
+          <Choice
+            label="Art"
+            value={isDepartment(lower) ? 'department' : ''}
+            onChange={(v) => setVal(doc, user, lower, 'orgKind', v)}
+            options={[
+              ['', 'eigenständig'],
+              ['department', 'eine Abteilung'],
+            ]}
+          />
+        </div>
+      )}
       <LinkDetailRows l={l} target={ka === 'org' && kb === 'org' ? 'orgs' : kb === 'org' || ka === 'org' ? 'org' : 'person'} />
       {note && typeof note[1].get('value') === 'object' ? (
         <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder="Kommentar, z. B. wobei, woher, …" />

@@ -20,15 +20,19 @@ export function PersonPicker({
   kinds,
   onPick,
   onCreate,
+  defaultOpen = false,
+  onClose,
 }: {
   label: string
   exclude: string[]
   kinds: string[]
   onPick: (id: string) => void
   onCreate?: (name: string) => void
+  defaultOpen?: boolean
+  onClose?: () => void
 }) {
   const { doc } = useApp()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const [q, setQ] = useState('')
   // only while the picker is open (it sits in every editor; the list can be long)
   const items = (open ? liveThings(doc) : [])
@@ -40,7 +44,13 @@ export function PersonPicker({
   const name = q.trim().replace(/\s+/g, ' ')
   const exact = items.some((i) => i.name.toLowerCase() === name.toLowerCase())
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o)
+        if (!o) onClose?.()
+      }}
+    >
       <PopoverTrigger className={addRowClass}>
         <AddRowContent label={label} />
       </PopoverTrigger>

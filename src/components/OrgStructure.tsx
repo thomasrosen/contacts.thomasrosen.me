@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { orgKindInfo } from '@/model/legalForms'
-import { addLink, catSentence, categoryOf, collator, createThing, displayName, getThing, isDepartment, kindOf, linkApprox, linkEnded, linkPeriodKey, linksBetween, linksOf, liveCategories, propValue, setVal, sortByPeriod, val, type Link } from '@/model/ops'
+import { addLink, catSentence, categoryOf, collator, createThing, displayName, getThing, isDepartment, kindOf, linkApprox, linkEnded, linkPeriodKey, linksBetween, linksOf, liveCategories, propValue, sortByPeriod, val, type Link } from '@/model/ops'
 import { orgCharts } from '@/model/orgChart'
-import { addPartOf, copyMembership, endOnDissolved, isLead, leadsOf, membershipIn, openAfterDissolved, orgOrder, orgsAbove, orgsBelow, orgStructure, parentCategory, parentMemberships } from '@/model/orgTree'
+import { addPartOf, copyMembership, endOnDissolved, leadsOf, membershipIn, openAfterDissolved, orgOrder, orgsAbove, orgsBelow, orgStructure, parentMemberships } from '@/model/orgTree'
 import { comparePeriods, formatApproxDate, formatPeriod, parseApprox, parsePartialDate } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -87,27 +87,33 @@ function ChartRow({ id }: { id: string }) {
   )
 }
 
-/** An organisation's connections to other organisations: above it, below it, and any other. */
-export function OrgLinksGroup({ id }: { id: string }) {
-  const { doc, user, select, clickThing } = useApp()
+/**
+ * An organisation's connections to other organisations: above it, below it (departments as well),
+ * and any other. Those are rare: their group only shows once there is one, or while one is being
+ * added ("Feld hinzufügen").
+ */
+export function OrgLinksGroup({ id, adding, onAdded }: { id: string; adding: boolean; onAdded: () => void }) {
+  const { doc, user, select } = useApp()
   const byOther = new Map<string, Link[]>()
   for (const l of linksOf(doc, id)) {
     const other = l.from === id ? l.to : l.from
     if (kindOf(getThing(doc, other)) !== KIND.org) continue
     byOther.set(other, [...(byOther.get(other) ?? []), l])
   }
-  const above: [string, Link[]][] = [], below: [string, Link[]][] = [], departments: [string, Link[]][] = [], rest: [string, Link[]][] = []
+  const above: [string, Link[]][] = [], below: [string, Link[]][] = [], rest: [string, Link[]][] = []
   for (const [other, all] of byOther) {
     const links = sortByPeriod(all)
     const orders = links.map((l) => orgOrder(doc, l))
     if (orders.some((o) => o?.child === id)) above.push([other, links])
-    else if (orders.some((o) => o?.parent === id)) (isDepartment(getThing(doc, other)) ? departments : below).push([other, links])
+    else if (orders.some((o) => o?.parent === id)) below.push([other, links])
     else rest.push([other, links])
   }
   const name = (x: string) => displayName(getThing(doc, x))
-  for (const list of [above, below, departments, rest]) list.sort((a, b) => comparePeriods(linkPeriodKey(a[1][0]), linkPeriodKey(b[1][0])) || collator.compare(name(a[0]), name(b[0])))
+  // departments first: they are its own parts
+  const own = (x: string) => Number(!isDepartment(getThing(doc, x)))
+  for (const list of [above, below, rest]) list.sort((a, b) => own(a[0]) - own(b[0]) || comparePeriods(linkPeriodKey(a[1][0]), linkPeriodKey(b[1][0])) || collator.compare(name(a[0]), name(b[0])))
   const cats = liveCategories(doc)
-  const loose = cats.find((c) => c.id === 'together-with') ?? cats.find((c) => !c.directed && c.fromKinds.length === 1 && c.fromKinds[0] === 'org')
+  const loose = cats.find((c) => c.type === 'together') ?? cats.find((c) => !c.directed && c.fromKinds.length === 1 && c.fromKinds[0] === 'org')
   const structured = cats.some((c) => c.type === 'part-of' || c.type === 'umbrella')
   const newOrg = (n: string) => createThing(doc, user, KIND.org, [{ key: 'name', value: n }])
   // straight to the connection: what it is ("Landesverband") and since when
@@ -123,14 +129,6 @@ export function OrgLinksGroup({ id }: { id: string }) {
       select({ kind: 'pair', a: id, b: other })
     },
   })
-  // straight to the department itself: who leads it and who belongs to it
-  const addDepartment = (other: string) => {
-    doc.transact(() => {
-      setVal(doc, user, getThing(doc, other)!, 'orgKind', 'department')
-      addPartOf(doc, user, other, id)
-    })
-    clickThing(other, false)
-  }
   return (
     <>
       <Group title="Gehört zu">
@@ -141,25 +139,30 @@ export function OrgLinksGroup({ id }: { id: string }) {
         ))}
         {structured && <PersonPicker label="Dachorganisation hinzufügen" exclude={[id, ...orgsBelow(doc, id), ...above.map((x) => x[0])]} {...add((other) => addPartOf(doc, user, id, other))} />}
       </Group>
-      <Group title={`Unterorganisationen (${below.length})`}>
+      <Group title={`Unterorganisationen/Abteilungen (${below.length})`}>
         {below.map(([other, links]) => (
           <OrgRow key={other} id={id} other={other} links={links} />
         ))}
-        {structured && <PersonPicker label="Unterorganisation hinzufügen" exclude={[id, ...orgsAbove(doc, id), ...below.map((x) => x[0])]} {...add((other) => addPartOf(doc, user, other, id))} />}
+        {structured && <PersonPicker label="Unterorganisation/Abteilung hinzufügen" exclude={[id, ...orgsAbove(doc, id), ...below.map((x) => x[0])]} {...add((other) => addPartOf(doc, user, other, id))} />}
       </Group>
-      <Group title={`Abteilungen (${departments.length})`}>
-        {departments.map(([other, links]) => (
-          <OrgRow key={other} id={id} other={other} links={links} />
-        ))}
-        {structured && <PersonPicker label="Abteilung hinzufügen" exclude={[id, ...orgsAbove(doc, id), ...departments.map((x) => x[0])]} kinds={[KIND.org]} onPick={addDepartment} onCreate={(n) => addDepartment(newOrg(n))} />}
-      </Group>
-      {(rest.length > 0 || loose) && (
-        <Group title="Andere Organisationen">
-          {rest.map(([other, links]) => (
-            <OrgRow key={other} id={id} other={other} links={links} />
-          ))}
-          {loose && <PersonPicker label="Zusammengehörige Organisation hinzufügen" exclude={[id, ...byOther.keys()]} {...add((other) => linksBetween(doc, id, other).length || addLink(doc, user, id, other, loose.id))} />}
-        </Group>
+      {(rest.length > 0 || adding) && (
+        <div ref={(el) => void (adding && el?.scrollIntoView({ block: 'nearest' }))}>
+          <Group title="Weitere Verbindungen zu Organisationen">
+            {rest.map(([other, links]) => (
+              <OrgRow key={other} id={id} other={other} links={links} />
+            ))}
+            {loose && (
+              <PersonPicker
+                key={String(adding)}
+                defaultOpen={adding}
+                onClose={onAdded}
+                label="Verbindung hinzufügen"
+                exclude={[id, ...byOther.keys()]}
+                {...add((other) => linksBetween(doc, id, other).length || addLink(doc, user, id, other, loose.id))}
+              />
+            )}
+          </Group>
+        </div>
       )}
     </>
   )
@@ -190,7 +193,7 @@ export function ParentMemberships({ person, org }: { person: string; org: string
           </button>
         ) : (
           <button key={p.id} className={addRowClass} onClick={() => copyMembership(doc, user, l, person, p.id)}>
-            <AddRowContent label={catSentence(parentCategory(doc, l, person, p.id), !isLead(doc, l) && linkEnded(l), who, displayName(getThing(doc, p.id)), 'ab')} />
+            <AddRowContent label={catSentence(categoryOf(doc, l.category), linkEnded(l), who, displayName(getThing(doc, p.id)), 'ab')} />
           </button>
         ),
       )}
@@ -199,7 +202,7 @@ export function ParentMemberships({ person, org }: { person: string; org: string
           Alle {missing.length} hinzufügen
         </button>
       )}
-      {missing.length > 0 && period && !isLead(doc, l) && <p className="px-3 py-2 text-xs text-muted-foreground">Mit demselben Zeitraum: {period}</p>}
+      {missing.length > 0 && period && <p className="px-3 py-2 text-xs text-muted-foreground">Mit demselben Zeitraum: {period}</p>}
     </Group>
   )
 }

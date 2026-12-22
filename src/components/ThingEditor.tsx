@@ -1,4 +1,4 @@
-import { ChevronRight, Download, History, Star, Trash2, TreeDeciduous, Undo2, Upload } from 'lucide-react'
+import { ChevronRight, Download, History, Link2, Star, Trash2, TreeDeciduous, Undo2, Upload } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
@@ -170,7 +170,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
     // in an organisation, who leads it comes first
     .sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
   const isOrg = kindOf(thing) === KIND.org
-  const connect = (other: string, lead = false) => (isOrg ? addToOrg(doc, user, other, id, lead) : addDefaultLink(doc, user, id, other))
+  const connect = (other: string) => (isOrg ? addToOrg(doc, user, other, id) : addDefaultLink(doc, user, id, other))
   return (
     <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${others.length})`}>
       {!isOrg && <TreeRow id={id} />}
@@ -208,24 +208,21 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
           </div>
         )
       })}
-      {(isOrg ? [false, true] : [false]).map((lead) => (
-        <PersonPicker
-          key={String(lead)}
-          label={lead ? 'Leitung hinzufügen' : isOrg ? 'Person hinzufügen' : 'Verbindung hinzufügen'}
-          exclude={[id]}
-          kinds={[KIND.person]}
-          onPick={(other) => {
-            connect(other, lead)
-            select({ kind: 'pair', a: id, b: other })
-          }}
-          onCreate={(name) => {
-            // straight into the full editor of the new person, already connected; the banner there
-            // sets the kind of connection and leads back here
-            const other = createThing(doc, user, KIND.person, splitName(name))
-            select({ kind: 'things', ids: [other], origin: { id, link: connect(other, lead) } })
-          }}
-        />
-      ))}
+      <PersonPicker
+        label={isOrg ? 'Person hinzufügen' : 'Verbindung hinzufügen'}
+        exclude={[id]}
+        kinds={[KIND.person]}
+        onPick={(other) => {
+          connect(other)
+          select({ kind: 'pair', a: id, b: other })
+        }}
+        onCreate={(name) => {
+          // straight into the full editor of the new person, already connected; the banner there
+          // sets the kind of connection and leads back here
+          const other = createThing(doc, user, KIND.person, splitName(name))
+          select({ kind: 'things', ids: [other], origin: { id, link: connect(other) } })
+        }}
+      />
     </Group>
   )
 }
@@ -301,6 +298,8 @@ export function ThingEditor({ id }: { id: string }) {
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [orgOpen, setOrgOpen] = useState(false)
+  /** the organisation a loose connection is being added to */
+  const [addingLoose, setAddingLoose] = useState<string | null>(null)
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
   const vcfRef = useRef<HTMLInputElement>(null)
   const [importReq, setImportReq] = useState<{ request: ImportRequest; single: boolean } | null>(null)
@@ -459,11 +458,20 @@ export function ThingEditor({ id }: { id: string }) {
                 ))}
               </Fragment>
             ))}
+            {isOrg && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setAddingLoose(id)}>
+                  <Link2 className="text-muted-foreground" />
+                  Verbindung zu Organisation
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </Group>
 
-      {isOrg && <OrgLinksGroup id={id} />}
+      {isOrg && <OrgLinksGroup id={id} adding={addingLoose === id} onAdded={() => setAddingLoose(null)} />}
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       <ConnectionsGroup id={id} thing={t} />
 

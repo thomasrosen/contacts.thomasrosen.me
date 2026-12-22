@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useApp } from '@/context'
 import { MessageSquare } from 'lucide-react'
 import { addProp, linkApprox, propsOf, setProp, setVal, val, type Link } from '@/model/ops'
 import { formatPeriod } from '@/model/period'
 import { roleSuggestions } from '@/model/orgTree'
+import { isLeadRole, setRoleLead } from '@/model/roles'
 import { DateInput } from './DateInput'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { InfoButton } from './Fields'
 import { TextSuggest } from './TextSuggest'
@@ -72,7 +74,7 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
             approxUnsigned={field.key === 'start' ? 1 : -1}
           />
         ) : (
-          <TextSuggest placeholder={field.placeholder(target, l)} value={value} onChange={set} suggestions={roleSuggestions(doc, l)} />
+          <TextSuggest placeholder={field.placeholder(target, l)} value={value} onChange={set} suggestions={roleSuggestions(doc, l)} mark={(r) => (target === 'org' && isLeadRole(doc, r) ? 'Leitung' : undefined)} />
         )}
         {(comment || commentOpen) && (
           <input
@@ -97,13 +99,39 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
   )
 }
 
+/** Whether the role is a leading one: said about the role, so it counts for everybody who has it. */
+function LeadRow({ role }: { role: string }) {
+  const { doc, user, openRoles } = useApp()
+  if (!role) return null
+  return (
+    <div className="flex items-center gap-3 px-3 py-1.5">
+      <span className={captionClass} />
+      <label className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 text-sm">
+        <span className="min-w-0">
+          Leitungsfunktion
+          <span className="block text-xs text-muted-foreground">
+            Gilt für alle mit der Rolle „{role}“.{' '}
+            <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={openRoles}>
+              Alle Rollen…
+            </button>
+          </span>
+        </span>
+        <Switch checked={isLeadRole(doc, role)} onCheckedChange={(v) => setRoleLead(doc, user, role, v)} />
+      </label>
+    </div>
+  )
+}
+
 /** The detail rows inside a connection card, plus the resulting period ("… · 2 Jahre"). */
 export function LinkDetailRows({ l, target }: { l: Link; target: LinkTarget }) {
   const period = formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l))
   return (
     <>
       {LINK_FIELDS.map((f) => (
-        <DetailRow key={f.key} l={l} field={f} target={target} />
+        <Fragment key={f.key}>
+          <DetailRow l={l} field={f} target={target} />
+          {f.key === 'role' && target === 'org' && <LeadRow role={val(l.t, 'role').trim()} />}
+        </Fragment>
       ))}
       {period && <p className="px-3 py-1.5 text-xs text-muted-foreground">{period}</p>}
     </>

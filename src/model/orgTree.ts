@@ -2,6 +2,7 @@ import type * as Y from 'yjs'
 import { ORG_DATE_LABELS } from './fields'
 import { orgKindInfo } from './legalForms'
 import { addLink, categoryOf, collator, copyLinkDetails, dateWithLabel, defaultDir, displayName, fittingCategories, getThing, isDepartment, kindOf, linkEnded, linksBetween, linksOf, liveCategories, liveLinks, memoDoc, propsOf, propValue, setProp, setVal, sortByPeriod, val, type Link } from './ops'
+import { isLeadRole, orgRoles } from './roles'
 import { KIND, type YProp, type YThing } from './schema'
 
 /*
@@ -87,30 +88,28 @@ export function orgSubInfo(doc: Y.Doc, id: string, t: YThing | undefined) {
 // ---------------------------------------------------------------- people in an organisation
 
 const personIn = (doc: Y.Doc, l: Link) => [l.from, l.to].find((id) => kindOf(getThing(doc, id)) === KIND.person)
-export const isLead = (doc: Y.Doc, l: Link) => categoryOf(doc, l.category).type === 'leads'
+/** Whether the role on a connection is a leading one (see roles.ts). */
+export const isLead = (doc: Y.Doc, l: Link) => isLeadRole(doc, val(l.t, 'role'))
 
 /** Who leads an organisation now. */
 export const leadsOf = (doc: Y.Doc, org: string) => [...new Set(linksOf(doc, org).filter((l) => isLead(doc, l) && !linkEnded(l)).flatMap((l) => personIn(doc, l) ?? []))]
 
-/** The category for someone who just belongs to it: like they are connected to the organisation above a department, else "ist Mitglied von". */
-export function belongsCategory(doc: Y.Doc, person: string, org: string) {
-  const fits = fittingCategories(doc, 'person', 'org').filter((c) => c.type !== 'leads')
+/** The category for someone new in it: like they are connected to the organisation above a department, else the usual one. */
+function belongsCategory(doc: Y.Doc, person: string, org: string) {
+  const fits = fittingCategories(doc, 'person', 'org')
   if (!isDepartment(getThing(doc, org))) return fits[0]
-  const above = orgsAbove(doc, org).flatMap((id) => sortByPeriod(linksBetween(doc, person, id))).find((l) => !isLead(doc, l) && !linkEnded(l))
+  const above = orgsAbove(doc, org).flatMap((id) => sortByPeriod(linksBetween(doc, person, id))).find((l) => !linkEnded(l))
   return fits.find((c) => c.id === above?.category) ?? fits.find((c) => c.id === 'member-of') ?? fits[0]
 }
 
-/** A new connection of a person to an organisation, as its lead or as someone who belongs to it. */
-export function addToOrg(doc: Y.Doc, user: string, person: string, org: string, lead = false) {
-  const c = (lead && liveCategories(doc).find((x) => x.type === 'leads')) || belongsCategory(doc, person, org) || categoryOf(doc, 'knows')
+/** A new connection of a person to an organisation. */
+export function addToOrg(doc: Y.Doc, user: string, person: string, org: string) {
+  const c = belongsCategory(doc, person, org) ?? categoryOf(doc, 'knows')
   return addLink(doc, user, person, org, c.id, defaultDir(c, 'person', 'org'))
 }
 
-/** The connection to go by when offering the organisations above: how someone belongs there, rather than that they lead it. */
-export function membershipIn(doc: Y.Doc, person: string, org: string): Link | undefined {
-  const links = sortByPeriod(linksBetween(doc, person, org))
-  return links.find((l) => !isLead(doc, l)) ?? links[0]
-}
+/** The connection to go by when offering the organisations above: the newest one. */
+export const membershipIn = (doc: Y.Doc, person: string, org: string): Link | undefined => sortByPeriod(linksBetween(doc, person, org))[0]
 
 /**
  * The organisations above one a person is connected to, with the connection they already have
@@ -118,15 +117,11 @@ export function membershipIn(doc: Y.Doc, person: string, org: string): Link | un
  */
 export const parentMemberships = (doc: Y.Doc, person: string, org: string) => orgsAbove(doc, org).map((id) => ({ id, l: membershipIn(doc, person, id) }))
 
-/** How someone would be connected to an organisation above: the same way; who leads the lower one just belongs to the upper. */
-export const parentCategory = (doc: Y.Doc, l: Link, person: string, org: string) => (isLead(doc, l) ? (fittingCategories(doc, 'person', 'org').find((c) => c.id === 'member-of') ?? belongsCategory(doc, person, org)) : undefined) ?? categoryOf(doc, l.category)
-
-/** Connect a person to an organisation above, with the same period (not when they lead the lower one: that says nothing about how long they have belonged). */
+/** Connect a person to an organisation above, the same way and with the same period. */
 export function copyMembership(doc: Y.Doc, user: string, l: Link, person: string, org: string) {
   doc.transact(() => {
-    const c = parentCategory(doc, l, person, org)
-    const id = addLink(doc, user, person, org, c.id, defaultDir(c, 'person', 'org'))
-    if (!isLead(doc, l)) copyLinkDetails(doc, user, l.t, getThing(doc, id)!, ['start', 'end'])
+    const id = addLink(doc, user, person, org, l.category, defaultDir(categoryOf(doc, l.category), 'person', 'org'))
+    copyLinkDetails(doc, user, l.t, getThing(doc, id)!, ['start', 'end'])
   })
 }
 
@@ -193,7 +188,7 @@ export function roleSuggestions(doc: Y.Doc, l: Link): RoleGroup[] {
       groups.push(group(displayName(getThing(doc, org)), inOrgs(new Set([org]))))
       groups.push(group('Darüber und darunter', inOrgs(new Set([...orgsAbove(doc, org, true), ...orgsBelow(doc, org, true)]))))
     } else groups.push(group('Zwischen Personen', where((u) => !u.orgs.length)))
-    groups.push(group(org ? 'Andere Organisationen' : 'In Organisationen', [...where((u) => u.orgs.length === 1), ...(org ? ['Gründungsmitglied'] : [])]))
+    groups.push(group(org ? 'Andere Organisationen' : 'In Organisationen', [...where((u) => u.orgs.length === 1), ...(org ? ['Gründungsmitglied', ...orgRoles(doc).filter((r) => r.id).map((r) => r.label)] : [])]))
     if (org) groups.push(group('Zwischen Personen', where((u) => !u.orgs.length)))
   }
   return groups.filter((g) => g.items.length)
