@@ -14,7 +14,8 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  *   hours instead, "+2h/-1h".
  * - `partOf` (the id of another event) makes it a part of that one ("Einlass", a concert of a festival).
  *   It stays an event of its own, which may also lie outside the other; what it leaves open (place,
- *   people) is as there. One level only: a part has no parts itself.
+ *   people) is as there. A part may have parts
+ *   itself; lists only show those of the first level.
  * - guests are only a list of who was there. The one who enters the event is on it only when added.
  */
 
@@ -222,10 +223,27 @@ const liveEvent = (doc: Y.Doc, id: string) => {
   const t = getThing(doc, id)
   return t && kindOf(t) === KIND.event && !isDeleted(t) ? t : undefined
 }
-/** The event this one is a part of. A part of a part (two devices at once) counts as an event of its own. */
+const partOf = (doc: Y.Doc, id: string) => {
+  const main = val(liveEvent(doc, id), 'partOf')
+  return main !== id && liveEvent(doc, main) ? main : ''
+}
+/** The event this one is directly a part of. */
 export function mainEventOf(doc: Y.Doc, e: EventInfo): EventInfo | undefined {
-  const id = val(e.t, 'partOf'), main = id && id !== e.id ? liveEvent(doc, id) : undefined
-  return main && !liveEvent(doc, val(main, 'partOf')) ? eventOf(id, main) : undefined
+  const main = partOf(doc, e.id)
+  if (!main) return undefined
+  // two devices at once may have made two events parts of each other: then the one with the first id is the main one
+  const seen = [e.id]
+  for (let up = main; up; up = partOf(doc, up)) {
+    if (up === e.id && seen.every((x) => x >= e.id)) return undefined
+    if (seen.includes(up)) break
+    seen.push(up)
+  }
+  return eventOf(main, getThing(doc, main)!)
+}
+/** All events it is a part of, the closest first. */
+export function eventsAbove(doc: Y.Doc, e: EventInfo): EventInfo[] {
+  const main = mainEventOf(doc, e)
+  return main ? [main, ...eventsAbove(doc, main)] : []
 }
 
 /** Its parts, in the order they begin. */
@@ -241,7 +259,10 @@ export function subEvents(doc: Y.Doc, id: string): EventInfo[] {
   return (byMain.get(id) ?? []).map((x) => eventOf(x, getThing(doc, x)!)).sort((a, b) => (startsAt(a) ?? 0) - (startsAt(b) ?? 0) || a.title.localeCompare(b.title, 'de'))
 }
 
-/** It begins on one of the days of the main event, so it needs no place of its own in the list. */
+/** Its parts, and the parts of those. */
+export const allSubEvents = (doc: Y.Doc, id: string): EventInfo[] => subEvents(doc, id).flatMap((e) => [e, ...allSubEvents(doc, e.id)])
+
+/** It begins on one of the days of the main event. */
 export function isWithin(e: EventInfo, main: EventInfo) {
   const at = startsAt(e), from = span(main.start) ?? span(main.end), to = span(main.end) ?? from
   if (at === null) return true
@@ -252,17 +273,31 @@ export function isWithin(e: EventInfo, main: EventInfo) {
   return at >= day(from[0]) && at < until
 }
 
-/** The events that get a place of their own in the list: all but the parts shown within their main event. */
-export const ownEvents = (doc: Y.Doc, events: EventInfo[]) =>
-  events.filter((e) => {
-    const main = mainEventOf(doc, e)
-    return !main || !isWithin(e, main)
-  })
+/** The events a list shows on their own: all but the parts, which stand under their main event. */
+export const ownEvents = (doc: Y.Doc, events: EventInfo[]) => events.filter((e) => !mainEventOf(doc, e))
 
-/** When a part is, next to its main event: only the time on the same day. */
-export function subWhenText(e: EventInfo, main: EventInfo) {
-  const text = whenText(e)
-  return splitWhen(e.start).date === splitWhen(main.start).date ? text.split(' · ').slice(1).join(' · ') : text
+export type PartsOfDay = { date: string; title: string; parts: { event: EventInfo; time: string; more: string }[] }
+/**
+ * Parts as a timetable: day by day, each with its time of day and in `more` what that leaves out
+ * ("±1 Std. · bis 0:30 Uhr"). The year is only named when it is another one than that of the main event.
+ */
+export function partsByDay(parts: EventInfo[], main: EventInfo): PartsOfDay[] {
+  const days = new Map<string, PartsOfDay>()
+  const year = parseWhen(main.start)?.y
+  for (const event of parts) {
+    const { date, time } = splitWhen(event.start), end = parseWhen(event.end)
+    if (!days.has(date)) {
+      const p = parseWhen(event.start)
+      days.set(date, { date, title: p ? dateText(event.start, event.startApprox, p.y !== year || !p.m) : 'Ohne Datum', parts: [] })
+    }
+    const apart = daysBetween(date, splitWhen(event.end).date)
+    // the end right after midnight still belongs to the evening
+    const sameNight = apart === 0 || (apart === 1 && !!time && !!end?.time && end.time.h < 12 && end.time.h < time.h)
+    const until = !end ? '' : !sameNight ? dateText(event.end, event.endApprox, end.y !== year || !end.m) : end.time ? timeText(end.time, parseHours(event.endApprox), ' Uhr') : ''
+    const approx = time ? timeText(time, parseHours(event.startApprox)).slice(clock(time).length).trim().replace(/^\(|\)$/g, '') : ''
+    days.get(date)!.parts.push({ event, time: time ? clock(time) : '', more: [approx, until && `bis ${until}`].filter(Boolean).join(' · ') })
+  }
+  return [...days.values()]
 }
 
 /** Names offered for a new part: the usual ones, then those used before. */
@@ -281,12 +316,13 @@ export const createSubEvent = (doc: Y.Doc, user: string, main: EventInfo, title:
   ])
 export const linkSubEvent = (doc: Y.Doc, user: string, main: string, t: YThing) => setVal(doc, user, t, 'partOf', main)
 export const unlinkSubEvent = (doc: Y.Doc, user: string, t: YThing) => setVal(doc, user, t, 'partOf', '')
-/** What can become a part of `main`: events that are neither a part nor have parts. The nearest in time first. */
+/** What can become a part of `main`: events that are no part yet and don't contain it. The nearest in time first. */
 export function linkableEvents(doc: Y.Doc, main: EventInfo) {
   const at = startsAt(main) ?? Date.now()
+  const above = new Set(eventsAbove(doc, main).map((e) => e.id))
   const away = (e: EventInfo) => Math.abs((startsAt(e) ?? Infinity) - at)
   return liveEvents(doc)
-    .filter((e) => e.id !== main.id && !mainEventOf(doc, e) && !subEvents(doc, e.id).length)
+    .filter((e) => e.id !== main.id && !above.has(e.id) && !mainEventOf(doc, e))
     .sort((a, b) => (away(a) === away(b) ? 0 : away(a) - away(b)))
 }
 
@@ -302,7 +338,7 @@ export function moveEvents(doc: Y.Doc, user: string, events: EventInfo[], days: 
 }
 
 export function deleteEvent(doc: Y.Doc, user: string, id: string, withParts: boolean) {
-  const parts = withParts ? subEvents(doc, id) : []
+  const parts = withParts ? allSubEvents(doc, id) : []
   doc.transact(() => {
     for (const e of parts) softDeleteThing(doc, user, e.id)
     softDeleteThing(doc, user, id)
@@ -311,9 +347,12 @@ export function deleteEvent(doc: Y.Doc, user: string, id: string, withParts: boo
 /** Bring an event back, with the parts that were deleted together with it. */
 export function restoreEvent(doc: Y.Doc, user: string, id: string) {
   const at = Number(getThing(doc, id)?.get('deletedAt'))
-  const together = [...getRoots(doc).things].filter(([, t]) => kindOf(t) === KIND.event && val(t, 'partOf') === id && Math.abs(Number(t.get('deletedAt')) - at) < 1000)
+  const together = [...getRoots(doc).things].filter(([, t]) => kindOf(t) === KIND.event && Math.abs(Number(t.get('deletedAt')) - at) < 1000)
+  const ids = new Set([id])
+  // a Set also visits what is added on the way: the parts of parts
+  for (const main of ids) for (const [x, t] of together) if (val(t, 'partOf') === main) ids.add(x)
   doc.transact(() => {
-    for (const x of [id, ...together.map(([x]) => x)]) softDeleteThing(doc, user, x, false)
+    for (const x of ids) softDeleteThing(doc, user, x, false)
   })
 }
 
@@ -334,7 +373,7 @@ export function eventsOf(doc: Y.Doc, id: string): { event: EventInfo; roles: Eve
   return [...(mine ?? [])]
     .map(([eid, roles]) => ({ event: eventOf(eid, getThing(doc, eid)!), roles }))
     // a part of an event that is listed anyway says nothing more
-    .filter(({ event }) => !mine!.has(mainEventOf(doc, event)?.id ?? ''))
+    .filter(({ event }) => !eventsAbove(doc, event).some((e) => mine!.has(e.id)))
     .sort((a, b) => newestFirst(a.event, b.event))
 }
 

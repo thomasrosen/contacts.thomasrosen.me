@@ -1,7 +1,7 @@
 import { Search, Trash2, Undo2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
-import { addDays, addToEvent, daysBetween, deleteEvent, endsBeforeStart, eventOf, eventPeople, eventPlace, eventTitles, isUpcoming, isWithin, joinWhen, mainEventOf, moveEvents, removeFromEvent, restoreEvent, splitWhen, subEvents, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
+import { addDays, addToEvent, allSubEvents, daysBetween, deleteEvent, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, isUpcoming, isWithin, joinWhen, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
 import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, propValue, removeProp, setProp, setVal, val, whoName, setDate } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
@@ -69,10 +69,10 @@ const FixedDate = ({ label, children }: { label: string; children: ReactNode }) 
 function MovePartsRow({ event }: { event: EventInfo }) {
   const { doc, user } = useApp()
   const date = splitWhen(event.start).date
-  const inside = () => subEvents(doc, event.id).filter((s) => isWithin(s, event)).map((s) => s.id)
+  const inside = () => allSubEvents(doc, event.id).filter((s) => isWithin(s, event)).map((s) => s.id)
   const [from, setFrom] = useState(() => ({ date, ids: inside() }))
   const days = daysBetween(from.date, date)
-  const parts = subEvents(doc, event.id).filter((s) => from.ids.includes(s.id))
+  const parts = allSubEvents(doc, event.id).filter((s) => from.ids.includes(s.id))
   if (!days || !parts.length) return null
   const by = `${Math.abs(days)} ${Math.abs(days) === 1 ? 'Tag' : 'Tage'} ${days > 0 ? 'nach hinten' : 'nach vorn'}`
   return (
@@ -134,14 +134,15 @@ const AsInMain = ({ main, children }: { main: EventInfo; children: ReactNode }) 
 )
 
 /** Who organised it, or who was there. */
-function PeopleGroup({ event, main, role, title, add }: { event: EventInfo; main?: EventInfo; role: EventRole; title: string; add: string }) {
+function PeopleGroup({ event, above, role, title, add }: { event: EventInfo; above: EventInfo[]; role: EventRole; title: string; add: string }) {
   const { doc, user, clickThing } = useApp()
   const people = eventPeople(doc, event.t, role)
   const put = (id: string) => addToEvent(doc, user, event.t, role, id)
-  const taken = main && !people.length ? eventPeople(doc, main.t, role) : []
+  const main = people.length ? undefined : above.find((e) => eventPeople(doc, e.t, role).length)
+  const taken = main ? eventPeople(doc, main.t, role) : []
   return (
     <Group title={title}>
-      {main && taken.length > 0 && <AsInMain main={main}>{taken.map((p) => displayName(getThing(doc, p.id))).join(', ')}</AsInMain>}
+      {main && <AsInMain main={main}>{taken.map((p) => displayName(getThing(doc, p.id))).join(', ')}</AsInMain>}
       {people.map(({ id }) => {
         const p = getThing(doc, id)
         const sub = kindOf(p) === KIND.org ? orgSubInfo(doc, id, p) : personSubInfo(doc, id, p)
@@ -171,18 +172,18 @@ function PeopleGroup({ event, main, role, title, add }: { event: EventInfo; main
   )
 }
 
-function PlaceGroup({ event, main }: { event: EventInfo; main?: EventInfo }) {
+function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) {
   const { doc, user } = useApp()
   const [added, setAdded] = useState('')
   const place = propsOf(event.t, 'adr')[0]
-  const taken = main && !place ? eventPlace(main.t) : ''
+  const main = place ? undefined : above.find((e) => eventPlace(e.t))
   return (
     <Group title="Wo">
-      {main && taken && <AsInMain main={main}>{taken}</AsInMain>}
+      {main && <AsInMain main={main}>{eventPlace(main.t)}</AsInMain>}
       {place ? (
         <AddressRow key={place[0]} thingId={event.id} thing={event.t} def={PLACE} propId={place[0]} prop={place[1]} removable autoFocus={place[0] === added} place />
       ) : (
-        <AddRow label={taken ? 'Anderer Ort' : 'Ort'} onClick={() => setAdded(addProp(doc, user, event.t, 'adr'))} />
+        <AddRow label={main ? 'Anderer Ort' : 'Ort'} onClick={() => setAdded(addProp(doc, user, event.t, 'adr'))} />
       )}
     </Group>
   )
@@ -222,8 +223,8 @@ export function EventEditor({ id }: { id: string }) {
   const event = eventOf(id, t)
   const deleted = !!t.get('deletedAt')
   const guests = eventPeople(doc, t, 'guest').length
-  const main = mainEventOf(doc, event), subs = subEvents(doc, id)
-  const place = eventPlace(t) || (main ? eventPlace(main.t) : '')
+  const above = eventsAbove(doc, event), main = above[0], subs = allSubEvents(doc, id)
+  const place = [event, ...above].map((e) => eventPlace(e.t)).find(Boolean)
   const title = val(t, 'title')
   // after deleting: a part leads back to its main event
   const leave = () => select(main ? { kind: 'event', id: main.id } : { kind: 'none' })
@@ -268,10 +269,10 @@ export function EventEditor({ id }: { id: string }) {
       </Group>
       {main && <MainEventGroup event={event} main={main} />}
       <WhenGroup key={id} event={event} />
-      {!main && <SubEventsGroup key={`parts ${id}`} event={event} />}
-      <PlaceGroup event={event} main={main} />
-      <PeopleGroup event={event} main={main} role="host" title="Veranstalter" add="Veranstalter hinzufügen" />
-      <PeopleGroup event={event} main={main} role="guest" title={(isUpcoming(event) ? 'Wer kommt' : 'Wer war da') + (guests || !main ? ` (${guests})` : '')} add="Person hinzufügen" />
+      <SubEventsGroup key={`parts ${id}`} event={event} />
+      <PlaceGroup event={event} above={above} />
+      <PeopleGroup event={event} above={above} role="host" title="Veranstalter" add="Veranstalter hinzufügen" />
+      <PeopleGroup event={event} above={above} role="guest" title={(isUpcoming(event) ? 'Wer kommt' : 'Wer war da') + (guests || !main ? ` (${guests})` : '')} add="Person hinzufügen" />
       <NotesGroup thing={t} />
       <Group>
         <button

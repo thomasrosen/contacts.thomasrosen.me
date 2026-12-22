@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useApp } from '@/context'
-import { createEvent, eventPeople, eventPlace, eventsOf, mainEventOf, splitWhen, subEvents, isWithin, whenText, weekday, type EventInfo, type EventRole } from '@/model/events'
+import { createEvent, eventPeople, eventPlace, eventsOf, mainEventOf, splitWhen, subEvents, whenText, weekday, type EventInfo, type EventRole } from '@/model/events'
 import { displayName, getThing, kindOf, val } from '@/model/ops'
 import { parseDateParts } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { AddRow, addRowClass, Group } from './Grouped'
-import { SubEventLines } from './SubEvents'
+import { PartsTimeline } from './SubEvents'
 import { ThingAvatar } from './ThingAvatar'
 
 /** How many of the guests are shown with their picture. */
@@ -34,7 +34,7 @@ export function EventRow({ event, roles, people, parts }: { event: EventInfo; ro
   const hosts = eventPeople(doc, event.t, 'host'), guests = eventPeople(doc, event.t, 'guest')
   const hostNames = hosts.map((h) => displayName(getThing(doc, h.id))).join(', ')
   const main = mainEventOf(doc, event)
-  const subs = parts ? subEvents(doc, event.id).filter((s) => isWithin(s, event)) : []
+  const subs = parts ? subEvents(doc, event.id) : []
   const lines = [
     whenText(event) || 'Noch kein Datum',
     main && `Teil von ${main.title}`,
@@ -72,7 +72,7 @@ export function EventRow({ event, roles, people, parts }: { event: EventInfo; ro
   return (
     <div>
       {row}
-      <SubEventLines main={event} subs={subs} />
+      <PartsTimeline main={event} parts={subs} compact />
     </div>
   )
 }
