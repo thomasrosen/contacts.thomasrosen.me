@@ -90,9 +90,9 @@ function applyDraft(doc: Y.Doc, user: string, draft: Y.Doc, templateId: string, 
   })
 }
 
-/** Everyone chosen, side by side without overlapping: from four on in two staggered rows (five: three above two, the lower row in the gaps), the rest as "+N". */
+/** Just pictures (wrapped in a button where it is shown): everyone chosen, side by side without overlapping: from four on in two staggered rows (five: three above two, the lower row in the gaps), the rest as "+N". */
 export function AvatarCluster({ ids }: { ids: string[] }) {
-  const { doc, clickThing } = useApp()
+  const { doc } = useApp()
   // up to 8: big; more: smaller, so two rows of 6 still fit on a phone (then "+N")
   const many = ids.length > 8
   const size = many ? 44 : 56
@@ -110,11 +110,9 @@ export function AvatarCluster({ ids }: { ids: string[] }) {
       {rows.map((row, ri) => (
         <div key={ri} className="flex justify-center" style={{ gap, marginTop: ri ? rowStep - size : 0, translate: ri && row.length === rows[0].length ? `${(size + gap) / 2}px` : undefined }}>
           {row.map((c) => (
-            <div key={typeof c === 'string' ? c : 'rest'} className="relative rounded-full transition hover:z-10 hover:scale-110">
+            <div key={typeof c === 'string' ? c : 'rest'} className="relative rounded-full">
               {typeof c === 'string' ? (
-                <button className="block rounded-full" title={displayName(getThing(doc, c))} onClick={() => clickThing(c, false)}>
-                  <ThingAvatar thing={getThing(doc, c)} size={size} />
-                </button>
+                <ThingAvatar thing={getThing(doc, c)} size={size} />
               ) : (
                 <span className="flex items-center justify-center rounded-full bg-background text-sm font-semibold text-muted-foreground" style={{ width: size, height: size }}>
                   +{c}
@@ -194,21 +192,21 @@ function DraftEditor({ templateId, count }: { templateId: string; count: number 
  */
 export function BulkEditDialog({ ids, open, onOpenChange }: { ids: string[]; open: boolean; onOpenChange: (o: boolean) => void }) {
   // once something is entered, only Abbrechen or × close it (Escape and a click beside it would lose it)
-  const dirty = useRef(false)
+  const dirtyRef = useRef(false)
   return (
     <Dialog
       open={open}
       onOpenChange={(o, d) => {
-        if (!o && dirty.current && (d.reason === 'escape-key' || d.reason === 'outside-press')) return
+        if (!o && dirtyRef.current && (d.reason === 'escape-key' || d.reason === 'outside-press')) return
         onOpenChange(o)
       }}
     >
-      {open && <BulkEditContent ids={ids} dirty={dirty} onClose={() => onOpenChange(false)} />}
+      {open && <BulkEditContent ids={ids} dirtyRef={dirtyRef} onClose={() => onOpenChange(false)} />}
     </Dialog>
   )
 }
 
-function BulkEditContent({ ids, dirty, onClose }: { ids: string[]; dirty: RefObject<boolean>; onClose: () => void }) {
+function BulkEditContent({ ids, dirtyRef, onClose }: { ids: string[]; dirtyRef: RefObject<boolean>; onClose: () => void }) {
   const app = useApp()
   const { doc, user } = app
   const [draft, templateId] = useMemo(() => {
@@ -224,7 +222,7 @@ function BulkEditContent({ ids, dirty, onClose }: { ids: string[]; dirty: RefObj
   const changes =
     BULK_KEYS.reduce((n, key) => n + propsOf(template, key).filter(([, p]) => !isEmpty(contentOf(p))).length, 0) +
     linksOf(draft, templateId).filter((l) => kindOf(getThing(draft, l.from === templateId ? l.to : l.from)) === KIND.org).length
-  dirty.current = changes > 0
+  dirtyRef.current = changes > 0
   const names = ids.map((id) => {
     const t = getThing(doc, id)
     return (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)

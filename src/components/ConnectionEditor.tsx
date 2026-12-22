@@ -1,8 +1,9 @@
-import { ListPlus, Merge, Trash2, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, ListPlus, Merge, Trash2, X } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
+import { cn } from '@/lib/utils'
 import {
   addDefaultLink,
   addProp,
@@ -25,6 +26,7 @@ import {
   liveLinks,
   memoDoc,
   mergeThings,
+  personSubInfo,
   propsOf,
   propValue,
   setLinkDir,
@@ -188,7 +190,8 @@ const MERGE_KEYS: Record<string, string> = { givenName: 'Vorname', familyName: '
 
 /** Panel for 2+ selected entries: connect them, or merge them into one. */
 export function MultiPanel({ ids }: { ids: string[] }) {
-  const { doc, user, select, picked, clearPicked } = useApp()
+  const { doc, user, select, clickThing, picked, clearPicked } = useApp()
+  const [listOpen, setListOpen] = useState(false)
   // shown from the chosen people (Auswahl): once connected or merged, the choice is done
   const fromPicked = ids.every((id) => picked.includes(id))
   const done = () => fromPicked && clearPicked()
@@ -232,13 +235,45 @@ export function MultiPanel({ ids }: { ids: string[] }) {
           <X /> Auswahl aufheben
         </Button>
       </div>
-      <div className="px-4 pt-2 pb-4 text-center">
-        <AvatarCluster ids={ids} />
-        <h2 className="mt-2 text-lg font-semibold">{ids.length} ausgewählt</h2>
-        <p className="line-clamp-2 text-sm text-muted-foreground" title={things.map(shortName).join(', ')}>
-          {things.map(shortName).join(', ')}
-        </p>
+      {/* pictures, count and names are one button: it folds out the list of everyone chosen */}
+      <div className="px-3 pb-4">
+        <button
+          className="w-full rounded-2xl px-2 pt-2 pb-3 text-center transition hover:bg-black/5 active:opacity-80 dark:hover:bg-white/10"
+          aria-expanded={listOpen}
+          title={listOpen ? 'Liste einklappen' : 'Alle Ausgewählten anzeigen'}
+          onClick={() => setListOpen(!listOpen)}
+        >
+          <AvatarCluster ids={ids} />
+          <span className="mt-2 flex items-center justify-center gap-1 text-lg font-semibold">
+            {ids.length} ausgewählt
+            <ChevronDown className={cn('size-4 text-muted-foreground transition-transform', listOpen && 'rotate-180')} />
+          </span>
+          <span className="line-clamp-2 text-sm text-muted-foreground">{things.map(shortName).join(', ')}</span>
+        </button>
       </div>
+      {listOpen && (
+        <div className="animate-in duration-200 fade-in-0 slide-in-from-top-2">
+          <Group>
+            {ids.map((id) => {
+              const t = getThing(doc, id)
+              const sub = kindOf(t) === KIND.org ? 'Organisation' : personSubInfo(doc, id, t)
+              return (
+                <button key={id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => clickThing(id, false)}>
+                  <ThingAvatar thing={t} size={36} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{displayName(t)}</span>
+                    {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              )
+            })}
+            <button className="flex w-full items-center justify-center gap-1 px-3 py-2.5 text-sm font-medium text-primary hover:bg-muted/50" onClick={() => setListOpen(false)}>
+              <ChevronUp className="size-4" /> Einklappen
+            </button>
+          </Group>
+        </div>
+      )}
 
       {!hasOrg && (
         <Group title="Gemeinsam bearbeiten">
