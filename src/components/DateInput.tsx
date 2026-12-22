@@ -1,20 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
 import { CalendarDays, Check } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { APPROX_YEARS, approxString, daysInMonth, EXACT, isApprox, MONTH_NAMES, parseApprox, parseDateParts, toIsoDate, type Approx, type DateParts } from '@/model/period'
+import { APPROX_MONTHS, APPROX_YEARS, approxOf, approxString, daysInMonth, EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, toIsoDate, type Approx, type DateParts } from '@/model/period'
 import { cn } from '@/lib/utils'
+import { fieldBox } from './Grouped'
 
 /*
  * A date where every part may be left out: day, month and year each get their own small field for
  * digits (empty = not known); the month's name stands on the top edge of its field. A calendar
  * button opens the browser's date picker for an exact date. Optionally a "≈" menu says how
- * approximate the date is, in years before (−) and/or after (+) it.
+ * approximate the date is, in months or years before (−) and/or after (+) it.
  *
  * The parts are in the order of a German date for now (TT.MM.JJJJ, see DATE_ORDER); later this
  * can follow the place of the person.
  */
 
-const yearsText = (n: number) => `${n} ${n === 1 ? 'Jahr' : 'Jahre'}`
+const unitText = (months: number) => {
+  const years = months % 12 === 0
+  const n = years ? months / 12 : months
+  return `${n} ${years ? (n === 1 ? 'Jahr' : 'Jahre') : n === 1 ? 'Monat' : 'Monate'}`
+}
+/** "−2/+5", "+5 J", "−3/+6 M", "−3 M/+1 J": the unit where it is needed to tell */
+const approxShort = (a: Approx) => {
+  const sides = [a.earlier && { sign: '−', n: a.earlier }, a.later && { sign: '+', n: a.later }].filter((x) => !!x)
+  const unit = (n: number) => (n % 12 ? 'M' : 'J')
+  const mixed = sides.length === 2 && unit(sides[0].n) !== unit(sides[1].n)
+  const text = sides.map((x) => `${x.sign}${x.n % 12 ? x.n : x.n / 12}${mixed ? ` ${unit(x.n)}` : ''}`).join('/')
+  return !sides.length || mixed || (sides.length === 2 && unit(sides[0].n) === 'J') ? text : `${text} ${unit(sides[0].n)}`
+}
 
 type Part = 'd' | 'm' | 'y'
 const DATE_ORDER: Part[] = ['d', 'm', 'y']
@@ -59,7 +72,8 @@ function DatePart({
       )}
       <input
         className={cn(
-          'h-8 min-w-0 rounded-md bg-muted/60 px-1 text-center text-sm tabular-nums outline-none placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-ring/40',
+          fieldBox,
+          'h-8 min-w-0 px-1 text-center text-sm tabular-nums outline-none placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-ring/40',
           attention && 'ring-2 ring-amber-500/50',
           className,
         )}
@@ -132,19 +146,23 @@ function CalendarButton({ parts, onPick }: { parts: DateParts; onPick: (p: DateP
 }
 
 /**
- * "≈": how approximate a date is, in years: the real date can lie up to some years earlier (−)
- * and, independently, up to some years later (+) than the given one. Two columns, one per side.
+ * "≈": how approximate a date is: the real date can lie up to some months or years earlier (−)
+ * and, independently, later (+) than the given one. Two columns, one per side; months are only
+ * offered when the date has a month.
  */
-export function ApproxSelect({ value, year, onChange }: { value: Approx; year?: number; onChange: (a: Approx) => void }) {
+export function ApproxSelect({ value: stored, date, onChange }: { value: Approx; date: DateParts; onChange: (a: Approx) => void }) {
+  const { y: year, m: month } = date
+  const value = approxOf(stored, !!month)
   const on = isApprox(value)
-  const short = [value.earlier ? `−${value.earlier}` : '', value.later ? `+${value.later}` : ''].filter(Boolean).join('/')
-  const span = year && on ? `${year - value.earlier}…${year + value.later}` : ''
+  const short = approxShort(value)
+  const span = year && on ? formatApproxDate({ y: year, m: month, d: month ? date.d : undefined }, value) : ''
+  const steps = [0, ...(month ? APPROX_MONTHS : []), ...APPROX_YEARS.map((n) => n * 12)]
   const column = (side: 'earlier' | 'later') => (
     <div className="min-w-0">
       <p className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">{side === 'earlier' ? 'Früher (−)' : 'Später (+)'}</p>
-      {[0, ...APPROX_YEARS].map((n) => (
+      {steps.map((n) => (
         <DropdownMenuItem key={n} closeOnClick={false} className="pointer-coarse:min-h-9" onClick={() => onChange({ ...value, [side]: n })}>
-          <span className="flex-1 tabular-nums">{n ? `${side === 'earlier' ? '−' : '+'}${yearsText(n)}` : 'nicht'}</span>
+          <span className="flex-1 tabular-nums">{n ? `${side === 'earlier' ? '−' : '+'}${unitText(n)}` : 'nicht'}</span>
           {value[side] === n ? <Check /> : <span className="size-4" />}
         </DropdownMenuItem>
       ))}
@@ -154,17 +172,17 @@ export function ApproxSelect({ value, year, onChange }: { value: Approx; year?: 
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={!year}
-        title={!year ? 'Erst das Jahr eintragen' : on ? `Ungefähr: ${short} Jahre (${span})` : 'Genau, oder ungefähr?'}
+        title={!year ? 'Erst das Jahr eintragen' : on ? `Ungefähr: ${short} (${span})` : 'Genau, oder ungefähr?'}
         className={cn(
           'h-8 shrink-0 rounded-md px-2 text-sm tabular-nums whitespace-nowrap outline-none disabled:opacity-40',
           on ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300' : 'bg-muted/60 text-muted-foreground',
         )}
       >
-        {on ? `≈ ${short}${value.earlier && value.later ? '' : ' J'}` : '≈'}
+        {on ? `≈ ${short}` : '≈'}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-(--available-height) w-80">
         <p className="px-2 pt-1.5 pb-2 text-xs text-muted-foreground">
-          Wie genau ist {year ?? 'das Jahr'}? Das echte Datum kann bis zu einigen Jahren früher und/oder später liegen.
+          Wie genau ist das Datum? Das echte kann früher und/oder später liegen.{!month && ' Monate gehen, sobald der Monat eingetragen ist.'}
           {span && <span className="mt-1 block font-medium text-foreground tabular-nums">Irgendwann {span}</span>}
         </p>
         <DropdownMenuItem onClick={() => onChange(EXACT)}>
@@ -200,7 +218,7 @@ export function DateInput({
 }: {
   value: string
   onChange: (iso: string) => void
-  /** stored approximation ("+5", "-5", "+2/-5"), see ApproxSelect */
+  /** stored approximation ("+5", "-5", "+2/-5", "+3m"), see ApproxSelect */
   approx?: string
   onApprox?: (approx: string) => void
   /** direction of an approximation stored without a sign (older data: + for a start, − for an end) */
@@ -282,7 +300,7 @@ export function DateInput({
         </span>
       ))}
       <CalendarButton parts={parts} onPick={set} />
-      {onApprox && <ApproxSelect value={parts.y ? parseApprox(approx, approxUnsigned) : EXACT} year={parts.y} onChange={(n) => onApprox(approxString(n))} />}
+      {onApprox && <ApproxSelect value={parts.y ? parseApprox(approx, approxUnsigned) : EXACT} date={parts} onChange={(n) => onApprox(approxString(n))} />}
     </div>
   )
 }

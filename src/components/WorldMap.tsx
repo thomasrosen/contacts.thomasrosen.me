@@ -36,6 +36,8 @@ function avatar(doc: ReturnType<typeof useApp>['doc'], id: string, size: number)
   const org = kindOf(t) === 'org'
   el.className = 'map-avatar'
   el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.38)}px;border-radius:${org ? '24%' : '50%'}`
+  // the same slate as in the list (ThingAvatar)
+  if (org) el.style.background = 'linear-gradient(#94a3b8, #475569)'
   const photo = currentPhoto(t)
   const show = (src: string) => {
     el.textContent = ''
@@ -89,8 +91,8 @@ const unique = (s: string) => [...new Set(String(s ?? '').split(',').filter(Bool
 // ---------------------------------------------------------------- component
 
 /**
- * The people on a globe (MapLibre). Only data on this device is drawn: the continents and the
- * places that were loaded (see geoData.ts). Each person is shown at every address they have, at
+ * The people and organisations on a globe (MapLibre). Only data on this device is drawn: the continents and the
+ * places that were loaded (see geoData.ts). Each is shown at every address they have, at
  * the most exact place known (house, street, area, town or country). Nearby places are grouped;
  * clicking a group zooms in, clicking a place opens who is there.
  */
@@ -108,7 +110,7 @@ export default function WorldMap() {
   useEffect(() => onGeoProgress(setProgress), [])
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const ids = useMemo(() => filteredIds(doc, filter, { graph: true }), [doc, version, filter])
+  const ids = useMemo(() => filteredIds(doc, filter, { map: true }), [doc, version, filter])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const { places, unplaced } = useMemo(() => peoplePlaces(doc, ids), [doc, ids, version, geoVersion])
   const placesRef = useRef<MapPlace[]>(places)
@@ -336,7 +338,7 @@ export default function WorldMap() {
         >
           {locState === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />}
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Alle Personen zeigen" onClick={showAll}>
+        <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
           <Users />
         </Button>
       </div>

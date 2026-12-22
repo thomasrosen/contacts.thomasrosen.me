@@ -280,6 +280,22 @@ export function displayName(t: YThing | undefined): string {
   return name
 }
 
+/**
+ * The date with a certain label ("Geburtstag", "Gegründet"): dates of people and organisations
+ * are all props `date`, the label says which one it is. A filled one comes before an empty one.
+ */
+export function dateWithLabel(t: YThing | undefined, label: string): [string, YProp] | undefined {
+  const hits = propsOf(t, 'date').filter(([, p]) => String(p.get('label') ?? '').trim().toLowerCase() === label.toLowerCase())
+  return hits.find(([, p]) => propValue(p).trim()) ?? hits[0]
+}
+
+/** "2 Personen", "1 Organisation", "2 Personen, 1 Organisation" */
+export function countByKind(doc: Y.Doc, ids: string[]): string {
+  const orgs = ids.filter((id) => kindOf(getThing(doc, id)) === KIND.org).length
+  const people = ids.length - orgs
+  return [people && `${people} ${people === 1 ? 'Person' : 'Personen'}`, orgs && `${orgs} ${orgs === 1 ? 'Organisation' : 'Organisationen'}`].filter(Boolean).join(', ')
+}
+
 function computeDisplayName(t: YThing): string {
   const kind = kindOf(t)
   if (kind === KIND.org) return val(t, 'name') || 'Organisation ohne Namen'
@@ -922,7 +938,7 @@ export function docStamp(doc: Y.Doc, deps: { keys?: string[]; links?: boolean })
  * sub-info (nickname, social, current organisation with its period), photo, core star, and the
  * categories' labels and colours. '@photo' / '@core': the chosen photo, core members.
  */
-export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'label', 'labelPast', 'directed', 'reverse', 'categoryType', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
+export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'legalForm', 'nonprofit', 'label', 'labelPast', 'directed', 'reverse', 'categoryType', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
 
 /**
  * Cached result of `fn` that is computed again only when things are added or deleted, when links

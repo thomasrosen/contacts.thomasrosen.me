@@ -50,6 +50,7 @@ import {
   whoName,
   type Link,
 } from '@/model/ops'
+import { orgSubInfo } from '@/model/legalForms'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
 import { formatPeriod, totalSpan } from '@/model/period'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
@@ -67,6 +68,8 @@ import { HeroPhoto, PhotoGallery } from './PhotoGallery'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
+import { OrgDetails } from './OrgDetails'
+import { OwnDates } from './OwnDates'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
 import { planFor, prepareImport, type ImportRequest } from '@/model/vcardImport'
@@ -338,7 +341,7 @@ export function ThingEditor({ id }: { id: string }) {
   const name = displayName(t)
   const photos = photosOf(t)
   const heroId = currentPhoto(t)
-  const sub = isOrg ? 'Organisation' : personSubInfo(doc, id, t)
+  const sub = isOrg ? orgSubInfo(t) : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
   const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => {
@@ -428,9 +431,14 @@ export function ThingEditor({ id }: { id: string }) {
 
       {origin && <OriginBanner origin={origin} />}
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
-      {layout.listKeys.map((key) => (
-        <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
-      ))}
+      {isOrg && <OrgDetails thing={t} />}
+      {layout.listKeys.map((key) =>
+        key === 'date' ? (
+          <OwnDates key={key} thing={t} def={fields[key]} lastAdded={lastAdded} />
+        ) : (
+          <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
+        ),
+      )}
 
       <Group title="Notizen">
         {notes.map(([nid, n]) => (

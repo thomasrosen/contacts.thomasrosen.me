@@ -356,8 +356,9 @@ function Lines({ layout }: { layout: TreeLayout }) {
             key={i}
             d={p.d}
             fill="none"
-            className={p.kind === 'other' ? 'stroke-foreground/30' : 'stroke-foreground/40'}
-            strokeWidth={p.kind === 'couple' ? 2 : 1.5}
+            // one opaque colour and width: where lines meet or lie on each other they read as one
+            className="stroke-(--tree-line)"
+            strokeWidth={2}
             strokeDasharray={DASH[p.style]}
             strokeLinecap="round"
             strokeLinejoin="round"

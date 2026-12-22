@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useApp } from '@/context'
 import { usePhotoSrc } from '@/hooks/usePhoto'
 import { currentPhoto, displayName, getThing, kindOf, propsOf, propValue, restoreThing } from '@/model/ops'
+import { shownValue } from '@/model/legalForms'
 import { fieldsFor } from '@/model/fields'
 import type { YThing } from '@/model/schema'
 import { listBackups, loadBackup, type BackupInfo } from '@/model/sync'
@@ -41,7 +42,7 @@ function SnapshotPreview({ thing }: { thing: YThing }) {
                 {fields[key]?.label ?? key}
                 {label ? ` (${label})` : ''}
               </dt>
-              <dd className="truncate">{propValue(p)}</dd>
+              <dd className="truncate">{shownValue(key, propValue(p))}</dd>
             </div>
           )
         })}

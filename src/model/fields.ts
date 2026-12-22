@@ -12,8 +12,8 @@ export type FieldDef = {
   /** suggest only `labels`, not the labels typed elsewhere in the address book */
   ownLabelsOnly?: boolean
   /**
-   * the label is optional and shown as the small caption above the value (name rows); without
-   * one the caption is `label` (e.g. "Spitzname"), so a new entry starts without a label
+   * a new entry starts without a label (the suggestions are only offered). In name rows the
+   * label is the small caption above the value; without one the caption is `label` ("Spitzname")
    */
   optionalLabel?: boolean
   placeholder?: string
@@ -54,7 +54,7 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
 export const PERSON_NAME_KEYS = ['prefix', 'givenName', 'additionalName', 'familyName', 'suffix', 'nickname']
 export const PERSON_NAME_ALWAYS = ['givenName', 'familyName', 'nickname']
 /** Labelled list sections, in this order (the same order as the add buttons above the notes). */
-export const PERSON_LIST_KEYS = ['social', 'tel', 'email', 'adr', 'url', 'date', 'lang', 'org', 'title']
+export const PERSON_LIST_KEYS = ['social', 'tel', 'email', 'adr', 'url', 'lang', 'org', 'title', 'date']
 export const PERSON_LIST_ALWAYS: string[] = []
 /**
  * Company/position (vCard ORG/TITLE) are no longer offered: people are linked to organisations
@@ -67,19 +67,27 @@ export const PERSON_LEGACY_KEYS = ['org', 'title']
  */
 export const PERSON_ADDABLE = [['nickname', 'additionalName', 'prefix', 'suffix'], ['adr', 'tel', 'email', 'social', 'url'], ['date', 'lang'], ['note']]
 /** "… hinzufügen" buttons right above the notes, always there (they invite filling these in). */
-export const PERSON_QUICK_ADD = ['social', 'tel', 'email', 'adr']
+export const PERSON_QUICK_ADD = ['social', 'tel', 'email', 'adr', 'date']
 
 export const ORG_FIELDS: Record<string, FieldDef> = {
   name: { key: 'name', label: 'Name', input: 'text', placeholder: 'Name der Organisation' },
+  // these two are edited together (OrgDetails); codes and values: see legalForms.ts
+  legalForm: { key: 'legalForm', label: 'Rechtsform', input: 'text' },
+  nonprofit: { key: 'nonprofit', label: 'Gemeinnützig', input: 'text' },
+  // stored like a person's dates (birthday, day of death): the label says what it is
+  date: { key: 'date', label: 'Datum', input: 'date', labels: ['Gegründet', 'Aufgelöst', 'Umbenannt', 'Jubiläum'], ownLabelsOnly: true },
   url: { key: 'url', label: 'Webseite', input: 'url', labels: ['Webseite', 'Social Media', 'Sonstige'], placeholder: 'https://' },
   tel: { key: 'tel', label: 'Telefon', input: 'tel', labels: ['Arbeit', 'Mobil', 'Sonstige'] },
   email: { key: 'email', label: 'E-Mail', input: 'email', labels: ['Arbeit', 'Sonstige'] },
-  adr: { key: 'adr', label: 'Adresse', input: 'text', labels: ['Arbeit', 'Sonstige'], placeholder: 'Straße, PLZ Ort' },
+  // where an organisation is: like a person's addresses, with its own suggestions for what is there
+  adr: { key: 'adr', label: 'Standort', input: 'text', labels: ['Headquarter', 'Geschäftsstelle', 'Hauptgebäude', 'Sekretariat', 'Filiale', 'Impressum', 'Postfach'], ownLabelsOnly: true, optionalLabel: true, placeholder: 'Straße, PLZ Ort' },
   note: { key: 'note', label: 'Notiz', input: 'note' },
 }
 /** Labelled list sections of an organisation, in this order (phone etc. also come from the iPhone). */
-export const ORG_LIST_KEYS = ['url', 'tel', 'email', 'adr']
-export const ORG_ADDABLE = [['name'], ['adr', 'tel', 'email', 'url'], ['note']]
-export const ORG_QUICK_ADD = ['url', 'tel', 'email', 'adr']
+export const ORG_LIST_KEYS = ['url', 'tel', 'email', 'adr', 'date']
+/** Labels of the dates that begin and end an organisation. */
+export const ORG_DATE_LABELS = { founded: 'Gegründet', dissolved: 'Aufgelöst' }
+export const ORG_ADDABLE = [['name'], ['adr', 'tel', 'email', 'url'], ['date'], ['note']]
+export const ORG_QUICK_ADD = ['url', 'tel', 'email', 'adr', 'date']
 
 export const fieldsFor = (kind: string) => (kind === 'org' ? ORG_FIELDS : PERSON_FIELDS)
