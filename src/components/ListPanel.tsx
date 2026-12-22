@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
+import { orgSubInfo } from '@/model/legalForms'
 import { EMPTY_FILTER, filteredIds, filterActive, type Sort } from '@/model/filter'
 import { categoryOf, collator, docStamp, VISIBLE_KEYS, displayName, isDeleted, kindOf, liveCategories, liveThings, personSubInfo, resolveWho, seedExample, val } from '@/model/ops'
 import type { YThing } from '@/model/schema'
@@ -233,7 +234,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
 function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; t: YThing; name: string; mine?: boolean; core: boolean; open: boolean; picked: boolean; presence: PresenceState[] }) {
   const { doc, clickThing } = useApp()
   const org = kindOf(t) === KIND.org
-  const sub = mine ? 'Meine Karte' : org ? 'Organisation' : personSubInfo(doc, id, t)
+  const sub = mine ? 'Meine Karte' : org ? orgSubInfo(t) : personSubInfo(doc, id, t)
   return (
     <PersonContextMenu
       ids={[id]}

@@ -929,7 +929,7 @@ export function docStamp(doc: Y.Doc, deps: { keys?: string[]; links?: boolean })
  * sub-info (nickname, social, current organisation with its period), photo, core star, and the
  * categories' labels and colours. '@photo' / '@core': the chosen photo, core members.
  */
-export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'label', 'labelPast', 'directed', 'reverse', 'categoryType', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
+export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'legalForm', 'nonprofit', 'label', 'labelPast', 'directed', 'reverse', 'categoryType', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
 
 /**
  * Cached result of `fn` that is computed again only when things are added or deleted, when links

@@ -6,6 +6,7 @@ import { formatPeriod } from '@/model/period'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import type { FieldDef } from '@/model/fields'
+import { shownValue } from '@/model/legalForms'
 import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, socialLink, storedLabels } from '@/model/ops'
 import type { HistoryItem, YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -65,7 +66,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                 <li key={i} className="rounded-md bg-muted px-2 py-1">
                   <span className="block break-words whitespace-pre-wrap">
                     {h.label && <span className="mr-1 text-muted-foreground">{h.label}:</span>}
-                    {addressText(h.value, h.extra ?? {}) || <i className="text-muted-foreground">leer</i>}
+                    {addressText(shownValue(prop?.get('key'), h.value), h.extra ?? {}) || <i className="text-muted-foreground">leer</i>}
                     {h.extra && (h.extra.start || h.extra.end) && <span className="block text-muted-foreground">{formatPeriod(h.extra.start ?? '', h.extra.end ?? '')}</span>}
                   </span>
                   {h.comment && <span className="block text-muted-foreground italic">{h.comment}</span>}
@@ -93,7 +94,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                 <li key={id} className="rounded-md bg-muted px-2 py-1">
                   <span className="block break-words">
                     {p.get('label') ? <span className="mr-1 text-muted-foreground">{String(p.get('label'))}:</span> : null}
-                    {addressText(propValue(p), partsOf(p)) || historyOf(p)[0]?.value || '–'}
+                    {addressText(shownValue(p.get('key'), propValue(p)), partsOf(p)) || historyOf(p)[0]?.value || '–'}
                   </span>
                   <span className="text-[10px] text-muted-foreground">
                     gelöscht {fmtTime(p.get('deletedAt'))} von {whoName(doc, p.get('deletedBy'))}
