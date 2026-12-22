@@ -1,6 +1,8 @@
 import type * as Y from 'yjs'
-import { addLink, categoryOf, copyLinkDetails, displayName, getThing, kindOf, linkEnded, linksBetween, liveCategories, liveLinks, memoDoc, sortByPeriod, val, collator, type Link } from './ops'
-import { KIND } from './schema'
+import { ORG_DATE_LABELS } from './fields'
+import { orgKindInfo } from './legalForms'
+import { addLink, categoryOf, collator, copyLinkDetails, dateWithLabel, defaultDir, displayName, fittingCategories, getThing, isDepartment, kindOf, linkEnded, linksBetween, linksOf, liveCategories, liveLinks, memoDoc, propsOf, propValue, setProp, setVal, sortByPeriod, val, type Link } from './ops'
+import { KIND, type YProp, type YThing } from './schema'
 
 /*
  * How organisations hang together, read from the categories' types (see CategoryType): "part-of"
@@ -75,17 +77,81 @@ export function addPartOf(doc: Y.Doc, user: string, child: string, parent: strin
   return cat.type === 'part-of' ? addLink(doc, user, child, parent, cat.id, 'ab') : addLink(doc, user, parent, child, cat.id, 'ab')
 }
 
+/** The line under an organisation's name; a department says of which organisation. */
+export function orgSubInfo(doc: Y.Doc, id: string, t: YThing | undefined) {
+  const info = orgKindInfo(t)
+  const parent = isDepartment(t) && (orgStructure(doc).above.get(id) ?? []).find((s) => !linkEnded(s.l))
+  return parent ? info.replace('Abteilung', `Abteilung von ${displayName(getThing(doc, parent.id))}`) : info
+}
+
+// ---------------------------------------------------------------- people in an organisation
+
+const personIn = (doc: Y.Doc, l: Link) => [l.from, l.to].find((id) => kindOf(getThing(doc, id)) === KIND.person)
+export const isLead = (doc: Y.Doc, l: Link) => categoryOf(doc, l.category).type === 'leads'
+
+/** Who leads an organisation now. */
+export const leadsOf = (doc: Y.Doc, org: string) => [...new Set(linksOf(doc, org).filter((l) => isLead(doc, l) && !linkEnded(l)).flatMap((l) => personIn(doc, l) ?? []))]
+
+/** The category for someone who just belongs to it: like they are connected to the organisation above a department, else "ist Mitglied von". */
+export function belongsCategory(doc: Y.Doc, person: string, org: string) {
+  const fits = fittingCategories(doc, 'person', 'org').filter((c) => c.type !== 'leads')
+  if (!isDepartment(getThing(doc, org))) return fits[0]
+  const above = orgsAbove(doc, org).flatMap((id) => sortByPeriod(linksBetween(doc, person, id))).find((l) => !isLead(doc, l) && !linkEnded(l))
+  return fits.find((c) => c.id === above?.category) ?? fits.find((c) => c.id === 'member-of') ?? fits[0]
+}
+
+/** A new connection of a person to an organisation, as its lead or as someone who belongs to it. */
+export function addToOrg(doc: Y.Doc, user: string, person: string, org: string, lead = false) {
+  const c = (lead && liveCategories(doc).find((x) => x.type === 'leads')) || belongsCategory(doc, person, org) || categoryOf(doc, 'knows')
+  return addLink(doc, user, person, org, c.id, defaultDir(c, 'person', 'org'))
+}
+
+/** The connection to go by when offering the organisations above: how someone belongs there, rather than that they lead it. */
+export function membershipIn(doc: Y.Doc, person: string, org: string): Link | undefined {
+  const links = sortByPeriod(linksBetween(doc, person, org))
+  return links.find((l) => !isLead(doc, l)) ?? links[0]
+}
+
 /**
  * The organisations above one a person is connected to, with the connection they already have
  * there. Offered when someone joins a sub-organisation, never connected silently.
  */
-export const parentMemberships = (doc: Y.Doc, person: string, org: string) => orgsAbove(doc, org).map((id) => ({ id, l: sortByPeriod(linksBetween(doc, person, id))[0] as Link | undefined }))
+export const parentMemberships = (doc: Y.Doc, person: string, org: string) => orgsAbove(doc, org).map((id) => ({ id, l: membershipIn(doc, person, id) }))
 
-/** The same connection (kind and period, without the role) with another organisation. */
+/** How someone would be connected to an organisation above: the same way; who leads the lower one just belongs to the upper. */
+export const parentCategory = (doc: Y.Doc, l: Link, person: string, org: string) => (isLead(doc, l) ? (fittingCategories(doc, 'person', 'org').find((c) => c.id === 'member-of') ?? belongsCategory(doc, person, org)) : undefined) ?? categoryOf(doc, l.category)
+
+/** Connect a person to an organisation above, with the same period (not when they lead the lower one: that says nothing about how long they have belonged). */
 export function copyMembership(doc: Y.Doc, user: string, l: Link, person: string, org: string) {
   doc.transact(() => {
-    const away = l.dir === 'both' ? 'both' : (l.from === person) === (l.dir === 'ab') ? 'ab' : 'ba'
-    copyLinkDetails(doc, user, l.t, getThing(doc, addLink(doc, user, person, org, l.category, away))!, ['start', 'end'])
+    const c = parentCategory(doc, l, person, org)
+    const id = addLink(doc, user, person, org, c.id, defaultDir(c, 'person', 'org'))
+    if (!isLead(doc, l)) copyLinkDetails(doc, user, l.t, getThing(doc, id)!, ['start', 'end'])
+  })
+}
+
+/** After an organisation was dissolved: the day, and who is still connected to it as if it went on. */
+export function openAfterDissolved(doc: Y.Doc, org: string): { date: YProp; links: { l: Link; person: string }[] } | null {
+  const date = dateWithLabel(getThing(doc, org), ORG_DATE_LABELS.dissolved)?.[1]
+  const day = date && propValue(date).trim()
+  if (!date || !day || !/^\d{4}/.test(day)) return null
+  const links = linksOf(doc, org).flatMap((l) => {
+    const person = personIn(doc, l)
+    const start = val(l.t, 'start').trim()
+    // what somebody founded stays founded
+    return person && !val(l.t, 'end').trim() && l.category !== 'founded' && !(start && start.slice(0, day.length) > day) ? [{ l, person }] : []
+  })
+  return links.length ? { date, links } : null
+}
+
+/** End connections on the day the organisation was dissolved. */
+export function endOnDissolved(doc: Y.Doc, user: string, date: YProp, links: Link[]) {
+  doc.transact(() => {
+    for (const l of links) {
+      setVal(doc, user, l.t, 'end', propValue(date).trim())
+      const approx = String(date.get('approx') ?? '')
+      if (approx) setProp(doc, user, l.t, propsOf(l.t, 'end')[0][0], 'approx', approx)
+    }
   })
 }
 

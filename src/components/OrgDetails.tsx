@@ -4,7 +4,7 @@ import { useApp } from '@/context'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { ORG_FIELDS } from '@/model/fields'
 import { LEGAL_FORMS, legalFormByCode, type LegalForm } from '@/model/legalForms'
-import { propsOf, setVal, val } from '@/model/ops'
+import { isDepartment, propsOf, setVal, val } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { FieldPeople } from './FieldPeople'
@@ -77,20 +77,17 @@ function LegalFormPicker({ value, onPick }: { value: string; onPick: (o: Option 
   )
 }
 
-/** Yes / no; tapping the chosen one again takes it back (not known). */
-function YesNo({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+/** A few fixed choices side by side. `clearable`: tapping the chosen one again takes it back (not known). */
+function Choice({ value, onChange, label, options, clearable }: { value: string; onChange: (v: string) => void; label: string; options: [string, string][]; clearable?: boolean }) {
   return (
     <div className="inline-flex rounded-lg bg-muted p-0.5" role="group" aria-label={label}>
-      {[
-        ['1', 'Ja'],
-        ['0', 'Nein'],
-      ].map(([v, text]) => (
+      {options.map(([v, text]) => (
         <button
           key={v}
           type="button"
           aria-pressed={value === v}
           className={cn('h-7 min-w-14 rounded-md px-3 text-sm transition', value === v ? 'bg-background font-medium shadow-xs dark:bg-white/20' : 'text-muted-foreground hover:text-foreground')}
-          onClick={() => onChange(value === v ? '' : v)}
+          onClick={() => onChange(clearable && value === v ? '' : v)}
         >
           {text}
         </button>
@@ -113,18 +110,42 @@ function Row({ thing, label, fieldKey, entry, children }: { thing: YThing; label
   )
 }
 
-/** What an organisation is: legal form, non-profit. When it was founded is one of its dates (OwnDates). */
+/** What an organisation is: of its own or a department, legal form, non-profit. When it was founded is one of its dates (OwnDates). */
 export function OrgDetails({ thing }: { thing: YThing }) {
   const { doc, user } = useApp()
   const nonprofit = val(thing, 'nonprofit')
+  const department = isDepartment(thing)
   return (
     <Group>
-      <Row thing={thing} label={ORG_FIELDS.legalForm.label} fieldKey="legalForm" entry={propsOf(thing, 'legalForm')[0]}>
-        <LegalFormPicker value={val(thing, 'legalForm')} onPick={(o) => setVal(doc, user, thing, 'legalForm', o?.code ?? '')} />
+      <Row thing={thing} label={ORG_FIELDS.orgKind.label} fieldKey="orgKind" entry={propsOf(thing, 'orgKind')[0]}>
+        <Choice
+          label="Art"
+          value={department ? 'department' : ''}
+          onChange={(v) => setVal(doc, user, thing, 'orgKind', v)}
+          options={[
+            ['', 'Eigenständig'],
+            ['department', 'Abteilung'],
+          ]}
+        />
       </Row>
-      <Row thing={thing} label={ORG_FIELDS.nonprofit.label} fieldKey="nonprofit" entry={propsOf(thing, 'nonprofit')[0]}>
-        <YesNo label="Gemeinnützig" value={nonprofit} onChange={(v) => setVal(doc, user, thing, 'nonprofit', v)} />
-      </Row>
+      {/* a department has neither of its own; what was filled in stays visible */}
+      {(!department || val(thing, 'legalForm')) && (
+        <Row thing={thing} label={ORG_FIELDS.legalForm.label} fieldKey="legalForm" entry={propsOf(thing, 'legalForm')[0]}>
+          <LegalFormPicker value={val(thing, 'legalForm')} onPick={(o) => setVal(doc, user, thing, 'legalForm', o?.code ?? '')} />
+        </Row>
+      )}
+      {(!department || nonprofit) && (
+        <Row thing={thing} label={ORG_FIELDS.nonprofit.label} fieldKey="nonprofit" entry={propsOf(thing, 'nonprofit')[0]}>
+          <Choice
+            label="Gemeinnützig"
+            clearable
+            options={[
+              ['1', 'Ja'],
+              ['0', 'Nein'],
+            ]}
+            value={nonprofit} onChange={(v) => setVal(doc, user, thing, 'nonprofit', v)} />
+        </Row>
+      )}
     </Group>
   )
 }

@@ -5,6 +5,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useApp } from '@/context'
 import { matchesName } from '@/model/filter'
 import { collator, displayName, kindOf, liveThings, personSubInfo } from '@/model/ops'
+import { orgSubInfo } from '@/model/orgTree'
+import { KIND } from '@/model/schema'
 import { AddRowContent, addRowClass, appleGreen } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -34,7 +36,7 @@ export function PersonPicker({
     .map(([id, t]) => ({ id, t, name: displayName(t) }))
     .sort((a, b) => collator.compare(a.name, b.name))
     .slice(0, 50)
-    .map((x) => ({ ...x, sub: personSubInfo(doc, x.id, x.t) }))
+    .map((x) => ({ ...x, sub: kindOf(x.t) === KIND.org ? orgSubInfo(doc, x.id, x.t) : personSubInfo(doc, x.id, x.t) }))
   const name = q.trim().replace(/\s+/g, ' ')
   const exact = items.some((i) => i.name.toLowerCase() === name.toLowerCase())
   return (
@@ -60,7 +62,6 @@ export function PersonPicker({
                 <span className="block truncate">{name}</span>
                 {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
               </span>
-              {kindOf(t) === 'org' && <span className="ml-auto text-xs text-muted-foreground">Organisation</span>}
             </button>
           ))}
           {onCreate && name && !exact && (
@@ -78,7 +79,7 @@ export function PersonPicker({
               <span className="truncate">„{name}“ neu anlegen</span>
             </button>
           )}
-          {!items.length && !(onCreate && name) && <p className="p-2 text-sm text-muted-foreground">{onCreate ? 'Namen eintippen, um eine neue Person anzulegen.' : 'Keine Treffer.'}</p>}
+          {!items.length && !(onCreate && name) && <p className="p-2 text-sm text-muted-foreground">{onCreate ? 'Namen eintippen, um etwas Neues anzulegen.' : 'Keine Treffer.'}</p>}
         </div>
       </PopoverContent>
     </Popover>

@@ -1,6 +1,6 @@
 import type { YThing } from './schema'
 import { ORG_DATE_LABELS } from './fields'
-import { dateWithLabel, endedBy, propValue, val } from './ops'
+import { dateWithLabel, endedBy, isDepartment, propValue, val } from './ops'
 import { parsePartialDate } from './period'
 
 /*
@@ -510,10 +510,10 @@ export function legalFormLabel(value: string, nonprofit = false) {
   return (nonprofit && form.nonprofitShort) || form.short
 }
 
-/** The line under an organisation's name: "gGmbH", "e. V. · aufgelöst 2021"; without anything known "Organisation". */
-export function orgSubInfo(t: YThing | undefined) {
+/** What an organisation is: "gGmbH", "Abteilung", "e. V. · aufgelöst 2021"; without anything known "Organisation". */
+export function orgKindInfo(t: YThing | undefined) {
   const form = val(t, 'legalForm').trim()
-  const what = !form ? 'Organisation' : form === NO_LEGAL_FORM ? 'Organisation ohne Rechtsform' : legalFormLabel(form, val(t, 'nonprofit') === '1')
+  const what = isDepartment(t) ? 'Abteilung' : !form ? 'Organisation' : form === NO_LEGAL_FORM ? 'Organisation ohne Rechtsform' : legalFormLabel(form, val(t, 'nonprofit') === '1')
   const dissolved = dateWithLabel(t, ORG_DATE_LABELS.dissolved)?.[1]
   const end = dissolved ? propValue(dissolved) : ''
   return endedBy(end) ? `${what} · aufgelöst ${parsePartialDate(end)?.y ?? ''}`.trim() : what
@@ -522,6 +522,7 @@ export function orgSubInfo(t: YThing | undefined) {
 /** Stored values that are codes, as text (field history, backups). */
 export function shownValue(key: unknown, value: string) {
   if (key === 'legalForm') return legalFormLabel(value)
+  if (key === 'orgKind') return value === 'department' ? 'Abteilung' : value
   if (key === 'nonprofit') return value === '1' ? 'ja' : value === '0' ? 'nein' : value
   return value
 }
