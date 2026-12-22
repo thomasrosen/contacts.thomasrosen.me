@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '@/context'
-import { createEvent, eventPeople, eventPlace, eventsOf, isUpcoming, splitWhen, whenText, weekday, type EventInfo, type EventRole } from '@/model/events'
+import { createEvent, eventPeople, eventPlace, eventsOf, splitWhen, whenText, weekday, type EventInfo, type EventRole } from '@/model/events'
 import { displayName, getThing, kindOf, val } from '@/model/ops'
 import { parseDateParts } from '@/model/period'
 import { KIND } from '@/model/schema'
@@ -74,10 +74,7 @@ export function EventsGroup({ id, role }: { id: string; role: EventRole }) {
   const { doc, user, select } = useApp()
   const [all, setAll] = useState(false)
   const events = eventsOf(doc, id)
-  // what comes next is on top, the soonest first
-  const next = events.filter((e) => isUpcoming(e.event)).reverse()
-  const sorted = [...next, ...events.filter((e) => !next.includes(e))]
-  const shown = all ? sorted : sorted.slice(0, FIRST)
+  const shown = all ? events : events.slice(0, FIRST)
   return (
     <Group title={`Termine (${events.length})`}>
       {shown.map(({ event, roles }) => (

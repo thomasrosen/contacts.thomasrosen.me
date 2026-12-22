@@ -1,7 +1,8 @@
 import type * as Y from 'yjs'
 import { addressText, hasParts, partsOf } from './address'
+import { fold } from './addressSearch'
 import { addProp, createThing, displayName, getThing, isDeleted, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, val } from './ops'
-import { EXACT, formatApproxDate, isApprox, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
+import { EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
 import { KIND, type YProp, type YThing } from './schema'
 
 /*
@@ -130,6 +131,12 @@ export function whenText(e: EventInfo): string {
   return `${one(e.start, e.startApprox, s.y !== n.y || !s.m || !n.m)} – ${one(e.end, e.endApprox)}`
 }
 
+/** Begins on a later day than today (a month or year that has begun does not lie ahead). */
+export function isAfterToday(e: EventInfo, now = new Date()) {
+  const at = startsAt(e)
+  return at !== null && at >= new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime()
+}
+
 /** The end lies before the start. */
 export function endsBeforeStart(e: EventInfo) {
   const s = span(e.start), n = span(e.end)
@@ -181,10 +188,31 @@ export function eventPlace(t: YThing): string {
   return hasParts(parts) ? addressText('', parts).replace(/\s*\n\s*/g, ', ') : ''
 }
 
-/** Newest first; those without a date first of all, so they get noticed. */
-export const newestFirst = (a: EventInfo, b: EventInfo) => (startsAt(b) ?? Infinity) - (startsAt(a) ?? Infinity) || a.title.localeCompare(b.title, 'de')
+/** Newest first, so what lies furthest ahead is on top; those without a date come last. */
+export const newestFirst = (a: EventInfo, b: EventInfo) => (startsAt(b) ?? 0) - (startsAt(a) ?? 0) || a.title.localeCompare(b.title, 'de')
 
 export const liveEvents = (doc: Y.Doc) => liveThings(doc, KIND.event).map(([id, t]) => eventOf(id, t))
+
+/** The month an event stands under: "Dezember 2026", only "2015" when the month is not known. */
+export function monthOf(e: EventInfo) {
+  const { y, m } = parseDateParts(splitWhen(e.start || e.end).date)
+  return !y ? 'Ohne Datum' : m ? `${MONTH_NAMES[m - 1]} ${y}` : String(y)
+}
+
+/** Events in which every typed word appears: in the name, the place, someone's name, the notes or the month. */
+export function searchEvents(doc: Y.Doc, events: EventInfo[], query: string) {
+  const words = fold(query).split(/\s+/).filter(Boolean)
+  if (!words.length) return events
+  return events.filter((e) => {
+    const people = (['host', 'guest'] as const).flatMap((role) => eventPeople(doc, e.t, role)).flatMap(({ id }) => {
+      const t = getThing(doc, id)
+      return [displayName(t), ...propsOf(t, 'nickname').map(([, p]) => propValue(p))]
+    })
+    const places = propsOf(e.t, 'adr').map(([, p]) => `${propValue(p)}\n${addressText('', partsOf(p))}`)
+    const text = fold([e.title, monthOf(e), ...places, ...people, ...propsOf(e.t, 'note').map(([, p]) => propValue(p))].join(' \n'))
+    return words.every((w) => text.includes(w))
+  })
+}
 
 /** Events of a person or an organisation, newest first, with what they were there. */
 export function eventsOf(doc: Y.Doc, id: string): { event: EventInfo; roles: EventRole[] }[] {

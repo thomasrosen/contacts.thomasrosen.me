@@ -49,7 +49,8 @@ function countPartValues(doc: Y.Doc, key: AdrPartKey) {
 
 export const matchText = (m: AddressMatch) => addressText(propValue(m.prop), partsOf(m.prop))
 
-const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss')
+/** For comparing typed text: without upper case, accents and umlauts. */
+export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss')
 
 /** Edit distance, for small typos ("Endenisch" → Endenich). */
 function distance(a: string, b: string) {
