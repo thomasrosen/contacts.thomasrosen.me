@@ -115,7 +115,7 @@ function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout
   return <Group>{rows}</Group>
 }
 
-function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
+export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
   const { doc, user } = useApp()
   let props = propsOf(thing, def.key)
   if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values

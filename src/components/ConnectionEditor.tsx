@@ -1,8 +1,9 @@
-import { Merge, Trash2, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, ListPlus, Merge, Trash2, X } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
+import { cn } from '@/lib/utils'
 import {
   addDefaultLink,
   addProp,
@@ -25,6 +26,7 @@ import {
   liveLinks,
   memoDoc,
   mergeThings,
+  personSubInfo,
   propsOf,
   propValue,
   setLinkDir,
@@ -39,6 +41,7 @@ import { DirectionArrow, DirectionRow } from './ConnectionDialog'
 import { NoteRow } from './Fields'
 import { LinkDetailRows } from './LinkDetails'
 import { AddRow, Group, RemoveButton } from './Grouped'
+import { AvatarCluster, BulkEditDialog } from './BulkEdit'
 import { KinshipInfo } from './KinshipInfo'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -188,6 +191,7 @@ const MERGE_KEYS: Record<string, string> = { givenName: 'Vorname', familyName: '
 /** Panel for 2+ selected entries: connect them, or merge them into one. */
 export function MultiPanel({ ids }: { ids: string[] }) {
   const { doc, user, select, clickThing, picked, clearPicked } = useApp()
+  const [listOpen, setListOpen] = useState(false)
   // shown from the chosen people (Auswahl): once connected or merged, the choice is done
   const fromPicked = ids.every((id) => picked.includes(id))
   const done = () => fromPicked && clearPicked()
@@ -203,6 +207,8 @@ export function MultiPanel({ ids }: { ids: string[] }) {
   const [dirChoice, setDir] = useState<Direction>(() => defaultDir(cat, ends[0], ends[1]))
   const dir = fitDir(cat, dirChoice, allowed)
   const [merging, setMerging] = useState(false)
+  const [bulk, setBulk] = useState(false)
+  const unpick = () => (fromPicked ? clearPicked() : select({ kind: 'none' }))
   const pairs = (ids.length * (ids.length - 1)) / 2
   const two = ids.length === 2
   const oldest = [...ids].sort((x, y) => ((getThing(doc, x)?.get('createdAt') as number) ?? 0) - ((getThing(doc, y)?.get('createdAt') as number) ?? 0))[0]
@@ -224,17 +230,61 @@ export function MultiPanel({ ids }: { ids: string[] }) {
 
   return (
     <div className="pb-8">
-      <div className="px-4 pt-2 pb-4 text-center">
-        <div className="flex justify-center -space-x-3">
-          {ids.slice(0, 6).map((id) => (
-            <button key={id} onClick={() => clickThing(id, false)} className="rounded-full ring-2 ring-background transition hover:z-10 hover:scale-110">
-              <ThingAvatar thing={getThing(doc, id)} size={48} />
-            </button>
-          ))}
-        </div>
-        <h2 className="mt-2 text-lg font-semibold">{ids.length} ausgewählt</h2>
-        <p className="text-sm text-muted-foreground">{things.map(shortName).join(', ')}</p>
+      <div className="px-3 pt-1 pb-3">
+        <Button variant="destructive" className="w-full bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700" onClick={unpick}>
+          <X /> Auswahl aufheben
+        </Button>
       </div>
+      {/* pictures, count and names are one button: it folds out the list of everyone chosen */}
+      <div className="px-3 pb-4">
+        <button
+          className="w-full rounded-2xl px-2 pt-2 pb-3 text-center transition hover:bg-black/5 active:opacity-80 dark:hover:bg-white/10"
+          aria-expanded={listOpen}
+          title={listOpen ? 'Liste einklappen' : 'Alle Ausgewählten anzeigen'}
+          onClick={() => setListOpen(!listOpen)}
+        >
+          <AvatarCluster ids={ids} />
+          <span className="mt-2 flex items-center justify-center gap-1 text-lg font-semibold">
+            {ids.length} ausgewählt
+            <ChevronDown className={cn('size-4 text-muted-foreground transition-transform', listOpen && 'rotate-180')} />
+          </span>
+          <span className="line-clamp-2 text-sm text-muted-foreground">{things.map(shortName).join(', ')}</span>
+        </button>
+      </div>
+      {listOpen && (
+        <div className="animate-in duration-200 fade-in-0 slide-in-from-top-2">
+          <Group>
+            {ids.map((id) => {
+              const t = getThing(doc, id)
+              const sub = kindOf(t) === KIND.org ? 'Organisation' : personSubInfo(doc, id, t)
+              return (
+                <button key={id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => clickThing(id, false)}>
+                  <ThingAvatar thing={t} size={36} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{displayName(t)}</span>
+                    {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              )
+            })}
+            <button className="flex w-full items-center justify-center gap-1 px-3 py-2.5 text-sm font-medium text-primary hover:bg-muted/50" onClick={() => setListOpen(false)}>
+              <ChevronUp className="size-4" /> Einklappen
+            </button>
+          </Group>
+        </div>
+      )}
+
+      {!hasOrg && (
+        <Group title="Gemeinsam bearbeiten">
+          <p className="px-3 py-2.5 text-sm text-muted-foreground">Orte, Sprachen oder Organisationen bei allen {ids.length} hinzufügen.</p>
+          <div className="px-3 py-2.5">
+            <Button variant="secondary" className="w-full" onClick={() => setBulk(true)}>
+              <ListPlus /> Bei allen hinzufügen…
+            </Button>
+          </div>
+        </Group>
+      )}
 
       {two && <KinshipInfo a={ids[0]} b={ids[1]} />}
       {two && <PathInfo a={ids[0]} b={ids[1]} />}
@@ -281,14 +331,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
         </Group>
       )}
 
-      {fromPicked && (
-        <div className="flex justify-center">
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={clearPicked}>
-            <X /> Auswahl aufheben
-          </Button>
-        </div>
-      )}
-
+      <BulkEditDialog ids={ids} open={bulk} onOpenChange={setBulk} />
       <Dialog open={merging} onOpenChange={setMerging}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
