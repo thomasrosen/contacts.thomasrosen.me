@@ -30,6 +30,7 @@ import {
   endKindOf,
   getThing,
   kindOf,
+  linkEnded,
   linkOf,
   linksOf,
   liveSocialServices,
@@ -47,7 +48,7 @@ import {
   whoName,
   type Link,
 } from '@/model/ops'
-import { orgSubInfo } from '@/model/legalForms'
+import { addToOrg, isLead, orgSubInfo } from '@/model/orgTree'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
@@ -66,7 +67,7 @@ import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
 import { OrgDetails } from './OrgDetails'
-import { OrgLinksGroup, ParentMemberships } from './OrgStructure'
+import { DissolvedRoles, OrgLinksGroup, ParentMemberships } from './OrgStructure'
 import { OwnDates } from './OwnDates'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
@@ -156,6 +157,7 @@ const splitName = (name: string) => {
  */
 function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   const { doc, user, select, clickThing } = useApp()
+  const leads = (links: Link[]) => kindOf(thing) === KIND.org && links.some((l) => isLead(doc, l) && !linkEnded(l))
   const byOther = new Map<string, Link[]>()
   for (const l of linksOf(doc, id)) {
     const other = l.from === id ? l.to : l.from
@@ -165,9 +167,10 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   // like Experience: newest connection first (ongoing on top), undated ones after, then by name
   const others = [...byOther.entries()]
     .map(([other, links]) => ({ other, links: sortByPeriod(links), name: displayName(getThing(doc, other)) }))
-    .sort((a, b) => comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
+    // in an organisation, who leads it comes first
+    .sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
   const isOrg = kindOf(thing) === KIND.org
-  const connect = (other: string) => (isOrg ? addDefaultLink(doc, user, other, id) : addDefaultLink(doc, user, id, other))
+  const connect = (other: string, lead = false) => (isOrg ? addToOrg(doc, user, other, id, lead) : addDefaultLink(doc, user, id, other))
   return (
     <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${others.length})`}>
       {!isOrg && <TreeRow id={id} />}
@@ -205,21 +208,24 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
           </div>
         )
       })}
-      <PersonPicker
-        label={isOrg ? 'Person hinzufügen' : 'Verbindung hinzufügen'}
-        exclude={[id]}
-        kinds={[KIND.person]}
-        onPick={(other) => {
-          connect(other)
-          select({ kind: 'pair', a: id, b: other })
-        }}
-        onCreate={(name) => {
-          // straight into the full editor of the new person, already connected; the banner there
-          // sets the kind of connection and leads back here
-          const other = createThing(doc, user, KIND.person, splitName(name))
-          select({ kind: 'things', ids: [other], origin: { id, link: connect(other) } })
-        }}
-      />
+      {(isOrg ? [false, true] : [false]).map((lead) => (
+        <PersonPicker
+          key={String(lead)}
+          label={lead ? 'Leitung hinzufügen' : isOrg ? 'Person hinzufügen' : 'Verbindung hinzufügen'}
+          exclude={[id]}
+          kinds={[KIND.person]}
+          onPick={(other) => {
+            connect(other, lead)
+            select({ kind: 'pair', a: id, b: other })
+          }}
+          onCreate={(name) => {
+            // straight into the full editor of the new person, already connected; the banner there
+            // sets the kind of connection and leads back here
+            const other = createThing(doc, user, KIND.person, splitName(name))
+            select({ kind: 'things', ids: [other], origin: { id, link: connect(other, lead) } })
+          }}
+        />
+      ))}
     </Group>
   )
 }
@@ -316,7 +322,7 @@ export function ThingEditor({ id }: { id: string }) {
   const name = displayName(t)
   const photos = photosOf(t)
   const heroId = currentPhoto(t)
-  const sub = isOrg ? orgSubInfo(t) : personSubInfo(doc, id, t)
+  const sub = isOrg ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
   const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => {
@@ -410,7 +416,10 @@ export function ThingEditor({ id }: { id: string }) {
       {isOrg && <OrgDetails thing={t} />}
       {layout.listKeys.map((key) =>
         key === 'date' ? (
-          <OwnDates key={key} thing={t} def={fields[key]} lastAdded={lastAdded} />
+          <Fragment key={key}>
+            <OwnDates thing={t} def={fields[key]} lastAdded={lastAdded} />
+            {isOrg && <DissolvedRoles key={id} id={id} />}
+          </Fragment>
         ) : (
           <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
         ),

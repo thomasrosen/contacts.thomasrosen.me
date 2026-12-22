@@ -261,7 +261,7 @@ function TypeSelect({ directed, kinds, value, onChange }: { directed: boolean; k
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <p className="px-2 py-1 text-xs text-muted-foreground">Feste Arten, nach denen sich die App richtet, z. B. im Stammbaum und bei Unterorganisationen.{directed && kinds.includes('parent') ? ' Elternteil: Start ist Elternteil vom Ziel. Kind: Start ist Kind vom Ziel.' : ''}{kinds.includes('part-of') ? ' Teil von: Start gehört zum Ziel. Dachorganisation: Ziel gehört zum Start.' : ''}</p>
+        <p className="px-2 py-1 text-xs text-muted-foreground">Feste Arten, nach denen sich die App richtet, z. B. im Stammbaum und bei Unterorganisationen.{directed && kinds.includes('parent') ? ' Elternteil: Start ist Elternteil vom Ziel. Kind: Start ist Kind vom Ziel.' : ''}{kinds.includes('leads') ? ' Leitung: Start leitet das Ziel.' : ''}{kinds.includes('part-of') ? ' Teil von: Start gehört zum Ziel. Dachorganisation: Ziel gehört zum Start.' : ''}</p>
       </DropdownMenuContent>
     </DropdownMenu>
   )

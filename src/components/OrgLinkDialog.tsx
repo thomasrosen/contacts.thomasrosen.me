@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
 import { matchesName } from '@/model/filter'
 import { addLink, connectAll, LINK_DETAIL_KEYS, displayName, findOrCreateOrg, getThing, linksBetween, fittingCategories, liveThings, val } from '@/model/ops'
+import { orgSubInfo } from '@/model/orgTree'
 import { KIND } from '@/model/schema'
 import { CategoryPicker } from './Categories'
 import { appleGreen } from './Grouped'
@@ -59,7 +60,10 @@ export function OrgLinkDialog({ personId, open, onOpenChange, description }: { p
           {orgs.map((o) => (
             <button key={o.id} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => pick(o.id)}>
               <ThingAvatar thing={o.t} size={28} />
-              <span className="flex-1 truncate">{o.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block break-words">{o.name}</span>
+                <span className="block text-xs text-muted-foreground">{orgSubInfo(doc, o.id, o.t)}</span>
+              </span>
               {o.linked && <span className="text-xs text-muted-foreground">verbunden</span>}
             </button>
           ))}

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { birthYear } from '@/model/kinship'
-import { orgSubInfo } from '@/model/legalForms'
+import { orgSubInfo } from '@/model/orgTree'
 import { categoryOf, displayName, getThing, kindOf } from '@/model/ops'
 import { KIND, type Direction } from '@/model/schema'
 import { Dot } from './Categories'
@@ -16,7 +16,7 @@ export function CleanupEntry({ id }: { id: string }) {
   const { doc, clickThing } = useApp()
   const t = getThing(doc, id)
   const y = birthYear(doc, id)
-  const sub = kindOf(t) === KIND.org ? orgSubInfo(t) : y && `*${y}`
+  const sub = kindOf(t) === KIND.org ? orgSubInfo(doc, id, t) : y && `*${y}`
   return (
     <button className="flex min-w-0 items-center gap-2.5 text-left" onClick={() => clickThing(id, false)} title="Öffnen">
       <ThingAvatar thing={t} size={32} />

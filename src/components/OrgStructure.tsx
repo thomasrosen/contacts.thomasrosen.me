@@ -1,9 +1,11 @@
 import { Check, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
-import { orgSubInfo } from '@/model/legalForms'
-import { addLink, catSentence, categoryOf, collator, createThing, displayName, getThing, kindOf, linkApprox, linkEnded, linkPeriodKey, linksBetween, linksOf, liveCategories, sortByPeriod, val, type Link } from '@/model/ops'
-import { addPartOf, copyMembership, orgOrder, orgsAbove, orgsBelow, orgStructure, parentMemberships } from '@/model/orgTree'
-import { comparePeriods, formatPeriod } from '@/model/period'
+import { orgKindInfo } from '@/model/legalForms'
+import { addLink, catSentence, categoryOf, collator, createThing, displayName, getThing, isDepartment, kindOf, linkApprox, linkEnded, linkPeriodKey, linksBetween, linksOf, liveCategories, propValue, setVal, sortByPeriod, val, type Link } from '@/model/ops'
+import { addPartOf, copyMembership, endOnDissolved, isLead, leadsOf, membershipIn, openAfterDissolved, orgOrder, orgsAbove, orgsBelow, orgStructure, parentCategory, parentMemberships } from '@/model/orgTree'
+import { comparePeriods, formatApproxDate, formatPeriod, parseApprox, parsePartialDate } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { AddRowContent, addRowClass, Group } from './Grouped'
@@ -16,7 +18,8 @@ function OrgRow({ id, other, links }: { id: string; other: string; links: Link[]
   const { doc, select, clickThing } = useApp()
   const t = getThing(doc, other)
   const below = orgStructure(doc).below.get(other)?.filter((s) => !linkEnded(s.l) && s.id !== id).length ?? 0
-  const sub = [orgSubInfo(t), below && (below === 1 ? '1 Unterorganisation' : `${below} Unterorganisationen`)].filter(Boolean).join(' · ')
+  const leads = leadsOf(doc, other).map((p) => displayName(getThing(doc, p)))
+  const sub = [orgKindInfo(t), leads.length > 0 && `Leitung: ${leads.join(', ')}`, below > 0 && `${below} darunter`].filter(Boolean).join(' · ')
   return (
     <div className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50">
       <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">
@@ -64,23 +67,23 @@ function PathAbove({ id }: { id: string }) {
 
 /** An organisation's connections to other organisations: above it, below it, and any other. */
 export function OrgLinksGroup({ id }: { id: string }) {
-  const { doc, user, select } = useApp()
+  const { doc, user, select, clickThing } = useApp()
   const byOther = new Map<string, Link[]>()
   for (const l of linksOf(doc, id)) {
     const other = l.from === id ? l.to : l.from
     if (kindOf(getThing(doc, other)) !== KIND.org) continue
     byOther.set(other, [...(byOther.get(other) ?? []), l])
   }
-  const above: [string, Link[]][] = [], below: [string, Link[]][] = [], rest: [string, Link[]][] = []
+  const above: [string, Link[]][] = [], below: [string, Link[]][] = [], departments: [string, Link[]][] = [], rest: [string, Link[]][] = []
   for (const [other, all] of byOther) {
     const links = sortByPeriod(all)
     const orders = links.map((l) => orgOrder(doc, l))
     if (orders.some((o) => o?.child === id)) above.push([other, links])
-    else if (orders.some((o) => o?.parent === id)) below.push([other, links])
+    else if (orders.some((o) => o?.parent === id)) (isDepartment(getThing(doc, other)) ? departments : below).push([other, links])
     else rest.push([other, links])
   }
   const name = (x: string) => displayName(getThing(doc, x))
-  for (const list of [above, below, rest]) list.sort((a, b) => comparePeriods(linkPeriodKey(a[1][0]), linkPeriodKey(b[1][0])) || collator.compare(name(a[0]), name(b[0])))
+  for (const list of [above, below, departments, rest]) list.sort((a, b) => comparePeriods(linkPeriodKey(a[1][0]), linkPeriodKey(b[1][0])) || collator.compare(name(a[0]), name(b[0])))
   const cats = liveCategories(doc)
   const loose = cats.find((c) => c.id === 'together-with') ?? cats.find((c) => !c.directed && c.fromKinds.length === 1 && c.fromKinds[0] === 'org')
   const structured = cats.some((c) => c.type === 'part-of' || c.type === 'umbrella')
@@ -98,6 +101,14 @@ export function OrgLinksGroup({ id }: { id: string }) {
       select({ kind: 'pair', a: id, b: other })
     },
   })
+  // straight to the department itself: who leads it and who belongs to it
+  const addDepartment = (other: string) => {
+    doc.transact(() => {
+      setVal(doc, user, getThing(doc, other)!, 'orgKind', 'department')
+      addPartOf(doc, user, other, id)
+    })
+    clickThing(other, false)
+  }
   return (
     <>
       <Group title="Gehört zu">
@@ -112,6 +123,12 @@ export function OrgLinksGroup({ id }: { id: string }) {
           <OrgRow key={other} id={id} other={other} links={links} />
         ))}
         {structured && <PersonPicker label="Unterorganisation hinzufügen" exclude={[id, ...orgsAbove(doc, id), ...below.map((x) => x[0])]} {...add((other) => addPartOf(doc, user, other, id))} />}
+      </Group>
+      <Group title={`Abteilungen (${departments.length})`}>
+        {departments.map(([other, links]) => (
+          <OrgRow key={other} id={id} other={other} links={links} />
+        ))}
+        {structured && <PersonPicker label="Abteilung hinzufügen" exclude={[id, ...orgsAbove(doc, id), ...departments.map((x) => x[0])]} kinds={[KIND.org]} onPick={addDepartment} onCreate={(n) => addDepartment(newOrg(n))} />}
       </Group>
       {(rest.length > 0 || loose) && (
         <Group title="Andere Organisationen">
@@ -131,7 +148,7 @@ export function OrgLinksGroup({ id }: { id: string }) {
  */
 export function ParentMemberships({ person, org }: { person: string; org: string }) {
   const { doc, user, select } = useApp()
-  const l = sortByPeriod(linksBetween(doc, person, org))[0]
+  const l = membershipIn(doc, person, org)
   if (!l || kindOf(getThing(doc, person)) !== KIND.person || kindOf(getThing(doc, org)) !== KIND.org) return null
   const parents = parentMemberships(doc, person, org)
   if (!parents.length) return null
@@ -140,7 +157,7 @@ export function ParentMemberships({ person, org }: { person: string; org: string
   const sentence = (x: Link, other: string) => catSentence(categoryOf(doc, x.category), linkEnded(x), who, displayName(getThing(doc, other)), (x.from === person) === (x.dir === 'ab') ? 'ab' : 'ba')
   const period = formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l))
   return (
-    <Group title="Auch in der Dachorganisation?">
+    <Group title="Auch in der Organisation darüber?">
       {parents.map((p) =>
         p.l ? (
           <button key={p.id} className={addRowClass} onClick={() => select({ kind: 'pair', a: person, b: p.id })}>
@@ -150,7 +167,7 @@ export function ParentMemberships({ person, org }: { person: string; org: string
           </button>
         ) : (
           <button key={p.id} className={addRowClass} onClick={() => copyMembership(doc, user, l, person, p.id)}>
-            <AddRowContent label={sentence(l, p.id)} />
+            <AddRowContent label={catSentence(parentCategory(doc, l, person, p.id), !isLead(doc, l) && linkEnded(l), who, displayName(getThing(doc, p.id)), 'ab')} />
           </button>
         ),
       )}
@@ -159,7 +176,44 @@ export function ParentMemberships({ person, org }: { person: string; org: string
           Alle {missing.length} hinzufügen
         </button>
       )}
-      {missing.length > 0 && period && <p className="px-3 py-2 text-xs text-muted-foreground">Mit demselben Zeitraum: {period}</p>}
+      {missing.length > 0 && period && !isLead(doc, l) && <p className="px-3 py-2 text-xs text-muted-foreground">Mit demselben Zeitraum: {period}</p>}
+    </Group>
+  )
+}
+
+/** Once an organisation is dissolved: ask whether those still connected to it stopped on the same day. */
+export function DissolvedRoles({ id }: { id: string }) {
+  const { doc, user, select } = useApp()
+  const [left, setLeft] = useState(false)
+  const open = openAfterDissolved(doc, id)
+  if (!open || left) return null
+  const { date, links } = open
+  const day = formatApproxDate(parsePartialDate(propValue(date)) ?? { y: 0 }, parseApprox(String(date.get('approx') ?? ''), -1))
+  return (
+    <Group title="Auch alle Rollen beenden?">
+      <p className="px-3 py-2.5 text-sm">
+        {displayName(getThing(doc, id))} wurde aufgelöst ({day}). {links.length === 1 ? 'Eine Rolle läuft' : `${links.length} Rollen laufen`} hier noch weiter. Verbindungen zu anderen Organisationen ändern sich nicht.
+      </p>
+      {links.map(({ l, person }) => (
+        <div key={l.id} className="flex items-center gap-3 px-3 py-2">
+          <ThingAvatar thing={getThing(doc, person)} size={32} />
+          <button className="min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: person, b: id })} title="Verbindung bearbeiten">
+            <span className="block text-sm font-medium">{displayName(getThing(doc, person))}</span>
+            <span className="block text-xs text-muted-foreground">{[categoryOf(doc, l.category).label, val(l.t, 'role').trim()].filter(Boolean).join(' · ')}</span>
+          </button>
+          <Button size="sm" variant="secondary" onClick={() => endOnDissolved(doc, user, date, [l])}>
+            Beenden
+          </Button>
+        </div>
+      ))}
+      <div className="flex flex-wrap justify-end gap-2 px-3 py-2.5">
+        <Button size="sm" variant="ghost" onClick={() => setLeft(true)}>
+          So lassen
+        </Button>
+        <Button size="sm" onClick={() => endOnDissolved(doc, user, date, links.map((x) => x.l))}>
+          {links.length === 1 ? 'Am selben Tag beenden' : 'Alle am selben Tag beenden'}
+        </Button>
+      </div>
     </Group>
   )
 }

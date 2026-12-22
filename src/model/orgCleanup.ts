@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { LEGAL_FORMS } from './legalForms'
-import { collator, displayName, getThing, kindOf, LINK_DETAIL_KEYS, linkEnded, linksOf, liveCategories, liveLinks, liveThings, setVal, val, type CategoryInfo, type Link } from './ops'
+import { collator, displayName, getThing, isDepartment, kindOf, LINK_DETAIL_KEYS, linkEnded, linksOf, liveCategories, liveLinks, liveThings, setVal, val, type CategoryInfo, type Link } from './ops'
 import { orgOrder, orgStructure } from './orgTree'
 import { KIND } from './schema'
 
@@ -120,7 +120,9 @@ export function redundantOrgLinks(doc: Y.Doc): RedundantOrgLink[] {
 export function duplicateOrgs(doc: Y.Doc): string[][] {
   const byKey = new Map<string, string[]>()
   for (const [id, t] of liveThings(doc, KIND.org)) {
-    const key = orgNameKey(val(t, 'name'))
+    const name = orgNameKey(val(t, 'name'))
+    // departments of different organisations share names ("Finanzen")
+    const key = name && isDepartment(t) ? `${name}|${(orgStructure(doc).above.get(id) ?? []).map((s) => s.id).sort().join()}` : name
     if (key) byKey.set(key, [...(byKey.get(key) ?? []), id])
   }
   const age = (id: string) => (getThing(doc, id)?.get('createdAt') as number) ?? 0

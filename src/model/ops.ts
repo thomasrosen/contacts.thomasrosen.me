@@ -317,6 +317,9 @@ export function initials(t: YThing | undefined) {
   return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
 }
 
+/** A department of another organisation (prop `orgKind`), not one of its own. */
+export const isDepartment = (t: YThing | undefined) => val(t, 'orgKind') === 'department'
+
 /**
  * The organisation shown under a person: the oldest connection that is still ongoing (no end
  * date), i.e. where the person has been the longest. Undated connections count as ongoing and
@@ -331,7 +334,8 @@ export function currentOrgName(doc: Y.Doc, id: string, t: YThing | undefined) {
   const best = orgLinksOf(doc, id)
     .filter((x) => !val(x.l.t, 'end').trim())
     .map((x, i) => ({ ...x, i, start: startKey(x.l) }))
-    .sort((a, b) => (a.start === b.start ? a.i - b.i : a.start - b.start))[0]
+    // the organisation itself before one of its departments
+    .sort((a, b) => Number(isDepartment(getThing(doc, a.orgId))) - Number(isDepartment(getThing(doc, b.orgId))) || (a.start === b.start ? a.i - b.i : a.start - b.start))[0]
   return best?.name ?? val(t, 'org').trim()
 }
 
@@ -501,18 +505,20 @@ export type CategoryRef = { id: string; label: string; labelPast: string; color:
  * - parent / child: directed only, the start is the parent / the child of the end
  * About structure, between organisations (see orgTree.ts):
  * - part-of / umbrella: directed only, the start is below / above the end
+ * Between a person and an organisation:
+ * - leads: directed only, the start leads the end
  */
-export type CategoryType = 'couple' | 'relative' | 'sibling' | 'parent' | 'child' | 'part-of' | 'umbrella'
-export const CATEGORY_TYPES: CategoryType[] = ['couple', 'relative', 'sibling', 'parent', 'child', 'part-of', 'umbrella']
+export type CategoryType = 'couple' | 'relative' | 'sibling' | 'parent' | 'child' | 'part-of' | 'umbrella' | 'leads'
+export const CATEGORY_TYPES: CategoryType[] = ['couple', 'relative', 'sibling', 'parent', 'child', 'part-of', 'umbrella', 'leads']
 /** Shown in the app (stored are the English keys). */
-export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind', 'part-of': 'Teil von', umbrella: 'Dachorganisation' }
-const DIRECTED_TYPES: CategoryType[] = ['parent', 'child', 'part-of', 'umbrella']
+export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind', 'part-of': 'Teil von', umbrella: 'Dachorganisation', leads: 'Leitung' }
+const DIRECTED_TYPES: CategoryType[] = ['parent', 'child', 'part-of', 'umbrella', 'leads']
 const OPPOSITE_TYPE: Partial<Record<CategoryType, CategoryType>> = { parent: 'child', child: 'parent', 'part-of': 'umbrella', umbrella: 'part-of' }
-/** What a type connects: organisations for the structure ones, else persons. */
-const typeEnds = (k: CategoryType): EndKind => (k === 'part-of' || k === 'umbrella' ? 'org' : 'person')
-/** Whether a category may have this type; with its sides (empty = anything), also whether they allow it. */
+/** What a type connects, start and end: organisations for the structure ones, else persons. */
+const typeEnds = (k: CategoryType): EndKind[] => (k === 'part-of' || k === 'umbrella' ? ['org', 'org'] : k === 'leads' ? ['person', 'org'] : ['person', 'person'])
+/** Whether a category may have this type; with its start and end (empty = anything), also whether they allow it. */
 export const categoryTypeFits = (k: CategoryType, directed: boolean, ...sides: EndKind[][]) =>
-  (directed || !DIRECTED_TYPES.includes(k)) && sides.every((s) => !s.length || s.includes(typeEnds(k)))
+  (directed || !DIRECTED_TYPES.includes(k)) && sides.every((s, i) => !s.length || s.includes(typeEnds(k)[i]))
 
 /**
  * A kind of connection.
@@ -961,7 +967,7 @@ export function docStamp(doc: Y.Doc, deps: { keys?: string[]; links?: boolean })
  * sub-info (nickname, social, current organisation with its period), photo, core star, and the
  * categories' labels and colours. '@photo' / '@core': the chosen photo, core members.
  */
-export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'legalForm', 'nonprofit', 'label', 'labelPast', 'directed', 'reverse', 'categoryType', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
+export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'legalForm', 'nonprofit', 'orgKind', 'label', 'labelPast', 'directed', 'reverse', 'categoryType', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
 
 /**
  * Cached result of `fn` that is computed again only when things are added or deleted, when links

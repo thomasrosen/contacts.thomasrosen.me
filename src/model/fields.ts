@@ -71,6 +71,8 @@ export const PERSON_QUICK_ADD = ['social', 'tel', 'email', 'adr', 'date']
 
 export const ORG_FIELDS: Record<string, FieldDef> = {
   name: { key: 'name', label: 'Name', input: 'text', placeholder: 'Name der Organisation' },
+  // '' = an organisation of its own, 'department' = part of another one
+  orgKind: { key: 'orgKind', label: 'Art', input: 'text' },
   // these two are edited together (OrgDetails); codes and values: see legalForms.ts
   legalForm: { key: 'legalForm', label: 'Rechtsform', input: 'text' },
   nonprofit: { key: 'nonprofit', label: 'Gemeinnützig', input: 'text' },
