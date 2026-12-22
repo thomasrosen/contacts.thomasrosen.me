@@ -24,7 +24,7 @@ import * as Y from 'yjs'
  * optionally role, start, end (ISO dates cut off after the known part, e.g. "2023-10", see period.ts).
  */
 
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 export type YThing = Y.Map<unknown>
 export type YProp = Y.Map<unknown>
@@ -62,7 +62,7 @@ export type DefaultCategory = {
   labelPast?: string
   reverse?: string
   /** see CategoryType in ops.ts, stored as `categoryType` */
-  type?: 'couple' | 'relative' | 'sibling' | 'parent' | 'child'
+  type?: 'couple' | 'relative' | 'sibling' | 'parent' | 'child' | 'part-of' | 'umbrella'
 }
 export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   { id: 'knows', label: 'kennt', color: '#64748b', vcard: 'acquaintance', directed: false, from: ['person'] },
@@ -74,6 +74,9 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   { id: 'member-of', label: 'ist Mitglied von', color: '#2563eb', directed: true, from: [], to: ['org'], labelPast: 'war Mitglied von' },
   { id: 'parent', label: 'ist Elternteil von', color: '#0d9488', vcard: 'parent', directed: true, from: ['person'], to: ['person'], reverse: 'child', type: 'parent' },
   { id: 'child', label: 'ist Kind von', color: '#14b8a6', vcard: 'child', directed: true, from: ['person'], to: ['person'], reverse: 'parent', type: 'child' },
+  { id: 'part-of', label: 'gehört zu', color: '#0284c7', directed: true, from: ['org'], to: ['org'], labelPast: 'gehörte zu', reverse: 'umbrella-of', type: 'part-of' },
+  { id: 'umbrella-of', label: 'ist Dachorganisation von', color: '#0369a1', directed: true, from: ['org'], to: ['org'], labelPast: 'war Dachorganisation von', reverse: 'part-of', type: 'umbrella' },
+  { id: 'together-with', label: 'gehört zusammen mit', color: '#64748b', directed: false, from: ['org'], labelPast: 'gehörte zusammen mit' },
 ]
 
 export const PALETTE = ['#64748b', '#2563eb', '#16a34a', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#dc2626', '#ca8a04', '#0d9488']

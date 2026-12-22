@@ -241,8 +241,7 @@ function ReverseSelect({ self, value, onChange }: { self?: string; value: string
 }
 
 /** The type of a category: one of the fixed types, or none. */
-function TypeSelect({ directed, value, onChange }: { directed: boolean; value: CategoryType | ''; onChange: (v: CategoryType | '') => void }) {
-  const kinds = CATEGORY_TYPES.filter((k) => categoryTypeFits(k, directed))
+function TypeSelect({ directed, kinds, value, onChange }: { directed: boolean; kinds: CategoryType[]; value: CategoryType | ''; onChange: (v: CategoryType | '') => void }) {
   const cur = value && categoryTypeFits(value, directed) ? value : ''
   return (
     <DropdownMenu>
@@ -262,7 +261,7 @@ function TypeSelect({ directed, value, onChange }: { directed: boolean; value: C
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <p className="px-2 py-1 text-xs text-muted-foreground">Feste Arten, nach denen sich die App richtet, z. B. beim Aufräumen der Verwandtschaft und im Stammbaum.{directed ? ' Elternteil: Start ist Elternteil vom Ziel. Kind: Start ist Kind vom Ziel.' : ''}</p>
+        <p className="px-2 py-1 text-xs text-muted-foreground">Feste Arten, nach denen sich die App richtet, z. B. im Stammbaum und bei Unterorganisationen.{directed && kinds.includes('parent') ? ' Elternteil: Start ist Elternteil vom Ziel. Kind: Start ist Kind vom Ziel.' : ''}{kinds.includes('part-of') ? ' Teil von: Start gehört zum Ziel. Dachorganisation: Ziel gehört zum Start.' : ''}</p>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -270,7 +269,8 @@ function TypeSelect({ directed, value, onChange }: { directed: boolean; value: C
 
 type CategoryDraft = { label: string; labelPast: string; color: string; directed: boolean; reverse: string; type: CategoryType | ''; fromKinds: EndKind[]; toKinds: EndKind[] }
 
-const personToPerson = (v: CategoryDraft) => [v.fromKinds, v.directed ? v.toKinds : v.fromKinds].every((k) => !k.length || k.includes('person'))
+/** The types a category may have, going by its direction and sides. */
+const typesFor = (v: CategoryDraft) => CATEGORY_TYPES.filter((k) => categoryTypeFits(k, v.directed, v.fromKinds, v.directed ? v.toKinds : v.fromKinds))
 
 /** Everything about a category, as rows: names now and once ended, colour, direction, reverse, sides. */
 function CategoryFields({ self, value: v, onChange }: { self?: string; value: CategoryDraft; onChange: (patch: Partial<CategoryDraft>) => void }) {
@@ -326,9 +326,9 @@ function CategoryFields({ self, value: v, onChange }: { self?: string; value: Ca
           <KindSelect value={v.fromKinds} onChange={(fromKinds) => onChange({ fromKinds })} />
         </Row>
       )}
-      {personToPerson(v) && (
+      {typesFor(v).length > 0 && (
         <Row label="Art der Kategorie">
-          <TypeSelect directed={v.directed} value={v.type} onChange={(type) => onChange({ type })} />
+          <TypeSelect directed={v.directed} kinds={typesFor(v)} value={v.type} onChange={(type) => onChange({ type })} />
         </Row>
       )}
     </div>

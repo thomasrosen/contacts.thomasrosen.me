@@ -1,11 +1,15 @@
 import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
 import { Autocomplete as AutocompletePrimitive } from '@base-ui/react/autocomplete'
-import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
+import { Autocomplete, AutocompleteCollection, AutocompleteContent, AutocompleteGroup, AutocompleteInput, AutocompleteItem, AutocompleteLabel, AutocompleteList } from '@/components/ui/autocomplete'
 import { cn } from '@/lib/utils'
 
+type SuggestGroup = { label: string; items: string[] }
+
 /**
- * A text field with suggestions: type anything, or pick one of the suggestions.
- * While the text equals a suggestion, all suggestions are offered (to switch to another one).
+ * A text field with suggestions: type anything, or pick one of the suggestions. Opening the list
+ * shows all of them (to switch to another one); typing narrows it down until the text equals one.
+ * Suggestions may come in groups with a heading each.
  */
 export function TextSuggest({
   value,
@@ -21,7 +25,7 @@ export function TextSuggest({
 }: {
   value: string
   onChange: (v: string) => void
-  suggestions: string[]
+  suggestions: string[] | SuggestGroup[]
   placeholder?: string
   /** wrapper (sets the width) */
   className?: string
@@ -32,10 +36,28 @@ export function TextSuggest({
   onBlur?: (v: string) => void
 }) {
   const q = value.trim().toLowerCase()
-  const exact = suggestions.some((s) => s.toLowerCase() === q)
-  const items = !q || exact ? suggestions : suggestions.filter((s) => s.toLowerCase().includes(q))
+  const [typed, setTyped] = useState(false)
+  const grouped = typeof suggestions[0] === 'object'
+  const groups: SuggestGroup[] = grouped ? (suggestions as SuggestGroup[]) : [{ label: '', items: suggestions as string[] }]
+  const exact = groups.some((g) => g.items.some((s) => s.toLowerCase() === q))
+  const shown = !typed || !q || exact ? groups : groups.map((g) => ({ ...g, items: g.items.filter((s) => s.toLowerCase().includes(q)) })).filter((g) => g.items.length)
+  const option = (item: string) => (
+    <AutocompleteItem key={item} value={item}>
+      {item}
+    </AutocompleteItem>
+  )
   return (
-    <Autocomplete value={value} onValueChange={(v) => onChange(v)} items={suggestions} filteredItems={items} openOnInputClick>
+    <Autocomplete
+      value={value}
+      onValueChange={(v, e) => {
+        setTyped(e.reason === 'input-change')
+        onChange(v)
+      }}
+      onOpenChange={(open) => !open && setTyped(false)}
+      items={suggestions as string[]}
+      filteredItems={(grouped ? shown : (shown[0]?.items ?? [])) as string[]}
+      openOnInputClick
+    >
       <div className={cn('group/suggest relative flex min-w-0 items-center', className)}>
         <AutocompleteInput
           className={cn('w-full min-w-0 bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground/60', showTrigger && suggestions.length > 0 && 'pr-5', inputClassName)}
@@ -57,11 +79,14 @@ export function TextSuggest({
       {suggestions.length > 0 && (
         <AutocompleteContent>
           <AutocompleteList>
-            {(item: string) => (
-              <AutocompleteItem key={item} value={item}>
-                {item}
-              </AutocompleteItem>
-            )}
+            {grouped
+              ? (g: SuggestGroup) => (
+                  <AutocompleteGroup key={g.label} items={g.items}>
+                    <AutocompleteLabel>{g.label}</AutocompleteLabel>
+                    <AutocompleteCollection>{option}</AutocompleteCollection>
+                  </AutocompleteGroup>
+                )
+              : option}
           </AutocompleteList>
         </AutocompleteContent>
       )}

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowLeftRight, ArrowRight, ChevronRight, Download, History, Star, Trash2, TreeDeciduous, Undo2, Upload } from 'lucide-react'
+import { ChevronRight, Download, History, Star, Trash2, TreeDeciduous, Undo2, Upload } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
@@ -30,9 +30,6 @@ import {
   endKindOf,
   getThing,
   kindOf,
-  linkEnded,
-  linkApprox,
-  linkLabel,
   linkOf,
   linksOf,
   liveSocialServices,
@@ -52,13 +49,13 @@ import {
 } from '@/model/ops'
 import { orgSubInfo } from '@/model/legalForms'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
-import { formatPeriod, totalSpan } from '@/model/period'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
 import { AddressRow } from './AddressRow'
+import { LinkSummary } from './LinkSummary'
 import { LanguageGroups } from './LanguageRow'
-import { comparePeriods, periodSortKey } from '@/model/period'
+import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { fmtTime, PropRow } from './Fields'
 import { NoteDialog, NotePreview } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
@@ -69,6 +66,7 @@ import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
 import { OrgDetails } from './OrgDetails'
+import { OrgLinksGroup, ParentMemberships } from './OrgStructure'
 import { OwnDates } from './OwnDates'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
@@ -152,29 +150,6 @@ const splitName = (name: string) => {
   return [{ key: 'givenName', value: given }, ...(rest.length ? [{ key: 'familyName', value: rest.join(' ') }] : [])]
 }
 
-const DirIcon = ({ d }: { d: 'out' | 'in' | 'both' }) =>
-  d === 'both' ? <ArrowLeftRight className="size-3" /> : d === 'out' ? <ArrowRight className="size-3" /> : <ArrowLeft className="size-3" />
-
-/** Kind of connection (as badge), role and period of one connection to a person. */
-function LinkDetails({ l, id, dot = true }: { l: Link; id: string; dot?: boolean }) {
-  const { doc } = useApp()
-  const cat = categoryOf(doc, l.category)
-  const label = linkLabel(cat, l, id)
-  const detail = [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
-  return (
-    <>
-      <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-          {dot && <Dot color={label.color} className={cn('size-2', linkEnded(l) && 'opacity-50')} />}
-          {label.text}
-          {label.arrow && <DirIcon d={label.arrow} />}
-        </span>
-      </span>
-      {detail && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
-    </>
-  )
-}
-
 /**
  * Connections to people, shown like the contact list (avatar, name, category badges, role and
  * period). On a person only people are listed – organisations have their own list (Experience).
@@ -210,7 +185,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
               <button className="block w-full min-w-0 text-left" onClick={open}>
                 <span className="block truncate text-sm font-medium">{name}</span>
                 {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-                {links.length === 1 ? <LinkDetails l={links[0]} id={id} /> : span && <span className="block truncate text-xs text-muted-foreground">{span}</span>}
+                {links.length === 1 ? <LinkSummary l={links[0]} id={id} /> : span && <span className="block truncate text-xs text-muted-foreground">{span}</span>}
               </button>
               {links.length > 1 && (
                 // several connections to one person: a small timeline, each dot in its connection's colour
@@ -220,7 +195,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
                       <Dot color={categoryOf(doc, l.category).color} className="absolute top-2 left-0 size-2" />
                       {i < links.length - 1 && <span className="absolute top-[18px] bottom-0 left-[3.5px] w-px bg-border" />}
                       <button className="block w-full min-w-0 text-left" onClick={open}>
-                        <LinkDetails l={l} id={id} dot={false} />
+                        <LinkSummary l={l} id={id} dot={false} />
                       </button>
                     </li>
                   ))}
@@ -430,6 +405,7 @@ export function ThingEditor({ id }: { id: string }) {
       )}
 
       {origin && <OriginBanner origin={origin} />}
+      {origin && !isOrg && <ParentMemberships person={id} org={origin.id} />}
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
       {isOrg && <OrgDetails thing={t} />}
       {layout.listKeys.map((key) =>
@@ -478,6 +454,7 @@ export function ThingEditor({ id }: { id: string }) {
         </DropdownMenu>
       </Group>
 
+      {isOrg && <OrgLinksGroup id={id} />}
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       <ConnectionsGroup id={id} thing={t} />
 

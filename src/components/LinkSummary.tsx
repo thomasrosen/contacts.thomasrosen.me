@@ -1,0 +1,29 @@
+import { ArrowLeft, ArrowLeftRight, ArrowRight } from 'lucide-react'
+import { useApp } from '@/context'
+import { categoryOf, linkApprox, linkEnded, linkLabel, val, type Link } from '@/model/ops'
+import { formatPeriod } from '@/model/period'
+import { cn } from '@/lib/utils'
+import { Dot } from './Categories'
+
+const DirIcon = ({ d }: { d: 'out' | 'in' | 'both' }) =>
+  d === 'both' ? <ArrowLeftRight className="size-3" /> : d === 'out' ? <ArrowRight className="size-3" /> : <ArrowLeft className="size-3" />
+
+/** Kind of connection (as badge), role and period of one connection, read from `id`. */
+export function LinkSummary({ l, id, dot = true }: { l: Link; id: string; dot?: boolean }) {
+  const { doc } = useApp()
+  const cat = categoryOf(doc, l.category)
+  const label = linkLabel(cat, l, id)
+  const detail = [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
+  return (
+    <>
+      <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+          {dot && <Dot color={label.color} className={cn('size-2', linkEnded(l) && 'opacity-50')} />}
+          {label.text}
+          {label.arrow && <DirIcon d={label.arrow} />}
+        </span>
+      </span>
+      {detail && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
+    </>
+  )
+}
