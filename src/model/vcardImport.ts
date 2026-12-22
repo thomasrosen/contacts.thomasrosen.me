@@ -513,7 +513,8 @@ export const photoReplaces = (doc: Y.Doc, plan: Pick<Plan, 'card' | 'target'>) =
 
 export type Applied = { id: string; created: boolean; fields: number; links: number; photo?: { blob: Blob } }
 
-const splitFullName = (name: string) => {
+/** "Max Mustermann" → first and last name; a single word becomes the first name. */
+export const splitFullName = (name: string) => {
   const [given, ...rest] = name.trim().split(/\s+/)
   return [{ key: 'givenName', value: given }, ...(rest.length ? [{ key: 'familyName', value: rest.join(' ') }] : [])]
 }

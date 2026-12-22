@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CalendarDays, Check } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { APPROX_MONTHS, APPROX_YEARS, approxOf, approxString, daysInMonth, EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, toIsoDate, type Approx, type DateParts } from '@/model/period'
+import { hoursString, parseHours, type EventTime } from '@/model/events'
 import { cn } from '@/lib/utils'
 import { fieldBox } from './Grouped'
 
@@ -20,6 +21,7 @@ const unitText = (months: number) => {
   const n = years ? months / 12 : months
   return `${n} ${years ? (n === 1 ? 'Jahr' : 'Jahre') : n === 1 ? 'Monat' : 'Monate'}`
 }
+const hourText = (n: number) => `${n} ${n === 1 ? 'Stunde' : 'Stunden'}`
 /** "−2/+5", "+5 J", "−3/+6 M", "−3 M/+1 J": the unit where it is needed to tell */
 const approxShort = (a: Approx) => {
   const sides = [a.earlier && { sign: '−', n: a.earlier }, a.later && { sign: '+', n: a.later }].filter((x) => !!x)
@@ -30,6 +32,8 @@ const approxShort = (a: Approx) => {
 }
 
 type Part = 'd' | 'm' | 'y'
+/** The steps offered for a time of day, in hours. */
+const APPROX_HOURS = [1, 2, 3, 6, 12]
 const DATE_ORDER: Part[] = ['d', 'm', 'y']
 const SEPARATOR = '.'
 
@@ -64,7 +68,7 @@ function DatePart({
 }) {
   // what is typed stays as it is until it leaves the field; the stored part is shown otherwise
   const [draft, setDraft] = useState<string | null>(null)
-  const text = draft ?? (value ? String(value).padStart(digits, '0') : '')
+  const text = draft ?? (value !== undefined ? String(value).padStart(digits, '0') : '')
   return (
     <span className="relative shrink-0">
       {caption && (
@@ -145,24 +149,15 @@ function CalendarButton({ parts, onPick }: { parts: DateParts; onPick: (p: DateP
   )
 }
 
-/**
- * "≈": how approximate a date is: the real date can lie up to some months or years earlier (−)
- * and, independently, later (+) than the given one. Two columns, one per side; months are only
- * offered when the date has a month.
- */
-export function ApproxSelect({ value: stored, date, onChange }: { value: Approx; date: DateParts; onChange: (a: Approx) => void }) {
-  const { y: year, m: month } = date
-  const value = approxOf(stored, !!month)
+/** The "≈" button and its menu: how far the real date or time can lie before (−) and, independently, after (+) the given one. */
+function ApproxMenu({ value, short, span, hint, steps, unit, disabled, onChange }: { value: Approx; short: string; span?: string; hint: string; steps: number[]; unit: (n: number) => string; disabled?: string; onChange: (a: Approx) => void }) {
   const on = isApprox(value)
-  const short = approxShort(value)
-  const span = year && on ? formatApproxDate({ y: year, m: month, d: month ? date.d : undefined }, value) : ''
-  const steps = [0, ...(month ? APPROX_MONTHS : []), ...APPROX_YEARS.map((n) => n * 12)]
   const column = (side: 'earlier' | 'later') => (
     <div className="min-w-0">
       <p className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">{side === 'earlier' ? 'Früher (−)' : 'Später (+)'}</p>
-      {steps.map((n) => (
+      {[0, ...steps].map((n) => (
         <DropdownMenuItem key={n} closeOnClick={false} className="pointer-coarse:min-h-9" onClick={() => onChange({ ...value, [side]: n })}>
-          <span className="flex-1 tabular-nums">{n ? `${side === 'earlier' ? '−' : '+'}${unitText(n)}` : 'nicht'}</span>
+          <span className="flex-1 tabular-nums">{n ? `${side === 'earlier' ? '−' : '+'}${unit(n)}` : 'nicht'}</span>
           {value[side] === n ? <Check /> : <span className="size-4" />}
         </DropdownMenuItem>
       ))}
@@ -171,8 +166,8 @@ export function ApproxSelect({ value: stored, date, onChange }: { value: Approx;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        disabled={!year}
-        title={!year ? 'Erst das Jahr eintragen' : on ? `Ungefähr: ${short} (${span})` : 'Genau, oder ungefähr?'}
+        disabled={!!disabled}
+        title={disabled || (on ? `Ungefähr: ${short}${span ? ` (${span})` : ''}` : 'Genau, oder ungefähr?')}
         className={cn(
           'h-8 shrink-0 rounded-md px-2 text-sm tabular-nums whitespace-nowrap outline-none disabled:opacity-40',
           on ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300' : 'bg-muted/60 text-muted-foreground',
@@ -182,7 +177,7 @@ export function ApproxSelect({ value: stored, date, onChange }: { value: Approx;
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-(--available-height) w-80">
         <p className="px-2 pt-1.5 pb-2 text-xs text-muted-foreground">
-          Wie genau ist das Datum? Das echte kann früher und/oder später liegen.{!month && ' Monate gehen, sobald der Monat eingetragen ist.'}
+          {hint}
           {span && <span className="mt-1 block font-medium text-foreground tabular-nums">Irgendwann {span}</span>}
         </p>
         <DropdownMenuItem onClick={() => onChange(EXACT)}>
@@ -196,6 +191,44 @@ export function ApproxSelect({ value: stored, date, onChange }: { value: Approx;
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** "≈" of a date, in months (only when it has a month) or years. */
+export function ApproxSelect({ value: stored, date, onChange }: { value: Approx; date: DateParts; onChange: (a: Approx) => void }) {
+  const { y: year, m: month } = date
+  const value = approxOf(stored, !!month)
+  return (
+    <ApproxMenu
+      value={value}
+      short={approxShort(value)}
+      span={year && isApprox(value) ? formatApproxDate({ y: year, m: month, d: month ? date.d : undefined }, value) : ''}
+      hint={`Wie genau ist das Datum? Das echte kann früher und/oder später liegen.${month ? '' : ' Monate gehen, sobald der Monat eingetragen ist.'}`}
+      steps={[...(month ? APPROX_MONTHS : []), ...APPROX_YEARS.map((n) => n * 12)]}
+      unit={unitText}
+      disabled={year ? undefined : 'Erst das Jahr eintragen'}
+      onChange={onChange}
+    />
+  )
+}
+
+/** "≈" of a time of day, in hours; stored as "+2h/-1h" (see events.ts). */
+export function HoursApproxSelect({ value: stored, onChange }: { value: string; onChange: (approx: string) => void }) {
+  const value = parseHours(stored)
+  const short = `${[value.earlier && `−${value.earlier}`, value.later && `+${value.later}`].filter(Boolean).join('/')} Std.`
+  return <ApproxMenu value={value} short={short} hint="Wie genau ist die Uhrzeit? Die echte kann früher und/oder später liegen." steps={APPROX_HOURS} unit={hourText} onChange={(a) => onChange(hoursString(a))} />
+}
+
+/** A time of day: hours and minutes as small fields like the parts of a date; without hours there is none. */
+export function TimeInput({ value, onChange, disabled }: { value?: EventTime; onChange: (t: EventTime | undefined) => void; disabled?: boolean }) {
+  const part = (max: number) => (t: string) => (!t ? undefined : Number(t) <= max ? Number(t) : null)
+  const width = 'w-[calc(2ch+1rem)]'
+  return (
+    <fieldset className="flex min-w-0 items-center gap-x-0.5 disabled:opacity-40" disabled={disabled} title={disabled ? 'Erst den Tag eintragen' : undefined}>
+      <DatePart value={value?.h} digits={2} parse={part(23)} onChange={(h) => onChange(h === undefined ? undefined : { h, min: value?.min ?? 0 })} placeholder="hh" title="Stunde (kann leer bleiben)" className={width} />
+      <span className="text-muted-foreground/60">:</span>
+      <DatePart value={value?.min} digits={2} parse={part(59)} onChange={(min) => value && onChange({ ...value, min: min ?? 0 })} placeholder="mm" title="Minute" className={width} />
+    </fieldset>
   )
 }
 

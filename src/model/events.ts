@@ -1,0 +1,224 @@
+import type * as Y from 'yjs'
+import { addressText, hasParts, partsOf } from './address'
+import { addProp, createThing, displayName, getThing, isDeleted, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, val } from './ops'
+import { EXACT, formatApproxDate, isApprox, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
+import { KIND, type YProp, type YThing } from './schema'
+
+/*
+ * Events: something that took place (or will), with who organised it and who was there.
+ *
+ * - start / end: a date of which only a part may be known ("2015", "2015-12", "2015-12-05"); a full
+ *   one may carry the time of day ("2015-12-05T22:00"), as the clocks showed it at the place.
+ * - `approx` on them: as for every date in years or months (see period.ts); once a time is given in
+ *   hours instead, "+2h/-1h".
+ * - guests are only a list of who was there. The one who enters the event is on it only when added.
+ */
+
+// ---------------------------------------------------------------- when
+
+export type EventTime = { h: number; min: number }
+export type When = Partial<PartialDate> & { time?: EventTime }
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** "2015-12-05T22:00" → its date ("2015-12-05") and time. */
+export function splitWhen(s: string): { date: string; time?: EventTime } {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(s.trim())
+  return m ? { date: m[1], time: { h: Number(m[2]), min: Number(m[3]) } } : { date: s.trim() }
+}
+/** The stored form; a time only counts with a full date. */
+export const joinWhen = (date: string, time?: EventTime) => (time && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T${pad(time.h)}:${pad(time.min)}` : date)
+
+const parseWhen = (s: string): (PartialDate & { time?: EventTime }) | null => {
+  const { date, time } = splitWhen(s)
+  const { y, m, d } = parseDateParts(date)
+  return y ? { y, m, d, time } : null
+}
+
+/** Hours from an `approx` such as "+2h/-1h"; other units count as exact here. */
+export function parseHours(s: string | undefined): Approx {
+  const out = { ...EXACT }
+  for (const part of (s ?? '').split('/')) {
+    const m = /^([+-])(\d+)h$/.exec(part)
+    if (m) out[m[1] === '+' ? 'later' : 'earlier'] = Number(m[2])
+  }
+  return out
+}
+export const hoursString = (a: Approx) => [a.later ? `+${a.later}h` : '', a.earlier ? `-${a.earlier}h` : ''].filter(Boolean).join('/')
+
+const DAY = 86400000
+const dayNumber = (date: string) => {
+  const p = parseDateParts(date)
+  return p.y && p.m && p.d ? Date.UTC(p.y, p.m - 1, p.d) / DAY : null
+}
+/** The date that many days later; one of which a part is missing stays as it is. */
+export function addDays(date: string, days: number) {
+  const n = dayNumber(date)
+  return n === null ? date : new Date((n + days) * DAY).toISOString().slice(0, 10)
+}
+export const daysBetween = (a: string, b: string) => {
+  const x = dayNumber(a), y = dayNumber(b)
+  return x === null || y === null ? null : y - x
+}
+
+/** First and last moment a stored date can mean (without what `approx` adds). */
+function span(s: string): [Date, Date] | null {
+  const p = parseWhen(s)
+  if (!p) return null
+  const { y, m, d, time } = p
+  if (time) {
+    const at = new Date(y, m! - 1, d, time.h, time.min)
+    return [at, at]
+  }
+  return [new Date(y, (m ?? 1) - 1, d ?? 1), d ? new Date(y, m! - 1, d + 1) : new Date(y, m ?? 12, 1)]
+}
+
+/** When it begins, for sorting; null without a date. */
+export const startsAt = (e: EventInfo) => (span(e.start) ?? span(e.end))?.[0].getTime() ?? null
+
+/** Still to come, or going on. Without a known day only once all of the time it can mean lies ahead. */
+export function isUpcoming(e: EventInfo, now = new Date()) {
+  const start = span(e.start), end = span(e.end)
+  if (!start) return !!end && end[0] > now
+  if (start[0] > now) return true
+  const day = parseWhen(e.start)!
+  if (!day.d) return false
+  if (end) return end[1] > now
+  // no end given: until the end of its day
+  return new Date(day.y, day.m! - 1, day.d + 1) > now
+}
+
+const WEEKDAYS = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.']
+export const weekday = (p: Partial<PartialDate>) => (p.y && p.m && p.d ? WEEKDAYS[new Date(p.y, p.m - 1, p.d).getDay()] : '')
+
+const clock = (t: EventTime) => `${t.h}:${pad(t.min)}`
+/** "22:00", or with its hours "22:00 (−1/+2 Std.)"; `unit` (" Uhr") follows the time itself */
+function timeText(t: EventTime, approx: Approx, unit = '') {
+  if (!isApprox(approx)) return clock(t) + unit
+  const hours = approx.earlier === approx.later ? `±${approx.later}` : [approx.earlier && `−${approx.earlier}`, approx.later && `+${approx.later}`].filter(Boolean).join('/')
+  return `${clock(t)}${unit} (${hours} Std.)`
+}
+
+function dateText(s: string, approx: string, withYear = true) {
+  const p = parseWhen(s)!
+  const text = formatApproxDate(p, p.time ? EXACT : parseApprox(approx))
+  const day = weekday(p)
+  return `${day ? `${day} ` : ''}${withYear ? text : text.replace(/ \d{4}$/, '')}`
+}
+
+/**
+ * When it is in words: "Di. 22. Dez. 2026 · 9:00–10:00 Uhr"; a night counts to the day it began
+ * ("Fr. 18. Dez. 2026 · 22:00–5:00 Uhr"); over several days "Fr. 18. Dez. – So. 20. Dez. 2026".
+ */
+export function whenText(e: EventInfo): string {
+  const s = parseWhen(e.start), n = parseWhen(e.end)
+  if (!s && !n) return ''
+  const one = (iso: string, approx: string, withYear = true) => {
+    const p = parseWhen(iso)!
+    return dateText(iso, approx, withYear) + (p.time ? `, ${timeText(p.time, parseHours(approx), ' Uhr')}` : '')
+  }
+  if (!s) return `bis ${one(e.end, e.endApprox)}`
+  const days = n ? daysBetween(splitWhen(e.start).date, splitWhen(e.end).date) : null
+  const night = days === 1 && !!s.time && !!n?.time && n.time.h < 12 && n.time.h * 60 + n.time.min < s.time.h * 60 + s.time.min
+  if (!n || days === 0 || night) {
+    const from = s.time && timeText(s.time, parseHours(e.startApprox), n?.time ? '' : ' Uhr'), to = n?.time && timeText(n.time, parseHours(e.endApprox), ' Uhr')
+    const times = from && to ? `${from}–${to}` : from || (to ? `bis ${to}` : '')
+    return [dateText(e.start, e.startApprox), times].filter(Boolean).join(' · ')
+  }
+  if (splitWhen(e.start).date === splitWhen(e.end).date) return one(e.start, e.startApprox)
+  // the year once when both have the same one
+  return `${one(e.start, e.startApprox, s.y !== n.y || !s.m || !n.m)} – ${one(e.end, e.endApprox)}`
+}
+
+/** The end lies before the start. */
+export function endsBeforeStart(e: EventInfo) {
+  const s = span(e.start), n = span(e.end)
+  // a date without a time ends right before the next one begins
+  return !!s && !!n && (n[0] < n[1] ? n[1] <= s[0] : n[1] < s[0])
+}
+
+// ---------------------------------------------------------------- the event
+
+export type EventRole = 'host' | 'guest'
+export type EventInfo = { id: string; t: YThing; title: string; start: string; end: string; startApprox: string; endApprox: string }
+
+export function eventOf(id: string, t: YThing): EventInfo {
+  const prop = (key: string) => propsOf(t, key).find(([, p]) => propValue(p).trim())?.[1]
+  const start = prop('start'), end = prop('end')
+  return {
+    id,
+    t,
+    title: displayName(t),
+    start: start ? propValue(start).trim() : '',
+    end: end ? propValue(end).trim() : '',
+    startApprox: String(start?.get('approx') ?? ''),
+    endApprox: String(end?.get('approx') ?? ''),
+  }
+}
+
+/**
+ * Who organised it or was there, each once. Someone merged into another contact counts as that
+ * one; deleted contacts are left out (they are back once restored).
+ */
+export function eventPeople(doc: Y.Doc, t: YThing, role: EventRole): { propId: string; id: string }[] {
+  const seen = new Set<string>()
+  const out: { propId: string; id: string }[] = []
+  for (const [propId, p] of propsOf(t, role)) {
+    const id = resolveWho(doc, propValue(p))
+    if (seen.has(id) || isDeleted(getThing(doc, id))) continue
+    seen.add(id)
+    out.push({ propId, id })
+  }
+  return out
+}
+
+/** The place in one line: its name and town, else the address. */
+export function eventPlace(t: YThing): string {
+  const p: YProp | undefined = propsOf(t, 'adr')[0]?.[1]
+  if (!p) return ''
+  const name = propValue(p).trim(), parts = partsOf(p)
+  if (name) return [name, parts.locality].filter((x, i, all) => x && all.indexOf(x) === i).join(', ')
+  return hasParts(parts) ? addressText('', parts).replace(/\s*\n\s*/g, ', ') : ''
+}
+
+/** Newest first; those without a date first of all, so they get noticed. */
+export const newestFirst = (a: EventInfo, b: EventInfo) => (startsAt(b) ?? Infinity) - (startsAt(a) ?? Infinity) || a.title.localeCompare(b.title, 'de')
+
+export const liveEvents = (doc: Y.Doc) => liveThings(doc, KIND.event).map(([id, t]) => eventOf(id, t))
+
+/** Events of a person or an organisation, newest first, with what they were there. */
+export function eventsOf(doc: Y.Doc, id: string): { event: EventInfo; roles: EventRole[] }[] {
+  const all = memoDoc(doc, 'eventsByThing', { keys: ['host', 'guest'] }, () => {
+    const map = new Map<string, Map<string, EventRole[]>>()
+    for (const [eid, t] of liveThings(doc, KIND.event))
+      for (const role of ['host', 'guest'] as const)
+        for (const p of eventPeople(doc, t, role)) {
+          const mine = map.get(p.id) ?? new Map<string, EventRole[]>()
+          mine.set(eid, [...(mine.get(eid) ?? []), role])
+          map.set(p.id, mine)
+        }
+    return map
+  })
+  return [...(all.get(id) ?? [])].map(([eid, roles]) => ({ event: eventOf(eid, getThing(doc, eid)!), roles })).sort((a, b) => newestFirst(a.event, b.event))
+}
+
+/** Names used so far, the latest first. */
+export const eventTitles = (doc: Y.Doc) =>
+  memoDoc(doc, 'eventTitles', { keys: ['title', 'start', 'end'] }, () => [...new Set(liveEvents(doc).sort(newestFirst).map((e) => val(e.t, 'title').trim()).filter(Boolean))])
+
+/** A new event, today until another day is entered. */
+export function createEvent(doc: Y.Doc, user: string, who?: { id: string; role: EventRole }) {
+  const now = new Date()
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  return createThing(doc, user, KIND.event, [{ key: 'start', value: today }, ...(who ? [{ key: who.role, value: who.id }] : [])])
+}
+
+export function addToEvent(doc: Y.Doc, user: string, t: YThing, role: EventRole, id: string) {
+  if (!eventPeople(doc, t, role).some((p) => p.id === id)) addProp(doc, user, t, role, { value: id })
+}
+export function removeFromEvent(doc: Y.Doc, user: string, t: YThing, role: EventRole, id: string) {
+  doc.transact(() => {
+    // after two contacts were merged, both of their entries mean this one
+    for (const [propId, p] of propsOf(t, role)) if (resolveWho(doc, propValue(p)) === id) removeProp(doc, user, t, propId)
+  })
+}

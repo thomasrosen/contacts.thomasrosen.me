@@ -1,8 +1,9 @@
-import { ChevronLeft, Languages, MapPin, Users, X } from 'lucide-react'
+import { CalendarDays, ChevronLeft, Languages, MapPin, Users, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp, type Selection } from '@/context'
+import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { facetLabel } from '@/model/address'
 import { languageLabel } from '@/model/languages'
@@ -18,6 +19,8 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
       return ''
     case 'things':
       return s.ids.length === 1 ? displayName(getThing(doc, s.ids[0])) : `${s.ids.length} ausgewählt`
+    case 'event':
+      return displayName(getThing(doc, s.id))
     case 'pair':
       return `${displayName(getThing(doc, s.a))} & ${displayName(getThing(doc, s.b))}`
     case 'adr':
@@ -30,7 +33,7 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
 function EntryIcon({ s }: { s: Selection }) {
   const { doc } = useApp()
   if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
-  const Icon = s.kind === 'adr' ? MapPin : s.kind === 'lang' ? Languages : Users
+  const Icon = s.kind === 'event' ? CalendarDays : s.kind === 'adr' ? MapPin : s.kind === 'lang' ? Languages : Users
   return (
     <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
       <Icon className="size-3.5" />
@@ -113,6 +116,8 @@ function BackButton({ className }: { className?: string }) {
 /** Top of the sheet: back (left), the title of what is open, close (right). Sized like the list's header. */
 export function SheetHeader({ className }: { className?: string }) {
   const { doc, selection, select } = useApp()
+  // the title follows while the name is typed
+  useDocVersion(doc, { throttleMs: 200 })
   const button = cn(roundButton, 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15')
   return (
     <div className={cn('grid shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center gap-4', className)}>

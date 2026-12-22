@@ -22,6 +22,10 @@ import * as Y from 'yjs'
  *
  * Links (connections) are things too: kind 'link' with props from, to, category, dir, note, and
  * optionally role, start, end (ISO dates cut off after the known part, e.g. "2023-10", see period.ts).
+ *
+ * Events (a party, a concert) are things of kind 'event' with props title, start, end (dates as above,
+ * a full one may carry a time: "2026-12-22T21:00"), adr (the place, like a person's address), note, and
+ * one prop per person or organisation: `host` (who organises it), `guest` (who was there); see events.ts.
  */
 
 export const SCHEMA_VERSION = 9
@@ -44,7 +48,7 @@ export type HistoryItem = {
   field?: string
 }
 
-export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role' } as const
+export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event' } as const
 
 /**
  * Default relation categories. Labels read "A <label> B". Directed ones say what may stand at the

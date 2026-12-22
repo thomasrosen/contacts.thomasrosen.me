@@ -7,6 +7,8 @@ import { LanguagePeople } from '@/components/LanguagePeople'
 import { AddressPeople } from '@/components/AddressPeople'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { Dashboard } from '@/components/Dashboard'
+import { EventEditor } from '@/components/EventEditor'
+import { Events } from '@/components/Events'
 import { Graph } from '@/components/Graph'
 import { OrgChart } from '@/components/OrgChart'
 import { FamilyTree } from '@/components/FamilyTree'
@@ -166,6 +168,7 @@ function EditorBody({ className }: { className?: string }) {
         {selection.kind === 'things' && selection.ids.length === 1 && <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />}
         {selection.kind === 'things' && selection.ids.length > 1 && <MultiPanel ids={selection.ids} />}
         {selection.kind === 'pair' && <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />}
+        {selection.kind === 'event' && <EventEditor key={selection.id} id={selection.id} />}
         {selection.kind === 'adr' && <AddressPeople facet={selection.facet} parts={selection.parts} from={selection.from} />}
         {selection.kind === 'lang' && <LanguagePeople tag={selection.tag} custom={selection.custom} from={selection.from} />}
       </div>
@@ -464,7 +467,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       const t = getRoots(doc).things.get(id)
       return !!t && !isDeleted(t)
     }
-    const ok = (s: Selection) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : true)
+    const ok = (s: Selection) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'event' ? alive(s.id) : true)
     const h = useUi.getState().history
     if (!h.every(ok)) setUi({ history: h.filter(ok) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -576,6 +579,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               </Suspense>
             ) : mainView === 'stats' ? (
               <Dashboard />
+            ) : mainView === 'events' ? (
+              <Events />
             ) : mainView === 'tree' ? (
               <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
                 <FamilyTree />

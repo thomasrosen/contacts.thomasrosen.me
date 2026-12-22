@@ -1,4 +1,4 @@
-import { CircleCheck, Circle, Eye, Mail, MessageCircle, Phone, UserPlus, X } from 'lucide-react'
+import { CalendarPlus, CircleCheck, Circle, Eye, Mail, MessageCircle, Phone, UserPlus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,6 +15,7 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
 import { useApp } from '@/context'
+import { createEvent } from '@/model/events'
 import { countByKind, createThing, displayName, getThing, kindOf, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -204,19 +205,22 @@ export const noCallout = 'select-none [-webkit-touch-callout:none]'
 
 /**
  * Always at the bottom, whatever is shown (list, graph, map): left the chosen people (only when
- * someone is chosen; tap: connect or merge them), right a new person. Organisations are not
- * created here but from a person (Experience).
+ * someone is chosen; tap: connect or merge them), right a new person, or a new event where the
+ * events are shown. Organisations are not created here but from a person (Experience).
  */
 export function BottomBar() {
-  const { doc, user, picked, clearPicked, compact, listOpen, setView, select, selection } = useApp()
+  const { doc, user, picked, clearPicked, compact, listOpen, setView, select, selection, mainView } = useApp()
   const overList = compact && listOpen
   // phone: sits just above the pulled-down sheet, which covers it when pulled up
   const aboveSheet = compact && selection.kind !== 'none'
+  const events = mainView === 'events' && !overList
   const create = () => {
+    if (events) return select({ kind: 'event', id: createEvent(doc, user) })
     const id = createThing(doc, user, KIND.person)
     setView('all')
     select({ kind: 'things', ids: [id] })
   }
+  const NewIcon = events ? CalendarPlus : UserPlus, newLabel = events ? 'Neuer Termin' : 'Neue Person'
   // on the phone both do not fit next to each other with text: the new-person button becomes round
   const roundNew = compact && picked.length > 0
   return (
@@ -256,12 +260,12 @@ export function BottomBar() {
         <span />
       )}
       {roundNew ? (
-        <Button className="size-12 shrink-0 rounded-full shadow-lg" title="Neue Person" onClick={create}>
-          <UserPlus className="size-5" />
+        <Button className="size-12 shrink-0 rounded-full shadow-lg" title={newLabel} onClick={create}>
+          <NewIcon className="size-5" />
         </Button>
       ) : (
         <Button className="h-12 shrink-0 rounded-full px-5 text-base shadow-lg" onClick={create}>
-          <UserPlus className="size-5" /> Neue Person
+          <NewIcon className="size-5" /> {newLabel}
         </Button>
       )}
     </div>

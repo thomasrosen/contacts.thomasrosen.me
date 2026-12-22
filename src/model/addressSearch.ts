@@ -1,7 +1,8 @@
 import type * as Y from 'yjs'
 import { addressText, hasParts, matchesFacet, partsOf, textMentions, type AddressParts, type AdrFacet, type AdrPartKey } from './address'
 import { describe, partsAround, type PlaceHit } from './geocode'
-import { liveThings, memoDoc, propsOf, propValue } from './ops'
+import { NODE_KINDS } from './filter'
+import { kindOf, liveThings, memoDoc, propsOf, propValue } from './ops'
 import type { YProp, YThing } from './schema'
 
 export type AddressMatch = { id: string; t: YThing; propId: string; prop: YProp }
@@ -9,16 +10,19 @@ export type AddressMatch = { id: string; t: YThing; propId: string; prop: YProp 
 /**
  * Everyone with an address that shares the facet (e.g. the same street in the same town).
  * `exact`: addresses with parts that match. `text`: addresses only stored as text that mention it.
+ * `kinds`: people and organisations, or e.g. events there.
  */
-export function addressMatches(doc: Y.Doc, facet: AdrFacet, wanted: AddressParts) {
+export function addressMatches(doc: Y.Doc, facet: AdrFacet, wanted: AddressParts, kinds: string[] = NODE_KINDS) {
   const exact: AddressMatch[] = [], text: AddressMatch[] = []
-  for (const [id, t] of liveThings(doc))
+  for (const [id, t] of liveThings(doc)) {
+    if (!kinds.includes(kindOf(t))) continue
     for (const [propId, prop] of propsOf(t, 'adr')) {
       const parts = partsOf(prop)
       if (hasParts(parts)) {
         if (matchesFacet(facet, wanted, parts)) exact.push({ id, t, propId, prop })
       } else if (textMentions(facet, wanted, propValue(prop))) text.push({ id, t, propId, prop })
     }
+  }
   return { exact, text }
 }
 

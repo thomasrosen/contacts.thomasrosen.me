@@ -20,6 +20,7 @@ export function PersonPicker({
   kinds,
   onPick,
   onCreate,
+  onCreateOrg,
   defaultOpen = false,
   onClose,
 }: {
@@ -28,6 +29,8 @@ export function PersonPicker({
   kinds: string[]
   onPick: (id: string) => void
   onCreate?: (name: string) => void
+  /** offered next to onCreate where a new organisation fits as well */
+  onCreateOrg?: (name: string) => void
   defaultOpen?: boolean
   onClose?: () => void
 }) {
@@ -43,6 +46,21 @@ export function PersonPicker({
     .map((x) => ({ ...x, sub: kindOf(x.t) === KIND.org ? orgSubInfo(doc, x.id, x.t) : personSubInfo(doc, x.id, x.t) }))
   const name = q.trim().replace(/\s+/g, ' ')
   const exact = items.some((i) => i.name.toLowerCase() === name.toLowerCase())
+  const createRow = (label: string, create: (name: string) => void) => (
+    <button
+      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
+      onClick={() => {
+        setOpen(false)
+        setQ('')
+        create(name)
+      }}
+    >
+      <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${appleGreen}`}>
+        <Plus className="size-4" />
+      </span>
+      <span className="min-w-0 break-words">{label}</span>
+    </button>
+  )
   return (
     <Popover
       open={open}
@@ -74,21 +92,8 @@ export function PersonPicker({
               </span>
             </button>
           ))}
-          {onCreate && name && !exact && (
-            <button
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
-              onClick={() => {
-                setOpen(false)
-                setQ('')
-                onCreate(name)
-              }}
-            >
-              <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${appleGreen}`}>
-                <Plus className="size-4" />
-              </span>
-              <span className="truncate">„{name}“ neu anlegen</span>
-            </button>
-          )}
+          {onCreate && name && !exact && createRow(onCreateOrg ? `„${name}“ als Person anlegen` : `„${name}“ neu anlegen`, onCreate)}
+          {onCreateOrg && name && !exact && createRow(`„${name}“ als Organisation anlegen`, onCreateOrg)}
           {!items.length && !(onCreate && name) && <p className="p-2 text-sm text-muted-foreground">{onCreate ? 'Namen eintippen, um etwas Neues anzulegen.' : 'Keine Treffer.'}</p>}
         </div>
       </PopoverContent>

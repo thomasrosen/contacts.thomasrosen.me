@@ -72,6 +72,8 @@ export function selectionKey(s: Selection): string {
       return `pair|${s.a}|${s.b}`
     case 'adr':
       return `adr|${s.facet}|${JSON.stringify(s.parts)}`
+    case 'event':
+      return 'event|' + s.id
     case 'lang':
       return `lang|${s.tag}|${s.custom ?? ''}`
   }

@@ -302,6 +302,7 @@ function computeDisplayName(t: YThing): string {
   if (kind === KIND.org) return val(t, 'name') || 'Organisation ohne Namen'
   if (kind === KIND.category) return val(t, 'label') || 'Kategorie'
   if (kind === KIND.role) return val(t, 'label') || 'Rolle'
+  if (kind === KIND.event) return val(t, 'title').trim() || 'Termin ohne Namen'
   if (kind === KIND.socialService) return val(t, 'label') || 'Online-Profil'
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
   if (full) return full
