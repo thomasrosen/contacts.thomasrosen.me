@@ -31,7 +31,8 @@ import * as Y from 'yjs'
  *
  * Events (a party, a concert) are things of kind 'event' with props title, date (as above,
  * a full one may carry a time: "2026-12-22T21:00"), adr (the place, like a person's address), note, and
- * one prop per person or organisation: `host` (who organises it), `guest` (who was there); see events.ts.
+ * one prop per person or organisation: `host` (who organises it), `guest` (who was there); `partOf`: the
+ * event it is a part of; see events.ts.
  */
 
 export const SCHEMA_VERSION = 10

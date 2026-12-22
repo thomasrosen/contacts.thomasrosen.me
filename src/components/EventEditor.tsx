@@ -1,14 +1,15 @@
 import { Search, Trash2, Undo2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
-import { addDays, addToEvent, daysBetween, endsBeforeStart, eventOf, eventPeople, eventPlace, eventTitles, isUpcoming, joinWhen, removeFromEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
+import { addDays, addToEvent, daysBetween, deleteEvent, endsBeforeStart, eventOf, eventPeople, eventPlace, eventTitles, isUpcoming, isWithin, joinWhen, mainEventOf, moveEvents, removeFromEvent, restoreEvent, splitWhen, subEvents, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
-import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, propValue, removeProp, setProp, setVal, softDeleteThing, val, whoName, setDate } from '@/model/ops'
+import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, propValue, removeProp, setProp, setVal, val, whoName, setDate } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { KIND, type YThing } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
 import { useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
+import { MainEventGroup, SubEventsGroup } from './SubEvents'
 import { AddressRow } from './AddressRow'
 import { DateInput, HoursApproxSelect, TimeInput } from './DateInput'
 import { DateTile } from './EventRow'
@@ -64,6 +65,29 @@ const FixedDate = ({ label, children }: { label: string; children: ReactNode }) 
   </div>
 )
 
+/** After an event with parts was moved: offers to move those that lay within it along. They stay unless asked. */
+function MovePartsRow({ event }: { event: EventInfo }) {
+  const { doc, user } = useApp()
+  const date = splitWhen(event.start).date
+  const inside = () => subEvents(doc, event.id).filter((s) => isWithin(s, event)).map((s) => s.id)
+  const [from, setFrom] = useState(() => ({ date, ids: inside() }))
+  const days = daysBetween(from.date, date)
+  const parts = subEvents(doc, event.id).filter((s) => from.ids.includes(s.id))
+  if (!days || !parts.length) return null
+  const by = `${Math.abs(days)} ${Math.abs(days) === 1 ? 'Tag' : 'Tage'} ${days > 0 ? 'nach hinten' : 'nach vorn'}`
+  return (
+    <button
+      className={cn(addRowClass, 'text-primary')}
+      onClick={() => {
+        moveEvents(doc, user, parts, days)
+        setFrom({ date, ids: from.ids })
+      }}
+    >
+      {parts.length === 1 ? `„${parts[0].title}“` : `${parts.length} Subtermine`} auch {by} verschieben
+    </button>
+  )
+}
+
 function WhenGroup({ event }: { event: EventInfo }) {
   const { doc, user } = useApp()
   const { t } = event
@@ -97,17 +121,27 @@ function WhenGroup({ event }: { event: EventInfo }) {
         <WhenInput value={event.end} approx={event.endApprox} onValue={setEnd} onApprox={(v) => setApprox('end', v)} withoutDay={!day && daysBetween(splitWhen(event.end).date, splitWhen(event.end).date) === null} dayFor={(t) => endDate(start, t)} end />
       </FixedDate>
       {endsBeforeStart(event) && <p className="px-3 py-2 text-sm text-amber-700 dark:text-amber-400">Das Ende liegt vor dem Beginn.</p>}
+      <MovePartsRow event={event} />
     </Group>
   )
 }
 
+/** In a part of an event: what it takes over from there while nothing of its own is entered. */
+const AsInMain = ({ main, children }: { main: EventInfo; children: ReactNode }) => (
+  <p className="px-3 py-2.5 text-sm text-muted-foreground">
+    Wie bei „{main.title}“: {children}
+  </p>
+)
+
 /** Who organised it, or who was there. */
-function PeopleGroup({ event, role, title, add }: { event: EventInfo; role: EventRole; title: string; add: string }) {
+function PeopleGroup({ event, main, role, title, add }: { event: EventInfo; main?: EventInfo; role: EventRole; title: string; add: string }) {
   const { doc, user, clickThing } = useApp()
   const people = eventPeople(doc, event.t, role)
   const put = (id: string) => addToEvent(doc, user, event.t, role, id)
+  const taken = main && !people.length ? eventPeople(doc, main.t, role) : []
   return (
     <Group title={title}>
+      {main && taken.length > 0 && <AsInMain main={main}>{taken.map((p) => displayName(getThing(doc, p.id))).join(', ')}</AsInMain>}
       {people.map(({ id }) => {
         const p = getThing(doc, id)
         const sub = kindOf(p) === KIND.org ? orgSubInfo(doc, id, p) : personSubInfo(doc, id, p)
@@ -124,9 +158,9 @@ function PeopleGroup({ event, role, title, add }: { event: EventInfo; role: Even
           </div>
         )
       })}
-      {role === 'guest' && !people.some((p) => p.id === user) && <AddRow label={isUpcoming(event) ? 'Ich bin dabei' : 'Ich war da'} onClick={() => put(user)} />}
+      {role === 'guest' && !taken.length && !people.some((p) => p.id === user) && <AddRow label={isUpcoming(event) ? 'Ich bin dabei' : 'Ich war da'} onClick={() => put(user)} />}
       <PersonPicker
-        label={add}
+        label={taken.length ? (role === 'host' ? 'Anderer Veranstalter' : 'Nur bestimmte Personen') : add}
         exclude={people.map((p) => p.id)}
         kinds={[KIND.person, KIND.org]}
         onPick={put}
@@ -137,16 +171,18 @@ function PeopleGroup({ event, role, title, add }: { event: EventInfo; role: Even
   )
 }
 
-function PlaceGroup({ event }: { event: EventInfo }) {
+function PlaceGroup({ event, main }: { event: EventInfo; main?: EventInfo }) {
   const { doc, user } = useApp()
   const [added, setAdded] = useState('')
   const place = propsOf(event.t, 'adr')[0]
+  const taken = main && !place ? eventPlace(main.t) : ''
   return (
     <Group title="Wo">
+      {main && taken && <AsInMain main={main}>{taken}</AsInMain>}
       {place ? (
         <AddressRow key={place[0]} thingId={event.id} thing={event.t} def={PLACE} propId={place[0]} prop={place[1]} removable autoFocus={place[0] === added} place />
       ) : (
-        <AddRow label="Ort" onClick={() => setAdded(addProp(doc, user, event.t, 'adr'))} />
+        <AddRow label={taken ? 'Anderer Ort' : 'Ort'} onClick={() => setAdded(addProp(doc, user, event.t, 'adr'))} />
       )}
     </Group>
   )
@@ -186,8 +222,11 @@ export function EventEditor({ id }: { id: string }) {
   const event = eventOf(id, t)
   const deleted = !!t.get('deletedAt')
   const guests = eventPeople(doc, t, 'guest').length
-  const place = eventPlace(t)
+  const main = mainEventOf(doc, event), subs = subEvents(doc, id)
+  const place = eventPlace(t) || (main ? eventPlace(main.t) : '')
   const title = val(t, 'title')
+  // after deleting: a part leads back to its main event
+  const leave = () => select(main ? { kind: 'event', id: main.id } : { kind: 'none' })
   const searchTitle = () => {
     useUi.getState().set({ eventQuery: title.trim() })
     setMainView('events')
@@ -204,6 +243,7 @@ export function EventEditor({ id }: { id: string }) {
         </span>
         <h2 className="mt-2 text-2xl font-semibold tracking-tight">{event.title}</h2>
         <p className="text-sm text-muted-foreground">{whenText(event) || 'Noch kein Datum'}</p>
+        {main && <p className="text-sm text-muted-foreground">Teil von {main.title}</p>}
         {place && <p className="text-sm text-muted-foreground">{place}</p>}
       </div>
       {deleted && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Gelöscht (von {whoName(doc, t.get('deletedBy'))}).</p>}
@@ -226,22 +266,37 @@ export function EventEditor({ id }: { id: string }) {
           </button>
         )}
       </Group>
-      <WhenGroup event={event} />
-      <PlaceGroup event={event} />
-      <PeopleGroup event={event} role="host" title="Veranstalter" add="Veranstalter hinzufügen" />
-      <PeopleGroup event={event} role="guest" title={`${isUpcoming(event) ? 'Wer kommt' : 'Wer war da'} (${guests})`} add="Person hinzufügen" />
+      {main && <MainEventGroup event={event} main={main} />}
+      <WhenGroup key={id} event={event} />
+      {!main && <SubEventsGroup key={`parts ${id}`} event={event} />}
+      <PlaceGroup event={event} main={main} />
+      <PeopleGroup event={event} main={main} role="host" title="Veranstalter" add="Veranstalter hinzufügen" />
+      <PeopleGroup event={event} main={main} role="guest" title={(isUpcoming(event) ? 'Wer kommt' : 'Wer war da') + (guests || !main ? ` (${guests})` : '')} add="Person hinzufügen" />
       <NotesGroup thing={t} />
       <Group>
         <button
           className={cn('flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50', !deleted && 'text-destructive')}
           onClick={() => {
-            softDeleteThing(doc, user, id, !deleted)
-            if (!deleted) select({ kind: 'none' })
+            if (deleted) return restoreEvent(doc, user, id)
+            deleteEvent(doc, user, id, false)
+            leave()
           }}
         >
           {deleted ? <Undo2 className="size-4" /> : <Trash2 className="size-4" />}
-          {deleted ? 'Wiederherstellen' : 'Termin löschen'}
+          {deleted ? 'Wiederherstellen' : subs.length ? 'Nur diesen Termin löschen' : main ? 'Subtermin löschen' : 'Termin löschen'}
         </button>
+        {!deleted && subs.length > 0 && (
+          <button
+            className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm text-destructive hover:bg-muted/50"
+            onClick={() => {
+              deleteEvent(doc, user, id, true)
+              leave()
+            }}
+          >
+            <Trash2 className="size-4" />
+            Mit {subs.length === 1 ? 'Subtermin' : `allen ${subs.length} Subterminen`} löschen
+          </button>
+        )}
       </Group>
       <p className="px-6 text-center text-xs text-muted-foreground">
         Angelegt {fmtTime(t.get('createdAt'))} von {whoName(doc, t.get('createdBy'))}

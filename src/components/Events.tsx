@@ -2,7 +2,7 @@ import { CalendarDays, ChevronRight, Search, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { eventOf, isAfterToday, liveEvents, monthOf, newestFirst, searchEvents, type EventInfo } from '@/model/events'
+import { eventOf, isAfterToday, liveEvents, monthOf, newestFirst, ownEvents, searchEvents, type EventInfo } from '@/model/events'
 import { kindOf } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
@@ -46,7 +46,9 @@ export function Events() {
   const setQuery = (eventQuery: string) => useUi.getState().set({ eventQuery })
   const scroller = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), today = useRef<HTMLDivElement>(null)
   const all = liveEvents(doc)
-  const found = searchEvents(doc, all, query).sort(newestFirst)
+  // a search finds the parts of events too, each on its own
+  const searching = !!query.trim(), any = all.length > 0
+  const found = (searching ? searchEvents(doc, all, query) : ownEvents(doc, all)).sort(newestFirst)
   const ahead = found.filter((e) => isAfterToday(e))
   const months = byMonth(ahead), past = byMonth(found.slice(ahead.length))
   // the month goes on below today: its name is not repeated
@@ -64,7 +66,6 @@ export function Events() {
     box.scrollTo({ top: box.scrollTop + mark.getBoundingClientRect().top - bar.current.getBoundingClientRect().bottom - PEEK, behavior })
   }
   // opened, or the search was cleared: where today is; while searching: from the top
-  const searching = !!query.trim(), any = all.length > 0
   useLayoutEffect(() => {
     if (!searching) toToday('instant')
   }, [searching, any])
@@ -75,7 +76,7 @@ export function Events() {
   const group = (g: { title: string; events: EventInfo[] }, title: string | undefined) => (
     <Group key={g.title + g.events[0].id} title={title}>
       {g.events.map((e) => (
-        <EventRow key={e.id} event={e} people />
+        <EventRow key={e.id} event={e} people parts={!searching} />
       ))}
     </Group>
   )

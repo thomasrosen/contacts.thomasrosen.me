@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useApp } from '@/context'
-import { createEvent, eventPeople, eventPlace, eventsOf, splitWhen, whenText, weekday, type EventInfo, type EventRole } from '@/model/events'
+import { createEvent, eventPeople, eventPlace, eventsOf, mainEventOf, splitWhen, subEvents, isWithin, whenText, weekday, type EventInfo, type EventRole } from '@/model/events'
 import { displayName, getThing, kindOf, val } from '@/model/ops'
 import { parseDateParts } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { AddRow, addRowClass, Group } from './Grouped'
+import { SubEventLines } from './SubEvents'
 import { ThingAvatar } from './ThingAvatar'
 
 /** How many of the guests are shown with their picture. */
@@ -26,22 +27,25 @@ export function DateTile({ event, size = 44 }: { event: EventInfo; size?: number
   )
 }
 
-/** An event in a list: day, name, when and where, and (with `people`) who was there. */
-export function EventRow({ event, roles, people }: { event: EventInfo; roles?: EventRole[]; people?: boolean }) {
+/** An event in a list: day, name, when and where, and (with `people`) who was there; `parts`: with its parts under it. */
+export function EventRow({ event, roles, people, parts }: { event: EventInfo; roles?: EventRole[]; people?: boolean; parts?: boolean }) {
   const { doc, select, selection } = useApp()
   const open = selection.kind === 'event' && selection.id === event.id
   const hosts = eventPeople(doc, event.t, 'host'), guests = eventPeople(doc, event.t, 'guest')
   const hostNames = hosts.map((h) => displayName(getThing(doc, h.id))).join(', ')
+  const main = mainEventOf(doc, event)
+  const subs = parts ? subEvents(doc, event.id).filter((s) => isWithin(s, event)) : []
   const lines = [
     whenText(event) || 'Noch kein Datum',
+    main && `Teil von ${main.title}`,
     [eventPlace(event.t), roles?.includes('host') ? 'als Veranstalter' : hostNames && `von ${hostNames}`].filter(Boolean).join(' · '),
-  ].filter(Boolean)
+  ].filter((l) => !!l)
   // people by their first name, as they are called
   const names = guests.map((g) => {
     const t = getThing(doc, g.id)
     return (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
   })
-  return (
+  const row = (
     <button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', open && 'bg-primary/5')} aria-current={open || undefined} onClick={() => select({ kind: 'event', id: event.id })}>
       <DateTile event={event} />
       <span className="min-w-0 flex-1">
@@ -63,6 +67,13 @@ export function EventRow({ event, roles, people }: { event: EventInfo; roles?: E
         )}
       </span>
     </button>
+  )
+  if (!subs.length) return row
+  return (
+    <div>
+      {row}
+      <SubEventLines main={event} subs={subs} />
+    </div>
   )
 }
 

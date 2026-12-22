@@ -1,9 +1,9 @@
 import type * as Y from 'yjs'
 import { addressText, hasParts, partsOf } from './address'
 import { fold } from './addressSearch'
-import { addProp, createThing, DATE_LABELS, dateOf, displayName, getThing, isDeleted, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, val } from './ops'
+import { addProp, createThing, DATE_LABELS, dateOf, displayName, getThing, isDeleted, kindOf, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setVal, softDeleteThing, val } from './ops'
 import { EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
-import { KIND, type YProp, type YThing } from './schema'
+import { getRoots, KIND, type YProp, type YThing } from './schema'
 
 /*
  * Events: something that took place (or will), with who organised it and who was there.
@@ -12,6 +12,9 @@ import { KIND, type YProp, type YThing } from './schema'
  *   one may carry the time of day ("2015-12-05T22:00"), as the clocks showed it at the place.
  * - `approx` on them: as for every date in years or months (see period.ts); once a time is given in
  *   hours instead, "+2h/-1h".
+ * - `partOf` (the id of another event) makes it a part of that one ("Einlass", a concert of a festival).
+ *   It stays an event of its own, which may also lie outside the other; what it leaves open (place,
+ *   people) is as there. One level only: a part has no parts itself.
  * - guests are only a list of who was there. The one who enters the event is on it only when added.
  */
 
@@ -213,6 +216,107 @@ export function searchEvents(doc: Y.Doc, events: EventInfo[], query: string) {
   })
 }
 
+// ---------------------------------------------------------------- parts of an event
+
+const liveEvent = (doc: Y.Doc, id: string) => {
+  const t = getThing(doc, id)
+  return t && kindOf(t) === KIND.event && !isDeleted(t) ? t : undefined
+}
+/** The event this one is a part of. A part of a part (two devices at once) counts as an event of its own. */
+export function mainEventOf(doc: Y.Doc, e: EventInfo): EventInfo | undefined {
+  const id = val(e.t, 'partOf'), main = id && id !== e.id ? liveEvent(doc, id) : undefined
+  return main && !liveEvent(doc, val(main, 'partOf')) ? eventOf(id, main) : undefined
+}
+
+/** Its parts, in the order they begin. */
+export function subEvents(doc: Y.Doc, id: string): EventInfo[] {
+  const byMain = memoDoc(doc, 'subEvents', { keys: ['partOf'] }, () => {
+    const map = new Map<string, string[]>()
+    for (const e of liveEvents(doc)) {
+      const main = mainEventOf(doc, e)
+      if (main) map.set(main.id, [...(map.get(main.id) ?? []), e.id])
+    }
+    return map
+  })
+  return (byMain.get(id) ?? []).map((x) => eventOf(x, getThing(doc, x)!)).sort((a, b) => (startsAt(a) ?? 0) - (startsAt(b) ?? 0) || a.title.localeCompare(b.title, 'de'))
+}
+
+/** It begins on one of the days of the main event, so it needs no place of its own in the list. */
+export function isWithin(e: EventInfo, main: EventInfo) {
+  const at = startsAt(e), from = span(main.start) ?? span(main.end), to = span(main.end) ?? from
+  if (at === null) return true
+  if (!from || !to) return false
+  const day = (d: Date, add = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime()
+  // a date without a time already ends where the next one begins
+  const until = to[0] < to[1] ? to[1].getTime() : day(to[1], 1)
+  return at >= day(from[0]) && at < until
+}
+
+/** The events that get a place of their own in the list: all but the parts shown within their main event. */
+export const ownEvents = (doc: Y.Doc, events: EventInfo[]) =>
+  events.filter((e) => {
+    const main = mainEventOf(doc, e)
+    return !main || !isWithin(e, main)
+  })
+
+/** When a part is, next to its main event: only the time on the same day. */
+export function subWhenText(e: EventInfo, main: EventInfo) {
+  const text = whenText(e)
+  return splitWhen(e.start).date === splitWhen(main.start).date ? text.split(' · ').slice(1).join(' · ') : text
+}
+
+/** Names offered for a new part: the usual ones, then those used before. */
+export const subEventLabels = (doc: Y.Doc) =>
+  memoDoc(doc, 'subEventLabels', { keys: ['partOf', 'title'] }, () => {
+    const used = liveEvents(doc).filter((e) => mainEventOf(doc, e)).map((e) => val(e.t, 'title').trim())
+    return [...new Set(['Einlass', 'Aufbau', 'Abbau', 'Anmeldeschluss', ...used.filter(Boolean)])].slice(0, 10)
+  })
+
+/** A new part, on the day the main event begins. */
+export const createSubEvent = (doc: Y.Doc, user: string, main: EventInfo, title: string) =>
+  createThing(doc, user, KIND.event, [
+    { key: 'title', value: title },
+    { key: 'date', label: DATE_LABELS.start, value: splitWhen(main.start).date },
+    { key: 'partOf', value: main.id },
+  ])
+export const linkSubEvent = (doc: Y.Doc, user: string, main: string, t: YThing) => setVal(doc, user, t, 'partOf', main)
+export const unlinkSubEvent = (doc: Y.Doc, user: string, t: YThing) => setVal(doc, user, t, 'partOf', '')
+/** What can become a part of `main`: events that are neither a part nor have parts. The nearest in time first. */
+export function linkableEvents(doc: Y.Doc, main: EventInfo) {
+  const at = startsAt(main) ?? Date.now()
+  const away = (e: EventInfo) => Math.abs((startsAt(e) ?? Infinity) - at)
+  return liveEvents(doc)
+    .filter((e) => e.id !== main.id && !mainEventOf(doc, e) && !subEvents(doc, e.id).length)
+    .sort((a, b) => (away(a) === away(b) ? 0 : away(a) - away(b)))
+}
+
+/** Move events by some days; one without a known day stays. */
+export function moveEvents(doc: Y.Doc, user: string, events: EventInfo[], days: number) {
+  doc.transact(() => {
+    for (const e of events)
+      for (const which of ['start', 'end'] as const) {
+        const { date, time } = splitWhen(e[which])
+        if (date) setDate(doc, user, e.t, which, joinWhen(addDays(date, days), time))
+      }
+  })
+}
+
+export function deleteEvent(doc: Y.Doc, user: string, id: string, withParts: boolean) {
+  const parts = withParts ? subEvents(doc, id) : []
+  doc.transact(() => {
+    for (const e of parts) softDeleteThing(doc, user, e.id)
+    softDeleteThing(doc, user, id)
+  })
+}
+/** Bring an event back, with the parts that were deleted together with it. */
+export function restoreEvent(doc: Y.Doc, user: string, id: string) {
+  const at = Number(getThing(doc, id)?.get('deletedAt'))
+  const together = [...getRoots(doc).things].filter(([, t]) => kindOf(t) === KIND.event && val(t, 'partOf') === id && Math.abs(Number(t.get('deletedAt')) - at) < 1000)
+  doc.transact(() => {
+    for (const x of [id, ...together.map(([x]) => x)]) softDeleteThing(doc, user, x, false)
+  })
+}
+
 /** Events of a person or an organisation, newest first, with what they were there. */
 export function eventsOf(doc: Y.Doc, id: string): { event: EventInfo; roles: EventRole[] }[] {
   const all = memoDoc(doc, 'eventsByThing', { keys: ['host', 'guest'] }, () => {
@@ -226,7 +330,12 @@ export function eventsOf(doc: Y.Doc, id: string): { event: EventInfo; roles: Eve
         }
     return map
   })
-  return [...(all.get(id) ?? [])].map(([eid, roles]) => ({ event: eventOf(eid, getThing(doc, eid)!), roles })).sort((a, b) => newestFirst(a.event, b.event))
+  const mine = all.get(id)
+  return [...(mine ?? [])]
+    .map(([eid, roles]) => ({ event: eventOf(eid, getThing(doc, eid)!), roles }))
+    // a part of an event that is listed anyway says nothing more
+    .filter(({ event }) => !mine!.has(mainEventOf(doc, event)?.id ?? ''))
+    .sort((a, b) => newestFirst(a.event, b.event))
 }
 
 /** Names used so far, the latest first. */
