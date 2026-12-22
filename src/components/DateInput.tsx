@@ -3,6 +3,7 @@ import { CalendarDays, Check } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { APPROX_MONTHS, APPROX_YEARS, approxOf, approxString, daysInMonth, EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, toIsoDate, type Approx, type DateParts } from '@/model/period'
 import { cn } from '@/lib/utils'
+import { fieldBox } from './Grouped'
 
 /*
  * A date where every part may be left out: day, month and year each get their own small field for
@@ -71,7 +72,8 @@ function DatePart({
       )}
       <input
         className={cn(
-          'h-8 min-w-0 rounded-md bg-muted/60 px-1 text-center text-sm tabular-nums outline-none placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-ring/40',
+          fieldBox,
+          'h-8 min-w-0 px-1 text-center text-sm tabular-nums outline-none placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-ring/40',
           attention && 'ring-2 ring-amber-500/50',
           className,
         )}

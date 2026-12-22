@@ -9,10 +9,11 @@ import type { FieldDef } from '@/model/fields'
 import { addProp, propsOf, propValue, removeProp, setProp } from '@/model/ops'
 import { parseApprox } from '@/model/period'
 import type { YProp, YThing } from '@/model/schema'
+import { cn } from '@/lib/utils'
 import { DateInput } from './DateInput'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput, labelSuggestions } from './Fields'
-import { AddRowContent, addRowClass, Group, RemoveButton } from './Grouped'
+import { AddRowContent, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
 
 /** dates that end something: an approximation stored without a sign (older data) means "earlier" there */
 const ENDS = /^(todestag|aufgelöst)$/i
@@ -28,15 +29,15 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
   return (
     <div className="group flex items-start gap-2 px-3 py-2" {...focus}>
       <RemoveButton title="Datum entfernen" onClick={() => removeProp(doc, user, thing, date.id)} />
-      <div className="relative min-w-0 flex-1 pt-1 text-sm leading-snug">
+      <div className={cn('relative min-w-0 flex-1 text-sm leading-snug', !editing && 'pt-1')}>
         <FieldPeople field={date.id} />
         {editing ? (
           <div className="grid gap-1.5">
-            <LabelInput def={def} value={date.label} onChange={(v) => set('label', v)} placeholder="Was war da?" className="w-full" inputClassName="font-medium" />
+            <LabelInput def={def} value={date.label} onChange={(v) => set('label', v)} placeholder="Was war da?" className={cn(fieldBox, 'h-8 w-full px-2 focus-within:ring-2 focus-within:ring-ring/40 [&>button]:right-1.5 [&>button]:opacity-100')} inputClassName="font-medium text-foreground placeholder:text-muted-foreground/60" />
             <DateInput value={date.value} onChange={(v) => set('value', v)} approx={String(prop.get('approx') ?? '')} onApprox={(v) => set('approx', v)} approxUnsigned={ENDS.test(date.label) ? -1 : 1} autoFocus={!date.value} />
             <div className="flex items-center gap-2">
               <input
-                className="min-w-0 flex-1 bg-transparent py-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/60"
+                className={cn(fieldBox, 'h-8 min-w-0 flex-1 px-2 text-sm outline-none placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-ring/40')}
                 value={comment}
                 placeholder="Kommentar"
                 onChange={(e) => set('comment', e.target.value)}
