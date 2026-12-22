@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { newProp, newThing, setProps } from './migrate'
-import { addProp, categoryFits, getThing, isDeleted, kindOf, LINK_DETAIL_KEYS, linkEnded, linkOf, liveCategories, liveThings, propsOf, propValue, setVal, softDeleteThing, val, type Link } from './ops'
+import { addProp, categoryFits, getThing, isDeleted, kindOf, LINK_DETAIL_KEYS, linkEnded, linkOf, liveCategories, liveThings, propsOf, propValue, removeProp, setVal, softDeleteThing, val, type Link } from './ops'
+import { isLeadRole } from './roles'
 import { getRoots, KIND, type YThing } from './schema'
 
 /*
@@ -42,14 +43,14 @@ export function convertLeadRoles(doc: Y.Doc) {
     const role = (id: string, label: string) => {
       const s = { at: now, by: USER }
       const t = newThing(KIND.role, undefined, now)
-      setProps(t, [newProp('label', label, 0, s), newProp('lead', '1', 1, s)])
+      setProps(t, [newProp('label', label, 0, s), newProp('roleType', 'lead', 1, s)])
       things.set(id, t)
     }
     if (!things.has(LEAD_ROLE.id)) role(LEAD_ROLE.id, LEAD_ROLE.label)
     const mark = (label: string) => {
       const known = liveThings(doc, KIND.role).find(([, t]) => val(t, 'label').trim().toLowerCase() === label.toLowerCase())
       if (!known) role(`role-lead-${label.toLowerCase()}`, label)
-      else if (val(known[1], 'lead') !== '1') setVal(doc, USER, known[1], 'lead', '1')
+      else if (!isLeadRole(doc, label)) setVal(doc, USER, known[1], 'roleType', 'lead')
     }
 
     const links = leadLinks(doc)
@@ -82,4 +83,19 @@ export function convertLeadRoles(doc: Y.Doc) {
     for (const [id, t] of leadCategories(doc)) if (!isDeleted(t)) softDeleteThing(doc, USER, id)
   }, 'migration')
   return true
+}
+
+/*
+ * For a few hours a role only said whether it leads (`lead`: 1 or 0). Now it has a type, of which
+ * leading is one (see ROLE_TYPE_GROUPS in roles.ts).
+ */
+const oldRoles = (doc: Y.Doc) => [...getRoots(doc).things].filter(([, t]) => kindOf(t) === KIND.role && propsOf(t, 'lead').length > 0)
+export const needsRoleTypes = (doc: Y.Doc) => oldRoles(doc).length > 0
+export function convertRoleTypes(doc: Y.Doc) {
+  doc.transact(() => {
+    for (const [, t] of oldRoles(doc)) {
+      if (!propsOf(t, 'roleType').length) setVal(doc, USER, t, 'roleType', val(t, 'lead') === '1' ? 'lead' : 'none')
+      for (const [id] of propsOf(t, 'lead')) removeProp(doc, USER, t, id)
+    }
+  }, 'migration')
 }

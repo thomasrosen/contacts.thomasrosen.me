@@ -37,6 +37,7 @@ import {
   type NewCategory,
 } from '@/model/ops'
 import { cn } from '@/lib/utils'
+import { cardClass, FormRow, inputClass, selectClass } from './FormRows'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
 export const Dot = ({ color, className }: { color: string; className?: string }) => (
@@ -101,18 +102,6 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
 }
 
 // ---------------------------------------------------------------- the fields of one category
-
-const inputClass = 'h-9 w-full min-w-0 rounded-lg bg-muted px-3 text-sm outline-none placeholder:text-muted-foreground/70 focus:ring-2 focus:ring-ring/40'
-
-/** One labelled line of the category editor. */
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center gap-3 px-3 py-2">
-      <span className="w-20 shrink-0 text-sm text-muted-foreground sm:w-24">{label}</span>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>
-    </div>
-  )
-}
 
 /** A text field that writes on every keystroke but keeps what is typed (also while it is empty). */
 function TextField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
@@ -212,7 +201,7 @@ function ReverseSelect({ self, value, onChange }: { self?: string; value: string
   const cur = value ? categoryOf(doc, value) : null
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted px-3 text-left text-sm">
+      <DropdownMenuTrigger className={selectClass}>
         {cur && !cur.deleted ? (
           <>
             <Dot color={cur.color} />
@@ -245,7 +234,7 @@ function TypeSelect({ directed, kinds, value, onChange }: { directed: boolean; k
   const cur = value && categoryTypeFits(value, directed) ? value : ''
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted px-3 text-left text-sm">
+      <DropdownMenuTrigger className={selectClass}>
         <span className={cn('min-w-0 flex-1 truncate', !cur && 'text-muted-foreground')}>{cur ? CATEGORY_TYPE_LABELS[cur] : 'keine'}</span>
         <ChevronDown className="size-4 shrink-0 opacity-50" />
       </DropdownMenuTrigger>
@@ -261,7 +250,7 @@ function TypeSelect({ directed, kinds, value, onChange }: { directed: boolean; k
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <p className="px-2 py-1 text-xs text-muted-foreground">Feste Arten, nach denen sich die App richtet, z. B. im Stammbaum und bei Unterorganisationen.{directed && kinds.includes('parent') ? ' Elternteil: Start ist Elternteil vom Ziel. Kind: Start ist Kind vom Ziel.' : ''}{kinds.includes('part-of') ? ' Teil von: Start gehört zum Ziel. Dachorganisation: Ziel gehört zum Start.' : ''}{kinds.includes('together') ? ' Gehört zusammen: haben miteinander zu tun, keine steht über der anderen.' : ''}</p>
+        <p className="px-2 py-1 text-xs text-muted-foreground">Feste Arten, nach denen sich die App richtet, z. B. im Stammbaum und bei Unterorganisationen.{directed && kinds.includes('parent') ? ' Elternteil: Start ist Elternteil vom Ziel. Kind: Start ist Kind vom Ziel.' : ''}{kinds.includes('part-of') ? ' Teil von: Start gehört zum Ziel. Dachorganisation: Ziel gehört zum Start.' : ''}{kinds.includes('together') ? ' Lose Organisationsverbindung: haben miteinander zu tun, keine steht über der anderen.' : ''}</p>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -276,16 +265,16 @@ const typesFor = (v: CategoryDraft) => CATEGORY_TYPES.filter((k) => categoryType
 function CategoryFields({ self, value: v, onChange }: { self?: string; value: CategoryDraft; onChange: (patch: Partial<CategoryDraft>) => void }) {
   return (
     <div className="divide-y divide-border/70">
-      <Row label="Jetzt">
+      <FormRow label="Jetzt">
         <TextField value={v.label} onChange={(label) => onChange({ label })} placeholder="z. B. „ist zusammen mit“" />
-      </Row>
-      <Row label="Vorbei">
+      </FormRow>
+      <FormRow label="Vorbei">
         <TextField value={v.labelPast} onChange={(labelPast) => onChange({ labelPast })} placeholder="optional, z. B. „ist Ex von“" />
-      </Row>
-      <Row label="Farbe">
+      </FormRow>
+      <FormRow label="Farbe">
         <ColorField value={v.color} onChange={(color) => onChange({ color })} />
-      </Row>
-      <Row label="Richtung">
+      </FormRow>
+      <FormRow label="Richtung">
         <Segments
           value={v.directed}
           onChange={(directed) => onChange({ directed })}
@@ -308,28 +297,28 @@ function CategoryFields({ self, value: v, onChange }: { self?: string; value: Ca
             },
           ]}
         />
-      </Row>
+      </FormRow>
       {v.directed ? (
         <>
-          <Row label="Umgekehrt">
+          <FormRow label="Umgekehrt">
             <ReverseSelect self={self} value={v.reverse} onChange={(reverse) => onChange({ reverse })} />
-          </Row>
-          <Row label="Von">
+          </FormRow>
+          <FormRow label="Von">
             <KindSelect value={v.fromKinds} onChange={(fromKinds) => onChange({ fromKinds })} />
-          </Row>
-          <Row label="Zu">
+          </FormRow>
+          <FormRow label="Zu">
             <KindSelect value={v.toKinds} onChange={(toKinds) => onChange({ toKinds })} />
-          </Row>
+          </FormRow>
         </>
       ) : (
-        <Row label="Verbindet">
+        <FormRow label="Verbindet">
           <KindSelect value={v.fromKinds} onChange={(fromKinds) => onChange({ fromKinds })} />
-        </Row>
+        </FormRow>
       )}
       {typesFor(v).length > 0 && (
-        <Row label="Art der Kategorie">
+        <FormRow label="Art der Kategorie">
           <TypeSelect directed={v.directed} kinds={typesFor(v)} value={v.type} onChange={(type) => onChange({ type })} />
-        </Row>
+        </FormRow>
       )}
     </div>
   )
@@ -407,7 +396,7 @@ export function NewCategoryDialog({
         />
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
           <p className="px-3 pb-2 text-xs text-muted-foreground">So formulieren, dass „A … B“ einen Satz ergibt, z. B. „datet“, „ist Elternteil von“, „arbeitet bei“.</p>
-          <div className="overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10">
+          <div className={cardClass}>
             <CategoryFields value={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} />
           </div>
         </div>
@@ -425,7 +414,7 @@ function CategoryTile({ c, open, onToggle }: { c: CategoryInfo; open: boolean; o
   const [deleting, setDeleting] = useState(false)
   const summary = [c.directed ? (c.reverse ? `gerichtet, umgekehrt „${c.reverse.label}“` : 'gerichtet') : 'in beide Richtungen', c.type && CATEGORY_TYPE_LABELS[c.type]].filter(Boolean).join(' · ')
   return (
-    <div className="overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10">
+    <div className={cardClass}>
       <div className="flex items-center gap-2 py-1 pr-1.5 pl-3">
         <button className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 text-left" onClick={onToggle} aria-expanded={open}>
           <Dot color={c.color} className="size-3" />

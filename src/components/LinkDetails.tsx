@@ -4,11 +4,11 @@ import { MessageSquare } from 'lucide-react'
 import { addProp, linkApprox, propsOf, setProp, setVal, val, type Link } from '@/model/ops'
 import { formatPeriod } from '@/model/period'
 import { roleSuggestions } from '@/model/orgTree'
-import { isLeadRole, setRoleLead } from '@/model/roles'
+import { roleTypeOf, setRoleType } from '@/model/roles'
 import { DateInput } from './DateInput'
-import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { InfoButton } from './Fields'
+import { RoleTypeSelect } from './Roles'
 import { TextSuggest } from './TextSuggest'
 
 const captionClass = 'w-14 shrink-0 text-sm text-muted-foreground'
@@ -55,6 +55,11 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
   const prop = entry?.[1]
   const comment = (prop?.get('comment') as string) ?? ''
   const value = val(l.t, field.key)
+  /** the type of a suggested role, when its name doesn't say it already */
+  const markOf = (role: string) => {
+    const label = roleTypeOf(doc, role)?.label
+    return label?.toLowerCase() === role.toLowerCase() ? undefined : label
+  }
   const set = (v: string) => setVal(doc, user, l.t, field.key, v)
   // a comment or ≈ may come before the value: the field is created for it then
   const setAttr = (attr: 'comment' | 'approx', v: string) =>
@@ -74,7 +79,7 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
             approxUnsigned={field.key === 'start' ? 1 : -1}
           />
         ) : (
-          <TextSuggest placeholder={field.placeholder(target, l)} value={value} onChange={set} suggestions={roleSuggestions(doc, l)} mark={(r) => (target === 'org' && isLeadRole(doc, r) ? 'Leitung' : undefined)} />
+          <TextSuggest placeholder={field.placeholder(target, l)} value={value} onChange={set} suggestions={roleSuggestions(doc, l)} mark={(r) => (target === 'org' ? markOf(r) : undefined)} />
         )}
         {(comment || commentOpen) && (
           <input
@@ -99,25 +104,24 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
   )
 }
 
-/** Whether the role is a leading one: said about the role, so it counts for everybody who has it. */
-function LeadRow({ role }: { role: string }) {
+/** The type of the role: said about the role, so it counts for everybody who has it. */
+function RoleTypeRow({ role }: { role: string }) {
   const { doc, user, openRoles } = useApp()
   if (!role) return null
   return (
-    <div className="flex items-center gap-3 px-3 py-1.5">
-      <span className={captionClass} />
-      <label className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 text-sm">
-        <span className="min-w-0">
-          Leitungsfunktion
-          <span className="block text-xs text-muted-foreground">
-            Gilt für alle mit der Rolle „{role}“.{' '}
-            <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={openRoles}>
-              Alle Rollen…
-            </button>
-          </span>
+    <div className="flex items-start gap-3 px-3 py-1.5">
+      <span className={cn(captionClass, 'mt-2')}>Art der Rolle</span>
+      <div className="grid min-w-0 flex-1 gap-1">
+        <div className="flex">
+          <RoleTypeSelect value={roleTypeOf(doc, role)} onChange={(type) => setRoleType(doc, user, role, type)} />
+        </div>
+        <span className="text-xs text-muted-foreground">
+          Gilt für alle mit der Rolle „{role}“.{' '}
+          <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={openRoles}>
+            Alle Rollen…
+          </button>
         </span>
-        <Switch checked={isLeadRole(doc, role)} onCheckedChange={(v) => setRoleLead(doc, user, role, v)} />
-      </label>
+      </div>
     </div>
   )
 }
@@ -130,7 +134,7 @@ export function LinkDetailRows({ l, target }: { l: Link; target: LinkTarget }) {
       {LINK_FIELDS.map((f) => (
         <Fragment key={f.key}>
           <DetailRow l={l} field={f} target={target} />
-          {f.key === 'role' && target === 'org' && <LeadRow role={val(l.t, 'role').trim()} />}
+          {f.key === 'role' && target === 'org' && <RoleTypeRow role={val(l.t, 'role').trim()} />}
         </Fragment>
       ))}
       {period && <p className="px-3 py-1.5 text-xs text-muted-foreground">{period}</p>}

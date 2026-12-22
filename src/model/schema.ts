@@ -24,7 +24,7 @@ import * as Y from 'yjs'
  * optionally role, start, end (ISO dates cut off after the known part, e.g. "2023-10", see period.ts).
  */
 
-export const SCHEMA_VERSION = 8
+export const SCHEMA_VERSION = 9
 
 export type YThing = Y.Map<unknown>
 export type YProp = Y.Map<unknown>
