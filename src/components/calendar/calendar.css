@@ -1,0 +1,80 @@
+/*
+ * One way of moving for the whole calendar: things leave quickly and settle softly. Events keep their
+ * identity, so on a change of view each one travels to its new place (see lib/motion.ts).
+ */
+:root {
+  --cal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cal-time: 420ms;
+}
+::view-transition-group(*) {
+  animation-duration: var(--cal-time);
+  animation-timing-function: var(--cal-ease);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  /* chip and block have different shapes: both fill the travelling box, the text isn't squeezed */
+  height: 100%;
+  width: 100%;
+  object-fit: none;
+  object-position: left top;
+  overflow: clip;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  height: auto;
+  object-fit: fill;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* an entry appears where it belongs */
+@keyframes cal-pop {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+.cal-pop {
+  animation: cal-pop 260ms var(--cal-ease) backwards;
+}
+/* the dot of the now-line breathes */
+@keyframes cal-breathe {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-red-500) 0%, transparent);
+  }
+}
+.cal-breathe {
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-red-500) 45%, transparent);
+  animation: cal-breathe 2.4s ease-in-out infinite;
+}
+/* text that doesn't fit fades out instead of ending in dots */
+.cal-fade {
+  overflow: hidden;
+  white-space: nowrap;
+  mask-image: linear-gradient(to right, black calc(100% - 0.9em), transparent);
+}
+/* not certain yet: fine stripes in the event's colour */
+.cal-maybe {
+  background-image: repeating-linear-gradient(-45deg, color-mix(in oklab, var(--cal) 15%, transparent) 0 3px, transparent 3px 6px);
+}
+.cal-noscrollbar {
+  scrollbar-width: none;
+}
+.cal-noscrollbar::-webkit-scrollbar {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-pop,
+  .cal-breathe {
+    animation: none;
+  }
+}

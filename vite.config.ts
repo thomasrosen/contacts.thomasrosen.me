@@ -26,10 +26,25 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         navigateFallback: '/index.html',
         importScripts: ['/sw-transition.js'],
-        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//],
+        // the calendar playground is a page of its own
+        globIgnores: ['kalender/**', 'assets/kalender/**'],
+        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/kalender(\/|$)/],
       },
     }),
   ],
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          input: { index: 'index.html', kalender: 'kalender/index.html', komponenten: 'kalender/komponenten/index.html' },
+          output: {
+            entryFileNames: ({ facadeModuleId }) => `assets/${facadeModuleId?.includes('/kalender/') ? 'kalender/' : ''}[name]-[hash].js`,
+            chunkFileNames: ({ moduleIds }) => `assets/${moduleIds.some((id) => id.includes('/src/calendar-demo/')) ? 'kalender/' : ''}[name]-[hash].js`,
+          },
+        },
+      },
+    },
+  },
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
