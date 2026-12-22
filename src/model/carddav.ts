@@ -2,6 +2,7 @@ import type * as Y from 'yjs'
 import { addressFormat, countryCodeOf, countryName, hasParts, partsOf, splitStreet, ADR_PART_KEYS, AREA_KEYS, type AddressParts } from './address'
 import { SOCIAL_SERVICES } from './fields'
 import {
+  profileOfProp,
   addPhoto,
   addProp,
   categoryOf,
@@ -37,7 +38,8 @@ import { getRoots, KIND, type YThing } from './schema'
  * comments, further notes, an address's period …) is never touched by that.
  */
 
-export type Entry = { value: string; label?: string; parts?: AddressParts; propId?: string }
+/** url: the link of an online profile whose value is its username */
+export type Entry = { value: string; url?: string; label?: string; parts?: AddressParts; propId?: string }
 export type ListKey = 'tel' | 'email' | 'url' | 'adr' | 'date' | 'social'
 export const LIST_KEYS: ListKey[] = ['tel', 'email', 'url', 'adr', 'date', 'social']
 export const NAME_KEYS = ['familyName', 'givenName', 'additionalName', 'prefix', 'suffix'] as const
@@ -121,7 +123,12 @@ export function modelOf(doc: Y.Doc, id: string, t: YThing): CardModel {
         if (!hasParts(parts) && !value) continue
         m.lists.adr.push({ value: adrValue(parts, value), label, parts, propId })
       } else if (key === 'date' && !/^(\d{4}|-)-\d{2}-\d{2}$/.test(value)) continue // the iPhone only knows full dates or day + month
-      else if (value) m.lists[key].push({ value, label, propId })
+      else if (key === 'social' && value) {
+        // the iPhone keeps username and link apart: a stored link gives both. Without one it only gets the name, as before
+        const profile = profileOfProp(doc, p)
+        const own = profile.isUrl || !!profile.lang
+        m.lists.social.push({ value: profile.user ?? value, url: own && profile.user ? (profile.url ?? undefined) : undefined, label, propId })
+      } else if (value) m.lists[key].push({ value, label, propId })
     }
   }
   m.note = propsOf(t, 'note').map(([, p]) => propValue(p))[0] ?? ''
@@ -235,7 +242,7 @@ export function toVCard(id: string, m: CardModel, rev?: number): string {
   for (const e of m.lists.social) {
     const service = (e.label || 'other').toLowerCase().replace(/[^a-z0-9-]/g, '')
     const user = e.value.replace(/^@/, '')
-    lines.push(`X-SOCIALPROFILE;type=${service};x-user=${user.replace(/[;:,"]/g, '')}:x-apple:${esc(user)}`)
+    lines.push(`X-SOCIALPROFILE;type=${service};x-user=${user.replace(/[;:,"]/g, '')}:${e.url ? esc(e.url) : `x-apple:${esc(user)}`}`)
   }
   if (m.note) lines.push(`NOTE:${esc(m.note)}`)
   for (const e of m.related) {
@@ -418,7 +425,7 @@ const norm: Record<ListKey, (v: string) => string> = {
   url: (v) => v.trim().toLowerCase().replace(/\/$/, ''),
   adr: (v) => v.toLowerCase().replace(/\s+/g, ' ').trim(),
   date: (v) => v.trim(),
-  social: (v) => v.trim().toLowerCase().replace(/^@/, ''),
+  social: (v) => v.trim().toLowerCase().replace(/^@/, '').replace(/[;:,"]/g, ''), // the vCard drops these from the name
 }
 const sameLabel = (a?: string, b?: string) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()
 
@@ -491,7 +498,13 @@ function applyList(doc: Y.Doc, user: string, t: YThing, key: ListKey, base: Entr
       for (const k of ADR_PART_KEYS) if (!AREA_KEYS.includes(k) || e.parts?.[k]) setProp(doc, user, t, propId, k, e.parts?.[k] ?? '')
       // with parts, the text is the address's name (kept); without, it is the address itself
       if (!(e.parts && hasParts(e.parts))) setProp(doc, user, t, propId, 'value', adrText(e))
-    } else setProp(doc, user, t, propId, 'value', e.value)
+    } else {
+      // a stored link becomes the new username; the language the link had stays
+      const p = key === 'social' ? propsOf(t, key).find(([pid]) => pid === propId)?.[1] : undefined
+      const lang = p ? profileOfProp(doc, p).lang : ''
+      setProp(doc, user, t, propId, 'value', e.value)
+      if (lang) setProp(doc, user, t, propId, 'lang', lang)
+    }
     if (!sameLabel(b.label, e.label)) setProp(doc, user, t, propId, 'label', label(e))
   }
   for (const b of removed) {

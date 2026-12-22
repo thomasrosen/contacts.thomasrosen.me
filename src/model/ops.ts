@@ -2,6 +2,7 @@ import * as Y from 'yjs'
 import { countryName, extraOf, partsOf } from './address'
 import { mutedOf } from './colors'
 import { comparePeriods, parseApprox, parsePartialDate, periodSortKey, type PeriodApprox } from './period'
+import { looksLikeUrl, parseTemplate, readProfile, readUrl } from './profileTemplate'
 import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, type YThing } from './schema'
 
 /*
@@ -300,13 +301,13 @@ function computeDisplayName(t: YThing): string {
   const kind = kindOf(t)
   if (kind === KIND.org) return val(t, 'name') || 'Organisation ohne Namen'
   if (kind === KIND.category) return val(t, 'label') || 'Kategorie'
-  if (kind === KIND.socialService) return val(t, 'label') || 'Social Media'
+  if (kind === KIND.socialService) return val(t, 'label') || 'Online-Profil'
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
   if (full) return full
   const nick = val(t, 'nickname')
   if (nick) return nick
-  const social = val(t, 'social')
-  if (social) return '@' + social.replace(/^@/, '')
+  const handle = handleOf(t)
+  if (handle) return handle
   return val(t, 'org') || val(t, 'email') || val(t, 'tel') || 'Ohne Namen'
 }
 
@@ -368,10 +369,7 @@ export function personSubInfoParts(doc: Y.Doc, id: string, t: YThing | undefined
   if (!t || kindOf(t) !== KIND.person) return []
   const name = displayName(t)
   const nick = val(t, 'nickname').trim()
-  const socials = propsOf(t, 'social').filter(([, p]) => propValue(p).trim())
-  const insta = socials.find(([, p]) => String(p.get('label') ?? '').toLowerCase() === 'instagram') ?? socials[0]
-  const handle = insta ? '@' + propValue(insta[1]).trim().replace(/^@/, '') : ''
-  const parts = [nick, handle, currentOrgName(doc, id, t), currentPlace(t)].filter((x) => x && x !== name)
+  const parts = [nick, handleOf(t), currentOrgName(doc, id, t), currentPlace(t)].filter((x) => x && x !== name)
   return [...new Set(parts)]
 }
 
@@ -752,12 +750,12 @@ export function fitDir(cat: CategoryInfo, d: Direction, allowed: { ab: boolean; 
 /** Both names of a category, e.g. "ist zusammen mit / ist Ex von". */
 export const categoryTitle = (c: { label: string; labelPast: string }) => [c.label, c.labelPast].filter((x, i, all) => x && all.indexOf(x) === i).join(' / ')
 
-// ---------------------------------------------------------------- social media templates
+// ---------------------------------------------------------------- online profiles and their templates
 
 /**
- * A social media service the address book knows: its name (the label of a social entry) and a
- * link template, e.g. "instagram.com/%" – "%" stands for the username. Shared by everyone, edited
- * in the settings like the categories; the label dropdown of social entries offers exactly these.
+ * A service with profiles the address book knows (Instagram, Wikipedia …): its name (the label of
+ * a `social` entry) and a link template, see profileTemplate.ts. Shared by everyone, edited in the
+ * settings like the categories; the label dropdown of the profiles offers exactly these.
  */
 export type SocialService = { id: string; label: string; url: string }
 
@@ -775,22 +773,36 @@ export function createSocialService(doc: Y.Doc, user: string, label: string, url
   ].filter((p) => p.value))
 }
 
-/** "instagram.com/%" + "@max" → "https://instagram.com/max" (without "%" the username is appended). */
-export function fillSocialTemplate(template: string, username: string) {
-  const u = username.trim().replace(/^@/, '')
-  const t = template.trim()
-  if (!t || !u) return null
-  const url = t.includes('%') ? t.replaceAll('%', u) : t + u
-  return /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : `https://${url}`
+const templateOf = (doc: Y.Doc, label: string) => {
+  const l = label.trim().toLowerCase()
+  return liveSocialServices(doc).find((s) => s.label.trim().toLowerCase() === l)?.url ?? ''
+}
+export const templateHasLang = (doc: Y.Doc, label: string) => parseTemplate(templateOf(doc, label)).hasLang
+
+/** Username, language and link of a profile; its value is a username or a link. */
+export const profileOf = (doc: Y.Doc, label: string, value: string, lang = '') => readProfile(templateOf(doc, label), value, lang)
+
+/** The same for a stored entry (prop `social`; `lang` is only kept next to a username). */
+export const profileOfProp = (doc: Y.Doc, p: YProp) => profileOf(doc, String(p.get('label') ?? ''), propValue(p), String(p.get('lang') ?? ''))
+
+/** For comparing profiles: the same one entered as a name or as a link counts as equal. */
+export const profileKey = (doc: Y.Doc, label: string, value: string) => (profileOf(doc, label, value).user ?? value).trim().toLowerCase().replace(/^@/, '')
+
+/** The service a link belongs to, when it is not the one already chosen. */
+export function serviceForUrl(doc: Y.Doc, label: string, value: string) {
+  if (!looksLikeUrl(value) || profileOf(doc, label, value).user) return null
+  const hit = liveSocialServices(doc).find((s) => /\.[a-z]{2,}/i.test(s.url) && readUrl(s.url, value))
+  return hit ? hit.label : null
 }
 
-/** Link of a social entry: via the template of its service, or the value itself when it is a URL. */
-export function socialLink(doc: Y.Doc, label: string, value: string) {
-  const v = value.trim()
-  if (!v) return null
-  if (/^https?:\/\//.test(v)) return v
-  const service = liveSocialServices(doc).find((s) => s.label.trim().toLowerCase() === label.trim().toLowerCase())
-  return service ? fillSocialTemplate(service.url, v) : null
+/** Not accounts of the person, so no "@name": what others wrote about them. */
+const ABOUT_SERVICES = ['wikipedia', 'wikidata']
+/** "@max" for lists and as a stand-in for a missing name; empty without a username. */
+function handleOf(t: YThing) {
+  const accounts = propsOf(t, 'social').filter(([, p]) => propValue(p).trim() && !ABOUT_SERVICES.includes(String(p.get('label') ?? '').trim().toLowerCase()))
+  const best = accounts.find(([, p]) => String(p.get('label') ?? '').toLowerCase() === 'instagram') ?? accounts[0]
+  const user = best && (t.doc ? profileOfProp(t.doc, best[1]).user : propValue(best[1]).trim().replace(/^@/, ''))
+  return user ? `@${user}` : ''
 }
 
 export function categoryUsage(doc: Y.Doc, id: string) {

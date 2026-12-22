@@ -38,8 +38,8 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
   suffix: { key: 'suffix', label: 'Namenszusatz', input: 'text', placeholder: 'jun.' },
   org: { key: 'org', label: 'Firma', input: 'text' },
   title: { key: 'title', label: 'Position', input: 'text' },
-  // the label of a social entry is picked from the address book's social media templates (see SocialServicePicker)
-  social: { key: 'social', label: 'Social Media', input: 'text', labels: [], placeholder: 'Benutzername' },
+  // online profiles: a username or a link; the label is one of the address book's templates (see SocialServicePicker)
+  social: { key: 'social', label: 'Online-Profil', input: 'text', labels: [], placeholder: 'Benutzername oder Link' },
   tel: { key: 'tel', label: 'Telefon', input: 'tel', labels: ['Mobil', ...HOME_WORK] },
   email: { key: 'email', label: 'E-Mail', input: 'email', labels: HOME_WORK },
   url: { key: 'url', label: 'Webseite', input: 'url', labels: [...HOME_WORK.slice(0, 2), 'Blog', 'Sonstige'], placeholder: 'https://' },
@@ -76,7 +76,8 @@ export const ORG_FIELDS: Record<string, FieldDef> = {
   nonprofit: { key: 'nonprofit', label: 'Gemeinnützig', input: 'text' },
   // stored like a person's dates (birthday, day of death): the label says what it is
   date: { key: 'date', label: 'Datum', input: 'date', labels: ['Gegründet', 'Aufgelöst', 'Umbenannt', 'Jubiläum'], ownLabelsOnly: true, optionalLabel: true },
-  url: { key: 'url', label: 'Webseite', input: 'url', labels: ['Webseite', 'Social Media', 'Sonstige'], placeholder: 'https://' },
+  url: { key: 'url', label: 'Webseite', input: 'url', labels: ['Webseite', 'Sonstige'], placeholder: 'https://' },
+  social: PERSON_FIELDS.social,
   tel: { key: 'tel', label: 'Telefon', input: 'tel', labels: ['Arbeit', 'Mobil', 'Sonstige'] },
   email: { key: 'email', label: 'E-Mail', input: 'email', labels: ['Arbeit', 'Sonstige'] },
   // where an organisation is: like a person's addresses, with its own suggestions for what is there
@@ -84,10 +85,10 @@ export const ORG_FIELDS: Record<string, FieldDef> = {
   note: { key: 'note', label: 'Notiz', input: 'note' },
 }
 /** Labelled list sections of an organisation, in this order (phone etc. also come from the iPhone). */
-export const ORG_LIST_KEYS = ['url', 'tel', 'email', 'adr', 'date']
+export const ORG_LIST_KEYS = ['social', 'url', 'tel', 'email', 'adr', 'date']
 /** Dates with a row of their own at the top of an organisation, and what they mean for it. */
 export const ORG_DATE_LABELS = { founded: 'Gegründet', dissolved: 'Aufgelöst' }
-export const ORG_ADDABLE = [['name'], ['adr', 'tel', 'email', 'url'], ['date'], ['note']]
-export const ORG_QUICK_ADD = ['url', 'tel', 'email', 'adr']
+export const ORG_ADDABLE = [['name'], ['adr', 'tel', 'email', 'social', 'url'], ['date'], ['note']]
+export const ORG_QUICK_ADD = ['social', 'url', 'tel', 'email', 'adr']
 
 export const fieldsFor = (kind: string) => (kind === 'org' ? ORG_FIELDS : PERSON_FIELDS)

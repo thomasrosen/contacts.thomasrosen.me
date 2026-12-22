@@ -7,10 +7,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useApp } from '@/context'
 import type { FieldDef } from '@/model/fields'
 import { shownValue } from '@/model/legalForms'
-import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, socialLink, storedLabels } from '@/model/ops'
+import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, storedLabels } from '@/model/ops'
 import type { HistoryItem, YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { RemoveButton } from './Grouped'
+import { ProfileValue } from './ProfileValue'
 import { SocialPhotoImport } from './SocialPhotoImport'
 import { SocialServicePicker } from './SocialServices'
 import { TextSuggest } from './TextSuggest'
@@ -152,10 +153,10 @@ export function LabelInput({
 
 // ------------------------------------------------------------------ rows
 
-function linkFor(doc: Y.Doc, key: string, label: string, value: string): string | null {
+/** Online profiles show their link themselves (ProfileValue). */
+function linkFor(key: string, value: string): string | null {
   const v = value.trim()
   if (!v) return null
-  if (key === 'social') return socialLink(doc, label, v)
   if (key === 'url') return /^https?:\/\//.test(v) ? v : `https://${v}`
   if (key === 'email') return `mailto:${v}`
   if (key === 'tel') return `tel:${v.replace(/\s/g, '')}`
@@ -199,9 +200,9 @@ export function PropRow({
   const label = (prop?.get('label') as string) ?? ''
   const comment = (prop?.get('comment') as string) ?? ''
   const [commentOpen, setCommentOpen] = useState(false)
-  const link = linkFor(doc, def.key, label, value)
+  const link = linkFor(def.key, value)
 
-  const set = (field: 'value' | 'label' | 'comment' | 'approx', v: string) => {
+  const set = (field: 'value' | 'label' | 'comment' | 'approx' | 'lang', v: string) => {
     if (propId) setProp(doc, user, thing, propId, field, v)
     else if (v)
       addProp(
@@ -243,6 +244,16 @@ export function PropRow({
         )}
         {def.input === 'date' ? (
           <DateInput value={value} onChange={(v) => set('value', v)} approx={(prop?.get('approx') as string) ?? ''} onApprox={(v) => set('approx', v)} autoFocus={autoFocus} className="py-0.5" />
+        ) : def.key === 'social' ? (
+          <ProfileValue
+            label={propId ? label : (defaultLabel ?? '')}
+            value={value}
+            lang={(prop?.get('lang') as string) ?? ''}
+            autoFocus={autoFocus}
+            onValue={(v) => set('value', v)}
+            onLabel={(v) => set('label', v)}
+            onLang={(v) => set('lang', v)}
+          />
         ) : (
         <input
           className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground/60"

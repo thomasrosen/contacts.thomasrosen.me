@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
-import { getRoots, KIND, type YThing } from './schema'
+import { getRoots, KIND, type YProp, type YThing } from './schema'
 import { addressFormat, countryName, hasParts, partsOf } from './address'
-import { categoryOf, dirFor, linkLabel, displayName, isDeleted, kindOf, linksOf, propsOf, propValue, sortByPeriod, val } from './ops'
+import { categoryOf, dirFor, linkLabel, displayName, isDeleted, kindOf, linksOf, profileOfProp, propsOf, propValue, sortByPeriod, val } from './ops'
 
 // ------------------------------------------------------------------ labels → vCard TYPE
 
@@ -70,7 +70,7 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
       // one entry per level reached: the language once
       if (!lines.includes(`LANG:${value}`)) lines.push(`LANG:${value}`)
     }
-    else if (key === 'social') lines.push(`X-SOCIALPROFILE;TYPE=${(label || 'other').toLowerCase().replace(/[^a-z0-9-]/g, '')}:${esc(value)}`)
+    else if (key === 'social') lines.push(socialLine(doc, prop))
     else if (key === 'date') {
       // a date without day or month ("1950", "1950-03", "--03") has no place in a vCard 3.0
       if (!/^(\d{4}|-)-\d{2}-\d{2}$/.test(value)) continue
@@ -114,10 +114,18 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
   return lines.map(fold).join('\r\n')
 }
 
-function orgCard(id: string, t: YThing): string {
+/** An online profile: its link when it is stored as one or needs a language, else the username. */
+function socialLine(doc: Y.Doc, p: YProp) {
+  const profile = profileOfProp(doc, p)
+  const type = (String(p.get('label') ?? '') || 'other').toLowerCase().replace(/[^a-z0-9-]/g, '')
+  return `X-SOCIALPROFILE;TYPE=${type}:${esc((profile.lang && profile.url) || propValue(p).trim())}`
+}
+
+function orgCard(doc: Y.Doc, id: string, t: YThing): string {
   const name = displayName(t)
   const lines = ['BEGIN:VCARD', 'VERSION:4.0', 'KIND:org', `UID:urn:uuid:${id}`, `FN:${esc(name)}`, `ORG:${esc(name)}`]
   for (const [, p] of propsOf(t, 'url')) if (propValue(p).trim()) lines.push(`URL:${propValue(p).trim()}`)
+  for (const [, p] of propsOf(t, 'social')) if (propValue(p).trim()) lines.push(socialLine(doc, p))
   const notes = notesText(t)
   if (notes) lines.push(`NOTE:${esc(notes)}`)
   lines.push(rev(t), 'END:VCARD')
@@ -129,7 +137,7 @@ export function exportVCards(doc: Y.Doc, ids?: string[]): string {
   for (const [id, t] of getRoots(doc).things) {
     if (isDeleted(t) || (ids && !ids.includes(id))) continue
     if (kindOf(t) === KIND.person) cards.push(personCard(doc, id, t))
-    else if (kindOf(t) === KIND.org) cards.push(orgCard(id, t))
+    else if (kindOf(t) === KIND.org) cards.push(orgCard(doc, id, t))
   }
   return cards.join('\r\n') + '\r\n'
 }
