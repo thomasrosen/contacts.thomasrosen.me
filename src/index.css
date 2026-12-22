@@ -121,7 +121,11 @@
   }
 }
 
-:root { color-scheme: light dark; --list-w: 24.5rem; }
+:root {
+  color-scheme: light dark; --list-w: 24.5rem;
+  /* lines of the family tree: opaque, so overlapping ones don't get darker */
+  --tree-line: color-mix(in oklab, var(--foreground) 48%, var(--background));
+}
 
 @layer base {
   * {

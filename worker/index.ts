@@ -4,10 +4,11 @@ import { getServerByName, routePartykitRequest, Server, type Connection } from '
 import * as awarenessProtocol from 'y-protocols/awareness'
 import * as Y from 'yjs'
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../src/model/carddav'
+import { calendarTest, calendarTestProfile, CALTEST_PROFILE, CALTEST_ROOT } from './calendarTest' // calendar test
 import { geo } from './geo'
 import { snapchatPhoto } from './snapchat'
 import { runMigrations } from '../src/model/migrations'
-import { currentPhoto, displayName, softDeleteThing } from '../src/model/ops'
+import { currentPhoto, displayName, propsOf, propValue, softDeleteThing } from '../src/model/ops'
 import { ROOM } from '../src/model/room'
 import { getRoots, KIND, SCHEMA_VERSION } from '../src/model/schema'
 import { decodeUpdates, encodeUpdates } from '../src/model/updates'
@@ -606,8 +607,30 @@ export class AddressBook extends Server<Env> {
     return new Response(null, { status: 204 })
   }
 
+  /** calendar test (temporary, see calendarTest.ts): signs in like CardDAV, reads people's names and addresses */
+  private async calendarTest(request: Request): Promise<Response> {
+    const auth = basicAuth(request)
+    const password = this.env.CARDDAV_PASSWORD || this.env.ACCESS_KEY
+    if (!auth || (password && auth.password !== password)) return unauthorized()
+    await this.refreshCards()
+    const who = (JSON.parse(this.getMeta('cardUsers') ?? '{}') as Record<string, [string, string]>)[auth.user.trim().toLowerCase()]
+    if (!who) return unauthorized()
+    const people = async () => {
+      const list: { id: string; name: string; email?: string }[] = []
+      await this.withDocument((doc) => {
+        for (const [id, t] of getRoots(doc).things) {
+          if (t.get('kind') !== KIND.person || t.get('deletedAt')) continue
+          list.push({ id, name: displayName(t), email: propsOf(t, 'email').map(([, p]) => propValue(p).trim()).find(Boolean) })
+        }
+      })
+      return list
+    }
+    return calendarTest(request, this.db(), { id: who[0], name: who[1], email: auth.user.trim().toLowerCase() }, people)
+  }
+
   async onRequest(request: Request) {
     const url = new URL(request.url)
+    if (url.pathname.startsWith(CALTEST_ROOT)) return this.calendarTest(request) // calendar test
     if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.dav(request)
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
@@ -711,6 +734,11 @@ export default {
     // contacts on the iPhone (CardDAV): signs in itself (HTTP Basic), see AddressBook.dav
     if (url.pathname === '/.well-known/carddav') return Response.redirect(new URL(DAV_ROOT, url).toString(), 301)
     if (url.pathname === '/dav' || url.pathname.startsWith(DAV_ROOT)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
+
+    // calendar test (temporary, see calendarTest.ts)
+    if (url.pathname === CALTEST_ROOT.slice(0, -1)) return Response.redirect(new URL(CALTEST_ROOT, url).toString(), 302)
+    if (url.pathname === CALTEST_PROFILE) return calendarTestProfile(url)
+    if (url.pathname.startsWith(CALTEST_ROOT)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
 
     // address suggestions from OpenStreetMap (cached and throttled, see geo.ts)
     if (url.pathname.startsWith('/api/geo/')) return authorized(request, env) ? geo(request, ctx) : new Response('Unauthorized', { status: 401 })
