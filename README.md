@@ -153,6 +153,7 @@ In der App: Einstellungen → „Auf iPhone und Mac“ → „Kontakte hinzufüg
 `/kalender/` ist eine öffentliche Seite mit erfundenen Daten, ohne Server und ohne Verbindung zum Adressbuch. `/kalender/komponenten/` zeigt alle Bausteine mit Nummer; Kommentare bleiben im Browser (localStorage) und lassen sich kopieren.
 
 - `src/components/calendar/` – die Bausteine und Ansichten (Monat, Woche, Tage, Tag, Liste, Zeitleiste), unabhängig von der App. Sie bekommen Termine und Aktionen über `CalendarContext`.
+- Zoomen (zwei Finger, Trackpad oder Strg und Mausrad) ändert nur eine CSS-Variable (`--row` im Monat, `--hour` in den Tagen); React zeichnet erst neu, wenn sich der Inhalt ändert. Die Seite selbst lässt sich dort nicht vergrößern (`lib/use-pinch.ts`).
 - `src/components/calendar/lib/i18n.ts` – alle Texte (bisher Englisch). Eine Sprache dazu: ein weiteres `Messages`-Objekt, `createI18n(locale, texte)` und `I18nContext`.
 - `src/calendar-demo/` – die beiden Seiten und ihre Daten (`data.json`).
 - `npm run registry` schreibt `registry.json` (Format der shadcn-Registry); `npx shadcn build` würde daraus die Dateien zum Veröffentlichen machen.

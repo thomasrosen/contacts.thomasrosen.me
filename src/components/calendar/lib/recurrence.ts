@@ -113,7 +113,29 @@ export class OccurrenceIndex {
 
 export type Freq = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
 /** What the editor can set of a rule. */
-export type RepeatRule = { freq: Freq; interval: number; days: number[]; monthly: 'date' | 'weekday'; nth?: number; count?: number; until?: string }
+export type RepeatRule = {
+  freq: Freq
+  interval: number
+  /** Weekdays, 0 = Monday; empty: the one of the first date. */
+  days: number[]
+  /** In a month or year: by the date, or "on the third Thursday" (`nth`: 1–5, −1 for the last, with `days`). */
+  by: 'date' | 'weekday'
+  nth?: number
+  /** Dates in the month; empty: the one of the first date. */
+  monthDays: number[]
+  /** Months of the year, 1–12; empty: the one of the first date. */
+  months: number[]
+  count?: number
+  until?: string
+}
+
+const ALL = [0, 1, 2, 3, 4, 5, 6]
+/** Groups of weekdays that stand for "day", "weekday" and "weekend day". */
+export const DAY_SETS = { day: ALL, weekday: ALL.slice(0, 5), weekend: ALL.slice(5) }
+/** The group that a choice of weekdays is, if it is one. */
+export const daySet = (days: number[]) => (Object.keys(DAY_SETS) as (keyof typeof DAY_SETS)[]).find((k) => DAY_SETS[k].join() === days.join())
+
+const numbers = (s?: string) => (s ? s.split(',').map(Number).filter(Number.isFinite).sort((a, b) => a - b) : [])
 
 export function parseRule(rrule: string): RepeatRule {
   const p = Object.fromEntries(rrule.split(';').map((x) => x.split('=') as [string, string]))
@@ -121,41 +143,62 @@ export function parseRule(rrule: string): RepeatRule {
   return {
     freq: (p.FREQ as Freq) ?? 'WEEKLY',
     interval: Number(p.INTERVAL ?? 1),
-    days: byDay.map((d) => CODES.indexOf(d.slice(-2))).filter((d) => d >= 0),
-    monthly: p.FREQ === 'MONTHLY' && byDay.length ? 'weekday' : 'date',
-    nth: Number(byDay[0]?.slice(0, -2)) || undefined,
+    days: byDay.map((d) => CODES.indexOf(d.slice(-2))).filter((d) => d >= 0).sort(),
+    by: (p.FREQ === 'MONTHLY' || p.FREQ === 'YEARLY') && byDay.length ? 'weekday' : 'date',
+    nth: Number(p.BYSETPOS ?? byDay[0]?.slice(0, -2)) || undefined,
+    monthDays: numbers(p.BYMONTHDAY),
+    months: numbers(p.BYMONTH),
     count: p.COUNT ? Number(p.COUNT) : undefined,
     until: p.UNTIL ? `${p.UNTIL.slice(0, 4)}-${p.UNTIL.slice(4, 6)}-${p.UNTIL.slice(6, 8)}` : undefined,
   }
 }
 
 /** Which one of its weekday in the month a day is: 1–4, or −1 for the last. */
-function nthWeekday(day: number) {
+export function nthWeekday(day: number) {
   const d = dateFrom(day)
   return d.day > 28 || (d.day > 21 && d.day + 7 > d.daysInMonth) ? -1 : Math.ceil(d.day / 7)
 }
 
 export function buildRule(r: RepeatRule, start: string) {
-  const day = dayFrom(start)
-  const byDay = r.freq === 'WEEKLY' && r.days.length ? [...r.days].sort().map((d) => CODES[d]).join(',') : r.freq === 'MONTHLY' && r.monthly === 'weekday' ? `${nthWeekday(day)}${CODES[weekdayOf(day)]}` : ''
-  return [`FREQ=${r.freq}`, r.interval > 1 && `INTERVAL=${r.interval}`, byDay && `BYDAY=${byDay}`, r.count && `COUNT=${r.count}`, r.until && !r.count && `UNTIL=${r.until.replaceAll('-', '')}T235959Z`].filter(Boolean).join(';')
+  const day = dayFrom(start), date = dateFrom(day)
+  const parts: Record<string, string | number | undefined> = { FREQ: r.freq, INTERVAL: r.interval > 1 ? r.interval : undefined }
+  const codes = (days: number[]) => [...days].sort().map((d) => CODES[d]).join(',')
+  if (r.freq === 'WEEKLY' && r.days.length) parts.BYDAY = codes(r.days)
+  if (r.freq === 'YEARLY' && (r.months.length || r.by === 'weekday')) parts.BYMONTH = r.months.length ? r.months.join(',') : date.month
+  if (r.freq === 'MONTHLY' || r.freq === 'YEARLY') {
+    if (r.by === 'weekday') {
+      const days = r.days.length ? r.days : [weekdayOf(day)], nth = r.nth ?? nthWeekday(day)
+      if (days.length === 1) parts.BYDAY = `${nth}${CODES[days[0]]}`
+      else Object.assign(parts, { BYDAY: codes(days), BYSETPOS: nth })
+    } else if (r.freq === 'MONTHLY' && r.monthDays.length) parts.BYMONTHDAY = r.monthDays.join(',')
+    else if (r.freq === 'YEARLY' && r.months.length) parts.BYMONTHDAY = date.day
+  }
+  if (r.count) parts.COUNT = r.count
+  else if (r.until) parts.UNTIL = `${r.until.replaceAll('-', '')}T235959Z`
+  return Object.entries(parts).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`).join(';')
 }
 
 /** A rule as a sentence: "Every 2 weeks on Tuesday and Thursday until 1 Mar 2027". */
-export function ruleText(rrule: string, start: string, { t, day, list, weekdayName, mediumDay }: I18n) {
-  const r = parseRule(rrule), first = dayFrom(start), text = t.repeat
+export function ruleText(rrule: string, start: string, { t, day, list, weekdayName, monthName, mediumDay }: I18n) {
+  const r = parseRule(rrule), first = dayFrom(start), date = dateFrom(first), text = t.repeat
   const unit = text.units[r.freq]
+  const nth = () => {
+    const days = r.days.length ? r.days : [weekdayOf(first)], set = daySet(days)
+    return text.onNth(r.nth ?? nthWeekday(first), set ? text.sets[set] : list(days.map((d) => weekdayName(d))))
+  }
   const on = () => {
     switch (r.freq) {
       case 'DAILY':
         return ''
       case 'WEEKLY':
-        if (r.days.length === 5 && Math.max(...r.days) === 4) return text.weekdays
-        return text.onDays(list((r.days.length ? [...r.days].sort() : [weekdayOf(first)]).map((d) => weekdayName(d))))
+        if (daySet(r.days) === 'weekday') return text.weekdays
+        return text.onDays(list((r.days.length ? r.days : [weekdayOf(first)]).map((d) => weekdayName(d))))
       case 'MONTHLY':
-        return r.monthly === 'weekday' ? text.onNth(r.nth ?? nthWeekday(first), weekdayName(r.days[0] ?? weekdayOf(first))) : text.onMonthDay(dateFrom(first).day)
-      case 'YEARLY':
-        return text.onYearDay(day(first, { day: 'numeric', month: 'long' }))
+        return r.by === 'weekday' ? nth() : text.onMonthDays(r.monthDays.length ? r.monthDays : [date.day], list)
+      case 'YEARLY': {
+        if (r.by === 'date' && (!r.months.length || r.months.join() === String(date.month))) return text.onYearDay(day(first, { day: 'numeric', month: 'long' }))
+        return `${text.inMonths(list((r.months.length ? r.months : [date.month]).map((m) => monthName(m))))} ${r.by === 'weekday' ? nth() : text.onMonthDays([date.day], list)}`
+      }
     }
   }
   return text.sentence(r.interval === 1 ? unit.each : unit.many(r.interval), on(), r.count ? `, ${text.times(r.count)}` : r.until ? text.until(mediumDay(dayFrom(r.until))) : '').replace(' ,', ',')

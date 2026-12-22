@@ -14,6 +14,8 @@ const EPOCH = Temporal.PlainDate.from('1970-01-01')
 /** Asked for thousands of times, so without a Temporal object for each. */
 export const dayFrom = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000
 export const dateFrom = (day: number) => EPOCH.add({ days: day })
+/** The first day that a partly known date can mean: "2026" is "2026-01-01". */
+export const wholeDate = (iso: string) => `${iso.slice(0, 10)}${'-01-01'.slice(iso.slice(0, 10).length - 4)}`.slice(0, 10)
 export const isoDay = (day: number) => dateFrom(day).toString()
 
 /** "2026-12-24T19:00" in minutes; a date alone is its first minute. */

@@ -24,18 +24,23 @@ function MiniDay({ children, className, ...props }: React.ComponentProps<typeof 
       {...props}
       className={cn(
         className,
-        'rounded-full transition-colors duration-300',
-        shown && !range && (today ? 'bg-red-500 text-white hover:bg-red-500 hover:text-white' : 'bg-foreground text-background hover:bg-foreground hover:text-background dark:hover:text-background'),
-        range && 'rounded-none bg-muted',
-        first && 'rounded-l-full',
-        last && 'rounded-r-full',
-        today && (!shown || range) && 'font-semibold text-red-500',
+        // the frame of the focus only for the keyboard, and round like the day
+        'isolate rounded-full border-0 text-[15px] transition-colors duration-300 group-data-[focused=true]/day:ring-0 group-data-[focused=true]/day:focus-visible:ring-2 group-data-[focused=true]/day:focus-visible:ring-ring',
+        // today is always a red circle; the day one looks at is a black one
+        today && 'bg-red-500 font-semibold text-white hover:bg-red-500 hover:text-white dark:hover:bg-red-500',
+        shown && !today && 'bg-foreground font-semibold text-background hover:bg-foreground hover:text-background dark:hover:bg-foreground dark:hover:text-background',
+        // several days lie on one band, from edge to edge
+        range && "before:absolute before:inset-x-0 before:inset-y-0.5 before:-z-10 before:bg-foreground/8 before:content-['']",
+        range && today && 'bg-transparent hover:bg-transparent dark:hover:bg-transparent',
+        first && 'before:rounded-l-full',
+        last && 'before:rounded-r-full',
       )}
     >
+      {range && today && <span aria-hidden className="absolute inset-0.5 -z-10 m-auto aspect-square h-[calc(100%-0.25rem)] rounded-full bg-red-500 opacity-100!" />}
       {children}
       <span className="absolute bottom-1 flex gap-px opacity-100!">
         {colors.map((color) => (
-          <CalendarDot key={color} color={color} className="size-1 border-0" />
+          <CalendarDot key={color} color={today || (shown && !range) ? 'currentColor' : color} className="size-1 border-0" />
         ))}
       </span>
     </CalendarDayButton>

@@ -22,6 +22,10 @@ export type SidePanelProps = {
   children: ReactNode
 }
 
+/** How much of the window the sheet covers when it opens. */
+// eslint-disable-next-line react/only-export-components
+export const SHEET = 0.55
+
 const round = 'flex size-11 shrink-0 items-center justify-center rounded-full bg-black/5 transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15'
 
 function Pages({ title, onBack, onClose, action, page, depth = 0, children }: SidePanelProps) {
@@ -71,7 +75,7 @@ function Pages({ title, onBack, onClose, action, page, depth = 0, children }: Si
 /** What is open stands beside or above the calendar, never instead of it. */
 export function SidePanel(props: SidePanelProps) {
   const { open, onClose, sheet } = props
-  const [snap, setSnap] = useState<number | string | null>(0.55)
+  const [snap, setSnap] = useState<number | string | null>(SHEET)
   // the last content stays while the panel leaves
   const [kept, setKept] = useState(props)
   if (open && kept !== props) setKept(props)
@@ -99,4 +103,4 @@ export function SidePanel(props: SidePanelProps) {
     </AnimatePresence>
   )
 }
-const SNAPS = [0.55, 1]
+const SNAPS = [SHEET, 1]

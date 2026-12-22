@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { AgendaView } from '@/components/calendar/agenda-view'
 import { ApproxSelect } from '@/components/calendar/approx-select'
 import { CalendarPicker } from '@/components/calendar/calendar-picker'
+import { DateFields } from '@/components/calendar/date-fields'
 import { DateNav, DateTitle } from '@/components/calendar/date-nav'
 import { DayExcerpt } from '@/components/calendar/day-excerpt'
 import { DaysView } from '@/components/calendar/days-view'
@@ -13,6 +14,7 @@ import { GuestList } from '@/components/calendar/guest-list'
 import { expand } from '@/components/calendar/lib/recurrence'
 import { DAY } from '@/components/calendar/lib/time'
 import type { CalendarEvent } from '@/components/calendar/lib/types'
+import { NoteCard } from '@/components/calendar/note-card'
 import { MonthView } from '@/components/calendar/month-view'
 import { PhaseList } from '@/components/calendar/phase-list'
 import { PlaceCard } from '@/components/calendar/place-card'
@@ -27,6 +29,7 @@ import { ViewSwitch, type CalendarView } from '@/components/calendar/view-switch
 import { WhenField } from '@/components/calendar/when-field'
 import { Group } from '@/components/Grouped'
 import { Button } from '@/components/ui/button'
+import { DemoMap } from './demo-map'
 import { EVENTS, PEOPLE, SOURCES, TODAY } from './data'
 import { Case, Frame, Row, type Specimen } from './specimen-parts'
 
@@ -101,9 +104,22 @@ function When() {
   const [draft, change] = useDraft('dinner')
   return <Ground><Group><WhenField event={draft} color={source('dinner')?.color} onChange={change} /></Group></Ground>
 }
+function Fields() {
+  const [value, setValue] = useState('2026-12-24')
+  return <Row><Case name="Day"><DateFields label="Date" value={value} onChange={setValue} /></Case><Partial start="2019-04" name="Month" /><Partial start="2019" name="Year" /></Row>
+}
+function Partial({ start, name }: { start: string; name: string }) {
+  const [value, setValue] = useState(start)
+  return <Case name={name}><DateFields label="Date" value={value} onChange={setValue} /></Case>
+}
+function Note() {
+  const [text, setText] = useState('Bring the folding chairs and the long table.\nThe key is with the neighbours on the second floor.\n\nMusic until eleven, afterwards inside.\nLeyla makes the soup, everybody else brings something for the grill.\nDogs are welcome.\nParking behind the hall.')
+  return <Ground><Group title="Notes"><NoteCard text={text} about="Garden day" onChange={setText} /></Group></Ground>
+}
 function Approx() {
   const [value, setValue] = useState<string | undefined>('+2h/-1h')
-  return <ApproxSelect value={value} onChange={setValue} color={SOURCES[1].color} />
+  const [end, setEnd] = useState<string | undefined>('+3d')
+  return <Row><Case name="Start"><ApproxSelect value={value} onChange={setValue} color={SOURCES[1].color} /></Case><Case name="End, only a day"><ApproxSelect value={end} onChange={setEnd} end timeless /></Case></Row>
 }
 function RepeatChoice() {
   const [draft, change] = useDraft('volley')
@@ -120,7 +136,7 @@ function Guests() {
 function Panels() {
   const [open, setOpen] = useState<'card' | 'sheet' | undefined>('card')
   const o = next(event('dinner'))
-  const content = <EventDetail o={o} source={source('dinner')} />
+  const content = <EventDetail o={o} source={source('dinner')} map={<DemoMap name="dinner" />} />
   return (
     <>
       <Row>
@@ -140,7 +156,7 @@ function Form() {
 }
 function Detail({ id }: { id: string }) {
   const o = useMemo(() => next(event(id)), [id])
-  return <Ground><EventDetail o={o} source={source(id)} /></Ground>
+  return <Ground><EventDetail o={o} source={source(id)} map={<DemoMap name={id} />} /></Ground>
 }
 const withPhases = EVENTS.find((e) => e.phases?.length)
 
@@ -154,8 +170,8 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   { nr: 40, name: 'Stepper', file: 'stepper', Demo: Steps },
 ]
 export const EVENT_SPECIMENS: Specimen[] = [
-  { nr: 28, name: 'Event header', file: 'event-header', Demo: () => <div className="grid gap-6"><EventHeader o={next(event('dinner'))} /><EventHeader o={next(event('volley'))} /></div> },
-  { nr: 29, name: 'Place card', file: 'place-card', Demo: () => <Ground><Group><PlaceCard place={event('dinner').place!} /></Group></Ground> },
+  { nr: 28, name: 'Event header', file: 'event-header', Demo: () => <div className="grid gap-3"><Ground><EventHeader o={next(event('dinner'))} /></Ground><Ground><EventHeader o={next(event('volley'))} /></Ground></div> },
+  { nr: 29, name: 'Place card', file: 'place-card', Demo: () => <Ground><Group><PlaceCard place={event('volley').place!} map={<DemoMap name="volley" />} /></Group><Group><PlaceCard place={{ name: 'Weimar' }} /></Group></Ground> },
   { nr: 30, name: 'Day excerpt', file: 'day-excerpt', Demo: () => <Ground><Group><DayExcerpt o={next(event('dinner'))} /></Group></Ground> },
   { nr: 31, name: 'Setting row', file: 'setting-row', base: ['Switch', 'Dropdown menu'], Demo: Settings },
   { nr: 32, name: 'When field', file: 'when-field', base: ['Calendar', 'Switch'], Demo: When },
@@ -164,6 +180,8 @@ export const EVENT_SPECIMENS: Specimen[] = [
   { nr: 35, name: 'Repeat editor', file: 'repeat-editor', Demo: RepeatFull },
   { nr: 36, name: 'Guest list', file: 'guest-list', base: ['Avatar'], Demo: Guests },
   { nr: 41, name: 'Phase list', file: 'phase-list', Demo: () => <Ground><Group>{withPhases && <PhaseList phases={withPhases.phases!} color={source(withPhases.id)!.color} />}</Group></Ground> },
+  { nr: 48, name: 'Date fields', file: 'date-fields', base: ['Popover', 'Calendar'], Demo: Fields },
+  { nr: 49, name: 'Note card', file: 'note-card', base: ['Dialog'], Demo: Note },
   { nr: 42, name: 'Event detail', file: 'event-detail', Demo: () => <Detail id="volley" /> },
   { nr: 43, name: 'Event form', file: 'event-form', Demo: Form },
 ]

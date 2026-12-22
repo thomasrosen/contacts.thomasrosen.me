@@ -7,8 +7,6 @@ export type CalendarPerson = { id: string; name: string; image?: string; status?
 
 export type CalendarPlace = { name: string; address?: string; lat?: number; lon?: number }
 
-export type EventIconName = 'birthday' | 'holiday' | 'party' | 'travel' | 'food' | 'work' | 'sport' | 'music' | 'health' | 'home' | 'star'
-
 /** A part of a longer event, e.g. the stages of a journey or the jobs at one company. */
 export type EventPhase = { title: string; start: string; end?: string }
 
@@ -25,7 +23,6 @@ export type CalendarEvent = {
   /** How inexact start and end are: "+2h/-1h", "+1/-1" (years), "+3m" (months). */
   startApprox?: string
   endApprox?: string
-  icon?: EventIconName
   /** Not certain yet, or the person said no. */
   status?: 'tentative' | 'declined'
   place?: CalendarPlace

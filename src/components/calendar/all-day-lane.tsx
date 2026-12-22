@@ -21,8 +21,8 @@ export function AllDayLane({ bars, first, width, max, selected, now, sticky, onO
   const rows = Math.max(0, ...bars.map((b) => b.lane + 1))
   // the last row holds the numbers when not everything fits
   const shown = rows > max ? max - 1 : rows
-  const hidden = new Map<number, string[]>()
-  if (rows > max) for (const b of bars) if (b.lane >= shown) for (let d = b.first; d <= b.last; d++) hidden.set(d, [...(hidden.get(d) ?? []), b.o.color])
+  const hidden = new Map<number, number>()
+  if (rows > max) for (const b of bars) if (b.lane >= shown) for (let d = b.first; d <= b.last; d++) hidden.set(d, (hidden.get(d) ?? 0) + 1)
   return (
     <div data-slot="all-day-lane" className={cn('relative', className)} style={style}>
       {bars
@@ -32,8 +32,8 @@ export function AllDayLane({ bars, first, width, max, selected, now, sticky, onO
             <EventSpan o={b.o} before={b.before} after={b.after} selected={selected === b.o.key} past={b.o.end < now} sticky={sticky} className="h-[21px] text-xs" onClick={() => onOpen?.(b.o)} />
           </div>
         ))}
-      {[...hidden].map(([d, colors]) => (
-        <MoreCount key={d} colors={colors} onClick={onMore} className="absolute" style={{ top: shown * LANE, left: (d - first) * width + 1 }} />
+      {[...hidden].map(([d, count]) => (
+        <MoreCount key={d} count={count} onClick={onMore} className="absolute" style={{ top: shown * LANE, left: (d - first) * width + 1 }} />
       ))}
     </div>
   )

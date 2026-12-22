@@ -4,7 +4,7 @@ import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from 'r
 import { createRoot } from 'react-dom/client'
 import '../index.css'
 import '../components/calendar/calendar.css'
-import { AgendaView } from '@/components/calendar/agenda-view'
+import { AgendaView, type AgendaViewHandle } from '@/components/calendar/agenda-view'
 import { CalendarContext, type CalendarState } from '@/components/calendar/calendar-context'
 import { CalendarPicker } from '@/components/calendar/calendar-picker'
 import { DateNav, DateTitle } from '@/components/calendar/date-nav'
@@ -17,13 +17,14 @@ import { expand, OccurrenceIndex } from '@/components/calendar/lib/recurrence'
 import { addMonths, DAY, dayOf, HOUR, isoDay, isoMinutes, monthStart, weekStart } from '@/components/calendar/lib/time'
 import { timelineItem } from '@/components/calendar/lib/timeline'
 import type { CalendarEvent, Occurrence } from '@/components/calendar/lib/types'
+import { useFixedPage } from '@/components/calendar/lib/use-pinch'
 import { useSize } from '@/components/calendar/lib/use-size'
 import { MiniMonth } from '@/components/calendar/mini-month'
 import { MonthView } from '@/components/calendar/month-view'
 import { RepeatEditor } from '@/components/calendar/repeat-editor'
 import { SearchField } from '@/components/calendar/search-field'
 import { Segmented } from '@/components/calendar/segmented'
-import { SidePanel } from '@/components/calendar/side-panel'
+import { SHEET, SidePanel } from '@/components/calendar/side-panel'
 import { Timeline, type TimelineHandle } from '@/components/calendar/timeline'
 import { TimelineLegend } from '@/components/calendar/timeline-legend'
 import { TimelineZoom } from '@/components/calendar/timeline-zoom'
@@ -35,7 +36,8 @@ import { cn } from '@/lib/utils'
 import { AMOUNTS, eventsFor, lifeFor, type Amount } from './amounts'
 import { PEOPLE, SOURCES } from './data'
 import { useDemoEvents, useNow } from './demo-calendar'
-import { ERAS, GROUPS } from './life'
+import { DemoMap } from './demo-map'
+import { GROUPS } from './life'
 
 type Page = 'detail' | 'edit' | 'repeat' | 'calendars'
 /** What the panel shows. `start` tells the dates of a series apart. */
@@ -46,6 +48,8 @@ const TOP = 'calc(var(--edge-t) + 3.75rem)'
 
 function Playground() {
   const { t } = useI18n()
+  // zooming is for the calendar itself, never for the page around it
+  useFixedPage()
   const now = useNow(), today = dayOf(now)
   const compact = useCompact()
   const [amount, setAmount] = useState<Amount>('normal')
@@ -69,6 +73,8 @@ function Playground() {
   const occurrence = useMemo((): Occurrence | undefined => {
     if (!event) return undefined
     if (life.includes(event)) return timelineItem(event, GROUPS.find((g) => g.id === event.calendar), (today + 1) * DAY).occurrence
+    // without a day it has its place only on the timeline
+    if (event.start.length < 10) return timelineItem(event, SOURCES.find((s) => s.id === event.calendar), (today + 1) * DAY).occurrence
     const from = event.rrule && open?.start !== undefined ? open.start : -200 * 366 * DAY
     return expand([event], SOURCES, from, event.rrule ? Math.max(from, now) + 800 * DAY : 200 * 366 * DAY)[0]
   }, [event, life, open?.start, today, now])
@@ -78,8 +84,10 @@ function Playground() {
   const width = useRef<HTMLDivElement>(null)
   const { width: room } = useSize(width)
   const days = view === 'week' ? 7 : view === 'day' || view === 'list' ? 1 : Math.min(5, Math.max(2, Math.floor(room / 230)))
-  type Grid = { goTo: (day: number, smooth?: boolean) => void }
+  type Grid = { goTo: (day: number, smooth?: boolean) => void; zoom: (factor: number) => void }
   const grid = useRef<Grid>(null)
+  /** How far the views were zoomed; they come back like that. */
+  const zoomed = useRef<{ hour?: number; row?: number }>({})
   const chart = useRef<TimelineHandle>(null)
   const goTo = useCallback((d: number) => {
     setDay(d)
@@ -144,6 +152,7 @@ function Playground() {
         const id = move(o, by, longer)
         // the open event stays open, also as one of its own
         setOpen((x) => (x?.id === o.event.id ? { ...x, id, start: o.start + by } : x))
+        return id
       },
       create,
       openDay: (d) => show('day', d),
@@ -166,6 +175,7 @@ function Playground() {
       if (e.key === 'Escape' && open && !el.closest('[role=menu],[data-slot=popover-content]')) close()
       else if (el.closest('input,textarea,[role=menu],[role=dialog],[role=spinbutton]')) return
       else if (e.key === 't') goTo(today)
+      else if (view !== 'timeline' && view !== 'list' && (e.key === '+' || e.key === '=' || e.key === '-')) grid.current?.zoom(e.key === '-' ? 1 / 1.3 : 1.3)
       else if (e.key === 'ArrowLeft' && view !== 'timeline') step(-1)
       else if (e.key === 'ArrowRight' && view !== 'timeline') step(1)
       else return
@@ -180,7 +190,7 @@ function Playground() {
   /** What is left beside the panel. */
   const free = room - (open && !compact ? 428 : 0)
   const wide = free > 1000, narrow = room < 700
-  const bottom = compact ? 88 : 84
+  const bottom = compact ? (open ? innerHeight * SHEET : 88) : 84
   const calendars = (
     <>
       <CalendarPicker sources={SOURCES} hidden={hidden} onToggle={toggle} onAll={(all) => setHidden(all ? new Set() : new Set(SOURCES.map((s) => s.id)))} />
@@ -207,7 +217,7 @@ function Playground() {
       ) : page === 'repeat' ? (
         <RepeatEditor event={event} onChange={(rrule) => update(event.id, { rrule })} />
       ) : (
-        <EventDetail o={occurrence} source={(inLife ? GROUPS : SOURCES).find((s) => s.id === event.calendar)} />
+        <EventDetail o={occurrence} source={(inLife ? GROUPS : SOURCES).find((s) => s.id === event.calendar)} map={event.place && <DemoMap name={event.place.name} />} onNote={inLife ? undefined : (note) => update(event.id, { note: note || undefined })} />
       )
     ) : null
   const key = view === 'timeline' || view === 'list' || view === 'month' ? view : 'days'
@@ -231,13 +241,13 @@ function Playground() {
           <div className="absolute inset-0 pr-(--pane-r)">
             {/* keyed by kind: views of the same kind change in place */}
             <div key={key} className="h-full" style={view === 'list' ? undefined : { paddingTop: TOP }}>
-              {view === 'month' && <MonthView ref={grid} day={day} onMonth={onMonth} bottom={bottom} />}
-              {key === 'days' && <DaysView key={days} ref={grid} days={days} day={day} onDay={setDay} strip={view === 'day'} bottom={bottom} />}
-              {view === 'list' && <AgendaView ref={grid} day={day} onDay={setDay} query={query} top={68} bottom={bottom} />}
+              {view === 'month' && <MonthView ref={grid} day={day} onMonth={onMonth} row={zoomed.current.row} onRow={(px) => (zoomed.current.row = px)} bottom={bottom} />}
+              {key === 'days' && <DaysView key={days} ref={grid} days={days} day={day} onDay={setDay} strip={view === 'day'} hourHeight={zoomed.current.hour} onHourHeight={(px) => (zoomed.current.hour = px)} bottom={bottom} />}
+              {view === 'list' && <AgendaView ref={grid as React.Ref<AgendaViewHandle>} day={day} onDay={setDay} query={query} top={68} bottom={bottom} />}
               {view === 'timeline' && (
                 <div className="flex h-full flex-col">
                   <TimelineLegend groups={groups} hidden={hidden} onToggle={toggle} className="shrink-0 px-2 pb-1" />
-                  <Timeline ref={chart} items={life} groups={groups} hidden={hidden} eras={life.length ? ERAS : undefined} bottom={bottom} className="min-h-0 flex-1" />
+                  <Timeline ref={chart} items={life} groups={groups} hidden={hidden} bottom={bottom} className="min-h-0 flex-1" />
                 </div>
               )}
             </div>

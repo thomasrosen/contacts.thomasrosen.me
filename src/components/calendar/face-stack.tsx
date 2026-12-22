@@ -24,7 +24,7 @@ export function FaceStack({ people, max = 4, size = 24, className }: { people: C
         <Face key={p.id} person={p} size={size} className={cn('ring-2 ring-background transition-[margin] duration-300 ease-(--cal-ease)', i && '-ml-1.5 group-hover/faces:ml-0.5')} />
       ))}
       {more > 0 && (
-        <span className="-ml-1.5 flex items-center justify-center rounded-full bg-muted font-medium text-muted-foreground tabular-nums ring-2 ring-background transition-[margin] duration-300 ease-(--cal-ease) group-hover/faces:ml-0.5" style={{ height: size, minWidth: size, fontSize: size * 0.4, padding: '0 0.4em' }}>
+        <span className="relative z-[1] -ml-1.5 flex items-center justify-center rounded-full bg-muted font-semibold text-foreground/75 tabular-nums ring-2 ring-background transition-[margin] duration-300 ease-(--cal-ease) group-hover/faces:ml-0.5" style={{ height: size, minWidth: size, fontSize: size * 0.4, padding: '0 0.4em' }}>
           +{more}
         </span>
       )}

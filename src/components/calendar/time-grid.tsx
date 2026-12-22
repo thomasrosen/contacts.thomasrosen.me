@@ -1,10 +1,11 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronDown } from 'lucide-react'
+import { animate } from 'motion/react'
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { cn } from '@/lib/utils'
 import { AllDayLane, LANE, useBars } from './all-day-lane'
 import { useCalendar } from './calendar-context'
-import { DayColumn } from './day-column'
+import { DayColumn, hours, hourVar, type GripMode } from './day-column'
 import { DayHeading } from './day-heading'
 import { EventBlock } from './event-block'
 import { HourAxis } from './hour-axis'
@@ -12,24 +13,35 @@ import { useI18n } from './lib/i18n'
 import { DAY, dayOf, HOUR, minuteOfDay, weekdayOf, weekStart } from './lib/time'
 import type { Occurrence } from './lib/types'
 import { useGlideTo } from './lib/use-glide-to'
-import { useDrag } from './lib/use-drag'
+import { useDrag, useStill } from './lib/use-drag'
+import { useEdgeScroll } from './lib/use-edge-scroll'
+import { useInSight } from './lib/use-in-sight'
+import { usePinch } from './lib/use-pinch'
 import { useSize } from './lib/use-size'
+import { calColor } from './lib/color'
 import { NowLine } from './now-line'
 
 /** Days that can be reached to both sides. */
 const REACH = 3660
 const AXIS = 52
-const SNAP = 15
+/** Minutes in which events are moved, and in which new ones are drawn. */
+const SNAP = 5, DRAW = 15
 const FOLDED = 3
+/** Height of an hour while nothing was zoomed, and the most it can become. */
+const HOUR_HEIGHT = 52, LARGEST = 320
 
-export type TimeGridHandle = { goTo: (day: number, smooth?: boolean) => void }
+export type TimeGridHandle = { goTo: (day: number, smooth?: boolean) => void; zoom: (factor: number) => void }
 
-type Carry = { o: Occurrence; mode: 'move' | 'resize'; by: number }
+/** An event that is being carried and the time it would get. */
+type Carry = { o: Occurrence; mode: GripMode; start: number; end: number }
+/** Where the pointer and the event were when it was picked up, and where the pointer is now. */
+type Hold = { x: number; y: number; toX: number; toY: number; top: number; left: number; box: DOMRect }
 
 /**
  * Days side by side with their hours. Scrolls through the days without an end and settles on whole
  * days (with seven: on whole weeks). `day` is where it starts; later `ref.goTo` moves it.
- * Events are carried to another time or day, or pulled longer.
+ * Events are carried to another time or day; the open one is made longer or shorter at its two dots.
+ * Zooming makes the hours taller, so more can be read, or shows the whole day at once.
  */
 export function TimeGrid({ className, ...props }: TimeGridProps & { className?: string }) {
   const frame = useRef<HTMLDivElement>(null)
@@ -42,12 +54,13 @@ export function TimeGrid({ className, ...props }: TimeGridProps & { className?: 
   )
 }
 
-export type TimeGridProps = { days: number; day: number; onDay?: (day: number) => void; headings?: boolean; hourHeight?: number; bottom?: number; ref?: Ref<TimeGridHandle> }
+export type TimeGridProps = { days: number; day: number; onDay?: (day: number) => void; headings?: boolean; /** Where zooming starts; `onHourHeight` tells what it became. */ hourHeight?: number; onHourHeight?: (px: number) => void; bottom?: number; ref?: Ref<TimeGridHandle> }
 
-function Grid({ width, days, day, onDay, headings = true, hourHeight = 52, bottom = 0, ref }: TimeGridProps & { width: number }) {
+function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = HOUR_HEIGHT, onHourHeight, bottom = 0, ref }: TimeGridProps & { width: number }) {
   const { index, now, selected, open, move, create, openDay } = useCalendar()
   const { t } = useI18n()
-  const scroller = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null), header = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null)
+  useStill(scroller)
   const week = days === 7
   const [base] = useState(() => weekStart(dayOf(now) - REACH))
   /** The day at the left edge. */
@@ -86,14 +99,43 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight = 52, botto
     },
     [width, base, week, glideTo],
   )
-  useImperativeHandle(ref, () => ({ goTo }), [goTo])
+
+  // ---------------------------------------------------------------- zooming
+  /** The height of an hour that the contents were chosen for; between two of them only a CSS variable changes. */
+  const [hourHeight, setHourHeight] = useState(initial)
+  const hour = useRef(initial)
+  const zoomTo = useCallback((to: number, y: number) => {
+    const el = scroller.current, top = header.current?.offsetHeight ?? 0
+    if (!el) return
+    const next = Math.min(LARGEST, Math.max((el.clientHeight - top) / 24, to))
+    // the time under the fingers stays under them
+    const at = (el.scrollTop + Math.max(0, y - top)) / hour.current
+    hour.current = next
+    el.style.setProperty('--hour', `${next}px`)
+    el.scrollTop = at * next - Math.max(0, y - top)
+    setHourHeight((h) => (Math.abs(Math.log(next / h)) > 0.12 ? next : h))
+  }, [])
+  const settleZoom = () => {
+    setHourHeight(hour.current)
+    onHourHeight?.(hour.current)
+  }
+  usePinch(scroller, { zoom: (factor, { y }) => zoomTo(hour.current * factor, y), end: settleZoom })
+  const zoom = (factor: number) => {
+    const from = hour.current, middle = (scroller.current?.clientHeight ?? 0) / 2
+    animate(0, 1, { duration: 0.35, ease: [0.22, 1, 0.36, 1], onUpdate: (t) => zoomTo(from * factor ** t, middle), onComplete: settleZoom })
+  }
+  useImperativeHandle(ref, () => ({ goTo, zoom }))
   // opened: a little before now, or the morning
   useLayoutEffect(() => {
+    // never so low that a day ends above the lower edge
+    zoomTo(hour.current, 0)
     const at = dayOf(now) >= day && dayOf(now) < day + days ? minuteOfDay(now) - 150 : 7.5 * HOUR
-    scroller.current?.scrollTo({ top: (Math.max(0, at) / HOUR) * hourHeight, behavior: 'instant' })
+    scroller.current?.scrollTo({ top: (Math.max(0, at) / HOUR) * hour.current, behavior: 'instant' })
     // only once, when it appears
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useInSight(scroller, selected, () => header.current?.offsetHeight ?? 0, bottom)
 
   const items = columns.getVirtualItems()
   const onScroll = () => {
@@ -116,58 +158,109 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight = 52, botto
 
   // ---------------------------------------------------------------- carrying events
   const [carry, setCarry] = useState<Carry | null>(null)
-  const snap = (min: number) => Math.round(min / SNAP) * SNAP
-  const drag = useDrag<{ o: Occurrence; mode: Carry['mode'] }>({
-    start: ({ o, mode }) => setCarry({ o, mode, by: 0 }),
-    move: ({ o, mode }, { x, y }) => {
-      const by = snap((y / hourHeight) * HOUR) + (mode === 'move' ? Math.round(x / width) * DAY : 0)
-      setCarry((c) => (c?.by === by ? c : { o, mode, by: mode === 'resize' ? Math.max(by, SNAP - (o.end - o.start)) : by }))
+  const [landed, setLanded] = useState<string>()
+  const hold = useRef<Hold | null>(null), target = useRef<Carry | null>(null), ghost = useRef<HTMLDivElement>(null)
+  const dayAt = (x: number, scrolled: number) => Math.floor((x - scroller.current!.getBoundingClientRect().left - AXIS + scrolled) / width)
+  /** Puts the event exactly where the pointer took it, and works out which time that means. */
+  const follow = () => {
+    const el = scroller.current, h = hold.current, c = target.current
+    if (!el || !h || !c) return
+    const { o, mode } = c, dy = h.toY - h.y, scrolled = el.scrollTop - h.top
+    const by = ((dy + scrolled) / hour.current) * HOUR
+    const near = (min: number) => Math.round(min / SNAP) * SNAP
+    let { start, end } = o
+    if (mode === 'move') {
+      const m = Math.max(0, Math.min(DAY - SNAP, near(minuteOfDay(o.start) + by)))
+      start = (dayOf(o.start) + dayAt(h.toX, el.scrollLeft) - dayAt(h.x, h.left)) * DAY + m
+      end = start + o.end - o.start
+    } else if (mode === 'end') end = Math.max(o.start + SNAP, near(o.end + by))
+    else start = Math.min(o.end - SNAP, near(o.start + by))
+    const g = ghost.current
+    if (g) {
+      const least = 14, { box } = h
+      const pull = mode === 'end' ? Math.max(least - box.height, dy + scrolled) : mode === 'start' ? Math.min(box.height - least, dy + scrolled) : 0
+      const x = box.left + (mode === 'move' ? h.toX - h.x : 0), y = mode === 'move' ? box.top + dy : box.top - scrolled + (mode === 'start' ? pull : 0)
+      g.style.transform = `translate(${x}px, ${y}px)`
+      g.style.width = `${box.width}px`
+      g.style.height = `${box.height + (mode === 'end' ? pull : mode === 'start' ? -pull : 0)}px`
+    }
+    if (start !== c.start || end !== c.end) {
+      target.current = { ...c, start, end }
+      setCarry(target.current)
+    }
+  }
+  const edge = useEdgeScroll(scroller, { onScroll: follow, onSide: (way) => hold.current && target.current?.mode === 'move' && goTo(settled.current + way * (week ? 7 : 1)), top: () => header.current?.offsetHeight ?? 0, left: AXIS, bottom })
+  const box = (start: number, end: number) => {
+    const d = dayOf(start)
+    return { left: (d - base) * width + 1, width: width - 3, top: hours(minuteOfDay(start)), height: `max(18px, calc(${hours(Math.min(end, (d + 1) * DAY) - start)} - 1px))` }
+  }
+  const drag = useDrag<{ o: Occurrence; mode: GripMode }>({
+    start: ({ o, mode }, e) => {
+      const el = scroller.current!, block = (e.target as HTMLElement).closest('[data-slot=event-block]') ?? (e.target as HTMLElement).closest('[data-slot=event-grip]')?.parentElement
+      if (!block) return
+      hold.current = { x: e.clientX, y: e.clientY, toX: e.clientX, toY: e.clientY, top: el.scrollTop, left: el.scrollLeft, box: block.getBoundingClientRect() }
+      target.current = { o, mode, start: o.start, end: o.end }
+      setLanded(undefined)
+      setCarry(target.current)
+    },
+    move: (_, __, e) => {
+      if (!hold.current) return
+      hold.current.toX = e.clientX
+      hold.current.toY = e.clientY
+      edge.at(e.clientX, e.clientY)
+      follow()
     },
     end: ({ o, mode }, e) => {
-      if (e && carry?.by) move?.(o, mode === 'move' ? carry.by : 0, mode === 'resize' ? carry.by : 0)
-      setCarry(null)
+      edge.stop()
+      const c = target.current, g = ghost.current, at = slot.current?.getBoundingClientRect()
+      hold.current = null
+      const done = () => {
+        if (e && c && (c.start !== o.start || c.end !== o.end)) setLanded(move?.(o, c.start - o.start, c.end - c.start - (o.end - o.start)) || o.key)
+        target.current = null
+        setCarry(null)
+      }
+      // it settles where it belongs; given up, it goes back
+      if (!g || !at || !e || matchMedia('(prefers-reduced-motion: reduce)').matches) return done()
+      const from = g.getBoundingClientRect(), width = mode === 'move' ? at.width : from.width, x = mode === 'move' ? at.left : from.left
+      g.animate([{ transform: g.style.transform, width: `${from.width}px`, height: `${from.height}px` }, { transform: `translate(${x}px, ${at.top}px)`, width: `${width}px`, height: `${at.height}px` }], { duration: 170, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }).finished.then(done, done)
     },
   })
-  const grip = useMemo(() => (move ? (o: Occurrence, mode: 'move' | 'resize') => drag({ o, mode }) : undefined), [move]) // eslint-disable-line react-hooks/exhaustive-deps
+  const slot = useRef<HTMLDivElement>(null)
+  // it is there with the first frame, exactly over the event that was picked up
+  useLayoutEffect(follow)
+  const grip = useMemo(() => (move ? (o: Occurrence, mode: GripMode) => drag({ o, mode }) : undefined), [move]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------- drawing a new event
   const [draft, setDraft] = useState<{ start: number; end: number } | null>(null)
   const timeAt = (e: { clientX: number; clientY: number }) => {
-    const el = scroller.current!, r = el.getBoundingClientRect()
-    const d = Math.floor((e.clientX - r.left - AXIS + el.scrollLeft) / width) + base
-    const y = e.clientY - body.current!.getBoundingClientRect().top
-    return d * DAY + Math.max(0, Math.min(DAY - SNAP, Math.floor(((y / hourHeight) * HOUR) / SNAP) * SNAP))
+    const d = dayAt(e.clientX, scroller.current!.scrollLeft) + base, y = e.clientY - body.current!.getBoundingClientRect().top
+    return d * DAY + Math.max(0, Math.min(DAY - DRAW, Math.floor(((y / hour.current) * HOUR) / DRAW) * DRAW))
   }
-  const body = useRef<HTMLDivElement>(null)
   const draw = useDrag<null>({
     start: (_, e) => {
       const s = timeAt(e)
       setDraft({ start: s, end: s + HOUR })
     },
-    move: (_, __, e) => setDraft((d) => d && { start: d.start, end: Math.max(d.start + SNAP, Math.min((dayOf(d.start) + 1) * DAY, dayOf(d.start) * DAY + minuteOfDay(timeAt(e)) + SNAP)) }),
+    move: (_, __, e) => setDraft((d) => d && { start: d.start, end: Math.max(d.start + DRAW, Math.min((dayOf(d.start) + 1) * DAY, dayOf(d.start) * DAY + minuteOfDay(timeAt(e)) + DRAW)) }),
     end: (_, e) => {
       if (e && draft) create?.(draft.start, draft.end)
       setDraft(null)
     },
   })
 
-  const ghost = carry && { start: carry.o.start + (carry.mode === 'move' ? carry.by : 0), end: carry.o.end + carry.by }
-  const box = (start: number, end: number) => {
-    const d = dayOf(start)
-    return { left: (d - base) * width + 1, width: width - 3, top: (minuteOfDay(start) / HOUR) * hourHeight, height: Math.max(18, ((Math.min(end, (d + 1) * DAY) - start) / HOUR) * hourHeight - 1) }
-  }
   const total = REACH * 2 * width
-  const nowTop = (minuteOfDay(now) / HOUR) * hourHeight
+  const nowTop = hours(minuteOfDay(now))
+  const mark = carry ? minuteOfDay(carry.mode === 'end' ? carry.end : carry.start) : draft ? minuteOfDay(draft.start) : undefined
 
   return (
     <div
       ref={scroller}
       onScroll={onScroll}
       className="cal-noscrollbar relative h-full snap-x snap-mandatory overflow-auto overscroll-contain"
-      style={{ scrollPaddingLeft: AXIS }}
+      style={{ ...hourVar(hourHeight), scrollPaddingLeft: AXIS, touchAction: 'pan-x pan-y' }}
     >
-      <div style={{ width: total + AXIS, paddingBottom: bottom }}>
-        <div className="sticky top-0 z-20 flex border-b bg-background">
+      <div className={cn(!selected && 'transition-[padding] duration-300 ease-(--cal-ease)')} style={{ width: total + AXIS, paddingBottom: bottom }}>
+        <div ref={header} data-fixed className={cn('sticky top-0 z-20 flex bg-background', (headings || rows > 0) && 'border-b')}>
           <div className="sticky left-0 z-10 flex shrink-0 flex-col justify-end bg-background" style={{ width: AXIS }}>
             {rows > 0 && (
               <button
@@ -194,7 +287,7 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight = 52, botto
         </div>
         <div className="flex">
           <div className="sticky left-0 z-10 shrink-0 bg-background" style={{ width: AXIS }}>
-            <HourAxis hourHeight={hourHeight} now={now} />
+            <HourAxis hourHeight={hourHeight} now={now} mark={mark} />
             <span className="absolute right-1 z-10 -translate-y-1/2" style={{ top: nowTop }}>
               <NowLine now={now} label />
             </span>
@@ -204,29 +297,31 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight = 52, botto
               const d = base + v.index
               return (
                 <div key={v.key} className={cn('absolute top-0 border-l border-foreground/8', (!week || weekdayOf(d) === 0) && 'snap-start', (week || days === 1) && 'snap-always')} style={{ left: v.start, width }} {...(create ? draw(null) : {})} onClick={(e) => (e.nativeEvent as PointerEvent).pointerType !== 'touch' && (e.target as HTMLElement).dataset.slot === 'day-column' && create?.(timeAt(e), timeAt(e) + HOUR)}>
-                  <Column day={d} hourHeight={hourHeight} carried={carry?.o.key} grip={grip} />
+                  <Column day={d} hourHeight={hourHeight} carried={carry?.o.key} landed={landed} grip={grip} />
                 </div>
               )
             })}
             <NowLine now={now} className="absolute left-0 w-full" style={{ top: nowTop }} />
-            {ghost && (
-              <div className="pointer-events-none absolute z-10 transition-[left,top,height] duration-150 ease-out" style={box(ghost.start, ghost.end)}>
-                <EventBlock o={{ ...carry.o, ...ghost, fuzzyStart: { before: 0, after: 0 }, fuzzyEnd: { before: 0, after: 0 } }} height={box(ghost.start, ghost.end).height} selected dragging data-morph={undefined} />
-              </div>
-            )}
-            {draft && <div className="cal-pop pointer-events-none absolute z-10 rounded-lg border-2 border-dashed border-foreground/40 bg-foreground/5" style={box(draft.start, draft.end)} />}
+            {/* where it will be once it is let go */}
+            {carry && <div ref={slot} className="pointer-events-none absolute z-[5] rounded-[4px] bg-(--cal)/12 ring-1 ring-(--cal)/60 ring-inset" style={{ ...calColor(carry.o.color), ...box(carry.start, carry.end) }} />}
+            {draft && <div className="cal-pop pointer-events-none absolute z-10 rounded-[4px] border border-dashed border-foreground/50 bg-foreground/5" style={box(draft.start, draft.end)} />}
           </div>
         </div>
       </div>
+      {carry && (
+        <div ref={ghost} className="pointer-events-none fixed top-0 left-0 z-50">
+          <EventBlock o={{ ...carry.o, start: carry.start, end: carry.end }} room={((carry.end - carry.start) / HOUR) * hourHeight} selected lifted={carry.mode === 'move'} data-morph={undefined} />
+        </div>
+      )}
     </div>
   )
 }
 
 /** One day with what the index knows of it. */
-function Column({ day, hourHeight, carried, grip }: { day: number; hourHeight: number; carried?: string; grip?: (o: Occurrence, mode: 'move' | 'resize') => object }) {
+function Column({ day, hourHeight, carried, landed, grip }: { day: number; hourHeight: number; carried?: string; landed?: string; grip?: (o: Occurrence, mode: GripMode) => object }) {
   const { index, now, selected, open } = useCalendar()
   const list = useMemo(() => index.days(day), [index, day])
   // only the open event of this day, so the other columns don't draw again
   const mine = (key?: string) => (key && list.some((o) => o.key === key) ? key : undefined)
-  return <DayColumn day={day} list={list} hourHeight={hourHeight} now={now} selected={mine(selected)} carried={mine(carried)} onOpen={open} grip={grip} />
+  return <DayColumn day={day} list={list} hourHeight={hourHeight} now={now} selected={mine(selected)} carried={mine(carried)} landed={mine(landed)} onOpen={open} grip={grip} />
 }
