@@ -125,6 +125,10 @@
   color-scheme: light dark; --list-w: 24.5rem;
   /* lines of the family tree: opaque, so overlapping ones don't get darker */
   --tree-line: color-mix(in oklab, var(--foreground) 48%, var(--background));
+  /* org chart: grey behind white cards, quiet lines */
+  --chart-ground: color-mix(in oklab, var(--foreground) 7%, var(--background));
+  --chart-line: color-mix(in oklab, var(--foreground) 26%, var(--background));
+  --chart-loose: color-mix(in oklab, var(--foreground) 45%, var(--background));
 }
 
 @layer base {
@@ -335,4 +339,26 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   position: absolute; left: calc(-1 * var(--acc, 0px)); top: calc(-1 * var(--acc, 0px));
   width: calc(2 * var(--acc, 0px)); height: calc(2 * var(--acc, 0px)); border-radius: 50%;
   background: rgba(10, 132, 255, 0.15);
+}
+
+/* "Mich finden" in the org chart: a frame that lights up once */
+.find-flash {
+  box-shadow:
+    0 0 0 var(--find-width, 4px) #ff2d55,
+    0 0 0 calc(var(--find-width, 4px) * 1.75) #fff;
+  animation: find-flash 2s ease-out 0.35s both;
+}
+@keyframes find-flash {
+  0% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+  15%,
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
 }

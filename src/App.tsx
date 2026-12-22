@@ -581,7 +581,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 <FamilyTree />
               </div>
             ) : mainView === 'orgs' ? (
-              <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
+              <div className="absolute inset-0 bg-(--chart-ground) pl-(--pane-l)">
                 <OrgChart />
               </div>
             ) : (
