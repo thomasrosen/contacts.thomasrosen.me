@@ -303,7 +303,8 @@ function AddressPreview({ parts, from, children }: { parts: AddressParts; from: 
   )
 }
 
-export function AddressRow({ thingId, thing, def, propId, prop, removable, autoFocus }: { thingId: string; thing: YThing; def: FieldDef; propId: string; prop: YProp; removable: boolean; autoFocus?: boolean }) {
+/** place: the place of an event – only where it is, without a label and a period of its own */
+export function AddressRow({ thingId, thing, def, propId, prop, removable, autoFocus, place: placeOnly = false }: { thingId: string; thing: YThing; def: FieldDef; propId: string; prop: YProp; removable: boolean; autoFocus?: boolean; place?: boolean }) {
   const { doc, user, select, accessKey } = useApp()
   const text = propValue(prop)
   const parts = partsOf(prop)
@@ -408,8 +409,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
           {/* like Apple Contacts: the label above the address, all in one size */}
           <div className="relative min-w-0 flex-1 text-sm leading-snug">
             <FieldPeople field={propId} />
-            <div className="flex items-center gap-2">
-              <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="min-w-0 flex-1" inputClassName="py-0 text-sm leading-snug font-medium" />
+            <div className={cn('flex items-center gap-2', placeOnly && 'absolute top-0 right-0 rounded-sm bg-background')}>
+              {!placeOnly && <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="min-w-0 flex-1" inputClassName="py-0 text-sm leading-snug font-medium" />}
               {full && (
                 <DropdownMenu>
                   <DropdownMenuTrigger className={cn(iconClass, 'max-lg:hidden data-popup-open:opacity-100')} title="In Karten-App öffnen">
@@ -530,7 +531,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       <div className="flex items-start gap-2">
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
         {/* wide enough for "Geschäftsstelle" */}
-        <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="mt-0.5 w-40 shrink-0" />
+        {!placeOnly && <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="mt-0.5 w-40 shrink-0" />}
         <span className="flex-1" />
         {commentButton()}
         <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
@@ -550,11 +551,13 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
           {visibleMore.map((k) => place(k, k === 'extended' ? 'col-span-2' : undefined, k === 'county' || k === 'region' || k === 'extended' ? '' : get('locality')))}
         </div>
       )}
-      <div className="mt-1 grid gap-1">
-        <DateRow label="Von" value={start} placeholder="JJJJ" onChange={(v) => set('start', v)} comment={get(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} approx={get(approxKey('start'))} onApprox={(v) => set(approxKey('start'), v)} />
-        <DateRow label="Bis" value={end} placeholder={start ? 'heute' : 'JJJJ'} onChange={(v) => set('end', v)} comment={get(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} approx={get(approxKey('end'))} onApprox={(v) => set(approxKey('end'), v)} />
-        {period && <p className="pl-10 text-xs text-muted-foreground">{period}</p>}
-      </div>
+      {!placeOnly && (
+        <div className="mt-1 grid gap-1">
+          <DateRow label="Von" value={start} placeholder="JJJJ" onChange={(v) => set('start', v)} comment={get(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} approx={get(approxKey('start'))} onApprox={(v) => set(approxKey('start'), v)} />
+          <DateRow label="Bis" value={end} placeholder={start ? 'heute' : 'JJJJ'} onChange={(v) => set('end', v)} comment={get(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} approx={get(approxKey('end'))} onApprox={(v) => set(approxKey('end'), v)} />
+          {period && <p className="pl-10 text-xs text-muted-foreground">{period}</p>}
+        </div>
+      )}
       <div className="flex items-center gap-2">
         {hidden.length > 0 && (
           <DropdownMenu>

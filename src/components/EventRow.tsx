@@ -1,0 +1,102 @@
+import { useState } from 'react'
+import { useApp } from '@/context'
+import { createEvent, eventPeople, eventPlace, eventsOf, mainEventOf, splitWhen, subEvents, whenText, weekday, type EventInfo, type EventRole } from '@/model/events'
+import { displayName, getThing, kindOf, val } from '@/model/ops'
+import { parseDateParts } from '@/model/period'
+import { KIND } from '@/model/schema'
+import { cn } from '@/lib/utils'
+import { AddRow, addRowClass, Group } from './Grouped'
+import { PartsTimeline } from './SubEvents'
+import { ThingAvatar } from './ThingAvatar'
+
+/** How many of the guests are shown with their picture. */
+const FACES = 6
+const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
+
+/** The day as a small calendar leaf: weekday, day, month; what is not known is left out. */
+export function DateTile({ event, size = 44 }: { event: EventInfo; size?: number }) {
+  const p = parseDateParts(splitWhen(event.start || event.end).date)
+  const top = weekday(p).replace('.', '') || (p.m ? MONTHS[p.m - 1] : '')
+  const [main, below] = p.d ? [p.d, MONTHS[p.m! - 1]] : [p.y ?? '?', '']
+  return (
+    <span className="flex shrink-0 flex-col items-center justify-center rounded-xl bg-muted leading-none" style={{ width: size, height: size, fontSize: size / 44 }} aria-hidden>
+      {top && <span className="text-[9em] font-semibold text-red-500 uppercase">{top}</span>}
+      <span className={cn('font-semibold tabular-nums', p.d ? 'text-[17em]' : 'text-[13em]')}>{main}</span>
+      {below && <span className="text-[9em] text-muted-foreground">{below}</span>}
+    </span>
+  )
+}
+
+/** An event in a list: day, name, when and where, and (with `people`) who was there; `parts`: with its parts under it. */
+export function EventRow({ event, roles, people, parts }: { event: EventInfo; roles?: EventRole[]; people?: boolean; parts?: boolean }) {
+  const { doc, select, selection } = useApp()
+  const open = selection.kind === 'event' && selection.id === event.id
+  const hosts = eventPeople(doc, event.t, 'host'), guests = eventPeople(doc, event.t, 'guest')
+  const hostNames = hosts.map((h) => displayName(getThing(doc, h.id))).join(', ')
+  const main = mainEventOf(doc, event)
+  const subs = parts ? subEvents(doc, event.id) : []
+  const lines = [
+    whenText(event) || 'Noch kein Datum',
+    main && `Teil von ${main.title}`,
+    [eventPlace(event.t), roles?.includes('host') ? 'als Veranstalter' : hostNames && `von ${hostNames}`].filter(Boolean).join(' · '),
+  ].filter((l) => !!l)
+  // people by their first name, as they are called
+  const names = guests.map((g) => {
+    const t = getThing(doc, g.id)
+    return (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
+  })
+  const row = (
+    <button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', open && 'bg-primary/5')} aria-current={open || undefined} onClick={() => select({ kind: 'event', id: event.id })}>
+      <DateTile event={event} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{event.title}</span>
+        {lines.map((l) => (
+          <span key={l} className="block truncate text-xs text-muted-foreground">
+            {l}
+          </span>
+        ))}
+        {people && guests.length > 0 && (
+          <span className="mt-1.5 flex items-center" title={names.join(', ')}>
+            <span className="flex shrink-0 -space-x-1.5">
+              {guests.slice(0, FACES).map((g) => (
+                <ThingAvatar key={g.id} thing={getThing(doc, g.id)} size={24} className="ring-2 ring-background" />
+              ))}
+            </span>
+            <span className="ml-2 min-w-0 truncate text-xs text-muted-foreground">{names.join(', ')}</span>
+          </span>
+        )}
+      </span>
+    </button>
+  )
+  if (!subs.length) return row
+  return (
+    <div>
+      {row}
+      <PartsTimeline main={event} parts={subs} compact />
+    </div>
+  )
+}
+
+/** How many of a person's events are listed until all are asked for. */
+const FIRST = 5
+
+/** The events of a person or an organisation. `role`: what it is in one that is added here. */
+export function EventsGroup({ id, role }: { id: string; role: EventRole }) {
+  const { doc, user, select } = useApp()
+  const [all, setAll] = useState(false)
+  const events = eventsOf(doc, id)
+  const shown = all ? events : events.slice(0, FIRST)
+  return (
+    <Group title={`Termine (${events.length})`}>
+      {shown.map(({ event, roles }) => (
+        <EventRow key={event.id} event={event} roles={roles} />
+      ))}
+      {shown.length < events.length && (
+        <button className={cn(addRowClass, 'text-primary')} onClick={() => setAll(true)}>
+          Alle {events.length} anzeigen
+        </button>
+      )}
+      <AddRow label="Termin hinzufügen" onClick={() => select({ kind: 'event', id: createEvent(doc, user, { id, role }) })} />
+    </Group>
+  )
+}

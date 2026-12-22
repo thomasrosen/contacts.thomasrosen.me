@@ -25,6 +25,9 @@ import {
   softDeleteThing,
   val,
   type Link,
+  addDetail,
+  detailOf,
+  detailVal,
 } from '@/model/ops'
 import { KIND, type YProp } from '@/model/schema'
 import { CategoryPicker } from './Categories'
@@ -78,11 +81,14 @@ function applyDraft(doc: Y.Doc, user: string, draft: Y.Doc, templateId: string, 
       }
       for (const l of orgLinks) {
         const org = orgIn(l.from === templateId ? l.to : l.from)
-        const details = LINK_KEYS.map((k) => val(l.t, k))
-        const same = linksBetween(doc, id, org).some((x) => x.category === l.category && LINK_KEYS.every((k, i) => val(x.t, k) === details[i]))
+        const details = LINK_KEYS.map((k) => detailVal(l.t, k))
+        const same = linksBetween(doc, id, org).some((x) => x.category === l.category && LINK_KEYS.every((k, i) => detailVal(x.t, k) === details[i]))
         if (same) continue
         const nt = getThing(doc, addLink(doc, user, id, org, l.category, dirRelative(l, templateId)))!
-        for (const k of LINK_KEYS) for (const [, p] of propsOf(l.t, k)) addProp(doc, user, nt, k, contentOf(p))
+        for (const k of LINK_KEYS) {
+          const p = detailOf(l.t, k)?.[1]
+          if (p) addDetail(doc, user, nt, k, contentOf(p))
+        }
         const note = val(l.t, 'note')
         if (note.trim()) setVal(doc, user, nt, 'note', note)
       }

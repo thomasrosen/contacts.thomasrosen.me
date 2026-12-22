@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
 import { matchesName } from '@/model/filter'
-import { addLink, connectAll, LINK_DETAIL_KEYS, displayName, findOrCreateOrg, getThing, linksBetween, fittingCategories, liveThings, val } from '@/model/ops'
+import { addLink, connectAll, LINK_DETAIL_KEYS, detailVal, displayName, findOrCreateOrg, getThing, linksBetween, fittingCategories, liveThings, val } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { KIND } from '@/model/schema'
 import { CategoryPicker } from './Categories'
@@ -29,7 +29,7 @@ export function OrgLinkDialog({ personId, open, onOpenChange, description }: { p
   const pick = (orgId: string) => {
     // an existing link with role or dates is an experience entry of its own: a second one means another role there
     const same = linksBetween(doc, personId, orgId).find((l) => l.category === category)
-    if (same && LINK_DETAIL_KEYS.some((k) => k !== 'note' && val(same.t, k))) addLink(doc, user, personId, orgId, category, 'ab')
+    if (same && LINK_DETAIL_KEYS.some((k) => k !== 'note' && detailVal(same.t, k))) addLink(doc, user, personId, orgId, category, 'ab')
     else connectAll(doc, user, [personId, orgId], category, 'ab')
     setQ('')
     onOpenChange(false)

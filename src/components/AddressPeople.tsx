@@ -1,15 +1,18 @@
 import { MapPin } from 'lucide-react'
-import { useApp } from '@/context'
+import { useApp, type Selection } from '@/context'
 import { addressPeriod, facetLabel, FACET_TITLE, type AddressParts, type AdrFacet } from '@/model/address'
 import { addressMatches, matchText, type AddressMatch } from '@/model/addressSearch'
 import { displayName, getThing, kindOf, personSubInfo, val } from '@/model/ops'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
+import { eventOf, newestFirst } from '@/model/events'
 import { KIND } from '@/model/schema'
+import { EventRow } from './EventRow'
 import { Group } from './Grouped'
 import { PlacePanel } from './PlacePanel'
 import { ThingAvatar } from './ThingAvatar'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { cn } from '@/lib/utils'
+import { selectionKey } from '@/state/ui'
 
 const lineClass = 'block truncate text-xs text-muted-foreground'
 
@@ -77,9 +80,12 @@ function byPerson(matches: AddressMatch[]) {
 export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: AddressParts; from?: string }) {
   const { doc, select, clickThing, history } = useApp()
   const { exact, text } = addressMatches(doc, facet, parts)
+  const there = addressMatches(doc, facet, parts, [KIND.event])
+  const events = [...new Map([...there.exact, ...there.text].map((m) => [m.id, eventOf(m.id, m.t)])).values()].sort(newestFirst)
   const fromThing = getThing(doc, from)
   const fromName = fromThing ? (kindOf(fromThing) === KIND.person && val(fromThing, 'givenName')) || displayName(fromThing) : ''
   const prev = history[history.length - 2]
+  const origin: Selection = kindOf(fromThing) === KIND.event ? { kind: 'event', id: from! } : { kind: 'things', ids: [from!] }
   const all = byPerson(exact)
   const isOrg = (ms: AddressMatch[]) => kindOf(ms[0].t) === KIND.org
   const people = all.filter((ms) => !isOrg(ms)), orgs = all.filter(isOrg)
@@ -94,8 +100,8 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
         <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{FACET_TITLE[facet]}</p>
         <h2 className="text-2xl font-semibold tracking-tight">{facetLabel(facet, parts)}</h2>
         {/* only when the sheet's back button does not already lead there */}
-        {fromThing && !(prev?.kind === 'things' && prev.ids.length === 1 && prev.ids[0] === from) && (
-          <button className="mt-1 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => select({ kind: 'things', ids: [from!] })}>
+        {fromThing && !(prev && selectionKey(prev) === selectionKey(origin)) && (
+          <button className="mt-1 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => select(origin)}>
             ← Zurück zu {fromName}
           </button>
         )}
@@ -108,12 +114,19 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
           ))}
         </Group>
       )}
-      {(people.length > 0 || !orgs.length) && (
+      {(people.length > 0 || (!orgs.length && !events.length)) && (
         <Group title={`${people.length} ${people.length === 1 ? 'Person' : 'Personen'}`}>
           {people.map((ms) => (
             <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
           ))}
           {!people.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">Niemand.</p>}
+        </Group>
+      )}
+      {events.length > 0 && (
+        <Group title={`${events.length} ${events.length === 1 ? 'Termin' : 'Termine'}`}>
+          {events.map((e) => (
+            <EventRow key={e.id} event={e} />
+          ))}
         </Group>
       )}
       {textOnly.length > 0 && (

@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { LEGAL_FORMS } from './legalForms'
-import { categoryOf, collator, displayName, getThing, isDepartment, kindOf, LINK_DETAIL_KEYS, linkEnded, linksOf, liveCategories, liveLinks, liveThings, setVal, val, type CategoryInfo, type Link } from './ops'
+import { categoryOf, collator, detailVal, displayName, getThing, isDepartment, kindOf, LINK_DETAIL_KEYS, linkEnded, linksOf, liveCategories, liveLinks, liveThings, setVal, val, type CategoryInfo, type Link } from './ops'
 import { orgOrder, orgStructure } from './orgTree'
 import { KIND } from './schema'
 
@@ -73,7 +73,7 @@ export function redundantOrgLinks(doc: Y.Doc): RedundantOrgLink[] {
   const out: RedundantOrgLink[] = []
   const { above } = orgStructure(doc)
   const gone = new Set<string>()
-  const plain = (l: Link) => LINK_DETAIL_KEYS.every((k) => !val(l.t, k).trim())
+  const plain = (l: Link) => LINK_DETAIL_KEYS.every((k) => !detailVal(l.t, k).trim())
   const same = (x: Link, y: Link) => {
     const ox = orgOrder(doc, x), oy = orgOrder(doc, y)
     if (ox || oy) return ox?.child === oy?.child && ox?.parent === oy?.parent

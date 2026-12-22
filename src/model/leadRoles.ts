@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { newProp, newThing, setProps } from './migrate'
-import { addProp, categoryFits, getThing, isDeleted, kindOf, LINK_DETAIL_KEYS, linkEnded, linkOf, liveCategories, liveThings, propsOf, propValue, removeProp, setVal, softDeleteThing, val, type Link } from './ops'
+import { addProp, categoryFits, detailVal, getThing, isDeleted, kindOf, LINK_DETAIL_KEYS, linkEnded, linkOf, liveCategories, liveThings, propsOf, propValue, removeProp, setVal, softDeleteThing, val, type Link } from './ops'
 import { isLeadRole } from './roles'
 import { getRoots, KIND, type YThing } from './schema'
 
@@ -69,7 +69,7 @@ export function convertLeadRoles(doc: Y.Doc) {
       const label = val(l.t, 'role').trim() || LEAD_ROLE.label
       mark(label)
       // "ist Mitglied von" and "leitet" side by side, the second one saying nothing more: one connection
-      const plain = LINK_DETAIL_KEYS.every((k) => k === 'role' || !val(l.t, k).trim())
+      const plain = LINK_DETAIL_KEYS.every((k) => k === 'role' || !detailVal(l.t, k).trim())
       const other = plain && all.find((x) => !gone.has(x.id) && x.from === l.from && x.to === l.to && x.dir === l.dir && !val(x.t, 'role').trim() && !linkEnded(x) && ongoing.some((c) => c.id === x.category))
       if (other) {
         if (propsOf(other.t, 'role').length) setVal(doc, USER, other.t, 'role', label)

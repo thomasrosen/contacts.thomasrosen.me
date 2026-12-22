@@ -15,10 +15,11 @@ export type Selection =
   | { kind: 'adr'; facet: AdrFacet; parts: AddressParts; from?: string }
   /** lang: everyone who speaks a language (tag; `custom`: a name typed in by hand), opened from `from` */
   | { kind: 'lang'; tag: string; custom?: string; from?: string }
+  | { kind: 'event'; id: string }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'graph' | 'map' | 'stats' | 'tree' | 'orgs'
+export type MainView = 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events'
 
 export type AppCtx = {
   doc: Y.Doc

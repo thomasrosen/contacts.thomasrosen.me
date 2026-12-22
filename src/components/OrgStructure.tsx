@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { orgKindInfo } from '@/model/legalForms'
-import { addLink, catSentence, categoryOf, collator, createThing, displayName, getThing, isDepartment, kindOf, linkApprox, linkEnded, linkPeriodKey, linksBetween, linksOf, liveCategories, propValue, sortByPeriod, val, type Link } from '@/model/ops'
+import { addLink, catSentence, categoryOf, collator, createThing, displayName, getThing, isDepartment, kindOf, linkApprox, linkEnded, linkPeriodKey, linksBetween, linksOf, liveCategories, propValue, sortByPeriod, val, type Link, dateVal } from '@/model/ops'
 import { orgCharts } from '@/model/orgChart'
 import { addPartOf, copyMembership, endOnDissolved, leadsOf, membershipIn, openAfterDissolved, orgOrder, orgsAbove, orgsBelow, orgStructure, parentMemberships } from '@/model/orgTree'
 import { comparePeriods, formatApproxDate, formatPeriod, parseApprox, parsePartialDate } from '@/model/period'
@@ -35,7 +35,7 @@ function OrgRow({ id, other, links }: { id: string; other: string; links: Link[]
           const order = orgOrder(doc, l)
           if (!order) return <LinkSummary key={l.id} l={l} id={id} />
           const role = val(l.t, 'role').trim()
-          const text = [role && (order.child === id ? `als ${role}` : role), formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
+          const text = [role && (order.child === id ? `als ${role}` : role), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
           return text ? (
             <span key={l.id} className="mt-0.5 block text-xs text-muted-foreground">
               {text}
@@ -181,7 +181,7 @@ export function ParentMemberships({ person, org }: { person: string; org: string
   const who = val(getThing(doc, person), 'givenName') || displayName(getThing(doc, person))
   const missing = parents.filter((p) => !p.l)
   const sentence = (x: Link, other: string) => catSentence(categoryOf(doc, x.category), linkEnded(x), who, displayName(getThing(doc, other)), (x.from === person) === (x.dir === 'ab') ? 'ab' : 'ba')
-  const period = formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l))
+  const period = formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))
   return (
     <Group title="Auch in der Organisation darüber?">
       {parents.map((p) =>

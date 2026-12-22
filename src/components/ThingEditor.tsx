@@ -47,6 +47,7 @@ import {
   val,
   whoName,
   type Link,
+  dateVal,
 } from '@/model/ops'
 import { addToOrg, isLead, orgSubInfo } from '@/model/orgTree'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
@@ -63,6 +64,7 @@ import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
 import { HistoryDialog } from './PersonDialogs'
 import { PhotoDropArea, usePhotoUpload } from './PhotoUpload'
 import { HeroPhoto, PhotoGallery } from './PhotoGallery'
+import { EventsGroup } from './EventRow'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
@@ -71,7 +73,7 @@ import { DissolvedRoles, OrgLinksGroup, ParentMemberships } from './OrgStructure
 import { OwnDates } from './OwnDates'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
-import { planFor, prepareImport, type ImportRequest } from '@/model/vcardImport'
+import { planFor, prepareImport, splitFullName, type ImportRequest } from '@/model/vcardImport'
 import { CardChooserDialog, VCardImportDialog } from './VCardImport'
 
 type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[][]; quickAdd: string[] }
@@ -145,12 +147,6 @@ export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: st
   )
 }
 
-/** "Max Mustermann" → first and last name; a single word becomes the first name. */
-const splitName = (name: string) => {
-  const [given, ...rest] = name.trim().split(/\s+/)
-  return [{ key: 'givenName', value: given }, ...(rest.length ? [{ key: 'familyName', value: rest.join(' ') }] : [])]
-}
-
 /**
  * Connections to people, shown like the contact list (avatar, name, category badges, role and
  * period). On a person only people are listed – organisations have their own list (Experience).
@@ -178,7 +174,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
         const ot = getThing(doc, other)
         const sub = personSubInfo(doc, other, ot)
         const open = () => select({ kind: 'pair', a: id, b: other })
-        const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: val(l.t, 'start'), end: val(l.t, 'end') }))) : ''
+        const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
         return (
           <div key={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
             <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">
@@ -219,7 +215,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
         onCreate={(name) => {
           // straight into the full editor of the new person, already connected; the banner there
           // sets the kind of connection and leads back here
-          const other = createThing(doc, user, KIND.person, splitName(name))
+          const other = createThing(doc, user, KIND.person, splitFullName(name))
           select({ kind: 'things', ids: [other], origin: { id, link: connect(other) } })
         }}
       />
@@ -474,6 +470,7 @@ export function ThingEditor({ id }: { id: string }) {
       {isOrg && <OrgLinksGroup id={id} adding={addingLoose === id} onAdded={() => setAddingLoose(null)} />}
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       <ConnectionsGroup id={id} thing={t} />
+      <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />
 
       <p className="px-6 text-center text-xs text-muted-foreground">
         Angelegt {fmtTime(t.get('createdAt'))} von {whoName(doc, t.get('createdBy'))}

@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import { countryName, partsOf } from './address'
 import { GENERATIONS, parseBirthday } from './dashboard'
 import { languageLabel } from './languages'
-import { kindOf, orgLinksOf, propsOf, propValue, val } from './ops'
+import { kindOf, orgLinksOf, propsOf, propValue, val, dateVal } from './ops'
 import { getRoots, KIND } from './schema'
 
 /**
@@ -76,7 +76,7 @@ export function traitAnchors(doc: Y.Doc, visible: Set<string>, enabled: Iterable
     if (kindOf(t) !== KIND.person) continue
     people++
     for (const x of orgLinksOf(doc, id)) {
-      const ended = !!val(x.l.t, 'end').trim()
+      const ended = !!dateVal(x.l.t, 'end').trim()
       if (ended) add('pastOrg', norm(x.name), x.name + ' (früher)', id)
       else if (!visible.has(x.orgId)) add('org', norm(x.name), x.name, id)
     }
@@ -137,7 +137,7 @@ export function graphAnchors(doc: Y.Doc, visible: Set<string>): GraphAnchor[] {
   for (const id of visible) {
     const t = things.get(id)
     if (kindOf(t) !== KIND.person) continue
-    for (const x of orgLinksOf(doc, id)) if (!val(x.l.t, 'end').trim() && !visible.has(x.orgId)) add('org:' + norm(x.name), x.name, ANCHOR_WEIGHT.org, id)
+    for (const x of orgLinksOf(doc, id)) if (!dateVal(x.l.t, 'end').trim() && !visible.has(x.orgId)) add('org:' + norm(x.name), x.name, ANCHOR_WEIGHT.org, id)
     const orgText = val(t, 'org').trim()
     if (orgText) add('org:' + norm(orgText), orgText, ANCHOR_WEIGHT.org, id)
     for (const [, p] of propsOf(t, 'adr')) {

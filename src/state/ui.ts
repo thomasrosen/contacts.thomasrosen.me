@@ -49,10 +49,16 @@ type Persisted = {
   orgCamera: OrgCam | null
 }
 
-export type UiState = Persisted & {
+/** only until the app is closed */
+type Session = {
+  /** what the events are searched for */
+  eventQuery: string
+}
+
+export type UiState = Persisted & Session & {
   /** the last move in the sheet: 1 forward, -1 back (only for its animation) */
   dir: 1 | -1
-  set: (p: Partial<Persisted>) => void
+  set: (p: Partial<Persisted & Session>) => void
   /** opens `s` in the sheet (a step forward); `none` closes it and forgets the way */
   navigate: (s: Selection) => void
   /** shows `s` in place of what is open, without a new step */
@@ -72,6 +78,8 @@ export function selectionKey(s: Selection): string {
       return `pair|${s.a}|${s.b}`
     case 'adr':
       return `adr|${s.facet}|${JSON.stringify(s.parts)}`
+    case 'event':
+      return 'event|' + s.id
     case 'lang':
       return `lang|${s.tag}|${s.custom ?? ''}`
   }
@@ -126,6 +134,7 @@ export const useUi = create<UiState>()(
     (set, get) => ({
       ...defaults,
       ...legacy(),
+      eventQuery: '',
       dir: 1,
       set: (p) => set(p),
       navigate: (s) => {

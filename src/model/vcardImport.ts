@@ -22,6 +22,8 @@ import {
   propValue,
   setVal,
   val,
+  detailVal,
+  setDetail,
 } from './ops'
 import { KIND, type Direction, type YThing } from './schema'
 import { resizePhoto, storePhoto } from './photos'
@@ -513,7 +515,8 @@ export const photoReplaces = (doc: Y.Doc, plan: Pick<Plan, 'card' | 'target'>) =
 
 export type Applied = { id: string; created: boolean; fields: number; links: number; photo?: { blob: Blob } }
 
-const splitFullName = (name: string) => {
+/** "Max Mustermann" → first and last name; a single word becomes the first name. */
+export const splitFullName = (name: string) => {
   const [given, ...rest] = name.trim().split(/\s+/)
   return [{ key: 'givenName', value: given }, ...(rest.length ? [{ key: 'familyName', value: rest.join(' ') }] : [])]
 }
@@ -586,7 +589,7 @@ function applyConns(doc: Y.Doc, user: string, id: string, conns: Conn[], byFileU
         links++
       }
       if (!link) continue
-      for (const k of ['role', 'start', 'end'] as const) if (c[k]?.trim() && !val(link.t, k).trim()) setVal(doc, user, link.t, k, c[k]!.trim())
+      for (const k of ['role', 'start', 'end'] as const) if (c[k]?.trim() && !detailVal(link.t, k).trim()) setDetail(doc, user, link.t, k, c[k]!.trim())
       if (c.note?.trim() && !val(link.t, 'note').trim()) setVal(doc, user, link.t, 'note', c.note.trim())
     }
   })

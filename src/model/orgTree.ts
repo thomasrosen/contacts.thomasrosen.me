@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { ORG_DATE_LABELS } from './fields'
 import { orgKindInfo } from './legalForms'
-import { addLink, categoryOf, collator, copyLinkDetails, dateWithLabel, defaultDir, displayName, fittingCategories, getThing, isDepartment, kindOf, linkEnded, linksBetween, linksOf, liveCategories, liveLinks, memoDoc, propsOf, propValue, setProp, setVal, sortByPeriod, val, type Link } from './ops'
+import { addLink, categoryOf, collator, copyLinkDetails, dateWithLabel, defaultDir, displayName, fittingCategories, getThing, isDepartment, kindOf, linkEnded, linksBetween, linksOf, liveCategories, liveLinks, memoDoc, propValue, setProp, sortByPeriod, val, type Link, dateOf, dateVal, setDate } from './ops'
 import { isLeadRole, orgRoles } from './roles'
 import { KIND, type YProp, type YThing } from './schema'
 
@@ -132,9 +132,9 @@ export function openAfterDissolved(doc: Y.Doc, org: string): { date: YProp; link
   if (!date || !day || !/^\d{4}/.test(day)) return null
   const links = linksOf(doc, org).flatMap((l) => {
     const person = personIn(doc, l)
-    const start = val(l.t, 'start').trim()
+    const start = dateVal(l.t, 'start').trim()
     // what somebody founded stays founded
-    return person && !val(l.t, 'end').trim() && l.category !== 'founded' && !(start && start.slice(0, day.length) > day) ? [{ l, person }] : []
+    return person && !dateVal(l.t, 'end').trim() && l.category !== 'founded' && !(start && start.slice(0, day.length) > day) ? [{ l, person }] : []
   })
   return links.length ? { date, links } : null
 }
@@ -143,9 +143,9 @@ export function openAfterDissolved(doc: Y.Doc, org: string): { date: YProp; link
 export function endOnDissolved(doc: Y.Doc, user: string, date: YProp, links: Link[]) {
   doc.transact(() => {
     for (const l of links) {
-      setVal(doc, user, l.t, 'end', propValue(date).trim())
+      setDate(doc, user, l.t, 'end', propValue(date).trim())
       const approx = String(date.get('approx') ?? '')
-      if (approx) setProp(doc, user, l.t, propsOf(l.t, 'end')[0][0], 'approx', approx)
+      if (approx) setProp(doc, user, l.t, dateOf(l.t, 'end')![0], 'approx', approx)
     }
   })
 }

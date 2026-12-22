@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import { parseBirthday } from './dashboard'
 import { guessKin, parentIn } from './kinship'
 import { isApprox } from './period'
-import { categoryOf, collator, displayName, getThing, kindOf, linkApprox, linkEnded, liveLinks, memoDoc, propsOf, propValue, val, type Link } from './ops'
+import { categoryOf, collator, displayName, getThing, kindOf, linkApprox, linkEnded, liveLinks, memoDoc, propsOf, propValue, val, type Link, dateVal } from './ops'
 import { KIND } from './schema'
 
 /*
@@ -38,7 +38,7 @@ export function shortCoupleLabel(label: string) {
   return s || label
 }
 
-const DEPS = { links: true, keys: ['categoryType', 'directed', 'reverse', 'label', 'labelPast', 'start', 'end', 'date', 'familyName', 'givenName'] }
+const DEPS = { links: true, keys: ['categoryType', 'directed', 'reverse', 'label', 'labelPast', 'date', 'familyName', 'givenName'] }
 
 type Kin = { parents: ParentEdge[]; siblings: [string, string][]; relatives: [string, string][]; couples: Couple[] }
 
@@ -92,7 +92,7 @@ function kinOf(doc: Y.Doc): Kin {
         const label = (ended && c.labelPast) || c.label
         // approximate dates (≈): the year, marked as roughly
         const ap = linkApprox(l)
-        const yStart = yearOf(val(l.t, 'start')), yEnd = yearOf(val(l.t, 'end'))
+        const yStart = yearOf(dateVal(l.t, 'start')), yEnd = yearOf(dateVal(l.t, 'end'))
         const start = yStart && isApprox(ap.start) ? `≈ ${yStart}` : yStart
         const end = yEnd && isApprox(ap.end) ? `≈ ${yEnd}` : yEnd
         const years = ended ? (start && end ? `${start}–${end}` : end ? `bis ${end}` : start ? `ab ${start}` : '') : start ? `seit ${start}` : ''
