@@ -511,7 +511,7 @@ export type CategoryRef = { id: string; label: string; labelPast: string; color:
 export type CategoryType = 'couple' | 'relative' | 'sibling' | 'parent' | 'child' | 'part-of' | 'umbrella' | 'together'
 export const CATEGORY_TYPES: CategoryType[] = ['couple', 'relative', 'sibling', 'parent', 'child', 'part-of', 'umbrella', 'together']
 /** Shown in the app (stored are the English keys). */
-export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind', 'part-of': 'Teil von', umbrella: 'Dachorganisation', together: 'Gehört zusammen' }
+export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind', 'part-of': 'Teil von', umbrella: 'Dachorganisation', together: 'Lose Organisationsverbindung' }
 const DIRECTED_TYPES: CategoryType[] = ['parent', 'child', 'part-of', 'umbrella']
 const OPPOSITE_TYPE: Partial<Record<CategoryType, CategoryType>> = { parent: 'child', child: 'parent', 'part-of': 'umbrella', umbrella: 'part-of' }
 /** What a type connects, start and end: organisations for the structure ones, else persons. */

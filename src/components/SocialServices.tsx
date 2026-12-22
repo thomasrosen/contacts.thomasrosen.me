@@ -11,6 +11,7 @@ import { createSocialService, getThing, liveSocialServices, liveThings, propsOf,
 import { fillTemplate, LANG_GROUP, parseTemplate, readUrl, USER_GROUP } from '@/model/profileTemplate'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
+import { cardClass, FormRow, inputClass } from './FormRows'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { WrapInput } from './WrapInput'
 
@@ -150,7 +151,7 @@ function TemplateInput({ value, onChange }: { value: string; onChange: (v: strin
   }
   const used = parseTemplate(value).parts.flatMap((p) => (p.type === 'group' ? [p.name] : []))
   return (
-    <div className="grid min-w-0 gap-1.5">
+    <div className="grid min-w-0 flex-1 gap-1.5">
       <WrapInput
         inputRef={ref}
         value={value}
@@ -158,8 +159,8 @@ function TemplateInput({ value, onChange }: { value: string; onChange: (v: strin
         highlight={<TemplateText template={value} />}
         aria-label="Link-Vorlage"
         placeholder="instagram.com/%"
-        className="px-2.5 py-1.5 font-mono text-[13px] leading-5"
-        wrapperClassName="rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+        className="px-3 py-2 font-mono text-[13px] leading-5"
+        wrapperClassName="rounded-lg bg-muted focus-within:ring-2 focus-within:ring-ring/40"
       />
       <div className="flex flex-wrap gap-1.5 empty:hidden">
         {GROUP_NAMES.filter(([name]) => !used.includes(name)).map(([name, title, group]) => (
@@ -250,13 +251,13 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
             const t = getThing(doc, s.id)!
             const used = usage(doc, editing?.id === s.id ? editing.label : s.label)
             return (
-              <section key={s.id} aria-label={s.label} className="grid min-w-0 gap-2 rounded-2xl bg-foreground/[0.045] p-3 ring-1 ring-foreground/10 dark:bg-muted">
-                <div className="flex items-center gap-2">
+              <section key={s.id} aria-label={s.label} className={cn(cardClass, 'divide-y divide-border/70')}>
+                <FormRow label="Name" top>
                   <input
-                    className="-mx-1.5 min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-0.5 text-base font-semibold outline-none placeholder:text-muted-foreground/60 hover:bg-foreground/5 focus:bg-background"
+                    className={cn(inputClass, 'w-auto flex-1')}
                     aria-label="Name der Vorlage"
                     value={s.label}
-                    placeholder="Name"
+                    placeholder="z. B. Instagram"
                     onFocus={() => setEditing({ id: s.id, label: s.label })}
                     onChange={(e) => setVal(doc, user, t, 'label', e.target.value)}
                     onBlur={(e) => {
@@ -264,7 +265,6 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
                       setEditing(null)
                     }}
                   />
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{used === 1 ? '1 Profil' : `${used} Profile`}</span>
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -276,8 +276,11 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
                   >
                     <Trash2 />
                   </Button>
-                </div>
-                <TemplateInput value={s.url} onChange={(v) => setVal(doc, user, t, 'url', v)} />
+                  <span className="w-full text-xs text-muted-foreground tabular-nums">{used === 1 ? '1 Profil' : `${used} Profile`}</span>
+                </FormRow>
+                <FormRow label="Vorlage" top>
+                  <TemplateInput value={s.url} onChange={(v) => setVal(doc, user, t, 'url', v)} />
+                </FormRow>
               </section>
             )
           })}
