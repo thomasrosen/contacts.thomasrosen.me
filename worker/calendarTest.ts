@@ -49,7 +49,7 @@ export function calendarTestLog(sql: SqlStorage, request: Request, result: strin
   sql.exec(`CREATE TABLE IF NOT EXISTS caltest_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, line TEXT NOT NULL, body TEXT NOT NULL, answer TEXT NOT NULL)`)
   const line = `${request.method} ${new URL(request.url).pathname.slice(0, 200)} → ${result} · ${(request.headers.get('User-Agent') ?? '').slice(0, 200)}`
   sql.exec('INSERT INTO caltest_log (at, line, body, answer) VALUES (?, ?, ?, ?)', Date.now(), line, body.slice(0, 20000), answer.slice(0, 4000))
-  sql.exec('DELETE FROM caltest_log WHERE id <= (SELECT MAX(id) FROM caltest_log) - 300')
+  sql.exec('DELETE FROM caltest_log WHERE id <= (SELECT MAX(id) FROM caltest_log) - 2000')
 }
 
 export async function calendarTest(request: Request, sql: SqlStorage, user: TestPerson, people: () => Promise<TestPerson[]>): Promise<Response> {
@@ -297,6 +297,25 @@ const TESTS: [string, string][] = [
   ['Einen Termin löschen', 'Er soll nach dem nächsten Aktualisieren wieder da sein.'],
 ]
 
+/** Everything as text, oldest first: the events as they arrived and every request; the same one several times in a row only once. */
+function protocol(log: { at: number; line: string; body: string; answer: string }[], events: EventRow[], time: (at: number) => string) {
+  const short = (s: string, max: number) => (s.length > max ? `${s.slice(0, max)} … (${s.length} Zeichen)` : s)
+  const out: string[] = ['=== Termine ===', ...events.map((x) => short(x.ics.trim(), 10000) + '\n'), '=== Anfragen ===']
+  for (let i = 0; i < log.length; i++) {
+    const l = log[i]
+    // the page itself, opened in the browser
+    if (l.line.startsWith('GET /') && l.line.includes('Mozilla/')) continue
+    const same = (x: typeof l) => x.line === l.line && x.body === l.body && x.answer === l.answer
+    let n = 1
+    while (i + 1 < log.length && same(log[i + 1])) [n, i] = [n + 1, i + 1]
+    out.push(`${time(l.at)} ${l.line}${n > 1 ? ` (${n}×)` : ''}`)
+    if (l.body.trim()) out.push('> ' + short(l.body.trim(), 6000))
+    if (l.answer.trim()) out.push('< ' + short(l.answer.trim(), 1500))
+    out.push('')
+  }
+  return out.join('\n')
+}
+
 function page(sql: SqlStorage, user: TestPerson) {
   const e = xmlEsc
   const time = (at: number) => new Date(at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -317,24 +336,30 @@ summary{cursor:pointer;overflow-wrap:anywhere}details{margin:.4rem 0}label{displ
 <details><summary>Das Profil lässt sich nicht installieren?</summary>
 <p>Dann ohne Profil: Einstellungen → Apps → Kalender → Accounts → Account hinzufügen → Andere → CalDAV-Account.</p>
 <p>Server: <code>contacts.thomasrosen.me</code><br>Benutzername: <code>${e(user.email ?? '')}</code><br>Passwort: dasselbe wie hier</p>
-<p>Geht auch das nicht, unten auf „Alles kopieren“ tippen: Im Protokoll steht jede Anfrage des iPhones, auch abgelehnte.</p></details>
+<p>Geht auch das nicht, unten auf „Protokoll kopieren“ tippen: Dort steht jede Anfrage des iPhones, auch abgelehnte.</p></details>
 <p class="m"><b>Wichtig:</b> Beim Anlegen immer den „Testkalender“ auswählen. In einem iCloud-Kalender würde Apple echte Einladungen verschicken.</p>
 <h2>2. Ausprobieren</h2>
 ${TESTS.map(([what, why], i) => `<label><input type="checkbox" data-i="${i}"><span>${e(what)}<br><small>${e(why)}</small></span></label>`).join('')}
 <h2>3. Was angekommen ist</h2>
-<p><a class="b g" href="">Neu laden</a> <button class="b g" id="copy">Alles kopieren</button></p>
-<p class="m">„Alles kopieren“ und in den Projekt-Chat einfügen, dort wird es ausgewertet. Darin stehen auch die Namen und Adressen der Eingeladenen.</p>
+<p><a class="b g" href="">Neu laden</a> <button class="b g" id="copy">Termine kopieren</button></p>
+<p class="m">„Termine kopieren“ und in den Projekt-Chat einfügen, dort wird es ausgewertet. Darin stehen auch die Namen und Adressen der Eingeladenen.</p>
 <div id="out">
 ${events.map((x) => `<pre>${e(summary(x.ics))}</pre>`).join('') || '<p>Noch keine Termine.</p>'}
 </div>
 <h2>Protokoll</h2>
+<p><button class="b g" id="copylog">Protokoll kopieren</button> <button class="b g" id="savelog">Als Datei speichern</button></p>
+<p class="m">Alle Anfragen des iPhones samt Terminen. Ist der Text zum Einfügen zu lang, nimm die Datei.</p>
+<textarea id="full" hidden>${e(protocol([...log].reverse(), events, time))}</textarea>
 <details id="log"><summary>${log.length} Anfragen vom Gerät</summary>${log.map((l) => `<details><summary><code>${time(l.at)} ${e(l.line)}</code></summary><pre>${e(l.body || '(leer)')}</pre><pre>${e(l.answer || '(leer)')}</pre></details>`).join('')}</details>
 <h2>4. Aufräumen</h2>
 <p>Auf dem iPhone: Einstellungen → Allgemein → VPN und Geräteverwaltung → „Testkalender“ → Entfernen.</p>
 <form method="post" action="${CALTEST_ROOT}loeschen" onsubmit="return confirm('Alle Testtermine und das Protokoll löschen?')"><button class="b r">Alles löschen</button></form>
 <script>
 for(const c of document.querySelectorAll('input[data-i]')){const k='kalendertest-'+c.dataset.i;c.checked=localStorage.getItem(k)==='1';c.onchange=()=>c.checked?localStorage.setItem(k,'1'):localStorage.removeItem(k)}
-document.getElementById('copy').onclick=async(ev)=>{const t=[...document.querySelectorAll('#out pre')].map(p=>p.textContent).join('\\n\\n---\\n\\n')+'\\n\\n=== Protokoll ===\\n'+[...document.querySelectorAll('#log details')].map((d,i)=>d.querySelector('summary').textContent+(i<25&&!document.querySelector('#out pre')?'\\n'+[...d.querySelectorAll('pre')].map(p=>p.textContent.slice(0,1500)).join('\\n'):'')).join('\\n');await navigator.clipboard.writeText(t);ev.target.textContent='Kopiert'}
+document.getElementById('copy').onclick=async(ev)=>{const t=[...document.querySelectorAll('#out pre')].map(p=>p.textContent).join('\\n\\n---\\n\\n');await navigator.clipboard.writeText(t);ev.target.textContent='Kopiert'}
+const full=document.getElementById('full');
+document.getElementById('copylog').onclick=async(ev)=>{await navigator.clipboard.writeText(full.value);ev.target.textContent='Kopiert'}
+document.getElementById('savelog').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([full.value],{type:'text/plain'}));a.download='testkalender-protokoll.txt';a.click()}
 </script></html>`
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } })
 }
