@@ -230,7 +230,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
         <div className="col-start-2 flex items-center gap-2">
           {tag && (
             <button className="inline-flex items-center gap-1 py-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => addProp(doc, user, thing, def.key, { value: tag, label: custom || undefined })}>
-              <Plus className="size-3" /> Weitere Stufe
+              <Plus className="size-3" /> Stufe hinzufügen
             </button>
           )}
           <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setEditing(false)} disabled={!tag}>
