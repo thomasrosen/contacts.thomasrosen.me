@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils'
 import { AddRowContent, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
 
 /**
- * The parts of an event as a timetable: per day a small timeline, the time first so the column can
- * be scanned. `compact`: under the event in a list, where the day is only named if a part is on another one.
+ * The parts of an event as a timetable: per day the times one below the other and beside them the parts on
+ * a line, as in the calendar (phase-list). `compact`: under the event in a list, where the day is only named if a part is on another one.
  */
 export function PartsTimeline({ main, parts, compact }: { main: EventInfo; parts: EventInfo[]; compact?: boolean }) {
   const { doc, select, selection } = useApp()
@@ -21,26 +21,27 @@ export function PartsTimeline({ main, parts, compact }: { main: EventInfo; parts
         return (
           <section key={day.date}>
             {named && <h4 className={cn('px-2 font-medium', compact ? 'text-xs' : 'pb-0.5 text-sm')}>{day.title}</h4>}
-            <ol>
+            <ol className={cn(!compact && 'py-1')}>
               {day.parts.map(({ event: e, time, more }, i) => {
                 const own = compact ? 0 : subEvents(doc, e.id).length
                 const info = compact ? '' : [more, own && `${own} ${own === 1 ? 'Subtermin' : 'Subtermine'}`].filter(Boolean).join(' · ')
                 const open = selection.kind === 'event' && selection.id === e.id
+                const when = timed && <span className={cn('w-[5ch] shrink-0 text-right text-xs leading-5 text-muted-foreground tabular-nums', compact && 'leading-4')}>{time}</span>
                 return (
                   <li key={e.id}>
                     <button
-                      className={cn('group/part flex w-full items-stretch gap-2.5 rounded-lg px-2 text-left hover:bg-muted', compact ? 'text-xs' : 'text-sm', open && 'bg-primary/5')}
+                      className={cn('group/part flex w-full items-start rounded-lg px-2 text-left hover:bg-muted', compact ? 'gap-2 py-0.5 text-xs' : 'gap-3 py-1.5 text-sm', open && 'bg-primary/5')}
                       aria-current={open || undefined}
                       onClick={() => select({ kind: 'event', id: e.id })}
                     >
-                      {/* the dot, with the line from the one before and to the next one of the day */}
-                      <span className="flex w-2 shrink-0 flex-col items-center" aria-hidden>
-                        <span className={cn('w-px', compact ? 'h-2' : 'h-3', i > 0 && 'bg-border')} />
-                        <span className={cn('shrink-0 rounded-full bg-muted-foreground/40', compact ? 'size-1.5' : 'size-2')} />
-                        <span className={cn('w-px flex-1', i < day.parts.length - 1 && 'bg-border')} />
+                      {!compact && when}
+                      {/* the dot, on the line from the part before to the next one of the day */}
+                      <span className="relative w-2 shrink-0 self-stretch" aria-hidden>
+                        <span className={cn('absolute left-1/2 w-0.5 -translate-x-1/2 bg-foreground/15', i ? '-top-1.5' : 'top-2', i < day.parts.length - 1 ? '-bottom-1.5' : compact ? 'bottom-2' : 'bottom-[calc(100%-0.75rem)]')} />
+                        <span className={cn('absolute left-1/2 -translate-x-1/2 rounded-full bg-foreground/70 ring-2 ring-background', compact ? 'top-[5px] size-1.5' : 'top-1.5 size-2')} />
                       </span>
-                      {timed && <span className={cn('w-[5ch] shrink-0 text-right font-semibold tabular-nums', compact ? 'py-1' : 'py-1.5')}>{time}</span>}
-                      <span className={cn('min-w-0 flex-1', compact ? 'py-1' : 'py-1.5')}>
+                      {compact && when}
+                      <span className="min-w-0 flex-1">
                         <span className="block truncate">{e.title}</span>
                         {info && <span className="block truncate text-xs text-muted-foreground">{info}</span>}
                       </span>
