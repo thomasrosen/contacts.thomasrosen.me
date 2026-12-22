@@ -91,8 +91,12 @@ function applyDraft(doc: Y.Doc, user: string, draft: Y.Doc, templateId: string, 
 }
 
 /** Everyone chosen, side by side without overlapping: from four on in two staggered rows (five: three above two, the lower row in the gaps), the rest as "+N". */
-export function AvatarCluster({ ids, size = 56, max = 8 }: { ids: string[]; size?: number; max?: number }) {
+export function AvatarCluster({ ids }: { ids: string[] }) {
   const { doc, clickThing } = useApp()
+  // up to 8: big; more: smaller, so two rows of 6 still fit on a phone (then "+N")
+  const many = ids.length > 8
+  const size = many ? 44 : 56
+  const max = many ? 12 : 8
   const shown = ids.length > max ? ids.slice(0, max - 1) : ids
   const rest = ids.length - shown.length
   const cells: (string | number)[] = rest ? [...shown, rest] : shown

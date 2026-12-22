@@ -235,7 +235,9 @@ export function MultiPanel({ ids }: { ids: string[] }) {
       <div className="px-4 pt-2 pb-4 text-center">
         <AvatarCluster ids={ids} />
         <h2 className="mt-2 text-lg font-semibold">{ids.length} ausgewählt</h2>
-        <p className="text-sm text-muted-foreground">{things.map(shortName).join(', ')}</p>
+        <p className="line-clamp-2 text-sm text-muted-foreground" title={things.map(shortName).join(', ')}>
+          {things.map(shortName).join(', ')}
+        </p>
       </div>
 
       {!hasOrg && (
