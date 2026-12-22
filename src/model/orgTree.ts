@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import { addLink, categoryOf, displayName, getThing, kindOf, linkEnded, linksBetween, liveCategories, liveLinks, memoDoc, propsOf, setProp, setVal, sortByPeriod, val, collator, type Link } from './ops'
+import { addLink, categoryOf, copyLinkDetails, displayName, getThing, kindOf, linkEnded, linksBetween, liveCategories, liveLinks, memoDoc, sortByPeriod, val, collator, type Link } from './ops'
 import { KIND } from './schema'
 
 /*
@@ -85,14 +85,7 @@ export const parentMemberships = (doc: Y.Doc, person: string, org: string) => or
 export function copyMembership(doc: Y.Doc, user: string, l: Link, person: string, org: string) {
   doc.transact(() => {
     const away = l.dir === 'both' ? 'both' : (l.from === person) === (l.dir === 'ab') ? 'ab' : 'ba'
-    const t = getThing(doc, addLink(doc, user, person, org, l.category, away))!
-    for (const key of ['start', 'end']) {
-      const p = propsOf(l.t, key)[0]?.[1]
-      const approx = p?.get('approx') as string | undefined
-      if (!val(l.t, key)) continue
-      setVal(doc, user, t, key, val(l.t, key))
-      if (approx) setProp(doc, user, t, propsOf(t, key)[0][0], 'approx', approx)
-    }
+    copyLinkDetails(doc, user, l.t, getThing(doc, addLink(doc, user, person, org, l.category, away))!, ['start', 'end'])
   })
 }
 

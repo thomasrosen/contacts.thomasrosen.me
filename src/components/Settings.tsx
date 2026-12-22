@@ -16,7 +16,7 @@ import {
   UserRound,
   Users,
   Wifi,
-  Network,
+  Network, Building2,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { KinshipCleanupDialog } from './KinshipCleanup'
+import { OrgCleanupDialog } from './OrgCleanup'
 import { cn } from '@/lib/utils'
 import { onlinePeople, type PresenceState } from '@/hooks/useY'
 import { getThing, resolveWho, whoName } from '@/model/ops'
@@ -138,6 +139,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
   const [mapsOpen, setMapsOpen] = useState(false)
   const [iphoneOpen, setIphoneOpen] = useState(false)
   const [kinOpen, setKinOpen] = useState(false)
+  const [orgCleanupOpen, setOrgCleanupOpen] = useState(false)
   const [reset, setReset] = useState<ResetMode | null>(null)
   const [importReq, setImportReq] = useState<ImportRequest | null>(null)
   const selectedIds = selection.kind === 'things' ? selection.ids : []
@@ -173,6 +175,9 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setKinOpen(true)}>
             <Network /> Verwandtschaft aufräumen…
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setOrgCleanupOpen(true)}>
+            <Building2 /> Organisationen aufräumen…
           </DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
@@ -257,6 +262,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
       {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={onMessage} />}
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
+      <OrgCleanupDialog open={orgCleanupOpen} onOpenChange={setOrgCleanupOpen} />
       <KinshipCleanupDialog open={kinOpen} onOpenChange={setKinOpen} />
       <IphoneSyncDialog open={iphoneOpen} onOpenChange={setIphoneOpen} doc={doc} user={user} />
       <ResetDialog mode={reset ?? 'logout'} open={!!reset} onOpenChange={(o) => !o && setReset(null)} />
