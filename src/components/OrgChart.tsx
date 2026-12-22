@@ -17,9 +17,8 @@ import { ThingAvatar } from './ThingAvatar'
 import { orgFocus } from './treeFocus'
 
 /*
- * The chart (Organigramm) of one organisation with everything below it: departments on a line at
- * the left, sub-organisations side by side, in each the people with their roles, who leads it
- * first. Layout: src/model/orgChart.ts, moving: usePanZoom.
+ * The chart (Organigramm) of one organisation with everything below it, from top to bottom; in
+ * each the people with their roles, who leads it first. Layout: src/model/orgChart.ts, moving: usePanZoom.
  */
 
 const saveCamera = throttledSave('orgCamera')
@@ -41,7 +40,7 @@ export function OrgChart() {
 
   const chartId = chart?.id ?? ''
   const save = useCallback((c: Cam) => saveCamera({ ...c, chart: chartId }), [chartId])
-  const { ref, size, animate, setCam, view, centre, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().orgCamera, save)
+  const { ref, size, animate, setCam, view, centre, showRect, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().orgCamera, save)
 
   /** All of it if that stays readable, else from the top. */
   const fit = (animated = true) => {
@@ -79,8 +78,21 @@ export function OrgChart() {
   }, [chartId, layout, size.w > 0, focusTick])
 
   const selected = new Set(selection.kind === 'things' ? selection.ids : [])
-  // where you are: the lowest card that shows you
-  const mine = layout && [...layout.cards.values()].filter((c) => c.node.people.some((p) => p.id === user)).sort((a, b) => b.y - a.y)[0]
+  // every place where you are: your row, or the whole card where it isn't shown
+  const mine = (layout ? [...layout.cards.values()] : []).flatMap((c) => {
+    if (!c.node.people.some((p) => p.id === user)) return []
+    const row = c.people.findIndex((p) => p.id === user)
+    return [{ card: c, x: c.x + (row < 0 ? 0 : 4), y: c.y + (row < 0 ? 0 : c.head + row * CARD.PERSON), w: CARD.W - (row < 0 ? 0 : 8), h: row < 0 ? c.h : CARD.PERSON }]
+  })
+  /** the frames that light up once after "Mich finden"; `width` makes up for the zoom */
+  const [flash, setFlash] = useState<{ tick: number; width: number } | null>(null)
+  const findMe = () => {
+    if (!mine.length) return
+    const pad = 24
+    const x = Math.min(...mine.map((m) => m.card.x)) - pad, y = Math.min(...mine.map((m) => m.card.y)) - pad
+    const k = showRect({ x, y, w: Math.max(...mine.map((m) => m.card.x + CARD.W)) + pad - x, h: Math.max(...mine.map((m) => m.card.y + m.card.h)) + pad - y })
+    setFlash((f) => ({ tick: (f?.tick ?? 0) + 1, width: Math.min(16, 4 / k) }))
+  }
 
   return (
     <PersonContextMenu
@@ -109,12 +121,21 @@ export function OrgChart() {
                 }
               />
             ))}
+            {flash &&
+              mine.map((m) => (
+                <span
+                  key={`${flash.tick}-${m.card.node.id}`}
+                  className="find-flash pointer-events-none absolute rounded-2xl"
+                  style={{ left: m.x, top: m.y, width: m.w, height: m.h, '--find-width': `${flash.width}px` } as React.CSSProperties}
+                  onAnimationEnd={() => setFlash(null)}
+                />
+              ))}
           </div>
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
             <Building2 className="size-10 text-muted-foreground" />
             <p className="font-medium">Noch keine Organigramme</p>
-            <p className="max-w-96 text-sm text-muted-foreground">Ein Organigramm entsteht, sobald eine Organisation eine Unterorganisation, eine Abteilung oder eine Leitung hat. Das trägst du bei der Organisation ein.</p>
+            <p className="max-w-96 text-sm text-muted-foreground">Ein Organigramm entsteht, sobald eine Organisation eine Unterorganisation, eine Abteilung oder jemanden mit einer Leitungsfunktion hat. Das trägst du bei der Organisation ein.</p>
           </div>
         )}
 
@@ -157,7 +178,7 @@ export function OrgChart() {
             <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8, undefined, undefined, true)}>
               <Minus />
             </Button>
-            <Button variant="ghost" size="icon" className={cn('rounded-none', !mine && 'opacity-40')} disabled={!mine} title={mine ? 'Mich finden' : 'Du bist nicht in dieser Organisation'} onClick={() => mine && focus(mine)}>
+            <Button variant="ghost" size="icon" className={cn('rounded-none', !mine.length && 'opacity-40')} disabled={!mine.length} title={mine.length ? 'Mich finden' : 'Du bist nicht in dieser Organisation'} onClick={findMe}>
               <LocateFixed />
             </Button>
             <Button variant="ghost" size="icon" className="rounded-none" title="Alles zeigen" onClick={() => fit()}>
@@ -187,13 +208,13 @@ function Lines({ paths, width, height }: { paths: OrgPath[]; width: number; heig
   return (
     <svg className="pointer-events-none absolute top-0 left-0 overflow-visible" width={width} height={height}>
       {paths.map((p, i) => (
-        <path key={i} d={p.d} fill="none" className="stroke-(--tree-line)" strokeWidth={2} strokeDasharray={p.former ? '7 5' : undefined} strokeLinecap="round" strokeLinejoin="round" />
+        <path key={i} d={p.d} fill="none" className={p.loose ? 'stroke-(--chart-loose)' : 'stroke-(--chart-line)'} strokeWidth={2} strokeDasharray={p.dashed ? '6 6' : undefined} strokeLinecap="round" strokeLinejoin="round" />
       ))}
       {/* wide invisible copies that open the connection */}
       {paths.map((p, i) =>
         p.pair ? (
           <path key={'hit' + i} d={p.d} fill="none" stroke="transparent" strokeWidth={14} className="pointer-events-auto cursor-pointer hover:stroke-foreground/10" onClick={() => select({ kind: 'pair', a: p.pair![0], b: p.pair![1] })}>
-            <title>Verbindung anschauen</title>
+            <title>{p.title ? `${p.title}: Verbindung anschauen` : 'Verbindung anschauen'}</title>
           </path>
         ) : null,
       )}

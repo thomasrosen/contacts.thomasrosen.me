@@ -53,6 +53,14 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     setCam({ k, x: v.left + v.w / 2 - at.x * k, y: v.top + v.h / 2 - at.y * k }, animated)
   }
 
+  /** Show a part of the drawing as big as it fits, but not bigger than `max`. */
+  const showRect = (r: { x: number; y: number; w: number; h: number }, max = 1.1) => {
+    const v = view()
+    const k = clampK(Math.min(max, v.w / r.w, v.h / r.h))
+    centre({ x: r.x + r.w / 2, y: r.y + r.h / 2 }, true, k)
+    return k
+  }
+
   const zoomAt = (f: number, px?: number, py?: number, animated = false) => {
     const c = camRef.current
     const k = clampK(c.k * f)
@@ -143,6 +151,7 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     setCam,
     view,
     centre,
+    showRect,
     zoomAt,
     cancel,
     transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`,
