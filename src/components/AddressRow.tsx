@@ -562,7 +562,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         {hidden.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" />}>
-              <Plus /> Weitere Felder
+              <Plus /> Feld hinzufügen
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
               {hidden.map((k) => (

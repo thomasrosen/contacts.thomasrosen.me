@@ -97,7 +97,7 @@ export function OwnDates({ thing, def, lastAdded }: { thing: YThing; def: FieldD
         <DateRow key={d.id} thing={thing} def={def} date={d} all={all} prop={props.get(d.id)!} editing={editing?.id === d.id} onEdit={(open) => setEdit(open ? { id: d.id, order: shown.map((x) => x.id) } : null)} />
       ))}
       <DropdownMenu>
-        <DropdownMenuTrigger className={addRowClass} aria-label="Weiteres Datum">
+        <DropdownMenuTrigger className={addRowClass} aria-label="Datum hinzufügen">
           <AddRowContent label="Datum" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56">

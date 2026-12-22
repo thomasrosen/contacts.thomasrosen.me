@@ -160,7 +160,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
       {!links.length && <p className="px-6 pb-4 text-center text-sm text-muted-foreground">Keine Verbindung (mehr).</p>}
       <Group>
         <AddRow
-          label={links.length ? 'Weitere Beziehung hinzufügen' : 'Beziehung hinzufügen'}
+          label="Beziehung hinzufügen"
           onClick={() => addDefaultLink(doc, user, a, b)}
         />
       </Group>

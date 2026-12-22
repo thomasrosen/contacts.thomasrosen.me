@@ -10,7 +10,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { familiesOf, lifeSpan, pathData, TREE, treeLayout, type TreeLayout, type TreeNode, type TreePath, type TreePlus } from '@/model/familyTree'
 import { displayName, getThing } from '@/model/ops'
-import { canAdd, nameList, parentsOf, partnersOf, type Relative } from '@/model/relatives'
+import { canAdd, nameList, parentsOf, type Relative } from '@/model/relatives'
 import { throttledSave, useUi, type TreeCam } from '@/state/ui'
 import { DrawingPicker } from './DrawingPicker'
 import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
@@ -182,7 +182,7 @@ export function FamilyTree() {
         <ContextMenuGroup>
           {can.parent && parents.length < 2 && item(UserRoundPlus, 'Elternteil hinzufügen', { kind: 'parent', children: [id] })}
           {parents.length ? can.parent && item(UsersRound, 'Geschwister hinzufügen', { kind: 'child', parents }) : can.sibling && item(UsersRound, 'Geschwister hinzufügen', { kind: 'sibling', of: id })}
-          {can.partner && item(Heart, partnersOf(doc, id).length ? 'Weiteren Partner hinzufügen' : 'Partner hinzufügen', { kind: 'partner', of: id })}
+          {can.partner && item(Heart, 'Partner hinzufügen', { kind: 'partner', of: id })}
           {can.parent && item(Baby, 'Kind hinzufügen', { kind: 'child', parents: [id] })}
         </ContextMenuGroup>
       </>
