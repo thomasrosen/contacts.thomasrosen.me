@@ -40,7 +40,7 @@ export interface DavStore {
 
 // ------------------------------------------------------------------ helpers
 
-const xmlEsc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const xmlEsc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const quote = (etag: string) => `"${etag}"`
 export const unquote = (etag: string | null) => etag?.trim().replace(/^W\//, '').replace(/^"|"$/g, '') ?? null
 
@@ -75,11 +75,11 @@ function multistatus(responses: string[], extra = '') {
   return new Response(body, { status: 207, headers: { 'content-type': 'application/xml; charset=utf-8', ...DAV_HEADERS } })
 }
 
-type PropName = { ns: string; name: string }
+export type PropName = { ns: string; name: string }
 const propKey = (p: PropName) => `${p.ns}|${p.name}`
 
 /** The element names inside the first <prop> of a request body (namespace-resolved, roughly). */
-function requestedProps(body: string): PropName[] | null {
+export function requestedProps(body: string): PropName[] | null {
   const prefixes = new Map<string, string>()
   for (const m of body.matchAll(/xmlns(?::([\w.-]+))?\s*=\s*["']([^"']*)["']/g)) prefixes.set(m[1] ?? '', m[2])
   const prop = /<(?:[\w.-]+:)?prop(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?prop\s*>/.exec(body)
@@ -103,7 +103,7 @@ function propXml(p: PropName, value: string | null) {
 }
 
 /** One <response>: found props with 200, the rest with 404. */
-function response(href: string, available: Map<string, string>, wanted: PropName[] | null) {
+export function response(href: string, available: Map<string, string>, wanted: PropName[] | null) {
   const list = wanted ?? [...available.keys()].map((k) => ({ ns: k.split('|')[0], name: k.split('|')[1] }))
   const ok: string[] = []
   const missing: string[] = []
