@@ -18,7 +18,7 @@ import { orgFocus } from './treeFocus'
 
 /*
  * The chart (Organigramm) of one organisation with everything below it, from top to bottom; in
- * each the people with their roles, who leads it first. Layout: src/model/orgChart.ts, moving: usePanZoom.
+ * each the people with their roles, who leads it in a section of their own on top. Layout: src/model/orgChart.ts, moving: usePanZoom.
  */
 
 const saveCamera = throttledSave('orgCamera')
@@ -42,11 +42,11 @@ export function OrgChart() {
   const save = useCallback((c: Cam) => saveCamera({ ...c, chart: chartId }), [chartId])
   const { ref, size, animate, setCam, view, centre, showRect, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().orgCamera, save)
 
-  /** All of it if that stays readable, else from the top. */
-  const fit = (animated = true) => {
+  /** All of it; `readable`: not smaller than can be read, then from the top. */
+  const fit = (animated = true, readable = false) => {
     if (!layout || !chart || !size.w) return
     const v = view()
-    const k = clampK(Math.max(compact ? 0.6 : 0.5, Math.min(1, v.w / layout.width, v.h / layout.height)))
+    const k = clampK(Math.max(readable ? (compact ? 0.6 : 0.5) : 0, Math.min(1, v.w / layout.width, v.h / layout.height)))
     const root = layout.cards.get(chart.id)!
     const wide = layout.width * k > v.w
     setCam({ k, x: wide ? v.left + v.w / 2 - (root.x + CARD.W / 2) * k : v.left + (v.w - layout.width * k) / 2, y: v.top + Math.max(8, (v.h - layout.height * k) / 2) }, animated)
@@ -73,7 +73,7 @@ export function OrgChart() {
     shown.current = chartId
     const saved = useUi.getState().orgCamera
     if (first && saved?.chart === chartId) return setCam(saved)
-    fit(!first)
+    fit(!first, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chartId, layout, size.w > 0, focusTick])
 
@@ -81,8 +81,8 @@ export function OrgChart() {
   // every place where you are: your row, or the whole card where it isn't shown
   const mine = (layout ? [...layout.cards.values()] : []).flatMap((c) => {
     if (!c.node.people.some((p) => p.id === user)) return []
-    const row = c.people.findIndex((p) => p.id === user)
-    return [{ card: c, x: c.x + (row < 0 ? 0 : 4), y: c.y + (row < 0 ? 0 : c.head + row * CARD.PERSON), w: CARD.W - (row < 0 ? 0 : 8), h: row < 0 ? c.h : CARD.PERSON }]
+    const row = c.rows.find((x) => x.person.id === user)
+    return [row ? { card: c, x: c.x + 5, y: c.y + row.y + 1, w: CARD.W - 10, h: row.h - 2 } : { card: c, x: c.x, y: c.y, w: CARD.W, h: c.h }]
   })
   /** the frames that light up once after "Mich finden"; `width` makes up for the zoom */
   const [flash, setFlash] = useState<{ tick: number; width: number } | null>(null)
@@ -167,6 +167,7 @@ export function OrgChart() {
               <p className="mb-3 text-xs text-muted-foreground">Gilt nur in diesem Browser.</p>
               <Option title="Personen" hint="Wer dabei ist, mit Rolle, die Leitung zuerst" checked={opts.people} onChange={(v) => toggle('people', v)} />
               <Option title="Frühere" hint="Aufgelöste Organisationen und Rollen, die vorbei sind (blass, gestrichelt)" checked={opts.former} onChange={(v) => toggle('former', v)} />
+              <Option title="Lose Verbindungen" hint="Organisationen, die nur miteinander zu tun haben (gestrichelte Linien)" checked={opts.loose !== false} onChange={(v) => toggle('loose', v ?? opts.loose === false)} />
             </PopoverContent>
           </Popover>
         </div>
@@ -246,21 +247,30 @@ function Card({ card: c, selected, onOpen, onMore }: { card: OrgCard; selected: 
           )}
         </span>
       </button>
-      {c.people.map((p) => (
-        <button key={p.id} data-person={p.id} className={cn('flex w-full items-center gap-2.5 px-3 text-left hover:bg-muted/60', p.former && 'opacity-55', selected.has(p.id) && 'bg-[#2563eb]/10')} style={{ height: CARD.PERSON }} onClick={(e) => onOpen(p.id, e)}>
+      {c.leads > 0 && (
+        <span className="absolute inset-x-3 text-[10px] leading-[14px] font-medium tracking-wide text-muted-foreground uppercase" style={{ top: c.head + 4 }}>
+          Leitung
+        </span>
+      )}
+      {c.divider !== undefined && <span className="absolute inset-x-3 h-px bg-border" style={{ top: c.divider }} />}
+      {c.rows.map(({ person: p, y, h }) => (
+        <button key={p.id} data-person={p.id} className={cn('absolute flex w-full items-center gap-2.5 px-3 text-left hover:bg-muted/60', p.former && 'opacity-55', selected.has(p.id) && 'bg-[#2563eb]/10')} style={{ top: y, height: h }} onClick={(e) => onOpen(p.id, e)}>
           <span className="flex w-[34px] shrink-0 justify-center">
             <ThingAvatar thing={getThing(doc, p.id)} size={26} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] leading-[16px]">{displayName(getThing(doc, p.id))}</span>
-            <span className={cn('block truncate text-[11px] leading-[14px]', p.lead ? 'font-medium text-foreground' : 'text-muted-foreground')} title={p.text}>
-              {p.text}
-            </span>
+            <span className="line-clamp-2 text-[13px] leading-[17px] break-words">{p.name}</span>
+            {p.sub && <span className="line-clamp-2 text-[11px] leading-[14px] break-words text-muted-foreground">{p.sub}</span>}
+            {p.roles.map((role) => (
+              <span key={role} className="mt-0.5 flex">
+                <span className="line-clamp-3 rounded-lg bg-muted px-1.5 py-px text-[11px] leading-[14px] break-words text-muted-foreground">{role}</span>
+              </span>
+            ))}
           </span>
         </button>
       ))}
-      {(c.more > 0 || (c.open && c.h > c.head + c.people.length * CARD.PERSON + CARD.PAD)) && (
-        <button className="block w-full px-3 pl-[56px] text-left text-xs text-muted-foreground hover:text-foreground" style={{ height: CARD.MORE }} onClick={onMore}>
+      {(c.more > 0 || (c.open && c.h > (c.rows.at(-1)?.y ?? 0) + (c.rows.at(-1)?.h ?? 0) + CARD.PAD)) && (
+        <button className="absolute block w-full px-3 pl-[56px] text-left text-xs text-muted-foreground hover:text-foreground" style={{ height: CARD.MORE, bottom: CARD.PAD }} onClick={onMore}>
           {c.more > 0 ? plural(c.more, 'weitere Person', 'weitere Personen') : 'Weniger anzeigen'}
         </button>
       )}
