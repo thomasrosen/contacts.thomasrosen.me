@@ -7,8 +7,9 @@ import { AddressPeople } from '@/components/AddressPeople'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { Dashboard } from '@/components/Dashboard'
 import { Graph } from '@/components/Graph'
+import { OrgChart } from '@/components/OrgChart'
 import { FamilyTree } from '@/components/FamilyTree'
-import { requestTreeFocus } from '@/components/treeFocus'
+import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { ListPanel } from '@/components/ListPanel'
 import { AppHeader } from '@/components/MainViewSwitch'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
@@ -366,9 +367,18 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   }
   /** The family tree, at the family of `id`, scrolled to them (phone: the sheet slides down). */
   const openTree = (id: string) => {
-    requestTreeFocus(id)
+    treeFocus.request(id)
     setUi({ treeAnchor: id })
-    setMainView('tree')
+    openDrawing('tree')
+  }
+  /** The organisation chart with `id`, scrolled to it. */
+  const openOrgChart = (id: string) => {
+    orgFocus.request(id)
+    setUi({ orgAnchor: id })
+    openDrawing('orgs')
+  }
+  const openDrawing = (view: MainView) => {
+    setMainView(view)
     if (!compact) return
     setListOpen(false)
     setSheetSnap('peek')
@@ -495,6 +505,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     setMainView,
     openMap,
     openTree,
+    openOrgChart,
     picked,
     togglePick,
     clearPicked: () => setPicked([]),
@@ -565,6 +576,10 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             ) : mainView === 'tree' ? (
               <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
                 <FamilyTree />
+              </div>
+            ) : mainView === 'orgs' ? (
+              <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
+                <OrgChart />
               </div>
             ) : (
               // the graph only uses the space next to the list (the map reaches under it)

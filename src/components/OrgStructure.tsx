@@ -1,13 +1,15 @@
-import { Check, ChevronRight } from 'lucide-react'
+import { Check, ChevronRight, Network } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { orgKindInfo } from '@/model/legalForms'
 import { addLink, catSentence, categoryOf, collator, createThing, displayName, getThing, isDepartment, kindOf, linkApprox, linkEnded, linkPeriodKey, linksBetween, linksOf, liveCategories, propValue, setVal, sortByPeriod, val, type Link } from '@/model/ops'
+import { orgCharts } from '@/model/orgChart'
 import { addPartOf, copyMembership, endOnDissolved, isLead, leadsOf, membershipIn, openAfterDissolved, orgOrder, orgsAbove, orgsBelow, orgStructure, parentCategory, parentMemberships } from '@/model/orgTree'
 import { comparePeriods, formatApproxDate, formatPeriod, parseApprox, parsePartialDate } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
+import { useUi } from '@/state/ui'
 import { AddRowContent, addRowClass, Group } from './Grouped'
 import { LinkSummary } from './LinkSummary'
 import { PersonPicker } from './PersonPicker'
@@ -65,6 +67,26 @@ function PathAbove({ id }: { id: string }) {
   )
 }
 
+/** Part of a chart: jump to the organisation there. */
+function ChartRow({ id }: { id: string }) {
+  const { doc, openOrgChart } = useApp()
+  const former = useUi((u) => u.orgOptions.former)
+  const chart = orgCharts(doc, former).byOrg.get(id)
+  if (!chart) return null
+  return (
+    <button className={cn(addRowClass, 'py-2')} onClick={() => openOrgChart(id)}>
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] text-white">
+        <Network className="size-3" strokeWidth={2.5} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block">Im Organigramm anschauen</span>
+        {chart.id !== id && <span className="block text-xs text-muted-foreground">{chart.root.name}</span>}
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+    </button>
+  )
+}
+
 /** An organisation's connections to other organisations: above it, below it, and any other. */
 export function OrgLinksGroup({ id }: { id: string }) {
   const { doc, user, select, clickThing } = useApp()
@@ -112,6 +134,7 @@ export function OrgLinksGroup({ id }: { id: string }) {
   return (
     <>
       <Group title="Gehört zu">
+        <ChartRow id={id} />
         <PathAbove id={id} />
         {above.map(([other, links]) => (
           <OrgRow key={other} id={id} other={other} links={links} />
