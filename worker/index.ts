@@ -4,7 +4,7 @@ import { getServerByName, routePartykitRequest, Server, type Connection } from '
 import * as awarenessProtocol from 'y-protocols/awareness'
 import * as Y from 'yjs'
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../src/model/carddav'
-import { calendarTest, calendarTestProfile, CALTEST_PROFILE, CALTEST_ROOT } from './calendarTest' // calendar test
+import { calendarTest, calendarTestFind, calendarTestLog, calendarTestProfile, CALTEST_FIND, CALTEST_PROFILE, CALTEST_ROOT } from './calendarTest' // calendar test
 import { geo } from './geo'
 import { snapchatPhoto } from './snapchat'
 import { runMigrations } from '../src/model/migrations'
@@ -611,10 +611,15 @@ export class AddressBook extends Server<Env> {
   private async calendarTest(request: Request): Promise<Response> {
     const auth = basicAuth(request)
     const password = this.env.CARDDAV_PASSWORD || this.env.ACCESS_KEY
-    if (!auth || (password && auth.password !== password)) return unauthorized()
+    const refuse = (why: string) => {
+      calendarTestLog(this.db(), request, `401 (${why})`)
+      return unauthorized()
+    }
+    if (!auth) return refuse('ohne Anmeldung')
+    if (password && auth.password !== password) return refuse('falsches Passwort')
     await this.refreshCards()
     const who = (JSON.parse(this.getMeta('cardUsers') ?? '{}') as Record<string, [string, string]>)[auth.user.trim().toLowerCase()]
-    if (!who) return unauthorized()
+    if (!who) return refuse('E-Mail-Adresse unbekannt')
     const people = async () => {
       const list: { id: string; name: string; email?: string }[] = []
       await this.withDocument((doc) => {
@@ -631,6 +636,7 @@ export class AddressBook extends Server<Env> {
   async onRequest(request: Request) {
     const url = new URL(request.url)
     if (url.pathname.startsWith(CALTEST_ROOT)) return this.calendarTest(request) // calendar test
+    if (CALTEST_FIND.test(url.pathname)) return calendarTestFind(this.db(), request) // calendar test
     if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.dav(request)
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
@@ -738,7 +744,7 @@ export default {
     // calendar test (temporary, see calendarTest.ts)
     if (url.pathname === CALTEST_ROOT.slice(0, -1)) return Response.redirect(new URL(CALTEST_ROOT, url).toString(), 302)
     if (url.pathname === CALTEST_PROFILE) return calendarTestProfile(url)
-    if (url.pathname.startsWith(CALTEST_ROOT)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
+    if (url.pathname.startsWith(CALTEST_ROOT) || CALTEST_FIND.test(url.pathname)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
 
     // address suggestions from OpenStreetMap (cached and throttled, see geo.ts)
     if (url.pathname.startsWith('/api/geo/')) return authorized(request, env) ? geo(request, ctx) : new Response('Unauthorized', { status: 401 })
