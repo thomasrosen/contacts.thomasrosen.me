@@ -2,13 +2,11 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList } from '@/components/ui/combobox'
 import { useApp } from '@/context'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
-import { ORG_DATE_LABELS, ORG_FIELDS } from '@/model/fields'
+import { ORG_FIELDS } from '@/model/fields'
 import { LEGAL_FORMS, legalFormByCode, type LegalForm } from '@/model/legalForms'
-import { addProp, dateWithLabel, propsOf, propValue, setProp, setVal, val } from '@/model/ops'
-import { formatPeriod, parseApprox } from '@/model/period'
+import { propsOf, setVal, val } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
-import { DateInput } from './DateInput'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton } from './Fields'
 import { Group } from './Grouped'
@@ -111,23 +109,7 @@ function Row({ thing, label, fieldKey, entry, children }: { thing: YThing; label
   )
 }
 
-/** One of the dates with a fixed label: an ordinary `date` prop, created when it is first filled in. */
-function DateRow({ thing, label, approxUnsigned }: { thing: YThing; label: string; approxUnsigned: 1 | -1 }) {
-  const { doc, user } = useApp()
-  const entry = dateWithLabel(thing, label)
-  const set = (field: 'value' | 'approx', v: string) => {
-    if (entry) setProp(doc, user, thing, entry[0], field, v)
-    else if (v) addProp(doc, user, thing, 'date', field === 'value' ? { value: v, label } : { label, extra: { approx: v } })
-  }
-  return (
-    <Row thing={thing} label={label} fieldKey="date" entry={entry}>
-      <DateInput value={entry ? propValue(entry[1]) : ''} onChange={(v) => set('value', v)} needsYear approx={approxOf(entry)} onApprox={(v) => set('approx', v)} approxUnsigned={approxUnsigned} />
-    </Row>
-  )
-}
-const approxOf = (entry: [string, YProp] | undefined) => String(entry?.[1].get('approx') ?? '')
-
-/** What an organisation is and how long it has existed: legal form, non-profit, founded, dissolved. */
+/** What an organisation is: legal form, non-profit. When it was founded is one of its dates (OwnDates). */
 export function OrgDetails({ thing }: { thing: YThing }) {
   const { doc, user } = useApp()
   const nonprofit = val(thing, 'nonprofit')
@@ -138,8 +120,6 @@ export function OrgDetails({ thing }: { thing: YThing }) {
       if (o?.nonprofit) setVal(doc, user, thing, 'nonprofit', '1')
       else if (o?.nonprofitShort && nonprofit === '1') setVal(doc, user, thing, 'nonprofit', '')
     })
-  const founded = dateWithLabel(thing, ORG_DATE_LABELS.founded), dissolved = dateWithLabel(thing, ORG_DATE_LABELS.dissolved)
-  const period = formatPeriod(founded ? propValue(founded[1]) : '', dissolved ? propValue(dissolved[1]) : '', { start: parseApprox(approxOf(founded)), end: parseApprox(approxOf(dissolved), -1) })
   return (
     <Group>
       <Row thing={thing} label={ORG_FIELDS.legalForm.label} fieldKey="legalForm" entry={propsOf(thing, 'legalForm')[0]}>
@@ -148,9 +128,6 @@ export function OrgDetails({ thing }: { thing: YThing }) {
       <Row thing={thing} label={ORG_FIELDS.nonprofit.label} fieldKey="nonprofit" entry={propsOf(thing, 'nonprofit')[0]}>
         <YesNo label="Gemeinnützig" value={nonprofit} onChange={(v) => setVal(doc, user, thing, 'nonprofit', v)} />
       </Row>
-      <DateRow thing={thing} label={ORG_DATE_LABELS.founded} approxUnsigned={1} />
-      <DateRow thing={thing} label={ORG_DATE_LABELS.dissolved} approxUnsigned={-1} />
-      {period && <p className="px-3 py-1.5 text-xs text-muted-foreground">{period}</p>}
     </Group>
   )
 }

@@ -19,6 +19,8 @@ type LinkField = {
   label: string
   input: 'text' | 'partialDate'
   placeholder: (target: 'person' | 'org', l: Link) => string
+  /** always suggested for a connection to an organisation, besides what is already used */
+  orgSuggestions?: string[]
 }
 const LINK_FIELDS: LinkField[] = [
   {
@@ -26,6 +28,7 @@ const LINK_FIELDS: LinkField[] = [
     label: 'Rolle',
     input: 'text',
     placeholder: (target) => (target === 'org' ? 'z. B. Frontend Developer' : 'z. B. beste Freundin, Mitbewohner'),
+    orgSuggestions: ['Gründungsmitglied'],
   },
   {
     key: 'start',
@@ -80,7 +83,7 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: 'p
             approxUnsigned={field.key === 'start' ? 1 : -1}
           />
         ) : (
-          <TextSuggest placeholder={field.placeholder(target, l)} value={value} onChange={set} suggestions={suggestions} />
+          <TextSuggest placeholder={field.placeholder(target, l)} value={value} onChange={set} suggestions={target === 'org' ? [...new Set([...suggestions, ...(field.orgSuggestions ?? [])])] : suggestions} />
         )}
         {(comment || commentOpen) && (
           <input

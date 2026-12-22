@@ -1,0 +1,96 @@
+/*
+ * The dates of a person or an organisation (props `date`, the label says which one: "Geburtstag",
+ * "Gegründet" …) in words: the date itself, how long ago or how old, and whether the day comes
+ * round again soon. Works with dates of which only a part is known and with approximate ones.
+ */
+import { approxOf, EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseDateParts, type Approx, type DateParts, type PartialDate } from './period'
+
+export type OwnDate = { id: string; label: string; value: string; approx: Approx }
+export type DateInWords = { date: string; note: string; soon: string }
+
+/** Where something begins and where it ends; both have their fixed place in the list. */
+const FIRST = ['geburtstag', 'gegründet'], LAST = ['todestag', 'aufgelöst']
+/** Days people celebrate every year. */
+const YEARLY = ['geburtstag', 'hochzeitstag', 'jahrestag', 'jubiläum']
+const SOON_DAYS = 30
+
+const keyOf = (d: OwnDate) => d.label.trim().toLowerCase()
+/** 1604 is Apple's marker for "year left out" */
+const partsOf = (d: OwnDate): DateParts => {
+  const p = parseDateParts(d.value)
+  return p.y === 1604 ? { ...p, y: undefined } : p
+}
+const dated = (d: OwnDate | undefined): { p: PartialDate; approx: Approx } | null => {
+  const p = d && partsOf(d)
+  return p?.y ? { p: { ...p, y: p.y }, approx: approxOf(d!.approx, !!p.m) } : null
+}
+
+/** First and last day a date can mean. */
+function bounds({ p, approx }: { p: PartialDate; approx: Approx }): [Date, Date] {
+  const from = new Date(p.y, (p.m ?? 1) - 1 - approx.earlier, p.d ?? 1)
+  const to = p.d ? new Date(p.y, p.m! - 1 + approx.later, p.d) : new Date(p.y, (p.m ?? 12) + approx.later, 0)
+  return [from, to]
+}
+const fullYears = (a: Date, b: Date) => b.getFullYear() - a.getFullYear() - (b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate()) ? 1 : 0)
+
+/** Full years between two dates as [fewest, most]; null when the second can only be before the first. */
+function yearsBetween(a: [Date, Date], b: [Date, Date]): [number, number] | null {
+  const most = fullYears(a[0], b[1])
+  return most < 0 ? null : [Math.max(0, fullYears(a[1], b[0])), most]
+}
+/** "36 Jahre", "1 Jahr", "35–40 Jahren", "weniger als 1 Jahr" */
+function yearsText([lo, hi]: [number, number], dative = false) {
+  if (!hi) return dative ? 'weniger als einem Jahr' : 'unter 1 Jahr'
+  const unit = hi === 1 ? 'Jahr' : dative ? 'Jahren' : 'Jahre'
+  return `${lo === hi ? hi : lo ? `${lo}–${hi}` : `höchstens ${hi}`} ${unit}`
+}
+
+/** Days until the day comes round again, 0 = today. The 29th of February counts as the 1st of March in other years. */
+function daysUntil(m: number, d: number, today: Date): { days: number; year: number } {
+  const at = (y: number) => Math.round((Date.UTC(y, m - 1, d) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000)
+  const y = today.getFullYear(), days = at(y)
+  return days >= 0 ? { days, year: y } : { days: at(y + 1), year: y + 1 }
+}
+
+/** One of the dates in words; `all` are all dates of the same contact (an age ends with the day of death). */
+export function dateInWords(d: OwnDate, all: OwnDate[], now = new Date()): DateInWords {
+  const p = partsOf(d), key = keyOf(d), full = dated(d)
+  const find = (label: string) => dated(all.find((x) => keyOf(x) === label && parseDateParts(x.value).y))
+  const date = full
+    ? isApprox(full.approx)
+      ? formatApproxDate(full.p, full.approx)
+      : [p.d && `${p.d}.`, p.m && MONTH_NAMES[p.m - 1], p.y].filter(Boolean).join(' ')
+    : [p.d && `${p.d}.`, p.m && MONTH_NAMES[p.m - 1]].filter(Boolean).join(' ')
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const over = LAST.some((label) => all.some((x) => keyOf(x) === label && x.value))
+
+  let note = ''
+  const start = key === 'todestag' ? find('geburtstag') : key === 'aufgelöst' ? find('gegründet') : null
+  const lasted = full && start && yearsBetween(bounds(start), bounds(full))
+  const ago = full && yearsBetween(bounds(full), [today, today])
+  if (lasted) note = `${key === 'todestag' ? 'mit' : 'nach'} ${yearsText(lasted, true)}`
+  else if (FIRST.includes(key)) note = !ago || over ? '' : key === 'geburtstag' ? `${yearsText(ago)} alt` : `besteht seit ${yearsText(ago, true)}`
+  else if (ago) note = `vor ${yearsText(ago, true)}`
+
+  let soon = ''
+  if (YEARLY.includes(key) && !over && p.m && p.d && !isApprox(full?.approx ?? EXACT)) {
+    const { days, year } = daysUntil(p.m, p.d, today)
+    const n = p.y ? year - p.y : 0
+    if (days <= SOON_DAYS && (!p.y || n > 0)) {
+      const when = days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} Tagen`
+      soon = !n ? when : key === 'geburtstag' ? `wird ${when} ${n}` : `${when} ${n} ${n === 1 ? 'Jahr' : 'Jahre'}`
+    }
+  }
+  return { date, note, soon }
+}
+
+/** In the order they happened: birth first, death last; those without a year before the end. */
+export function sortDates(dates: OwnDate[]): OwnDate[] {
+  const rank = (d: OwnDate) => {
+    if (FIRST.includes(keyOf(d))) return -Infinity
+    if (LAST.includes(keyOf(d))) return Infinity
+    const full = dated(d)
+    return full ? bounds(full)[0].getTime() : Number.MAX_VALUE
+  }
+  return dates.map((d, i) => ({ d, i, r: rank(d) })).sort((a, b) => (a.r === b.r ? a.i - b.i : a.r < b.r ? -1 : 1)).map((x) => x.d)
+}
