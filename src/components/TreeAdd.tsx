@@ -1,0 +1,137 @@
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent } from '@/components/ui/popover'
+import { Switch } from '@/components/ui/switch'
+import { useApp } from '@/context'
+import { cn } from '@/lib/utils'
+import { matchesName } from '@/model/filter'
+import { collator, displayName, liveThings, personSubInfo } from '@/model/ops'
+import { aboutOf, addRelative, canAdd, nameList, parentsOf, partnersOf, shortName, type Relative } from '@/model/relatives'
+import { KIND } from '@/model/schema'
+import { appleGreen } from './Grouped'
+import { ThingAvatar } from './ThingAvatar'
+
+/** Someone is being added in the family tree: what they become, and where the plus is (in the drawing). */
+export type Adding = { r: Relative; x: number; y: number }
+
+const TITLE = { parent: 'Elternteil von', child: 'Kind von', sibling: 'Geschwister von', partner: 'Partner von' }
+
+/**
+ * Opens at a plus of the family tree: who it is. A new person (its editor opens, already
+ * connected) or someone from the address book.
+ */
+export function TreeAdd({ adding, anchor, onClose, onAdded }: { adding: Adding | null; anchor: React.RefObject<HTMLElement | null>; onClose: () => void; onAdded: (id: string) => void }) {
+  return (
+    <Popover open={!!adding} onOpenChange={(o) => !o && onClose()}>
+      <PopoverContent anchor={anchor} side="bottom" sideOffset={16} className="w-80 max-w-[calc(100vw-1.5rem)] gap-0 p-2.5" data-tree-ui>
+        {adding && <AddForm key={JSON.stringify(adding.r)} start={adding.r} onClose={onClose} onAdded={onAdded} />}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** Two or more choices next to each other. */
+function Choices<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="mb-2 flex flex-wrap gap-0.5 rounded-lg bg-muted p-0.5">
+      {options.map(([v, label]) => (
+        <button key={v} className={cn('min-w-0 flex-1 truncate rounded-md px-2.5 py-1.5 text-sm text-muted-foreground', v === value && 'bg-background text-foreground shadow-xs')} onClick={() => onChange(v)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function AddForm({ start, onClose, onAdded }: { start: Relative; onClose: () => void; onAdded: (id: string) => void }) {
+  const { doc, user, select } = useApp()
+  const [q, setQ] = useState('')
+  const [r, setR] = useState(start)
+  const can = canAdd(doc)
+  // someone without parents: the new one may be a brother or sister instead
+  const single = start.kind === 'parent' && start.children.length === 1 ? start.children[0] : null
+  const known = single ? parentsOf(doc, single) : []
+  // whoever has the same only parent probably has the same second one, too
+  const siblings = single && known.length === 1 ? liveThings(doc, KIND.person).map(([id]) => id).filter((id) => id !== single && parentsOf(doc, id).join() === known[0]) : []
+  const [withSiblings, setWithSiblings] = useState(true)
+  // a child of one person: together with whom
+  const alone = start.kind === 'child' && start.parents.length === 1 ? start.parents[0] : null
+  const partners = alone ? partnersOf(doc, alone) : []
+  const [other, setOther] = useState('')
+
+  const what: Relative = r.kind === 'parent' && siblings.length && withSiblings ? { kind: 'parent', children: [...r.children, ...siblings] } : r.kind === 'child' && other ? { kind: 'child', parents: [...r.parents, other] } : r
+  const about = aboutOf(what)
+  const taken = new Set([...about, ...(what.kind === 'parent' ? what.children.flatMap((c) => parentsOf(doc, c)) : what.kind === 'partner' ? partnersOf(doc, what.of) : [])])
+  // the most likely ones first: the partner of the parent already known
+  const likely = new Set(single ? known.flatMap((p) => partnersOf(doc, p)) : [])
+  const name = q.trim().replace(/\s+/g, ' ')
+  const people = liveThings(doc, KIND.person)
+    .filter(([id, t]) => !taken.has(id) && (what.kind !== 'child' || !what.parents.every((p) => parentsOf(doc, id).includes(p))) && matchesName(t, q))
+    .map(([id, t]) => ({ id, t, name: displayName(t) }))
+    .sort((a, b) => Number(likely.has(b.id)) - Number(likely.has(a.id)) || collator.compare(a.name, b.name))
+    .slice(0, 40)
+
+  const add = (who: { id: string } | { name: string }) => {
+    const { id, link } = addRelative(doc, user, what, who)
+    onClose()
+    onAdded(id)
+    if ('name' in who) select({ kind: 'things', ids: [id], origin: { id: about[0], link } })
+    else select({ kind: 'pair', a: about[0], b: id })
+  }
+  return (
+    <>
+      <p className="mb-2 px-1 text-sm font-medium">
+        {TITLE[what.kind]} {nameList(doc, about)}
+      </p>
+      {single && !known.length && can.sibling && (
+        <Choices
+          value={r.kind}
+          options={[
+            ['parent', 'Elternteil'],
+            ['sibling', 'Geschwister'],
+          ]}
+          onChange={(k) => setR(k === 'sibling' ? { kind: 'sibling', of: single } : start)}
+        />
+      )}
+      {alone && partners.length > 0 && <Choices value={other} options={[...partners.map((p): [string, string] => [p, `mit ${shortName(doc, p)}`]), ['', `nur ${shortName(doc, alone)}`]]} onChange={setOther} />}
+      {siblings.length > 0 && (
+        <label className="mb-2 flex cursor-pointer items-center justify-between gap-3 px-1 text-sm">
+          <span className="min-w-0">Auch für {nameList(doc, siblings)}</span>
+          <Switch checked={withSiblings} onCheckedChange={setWithSiblings} />
+        </label>
+      )}
+      <Input
+        autoFocus
+        value={q}
+        placeholder="Name"
+        className="mb-1.5 h-9"
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && name) add({ name })
+        }}
+      />
+      <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm font-medium hover:bg-muted" onClick={() => add({ name })}>
+        <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', appleGreen)}>
+          <Plus className="size-4" />
+        </span>
+        <span className="min-w-0 break-words">{name ? `„${name}“ neu anlegen` : 'Neue Person anlegen'}</span>
+      </button>
+      {people.length > 0 && <p className="px-2 pt-2 pb-1 text-xs text-muted-foreground">Schon im Adressbuch</p>}
+      <div className="max-h-52 overflow-y-auto">
+        {people.map(({ id, t, name }) => {
+          const sub = personSubInfo(doc, id, t)
+          return (
+            <button key={id} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => add({ id })}>
+              <ThingAvatar thing={t} size={24} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{name}</span>
+                {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+}

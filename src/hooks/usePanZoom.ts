@@ -8,7 +8,7 @@ import { useApp } from '@/context'
  */
 
 export type Cam = { x: number; y: number; k: number }
-const MIN_K = 0.15, MAX_K = 2.5
+const MIN_K = 0.03, MAX_K = 5
 export const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k))
 
 export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
@@ -101,6 +101,8 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     drag.current = { moved, x: cx, y: cy, cam: camRef.current, dist: ps.length > 1 ? Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) : undefined }
   }
   const onPointerDown = (e: React.PointerEvent) => {
+    // menus and popovers opened from here are elsewhere on the page, but their events come by
+    if (!ref.current?.contains(e.target as Node)) return
     if ((e.target as HTMLElement).closest('[data-tree-ui]')) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     pointers.current.set(e.pointerId, local(e))

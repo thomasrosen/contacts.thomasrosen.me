@@ -34,12 +34,14 @@ import {
   setLinkDir,
   setVal,
   softDeleteThing,
+  UNSET_CATEGORY,
   val,
 } from '@/model/ops'
 import { KIND, type Direction, type YThing } from '@/model/schema'
 import { orgOrder } from '@/model/orgTree'
 import { adjacency, shortestPath } from '@/model/stats'
 import { CategoryPicker } from './Categories'
+import { CoupleChildren } from './CoupleChildren'
 import { DirectionArrow, DirectionRow } from './ConnectionDialog'
 import { NoteRow } from './Fields'
 import { LinkDetailRows } from './LinkDetails'
@@ -82,7 +84,7 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
           onChange={(d) => setLinkDir(doc, user, l, a, d)}
         />
       )}
-      <p className="px-3 py-2 text-sm text-muted-foreground">{sentence(dir)}</p>
+      <p className="px-3 py-2 text-sm text-muted-foreground">{l.category === UNSET_CATEGORY ? `${aName} und ${bName} sind verbunden. Solange die Art offen ist, zählt das z. B. nicht im Stammbaum.` : sentence(dir)}</p>
       {lower && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
           <span>{displayName(lower)} ist</span>
@@ -162,6 +164,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
           onClick={() => addDefaultLink(doc, user, a, b)}
         />
       </Group>
+      <CoupleChildren a={a} b={b} />
       <ParentMemberships person={a} org={b} />
       {links.length > 0 && (
         <div className="flex justify-center">
@@ -226,7 +229,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
   // an organisation pair is always shown "person → org"
   const ordered = ids.length === 2 && kindOf(things[0]) === KIND.org && kindOf(things[1]) !== KIND.org ? [ids[1], ids[0]] : ids
   const ends: [EndKind, EndKind] = [endKindOf(getThing(doc, ordered[0])), hasOrg ? 'org' : 'person']
-  const [category, setCategory] = useState(() => fittingCategories(doc, ends[0], ends[1])[0]?.id ?? 'knows')
+  const [category, setCategory] = useState(() => (hasOrg ? (fittingCategories(doc, ends[0], ends[1])[0]?.id ?? 'knows') : UNSET_CATEGORY))
   const cat = categoryOf(doc, category)
   const allowed = categoryFits(cat, ends[0], ends[1])
   const [dirChoice, setDir] = useState<Direction>(() => defaultDir(cat, ends[0], ends[1]))

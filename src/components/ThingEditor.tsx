@@ -256,16 +256,18 @@ function ActionButton({ icon, label, onClick, active }: { icon: ReactNode; label
 }
 
 /** Shown on a person just created from another one's connections: how they are connected, and the way back. */
-function OriginBanner({ origin }: { origin: { id: string; link: string } }) {
+function OriginBanner({ id, origin }: { id: string; origin: { id: string; link: string } }) {
   const { doc, user, select } = useApp()
   const from = getThing(doc, origin.id)
   const link = getThing(doc, origin.link)
   if (!from || !link || link.get('deletedAt')) return null
   const fromName = (kindOf(from) === KIND.person && val(from, 'givenName')) || displayName(from)
+  // e.g. a child added in the family tree is connected to both parents at once
+  const others = linksOf(doc, id).map((l) => (l.from === id ? l.to : l.from)).filter((x) => x !== origin.id && kindOf(getThing(doc, x)) === KIND.person)
   return (
     <Group>
       <div className="grid gap-2 px-3 py-2.5 text-sm">
-        <p className="text-muted-foreground">Neu angelegt und mit {displayName(from)} verbunden:</p>
+        <p className="text-muted-foreground">Neu angelegt und mit {[origin.id, ...new Set(others)].map((x) => displayName(getThing(doc, x))).join(', ').replace(/, ([^,]*)$/, ' und $1')} verbunden:</p>
         <CategoryPicker
           className="w-full"
           ends={[endKindOf(getThing(doc, val(link, 'from'))), endKindOf(getThing(doc, val(link, 'to')))]}
@@ -405,7 +407,7 @@ export function ThingEditor({ id }: { id: string }) {
         </p>
       )}
 
-      {origin && <OriginBanner origin={origin} />}
+      {origin && <OriginBanner id={id} origin={origin} />}
       {origin && !isOrg && <ParentMemberships person={id} org={origin.id} />}
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
       {isOrg && <OrgDetails thing={t} />}

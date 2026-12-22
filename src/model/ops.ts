@@ -584,7 +584,14 @@ const kindsOf = (s: string): EndKind[] => END_KINDS.filter((k) => s.split(',').m
 
 const colorOfCat = (t: YThing | undefined) => (t && (val(t, 'colorProminent') || val(t, 'color'))) || '#94a3b8'
 
+/**
+ * Stands in a connection's `category` as long as nobody said what kind it is: it only says that
+ * two people have to do with each other, so it counts for nothing (family tree, relations …).
+ */
+export const UNSET_CATEGORY = 'unset'
+
 export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
+  if (id === UNSET_CATEGORY) return { id, label: 'ist verbunden mit', labelPast: 'war verbunden mit', color: '#94a3b8', muted: mutedOf('#94a3b8'), directed: false, fromKinds: [], toKinds: [], deleted: false }
   const t = getThing(doc, id)
   const color = colorOfCat(t)
   if (!t) return { id, label: id, labelPast: '', color, muted: mutedOf(color), directed: false, fromKinds: [], toKinds: [], deleted: true }
@@ -1017,7 +1024,7 @@ export function memoDoc<T>(doc: Y.Doc, name: string, deps: { keys?: string[]; li
 }
 
 /** Ends and category of a link are alive. */
-const linkAlive = (things: Y.Map<YThing>, l: Link) => !isDeleted(things.get(l.from)) && !isDeleted(things.get(l.to)) && !isDeleted(things.get(l.category))
+const linkAlive = (things: Y.Map<YThing>, l: Link) => !isDeleted(things.get(l.from)) && !isDeleted(things.get(l.to)) && (l.category === UNSET_CATEGORY || !isDeleted(things.get(l.category)))
 
 /** Links whose ends and category are alive. */
 export function liveLinks(doc: Y.Doc): Link[] {
@@ -1127,9 +1134,13 @@ export function setLinkDir(doc: Y.Doc, user: string, l: Link, a: string, d: Dire
   setVal(doc, user, l.t, 'dir', stored)
 }
 
-/** A new connection a–b with the first category that fits them. */
+/**
+ * A new connection a–b: between people without a kind yet (choosing one for them would e.g. move
+ * them in the family tree at once), otherwise with the first category that fits them.
+ */
 export function addDefaultLink(doc: Y.Doc, user: string, a: string, b: string) {
   const ka = endKindOf(getThing(doc, a)), kb = endKindOf(getThing(doc, b))
+  if (ka === 'person' && kb === 'person') return addLink(doc, user, a, b, UNSET_CATEGORY)
   const c = fittingCategories(doc, ka, kb)[0] ?? categoryOf(doc, 'knows')
   return addLink(doc, user, a, b, c.id, defaultDir(c, ka, kb))
 }
