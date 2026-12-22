@@ -66,7 +66,7 @@ export const DayColumn = memo(function DayColumn({ day, list, hourHeight, from =
         return (
           <div
             key={o.key}
-            className={cn('absolute transition-[left,width,opacity] duration-300 ease-(--cal-ease)', landed !== o.key && 'cal-pop', open && 'z-[1]', carried === o.key && 'opacity-40')}
+            className={cn('absolute transition-[left,width,opacity] duration-300 ease-(--cal-ease)', landed !== o.key && 'cal-pop', carried === o.key && 'opacity-40')}
             style={{ top: hours(top - offset), height: `max(${LOWEST}px, calc(var(--hour) * ${+(length / HOUR).toFixed(4)} - 1px))`, left: `calc(${at})`, width: `calc(${+(right * 100).toFixed(3)}% - (${at}) - 2px)` }}
           >
             <EventBlock

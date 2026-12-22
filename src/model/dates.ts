@@ -3,7 +3,7 @@
  * "Gegründet" …) in words: the date itself, how long ago or how old, and whether the day comes
  * round again soon. Works with dates of which only a part is known and with approximate ones.
  */
-import { approxOf, EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseDateParts, type Approx, type DateParts, type PartialDate } from './period'
+import { approxDays, approxOf, EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseDateParts, type Approx, type DateParts, type PartialDate } from './period'
 
 export type OwnDate = { id: string; label: string; value: string; approx: Approx }
 export type DateInWords = { date: string; note: string; soon: string }
@@ -22,13 +22,16 @@ const partsOf = (d: OwnDate): DateParts => {
 }
 const dated = (d: OwnDate | undefined): { p: PartialDate; approx: Approx } | null => {
   const p = d && partsOf(d)
-  return p?.y ? { p: { ...p, y: p.y }, approx: approxOf(d!.approx, !!p.m) } : null
+  return p?.y ? { p: { ...p, y: p.y }, approx: approxOf(d!.approx, p) } : null
 }
 
 /** First and last day a date can mean. */
 function bounds({ p, approx }: { p: PartialDate; approx: Approx }): [Date, Date] {
-  const from = new Date(p.y, (p.m ?? 1) - 1 - approx.earlier, p.d ?? 1)
-  const to = p.d ? new Date(p.y, p.m! - 1 + approx.later, p.d) : new Date(p.y, (p.m ?? 12) + approx.later, 0)
+  // days are given apart from months
+  const split = (n: number) => (approxDays(n) ? { months: 0, days: approxDays(n) } : { months: n, days: 0 })
+  const before = split(approx.earlier), after = split(approx.later)
+  const from = new Date(p.y, (p.m ?? 1) - 1 - before.months, (p.d ?? 1) - before.days)
+  const to = p.d ? new Date(p.y, p.m! - 1 + after.months, p.d + after.days) : new Date(p.y, (p.m ?? 12) + after.months, 0)
   return [from, to]
 }
 const fullYears = (a: Date, b: Date) => b.getFullYear() - a.getFullYear() - (b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate()) ? 1 : 0)

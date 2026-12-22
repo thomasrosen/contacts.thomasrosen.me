@@ -212,6 +212,12 @@ export const newestFirst = (a: EventInfo, b: EventInfo) => (startsAt(b) ?? 0) - 
 
 export const liveEvents = (doc: Y.Doc) => liveThings(doc, KIND.event).map(([id, t]) => eventOf(id, t))
 
+/** Events with a time of day that take place on this day ("2026-12-22"), at least in part. */
+export function eventsOnDay(doc: Y.Doc, date: string): EventInfo[] {
+  const timed = memoDoc(doc, 'timedEvents', { keys: ['date', 'title'] }, () => liveEvents(doc).filter((e) => splitWhen(e.start).time))
+  return timed.filter((e) => splitWhen(e.start).date <= date && (splitWhen(e.end).date || splitWhen(e.start).date) >= date)
+}
+
 /** The month an event stands under: "Dezember 2026", only "2015" when the month is not known. */
 export function monthOf(e: EventInfo) {
   const { y, m } = parseDateParts(splitWhen(e.start || e.end).date)

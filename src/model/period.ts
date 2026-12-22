@@ -8,31 +8,39 @@
  *
  * Other dates (a birthday …) may also leave out the year: "--10-04" or "--10" (as in vCard).
  *
- * Any date can be approximate, stored next to it as `approx` in years, or in months with an "m"
- * (none = exact): "+5" = the real date lies up to 5 years after the given one, "-5" = up to 5 years
- * before it, "+2/-5" = between 5 years before and 2 years after it, "+3m" = up to 3 months after it.
- * Months only count when the date has a month. Older data stored the number without a sign; it then
+ * Any date can be approximate, stored next to it as `approx` in years, in months with an "m" or in
+ * days with a "d" (none = exact): "+5" = the real date lies up to 5 years after the given one, "-5" =
+ * up to 5 years before it, "+2/-5" = between 5 years before and 2 years after it, "+3m" = up to 3
+ * months after it, "+14d" = up to 14 days after it. Months only count when the date has a month, days
+ * when it has a day. Older data stored the number without a sign; it then
  * meant "later" for a start and "earlier" for an end (see parseApprox).
  */
 
-/** The steps offered for "up to … later / earlier", in months and in years. */
+/** The steps offered for "up to … later / earlier", in days, in months and in years. */
+export const APPROX_DAYS = [1, 2, 3, 7, 14]
 export const APPROX_MONTHS = [1, 2, 3, 6, 9]
 export const APPROX_YEARS = [1, 2, 5, 10, 15, 20, 25, 50, 100]
 
-/** How approximate a date is: the real one lies up to `later` months after and up to `earlier` months before it. */
+/**
+ * How approximate a date is: the real one lies up to `later` months after and up to `earlier` months
+ * before it. Below one month it is days, each a hundredth (see daysAsApprox).
+ */
 export type Approx = { later: number; earlier: number }
 export const EXACT: Approx = { later: 0, earlier: 0 }
+export const daysAsApprox = (days: number) => days / 100
+/** The days of an approximation below a month; 0 when it is given in months or years. */
+export const approxDays = (months: number) => (Math.abs(months) < 1 ? Math.round(months * 100) : 0)
 export const isApprox = (a?: Approx) => !!a && (a.later > 0 || a.earlier > 0)
 
 /**
- * Months from a stored `approx` ("+2", "-5", "+2/-5", "+3m"; '' = exact). `unsigned`: the direction of a
+ * Months from a stored `approx` ("+2", "-5", "+2/-5", "+3m", "+3d"; '' = exact). `unsigned`: the direction of a
  * number stored without a sign (+1 later, -1 earlier), from before both directions were possible.
  */
 export const parseApprox = (s: string | undefined, unsigned: 1 | -1 = 1): Approx => {
   const out = { ...EXACT }
   for (const part of (s ?? '').replace(/−/g, '-').replace(/\s/g, '').split('/')) {
-    const inMonths = part.endsWith('m')
-    const n = Math.round(Number(inMonths ? part.slice(0, -1) : part)) * (inMonths ? 1 : 12)
+    const [, number, unit] = /^(.*?)([dm]?)$/.exec(part)!
+    const n = Math.round(Number(number)) * ({ d: daysAsApprox(1), m: 1 }[unit] ?? 12)
     if (!part || !Number.isFinite(n) || !n) continue
     const signed = /^[+-]/.test(part) ? n : n * unsigned
     if (signed > 0) out.later = signed
@@ -42,13 +50,15 @@ export const parseApprox = (s: string | undefined, unsigned: 1 | -1 = 1): Approx
 }
 
 const wholeYears = (months: number) => months % 12 === 0
-const approxPart = (months: number) => (wholeYears(months) ? String(months / 12) : `${months}m`)
-/** Stored form: "+5", "-5", "+2/-5", "+3m", or '' when exact. */
+const approxPart = (months: number) => (approxDays(months) ? `${approxDays(months)}d` : wholeYears(months) ? String(months / 12) : `${months}m`)
+/** Stored form: "+5", "-5", "+2/-5", "+3m", "+3d", or '' when exact. */
 export const approxString = (a: Approx) => [a.later ? `+${approxPart(a.later)}` : '', a.earlier ? `-${approxPart(a.earlier)}` : ''].filter(Boolean).join('/')
 
-/** What of an approximation counts for a date: without a known month only whole years. */
-export const approxOf = (a: Approx, hasMonth: boolean): Approx =>
-  hasMonth ? a : { later: wholeYears(a.later) ? a.later : 0, earlier: wholeYears(a.earlier) ? a.earlier : 0 }
+/** What of an approximation counts for a date: without a known day no days, without a month only whole years. */
+export const approxOf = (a: Approx, { m, d }: DateParts): Approx => {
+  const counts = (n: number) => (wholeYears(n) || (m && (d || !approxDays(n))) ? n : 0)
+  return { later: counts(a.later), earlier: counts(a.earlier) }
+}
 
 /** Approximation of the start and the end of a period. */
 export type PeriodApprox = { start?: Approx; end?: Approx }
@@ -129,8 +139,13 @@ export function formatDuration(months: number) {
   return parts.join(' ') || 'unter 1 Monat'
 }
 
-/** The date that many months later (or earlier); without a month only whole years can be given. */
-const shift = (p: PartialDate, months: number): PartialDate => {
+/** The date that many months (or days, see Approx) later or earlier; without a month only whole years can be given. */
+export const shift = (p: PartialDate, months: number): PartialDate => {
+  const days = approxDays(months)
+  if (days) {
+    const x = new Date(Date.UTC(p.y, (p.m ?? 1) - 1, (p.d ?? 1) + days))
+    return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate() }
+  }
   if (wholeYears(months)) return { ...p, y: p.y + months / 12 }
   const i = monthIndex(p) + months
   return { y: Math.floor(i / 12), m: (((i % 12) + 12) % 12) + 1 }
@@ -138,14 +153,16 @@ const shift = (p: PartialDate, months: number): PartialDate => {
 
 /**
  * A date that may be approximate: "2010", "2010…2015" when it lies up to 5 years after it (+5),
- * "2001…2026" when up to 25 years before (−25), "2005…2012" for +2/−5, "März…Sept. 2015" for months.
+ * "2001…2026" when up to 25 years before (−25), "2005…2012" for +2/−5, "März…Sept. 2015" for months,
+ * "20. … 23. Dez. 2026" for days.
  * The span can be kept within `[min, max]` (months, see monthIndex).
  */
 export function formatApproxDate(p: PartialDate, approx: Approx = EXACT, min = -Infinity, max = Infinity) {
-  const a = approxOf(approx, !!p.m)
+  const a = approxOf(approx, p)
   /** one edge of the span: the year for whole years, else month and year; null = the date itself */
   const edge = (months: number): PartialDate | null => {
     const q = shift(p, months)
+    if (approxDays(months)) return q
     if (wholeYears(months)) {
       const y = months < 0 ? Math.min(p.y, Math.max(q.y, Math.floor(min / 12))) : Math.max(p.y, Math.min(q.y, Math.floor(max / 12)))
       return y === p.y ? null : { y }
@@ -156,9 +173,10 @@ export function formatApproxDate(p: PartialDate, approx: Approx = EXACT, min = -
   const lo = a.earlier ? edge(-a.earlier) : null, hi = a.later ? edge(a.later) : null
   if (!lo && !hi) return formatPartialDate(p)
   const from = lo ?? p, to = hi ?? p
+  if (from.d && to.d && from.m === to.m && from.y === to.y) return `${from.d}. … ${formatPartialDate(to)}`
   // the year once when both ends are months of the same one
   const first = formatPartialDate(from)
-  return `${from.m && to.m && from.y === to.y ? first.slice(0, -5) : first}…${formatPartialDate(to)}`
+  return `${from.m && to.m && from.y === to.y ? first.slice(0, -5) : first}${from.d && to.d ? ' … ' : '…'}${formatPartialDate(to)}`
 }
 
 /**
@@ -169,7 +187,7 @@ export function formatApproxDate(p: PartialDate, approx: Approx = EXACT, min = -
 export function formatPeriod(startIso: string, endIso: string, approx: PeriodApprox = {}) {
   const start = parsePartialDate(startIso), end = parsePartialDate(endIso)
   if (!start && !end) return ''
-  const as = start && approx.start ? approxOf(approx.start, !!start.m) : EXACT, ae = end && approx.end ? approxOf(approx.end, !!end.m) : EXACT
+  const as = start && approx.start ? approxOf(approx.start, start) : EXACT, ae = end && approx.end ? approxOf(approx.end, end) : EXACT
   const range = start
     ? `${formatApproxDate(start, as, -Infinity, end ? lastMonth(shift(end, ae.later)) : monthIndex(nowPartial()))} – ${end ? formatApproxDate(end, ae, monthIndex(shift(start, -as.earlier))) : 'heute'}`
     : `bis ${formatApproxDate(end!, ae)}`

@@ -11,7 +11,7 @@ function off({ before, after }: Fuzzy, number: (x: number) => string) {
   return [before && `−${h(before)}`, after && `+${h(after)}`].filter(Boolean).join('/')
 }
 
-/** When an event takes place, as short as it can be said: "19:00–23:00", "21:00±1–03:00", "all-day". */
+/** When an event takes place, as short as it can be said (an end only if it is known): "19:00–23:00", "21:00±1–03:00", "all-day". */
 export function EventTime({ o, end = true, className }: { o: Occurrence; end?: boolean; className?: string }) {
   const { t, number } = useI18n()
   if (o.allDay) return <span data-slot="event-time" className={className}>{t.allDay}</span>
@@ -21,7 +21,7 @@ export function EventTime({ o, end = true, className }: { o: Occurrence; end?: b
     <time data-slot="event-time" className={cn('whitespace-nowrap tabular-nums', className)}>
       {clock(o.start)}
       {a && <small className="ml-0.5 opacity-70">{a}</small>}
-      {end && (
+      {end && o.event.end && (
         <>
           –{clock(o.end)}
           {b && <small className="ml-0.5 opacity-70">{b}</small>}

@@ -1,5 +1,5 @@
 import { Mail, Search, Trash2, Undo2 } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isUpcoming, isWithin, joinWhen, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
@@ -19,6 +19,9 @@ import { NoteDialog, NotePreview } from './Notes'
 import { PersonPicker } from './PersonPicker'
 import { TextSuggest } from './TextSuggest'
 import { ThingAvatar } from './ThingAvatar'
+
+// brings parts of the calendar along, so it is only loaded with the first event that has a time
+const EventDay = lazy(() => import('./EventDay').then((m) => ({ default: m.EventDay })))
 
 const PLACE: FieldDef = { key: 'adr', label: 'Ort', input: 'text', labels: [], ownLabelsOnly: true, optionalLabel: true, placeholder: 'Straße, PLZ Ort' }
 
@@ -51,7 +54,7 @@ function WhenInput({ value, approx, onValue, onApprox, withoutDay, dayFor, end }
             onValue(joinWhen(t && dayFor && !date ? dayFor(t) : date, t))
           }}
         />
-        {time && <HoursApproxSelect value={approx} onChange={onApprox} />}
+        {time && <HoursApproxSelect value={approx} end={end} onChange={onApprox} />}
       </span>
     </div>
   )
@@ -301,6 +304,11 @@ export function EventEditor({ id }: { id: string }) {
       </Group>
       {main && <MainEventGroup event={event} main={main} />}
       <WhenGroup key={id} event={event} />
+      {splitWhen(event.start).time && (
+        <Suspense>
+          <EventDay event={event} />
+        </Suspense>
+      )}
       <SubEventsGroup key={`parts ${id}`} event={event} />
       <PlaceGroup event={event} above={above} />
       <PeopleGroup event={event} above={above} role="host" title="Veranstalter" add="Veranstalter hinzufügen" />

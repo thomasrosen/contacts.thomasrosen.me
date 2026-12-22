@@ -1,11 +1,11 @@
 import { createContext, use } from 'react'
-import { OccurrenceIndex } from './lib/recurrence'
 import { nowMinutes } from './lib/time'
 import type { CalendarSource, Occurrence } from './lib/types'
 
 /** What all parts of a calendar share: its events, what is open, and what happens on a tap. */
 export type CalendarState = {
-  index: OccurrenceIndex
+  /** Its events, asked for by days (an OccurrenceIndex, or anything else that knows them). */
+  index: { days: (first: number, last?: number) => Occurrence[] }
   sources: CalendarSource[]
   /** Now in minutes; moves on by itself. */
   now: number
@@ -20,5 +20,5 @@ export type CalendarState = {
   openDay?: (day: number) => void
 }
 
-export const CalendarContext = createContext<CalendarState>({ index: new OccurrenceIndex([], []), sources: [], now: nowMinutes(), open: () => {} })
+export const CalendarContext = createContext<CalendarState>({ index: { days: () => [] }, sources: [], now: nowMinutes(), open: () => {} })
 export const useCalendar = () => use(CalendarContext)

@@ -588,7 +588,7 @@
       "name": "event-time",
       "type": "registry:component",
       "title": "Event time",
-      "description": "When an event takes place, as short as it can be said: \"19:00–23:00\", \"21:00±1–03:00\", \"all-day\".",
+      "description": "When an event takes place, as short as it can be said (an end only if it is known): \"19:00–23:00\", \"21:00±1–03:00\", \"all-day\".",
       "dependencies": [],
       "registryDependencies": [
         "calendar-lib"

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './components/calendar/calendar.css'
 import App from './App.tsx'
 
 // Like an installed app: the page itself never zooms (the graph handles its own zoom and calls
