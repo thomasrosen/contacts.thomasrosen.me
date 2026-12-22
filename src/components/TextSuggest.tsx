@@ -22,6 +22,7 @@ export function TextSuggest({
   autoFocus,
   showTrigger = true,
   onBlur,
+  mark,
 }: {
   value: string
   onChange: (v: string) => void
@@ -34,6 +35,8 @@ export function TextSuggest({
   autoFocus?: boolean
   showTrigger?: boolean
   onBlur?: (v: string) => void
+  /** a short word shown next to a suggestion */
+  mark?: (item: string) => string | undefined
 }) {
   const q = value.trim().toLowerCase()
   const [typed, setTyped] = useState(false)
@@ -43,7 +46,8 @@ export function TextSuggest({
   const shown = !typed || !q || exact ? groups : groups.map((g) => ({ ...g, items: g.items.filter((s) => s.toLowerCase().includes(q)) })).filter((g) => g.items.length)
   const option = (item: string) => (
     <AutocompleteItem key={item} value={item}>
-      {item}
+      <span className="min-w-0 flex-1">{item}</span>
+      {mark?.(item) && <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{mark(item)}</span>}
     </AutocompleteItem>
   )
   return (

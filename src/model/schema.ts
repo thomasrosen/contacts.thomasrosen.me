@@ -24,7 +24,7 @@ import * as Y from 'yjs'
  * optionally role, start, end (ISO dates cut off after the known part, e.g. "2023-10", see period.ts).
  */
 
-export const SCHEMA_VERSION = 7
+export const SCHEMA_VERSION = 8
 
 export type YThing = Y.Map<unknown>
 export type YProp = Y.Map<unknown>
@@ -44,7 +44,7 @@ export type HistoryItem = {
   field?: string
 }
 
-export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService' } as const
+export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role' } as const
 
 /**
  * Default relation categories. Labels read "A <label> B". Directed ones say what may stand at the
@@ -62,7 +62,7 @@ export type DefaultCategory = {
   labelPast?: string
   reverse?: string
   /** see CategoryType in ops.ts, stored as `categoryType` */
-  type?: 'couple' | 'relative' | 'sibling' | 'parent' | 'child' | 'part-of' | 'umbrella' | 'leads'
+  type?: 'couple' | 'relative' | 'sibling' | 'parent' | 'child' | 'part-of' | 'umbrella' | 'together'
 }
 export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   { id: 'knows', label: 'kennt', color: '#64748b', vcard: 'acquaintance', directed: false, from: ['person'] },
@@ -76,8 +76,7 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   { id: 'child', label: 'ist Kind von', color: '#14b8a6', vcard: 'child', directed: true, from: ['person'], to: ['person'], reverse: 'parent', type: 'child' },
   { id: 'part-of', label: 'gehört zu', color: '#0284c7', directed: true, from: ['org'], to: ['org'], labelPast: 'gehörte zu', reverse: 'umbrella-of', type: 'part-of' },
   { id: 'umbrella-of', label: 'ist Dachorganisation von', color: '#0369a1', directed: true, from: ['org'], to: ['org'], labelPast: 'war Dachorganisation von', reverse: 'part-of', type: 'umbrella' },
-  { id: 'together-with', label: 'gehört zusammen mit', color: '#64748b', directed: false, from: ['org'], labelPast: 'gehörte zusammen mit' },
-  { id: 'leads', label: 'leitet', color: '#c2410c', directed: true, from: ['person'], to: ['org'], labelPast: 'hat geleitet', type: 'leads' },
+  { id: 'together-with', label: 'gehört zusammen mit', color: '#64748b', directed: false, from: ['org'], labelPast: 'gehörte zusammen mit', type: 'together' },
 ]
 
 export const PALETTE = ['#64748b', '#2563eb', '#16a34a', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#dc2626', '#ca8a04', '#0d9488']

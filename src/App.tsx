@@ -1,6 +1,7 @@
 import { CloudOff, Loader2 } from 'lucide-react'
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
+import { RolesDialog } from '@/components/Roles'
 import { SocialServicesDialog } from '@/components/SocialServices'
 import { LanguagePeople } from '@/components/LanguagePeople'
 import { AddressPeople } from '@/components/AddressPeople'
@@ -409,6 +410,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     return () => clearTimeout(t)
   }, [note])
   const [socialOpen, setSocialOpen] = useState(false)
+  const [rolesOpen, setRolesOpen] = useState(false)
   // only the few checks below; list, graph and editors listen to the document themselves
   useDocVersion(doc, { throttleMs: 300 })
   const presenceStates = usePresence(provider)
@@ -497,6 +499,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     setFilter,
     openCategories: () => setCategoriesOpen(true),
     openSocialServices: () => setSocialOpen(true),
+    openRoles: () => setRolesOpen(true),
     switchUser: () => pickUser(null),
     compact,
     listOpen,
@@ -601,6 +604,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       )}
       <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
       <SocialServicesDialog open={socialOpen} onOpenChange={setSocialOpen} />
+      <RolesDialog open={rolesOpen} onOpenChange={setRolesOpen} />
       <PhotoSync />
       {!oldFormat && !choosing && <GeoSync />}
     </Ctx.Provider>

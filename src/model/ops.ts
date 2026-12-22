@@ -301,6 +301,7 @@ function computeDisplayName(t: YThing): string {
   const kind = kindOf(t)
   if (kind === KIND.org) return val(t, 'name') || 'Organisation ohne Namen'
   if (kind === KIND.category) return val(t, 'label') || 'Kategorie'
+  if (kind === KIND.role) return val(t, 'label') || 'Rolle'
   if (kind === KIND.socialService) return val(t, 'label') || 'Online-Profil'
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
   if (full) return full
@@ -505,17 +506,16 @@ export type CategoryRef = { id: string; label: string; labelPast: string; color:
  * - parent / child: directed only, the start is the parent / the child of the end
  * About structure, between organisations (see orgTree.ts):
  * - part-of / umbrella: directed only, the start is below / above the end
- * Between a person and an organisation:
- * - leads: directed only, the start leads the end
+ * - together: they have to do with each other, neither is above the other
  */
-export type CategoryType = 'couple' | 'relative' | 'sibling' | 'parent' | 'child' | 'part-of' | 'umbrella' | 'leads'
-export const CATEGORY_TYPES: CategoryType[] = ['couple', 'relative', 'sibling', 'parent', 'child', 'part-of', 'umbrella', 'leads']
+export type CategoryType = 'couple' | 'relative' | 'sibling' | 'parent' | 'child' | 'part-of' | 'umbrella' | 'together'
+export const CATEGORY_TYPES: CategoryType[] = ['couple', 'relative', 'sibling', 'parent', 'child', 'part-of', 'umbrella', 'together']
 /** Shown in the app (stored are the English keys). */
-export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind', 'part-of': 'Teil von', umbrella: 'Dachorganisation', leads: 'Leitung' }
-const DIRECTED_TYPES: CategoryType[] = ['parent', 'child', 'part-of', 'umbrella', 'leads']
+export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind', 'part-of': 'Teil von', umbrella: 'Dachorganisation', together: 'Gehört zusammen' }
+const DIRECTED_TYPES: CategoryType[] = ['parent', 'child', 'part-of', 'umbrella']
 const OPPOSITE_TYPE: Partial<Record<CategoryType, CategoryType>> = { parent: 'child', child: 'parent', 'part-of': 'umbrella', umbrella: 'part-of' }
 /** What a type connects, start and end: organisations for the structure ones, else persons. */
-const typeEnds = (k: CategoryType): EndKind[] => (k === 'part-of' || k === 'umbrella' ? ['org', 'org'] : k === 'leads' ? ['person', 'org'] : ['person', 'person'])
+const typeEnds = (k: CategoryType): EndKind[] => (k === 'part-of' || k === 'umbrella' || k === 'together' ? ['org', 'org'] : ['person', 'person'])
 /** Whether a category may have this type; with its start and end (empty = anything), also whether they allow it. */
 export const categoryTypeFits = (k: CategoryType, directed: boolean, ...sides: EndKind[][]) =>
   (directed || !DIRECTED_TYPES.includes(k)) && sides.every((s, i) => !s.length || s.includes(typeEnds(k)[i]))

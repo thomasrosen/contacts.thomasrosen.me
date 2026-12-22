@@ -78,7 +78,7 @@ function LegalFormPicker({ value, onPick }: { value: string; onPick: (o: Option 
 }
 
 /** A few fixed choices side by side. `clearable`: tapping the chosen one again takes it back (not known). */
-function Choice({ value, onChange, label, options, clearable }: { value: string; onChange: (v: string) => void; label: string; options: [string, string][]; clearable?: boolean }) {
+export function Choice({ value, onChange, label, options, clearable }: { value: string; onChange: (v: string) => void; label: string; options: [string, string][]; clearable?: boolean }) {
   return (
     <div className="inline-flex rounded-lg bg-muted p-0.5" role="group" aria-label={label}>
       {options.map(([v, text]) => (

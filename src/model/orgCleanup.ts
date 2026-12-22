@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { LEGAL_FORMS } from './legalForms'
-import { collator, displayName, getThing, isDepartment, kindOf, LINK_DETAIL_KEYS, linkEnded, linksOf, liveCategories, liveLinks, liveThings, setVal, val, type CategoryInfo, type Link } from './ops'
+import { categoryOf, collator, displayName, getThing, isDepartment, kindOf, LINK_DETAIL_KEYS, linkEnded, linksOf, liveCategories, liveLinks, liveThings, setVal, val, type CategoryInfo, type Link } from './ops'
 import { orgOrder, orgStructure } from './orgTree'
 import { KIND } from './schema'
 
@@ -16,15 +16,12 @@ export function orgAnswerCategories(doc: Y.Doc): { structure?: CategoryInfo; loo
   const all = liveCategories(doc)
   return {
     structure: all.find((c) => c.type === 'part-of') ?? all.find((c) => c.type === 'umbrella'),
-    loose: all.find((c) => c.id === 'together-with'),
+    loose: all.find((c) => c.type === 'together'),
   }
 }
 
-/** Categories that say something definite between organisations without putting one below the other. */
-const CLEAR = ['together-with', 'founded']
-
 /** Connections between organisations that leave open how they hang together ("kennt", "ist Mitglied von" …). */
-export const vagueOrgLinks = (doc: Y.Doc): Link[] => orgLinks(doc).filter((l) => !orgOrder(doc, l) && !CLEAR.includes(l.category))
+export const vagueOrgLinks = (doc: Y.Doc): Link[] => orgLinks(doc).filter((l) => !orgOrder(doc, l) && categoryOf(doc, l.category).type !== 'together' && l.category !== 'founded')
 
 /** Say that `child` belongs to the other end. */
 export function makePartOf(doc: Y.Doc, user: string, l: Link, child: string, cat: CategoryInfo) {

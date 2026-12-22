@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { writeCategoryFields, needsCategoryFields } from './categoryFields'
 import { convertLegacyOrgs, needsLegacyOrgConversion } from './legacyOrgs'
+import { convertLeadRoles, needsLeadRoles } from './leadRoles'
 import { ensureDefaults, ensureLegacyUsers, migrate, needsDefaults, needsLegacyUsers, needsMigration } from './migrate'
 import { ensureDefaultServices, needsDefaultServices } from './profileServices'
 import { getRoots, SCHEMA_VERSION } from './schema'
@@ -37,6 +38,7 @@ export const MIGRATIONS: Migration[] = [
   { id: 'category-fields', since: '2026-12-17', needs: needsCategoryFields, run: writeCategoryFields },
   // like the default categories: Wikipedia and Wikidata among the profile templates
   { id: 'default-services', since: '2026-12-22', needs: needsDefaultServices, run: ensureDefaultServices },
+  { id: 'lead-roles', since: '2026-12-22', needs: needsLeadRoles, run: convertLeadRoles },
 ]
 
 /** Run every step that has work; `before` is called first for each of them (e.g. to take a backup). */
