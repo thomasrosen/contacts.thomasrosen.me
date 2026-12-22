@@ -21,6 +21,7 @@ import {
   setVal,
   sortByPeriod,
   val,
+  dateVal,
 } from './ops'
 import { formatPeriod } from './period'
 import { getRoots, KIND, type YThing } from './schema'
@@ -136,7 +137,7 @@ export function modelOf(doc: Y.Doc, id: string, t: YThing): CardModel {
   // connections: the current organisation as company + job title, everything else as related names
   const links = sortByPeriod(linksOf(doc, id))
   if (kind === 'person') {
-    const orgLink = links.find((l) => kindOf(things.get(other(l, id))) === KIND.org && !val(l.t, 'end').trim())
+    const orgLink = links.find((l) => kindOf(things.get(other(l, id))) === KIND.org && !dateVal(l.t, 'end').trim())
     if (orgLink) {
       m.org = displayName(things.get(other(orgLink, id)))
       m.title = val(orgLink.t, 'role').trim()
@@ -150,7 +151,7 @@ export function modelOf(doc: Y.Doc, id: string, t: YThing): CardModel {
     const cat = categoryOf(doc, l.category)
     const ll = linkLabel(cat, l, id)
     const label = ll.arrow === 'in' ? `← ${ll.text}` : ll.text
-    const details = [val(l.t, 'role').trim(), formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l)).split(' · ')[0]].filter(Boolean).join(', ')
+    const details = [val(l.t, 'role').trim(), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l)).split(' · ')[0]].filter(Boolean).join(', ')
     m.related.push({ value: displayName(o) + (details ? ` (${details})` : ''), label })
   }
   return m

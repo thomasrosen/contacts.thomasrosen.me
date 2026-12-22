@@ -47,6 +47,7 @@ import {
   val,
   whoName,
   type Link,
+  dateVal,
 } from '@/model/ops'
 import { addToOrg, isLead, orgSubInfo } from '@/model/orgTree'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
@@ -173,7 +174,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
         const ot = getThing(doc, other)
         const sub = personSubInfo(doc, other, ot)
         const open = () => select({ kind: 'pair', a: id, b: other })
-        const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: val(l.t, 'start'), end: val(l.t, 'end') }))) : ''
+        const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
         return (
           <div key={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
             <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">

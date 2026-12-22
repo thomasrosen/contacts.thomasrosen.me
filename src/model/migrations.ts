@@ -5,6 +5,7 @@ import { convertLeadRoles, convertRoleTypes, needsLeadRoles, needsRoleTypes } fr
 import { ensureDefaults, ensureLegacyUsers, migrate, needsDefaults, needsLegacyUsers, needsMigration } from './migrate'
 import { ensureDefaultServices, needsDefaultServices } from './profileServices'
 import { getRoots, SCHEMA_VERSION } from './schema'
+import { convertUniformDates, needsUniformDates } from './uniformDates'
 
 /*
  * Every one-time data conversion, in one list and in the order they run.
@@ -31,6 +32,8 @@ export type Migration = {
 
 export const MIGRATIONS: Migration[] = [
   { id: 'v2-to-v3', since: '2026-12-12', needs: (doc) => needsMigration(doc) || getRoots(doc).meta.get('schemaVersion') !== SCHEMA_VERSION, run: migrate },
+  // early in the list: the steps below read a connection's dates
+  { id: 'uniform-dates', since: '2026-12-22', needs: needsUniformDates, run: convertUniformDates },
   // not a conversion, but kept here so it runs at the same moment: missing default categories
   { id: 'default-categories', since: '2026-12-12', needs: needsDefaults, run: ensureDefaults },
   { id: 'legacy-orgs', since: '2026-12-12', needs: needsLegacyOrgConversion, run: convertLegacyOrgs },

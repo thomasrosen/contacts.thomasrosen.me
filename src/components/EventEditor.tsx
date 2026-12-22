@@ -1,18 +1,19 @@
-import { Trash2, Undo2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Search, Trash2, Undo2 } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { addDays, addToEvent, daysBetween, endsBeforeStart, eventOf, eventPeople, eventPlace, eventTitles, isUpcoming, joinWhen, removeFromEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
-import { addProp, createThing, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, propValue, removeProp, setProp, setVal, softDeleteThing, val, whoName } from '@/model/ops'
+import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, propValue, removeProp, setProp, setVal, softDeleteThing, val, whoName, setDate } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { KIND, type YThing } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
+import { useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
 import { AddressRow } from './AddressRow'
 import { DateInput, HoursApproxSelect, TimeInput } from './DateInput'
 import { DateTile } from './EventRow'
 import { fmtTime } from './Fields'
-import { AddRow, fieldBox, Group, RemoveButton } from './Grouped'
+import { AddRow, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
 import { NoteDialog, NotePreview } from './Notes'
 import { PersonPicker } from './PersonPicker'
 import { TextSuggest } from './TextSuggest'
@@ -26,8 +27,8 @@ function endDate(start: { date: string; time?: EventTime }, time: EventTime) {
   return addDays(start.date, next ? 1 : 0)
 }
 
-/** Start or end: a date of which only a part may be known, a time of day, and how exact it is. `end`: this is the end, with the start it belongs to. */
-function WhenRow({ label, value, approx, onValue, onApprox, withoutDay, end }: { label: string; value: string; approx: string; onValue: (v: string) => void; onApprox: (v: string) => void; withoutDay: boolean; end?: { date: string; time?: EventTime } }) {
+/** A date of which only a part may be known, a time of day, and how exact it is. dayFor: the day a time typed on its own belongs to. `end`: something ends then. */
+function WhenInput({ value, approx, onValue, onApprox, withoutDay, dayFor, end }: { value: string; approx: string; onValue: (v: string) => void; onApprox: (v: string) => void; withoutDay: boolean; dayFor?: (t: EventTime) => string; end?: boolean }) {
   const { date, time } = splitWhen(value)
   // kept while the day is empty for a moment (it is being typed again)
   const kept = useRef<EventTime | undefined>(undefined)
@@ -38,54 +39,63 @@ function WhenRow({ label, value, approx, onValue, onApprox, withoutDay, end }: {
     onValue(next)
   }
   return (
-    <div className="flex items-start gap-2 px-3 py-2">
-      <span className="mt-1.5 w-14 shrink-0 text-sm text-muted-foreground">{label}</span>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-        <DateInput value={date} onChange={setDate} needsYear approx={approx} onApprox={time ? undefined : onApprox} approxUnsigned={end ? -1 : 1} />
-        <span className="flex items-center gap-1">
-          <TimeInput
-            value={time}
-            disabled={withoutDay}
-            onChange={(t) => {
-              kept.current = undefined
-              onValue(t && end && !date ? joinWhen(endDate(end, t), t) : joinWhen(date, t))
-            }}
-          />
-          {time && <HoursApproxSelect value={approx} onChange={onApprox} />}
-        </span>
-      </div>
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+      <DateInput value={date} onChange={setDate} needsYear approx={approx} onApprox={time ? undefined : onApprox} approxUnsigned={end ? -1 : 1} />
+      <span className="flex items-center gap-1">
+        <TimeInput
+          value={time}
+          disabled={withoutDay}
+          onChange={(t) => {
+            kept.current = undefined
+            onValue(joinWhen(t && dayFor && !date ? dayFor(t) : date, t))
+          }}
+        />
+        {time && <HoursApproxSelect value={approx} onChange={onApprox} />}
+      </span>
     </div>
   )
 }
+
+/** Start or end: always there, even while nothing is entered. */
+const FixedDate = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex items-start gap-2 px-3 py-2">
+    <span className="mt-1.5 w-14 shrink-0 text-sm text-muted-foreground">{label}</span>
+    {children}
+  </div>
+)
 
 function WhenGroup({ event }: { event: EventInfo }) {
   const { doc, user } = useApp()
   const { t } = event
   const start = splitWhen(event.start)
   const setApprox = (key: 'start' | 'end', v: string) => {
-    const p = propsOf(t, key)[0]
+    const p = dateOf(t, key)
     if (p) setProp(doc, user, t, p[0], 'approx', v)
   }
   const setStart = (v: string) =>
     doc.transact(() => {
-      setVal(doc, user, t, 'start', v)
+      setDate(doc, user, t, 'start', v)
       // the end moves along
       const by = daysBetween(start.date, splitWhen(v).date)
       const end = splitWhen(event.end)
-      if (by && end.date) setVal(doc, user, t, 'end', joinWhen(addDays(end.date, by), end.time))
+      if (by && end.date) setDate(doc, user, t, 'end', joinWhen(addDays(end.date, by), end.time))
     })
   const setEnd = (v: string) => {
     const { date, time } = splitWhen(v)
     // a time alone is enough: its day follows from the start, as long as no day further away was chosen
     const apart = daysBetween(start.date, date)
     const follows = time && (!date || (date === splitWhen(event.end).date && (apart === 0 || apart === 1)))
-    setVal(doc, user, t, 'end', follows ? joinWhen(endDate(start, time), time) : v)
+    setDate(doc, user, t, 'end', follows ? joinWhen(endDate(start, time), time) : v)
   }
   const day = daysBetween(start.date, start.date) !== null
   return (
     <Group title="Wann">
-      <WhenRow label="Beginn" value={event.start} approx={event.startApprox} onValue={setStart} onApprox={(v) => setApprox('start', v)} withoutDay={!day} />
-      <WhenRow label="Ende" value={event.end} approx={event.endApprox} onValue={setEnd} onApprox={(v) => setApprox('end', v)} withoutDay={!day && daysBetween(splitWhen(event.end).date, splitWhen(event.end).date) === null} end={start} />
+      <FixedDate label="Beginn">
+        <WhenInput value={event.start} approx={event.startApprox} onValue={setStart} onApprox={(v) => setApprox('start', v)} withoutDay={!day} />
+      </FixedDate>
+      <FixedDate label="Ende">
+        <WhenInput value={event.end} approx={event.endApprox} onValue={setEnd} onApprox={(v) => setApprox('end', v)} withoutDay={!day && daysBetween(splitWhen(event.end).date, splitWhen(event.end).date) === null} dayFor={(t) => endDate(start, t)} end />
+      </FixedDate>
       {endsBeforeStart(event) && <p className="px-3 py-2 text-sm text-amber-700 dark:text-amber-400">Das Ende liegt vor dem Beginn.</p>}
     </Group>
   )
@@ -170,7 +180,7 @@ function NotesGroup({ thing }: { thing: YThing }) {
 
 /** An event in the sheet: its name, when and where, who organised it and who was there. */
 export function EventEditor({ id }: { id: string }) {
-  const { doc, user, select } = useApp()
+  const { doc, user, select, compact, setListOpen, setMainView } = useApp()
   const t = getThing(doc, id)
   if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
   const event = eventOf(id, t)
@@ -178,6 +188,14 @@ export function EventEditor({ id }: { id: string }) {
   const guests = eventPeople(doc, t, 'guest').length
   const place = eventPlace(t)
   const title = val(t, 'title')
+  const searchTitle = () => {
+    useUi.getState().set({ eventQuery: title.trim() })
+    setMainView('events')
+    // on the phone the list lies under the sheet
+    if (!compact) return
+    setListOpen(false)
+    select({ kind: 'none' })
+  }
   return (
     <div className="pb-8">
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
@@ -189,7 +207,7 @@ export function EventEditor({ id }: { id: string }) {
         {place && <p className="text-sm text-muted-foreground">{place}</p>}
       </div>
       {deleted && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Gelöscht (von {whoName(doc, t.get('deletedBy'))}).</p>}
-      <Group>
+      <Group title="Titel">
         <div className="px-3 py-2">
           <TextSuggest
             value={title}
@@ -201,6 +219,12 @@ export function EventEditor({ id }: { id: string }) {
             inputClassName="font-medium"
           />
         </div>
+        {title.trim() && (
+          <button className={addRowClass} onClick={searchTitle}>
+            <Search className="size-5 shrink-0 p-0.5 text-muted-foreground" />
+            <span className="min-w-0 truncate">Termine mit „{title.trim()}“ suchen</span>
+          </button>
+        )}
       </Group>
       <WhenGroup event={event} />
       <PlaceGroup event={event} />

@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { ORG_DATE_LABELS } from './fields'
 import { orgKindInfo } from './legalForms'
-import { categoryOf, collator, dateWithLabel, displayName, endedBy, getThing, isDepartment, kindOf, linkEnded, linksOf, liveThings, memoDoc, personSubInfoParts, propValue, val, VISIBLE_KEYS, type Link } from './ops'
+import { categoryOf, collator, dateWithLabel, displayName, endedBy, getThing, isDepartment, kindOf, linkEnded, linksOf, liveThings, memoDoc, personSubInfoParts, propValue, val, VISIBLE_KEYS, type Link, dateVal } from './ops'
 import { isLead, orgOrder, orgStructure } from './orgTree'
 import { comparePeriods, periodSortKey } from './period'
 import { KIND } from './schema'
@@ -52,7 +52,7 @@ export type OrgNode = {
 /** `loose`: connections between two of its organisations that don't put one below the other */
 export type OrgChart = { id: string; root: OrgNode; orgs: string[]; people: string[]; loose: { l: Link; text: string }[] }
 
-const DEPS = { links: true, keys: ['name', 'orgKind', 'legalForm', 'nonprofit', 'date', 'role', 'start', 'end', ...VISIBLE_KEYS, 'adr', 'fromKinds', 'toKinds', 'roleType'] }
+const DEPS = { links: true, keys: ['name', 'orgKind', 'legalForm', 'nonprofit', 'date', 'role', ...VISIBLE_KEYS, 'adr', 'fromKinds', 'toKinds', 'roleType'] }
 
 const dissolved = (doc: Y.Doc, id: string) => {
   const d = dateWithLabel(getThing(doc, id), ORG_DATE_LABELS.dissolved)?.[1]
@@ -73,7 +73,7 @@ function peopleOf(doc: Y.Doc, org: string, former: boolean, inside: Set<string>,
     const roles = [...new Set(shown.map((l) => val(l.t, 'role').trim()).filter(Boolean))]
     // who founded it did more than belong to it
     if (!roles.length && shown.some((l) => l.category === 'founded')) roles.push('Gründung')
-    const key = shown.map((l) => periodSortKey(val(l.t, 'start'), val(l.t, 'end'))).sort(comparePeriods)[0]
+    const key = shown.map((l) => periodSortKey(dateVal(l.t, 'start'), dateVal(l.t, 'end'))).sort(comparePeriods)[0]
     const t = getThing(doc, id)
     const name = displayName(t)
     const sub = personSubInfoParts(doc, id, t).filter((x) => !orgNames.has(x)).join(' • ')

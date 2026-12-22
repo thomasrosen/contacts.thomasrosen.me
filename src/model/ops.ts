@@ -286,8 +286,38 @@ export function displayName(t: YThing | undefined): string {
  * are all props `date`, the label says which one it is. A filled one comes before an empty one.
  */
 export function dateWithLabel(t: YThing | undefined, label: string): [string, YProp] | undefined {
-  const hits = propsOf(t, 'date').filter(([, p]) => String(p.get('label') ?? '').trim().toLowerCase() === label.toLowerCase())
-  return hits.find(([, p]) => propValue(p).trim()) ?? hits[0]
+  const m = t?.get('props') as Y.Map<YProp> | undefined
+  if (!m) return undefined
+  // called very often (every connection), so without building and sorting a list
+  const wanted = label.toLowerCase()
+  let best: [string, YProp] | undefined, bestFilled = false, bestOrder = Infinity
+  for (const [id, p] of m) {
+    if (p.get('key') !== 'date' || p.get('deletedAt') || String(p.get('label') ?? '').trim().toLowerCase() !== wanted) continue
+    const filled = !!propValue(p).trim(), o = (p.get('order') as number) ?? 0
+    if (best && (filled === bestFilled ? o >= bestOrder : bestFilled)) continue
+    best = [id, p]
+    bestFilled = filled
+    bestOrder = o
+  }
+  return best
+}
+
+/** Labels of the dates that say when a connection or an event begins and ends. */
+export const DATE_LABELS = { start: 'Beginn', end: 'Ende' } as const
+export type DateKey = keyof typeof DATE_LABELS
+const isDateKey = (key: string): key is DateKey => key in DATE_LABELS
+
+export const dateOf = (t: YThing | undefined, which: DateKey) => dateWithLabel(t, DATE_LABELS[which])
+/** Its value ("2023-10"), '' without one. */
+export const dateVal = (t: YThing | undefined, which: DateKey) => {
+  const p = dateOf(t, which)?.[1]
+  return p ? propValue(p) : ''
+}
+/** Change it; the entry is created when it is missing. */
+export function setDate(doc: Y.Doc, user: string, t: YThing, which: DateKey, v: string) {
+  const entry = dateOf(t, which)
+  if (entry) setProp(doc, user, t, entry[0], 'value', v)
+  else addProp(doc, user, t, 'date', { label: DATE_LABELS[which], value: v })
 }
 
 /** "2 Personen", "1 Organisation", "2 Personen, 1 Organisation" */
@@ -330,11 +360,11 @@ export const isDepartment = (t: YThing | undefined) => val(t, 'orgKind') === 'de
  */
 export function currentOrgName(doc: Y.Doc, id: string, t: YThing | undefined) {
   const startKey = (l: Link) => {
-    const s = parsePartialDate(val(l.t, 'start'))
+    const s = parsePartialDate(dateVal(l.t, 'start'))
     return s ? s.y * 12 + (s.m ?? 1) - 1 : Infinity
   }
   const best = orgLinksOf(doc, id)
-    .filter((x) => !val(x.l.t, 'end').trim())
+    .filter((x) => !dateVal(x.l.t, 'end').trim())
     .map((x, i) => ({ ...x, i, start: startKey(x.l) }))
     // the organisation itself before one of its departments
     .sort((a, b) => Number(isDepartment(getThing(doc, a.orgId))) - Number(isDepartment(getThing(doc, b.orgId))) || (a.start === b.start ? a.i - b.i : a.start - b.start))[0]
@@ -724,12 +754,12 @@ export function setCategoryDirected(doc: Y.Doc, user: string, id: string, direct
 }
 
 /** Has this connection ended (an end date that is not in the future)? */
-export const linkEnded = (l: Link) => endedBy(val(l.t, 'end'))
+export const linkEnded = (l: Link) => endedBy(dateVal(l.t, 'end'))
 
 /** How approximate a connection's start and end are, in years (stored as `approx` on the date). */
 export const linkApprox = (l: Link): PeriodApprox => ({
-  start: parseApprox(propsOf(l.t, 'start')[0]?.[1].get('approx') as string),
-  end: parseApprox(propsOf(l.t, 'end')[0]?.[1].get('approx') as string, -1),
+  start: parseApprox(dateOf(l.t, 'start')?.[1].get('approx') as string),
+  end: parseApprox(dateOf(l.t, 'end')?.[1].get('approx') as string, -1),
 })
 
 /** Is an end date ("2023", "2023-10" …) reached? */
@@ -968,7 +998,7 @@ export function docStamp(doc: Y.Doc, deps: { keys?: string[]; links?: boolean })
  * sub-info (nickname, social, current organisation with its period), photo, core star, and the
  * categories' labels and colours. '@photo' / '@core': the chosen photo, core members.
  */
-export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'legalForm', 'nonprofit', 'orgKind', 'label', 'labelPast', 'directed', 'reverse', 'categoryType', 'color', 'colorProminent', 'start', 'end', '@photo', '@core']
+export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'legalForm', 'nonprofit', 'orgKind', 'label', 'labelPast', 'directed', 'reverse', 'categoryType', 'color', 'colorProminent', 'date', '@photo', '@core']
 
 /**
  * Cached result of `fn` that is computed again only when things are added or deleted, when links
@@ -1048,22 +1078,31 @@ export function addLink(doc: Y.Doc, user: string, from: string, to: string, cate
  * Details of a connection (all optional):
  * - role: what someone is in it – a job title towards an organisation ("Frontend Developer"),
  *   or e.g. "beste Freundin" between people
- * - start / end: ISO date cut off after the known part ("2023-10"), see period.ts
+ * - start / end: its dates "Beginn" and "Ende" (see DATE_LABELS)
  * - note: free text
  */
 export const LINK_DETAIL_KEYS = ['role', 'start', 'end', 'note'] as const
+export type LinkDetailKey = (typeof LINK_DETAIL_KEYS)[number]
+
+/** The entry a detail is stored in. */
+export const detailOf = (t: YThing, key: LinkDetailKey): [string, YProp] | undefined => (isDateKey(key) ? dateOf(t, key) : propsOf(t, key)[0])
+export const detailVal = (t: YThing, key: LinkDetailKey) => (isDateKey(key) ? dateVal(t, key) : val(t, key))
+export const setDetail = (doc: Y.Doc, user: string, t: YThing, key: LinkDetailKey, v: string) => (isDateKey(key) ? setDate(doc, user, t, key, v) : setVal(doc, user, t, key, v))
+/** Add the entry of a detail, e.g. for a comment that comes before the value. */
+export const addDetail = (doc: Y.Doc, user: string, t: YThing, key: LinkDetailKey, init: PropInit) =>
+  isDateKey(key) ? addProp(doc, user, t, 'date', { ...init, label: DATE_LABELS[key] }) : addProp(doc, user, t, key, init)
 
 /** Copy a connection's details to another one, with their ≈ and comments. */
-export function copyLinkDetails(doc: Y.Doc, user: string, from: YThing, to: YThing, keys: readonly string[] = LINK_DETAIL_KEYS) {
+export function copyLinkDetails(doc: Y.Doc, user: string, from: YThing, to: YThing, keys: readonly LinkDetailKey[] = LINK_DETAIL_KEYS) {
   for (const key of keys) {
-    const p = propsOf(from, key)[0]?.[1]
+    const p = detailOf(from, key)?.[1]
     if (!p || (!propValue(p) && !p.get('comment'))) continue
-    setVal(doc, user, to, key, propValue(p))
-    for (const attr of ['approx', 'comment']) if (p.get(attr)) setProp(doc, user, to, propsOf(to, key)[0][0], attr, p.get(attr) as string)
+    setDetail(doc, user, to, key, propValue(p))
+    for (const attr of ['approx', 'comment']) if (p.get(attr)) setProp(doc, user, to, detailOf(to, key)![0], attr, p.get(attr) as string)
   }
 }
 
-export const linkPeriodKey = (l: Link) => periodSortKey(val(l.t, 'start'), val(l.t, 'end'))
+export const linkPeriodKey = (l: Link) => periodSortKey(dateVal(l.t, 'start'), dateVal(l.t, 'end'))
 /** Newest first (ongoing on top), undated last. */
 export const sortByPeriod = (links: Link[]) => [...links].sort((x, y) => comparePeriods(linkPeriodKey(x), linkPeriodKey(y)))
 
@@ -1191,7 +1230,7 @@ export function mergeThings(doc: Y.Doc, user: string, ids: string[]) {
         const from = l.from === sid ? target : l.from
         const to = l.to === sid ? target : l.to
         // one with another role, period or comment is an entry of its own and stays
-        const dup = linksBetween(doc, from, to).find((x) => x.category === l.category && LINK_DETAIL_KEYS.every((k) => !val(l.t, k) || val(l.t, k) === val(x.t, k)))
+        const dup = linksBetween(doc, from, to).find((x) => x.category === l.category && LINK_DETAIL_KEYS.every((k) => !detailVal(l.t, k) || detailVal(l.t, k) === detailVal(x.t, k)))
         if (dup) {
           if (dirRelative(dup, from) !== dirRelative(l, l.from)) setVal(doc, user, dup.t, 'dir', 'both')
           continue

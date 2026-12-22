@@ -5,6 +5,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { eventOf, isAfterToday, liveEvents, monthOf, newestFirst, searchEvents, type EventInfo } from '@/model/events'
 import { kindOf } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
+import { useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
 import { EventRow } from './EventRow'
 import { Group } from './Grouped'
@@ -41,7 +42,8 @@ export function Events() {
   const { doc, selection, compact } = useApp()
   useDocVersion(doc, { throttleMs: 300 })
   const [trashOpen, setTrashOpen] = useState(false)
-  const [query, setQuery] = useState('')
+  const query = useUi((u) => u.eventQuery)
+  const setQuery = (eventQuery: string) => useUi.getState().set({ eventQuery })
   const scroller = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), today = useRef<HTMLDivElement>(null)
   const all = liveEvents(doc)
   const found = searchEvents(doc, all, query).sort(newestFirst)

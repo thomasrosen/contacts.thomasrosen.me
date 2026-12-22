@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { useApp } from '@/context'
 import { MessageSquare } from 'lucide-react'
-import { addProp, linkApprox, propsOf, setProp, setVal, val, type Link } from '@/model/ops'
+import { addDetail, detailOf, detailVal, linkApprox, setDetail, setProp, val, type Link, type LinkDetailKey, dateVal } from '@/model/ops'
 import { formatPeriod } from '@/model/period'
 import { roleSuggestions } from '@/model/orgTree'
 import { roleTypeOf, setRoleType } from '@/model/roles'
@@ -17,11 +17,11 @@ const captionClass = 'w-14 shrink-0 text-sm text-muted-foreground'
 export type LinkTarget = 'person' | 'org' | 'orgs'
 
 /**
- * Fields of a connection. They are ordinary props of the link (like a person's fields), so each
+ * Fields of a connection. They are ordinary props of the link (like a person's fields and dates), so each
  * one keeps who/when, its earlier values and an optional comment. A new field is one more entry.
  */
 type LinkField = {
-  key: string
+  key: LinkDetailKey
   label: string
   input: 'text' | 'partialDate'
   placeholder: (target: LinkTarget, l: Link) => string
@@ -43,7 +43,7 @@ const LINK_FIELDS: LinkField[] = [
     key: 'end',
     label: 'Bis',
     input: 'partialDate',
-    placeholder: (_, l) => (val(l.t, 'start') ? 'heute' : 'JJJJ'),
+    placeholder: (_, l) => (dateVal(l.t, 'start') ? 'heute' : 'JJJJ'),
   },
 ]
 
@@ -51,19 +51,19 @@ const LINK_FIELDS: LinkField[] = [
 function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: LinkTarget }) {
   const { doc, user } = useApp()
   const [commentOpen, setCommentOpen] = useState(false)
-  const entry = propsOf(l.t, field.key)[0]
+  const entry = detailOf(l.t, field.key)
   const prop = entry?.[1]
   const comment = (prop?.get('comment') as string) ?? ''
-  const value = val(l.t, field.key)
+  const value = detailVal(l.t, field.key)
   /** the type of a suggested role, when its name doesn't say it already */
   const markOf = (role: string) => {
     const label = roleTypeOf(doc, role)?.label
     return label?.toLowerCase() === role.toLowerCase() ? undefined : label
   }
-  const set = (v: string) => setVal(doc, user, l.t, field.key, v)
+  const set = (v: string) => setDetail(doc, user, l.t, field.key, v)
   // a comment or ≈ may come before the value: the field is created for it then
   const setAttr = (attr: 'comment' | 'approx', v: string) =>
-    entry ? setProp(doc, user, l.t, entry[0], attr, v) : v && addProp(doc, user, l.t, field.key, attr === 'comment' ? { comment: v } : { extra: { approx: v } })
+    entry ? setProp(doc, user, l.t, entry[0], attr, v) : v && addDetail(doc, user, l.t, field.key, attr === 'comment' ? { comment: v } : { extra: { approx: v } })
   return (
     <div className="group flex items-start gap-3 px-3 py-1.5">
       <span className={cn(captionClass, 'mt-1.5')}>{field.key === 'role' && target === 'orgs' ? 'Art' : field.label}</span>
@@ -128,7 +128,7 @@ function RoleTypeRow({ role }: { role: string }) {
 
 /** The detail rows inside a connection card, plus the resulting period ("… · 2 Jahre"). */
 export function LinkDetailRows({ l, target }: { l: Link; target: LinkTarget }) {
-  const period = formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l))
+  const period = formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))
   return (
     <>
       {LINK_FIELDS.map((f) => (

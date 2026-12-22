@@ -103,7 +103,7 @@ export const makeSibling = (doc: Y.Doc, user: string, l: Link, cat: string) => s
 type Family = { parents: Map<string, Set<string>>; siblingGroup: Map<string, string>; groupMembers: Map<string, string[]>; partners: Map<string, Set<string>> }
 
 function familyOf(doc: Y.Doc): Family {
-  return memoDoc(doc, 'family', { links: true, keys: ['categoryType', 'directed', 'end'] }, () => {
+  return memoDoc(doc, 'family', { links: true, keys: ['categoryType', 'directed', 'date'] }, () => {
     const parents = parentsByChild(doc)
     // siblings without known parents: a group stands in for the parents they share
     const root = new Map<string, string>()

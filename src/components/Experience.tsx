@@ -1,5 +1,5 @@
 import { useApp } from '@/context'
-import { categoryOf, displayName, getThing, kindOf, linkApprox, linkLabel, linkPeriodKey, linksOf, sortByPeriod, val, type Link } from '@/model/ops'
+import { categoryOf, displayName, getThing, kindOf, linkApprox, linkLabel, linkPeriodKey, linksOf, sortByPeriod, val, type Link, dateVal } from '@/model/ops'
 import { comparePeriods, formatPeriod, totalSpan } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -14,7 +14,7 @@ function Entry({ l, orgName, onOpen }: { l: Link; orgName?: string; onOpen: () =
   const role = val(l.t, 'role').trim()
   const viewer = kindOf(getThing(doc, l.from)) === KIND.org ? l.to : l.from
   const cat = linkLabel(categoryOf(doc, l.category), l, viewer).text
-  const period = formatPeriod(val(l.t, 'start'), val(l.t, 'end'), linkApprox(l))
+  const period = formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))
   const note = val(l.t, 'note').trim()
   // with a role: "Frontend Developer" / "Firma · arbeitet bei"; without: "Firma" / "arbeitet bei"
   const title = role || orgName || cat
@@ -49,7 +49,7 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
     <Group title={`Experience (${groups.length})`}>
       {groups.map(({ orgId, links, name }) => {
         const open = () => select({ kind: 'pair', a: id, b: orgId })
-        const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: val(l.t, 'start'), end: val(l.t, 'end') }))) : ''
+        const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
         return (
           <div key={orgId} className="flex gap-3 px-3 py-3">
             <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(orgId, false)} title={`${name} öffnen`}>

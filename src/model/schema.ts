@@ -21,14 +21,20 @@ import * as Y from 'yjs'
  * Deletes are soft (deletedAt), so a concurrent edit is never lost and history stays readable.
  *
  * Links (connections) are things too: kind 'link' with props from, to, category, dir, note, and
- * optionally role, start, end (ISO dates cut off after the known part, e.g. "2023-10", see period.ts).
+ * optionally role and dates (below).
  *
- * Events (a party, a concert) are things of kind 'event' with props title, start, end (dates as above,
+ * Dates are the same everywhere: key `date`, the value an ISO date cut off after the known part
+ * ("2023-10", see period.ts), the label which date it is ("Geburtstag", "Gegründet"), `approx` how
+ * exact. When a connection or an event begins and ends are the ones labelled "Beginn" and "Ende"
+ * (DATE_LABELS in ops.ts). Only an address and a language level keep their period inside their own
+ * entry (`start`, `end`), because a thing can have many of them.
+ *
+ * Events (a party, a concert) are things of kind 'event' with props title, date (as above,
  * a full one may carry a time: "2026-12-22T21:00"), adr (the place, like a person's address), note, and
  * one prop per person or organisation: `host` (who organises it), `guest` (who was there); see events.ts.
  */
 
-export const SCHEMA_VERSION = 9
+export const SCHEMA_VERSION = 10
 
 export type YThing = Y.Map<unknown>
 export type YProp = Y.Map<unknown>

@@ -1,14 +1,14 @@
 import type * as Y from 'yjs'
 import { addressText, hasParts, partsOf } from './address'
 import { fold } from './addressSearch'
-import { addProp, createThing, displayName, getThing, isDeleted, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, val } from './ops'
+import { addProp, createThing, DATE_LABELS, dateOf, displayName, getThing, isDeleted, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, val } from './ops'
 import { EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
 import { KIND, type YProp, type YThing } from './schema'
 
 /*
  * Events: something that took place (or will), with who organised it and who was there.
  *
- * - start / end: a date of which only a part may be known ("2015", "2015-12", "2015-12-05"); a full
+ * - start / end: its dates "Beginn" and "Ende" (props `date` like on people, see DATE_LABELS in ops.ts). A date of which only a part may be known ("2015", "2015-12", "2015-12-05"); a full
  *   one may carry the time of day ("2015-12-05T22:00"), as the clocks showed it at the place.
  * - `approx` on them: as for every date in years or months (see period.ts); once a time is given in
  *   hours instead, "+2h/-1h".
@@ -150,8 +150,7 @@ export type EventRole = 'host' | 'guest'
 export type EventInfo = { id: string; t: YThing; title: string; start: string; end: string; startApprox: string; endApprox: string }
 
 export function eventOf(id: string, t: YThing): EventInfo {
-  const prop = (key: string) => propsOf(t, key).find(([, p]) => propValue(p).trim())?.[1]
-  const start = prop('start'), end = prop('end')
+  const start = dateOf(t, 'start')?.[1], end = dateOf(t, 'end')?.[1]
   return {
     id,
     t,
@@ -232,13 +231,13 @@ export function eventsOf(doc: Y.Doc, id: string): { event: EventInfo; roles: Eve
 
 /** Names used so far, the latest first. */
 export const eventTitles = (doc: Y.Doc) =>
-  memoDoc(doc, 'eventTitles', { keys: ['title', 'start', 'end'] }, () => [...new Set(liveEvents(doc).sort(newestFirst).map((e) => val(e.t, 'title').trim()).filter(Boolean))])
+  memoDoc(doc, 'eventTitles', { keys: ['title', 'date'] }, () => [...new Set(liveEvents(doc).sort(newestFirst).map((e) => val(e.t, 'title').trim()).filter(Boolean))])
 
 /** A new event, today until another day is entered. */
 export function createEvent(doc: Y.Doc, user: string, who?: { id: string; role: EventRole }) {
   const now = new Date()
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-  return createThing(doc, user, KIND.event, [{ key: 'start', value: today }, ...(who ? [{ key: who.role, value: who.id }] : [])])
+  return createThing(doc, user, KIND.event, [{ key: 'date', label: DATE_LABELS.start, value: today }, ...(who ? [{ key: who.role, value: who.id }] : [])])
 }
 
 export function addToEvent(doc: Y.Doc, user: string, t: YThing, role: EventRole, id: string) {
