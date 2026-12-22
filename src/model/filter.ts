@@ -26,10 +26,10 @@ export const filteredLinks = (doc: Y.Doc, filter: Filter): Link[] =>
 /**
  * Ids of people/organisations matching the filter.
  * - trash: deleted ones instead of live ones
- * - graph: organisations only when "showOrgs" is on (the list always shows them), and the
- *   search text is ignored – searching only narrows the list, the graph stays as it is
+ * - graph: organisations only when "showOrgs" is on (list and map always show them)
+ * - graph, map: the search text is ignored – searching only narrows the list, they stay as they are
  */
-export function filteredIds(doc: Y.Doc, filter: Filter, opts: { trash?: boolean; graph?: boolean } = {}): string[] {
+export function filteredIds(doc: Y.Doc, filter: Filter, opts: { trash?: boolean; graph?: boolean; map?: boolean } = {}): string[] {
   const { things, core } = getRoots(doc)
   let withCategory: Set<string> | null = null
   if (filter.categories.length && !opts.trash) {
@@ -47,7 +47,7 @@ export function filteredIds(doc: Y.Doc, filter: Filter, opts: { trash?: boolean;
     if (kind === KIND.org && (filter.coreOnly || (opts.graph && !filter.showOrgs))) continue
     if (kind === KIND.person && filter.coreOnly && !core.has(id)) continue
     if (withCategory && !withCategory.has(id)) continue
-    if (!opts.graph && !matchesName(t, filter.query)) continue
+    if (!opts.graph && !opts.map && !matchesName(t, filter.query)) continue
     out.push(id)
   }
   return out

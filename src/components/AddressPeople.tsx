@@ -28,7 +28,7 @@ function MatchLines({ m }: { m: AddressMatch }) {
 const periodOf = (m: AddressMatch) => periodSortKey((m.prop.get('start') as string) ?? '', (m.prop.get('end') as string) ?? '')
 
 /**
- * One row per person. Several addresses of the person at this place (lived there twice, home and
+ * One row per person or organisation. Several addresses at this place (lived there twice, home and
  * work) are shown under the name as a small timeline, newest first, like organisations in Experience.
  */
 function PersonRow({ matches, onOpen }: { matches: AddressMatch[]; onOpen: () => void }) {
@@ -80,9 +80,11 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
   const fromThing = getThing(doc, from)
   const fromName = fromThing ? (kindOf(fromThing) === KIND.person && val(fromThing, 'givenName')) || displayName(fromThing) : ''
   const prev = history[history.length - 2]
-  const people = byPerson(exact)
+  const all = byPerson(exact)
+  const isOrg = (ms: AddressMatch[]) => kindOf(ms[0].t) === KIND.org
+  const people = all.filter((ms) => !isOrg(ms)), orgs = all.filter(isOrg)
   // someone already listed above is not repeated below
-  const textOnly = byPerson(text.filter((m) => !people.some((g) => g[0].id === m.id)))
+  const textOnly = byPerson(text.filter((m) => !all.some((g) => g[0].id === m.id)))
   return (
     <div className="pb-8">
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
@@ -99,12 +101,21 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
         )}
       </div>
       <PlacePanel facet={facet} parts={parts} />
-      <Group title={`${people.length} ${people.length === 1 ? 'Person' : 'Personen'}`}>
-        {people.map((ms) => (
-          <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
-        ))}
-        {!people.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">Niemand.</p>}
-      </Group>
+      {orgs.length > 0 && (
+        <Group title={`${orgs.length} ${orgs.length === 1 ? 'Organisation' : 'Organisationen'}`}>
+          {orgs.map((ms) => (
+            <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
+          ))}
+        </Group>
+      )}
+      {(people.length > 0 || !orgs.length) && (
+        <Group title={`${people.length} ${people.length === 1 ? 'Person' : 'Personen'}`}>
+          {people.map((ms) => (
+            <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
+          ))}
+          {!people.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">Niemand.</p>}
+        </Group>
+      )}
       {textOnly.length > 0 && (
         <Group title="Nur im Adresstext erwähnt">
           {textOnly.map((ms) => (
