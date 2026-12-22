@@ -44,7 +44,7 @@ Personen und Organisationen haben den Abschnitt „Wichtige Daten“ (`src/compo
 
 ## Rechtsform von Organisationen
 
-Bei Organisationen: Rechtsform und gemeinnützig (ja/nein/unbekannt) (`src/components/OrgDetails.tsx`). Die Rechtsform ist ein ELF-Code nach ISO 20275 (Liste der GLEIF, Version 1.6), z. B. `2HBR` für die deutsche GmbH; angeboten wird eine Auswahl für Europa und die USA (`src/model/legalForms.ts`), Eigenes bleibt als Text stehen. „Keine Rechtsform“ ist `9999`, leer heißt unbekannt. Gemeinnützig ist in Deutschland keine Rechtsform, sondern ein Steuerstatus: eine gGmbH ist als GmbH + gemeinnützig gespeichert und wird nur so angezeigt.
+Bei Organisationen: Rechtsform und gemeinnützig (ja/nein/unbekannt) (`src/components/OrgDetails.tsx`). Die Rechtsform ist ein ELF-Code nach ISO 20275 (Liste der GLEIF, Version 1.6), z. B. `2HBR` für die deutsche GmbH; angeboten werden alle deutschen und die üblichen aus 32 weiteren europäischen Ländern (mit Türkei) und acht US-Bundesstaaten (`src/model/legalForms.ts`), jede mit Kürzel und ausgeschriebenem Namen, Eigenes bleibt als Text stehen. „Keine Rechtsform“ ist `9999`, leer heißt unbekannt. Gemeinnützig ist in Deutschland keine Rechtsform, sondern ein Steuerstatus: eine gGmbH ist als GmbH + gemeinnützig gespeichert und ausgewählt, nur unter dem Namen steht „gGmbH“.
 
 ## vCard importieren
 
@@ -70,7 +70,7 @@ Wo man in der App ist (Ansicht, Weg des Sheets, Auswahl, Filter, Kamera von Kart
 
 ## Karte (Globus, offline)
 
-Graph oder Karte: am Computer der Umschalter oben links neben der Seitenleiste, auf dem Handy das •••-Menü oben rechts (Liste, Graph, Karte). Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:
+Graph oder Karte: am Computer das Auswahlmenü oben links neben der Seitenleiste, auf dem Handy das •••-Menü oben rechts (Liste, Graph, Karte). Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:
 - Kontinente und große Seen: Natural Earth 1:50m, vereinfacht, in der App (`src/model/world.json`, ~200 KB)
 - je Ort einer Adresse (Land, Ort, Straße, Haus; Stadtteil/Region auf Wunsch) ein kleiner Eintrag mit Umriss und etwas Umgebung
   (`src/model/geoData.ts`): von OpenStreetMap über den Worker (`/api/geo/place` = Nominatim, `/api/geo/overpass`), im Browser vereinfacht (`geoFetch.ts`)
