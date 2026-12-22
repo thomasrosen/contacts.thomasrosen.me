@@ -71,6 +71,11 @@ export const PERSON_QUICK_ADD = ['social', 'tel', 'email', 'adr']
 
 export const ORG_FIELDS: Record<string, FieldDef> = {
   name: { key: 'name', label: 'Name', input: 'text', placeholder: 'Name der Organisation' },
+  // these two and the dates ORG_DATE_LABELS are edited together (OrgDetails); codes and values: see legalForms.ts
+  legalForm: { key: 'legalForm', label: 'Rechtsform', input: 'text' },
+  nonprofit: { key: 'nonprofit', label: 'Gemeinnützig', input: 'text' },
+  // stored like a person's dates (birthday, day of death): the label says what it is
+  date: { key: 'date', label: 'Datum', input: 'date', labels: ['Gegründet', 'Aufgelöst', 'Umbenannt', 'Jubiläum'], ownLabelsOnly: true, optionalLabel: true },
   url: { key: 'url', label: 'Webseite', input: 'url', labels: ['Webseite', 'Social Media', 'Sonstige'], placeholder: 'https://' },
   tel: { key: 'tel', label: 'Telefon', input: 'tel', labels: ['Arbeit', 'Mobil', 'Sonstige'] },
   email: { key: 'email', label: 'E-Mail', input: 'email', labels: ['Arbeit', 'Sonstige'] },
@@ -79,8 +84,10 @@ export const ORG_FIELDS: Record<string, FieldDef> = {
   note: { key: 'note', label: 'Notiz', input: 'note' },
 }
 /** Labelled list sections of an organisation, in this order (phone etc. also come from the iPhone). */
-export const ORG_LIST_KEYS = ['url', 'tel', 'email', 'adr']
-export const ORG_ADDABLE = [['name'], ['adr', 'tel', 'email', 'url'], ['note']]
+export const ORG_LIST_KEYS = ['url', 'tel', 'email', 'adr', 'date']
+/** Dates with a row of their own at the top of an organisation, and what they mean for it. */
+export const ORG_DATE_LABELS = { founded: 'Gegründet', dissolved: 'Aufgelöst' }
+export const ORG_ADDABLE = [['name'], ['adr', 'tel', 'email', 'url'], ['date'], ['note']]
 export const ORG_QUICK_ADD = ['url', 'tel', 'email', 'adr']
 
 export const fieldsFor = (kind: string) => (kind === 'org' ? ORG_FIELDS : PERSON_FIELDS)
