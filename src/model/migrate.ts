@@ -35,7 +35,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 type Stamp = { at: number; by: string }
 
-function newProp(key: string, value: string | Y.Text, order: number, stamp: Stamp, extra: { label?: string; comment?: string } = {}) {
+export function newProp(key: string, value: string | Y.Text, order: number, stamp: Stamp, extra: { label?: string; comment?: string } = {}) {
   const m = new Y.Map<unknown>()
   m.set('key', key)
   m.set('value', value)
@@ -49,7 +49,7 @@ function newProp(key: string, value: string | Y.Text, order: number, stamp: Stam
   return m
 }
 
-function newThing(kind: string, src: Y.Map<unknown> | undefined, now: number) {
+export function newThing(kind: string, src: Y.Map<unknown> | undefined, now: number) {
   const t = new Y.Map<unknown>()
   t.set('kind', kind)
   const fallback: Record<string, unknown> = { createdAt: now, createdBy: 'system' }
@@ -65,7 +65,7 @@ const stampOf = (m: Y.Map<unknown> | undefined, now: number): Stamp => ({
   by: (m?.get('updatedBy') as string) ?? (m?.get('createdBy') as string) ?? 'system',
 })
 
-function setProps(t: YThing, props: Y.Map<unknown>[]) {
+export function setProps(t: YThing, props: Y.Map<unknown>[]) {
   const pm = new Y.Map<Y.Map<unknown>>()
   t.set('props', pm)
   props.forEach((p, i) => pm.set(`m3-${i}`, p))

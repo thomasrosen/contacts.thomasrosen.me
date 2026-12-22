@@ -86,8 +86,8 @@ function MatchPopover({ anchor, c, pinned, onClose }: { anchor: HTMLElement; c: 
       : !ids.length
         ? 'Nur der Name ließ sich vergleichen: gleiche Schreibweise 100 %, sonst je nachdem, wie ähnlich (z. B. „Tom“ und „Thomas“).'
         : ids.some((e) => e.match)
-          ? 'Eine gleiche E-Mail, Telefonnummer oder ein gleiches Social-Media-Profil zählt am meisten (75 %), dazu bis zu 15 % für den Namen und 10 % dafür, wie viele davon übereinstimmen.'
-          : 'Ohne gleiche E-Mail, Telefonnummer oder Social Media zählt der Name (bis 90 %), minus 15 %, weil beide welche haben, aber keine gleich ist.'
+          ? 'Eine gleiche E-Mail, Telefonnummer oder ein gleiches Online-Profil zählt am meisten (75 %), dazu bis zu 15 % für den Namen und 10 % dafür, wie viele davon übereinstimmen.'
+          : 'Ohne gleiche E-Mail, Telefonnummer oder gleiches Online-Profil zählt der Name (bis 90 %), minus 15 %, weil beide welche haben, aber keine gleich ist.'
   return createPortal(
     <>
       {pinned && (

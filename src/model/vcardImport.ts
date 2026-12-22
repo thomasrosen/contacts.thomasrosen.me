@@ -2,6 +2,8 @@ import type * as Y from 'yjs'
 import { parseProps, parseVCard, unesc, LIST_KEYS, NAME_KEYS, type CardModel, type Entry, type ListKey, type Prop } from './carddav'
 import { hasParts, type AddressParts } from './address'
 import {
+  profileKey,
+  profileOfProp,
   addLink,
   addPhoto,
   uid,
@@ -201,7 +203,7 @@ const NORM: Partial<Record<ListKey, (v: string) => string>> = {
   email: (v) => v.trim().toLowerCase(),
   social: (v) => v.trim().toLowerCase().replace(/^@/, ''),
 }
-const ID_LABELS: Partial<Record<ListKey, string>> = { email: 'E-Mail', tel: 'Telefon', social: 'Social Media' }
+const ID_LABELS: Partial<Record<ListKey, string>> = { email: 'E-Mail', tel: 'Telefon', social: 'Online-Profil' }
 
 const subOf = (doc: Y.Doc, id: string, t: YThing) => (kindOf(t) === KIND.person ? personSubInfo(doc, id, t, 'short') : 'Organisation')
 
@@ -215,7 +217,7 @@ const subOf = (doc: Y.Doc, id: string, t: YThing) => (kindOf(t) === KIND.person 
 export function matchCard(doc: Y.Doc, c: ImportCard): Candidate[] {
   const kind = c.card.kind === 'org' ? KIND.org : KIND.person
   const keys = Object.keys(NORM) as ListKey[]
-  const mine = new Map(keys.map((k) => [k, new Map(c.card.lists[k].map((e) => [NORM[k]!(e.value), e.value] as const).filter(([v]) => v.length >= 3))]))
+  const mine = new Map(keys.map((k) => [k, new Map(c.card.lists[k].map((e) => [k === 'social' ? profileKey(doc, e.label ?? '', e.value) : NORM[k]!(e.value), e.value] as const).filter(([v]) => v.length >= 3))]))
   const out: Candidate[] = []
   for (const [id, t] of liveThings(doc, kind)) {
     if (c.uid && c.uid === id) {
@@ -228,7 +230,7 @@ export function matchCard(doc: Y.Doc, c: ImportCard): Candidate[] {
     let same = 0
     for (const k of keys) {
       const ours = mine.get(k)!
-      const theirs = propsOf(t, k).map(([, p]) => propValue(p).trim()).filter(Boolean)
+      const theirs = propsOf(t, k).map(([, p]) => (k === 'social' ? (profileOfProp(doc, p).user ?? '') : propValue(p)).trim()).filter(Boolean)
       if (!ours.size || !theirs.length) continue
       compared++
       const hit = theirs.find((v) => ours.has(NORM[k]!(v)))
@@ -475,15 +477,16 @@ export function fieldChanges(doc: Y.Doc, plan: Pick<Plan, 'card' | 'target'>): F
     else push({ key: k, value: v })
   }
   for (const key of LIST_KEYS) {
-    const norm = listNorm[key]
-    const have = new Set(t ? (key === 'adr' ? existingAdrLines(t) : propsOf(t, key).map(([, p]) => norm(propValue(p)))) : [])
+    // a profile is the same one as a name and as a link
+    const norm = (v: string, label?: unknown) => (key === 'social' ? profileKey(doc, String(label ?? ''), v) : listNorm[key](v))
+    const have = new Set(t ? (key === 'adr' ? existingAdrLines(t) : propsOf(t, key).map(([, p]) => norm(propValue(p), p.get('label')))) : [])
     for (const e of c.lists[key]) {
-      if (key === 'adr' ? isSameAdr(have, e) : have.has(norm(e.value))) continue
+      if (key === 'adr' ? isSameAdr(have, e) : have.has(norm(e.value, e.label))) continue
       if (key === 'adr') {
         have.add(norm(adrLine(e)))
         push({ key, value: adrLine(e), label: e.label, parts: e.parts && hasParts(e.parts) ? e.parts : undefined })
       } else {
-        have.add(norm(e.value))
+        have.add(norm(e.value, e.label))
         push({ key, value: e.value, label: e.label })
       }
     }

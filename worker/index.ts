@@ -303,7 +303,7 @@ export class AddressBook extends Server<Env> {
       if (!hasBackup) await this.takeBackup()
       // every step in src/model/migrations.ts that has work, each after a copy of the state before
       await runMigrations(doc, async (m) => {
-        if (m.id !== 'default-categories') await this.takeBackup() // that one only adds
+        if (!m.id.startsWith('default-')) await this.takeBackup() // those only add
       })
     })
     this.setMeta('schemaChecked', String(SCHEMA_VERSION))

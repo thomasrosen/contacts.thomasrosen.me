@@ -48,7 +48,7 @@ export const TRAITS = [
   { key: 'generation', label: 'Generation', weight: 0.1 },
   { key: 'familyName', label: 'Familienname', weight: 0.15 },
   { key: 'language', label: 'Sprachen', weight: 0.2 },
-  { key: 'social', label: 'Social-Media-Plattformen', weight: 0.1 },
+  { key: 'social', label: 'Online-Profile', weight: 0.1 },
 ] as const
 export type TraitKey = (typeof TRAITS)[number]['key']
 export const ALL_TRAITS: TraitKey[] = TRAITS.map((t) => t.key)

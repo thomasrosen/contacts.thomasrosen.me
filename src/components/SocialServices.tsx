@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Plus, Settings2, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -7,9 +7,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { createSocialService, fillSocialTemplate, getThing, liveSocialServices, liveThings, propsOf, propValue, setProp, setVal, softDeleteThing } from '@/model/ops'
+import { createSocialService, getThing, liveSocialServices, liveThings, propsOf, propValue, setProp, setVal, softDeleteThing } from '@/model/ops'
+import { fillTemplate, LANG_GROUP, parseTemplate, readUrl, USER_GROUP } from '@/model/profileTemplate'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
+import { WrapInput } from './WrapInput'
 
 const EXAMPLE_USER = 'benutzername'
 
@@ -59,7 +61,7 @@ export function SocialServicePicker({ value, onChange }: { value: string; onChan
       <DropdownMenu>
         <DropdownMenuTrigger
           className="mt-0.5 flex w-24 shrink-0 items-center gap-0.5 py-1 text-left text-sm text-primary outline-none hover:opacity-80"
-          title="Social Media auswählen"
+          title="Dienst auswählen"
         >
           <span className={cn('truncate', !value && 'text-primary/50')}>{value || 'Auswählen'}</span>
           <ChevronDown className="size-3.5 shrink-0 opacity-50" />
@@ -89,9 +91,95 @@ export function SocialServicePicker({ value, onChange }: { value: string; onChan
   )
 }
 
+const GROUP_COLORS: Record<string, string> = {
+  U: 'bg-blue-500/15 text-blue-700 dark:text-blue-300',
+  L: 'bg-amber-500/20 text-amber-800 dark:text-amber-300',
+}
+const GROUP_NAMES: [string, string, string][] = [
+  ['U', 'Benutzername', USER_GROUP],
+  ['L', 'Sprache', LANG_GROUP],
+]
+
+/** The template as typed: plain text as it is, the patterns coloured by what they stand for. */
+function TemplateText({ template }: { template: string }) {
+  return parseTemplate(template).parts.map((p, i) =>
+    p.type === 'text' ? (
+      <span key={i}>{p.raw}</span>
+    ) : (
+      <span key={i} className={cn('rounded-sm [box-decoration-break:clone]', GROUP_COLORS[p.name] ?? 'bg-destructive/15 text-destructive')}>
+        {p.raw}
+      </span>
+    ),
+  )
+}
+
+/** What the template makes of an example, and whether it reads the name back from that link. */
 function Preview({ template }: { template: string }) {
-  const url = fillSocialTemplate(template, EXAMPLE_USER)
-  return <p className="truncate text-[11px] text-muted-foreground">{url ? <>Link: {url}</> : <>Ohne Vorlage wird kein Link erzeugt.</>}</p>
+  const { error, regex, hasLang } = parseTemplate(template)
+  if (error) return <p className="text-xs text-destructive">{error}</p>
+  // a pattern can ask for something special (Wikidata: Q and digits)
+  const example = [EXAMPLE_USER, 'Q42', '12345'].find((u) => readUrl(template, fillTemplate(template, u) ?? '')?.user === u)
+  const url = fillTemplate(template, example ?? EXAMPLE_USER)
+  if (!url || !regex) return <p className="text-xs text-muted-foreground">Ohne Vorlage wird kein Link erzeugt.</p>
+  return (
+    <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+      {example ? (
+        <>
+          „{example}“{hasLang && ' auf Deutsch'} ⇄ {url}
+        </>
+      ) : (
+        <>Beispiel: {url}</>
+      )}
+    </p>
+  )
+}
+
+/** Field for a template: monospace, wraps, patterns coloured; the buttons put one in at the cursor. */
+function TemplateInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const insert = (group: string) => {
+    const el = ref.current
+    const from = el?.selectionStart ?? value.length
+    const to = el?.selectionEnd ?? value.length
+    onChange(value.slice(0, from) + group + value.slice(to))
+    requestAnimationFrame(() => {
+      el?.focus()
+      el?.setSelectionRange(from + group.length, from + group.length)
+    })
+  }
+  const used = parseTemplate(value).parts.flatMap((p) => (p.type === 'group' ? [p.name] : []))
+  return (
+    <div className="grid min-w-0 gap-1.5">
+      <WrapInput
+        inputRef={ref}
+        value={value}
+        onValue={onChange}
+        highlight={<TemplateText template={value} />}
+        aria-label="Link-Vorlage"
+        placeholder="instagram.com/%"
+        className="px-2.5 py-1.5 font-mono text-[13px] leading-5"
+        wrapperClassName="rounded-lg border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+      />
+      <div className="flex flex-wrap gap-1.5">
+        {GROUP_NAMES.filter(([name]) => !used.includes(name)).map(([name, title, group]) => (
+          <button key={name} type="button" className={cn('rounded-md px-1.5 py-0.5 text-xs hover:opacity-80', GROUP_COLORS[name])} onClick={() => insert(group)}>
+            + {title}
+          </button>
+        ))}
+      </div>
+      <Preview template={value} />
+    </div>
+  )
+}
+
+/** How a template is written, for both dialogs. */
+function TemplateHelp() {
+  return (
+    <>
+      Normaler Text bleibt, wie er ist. <code className={cn('rounded-sm px-0.5 font-mono', GROUP_COLORS.U)}>%</code> steht für den Benutzernamen. Genauer geht es mit einem Regex-Muster in Klammern:{' '}
+      <code className={cn('rounded-sm px-0.5 font-mono', GROUP_COLORS.U)}>(?&lt;U&gt;…)</code> für den Benutzernamen, <code className={cn('rounded-sm px-0.5 font-mono', GROUP_COLORS.L)}>(?&lt;L&gt;…)</code> für die Sprache.
+    </>
+  )
 }
 
 export function NewSocialServiceDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (o: boolean) => void; onCreate: (label: string, url: string) => void }) {
@@ -101,14 +189,16 @@ export function NewSocialServiceDialog({ open, onOpenChange, onCreate }: { open:
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Neue Social-Media-Vorlage</DialogTitle>
-          <DialogDescription>Im Link steht % für den Benutzernamen, z. B. instagram.com/%.</DialogDescription>
+          <DialogTitle>Neue Vorlage</DialogTitle>
+          <DialogDescription>
+            <TemplateHelp />
+          </DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!label.trim()) return
+            if (!label.trim() || parseTemplate(url).error) return
             onCreate(label.trim(), url.trim())
             setLabel('')
             setUrl('')
@@ -116,9 +206,8 @@ export function NewSocialServiceDialog({ open, onOpenChange, onCreate }: { open:
           }}
         >
           <Input autoFocus value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name, z. B. Instagram" />
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link, z. B. instagram.com/%" />
-          <Preview template={url} />
-          <Button type="submit" className="mt-1" disabled={!label.trim()}>
+          <TemplateInput value={url} onChange={setUrl} />
+          <Button type="submit" className="mt-1" disabled={!label.trim() || !!parseTemplate(url).error}>
             Anlegen
           </Button>
         </form>
@@ -127,7 +216,7 @@ export function NewSocialServiceDialog({ open, onOpenChange, onCreate }: { open:
   )
 }
 
-/** Manage the address book's social media templates: name, link with %, delete. */
+/** Manage the address book's profile templates: name, link, delete. */
 export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { doc, user } = useApp()
   const [creating, setCreating] = useState(false)
@@ -138,22 +227,21 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Social-Media-Vorlagen</DialogTitle>
+          <DialogTitle>Vorlagen für Online-Profile</DialogTitle>
           <DialogDescription>
-            Gelten für das ganze Adressbuch und stehen bei Social Media zur Auswahl. Im Link steht % für den Benutzernamen: aus „instagram.com/%“ und „max“ wird
-            https://instagram.com/max.
+            Gelten für das ganze Adressbuch. Aus einem Namen wird damit ein Link und aus einem Link der Name. <TemplateHelp />
           </DialogDescription>
         </DialogHeader>
-        <div className="-mx-1 grid max-h-[60vh] gap-3 overflow-y-auto p-1">
+        <div className="-mx-1 grid max-h-[60vh] gap-5 overflow-y-auto p-1">
           {!services.length && <p className="text-sm text-muted-foreground">Noch keine Vorlagen.</p>}
           {services.map((s) => {
             const t = getThing(doc, s.id)!
             const used = usage(doc, editing?.id === s.id ? editing.label : s.label)
             return (
-              <div key={s.id} className="grid gap-1">
+              <div key={s.id} className="grid min-w-0 gap-1.5">
                 <div className="flex items-center gap-2">
                   <Input
-                    className="w-36 shrink-0"
+                    className="min-w-0 flex-1 font-medium"
                     value={s.label}
                     placeholder="Name"
                     onFocus={() => setEditing({ id: s.id, label: s.label })}
@@ -163,7 +251,6 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
                       setEditing(null)
                     }}
                   />
-                  <Input value={s.url} placeholder="Link mit %, z. B. instagram.com/%" onChange={(e) => setVal(doc, user, t, 'url', e.target.value)} />
                   <span className="w-6 text-right text-xs text-muted-foreground tabular-nums" title="Verwendungen">
                     {used}
                   </span>
@@ -179,9 +266,7 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
                     <Trash2 />
                   </Button>
                 </div>
-                <div className="pl-[9.5rem]">
-                  <Preview template={s.url} />
-                </div>
+                <TemplateInput value={s.url} onChange={(v) => setVal(doc, user, t, 'url', v)} />
               </div>
             )
           })}
