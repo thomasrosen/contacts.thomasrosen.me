@@ -54,6 +54,10 @@ Eine **Abteilung** ist eine Organisation mit der Art „Abteilung“ (`orgKind: 
 
 Einstellungen → „Organisationen aufräumen…“ (`src/components/OrgCleanup.tsx`, `src/model/orgCleanup.ts`): unklare Verbindungen zwischen Organisationen genauer machen (gehört zu, in welche Richtung, oder gehört zusammen mit), doppelte Verbindungen entfernen (auch „Berlin gehört zu Europa“, wenn das schon über Deutschland gilt) und Organisationen mit gleichem Namen zusammenführen (Rechtsform, Groß-/Kleinschreibung und Punkte zählen nicht).
 
+## Organigramme
+
+Fünfte Ansicht (`src/components/OrgChart.tsx`, Aufbau und Positionen in `src/model/orgChart.ts`): für jede Organisation ohne eine darüber ein Organigramm, sobald sie eine Unterorganisation, eine Abteilung oder eine Leitung hat. Jede Organisation ist eine Karte mit ihren Personen und Rollen, die Leitung zuerst; sind es mehr als sechs, stehen die übrigen unter „weitere Personen“. Wer keine eigene Rolle hat und auch in etwas darunter ist, steht auch erst dort. Abteilungen hängen links an einer Linie, Unterorganisationen stehen nebeneinander, viele kleine übereinander. Gehört eine Organisation zu mehreren, steht sie einmal da, mit „auch bei …“. Unter „Ansicht“: Personen (an) und Frühere (aus; Aufgelöstes und vergangene Rollen, blass und gestrichelt). Ein Tipp auf eine Linie öffnet die Verbindung. Verschieben und Zoomen wie im Stammbaum (`src/hooks/usePanZoom.ts`). Bei jeder Organisation darin steht „Im Organigramm anschauen“.
+
 ## Rechtsform von Organisationen
 
 Bei Organisationen: Rechtsform und gemeinnützig (ja/nein/unbekannt) (`src/components/OrgDetails.tsx`). Die Rechtsform ist ein ELF-Code nach ISO 20275 (Liste der GLEIF, Version 1.6), z. B. `2HBR` für die deutsche GmbH; angeboten werden alle deutschen und die üblichen aus 32 weiteren europäischen Ländern (mit Türkei) und acht US-Bundesstaaten (`src/model/legalForms.ts`), jede mit Kürzel und ausgeschriebenem Namen, Eigenes bleibt als Text stehen. „Keine Rechtsform“ ist `9999`, leer heißt unbekannt. Gemeinnützig ist in Deutschland keine Rechtsform, sondern ein Steuerstatus: eine gGmbH ist als GmbH + gemeinnützig gespeichert und ausgewählt, nur unter dem Namen steht „gGmbH“.
@@ -78,7 +82,7 @@ Unter „Ansicht“: vergangene Paare (Ex, geschieden; gestrichelt) und Dates (P
 
 Was rechts (Computer) bzw. im Sheet (Handy) offen ist, liegt über Graph, Karte, Statistik oder Liste; die bleiben darunter, wie sie sind. Auf dem Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) mit drei Höhen (nur Kopf, halb, ganz), Ecken konzentrisch zu den runden Kopf-Knöpfen; „Neue Person“ sitzt über dem eingeklappten Sheet; durch Ziehen verschwindet es nie, nur mit dem X. Der Kopf (`src/components/SheetNav.tsx`): links Zurück (Tippen: ein Schritt zurück, lange drücken oder Rechtsklick: Liste aller Schritte), Mitte der Titel, rechts Schließen. Jeder Klick auf eine Person (Liste, Graph, Karte) ist ein neuer Schritt; Schließen vergisst den Weg. Ein Tipp auf die kleine Karte eines Orts schiebt das Sheet nach unten und fährt die große Karte dorthin.
 
-Wo man in der App ist (Ansicht, Weg des Sheets, Auswahl, Filter, Kamera von Karte, Graph und Stammbaum, gewählte Familie, Scrollposition von Statistik und Liste), steht in einem eigenen Store (Zustand, `src/state/ui.ts`), nur auf dem Gerät (localStorage `ui`), getrennt vom Adressbuch und nicht synchronisiert. Nach Neuladen oder Update ist alles wieder da.
+Wo man in der App ist (Ansicht, Weg des Sheets, Auswahl, Filter, Kamera von Karte, Graph, Stammbaum und Organigramm, gewählte Familie und Organisation, Scrollposition von Statistik und Liste), steht in einem eigenen Store (Zustand, `src/state/ui.ts`), nur auf dem Gerät (localStorage `ui`), getrennt vom Adressbuch und nicht synchronisiert. Nach Neuladen oder Update ist alles wieder da.
 
 ## Karte (Globus, offline)
 

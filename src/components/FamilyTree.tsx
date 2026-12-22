@@ -1,35 +1,32 @@
-import { Check, ChevronDown, Eye, LocateFixed, Minus, Plus, TreeDeciduous, Users } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Eye, LocateFixed, Minus, Plus, TreeDeciduous, Users } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
+import { clampK, usePanZoom, type Cam } from '@/hooks/usePanZoom'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { familiesOf, lifeSpan, TREE, treeLayout, type Family, type TreeLayout, type TreeNode } from '@/model/familyTree'
+import { familiesOf, lifeSpan, TREE, treeLayout, type TreeLayout, type TreeNode } from '@/model/familyTree'
 import { addLink, createThing, displayName, getThing } from '@/model/ops'
 import { parentCategories } from '@/model/kinship'
 import { KIND } from '@/model/schema'
 import { throttledSave, useUi, type TreeCam } from '@/state/ui'
+import { DrawingPicker } from './DrawingPicker'
 import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
-import { onTreeFocus, peekTreeFocus, takeTreeFocus } from './treeFocus'
+import { treeFocus } from './treeFocus'
 
 /*
  * The family tree (Stammbaum) of one family: generations as rows (newest at the bottom), partners
- * side by side, children below the middle of their parents. Moved like the graph: drag, wheel or
- * two fingers; zoom with pinch, Ctrl/Cmd + wheel or the buttons. Layout: src/model/familyTree.ts.
+ * side by side, children below the middle of their parents. Moving: usePanZoom. Layout: src/model/familyTree.ts.
  */
 
 const saveCamera = throttledSave('treeCamera')
-type Cam = { x: number; y: number; k: number }
-const MIN_K = 0.15, MAX_K = 2.5
-const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k))
 
 export function FamilyTree() {
-  const { doc, user, selection, clickThing, compact, sheetSnap, openCategories } = useApp()
+  const { doc, user, selection, clickThing, compact, openCategories } = useApp()
   useDocVersion(doc, { throttleMs: 300 })
   const anchor = useUi((u) => u.treeAnchor)
   const opts = useUi((u) => u.treeOptions)
@@ -41,40 +38,10 @@ export function FamilyTree() {
   // always from the store's latest state, so two quick toggles don't undo each other
   const setOpt = (k: 'past' | 'dates', v: boolean) => set({ treeOptions: { ...useUi.getState().treeOptions, [k]: v } })
   const toggle = (k: 'past' | 'dates') => setOpt(k, !useUi.getState().treeOptions[k])
-  const ref = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ w: 0, h: 0 })
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
-    ro.observe(el)
-    setSize({ w: el.clientWidth, h: el.clientHeight })
-    return () => ro.disconnect()
-  }, [])
-
-  const [cam, setCamState] = useState<Cam>(() => useUi.getState().treeCamera ?? { x: 0, y: 0, k: 1 })
-  const camRef = useRef(cam)
-  const [animate, setAnimate] = useState(false)
   const familyId = family?.id ?? ''
-  const setCam = useCallback(
-    (c: Cam, animated = false) => {
-      camRef.current = c
-      setAnimate(animated)
-      setCamState(c)
-      saveCamera({ ...c, family: familyId } satisfies TreeCam)
-    },
-    [familyId],
-  )
+  const save = useCallback((c: Cam) => saveCamera({ ...c, family: familyId } satisfies TreeCam), [familyId])
+  const { ref, size, cam, camRef, animate, setCam, view, centre: focus, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().treeCamera, save)
 
-  // the part of the screen that isn't covered by toolbar, editor card or sheet
-  const open = selection.kind !== 'none'
-  const view = () => {
-    const top = compact ? 140 : 80
-    const right = !compact && open ? 26 * 16 + 12 + 60 : 76
-    const bottom = compact && open ? (sheetSnap === 'peek' ? 100 : size.h / 2) : 24
-    const left = 16
-    return { left, top, w: Math.max(100, size.w - left - right), h: Math.max(100, size.h - top - bottom) }
-  }
   /** All of the family if it fits readably; else its top, or you if you're in it. */
   const fit = (animated = true) => {
     if (!layout || !size.w) return
@@ -84,24 +51,19 @@ export function FamilyTree() {
     if ((layout.width * k > v.w || layout.height * k > v.h) && me) return focus(me, animated, k)
     setCam({ k, x: v.left + (v.w - layout.width * k) / 2, y: v.top + Math.max(0, (v.h - layout.height * k) / 2) }, animated)
   }
-  const focus = (n: TreeNode, animated = true, zoom?: number) => {
-    const v = view()
-    const k = zoom ?? Math.max(camRef.current.k, 0.9)
-    setCam({ k, x: v.left + v.w / 2 - n.x * k, y: v.top + v.h / 2 - n.y * k }, animated)
-  }
 
   // a new family: where it was looked at last, else all of it; a requested person: centred
   const [focusTick, setFocusTick] = useState(0)
   useEffect(() => {
-    return onTreeFocus(() => setFocusTick((t) => t + 1))
+    return treeFocus.on(() => setFocusTick((t) => t + 1))
   }, [])
   const shownFamily = useRef<string | null>(null)
   useEffect(() => {
     if (!layout || !size.w) return
-    const pending = peekTreeFocus()
+    const pending = treeFocus.peek()
     const want = pending ? layout.nodes.get(pending) : undefined
     if (want) {
-      takeTreeFocus()
+      treeFocus.take()
       shownFamily.current = familyId
       focus(want, shownFamily.current === familyId && camRef.current.k > 0)
       return
@@ -115,80 +77,9 @@ export function FamilyTree() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familyId, layout, size.w > 0, focusTick])
 
-  // ------------------------------------------------------------------ moving and zooming
-  const zoomAt = (f: number, px?: number, py?: number, animated = false) => {
-    const c = camRef.current
-    const k = clampK(c.k * f)
-    const x0 = px ?? size.w / 2, y0 = py ?? size.h / 2
-    setCam({ k, x: x0 - ((x0 - c.x) * k) / c.k, y: y0 - ((y0 - c.y) * k) / c.k }, animated)
-  }
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest('[data-tree-ui]')) return
-      e.preventDefault()
-      const r = el.getBoundingClientRect()
-      if (e.ctrlKey || e.metaKey) {
-        const c = camRef.current
-        const k = clampK(c.k * Math.exp(-e.deltaY * 0.01))
-        const px = e.clientX - r.left, py = e.clientY - r.top
-        setCam({ k, x: px - ((px - c.x) * k) / c.k, y: py - ((py - c.y) * k) / c.k })
-      } else {
-        const c = camRef.current
-        const f = e.deltaMode === 1 ? 16 : 1
-        setCam({ ...c, x: c.x - e.deltaX * f, y: c.y - e.deltaY * f })
-      }
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [setCam])
-
-  const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const drag = useRef<{ moved: boolean; x: number; y: number; cam: Cam; dist?: number; cx?: number; cy?: number } | null>(null)
-  const local = (e: { clientX: number; clientY: number }) => {
-    const r = ref.current!.getBoundingClientRect()
-    return { x: e.clientX - r.left, y: e.clientY - r.top }
-  }
-  const startGesture = (moved: boolean) => {
-    const ps = [...pointers.current.values()]
-    const cx = ps.reduce((s, p) => s + p.x, 0) / ps.length, cy = ps.reduce((s, p) => s + p.y, 0) / ps.length
-    drag.current = { moved, x: cx, y: cy, cam: camRef.current, dist: ps.length > 1 ? Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) : undefined, cx, cy }
-  }
-  const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('[data-tree-ui]')) return
-    if (e.pointerType === 'mouse' && e.button !== 0) return
-    pointers.current.set(e.pointerId, local(e))
-    setAnimate(false)
-    // a second finger: pinch (and no click at the end)
-    startGesture(pointers.current.size > 1)
-  }
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!pointers.current.has(e.pointerId) || !drag.current) return
-    pointers.current.set(e.pointerId, local(e))
-    const ps = [...pointers.current.values()]
-    const cx = ps.reduce((s, p) => s + p.x, 0) / ps.length, cy = ps.reduce((s, p) => s + p.y, 0) / ps.length
-    const d = drag.current
-    if (!d.moved) {
-      if (Math.hypot(cx - d.x, cy - d.y) < 5) return
-      d.moved = true
-      ref.current?.setPointerCapture(e.pointerId)
-    }
-    let k = d.cam.k
-    if (ps.length > 1 && d.dist) k = clampK(d.cam.k * (Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) / d.dist))
-    // the point under the fingers stays under them
-    setCam({ k, x: cx - ((d.x - d.cam.x) * k) / d.cam.k, y: cy - ((d.y - d.cam.y) * k) / d.cam.k })
-  }
-  const onPointerUp = (e: React.PointerEvent) => {
-    if (!pointers.current.delete(e.pointerId)) return
-    // one finger of two lifted: go on moving with the other
-    if (pointers.current.size) startGesture(true)
-  }
-
   // ------------------------------------------------------------------ what is shown
   const selected = new Set(selection.kind === 'things' ? selection.ids : [])
   const me = layout?.nodes.get(user)
-  const t = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`
 
   return (
     <PersonContextMenu
@@ -196,33 +87,19 @@ export function FamilyTree() {
         const id = pointOf(e)?.target?.closest<HTMLElement>('[data-person]')?.dataset.person
         return id ? [id] : null
       }}
-      onOpen={() => {
-        pointers.current.clear()
-        drag.current = null
-      }}
+      onOpen={cancel}
     >
       <div
         ref={ref}
         className="relative h-full w-full touch-none overflow-clip select-none"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onClickCapture={(e) => {
-          // the end of a drag is no click on a person
-          if (drag.current?.moved) {
-            e.stopPropagation()
-            e.preventDefault()
-          }
-          if (!pointers.current.size) drag.current = null
-        }}
+        {...handlers}
       >
         {layout ? (
           <>
             <Generations layout={layout} cam={cam} height={size.h} short={compact} />
             <div
               className={cn('absolute top-0 left-0 origin-top-left', animate && 'transition-transform duration-500 ease-out')}
-              style={{ transform: t, width: layout.width, height: layout.height }}
+              style={{ transform, width: layout.width, height: layout.height }}
             >
               <Lines layout={layout} />
               {[...layout.nodes.values()].map((n) => (
@@ -245,7 +122,20 @@ export function FamilyTree() {
 
         <div data-tree-ui className={cn('pointer-events-none absolute top-3 left-(--edge-l) flex gap-2 [&>*]:pointer-events-auto', compact ? 'flex-nowrap' : 'flex-wrap', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
           <MainViewNav />
-          {family && <FamilyPicker families={list} current={family} onPick={(f) => set({ treeAnchor: f.members.includes(user) ? user : f.members[0] })} />}
+          {family && (
+            <DrawingPicker
+              icon={Users}
+              label={family.name}
+              current={family.id}
+              placeholder="Familie oder Person suchen"
+              empty="Keine Familie gefunden."
+              items={list.map((f) => ({ id: f.id, title: f.names.join(' · '), sub: `${f.members.length} Personen`, search: () => [...f.names, ...f.members.map((m) => displayName(getThing(doc, m)))].join(' ') }))}
+              onPick={(id) => {
+                const f = list.find((x) => x.id === id)
+                if (f) set({ treeAnchor: f.members.includes(user) ? user : f.members[0] })
+              }}
+            />
+          )}
           <Popover>
             <PopoverTrigger render={<Button variant="secondary" className={cn(floatPill, compact && 'w-12 shrink-0 px-0')} title="Ansicht" />}>
               <Eye />
@@ -289,56 +179,6 @@ export function FamilyTree() {
         )}
       </div>
     </PersonContextMenu>
-  )
-}
-
-/** Choose the family: all of them, biggest first, searchable by name or by anyone in it. */
-function FamilyPicker({ families, current, onPick }: { families: Family[]; current: Family; onPick: (f: Family) => void }) {
-  const { doc } = useApp()
-  const [open, setOpen] = useState(false)
-  const [q, setQ] = useState('')
-  const norm = (x: string) => x.toLocaleLowerCase('de').normalize('NFD').replace(/\p{M}/gu, '')
-  const words = norm(q).split(/\s+/).filter(Boolean)
-  const shown = words.length
-    ? families.filter((f) => {
-        const hay = norm([...f.names, ...f.members.map((m) => displayName(getThing(doc, m)))].join(' '))
-        return words.every((w) => hay.includes(w))
-      })
-    : families
-  return (
-    <Popover open={open} onOpenChange={(o) => {
-        setOpen(o)
-        if (!o) setQ('')
-      }}>
-      <PopoverTrigger render={<Button variant="secondary" className={cn(floatPill, 'max-w-[min(22rem,calc(100vw-2rem))] min-w-0 shrink')} />}>
-        <Users />
-        <span className="min-w-0 truncate">{current.name}</span>
-        <ChevronDown className="size-4! opacity-60" />
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1.5rem)] p-1.5">
-        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Familie oder Person suchen" className="mb-1 h-9" />
-        <div className="max-h-[55vh] overflow-y-auto">
-          {shown.map((f) => (
-            <button
-              key={f.id}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
-              onClick={() => {
-                onPick(f)
-                setOpen(false)
-                setQ('')
-              }}
-            >
-              <span className="flex w-4 shrink-0 justify-center">{f.id === current.id && <Check className="size-4" />}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block">{f.names.join(' · ')}</span>
-                <span className="block text-xs text-muted-foreground">{f.members.length} Personen</span>
-              </span>
-            </button>
-          ))}
-          {!shown.length && <p className="px-2 py-3 text-sm text-muted-foreground">Keine Familie gefunden.</p>}
-        </div>
-      </PopoverContent>
-    </Popover>
   )
 }
 

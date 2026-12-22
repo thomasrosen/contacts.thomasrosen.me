@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { MainView, Selection, View } from '@/context'
 import { EMPTY_FILTER, type Filter } from '@/model/filter'
+import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
 import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
 
 /*
@@ -17,6 +18,8 @@ export type MapCam = { center: [number, number]; zoom: number; bearing: number }
 export type GraphCam = { x: number; y: number; k: number }
 /** where the family tree was looked at, and in which family */
 export type TreeCam = { x: number; y: number; k: number; family: string }
+/** where the organisation chart was looked at, and which one */
+export type OrgCam = { x: number; y: number; k: number; chart: string }
 /** Phone: how far the sheet is pulled up. It never leaves by dragging, only by its X. */
 export type SheetSnap = 'peek' | 'half' | 'full'
 
@@ -39,6 +42,11 @@ type Persisted = {
   /** family tree: also past couples, also dates */
   treeOptions: TreeOptions
   treeCamera: TreeCam | null
+  /** organisation chart: an organisation of the chart that is shown */
+  orgAnchor: string
+  /** organisation chart: people, former ones */
+  orgOptions: OrgChartOptions
+  orgCamera: OrgCam | null
 }
 
 export type UiState = Persisted & {
@@ -108,6 +116,9 @@ const defaults: Persisted = {
   treeAnchor: '',
   treeOptions: DEFAULT_TREE_OPTIONS,
   treeCamera: null,
+  orgAnchor: '',
+  orgOptions: DEFAULT_ORG_CHART_OPTIONS,
+  orgCamera: null,
 }
 
 export const useUi = create<UiState>()(
@@ -149,7 +160,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera }) => ({
+      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera }) => ({
         mainView,
         listOpen,
         view,
@@ -164,6 +175,9 @@ export const useUi = create<UiState>()(
         treeAnchor,
         treeOptions,
         treeCamera,
+        orgAnchor,
+        orgOptions,
+        orgCamera,
       }),
     },
   ),
