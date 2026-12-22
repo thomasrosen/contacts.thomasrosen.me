@@ -1046,6 +1046,16 @@ export function addLink(doc: Y.Doc, user: string, from: string, to: string, cate
  */
 export const LINK_DETAIL_KEYS = ['role', 'start', 'end', 'note'] as const
 
+/** Copy a connection's details to another one, with their ≈ and comments. */
+export function copyLinkDetails(doc: Y.Doc, user: string, from: YThing, to: YThing, keys: readonly string[] = LINK_DETAIL_KEYS) {
+  for (const key of keys) {
+    const p = propsOf(from, key)[0]?.[1]
+    if (!p || (!propValue(p) && !p.get('comment'))) continue
+    setVal(doc, user, to, key, propValue(p))
+    for (const attr of ['approx', 'comment']) if (p.get(attr)) setProp(doc, user, to, propsOf(to, key)[0][0], attr, p.get(attr) as string)
+  }
+}
+
 export const linkPeriodKey = (l: Link) => periodSortKey(val(l.t, 'start'), val(l.t, 'end'))
 /** Newest first (ongoing on top), undated last. */
 export const sortByPeriod = (links: Link[]) => [...links].sort((x, y) => comparePeriods(linkPeriodKey(x), linkPeriodKey(y)))
@@ -1173,16 +1183,14 @@ export function mergeThings(doc: Y.Doc, user: string, ids: string[]) {
         if (other === target || sources.includes(other)) continue
         const from = l.from === sid ? target : l.from
         const to = l.to === sid ? target : l.to
-        const dup = linksBetween(doc, from, to).find((x) => x.category === l.category)
+        // one with another role, period or comment is an entry of its own and stays
+        const dup = linksBetween(doc, from, to).find((x) => x.category === l.category && LINK_DETAIL_KEYS.every((k) => !val(l.t, k) || val(l.t, k) === val(x.t, k)))
         if (dup) {
           if (dirRelative(dup, from) !== dirRelative(l, l.from)) setVal(doc, user, dup.t, 'dir', 'both')
           continue
         }
         const nid = addLink(doc, user, from, to, l.category, l.dir)
-        for (const key of LINK_DETAIL_KEYS) {
-          const v = val(l.t, key)
-          if (v) setVal(doc, user, things.get(nid)!, key, v)
-        }
+        copyLinkDetails(doc, user, l.t, things.get(nid)!)
       }
       s.set('deletedAt', Date.now())
       s.set('deletedBy', user)
