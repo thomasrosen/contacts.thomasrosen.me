@@ -1,17 +1,22 @@
 import { useEffect, useRef, type RefObject } from 'react'
+import { isCarrying } from './use-drag'
+import type { Swipe } from './use-swipe'
 
 export type Pinch = {
   /** `factor`: how much larger since the last call; `at`: the middle of the fingers, inside the area. */
   zoom: (factor: number, at: { x: number; y: number }) => void
   start?: () => void
   end?: () => void
+  /** While a finger carries something, another one that goes sideways does this instead of zooming. */
+  swipe?: Swipe
 }
 /** Safari's own events for a pinch on a trackpad. */
 type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number }
 
 /**
  * Zooming an area as one is used to: two fingers on a screen, a pinch on a trackpad, or the wheel with
- * Ctrl/Cmd. The page itself stays as large as it is.
+ * Ctrl/Cmd. The page itself stays as large as it is. While one finger carries something, a second one
+ * zooms together with it, or two others do.
  */
 export function usePinch(ref: RefObject<HTMLElement | null>, handlers: Pinch) {
   const latest = useRef(handlers)
@@ -36,24 +41,72 @@ export function usePinch(ref: RefObject<HTMLElement | null>, handlers: Pinch) {
       latest.current.end?.()
     }
 
-    let distance = 0
+    let distance = 0, touching = false
+    /** The finger that came first: while something is carried, the one that carries. */
+    let first = -1
+    /** The finger beside a carrying one: where it and the other came down, and what it turned out to do. */
+    let second: { id: number; x: number; y: number; heldX: number; heldY: number; way?: 'zoom' | 'swipe'; last: number; time: number; speed: number } | null = null
     const spread = ([a, b]: TouchList | Touch[]) => Math.max(30, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY))
+    const others = (e: TouchEvent) => [...e.touches].filter((t) => !isCarrying() || t.identifier !== first)
     el.addEventListener('touchstart', (e) => {
-      if (e.touches.length !== 2) return
+      touching = true
+      if (e.touches.length === 1) first = e.touches[0].identifier
+      const free = others(e)
+      if (free.length === 1 && e.touches.length === 2) {
+        e.preventDefault()
+        const [b] = free, held = [...e.touches].find((t) => t !== b)!
+        second = { id: b.identifier, x: b.clientX, y: b.clientY, heldX: held.clientX, heldY: held.clientY, last: b.clientX, time: e.timeStamp, speed: 0 }
+        distance = spread(e.touches)
+        return
+      }
+      if (free.length !== 2) return
       e.preventDefault()
-      distance = spread(e.touches)
+      letGo()
+      distance = spread(free)
       begin()
     }, on)
     el.addEventListener('touchmove', (e) => {
-      if (!distance || e.touches.length !== 2) return
+      if (!distance) return
+      if (second) {
+        const b = [...e.touches].find((t) => t.identifier === second!.id), held = [...e.touches].find((t) => t.identifier === first)
+        if (!b || !held) return
+        if (e.cancelable) e.preventDefault()
+        const x = b.clientX - second.x, y = b.clientY - second.y
+        if (!second.way) {
+          if (Math.hypot(x, y) < 8 && Math.abs(spread(e.touches) - distance) < 12) return
+          second.way = latest.current.swipe && Math.abs(x) > Math.abs(y) * 1.2 && Math.hypot(held.clientX - second.heldX, held.clientY - second.heldY) < Math.abs(x) / 2 ? 'swipe' : 'zoom'
+          if (second.way === 'zoom') {
+            distance = spread(e.touches)
+            begin()
+          }
+        }
+        if (second.way === 'swipe') {
+          if (b.clientX !== second.last) {
+            second.speed = 0.6 * ((b.clientX - second.last) / Math.max(1, e.timeStamp - second.time)) + 0.4 * second.speed
+            second.last = b.clientX
+            second.time = e.timeStamp
+          }
+          return latest.current.swipe?.move(x)
+        }
+      }
+      const pair = second ? e.touches : others(e)
+      if (pair.length !== 2) return
       if (e.cancelable) e.preventDefault()
-      const now = spread(e.touches), [a, b] = e.touches
+      const now = spread(pair), [a, b] = pair
       latest.current.zoom(now / distance, inside((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2))
       distance = now
     }, on)
+    /** A swipe beside something carried is over. */
+    const letGo = (time = Infinity) => {
+      const s = second
+      second = null
+      if (s?.way === 'swipe') latest.current.swipe?.end(s.last - s.x, time - s.time < 80 ? s.speed : 0)
+    }
     const lift = (e: TouchEvent) => {
-      if (!distance || e.touches.length > 1) return
+      touching = e.touches.length > 0
+      if (!distance || (!second && others(e).length > 1)) return
       distance = 0
+      letGo(e.timeStamp)
       finish()
     }
     el.addEventListener('touchend', lift, on)
@@ -77,7 +130,7 @@ export function usePinch(ref: RefObject<HTMLElement | null>, handlers: Pinch) {
       el.addEventListener(type, (e) => {
         e.preventDefault()
         // on a touch screen the fingers were counted already
-        if (!distance) f(e as GestureEvent)
+        if (!touching) f(e as GestureEvent)
       }, on)
     gesture('gesturestart', () => {
       scale = 1

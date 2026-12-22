@@ -11,6 +11,7 @@ export type Drag<T> = {
 
 /** Something is being carried right now, anywhere. */
 let carrying = false
+export const isCarrying = () => carrying
 
 /**
  * Keeps an area still while a finger carries something in it. A browser asks when the finger comes down
@@ -40,7 +41,7 @@ export function useDrag<T>(handlers: Drag<T>) {
 
   return (data: T) => ({
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
-      if (e.button !== 0 || stop.current) return
+      if (e.button !== 0 || stop.current || carrying) return
       e.stopPropagation()
       const from = { x: e.clientX, y: e.clientY }, id = e.pointerId, touch = e.pointerType !== 'mouse', first = e.nativeEvent
       const atOnce = !touch || !!(e.target as HTMLElement).closest('[data-grab]')

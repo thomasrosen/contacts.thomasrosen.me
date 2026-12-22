@@ -96,6 +96,11 @@
           "target": "components/calendar/lib/use-size.ts"
         },
         {
+          "path": "src/components/calendar/lib/use-swipe.ts",
+          "type": "registry:lib",
+          "target": "components/calendar/lib/use-swipe.ts"
+        },
+        {
           "path": "src/components/calendar/lib/use-time-scale.ts",
           "type": "registry:lib",
           "target": "components/calendar/lib/use-time-scale.ts"
@@ -982,7 +987,7 @@
       "name": "time-grid",
       "type": "registry:component",
       "title": "Time grid",
-      "description": "Days side by side with their hours. Scrolls through the days without an end and settles on whole days (with seven: on whole weeks). day is where it starts; later ref.goTo moves it. Events are carried to another time or day; the open one is made longer or shorter at its two dots. Zooming makes the hours taller, so more can be read, or shows the whole day at once.",
+      "description": "Days side by side with their hours. Scrolls through the days without an end and settles on whole days (with seven: on whole weeks). day is where it starts; later ref.goTo moves it. Events are carried to another time or day; the open one is made longer or shorter at its two dots. Zooming makes the hours taller, so more can be read, or shows the whole day at once. All of this also works while an event is carried: at the sides, or with the swipe of a second finger, other days come.",
       "dependencies": [
         "@tanstack/react-virtual",
         "lucide-react",
@@ -1124,7 +1129,7 @@
       "name": "week-strip",
       "type": "registry:component",
       "title": "Week strip",
-      "description": "The seven days of a week to choose from; a swipe turns to the next week. The dots show what the day holds.",
+      "description": "The seven days of a week to choose from; a swipe turns to the next week and keeps the day of the week, also with a second finger while an event is carried. The dots show what the day holds.",
       "dependencies": [
         "motion"
       ],
