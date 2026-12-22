@@ -1,45 +1,100 @@
 import { DAY, dayOf } from './time'
 import type { Occurrence } from './types'
 
-// ---------------------------------------------------------------- side by side in a day
+// ---------------------------------------------------------------- the hours of a day
 
-export type Placed = { o: Occurrence; column: number; columns: number; span: number; top: number; bottom: number }
+/** Where an event stands: from `left` (a part of the width) and `inset` steps further in, up to `right`. Minutes of the day. */
+export type Placed = { o: Occurrence; left: number; inset: number; right: number; top: number; bottom: number; /** Up to where nothing covers it, for its text. */ clear: number }
 
-/** Shortest block that can still be read and tapped, in minutes. */
-const MIN_LENGTH = 25
+/** Lowest height of an event, and what its title (and time) need so that they can be read, in px. */
+export const LOWEST = 18
+const TITLE = 19, TITLE_AND_TIME = 33
+/** How far an event that lies on another one is set in, as a guess in parts of the width. */
+const STEP = 0.05
 
-/** Places overlapping events of a day next to each other; each grows to the right over free columns. */
-export function layoutDay(list: Occurrence[], day: number): Placed[] {
-  const from = day * DAY
+/**
+ * Places the events of a day so that every title can be read, with as much width as possible: those that
+ * begin at about the same time share the width; one that begins later may lie on an earlier one, a step
+ * further in, once the text of that one is over.
+ */
+export function layoutDay(list: Occurrence[], day: number, hourHeight: number): Placed[] {
+  const roomy = hourHeight < 44 ? undefined : place(list, day, hourHeight, TITLE_AND_TIME)
+  // on a very full day titles alone have to do: fewer stand side by side, more lie on each other
+  return roomy && roomy.columns < 3 ? roomy.items : place(list, day, hourHeight, TITLE).items
+}
+
+function place(list: Occurrence[], day: number, hourHeight: number, textHeight: number) {
+  const from = day * DAY, minutes = (px: number) => (px / hourHeight) * 60
+  const shortest = minutes(LOWEST), text = minutes(textHeight)
+  let most = 0
   const items = list
     .filter((o) => !isBar(o))
-    .map((o) => {
+    .map((o): Placed => {
       const top = Math.max(0, o.start - o.fuzzyStart.before - from), end = Math.min(DAY, o.end + o.fuzzyEnd.after - from)
-      return { o, column: 0, columns: 1, span: 1, top, bottom: Math.max(end, Math.min(DAY, top + MIN_LENGTH)) }
+      return { o, left: 0, inset: 0, right: 1, top, bottom: Math.max(end, Math.min(DAY, top + shortest)), clear: DAY }
     })
     .filter((p) => p.bottom > 0 && p.top < DAY)
     .sort((a, b) => a.top - b.top || b.bottom - a.bottom)
-  // groups that touch each other share their columns
-  let group: Placed[] = [], groupEnd = -1
-  const close = () => {
-    const columns = Math.max(0, ...group.map((p) => p.column + 1))
+  /** The text of an event that begins softly stands a little lower. */
+  const read = (p: Placed) => Math.min(p.bottom, p.top + p.o.fuzzyStart.before * 0.5 + text)
+  const touch = (a: Placed, b: Placed) => a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+
+  const done: Placed[] = []
+  for (let i = 0; i < items.length; ) {
+    // all that begin before the texts of the others are over stand side by side
+    const group = [items[i++]]
+    while (i < items.length && group.some((q) => touch(q, items[i]) && items[i].top < read(q))) group.push(items[i++])
+    const columns: Placed[][] = []
     for (const p of group) {
-      p.columns = columns
-      while (p.column + p.span < columns && !group.some((q) => q.column === p.column + p.span && q.top < p.bottom && q.bottom > p.top)) p.span++
+      const column = columns.find((c) => p.top >= Math.min(c[c.length - 1].bottom, read(c[c.length - 1])))
+      if (column) column.push(p)
+      else columns.push([p])
     }
-    group = []
+    most = Math.max(most, columns.length)
+    const area = widest(done.filter((q) => group.some((p) => touch(p, q))))
+    const width = (area.right - area.left) / columns.length
+    columns.forEach((column, n) => {
+      for (const [k, p] of column.entries()) {
+        // on top of those of its own column that still go on
+        const under = column.slice(0, k).filter((q) => touch(p, q))
+        let to = n + 1
+        while (to < columns.length && !columns[to].some((q) => touch(p, q))) to++
+        p.left = area.left + n * width
+        p.inset = under.length ? Math.max(...under.map((q) => q.inset)) + 1 : n ? 0 : area.inset
+        p.right = area.left + to * width
+      }
+    })
+    done.push(...group)
   }
-  for (const p of items) {
-    if (p.top >= groupEnd) {
-      close()
-      groupEnd = -1
+  for (const [i, p] of items.entries()) {
+    for (const q of items.slice(i + 1)) if (q.top < p.bottom && q.left < p.right - 0.01 && q.right > p.left + 0.01) p.clear = Math.min(p.clear, q.top)
+  }
+  return { items, columns: most }
+}
+
+/** The widest place on top of what is there already; the left edge of each stays in sight. */
+function widest(there: Placed[]) {
+  const edges = there.map((q) => q.left).sort((a, b) => a - b)
+  // beside them …
+  let best = { left: 0, inset: 0, right: 1 }, most = 0
+  const offer = (p: typeof best) => {
+    const width = p.right - p.left - p.inset * STEP
+    if (width >= most - 0.001) {
+      most = width
+      best = p
     }
-    while (group.some((q) => q.column === p.column && q.bottom > p.top)) p.column++
-    group.push(p)
-    groupEnd = Math.max(groupEnd, p.bottom)
   }
-  close()
-  return items
+  if (!there.length) return best
+  const taken = [...there].sort((a, b) => a.left - b.left)
+  let free = 0
+  for (const q of taken) {
+    if (q.left > free) offer({ left: free, inset: 0, right: q.left })
+    free = Math.max(free, q.right)
+  }
+  if (free < 1) offer({ left: free, inset: 0, right: 1 })
+  // … or on one of them, up to the next edge
+  for (const q of taken) offer({ left: q.left, inset: Math.max(...there.filter((x) => x.left === q.left).map((x) => x.inset)) + 1, right: edges.find((x) => x > q.left + 0.01) ?? 1 })
+  return best
 }
 
 // ---------------------------------------------------------------- bars over several days

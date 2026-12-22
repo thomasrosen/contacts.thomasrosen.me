@@ -6,6 +6,7 @@ import '../components/calendar/calendar.css'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { useFixedPage } from '@/components/calendar/lib/use-pinch'
 import { cn } from '@/lib/utils'
 import { EVENTS, SOURCES } from './data'
 import { DemoCalendar } from './demo-calendar'
@@ -53,6 +54,7 @@ function Item({ item, comment, onComment }: { item: Specimen; comment: string; o
 }
 
 function Gallery() {
+  useFixedPage()
   const [comments, setComments] = useState(load)
   const [copied, setCopied] = useState(false)
   const items = SPECIMENS.flatMap((g) => g.items)

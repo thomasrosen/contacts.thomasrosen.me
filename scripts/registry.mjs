@@ -6,8 +6,10 @@ import path from 'node:path'
 const DIR = 'src/components/calendar'
 const packages = JSON.parse(readFileSync('package.json', 'utf8')).dependencies
 const files = (dir, end) => readdirSync(dir).filter((f) => end.test(f)).map((f) => `${dir}/${f}`)
+/** Parts of the app that the calendar uses, too. */
+const SHARED = { 'src/components/Grouped.tsx': 'grouped', 'src/components/DatePart.tsx': 'date-part' }
 const LIB = files(`${DIR}/lib`, /\.ts$/)
-const nameOf = (file) => (file.startsWith(`${DIR}/lib/`) ? 'calendar-lib' : file === 'src/components/Grouped.tsx' ? 'grouped' : path.basename(file).replace(/\.tsx?$/, ''))
+const nameOf = (file) => (file.startsWith(`${DIR}/lib/`) ? 'calendar-lib' : (SHARED[file] ?? path.basename(file).replace(/\.tsx?$/, '')))
 const titleOf = (name) => name[0].toUpperCase() + name.slice(1).replaceAll('-', ' ')
 /** The comment above the component that has the name of the file. */
 const describe = (code, name) => {
@@ -23,7 +25,11 @@ function needs(own, sources) {
   for (const file of sources) {
     for (const [, from] of readFileSync(file, 'utf8').matchAll(/from '([^']+)'/g)) {
       if (from.startsWith('@/components/ui/')) registry.add(from.slice(16))
-      else if (from === '@/components/Grouped') registry.add('grouped')
+      else if (from.startsWith('@/components/') && !from.includes('/calendar/')) {
+        const name = SHARED[`src/${from.slice(2)}.tsx`]
+        if (!name) throw new Error(`${file}: ${from} isn't part of the registry`)
+        registry.add(name)
+      }
       else if (from.startsWith('.')) {
         const name = nameOf(path.join(path.dirname(file), `${from}.tsx`))
         if (name !== own) registry.add(name)
@@ -41,6 +47,6 @@ const component = (file) => {
   const name = nameOf(file)
   return { name, type: 'registry:component', title: titleOf(name), description: describe(readFileSync(file, 'utf8'), name), ...needs(name, [file]), files: [{ path: file, type: 'registry:component', target: file.slice(4) }] }
 }
-const items = [lib, component('src/components/Grouped.tsx'), ...files(DIR, /\.tsx$/).map(component)]
+const items = [lib, ...Object.keys(SHARED).map(component), ...files(DIR, /\.tsx$/).map(component)]
 writeFileSync('registry.json', `${JSON.stringify({ $schema: 'https://ui.shadcn.com/schema/registry.json', name: 'contacts-calendar', homepage: 'https://contacts.thomasrosen.me/kalender/komponenten/', items }, null, 2)}\n`)
 console.log(`${items.length} items, without a description: ${items.filter((i) => !i.description).map((i) => i.name).join(', ') || 'none'}`)

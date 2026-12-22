@@ -1,131 +1,233 @@
-import { useVirtualizer } from '@tanstack/react-virtual'
-import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { animate } from 'motion/react'
+import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react'
 import { cn } from '@/lib/utils'
 import { useCalendar } from './calendar-context'
 import { EventChip } from './event-chip'
 import { useI18n } from './lib/i18n'
-import { DAY, dayOf, isWeekend, monthStart, weekStart } from './lib/time'
+import { HEAD, laneHeight, monthDetail, monthRows, restingRow, SMALLEST_ROW, TITLE } from './lib/month-rows'
+import { DAY, dateFrom, dayOf, isWeekend } from './lib/time'
 import type { Occurrence } from './lib/types'
+import { useDrag, useStill } from './lib/use-drag'
+import { useEdgeScroll } from './lib/use-edge-scroll'
 import { useGlideTo } from './lib/use-glide-to'
-import { useDrag } from './lib/use-drag'
+import { useInSight } from './lib/use-in-sight'
+import { usePinch } from './lib/use-pinch'
 import { useSize } from './lib/use-size'
 import { MonthWeek } from './month-week'
 
-export type MonthViewHandle = { goTo: (day: number, smooth?: boolean) => void }
+export type MonthViewHandle = { goTo: (day: number, smooth?: boolean) => void; zoom: (factor: number) => void }
 export type MonthViewProps = {
   /** Where it starts; later `ref.goTo` moves it. */
   day: number
   /** The first day of the month that is mostly seen. */
   onMonth?: (day: number) => void
+  /** Height of a week, where zooming starts; `onRow` tells what it became. */
+  row?: number
+  onRow?: (px: number) => void
   /** Room under the last week, for buttons that float there. */
   bottom?: number
   ref?: Ref<MonthViewHandle>
 }
 
-/** Weeks that can be reached to both sides. */
-const REACH = 1040
+/** Drawn above and below what is seen, in px. */
+const AHEAD = 320
 
-/** Month after month without an end; an event can be carried to another day. */
+/**
+ * Month after month without an end, each with its name and in rows of its own. Zooming goes from bare
+ * numbers over dots to one more event with each step, until a week nearly fills the view. An event can be
+ * carried to another day.
+ */
 export function MonthView({ className, ...props }: MonthViewProps & { className?: string }) {
   const { weekdayName } = useI18n()
   const frame = useRef<HTMLDivElement>(null)
   const { width, height } = useSize(frame)
   return (
     <div data-slot="month-view" className={cn('flex h-full min-w-0 flex-col', className)}>
-      <div aria-hidden className="grid grid-cols-7 border-b pb-1 text-xs text-muted-foreground">
+      <div aria-hidden className="grid grid-cols-7 border-b pb-1 text-center text-xs text-muted-foreground">
         {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} className={cn(width > 770 ? 'pr-3 text-right' : 'text-center', isWeekend(4 + i) && 'opacity-70')}>
+          <span key={i} className={cn(isWeekend(4 + i) && 'opacity-70')}>
             {weekdayName(i, width > 560 ? 'short' : 'narrow')}
           </span>
         ))}
       </div>
       <div ref={frame} className="min-h-0 flex-1">
-        {width > 0 && <Weeks width={width} height={height} {...props} />}
+        {width > 0 && <Months width={width} height={height} {...props} />}
       </div>
     </div>
   )
 }
 
-function Weeks({ width, height, day, onMonth, bottom = 0, ref }: MonthViewProps & { width: number; height: number }) {
+function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, ref }: MonthViewProps & { width: number; height: number }) {
   const { index, now, selected, open, openDay, create, move } = useCalendar()
+  const { month: monthName } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
-  // five to six weeks fit, but never so low that nothing can be read
-  const row = Math.max(width > 770 ? 112 : 98, Math.floor(height / (height > 760 ? 6 : 5)))
-  const [base] = useState(() => weekStart(dayOf(now)) - REACH * 7)
-  const at = useCallback((d: number) => ((weekStart(d) - base) / 7) * row, [base, row])
-  const top = useRef(day)
-  const [month, setMonth] = useState(() => monthStart(day))
-  /** The month of the first week that is mostly seen; the week with its first day belongs to it. */
-  const monthNow = () => monthStart(base + Math.floor(((scroller.current?.scrollTop ?? 0) + row * 0.4) / row) * 7 + 6)
-  const reported = useRef(month)
+  useStill(scroller)
+  const [rows] = useState(() => monthRows(dayOf(now)))
+  const lane = laneHeight(width / 7), largest = Math.max(180, Math.round(height * 0.86))
+  /** The height of a week that the contents were chosen for; while zooming only a CSS variable changes. */
+  const [row, setRow] = useState(() => Math.min(largest, initial ?? HEAD + 4 + lane * Math.max(2, Math.round((height / 5.4 - HEAD) / lane))))
+  const live = useRef(row)
+
+  // ---------------------------------------------------------------- what is seen
+  const seen = () => {
+    const top = scroller.current?.scrollTop ?? rows.titleTop(rows.monthOfDay(day), live.current)
+    return [rows.at(top - AHEAD, live.current).w, rows.at(top + height + AHEAD, live.current).w] as const
+  }
+  const [range, setRange] = useState(seen)
+  const look = () => {
+    const next = seen()
+    setRange((r) => (r[0] === next[0] && r[1] === next[1] ? r : next))
+  }
+  const monthNow = () => rows.first[rows.monthOfRow(rows.at((scroller.current?.scrollTop ?? 0) + height * 0.3, live.current).w)]
+  const reported = useRef<number>(undefined)
   const report = () => {
     const m = monthNow()
     if (reported.current !== m) onMonth?.((reported.current = m))
   }
   const { to: glideTo, gliding } = useGlideTo(scroller, report)
-
-  const weeks = useVirtualizer({
-    count: REACH * 2,
-    getScrollElement: () => scroller.current,
-    estimateSize: () => row,
-    overscan: 3,
-    initialOffset: () => at(day),
-  })
-  // another height: the same week stays on top
-  useLayoutEffect(() => {
-    weeks.measure()
-    glideTo({ top: at(top.current) }, false)
-  }, [weeks, at, glideTo])
   const goTo = useCallback(
     (d: number, smooth = true) => {
       const el = scroller.current
       if (!el) return
-      const to = at(d), far = Math.abs(to - el.scrollTop) > el.clientHeight * 4
-      glideTo({ top: to }, smooth && !far)
+      const px = live.current, w = rows.rowOf(d)
+      // the whole month from its name on; if it is higher than the view, at least the week of the day
+      let to = rows.titleTop(rows.monthOfDay(d), px)
+      if (rows.top(w, px) + Math.min(px, 200) > to + el.clientHeight - bottom) to = rows.top(w, px) - 12
+      glideTo({ top: to }, smooth && Math.abs(to - el.scrollTop) < el.clientHeight * 4)
     },
-    [at, glideTo],
+    [rows, glideTo, bottom],
   )
-  useImperativeHandle(ref, () => ({ goTo }), [goTo])
-  const onScroll = () => {
+  useLayoutEffect(() => {
+    goTo(day, false)
+    look()
+    // only once, when it appears
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // ---------------------------------------------------------------- zooming
+  const settling = useRef<{ stop: () => void }>(null)
+  const zoomTo = (to: number, y: number) => {
     const el = scroller.current
     if (!el) return
-    top.current = base + Math.round(el.scrollTop / row) * 7
-    setMonth(monthNow())
-    if (!gliding()) report()
+    const next = Math.min(largest, Math.max(SMALLEST_ROW, to)), at = rows.at(el.scrollTop + y, live.current)
+    const inTitle = at.part < 0 ? at.part * live.current : 0
+    live.current = next
+    el.style.setProperty('--row', `${next}px`)
+    // the day under the fingers stays under them
+    el.scrollTop = rows.top(at.w, next) + (inTitle || at.part * next) - y
+    setRow((r) => (monthDetail(r, lane) === monthDetail(next, lane) ? r : next))
+    look()
   }
+  const middle = useRef(0)
+  const rest = (to = restingRow(live.current, lane, largest)) => {
+    const from = live.current
+    settling.current?.stop()
+    const done = () => {
+      setRow(live.current)
+      onRow?.(live.current)
+      report()
+    }
+    if (Math.abs(to - from) < 0.5) return done()
+    settling.current = animate(from, to, { duration: 0.3, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => zoomTo(v, middle.current), onComplete: done })
+  }
+  usePinch(scroller, {
+    start: () => settling.current?.stop(),
+    zoom: (factor, { y }) => {
+      middle.current = y
+      zoomTo(live.current * factor, y)
+    },
+    end: rest,
+  })
+  useImperativeHandle(ref, () => ({
+    goTo,
+    zoom: (factor) => {
+      middle.current = height / 3
+      let to = restingRow(live.current * factor, lane, largest)
+      // at least one step
+      if (to === live.current) to = restingRow(live.current + Math.sign(factor - 1) * lane, lane, largest)
+      rest(to)
+    },
+  }))
 
-  const [carry, setCarry] = useState<{ o: Occurrence; x: number; y: number; from: number; to?: number } | null>(null)
-  const dayAt = (e: { clientX: number; clientY: number }) => {
+  // ---------------------------------------------------------------- carrying events
+  const [carry, setCarry] = useState<{ o: Occurrence; from: number; to?: number } | null>(null)
+  const pointer = useRef({ x: 0, y: 0 }), chip = useRef<HTMLDivElement>(null)
+  const dayAt = ({ x, y }: { x: number; y: number }) => {
     const el = scroller.current!, r = el.getBoundingClientRect()
-    if (e.clientY < r.top || e.clientY > r.bottom) return undefined
-    return base + Math.floor((e.clientY - r.top + el.scrollTop) / row) * 7 + Math.max(0, Math.min(6, Math.floor(((e.clientX - r.left) / r.width) * 7)))
+    if (y < r.top - 40 || y > r.bottom) return undefined
+    const { w } = rows.at(Math.max(0, y - r.top) + el.scrollTop, live.current)
+    return rows.week(w).start + Math.max(0, Math.min(6, Math.floor(((x - r.left) / r.width) * 7)))
   }
+  const follow = () => {
+    const { x, y } = pointer.current
+    if (chip.current) chip.current.style.transform = `translate(${x - 28}px, ${y - 14}px)`
+    setCarry((c) => {
+      if (!c) return c
+      const to = dayAt(pointer.current)
+      return c.to === to ? c : { ...c, to }
+    })
+  }
+  const edge = useEdgeScroll(scroller, { onScroll: follow, bottom })
   const drag = useDrag<Occurrence>({
-    start: (o, e) => setCarry({ o, x: e.clientX, y: e.clientY, from: dayAt(e) ?? dayOf(o.start) }),
-    move: (_, __, e) => setCarry((c) => c && { ...c, x: e.clientX, y: e.clientY, to: dayAt(e) }),
+    start: (o, e) => {
+      pointer.current = { x: e.clientX, y: e.clientY }
+      setCarry({ o, from: dayAt(pointer.current) ?? dayOf(o.start) })
+    },
+    move: (_, __, e) => {
+      pointer.current = { x: e.clientX, y: e.clientY }
+      edge.at(e.clientX, e.clientY)
+      follow()
+    },
     end: (o, e) => {
+      edge.stop()
       if (e && carry?.to !== undefined && carry.to !== carry.from) move?.(o, (carry.to - carry.from) * DAY, 0)
       setCarry(null)
     },
   })
+  // under the finger with the first frame
+  useLayoutEffect(() => {
+    if (carry && chip.current) chip.current.style.transform = `translate(${pointer.current.x - 28}px, ${pointer.current.y - 14}px)`
+  }, [carry])
   const grip = useMemo(() => (move ? (o: Occurrence) => drag(o) : undefined), [move]) // eslint-disable-line react-hooks/exhaustive-deps
   const onCreate = useMemo(() => create && ((d: number) => create(d * DAY + 12 * 60, d * DAY + 13 * 60)), [create])
 
+  useInSight(scroller, selected, 0, bottom)
+
+  const [from, to] = range, today = dayOf(now), year = dateFrom(today).year
+  const months = Array.from({ length: rows.monthOfRow(to) - rows.monthOfRow(from) + 1 }, (_, i) => rows.monthOfRow(from) + i)
+  const place = (w: number, i: number, up = 0) => `calc(var(--row) * ${w} + ${(i + 1) * TITLE - up}px)`
   return (
-    <div ref={scroller} onScroll={onScroll} className="cal-noscrollbar relative h-full overflow-y-auto overscroll-contain">
-      <div className="relative" style={{ height: weeks.getTotalSize() + bottom }}>
-        {weeks.getVirtualItems().map((v) => {
-          const start = base + v.index * 7
+    <div
+      ref={scroller}
+      onScroll={() => {
+        look()
+        if (!gliding()) report()
+      }}
+      className="cal-noscrollbar relative h-full overflow-y-auto overscroll-contain"
+      style={{ '--row': `${row}px`, touchAction: 'pan-y' } as CSSProperties}
+    >
+      <div className="relative overflow-hidden" style={{ height: `calc(var(--row) * ${rows.count} + ${rows.monthOfRow(rows.count - 1) * TITLE + TITLE + bottom}px)` }}>
+        {months.map((i) => {
+          const first = rows.first[i], here = today >= first && today < rows.first[i + 1], y = dateFrom(first).year
           return (
-            <div key={v.key} className="absolute inset-x-0" style={{ top: v.start }}>
-              <Week start={start} height={row} width={width / 7} month={month} selected={selected} target={carry?.to !== undefined && carry.to >= start && carry.to < start + 7 ? carry.to : undefined} carried={carry?.o.key} onOpen={open} onDay={openDay} onCreate={onCreate} grip={grip} now={now} index={index} />
+            <h2 key={i} className={cn('absolute inset-x-0 flex h-15 items-end px-3 pb-2.5 text-3xl leading-none font-bold tracking-tight', here && 'text-red-500')} style={{ top: place(rows.before[i], i, TITLE) }}>
+              {monthName(first, 'long')}
+              {y !== year && <span className="ml-2 font-normal text-muted-foreground">{y}</span>}
+            </h2>
+          )
+        })}
+        {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((w) => {
+          const week = rows.week(w)
+          return (
+            <div key={w} className="absolute inset-x-0" style={{ top: place(w, rows.monthOfRow(w)) }}>
+              <Week {...week} height={row} width={width / 7} selected={selected} target={carry?.to !== undefined && carry.to >= week.first && carry.to <= week.last ? carry.to : undefined} carried={carry?.o.key} onOpen={open} onDay={openDay} onCreate={onCreate} grip={grip} now={now} index={index} />
             </div>
           )
         })}
       </div>
       {carry && (
-        <div className="pointer-events-none fixed top-0 left-0 z-50 w-32" style={{ transform: `translate(${carry.x - 24}px, ${carry.y - 14}px) rotate(-2deg)` }}>
-          <EventChip o={carry.o} selected data-morph={undefined} className="h-6 text-xs shadow-xl" />
+        <div ref={chip} className="pointer-events-none fixed top-0 left-0 z-50 w-32">
+          <EventChip o={carry.o} selected data-morph={undefined} className="cal-pop h-6 text-xs shadow-xl" />
         </div>
       )}
     </div>
@@ -133,8 +235,8 @@ function Weeks({ width, height, day, onMonth, bottom = 0, ref }: MonthViewProps 
 }
 
 /** One week with what the index knows of it; draws again only if something in it changed. */
-function Week({ index, selected, carried, now, start, month, ...props }: Omit<React.ComponentProps<typeof MonthWeek>, 'list'> & { index: ReturnType<typeof useCalendar>['index'] }) {
-  const list = useMemo(() => index.days(start, start + 6), [index, start])
+function Week({ index, selected, carried, now, start, first = start, last = start + 6, ...props }: Omit<React.ComponentProps<typeof MonthWeek>, 'list'> & { index: ReturnType<typeof useCalendar>['index'] }) {
+  const list = useMemo(() => index.days(first, last), [index, first, last])
   const mine = (key?: string) => (key && list.some((o) => o.key === key) ? key : undefined)
-  return <MonthWeek {...props} start={start} list={list} month={month} now={now} selected={mine(selected)} carried={mine(carried)} />
+  return <MonthWeek {...props} start={start} first={first} last={last} list={list} now={now} selected={mine(selected)} carried={mine(carried)} />
 }

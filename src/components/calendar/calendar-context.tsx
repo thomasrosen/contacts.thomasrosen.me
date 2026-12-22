@@ -12,8 +12,8 @@ export type CalendarState = {
   /** Key of the event that is open; it is shown in its full colour everywhere. */
   selected?: string
   open: (o: Occurrence) => void
-  /** Moves an event and changes how long it takes, in minutes. */
-  move?: (o: Occurrence, by: number, longer: number) => void
+  /** Moves an event and changes how long it takes, in minutes. Returns the key it then has. */
+  move?: (o: Occurrence, by: number, longer: number) => string | void
   /** A new event at this time. */
   create?: (start: number, end: number, allDay?: boolean) => void
   /** Show a day in detail. */

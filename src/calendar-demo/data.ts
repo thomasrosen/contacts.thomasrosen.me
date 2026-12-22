@@ -1,13 +1,13 @@
 import { getHolidays } from 'feiertagejs'
 import { addMonths, isoDay, isoMinutes, today, weekStart, DAY, dateFrom, dayFrom } from '@/components/calendar/lib/time'
-import type { CalendarEvent, CalendarPerson, CalendarSource, EventIconName } from '@/components/calendar/lib/types'
+import type { CalendarEvent, CalendarPerson, CalendarSource } from '@/components/calendar/lib/types'
 import raw from './data.json'
 
 /** Invented events for trying out the calendar. They lie around today, so the page never looks old. */
 
 type RawEvent = {
   id: string; calendar: string; title: string; week: number; day: number; from?: string; to?: string; allDay?: boolean; days?: number; years?: number; rrule?: string; exWeeks?: number[]
-  startApprox?: string; endApprox?: string; icon?: string; status?: string; host?: string; people?: string[]; note?: string; place?: CalendarEvent['place']; phases?: { title: string; from: string; to: string }[]
+  startApprox?: string; endApprox?: string; status?: string; host?: string; people?: string[]; note?: string; place?: CalendarEvent['place']; phases?: { title: string; from: string; to: string }[]
 }
 
 const names = raw.people as Record<string, string>
@@ -36,7 +36,7 @@ export const EVENTS: CalendarEvent[] = [
     const from = r.from ?? '00:00'
     return {
       id: r.id, calendar: r.calendar, title: r.title, note: r.note, place: r.place, rrule: r.rrule, startApprox: r.startApprox, endApprox: r.endApprox,
-      icon: r.icon as EventIconName, status: r.status as CalendarEvent['status'],
+      status: r.status as CalendarEvent['status'],
       start: r.allDay ? isoDay(day) : at(day, from),
       end: r.allDay ? isoDay(day + (r.days ?? 1) - 1) : at(day, r.to ?? from),
       host: r.host ? person(r.host) : undefined,
@@ -46,13 +46,12 @@ export const EVENTS: CalendarEvent[] = [
     }
   }),
   ...[-1, 0, 1].flatMap((y) =>
-    getHolidays(dateFrom(today()).year + y, 'HH').map((h): CalendarEvent => ({ id: `h-${h.dateString}`, calendar: 'feiertage', title: holidayName(h.name), start: h.dateString, end: h.dateString, icon: 'holiday' })),
+    getHolidays(dateFrom(today()).year + y, 'HH').map((h): CalendarEvent => ({ id: `h-${h.dateString}`, calendar: 'feiertage', title: holidayName(h.name), start: h.dateString, end: h.dateString })),
   ),
 ]
 
 export const LIFE = {
   groups: raw.life.groups as CalendarSource[],
-  eras: raw.life.eras as { title: string; start: string; end?: string }[],
   items: raw.life.items as CalendarEvent[],
 }
 

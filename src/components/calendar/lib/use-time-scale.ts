@@ -1,6 +1,7 @@
 import { animate, type AnimationPlaybackControls } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { clampPpm } from './timeline'
+import { usePinch } from './use-pinch'
 
 /** What part of time is on the screen: the minute at the left edge, and px per minute. */
 export type TimeScale = { left: number; ppm: number }
@@ -72,20 +73,32 @@ export function useTimeScale(ref: RefObject<HTMLElement | null>, width: number, 
     return from
   }, [halt, width, zoomAt])
 
+  const middle = useRef<number | null>(null)
+  usePinch(ref, {
+    start: () => {
+      halt()
+      middle.current = null
+    },
+    zoom: (factor, { x }) => {
+      const { left, ppm } = current.current
+      // two fingers also carry the time along
+      if (middle.current !== null) set({ ppm, left: left - (x - middle.current) / ppm })
+      middle.current = x
+      zoomAt(factor, x)
+    },
+  })
+
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const ac = new AbortController(), on = { signal: ac.signal }
-    const at = (x: number) => x - el.getBoundingClientRect().left
     const fingers = new Map<number, { x: number; y: number }>()
     let moved = false, speed = 0, time = 0
 
     el.addEventListener('wheel', (e) => {
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault()
-        halt()
-        zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), at(e.clientX))
-      } else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
+      // with a key held down it zooms, see usePinch
+      if (e.ctrlKey || e.metaKey) return
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
         e.preventDefault()
         halt()
         const { left, ppm } = current.current
@@ -115,13 +128,7 @@ export function useTimeScale(ref: RefObject<HTMLElement | null>, width: number, 
         const dt = Math.max(1, e.timeStamp - time)
         speed = 0.7 * (dx / dt) + 0.3 * speed
         time = e.timeStamp
-      } else {
-        const [other] = [...fingers].filter(([id]) => id !== e.pointerId).map(([, f]) => f)
-        const before = Math.max(20, Math.abs(p.x - other.x)), after = Math.max(20, Math.abs(e.clientX - other.x))
-        moved = true
-        set({ ppm, left: left - (e.clientX - p.x) / 2 / ppm })
-        zoomAt(after / before, at((e.clientX + other.x) / 2))
-      }
+      } else moved = true
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     }, on)
     const up = (e: PointerEvent) => {

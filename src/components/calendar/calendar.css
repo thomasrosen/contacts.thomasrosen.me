@@ -78,3 +78,15 @@
     animation: none;
   }
 }
+
+/* the edges of a gradient can only move softly if they are known as lengths */
+@property --approx-from {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 50%;
+}
+@property --approx-to {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 50%;
+}

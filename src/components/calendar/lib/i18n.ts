@@ -1,5 +1,4 @@
 import { createContext, use } from 'react'
-import type { EventIconName } from './types'
 import { DAY, dateFrom, HOUR, minuteOfDay, today } from './time'
 
 /**
@@ -49,15 +48,16 @@ export type Messages = {
     atStart: string
     calendar: string
     notes: string
+    addNote: string
     more: string
     less: string
     declined: string
     tentative: string
     parts: string
   }
-  icons: Record<EventIconName, string>
-  duration: { days: (n: number) => string; hours: (n: number) => string; minutes: (n: number) => string; months: (n: number) => string; years: (n: number) => string }
-  approx: { earlier: (d: string) => string; later: (d: string) => string; both: (d: string) => string }
+  duration: { days: (n: number) => string; hours: (n: number) => string; minutes: (n: number) => string; weeks: (n: number) => string; months: (n: number) => string; years: (n: number) => string; short: Record<'h' | 'd' | 'w' | 'm' | 'y', string> }
+  date: { d: string; m: string; y: string; day: string; month: string; year: string; pick: string; device: string }
+  approx: { before: string; after: string; earlier: (d: string) => string; later: (d: string) => string; both: (d: string) => string }
   repeat: {
     never: string
     custom: string
@@ -73,7 +73,15 @@ export type Messages = {
     sentence: (every: string, on: string, end: string) => string
     onDays: (days: string) => string
     weekdays: string
-    onMonthDay: (n: number) => string
+    onMonthDays: (days: number[], list: (xs: string[]) => string) => string
+    inMonths: (months: string) => string
+    /** Groups of weekdays: "the first weekday of the month". */
+    sets: { day: string; weekday: string; weekend: string }
+    /** Two ways to say when: by dates, or by "the third Thursday". */
+    each: string
+    onThe: string
+    nth: (nth: number) => string
+    weekday: string
     onNth: (nth: number, weekday: string) => string
     onYearDay: (date: string) => string
     until: (date: string) => string
@@ -129,15 +137,16 @@ export const en: Messages = {
     atStart: 'At start',
     calendar: 'Calendar',
     notes: 'Notes',
-    more: 'More',
+    addNote: 'Add a note',
+    more: 'Show more',
     less: 'Less',
     declined: 'Declined',
     tentative: 'Tentative',
     parts: 'Schedule',
   },
-  icons: { birthday: 'Birthday', holiday: 'Holiday', party: 'Party', travel: 'Travel', food: 'Food', work: 'Work', sport: 'Sport', music: 'Music', health: 'Health', home: 'Home', star: 'Special' },
-  duration: { days: n('day', 'days'), hours: (x) => `${x} h`, minutes: (x) => `${x} min`, months: n('month', 'months'), years: n('year', 'years') },
-  approx: { earlier: (d) => `up to ${d} earlier`, later: (d) => `up to ${d} later`, both: (d) => `± ${d}` },
+  duration: { days: n('day', 'days'), hours: (x) => `${x} h`, minutes: (x) => `${x} min`, weeks: n('week', 'weeks'), months: n('month', 'months'), years: n('year', 'years'), short: { h: 'h', d: 'd', w: 'w', m: 'mo', y: 'y' } },
+  date: { d: 'DD', m: 'MM', y: 'YYYY', day: 'Day (can stay empty)', month: 'Month (can stay empty)', year: 'Year', pick: 'Choose in the calendar', device: 'Device calendar' },
+  approx: { before: 'Earlier (−)', after: 'Later (+)', earlier: (d) => `up to ${d} earlier`, later: (d) => `up to ${d} later`, both: (d) => `± ${d}` },
   repeat: {
     never: 'Never',
     custom: 'Custom…',
@@ -157,8 +166,14 @@ export const en: Messages = {
     sentence: (every, on, end) => [every, on, end].filter(Boolean).join(' '),
     onDays: (days) => `on ${days}`,
     weekdays: 'from Monday to Friday',
-    onMonthDay: (x) => `on the ${nth(x)}`,
-    onNth: (x, weekday) => `on the ${x < 0 ? 'last' : nth(x)} ${weekday}`,
+    onMonthDays: (days, list) => `on the ${list(days.map(nth))}`,
+    inMonths: (months) => `in ${months}`,
+    sets: { day: 'day', weekday: 'weekday', weekend: 'weekend day' },
+    each: 'Dates',
+    onThe: 'On the …',
+    nth: (x) => (x < 0 ? 'last' : ['first', 'second', 'third', 'fourth', 'fifth'][x - 1]),
+    weekday: 'Day of the week',
+    onNth: (x, weekday) => `on the ${en.repeat.nth(x)} ${weekday}`,
     onYearDay: (date) => `on ${date}`,
     until: (date) => `until ${date}`,
     upcoming: 'Upcoming',
@@ -176,6 +191,7 @@ export function createI18n(locale: string, t: Messages) {
     if (!f) formats.set(key, (f = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })))
     return f.format(d * DAY * 60000)
   }
+  const dateOrder = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(0).flatMap((p) => ({ day: ['d'], month: ['m'], year: ['y'] })[p.type as string] ?? []) as ('d' | 'm' | 'y')[]
   const lists = new Intl.ListFormat(locale, { type: 'conjunction' })
   const weekday = (d: number, style: 'long' | 'short' | 'narrow' = 'long') => day(d, { weekday: style })
   return {
@@ -183,8 +199,12 @@ export function createI18n(locale: string, t: Messages) {
     t,
     day,
     weekday,
+    /** In which order the parts of a date are written. */
+    dateOrder,
     /** The weekday by its number, 0 = Monday (1970-01-05 was one). */
     weekdayName: (i: number, style: 'long' | 'short' | 'narrow' = 'long') => weekday(4 + i, style),
+    /** A month by its number, 1–12. */
+    monthName: (m: number, style: 'long' | 'short' = 'long') => day(Date.UTC(2000, m - 1, 1) / (DAY * 60000), { month: style }),
     month: (d: number, style: 'long' | 'short' = 'long') => day(d, { month: style }).replace('.', ''),
     monthYear: (d: number) => day(d, { month: 'long', year: 'numeric' }),
     /** "Thursday, 24 December", with the year if it isn't this one */

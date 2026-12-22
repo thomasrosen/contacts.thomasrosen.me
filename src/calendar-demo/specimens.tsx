@@ -2,20 +2,19 @@ import { useState } from 'react'
 import { AgendaRow } from '@/components/calendar/agenda-row'
 import { AllDayLane, LANE, useBars } from '@/components/calendar/all-day-lane'
 import { CalendarDot } from '@/components/calendar/calendar-dot'
-import { DayColumn } from '@/components/calendar/day-column'
+import { DayColumn, hourVar } from '@/components/calendar/day-column'
 import { DayHeading } from '@/components/calendar/day-heading'
 import { DayNumber } from '@/components/calendar/day-number'
+import { DayTile } from '@/components/calendar/day-tile'
 import { EventBlock } from '@/components/calendar/event-block'
 import { EventChip } from '@/components/calendar/event-chip'
-import { EVENT_ICONS, EventIcon } from '@/components/calendar/event-icon'
 import { EventSpan } from '@/components/calendar/event-span'
 import { EventTime } from '@/components/calendar/event-time'
 import { FaceStack } from '@/components/calendar/face-stack'
 import { HourAxis } from '@/components/calendar/hour-axis'
-import { calColor } from '@/components/calendar/lib/color'
 import { expand } from '@/components/calendar/lib/recurrence'
 import { DAY, dayOf, weekStart } from '@/components/calendar/lib/time'
-import type { EventIconName, Occurrence } from '@/components/calendar/lib/types'
+import type { Occurrence } from '@/components/calendar/lib/types'
 import { useCalendar } from '@/components/calendar/calendar-context'
 import { MiniMonth } from '@/components/calendar/mini-month'
 import { MonthWeek } from '@/components/calendar/month-week'
@@ -74,7 +73,7 @@ function Blocks() {
   const { is, toggle } = useOpen()
   const block = (o: Occurrence, height: number, extra = {}) => (
     <div style={{ height }}>
-      <EventBlock o={o} height={height} selected={is(o)} onClick={toggle(o)} {...extra} />
+      <EventBlock o={o} room={height} selected={is(o)} onClick={toggle(o)} {...extra} />
     </div>
   )
   return (
@@ -83,10 +82,10 @@ function Blocks() {
       <Case name="45 min">{block(of('run'), 42)}</Case>
       <Case name="90 min">{block(of('review'), 84)}</Case>
       <Case name="With guests">{block(of('volley'), 124)}</Case>
-      <Case name="Approximate">{block(of('dinner'), 190, { fadeTop: 40, fadeBottom: 70 })}</Case>
+      <Case name="Approximate">{block(of('dinner'), 190, { fadeTop: 0.2, fadeBottom: 0.36, indent: 19 })}</Case>
       <Case name="Tentative">{block(of('parcel'), 84)}</Case>
       <Case name="Declined">{block(of('school'), 64)}</Case>
-      <Case name="Carried">{block(of('lunch'), 64, { selected: true, dragging: true })}</Case>
+      <Case name="Carried">{block(of('lunch'), 64, { selected: true, lifted: true })}</Case>
     </Row>
   )
 }
@@ -97,7 +96,7 @@ function Column() {
   return (
     <Row>
       {[dayOf(now), monday + 2].map((d, i) => (
-        <div key={d + i} className="flex w-72">
+        <div key={d + i} className="flex w-72" style={hourVar(46)}>
           <HourAxis hourHeight={46} from={8} className="w-12" now={d === dayOf(now) ? at : undefined} />
           <DayColumn day={d} list={index.days(d)} hourHeight={46} from={8} now={at} selected={selected} onOpen={open} className="flex-1" />
         </div>
@@ -144,17 +143,13 @@ function Weeks() {
   const week = (w: number, width: number, height: number) => <MonthWeek start={monday + w * 7} list={index.days(monday + w * 7, monday + w * 7 + 6)} width={width} height={height} now={now} selected={selected} onOpen={open} />
   return (
     <Row>
-      <Case name="Desktop" className="w-full">
-        <Frame>
-          {week(0, 140, 150)}
-          {week(1, 140, 104)}
-        </Frame>
-      </Case>
-      <Case name="Phone" className="w-96 max-w-full">
-        <Frame>
-          {week(0, 54, 112)}
-          {week(1, 54, 112)}
-        </Frame>
+      {[['Numbers', 36], ['Dots', 48], ['Two events', 76], ['With time', 156]].map(([name, height]) => (
+        <Case key={name} name={String(name)} className="w-96 max-w-full">
+          <Frame className="pt-2">{week(0, 54, Number(height))}</Frame>
+        </Case>
+      ))}
+      <Case name="Wide" className="w-full">
+        <Frame className="pt-2">{week(0, 160, 170)}</Frame>
       </Case>
     </Row>
   )
@@ -164,9 +159,11 @@ function Agenda() {
   return (
     <div className="-mx-3 max-w-xl">
       <Group>
+        <div className="p-1.5">
         {[of('b-mira'), of('review'), of('dinner'), of('concert'), of('school')].map((o) => (
           <AgendaRow key={o.key} o={o} selected={is(o)} onClick={toggle(o)} />
         ))}
+        </div>
       </Group>
     </div>
   )
@@ -177,13 +174,12 @@ export const SPECIMENS: { title: string; items: Specimen[] }[] = [
     title: 'Basics',
     items: [
       { nr: 1, name: 'Calendar dot', file: 'calendar-dot', Demo: () => <Row>{SOURCES.map((s) => <Case key={s.id} name={s.name}><CalendarDot color={s.color} /> <CalendarDot color={s.color} hollow /></Case>)}</Row> },
-      { nr: 2, name: 'Event icon', file: 'event-icon', Demo: () => <Row>{(Object.keys(EVENT_ICONS) as EventIconName[]).map((n, i) => <Case key={n} name={n}><span style={calColor(SOURCES[i % SOURCES.length].color)}><EventIcon name={n} className="size-6" /></span></Case>)}</Row> },
-      { nr: 3, name: 'Day number', file: 'day-number', Demo: () => <Row className="text-lg"><Case name="Day"><DayNumber day={monday} /></Case><Case name="Weekend"><DayNumber day={monday + 5} /></Case><Case name="Today"><DayNumber day={TODAY} today /></Case><Case name="Selected"><DayNumber day={monday + 2} selected /></Case><Case name="Other month"><DayNumber day={monday + 3} faded /></Case></Row> },
+      { nr: 3, name: 'Day number', file: 'day-number', Demo: () => <Row className="text-lg"><Case name="Day"><DayNumber day={monday} /></Case><Case name="Weekend"><DayNumber day={monday + 5} /></Case><Case name="Today"><DayNumber day={TODAY} today /></Case><Case name="Selected"><DayNumber day={monday + 2} selected /></Case></Row> },
       { nr: 4, name: 'Event time', file: 'event-time', Demo: () => <Row className="text-sm"><Case name="Exact"><EventTime o={of('lunch')} /></Case><Case name="Approximate"><EventTime o={of('dinner')} /></Case><Case name="Past midnight"><EventTime o={{ ...of('party'), fuzzyStart: { before: 0, after: 0 }, fuzzyEnd: { before: 0, after: 0 } }} /></Case><Case name="Start only"><EventTime o={of('lunch')} end={false} /></Case><Case name="All day"><EventTime o={of('b-mira')} /></Case></Row> },
       { nr: 5, name: 'Face stack', file: 'face-stack', base: ['Avatar'], Demo: () => <Row><Case name="One"><FaceStack people={PEOPLE.slice(0, 1)} /></Case><Case name="Few"><FaceStack people={PEOPLE.slice(0, 4)} /></Case><Case name="Many"><FaceStack people={[...PEOPLE, ...PEOPLE.map((p) => ({ ...p, id: p.id + 2 }))]} /></Case><Case name="Large"><FaceStack people={PEOPLE.slice(3, 7)} size={36} /></Case></Row> },
       { nr: 6, name: 'Event chip', file: 'event-chip', Demo: Chips },
       { nr: 7, name: 'Event span', file: 'event-span', Demo: Spans },
-      { nr: 8, name: 'More count', file: 'more-count', Demo: () => <Row><MoreCount colors={[SOURCES[0].color, SOURCES[1].color]} /><MoreCount colors={SOURCES.map((s) => s.color)} /><MoreCount colors={Array.from({ length: 48 }, () => SOURCES[2].color)} /></Row> },
+      { nr: 8, name: 'More count', file: 'more-count', Demo: () => <Row><MoreCount count={2} /><MoreCount count={8} /><MoreCount count={48} /></Row> },
       { nr: 9, name: 'Event block', file: 'event-block', Demo: Blocks },
       { nr: 10, name: 'Now line', file: 'now-line', Demo: () => <div className="grid gap-5 py-2"><NowLine now={TODAY * DAY + 1100} label /><NowLine now={TODAY * DAY + 1100} dot className="ml-1" /><NowLine now={TODAY * DAY + 1100} /></div> },
     ],
@@ -191,7 +187,7 @@ export const SPECIMENS: { title: string; items: Specimen[] }[] = [
   {
     title: 'Grid',
     items: [
-      { nr: 11, name: 'Hour axis', file: 'hour-axis', Demo: () => <div className="flex h-40 overflow-hidden"><HourAxis hourHeight={40} from={8} className="w-14" /></div> },
+      { nr: 11, name: 'Hour axis', file: 'hour-axis', Demo: () => <Row>{[40, 96, 180].map((px) => <Case key={px} name={`${px} px`}><div className="flex h-40 overflow-hidden" style={hourVar(px)}><HourAxis hourHeight={px} from={8} mark={px === 180 ? 520 : undefined} className="w-14" /></div></Case>)}</Row> },
       { nr: 12, name: 'Day column', file: 'day-column', wide: true, Demo: Column },
       { nr: 13, name: 'All-day lane', file: 'all-day-lane', wide: true, Demo: AllDay },
       { nr: 14, name: 'Time grid', file: 'time-grid', wide: true, Demo: () => <Frame className="h-120"><TimeGrid days={3} day={TODAY} /></Frame> },
@@ -199,6 +195,7 @@ export const SPECIMENS: { title: string; items: Specimen[] }[] = [
       { nr: 16, name: 'Month week', file: 'month-week', wide: true, Demo: Weeks },
       { nr: 17, name: 'Mini month', file: 'mini-month', base: ['Calendar'], Demo: Mini },
       { nr: 18, name: 'Agenda row', file: 'agenda-row', Demo: Agenda },
+      { nr: 47, name: 'Day tile', file: 'day-tile', Demo: () => <Row><Case name="Day"><DayTile date="2026-12-24" /></Case><Case name="Month"><DayTile date="2019-04" /></Case><Case name="Year"><DayTile date="2019" /></Case><Case name="Large"><DayTile date="2026-12-24" size={80} className="rounded-2xl" /></Case></Row> },
       { nr: 19, name: 'Day heading', file: 'day-heading', Demo: () => <Row className="[&>*]:w-20"><Case name="Day"><DayHeading day={monday} /></Case><Case name="Today"><DayHeading day={TODAY} today /></Case><Case name="Stacked"><DayHeading day={monday + 3} stacked /></Case></Row> },
     ],
   },

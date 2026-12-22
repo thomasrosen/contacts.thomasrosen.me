@@ -101,7 +101,7 @@ export const clampPpm = (p: number) => Math.min(MAX_PPM, Math.max(MIN_PPM, p))
 let canvas: CanvasRenderingContext2D | null | undefined
 const widths = new Map<string, number>()
 /** Width of a title in px, to know how much room it takes before it is drawn. */
-export function textWidth(text: string, font = '500 13px "Geist Variable", sans-serif') {
+export function textWidth(text: string, font = '500 12px "Geist Variable", sans-serif') {
   const key = font + text
   let w = widths.get(key)
   if (w === undefined) {

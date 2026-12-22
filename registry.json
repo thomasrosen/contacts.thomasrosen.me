@@ -36,6 +36,11 @@
           "target": "components/calendar/lib/layout.ts"
         },
         {
+          "path": "src/components/calendar/lib/month-rows.ts",
+          "type": "registry:lib",
+          "target": "components/calendar/lib/month-rows.ts"
+        },
+        {
           "path": "src/components/calendar/lib/motion.ts",
           "type": "registry:lib",
           "target": "components/calendar/lib/motion.ts"
@@ -66,9 +71,24 @@
           "target": "components/calendar/lib/use-drag.ts"
         },
         {
+          "path": "src/components/calendar/lib/use-edge-scroll.ts",
+          "type": "registry:lib",
+          "target": "components/calendar/lib/use-edge-scroll.ts"
+        },
+        {
           "path": "src/components/calendar/lib/use-glide-to.ts",
           "type": "registry:lib",
           "target": "components/calendar/lib/use-glide-to.ts"
+        },
+        {
+          "path": "src/components/calendar/lib/use-in-sight.ts",
+          "type": "registry:lib",
+          "target": "components/calendar/lib/use-in-sight.ts"
+        },
+        {
+          "path": "src/components/calendar/lib/use-pinch.ts",
+          "type": "registry:lib",
+          "target": "components/calendar/lib/use-pinch.ts"
         },
         {
           "path": "src/components/calendar/lib/use-size.ts",
@@ -104,16 +124,33 @@
       ]
     },
     {
+      "name": "date-part",
+      "type": "registry:component",
+      "title": "Date part",
+      "description": "One part of the date: a small field for digits only. Commits what it can understand; empty = left out.",
+      "dependencies": [],
+      "registryDependencies": [
+        "grouped"
+      ],
+      "files": [
+        {
+          "path": "src/components/DatePart.tsx",
+          "type": "registry:component",
+          "target": "components/DatePart.tsx"
+        }
+      ]
+    },
+    {
       "name": "agenda-row",
       "type": "registry:component",
       "title": "Agenda row",
-      "description": "An event in the list: start and end at the left, then colour, title, place and who is there.",
+      "description": "An event in the list: its colour, name, when, where and who. The open one stands on its colour, nothing moves.",
       "dependencies": [
         "lucide-react"
       ],
       "registryDependencies": [
         "calendar-lib",
-        "event-icon",
+        "event-time",
         "face-stack"
       ],
       "files": [
@@ -128,7 +165,7 @@
       "name": "agenda-view",
       "type": "registry:component",
       "title": "Agenda view",
-      "description": "All events one below the other, day by day. query leaves only those that match.",
+      "description": "All events one below the other, the latest on top, day by day in cards for each month. query leaves only those that match.",
       "dependencies": [
         "@tanstack/react-virtual",
         "lucide-react"
@@ -137,7 +174,8 @@
         "agenda-row",
         "calendar-context",
         "calendar-lib",
-        "grouped"
+        "day-tile",
+        "phase-list"
       ],
       "files": [
         {
@@ -167,15 +205,33 @@
       ]
     },
     {
+      "name": "approx-menu",
+      "type": "registry:component",
+      "title": "Approx menu",
+      "description": "How exact a date or time is: a picture of it on top, below it how much earlier and later it may be. The colour runs from where it can begin to where it surely has begun; of an end (end) it runs out.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "src/components/calendar/approx-menu.tsx",
+          "type": "registry:component",
+          "target": "components/calendar/approx-menu.tsx"
+        }
+      ]
+    },
+    {
       "name": "approx-select",
       "type": "registry:component",
       "title": "Approx select",
-      "description": "How exact a time is: how many hours it may be earlier and later. The bar shows it as it will look in the calendar. The value is kept as \"+2h/-1h\".",
+      "description": "How exact a date or time is, from an hour to a hundred years, earlier and later on their own. The value is kept as \"+2h/-1h\". timeless: of a day alone, so without hours.",
       "dependencies": [],
       "registryDependencies": [
-        "calendar-lib",
-        "popover",
-        "stepper"
+        "approx-menu",
+        "calendar-lib"
       ],
       "files": [
         {
@@ -239,6 +295,28 @@
       ]
     },
     {
+      "name": "date-fields",
+      "type": "registry:component",
+      "title": "Date fields",
+      "description": "A date in single fields for day, month and year, in the order of the language. Day and month may stay empty. The button opens a small month, and from there the picker of the device.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "calendar-lib",
+        "date-part",
+        "mini-month",
+        "popover"
+      ],
+      "files": [
+        {
+          "path": "src/components/calendar/date-fields.tsx",
+          "type": "registry:component",
+          "target": "components/calendar/date-fields.tsx"
+        }
+      ]
+    },
+    {
       "name": "date-nav",
       "type": "registry:component",
       "title": "Date nav",
@@ -265,7 +343,7 @@
       "name": "day-column",
       "type": "registry:component",
       "title": "Day column",
-      "description": "The events of one day among its hours; what overlaps stands side by side.",
+      "description": "The events of one day among its hours. One that begins later may lie on an earlier one; every title stays readable.",
       "dependencies": [],
       "registryDependencies": [
         "calendar-lib",
@@ -338,6 +416,23 @@
       ]
     },
     {
+      "name": "day-tile",
+      "type": "registry:component",
+      "title": "Day tile",
+      "description": "A day as a small calendar leaf: weekday, day, month. Of a date that is only partly known (\"2019\", \"2019-04\") it shows what there is.",
+      "dependencies": [],
+      "registryDependencies": [
+        "calendar-lib"
+      ],
+      "files": [
+        {
+          "path": "src/components/calendar/day-tile.tsx",
+          "type": "registry:component",
+          "target": "components/calendar/day-tile.tsx"
+        }
+      ]
+    },
+    {
       "name": "days-view",
       "type": "registry:component",
       "title": "Days view",
@@ -360,13 +455,12 @@
       "name": "event-block",
       "type": "registry:component",
       "title": "Event block",
-      "description": "An event among the hours of a day; fills the box it is put into. What it shows depends on its height (px). fadeTop/fadeBottom (px): start or end are only roughly known, the colour runs out softly.",
+      "description": "An event among the hours of a day; fills the box it is put into. What it shows depends on room, the height in px that nothing covers. fadeTop/fadeBottom (parts of the height): start or end are only roughly known, the colour runs out softly.",
       "dependencies": [
         "lucide-react"
       ],
       "registryDependencies": [
         "calendar-lib",
-        "event-icon",
         "event-time",
         "face-stack"
       ],
@@ -382,13 +476,13 @@
       "name": "event-chip",
       "type": "registry:component",
       "title": "Event chip",
-      "description": "An event in one line, as in a day of the month: colour, title, and the time if there is room. An open event (selected) is shown in its full colour, here and in every other view.",
+      "description": "An event in a day of the month or on the timeline: its colour and title, and with time a second line that says when. An open event (selected) is shown in its full colour, here and in every other view.",
       "dependencies": [
         "lucide-react"
       ],
       "registryDependencies": [
         "calendar-lib",
-        "event-icon"
+        "event-time"
       ],
       "files": [
         {
@@ -402,7 +496,7 @@
       "name": "event-detail",
       "type": "registry:component",
       "title": "Event detail",
-      "description": "Everything about an event, to read.",
+      "description": "Everything about an event, to read. onNote: its note can be written here, as everywhere.",
       "dependencies": [
         "lucide-react"
       ],
@@ -414,6 +508,7 @@
         "event-header",
         "grouped",
         "guest-list",
+        "note-card",
         "phase-list",
         "place-card",
         "setting-row"
@@ -437,13 +532,11 @@
       "registryDependencies": [
         "calendar-dot",
         "calendar-lib",
-        "dropdown-menu",
-        "event-icon",
         "grouped",
         "guest-list",
+        "note-card",
         "repeat-row",
         "setting-row",
-        "textarea",
         "when-field"
       ],
       "files": [
@@ -458,13 +551,13 @@
       "name": "event-header",
       "type": "registry:component",
       "title": "Event header",
-      "description": "What an event is and when, large, beside a bar in its colour.",
+      "description": "What an event is and when, like the head of a person or a place: its picture (the day), its name, the rest below.",
       "dependencies": [
         "lucide-react"
       ],
       "registryDependencies": [
         "calendar-lib",
-        "event-icon"
+        "day-tile"
       ],
       "files": [
         {
@@ -475,33 +568,13 @@
       ]
     },
     {
-      "name": "event-icon",
-      "type": "registry:component",
-      "title": "Event icon",
-      "description": "What kind of event it is, as a symbol in a circle of its calendar's colour (--cal). plain: without the circle.",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "calendar-lib"
-      ],
-      "files": [
-        {
-          "path": "src/components/calendar/event-icon.tsx",
-          "type": "registry:component",
-          "target": "components/calendar/event-icon.tsx"
-        }
-      ]
-    },
-    {
       "name": "event-span",
       "type": "registry:component",
       "title": "Event span",
-      "description": "All-day or over several days: a stronger bar. Where it comes from the week before or goes on into the next one (before, after), its end is open. The title stays in sight while the days scroll past.",
+      "description": "All-day or over several days: a bar across its days. Where it comes from the week before or goes on into the next one (before, after), its end is open. The title stays in sight while the days scroll past.",
       "dependencies": [],
       "registryDependencies": [
-        "calendar-lib",
-        "event-icon"
+        "calendar-lib"
       ],
       "files": [
         {
@@ -574,10 +647,11 @@
       "name": "hour-axis",
       "type": "registry:component",
       "title": "Hour axis",
-      "description": "The hours at the edge of a day. The one the now-line passes steps aside.",
+      "description": "The hours at the edge of a day; with room also the halves and quarters. The one the now-line passes steps aside. mark: the exact time (a minute of the day) where something is being put.",
       "dependencies": [],
       "registryDependencies": [
-        "calendar-lib"
+        "calendar-lib",
+        "day-column"
       ],
       "files": [
         {
@@ -613,9 +687,9 @@
       "name": "month-view",
       "type": "registry:component",
       "title": "Month view",
-      "description": "Month after month without an end; an event can be carried to another day.",
+      "description": "Month after month without an end, each with its name and in rows of its own. Zooming goes from bare numbers over dots to one more event with each step, until a week nearly fills the view. An event can be carried to another day.",
       "dependencies": [
-        "@tanstack/react-virtual"
+        "motion"
       ],
       "registryDependencies": [
         "calendar-context",
@@ -635,9 +709,10 @@
       "name": "month-week",
       "type": "registry:component",
       "title": "Month week",
-      "description": "One week of a month: numbers on top, bars and entries below, \"+3\" for what doesn't fit. A stronger line steps around the first of a month, so months can follow each other without a gap.",
+      "description": "One week of a month. The higher it is, the more it tells: only the numbers, a dot for each event, or the events themselves, all-day ones first and each with its time as soon as there is room for all.",
       "dependencies": [],
       "registryDependencies": [
+        "calendar-dot",
         "calendar-lib",
         "day-number",
         "event-chip",
@@ -656,10 +731,9 @@
       "name": "more-count",
       "type": "registry:component",
       "title": "More count",
-      "description": "\"+2\": what doesn't fit into a day, with the colours of what is hidden.",
+      "description": "\"+2\": how many more there are than fit into a day.",
       "dependencies": [],
       "registryDependencies": [
-        "calendar-dot",
         "calendar-lib"
       ],
       "files": [
@@ -667,6 +741,26 @@
           "path": "src/components/calendar/more-count.tsx",
           "type": "registry:component",
           "target": "components/calendar/more-count.tsx"
+        }
+      ]
+    },
+    {
+      "name": "note-card",
+      "type": "registry:component",
+      "title": "Note card",
+      "description": "A note: its first lines, and a tap opens all of it. With onChange it is written there. about: what it belongs to.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "calendar-lib",
+        "dialog"
+      ],
+      "files": [
+        {
+          "path": "src/components/calendar/note-card.tsx",
+          "type": "registry:component",
+          "target": "components/calendar/note-card.tsx"
         }
       ]
     },
@@ -691,7 +785,7 @@
       "name": "phase-list",
       "type": "registry:component",
       "title": "Phase list",
-      "description": "The parts of an event one below the other, on a line in its colour.",
+      "description": "The parts of an event one below the other, on a line in its colour. compact: below the event in a list.",
       "dependencies": [],
       "registryDependencies": [
         "calendar-lib"
@@ -708,7 +802,7 @@
       "name": "place-card",
       "type": "registry:component",
       "title": "Place card",
-      "description": "Where it takes place; the arrow opens it in the device's map. map: a small map to show above.",
+      "description": "Where it takes place, like an address of a person: its name, the address in lines, a small map at the right. A tap opens the map.",
       "dependencies": [
         "lucide-react"
       ],
@@ -732,9 +826,8 @@
       "registryDependencies": [
         "calendar-context",
         "calendar-lib",
+        "date-fields",
         "grouped",
-        "mini-month",
-        "popover",
         "reveal",
         "segmented",
         "setting-row",
@@ -889,10 +982,11 @@
       "name": "time-grid",
       "type": "registry:component",
       "title": "Time grid",
-      "description": "Days side by side with their hours. Scrolls through the days without an end and settles on whole days (with seven: on whole weeks). day is where it starts; later ref.goTo moves it. Events are carried to another time or day, or pulled longer.",
+      "description": "Days side by side with their hours. Scrolls through the days without an end and settles on whole days (with seven: on whole weeks). day is where it starts; later ref.goTo moves it. Events are carried to another time or day; the open one is made longer or shorter at its two dots. Zooming makes the hours taller, so more can be read, or shows the whole day at once.",
       "dependencies": [
         "@tanstack/react-virtual",
-        "lucide-react"
+        "lucide-react",
+        "motion"
       ],
       "registryDependencies": [
         "all-day-lane",
@@ -916,7 +1010,7 @@
       "name": "timeline-axis",
       "type": "registry:component",
       "title": "Timeline axis",
-      "description": "The ruler of time. Strong ticks carry a name, fine ones only count; above them stands the larger unit. Both follow the zoom, from hours to centuries.",
+      "description": "The ruler of time: names and fine lines as in the other views; above them stands the larger unit. Both follow the zoom, from hours to centuries.",
       "dependencies": [],
       "registryDependencies": [
         "calendar-lib"
@@ -933,7 +1027,7 @@
       "name": "timeline-bar",
       "type": "registry:component",
       "title": "Timeline bar",
-      "description": "An entry of the timeline, like on a hand-drawn chart: a thin bar with a stroke at each end, its name above. Its parts are marked off and named below. An end that is only roughly known has no stroke; the colour runs out.",
+      "description": "An entry of the timeline: the same chip as in the calendar, as long as its time. Where a beginning or an end is only roughly known, or it still goes on, the colour runs out. Its parts are marked off inside.",
       "dependencies": [],
       "registryDependencies": [
         "calendar-lib"
@@ -947,29 +1041,13 @@
       ]
     },
     {
-      "name": "timeline-eras",
-      "type": "registry:component",
-      "title": "Timeline eras",
-      "description": "The great stretches of a life or a history above the ruler. A name stays in the middle of what is seen of its era.",
-      "dependencies": [],
-      "registryDependencies": [
-        "calendar-lib"
-      ],
-      "files": [
-        {
-          "path": "src/components/calendar/timeline-eras.tsx",
-          "type": "registry:component",
-          "target": "components/calendar/timeline-eras.tsx"
-        }
-      ]
-    },
-    {
       "name": "timeline-legend",
       "type": "registry:component",
       "title": "Timeline legend",
       "description": "What the colours mean; a tap hides or shows all entries of one.",
       "dependencies": [],
       "registryDependencies": [
+        "calendar-dot",
         "calendar-lib"
       ],
       "files": [
@@ -1004,13 +1082,13 @@
       "name": "timeline",
       "type": "registry:component",
       "title": "Timeline",
+      "description": "Everything on one line of time, from hours to centuries: long entries (homes, people) as the same chips as in the calendar, each group with its colour. The closer one looks, the more single events join in.",
       "dependencies": [],
       "registryDependencies": [
         "calendar-context",
         "calendar-lib",
         "timeline-axis",
-        "timeline-bar",
-        "timeline-eras"
+        "timeline-bar"
       ],
       "files": [
         {
@@ -1068,14 +1146,13 @@
       "name": "when-field",
       "type": "registry:component",
       "title": "When field",
-      "description": "Beginning and end, with how exact they are. If the beginning moves, the end moves along.",
+      "description": "Beginning and end, each as exact as it is known. If the beginning moves, the end moves along.",
       "dependencies": [],
       "registryDependencies": [
         "approx-select",
         "calendar-lib",
+        "date-fields",
         "grouped",
-        "mini-month",
-        "popover",
         "setting-row"
       ],
       "files": [
