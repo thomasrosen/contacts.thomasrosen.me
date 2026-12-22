@@ -1,5 +1,6 @@
 import type { YThing } from './schema'
-import { endedBy, val } from './ops'
+import { ORG_DATE_LABELS } from './fields'
+import { dateWithLabel, endedBy, propValue, val } from './ops'
 import { parsePartialDate } from './period'
 
 /*
@@ -100,7 +101,8 @@ export function legalFormLabel(value: string, nonprofit = false) {
 export function orgSubInfo(t: YThing | undefined) {
   const form = val(t, 'legalForm').trim()
   const what = !form ? 'Organisation' : form === NO_LEGAL_FORM ? 'Organisation ohne Rechtsform' : legalFormLabel(form, val(t, 'nonprofit') === '1')
-  const end = val(t, 'end')
+  const dissolved = dateWithLabel(t, ORG_DATE_LABELS.dissolved)?.[1]
+  const end = dissolved ? propValue(dissolved) : ''
   return endedBy(end) ? `${what} · aufgelöst ${parsePartialDate(end)?.y ?? ''}`.trim() : what
 }
 

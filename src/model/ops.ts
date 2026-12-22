@@ -280,6 +280,15 @@ export function displayName(t: YThing | undefined): string {
   return name
 }
 
+/**
+ * The date with a certain label ("Geburtstag", "Gegründet"): dates of people and organisations
+ * are all props `date`, the label says which one it is. A filled one comes before an empty one.
+ */
+export function dateWithLabel(t: YThing | undefined, label: string): [string, YProp] | undefined {
+  const hits = propsOf(t, 'date').filter(([, p]) => String(p.get('label') ?? '').trim().toLowerCase() === label.toLowerCase())
+  return hits.find(([, p]) => propValue(p).trim()) ?? hits[0]
+}
+
 /** "2 Personen", "1 Organisation", "2 Personen, 1 Organisation" */
 export function countByKind(doc: Y.Doc, ids: string[]): string {
   const orgs = ids.filter((id) => kindOf(getThing(doc, id)) === KIND.org).length

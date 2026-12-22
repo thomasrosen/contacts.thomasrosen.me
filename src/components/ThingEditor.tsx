@@ -9,6 +9,7 @@ import { useUi } from '@/state/ui'
 import {
   fieldsFor,
   ORG_ADDABLE,
+  ORG_DATE_LABELS,
   ORG_LIST_KEYS,
   ORG_QUICK_ADD,
   PERSON_ADDABLE,
@@ -26,6 +27,7 @@ import {
   categoryOf,
   createThing,
   currentPhoto,
+  dateWithLabel,
   displayName,
   endKindOf,
   getThing,
@@ -118,6 +120,11 @@ function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; t
   const { doc, user } = useApp()
   let props = propsOf(thing, def.key)
   if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values
+  // founded and dissolved have their own rows at the top of an organisation (OrgDetails)
+  if (def.key === 'date' && kindOf(thing) === KIND.org) {
+    const own = Object.values(ORG_DATE_LABELS).map((l) => dateWithLabel(thing, l)?.[0])
+    props = props.filter(([pid]) => !own.includes(pid))
+  }
   // places newest first (ongoing, then by end and start); undated ones keep their order at the end
   if (def.key === 'adr') {
     const key = (p: YProp) => periodSortKey(String(p.get('start') ?? ''), String(p.get('end') ?? ''))
