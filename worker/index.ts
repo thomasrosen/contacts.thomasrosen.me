@@ -3,9 +3,10 @@ import * as encoding from 'lib0/encoding'
 import { getServerByName, routePartykitRequest, Server, type Connection } from 'partyserver'
 import * as awarenessProtocol from 'y-protocols/awareness'
 import * as Y from 'yjs'
+import { applyEvent, createFromICS, eventData, matchGuestEmails, readICS, standIn, toICS, type EventData, type Extras, type Mails, type ReadEvent, type Viewer } from '../src/model/caldav'
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../src/model/carddav'
-import { calendarTest, calendarTestFind, calendarTestLog, calendarTestProfile, CALTEST_FIND, CALTEST_PROFILE, CALTEST_ROOT } from './calendarTest' // calendar test
 import { geo } from './geo'
+import { appleProfile, PROFILES } from './profiles'
 import { snapchatPhoto } from './snapchat'
 import { runMigrations } from '../src/model/migrations'
 import { currentPhoto, displayName, propsOf, propValue, softDeleteThing } from '../src/model/ops'
@@ -13,6 +14,7 @@ import { ROOM } from '../src/model/room'
 import { getRoots, KIND, SCHEMA_VERSION } from '../src/model/schema'
 import { decodeUpdates, encodeUpdates } from '../src/model/updates'
 import { backupsToKeep, DAY } from './backups'
+import { CAL_FIND, CAL_PRINCIPAL, CAL_ROOT, handleCalDav, type CalPerson, type CalStore } from './caldav'
 import { basicAuth, DAV_ROOT, handleDav, hash, unauthorized, type DavStore } from './carddav'
 
 interface Env {
@@ -35,6 +37,8 @@ const CARDDAV_DELETES: boolean = false
 const CARD_VERSION_DAYS = 90
 const PHOTO_GRACE_MS = 7 * DAY
 const PHOTO_ID = /^[0-9a-f-]{36}$/
+/** an event as the calendar app sends it (attachments are not kept in it) */
+const MAX_ICS = 500_000
 /** one place's map data (a big city with its surroundings is a few hundred KB) */
 const MAX_GEO_BYTES = 2_000_000
 
@@ -101,6 +105,7 @@ type ConnState = { awarenessIds?: number[] }
  * - photos:  contact photos (small WebP/JPEG, resized in the browser), immutable by id
  * - geo:     map data of the places in the address book (a shared cache, not part of the document,
  *            see src/model/geoData.ts); built in the browsers, every device downloads all of it
+ * - cards, events (+ versions, extras): what the iPhone gets, made from the document
  * - snapshot/updates: the storage of earlier versions, converted to chunks once (kept as is)
  */
 export class AddressBook extends Server<Env> {
@@ -127,6 +132,12 @@ export class AddressBook extends Server<Env> {
     sql.exec(`CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL, created_at INTEGER NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`)
     sql.exec(`CREATE INDEX IF NOT EXISTS cards_seq ON cards (seq)`)
+    // events as the calendar gets them (JSON, see src/model/caldav.ts); bump: counts up when one has to be sent again unchanged
+    sql.exec(`CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, etag TEXT NOT NULL, data TEXT NOT NULL, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, bump INTEGER NOT NULL DEFAULT 0)`)
+    sql.exec(`CREATE INDEX IF NOT EXISTS events_seq ON events (seq)`)
+    sql.exec(`CREATE TABLE IF NOT EXISTS event_versions (id TEXT NOT NULL, etag TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (id, etag))`)
+    // what the calendar app sent that the app has no place for; owner '' = for everybody, else a person's id (their alarms)
+    sql.exec(`CREATE TABLE IF NOT EXISTS event_extras (id TEXT NOT NULL, owner TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (id, owner))`)
     sql.exec(`CREATE TABLE IF NOT EXISTS geo (key TEXT PRIMARY KEY, data TEXT NOT NULL, size INTEGER NOT NULL, updated_at INTEGER NOT NULL)`)
     sql.exec(`CREATE INDEX IF NOT EXISTS geo_updated ON geo (updated_at)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS card_versions (id TEXT NOT NULL, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (id, etag))`)
@@ -414,6 +425,7 @@ export class AddressBook extends Server<Env> {
       this.pruneBackups()
       await this.collectPhotos()
       this.db().exec('DELETE FROM card_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM cards WHERE cards.id = card_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
+      this.db().exec('DELETE FROM event_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM events WHERE events.id = event_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
     } finally {
       await this.scheduleNextAlarm()
     }
@@ -459,16 +471,23 @@ export class AddressBook extends Server<Env> {
   // ---------------------------------------------------------------- CardDAV (contacts on the iPhone, see carddav.ts)
 
   /**
-   * The cards table holds every person and organisation as the iPhone gets it (vCard without the
-   * photo; the photo is added when sent). It is brought up to date from the document only when a
-   * CardDAV request comes and the document changed since; a card whose content changed gets the
-   * next sequence number (= ctag / sync token).
+   * The tables cards and events hold what the iPhone gets: every person and organisation as a vCard
+   * (without the photo, which is added when sent) and every event. They are brought up to date from
+   * the document only when a request comes and the document changed since; a card or event whose
+   * content changed gets the next sequence number (= ctag / sync token).
    */
-  private async refreshCards() {
-    const state = hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))
-    if (this.getMeta('cardsState') === state) return
-    await this.withDocument((doc) => this.writeCards(doc))
-    this.setMeta('cardsState', state)
+  private async refreshDav() {
+    if (this.getMeta('davState') === this.davState()) return
+    await this.withDocument((doc) => this.writeDav(doc))
+  }
+  /** The number changes when cards or events are written differently than before. */
+  private davState() {
+    return `1 ${hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))}`
+  }
+  private writeDav(doc: Y.Doc) {
+    this.writeCards(doc)
+    this.writeEvents(doc)
+    this.setMeta('davState', this.davState())
   }
 
   private writeCards(doc: Y.Doc) {
@@ -527,15 +546,24 @@ export class AddressBook extends Server<Env> {
    * Sign-in: e-mail address of a person in the address book + the CardDAV password (one for
    * everybody for now, like the app's own password). Changes are recorded under that person.
    */
-  private async dav(request: Request): Promise<Response> {
+  private async signIn(request: Request): Promise<Viewer | null> {
     const auth = basicAuth(request)
     const password = this.env.CARDDAV_PASSWORD || this.env.ACCESS_KEY
-    if (!auth || (password && auth.password !== password)) return unauthorized()
-    await this.refreshCards()
-    const users = JSON.parse(this.getMeta('cardUsers') ?? '{}') as Record<string, [string, string]>
-    const who = users[auth.user.trim().toLowerCase()]
+    if (!auth || (password && auth.password !== password)) return null
+    await this.refreshDav()
+    const mail = auth.user.trim().toLowerCase()
+    const who = this.mailUsers()[mail]
+    return who ? { id: who[0], name: who[1], mail } : null
+  }
+  /** e-mail address → [person id, name] */
+  private mailUsers() {
+    return JSON.parse(this.getMeta('cardUsers') ?? '{}') as Record<string, [string, string]>
+  }
+
+  private async dav(request: Request): Promise<Response> {
+    const who = await this.signIn(request)
     if (!who) return unauthorized()
-    const [userId, userName] = who
+    const { id: userId, name: userName } = who
     const sql = this.db()
     const store: DavStore = {
       userName,
@@ -588,7 +616,7 @@ export class AddressBook extends Server<Env> {
       })
       if (exists) return new Response('Exists', { status: 412 })
     }
-    await this.refreshCards()
+    await this.refreshDav()
     return new Response(null, { status: row ? 204 : 201 })
   }
 
@@ -597,7 +625,7 @@ export class AddressBook extends Server<Env> {
     if (!row || row.deleted) return new Response('Not found', { status: 404 })
     if (CARDDAV_DELETES) {
       await this.withDocument((doc) => softDeleteThing(doc, user, id))
-      await this.refreshCards()
+      await this.refreshDav()
       return new Response(null, { status: 204 })
     }
     // ignored: the card counts as changed, so the iPhone downloads it again with the next sync
@@ -607,36 +635,158 @@ export class AddressBook extends Server<Env> {
     return new Response(null, { status: 204 })
   }
 
-  /** calendar test (temporary, see calendarTest.ts): signs in like CardDAV, reads people's names and addresses */
-  private async calendarTest(request: Request): Promise<Response> {
-    const auth = basicAuth(request)
-    const password = this.env.CARDDAV_PASSWORD || this.env.ACCESS_KEY
-    const refuse = (why: string) => {
-      calendarTestLog(this.db(), request, `401 (${why})`)
-      return unauthorized()
-    }
-    if (!auth) return refuse('ohne Anmeldung')
-    if (password && auth.password !== password) return refuse('falsches Passwort')
-    await this.refreshCards()
-    const who = (JSON.parse(this.getMeta('cardUsers') ?? '{}') as Record<string, [string, string]>)[auth.user.trim().toLowerCase()]
-    if (!who) return refuse('E-Mail-Adresse unbekannt')
-    const people = async () => {
-      const list: { id: string; name: string; email?: string }[] = []
-      await this.withDocument((doc) => {
-        for (const [id, t] of getRoots(doc).things) {
-          if (t.get('kind') !== KIND.person || t.get('deletedAt')) continue
-          list.push({ id, name: displayName(t), email: propsOf(t, 'email').map(([, p]) => propValue(p).trim()).find(Boolean) })
+  // ---------------------------------------------------------------- CalDAV (events in the iPhone's calendar, see caldav.ts)
+
+  /** Addresses as of the last writeCards. */
+  private mails(): Mails {
+    const users = this.mailUsers()
+    const first = new Map<string, string>()
+    for (const [mail, [id]] of Object.entries(users)) if (!first.has(id)) first.set(id, mail)
+    return { idOf: (mail) => users[mail]?.[0], mailOf: (id) => first.get(id) }
+  }
+
+  /** Changes with everything any device gets of an event, also with someone's alarms. */
+  private eventTag(id: string, data: string, bump: number) {
+    const extras = this.db().exec<{ data: string }>(`SELECT owner || data AS data FROM event_extras WHERE id = ? AND owner != '' ORDER BY owner`, id).toArray()
+    return hash([data, ...extras.map((r) => r.data), bump].join('|'))
+  }
+
+  private writeEvents(doc: Y.Doc) {
+    const sql = this.db()
+    const mails = this.mails()
+    matchGuestEmails(doc, mails)
+    let seq = Number(this.getMeta('eventSeq') ?? 0)
+    const old = new Map(sql.exec<{ id: string; etag: string; deleted: number; bump: number }>('SELECT id, etag, deleted, bump FROM events').toArray().map((r) => [r.id, r]))
+    const shared = new Map(sql.exec<{ id: string; data: string }>(`SELECT id, data FROM event_extras WHERE owner = ''`).toArray().map((r) => [r.id, JSON.parse(r.data) as Extras]))
+    const people: CalPerson[] = []
+    const now = Date.now()
+    this.ctx.storage.transactionSync(() => {
+      for (const [id, t] of getRoots(doc).things) {
+        if (t.get('deletedAt')) continue
+        if (t.get('kind') === KIND.person) {
+          const name = displayName(t)
+          const more = [...propsOf(t, 'nickname'), ...propsOf(t, 'email')].map(([, p]) => propValue(p).trim()).join(' ')
+          people.push({ id, name, mail: mails.mailOf(id) ?? standIn(id, name), more })
         }
-      })
-      return list
+        if (t.get('kind') !== KIND.event) continue
+        const prev = old.get(id)
+        let event: EventData | null
+        try {
+          event = eventData(doc, id, t, mails, shared.get(id) ?? {})
+        } catch (err) {
+          // one odd event must not stop the others, or the contacts: it stays as it was
+          console.error('event', id, err)
+          old.delete(id)
+          continue
+        }
+        if (!event) continue // no known day: not in the calendar
+        old.delete(id)
+        const data = JSON.stringify(event)
+        const etag = this.eventTag(id, data, prev?.bump ?? 0)
+        if (prev && prev.etag === etag && !prev.deleted) continue
+        seq++
+        sql.exec(
+          `INSERT INTO events (id, etag, data, seq, deleted) VALUES (?, ?, ?, ?, 0)
+           ON CONFLICT(id) DO UPDATE SET etag = excluded.etag, data = excluded.data, seq = excluded.seq, deleted = 0`,
+          id, etag, data, seq,
+        )
+        sql.exec('INSERT OR IGNORE INTO event_versions (id, etag, data, created_at) VALUES (?, ?, ?, ?)', id, etag, data, now)
+      }
+      for (const [id, r] of old) {
+        if (r.deleted) continue
+        seq++
+        sql.exec('UPDATE events SET deleted = 1, seq = ? WHERE id = ?', seq, id)
+      }
+      this.setMeta('eventSeq', String(seq))
+      this.setMeta('eventPeople', JSON.stringify(people))
+    })
+  }
+
+  private async caldav(request: Request): Promise<Response> {
+    const user = await this.signIn(request)
+    if (!user) return unauthorized()
+    const sql = this.db()
+    type Ref = { id: string; etag: string; deleted: number }
+    const store: CalStore = {
+      user,
+      seq: () => Number(this.getMeta('eventSeq') ?? 0),
+      events: (since) =>
+        (since === undefined ? sql.exec<Ref>('SELECT id, etag, deleted FROM events WHERE deleted = 0') : sql.exec<Ref>('SELECT id, etag, deleted FROM events WHERE seq > ? ORDER BY seq', since))
+          .toArray()
+          .map((r) => ({ ...r, deleted: !!r.deleted })),
+      event: (id) => {
+        const row = sql.exec<{ etag: string; data: string }>('SELECT etag, data FROM events WHERE id = ? AND deleted = 0', id).toArray()[0]
+        if (!row) return undefined
+        const own = sql.exec<{ data: string }>('SELECT data FROM event_extras WHERE id = ? AND owner = ?', id, user.id).toArray()[0]
+        return { id, etag: row.etag, deleted: false, ics: toICS(id, JSON.parse(row.data) as EventData, user, own ? (JSON.parse(own.data) as string[]) : []) }
+      },
+      put: (id, body, ifMatch, ifNoneMatch) => this.calPut(user, id, body, ifMatch, ifNoneMatch),
+      remove: async (id) => this.calDelete(id),
+      people: () => JSON.parse(this.getMeta('eventPeople') ?? '[]') as CalPerson[],
+      color: { get: () => this.getMeta(`calendarColor ${user.id}`), set: (v) => this.setMeta(`calendarColor ${user.id}`, v) },
     }
-    return calendarTest(request, this.db(), { id: who[0], name: who[1], email: auth.user.trim().toLowerCase() }, people)
+    return handleCalDav(request, store)
+  }
+
+  /**
+   * An event changed or entered on the iPhone. As for contacts only the difference to the version it
+   * had is applied, and there is no ETag in the answer: the iPhone then fetches what became of it.
+   */
+  private async calPut(user: Viewer, id: string, body: string, ifMatch: string | null, ifNoneMatch: string | null) {
+    const sql = this.db()
+    const row = sql.exec<{ etag: string; data: string; deleted: number }>('SELECT etag, data, deleted FROM events WHERE id = ?', id).toArray()[0]
+    if (row?.deleted) return new Response('Deleted in the app', { status: 412 })
+    if (row && ifNoneMatch?.trim() === '*') return new Response('Exists', { status: 412 })
+    if (!row && ifMatch) return new Response('Not found', { status: 412 })
+    if (body.length > MAX_ICS) return new Response('Too large', { status: 413 })
+    let next: ReadEvent
+    try {
+      next = readICS(body)
+    } catch {
+      return new Response('Invalid calendar', { status: 400 })
+    }
+    const version = !row || !ifMatch ? row : sql.exec<{ data: string }>('SELECT data FROM event_versions WHERE id = ? AND etag = ?', id, ifMatch).toArray()[0]
+    if (row && !version) return new Response('Unknown version', { status: 412 })
+    if (!row && !/^[\w.@+-]{1,200}$/.test(id)) return new Response('Invalid name', { status: 400 })
+    let exists = false
+    await this.withDocument((doc) => {
+      const old = sql.exec<{ data: string }>(`SELECT data FROM event_extras WHERE id = ? AND owner = ''`, id).toArray()[0]
+      let extras: Extras
+      if (version) {
+        const data = JSON.parse(version.data) as EventData
+        extras = applyEvent(doc, user.id, id, this.mails(), data, toICS(id, data, user), next, old ? (JSON.parse(old.data) as Extras) : {})
+      } else {
+        exists = getRoots(doc).things.has(id)
+        if (exists) return
+        extras = createFromICS(doc, user.id, id, this.mails(), next)
+      }
+      const keep = (owner: string, data: unknown) =>
+        sql.exec('INSERT INTO event_extras (id, owner, data) VALUES (?, ?, ?) ON CONFLICT(id, owner) DO UPDATE SET data = excluded.data', id, owner, JSON.stringify(data))
+      keep('', extras)
+      keep(user.id, next.own)
+      this.writeDav(doc)
+    })
+    if (exists) return new Response('Exists', { status: 412 })
+    return new Response(null, { status: row ? 204 : 201 })
+  }
+
+  /** Deleting on the iPhone is off for now (as for contacts, decided 2026-12): the event comes back with the next sync. */
+  private calDelete(id: string) {
+    const row = this.db().exec<{ data: string; deleted: number; bump: number }>('SELECT data, deleted, bump FROM events WHERE id = ?', id).toArray()[0]
+    if (!row || row.deleted) return new Response('Not found', { status: 404 })
+    const seq = Number(this.getMeta('eventSeq') ?? 0) + 1
+    const etag = this.eventTag(id, row.data, row.bump + 1)
+    this.ctx.storage.transactionSync(() => {
+      this.db().exec('UPDATE events SET seq = ?, etag = ?, bump = bump + 1 WHERE id = ?', seq, etag, id)
+      this.db().exec('INSERT OR IGNORE INTO event_versions (id, etag, data, created_at) VALUES (?, ?, ?, ?)', id, etag, row.data, Date.now())
+      this.setMeta('eventSeq', String(seq))
+    })
+    return new Response(null, { status: 204 })
   }
 
   async onRequest(request: Request) {
     const url = new URL(request.url)
-    if (url.pathname.startsWith(CALTEST_ROOT)) return this.calendarTest(request) // calendar test
-    if (CALTEST_FIND.test(url.pathname)) return calendarTestFind(this.db(), request) // calendar test
+    if (url.pathname.startsWith(CAL_ROOT)) return this.caldav(request)
     if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.dav(request)
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
@@ -741,10 +891,12 @@ export default {
     if (url.pathname === '/.well-known/carddav') return Response.redirect(new URL(DAV_ROOT, url).toString(), 301)
     if (url.pathname === '/dav' || url.pathname.startsWith(DAV_ROOT)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
 
-    // calendar test (temporary, see calendarTest.ts)
-    if (url.pathname === CALTEST_ROOT.slice(0, -1)) return Response.redirect(new URL(CALTEST_ROOT, url).toString(), 302)
-    if (url.pathname === CALTEST_PROFILE) return calendarTestProfile(url)
-    if (url.pathname.startsWith(CALTEST_ROOT) || CALTEST_FIND.test(url.pathname)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
+    // events in the iPhone's calendar (CalDAV): signs in itself, see AddressBook.caldav
+    if (CAL_FIND.test(url.pathname) || url.pathname === '/caldav') return Response.redirect(new URL(CAL_PRINCIPAL, url).toString(), 301)
+    if (url.pathname.startsWith(CAL_ROOT)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
+
+    // the profiles that add both to an iPhone or a Mac
+    if (url.pathname.startsWith(PROFILES)) return appleProfile(url)
 
     // address suggestions from OpenStreetMap (cached and throttled, see geo.ts)
     if (url.pathname.startsWith('/api/geo/')) return authorized(request, env) ? geo(request, ctx) : new Response('Unauthorized', { status: 401 })

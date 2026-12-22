@@ -1,7 +1,7 @@
-import { Search, Trash2, Undo2 } from 'lucide-react'
+import { Mail, Search, Trash2, Undo2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
-import { addDays, addToEvent, allSubEvents, daysBetween, deleteEvent, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, isUpcoming, isWithin, joinWhen, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
+import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isUpcoming, isWithin, joinWhen, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
 import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, propValue, removeProp, setProp, setVal, val, whoName, setDate } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
@@ -121,6 +121,7 @@ function WhenGroup({ event }: { event: EventInfo }) {
         <WhenInput value={event.end} approx={event.endApprox} onValue={setEnd} onApprox={(v) => setApprox('end', v)} withoutDay={!day && daysBetween(splitWhen(event.end).date, splitWhen(event.end).date) === null} dayFor={(t) => endDate(start, t)} end />
       </FixedDate>
       {endsBeforeStart(event) && <p className="px-3 py-2 text-sm text-amber-700 dark:text-amber-400">Das Ende liegt vor dem Beginn.</p>}
+      {val(t, 'rrule') && <p className="px-3 py-2 text-sm text-muted-foreground">Wiederholt sich im Kalender auf dem iPhone. Hier steht nur das erste Datum.</p>}
       <MovePartsRow event={event} />
     </Group>
   )
@@ -133,12 +134,40 @@ const AsInMain = ({ main, children }: { main: EventInfo; children: ReactNode }) 
   </p>
 )
 
+/** Someone invited in the iPhone's calendar by an address nobody here has: which contact is it? */
+function UnknownGuest({ event, propId, mail, name, exclude }: { event: EventInfo; propId: string; mail: string; name: string; exclude: string[] }) {
+  const { doc, user } = useApp()
+  const assign = (id: string) => assignGuestEmail(doc, user, event.t, propId, mail, id)
+  return (
+    <>
+      <div className="flex items-center gap-2 px-3 py-2 [&>button:first-child]:mt-0">
+        <RemoveButton title={`${name || mail} entfernen`} onClick={() => removeProp(doc, user, event.t, propId)} />
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <Mail className="size-4" />
+        </span>
+        <span className="ml-1 min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{name || mail}</span>
+          <span className="block text-xs text-muted-foreground">{name ? `${mail} · ` : ''}gehört noch zu keinem Kontakt</span>
+        </span>
+      </div>
+      <PersonPicker
+        label={`${name || mail} zuordnen`}
+        exclude={exclude}
+        kinds={[KIND.person, KIND.org]}
+        onPick={assign}
+        onCreate={(typed) => assign(createThing(doc, user, KIND.person, splitFullName(typed)))}
+      />
+    </>
+  )
+}
+
 /** Who organised it, or who was there. */
 function PeopleGroup({ event, above, role, title, add }: { event: EventInfo; above: EventInfo[]; role: EventRole; title: string; add: string }) {
   const { doc, user, clickThing } = useApp()
   const people = eventPeople(doc, event.t, role)
   const put = (id: string) => addToEvent(doc, user, event.t, role, id)
-  const main = people.length ? undefined : above.find((e) => eventPeople(doc, e.t, role).length)
+  const unknown = role === 'guest' ? guestEmails(event.t) : []
+  const main = people.length || unknown.length ? undefined : above.find((e) => eventPeople(doc, e.t, role).length)
   const taken = main ? eventPeople(doc, main.t, role) : []
   return (
     <Group title={title}>
@@ -159,6 +188,9 @@ function PeopleGroup({ event, above, role, title, add }: { event: EventInfo; abo
           </div>
         )
       })}
+      {unknown.map((g) => (
+        <UnknownGuest key={g.propId} event={event} {...g} exclude={people.map((p) => p.id)} />
+      ))}
       {role === 'guest' && !taken.length && !people.some((p) => p.id === user) && <AddRow label={isUpcoming(event) ? 'Ich bin dabei' : 'Ich war da'} onClick={() => put(user)} />}
       <PersonPicker
         label={taken.length ? (role === 'host' ? 'Anderer Veranstalter' : 'Nur bestimmte Personen') : add}
@@ -222,7 +254,7 @@ export function EventEditor({ id }: { id: string }) {
   if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
   const event = eventOf(id, t)
   const deleted = !!t.get('deletedAt')
-  const guests = eventPeople(doc, t, 'guest').length
+  const guests = eventPeople(doc, t, 'guest').length + guestEmails(t).length
   const above = eventsAbove(doc, event), main = above[0], subs = allSubEvents(doc, id)
   const place = [event, ...above].map((e) => eventPlace(e.t)).find(Boolean)
   const title = val(t, 'title')

@@ -9,6 +9,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 - `src/model/ops.ts` – alle Änderungen am Dokument (anlegen, verbinden, Soft-Delete …)
 - `src/model/vcard.ts` – vCard-4.0-Export, `src/model/vcardImport.ts` – Import mit Best-Match
 - `src/model/carddav.ts` + `worker/carddav.ts` – Kontakte auf dem iPhone (CardDAV, siehe unten)
+- `src/model/caldav.ts` + `worker/caldav.ts` – Termine im Kalender auf dem iPhone (CalDAV, siehe unten)
 - `src/model/sync.ts` – IndexedDB-Persistenz + WebSocket-Provider
 - Social-Media-Vorlagen (Einstellungen → „Vorlagen für Online-Profile…“, jede eine eigene Karte): Name + Link mit `%` für den Benutzernamen, z. B. `instagram.com/%`; Dinge der Art `socialService` im Dokument, synchronisiert wie die Kategorien
 - `src/model/conflicts.ts` – bei gleichzeitigen Änderungen eines Felds landet der überschriebene Wert in dessen Historie
@@ -137,7 +138,7 @@ Backup vom Server: `GET /parties/address-book/main/backup?key=<ACCESS_KEY>`
 ## Kontakte auf dem iPhone (CardDAV)
 
 Personen und Organisationen erscheinen als normales Kontakte-Konto auf dem iPhone (und am Mac) und lassen sich dort bearbeiten.
-In der App: Einstellungen → „Aufs iPhone (Kontakte-App)…“ (Anleitung und Profil zum Installieren).
+In der App: Einstellungen → „Auf iPhone und Mac“ → „Kontakte hinzufügen…“ (`src/components/AppleSync.tsx`: Erklärung und Profil zum Installieren, das `worker/profiles.ts` unter `/api/profil/` ausliefert).
 
 - Server `contacts.thomasrosen.me` (`/.well-known/carddav` → `/dav/`), Benutzername = E-Mail-Adresse einer Person im Adressbuch,
   Passwort = Secret `CARDDAV_PASSWORD` (`npx wrangler secret put CARDDAV_PASSWORD`; ohne gilt `ACCESS_KEY`). Änderungen werden dieser Person zugeordnet.
@@ -147,6 +148,17 @@ In der App: Einstellungen → „Aufs iPhone (Kontakte-App)…“ (Anleitung und
 - Löschen am iPhone ist ausgeschaltet (`CARDDAV_DELETES` in `worker/index.ts`): der Kontakt kommt beim nächsten Abgleich zurück.
 - Kein Push: das iPhone fragt selbst nach (beim Öffnen der Kontakte-App und alle paar Minuten bis stündlich).
 
-## Testkalender (vorübergehend)
+## Termine im Kalender auf dem iPhone (CalDAV)
 
-`/api/kalender-test/` (`worker/calendarTest.ts`): ein Wegwerf-Kalender (CalDAV), um zu sehen, was Apples Kalender-App beim Einladen macht. Getrennt vom Adressbuch, verschickt nichts. Wie man ihn entfernt, steht oben in der Datei.
+Termine mit einem genauen Tag erscheinen als Kalender „Termine“ in Apples Kalender-App und lassen sich dort bearbeiten, verschieben und anlegen.
+In der App: Einstellungen → „Auf iPhone und Mac“ → „Termine hinzufügen…“. Anmeldung wie bei den Kontakten.
+
+- Server `/.well-known/caldav` → `/caldav/principal/` (ohne diese Weiterleitung lässt sich der Account gar nicht einrichten). `worker/caldav.ts` spricht das Protokoll, `src/model/caldav.ts` übersetzt in beide Richtungen, `worker/index.ts` speichert (`events`, `event_versions`, `event_extras`).
+- Wie bei den Kontakten wird nur der Unterschied zur Version übernommen, die das iPhone hatte.
+- Zeiten sind die Uhrzeit am Ort und gehen ohne Zeitzone raus. Ohne Ende ist ein Termin auf dem iPhone eine Stunde lang; in der App bleibt das Ende offen, auch wenn er verschoben wird. „≈“ kennt der Kalender nicht.
+- Subtermine sind eigene Termine: „Einlass (Winterfest)“. Ort und Leute kommen vom Haupttermin, solange sie keine eigenen haben. Wird der Haupttermin auf dem iPhone verschoben, bleiben sie stehen.
+- Teilnehmer = wer dabei war. Der Server verschickt nie etwas. Wer keine E-Mail-Adresse hat, bekommt eine Ersatzadresse `vorname.nachname+<id>@contacts.thomasrosen.me`, die nur die Teilnehmersuche des Kalenders kennt. Adressen, die niemandem gehören, bleiben am Termin (`guestEmail`) und lassen sich dort zuordnen; bekommt ein Kontakt die Adresse, passiert das von selbst.
+- Organisator ist in Apples Kalender immer, wem der Kalender gehört, sonst sperrt das iPhone den Termin. Der Veranstalter aus der App steht dort nicht. Wer einen Termin auf dem iPhone anlegt, war auch dabei (in der App entfernbar).
+- Was die App nicht kennt (Hinweise, Wegzeit, Link, Apples Kartenverweis), hebt der Server auf und gibt es zurück, Hinweise nur an die Person, die sie gesetzt hat.
+- Serientermine bleiben auf dem iPhone eine Serie, die App zeigt nur das erste Datum (`rrule`).
+- Löschen ganzer Termine auf dem iPhone ist ausgeschaltet: der Termin kommt beim nächsten Abgleich zurück. Einzelne Daten einer Serie lassen sich löschen.

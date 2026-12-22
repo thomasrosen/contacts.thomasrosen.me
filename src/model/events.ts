@@ -1,9 +1,9 @@
 import type * as Y from 'yjs'
 import { addressText, hasParts, partsOf } from './address'
-import { fold } from './addressSearch'
 import { addProp, createThing, DATE_LABELS, dateOf, displayName, getThing, isDeleted, kindOf, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setVal, softDeleteThing, val } from './ops'
 import { EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
+import { fold } from './text'
 
 /*
  * Events: something that took place (or will), with who organised it and who was there.
@@ -16,6 +16,9 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  *   It stays an event of its own, which may also lie outside the other; what it leaves open (place,
  *   people) is as there. A part may have parts
  *   itself; lists only show those of the first level.
+ * - `guestEmail`: an address invited in the iPhone's calendar that belongs to nobody here (see caldav.ts).
+ * - `rrule`: repeated, as entered in the iPhone's calendar (iCalendar RRULE). Here it is only noted;
+ *   the event stands for its first date.
  * - guests are only a list of who was there. The one who enters the event is on it only when added.
  */
 
@@ -182,6 +185,19 @@ export function eventPeople(doc: Y.Doc, t: YThing, role: EventRole): { propId: s
   return out
 }
 
+/** Addresses invited in the calendar app that belong to nobody in the address book (yet). */
+export const guestEmails = (t: YThing) => propsOf(t, 'guestEmail').map(([propId, p]) => ({ propId, mail: propValue(p).trim(), name: String(p.get('label') ?? '') }))
+/** That address is this person's: they were there, and it is noted as theirs. */
+export function assignGuestEmail(doc: Y.Doc, user: string, t: YThing, propId: string, mail: string, id: string) {
+  const who = getThing(doc, id)
+  if (!who) return
+  doc.transact(() => {
+    if (!propsOf(who, 'email').some(([, p]) => propValue(p).trim().toLowerCase() === mail.toLowerCase())) addProp(doc, user, who, 'email', { value: mail })
+    addToEvent(doc, user, t, 'guest', id)
+    removeProp(doc, user, t, propId)
+  })
+}
+
 /** The place in one line: its name and town, else the address. */
 export function eventPlace(t: YThing): string {
   const p: YProp | undefined = propsOf(t, 'adr')[0]?.[1]
@@ -212,7 +228,8 @@ export function searchEvents(doc: Y.Doc, events: EventInfo[], query: string) {
       return [displayName(t), ...propsOf(t, 'nickname').map(([, p]) => propValue(p))]
     })
     const places = propsOf(e.t, 'adr').map(([, p]) => `${propValue(p)}\n${addressText('', partsOf(p))}`)
-    const text = fold([e.title, monthOf(e), ...places, ...people, ...propsOf(e.t, 'note').map(([, p]) => propValue(p))].join(' \n'))
+    const unknown = guestEmails(e.t).map((g) => `${g.name} ${g.mail}`)
+    const text = fold([e.title, monthOf(e), ...places, ...people, ...unknown, ...propsOf(e.t, 'note').map(([, p]) => propValue(p))].join(' \n'))
     return words.every((w) => text.includes(w))
   })
 }

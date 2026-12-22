@@ -173,10 +173,10 @@ const adrValue = (parts: AddressParts, text: string) => adrComponents(parts, tex
 
 // ------------------------------------------------------------------ model → vCard 3.0
 
-const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;')
+export const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;')
 
 /** Fold long lines (by characters, never inside a surrogate pair). */
-function fold(line: string) {
+export function foldLine(line: string) {
   const chars = [...line]
   if (chars.length <= 74) return line
   const out: string[] = []
@@ -253,7 +253,7 @@ export function toVCard(id: string, m: CardModel, rev?: number): string {
   if (m.photo) lines.push(`PHOTO;ENCODING=b;TYPE=${m.photo.mime.replace('image/', '').toUpperCase()}:${base64(m.photo.data)}`)
   if (rev) lines.push(`REV:${new Date(rev).toISOString().replace(/\.\d+Z$/, 'Z')}`)
   lines.push('END:VCARD')
-  return lines.map(fold).join('\r\n') + '\r\n'
+  return lines.map(foldLine).join('\r\n') + '\r\n'
 }
 
 // ------------------------------------------------------------------ vCard → model
@@ -539,6 +539,6 @@ export function createFromCard(doc: Y.Doc, user: string, id: string, next: CardM
 /** The stored card (without photo) with its photo added, as sent to the iPhone. */
 export function withPhoto(vcard: string, photo: CardPhoto | undefined) {
   if (!photo) return vcard
-  const line = fold(`PHOTO;ENCODING=b;TYPE=${photo.mime.replace('image/', '').toUpperCase()}:${base64(photo.data)}`)
+  const line = foldLine(`PHOTO;ENCODING=b;TYPE=${photo.mime.replace('image/', '').toUpperCase()}:${base64(photo.data)}`)
   return vcard.replace(/END:VCARD\r\n$/, `${line}\r\nEND:VCARD\r\n`)
 }
