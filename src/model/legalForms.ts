@@ -24,7 +24,7 @@ export type LegalForm = {
   short: string
   /** the whole name, if `short` is an abbreviation */
   name?: string
-  /** shown instead of `short` when it is non-profit ("gGmbH") */
+  /** shown under the organisation's name when it is non-profit ("gGmbH"); never a choice of its own */
   nonprofitShort?: string
 }
 export type LegalFormGroup = { value: string; items: LegalForm[] }

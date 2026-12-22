@@ -40,7 +40,7 @@ Einstellungen → „Verwandtschaft aufräumen…“ (`src/components/KinshipCle
 
 ## Rechtsform von Organisationen
 
-Bei Organisationen: Rechtsform, gemeinnützig (ja/nein/unbekannt), gegründet und aufgelöst (`src/components/OrgDetails.tsx`). Die beiden Daten sind wie Geburtstag und Todestag einer Person gespeichert: Einträge `date`, das Label („Gegründet“, „Aufgelöst“) sagt, welches es ist. Die Rechtsform ist ein ELF-Code nach ISO 20275 (Liste der GLEIF, Version 1.6), z. B. `2HBR` für die deutsche GmbH; angeboten wird eine Auswahl für Europa und die USA (`src/model/legalForms.ts`), Eigenes bleibt als Text stehen. „Keine Rechtsform“ ist `9999`, leer heißt unbekannt. Gemeinnützig ist in Deutschland keine Rechtsform, sondern ein Steuerstatus: eine gGmbH ist als GmbH + gemeinnützig gespeichert und wird nur so angezeigt.
+Bei Organisationen: Rechtsform, gemeinnützig (ja/nein/unbekannt), gegründet und aufgelöst (`src/components/OrgDetails.tsx`). Die beiden Daten sind wie Geburtstag und Todestag einer Person gespeichert: Einträge `date`, das Label („Gegründet“, „Aufgelöst“) sagt, welches es ist. Die Rechtsform ist ein ELF-Code nach ISO 20275 (Liste der GLEIF, Version 1.6), z. B. `2HBR` für die deutsche GmbH; angeboten wird eine Auswahl für Europa und die USA (`src/model/legalForms.ts`), Eigenes bleibt als Text stehen. „Keine Rechtsform“ ist `9999`, leer heißt unbekannt. Gemeinnützig ist in Deutschland keine Rechtsform, sondern ein Steuerstatus: eine gGmbH ist als GmbH + gemeinnützig gespeichert und ausgewählt, nur unter dem Namen steht „gGmbH“.
 
 ## vCard importieren
 
