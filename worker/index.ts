@@ -142,9 +142,6 @@ export class AddressBook extends Server<Env> {
     sql.exec(`CREATE INDEX IF NOT EXISTS geo_updated ON geo (updated_at)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS card_versions (id TEXT NOT NULL, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (id, etag))`)
     this.convertOldStorage()
-    // once: what the calendar test left behind (its events and its log)
-    sql.exec('DROP TABLE IF EXISTS caltest_events')
-    sql.exec('DROP TABLE IF EXISTS caltest_log')
 
     const saved = this.getMeta('sv')
     if (saved) {
@@ -707,12 +704,7 @@ export class AddressBook extends Server<Env> {
 
   private async caldav(request: Request): Promise<Response> {
     const user = await this.signIn(request)
-    if (!user) {
-      const res = unauthorized()
-      // once: shows that nothing of the calendar test is left
-      res.headers.set('x-test-tables', String(this.db().exec(`SELECT 1 FROM sqlite_master WHERE name LIKE 'caltest%'`).toArray().length))
-      return res
-    }
+    if (!user) return unauthorized()
     const sql = this.db()
     type Ref = { id: string; etag: string; deleted: number }
     const store: CalStore = {
