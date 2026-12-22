@@ -1,4 +1,4 @@
-import { BarChart3, Check, Globe2, List, Network, PanelLeftClose, PanelLeftOpen, TreeDeciduous } from 'lucide-react'
+import { BarChart3, Check, ChevronDown, Globe2, List, Network, PanelLeftClose, PanelLeftOpen, TreeDeciduous } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp, type MainView } from '@/context'
@@ -77,49 +77,62 @@ export function AppHeader({ presence, count, floating, onMessage }: { presence: 
   )
 }
 
+type ViewItem = { key: MainView | 'list'; title: string; hint: string; icon: typeof Network }
+const LIST_ITEM: ViewItem = { key: 'list', title: 'Liste', hint: 'Alle Kontakte von A bis Z', icon: List }
+
+/** The views to choose from, the open one checked. */
+function ViewItems({ items, current, onPick, align }: { items: ViewItem[]; current: ViewItem['key']; onPick: (key: ViewItem['key']) => void; align: 'start' | 'end' }) {
+  return (
+    <DropdownMenuContent align={align} className="w-60">
+      {items.map((v) => (
+        <DropdownMenuItem key={v.key} className="py-2" onClick={() => onPick(v.key)}>
+          <span className="flex w-4 justify-center">{current === v.key && <Check />}</span>
+          <v.icon />
+          <span className="flex-1">
+            <span className="block">{v.title}</span>
+            <span className="block text-xs text-muted-foreground">{v.hint}</span>
+          </span>
+        </DropdownMenuItem>
+      ))}
+    </DropdownMenuContent>
+  )
+}
+
 /** Phone: the menu chooses what fills the screen – list, graph or map. */
 function ViewMenu({ className }: { className?: string }) {
   const { mainView, setMainView, listOpen, setListOpen } = useApp()
   const current = listOpen ? 'list' : mainView
-  const items = [{ key: 'list' as const, title: 'Liste', hint: 'Alle Kontakte von A bis Z', icon: List }, ...MAIN_VIEWS]
+  const items = [LIST_ITEM, ...MAIN_VIEWS]
   // The button shows the icon of the view that is open, so it reads as „switch the view“.
-  const active = items.find((v) => v.key === current) ?? items[0]
+  const active = items.find((v) => v.key === current) ?? LIST_ITEM
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={className} title={`Ansicht: ${active.title} – wechseln`} aria-label={`Ansicht wechseln (gerade: ${active.title})`}>
         <active.icon className="size-5" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        {items.map((v) => (
-          <DropdownMenuItem
-            key={v.key}
-            className="py-2"
-            onClick={() => {
-              if (v.key === 'list') return setListOpen(true)
-              setMainView(v.key)
-              setListOpen(false)
-            }}
-          >
-            <span className="flex w-4 justify-center">{current === v.key && <Check />}</span>
-            <v.icon />
-            <span className="flex-1">
-              <span className="block">{v.title}</span>
-              <span className="block text-xs text-muted-foreground">{v.hint}</span>
-            </span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
+      <ViewItems
+        items={items}
+        current={current}
+        align="end"
+        onPick={(key) => {
+          if (key === 'list') return setListOpen(true)
+          setMainView(key)
+          setListOpen(false)
+        }}
+      />
     </DropdownMenu>
   )
 }
 
 /**
- * Desktop, top left of graph and map: shows the list again when it is hidden, and switches
- * between graph and map. On the phone the header's view menu does this, so nothing is shown here.
+ * Desktop, top left of graph and map: shows the list again when it is hidden, and a button with the
+ * open view whose menu switches to another (side by side they don't fit next to an open editor).
+ * On the phone the header's view menu does this, so nothing is shown here.
  */
 export function MainViewNav() {
   const { compact, listOpen, setListOpen, mainView, setMainView } = useApp()
   if (compact) return null
+  const active = MAIN_VIEWS.find((v) => v.key === mainView) ?? MAIN_VIEWS[0]
   return (
     <>
       {!listOpen && (
@@ -127,23 +140,13 @@ export function MainViewNav() {
           <PanelLeftOpen className="size-5" />
         </button>
       )}
-      <div className={cn('flex h-12 items-center gap-0.5 rounded-full p-1', floatSurface)} role="radiogroup" aria-label="Ansicht">
-        {MAIN_VIEWS.map((v) => (
-          <button
-            key={v.key}
-            role="radio"
-            aria-checked={mainView === v.key}
-            title={v.hint}
-            className={cn(
-              'flex h-10 items-center gap-2 rounded-full px-4 text-base font-medium text-muted-foreground transition-colors hover:text-foreground',
-              mainView === v.key && 'bg-foreground/10 text-foreground',
-            )}
-            onClick={() => setMainView(v.key)}
-          >
-            <v.icon className="size-5" /> {v.title}
-          </button>
-        ))}
-      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger className={cn('flex h-12 shrink-0 items-center gap-2 rounded-full pr-4 pl-5 text-base font-medium', surface(true))} title="Ansicht wechseln" aria-label={`Ansicht wechseln (gerade: ${active.title})`}>
+          <active.icon className="size-5" /> {active.title}
+          <ChevronDown className="size-4 text-muted-foreground" />
+        </DropdownMenuTrigger>
+        <ViewItems items={MAIN_VIEWS} current={mainView} align="start" onPick={(key) => key !== 'list' && setMainView(key)} />
+      </DropdownMenu>
     </>
   )
 }

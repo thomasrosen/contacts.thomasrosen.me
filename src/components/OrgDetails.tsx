@@ -17,18 +17,27 @@ import { Group } from './Grouped'
 type Option = LegalForm & { custom?: boolean }
 type OptionGroup = { value: string; items: Option[] }
 
-const fold = (s: string) => s.toLowerCase().replace(/[\s.]+/g, '')
+const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\s.\p{M}]+/gu, '')
+
+/** What a form is found by, from the start of each word: "ag" is AG, not "Eingetragener Verein". The country counts too. */
+const wordStarts = (text: string) => [...text.matchAll(/[\p{L}\p{N}]+/gu)].map((m) => fold(text.slice(m.index)))
+const SEARCH = new Map(LEGAL_FORMS.flatMap((g) => g.items.map((o) => [o.code, wordStarts(`${o.short} ${o.name} ${o.nonprofitShort ?? ''} ${g.value}`)] as const)))
+/** From four letters on also inside a word: "stiftung" finds "Privatstiftung". */
+function matches(o: Option, query: string) {
+  const q = fold(query)
+  return (SEARCH.get(o.code) ?? wordStarts(o.short)).some((w) => w.startsWith(q) || (q.length > 3 && w.includes(q)))
+}
 
 /** Only legal forms: whether it is non-profit is said by its own row, so there is no "gGmbH" here (typing it finds GmbH). */
 function LegalFormPicker({ value, onPick }: { value: string; onPick: (o: Option | null) => void }) {
   const [query, setQuery] = useState('')
   // one object as long as the value stays: a new one would count as a new choice and reset what is typed
-  const own = useMemo<Option | null>(() => (value && !legalFormByCode(value) ? { code: value, short: value, custom: true } : null), [value])
+  const own = useMemo<Option | null>(() => (value && !legalFormByCode(value) ? { code: value, short: value, name: 'Selbst eingetragen', custom: true } : null), [value])
   const items = useMemo<OptionGroup[]>(() => {
     const q = query.trim()
     const known = LEGAL_FORMS.some((g) => g.items.some((o) => fold(o.short) === fold(q) || (!!o.nonprofitShort && fold(o.nonprofitShort) === fold(q))))
     const extra: Option[] = []
-    if (q && !known && q !== value) extra.push({ code: q, short: q, custom: true })
+    if (q && !known && q !== value) extra.push({ code: q, short: q, name: 'Steht nicht in der Liste', custom: true })
     if (own) extra.push(own)
     return extra.length ? [...LEGAL_FORMS, { value: 'Eigene', items: extra }] : LEGAL_FORMS
   }, [query, value, own])
@@ -42,7 +51,7 @@ function LegalFormPicker({ value, onPick }: { value: string; onPick: (o: Option 
       onInputValueChange={setQuery}
       itemToStringLabel={(o) => o.short}
       isItemEqualToValue={(a, b) => a.code === b.code}
-      filter={(o, q) => !q || (!!o.custom && o.code !== value) || fold(`${o.short} ${o.name ?? ''} ${o.nonprofitShort ?? ''}`).includes(fold(q))}
+      filter={(o, q) => !q || (!!o.custom && o.code !== value) || matches(o, q)}
       autoHighlight
     >
       <ComboboxInput className="h-9 w-full" placeholder="Nicht angegeben" aria-label="Rechtsform" showClear={!!selected} />
@@ -51,13 +60,13 @@ function LegalFormPicker({ value, onPick }: { value: string; onPick: (o: Option 
         <ComboboxList>
           {(g: OptionGroup) => (
             <ComboboxGroup key={g.value} items={g.items}>
-              {g.value !== 'Ohne' && <ComboboxLabel>{g.value}</ComboboxLabel>}
+              {g.value !== 'Ohne' && <ComboboxLabel className="mt-3 border-t px-1.5 pt-3 pb-1 text-base font-bold text-foreground [[data-slot=combobox-group]:first-child>&]:mt-0 [[data-slot=combobox-group]:first-child>&]:border-t-0 [[data-slot=combobox-group]:first-child>&]:pt-1">{g.value}</ComboboxLabel>}
               <ComboboxCollection>
                 {(o: Option) => (
                   <ComboboxItem key={o.code} value={o}>
                     <span className="min-w-0">
-                      <span className="block truncate">{o.custom && o.code !== value ? `„${o.short}“ übernehmen` : o.short}</span>
-                      {o.name && <span className="block truncate text-xs text-muted-foreground">{o.name}</span>}
+                      <span className="block">{o.custom && o.code !== value ? `„${o.short}“ übernehmen` : o.short}</span>
+                      <span className="block text-xs text-muted-foreground">{o.name}</span>
                     </span>
                   </ComboboxItem>
                 )}
