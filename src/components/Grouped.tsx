@@ -4,6 +4,9 @@ import type { ReactNode } from 'react'
 /** Apple's system green (light/dark), for every add and confirm button. */
 export const appleGreen = 'bg-[#34C759] text-white hover:bg-[#2DB14F] dark:bg-[#30D158] dark:hover:bg-[#2BBD4F]'
 
+/** Look of a text field inside a card while it is edited: filled, without a border (see DateInput). */
+export const fieldBox = 'rounded-md bg-muted/60'
+
 /** Inset grouped card, like iOS Settings/Contacts. */
 export function Group({ title, children }: { title?: ReactNode; children: ReactNode }) {
   return (
