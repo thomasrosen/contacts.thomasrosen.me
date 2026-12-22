@@ -148,6 +148,15 @@ In der App: Einstellungen → „Auf iPhone und Mac“ → „Kontakte hinzufüg
 - Löschen am iPhone ist ausgeschaltet (`CARDDAV_DELETES` in `worker/index.ts`): der Kontakt kommt beim nächsten Abgleich zurück.
 - Kein Push: das iPhone fragt selbst nach (beim Öffnen der Kontakte-App und alle paar Minuten bis stündlich).
 
+## Kalender zum Ausprobieren
+
+`/kalender/` ist eine öffentliche Seite mit erfundenen Daten, ohne Server und ohne Verbindung zum Adressbuch. `/kalender/komponenten/` zeigt alle Bausteine mit Nummer; Kommentare bleiben im Browser (localStorage) und lassen sich kopieren.
+
+- `src/components/calendar/` – die Bausteine und Ansichten (Monat, Woche, Tage, Tag, Liste, Zeitleiste), unabhängig von der App. Sie bekommen Termine und Aktionen über `CalendarContext`.
+- `src/components/calendar/lib/i18n.ts` – alle Texte (bisher Englisch). Eine Sprache dazu: ein weiteres `Messages`-Objekt, `createI18n(locale, texte)` und `I18nContext`.
+- `src/calendar-demo/` – die beiden Seiten und ihre Daten (`data.json`).
+- `npm run registry` schreibt `registry.json` (Format der shadcn-Registry); `npx shadcn build` würde daraus die Dateien zum Veröffentlichen machen.
+
 ## Termine im Kalender auf dem iPhone (CalDAV)
 
 Termine mit einem genauen Tag erscheinen als Kalender „Termine“ in Apples Kalender-App und lassen sich dort bearbeiten, verschieben und anlegen.
