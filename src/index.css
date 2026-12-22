@@ -343,9 +343,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 
 /* "Mich finden" in the org chart: a frame that lights up once */
 .find-flash {
-  box-shadow:
-    0 0 0 var(--find-width, 4px) #ff2d55,
-    0 0 0 calc(var(--find-width, 4px) * 1.75) #fff;
+  box-shadow: 0 0 0 var(--find-width, 4px) #ff2d55;
   animation: find-flash 2s ease-out 0.35s both;
 }
 @keyframes find-flash {
