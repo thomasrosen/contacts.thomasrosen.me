@@ -1,5 +1,7 @@
 import {
   AtSign,
+  BookUser,
+  CalendarDays,
   CloudDownload,
   CloudOff,
   Database,
@@ -10,7 +12,6 @@ import {
   LogOut,
   Map as MapIcon,
   RefreshCw,
-  Smartphone,
   Tags,
   Upload,
   UserRound,
@@ -46,7 +47,7 @@ import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { prepareImport, type ImportRequest } from '@/model/vcardImport'
 import { VCardImportDialog } from './VCardImport'
 import { fmtTime } from './Fields'
-import { IphoneSyncDialog } from './IphoneSync'
+import { AppleSyncDialog, type AppleSync } from './AppleSync'
 import { ResetDialog, type ResetMode } from './Recovery'
 import { LoadAllDialog } from './GeoDialogs'
 import { ThingAvatar } from './ThingAvatar'
@@ -137,7 +138,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
   const [mapsOpen, setMapsOpen] = useState(false)
-  const [iphoneOpen, setIphoneOpen] = useState(false)
+  const [appleSync, setAppleSync] = useState<AppleSync | null>(null)
   const [kinOpen, setKinOpen] = useState(false)
   const [orgCleanupOpen, setOrgCleanupOpen] = useState(false)
   const [reset, setReset] = useState<ResetMode | null>(null)
@@ -166,6 +167,24 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           <DropdownMenuItem onClick={switchUser}>
             <UserRound /> Person wechseln
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Auf iPhone und Mac</DropdownMenuLabel>
+            <DropdownMenuItem onClick={() => setAppleSync('contacts')}>
+              <BookUser />
+              <span>
+                Kontakte hinzufügen…
+                <span className="block text-xs text-muted-foreground">in Apples Kontakte-App</span>
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setAppleSync('calendar')}>
+              <CalendarDays />
+              <span>
+                Termine hinzufügen…
+                <span className="block text-xs text-muted-foreground">in Apples Kalender-App</span>
+              </span>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={openCategories}>
             <Tags /> Kategorien verwalten…
@@ -216,9 +235,6 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
               </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
-          <DropdownMenuItem onClick={() => setIphoneOpen(true)}>
-            <Smartphone /> Aufs iPhone (Kontakte-App)…
-          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setMapsOpen(true)}>
             <MapIcon /> Karten für alle Adressen laden…
           </DropdownMenuItem>
@@ -267,7 +283,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
       <OrgCleanupDialog open={orgCleanupOpen} onOpenChange={setOrgCleanupOpen} />
       <KinshipCleanupDialog open={kinOpen} onOpenChange={setKinOpen} />
-      <IphoneSyncDialog open={iphoneOpen} onOpenChange={setIphoneOpen} doc={doc} user={user} />
+      <AppleSyncDialog which={appleSync} onClose={() => setAppleSync(null)} doc={doc} user={myId} />
       <ResetDialog mode={reset ?? 'logout'} open={!!reset} onOpenChange={(o) => !o && setReset(null)} />
     </>
   )

@@ -4,6 +4,7 @@ import { describe, partsAround, type PlaceHit } from './geocode'
 import { NODE_KINDS } from './filter'
 import { kindOf, liveThings, memoDoc, propsOf, propValue } from './ops'
 import type { YProp, YThing } from './schema'
+import { fold } from './text'
 
 export type AddressMatch = { id: string; t: YThing; propId: string; prop: YProp }
 
@@ -48,9 +49,6 @@ function countPartValues(doc: Y.Doc, key: AdrPartKey) {
 }
 
 export const matchText = (m: AddressMatch) => addressText(propValue(m.prop), partsOf(m.prop))
-
-/** For comparing typed text: without upper case, accents and umlauts. */
-export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss')
 
 /** Edit distance, for small typos ("Endenisch" → Endenich). */
 function distance(a: string, b: string) {
