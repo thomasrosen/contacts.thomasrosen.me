@@ -135,8 +135,9 @@ function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, 
     zoom: (factor, { y }) => {
       middle.current = y
       zoomTo(live.current * factor, y)
+      follow()
     },
-    end: rest,
+    end: () => rest(),
   })
   useImperativeHandle(ref, () => ({
     goTo,
@@ -195,6 +196,10 @@ function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, 
 
   const [from, to] = range, today = dayOf(now), year = dateFrom(today).year
   const months = Array.from({ length: rows.monthOfRow(to) - rows.monthOfRow(from) + 1 }, (_, i) => rows.monthOfRow(from) + i)
+  const weeks = Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  // a carried event stays where it came from in the document: with its element the finger would get lost
+  const origin = carry ? rows.rowOf(carry.from) : from
+  if (origin < from || origin > to) weeks.push(origin)
   const place = (w: number, i: number, up = 0) => `calc(var(--row) * ${w} + ${(i + 1) * TITLE - up}px)`
   return (
     <div
@@ -216,7 +221,7 @@ function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, 
             </h2>
           )
         })}
-        {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((w) => {
+        {weeks.map((w) => {
           const week = rows.week(w)
           return (
             <div key={w} className="absolute inset-x-0" style={{ top: place(w, rows.monthOfRow(w)) }}>

@@ -1,4 +1,4 @@
-import { useVirtualizer } from '@tanstack/react-virtual'
+import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronDown } from 'lucide-react'
 import { animate } from 'motion/react'
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
@@ -17,6 +17,7 @@ import { useDrag, useStill } from './lib/use-drag'
 import { useEdgeScroll } from './lib/use-edge-scroll'
 import { useInSight } from './lib/use-in-sight'
 import { usePinch } from './lib/use-pinch'
+import { turns } from './lib/use-swipe'
 import { useSize } from './lib/use-size'
 import { calColor } from './lib/color'
 import { NowLine } from './now-line'
@@ -33,15 +34,19 @@ const HOUR_HEIGHT = 52, LARGEST = 320
 export type TimeGridHandle = { goTo: (day: number, smooth?: boolean) => void; zoom: (factor: number) => void }
 
 /** An event that is being carried and the time it would get. */
-type Carry = { o: Occurrence; mode: GripMode; start: number; end: number }
-/** Where the pointer and the event were when it was picked up, and where the pointer is now. */
-type Hold = { x: number; y: number; toX: number; toY: number; top: number; left: number; box: DOMRect }
+type Carry = { o: Occurrence; mode: GripMode; start: number; end: number; /** The day under the pointer at first, and the rows of all-day events above it. */ from: number; rows: number }
+/**
+ * Where the pointer and the event were when it was picked up, with the height of an hour, the upper end of
+ * the day (`top`) and how far it was scrolled (`left`), and where the pointer is now.
+ */
+type Hold = { x: number; y: number; toX: number; toY: number; hour: number; top: number; left: number; box: DOMRect }
 
 /**
  * Days side by side with their hours. Scrolls through the days without an end and settles on whole
  * days (with seven: on whole weeks). `day` is where it starts; later `ref.goTo` moves it.
  * Events are carried to another time or day; the open one is made longer or shorter at its two dots.
- * Zooming makes the hours taller, so more can be read, or shows the whole day at once.
+ * Zooming makes the hours taller, so more can be read, or shows the whole day at once. All of this also
+ * works while an event is carried: at the sides, or with the swipe of a second finger, other days come.
  */
 export function TimeGrid({ className, ...props }: TimeGridProps & { className?: string }) {
   const frame = useRef<HTMLDivElement>(null)
@@ -75,6 +80,9 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
   }
   const { to: glideTo, gliding } = useGlideTo(scroller, report)
 
+  const [carry, setCarry] = useState<Carry | null>(null)
+  // a carried event stays where it came from in the document: with its element the finger would get lost
+  const origin = carry ? carry.from - base : undefined
   // eslint-disable-next-line react-hooks/incompatible-library
   const columns = useVirtualizer({
     horizontal: true,
@@ -83,6 +91,10 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
     estimateSize: () => width,
     overscan: week ? 7 : 2,
     initialOffset: () => (day - base) * width,
+    rangeExtractor: (range) => {
+      const shown = defaultRangeExtractor(range)
+      return origin === undefined || shown.includes(origin) ? shown : [...shown, origin].sort((a, b) => a - b)
+    },
   })
   // another width or number of days: the same day stays at the edge
   useLayoutEffect(() => {
@@ -119,7 +131,6 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
     setHourHeight(hour.current)
     onHourHeight?.(hour.current)
   }
-  usePinch(scroller, { zoom: (factor, { y }) => zoomTo(hour.current * factor, y), end: settleZoom })
   const zoom = (factor: number) => {
     const from = hour.current, middle = (scroller.current?.clientHeight ?? 0) / 2
     animate(0, 1, { duration: 0.35, ease: [0.22, 1, 0.36, 1], onUpdate: (t) => zoomTo(from * factor ** t, middle), onComplete: settleZoom })
@@ -144,6 +155,7 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
     const d = Math.round(el.scrollLeft / width) + base
     settled.current = d
     setFirst(d)
+    follow()
     if (!gliding()) report()
   }
 
@@ -152,12 +164,13 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
   const around = useMemo(() => index.days(from, to), [index, from, to])
   const bars = useBars(around, from, to)
   const [unfolded, setUnfolded] = useState(false)
-  const rows = Math.max(0, ...bars.filter((b) => b.first < first + days && b.last >= first).map((b) => b.lane + 1))
+  const needed = Math.max(0, ...bars.filter((b) => b.first < first + days && b.last >= first).map((b) => b.lane + 1))
+  // while an event is carried through the days, the hours stay where they are under the finger
+  const rows = carry?.rows ?? needed
   const max = unfolded ? Infinity : FOLDED
   const laneHeight = Math.min(rows, max) * LANE
 
   // ---------------------------------------------------------------- carrying events
-  const [carry, setCarry] = useState<Carry | null>(null)
   const [landed, setLanded] = useState<string>()
   const hold = useRef<Hold | null>(null), target = useRef<Carry | null>(null), ghost = useRef<HTMLDivElement>(null)
   const dayAt = (x: number, scrolled: number) => Math.floor((x - scroller.current!.getBoundingClientRect().left - AXIS + scrolled) / width)
@@ -165,8 +178,9 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
   const follow = () => {
     const el = scroller.current, h = hold.current, c = target.current
     if (!el || !h || !c) return
-    const { o, mode } = c, dy = h.toY - h.y, scrolled = el.scrollTop - h.top
-    const by = ((dy + scrolled) / hour.current) * HOUR
+    const { o, mode } = c, top = body.current!.getBoundingClientRect().top, larger = hour.current / h.hour
+    // how far the pointer went among the hours, whatever was scrolled or zoomed since
+    const went = h.toY - top - (h.y - h.top) * larger, by = (went / hour.current) * HOUR
     const near = (min: number) => Math.round(min / SNAP) * SNAP
     let { start, end } = o
     if (mode === 'move') {
@@ -177,19 +191,57 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
     else start = Math.min(o.end - SNAP, near(o.start + by))
     const g = ghost.current
     if (g) {
-      const least = 14, { box } = h
-      const pull = mode === 'end' ? Math.max(least - box.height, dy + scrolled) : mode === 'start' ? Math.min(box.height - least, dy + scrolled) : 0
-      const x = box.left + (mode === 'move' ? h.toX - h.x : 0), y = mode === 'move' ? box.top + dy : box.top - scrolled + (mode === 'start' ? pull : 0)
+      const least = 14, { box } = h, height = (box.height + 1) * larger - 1
+      const pull = mode === 'end' ? Math.max(least - height, went) : mode === 'start' ? Math.min(height - least, went) : 0
+      const x = box.left + (mode === 'move' ? h.toX - h.x : h.left - el.scrollLeft), y = mode === 'move' ? h.toY - (h.y - box.top) * larger : top + (box.top - h.top) * larger + (mode === 'start' ? pull : 0)
       g.style.transform = `translate(${x}px, ${y}px)`
       g.style.width = `${box.width}px`
-      g.style.height = `${box.height + (mode === 'end' ? pull : mode === 'start' ? -pull : 0)}px`
+      g.style.height = `${height + (mode === 'end' ? pull : mode === 'start' ? -pull : 0)}px`
     }
     if (start !== c.start || end !== c.end) {
       target.current = { ...c, start, end }
       setCarry(target.current)
     }
   }
-  const edge = useEdgeScroll(scroller, { onScroll: follow, onSide: (way) => hold.current && target.current?.mode === 'move' && goTo(settled.current + way * (week ? 7 : 1)), top: () => header.current?.offsetHeight ?? 0, left: AXIS, bottom })
+  /** Other days while something is carried; the days above know at once. */
+  const turnTo = (d: number) => {
+    goTo(d)
+    reported.current = d
+    onDay?.(d)
+  }
+  /** Where a second finger began to take the days along. */
+  const pulled = useRef<{ left: number; day: number } | null>(null)
+  usePinch(scroller, {
+    // what is carried keeps its time: it grows around the finger that holds it
+    zoom: (factor, { y }) => {
+      zoomTo(hour.current * factor, hold.current ? hold.current.toY - scroller.current!.getBoundingClientRect().top : y)
+      follow()
+    },
+    end: settleZoom,
+    swipe: {
+      move: (by) => {
+        const el = scroller.current!
+        pulled.current ??= { left: el.scrollLeft, day: settled.current }
+        el.style.scrollSnapType = 'none'
+        el.scrollLeft = pulled.current.left - by
+      },
+      end: (by, speed) => {
+        const from = pulled.current, step = week ? 7 : 1
+        pulled.current = null
+        if (from) turnTo(from.day + (Math.round(-by / width / step) || turns(by, speed)) * step)
+        // it was there already
+        if (!gliding()) scroller.current!.style.scrollSnapType = ''
+      },
+    },
+  })
+  const turn = (way: number) => {
+    const h = hold.current
+    if (!h || target.current?.mode !== 'move' || pulled.current) return
+    // above the hours are the days of the week: there it turns to the next week
+    const above = !headings && h.toY < scroller.current!.getBoundingClientRect().top
+    turnTo(settled.current + way * (week || above ? 7 : 1))
+  }
+  const edge = useEdgeScroll(scroller, { onScroll: follow, onSide: turn, top: () => header.current?.offsetHeight ?? 0, left: AXIS, bottom })
   const box = (start: number, end: number) => {
     const d = dayOf(start)
     return { left: (d - base) * width + 1, width: width - 3, top: hours(minuteOfDay(start)), height: `max(18px, calc(${hours(Math.min(end, (d + 1) * DAY) - start)} - 1px))` }
@@ -198,8 +250,8 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
     start: ({ o, mode }, e) => {
       const el = scroller.current!, block = (e.target as HTMLElement).closest('[data-slot=event-block]') ?? (e.target as HTMLElement).closest('[data-slot=event-grip]')?.parentElement
       if (!block) return
-      hold.current = { x: e.clientX, y: e.clientY, toX: e.clientX, toY: e.clientY, top: el.scrollTop, left: el.scrollLeft, box: block.getBoundingClientRect() }
-      target.current = { o, mode, start: o.start, end: o.end }
+      hold.current = { x: e.clientX, y: e.clientY, toX: e.clientX, toY: e.clientY, hour: hour.current, top: body.current!.getBoundingClientRect().top, left: el.scrollLeft, box: block.getBoundingClientRect() }
+      target.current = { o, mode, start: o.start, end: o.end, from: dayAt(e.clientX, el.scrollLeft) + base, rows }
       setLanded(undefined)
       setCarry(target.current)
     },
