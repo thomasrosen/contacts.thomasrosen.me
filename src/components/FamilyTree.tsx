@@ -453,7 +453,7 @@ function Person({ n, ring, onClick, onAdd }: { n: TreeNode; ring?: string; onCli
         >
           <ThingAvatar thing={t} size={R * 2} className="shadow-sm" />
         </button>
-        <button data-person={n.id} className="mt-1.5 max-w-full truncate px-1 text-[13px] leading-tight font-medium hover:underline" onClick={onClick}>
+        <button data-person={n.id} className="mt-2 max-w-full truncate px-1 text-[13px] leading-tight font-medium hover:underline" onClick={onClick}>
           {displayName(t)}
         </button>
         {years && <span className="text-[11px] text-muted-foreground tabular-nums">{years}</span>}

@@ -52,7 +52,7 @@ function CardAvatar({ card, size, dim }: { card: ImportCard; size: number; dim?:
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold text-white select-none',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold text-white select-none align-top',
         org ? 'rounded-[22%]' : 'rounded-full',
         !url && (org ? 'bg-linear-to-b from-slate-400 to-slate-600' : 'bg-linear-to-b from-zinc-300 to-zinc-500'),
         dim && 'opacity-40 grayscale',
