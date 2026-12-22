@@ -13,7 +13,8 @@ export function ThingAvatar({ thing, size = 32, className }: { thing: YThing | u
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold text-white select-none',
+        // align-top: with a photo inside, a button or frame around it would else grow by the room below the line
+        'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold text-white select-none align-top',
         org ? 'rounded-[22%]' : 'rounded-full',
         !src && (org ? 'bg-linear-to-b from-slate-400 to-slate-600' : 'bg-linear-to-b from-zinc-300 to-zinc-500'),
         src && org && 'bg-transparent',
