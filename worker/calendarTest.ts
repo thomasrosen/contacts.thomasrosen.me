@@ -5,7 +5,8 @@
  * attendee search), and nothing is ever sent to anybody.
  *
  * Everything is under /api/kalender-test/ (open it in the browser: setup, test list, log).
- * To remove it: delete this file and the lines marked "calendar test" in index.ts, and drop the
+ * To remove it: delete this file, the lines marked "calendar test" in index.ts and the paths for
+ * CALTEST_FIND in wrangler.jsonc, and drop the
  * tables caltest_events and caltest_log (the button „Alles löschen“ drops them, too).
  */
 import { hash, requestedProps, response, unquote, xmlEsc } from './carddav'
@@ -36,6 +37,21 @@ const XML = { 'content-type': 'application/xml; charset=utf-8' }
 export type TestPerson = { id: string; name: string; email?: string }
 type EventRow = { id: string; etag: string; ics: string; seq: number; deleted: number }
 
+/** Where Apple devices look for the calendar when they only go by the server's name. */
+export const CALTEST_FIND = /^\/(\.well-known\/caldav|principals\/|calendar\/dav\/)/
+export function calendarTestFind(sql: SqlStorage, request: Request) {
+  calendarTestLog(sql, request, '301')
+  return new Response(null, { status: 301, headers: { Location: PRINCIPAL, 'cache-control': 'no-store' } })
+}
+
+/** One line in the log on the page; also for requests that never got past the sign-in. */
+export function calendarTestLog(sql: SqlStorage, request: Request, result: string, body = '', answer = '') {
+  sql.exec(`CREATE TABLE IF NOT EXISTS caltest_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, line TEXT NOT NULL, body TEXT NOT NULL, answer TEXT NOT NULL)`)
+  const line = `${request.method} ${new URL(request.url).pathname.slice(0, 200)} → ${result} · ${(request.headers.get('User-Agent') ?? '').slice(0, 200)}`
+  sql.exec('INSERT INTO caltest_log (at, line, body, answer) VALUES (?, ?, ?, ?)', Date.now(), line, body.slice(0, 20000), answer.slice(0, 4000))
+  sql.exec('DELETE FROM caltest_log WHERE id <= (SELECT MAX(id) FROM caltest_log) - 300')
+}
+
 export async function calendarTest(request: Request, sql: SqlStorage, user: TestPerson, people: () => Promise<TestPerson[]>): Promise<Response> {
   sql.exec(`CREATE TABLE IF NOT EXISTS caltest_events (id TEXT PRIMARY KEY, etag TEXT NOT NULL, ics TEXT NOT NULL, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`)
   sql.exec(`CREATE TABLE IF NOT EXISTS caltest_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, line TEXT NOT NULL, body TEXT NOT NULL, answer TEXT NOT NULL)`)
@@ -52,10 +68,7 @@ export async function calendarTest(request: Request, sql: SqlStorage, user: Test
   }
 
   const res = await dav(request, url, body, sql, user, people)
-  const answer = res.body ? await res.clone().text() : ''
-  const line = `${request.method} ${url.pathname.slice(CALTEST_ROOT.length - 1)} → ${res.status} · ${request.headers.get('User-Agent') ?? ''}`
-  sql.exec('INSERT INTO caltest_log (at, line, body, answer) VALUES (?, ?, ?, ?)', Date.now(), line, body.slice(0, 20000), answer.slice(0, 4000))
-  sql.exec('DELETE FROM caltest_log WHERE id <= (SELECT MAX(id) FROM caltest_log) - 300')
+  calendarTestLog(sql, request, String(res.status), body, res.body ? await res.clone().text() : '')
   return res
 }
 
@@ -301,6 +314,10 @@ summary{cursor:pointer;overflow-wrap:anywhere}details{margin:.4rem 0}label{displ
 <h2>1. Einrichten</h2>
 <p><a class="b" href="${CALTEST_PROFILE}?user=${encodeURIComponent(user.email ?? '')}">Profil laden</a></p>
 <p>Danach: Einstellungen → „Profil geladen“ → Installieren. Das Passwort ist dasselbe wie bei den Kontakten auf dem iPhone. In der Kalender-App erscheint dann „Testkalender“ in Orange.</p>
+<details><summary>Das Profil lässt sich nicht installieren?</summary>
+<p>Dann ohne Profil: Einstellungen → Apps → Kalender → Accounts → Account hinzufügen → Andere → CalDAV-Account.</p>
+<p>Server: <code>contacts.thomasrosen.me</code><br>Benutzername: <code>${e(user.email ?? '')}</code><br>Passwort: dasselbe wie hier</p>
+<p>Geht auch das nicht, unten auf „Alles kopieren“ tippen: Im Protokoll steht jede Anfrage des iPhones, auch abgelehnte.</p></details>
 <p class="m"><b>Wichtig:</b> Beim Anlegen immer den „Testkalender“ auswählen. In einem iCloud-Kalender würde Apple echte Einladungen verschicken.</p>
 <h2>2. Ausprobieren</h2>
 ${TESTS.map(([what, why], i) => `<label><input type="checkbox" data-i="${i}"><span>${e(what)}<br><small>${e(why)}</small></span></label>`).join('')}
@@ -311,13 +328,13 @@ ${TESTS.map(([what, why], i) => `<label><input type="checkbox" data-i="${i}"><sp
 ${events.map((x) => `<pre>${e(summary(x.ics))}</pre>`).join('') || '<p>Noch keine Termine.</p>'}
 </div>
 <h2>Protokoll</h2>
-<details><summary>${log.length} Anfragen vom Gerät</summary>${log.map((l) => `<details><summary><code>${time(l.at)} ${e(l.line)}</code></summary><pre>${e(l.body || '(leer)')}</pre><pre>${e(l.answer || '(leer)')}</pre></details>`).join('')}</details>
+<details id="log"><summary>${log.length} Anfragen vom Gerät</summary>${log.map((l) => `<details><summary><code>${time(l.at)} ${e(l.line)}</code></summary><pre>${e(l.body || '(leer)')}</pre><pre>${e(l.answer || '(leer)')}</pre></details>`).join('')}</details>
 <h2>4. Aufräumen</h2>
 <p>Auf dem iPhone: Einstellungen → Allgemein → VPN und Geräteverwaltung → „Testkalender“ → Entfernen.</p>
 <form method="post" action="${CALTEST_ROOT}loeschen" onsubmit="return confirm('Alle Testtermine und das Protokoll löschen?')"><button class="b r">Alles löschen</button></form>
 <script>
 for(const c of document.querySelectorAll('input[data-i]')){const k='kalendertest-'+c.dataset.i;c.checked=localStorage.getItem(k)==='1';c.onchange=()=>c.checked?localStorage.setItem(k,'1'):localStorage.removeItem(k)}
-document.getElementById('copy').onclick=async(ev)=>{const t=[...document.querySelectorAll('#out pre')].map(p=>p.textContent).join('\\n\\n---\\n\\n')+'\\n\\n=== Protokoll ===\\n'+[...document.querySelectorAll('details details summary')].map(p=>p.textContent).join('\\n');await navigator.clipboard.writeText(t);ev.target.textContent='Kopiert'}
+document.getElementById('copy').onclick=async(ev)=>{const t=[...document.querySelectorAll('#out pre')].map(p=>p.textContent).join('\\n\\n---\\n\\n')+'\\n\\n=== Protokoll ===\\n'+[...document.querySelectorAll('#log details')].map((d,i)=>d.querySelector('summary').textContent+(i<25&&!document.querySelector('#out pre')?'\\n'+[...d.querySelectorAll('pre')].map(p=>p.textContent.slice(0,1500)).join('\\n'):'')).join('\\n');await navigator.clipboard.writeText(t);ev.target.textContent='Kopiert'}
 </script></html>`
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } })
 }
