@@ -20,8 +20,23 @@ const CALENDAR = HOME + 'test/'
 const INBOX = HOME + 'inbox/'
 const OUTBOX = HOME + 'outbox/'
 const SYNC_PREFIX = 'https://contacts.thomasrosen.me/ns/caltest/'
-/** Addresses for people without one: ".invalid" can never be delivered to (RFC 2606). */
-const NO_MAIL = '@person.invalid'
+/**
+ * Stand-in address for people without one, "vorname.nachname+<id>@…": only there to recognise the
+ * person again. This name has no mailboxes, so nothing sent to it arrives anywhere.
+ */
+const NO_MAIL = '@contacts.thomasrosen.me'
+const LETTERS: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' }
+const standIn = (p: TestPerson) => {
+  const name = p.name
+    .toLowerCase()
+    .replace(/[äöüß]/g, (c) => LETTERS[c])
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '.')
+    .slice(0, 26) // the part before the @ has room for 64 characters, 37 of them are "+" and the id
+    .replace(/^\.+|\.+$/g, '')
+  return `${name || 'person'}+${p.id}${NO_MAIL}`
+}
 
 const DAV = 'DAV:'
 const CAL = 'urn:ietf:params:xml:ns:caldav'
@@ -76,7 +91,7 @@ export async function calendarTest(request: Request, sql: SqlStorage, user: Test
 
 const key = (ns: string, name: string) => `${ns}|${name}`
 const href = (h: string) => `<d:href>${xmlEsc(h)}</d:href>`
-const mailOf = (p: TestPerson) => p.email || p.id + NO_MAIL
+const mailOf = (p: TestPerson) => p.email || standIn(p)
 const mailto = (p: TestPerson) => `mailto:${mailOf(p)}`
 
 const multistatus = (responses: string[], extra = '') =>
@@ -289,7 +304,7 @@ function summary(ics: string) {
 const TESTS: [string, string][] = [
   ['Neuen Termin im „Testkalender“ anlegen, in der Vergangenheit', 'Kommt er an, und geht das Einladen auch bei einem vergangenen Termin?'],
   ['Eine Person mit E-Mail-Adresse einladen, am besten deine eigene zweite Adresse', 'Gibt es das Feld „Teilnehmer“? Kommt wirklich keine E-Mail an?'],
-  ['Den Namen einer Person ohne E-Mail-Adresse eintippen', 'Schlägt das iPhone sie vor? Dann endet ihre Adresse hier auf @person.invalid.'],
+  ['Den Namen einer Person ohne E-Mail-Adresse eintippen', 'Schlägt das iPhone sie vor? Die Vorschläge kommen vom Testkalender, mit einer Ersatzadresse auf @contacts.thomasrosen.me.'],
   ['Eine Adresse einladen, die niemandem gehört, z. B. test@example.com', 'Wird sie angenommen?'],
   ['Eine Person wieder entfernen, dann den Termin verschieben', 'Kommt beides hier an?'],
   ['Einen Ort aus Apples Vorschlägen wählen', 'Welche Angaben schickt Apple mit, z. B. Adresse und Koordinaten?'],
