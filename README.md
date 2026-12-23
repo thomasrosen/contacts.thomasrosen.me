@@ -35,7 +35,7 @@ Eine Adresse gehört zum Ort im selben Haus (`placesAt`) oder zu dem, der beim N
 
 **Kategorien** haben die Organisationen („Cafés“, `orgCategory` am Eintrag), mehrere sind möglich, jede mit eigenem Von/Bis (erst Club, dann Sauna; Früheres ist blass und steht hinten). Ein Klick darauf ändert die Zeiten oder zeigt alle Organisationen dieser Kategorie. Das Emoji der ersten ist das Icon der Organisation, solange sie kein Logo hat. Am Ort stehen die Kategorien seiner Organisationen nur zum Lesen.
 
-Was eine **Adresse für eine Person** ist („Lived“, „Visited“, „Mag ich“, „Want to go“), sagt ihr Label. „Merken“ an Organisation und Ort trägt sie bei einem selbst ein. Umbenennen ändert das Label überall. Die Art daneben sagt, was es bedeutet: Besuchte und gewünschte Orte zählen nicht als Wohnort, gewünschte stehen nicht bei den Personen auf der Karte.
+Was eine **Adresse für eine Person** ist („Lived“, „Born“, „Visited“, „Want to go“), sagt ihr Label. „Person hinzufügen“ an Organisation und Ort fragt nach dem Label und trägt die Adresse bei der Person ein. Umbenennen ändert das Label überall. Die Art daneben sagt, was es bedeutet: Besuchte und gewünschte Orte zählen nicht als Wohnort, gewünschte stehen nicht bei den Personen auf der Karte.
 
 Beides ist für alle gleich und unter Einstellungen → Kategorien → „Ortskategorien“ zu bearbeiten (Dinge der Art `orgCategory` und `addressLabel` mit Emoji und Name). Das Emoji ist ein Textfeld für ein einziges Zeichen, gezeigt wird es mit den Emojis des Betriebssystems.
 

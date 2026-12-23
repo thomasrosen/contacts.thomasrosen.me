@@ -17,7 +17,7 @@ import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 const TYPES: { key: AddressType; label: string; hint: string }[] = [
   { key: 'home', label: 'Wohnen', hint: 'zählt als Wohnort' },
   { key: 'work', label: 'Arbeiten', hint: '' },
-  { key: 'origin', label: 'Herkunft', hint: 'geboren, aufgewachsen' },
+  { key: 'origin', label: 'Lebenslauf', hint: 'geboren, aufgewachsen, gestorben' },
   { key: 'visit', label: 'Besucht', hint: 'zählt nicht als Wohnort' },
   { key: 'wish', label: 'Möchte hin', hint: 'nicht bei den Personen auf der Karte' },
   { key: '', label: 'keine', hint: '' },

@@ -387,7 +387,7 @@ export function currentOrgName(doc: Y.Doc, id: string, t: YThing | undefined) {
 export type AddressType = 'home' | 'work' | 'origin' | 'visit' | 'wish' | ''
 const GUESSED_TYPES: [AddressType, RegExp][] = [
   ['work', /work|arbeit|büro|office/i],
-  ['origin', /born|grew|geboren|aufgewachsen|kindheit/i],
+  ['origin', /born|grew|died|geboren|aufgewachsen|kindheit|gestorben/i],
   ['visit', /visit|went|besucht|urlaub/i],
   ['wish', /want|wunsch|möchte/i],
 ]

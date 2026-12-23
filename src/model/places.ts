@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import { addressLines, addressText, approxKey, hasParts, linesToText, matchesFacet, norm, partsOf, type AddressParts, type AdrFacet } from './address'
 import { targetOf } from './geoData'
 import { newProp, newThing, setProps } from './migrate'
-import { addProp, addressTypeOf, collator, createThing, displayName, endedBy, getThing, isPassing, kindOf, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setProp, setVal, softDeleteThing, val, type AddressType } from './ops'
+import { addProp, addressTypeOf, collator, createThing, displayName, endedBy, getThing, isPassing, kindOf, liveThings, memoDoc, propsOf, propValue, resolveWho, setProp, setVal, softDeleteThing, val, type AddressType } from './ops'
 import { comparePeriods, formatPeriod, parseApprox, periodSortKey } from './period'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
 
@@ -75,7 +75,7 @@ const DEFAULT_ADDRESS_LABELS: [string, string, string, AddressType][] = [
   ['grew-up', '🌱', 'Grew-Up', 'origin'],
   ['visited', '👣', 'Visited', 'visit'],
   ['want', '⭐️', 'Want to go', 'wish'],
-  ['like', '❤️', 'Mag ich', 'visit'],
+  ['died', '🕊️', 'Died', 'origin'],
 ]
 
 /** Fixed ids, so a deleted one stays deleted. */
@@ -99,6 +99,14 @@ export function ensurePlaceCategories(doc: Y.Doc) {
     }
   }, 'migration')
 }
+
+/** "Mag ich" was a default for one afternoon: too vague. Addresses that have it keep it as text. */
+const LIKE = 'address-label-like'
+export const needsLikeRemoved = (doc: Y.Doc) => {
+  const t = getThing(doc, LIKE)
+  return !!t && !t.get('deletedAt') && val(t, 'label') === 'Mag ich'
+}
+export const removeLike = (doc: Y.Doc) => softDeleteThing(doc, 'system', LIKE)
 
 // ---------------------------------------------------------------- what organisations are
 
@@ -193,6 +201,9 @@ export const personLabels = (doc: Y.Doc): PersonLabel[] =>
       }
     return [...out.values()]
   })
+
+/** The labels to choose from when somebody gets an address. */
+export const labelChoices = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label).map(({ label, emoji, type }) => ({ value: label, label, emoji, type }))
 
 /** Give a label an emoji or a type; it gets its thing when it has none yet. */
 export function setPersonLabel(doc: Y.Doc, user: string, l: PersonLabel, key: 'emoji' | 'addressType', value: string) {
@@ -418,14 +429,11 @@ export function settlePlace(doc: Y.Doc, user: string, id: string, { geo, parts =
 
 // ---------------------------------------------------------------- somebody's own list
 
-/** What a place can be to somebody who does not live or work there: they were there, like it, would like to go. */
+/** What a place can be to somebody who does not live or work there: they were there, would like to go. */
 export const passingLabels = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label && isPassing(l.type))
 
-/** Puts a place or an organisation among somebody's addresses with this label, or takes it out again. */
-export function toggleOwn(doc: Y.Doc, user: string, me: YThing, label: string, had: AddressEntry[], link: Record<string, string>) {
-  doc.transact(() => {
-    if (had.length) return had.forEach((e) => removeProp(doc, user, me, e.propId))
-    const { value, ...extra } = link
-    addProp(doc, user, me, 'adr', { value, label, extra })
-  })
+/** Puts a place or an organisation (linkTo, linkToOrg) among somebody's addresses, with a label. */
+export function addAddress(doc: Y.Doc, user: string, who: string, { value, ...extra }: Record<string, string>, label?: string) {
+  const t = getThing(doc, who)
+  if (t) addProp(doc, user, t, 'adr', { value, label, extra })
 }

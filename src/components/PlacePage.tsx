@@ -11,7 +11,7 @@ import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
 import { MAP_SERVICES, placeQuery } from '@/model/mapLinks'
 import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName } from '@/model/ops'
-import { addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgEmoji, orgOf, parseGeo, partsText, personLabels, placeInfo, placesAt, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
+import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgEmoji, parseGeo, partsText, labelChoices, placeInfo, placesAt, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
 import { useUi } from '@/state/ui'
@@ -26,7 +26,6 @@ import { MapLink } from './MapLinks'
 import { noCallout } from './PersonActions'
 import { LoadMenu, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
-import { RememberMenu } from './PlaceParts'
 
 const SpotMap = lazy(() => import('./SpotMap'))
 
@@ -219,11 +218,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
   const [first, ...rest] = addressLines(place.parts)
   const below = place.name ? partsText(place.parts) : linesToText(rest)
   /** gives a person, an organisation or an event this place as an address */
-  const addTo = (other: string, label?: string) => {
-    const { value, ...extra } = linkTo(place)
-    addProp(doc, user, getThing(doc, other)!, 'adr', { value, label, extra })
-  }
-  const visited = () => personLabels(doc).find((l) => l.type === 'visit')?.label
+  const addTo = (other: string, label?: string) => addAddress(doc, user, other, linkTo(place), label)
   const open = (ms: AddressEntry[]) => () => clickThing(ms[0].id, false)
   const icons = [...new Set(orgs.map((ms) => orgEmoji(ms[0].t)).filter(Boolean))]
   return (
@@ -241,9 +236,6 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
           </MapLink>
         )}
         <InheritedCategories orgs={of(KIND.org)} />
-        <div className="mt-2 max-w-full">
-          <RememberMenu here={here.filter((e) => !orgOf(doc, e.prop))} link={() => linkTo(place)} />
-        </div>
         <BackTo from={from} />
       </div>
       {deleted && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Gelöscht (von {whoName(doc, t?.get('deletedBy'))}).</p>}
@@ -274,7 +266,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
         {people.map((ms) => (
           <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={open(ms)} />
         ))}
-        <PersonPicker label="Person hinzufügen" exclude={[]} kinds={[KIND.person]} onPick={(p) => addTo(p, visited())} onCreate={(name) => addTo(createThing(doc, user, KIND.person, splitFullName(name)), visited())} />
+        <PersonPicker label="Person hinzufügen" exclude={[]} kinds={[KIND.person]} choices={labelChoices(doc)} onPick={addTo} onCreate={(name, label) => addTo(createThing(doc, user, KIND.person, splitFullName(name)), label)} />
       </Group>
       <Group title={events.length ? `Termine (${events.length})` : 'Termine'}>
         {(allEvents ? events : events.slice(0, FIRST_EVENTS)).map((e) => (
