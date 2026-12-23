@@ -62,7 +62,7 @@ function lineBetween(l: TreeLayout, a: string, b: string): TreePath | null {
     // from the middle between two partners: first along the line between them
     // in a ring: along the own line to the middle
     const own = down.from.length > 2 ? l.paths.find((x) => x.id.startsWith('ring:') && x.from[0] === p && x.pts![1][0] === down.pts![0][0] && x.pts![1][1] === down.pts![0][1]) : undefined
-    const start: Point[] = port?.pts ?? own?.pts ?? (down.from.length > 1 && Math.abs(y - at.y) < 1 ? [[at.x + Math.sign(x - at.x) * (TREE.R + 6), y]] : [])
+    const start: Point[] = port?.pts ?? own?.pts?.map(([x, y]): Point => [x, y]) ?? (down.from.length > 1 && Math.abs(y - at.y) < 1 ? [[at.x + Math.sign(x - at.x) * (TREE.R + 6), y]] : [])
     return { ...down, id, pts: [...start, ...down.pts], hops: [...(port?.hops ?? []), ...(down.hops ?? [])], pairs: [] }
   }
   const [one, two] = [[a, b], [b, a]].map(([p, o]) => l.paths.find((x) => x.id.startsWith('ring:') && x.from[0] === p && x.to.includes(o)))

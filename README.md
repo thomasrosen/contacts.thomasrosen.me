@@ -95,7 +95,7 @@ Vierte Ansicht neben Graph, Karte und Statistik (`src/components/FamilyTree.tsx`
 
 Ist eine Person offen oder ausgewählt, treten alle anderen etwas zurück, außer Eltern, Geschwistern, Kindern und Partnern; bei mehreren Ausgewählten bleibt der Weg zwischen ihnen stehen und wird blau (`src/model/treeWay.ts`).
 
-Sind drei oder mehr Personen alle miteinander zusammen, stehen sie um eine gemeinsame Mitte (`circlesIn` in `familyTree.ts`, `aroundMiddle` in `treeArrange.ts`): die erste links, die letzte rechts und etwas tiefer, die anderen darüber, niemand genau über der Mitte. Ihre Linien laufen dort in einer ausgefüllten Form zusammen, gemeinsame Kinder hängen daran. Jede Linie öffnet eine andere der Verbindungen. Weitere Partner stehen daneben; fehlt bei dreien eine der Verbindungen, stehen sie in einer Reihe.
+Sind drei oder mehr Personen alle miteinander zusammen, stehen sie um eine gemeinsame Mitte (`circlesIn` in `familyTree.ts`, `aroundMiddle` in `treeArrange.ts`): die erste links, die letzte rechts und etwas tiefer, die anderen darüber, niemand genau über der Mitte. Ihre Linien laufen dort in einer ausgefüllten Form zusammen, rund nur zwischen den Partnern. Unten ist sie gerade, gemeinsame Kinder hängen daran wie an der Linie eines Paars und gehören sichtbar nicht dazu. Jede Linie öffnet eine andere der Verbindungen. Weitere Partner stehen daneben; fehlt bei dreien eine der Verbindungen, stehen sie in einer Reihe.
 
 Wo sich Linien kreuzen, die nichts miteinander zu tun haben, macht die waagerechte einen kleinen weichen Bogen über die andere (`addHops`), wenn dort Platz ist.
 

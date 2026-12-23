@@ -219,7 +219,7 @@ export type Hop = { level: boolean; at: number; from: number; to: number; /** ha
  * x and y of the end). `id` stays the same when the tree changes, so it can move there.
  * pairs: the connections it stands for (a click opens the first one); from, to: everyone at its ends.
  */
-export type TreePath = { id: string; pts?: Point[]; arc?: number[]; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string; pairs: [string, string][]; from: string[]; to: string[]; hops?: Hop[]; /** a filled shape where three or more partners meet: `pts` are the middle and its tips around it */ blob?: boolean; /** to a step-parent: an extra that the others don't make room for */ step?: boolean }
+export type TreePath = { id: string; pts?: Point[]; arc?: number[]; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string; pairs: [string, string][]; from: string[]; to: string[]; hops?: Hop[]; /** a filled shape where three or more partners meet: `pts` are the middle and its tips from left over the top to the right */ blob?: boolean; /** to a step-parent: an extra that the others don't make room for */ step?: boolean }
 /** a note on a line: what kind of couple and since when (centred on x, bottom at y) */
 export type TreeText = { id: string; x: number; y: number; text: string; sub?: string; width: number; title?: string; pair?: [string, string] }
 /** "0" for the newest generation, "−1" for the one before it. */
@@ -448,7 +448,7 @@ function ringHeights(people: { x: number; room: number }[]): number[] {
   const side = people[people.length - 1].x
   const top = people.slice(1, -1)
   const bend = (x: number) => Math.sqrt(1 - (x / side) ** 2)
-  let height = Math.max(...top.map((p) => (p.room + R + 14) / bend(p.x)))
+  let height = Math.max(...top.map((p) => (p.room + R + 25) / bend(p.x)))
   // no line to the middle runs through someone else's name
   const hit = () => top.some((p) => top.some((o) => o !== p && Math.sign(o.x) === Math.sign(p.x) && Math.abs(o.x) > Math.abs(p.x) && (height * bend(o.x) * Math.min(Math.abs(o.x), Math.abs(p.x) + NAME_WIDTH / 2)) / Math.abs(o.x) > height * bend(p.x) - p.room - 8))
   while (hit() && height < 600) height += 10
@@ -552,7 +552,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     let level = 0
     for (const { start, count, middle } of circlesOf(item)) {
       const own = item.members.slice(start, start + count)
-      const ring = { ids: own, key: circleKey(own), x: item.x + middle - left, y: level + TILT / 2 - 11, r: 22 + count * 2 }
+      const ring = { ids: own, key: circleKey(own), x: item.x + middle - left, y: level + TILT / 2, r: 22 + count * 2 }
       const heights = ringHeights(own.map((id) => ({ x: xOf(id) - ring.x, room: labelRoom(id) })))
       own.forEach((id, i) => {
         down.set(id, i === 0 ? level : i === count - 1 ? level + TILT : ring.y - heights[i])
@@ -569,6 +569,11 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   const inRing = new Set(rings.flatMap((g) => g.ids.flatMap((a, i) => g.ids.slice(i + 1).map((b) => pairKey(a, b)))))
   const ringOf = new Map(rings.map((g) => [g.key, g]))
   const downOf = (id: string) => down.get(id) ?? 0
+  /** The middle of a ring, on the straight line from its first to its last one: below it are only the children. */
+  const middleOf = ({ ids: own, x }: Ring, u?: { ux: number }): Point => {
+    const [a, b] = [own[0], own[own.length - 1]], at = u?.ux ?? x
+    return [at, yOf(a) + ((yOf(b) - yOf(a)) * (at - xOf(a))) / (xOf(b) - xOf(a))]
+  }
   const rowRoom = Array.from({ length: rowCount }, (_, r) => Math.max(R + 46, ...ids.filter((id) => row(id) === r).map((id) => labelRoom(id) + downOf(id))))
   /** How far people of a row stand above it. */
   const lift = Array.from({ length: rowCount }, (_, r) => Math.max(0, ...ids.filter((id) => row(id) === r).map((id) => -downOf(id))))
@@ -804,14 +809,15 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   }
   /** lines that belong together (they may meet and part), by path */
   const partOf = new Map<TreePath, string>()
-  for (const { ids: own, key, x: middle, y: offset, r } of rings) {
+  for (const ring of rings) {
+    const { ids: own, key, r } = ring
     // the line to their children starts in the middle
     const net = us.find((u) => u.viaCouple && circleKey(u.parents) === key)
-    const x = net?.ux ?? middle, y = rowYs[row(own[0])] + offset
+    const [x, y] = middleOf(ring, net)
     const all = own.flatMap((a, i) => own.slice(i + 1).map((b) => coupleSet.get(pairKey(a, b))!))
     const same = (k: 'label' | 'years') => (all.every((c) => c[k] === all[0][k]) ? all[0][k] : '')
     const title = all.map((c) => c.title).join('\n')
-    const tips: Point[] = net ? [[x, y + r]] : []
+    const tips: Point[] = []
     for (const [i, p] of own.entries()) {
       const at: Point = [xOf(p), yOf(p)]
       const from = leave(at, [x, y], labelRoom(p), Math.max(...[...label.get(p)!.name, label.get(p)!.years].map((t) => textWidth(t, NAME_FONT))))
@@ -823,8 +829,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
       partOf.set(ray, key)
       paths.push(ray)
     }
-    const angle = (p: Point) => Math.atan2(p[1] - y, p[0] - x)
-    paths.push({ id: `blob:${key}`, pts: [[x, y], ...tips.sort((a, b) => angle(a) - angle(b))], blob: true, style: 'solid', kind: 'couple', pairs: [], from: own, to: own })
+    paths.push({ id: `blob:${key}`, pts: [[x, y], ...tips], blob: true, style: 'solid', kind: 'couple', pairs: [], from: own, to: own })
     // that they are together is plain to see
     const says = [same('label'), same('years')].filter((t) => t && t !== 'zusammen')
     if (says.length) texts.push({ id: `ring:${key}`, x: x - 46, y: y - 10, text: says[0], sub: says[1], width: 66, title, pair: [own[0], own[1]] })
@@ -833,7 +838,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   for (const u of us) {
     const real = u.parents.filter((p) => !unknown.has(p))
     const ring = ringOf.get(circleKey(u.parents))
-    let uy = u.viaCouple ? (ring ? rowYs[u.row] + ring.y : yOf(u.parents[0])) : rowYs[u.row]
+    let uy = u.viaCouple ? (ring ? middleOf(ring, u)[1] : yOf(u.parents[0])) : rowYs[u.row]
     const first = paths.length
     if (isBar(u)) {
       // several parents that aren't a couple side by side: a bar below their names
@@ -933,7 +938,7 @@ export function pathData({ pts, arc, blob, hops = [] }: Pick<TreePath, 'pts' | '
   }
   if (blob) {
     const [[x, y], ...tips] = pts!
-    return `M ${tips[0][0]} ${tips[0][1]}` + tips.map((_, i) => tips[(i + 1) % tips.length]).map((t) => ` Q ${x} ${y} ${t[0]} ${t[1]}`).join('') + ' Z'
+    return `M ${tips[0][0]} ${tips[0][1]}` + tips.slice(1).map((t) => ` Q ${x} ${y} ${t[0]} ${t[1]}`).join('') + ' Z' // straight below
   }
   const ps = (pts ?? []).filter((p, i, all) => !i || Math.abs(p[0] - all[i - 1][0]) + Math.abs(p[1] - all[i - 1][1]) > 0.5)
   if (!ps.length) return ''
