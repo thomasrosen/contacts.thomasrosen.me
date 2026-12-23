@@ -23,10 +23,6 @@ export type ArrangeInput = {
   step?: { parent: string; child: string }[]
   /** birth years, only for the order of brothers and sisters */
   born: Map<string, number>
-  /** rows already known (else generationsOf) */
-  rowOf?: Map<string, number>
-  /** after their brothers and sisters, where nothing else decides */
-  last?: Set<string>
 }
 
 /** Partners (and others who belong side by side), or the place where a line passes through a row. */
@@ -249,18 +245,13 @@ export const memberX = (i: Item, m: string) => i.x + Math.max(0, i.members.index
 
 /** Cost of one crossing, in pixels of line. */
 const CROSSING = 400
-/** Orders tried when the order is kept. */
-const KEEP_EFFORT = 150
 
 /**
- * `before`: where everyone stood, kept unless something clearly better is found. `keep`: that order
- * is good already (someone was only added around it), so it is not looked for anew.
+ * `before`: where everyone stood, kept unless something clearly better is found.
  */
-export function arrange(input: ArrangeInput, before?: Map<string, number>, keep = false): Arrangement {
-  const { ids, parents, same, near, born, step = [], last } = input
-  const { rowOf, rows: rowCount, broken } = input.rowOf
-    ? { rowOf: input.rowOf, rows: Math.max(...input.rowOf.values()) + 1, broken: new Set(parents.flatMap((e, i) => (input.rowOf!.get(e.parent)! < input.rowOf!.get(e.child)! ? [] : [i]))) }
-    : generationsOf(input)
+export function arrange(input: ArrangeInput, before?: Map<string, number>): Arrangement {
+  const { ids, parents, same, near, born, step = [] } = input
+  const { rowOf, rows: rowCount, broken } = generationsOf(input)
   const place = new Map(ids.map((id, i) => [id, i]))
   const by = (a: string, b: string) => place.get(a)! - place.get(b)!
   const row = (id: string) => rowOf.get(id)!
@@ -338,8 +329,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>, keep 
     let d = of.get(b)
     if (d === undefined) {
       const fa = familiesOf.get(a), fb = familiesOf.get(b)
-      const guess = (i: Item) => !!last && i.members.some((m) => last.has(m))
-      of.set(b, (d = stepOf(a, b, (guess(a) && guess(b)) || (!!fa && !!fb && [...fa].some((n) => fb.has(n))))))
+      of.set(b, (d = stepOf(a, b, !!fa && !!fb && [...fa].some((n) => fb.has(n)))))
     }
     return d
   }
@@ -399,7 +389,6 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>, keep 
         cost += (a.s < b.s ? more : a.s > b.s ? less : Math.min(more, less)) * Math.min(a.w, b.w)
       }
       // brothers and sisters from old to young, if nothing speaks against it
-      if (last && parts[i].net.kin) for (const t of parts[i].to) if (t.id && last.has(t.id)) for (const o of parts[i].to) if (o.id && !last.has(o.id) && toPos(o) > toPos(t)) cost += 0.05
       const kids = parts[i].to.filter((t) => t.id && born.has(t.id))
       for (let x = 0; x < kids.length; x++)
         for (let y = x + 1; y < kids.length; y++) if ((toPos(kids[x]) - toPos(kids[y])) * (born.get(kids[x].id!)! - born.get(kids[y].id!)!) < 0) cost += 0.02
@@ -500,8 +489,6 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>, keep 
       meanOf((partsAt.get(it) ?? []).flatMap((p) => (up ? (p.from.row === r - 1 ? p.to.filter((t) => t.item === it).map(() => fromPos(p)) : []) : p.from === it ? p.to.map(toPos) : []))),
     )
   }
-  /** How far items are moved to save crossings: not far where the order is good already. */
-  const reach = keep ? 4 : Infinity
   /** Move, turn around or reorder single items while that saves crossings. */
   const untangle = () => {
     for (let r = 0; r < rowCount; r++) index(r)
@@ -537,7 +524,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>, keep 
         }
         for (let i = 0; i < rows[r].length && best > 0; i++)
           for (let j = 0; j < rows[r].length && best > 0; j++) {
-            if (i === j || Math.abs(i - j) > reach) continue
+            if (i === j) continue
             const move = (a: number, b: number) => rows[r].splice(b, 0, ...rows[r].splice(a, 1))
             move(i, j)
             better(() => move(j, i))
@@ -585,7 +572,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>, keep 
   }
   const top = [...blocks].sort((a, b) => a.row - b.row || by(a.members[0], b.members[0]))
   const bottom = [...blocks].sort((a, b) => b.row - a.row || by(a.members[0], b.members[0]))
-  if (!keep || !before) for (const down of [true, false]) {
+  for (const down of [true, false]) {
     finish(() => walkFrom(top, down), 0)
     finish(() => walkFrom(bottom, down), 0)
     finish(() => walkFrom(top, down), 4)
@@ -630,7 +617,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>, keep 
   }
   candidates.sort((a, b) => a.score - b.score)
   const effort = Math.max(300, Math.min(1500, Math.round(60000 / ids.length)))
-  let best = { snap: candidates[0]?.snap ?? snapshot(), score: Infinity }
+  let best = { snap: candidates[0].snap, score: Infinity }
   const warm = before && ids.some((id) => before.has(id))
   for (const c of candidates.slice(0, warm ? 1 : 2)) {
     restore(c.snap)
@@ -661,12 +648,6 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>, keep 
         b.members = next
       }
     }
-    if (last)
-      for (const b of blocks) {
-        if (at.has(b) || !b.members.every((m) => last.has(m))) continue
-        const xs = (partsAt.get(b) ?? []).filter((p) => p.from !== b).flatMap((p) => [p.from, ...p.to.map((t) => t.item)]).flatMap((o) => (o !== b && o.row === b.row ? (at.get(o) ?? []) : []))
-        if (xs.length) at.set(b, Math.max(...xs) + 1)
-      }
     // the new ones next to those they are connected to
     for (let round = 0; round < 6; round++)
       for (const it of [...blocks, ...lines]) {
@@ -680,7 +661,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>, keep 
     spreadOut()
     settle(40)
     // nobody changes places for a line that gets only a little shorter
-    const s = shorten(keep ? KEEP_EFFORT : effort, PLACE.SLOT)
+    const s = shorten(effort, PLACE.SLOT)
     if (s <= best.score * 1.15 + CROSSING / 2) best = { snap: snapshot(), score: s }
   }
   restore(best.snap)

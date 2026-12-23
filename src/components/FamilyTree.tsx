@@ -1,5 +1,6 @@
 import { Baby, Eye, Heart, LocateFixed, Minus, Plus, TreeDeciduous, UserRoundPlus, Users, UsersRound } from 'lucide-react'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ContextMenuGroup, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -10,7 +11,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { familiesOf, generationName, pathData, TREE, treeLayout, type TreeLayout, type TreeNode, type TreePath, type TreeOptions, type TreeText } from '@/model/familyTree'
 import { displayName, getThing } from '@/model/ops'
-import { aboutOf, canAdd, nameList, parentsOf, type Relative } from '@/model/relatives'
+import { canAdd, childrenOf, parentsOf, partnersNow, siblingsOf, type Relative } from '@/model/relatives'
 import { emphasisOf, isNear, type Emphasis } from '@/model/treeWay'
 import { throttledSave, useUi, type TreeCam } from '@/state/ui'
 import { DrawingPicker } from './DrawingPicker'
@@ -25,8 +26,8 @@ import { placeOf, useTreeMotion } from './useTreeMotion'
 /*
  * The family tree (Stammbaum) of one family: generations as rows (newest at the bottom), partners
  * side by side, children below the middle of their parents. Moving: usePanZoom. Layout: src/model/familyTree.ts.
- * A change moves people to their new place (useTreeMotion). Likely relatives nobody has entered yet
- * are empty circles with a plus, which add them (TreeAdd).
+ * A change moves people to their new place (useTreeMotion). Relatives are
+ * added from the menu of a person (TreeAdd).
  */
 
 const saveCamera = throttledSave('treeCamera')
@@ -82,8 +83,7 @@ export function FamilyTree() {
   const { list, byPerson } = familiesOf(doc)
   const family = byPerson.get(anchor) ?? byPerson.get(user) ?? list[0]
   const can = canAdd(doc)
-  const likely = opts.likely !== false && can.parent
-  const fresh = family ? treeLayout(doc, family, { ...opts, likely }) : null
+  const fresh = family ? treeLayout(doc, family, opts) : null
 
   // after a change most people stay exactly where they are on the screen: the new drawing is
   // shifted by how far most of them moved in it (`shift` belongs to this visit only)
@@ -207,20 +207,26 @@ export function FamilyTree() {
     const n = layout?.nodes.get(id)
     if (!n) return null
     const parents = parentsOf(doc, id)
+    const siblings = siblingsOf(doc, id).length
     // after the menu has closed, so that it doesn't take the focus back
-    const item = (Icon: typeof Plus, label: string, r: Relative) => (
+    const item = (Icon: typeof Plus, label: string, count: number, r: Relative) => (
       <ContextMenuItem onClick={() => setTimeout(() => addAt(r, n.x, n.y + TREE.R), 0)}>
-        <Icon /> {label}
+        <Icon /> <span className="whitespace-nowrap">{label}</span>
+        {count > 0 && (
+          <Badge variant="secondary" className="ml-auto min-w-5 bg-foreground/10 px-1.5 tabular-nums" aria-label={`${count} eingetragen`}>
+            {count}
+          </Badge>
+        )}
       </ContextMenuItem>
     )
     return (
       <>
         <ContextMenuSeparator />
         <ContextMenuGroup>
-          {can.parent && parents.length < 2 && item(UserRoundPlus, 'Elternteil hinzufügen', { kind: 'parent', children: [id] })}
-          {parents.length ? can.parent && item(UsersRound, 'Geschwister hinzufügen', { kind: 'child', parents }) : can.sibling && item(UsersRound, 'Geschwister hinzufügen', { kind: 'sibling', of: id })}
-          {can.partner && item(Heart, 'Partner hinzufügen', { kind: 'partner', of: id })}
-          {can.parent && item(Baby, 'Kind hinzufügen', { kind: 'child', parents: [id] })}
+          {can.parent && item(UserRoundPlus, 'Elternteil hinzufügen', parents.length, { kind: 'parent', children: [id] })}
+          {parents.length ? can.parent && item(UsersRound, 'Geschwister hinzufügen', siblings, { kind: 'child', parents }) : can.sibling && item(UsersRound, 'Geschwister hinzufügen', siblings, { kind: 'sibling', of: id })}
+          {can.partner && item(Heart, 'Partner hinzufügen', partnersNow(doc, id).length, { kind: 'partner', of: id })}
+          {can.parent && item(Baby, 'Kind hinzufügen', childrenOf(doc, id).length, { kind: 'child', parents: [id] })}
         </ContextMenuGroup>
       </>
     )
@@ -294,7 +300,6 @@ export function FamilyTree() {
             <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1.5rem)] p-3">
               <p className="mb-1 text-sm font-medium">Ansicht</p>
               <p className="text-xs text-muted-foreground">Die Familie und aktuelle Paare sind immer zu sehen. Gilt nur in diesem Browser.</p>
-              {can.parent && option('likely', 'Wahrscheinliche Verwandte', 'Fehlende Eltern und Kinder, antippen zum Hinzufügen')}
               {option('step', 'Stiefeltern', 'Partner eines Elternteils (gestrichelt)')}
               {option('past', 'Vergangene Paare', 'Ex, geschieden (gestrichelt)')}
               {option('dates', 'Dates', 'Paar-Kategorien mit „date“ im Namen (gepunktet)')}
@@ -452,30 +457,14 @@ function Person({ n, ring, dim, onClick, onAdd }: { n: TreeNode; ring?: string; 
   if (n.unknown)
     return (
       <div {...outer}>
-        <button className="group absolute flex flex-col items-center" style={box} title="Gemeinsames Elternteil, nicht bekannt (vielleicht auch mehrere) – antippen, um es anzulegen" onClick={() => onAdd?.({ kind: 'parent', children: n.children ?? [] }, n.x, n.y + R)}>
+        <button className="group absolute flex flex-col items-center" style={box} title="Elternteil hinzufügen" onClick={() => onAdd?.({ kind: 'parent', children: n.children ?? [] }, n.x, n.y + R)}>
           <span className="flex transition group-hover:scale-105 group-hover:border-foreground/50 items-center justify-center rounded-full border-2 border-dashed border-foreground/25 bg-background/60 text-xl font-semibold text-muted-foreground" style={{ width: R * 2, height: R * 2 }}>
             ?
           </span>
           <span className="mt-2 max-w-full truncate text-[13px] leading-tight text-muted-foreground">Unbekannt</span>
-          <span className="text-[11px] text-muted-foreground/80 group-hover:text-foreground">Elternteil anlegen</span>
         </button>
       </div>
     )
-  if (n.likely) {
-    const as = n.likely
-    const title = `${as.kind === 'parent' ? 'Elternteil' : 'Kind'} von ${nameList(doc, aboutOf(as))} hinzufügen`
-    return (
-      <div {...outer}>
-        <button className="absolute flex -translate-x-1/2 flex-col items-center text-(--tree-line) transition-colors hover:text-foreground" style={{ top: -R }} title={title} aria-label={title} onClick={() => onAdd?.(as, n.x, n.y + R)}>
-          <svg width={R * 2} height={R * 2} viewBox={`${-R} ${-R} ${R * 2} ${R * 2}`} fill="none" stroke="currentColor" strokeLinecap="round" className="overflow-visible" style={{ strokeWidth: 'var(--line)' }}>
-            <circle r={R - 1} className="fill-background" />
-            <path d="M-8 0H8M0-8V8" />
-          </svg>
-          <span className="mt-2 text-[13px] leading-4 font-medium">{n.name[0]}</span>
-        </button>
-      </div>
-    )
-  }
   const t = getThing(doc, n.id)
   return (
     <div {...outer}>
@@ -514,7 +503,7 @@ function Generations({ layout, cam, height, short }: { layout: TreeLayout; cam: 
     <div className="pointer-events-none absolute inset-y-0 left-0">
       {rows.map(({ y, gen, years, names }, r) => {
         const top = cam.y + y * cam.k
-        if (gen === null || gen % every || top < 40 || top > height - 20) return null
+        if (gen % every || top < 40 || top > height - 20) return null
         const name = `${short ? 'Gen.' : 'Generation'} ${generationName(gen)}${!gen && !short ? ' · neueste' : ''}`
         const born = years && (years[0] === years[1] ? String(years[0]) : `${years[0]}–${years[1]}`)
         return (

@@ -157,7 +157,6 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
       {links.map((l) => (
         <LinkCard key={l.id} l={l} a={a} b={b} aName={aName} bName={bName} single={!!single} />
       ))}
-      {!links.length && <p className="px-6 pb-4 text-center text-sm text-muted-foreground">Keine Verbindung (mehr).</p>}
       <Group>
         <AddRow
           label="Beziehung hinzufügen"

@@ -53,7 +53,7 @@ export function sceneOf(doc: Y.Doc, l: TreeLayout): Scene {
   parts.push(lines)
 
   const names = (ids: string[]) => nameList(doc, ids)
-  const known = (id: string) => l.nodes.has(id) && !l.nodes.get(id)!.likely && !l.nodes.get(id)!.unknown
+  const known = (id: string) => l.nodes.has(id) && !l.nodes.get(id)!.unknown
   const about = (id: string) => {
     const parents = l.links.parents.filter(([p, c]) => c === id && known(p)).map(([p]) => p)
     const partners = l.links.couples.filter(([a, b]) => (a === id || b === id) && known(a) && known(b)).map(([a, b]) => (a === id ? b : a))
@@ -61,25 +61,21 @@ export function sceneOf(doc: Y.Doc, l: TreeLayout): Scene {
   }
 
   for (const row of l.rows) {
-    if (row.gen !== null) {
-      const text = [
-        { text: `Generation ${generationName(row.gen)}${row.gen ? '' : ' · neueste'}`, weight: 500 as const, ink: 'text' as const },
-        ...(row.years ? [row.years[0] === row.years[1] ? String(row.years[0]) : row.years.join('–')] : []).concat(row.names.length ? breakLines(row.names.join(', '), fontOf(400, 13), MARGIN.x - 80) : []).map((text) => ({ text, weight: 400 as const, ink: 'muted' as const })),
-      ]
-      parts.push({ role: 'heading', shapes: text.map((t, i) => ({ kind: 'text', x: left - MARGIN.x + 40, y: baseline(row.y - (text.length * 18) / 2 + i * 18, 18, 13), size: 13, align: 'start', ...t })) })
-    }
+    const text = [
+      { text: `Generation ${generationName(row.gen)}${row.gen ? '' : ' · neueste'}`, weight: 500 as const, ink: 'text' as const },
+      ...(row.years ? [row.years[0] === row.years[1] ? String(row.years[0]) : row.years.join('–')] : []).concat(row.names.length ? breakLines(row.names.join(', '), fontOf(400, 13), MARGIN.x - 80) : []).map((text) => ({ text, weight: 400 as const, ink: 'muted' as const })),
+    ]
+    parts.push({ role: 'heading', shapes: text.map((t, i) => ({ kind: 'text', x: left - MARGIN.x + 40, y: baseline(row.y - (text.length * 18) / 2 + i * 18, 18, 13), size: 13, align: 'start', ...t })) })
     for (const n of people.filter((n) => n.y === row.y).sort((a, b) => a.x - b.x)) {
       const shapes: Shape[] = []
-      const empty = !!n.likely || !!n.unknown
-      const words = [...n.name, ...(n.years && !n.unknown ? [n.years] : [])]
+      const words = [...n.name, ...(n.years ? [n.years] : [])]
       words.forEach((text, i) => {
         const years = i >= n.name.length
-        shapes.push({ kind: 'text', x: n.x, y: baseline(n.y + R + 8 + LINE * i, LINE, years ? 11 : 13), text, size: years ? 11 : 13, weight: years ? 400 : 500, ink: n.likely ? 'line' : years || n.unknown ? 'muted' : 'text', align: 'middle' })
+        shapes.push({ kind: 'text', x: n.x, y: baseline(n.y + R + 8 + LINE * i, LINE, years ? 11 : 13), text, size: years ? 11 : 13, weight: years ? 400 : 500, ink: years || n.unknown ? 'muted' : 'text', align: 'middle' })
       })
-      if (empty) {
+      if (n.unknown) {
         shapes.push({ kind: 'circle', x: n.x, y: n.y, r: R - 1 })
-        if (n.likely) shapes.push({ kind: 'path', d: `M${n.x - 8} ${n.y}H${n.x + 8}M${n.x} ${n.y - 8}V${n.y + 8}`, width: 2 })
-        else shapes.push({ kind: 'text', x: n.x, y: n.y + 7, text: '?', size: 20, weight: 600, ink: 'muted', align: 'middle' })
+        shapes.push({ kind: 'text', x: n.x, y: n.y + 7, text: '?', size: 20, weight: 600, ink: 'muted', align: 'middle' })
         parts.push({ role: 'decor', shapes })
         continue
       }
