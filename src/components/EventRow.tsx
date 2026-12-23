@@ -50,7 +50,7 @@ export function EventRow({ event, roles, people, parts }: { event: EventInfo; ro
     <button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', open && 'bg-primary/5')} aria-current={open || undefined} onClick={() => select({ kind: 'event', id: event.id })}>
       <DateTile event={event} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{event.title}</span>
+        <span className="block text-sm font-medium wrap-anywhere">{event.title}</span>
         {lines.map((l) => (
           <span key={l} className="block truncate text-xs text-muted-foreground">
             {l}
@@ -84,14 +84,15 @@ export function SpecialDayRow({ day }: { day: SpecialDay }) {
   const [a, b] = day.who
   const open = b ? selection.kind === 'pair' && pairKey(selection.a, selection.b) === pairKey(a, b) : selection.kind === 'things' && selection.ids.length === 1 && selection.ids[0] === a
   return (
-    <button className={cn('flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50', open && 'bg-primary/5')} aria-current={open || undefined} onClick={() => select(b ? { kind: 'pair', a, b } : { kind: 'things', ids: [a] })}>
+    <button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', open && 'bg-primary/5')} aria-current={open || undefined} onClick={() => select(b ? { kind: 'pair', a, b } : { kind: 'things', ids: [a] })}>
       <DateTile event={day} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{day.title}</span>
+        <span className="block text-sm font-medium wrap-anywhere">{day.title}</span>
         <span className="block truncate text-xs text-muted-foreground">{day.what}</span>
         <span className="block truncate text-xs text-muted-foreground">{whenText(day)}</span>
       </span>
-      <span className="flex shrink-0 -space-x-2.5">
+      {/* in the middle beside the day, also when the name takes several lines */}
+      <span className="flex h-11 shrink-0 items-center -space-x-2.5">
         {day.who.map((id) => (
           <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-background" />
         ))}
