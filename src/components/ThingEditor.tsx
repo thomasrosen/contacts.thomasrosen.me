@@ -204,7 +204,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
     if (kindOf(getThing(doc, other)) !== KIND.person) continue
     byOther.set(other, [...(byOther.get(other) ?? []), l])
   }
-  // like Experience: newest connection first (ongoing on top), undated ones after, then by name
+  // newest connection first (ongoing on top), undated ones after, then by name
   const others = [...byOther.entries()]
     .map(([other, links]) => ({ other, links: sortByPeriod(links), name: displayName(getThing(doc, other)) }))
     // in an organisation, who leads it comes first

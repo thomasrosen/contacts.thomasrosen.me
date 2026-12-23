@@ -93,6 +93,8 @@ Zwischen den Terminen stehen die **besonderen Tage** (`src/model/specialDays.ts`
 
 Eine **Abteilung** ist eine Organisation mit der Art „Abteilung“ (`orgKind: department`), die zu einer anderen gehört. Personen haben eine Rolle in der Abteilung, nicht zueinander. Unterorganisationen und Abteilungen stehen in einer gemeinsamen Gruppe; was von beidem es ist, stellt man bei der Verbindung oder bei der Organisation unter „Art“ ein. Bekommt eine Organisation ein Datum „Aufgelöst“, fragt die App, ob die noch laufenden Rollen dort am selben Tag enden sollen; Verbindungen zu anderen Organisationen bleiben.
 
+In der Liste „Experience“ einer Person (`src/components/Experience.tsx`, Modell in `src/model/experience.ts`) steht oben, was zuletzt angefangen hat. Unterorganisationen und Abteilungen stehen mit eigenem Bild und Namen als Zeitstrahl unter der Organisation darüber, sobald die Person mit mindestens zwei davon verbunden ist; in der oberen muss sie selbst nicht sein. Die Gruppe steht dort, wo ihr neuester Eintrag stünde. Ist nur das Ende bekannt, zählt das Ende, ganz ohne Jahr steht es unten.
+
 Einstellungen → Aufräumen → „Organisationen“ (`src/components/OrgCleanup.tsx`, `src/model/orgCleanup.ts`): unklare Verbindungen zwischen Organisationen genauer machen (gehört zu, in welche Richtung, oder gehört zusammen mit), doppelte Verbindungen entfernen (auch „Berlin gehört zu Europa“, wenn das schon über Deutschland gilt) und Organisationen mit gleichem Namen zusammenführen (Rechtsform, Groß-/Kleinschreibung und Punkte zählen nicht).
 
 ## Generationen
