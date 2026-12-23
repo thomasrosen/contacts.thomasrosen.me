@@ -23,6 +23,7 @@ export function placeOf(parts: ReturnType<typeof partsOf>): { target: GeoTarget;
 /** Where a place is: the spot set for it, else what the map knows about its address. `target`: the map to load for it. */
 export function placeSpot(p: Pick<PlaceInfo, 'geo' | 'parts'>): { center?: LngLat; kind: GeoKind; target: GeoTarget | null } {
   if (p.geo) return { center: p.geo, kind: 'house', target: spotTarget(p.geo) }
+  if (!hasParts(p.parts)) return { kind: 'house', target: null }
   const at = placeOf(p.parts)
   if (at) return { center: at.entry.center, kind: at.entry.kind, target: at.target }
   return { kind: 'house', target: PLACE_FACETS.map((f) => targetOf(f, p.parts)).find((t) => !!t) ?? null }

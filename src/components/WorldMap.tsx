@@ -17,16 +17,16 @@ import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/o
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { targetOf } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
-import { onMapCamera, takeMapCamera } from './mapCamera'
+import { onMapCamera, onPlacing, takeMapCamera } from './mapCamera'
 import { useUi } from '@/state/ui'
 import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
+import { MapLayersMenu } from './MapLayersMenu'
 import { globeLight } from './globeLight'
 import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData } from './mapStyle'
 import { placesLayer, type PlaceSpotFeature } from './placesLayer'
-import { PlacesMenu } from './PlacesMenu'
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -112,8 +112,9 @@ export default function WorldMap() {
   const [progress, setProgress] = useState<GeoProgress>({ done: 0, total: 0, failed: 0 })
   useEffect(() => onGeoProgress(setProgress), [])
 
+  const mapShow = useUi((x) => x.mapShow)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const ids = useMemo(() => filteredIds(doc, filter, { map: true }), [doc, version, filter])
+  const ids = useMemo(() => [...filteredIds(doc, filter, { map: true })].filter((id) => (kindOf(getThing(doc, id)) === 'org' ? mapShow.orgs : mapShow.people)), [doc, version, filter, mapShow])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const { places, unplaced } = useMemo(() => peoplePlaces(doc, ids), [doc, ids, version, geoVersion])
   const placesRef = useRef<MapPlace[]>(places)
@@ -141,6 +142,7 @@ export default function WorldMap() {
   const layerRef = useRef<ReturnType<typeof placesLayer> | null>(null)
   // adding one: the next tap on the map says where
   const [placing, setPlacing] = useState(false)
+  useEffect(() => onPlacing(() => setPlacing(true)), [])
   const placingRef = useRef(false)
   placingRef.current = placing
   const selectRef = useRef(select)
@@ -324,10 +326,10 @@ export default function WorldMap() {
   useEffect(() => {
     if (ready) layerRef.current?.set(spots)
   }, [spots, ready])
+
   useEffect(() => {
     if (!placing) return
-    const map = mapRef.current
-    const el = map?.getCanvasContainer()
+    const el = mapRef.current?.getCanvasContainer()
     el?.classList.add('is-placing')
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPlacing(false)
     window.addEventListener('keydown', onKey)
@@ -348,9 +350,10 @@ export default function WorldMap() {
   const zoomBy = (d: number) => mapRef.current?.easeTo({ zoom: (mapRef.current?.getZoom() ?? 2) + d, duration: 250 })
   const showAll = () => {
     const map = mapRef.current
-    if (!map || !places.length) return map?.easeTo({ zoom: 1.6, bearing: 0 })
-    const b = new maplibregl.LngLatBounds(places[0].entry.center, places[0].entry.center)
-    for (const p of places) b.extend(p.entry.center)
+    const all = [...places.map((p) => p.entry.center), ...spots.map((s) => s.at)]
+    if (!map || !all.length) return map?.easeTo({ zoom: 1.6, bearing: 0 })
+    const b = new maplibregl.LngLatBounds(all[0], all[0])
+    for (const at of all) b.extend(at)
     map.fitBounds(b, { padding: 80, maxZoom: 12, duration: 1000 })
   }
 
@@ -397,7 +400,7 @@ export default function WorldMap() {
         >
           {locState === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />}
         </Button>
-        <PlacesMenu onAdd={() => setPlacing(true)} className="size-(--ctl) rounded-full hover:bg-sidebar-accent" />
+        <MapLayersMenu className="size-(--ctl) rounded-full hover:bg-sidebar-accent" />
         <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
           <Users />
         </Button>

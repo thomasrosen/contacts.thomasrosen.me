@@ -260,9 +260,9 @@ async function fetchHouse(t: GeoTarget, around: boolean): Promise<GeoEntry> {
   return buildEntry(t, raw, { center: [lon, lat], around, osm: osmId(h), name })
 }
 
-/** Around a bare position: buildings, streets and paths, water and green. */
-async function fetchSpot(t: GeoTarget, [lon, lat]: LngLat): Promise<GeoEntry> {
-  const near = (m: number) => `(around:${m},${lat},${lon})`
+/** Around a bare position: buildings, streets and paths, water and green; `around`: further out. */
+async function fetchSpot(t: GeoTarget, [lon, lat]: LngLat, around: boolean): Promise<GeoEntry> {
+  const near = (m: number) => `(around:${around ? m * 2 : m},${lat},${lon})`
   const q =
     `[out:json][timeout:25];way[building]${near(130)};out tags geom;out count;` +
     `way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|footway|path|cycleway)$"]${near(250)};out tags geom;out count;` +
@@ -275,7 +275,7 @@ async function fetchSpot(t: GeoTarget, [lon, lat]: LngLat): Promise<GeoEntry> {
     ...overpassAreas(buildings, 'building').filter((b) => ringArea(b.g[0]) < 50_000),
     ...overpassLines(streets, 'street', roadClass),
   ]
-  return buildEntry(t, raw, { center: [lon, lat], around: true })
+  return buildEntry(t, raw, { center: [lon, lat], around })
 }
 
 const osmId = (h: NominatimHit) => (h.osm_type && h.osm_id ? `${h.osm_type[0].toUpperCase()}${h.osm_id}` : undefined)
@@ -283,7 +283,7 @@ const osmId = (h: NominatimHit) => (h.osm_type && h.osm_id ? `${h.osm_type[0].to
 /** Fetches one place (no queue, no retries). */
 export async function fetchPlace(t: GeoTarget, around: boolean): Promise<GeoEntry> {
   const spot = spotCenter(t)
-  if (spot) return fetchSpot(t, spot)
+  if (spot) return fetchSpot(t, spot, around)
   switch (t.kind) {
     case 'country':
       return fetchCountry(t)
