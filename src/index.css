@@ -339,6 +339,10 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   }
 }
 
+/* the next tap on the big map says where a new place is */
+.maplibregl-canvas-container.is-placing { cursor: crosshair; }
+.is-placing .map-pin { pointer-events: none; }
+
 /* the pin of a place on its own small map (SpotMap.tsx): the point is at the spot */
 .place-pin {
   display: flex;

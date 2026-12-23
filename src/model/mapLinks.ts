@@ -1,6 +1,8 @@
 import { addressLines, areaParts, facetLabel, hasParts, linesToText, type AddressParts, type AdrFacet } from './address'
 import { PLACE_FACETS, targetOf, type GeoKind } from './geoData'
 import { placeOf } from './geoPeople'
+import { val } from './ops'
+import type { PlaceInfo } from './places'
 
 /** A place to look up in a map service: as text and, if the app knows it exactly, as a spot. */
 export type MapQuery = { text: string; spot?: { lat: number; lon: number; zoom: number } }
@@ -29,6 +31,14 @@ export function addressQuery(name: string, parts: AddressParts): MapQuery | null
   const area = postal.street?.trim() ? undefined : areaParts(postal)[0]?.value
   const text = [title, area, address].filter(Boolean).join(', ')
   return text ? { text, spot: title ? undefined : spotOf(postal) } : null
+}
+
+/** A place: its name with the address, or only its position when it has none. */
+export function placeQuery(p: PlaceInfo): MapQuery | null {
+  const spot = p.geo ? { lat: p.geo[1], lon: p.geo[0], zoom: ZOOM.house } : spotOf(p.parts)
+  const name = val(p.t, 'name').trim()
+  if (hasParts(p.parts)) return { text: [name, linesToText(addressLines(p.parts))].filter(Boolean).join(', '), spot }
+  return p.geo ? { text: `${p.geo[1]},${p.geo[0]}`, spot } : name ? { text: name } : null
 }
 
 /** A part of an address: a street, a part of town, a town … */

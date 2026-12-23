@@ -1,4 +1,4 @@
-import { Loader2, Move, Plus, Trash2, Undo2, X } from 'lucide-react'
+import { ExternalLink, Loader2, Move, Plus, Trash2, Undo2, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -9,6 +9,7 @@ import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
 import { isLoadingPlace, loadPlaces, onGeoProgress } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
+import { MAP_SERVICES, placeQuery } from '@/model/mapLinks'
 import { addProp, getThing, propsOf, removeProp, setProp, setVal, softDeleteThing, val, whoName } from '@/model/ops'
 import { addPlaceCategory, entryPeriod, formatGeo, parseGeo, personLabels, placeAddress, placeEmoji, placeInfo, placesAt, placesByCategory, placeVisitors, type PlaceCategoryEntry, type PlaceInfo } from '@/model/places'
 import { KIND, type YThing } from '@/model/schema'
@@ -18,6 +19,8 @@ import { AddressRow, DateRow } from './AddressRow'
 import { NotesGroup } from './EventEditor'
 import { fmtTime } from './Fields'
 import { AddRow, fieldBox, Group } from './Grouped'
+import { MapLink } from './MapLinks'
+import { noCallout } from './PersonActions'
 import { PersonPicker } from './PersonPicker'
 import { CategoryPicker, EmojiTile, PlaceRow } from './PlaceParts'
 import { ListGroup } from './ThingEditor'
@@ -141,7 +144,7 @@ function PlaceSpot({ place }: { place: PlaceInfo }) {
   )
 }
 
-/** "50,73743, 7,09820" typed or pasted from another map; saved when the field is left. */
+/** "50.73743, 7.09820" typed or pasted from another map; saved when the field is left. */
 function GeoRow({ place }: { place: PlaceInfo }) {
   const { doc, user } = useApp()
   const saved = place.geo ? formatGeo(place.geo).replace(',', ', ') : ''
@@ -193,6 +196,7 @@ export function PlaceEditor({ id }: { id: string }) {
   const people = byPerson(placeVisitors(doc).get(id) ?? [])
   const neighbours = placesAt(doc, place.parts).filter((p) => p.id !== id)
   const sub = placeAddress(place) || (place.geo ? 'Ohne Adresse' : '')
+  const query = placeQuery(place)
   const inHouse = !!place.parts.street && !!place.parts.houseNumber && !!place.parts.locality
   const addPerson = (person: string) =>
     addProp(doc, user, getThing(doc, person)!, 'adr', { value: val(t, 'name').trim(), label: personLabels(doc).find((l) => l.type === 'visit')?.label, extra: { ...place.parts } })
@@ -202,6 +206,11 @@ export function PlaceEditor({ id }: { id: string }) {
         <EmojiTile emoji={placeEmoji(place)} size={80} className="bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10" />
         <h2 className="mt-2 text-2xl font-semibold tracking-tight">{place.name}</h2>
         {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
+        {query && (
+          <MapLink query={query} className={cn('flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10', noCallout)}>
+            <ExternalLink className="size-3.5" /> {MAP_SERVICES[0].name}
+          </MapLink>
+        )}
         <div className="mt-3 flex max-w-full flex-wrap items-start justify-center gap-2">
           {place.categories.map((c) => (
             <CategoryBadge key={c.propId} thing={t} entry={c} />

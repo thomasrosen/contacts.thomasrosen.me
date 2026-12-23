@@ -3,7 +3,7 @@ import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import type { Point } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { Download, Loader2, LocateFixed, Minus, Plus, Users } from 'lucide-react'
+import { Download, Loader2, LocateFixed, Minus, Plus, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -11,7 +11,8 @@ import { useDocVersion } from '@/hooks/useY'
 import { filteredIds } from '@/model/filter'
 import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
-import { peoplePlaces, type MapPlace } from '@/model/geoPeople'
+import { peoplePlaces, placeSpot, type MapPlace } from '@/model/geoPeople'
+import { createPlace, livePlaces, placeEmoji, placeInfo } from '@/model/places'
 import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { targetOf } from '@/model/geoData'
@@ -24,6 +25,8 @@ import { PersonContextMenu, pointOf } from './PersonActions'
 import { globeLight } from './globeLight'
 import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData } from './mapStyle'
+import { placesLayer, type PlaceSpotFeature } from './placesLayer'
+import { PlacesMenu } from './PlacesMenu'
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -97,7 +100,7 @@ const unique = (s: string) => [...new Set(String(s ?? '').split(',').filter(Bool
  * clicking a group zooms in, clicking a place opens who is there.
  */
 export default function WorldMap() {
-  const { doc, filter, select, selection, compact, picked, listOpen } = useApp()
+  const { doc, user, filter, select, selection, compact, picked, listOpen } = useApp()
   const version = useDocVersion(doc, { debounceMs: 800 })
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -115,6 +118,34 @@ export default function WorldMap() {
   const { places, unplaced } = useMemo(() => peoplePlaces(doc, ids), [doc, ids, version, geoVersion])
   const placesRef = useRef<MapPlace[]>(places)
   placesRef.current = places
+
+  // the places (cafés, parks …): all, or those of the chosen categories
+  const mapPlaces = useUi((s) => s.mapPlaces)
+  const openPlace = selection.kind === 'place' ? selection.id : ''
+  const spots = useMemo(() => {
+    const { show, categories } = mapPlaces
+    const list = show ? livePlaces(doc).filter((p) => !categories.length || p.categories.some((c) => categories.includes(c.id))) : []
+    const open = openPlace && !list.some((p) => p.id === openPlace) ? getThing(doc, openPlace) : undefined
+    if (open && !open.get('deletedAt')) list.push(placeInfo(doc, openPlace, open))
+    // people at (nearly) the same spot, about 20 m
+    const cell = ([x, y]: [number, number]) => `${x.toFixed(4)},${y.toFixed(4)}`
+    const people = new Set(places.map((p) => cell(p.entry.center)))
+    return list.flatMap((p): PlaceSpotFeature[] => {
+      const at = placeSpot(p)
+      // only where it really is, not in the middle of its town
+      if (!at.center || at.kind !== 'house') return []
+      return [{ id: p.id, at: at.center, emoji: placeEmoji(p), name: p.name, selected: p.id === openPlace, past: p.categories.length > 0 && p.categories.every((c) => c.past), beside: people.has(cell(at.center)) }]
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, version, geoVersion, mapPlaces, openPlace, places])
+  const layerRef = useRef<ReturnType<typeof placesLayer> | null>(null)
+  // adding one: the next tap on the map says where
+  const [placing, setPlacing] = useState(false)
+  const placingRef = useRef(false)
+  placingRef.current = placing
+  const selectRef = useRef(select)
+  selectRef.current = select
+
   const selectedKey = selection.kind === 'adr' ? targetOf(selection.facet, selection.parts)?.key ?? null : null
   const selectedIds = selection.kind === 'things' ? selection.ids : []
   // pins of the open and of the chosen people are marked
@@ -221,7 +252,13 @@ export default function WorldMap() {
       })
       // invisible: only there so the grouped points can be read for the HTML markers
       map.addLayer({ id: 'people', type: 'circle', source: 'people', paint: { 'circle-radius': 1, 'circle-opacity': 0 } })
+      layerRef.current = placesLayer(map, (id) => !placingRef.current && selectRef.current({ kind: 'place', id }))
       setReady(true)
+    })
+    map.on('click', (e) => {
+      if (!placingRef.current) return
+      setPlacing(false)
+      selectRef.current({ kind: 'place', id: createPlace(doc, user, { geo: [e.lngLat.lng, e.lngLat.lat] }) })
     })
     map.on('moveend', () => {
       save()
@@ -241,6 +278,8 @@ export default function WorldMap() {
     return () => {
       locRef.current?.stop()
       locRef.current = null
+      layerRef.current?.stop()
+      layerRef.current = null
       offDark()
       offLight()
       ro.disconnect()
@@ -282,6 +321,22 @@ export default function WorldMap() {
     ;(map as unknown as { __sync: () => void }).__sync()
   }, [places, ready, selectedKey, markedIds.join(',')])
 
+  useEffect(() => {
+    if (ready) layerRef.current?.set(spots)
+  }, [spots, ready])
+  useEffect(() => {
+    if (!placing) return
+    const map = mapRef.current
+    const el = map?.getCanvasContainer()
+    el?.classList.add('is-placing')
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPlacing(false)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      el?.classList.remove('is-placing')
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [placing])
+
   // a small place map was tapped: look where it looked
   useEffect(() => {
     const map = mapRef.current
@@ -310,7 +365,11 @@ export default function WorldMap() {
       </div>
       <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
         <MainViewNav />
-        {progress.total > 0 ? (
+        {placing ? (
+          <button className={cn('flex items-center gap-2', floatPill)} onClick={() => setPlacing(false)} title="Abbrechen">
+            Auf die Stelle tippen <X />
+          </button>
+        ) : progress.total > 0 ? (
           <span className={cn('flex items-center gap-2', floatPill)}>
             <Loader2 className="size-4 animate-spin" /> Karte wird geladen … {progress.done}/{progress.total}
           </span>
@@ -338,6 +397,7 @@ export default function WorldMap() {
         >
           {locState === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />}
         </Button>
+        <PlacesMenu onAdd={() => setPlacing(true)} className="size-(--ctl) rounded-full hover:bg-sidebar-accent" />
         <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
           <Users />
         </Button>
