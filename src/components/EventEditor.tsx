@@ -1,7 +1,7 @@
 import { Mail, Search, Trash2, Undo2 } from 'lucide-react'
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
-import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isUpcoming, isWithin, joinWhen, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
+import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endDate, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isFullDate, isUpcoming, isWithin, joinWhen, momentOf, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
 import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, propValue, removeProp, setProp, setVal, val, whoName, setDate } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
@@ -25,36 +25,15 @@ const EventDay = lazy(() => import('./EventDay').then((m) => ({ default: m.Event
 
 const PLACE: FieldDef = { key: 'adr', label: 'Ort', input: 'text', labels: [], ownLabelsOnly: true, optionalLabel: true, placeholder: 'Straße, PLZ Ort' }
 
-/** The end that goes with a time of day: on the day it began, or in the night after it. */
-function endDate(start: { date: string; time?: EventTime }, time: EventTime) {
-  const next = !!start.time && time.h * 60 + time.min < start.time.h * 60 + start.time.min
-  return addDays(start.date, next ? 1 : 0)
-}
-
-/** A date of which only a part may be known, a time of day, and how exact it is. dayFor: the day a time typed on its own belongs to. `end`: something ends then. */
-function WhenInput({ value, approx, onValue, onApprox, withoutDay, dayFor, end }: { value: string; approx: string; onValue: (v: string) => void; onApprox: (v: string) => void; withoutDay: boolean; dayFor?: (t: EventTime) => string; end?: boolean }) {
-  const { date, time } = splitWhen(value)
-  // kept while the day is empty for a moment (it is being typed again)
-  const kept = useRef<EventTime | undefined>(undefined)
-  const setDate = (d: string) => {
-    if (time) kept.current = time
-    const next = joinWhen(d, time ?? kept.current)
-    if (splitWhen(next).time) kept.current = undefined
-    onValue(next)
-  }
+/** A date of which only a part may be known, a time of day, and how exact it is. Neither needs the other. dayFor: the day a time typed on its own belongs to. `end`: something ends then. */
+function WhenInput({ value, approx, onValue, onApprox, dayFor, end }: { value: string; approx: string; onValue: (v: string) => void; onApprox: (v: string) => void; dayFor?: (t: EventTime) => string; end?: boolean }) {
+  const { date, time } = splitWhen(value), timed = time?.h !== undefined
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-      <DateInput value={date} onChange={setDate} approx={approx} onApprox={time ? undefined : onApprox} approxUnsigned={end ? -1 : 1} />
+      <DateInput value={date} onChange={(d) => onValue(joinWhen(d, time))} approx={approx} onApprox={timed ? undefined : onApprox} approxUnsigned={end ? -1 : 1} />
       <span className="flex items-center gap-1">
-        <TimeInput
-          value={time}
-          disabled={withoutDay}
-          onChange={(t) => {
-            kept.current = undefined
-            onValue(joinWhen(t && dayFor && !date ? dayFor(t) : date, t))
-          }}
-        />
-        {time && <HoursApproxSelect value={approx} end={end} onChange={onApprox} />}
+        <TimeInput value={time} onChange={(t) => onValue(joinWhen(t && dayFor && !date ? dayFor(t) : date, t))} />
+        {timed && <HoursApproxSelect value={approx} end={end} onChange={onApprox} />}
       </span>
     </div>
   )
@@ -103,29 +82,30 @@ function WhenGroup({ event }: { event: EventInfo }) {
   const full = useRef<{ start: string; end: string } | null>(null)
   const setStart = (v: string) =>
     doc.transact(() => {
-      if (daysBetween(start.date, start.date) !== null) full.current = { start: start.date, end: event.end }
+      if (isFullDate(start.date)) full.current = { start: start.date, end: event.end }
       setDate(doc, user, t, 'start', v)
       // the end moves along
       const before = full.current?.end === event.end ? full.current.start : start.date
       const by = daysBetween(before, splitWhen(v).date)
       const end = splitWhen(event.end)
       if (by && end.date) setDate(doc, user, t, 'end', joinWhen(addDays(end.date, by), end.time))
+      // a time of day is on the day it begins, as far as that is known by now
+      else if (end.time && (!end.date || (!isFullDate(start.date) && end.date === start.date))) setDate(doc, user, t, 'end', joinWhen(endDate(splitWhen(v), end.time), end.time))
     })
   const setEnd = (v: string) => {
     const { date, time } = splitWhen(v)
-    // a time alone is enough: its day follows from the start, as long as no day further away was chosen
+    // when the time changes its day follows from the start, as long as no day further away was chosen
     const apart = daysBetween(start.date, date)
-    const follows = time && (!date || (date === splitWhen(event.end).date && (apart === 0 || apart === 1)))
+    const follows = time && date === splitWhen(event.end).date && (!date || apart === 0 || apart === 1)
     setDate(doc, user, t, 'end', follows ? joinWhen(endDate(start, time), time) : v)
   }
-  const day = daysBetween(start.date, start.date) !== null
   return (
     <Group title="Wann">
       <FixedDate label="Beginn">
-        <WhenInput value={event.start} approx={event.startApprox} onValue={setStart} onApprox={(v) => setApprox('start', v)} withoutDay={!day} />
+        <WhenInput value={event.start} approx={event.startApprox} onValue={setStart} onApprox={(v) => setApprox('start', v)} />
       </FixedDate>
       <FixedDate label="Ende">
-        <WhenInput value={event.end} approx={event.endApprox} onValue={setEnd} onApprox={(v) => setApprox('end', v)} withoutDay={!day && daysBetween(splitWhen(event.end).date, splitWhen(event.end).date) === null} dayFor={(t) => endDate(start, t)} end />
+        <WhenInput value={event.end} approx={event.endApprox} onValue={setEnd} onApprox={(v) => setApprox('end', v)} dayFor={(t) => endDate(start, t)} end />
       </FixedDate>
       {endsBeforeStart(event) && <p className="px-3 py-2 text-sm text-amber-700 dark:text-amber-400">Das Ende liegt vor dem Beginn.</p>}
       {val(t, 'rrule') && <p className="px-3 py-2 text-sm text-muted-foreground">Wiederholt sich im Kalender auf dem iPhone. Hier steht nur das erste Datum.</p>}
@@ -309,7 +289,7 @@ export function EventEditor({ id }: { id: string }) {
       </Group>
       {main && <MainEventGroup event={event} main={main} />}
       <WhenGroup key={id} event={event} />
-      {splitWhen(event.start).time && (
+      {momentOf(event.start) && (
         <Suspense>
           <EventDay event={event} />
         </Suspense>

@@ -119,15 +119,16 @@ export function HoursApproxSelect({ value: stored, end, onChange }: { value: str
   return <ApproxMenu before={earlier} after={later} steps={HOUR_STEPS} end={end} short={short} texts={APPROX_TEXTS} hint="Die echte Uhrzeit kann früher oder später liegen." label="Genau, oder ungefähr?" onChange={(earlier, later) => onChange(hoursString({ earlier, later }))} />
 }
 
-/** A time of day: hours and minutes as small fields like the parts of a date; without hours there is none. */
-export function TimeInput({ value, onChange, disabled }: { value?: EventTime; onChange: (t: EventTime | undefined) => void; disabled?: boolean }) {
+/** A time of day: hour and minute as small fields like the parts of a date, each may stay empty. */
+export function TimeInput({ value, onChange }: { value?: EventTime; onChange: (t: EventTime | undefined) => void }) {
   const part = (max: number) => (t: string) => (!t ? undefined : Number(t) <= max ? Number(t) : null)
   const width = 'w-[calc(2ch+1rem)]'
+  const set = (t: EventTime) => onChange(t.h === undefined && t.min === undefined ? undefined : t)
   return (
-    <fieldset className="flex min-w-0 items-center gap-x-0.5 disabled:opacity-40" disabled={disabled} title={disabled ? 'Erst den Tag eintragen' : undefined}>
-      <DatePart value={value?.h} digits={2} parse={part(23)} onChange={(h) => onChange(h === undefined ? undefined : { h, min: value?.min ?? 0 })} placeholder="hh" title="Stunde (kann leer bleiben)" className={width} />
+    <fieldset className="flex min-w-0 items-center gap-x-0.5">
+      <DatePart value={value?.h} digits={2} parse={part(23)} onChange={(h) => set({ ...value, h })} placeholder="hh" title="Stunde (kann leer bleiben)" className={width} />
       <span className="text-muted-foreground/60">:</span>
-      <DatePart value={value?.min} digits={2} parse={part(59)} onChange={(min) => value && onChange({ ...value, min: min ?? 0 })} placeholder="mm" title="Minute" className={width} />
+      <DatePart value={value?.min} digits={2} parse={part(59)} onChange={(min) => set({ ...value, min })} placeholder="mm" title="Minute (kann leer bleiben)" className={width} />
     </fieldset>
   )
 }

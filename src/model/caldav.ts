@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { addressText, commentKey, countryCodeOf, hasParts, partsOf, splitStreet, ADR_PART_KEYS, type AddressParts } from './address'
 import { esc, foldLine } from './carddav'
-import { addDays, addToEvent, daysBetween, eventOf, eventPeople, eventsAbove, joinWhen, removeFromEvent, splitWhen, type EventInfo } from './events'
+import { addDays, addToEvent, daysBetween, endOf, eventOf, eventPeople, eventsAbove, joinWhen, momentOf, removeFromEvent, splitWhen, type EventInfo } from './events'
 import { addProp, createThing, DATE_LABELS, displayName, getThing, kindOf, propsOf, propValue, removeProp, resolveWho, setDate, setProp, setVal, val } from './ops'
 import { getRoots, KIND, type YThing } from './schema'
 
@@ -116,7 +116,7 @@ export type EventData = CalEvent & {
 const isDay = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && addDays(date, 0) === date
 const minutes = (s: string) => {
   const { date, time } = splitWhen(s)
-  return daysBetween('1970-01-01', date)! * 1440 + (time ? time.h * 60 + time.min : 0)
+  return daysBetween('1970-01-01', date)! * 1440 + (time?.h ?? 0) * 60 + (time?.min ?? 0)
 }
 const later = (s: string, by: number) => {
   const at = minutes(s) + by, ofDay = ((at % 1440) + 1440) % 1440
@@ -124,14 +124,15 @@ const later = (s: string, by: number) => {
 }
 
 function timesOf(e: EventInfo): Pick<EventData, 'allDay' | 'start' | 'end' | 'endIs'> | null {
-  const s = splitWhen(e.start), n = splitWhen(e.end)
+  // an hour without its minute is on the hour there, a minute without its hour can't be shown
+  const from = momentOf(e.start), to = momentOf(endOf(e)), s = splitWhen(from || splitWhen(e.start).date), n = splitWhen(to || splitWhen(e.end).date)
   if (!isDay(s.date)) return null
   const until = isDay(n.date) && n.date >= s.date ? n.date : ''
   if (!s.time) return { allDay: true, start: s.date, end: until || s.date, endIs: until ? (n.time ? 'day' : 'given') : 'none' }
   const start = joinWhen(s.date, s.time)
   const open = { allDay: false, start, end: later(start, OPEN_MINUTES), endIs: 'none' as const }
   if (!until) return open
-  if (n.time) return e.end >= start ? { allDay: false, start, end: joinWhen(until, n.time), endIs: 'given' } : open
+  if (n.time) return to >= start ? { allDay: false, start, end: joinWhen(until, n.time), endIs: 'given' } : open
   return { allDay: false, start, end: `${until}T${DAY_END}`, endIs: 'day' }
 }
 
@@ -470,6 +471,14 @@ function readPlace(location: string, picked?: Line): Place {
 
 // ------------------------------------------------------------------ difference → document
 
+/** What the calendar can't show of a time (that its minute or hour is open) stays as long as nothing else was entered there. */
+function keepOpen(current: string, next: string) {
+  const { time } = splitWhen(current), n = splitWhen(next)
+  if (!time || !n.date) return next
+  const same = n.time ? time.min === undefined && time.h === n.time.h && n.time.min === 0 : time.h === undefined
+  return same ? joinWhen(n.date, time) : next
+}
+
 /** The new end when the times changed on the device. Moving an event keeps an end that is open or only known by its day. */
 function endAfter(current: string, endIs: EventData['endIs'], base: CalEvent, next: CalEvent) {
   const asRead = next.allDay && next.end === next.start ? '' : next.end
@@ -477,7 +486,7 @@ function endAfter(current: string, endIs: EventData['endIs'], base: CalEvent, ne
   const { date, time } = splitWhen(current)
   if (minutes(next.end) - minutes(next.start) === minutes(base.end) - minutes(base.start)) {
     if (endIs === 'given') return next.start === base.start ? current : next.end
-    return date ? joinWhen(addDays(date, daysBetween(splitWhen(base.start).date, splitWhen(next.start).date) ?? 0), time) : ''
+    return date ? joinWhen(addDays(date, daysBetween(splitWhen(base.start).date, splitWhen(next.start).date) ?? 0), time) : current
   }
   if (endIs === 'day') {
     if (next.end === base.end) return current
@@ -503,9 +512,9 @@ function applyChanges(doc: Y.Doc, user: string, id: string, mails: Mails, base: 
       setDate(doc, user, t, 'start', now.start)
       if (!now.allDay || now.end !== now.start) setDate(doc, user, t, 'end', now.end)
     } else if (now.start !== was.start || now.end !== was.end) {
-      const end = eventOf(id, t).end
-      if (now.start !== was.start) setDate(doc, user, t, 'start', now.start)
-      const to = endAfter(end, data.endIs, was, now)
+      const { start, end } = eventOf(id, t)
+      if (now.start !== was.start) setDate(doc, user, t, 'start', keepOpen(start, now.start))
+      const to = keepOpen(end, endAfter(end, data.endIs, was, now))
       if (to !== end) setDate(doc, user, t, 'end', to)
     }
     if (now.rrule !== (was?.rrule ?? '')) {
