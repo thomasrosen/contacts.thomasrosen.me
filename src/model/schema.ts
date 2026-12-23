@@ -41,7 +41,7 @@ import * as Y from 'yjs'
  * labels of people's addresses (kind 'addressLabel'); see places.ts.
  */
 
-export const SCHEMA_VERSION = 12
+export const SCHEMA_VERSION = 13
 
 export type YThing = Y.Map<unknown>
 export type YProp = Y.Map<unknown>

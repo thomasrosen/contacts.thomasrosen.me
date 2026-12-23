@@ -1,12 +1,10 @@
-import { Bookmark, Check, ChevronDown, MapPin, Plus, Settings2 } from 'lucide-react'
+import { Check, MapPin, Plus, Settings2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
-import { getThing, kindOf, resolveWho, val } from '@/model/ops'
-import { createOrgCategory, entryPeriod, labelKey, orgCategories, partsText, passingLabels, placeTitle, toggleOwn, type AddressEntry, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
-import { KIND } from '@/model/schema'
+import { getThing, val } from '@/model/ops'
+import { createOrgCategory, entryPeriod, labelKey, orgCategories, partsText, placeTitle, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
 import { cn } from '@/lib/utils'
-import { Button } from './ui/button'
 import { Input } from './ui/input'
 
 /** An emoji as large as an avatar; a pin while there is none. */
@@ -94,37 +92,6 @@ export function CategoryPicker({ exclude, onPick, className, children }: { exclu
         <DropdownMenuItem onClick={() => openPlaceCategories()}>
           <Settings2 /> Kategorien verwalten…
         </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/**
- * Your own list: puts this place or organisation among your addresses ("Visited", "Mag ich", "Want
- * to go") or takes it out again. `here`: the addresses that mean it, anybody's.
- */
-export function RememberMenu({ here, link }: { here: AddressEntry[]; link: () => Record<string, string> }) {
-  const { doc, user } = useApp()
-  const me = getThing(doc, resolveWho(doc, user))
-  if (kindOf(me) !== KIND.person) return null
-  const labels = passingLabels(doc)
-  const mine = (key: string) => here.filter((e) => e.t === me && labelKey(String(e.prop.get('label') ?? '')) === key)
-  const had = labels.filter((l) => mine(l.key).length)
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button size="sm" variant="secondary" className="max-w-full rounded-full bg-background shadow-xs" />}>
-        {had.length ? <span>{had.map((l) => l.emoji).join(' ')}</span> : <Bookmark />}
-        <span className="truncate">{had.length ? had.map((l) => l.label).join(', ') : 'Merken'}</span>
-        <ChevronDown className="opacity-60" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="center">
-        {labels.map((l) => (
-          <DropdownMenuItem key={l.key} role="menuitemcheckbox" aria-checked={had.includes(l)} closeOnClick={false} onClick={() => toggleOwn(doc, user, me!, l.label, mine(l.key), link())}>
-            <span className="w-5 text-center text-base leading-none">{l.emoji}</span>
-            <span className="flex-1">{l.label}</span>
-            {had.includes(l) && <Check />}
-          </DropdownMenuItem>
-        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )

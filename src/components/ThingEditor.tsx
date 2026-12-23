@@ -49,6 +49,7 @@ import {
   type Link,
   dateVal,
 } from '@/model/ops'
+import { addAddress, addressesByOrg, labelChoices, linkToOrg } from '@/model/places'
 import { addToOrg, isLead, orgSubInfo } from '@/model/orgTree'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
@@ -68,7 +69,8 @@ import { EventsGroup } from './EventRow'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
-import { OrgCategoriesRow, OrgVisitors } from './OrgCategories'
+import { byPerson, PersonRow } from './AddressPeople'
+import { OrgCategoriesRow } from './OrgCategories'
 import { OrgDetails } from './OrgDetails'
 import { DissolvedRoles, OrgLinksGroup, ParentMemberships } from './OrgStructure'
 import { OwnDates } from './OwnDates'
@@ -167,9 +169,12 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
     // in an organisation, who leads it comes first
     .sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
   const isOrg = kindOf(thing) === KIND.org
+  // who has the organisation among their addresses: was there, lived there, would like to go
+  const visitors = isOrg ? byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => kindOf(e.t) === KIND.person)) : []
+  const count = new Set([...others.map((o) => o.other), ...visitors.map((ms) => ms[0].id)]).size
   const connect = (other: string) => (isOrg ? addToOrg(doc, user, other, id) : addDefaultLink(doc, user, id, other))
   return (
-    <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${others.length})`}>
+    <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${count})`}>
       {!isOrg && <TreeRow id={id} />}
       {others.map(({ other, links, name }) => {
         const ot = getThing(doc, other)
@@ -205,15 +210,22 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
           </div>
         )
       })}
+      {visitors.map((ms) => (
+        <PersonRow key={`address-${ms[0].id}`} matches={ms} where={false} onOpen={() => clickThing(ms[0].id, false)} />
+      ))}
       <PersonPicker
         label={isOrg ? 'Person hinzufügen' : 'Verbindung hinzufügen'}
         exclude={[id]}
         kinds={[KIND.person]}
-        onPick={(other) => {
+        // connected (works there, a member), or it is one of the person's addresses; work is a connection here
+        choices={isOrg ? [{ value: '', label: 'Verbindung', emoji: '🔗' }, ...labelChoices(doc).filter((l) => l.type !== 'work')] : undefined}
+        onPick={(other, label) => {
+          if (label) return addAddress(doc, user, other, linkToOrg(doc, id), label)
           connect(other)
           select({ kind: 'pair', a: id, b: other })
         }}
-        onCreate={(name) => {
+        onCreate={(name, label) => {
+          if (label) return addAddress(doc, user, createThing(doc, user, KIND.person, splitFullName(name)), linkToOrg(doc, id), label)
           // straight into the full editor of the new person, already connected; the banner there
           // sets the kind of connection and leads back here
           const other = createThing(doc, user, KIND.person, splitFullName(name))
@@ -355,7 +367,7 @@ export function ThingEditor({ id }: { id: string }) {
         {photoUpload.error && <p className="text-xs text-destructive">{photoUpload.error}</p>}
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
-        {isOrg && <OrgCategoriesRow id={id} thing={t} />}
+        {isOrg && <OrgCategoriesRow thing={t} />}
         <div className="mt-3 flex gap-1 sm:gap-2">
           <ActionButton icon={<Download className="size-4" />} label="vCard" onClick={() => download(`${fileSafe(name)}.vcf`, exportVCards(doc, [id]), 'text/vcard')} />
           {!deleted && <ActionButton icon={<Upload className="size-4" />} label="Import" onClick={() => vcfRef.current?.click()} />}
@@ -474,7 +486,6 @@ export function ThingEditor({ id }: { id: string }) {
       {isOrg && <OrgLinksGroup id={id} adding={addingLoose === id} onAdded={() => setAddingLoose(null)} />}
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       <ConnectionsGroup id={id} thing={t} />
-      {isOrg && <OrgVisitors id={id} />}
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />
 
       <p className="px-6 text-center text-xs text-muted-foreground">
