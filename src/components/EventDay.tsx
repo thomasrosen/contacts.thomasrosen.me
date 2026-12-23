@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '@/context'
-import { eventPlace, eventsOnDay, parseHours, splitWhen, type EventInfo } from '@/model/events'
+import { endOf, eventPlace, eventsOnDay, momentOf, parseHours, splitWhen, type EventInfo } from '@/model/events'
 import { CalendarContext, type CalendarState } from './calendar/calendar-context'
 import { DayExcerpt } from './calendar/day-excerpt'
 import { I18nContext } from './calendar/lib/i18n'
@@ -18,12 +18,13 @@ const hoursOff = (approx: string) => {
   return { before: earlier * HOUR, after: later * HOUR }
 }
 
-/** An event as the calendar components know it; only for those with a time of day. */
+/** An event as the calendar components know it; only for those with a full date and at least the hour. */
 function occurrenceOf(e: EventInfo): Occurrence {
-  const start = minutesFrom(e.start), end = splitWhen(e.end).time ? Math.max(start + 5, minutesFrom(e.end)) : undefined
+  const from = momentOf(e.start), to = momentOf(endOf(e))
+  const start = minutesFrom(from), end = to ? Math.max(start + 5, minutesFrom(to)) : undefined
   return {
     key: e.id,
-    event: { id: e.id, calendar: '', title: e.title, start: e.start, end: end ? e.end : undefined, place: eventPlace(e.t) ? { name: eventPlace(e.t) } : undefined },
+    event: { id: e.id, calendar: '', title: e.title, start: from, end: end ? to : undefined, place: eventPlace(e.t) ? { name: eventPlace(e.t) } : undefined },
     color: COLOR,
     allDay: false,
     recurring: false,

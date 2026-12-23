@@ -8,8 +8,10 @@ import { fold } from './text'
 /*
  * Events: something that took place (or will), with who organised it and who was there.
  *
- * - start / end: its dates "Beginn" and "Ende" (props `date` like on people, see DATE_LABELS in ops.ts). A date of which only a part may be known ("2015", "2015-12", "2015-12-05"); a full
- *   one may carry the time of day ("2015-12-05T22:00"), as the clocks showed it at the place.
+ * - start / end: its dates "Beginn" and "Ende" (props `date` like on people, see DATE_LABELS in ops.ts). A date of which only a part may be known ("2015", "2015-12", "2015-12-05"); it
+ *   may carry the time of day ("2015-12-05T22:00"), as the clocks showed it at the place, however much
+ *   of the date is known ("--12-05T22:00", or only "T22:00"). Hour and minute may be known on their own
+ *   too ("T22", "TXX:30"). Only a full date with at least the hour is a moment.
  * - `approx` on them: as for every date in years or months (see period.ts); once a time is given in
  *   hours instead, "+2h/-1h".
  * - `partOf` (the id of another event) makes it a part of that one ("Einlass", a concert of a festival).
@@ -24,18 +26,26 @@ import { fold } from './text'
 
 // ---------------------------------------------------------------- when
 
-export type EventTime = { h: number; min: number }
+/** At least one of the two is known. */
+export type EventTime = { h?: number; min?: number }
 export type When = Partial<PartialDate> & { time?: EventTime }
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** "2015-12-05T22:00" → its date ("2015-12-05") and time. */
+/** "2015-12-05T22:00" → its date ("2015-12-05") and time; "T22:00" → no date ('') and the time. */
 export function splitWhen(s: string): { date: string; time?: EventTime } {
-  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(s.trim())
-  return m ? { date: m[1], time: { h: Number(m[2]), min: Number(m[3]) } } : { date: s.trim() }
+  const m = /^([^T]*)T(\d{2}|XX)(?::(\d{2}))?/.exec(s.trim())
+  return m ? { date: m[1], time: { h: m[2] === 'XX' ? undefined : Number(m[2]), min: m[3] ? Number(m[3]) : undefined } } : { date: s.trim() }
 }
-/** The stored form; a time only counts with a full date. */
-export const joinWhen = (date: string, time?: EventTime) => (time && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T${pad(time.h)}:${pad(time.min)}` : date)
+/** The stored form; no part needs another one. */
+export function joinWhen(date: string, time: EventTime = {}) {
+  const { h, min } = time
+  if (h === undefined && min === undefined) return date
+  return `${date}T${h === undefined ? 'XX' : pad(h)}${min === undefined ? '' : `:${pad(min)}`}`
+}
+/** Whether one time of day is before the other, as far as that is known. */
+const isBefore = (a: EventTime | undefined, b: EventTime | undefined) =>
+  a?.h !== undefined && b?.h !== undefined && (a.h < b.h || (a.h === b.h && a.min !== undefined && b.min !== undefined && a.min < b.min))
 
 const parseWhen = (s: string): (PartialDate & { time?: EventTime }) | null => {
   const { date, time } = splitWhen(s)
@@ -70,6 +80,24 @@ export const daysBetween = (a: string, b: string) => {
   return x === null || y === null ? null : y - x
 }
 
+/** Whether day, month and year are known. */
+export const isFullDate = (date: string) => dayNumber(date) !== null
+
+/** The date of an end of which only the time is given: on the day it began, or in the night after it. */
+export function endDate(start: { date: string; time?: EventTime }, time: EventTime) {
+  return addDays(start.date, isBefore(time, start.time) ? 1 : 0)
+}
+/** A stored date and time as a moment ("2015-12-05T22:00"), on the hour while the minute is not known; '' when it is none. */
+export function momentOf(s: string): string {
+  const { date, time } = splitWhen(s)
+  return time?.h !== undefined && isFullDate(date) ? joinWhen(date, { h: time.h, min: time.min ?? 0 }) : ''
+}
+/** The end as stored, with the date that follows from the start if only its time is given. */
+export function endOf(e: Dated): string {
+  const { date, time } = splitWhen(e.end)
+  return time && !date ? joinWhen(endDate(splitWhen(e.start), time), time) : e.end
+}
+
 /** Something of the date is known, but not its year. */
 const yearless = (s: string) => {
   const p = knownParts(splitWhen(s).date)
@@ -81,9 +109,9 @@ function span(s: string): [Date, Date] | null {
   const p = parseWhen(s)
   if (!p) return null
   const { y, m, d, time } = p
-  if (time) {
-    const at = new Date(y, m! - 1, d, time.h, time.min)
-    return [at, at]
+  if (time?.h !== undefined && d) {
+    const at = (h: number, min: number) => new Date(y, m! - 1, d, h, min)
+    return time.min === undefined ? [at(time.h, 0), at(time.h + 1, 0)] : [at(time.h, time.min), at(time.h, time.min)]
   }
   return [new Date(y, (m ?? 1) - 1, d ?? 1), d ? new Date(y, m! - 1, d + 1) : new Date(y, m ?? 12, 1)]
 }
@@ -96,7 +124,7 @@ export const startsAt = (e: Dated) => (span(e.start) ?? span(e.end))?.[0].getTim
 
 /** Still to come, or going on. Without a known day only once all of the time it can mean lies ahead. */
 export function isUpcoming(e: EventInfo, now = new Date()) {
-  const start = span(e.start), end = span(e.end)
+  const start = span(e.start), end = span(endOf(e))
   if (!start) return !!end && end[0] > now
   if (start[0] > now) return true
   const day = parseWhen(e.start)!
@@ -109,7 +137,8 @@ export function isUpcoming(e: EventInfo, now = new Date()) {
 const WEEKDAYS = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.']
 export const weekday = (p: Partial<PartialDate>) => (p.y && p.m && p.d ? WEEKDAYS[new Date(p.y, p.m - 1, p.d).getDay()] : '')
 
-const clock = (t: EventTime) => `${t.h}:${pad(t.min)}`
+/** "22:05", "22" without the minute, "?:05" without the hour */
+const clock = (t: EventTime) => (t.min === undefined ? String(t.h) : `${t.h ?? '?'}:${pad(t.min)}`)
 /** "22:00", or with its hours "22:00 (−1/+2 Std.)"; `unit` (" Uhr") follows the time itself */
 function timeText(t: EventTime, approx: Approx, unit = '') {
   if (!isApprox(approx)) return clock(t) + unit
@@ -119,37 +148,40 @@ function timeText(t: EventTime, approx: Approx, unit = '') {
 
 function dateText(s: string, approx: string, withYear = true) {
   const { date, time } = splitWhen(s), p = parseDateParts(date)
-  const text = formatApproxDate(p, time ? EXACT : parseApprox(approx))
+  const text = formatApproxDate(p, time?.h !== undefined ? EXACT : parseApprox(approx))
   const day = weekday(p)
   return `${day ? `${day} ` : ''}${withYear ? text : text.replace(/ \d{4}$/, '')}`
 }
 
+/** All that is known of a stored date and time; null when it is nothing. */
+function knownWhen(s: string): (Partial<PartialDate> & { time?: EventTime }) | null {
+  const { date, time } = splitWhen(s), p = knownParts(date)
+  return p || time ? { ...p, time } : null
+}
+
 /**
  * When it is in words: "Di. 22. Dez. 2026 · 9:00–10:00 Uhr"; a night counts to the day it began
- * ("Fr. 18. Dez. 2026 · 22:00–5:00 Uhr"); over several days "Fr. 18. Dez. – So. 20. Dez. 2026".
+ * ("Fr. 18. Dez. 2026 · 22:00–5:00 Uhr"); over several days "Fr. 18. Dez. – So. 20. Dez. 2026";
+ * without a date "22:00–5:00 Uhr".
  */
 export function whenText(e: Dated): string {
-  const parts = (iso: string) => {
-    const { date, time } = splitWhen(iso), p = knownParts(date)
-    return p && { ...p, time }
-  }
-  const s = parts(e.start), n = parts(e.end)
+  const s = knownWhen(e.start), n = knownWhen(e.end)
   if (!s && !n) return ''
   const one = (iso: string, approx: string, withYear = true) => {
     const { time } = splitWhen(iso)
-    return dateText(iso, approx, withYear) + (time ? `, ${timeText(time, parseHours(approx), ' Uhr')}` : '')
+    return [dateText(iso, approx, withYear), time && timeText(time, parseHours(approx), ' Uhr')].filter(Boolean).join(', ')
   }
   if (!s) return `bis ${one(e.end, e.endApprox)}`
-  const days = n ? daysBetween(splitWhen(e.start).date, splitWhen(e.end).date) : null
-  const night = days === 1 && !!s.time && !!n?.time && n.time.h < 12 && n.time.h * 60 + n.time.min < s.time.h * 60 + s.time.min
-  if (!n || days === 0 || night) {
-    const from = s.time && timeText(s.time, parseHours(e.startApprox), n?.time ? '' : ' Uhr'), to = n?.time && timeText(n.time, parseHours(e.endApprox), ' Uhr')
-    const times = from && to ? `${from}–${to}` : from || (to ? `bis ${to}` : '')
+  const from = splitWhen(e.start).date, to = splitWhen(e.end).date
+  const days = daysBetween(from, to)
+  const night = days === 1 && (n?.time?.h ?? 12) < 12 && isBefore(n?.time, s.time)
+  if (!to || from === to || night) {
+    const first = s.time && timeText(s.time, parseHours(e.startApprox), n?.time ? '' : ' Uhr'), last = n?.time && timeText(n.time, parseHours(e.endApprox), ' Uhr')
+    const times = first && last ? `${first}–${last}` : first || (last ? `bis ${last}` : '')
     return [dateText(e.start, e.startApprox), times].filter(Boolean).join(' · ')
   }
-  if (splitWhen(e.start).date === splitWhen(e.end).date) return one(e.start, e.startApprox)
   // the year once when both have the same one
-  return `${one(e.start, e.startApprox, s.y !== n.y || !s.m || !n.m)} – ${one(e.end, e.endApprox)}`
+  return `${one(e.start, e.startApprox, s.y !== n?.y || !s.m || !n?.m)} – ${one(e.end, e.endApprox)}`
 }
 
 /** Begins on a later day than today (a month or year that has begun does not lie ahead). */
@@ -231,8 +263,8 @@ export const liveEvents = (doc: Y.Doc) => liveThings(doc, KIND.event).map(([id, 
 
 /** Events with a time of day that take place on this day ("2026-12-22"), at least in part. */
 export function eventsOnDay(doc: Y.Doc, date: string): EventInfo[] {
-  const timed = memoDoc(doc, 'timedEvents', { keys: ['date', 'title'] }, () => liveEvents(doc).filter((e) => splitWhen(e.start).time))
-  return timed.filter((e) => splitWhen(e.start).date <= date && (splitWhen(e.end).date || splitWhen(e.start).date) >= date)
+  const timed = memoDoc(doc, 'timedEvents', { keys: ['date', 'title'] }, () => liveEvents(doc).filter((e) => momentOf(e.start)))
+  return timed.filter((e) => splitWhen(e.start).date <= date && (splitWhen(endOf(e)).date || splitWhen(e.start).date) >= date)
 }
 
 /** The month an event stands under: "Dezember 2026", only "2015" when the month is not known. */
@@ -319,7 +351,7 @@ export function isWithin(e: EventInfo, main: EventInfo) {
   if (!from || !to) return false
   const day = (d: Date, add = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime()
   // a date without a time already ends where the next one begins
-  const until = to[0] < to[1] ? to[1].getTime() : day(to[1], 1)
+  const until = to[1].getTime() - to[0].getTime() > DAY / 2 ? to[1].getTime() : day(to[1], 1)
   return at >= day(from[0]) && at < until
 }
 
@@ -330,19 +362,27 @@ export type PartsOfDay = { date: string; title: string; parts: { event: EventInf
 /**
  * Parts as a timetable: day by day, each with its time of day and in `more` what that leaves out
  * ("±1 Std. · bis 0:30 Uhr"). The year is only named when it is another one than that of the main event.
+ * A part with only a time of day is on the day the main event begins.
  */
 export function partsByDay(parts: EventInfo[], main: EventInfo): PartsOfDay[] {
   const days = new Map<string, PartsOfDay>()
-  const year = parseWhen(main.start)?.y
-  for (const event of parts) {
-    const { date, time } = splitWhen(event.start), end = parseWhen(event.end)
+  const year = parseWhen(main.start)?.y, mainDate = splitWhen(main.start).date
+  const minute = (s: string) => {
+    const { time } = splitWhen(s)
+    return time?.h === undefined ? -1 : time.h * 60 + (time.min ?? 0)
+  }
+  const dated = parts
+    .map((e) => (e.start.startsWith('T') ? { ...e, start: mainDate + e.start } : e))
+    .sort((a, b) => (startsAt(a) ?? 0) - (startsAt(b) ?? 0) || (splitWhen(a.start).date === splitWhen(b.start).date ? minute(a.start) - minute(b.start) : 0))
+  for (const event of dated) {
+    const { date, time } = splitWhen(event.start), end = knownWhen(event.end), endsOn = splitWhen(event.end).date
     if (!days.has(date)) {
       const p = knownParts(date)
       days.set(date, { date, title: p ? dateText(event.start, event.startApprox, p.y !== year || !p.m) : 'Ohne Datum', parts: [] })
     }
-    const apart = daysBetween(date, splitWhen(event.end).date)
+    const apart = daysBetween(date, endsOn)
     // the end right after midnight still belongs to the evening
-    const sameNight = apart === 0 || (apart === 1 && !!time && !!end?.time && end.time.h < 12 && end.time.h < time.h)
+    const sameNight = !endsOn || endsOn === date || (apart === 1 && (end?.time?.h ?? 12) < 12 && isBefore(end?.time, time))
     const until = !end ? '' : !sameNight ? dateText(event.end, event.endApprox, end.y !== year || !end.m) : end.time ? timeText(end.time, parseHours(event.endApprox), ' Uhr') : ''
     const approx = time ? timeText(time, parseHours(event.startApprox)).slice(clock(time).length).trim().replace(/^\(|\)$/g, '') : ''
     days.get(date)!.parts.push({ event, time: time ? clock(time) : '', more: [approx, until && `bis ${until}`].filter(Boolean).join(' · ') })
