@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { breakLines, FONT_FAMILY } from '@/lib/textWidth'
 import { parseBirthday } from './dashboard'
-import { datingName, guessKin, parentIn } from './kinship'
+import { datingName, guessKin, knownKin, parentIn } from './kinship'
 import { isApprox } from './period'
 import { categoryOf, collator, displayName, getThing, kindOf, linkApprox, linkEnded, liveLinks, memoDoc, pairKey, propsOf, propValue, val, type Link, dateVal } from './ops'
 import { GENERATION_KEYS, isBornIn, namedGenerations } from './generations'
@@ -69,6 +69,7 @@ function kinOf(doc: Y.Doc): Kin {
         parents.push({ parent, child, assumed: false })
       } else if (type === 'sibling') siblings.push([l.from, l.to])
       else if (type === 'relative') {
+        if (knownKin(doc, l.from, l.to)) continue // the tree shows how already
         // a vague "related": a parent or sibling, if birth years and names say so
         const g = guessKin(doc, l.from, l.to)
         if (g?.kind === 'parent') {
