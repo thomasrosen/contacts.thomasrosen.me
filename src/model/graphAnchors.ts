@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { countryName, partsOf } from './address'
-import { GENERATIONS, parseBirthday } from './dashboard'
+import { parseBirthday } from './dashboard'
+import { isBornIn, namedGenerations } from './generations'
 import { languageLabel } from './languages'
 import { kindOf, orgLinksOf, propsOf, propValue, val, dateVal } from './ops'
 import { getRoots, KIND } from './schema'
@@ -106,8 +107,7 @@ export function traitAnchors(doc: Y.Doc, visible: Set<string>, enabled: Iterable
     if (year > 1800) {
       const decade = Math.floor(year / 10) * 10
       add('decade', String(decade), `${decade}er`, id)
-      const gen = GENERATIONS.find((g) => year >= g.from && year <= g.to)
-      if (gen) add('generation', gen.key, gen.label, id)
+      for (const g of namedGenerations(doc)) if (isBornIn(g, year)) add('generation', g.id, g.label, id)
     }
     for (const [, p] of propsOf(t, 'lang')) {
       const code = propValue(p).trim()

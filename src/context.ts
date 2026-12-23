@@ -48,6 +48,7 @@ export type AppCtx = {
   openCategories: () => void
   openSocialServices: () => void
   openRoles: () => void
+  openGenerations: () => void
   /** forget who you are and pick again */
   switchUser: () => void
   /** narrow screens: panels cover the whole window */

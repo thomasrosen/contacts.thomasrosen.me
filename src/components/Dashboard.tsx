@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { facetParts, type AdrFacet } from '@/model/address'
 import { computeDashboard, type Bucket, type PlaceBucket, type LanguageBucket } from '@/model/dashboard'
@@ -391,19 +392,19 @@ function GenerationRow({ label, from, to, count, names }: { label: string; from:
 }
 
 function GenerationsCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
+  const { openGenerations } = useApp()
   return (
     <Card title="Beliebteste Vornamen" meta={`${people(d.withYear)} mit Geburtsjahr`}>
       <ul className="divide-y divide-foreground/[0.07]">
         <GenerationRow label="Alle" from={0} count={d.persons} names={d.firstNames} />
         {/* newest first: that is where names change fastest */}
         {[...d.generations].reverse().map((g) => (
-          <GenerationRow key={g.key} label={g.label} from={g.from} to={g.key === 'beta' ? undefined : g.to} count={g.count} names={g.names} />
+          <GenerationRow key={g.id} label={g.label || 'Generation'} from={g.from ?? 0} to={g.to} count={g.count} names={g.names} />
         ))}
       </ul>
-      <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
-        Generationen nach Pew Research Center: Gen Z 1997–2012, Millennials 1981–1996, Gen X 1965–1980, Babyboomer 1946–1964, Silent 1928–1945, Greatest
-        1901–1927. Für Gen Beta (ab 2025) und Gen Alpha (2013–2024) gibt es keine offizielle Grenze, hier die übliche nach McCrindle.
-      </p>
+      <Button variant="secondary" size="sm" className="mt-4" onClick={openGenerations}>
+        Generationen verwalten…
+      </Button>
     </Card>
   )
 }

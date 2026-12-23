@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { writeCategoryFields, needsCategoryFields } from './categoryFields'
 import { convertLegacyOrgs, needsLegacyOrgConversion } from './legacyOrgs'
+import { ensureDefaultGenerations, needsDefaultGenerations } from './generations'
 import { convertLeadRoles, convertRoleTypes, needsLeadRoles, needsRoleTypes } from './leadRoles'
 import { ensureDefaults, ensureLegacyUsers, migrate, needsDefaults, needsLegacyUsers, needsMigration } from './migrate'
 import { ensureDefaultServices, needsDefaultServices } from './profileServices'
@@ -42,6 +43,8 @@ export const MIGRATIONS: Migration[] = [
   // like the default categories: Wikipedia and Wikidata among the profile templates
   { id: 'default-services', since: '2026-12-22', needs: needsDefaultServices, run: ensureDefaultServices },
   { id: 'lead-roles', since: '2026-12-22', needs: needsLeadRoles, run: convertLeadRoles },
+  // like the default categories: names for years of birth
+  { id: 'default-generations', since: '2026-12-23', needs: needsDefaultGenerations, run: ensureDefaultGenerations },
   { id: 'role-types', since: '2026-12-22', needs: needsRoleTypes, run: convertRoleTypes },
 ]
 

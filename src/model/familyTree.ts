@@ -4,6 +4,7 @@ import { parseBirthday } from './dashboard'
 import { guessKin, parentIn } from './kinship'
 import { isApprox } from './period'
 import { categoryOf, collator, displayName, getThing, kindOf, linkApprox, linkEnded, liveLinks, memoDoc, pairKey, propsOf, propValue, val, type Link, dateVal } from './ops'
+import { GENERATION_KEYS, isBornIn, namedGenerations } from './generations'
 import type { Relative } from './relatives'
 import { KIND } from './schema'
 import { arrange, generationsOf, memberX, PLACE, UnionFind, type ArrangeInput, type Arrangement, type Net } from './treeArrange'
@@ -19,8 +20,8 @@ import { arrange, generationsOf, memberX, PLACE, UnionFind, type ArrangeInput, t
  * are orthogonal with rounded corners and never lie on each other unless they belong together.
  */
 
-/** likely: people who are probably there but not entered; step: lines to step-parents. Both on unless switched off. */
-export type TreeOptions = { past: boolean; dates: boolean; likely?: boolean; step?: boolean }
+/** likely: people who are probably there but not entered; step: lines to step-parents; fade: whoever isn't close to the chosen person steps back. All three on unless switched off. */
+export type TreeOptions = { past: boolean; dates: boolean; likely?: boolean; step?: boolean; fade?: boolean }
 export const DEFAULT_TREE_OPTIONS: TreeOptions = { past: false, dates: false }
 
 /** likely: a parent and the other one nobody has entered */
@@ -225,8 +226,8 @@ export type TreeText = { id: string; x: number; y: number; text: string; sub?: s
 /** "0" for the newest generation, "−1" for the one before it. */
 export const generationName = (gen: number) => (gen ? `−${gen}` : '0')
 
-/** gen: how many generations above the newest one (null: only likely people) */
-export type TreeRow = { y: number; gen: number | null }
+/** gen: how many generations above the newest one (null: only likely people); years: first and last known year of birth; names: what people born then are called */
+export type TreeRow = { y: number; gen: number | null; years?: [number, number]; names: string[] }
 export type TreeLayout = {
   family: Family
   nodes: Map<string, TreeNode>
@@ -258,7 +259,7 @@ const treeKey = (family: Family, opts: TreeOptions) => `${family.id}:${family.me
 
 /** The tree of a family (memoised per family and options). */
 export function treeLayout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
-  return memoDoc(doc, `tree:${treeKey(family, opts)}`, { ...DEPS, keys: [...DEPS.keys, ...NAME_KEYS] }, () => layout(doc, family, opts))
+  return memoDoc(doc, `tree:${treeKey(family, opts)}`, { ...DEPS, keys: [...DEPS.keys, ...NAME_KEYS, ...GENERATION_KEYS] }, () => layout(doc, family, opts))
 }
 
 const shownOf = (doc: Y.Doc, family: Family, opts: TreeOptions) => memoDoc(doc, `treeShown:${treeKey(family, opts)}`, DEPS, () => whoIsShown(doc, family, opts))
@@ -816,7 +817,11 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     paths,
     texts,
     links: { parents: parentEdges.map((e) => [e.parent, e.child]), couples: couples.map((c) => [c.a, c.b]), others: extras.map((e) => [e.a, e.b]) },
-    rows: rowYs.map((y, r) => ({ y, gen: r < oldest || r > newest ? null : newest - r })),
+    rows: rowYs.map((y, r) => {
+      if (r < oldest || r > newest) return { y, gen: null, names: [] }
+      const born = ids.filter((id) => row(id) === r).flatMap((id) => birthYearOf(doc, id) ?? [])
+      return { y, gen: newest - r, years: born.length ? [Math.min(...born), Math.max(...born)] : undefined, names: namedGenerations(doc).filter((g) => g.label && born.some((b) => isBornIn(g, b))).map((g) => g.label) }
+    }),
     width: Math.max(...ids.map(xOf)) + PLACE.SLOT / 2,
     height: rowYs[rowCount - 1] + rowRoom[rowCount - 1] + 40,
   }

@@ -1,5 +1,6 @@
 import type * as Y from 'yjs'
 import { countryName, partsOf, type AddressParts } from './address'
+import { isBornIn, namedGenerations } from './generations'
 import { KIND, type YProp } from './schema'
 import { languageLabel, LEVEL_FIELD } from './languages'
 import { collator, displayName, liveThings, propsOf, propValue, val } from './ops'
@@ -13,21 +14,6 @@ import { collator, displayName, liveThings, propsOf, propValue, val } from './op
 export type Bucket = { key: string; label: string; ids: string[] }
 export type PlaceBucket = Bucket & { parts: AddressParts }
 export type LanguageBucket = Bucket & { tag: string; custom: string; native: string[] }
-
-/**
- * Generations as the Pew Research Center defines them (Greatest to Gen Z, 2019). Pew names no
- * end for Gen Alpha; 2013–2024 is the common reading (McCrindle and others start Gen Beta 2025).
- */
-export const GENERATIONS = [
-  { key: 'greatest', label: 'Greatest Generation', from: 1901, to: 1927 },
-  { key: 'silent', label: 'Silent Generation', from: 1928, to: 1945 },
-  { key: 'boomer', label: 'Babyboomer', from: 1946, to: 1964 },
-  { key: 'x', label: 'Generation X', from: 1965, to: 1980 },
-  { key: 'millennial', label: 'Millennials (Gen Y)', from: 1981, to: 1996 },
-  { key: 'z', label: 'Generation Z', from: 1997, to: 2012 },
-  { key: 'alpha', label: 'Generation Alpha', from: 2013, to: 2024 },
-  { key: 'beta', label: 'Generation Beta', from: 2025, to: 2039 },
-] as const
 
 export const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
 /** Monday first, as calendars in Germany do. */
@@ -149,8 +135,8 @@ export function computeDashboard(doc: Y.Doc, ids?: Set<string>, today = new Date
     .sort((a, b) => a.days - b.days || collator.compare(a.name, b.name))
 
   // ---------------------------------------------------------------- first names by generation
-  const generations = GENERATIONS.map((g) => {
-    const people = born.filter((b) => b.y && b.y >= g.from && b.y <= g.to)
+  const generations = namedGenerations(doc).map((g) => {
+    const people = born.filter((b) => b.y && isBornIn(g, b.y))
     const firsts = new Map<string, Bucket>()
     for (const b of people) {
       const first = val(byId.get(b.id), 'givenName').trim().split(/[\s-]+/)[0]
