@@ -19,6 +19,10 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 
 Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Personen an einer Adresse) öffnet ihr Kontextmenü (shadcn/Base UI `ContextMenu`, `src/components/ui/context-menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail (`src/components/PersonActions.tsx`). Ein Tipp neben das Menü schließt es nur. Am Computer wählt auch Cmd/Shift-Klick aus. Die Auswahl bleibt beim Wechsel zwischen Liste, Graph und Karte erhalten und steht unten links („3 ausgewählt“, antippen: verbinden oder zusammenführen); unten rechts immer „Neue Person“ (Organisationen kommen über eine Person dazu).
 
+## Orte in Google Maps, Apple Karten, OpenStreetMap
+
+Der Link an einer Adresse (Personen, Organisationen, Termine) und auf der Seite eines Orts öffnet Google Maps; Rechtsklick oder langes Drücken auf Link, Adresse oder kleine Karte zeigt alle drei und „Kopieren“ (`src/components/MapLinks.tsx`). Die Links baut `src/model/mapLinks.ts`: mit Hausnummer wird nach der reinen Postanschrift gesucht, ohne nach Name oder Stadtteil und Ort. OpenStreetMap bekommt eine Nadel, wenn die App die genaue Stelle kennt, sonst eine Suche.
+
 ## Ungefähre Daten
 
 Jedes Datum (Felder wie Geburtstag oder Todestag, Von und Bis bei Verbindungen und Adressen) wird mit derselben Komponente eingegeben (`src/components/DateInput.tsx`): Tag, Monat und Jahr sind einzelne kleine Felder nur für Ziffern in deutscher Reihenfolge (TT.MM.JJJJ, Tag und Monat mit führender Null: „04.03.1990“); jedes kann leer bleiben. Über dem Monatsfeld steht der Monat in drei Buchstaben („Mär“). Daneben öffnet ein Kalender-Symbol die Datumsauswahl des Browsers für ein genaues Datum. Gespeichert wird ISO 8601 bis zum letzten bekannten Teil („2023“, „2023-10“, „2023-10-04“), ohne Jahr wie in vCard („--10-04“, „--10“); Von und Bis brauchen ein Jahr. Daten ohne Tag oder Monat gehen nicht ans iPhone (das kennt nur ganze Daten oder Tag + Monat).
