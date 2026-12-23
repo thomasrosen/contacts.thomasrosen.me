@@ -11,7 +11,7 @@ import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { personColor, textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
-import { categoryOf, propsOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
+import { addressTypeOf, categoryOf, isPassing, propsOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { languageSpeakers } from '@/model/languagePeople'
@@ -314,7 +314,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     for (const id of nodeIds) {
       let lon = 0, lat = 0, k = 0
       for (const [, p] of propsOf(things.get(id), 'adr')) {
-        if (String(p.get('end') ?? '').trim()) continue
+        if (String(p.get('end') ?? '').trim() || isPassing(addressTypeOf(doc, p.get('label')))) continue
         const at = placeOf(partsOf(p))
         if (!at) continue
         lon += at.entry.center[0]

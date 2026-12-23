@@ -4,6 +4,7 @@ import { convertLegacyOrgs, needsLegacyOrgConversion } from './legacyOrgs'
 import { ensureDefaultGenerations, needsDefaultGenerations } from './generations'
 import { convertLeadRoles, convertRoleTypes, needsLeadRoles, needsRoleTypes } from './leadRoles'
 import { ensureDefaults, ensureLegacyUsers, migrate, needsDefaults, needsLegacyUsers, needsMigration } from './migrate'
+import { ensurePlaceCategories, needsPlaceCategories } from './places'
 import { ensureDefaultServices, needsDefaultServices } from './profileServices'
 import { getRoots, SCHEMA_VERSION } from './schema'
 import { convertUniformDates, needsUniformDates } from './uniformDates'
@@ -46,6 +47,8 @@ export const MIGRATIONS: Migration[] = [
   // like the default categories: names for years of birth
   { id: 'default-generations', since: '2026-12-23', needs: needsDefaultGenerations, run: ensureDefaultGenerations },
   { id: 'role-types', since: '2026-12-22', needs: needsRoleTypes, run: convertRoleTypes },
+  // like the default categories: categories of places, and what an address is to a person
+  { id: 'default-place-categories', since: '2026-12-23', needs: needsPlaceCategories, run: ensurePlaceCategories },
 ]
 
 /** Run every step that has work; `before` is called first for each of them (e.g. to take a backup). */

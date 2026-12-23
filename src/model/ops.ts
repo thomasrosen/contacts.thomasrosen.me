@@ -1,5 +1,5 @@
 import * as Y from 'yjs'
-import { countryName, extraOf, partsOf } from './address'
+import { addressLines, countryName, extraOf, linesToText, partsOf } from './address'
 import { mutedOf } from './colors'
 import { comparePeriods, parseApprox, parsePartialDate, periodSortKey, type PeriodApprox } from './period'
 import { looksLikeUrl, parseTemplate, readProfile, readUrl } from './profileTemplate'
@@ -335,6 +335,8 @@ function computeDisplayName(t: YThing): string {
   if (kind === KIND.category) return val(t, 'label') || 'Kategorie'
   if (kind === KIND.role) return val(t, 'label') || 'Rolle'
   if (kind === KIND.generation) return val(t, 'label') || 'Generation'
+  if (kind === KIND.placeCategory) return val(t, 'label').trim() || 'Kategorie ohne Namen'
+  if (kind === KIND.place) return val(t, 'name').trim() || linesToText(addressLines(partsOf(propsOf(t, 'adr')[0]?.[1])).slice(0, 1)) || 'Ort ohne Namen'
   if (kind === KIND.event) return val(t, 'title').trim() || 'Termin ohne Namen'
   if (kind === KIND.socialService) return val(t, 'label') || 'Online-Profil'
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
@@ -375,16 +377,44 @@ export function currentOrgName(doc: Y.Doc, id: string, t: YThing | undefined) {
 }
 
 /**
+ * What an address is to a person, whatever its label says: they live or work there, come from
+ * there, visited it or would like to go. Set for each label (kind 'placeCategory', see places.ts);
+ * labels nobody set up are guessed from the word, '' when that says nothing.
+ */
+export type AddressType = 'home' | 'work' | 'origin' | 'visit' | 'wish' | ''
+const GUESSED_TYPES: [AddressType, RegExp][] = [
+  ['work', /work|arbeit|büro|office/i],
+  ['origin', /born|grew|geboren|aufgewachsen|kindheit/i],
+  ['visit', /visit|went|besucht|urlaub/i],
+  ['wish', /want|wunsch|möchte/i],
+]
+export function addressTypeOf(doc: Y.Doc | null | undefined, label: unknown): AddressType {
+  const name = String(label ?? '').trim()
+  if (!name) return ''
+  const set =
+    doc &&
+    memoDoc(doc, 'addressTypes', { keys: ['label', 'addressType'] }, () => {
+      const out = new Map<string, AddressType>()
+      for (const [, t] of liveThings(doc, KIND.placeCategory)) if (val(t, 'about') === 'person' && val(t, 'addressType')) out.set(val(t, 'label').trim().toLowerCase(), val(t, 'addressType').replace('none', '') as AddressType)
+      return out
+    }).get(name.toLowerCase())
+  return set ?? GUESSED_TYPES.find(([, r]) => r.test(name))?.[0] ?? ''
+}
+/** They are or were only there for a while, or not yet: says nothing about where they live. */
+export const isPassing = (type: AddressType) => type === 'visit' || type === 'wish'
+
+/**
  * The place shown under a person: the town of the most current address. Ongoing addresses (no
  * end date) come first, the one moved to last on top; then undated ones, then ended ones (most
- * recent first). Birth places and where someone grew up only when there is nothing else.
+ * recent first). Birth places and where someone grew up only when there is nothing else, places
+ * they visited or would like to go to never.
  * Town = locality, else Stadtteil, else region, else country; old text-only addresses use their
  * last part without the postcode.
  */
 export function currentPlace(t: YThing | undefined) {
-  const past = (p: YProp) => /born|grew|geboren|aufgewachsen|kindheit/i.test(String(p.get('label') ?? ''))
+  const typeOf = (p: YProp) => addressTypeOf(t?.doc, p.get('label'))
   const str = (p: YProp, k: string) => String(p.get(k) ?? '').trim()
-  const tier = (p: YProp) => (past(p) ? 3 : str(p, 'end') ? 2 : str(p, 'start') ? 0 : 1)
+  const tier = (p: YProp) => (typeOf(p) === 'origin' ? 3 : str(p, 'end') ? 2 : str(p, 'start') ? 0 : 1)
   const placeOf = (p: YProp) => {
     const a = partsOf(p)
     const town = (a.locality || a.sublocality || a.cityDistrict || a.region || countryName(a.country) || '').trim()
@@ -393,6 +423,7 @@ export function currentPlace(t: YThing | undefined) {
     return text.includes(',') ? text.split(',').pop()!.replace(/\b\d{4,5}\b/g, '').trim() : ''
   }
   const best = propsOf(t, 'adr')
+    .filter(([, p]) => !isPassing(typeOf(p)))
     .map(([, p], i) => ({ p, i, tier: tier(p), key: periodSortKey(str(p, 'start'), str(p, 'end')), place: placeOf(p) }))
     .filter((x) => x.place)
     .sort((a, b) => a.tier - b.tier || comparePeriods(a.key, b.key) || a.i - b.i)[0]

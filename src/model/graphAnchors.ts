@@ -3,7 +3,7 @@ import { countryName, partsOf } from './address'
 import { parseBirthday } from './dashboard'
 import { isBornIn, namedGenerations } from './generations'
 import { languageLabel } from './languages'
-import { kindOf, orgLinksOf, propsOf, propValue, val, dateVal } from './ops'
+import { addressTypeOf, isPassing, kindOf, orgLinksOf, propsOf, propValue, val, dateVal } from './ops'
 import { getRoots, KIND } from './schema'
 
 /**
@@ -54,9 +54,6 @@ export const TRAITS = [
 export type TraitKey = (typeof TRAITS)[number]['key']
 export const ALL_TRAITS: TraitKey[] = TRAITS.map((t) => t.key)
 
-/** Born / grew up: where someone comes from, not where they live */
-const ORIGIN = /born|grew|geboren|aufgewachsen|kindheit/i
-
 export function traitAnchors(doc: Y.Doc, visible: Set<string>, enabled: Iterable<TraitKey>): GraphAnchor[] {
   const on = new Set(enabled)
   const weight = Object.fromEntries(TRAITS.map((t) => [t.key, t.weight])) as Record<TraitKey, number>
@@ -84,8 +81,10 @@ export function traitAnchors(doc: Y.Doc, visible: Set<string>, enabled: Iterable
     const orgText = val(t, 'org').trim()
     if (orgText) add('org', norm(orgText), orgText, id)
     for (const [, p] of propsOf(t, 'adr')) {
+      const type = addressTypeOf(doc, p.get('label'))
+      if (isPassing(type)) continue
       const a = partsOf(p)
-      const past = !!String(p.get('end') ?? '').trim() || ORIGIN.test(String(p.get('label') ?? ''))
+      const past = !!String(p.get('end') ?? '').trim() || type === 'origin'
       const cc = (a.country ?? '').toUpperCase()
       const town = a.locality?.trim() ?? ''
       const pc = a.postalCode?.trim() ?? ''
@@ -141,7 +140,7 @@ export function graphAnchors(doc: Y.Doc, visible: Set<string>): GraphAnchor[] {
     const orgText = val(t, 'org').trim()
     if (orgText) add('org:' + norm(orgText), orgText, ANCHOR_WEIGHT.org, id)
     for (const [, p] of propsOf(t, 'adr')) {
-      if (String(p.get('end') ?? '').trim()) continue
+      if (String(p.get('end') ?? '').trim() || isPassing(addressTypeOf(doc, p.get('label')))) continue
       const a = partsOf(p)
       const cc = (a.country ?? '').toUpperCase()
       const town = a.locality?.trim() ?? ''
