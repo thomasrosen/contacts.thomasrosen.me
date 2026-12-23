@@ -404,7 +404,7 @@ function Lines({ layout, pair, emphasis }: { layout: TreeLayout; pair: string[];
       // one opaque colour and width: where lines meet or lie on each other they read as one
       className={color ? undefined : cn('transition-[stroke] duration-300', near(p) ? 'stroke-(--tree-line)' : 'stroke-(--tree-line-far)')}
       stroke={color}
-      style={{ strokeWidth: color ? 'calc(var(--line) * 2)' : 'var(--line)' }}
+      style={{ strokeWidth: p.dot ? 'calc(var(--line) * 5)' : color ? 'calc(var(--line) * 2)' : 'var(--line)' }}
       strokeDasharray={DASH[p.style]}
       strokeLinecap="round"
       strokeLinejoin="round"

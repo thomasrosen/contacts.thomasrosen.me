@@ -19,6 +19,8 @@ export type ArrangeInput = {
   same: [string, string][]
   /** should be about the same generation and next to each other (past couples, dates, „verwandt“) */
   near: [string, string][]
+  /** three people who are all together: one of them stands above the other two */
+  trios?: string[][]
   /** a partner of a parent, and the child that isn't theirs: a line of its own */
   step?: { parent: string; child: string }[]
   /** birth years, only for the order of brothers and sisters */
@@ -26,7 +28,7 @@ export type ArrangeInput = {
 }
 
 /** Partners (and others who belong side by side), or the place where a line passes through a row. */
-export type Item = { row: number; members: string[]; net?: Net; x: number }
+export type Item = { row: number; members: string[]; net?: Net; x: number; /** relationships of three in it, by trioKey */ trios?: Set<string> }
 /** Lines from one place to several below: from parents to their children, or between two people of different rows. */
 export type Net = {
   id: string
@@ -235,13 +237,32 @@ export function generationsOf({ ids, parents, same, near }: ArrangeInput): Gener
 // ---------------------------------------------------------------- arranging
 
 const isLine = (i: Item) => !i.members.length
-const widthOf = (i: Item) => Math.max(0, i.members.length - 1) * STEP
+export const trioKey = (ids: string[]) => [...ids].sort().join('|')
+/** Where each member stands, in steps from the first. Of three who are together and side by side the middle one is raised, between the other two. */
+function slotsOf(i: Item): { at: number[]; raised: Set<string> } {
+  const at: number[] = [], raised = new Set<string>()
+  i.members.forEach((m, k) => {
+    const next = k ? at[k - 1] + (raised.has(i.members[k - 1]) ? 0.5 : 1) : 0
+    if (k && k + 1 < i.members.length && !raised.has(i.members[k - 1]) && i.trios!.has(trioKey(i.members.slice(k - 1, k + 2)))) {
+      raised.add(m)
+      at.push(next - 0.5)
+    } else at.push(next)
+  })
+  return { at, raised }
+}
+const slotOf = (i: Item, m: string) => {
+  const k = i.members.indexOf(m)
+  return i.trios ? (slotsOf(i).at[k] ?? 0) : k
+}
+export const raisedOf = (i: Item) => (i.trios ? slotsOf(i).raised : new Set<string>())
+const widthOf = (i: Item) => (i.trios ? slotsOf(i).at[i.members.length - 1] : Math.max(0, i.members.length - 1)) * STEP
 /** From the first person (or line) of `a` to that of `b`, its right neighbour, at least. */
-const stepOf = (a: Item, b: Item, family: boolean) =>
-  widthOf(a) + (isLine(a) ? (isLine(b) ? PLACE.LINE_GAP : PLACE.SLOT / 2 + PLACE.LINE_GAP) : isLine(b) ? PLACE.SLOT / 2 + PLACE.LINE_GAP : PLACE.SLOT + PLACE.BLOCK_GAP + (family ? 0 : PLACE.FAMILY_GAP))
+/** From the last of one to the first of the next. */
+const gapOf = (a: Item, b: Item, family: boolean) =>
+  (isLine(a) ? (isLine(b) ? PLACE.LINE_GAP : PLACE.SLOT / 2 + PLACE.LINE_GAP) : isLine(b) ? PLACE.SLOT / 2 + PLACE.LINE_GAP : PLACE.SLOT + PLACE.BLOCK_GAP + (family ? 0 : PLACE.FAMILY_GAP))
 
 /** Where a person of an item stands. */
-export const memberX = (i: Item, m: string) => i.x + Math.max(0, i.members.indexOf(m)) * STEP
+export const memberX = (i: Item, m: string) => i.x + Math.max(0, slotOf(i, m)) * STEP
 
 /** Cost of one crossing, in pixels of line. */
 const CROSSING = 400
@@ -250,7 +271,7 @@ const CROSSING = 400
  * `before`: where everyone stood, kept unless something clearly better is found.
  */
 export function arrange(input: ArrangeInput, before?: Map<string, number>): Arrangement {
-  const { ids, parents, same, near, born, step = [] } = input
+  const { ids, parents, same, near, born, step = [], trios = [] } = input
   const { rowOf, rows: rowCount, broken } = generationsOf(input)
   const place = new Map(ids.map((id, i) => [id, i]))
   const by = (a: string, b: string) => place.get(a)! - place.get(b)!
@@ -284,7 +305,8 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
       for (const o of [...(adj.get(x) ?? [])].sort((a, b) => degree(a) - degree(b) || by(a, b))) walk(o)
     }
     walk(start)
-    const item: Item = { row: row(id), members, x: 0 }
+    const own = trios.filter((t) => t.every((x) => group.has(x)))
+    const item: Item = { row: row(id), members, x: 0, trios: own.length ? new Set(own.map(trioKey)) : undefined }
     blocks.push(item)
     for (const m of members) itemOf.set(m, item)
   }
@@ -329,9 +351,9 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
     let d = of.get(b)
     if (d === undefined) {
       const fa = familiesOf.get(a), fb = familiesOf.get(b)
-      of.set(b, (d = stepOf(a, b, !!fa && !!fb && [...fa].some((n) => fb.has(n)))))
+      of.set(b, (d = gapOf(a, b, !!fa && !!fb && [...fa].some((n) => fb.has(n)))))
     }
-    return d
+    return widthOf(a) + d
   }
   for (const n of nets)
     for (let r = n.row + 1; r < Math.max(...n.children.map(row)); r++) n.via.set(r, { row: r, members: [], net: n, x: 0 })
@@ -399,6 +421,8 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
   const rowCost = (r: number) => {
     let cost = 0
     for (const it of rows[r]) if (it.members.length > 2) for (const [i, m] of it.members.entries()) for (const o of adj.get(m) ?? []) cost += Math.max(0, it.members.indexOf(o) - i - 1) * 1.5
+    // whoever has children without the other two shouldn't be the raised one: their line would run through the middle
+    for (const it of rows[r]) if (it.trios) for (const m of raisedOf(it)) for (const p of partsAt.get(it) ?? []) if (p.from === it && p.net.kin && p.fromIds.includes(m) && p.fromIds.length < 3) cost += 0.7
     return cost
   }
   const crossings = () => {
@@ -409,8 +433,8 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
   }
 
   // ------------------------------------------------ x for an order
-  const fromOffset = (p: Part) => (p.fromIds.length ? spread(p.fromIds.map((m) => p.from.members.indexOf(m) * STEP)) : 0)
-  const toOffset = (t: Part['to'][number]) => (t.id ? t.item.members.indexOf(t.id) * STEP : 0)
+  const fromOffset = (p: Part) => (p.fromIds.length ? spread(p.fromIds.map((m) => slotOf(p.from, m) * STEP)) : 0)
+  const toOffset = (t: Part['to'][number]) => (t.id ? slotOf(t.item, t.id) * STEP : 0)
   const spaceOut = () => {
     for (const items of rows) items.forEach((it, i) => i && (it.x = Math.max(it.x, items[i - 1].x + minStep(items[i - 1], it))))
   }

@@ -93,6 +93,8 @@ Vierte Ansicht neben Graph, Karte und Statistik (`src/components/FamilyTree.tsx`
 
 Ist eine Person offen oder ausgewählt, treten alle anderen etwas zurück, außer Eltern, Geschwistern, Kindern und Partnern; bei mehreren Ausgewählten bleibt der Weg zwischen ihnen stehen und wird blau (`src/model/treeWay.ts`).
 
+Sind drei Personen alle miteinander zusammen, stehen zwei nebeneinander und die dritte darüber in der Mitte; ihre Linien treffen sich in einem Punkt, gemeinsame Kinder hängen daran (`trios` in `familyTree.ts` und `treeArrange.ts`). Jede der drei Linien öffnet eine andere der drei Verbindungen. Weitere Partner stehen daneben; sind nur zwei der drei Paare eingetragen, stehen alle drei in einer Reihe.
+
 Ändert sich etwas, bewegen sich Personen und Linien an ihren neuen Platz (`src/components/useTreeMotion.ts`); die bisherige Reihenfolge bleibt, solange eine neue nicht deutlich besser ist, und die meisten bleiben auf dem Bildschirm stehen. Eltern, Geschwister, Partner und Kinder kommen per Rechtsklick oder langem Drücken auf eine Person dazu (`src/components/TreeAdd.tsx`, `src/model/relatives.ts`): eine neue Person oder jemand aus dem Adressbuch, die Verbindungen stehen dann schon. Im Menü steht, wie viele es schon gibt (aktuelle Partner; Geschwister mit mindestens einem gemeinsamen Elternteil); Grenzen gibt es keine, auch ein drittes Elternteil geht.
 
 Stiefeltern (auch Adoptiv- und Pflegeeltern) werden nie eingetragen: Wer mit einem Elternteil zusammen ist, ohne selbst als Elternteil eingetragen zu sein, bekommt eine gestrichelte Linie zum Kind.
