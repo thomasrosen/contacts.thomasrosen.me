@@ -26,7 +26,7 @@ const saveCamera = throttledSave('orgCamera')
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function OrgChart() {
-  const { doc, user, selection, clickThing, compact } = useApp()
+  const { doc, user, selection, picked, clickThing, compact } = useApp()
   useDocVersion(doc, { throttleMs: 300 })
   const anchor = useUi((u) => u.orgAnchor)
   const opts = useUi((u) => u.orgOptions)
@@ -77,7 +77,7 @@ export function OrgChart() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chartId, layout, size.w > 0, focusTick])
 
-  const selected = new Set(selection.kind === 'things' ? selection.ids : [])
+  const selected = new Set([...(selection.kind === 'things' ? selection.ids : []), ...picked])
   // every place where you are: your row, or the whole card where it isn't shown
   const mine = (layout ? [...layout.cards.values()] : []).flatMap((c) => {
     if (!c.node.people.some((p) => p.id === user)) return []

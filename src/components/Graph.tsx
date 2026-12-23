@@ -183,7 +183,7 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, provider, status, user, selection, clickThing, select, filter, setFilter, picked } = useApp()
+  const { doc, provider, status, user, selection, clickThing, clickGround, select, filter, setFilter, picked } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
@@ -1109,7 +1109,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       else if (d.id) {
         const [a, b] = d.id.split('|')
         select({ kind: 'pair', a, b })
-      }
+      } else clickGround()
       // a tap on the background leaves the sheet as it is (it closes with its X)
     }
   }

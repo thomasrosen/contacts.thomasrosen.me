@@ -146,7 +146,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
         {[a, b].map((pid, i) => (
           <Fragment key={pid}>
             {i === 1 && single && <SingleArrow l={single} a={a} b={b} aName={aName} bName={bName} />}
-            <button className="flex w-28 flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105 hover:bg-black/5 dark:hover:bg-white/10" title="Öffnen" onClick={() => clickThing(pid, false)}>
+            <button data-person-menu={pid} className="flex w-28 flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105 hover:bg-black/5 dark:hover:bg-white/10" title="Öffnen" onClick={() => clickThing(pid, false)}>
               <ThingAvatar thing={getThing(doc, pid)} size={64} />
               <span className="line-clamp-2 text-sm font-medium">{displayName(getThing(doc, pid))}</span>
             </button>
@@ -202,7 +202,7 @@ function PathInfo({ a, b }: { a: string; b: string }) {
               path.map((id, i) => (
                 <span key={id}>
                   {i > 0 && <span className="text-muted-foreground"> → </span>}
-                  <button className="font-medium hover:underline" onClick={() => clickThing(id, false)}>
+                  <button data-person-menu={id} className="font-medium hover:underline" onClick={() => clickThing(id, false)}>
                     {displayName(getThing(doc, id))}
                   </button>
                 </span>
@@ -286,7 +286,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
               const t = getThing(doc, id)
               const sub = kindOf(t) === KIND.org ? 'Organisation' : personSubInfo(doc, id, t)
               return (
-                <button key={id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => clickThing(id, false)}>
+                <button key={id} data-person-menu={id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => clickThing(id, false)}>
                   <ThingAvatar thing={t} size={36} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{displayName(t)}</span>

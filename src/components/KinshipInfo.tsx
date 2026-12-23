@@ -14,7 +14,7 @@ function Person({ id }: { id: string }) {
   const { doc, clickThing } = useApp()
   const t = getThing(doc, id)
   return (
-    <button className="font-medium hover:underline" onClick={() => clickThing(id, false)}>
+    <button data-person-menu={id} className="font-medium hover:underline" onClick={() => clickThing(id, false)}>
       {val(t, 'givenName') || displayName(t)}
     </button>
   )

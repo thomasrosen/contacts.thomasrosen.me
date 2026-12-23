@@ -25,7 +25,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { Ctx, useApp, type MainView, type Selection, type View } from '@/context'
-import { BottomBar } from '@/components/PersonActions'
+import { BottomBar, PersonMenus } from '@/components/PersonActions'
+import { MarkPicked } from '@/components/ThingAvatar'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { personColor, personColorLight } from '@/model/colors'
@@ -166,7 +167,12 @@ function EditorBody({ className }: { className?: string }) {
         )}
       >
         {selection.kind === 'things' && selection.ids.length === 1 && <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />}
-        {selection.kind === 'things' && selection.ids.length > 1 && <MultiPanel ids={selection.ids} />}
+        {selection.kind === 'things' && selection.ids.length > 1 && (
+          // everyone in it is chosen: rings would say nothing
+          <MarkPicked value={false}>
+            <MultiPanel ids={selection.ids} />
+          </MarkPicked>
+        )}
         {selection.kind === 'pair' && <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />}
         {selection.kind === 'event' && <EventEditor key={selection.id} id={selection.id} />}
         {selection.kind === 'adr' && <AddressPeople facet={selection.facet} parts={selection.parts} from={selection.from} />}
@@ -294,6 +300,10 @@ function WaitingForServer() {
     </div>
   )
 }
+
+/** What the last press was made with (a click doesn't say so everywhere). */
+let lastPointer = ''
+if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => (lastPointer = e.pointerType), true)
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
@@ -448,9 +458,19 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  /**
+   * With a mouse the choice ends with the next plain click, as in a file manager (it is made with
+   * Cmd/Shift click); with a finger it stays until it is ended on purpose.
+   */
+  const endPickByMouse = () => {
+    if (lastPointer === 'mouse' && useUi.getState().picked.length) setUi({ picked: [] })
+  }
   // Cmd/Ctrl/Shift click adds to the chosen people (starting with the one that is open) and shows them
   const clickThing = (id: string, additive: boolean) => {
-    if (!additive) return navigate({ kind: 'things', ids: [id] })
+    if (!additive) {
+      endPickByMouse()
+      return navigate({ kind: 'things', ids: [id] })
+    }
     const cur = currentSelection(useUi.getState().history)
     const picked = useUi.getState().picked
     const base = picked.length ? picked : cur.kind === 'things' ? cur.ids : []
@@ -515,6 +535,9 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     picked,
     togglePick,
     clearPicked: () => setPicked([]),
+    clickGround: () => {
+      if (lastPointer === 'mouse' && useUi.getState().picked.length) setPicked([])
+    },
   }), [doc, provider, status, user, accessKey, selection, history, sheetSnap, view, filter, compact, listOpen, mainView, picked])
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
@@ -596,6 +619,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               </div>
             )}
             <BottomBar />
+            <PersonMenus />
             {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
             {editing && !compact && (
               <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-lg duration-200 fade-in-0 slide-in-from-right-4">

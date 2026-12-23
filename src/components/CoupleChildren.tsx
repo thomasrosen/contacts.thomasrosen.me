@@ -24,7 +24,7 @@ export function CoupleChildren({ a, b }: { a: string; b: string }) {
       {shared.map((id) => {
         const sub = personSubInfo(doc, id, getThing(doc, id))
         return (
-          <button key={id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => clickThing(id, false)}>
+          <button key={id} data-person-menu={id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => clickThing(id, false)}>
             <ThingAvatar thing={getThing(doc, id)} size={36} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{displayName(getThing(doc, id))}</span>

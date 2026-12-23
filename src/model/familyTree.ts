@@ -206,9 +206,9 @@ export type Point = [number, number]
  * A line: corner points (`pts`, only level and upright pieces, drawn with round corners) or a
  * curve from a to b over the people between (`arc`: x and y of the start, height of the handles,
  * x and y of the end). `id` stays the same when the tree changes, so it can move there.
- * pairs: the connections it stands for (a click opens the first one).
+ * pairs: the connections it stands for (a click opens the first one); from, to: everyone at its ends.
  */
-export type TreePath = { id: string; pts?: Point[]; arc?: number[]; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string; pairs: [string, string][] }
+export type TreePath = { id: string; pts?: Point[]; arc?: number[]; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string; pairs: [string, string][]; from: string[]; to: string[] }
 /** a note on a line: what kind of couple and since when (centred on x, bottom at y) */
 export type TreeText = { id: string; x: number; y: number; text: string; sub?: string; width: number; title?: string; pair?: [string, string] }
 /** Where someone can be added: parent above, partner beside, child below (sibling: below unknown parents); `of`: the people it is about. */
@@ -219,6 +219,8 @@ export type TreeLayout = {
   paths: TreePath[]
   texts: TreeText[]
   plus: TreePlus[]
+  /** who belongs together, as shown: [parent, child], couples, and others beside each other */
+  links: { parents: [string, string][]; couples: [string, string][]; others: [string, string][] }
   /** y of each row (row 0 at the top) */
   rows: number[]
   generations: number
@@ -607,11 +609,11 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     const ya = yOf(a), xa = xOf(a), xb = xOf(b)
     const arc = arcs.get(c.e)
     if (!arc) {
-      paths.push({ id, pts: [[xa + R + 6, ya], [xb - R - 6, ya]], style: c.style, kind: c.kind, title: c.title, pairs: [pair] })
+      paths.push({ id, pts: [[xa + R + 6, ya], [xb - R - 6, ya]], style: c.style, kind: c.kind, title: c.title, pairs: [pair], from: [a], to: [b] })
       texts.push({ id, x: (xa + xb) / 2, y: ya - 6, text: c.text, sub: c.years || undefined, width: Math.max(60, xb - xa - 2 * R - 12), title: c.title, pair })
     } else {
       const line = arcLine(arc)
-      paths.push({ id, arc: line.arc, style: c.style, kind: c.kind, title: c.title, pairs: [pair] })
+      paths.push({ id, arc: line.arc, style: c.style, kind: c.kind, title: c.title, pairs: [pair], from: [a], to: [b] })
       texts.push({ id, x: line.x, y: line.y, text: c.years ? `${c.text} · ${c.years}` : c.text, width: 140, title: c.title, pair })
     }
   }
@@ -623,7 +625,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
       // several parents that aren't a couple side by side: a bar below their names
       uy += PARENT_BAR + u.pLane * LANE
       u.parents.forEach((p, i) =>
-        paths.push({ id: `port:${u.id}:${p}`, pts: [[u.ports[i], yOf(p) + labelRoom(p)], [u.ports[i], uy], [u.ux, uy]], style: 'solid', kind: 'child', pairs: unknown.has(p) ? [] : u.children.map((c) => [p, c]) }),
+        paths.push({ id: `port:${u.id}:${p}`, pts: [[u.ports[i], yOf(p) + labelRoom(p)], [u.ports[i], uy], [u.ux, uy]], style: 'solid', kind: 'child', pairs: unknown.has(p) ? [] : u.children.map((c) => [p, c]), from: [p], to: u.children }),
       )
     } else if (!u.viaCouple) uy += labelRoom(u.parents[0])
     // each child's line starts at its parents: brothers and sisters share the way until they part
@@ -636,13 +638,13 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
       pts.push([pts[pts.length - 1][0], yOf(c) - R - 4])
       if (u.kin) {
         const guessed = u.parents.some((p) => assumed.has(p + '>' + c))
-        paths.push({ id: above.get(c)!.filter((o) => o.kin).length < 2 ? `child:${c}` : `child:${c}:${u.id}`, pts, style: guessed ? 'dashed' : 'solid', kind: 'child', title: guessed ? 'vermutet' : undefined, pairs: real.map((p) => [p, c]) })
+        paths.push({ id: above.get(c)!.filter((o) => o.kin).length < 2 ? `child:${c}` : `child:${c}:${u.id}`, pts, style: guessed ? 'dashed' : 'solid', kind: 'child', title: guessed ? 'vermutet' : undefined, pairs: real.map((p) => [p, c]), from: u.parents, to: [c] })
         continue
       }
       const what = apart.get(pairKey(u.parents[0], c))
       const pair: [string, string] = [u.parents[0], c]
       const id = `apart:${pairKey(...pair)}`
-      paths.push({ id, pts, style: what?.style === 'dotted' ? 'dotted' : 'dashed', kind: 'other', title: what?.title ?? 'Widerspruch: beide sind als Elternteil des anderen eingetragen', pairs: [pair] })
+      paths.push({ id, pts, style: what?.style === 'dotted' ? 'dotted' : 'dashed', kind: 'other', title: what?.title ?? 'Widerspruch: beide sind als Elternteil des anderen eingetragen', pairs: [pair], from: [pair[0]], to: [pair[1]] })
       // the note: on the last level piece, or beside the line where that is too short
       const [from, to] = [pts[pts.length - 3], pts[pts.length - 2]]
       const wide = Math.abs(from[0] - to[0]) >= 70
@@ -708,6 +710,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     paths,
     texts,
     plus,
+    links: { parents: parentEdges.map((e) => [e.parent, e.child]), couples: couples.map((c) => [c.a, c.b]), others: extras.map((e) => [e.a, e.b]) },
     rows: rowYs,
     generations: rowCount,
     width: Math.max(...ids.map(xOf)) + PLACE.SLOT / 2,

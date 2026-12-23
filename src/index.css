@@ -125,10 +125,19 @@
   color-scheme: light dark; --list-w: 24.5rem;
   /* lines of the family tree: opaque, so overlapping ones don't get darker */
   --tree-line: color-mix(in oklab, var(--foreground) 48%, var(--background));
+  /* the same where other people stand out */
+  --tree-line-far: color-mix(in oklab, var(--foreground) 28%, var(--background));
   /* org chart: grey behind white cards, quiet lines */
   --chart-ground: color-mix(in oklab, var(--foreground) 7%, var(--background));
   --chart-line: color-mix(in oklab, var(--foreground) 26%, var(--background));
   --chart-loose: color-mix(in oklab, var(--foreground) 45%, var(--background));
+}
+
+/* holding a person opens their menu: no text selection, no preview of the browser */
+[data-person-menu] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 @layer base {

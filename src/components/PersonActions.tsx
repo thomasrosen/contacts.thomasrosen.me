@@ -202,6 +202,79 @@ export function PersonContextMenu({
   )
 }
 
+/** Places with a menu of their own, or where one chooses from a list. */
+const NO_MENU = '[data-slot=context-menu-trigger],[data-slot=popover-content],[data-slot=dialog-content],[data-slot=context-menu-content],[data-slot=context-menu-sub-content],[data-slot=dropdown-menu-content]'
+const HOLD_MS = 500
+
+/**
+ * The menu of everyone shown anywhere else (panels, statistics, events): whatever carries
+ * data-person-menu="<id>", which every picture does by itself. One menu for all of them, so a
+ * name costs nothing; text fields around them keep the browser's own menu.
+ */
+export function PersonMenus() {
+  const trigger = useRef<HTMLDivElement>(null)
+  const who = useRef('')
+  useEffect(() => {
+    const at = (e: Event) => {
+      const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-person-menu]') : null
+      return el && !el.closest(NO_MENU) ? el.dataset.personMenu : undefined
+    }
+    const open = (id: string, x: number, y: number) => {
+      who.current = id
+      trigger.current?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }))
+    }
+    let hold: ReturnType<typeof setTimeout> | undefined
+    let from = { x: 0, y: 0 }
+    let held = false
+    const stop = () => clearTimeout(hold)
+    const onMenu = (e: MouseEvent) => {
+      if (e.target === trigger.current) return
+      const id = at(e)
+      if (!id) return
+      stop()
+      e.preventDefault()
+      e.stopPropagation()
+      // Android sends this after a long press that already opened it
+      if (!menusOpen) open(id, e.clientX, e.clientY)
+    }
+    const onTouch = (e: TouchEvent) => {
+      stop()
+      held = false
+      const id = e.touches.length === 1 ? at(e) : undefined
+      if (!id) return
+      from = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      hold = setTimeout(() => {
+        held = true
+        open(id, from.x, from.y)
+      }, HOLD_MS)
+    }
+    const onMove = (e: TouchEvent) => {
+      if (Math.hypot(e.touches[0].clientX - from.x, e.touches[0].clientY - from.y) > 10) stop()
+    }
+    // the finger lifts: no click on what is under it, which would close the menu again
+    const onEnd = (e: TouchEvent) => {
+      stop()
+      if (held && e.cancelable) e.preventDefault()
+      held = false
+    }
+    const on = { capture: true, passive: true }, onLast = { capture: true, passive: false }
+    document.addEventListener('contextmenu', onMenu, true)
+    document.addEventListener('touchstart', onTouch, on)
+    document.addEventListener('touchmove', onMove, on)
+    document.addEventListener('touchend', onEnd, onLast)
+    document.addEventListener('touchcancel', stop, on)
+    return () => {
+      stop()
+      document.removeEventListener('contextmenu', onMenu, true)
+      document.removeEventListener('touchstart', onTouch, on)
+      document.removeEventListener('touchmove', onMove, on)
+      document.removeEventListener('touchend', onEnd, onLast)
+      document.removeEventListener('touchcancel', stop, on)
+    }
+  }, [])
+  return <PersonContextMenu resolve={() => (who.current ? [who.current] : null)} render={<div ref={trigger} className="hidden" />} />
+}
+
 /** Keeps iOS from selecting text while a row is held. */
 export const noCallout = 'select-none [-webkit-touch-callout:none]'
 
@@ -245,8 +318,9 @@ export function BottomBar() {
             onClick={() => select({ kind: 'things', ids: picked })}
           >
             <span className="flex shrink-0 -space-x-3">
+              {/* everyone here is chosen: no rings */}
               {picked.slice(0, 3).map((id) => (
-                <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-blue-600" />
+                <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-blue-600" mark={false} />
               ))}
             </span>
             <span className="truncate whitespace-nowrap">{picked.length} ausgewählt</span>

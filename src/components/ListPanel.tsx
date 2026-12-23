@@ -251,7 +251,7 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
       }
     >
       <span className="relative shrink-0">
-        <ThingAvatar thing={t} size={38} />
+        <ThingAvatar thing={t} size={38} className={cn(open && picked && 'outline-white!')} />
         {picked && (
           <CircleCheck className={cn('absolute -right-1 -bottom-1 size-[18px] rounded-full fill-blue-600 text-white ring-2', open ? 'ring-blue-600' : 'ring-sidebar')} />
         )}

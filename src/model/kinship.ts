@@ -161,7 +161,7 @@ function ancestorsOf(f: Family, id: string): Map<string, number> {
   return out
 }
 
-const ur = (n: number) => 'Ur'.repeat(n)
+const ur = (n: number) => cap('ur'.repeat(n))
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** "a is … of b" for a blood relation a is `up` generations below the shared ancestor, b `down`. */

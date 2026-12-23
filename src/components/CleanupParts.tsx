@@ -7,6 +7,7 @@ import { orgSubInfo } from '@/model/orgTree'
 import { categoryOf, displayName, getThing, kindOf } from '@/model/ops'
 import { KIND, type Direction } from '@/model/schema'
 import { Dot } from './Categories'
+import { noCallout, PersonContextMenu } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
 
 /* What the cleanup dialogs (relatives, organisations) share: two entries and how they are connected. */
@@ -18,13 +19,13 @@ export function CleanupEntry({ id }: { id: string }) {
   const y = birthYear(doc, id)
   const sub = kindOf(t) === KIND.org ? orgSubInfo(doc, id, t) : y && `*${y}`
   return (
-    <button className="flex min-w-0 items-center gap-2.5 text-left" onClick={() => clickThing(id, false)} title="Öffnen">
+    <PersonContextMenu ids={[id]} render={<button className={cn('flex min-w-0 items-center gap-2.5 text-left', noCallout)} onClick={() => clickThing(id, false)} title="Öffnen" />}>
       <ThingAvatar thing={t} size={32} />
       <span className="min-w-0">
         <span className="block text-sm font-medium break-words">{displayName(t)}</span>
         {sub && <span className="block text-xs text-muted-foreground">{sub}</span>}
       </span>
-    </button>
+    </PersonContextMenu>
   )
 }
 
