@@ -47,6 +47,9 @@ type Persisted = {
   /** organisation chart: people, former ones */
   orgOptions: OrgChartOptions
   orgCamera: OrgCam | null
+  /** timeline: the stretch of time that was looked at (in minutes), and the kinds that are hidden */
+  timelineRange: [number, number] | null
+  timelineHidden: string[]
 }
 
 /** only until the app is closed */
@@ -127,6 +130,8 @@ const defaults: Persisted = {
   orgAnchor: '',
   orgOptions: DEFAULT_ORG_CHART_OPTIONS,
   orgCamera: null,
+  timelineRange: null,
+  timelineHidden: [],
 }
 
 export const useUi = create<UiState>()(
@@ -169,7 +174,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera }) => ({
+      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineHidden }) => ({
         mainView,
         listOpen,
         view,
@@ -187,6 +192,8 @@ export const useUi = create<UiState>()(
         orgAnchor,
         orgOptions,
         orgCamera,
+        timelineRange,
+        timelineHidden,
       }),
     },
   ),

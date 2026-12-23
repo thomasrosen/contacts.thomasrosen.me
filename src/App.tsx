@@ -48,6 +48,7 @@ import { useDark } from '@/hooks/useDark'
 
 /** The map (MapLibre, ~1 MB) is only loaded when it is shown; the service worker keeps it for offline use. */
 const WorldMap = lazy(() => import('@/components/WorldMap'))
+const LifeTimeline = lazy(() => import('@/components/LifeTimeline').then((m) => ({ default: m.LifeTimeline })))
 const MapLoading = () => (
   <div className="flex h-full items-center justify-center gap-2 bg-[#03050c] text-sm text-white/70">
     <Loader2 className="size-4 animate-spin" /> Karte wird geladen…
@@ -623,6 +624,10 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               <Dashboard />
             ) : mainView === 'events' ? (
               <Events />
+            ) : mainView === 'timeline' ? (
+              <Suspense>
+                <LifeTimeline />
+              </Suspense>
             ) : mainView === 'tree' ? (
               <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
                 <FamilyTree />

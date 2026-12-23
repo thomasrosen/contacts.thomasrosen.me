@@ -1,0 +1,63 @@
+/*
+ * What the timeline shows: every connection that has a beginning or an end, as long as it lasted, and
+ * the day everyone was born. How exactly a date is known goes along ("2019", "2019-04", `approx`).
+ */
+import type * as Y from 'yjs'
+import type { CalendarEvent, CalendarSource } from '@/components/calendar/lib/types'
+import { categoryOf, dateVal, dateWithLabel, displayName, getThing, linkApprox, linkEnded, liveCategories, liveLinks, liveThings, propValue, UNSET_CATEGORY, val, type Link } from './ops'
+import { approxOf, approxString, formatPeriod, parseApprox, parsePartialDate, type Approx } from './period'
+import { KIND } from './schema'
+
+export const BIRTHS = 'births'
+/** 1604 is Apple's marker for "year left out" */
+const NO_YEAR = 1604
+
+/** A date with how inexact it is, as the timeline takes it; undefined if its year isn't known. */
+function known(value: string, approx: Approx | undefined) {
+  const p = parsePartialDate(value)
+  if (!p || p.y === NO_YEAR) return undefined
+  return { p, iso: value.trim().slice(0, p.d ? 10 : p.m ? 7 : 4), approx: approxString(approxOf(approx ?? { later: 0, earlier: 0 }, p)) }
+}
+
+function connection(doc: Y.Doc, l: Link): CalendarEvent | undefined {
+  const approx = linkApprox(l), start = known(dateVal(l.t, 'start'), approx.start), end = known(dateVal(l.t, 'end'), approx.end)
+  const begin = start ?? end
+  if (!begin) return undefined
+  // in the order in which it is read: who works, then where
+  const [a, b] = l.dir === 'ba' ? [l.to, l.from] : [l.from, l.to]
+  const c = categoryOf(doc, l.category)
+  return {
+    id: l.id,
+    calendar: l.category,
+    title: `${displayName(getThing(doc, a))} – ${displayName(getThing(doc, b))}`,
+    start: begin.iso,
+    startApprox: start?.approx,
+    openStart: !start,
+    end: end?.iso,
+    endApprox: end?.approx,
+    ongoing: !end,
+    note: [[(linkEnded(l) && c.labelPast) || c.label, val(l.t, 'role')].filter(Boolean).join(', '), formatPeriod(start?.iso ?? '', end?.iso ?? '', approx)].filter(Boolean).join('\n'),
+  }
+}
+
+export type Lifelines = { items: CalendarEvent[]; groups: CalendarSource[]; /** Who is connected by an entry, or was born. */ who: Map<string, string[]> }
+
+/** `births`: how their group is called. */
+export function lifelines(doc: Y.Doc, births: CalendarSource): Lifelines {
+  const items: CalendarEvent[] = [], who = new Map<string, string[]>()
+  for (const [id, t] of liveThings(doc, KIND.person)) {
+    const p = dateWithLabel(t, 'Geburtstag')?.[1], date = p && known(propValue(p), parseApprox(p.get('approx') as string))
+    if (!date) continue
+    items.push({ id, calendar: births.id, title: displayName(t), start: date.iso, startApprox: date.approx, moment: true })
+    who.set(id, [id])
+  }
+  for (const l of liveLinks(doc)) {
+    const e = connection(doc, l)
+    if (!e) continue
+    items.push(e)
+    who.set(l.id, [l.from, l.to])
+  }
+  const used = new Set(items.map((i) => i.calendar))
+  const kinds = [...liveCategories(doc), categoryOf(doc, UNSET_CATEGORY)].filter((c, i, all) => used.has(c.id) && all.findIndex((x) => x.id === c.id) === i)
+  return { items, who, groups: [...(used.has(births.id) ? [births] : []), ...kinds.map((c) => ({ id: c.id, name: c.label, color: c.color }))] }
+}

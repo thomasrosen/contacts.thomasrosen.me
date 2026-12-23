@@ -1032,7 +1032,7 @@
       "name": "timeline-bar",
       "type": "registry:component",
       "title": "Timeline bar",
-      "description": "An entry of the timeline: the same chip as in the calendar, as long as its time. Where a beginning or an end is only roughly known, or it still goes on, the colour runs out. Its parts are marked off inside.",
+      "description": "An entry of the timeline: the same chip as in the calendar, as long as its time. Where a beginning or an end is only roughly known (or not at all), or it still goes on, the colour runs out. Its parts are marked off inside.",
       "dependencies": [],
       "registryDependencies": [
         "calendar-lib"
@@ -1064,6 +1064,23 @@
       ]
     },
     {
+      "name": "timeline-stroke",
+      "type": "registry:component",
+      "title": "Timeline stroke",
+      "description": "A single moment on the timeline, such as a birth: a stroke with its name beside it. If it is only roughly known, the stroke is as wide as the time in which it can lie, and runs out to both sides.",
+      "dependencies": [],
+      "registryDependencies": [
+        "calendar-lib"
+      ],
+      "files": [
+        {
+          "path": "src/components/calendar/timeline-stroke.tsx",
+          "type": "registry:component",
+          "target": "components/calendar/timeline-stroke.tsx"
+        }
+      ]
+    },
+    {
       "name": "timeline-zoom",
       "type": "registry:component",
       "title": "Timeline zoom",
@@ -1087,13 +1104,14 @@
       "name": "timeline",
       "type": "registry:component",
       "title": "Timeline",
-      "description": "Everything on one line of time, from hours to centuries: long entries (homes, people) as the same chips as in the calendar, each group with its colour. The closer one looks, the more single events join in.",
+      "description": "Everything on one line of time, from hours to centuries: long entries (homes, people) as the same chips as in the calendar, each group with its colour; moments (births) as strokes. The closer one looks, the more single events join in.",
       "dependencies": [],
       "registryDependencies": [
         "calendar-context",
         "calendar-lib",
         "timeline-axis",
-        "timeline-bar"
+        "timeline-bar",
+        "timeline-stroke"
       ],
       "files": [
         {

@@ -19,7 +19,7 @@ export type Selection =
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events'
+export type MainView = 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'timeline'
 
 export type AppCtx = {
   doc: Y.Doc

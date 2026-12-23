@@ -3,14 +3,14 @@ import { useApp } from '@/context'
 import { eventPlace, eventsOnDay, parseHours, splitWhen, type EventInfo } from '@/model/events'
 import { CalendarContext, type CalendarState } from './calendar/calendar-context'
 import { DayExcerpt } from './calendar/day-excerpt'
-import { createI18n, en, I18nContext } from './calendar/lib/i18n'
+import { I18nContext } from './calendar/lib/i18n'
 import { HOUR, minutesFrom, nowMinutes } from './calendar/lib/time'
 import type { Occurrence } from './calendar/lib/types'
+import { GERMAN } from './calendarGerman'
 import { Group } from './Grouped'
 
 /** One colour for all as long as there are no calendars. */
 const COLOR = '#2962FF'
-const GERMAN = createI18n('de-DE', { ...en, now: 'Jetzt', allDay: 'ganztägig', repeats: 'Wiederholt sich' })
 
 /** Beside a time only hours count; days or years may still be noted from before it was given. */
 const hoursOff = (approx: string) => {
