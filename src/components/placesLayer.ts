@@ -57,18 +57,19 @@ export function placesLayer(map: MLMap, onOpen: (id: string) => void) {
     layout: {
       'icon-image': ['get', 'icon'],
       'icon-size': ['interpolate', ['linear'], ['zoom'], 4, ['case', ['get', 'selected'], 1, 0.6], 13, ['case', ['get', 'selected'], 1.3, 0.85], 16, ['case', ['get', 'selected'], 1.4, 1]],
-      'icon-offset': ['case', ['get', 'beside'], ['literal', [0, -38]], ['literal', [0, 0]]],
+      'icon-offset': ['case', ['get', 'beside'], ['literal', [0, -46]], ['literal', [0, 0]]],
       'icon-padding': 1,
       // zoomed in to a few streets none is left out
       'icon-overlap': ['step', ['zoom'], 'never', 15, 'always'],
-      'symbol-sort-key': ['case', ['get', 'selected'], 0, ['get', 'past'], 2, 1],
+      // first come, first served: those with only one possible place for their name go first
+      'symbol-sort-key': ['case', ['get', 'selected'], 0, ['get', 'beside'], 1, ['get', 'past'], 3, 2],
       'text-field': ['step', ['zoom'], '', 14, ['get', 'name']],
       'text-font': FONT,
       'text-size': 12,
       'text-max-width': 9,
       'text-optional': true,
       // to the side when there is no room below
-      'text-variable-anchor-offset': ['case', ['get', 'beside'], ['literal', ['left', [1.6, -3.2]]], ['literal', ['top', [0, 1.5], 'left', [1.6, 0], 'right', [-1.6, 0]]]],
+      'text-variable-anchor-offset': ['case', ['get', 'beside'], ['literal', ['left', [1.6, -3.7]]], ['literal', ['top', [0, 1.5], 'left', [1.6, 0], 'right', [-1.6, 0]]]],
       'text-justify': 'auto',
     },
     paint: { 'text-color': colors().text, 'text-halo-color': colors().halo, 'text-halo-width': 1.5, 'icon-opacity': ['case', ['all', ['get', 'past'], ['!', ['get', 'selected']]], 0.55, 1] },

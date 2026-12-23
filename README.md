@@ -25,16 +25,16 @@ Der Link an einer Adresse (Personen, Organisationen, Termine) und auf der Seite 
 
 ## Orte und Ortskategorien
 
-Ein Ort (Café, Park, Praxis) ist ein Ding der Art `place` (`src/model/places.ts`, Seite in `src/components/PlaceEditor.tsx`): Name, Adresse, Standort, Kategorien, Webseiten, Notizen. Angelegt wird er unter Einstellungen → Hinzufügen → Ort (Link, Stelle auf der Karte oder leer), beim Einfügen eines Karten-Links in eine Adresse oder auf der Seite einer Adresse mit Hausnummer. Er braucht keine Adresse: `geo` ist seine genaue Stelle („Breite,Länge“), ohne sie gilt die Stelle der Adresse. „Verschieben“ setzt den Punkt (ziehen oder tippen), Koordinaten lassen sich auch eintippen.
+Ein Ort (Café, Park, Praxis) ist ein Ding der Art `place` (`src/model/places.ts`, Seite in `src/components/PlaceEditor.tsx`): Name, Adresse, Standort, Kategorien, Webseiten, Notizen. Angelegt wird er unter Einstellungen → Hinzufügen → Ort (Link, Stelle auf der Karte oder leer), beim Einfügen eines Karten-Links in eine Adresse oder auf der Seite einer Adresse mit Hausnummer. Darunter stehen die Personen, Organisationen und Termine dort. Er braucht keine Adresse: `geo` ist seine genaue Stelle („Breite,Länge“), ohne sie gilt die Stelle der Adresse. „Verschieben“ setzt den Punkt (ziehen oder tippen), Koordinaten lassen sich auch eintippen. „Karte laden“ holt Straßen und Häuser um den Ort, auf Wunsch mit mehr Umgebung.
 
-Ortskategorien sind für alle gleich (Einstellungen → „Ortskategorien verwalten…“, Dinge der Art `placeCategory` mit Emoji und Name) und in zwei Arten getrennt:
+Ortskategorien sind für alle gleich (Einstellungen → „Ortskategorien verwalten…“, Dinge der Art `placeCategory` mit Emoji und Name; das Emoji ist ein Textfeld für ein einziges Zeichen, gezeigt wird es mit den Emojis des Betriebssystems) und in zwei Arten getrennt:
 
 - **Was ein Ort ist** („Cafés“): steht als Badge am Ort, mehrere sind möglich, jede mit eigenem Von/Bis (erst Club, dann Sauna; Früheres ist blass und steht hinten). Ein Klick auf das Badge ändert die Zeiten oder zeigt alle Orte dieser Kategorie, dort auch nur die einer Person.
 - **Person und Ort** („Lived“, „Visited“, „Want to go“): das Label einer Adresse an der Person. Umbenennen ändert es überall. Die Art daneben sagt, was es bedeutet: Besuchte und gewünschte Orte zählen nicht als Wohnort, gewünschte stehen nicht bei den Personen auf der Karte.
 
 Ein Ort zieht nie um. Zieht ein Café um, ist seine neue Stelle ein neuer Ort; die Adressen der Personen bleiben, wie sie sind. Adresse und Ort gehören von selbst zusammen, wenn es dasselbe Haus ist, bei mehreren Orten im Haus der, der so heißt wie die Adresse (`placesAt`). Wählt man beim Namen einer Adresse einen Ort aus den Vorschlägen oder am Ort „Person hinzufügen“, ist die Adresse fest mit ihm verbunden (`place` am Eintrag), auch wenn der Ort keine Adresse hat; ein anderer Name löst die Verbindung. Name und Adresse werden dabei kopiert und ändern sich nicht, wenn jemand den Ort bearbeitet. So stehen die Kategorien auch an der Adresse jeder Person dort.
 
-Auf der Karte zeichnet MapLibre die Orte selbst (`src/components/placesLayer.ts`), damit auch Tausende gehen; dicht beieinander liegende erscheinen beim Hineinzoomen. Die Stecknadel rechts wählt aus, welche Kategorien zu sehen sind.
+Auf der Karte zeichnet MapLibre die Orte selbst (`src/components/placesLayer.ts`), damit auch Tausende gehen; dicht beieinander liegende erscheinen beim Hineinzoomen. Die Ebenen rechts (`src/components/MapLayersMenu.tsx`) wählen aus, ob Personen, Organisationen und welche Orte zu sehen sind.
 
 ## Orte aus Google Maps importieren
 

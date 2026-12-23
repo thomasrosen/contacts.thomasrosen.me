@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
 import { geoStats, useGeoVersion } from '@/model/geoCache'
-import type { GeoKind, GeoTarget } from '@/model/geoData'
+import { spotCenter, type GeoKind, type GeoTarget } from '@/model/geoData'
 import { cancelGeoLoading, loadPlaces, onGeoProgress, type GeoProgress } from '@/model/geoFetch'
 import { missingPlaces } from '@/model/geoPeople'
 
@@ -18,6 +18,8 @@ const AVG_BYTES: Record<GeoKind, [number, number]> = {
   street: [500, 2_500],
   house: [300, 1_000],
 }
+/** around a bare position (spotTarget) there is more: streets, houses, water, green */
+const SPOT_BYTES = [15_000, 30_000]
 /** requests to OpenStreetMap per place (outline, surroundings) */
 const REQUESTS: Record<GeoKind, [number, number]> = { country: [1, 1], region: [1, 1], city: [1, 2], area: [1, 2], street: [2, 2], house: [2, 2] }
 
@@ -27,7 +29,7 @@ export function estimate(targets: GeoTarget[], around: boolean) {
   const i = around ? 1 : 0
   let bytes = 0, requests = 0
   for (const t of targets) {
-    bytes += AVG_BYTES[t.kind][i]
+    bytes += spotCenter(t) ? SPOT_BYTES[i] : AVG_BYTES[t.kind][i]
     requests += REQUESTS[t.kind][i]
   }
   // about 1.5 s per request (Nominatim allows one per second, Overpass needs a moment)

@@ -279,12 +279,12 @@ export const linkTo = (p: PlaceInfo): Record<string, string> => ({ ...(p.parts a
 export const placesWith = (doc: Y.Doc, facet: AdrFacet, parts: AddressParts) => livePlaces(doc).filter((p) => hasParts(p.parts) && matchesFacet(facet, parts, p.parts))
 
 export type PlaceVisitor = { id: string; t: YThing; propId: string; prop: YProp }
-/** Who has a place among their addresses, by place. */
+/** Who has a place among their addresses (people, organisations) and which events are there, by place. */
 export const placeVisitors = (doc: Y.Doc): Map<string, PlaceVisitor[]> =>
   memoDoc(doc, 'placeVisitors', { keys: PLACE_KEYS }, () => {
     const out = new Map<string, PlaceVisitor[]>()
     if (!livePlaces(doc).length) return out
-    for (const kind of [KIND.person, KIND.org])
+    for (const kind of [KIND.person, KIND.org, KIND.event])
       for (const [id, t] of liveThings(doc, kind))
         for (const [propId, prop] of propsOf(t, 'adr'))
           for (const p of placesOf(doc, prop)) push(out, p.id, { id, t, propId, prop })
