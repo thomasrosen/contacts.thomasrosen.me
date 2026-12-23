@@ -1,9 +1,9 @@
 import { ExternalLink, MapPin } from 'lucide-react'
 import { useState } from 'react'
 import { useApp, type Selection } from '@/context'
-import { addressPeriod, facetLabel, FACET_TITLE, partsOf, type AddressParts, type AdrFacet } from '@/model/address'
+import { facetLabel, FACET_TITLE, partsOf, type AddressParts, type AdrFacet } from '@/model/address'
 import { addressMatches, matchText, type AddressMatch } from '@/model/addressSearch'
-import { displayName, getThing, kindOf, personSubInfo, propValue, val } from '@/model/ops'
+import { adrPeriod, displayName, getThing, kindOf, personSubInfo, propValue, val } from '@/model/ops'
 import { facetQuery, MAP_SERVICES } from '@/model/mapLinks'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { eventOf, newestFirst } from '@/model/events'
@@ -23,8 +23,9 @@ const lineClass = 'block truncate text-xs text-muted-foreground'
 
 /** What one address says besides the place: label ("Lived"), period, the address itself. */
 function MatchLines({ m }: { m: AddressMatch }) {
+  const { doc } = useApp()
   const label = (m.prop.get('label') as string) ?? ''
-  const period = addressPeriod(m.prop)
+  const period = adrPeriod(doc, m.prop)
   return (
     <>
       {(label || period) && <span className={lineClass}>{[label, period].filter(Boolean).join(' · ')}</span>}

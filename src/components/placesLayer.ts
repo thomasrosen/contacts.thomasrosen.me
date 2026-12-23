@@ -3,7 +3,7 @@ import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { LngLat } from '@/model/geoData'
 import { COLORS, DARK_COLORS, FONT } from './mapStyle'
 
-/** A place as the big map draws it. `beside`: people are on the same spot, so it moves out of their way. */
+/** A place as the big map draws it. `beside`: people are on the same spot, so it goes above them. */
 export type PlaceSpotFeature = { id: string; at: LngLat; emoji: string; name: string; selected: boolean; past: boolean; beside: boolean }
 
 const LAYER = 'place-spots'
@@ -46,7 +46,7 @@ export function placesLayer(map: MLMap, onOpen: (id: string) => void) {
     layout: {
       'icon-image': ['get', 'icon'],
       'icon-size': ['interpolate', ['linear'], ['zoom'], 4, ['case', ['get', 'selected'], 1, 0.6], 13, ['case', ['get', 'selected'], 1.3, 0.85], 16, ['case', ['get', 'selected'], 1.4, 1]],
-      'icon-offset': ['case', ['get', 'beside'], ['literal', [30, -14]], ['literal', [0, 0]]],
+      'icon-offset': ['case', ['get', 'beside'], ['literal', [0, -38]], ['literal', [0, 0]]],
       'icon-padding': 1,
       'symbol-sort-key': ['case', ['get', 'selected'], 0, ['get', 'past'], 2, 1],
       'text-field': ['step', ['zoom'], '', 14, ['get', 'name']],
@@ -55,7 +55,7 @@ export function placesLayer(map: MLMap, onOpen: (id: string) => void) {
       'text-max-width': 9,
       'text-optional': true,
       // to the side when there is no room below
-      'text-variable-anchor-offset': ['case', ['get', 'beside'], ['literal', ['left', [4.2, -1.1]]], ['literal', ['top', [0, 1.5], 'left', [1.6, 0], 'right', [-1.6, 0]]]],
+      'text-variable-anchor-offset': ['case', ['get', 'beside'], ['literal', ['left', [1.6, -3.2]]], ['literal', ['top', [0, 1.5], 'left', [1.6, 0], 'right', [-1.6, 0]]]],
       'text-justify': 'auto',
     },
     paint: { 'text-color': colors().text, 'text-halo-color': colors().halo, 'text-halo-width': 1.5, 'icon-opacity': ['case', ['all', ['get', 'past'], ['!', ['get', 'selected']]], 0.55, 1] },

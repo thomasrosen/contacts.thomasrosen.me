@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
-import { addressLines, countryName, extraOf, linesToText, partsOf } from './address'
+import { addressLines, addressPeriod, approxKey, countryName, extraOf, linesToText, partsOf } from './address'
 import { mutedOf } from './colors'
-import { comparePeriods, parseApprox, parsePartialDate, periodSortKey, type PeriodApprox } from './period'
+import { comparePeriods, formatApproxDate, parseApprox, parsePartialDate, periodSortKey, type PeriodApprox } from './period'
 import { looksLikeUrl, parseTemplate, readProfile, readUrl } from './profileTemplate'
 import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, type YThing } from './schema'
 
@@ -402,6 +402,14 @@ export function addressTypeOf(doc: Y.Doc | null | undefined, label: unknown): Ad
 }
 /** They are or were only there for a while, or not yet: says nothing about where they live. */
 export const isPassing = (type: AddressType) => type === 'visit' || type === 'wish'
+
+/** From when to when somebody had an address; a visit without an end is over, not still going on. */
+export function adrPeriod(doc: Y.Doc, p: YProp) {
+  const start = String(p.get('start') ?? ''), end = String(p.get('end') ?? '')
+  const day = !end || end === start ? parsePartialDate(start) : null
+  if (day && addressTypeOf(doc, p.get('label')) === 'visit') return formatApproxDate(day, parseApprox(p.get(approxKey('start')) as string))
+  return addressPeriod(p)
+}
 
 /**
  * The place shown under a person: the town of the most current address. Ongoing addresses (no

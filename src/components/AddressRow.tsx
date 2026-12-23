@@ -9,7 +9,6 @@ import { useApp } from '@/context'
 import {
   addressFormat,
   addressLines,
-  addressPeriod,
   areaParts,
   approxKey,
   commentKey,
@@ -28,7 +27,7 @@ import {
 import { bookHits } from '@/model/addressSearch'
 import type { FieldDef } from '@/model/fields'
 import { partsAround, placeDetails, searchPlaces, type PlaceHit } from '@/model/geocode'
-import { kindOf, propValue, removeProp, setProp } from '@/model/ops'
+import { adrPeriod, kindOf, propValue, removeProp, setProp } from '@/model/ops'
 import { placesAt } from '@/model/places'
 import { addressQuery, MAP_SERVICES, type MapQuery } from '@/model/mapLinks'
 import { useGeoVersion } from '@/model/geoCache'
@@ -335,7 +334,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const get = (field: string) => ((prop.get(field) as string | undefined) ?? '').trim()
   const lines = addressLines(parts)
   const areas = areaParts(parts)
-  const period = addressPeriod(prop)
+  const period = adrPeriod(doc, prop)
 
   const commentInput = (comment || commentOpen) && (
     <input
@@ -474,7 +473,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             {kindOf(thing) !== KIND.place &&
               placesAt(doc, parts, text).filter((p) => p.categories.length).map((p) => (
                 <button key={p.id} className="mt-1 block text-left transition hover:brightness-95" title={`${p.name} öffnen`} onClick={() => select({ kind: 'place', id: p.id })}>
-                  <CategoryBadges categories={p.categories} />
+                  {p.name !== text.trim() && <span className="block text-xs text-muted-foreground">{p.name}</span>}
+                  <CategoryBadges categories={p.categories} className="mt-0.5" />
                 </button>
               ))}
             {partComments.map(([k, c]) => (

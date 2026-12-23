@@ -252,7 +252,7 @@ export function PlaceEditor({ id }: { id: string }) {
         </Group>
       )}
       {(people.length > 0 || inHouse) && (
-        <Group title={`Personen (${people.length})`}>
+        <Group title={people.length ? `Personen (${people.length})` : 'Personen'}>
           {people.map((ms) => (
             <PersonRow key={ms[0].id} matches={ms} onOpen={() => select({ kind: 'things', ids: [ms[0].id] })} />
           ))}
