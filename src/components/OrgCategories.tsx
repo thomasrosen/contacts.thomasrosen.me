@@ -5,13 +5,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useApp } from '@/context'
 import { approxKey, commentKey } from '@/model/address'
 import { removeProp, setProp } from '@/model/ops'
-import { addOrgCategory, addressesByOrg, categoriesOf, entryPeriod, linkToOrg, orgsByCategory, type OrgCategoryEntry } from '@/model/places'
+import { addOrgCategory, categoriesOf, entryPeriod, orgsByCategory, type OrgCategoryEntry } from '@/model/places'
 import type { YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
-import { byPerson, PersonRow } from './AddressPeople'
 import { DateRow } from './AddressRow'
-import { Group } from './Grouped'
-import { CategoryPicker, RememberMenu } from './PlaceParts'
+import { CategoryPicker } from './PlaceParts'
 
 /** One category at the top of an organisation; a tap says from when to when, and leads to all that have it. */
 function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntry }) {
@@ -64,43 +62,24 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
   )
 }
 
-/** What an organisation is, under its name; next to it, what it is to you. */
-export function OrgCategoriesRow({ id, thing }: { id: string; thing: YThing }) {
+/** What an organisation is, under its name. */
+export function OrgCategoriesRow({ thing }: { thing: YThing }) {
   const { doc, user } = useApp()
   const categories = categoriesOf(doc, thing)
   return (
-    <>
-      <div className="mt-2 flex max-w-full flex-wrap items-start justify-center gap-2">
-        {categories.map((c) => (
-          <CategoryBadge key={c.propId} thing={thing} entry={c} />
-        ))}
-        <CategoryPicker
-          // one it had before can come back: only what it is now is taken
-          exclude={categories.filter((c) => !c.past).map((c) => c.id)}
-          onPick={(c) => addOrgCategory(doc, user, thing, c)}
-          className={cn('flex h-8 items-center gap-1 rounded-full text-sm text-primary hover:bg-black/5 dark:hover:bg-white/10', categories.length ? 'w-8 justify-center' : 'px-3')}
-        >
-          <Plus className="size-4" aria-label="Kategorie hinzufügen" />
-          {!categories.length && 'Kategorie hinzufügen'}
-        </CategoryPicker>
-      </div>
-      <div className="mt-1 max-w-full">
-        <RememberMenu here={addressesByOrg(doc).get(id) ?? []} link={() => linkToOrg(doc, id)} />
-      </div>
-    </>
-  )
-}
-
-/** Who has the organisation among their addresses: was there, likes it, would like to go. */
-export function OrgVisitors({ id }: { id: string }) {
-  const { doc, clickThing } = useApp()
-  const people = byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => e.t.get('kind') === 'person'))
-  if (!people.length) return null
-  return (
-    <Group title={`Gemerkt und besucht (${people.length})`}>
-      {people.map((ms) => (
-        <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={() => clickThing(ms[0].id, false)} />
+    <div className="mt-2 flex max-w-full flex-wrap items-start justify-center gap-2">
+      {categories.map((c) => (
+        <CategoryBadge key={c.propId} thing={thing} entry={c} />
       ))}
-    </Group>
+      <CategoryPicker
+        // one it had before can come back: only what it is now is taken
+        exclude={categories.filter((c) => !c.past).map((c) => c.id)}
+        onPick={(c) => addOrgCategory(doc, user, thing, c)}
+        className={cn('flex h-8 items-center gap-1 rounded-full text-sm text-primary hover:bg-black/5 dark:hover:bg-white/10', categories.length ? 'w-8 justify-center' : 'px-3')}
+      >
+        <Plus className="size-4" aria-label="Kategorie hinzufügen" />
+        {!categories.length && 'Kategorie hinzufügen'}
+      </CategoryPicker>
+    </div>
   )
 }
