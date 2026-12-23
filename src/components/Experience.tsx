@@ -1,6 +1,7 @@
 import { useApp } from '@/context'
-import { categoryOf, displayName, getThing, kindOf, linkApprox, linkLabel, linkPeriodKey, linksOf, sortByPeriod, val, type Link, dateVal } from '@/model/ops'
-import { comparePeriods, formatPeriod, totalSpan } from '@/model/period'
+import { experienceGroups } from '@/model/experience'
+import { categoryOf, displayName, getThing, kindOf, linkApprox, linkLabel, val, type Link, dateVal } from '@/model/ops'
+import { formatPeriod, totalSpan } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { AddRow, Group } from './Grouped'
@@ -30,51 +31,60 @@ function Entry({ l, orgName, onOpen }: { l: Link; orgName?: string; onOpen: () =
 }
 
 /**
- * A person's organisations as a CV-like list ("Experience"): newest first, ongoing on top.
- * Several connections to one organisation are shown under it on a small timeline.
+ * A person's organisations as a CV-like list ("Experience"), what began last first. Several
+ * connections to one organisation, and those to its sub-organisations and departments (these with
+ * their own picture and name), are shown under it on a small timeline.
  */
 export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }) {
   const { doc, select, clickThing } = useApp()
-  const byOrg = new Map<string, Link[]>()
-  for (const l of linksOf(doc, id)) {
-    const other = l.from === id ? l.to : l.from
-    if (kindOf(getThing(doc, other)) !== KIND.org) continue
-    byOrg.set(other, [...(byOrg.get(other) ?? []), l])
-  }
-  const groups = [...byOrg.entries()]
-    .map(([orgId, links]) => ({ orgId, links: sortByPeriod(links), name: displayName(getThing(doc, orgId)) }))
-    .sort((a, b) => comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
+  const groups = experienceGroups(doc, id)
+  const count = new Set(groups.flatMap((g) => g.entries.map((e) => e.org))).size
+  const name = (org: string) => displayName(getThing(doc, org))
+  const avatar = (org: string, size: number, className?: string) => (
+    <button className={cn('h-fit shrink-0 transition hover:scale-110', className)} onClick={() => clickThing(org, false)} title={`${name(org)} öffnen`}>
+      <ThingAvatar thing={getThing(doc, org)} size={size} />
+    </button>
+  )
+  const edit = (org: string) => select({ kind: 'pair', a: id, b: org })
 
   return (
-    <Group title={`Experience (${groups.length})`}>
-      {groups.map(({ orgId, links, name }) => {
-        const open = () => select({ kind: 'pair', a: id, b: orgId })
-        const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
+    <Group title={`Experience (${count})`}>
+      {groups.map(({ org, entries }) => {
+        if (entries.length === 1)
+          return (
+            <div key={org} data-person-menu={org} className="flex gap-3 px-3 py-3">
+              {avatar(org, 40)}
+              <div className="min-w-0 flex-1">
+                <Entry l={entries[0].l} orgName={name(org)} onOpen={() => edit(org)} />
+              </div>
+            </div>
+          )
+        const span = totalSpan(entries.map(({ l }) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') })))
+        const own = entries.some((e) => e.org === org)
+        // pictures of sub-organisations stand on the line and need more room than dots
+        const pictures = entries.some((e) => e.org !== org)
         return (
-          <div key={orgId} data-person-menu={orgId} className="flex gap-3 px-3 py-3">
-            <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(orgId, false)} title={`${name} öffnen`}>
-              <ThingAvatar thing={getThing(doc, orgId)} size={40} />
-            </button>
+          <div key={org} data-person-menu={org} className="flex gap-3 px-3 py-3">
+            {avatar(org, 40)}
             <div className="min-w-0 flex-1">
-              {links.length === 1 ? (
-                <Entry l={links[0]} orgName={name} onOpen={open} />
-              ) : (
-                <>
-                  <button className="block w-full text-left" onClick={open} title="Bearbeiten">
-                    <span className="block font-medium leading-snug">{name}</span>
-                    {span && <span className={lineClass}>{span}</span>}
-                  </button>
-                  <ol className="mt-2">
-                    {links.map((l, i) => (
-                      <li key={l.id} className="relative pb-3 pl-5 last:pb-0">
-                        <span className="absolute top-1.5 left-0.5 size-2 rounded-full bg-muted-foreground/40" />
-                        {i < links.length - 1 && <span className={cn('absolute top-4.5 bottom-0 left-[6.5px] w-px bg-border')} />}
-                        <Entry l={l} onOpen={open} />
-                      </li>
-                    ))}
-                  </ol>
-                </>
-              )}
+              {/* not in the organisation itself, only in what is below it: there is nothing to edit, so it opens */}
+              <button className="block w-full text-left" onClick={() => (own ? edit(org) : clickThing(org, false))} title={own ? 'Bearbeiten' : `${name(org)} öffnen`}>
+                <span className="block font-medium leading-snug">{name(org)}</span>
+                {span && <span className={lineClass}>{span}</span>}
+              </button>
+              <ol className="mt-2">
+                {entries.map((e, i) => (
+                  <li key={e.l.id} data-person-menu={e.org} className={cn('relative pb-3 last:pb-0', pictures ? 'pl-9' : 'pl-5')}>
+                    {i < entries.length - 1 && <span className={cn('absolute w-px bg-border', pictures ? 'top-3 -bottom-3 left-3' : 'top-4.5 bottom-0 left-[6.5px]')} />}
+                    {e.org === org ? (
+                      <span className={cn('absolute top-1.5 size-2 rounded-full bg-muted-foreground/40', pictures ? 'left-2' : 'left-0.5')} />
+                    ) : (
+                      avatar(e.org, 24, 'absolute top-0 left-0')
+                    )}
+                    <Entry l={e.l} orgName={e.org === org ? undefined : name(e.org)} onOpen={() => edit(e.org)} />
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         )
