@@ -120,7 +120,8 @@ export async function treePdf(scene: Scene, look: 'light' | 'contrast'): Promise
     if (s.kind === 'path') {
       doc.path(s.d).lineWidth(s.width).strokeColor(ink.line)
       if (s.dash) doc.dash(s.dash[0], { space: s.dash[1] })
-      doc.stroke()
+      if (s.fill) doc.fillAndStroke(ink.line, ink.line)
+      else doc.stroke()
       if (s.dash) doc.undash()
       return
     }

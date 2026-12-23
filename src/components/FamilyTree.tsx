@@ -9,7 +9,7 @@ import { useApp } from '@/context'
 import { clampK, usePanZoom, type Cam } from '@/hooks/usePanZoom'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { familiesOf, generationName, pathData, TREE, treeLayout, type TreeLayout, type TreeNode, type TreePath, type TreeOptions, type TreeText } from '@/model/familyTree'
+import { familiesOf, generationName, pathData, TREE, treeLayout, type Point, type TreeLayout, type TreeNode, type TreePath, type TreeOptions, type TreeText } from '@/model/familyTree'
 import { displayName, getThing } from '@/model/ops'
 import { canAdd, childrenOf, parentsOf, partnersNow, siblingsOf, type Relative } from '@/model/relatives'
 import { emphasisOf, isNear, type Emphasis } from '@/model/treeWay'
@@ -44,7 +44,7 @@ function shifted(l: TreeLayout, { x, y }: Shift): TreeLayout {
   return {
     ...l,
     nodes: new Map([...l.nodes].map(([id, n]) => [id, at(n)])),
-    paths: l.paths.map((p) => ({ ...p, pts: p.pts?.map(([px, py]) => [px + x, py + y]), arc: p.arc && [p.arc[0] + x, p.arc[1] + y, p.arc[2] + y, p.arc[3] + x, p.arc[4] + y] })),
+    paths: l.paths.map((p) => ({ ...p, pts: p.pts?.map(([px, py, round]): Point => [px + x, py + y, round]), hops: p.hops?.map((h) => (h.level ? { ...h, at: h.at + y, from: h.from + x, to: h.to + x } : { ...h, at: h.at + x, from: h.from + y, to: h.to + y })), arc: p.arc && [p.arc[0] + x, p.arc[1] + y, p.arc[2] + y, p.arc[3] + x, p.arc[4] + y] })),
     texts: l.texts.map(at),
     rows: l.rows.map((r) => ({ ...r, y: r.y + y })),
   }
@@ -362,7 +362,7 @@ const World = memo(function World({ layout, chosen, emphasis, gone, onAdd }: Wor
         <div className="pointer-events-none animate-out fade-out-0 fill-mode-forwards" style={{ animationDuration: `${GONE_FOR}ms` }} aria-hidden>
           <svg className="absolute top-0 left-0 overflow-visible" width={layout.width} height={layout.height}>
             {gone.paths.map((p) => (
-              <path key={p.id} d={pathData(p)} fill="none" className="stroke-(--tree-line)" style={{ strokeWidth: 'var(--line)' }} strokeDasharray={DASH[p.style]} strokeLinecap="round" />
+              <path key={p.id} d={pathData(p)} className={cn('stroke-(--tree-line)', p.blob ? 'fill-(--tree-line)' : 'fill-none')} style={{ strokeWidth: 'var(--line)' }} strokeDasharray={DASH[p.style]} strokeLinecap="round" />
             ))}
           </svg>
           {gone.texts.map((x) => (
@@ -400,9 +400,9 @@ function Lines({ layout, pair, emphasis }: { layout: TreeLayout; pair: string[];
       key={(color ?? '') + p.id}
       data-line={p.id}
       d={pathData(p)}
-      fill="none"
+      fill={p.blob ? color : 'none'}
       // one opaque colour and width: where lines meet or lie on each other they read as one
-      className={color ? undefined : cn('transition-[stroke] duration-300', near(p) ? 'stroke-(--tree-line)' : 'stroke-(--tree-line-far)')}
+      className={color ? undefined : cn('transition-[stroke,fill] duration-300', near(p) ? 'stroke-(--tree-line)' : 'stroke-(--tree-line-far)', p.blob && (near(p) ? 'fill-(--tree-line)' : 'fill-(--tree-line-far)'))}
       stroke={color}
       style={{ strokeWidth: color ? 'calc(var(--line) * 2)' : 'var(--line)' }}
       strokeDasharray={DASH[p.style]}

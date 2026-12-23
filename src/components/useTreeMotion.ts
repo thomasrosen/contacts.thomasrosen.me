@@ -13,7 +13,7 @@ const DURATION = 650
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
-type Line = Pick<TreePath, 'pts' | 'arc'>
+type Line = Pick<TreePath, 'pts' | 'arc' | 'blob' | 'hops'>
 type State = { family: string; at: Map<string, Point>; lines: Map<string, Line> }
 
 export const placeOf = (x: number, y: number) => `translate(${x}px, ${y}px)`
@@ -22,7 +22,7 @@ function stateOf(l: TreeLayout): State {
   const at = new Map<string, Point>()
   for (const n of l.nodes.values()) at.set('person:' + n.id, [n.x, n.y])
   for (const t of l.texts) at.set('text:' + t.id, [t.x, t.y])
-  return { family: l.family.id, at, lines: new Map(l.paths.map((p) => [p.id, { pts: p.pts, arc: p.arc }])) }
+  return { family: l.family.id, at, lines: new Map(l.paths.map((p) => [p.id, p])) }
 }
 
 function between(a: Line, b: Line, t: number): Line {
@@ -31,7 +31,7 @@ function between(a: Line, b: Line, t: number): Line {
   // a line that now has more (or fewer) corners: the missing ones start at its end
   const n = Math.max(a.pts.length, b.pts.length)
   const at = (pts: Point[], i: number) => pts[Math.min(i, pts.length - 1)]
-  return { pts: Array.from({ length: n }, (_, i): Point => [mix(at(a.pts!, i)[0], at(b.pts!, i)[0], t), mix(at(a.pts!, i)[1], at(b.pts!, i)[1], t)]) }
+  return { blob: b.blob, pts: Array.from({ length: n }, (_, i): Point => [mix(at(a.pts!, i)[0], at(b.pts!, i)[0], t), mix(at(a.pts!, i)[1], at(b.pts!, i)[1], t), at(b.pts!, i)[2]]) }
 }
 const sameLine = (a: Line, b: Line) => pathData(a) === pathData(b)
 
@@ -75,7 +75,7 @@ export function useTreeMotion(ref: RefObject<HTMLElement | null>, layout: TreeLa
     now.current = shown
     const draw = (t: number) => {
       for (const { el, id, a, b } of moves) {
-        const p: Point = [mix(a[0], b[0], t), mix(a[1], b[1], t)]
+        const p: [number, number] = [mix(a[0], b[0], t), mix(a[1], b[1], t)]
         shown.at.set(id, p)
         el.style.transform = placeOf(...p)
       }

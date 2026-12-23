@@ -11,7 +11,7 @@ import { nameList } from '@/model/relatives'
 
 export type Ink = 'ground' | 'text' | 'muted' | 'line' | 'white'
 export type Shape =
-  | { kind: 'path'; d: string; width: number; dash?: number[] }
+  | { kind: 'path'; d: string; width: number; dash?: number[]; fill?: boolean }
   | { kind: 'circle'; x: number; y: number; r: number }
   /** circle behind initials */
   | { kind: 'blank'; x: number; y: number; r: number }
@@ -45,7 +45,7 @@ export function sceneOf(doc: Y.Doc, l: TreeLayout): Scene {
   const parts: Part[] = []
 
   // lines, and what is written on them
-  const lines: Part = { role: 'decor', shapes: l.paths.map((p) => ({ kind: 'path', d: pathData(p), width: 2, dash: DASH[p.style] })) }
+  const lines: Part = { role: 'decor', shapes: l.paths.map((p) => ({ kind: 'path', d: pathData(p), width: 2, dash: DASH[p.style], fill: p.blob })) }
   for (const t of l.texts) {
     const rows = [t.text, ...(t.sub ? [t.sub] : [])]
     rows.forEach((text, i) => lines.shapes.push({ kind: 'text', x: t.x, y: baseline(t.y - 13 * (rows.length - i), 13, 10), text: shorten(text, fontOf(400, 10), t.width), size: 10, weight: 400, ink: 'muted', align: 'middle' }))
@@ -60,13 +60,13 @@ export function sceneOf(doc: Y.Doc, l: TreeLayout): Scene {
     return [parents.length ? `Kind von ${names(parents)}` : '', partners.length ? `zusammen mit ${names(partners)}` : ''].filter(Boolean).join(', ')
   }
 
-  for (const row of l.rows) {
+  for (const [r, row] of l.rows.entries()) {
     const text = [
       { text: `Generation ${generationName(row.gen)}${row.gen ? '' : ' · neueste'}`, weight: 500 as const, ink: 'text' as const },
       ...(row.years ? [row.years[0] === row.years[1] ? String(row.years[0]) : row.years.join('–')] : []).concat(row.names.length ? breakLines(row.names.join(', '), fontOf(400, 13), MARGIN.x - 80) : []).map((text) => ({ text, weight: 400 as const, ink: 'muted' as const })),
     ]
     parts.push({ role: 'heading', shapes: text.map((t, i) => ({ kind: 'text', x: left - MARGIN.x + 40, y: baseline(row.y - (text.length * 18) / 2 + i * 18, 18, 13), size: 13, align: 'start', ...t })) })
-    for (const n of people.filter((n) => n.y === row.y).sort((a, b) => a.x - b.x)) {
+    for (const n of people.filter((n) => n.row === r).sort((a, b) => a.x - b.x)) {
       const shapes: Shape[] = []
       const words = [...n.name, ...(n.years ? [n.years] : [])]
       words.forEach((text, i) => {
