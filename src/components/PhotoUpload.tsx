@@ -1,19 +1,23 @@
-import { ImageDown, Loader2 } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { IdCard, ImageDown, Loader2 } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { addPhoto, uid } from '@/model/ops'
+import { addPhoto, displayName, uid } from '@/model/ops'
 import { resizePhoto, storePhoto } from '@/model/photos'
 import type { YThing } from '@/model/schema'
+import { readVCards, type ImportRequest } from '@/model/vcardImport'
+import { DropFrame, DropNote } from './DropFrame'
+import { dragEnd, dragKind, dragOver, hasFiles, isImage, isVCard, useDragOver } from './fileDrag'
+import { ContactImport } from './VCardImport'
 
-const hasFiles = (e: DragEvent) => [...e.dataTransfer.types].includes('Files')
-const firstImage = (files: FileList | null | undefined) => [...(files ?? [])].find((f) => f.type.startsWith('image/'))
+const firstImage = (files: FileList | null | undefined) => [...(files ?? [])].find(isImage)
 
 /**
  * Uploading a photo: `pick()` opens the system picker directly (on iOS: photo library, camera or
- * files), `upload(file)` resizes, stores and makes it the current photo.
+ * files), `upload(file)` resizes, stores and makes it the current photo
+ * (and returns what went wrong, if anything).
  */
 export function usePhotoUpload(thing: YThing | undefined) {
   const { doc, user } = useApp()
@@ -22,7 +26,7 @@ export function usePhotoUpload(thing: YThing | undefined) {
   const input = useRef<HTMLInputElement | null>(null)
 
   const upload = async (file: File) => {
-    if (!thing) return
+    if (!thing) return ''
     setBusy(true)
     setError('')
     try {
@@ -30,8 +34,11 @@ export function usePhotoUpload(thing: YThing | undefined) {
       const id = uid()
       await storePhoto(id, blob)
       addPhoto(doc, user, thing, id)
+      return ''
     } catch (e) {
-      setError(`Bild konnte nicht gelesen werden (${(e as Error).message})`)
+      const text = `Bild konnte nicht gelesen werden (${(e as Error).message})`
+      setError(text)
+      return text
     } finally {
       setBusy(false)
     }
@@ -54,117 +61,88 @@ export function usePhotoUpload(thing: YThing | undefined) {
   return { upload, pick, busy, error, setError, fileInput }
 }
 
+type Drop = { thing: YThing } & ({ kind: 'image'; file: File } | { kind: 'vcard'; request: ImportRequest } | { kind: 'note'; text: string; error?: boolean })
+
 /**
- * Makes an area accept a dropped image: while an image is dragged over it, the whole area says
- * so; after the drop it asks before uploading.
+ * Makes an area accept a dropped image for `thing` and, with `contactId`, a vCard to import into
+ * it: while one is dragged over it, the whole area says so; after the drop it asks first.
+ * Without `thing` it takes nothing (the drop goes to whatever is around it).
  */
 export function PhotoDropArea({
   thing,
+  contactId,
   className,
   children,
   dark,
-  overlayClassName,
 }: {
-  thing: YThing
+  thing: YThing | undefined
+  contactId?: string
   className?: string
   children: ReactNode
   /** gallery style (black background) */
   dark?: boolean
-  overlayClassName?: string
 }) {
-  const { upload, busy, error, setError } = usePhotoUpload(thing)
-  const [dragging, setDragging] = useState(false)
-  const [pending, setPending] = useState<File | null>(null)
-  const depth = useRef(0)
+  const { doc } = useApp()
+  const zone = useId()
+  const over = useDragOver(zone)
+  const [drop, setDrop] = useState<Drop | null>(null)
+  // it belongs to who was open at the drop, not to whoever is opened next
+  const shown = drop && drop.thing === thing ? drop : null
+
+  // dialogs opened from here are React children too, but not inside the area
+  const mine = (e: DragEvent) => !!thing && hasFiles(e.dataTransfer) && e.currentTarget.contains(e.target as Node)
+  const onDrag = (e: DragEvent) => {
+    if (!mine(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    e.dataTransfer.dropEffect = 'copy'
+    dragOver(zone, dragKind(e.dataTransfer))
+  }
+  const onDrop = async (e: DragEvent) => {
+    if (!mine(e) || !thing) return
+    e.preventDefault()
+    e.stopPropagation()
+    dragEnd()
+    const files = [...e.dataTransfer.files]
+    const cards = contactId ? files.filter(isVCard) : []
+    const image = files.find(isImage)
+    if (cards.length) {
+      const request = await readVCards(doc, cards)
+      setDrop(typeof request === 'string' ? { thing, kind: 'note', text: request, error: true } : { thing, kind: 'vcard', request })
+    } else if (image) setDrop({ thing, kind: 'image', file: image })
+    else setDrop({ thing, kind: 'note', text: contactId ? 'Das ist weder ein Bild noch eine vCard.' : 'Das ist kein Bild.', error: true })
+  }
+
+  const label = !over ? '' : !contactId || over === 'image' ? 'Bild hier fallen lassen' : over === 'vcard' ? `vCard zu ${displayName(thing)} importieren` : 'Bild oder vCard hier fallen lassen'
 
   return (
-    <div
-      className={cn('relative', className)}
-      onDragEnter={(e) => {
-        if (!hasFiles(e)) return
-        e.preventDefault()
-        e.stopPropagation()
-        depth.current++
-        setDragging(true)
-      }}
-      onDragOver={(e) => {
-        if (!hasFiles(e)) return
-        e.preventDefault()
-        e.stopPropagation()
-        e.dataTransfer.dropEffect = 'copy'
-      }}
-      onDragLeave={(e) => {
-        if (!hasFiles(e)) return
-        e.stopPropagation()
-        depth.current = Math.max(0, depth.current - 1)
-        if (!depth.current) setDragging(false)
-      }}
-      onDrop={(e) => {
-        if (!hasFiles(e)) return
-        e.preventDefault()
-        e.stopPropagation()
-        depth.current = 0
-        setDragging(false)
-        const f = firstImage(e.dataTransfer.files)
-        if (f) setPending(f)
-        else setError('Das ist kein Bild.')
-      }}
-    >
+    <div className={cn('relative', className)} onDragEnter={onDrag} onDragOver={onDrag} onDrop={onDrop}>
       {children}
-      <AnimatePresence>
-        {dragging && (
-          <motion.div
-            key="drop"
-            className={cn(
-              'pointer-events-none absolute inset-0 z-50 flex items-center justify-center p-3',
-              dark ? 'bg-black/70' : 'bg-background/85 backdrop-blur-sm',
-              overlayClassName,
-            )}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-          >
-            <div
-              className={cn(
-                'flex size-full flex-col items-center justify-start rounded-3xl border-2 border-dashed text-center',
-                dark ? 'border-white/50 text-white' : 'border-primary/60 text-primary',
-              )}
-            >
-              <div className="sticky top-[30vh] my-[20vh] flex flex-col items-center gap-2">
-                <ImageDown className="size-8" />
-                <p className="text-sm font-medium">Bild hier fallen lassen</p>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      {error && !pending && (
-        <button
-          className="absolute inset-x-3 bottom-3 z-50 rounded-xl bg-destructive px-3 py-2 text-left text-sm text-white shadow-lg"
-          onClick={() => setError('')}
-          title="Ausblenden"
-        >
-          {error}
-        </button>
-      )}
-      {pending && (
+      <DropFrame dark={dark} label={label} icon={over === 'vcard' && contactId ? <IdCard /> : <ImageDown />} />
+      {shown?.kind === 'note' && <DropNote text={shown.text} error={shown.error} onClose={() => setDrop(null)} />}
+      {shown?.kind === 'image' && (
         <ConfirmUpload
-          file={pending}
-          busy={busy}
+          thing={shown.thing}
+          file={shown.file}
           dark={dark}
-          onCancel={() => setPending(null)}
-          onConfirm={async () => {
-            await upload(pending)
-            setPending(null)
-          }}
+          onClose={() => setDrop(null)}
+          onError={(text) => setDrop({ thing: shown.thing, kind: 'note', text, error: true })}
+        />
+      )}
+      {shown?.kind === 'vcard' && contactId && (
+        <ContactImport
+          request={shown.request}
+          contactId={contactId}
+          onClose={() => setDrop((d) => (d?.kind === 'vcard' ? null : d))}
+          onDone={(text) => setDrop({ thing: shown.thing, kind: 'note', text })}
         />
       )}
     </div>
   )
 }
 
-function ConfirmUpload({ file, busy, dark, onCancel, onConfirm }: { file: File; busy: boolean; dark?: boolean; onCancel: () => void; onConfirm: () => void }) {
+function ConfirmUpload({ thing, file, dark, onClose, onError }: { thing: YThing; file: File; dark?: boolean; onClose: () => void; onError: (text: string) => void }) {
+  const { upload, busy } = usePhotoUpload(thing)
   const [src, setSrc] = useState('')
   // created in the effect (not in a memo), so StrictMode's double effect run can't revoke it
   useEffect(() => {
@@ -174,9 +152,9 @@ function ConfirmUpload({ file, busy, dark, onCancel, onConfirm }: { file: File; 
     return () => URL.revokeObjectURL(url)
   }, [file])
   return (
-    <div className={cn('absolute inset-0 z-50 flex items-start justify-center p-4', dark ? 'bg-black/70' : 'bg-background/70 backdrop-blur-sm')}>
+    <div className={cn('absolute inset-0 z-50 flex items-center justify-center p-4', dark ? 'bg-black/70' : 'bg-background/70 backdrop-blur-sm')}>
       <motion.div
-        className="sticky top-[15vh] mt-[15vh] flex w-full max-w-xs flex-col items-center gap-3 rounded-3xl bg-popover p-4 text-popover-foreground shadow-xl"
+        className="flex w-full max-w-xs flex-col items-center gap-3 rounded-3xl bg-popover p-4 text-popover-foreground shadow-xl"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
       >
@@ -184,10 +162,18 @@ function ConfirmUpload({ file, busy, dark, onCancel, onConfirm }: { file: File; 
         <p className="text-sm font-medium">Dieses Bild hochladen?</p>
         <p className="-mt-2 text-xs text-muted-foreground">Es wird das neue Profilbild, die bisherigen bleiben in der Galerie.</p>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={onCancel} disabled={busy}>
+          <Button variant="outline" onClick={onClose} disabled={busy}>
             Abbrechen
           </Button>
-          <Button onClick={onConfirm} disabled={busy} autoFocus>
+          <Button
+            onClick={async () => {
+              const error = await upload(file)
+              if (error) onError(error)
+              else onClose()
+            }}
+            disabled={busy}
+            autoFocus
+          >
             {busy && <Loader2 className="animate-spin" />} Hochladen
           </Button>
         </div>

@@ -607,6 +607,9 @@ export function prepareImport(doc: Y.Doc, text: string): ImportRequest | string 
   return { cards, plans: cards.map((c) => planFor(doc, c)) }
 }
 
+/** The same for one or more dropped or chosen files, taken as one. */
+export const readVCards = async (doc: Y.Doc, files: File[]) => prepareImport(doc, (await Promise.all(files.map((f) => f.text()))).join('\n'))
+
 /** Cards of a file, the one most like a contact first. */
 export function cardsByMatch(doc: Y.Doc, cards: ImportCard[], id: string) {
   const matchOf = (c: ImportCard) => matchCard(doc, c).find((x) => x.id === id)

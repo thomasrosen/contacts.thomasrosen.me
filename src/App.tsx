@@ -1,5 +1,5 @@
 import { CloudOff, Loader2 } from 'lucide-react'
-import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
 import { GenerationsDialog } from '@/components/Generations'
 import { RolesDialog } from '@/components/Roles'
@@ -19,6 +19,8 @@ import { AppHeader } from '@/components/MainViewSwitch'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
 import { useSyncStatus } from '@/components/Settings'
 import { signOutAndWipe } from '@/model/sync'
+import { PhotoDropArea } from '@/components/PhotoUpload'
+import { ScreenDrop } from '@/components/ScreenDrop'
 import { ThingEditor } from '@/components/ThingEditor'
 import { WhoAmI } from '@/components/WhoAmI'
 import { Button } from '@/components/ui/button'
@@ -32,7 +34,7 @@ import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { personColor, personColorLight } from '@/model/colors'
 import type { Filter } from '@/model/filter'
-import { currentPhoto, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
+import { currentPhoto, getThing, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
 import { getRoots } from '@/model/schema'
 import { getSync } from '@/model/sync'
@@ -183,15 +185,27 @@ function EditorBody({ className }: { className?: string }) {
   )
 }
 
+/** The whole editor takes files for the one person or organisation in it: a photo or a vCard. */
+function EditorDrop({ className, children }: { className: string; children: ReactNode }) {
+  const { doc, selection } = useApp()
+  const id = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : undefined
+  const t = id ? getThing(doc, id) : undefined
+  return (
+    <PhotoDropArea thing={t} contactId={t && !isDeleted(t) ? id : undefined} className={cn('flex flex-col', className)}>
+      {children}
+    </PhotoDropArea>
+  )
+}
+
 /** Desktop: the card on the right. Only shown while something is selected; closing clears the way. */
 const EditorPanel = memo(function EditorPanel() {
   const { selection } = useApp()
   if (selection.kind === 'none') return null
   return (
-    <div className="flex h-full flex-col bg-muted">
+    <EditorDrop className="h-full bg-muted">
       <SheetHeader className="px-3 pt-3 pb-2" />
       <EditorBody />
-    </div>
+    </EditorDrop>
   )
 })
 
@@ -258,8 +272,10 @@ function EditorSheet() {
       >
         {/* the grip, drawn over the header so the buttons keep the same distance to top and sides */}
         <span aria-hidden className="pointer-events-none absolute top-1.5 left-1/2 z-10 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/25" />
-        <SheetHeader className="p-3" />
-        <EditorBody className="pb-(--safe-b)" />
+        <EditorDrop className="min-h-0 flex-1">
+          <SheetHeader className="p-3" />
+          <EditorBody className="pb-(--safe-b)" />
+        </EditorDrop>
       </DrawerContent>
     </Drawer>
   )
@@ -632,6 +648,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
           </main>
           {compact && <EditorSheet />}
           <div className="app-corners" aria-hidden />
+          <ScreenDrop />
         </div>
       )}
       <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
