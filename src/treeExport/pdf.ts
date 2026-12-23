@@ -5,7 +5,7 @@ import latinExt from '@fontsource-variable/geist/files/geist-latin-ext-wght-norm
 import vietnamese from '@fontsource-variable/geist/files/geist-vietnamese-wght-normal.woff2?url'
 import PDFDocument from 'pdfkit'
 import { photoSrc } from '@/model/photos'
-import { BLANK, drawCover, fontOf, INKS, photosOf, type Scene, type Shape } from './scene'
+import { COLOURS, drawCover, fontOf, photosOf, type Scene, type Shape } from './scene'
 
 /*
  * The family tree as a PDF on one A4 page: lines and letters stay lines and letters (sharp at any
@@ -23,8 +23,8 @@ type TextShape = Extract<Shape, { kind: 'text' }>
 /** What is used of pdfkit beyond its types. */
 type Pdf = PDFKit.PDFDocument & { _fontFamilies: Record<string, unknown>; _font: { font: { hasGlyphForCodePoint: (c: number) => boolean } } }
 
-export async function treePdf(scene: Scene): Promise<Blob> {
-  const ink = { ...INKS.light, ground: '#ffffff' }
+export async function treePdf(scene: Scene, look: 'light' | 'contrast'): Promise<Blob> {
+  const ink = { ...COLOURS[look], ground: '#ffffff' }
   const flat = scene.width > scene.height
   const doc = new PDFDocument({ size: 'A4', layout: flat ? 'landscape' : 'portrait', margin: 0, tagged: true, lang: 'de-DE', displayTitle: true, pdfVersion: '1.7', font: null as unknown as string, info: { Title: scene.title } }) as Pdf
   const chunks: Uint8Array<ArrayBuffer>[] = []
@@ -33,7 +33,7 @@ export async function treePdf(scene: Scene): Promise<Blob> {
 
   const photos = await photosOf(scene, photoSrc)
   const files = new Map<string, ArrayBuffer>()
-  const useFont = (file: string, weight: Weight) => {
+  const pickFont = (file: string, weight: Weight) => {
     const key = `${WEIGHTS[weight]} ${file}`
     if (!doc._fontFamilies[key]) {
       doc.registerFont(key, files.get(file)!, WEIGHTS[weight])
@@ -52,7 +52,7 @@ export async function treePdf(scene: Scene): Promise<Blob> {
           fileOf.set(c, null)
           for (const file of FONT_FILES) {
             if (!files.has(file)) files.set(file, await fetch(file).then((r) => r.arrayBuffer()))
-            useFont(file, s.weight)
+            pickFont(file, s.weight)
             if (!doc._font.font.hasGlyphForCodePoint(c.codePointAt(0)!)) continue
             fileOf.set(c, file)
             break
@@ -76,12 +76,12 @@ export async function treePdf(scene: Scene): Promise<Blob> {
     }
     doc.fontSize(s.size)
     const wide = runs.map((r) => {
-      useFont(r.file, s.weight)
+      pickFont(r.file, s.weight)
       return doc.widthOfString(r.text)
     })
     let x = s.align === 'middle' ? s.x - wide.reduce((a, b) => a + b, 0) / 2 : s.x
     runs.forEach((r, i) => {
-      useFont(r.file, s.weight)
+      pickFont(r.file, s.weight)
       doc.text(r.text, x, s.y, { lineBreak: false, baseline: 'alphabetic' })
       x += wide[i]
     })
@@ -130,14 +130,14 @@ export async function treePdf(scene: Scene): Promise<Blob> {
       doc.save().circle(s.x, s.y, s.r).clip()
       doc.image(picture(s.id, img), s.x - s.r, s.y - s.r, { width: s.r * 2, height: s.r * 2 })
       doc.restore()
-    } else doc.circle(s.x, s.y, s.r).fill(doc.linearGradient(s.x, s.y - s.r, s.x, s.y + s.r).stop(0, BLANK[0]).stop(1, BLANK[1]))
+    } else doc.circle(s.x, s.y, s.r).fill(doc.linearGradient(s.x, s.y - s.r, s.x, s.y + s.r).stop(0, ink.blank[0]).stop(1, ink.blank[1]))
   }
 
   const root = doc.struct('Document')
   doc.addStructure(root)
   for (const p of scene.parts) {
     const all = (shapes: Shape[]) => () => {
-      doc.opacity(p.faint ? 0.75 : 1)
+      doc.opacity(p.faint ? ink.faint : 1)
       shapes.forEach(draw)
     }
     if (p.role === 'decor') {

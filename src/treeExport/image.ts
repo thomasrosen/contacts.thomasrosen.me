@@ -1,5 +1,5 @@
 import { photoSrc } from '@/model/photos'
-import { BLANK, drawCover, fontOf, INKS, photosOf, type Scene } from './scene'
+import { COLOURS, drawCover, fontOf, photosOf, type Scene } from './scene'
 
 /** Pixels a canvas may have: iPhones and iPads give up above 16.7 million. */
 const MAX_PIXELS = matchMedia('(pointer: coarse)').matches ? 16_700_000 : 100_000_000
@@ -16,14 +16,14 @@ export async function treeJpeg(scene: Scene, theme: 'light' | 'dark'): Promise<B
   canvas.height = Math.floor(height * k)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Kein Platz für das Bild.')
-  const ink = INKS[theme]
+  const ink = COLOURS[theme]
   ctx.fillStyle = ink.ground
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.setTransform(k, 0, 0, k, -scene.x * k, -scene.y * k)
   ctx.lineCap = ctx.lineJoin = 'round'
   ctx.imageSmoothingQuality = 'high'
   for (const part of scene.parts) {
-    ctx.globalAlpha = part.faint ? 0.75 : 1
+    ctx.globalAlpha = part.faint ? ink.faint : 1
     for (const s of part.shapes) {
       if (s.kind === 'text') {
         ctx.font = fontOf(s.weight, s.size)
@@ -53,8 +53,8 @@ export async function treeJpeg(scene: Scene, theme: 'light' | 'dark'): Promise<B
           ctx.restore()
         } else {
           const g = ctx.createLinearGradient(0, s.y - s.r, 0, s.y + s.r)
-          g.addColorStop(0, BLANK[0])
-          g.addColorStop(1, BLANK[1])
+          g.addColorStop(0, ink.blank[0])
+          g.addColorStop(1, ink.blank[1])
           ctx.fillStyle = g
           ctx.fill()
         }
