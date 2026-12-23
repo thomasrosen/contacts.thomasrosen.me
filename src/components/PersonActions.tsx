@@ -31,6 +31,14 @@ import { ThingAvatar } from './ThingAvatar'
 let menusOpen = 0
 let closedAt = 0
 export const personMenuBusy = () => menusOpen > 0 || Date.now() - closedAt < 450
+/** A context menu opened that wants this; returns what to call when it closes. */
+export const holdMenu = () => {
+  menusOpen++
+  return () => {
+    menusOpen--
+    closedAt = Date.now()
+  }
+}
 if (typeof document !== 'undefined')
   document.addEventListener(
     'click',
@@ -161,36 +169,23 @@ export function PersonContextMenu({
   children?: React.ReactNode
 }) {
   const [resolved, setResolved] = useState<string[]>([])
-  const isOpen = useRef(false)
+  const release = useRef<(() => void) | null>(null)
+  const close = () => {
+    release.current?.()
+    release.current = null
+  }
   // a row that scrolls away (virtual list) while its menu is open
-  useEffect(
-    () => () => {
-      if (!isOpen.current) return
-      menusOpen--
-      closedAt = Date.now()
-    },
-    [],
-  )
+  useEffect(() => close, [])
   return (
     <ContextMenu
       onOpenChange={(open, d) => {
-        if (!open) {
-          if (isOpen.current) {
-            isOpen.current = false
-            menusOpen--
-            closedAt = Date.now()
-          }
-          return
-        }
+        if (!open) return close()
         if (resolve) {
           const r = resolve(d.event as Event | undefined)
           if (!r?.length) return d.cancel()
           setResolved(r)
         }
-        if (!isOpen.current) {
-          isOpen.current = true
-          menusOpen++
-        }
+        release.current ??= holdMenu()
         onOpen?.()
       }}
     >

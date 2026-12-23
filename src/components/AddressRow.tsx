@@ -1,3 +1,4 @@
+import { Menu } from '@base-ui/react/menu'
 import { Check, ExternalLink, MapPin, MessageSquare, Pencil, Plus } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
@@ -9,7 +10,6 @@ import {
   addressFormat,
   addressLines,
   addressPeriod,
-  addressText,
   areaParts,
   approxKey,
   commentKey,
@@ -28,6 +28,7 @@ import {
 import { bookHits } from '@/model/addressSearch'
 import type { FieldDef } from '@/model/fields'
 import { partsAround, placeDetails, searchPlaces, type PlaceHit } from '@/model/geocode'
+import { addressQuery, MAP_SERVICES, type MapQuery } from '@/model/mapLinks'
 import { propValue, removeProp, setProp } from '@/model/ops'
 import { useGeoVersion } from '@/model/geoCache'
 import { PLACE_FACETS, targetOf } from '@/model/geoData'
@@ -39,6 +40,8 @@ import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
 import { RemoveButton } from './Grouped'
+import { MapLink, MapMenu } from './MapLinks'
+import { noCallout } from './PersonActions'
 import { DateInput } from './DateInput'
 import { useSyncStatus } from './Settings'
 
@@ -264,7 +267,7 @@ const THUMB = 76
  * The map next to an address: the most exact place that is loaded, as tall as the whole entry
  * (from the label down); a click shows the place and who else is there.
  */
-function AddressPreview({ parts, from, children }: { parts: AddressParts; from: string; children?: ReactNode }) {
+function AddressPreview({ parts, from, query, children }: { parts: AddressParts; from: string; query: MapQuery | null; children?: ReactNode }) {
   const { select } = useApp()
   useGeoVersion()
   const box = useRef<HTMLDivElement>(null)
@@ -283,10 +286,15 @@ function AddressPreview({ parts, from, children }: { parts: AddressParts; from: 
   if (!target) return null
   return (
     <div ref={box} className="relative shrink-0 self-stretch overflow-hidden rounded-xl" style={{ width: THUMB, minHeight: THUMB }}>
-      <button
-        className="absolute inset-0 transition hover:brightness-95"
-        title={at ? `${at.entry.name} – auf der Karte, wer noch dort ist` : 'Noch keine Karte – hier laden'}
-        onClick={() => select({ kind: 'adr', facet: target.facet, parts: target.parts, from })}
+      <MapMenu
+        query={query}
+        render={
+          <button
+            className={cn('absolute inset-0 transition hover:brightness-95', noCallout)}
+            title={at ? `${at.entry.name} – auf der Karte, wer noch dort ist` : 'Noch keine Karte – hier laden'}
+            onClick={() => select({ kind: 'adr', facet: target.facet, parts: target.parts, from })}
+          />
+        }
       >
         {at ? (
           <Suspense fallback={<span className="block size-full rounded-xl bg-[#f3f1ec] dark:bg-[#2b2c30] ring-1 ring-black/10 dark:ring-white/10" />}>
@@ -297,7 +305,7 @@ function AddressPreview({ parts, from, children }: { parts: AddressParts; from: 
             <MapPin className="size-5" />
           </span>
         )}
-      </button>
+      </MapMenu>
       {children}
     </div>
   )
@@ -314,6 +322,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const end = (prop.get('end') as string) ?? ''
   const [editing, setEditing] = useState(() => !!autoFocus || (!text.trim() && !hasParts(parts)))
   const [commentOpen, setCommentOpen] = useState(false)
+  const [tapMenu] = useState(() => Menu.createHandle())
+  const [tapped, setTapped] = useState(false)
   const [shown, setShown] = useState<AdrPartKey[]>([])
   const [focusField, setFocusField] = useState<AdrPartKey | null>(null)
   const latestPick = useRef(0)
@@ -323,7 +333,6 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const get = (field: string) => ((prop.get(field) as string | undefined) ?? '').trim()
   const lines = addressLines(parts)
   const areas = areaParts(parts)
-  const full = hasParts(parts) ? addressText('', parts) : text.trim()
   const period = addressPeriod(prop)
 
   const commentInput = (comment || commentOpen) && (
@@ -364,16 +373,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       )
     }
     const iconClass = 'shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground'
-    const q = encodeURIComponent(full)
-    const mapLinks = [
-      ['In Apple Karten öffnen', `https://maps.apple.com/?q=${q}`],
-      ['In Google Maps öffnen', `https://www.google.com/maps/search/?api=1&query=${q}`],
-    ].map(([title, href]) => (
-      <DropdownMenuItem key={href} render={<a href={href} target="_blank" rel="noreferrer" />}>
-        <ExternalLink /> {title}
-      </DropdownMenuItem>
-    ))
     const named = !!text.trim() && !(hasParts(parts) && sameText(text, lines))
+    const query = addressQuery(named ? text : '', parts)
     const address = (asButtons: boolean) => (
       <>
         {named && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
@@ -411,15 +412,10 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             <FieldPeople field={propId} />
             <div className={cn('flex items-center gap-2', placeOnly && 'absolute top-0 right-0 rounded-sm bg-background')}>
               {!placeOnly && <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="min-w-0 flex-1" inputClassName="py-0 text-sm leading-snug font-medium" />}
-              {full && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger className={cn(iconClass, 'max-lg:hidden data-popup-open:opacity-100')} title="In Karten-App öffnen">
-                    <ExternalLink className="size-3.5" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52">
-                    {mapLinks}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+              {query && (
+                <MapLink query={query} className={cn(iconClass, 'max-lg:hidden data-popup-open:opacity-100')}>
+                  <ExternalLink className="size-3.5" />
+                </MapLink>
               )}
               <button className={cn(iconClass, 'max-lg:hidden')} title="Bearbeiten" onClick={() => setEditing(true)}>
                 <Pencil className="size-3.5" />
@@ -433,13 +429,21 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
               </button>
             ) : compact ? (
               // on a phone: a tap opens a menu – edit first, then each part to see who else is there
-              <DropdownMenu>
-                <DropdownMenuTrigger nativeButton={false} render={<div role="button" tabIndex={0} className="block w-full cursor-pointer text-left" />}>{address(false)}</DropdownMenuTrigger>
+              // (held: the map services, so only a real tap opens this one); the handle ties the trigger to this menu, not to the one around it
+              <DropdownMenu handle={tapMenu} open={tapped} onOpenChange={(open, d) => d.reason !== 'trigger-press' && setTapped(open)}>
+                <MapMenu query={query} render={<DropdownMenuTrigger handle={tapMenu} nativeButton={false} render={<div role="button" tabIndex={0} className={cn('block w-full cursor-pointer text-left', noCallout)} />} onClick={() => setTapped(true)} />}>
+                  {address(false)}
+                </MapMenu>
                 <DropdownMenuContent align="start" className="w-64">
                   <DropdownMenuItem onClick={() => setEditing(true)}>
                     <Pencil /> Bearbeiten
                   </DropdownMenuItem>
-                  {full && mapLinks}
+                  {query &&
+                    MAP_SERVICES.map((s) => (
+                      <DropdownMenuItem key={s.name} render={<a href={s.href(query)} target="_blank" rel="noreferrer" />}>
+                        <ExternalLink /> {s.name}
+                      </DropdownMenuItem>
+                    ))}
                   <DropdownMenuItem onClick={() => setCommentOpen(true)}>
                     <MessageSquare /> Kommentar
                   </DropdownMenuItem>
@@ -459,7 +463,9 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              address(true)
+              <MapMenu query={query} render={<div />}>
+                {address(true)}
+              </MapMenu>
             )}
             {period && <p className="mt-0.5 text-xs text-muted-foreground">{period}</p>}
             {partComments.map(([k, c]) => (
@@ -470,7 +476,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             {commentInput}
           </div>
           {hasParts(parts) && (
-            <AddressPreview parts={parts} from={thingId}>
+            <AddressPreview parts={parts} from={thingId} query={query}>
               {info}
             </AddressPreview>
           )}
