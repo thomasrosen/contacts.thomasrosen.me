@@ -4,7 +4,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
 import { enqueuePlaces } from '@/model/placeQueue'
-import { categoryFor, importPlaces, isPersonal, knownPlaces, readSavedPlaces, type ListTarget, type SavedList } from '@/model/placesImport'
+import { categoryFor, importPlaces, knownPlaces, labelFor, passingLabels, readSavedPlaces, type ListTarget, type SavedList } from '@/model/placesImport'
+import { getThing, resolveWho } from '@/model/ops'
 import { labelKey, placeCategories } from '@/model/places'
 import { cn } from '@/lib/utils'
 import { Group } from './Grouped'
@@ -18,6 +19,7 @@ const count = (n: number, one = 'Ort', many = 'Orte') => `${n.toLocaleString('de
 export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; onDone: (message: string) => void }) {
   const { doc, user, provider } = useApp()
   const { online, synced } = useSyncStatus()
+  const hasCard = !!getThing(doc, resolveWho(doc, user))
   const fileRef = useRef<HTMLInputElement>(null)
   const [lists, setLists] = useState<SavedList[] | null>(null)
   const [targets, setTargets] = useState<ListTarget[]>([])
@@ -32,6 +34,8 @@ export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; o
       if (!found.length) return setState('empty')
       setTargets(
         found.map((l) => {
+          const label = hasCard && labelFor(doc, l.name)
+          if (label) return { to: 'person', label: label.label }
           const c = categoryFor(doc, l.name)
           return c ? { to: 'category', id: c.id } : { to: 'skip' }
         }),
@@ -121,7 +125,7 @@ export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; o
               )}
               <Group title="Listen">
                 {lists.map((l, i) => (
-                  <ListRow key={i} list={l} target={targets[i]} onChange={(t) => setTargets((all) => all.map((x, j) => (j === i ? t : x)))} />
+                  <ListRow key={i} canLink={hasCard} list={l} target={targets[i]} onChange={(t) => setTargets((all) => all.map((x, j) => (j === i ? t : x)))} />
                 ))}
               </Group>
               <Group>
@@ -153,22 +157,23 @@ export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; o
 
 const Step = ({ n }: { n: number }) => <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold tabular-nums">{n}</span>
 
-function ListRow({ list, target, onChange }: { list: SavedList; target: ListTarget; onChange: (t: ListTarget) => void }) {
+function ListRow({ list, target, canLink, onChange }: { list: SavedList; target: ListTarget; /** whoever imports has a card of their own */ canLink: boolean; onChange: (t: ListTarget) => void }) {
   const { doc } = useApp()
   const all = placeCategories(doc, 'place').filter((c) => c.label)
   const chosen = target.to === 'category' ? all.find((c) => c.id === target.id) : undefined
+  const labels = passingLabels(doc)
+  const personal = target.to === 'person' ? labels.find((l) => l.label === target.label) : undefined
   const skip = target.to === 'skip'
-  const label = chosen?.label ?? { skip: 'Nicht importieren', none: 'Ohne Kategorie', new: 'Neue Kategorie', category: '' }[target.to]
+  const label = chosen?.label ?? { skip: 'Nicht importieren', none: 'Ohne Kategorie', new: 'Neue Kategorie', category: '', person: target.to === 'person' ? `Bei dir: ${target.label}` : '' }[target.to]
   const mark = (on: boolean) => <span className="flex w-5 justify-center">{on && <Check />}</span>
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50">
-        <EmojiTile emoji={chosen?.emoji ?? ''} className={cn(skip && 'opacity-40')} />
+        <EmojiTile emoji={(chosen ?? personal)?.emoji ?? ''} className={cn(skip && 'opacity-40')} />
         <span className={cn('min-w-0 flex-1', skip && 'text-muted-foreground')}>
           <span className="block truncate font-medium">{list.name}</span>
           <span className="block truncate text-xs text-muted-foreground">
             {count(list.rows.length)} · <span className={cn(!skip && 'text-[#0a84ff]')}>{label}</span>
-            {skip && isPersonal(doc, list.name) && ' (persönliche Liste)'}
           </span>
         </span>
         <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
@@ -182,6 +187,15 @@ function ListRow({ list, target, onChange }: { list: SavedList; target: ListTarg
             <span className="min-w-0 truncate">Neue Kategorie „{list.name}“</span>
           </DropdownMenuItem>
         )}
+        {canLink && labels.length > 0 && <DropdownMenuSeparator />}
+        {canLink &&
+          labels.map((l) => (
+            <DropdownMenuItem key={l.key} onClick={() => onChange({ to: 'person', label: l.label })}>
+              <span className="w-5 text-center text-base leading-none">{l.emoji}</span>
+              <span className="min-w-0 flex-1 truncate">Bei dir: {l.label}</span>
+              {personal === l && <Check />}
+            </DropdownMenuItem>
+          ))}
         <DropdownMenuSeparator />
         {all.map((c) => (
           <DropdownMenuItem key={c.id} onClick={() => onChange({ to: 'category', id: c.id })}>

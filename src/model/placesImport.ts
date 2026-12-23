@@ -1,8 +1,8 @@
 import type * as Y from 'yjs'
 import { hasParts } from './address'
-import { addProp, getThing, liveThings, propsOf, propValue, val } from './ops'
+import { addProp, getThing, isPassing, liveThings, propsOf, propValue, resolveWho, val } from './ops'
 import { coordinates, googleCid, mapLinkIn, readLink, type LinkedPlace, type LngLat } from './placeLinks'
-import { addPlaceCategory, createPlace, createPlaceCategory, formatGeo, parseGeo, personLabels, placeCategories, placeInfo, setSpot, type PlaceCategory } from './places'
+import { addPlaceCategory, createPlace, createPlaceCategory, formatGeo, parseGeo, labelKey, personLabels, placeCategories, placeInfo, setSpot, type PersonLabel, type PlaceCategory } from './places'
 import { KIND } from './schema'
 import { fold } from './text'
 import { unzipText } from './unzip'
@@ -77,8 +77,14 @@ export function categoryFor(doc: Y.Doc, list: string): PlaceCategory | undefined
     .filter((c) => words(c.label) && (w === words(c.label) || w.startsWith(`${words(c.label)} `)))
     .sort((a, b) => b.label.length - a.label.length)[0]
 }
-/** "Want to go", "Went": what a place is to somebody, not what it is. */
-export const isPersonal = (doc: Y.Doc, list: string) => /^(went|been|visited|besucht|want to go|mochte ich hin|merkliste)$/.test(words(list)) || personLabels(doc).some((l) => words(l.label) === words(list))
+/** What places can be to whoever imports them: they were there, or would like to go. */
+export const passingLabels = (doc: Y.Doc) => personLabels(doc).filter((l) => isPassing(l.type))
+/** "Went" and "Want to go" say what a place is to somebody, not what it is. */
+export function labelFor(doc: Y.Doc, list: string): PersonLabel | undefined {
+  const all = passingLabels(doc), w = words(list)
+  const type = /^(went|been|visited|besucht)$/.test(w) ? 'visit' : /^(want to go|mochte ich hin|merkliste)$/.test(w) ? 'wish' : ''
+  return all.find((l) => words(l.label) === w) ?? all.find((l) => l.type === type)
+}
 
 const linkKey = (url: string) => {
   const cid = googleCid(url)
@@ -111,8 +117,8 @@ export function addShared(doc: Y.Doc, user: string, p: LinkedPlace, categories: 
   return { id, known: true }
 }
 
-/** skip: leave the list out; none: its places without a category; new: a category called like the list. */
-export type ListTarget = { to: 'skip' | 'none' | 'new' } | { to: 'category'; id: string }
+/** skip: leave the list out; none: its places without a category; new: a category called like the list; person: among the addresses of whoever imports, with that label. */
+export type ListTarget = { to: 'skip' | 'none' | 'new' } | { to: 'category'; id: string } | { to: 'person'; label: string }
 export type ToFind = { id: string; name: string; near?: LngLat }
 
 /** Places written at once. The server keeps every update in one row of at most 2 MB; a place takes about 1.5 KB. */
@@ -123,19 +129,31 @@ export async function importPlaces(doc: Y.Doc, user: string, lists: { list: Save
   const queue: ToFind[] = []
   let created = 0, updated = 0, complete = true
   // a place in several lists is one place with several categories
-  const all = new Map<string, { row: ListRow; notes: Set<string>; categories: Set<string> }>()
+  type Import = { row: ListRow; notes: Set<string>; categories: Set<string>; labels: Set<string> }
+  const all = new Map<string, Import>()
   for (const { list, target } of lists) {
     if (target.to === 'skip') continue
     const category = target.to === 'category' ? target.id : target.to === 'new' ? createPlaceCategory(doc, user, 'place', list.name) : ''
     for (const row of list.rows) {
       let p = all.get(row.key)
-      if (!p) all.set(row.key, (p = { row, notes: new Set(), categories: new Set() }))
+      if (!p) all.set(row.key, (p = { row, notes: new Set(), categories: new Set(), labels: new Set() }))
       if (category) p.categories.add(category)
+      if (target.to === 'person') p.labels.add(target.label)
       if (notes && row.note) p.notes.add(row.note)
     }
   }
   const known = knownPlaces(doc)
-  const write = ({ row, notes, categories }: { row: ListRow; notes: Set<string>; categories: Set<string> }) => {
+  const me = getThing(doc, resolveWho(doc, user))
+  const mine = new Set(propsOf(me, 'adr').map(([, p]) => `${p.get('place')}|${labelKey(String(p.get('label') ?? ''))}`))
+  /** Links the place to whoever imports; how many links are new. */
+  const link = (id: string, labels: Set<string>) => {
+    const more = me ? [...labels].filter((l) => !mine.has(`${id}|${labelKey(l)}`)) : []
+    if (!me || !more.length) return 0
+    // only the link, without a copy of the address (see isPlaceLink)
+    for (const label of more) addProp(doc, user, me, 'adr', { value: val(getThing(doc, id)!, 'name').trim(), label, extra: { place: id } })
+    return more.length
+  }
+  const write = ({ row, notes, categories, labels }: Import) => {
     const note = [...notes].join('\n'), t = getThing(doc, known.get(row.key) ?? '')
     if (t) {
       const has = propsOf(t, 'placeCategory').map(([, p]) => propValue(p))
@@ -143,10 +161,11 @@ export async function importPlaces(doc: Y.Doc, user: string, lists: { list: Save
       for (const c of more) addPlaceCategory(doc, user, t, c)
       const addNote = !!note && !propsOf(t, 'note').length
       if (addNote) addProp(doc, user, t, 'note', { value: note, text: true })
-      if (more.length || addNote) updated++
+      if (link(known.get(row.key)!, labels) || more.length || addNote) updated++
       return
     }
     const id = createPlace(doc, user, { name: row.name, geo: row.geo ?? row.near, rough: !row.geo, categories: [...categories], url: row.url, note })
+    link(id, labels)
     created++
     if (!row.geo && row.name && row.near) queue.push({ id, name: row.name, near: row.near })
   }
