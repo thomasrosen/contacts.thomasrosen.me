@@ -142,6 +142,22 @@ export function targetOf(facet: AdrFacet, raw: AddressParts): GeoTarget | null {
   return { key, kind, label, facet, parts: p }
 }
 
+const SPOT = 'spot:'
+/**
+ * The map around a bare position (a place without an address, or moved by hand): a square of about
+ * 100 m, so moving a pin a little and places next to each other share one entry.
+ */
+export function spotTarget([lng, lat]: LngLat): GeoTarget {
+  const at = `${lat.toFixed(3)},${lng.toFixed(3)}`
+  return { key: SPOT + at, kind: 'house', label: at, facet: 'streetAddress', parts: {} }
+}
+/** The middle of that square, for such a target. */
+export function spotCenter(t: GeoTarget): LngLat | null {
+  if (!t.key.startsWith(SPOT)) return null
+  const [lat, lng] = t.key.slice(SPOT.length).split(',').map(Number)
+  return [lng, lat]
+}
+
 /** Fine to coarse: where an address can be put on the map. */
 export const PLACE_FACETS: AdrFacet[] = ['streetAddress', 'street', 'neighbourhood', 'sublocality', 'cityDistrict', 'locality', 'county', 'region', 'country']
 /** What "load all" fetches for each address (the areas in between only on request). */

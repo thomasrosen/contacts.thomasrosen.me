@@ -339,6 +339,41 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   }
 }
 
+/* the next tap on the big map says where a new place is */
+.maplibregl-canvas-container.is-placing { cursor: crosshair; }
+.is-placing .map-pin { pointer-events: none; }
+
+/* the pin of a place on its own small map (SpotMap.tsx): the point is at the spot */
+.place-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 22px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+.place-pin::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  border: 7px solid transparent;
+  border-top: 9px solid #fff;
+  border-bottom: 0;
+}
+.place-pin > span {
+  z-index: 1;
+}
+.place-pin.is-moving {
+  cursor: grab;
+}
+.place-pin.is-moving:active {
+  cursor: grabbing;
+}
+
 /* my location on the map (myLocation.ts): a blue dot with a white ring, the accuracy around it */
 .my-location { position: relative; width: 0; height: 0; pointer-events: none; }
 .my-location-dot {

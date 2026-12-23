@@ -6,20 +6,20 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useApp } from '@/context'
 import type { AddressParts, AdrFacet } from '@/model/address'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
-import { targetOf, type GeoTarget } from '@/model/geoData'
+import { spotCenter, targetOf, type GeoTarget } from '@/model/geoData'
 import { isLoadingPlace, loadPlaces, onGeoProgress } from '@/model/geoFetch'
 import { estimate, fmtKB } from './GeoDialogs'
 
 const PlaceMap = lazy(() => import('./PlaceMap'))
 
-function useLoading(key: string | undefined) {
+export function useLoading(key: string | undefined) {
   const [loading, setLoading] = useState(() => !!key && isLoadingPlace(key))
   useEffect(() => onGeoProgress(() => setLoading(!!key && isLoadingPlace(key))), [key])
   return loading
 }
 
 /** "Nur dieser Ort" / "Mit Umgebung", with the expected size. */
-function LoadMenu({ target, label, variant }: { target: GeoTarget; label: string; variant: 'default' | 'secondary' }) {
+export function LoadMenu({ target, label, variant }: { target: GeoTarget; label: string; variant: 'default' | 'secondary' }) {
   const online = navigator.onLine
   const only = estimate([target], false), around = estimate([target], true)
   const withAround = target.kind !== 'country' && target.kind !== 'region'
@@ -41,7 +41,7 @@ function LoadMenu({ target, label, variant }: { target: GeoTarget; label: string
             <span className="flex-1">
               Mit Umgebung
               <span className="block text-xs text-muted-foreground">
-                {target.kind === 'house' ? 'Häuser daneben, Straße' : target.kind === 'street' ? 'Nachbarstraßen, Parks' : 'Flüsse, Parks, große Straßen'} · etwa {fmtKB(around.bytes)}
+                {spotCenter(target) ? 'Straßen und Häuser ringsum' : target.kind === 'house' ? 'Häuser daneben, Straße' : target.kind === 'street' ? 'Nachbarstraßen, Parks' : 'Flüsse, Parks, große Straßen'} · etwa {fmtKB(around.bytes)}
               </span>
             </span>
           </DropdownMenuItem>

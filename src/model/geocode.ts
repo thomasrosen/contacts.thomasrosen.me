@@ -19,6 +19,8 @@ export type PlaceHit = {
   /** OSM id for the full breakdown ("W1234") */
   osm?: string
   source: 'osm' | 'book'
+  /** the organisation or place in the book it is: the address gets linked to it */
+  thing?: string
 }
 
 /** Which kinds of OSM results fit a field (Photon layers). */

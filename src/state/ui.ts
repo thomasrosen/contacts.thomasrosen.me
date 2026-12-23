@@ -52,6 +52,8 @@ type Persisted = {
   /** timeline: how high a row is, in px */
   timelineRow: number
   timelineHidden: string[]
+  /** map: whether people and organisations are shown; organisations only of these categories (empty: all) */
+  mapShow: { people: boolean; orgs: boolean; categories: string[] }
 }
 
 /** only until the app is closed */
@@ -84,7 +86,9 @@ export function selectionKey(s: Selection): string {
     case 'adr':
       return `adr|${s.facet}|${JSON.stringify(s.parts)}`
     case 'event':
-      return 'event|' + s.id
+    case 'place':
+    case 'orgCategory':
+      return `${s.kind}|${s.id}`
     case 'lang':
       return `lang|${s.tag}|${s.custom ?? ''}`
   }
@@ -135,6 +139,7 @@ const defaults: Persisted = {
   timelineRange: null,
   timelineRow: 24,
   timelineHidden: [],
+  mapShow: { people: true, orgs: true, categories: [] },
 }
 
 export const useUi = create<UiState>()(
@@ -177,7 +182,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden }) => ({
+      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, mapShow }) => ({
         mainView,
         listOpen,
         view,
@@ -198,6 +203,7 @@ export const useUi = create<UiState>()(
         timelineRange,
         timelineRow,
         timelineHidden,
+        mapShow,
       }),
     },
   ),

@@ -33,9 +33,15 @@ import * as Y from 'yjs'
  * a full one may carry a time: "2026-12-22T21:00"), adr (the place, like a person's address), note, and
  * one prop per person or organisation: `host` (who organises it), `guest` (who was there); `partOf`: the
  * event it is a part of; see events.ts.
+ *
+ * Places are things of kind 'place' with props adr (its value is the name), geo and note: only where
+ * something is. What is there are the people, organisations and events with that address (`adr` with
+ * `place`, on people and events also `org`). What an organisation is: one prop `orgCategory` per
+ * category, with its period; the categories are things too (kind 'orgCategory'), and so are the
+ * labels of people's addresses (kind 'addressLabel'); see places.ts.
  */
 
-export const SCHEMA_VERSION = 11
+export const SCHEMA_VERSION = 12
 
 export type YThing = Y.Map<unknown>
 export type YProp = Y.Map<unknown>
@@ -55,7 +61,7 @@ export type HistoryItem = {
   field?: string
 }
 
-export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation' } as const
+export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation', place: 'place', orgCategory: 'orgCategory', addressLabel: 'addressLabel' } as const
 
 /**
  * Default relation categories. Labels read "A <label> B". Directed ones say what may stand at the
