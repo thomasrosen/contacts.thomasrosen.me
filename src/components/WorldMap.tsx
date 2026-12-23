@@ -6,17 +6,17 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { Download, Loader2, LocateFixed, Minus, Plus, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { useApp } from '@/context'
+import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { filteredIds } from '@/model/filter'
 import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
-import { peoplePlaces, placeSpot, type MapPlace } from '@/model/geoPeople'
-import { createPlace, livePlaces, placeEmoji, placeInfo } from '@/model/places'
 import { stopPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
-import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/ops'
+import { peoplePlaces, placeOf, placeSpot, type MapPlace } from '@/model/geoPeople'
+import { categoriesOf, createPlace, orgEmoji, placeInfo, placesAt, placeTitle, whereIs } from '@/model/places'
+import { currentPhoto, displayName, getThing, initials, kindOf, propsOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
-import { targetOf } from '@/model/geoData'
+import { targetOf, type LngLat } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
 import { onMapCamera, onPlacing, takeMapCamera } from './mapCamera'
 import { useUi } from '@/state/ui'
@@ -38,10 +38,11 @@ function avatar(doc: ReturnType<typeof useApp>['doc'], id: string, size: number)
   const t = getThing(doc, id)
   const el = document.createElement('span')
   const org = kindOf(t) === 'org'
+  const emoji = org ? orgEmoji(t) : ''
   el.className = 'map-avatar'
-  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.38)}px;border-radius:${org ? '24%' : '50%'}`
+  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * (emoji ? 0.55 : 0.38))}px;border-radius:${org ? '24%' : '50%'}`
   // the same slate as in the list (ThingAvatar)
-  if (org) el.style.background = 'linear-gradient(#94a3b8, #475569)'
+  if (org) el.style.background = emoji ? '#fff' : 'linear-gradient(#94a3b8, #475569)'
   const photo = currentPhoto(t)
   const show = (src: string) => {
     el.textContent = ''
@@ -53,7 +54,7 @@ function avatar(doc: ReturnType<typeof useApp>['doc'], id: string, size: number)
     el.style.background = org ? '#fff' : ''
     el.appendChild(img)
   }
-  el.textContent = initials(t)
+  el.textContent = emoji || initials(t)
   const cached = photo && cachedPhotoSrc(photo)
   if (cached) show(cached)
   else if (photo) void photoSrc(photo).then((s) => s && show(s))
@@ -90,6 +91,16 @@ function markerEl(doc: ReturnType<typeof useApp>['doc'], ids: string[], title: s
   return el
 }
 
+/** The page of the place where an organisation has its address. */
+function spotPlace(doc: ReturnType<typeof useApp>['doc'], org: string, key: string): Selection | undefined {
+  const [lng, lat] = key.split(',').map(Number)
+  const near = ([x, y]: LngLat) => Math.abs(x - lng) < 2e-5 && Math.abs(y - lat) < 2e-5
+  for (const [, prop] of propsOf(getThing(doc, org), 'adr')) {
+    const { parts, place, geo } = whereIs(doc, prop), at = geo ? null : placeOf(parts)
+    if (geo ? near(geo) : at && near(at.entry.center)) return place ? { kind: 'place', id: place.id } : { kind: 'adr', facet: at!.target.facet, parts: at!.target.parts }
+  }
+}
+
 const unique = (s: string) => [...new Set(String(s ?? '').split(',').filter(Boolean))]
 
 // ---------------------------------------------------------------- component
@@ -115,31 +126,55 @@ export default function WorldMap() {
 
   const mapShow = useUi((x) => x.mapShow)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const ids = useMemo(() => [...filteredIds(doc, filter, { map: true })].filter((id) => (kindOf(getThing(doc, id)) === 'org' ? mapShow.orgs : mapShow.people)), [doc, version, filter, mapShow])
+  const ids = useMemo(() => [...filteredIds(doc, filter, { map: true })].filter((id) => {
+    const t = getThing(doc, id)
+    if (kindOf(t) !== 'org') return mapShow.people
+    return mapShow.orgs && (!mapShow.categories.length || categoriesOf(doc, t).some((c) => mapShow.categories.includes(c.id)))
+  }), [doc, version, filter, mapShow])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const { places, unplaced } = useMemo(() => peoplePlaces(doc, ids), [doc, ids, version, geoVersion])
+  const { places, spots: orgSpots, unplaced } = useMemo(() => peoplePlaces(doc, ids), [doc, ids, version, geoVersion])
   const placesRef = useRef<MapPlace[]>(places)
   placesRef.current = places
 
-  // the places (cafés, parks …): all, or those of the chosen categories
-  const mapPlaces = useUi((s) => s.mapPlaces)
-  const openPlace = selection.kind === 'place' ? selection.id : ''
-  const spots = useMemo(() => {
-    const { show, categories } = mapPlaces
-    const list = show ? livePlaces(doc).filter((p) => !categories.length || p.categories.some((c) => categories.includes(c.id))) : []
-    const open = openPlace && !list.some((p) => p.id === openPlace) ? getThing(doc, openPlace) : undefined
-    if (open && !open.get('deletedAt')) list.push(placeInfo(doc, openPlace, open))
-    // people at (nearly) the same spot, about 20 m
-    const cell = ([x, y]: [number, number]) => `${x.toFixed(4)},${y.toFixed(4)}`
-    const people = new Set(places.map((p) => cell(p.entry.center)))
-    return list.flatMap((p): PlaceSpotFeature[] => {
-      const at = placeSpot(p)
-      // only where it really is, not in the middle of its town
-      if (!at.center || at.kind !== 'house') return []
-      return [{ id: p.id, at: at.center, emoji: placeEmoji(p), name: p.name, selected: p.id === openPlace, past: p.categories.length > 0 && p.categories.every((c) => c.past), rough: p.rough, beside: people.has(cell(at.center)) }]
+  // organisations by their icon, those at the same spot together; and the place that is open, when nobody is there
+  const openPlace = selection.kind === 'place' ? selection.id : selection.kind === 'adr' && selection.facet === 'streetAddress' ? (placesAt(doc, selection.parts)[0]?.id ?? '') : ''
+  const openThings = selection.kind === 'things' ? selection.ids.join(',') : ''
+  const { spots, idsAt } = useMemo(() => {
+    // the same spot: about 2 m; near enough to people to cover them: about 20 m
+    const cell = ([x, y]: LngLat, digits: number) => `${x.toFixed(digits)},${y.toFixed(digits)}`
+    const people = new Set(places.map((p) => cell(p.at, 4)))
+    const groups = new Map<string, typeof orgSpots>()
+    for (const o of orgSpots) groups.set(cell(o.at, 5), [...(groups.get(cell(o.at, 5)) ?? []), o])
+    const open = openPlace ? placeInfo(doc, openPlace) : undefined, openAt = open && placeSpot(open)
+    const at = openAt?.kind === 'house' ? openAt.center : undefined
+    const chosen = openThings.split(',')
+    const spots = [...groups].map(([key, list]): PlaceSpotFeature => {
+      const sorted = [...list].sort((a, b) => Number(a.past) - Number(b.past)), now = sorted.filter((o) => !o.past)
+      const shown = [...new Map((now.length ? now : sorted).map((o) => [o.id, o])).values()]
+      return {
+        key,
+        at: list[0].at,
+        emojis: shown.slice(0, 3).map((o) => o.emoji),
+        name: shown.length > 2 ? `${shown[0].name} +${shown.length - 1}` : shown.map((o) => o.name).join(', '),
+        selected: list.some((o) => chosen.includes(o.id)) || (!!at && cell(at, 5) === key),
+        past: !now.length,
+        rough: list.every((o) => o.rough),
+        beside: people.has(cell(list[0].at, 4)),
+      }
     })
+    if (open && at && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: '', at, emojis: [], name: placeTitle(open), selected: true, past: false, rough: !!open.rough, beside: false })
+    return { spots, idsAt: new Map([...groups].map(([key, list]) => [key, [...new Set(list.map((o) => o.id))]])) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, version, geoVersion, mapPlaces, openPlace, places])
+  }, [doc, version, geoVersion, openPlace, openThings, places, orgSpots])
+  // one organisation opens itself, several the place they share
+  const openSpot = (key: string) => {
+    const ids = idsAt.get(key) ?? []
+    if (ids.length === 1) return select({ kind: 'things', ids })
+    const adr = ids.length ? spotPlace(doc, ids[0], key) : undefined
+    if (adr) select(adr)
+  }
+  const openSpotRef = useRef(openSpot)
+  openSpotRef.current = openSpot
   const layerRef = useRef<ReturnType<typeof placesLayer> | null>(null)
   // adding one: the next tap on the map says where
   const [placing, setPlacing] = useState(false)
@@ -150,7 +185,8 @@ export default function WorldMap() {
   const selectRef = useRef(select)
   selectRef.current = select
 
-  const selectedKey = selection.kind === 'adr' ? targetOf(selection.facet, selection.parts)?.key ?? null : null
+  const openSet = openPlace && placeInfo(doc, openPlace)
+  const selectedKey = openSet && openSet.geo ? `place:${openSet.id}` : openSet ? (targetOf('streetAddress', openSet.parts)?.key ?? null) : selection.kind === 'adr' ? (targetOf(selection.facet, selection.parts)?.key ?? null) : null
   const selectedIds = selection.kind === 'things' ? selection.ids : []
   // pins of the open and of the chosen people are marked
   const markedIds = [...selectedIds, ...picked]
@@ -213,12 +249,12 @@ export default function WorldMap() {
         const place = cluster ? undefined : placesRef.current.find((x) => x.key === p.key)
         const sel = selRef.current
         const selected = (!!place && place.key === sel.key) || people.some((x) => sel.ids.includes(x))
-        const label = zoom >= 9 ? (people.length === 1 ? displayName(getThing(doc, people[0])) : (place?.entry.name ?? '')) : ''
+        const label = zoom >= 9 ? (people.length === 1 ? displayName(getThing(doc, people[0])) : (place?.name ?? '')) : ''
         const sig = `${people.join(',')}|${label}|${selected}`
         const known = markers.get(id)
         if (known?.sig === sig) continue
         known?.m.remove()
-        const title = people.map((x) => displayName(getThing(doc, x))).join(', ') + (place ? ` – ${place.entry.name}` : '')
+        const title = people.map((x) => displayName(getThing(doc, x))).join(', ') + (place ? ` – ${place.name}` : '')
         const el = markerEl(doc, people, title, label, selected)
         // for the context menu (right click / long press): who is on this pin
         el.dataset.people = people.join(',')
@@ -227,7 +263,8 @@ export default function WorldMap() {
           if (cluster) {
             const src = map.getSource('people') as GeoJSONSource
             void src.getClusterExpansionZoom(p.cluster_id as number).then((z) => map.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: Math.min(z + 0.5, 18) }))
-          } else if (place) select({ kind: 'adr', facet: place.target.facet, parts: place.target.parts })
+          } else if (place?.place) selectRef.current({ kind: 'place', id: place.place })
+          else if (place?.target) selectRef.current({ kind: 'adr', facet: place.target.facet, parts: place.target.parts })
         })
         const coords = (f.geometry as Point).coordinates as [number, number]
         const m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(coords).addTo(map)
@@ -256,7 +293,7 @@ export default function WorldMap() {
       })
       // invisible: only there so the grouped points can be read for the HTML markers
       map.addLayer({ id: 'people', type: 'circle', source: 'people', paint: { 'circle-radius': 1, 'circle-opacity': 0 } })
-      layerRef.current = placesLayer(map, (id) => !placingRef.current && selectRef.current({ kind: 'place', id }))
+      layerRef.current = placesLayer(map, (key) => !placingRef.current && openSpotRef.current(key))
       setReady(true)
     })
     map.on('click', (e) => {
@@ -320,7 +357,7 @@ export default function WorldMap() {
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
-    const features = places.map((p) => ({ type: 'Feature' as const, properties: { key: p.key, ids: p.ids.join(',') }, geometry: { type: 'Point' as const, coordinates: p.entry.center } }))
+    const features = places.map((p) => ({ type: 'Feature' as const, properties: { key: p.key, ids: p.ids.join(',') }, geometry: { type: 'Point' as const, coordinates: p.at } }))
     ;(map.getSource('people') as GeoJSONSource).setData({ type: 'FeatureCollection', features })
     ;(map as unknown as { __sync: () => void }).__sync()
   }, [places, ready, selectedKey, markedIds.join(',')])
@@ -352,7 +389,7 @@ export default function WorldMap() {
   const zoomBy = (d: number) => mapRef.current?.easeTo({ zoom: (mapRef.current?.getZoom() ?? 2) + d, duration: 250 })
   const showAll = () => {
     const map = mapRef.current
-    const all = [...places.map((p) => p.entry.center), ...spots.map((s) => s.at)]
+    const all = [...places.map((p) => p.at), ...spots.map((s) => s.at)]
     if (!map || !all.length) return map?.easeTo({ zoom: 1.6, bearing: 0 })
     const b = new maplibregl.LngLatBounds(all[0], all[0])
     for (const at of all) b.extend(at)

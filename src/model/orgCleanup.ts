@@ -1,8 +1,9 @@
 import type * as Y from 'yjs'
 import { LEGAL_FORMS } from './legalForms'
-import { categoryOf, collator, detailVal, displayName, getThing, isDepartment, kindOf, LINK_DETAIL_KEYS, linkEnded, linksOf, liveCategories, liveLinks, liveThings, setVal, val, type CategoryInfo, type Link } from './ops'
+import { categoryOf, collator, detailVal, displayName, getThing, isDepartment, kindOf, LINK_DETAIL_KEYS, linkEnded, linksOf, liveCategories, liveLinks, liveThings, propsOf, propValue, setVal, val, type CategoryInfo, type Link } from './ops'
 import { orgOrder, orgStructure } from './orgTree'
-import { KIND } from './schema'
+import { googleCid } from './placeLinks'
+import { KIND, type YThing } from './schema'
 
 /*
  * What Settings → "Organisationen aufräumen" finds: connections between organisations that don't
@@ -113,6 +114,8 @@ export function redundantOrgLinks(doc: Y.Doc): RedundantOrgLink[] {
   return out
 }
 
+const mapPage = (t: YThing | undefined) => propsOf(t, 'url').map(([, p]) => googleCid(propValue(p))).find((c) => !!c)
+
 /** Organisations with the same name (see orgNameKey), oldest first in each group. */
 export function duplicateOrgs(doc: Y.Doc): string[][] {
   const byKey = new Map<string, string[]>()
@@ -124,7 +127,8 @@ export function duplicateOrgs(doc: Y.Doc): string[][] {
   }
   const age = (id: string) => (getThing(doc, id)?.get('createdAt') as number) ?? 0
   return [...byKey.values()]
-    .filter((ids) => ids.length > 1)
+    // branches that Google Maps knows as different places are no duplicates
+    .filter((ids) => ids.length > 1 && !(ids.every((id) => mapPage(getThing(doc, id))) && new Set(ids.map((id) => mapPage(getThing(doc, id)))).size === ids.length))
     .map((ids) => ids.sort((a, b) => age(a) - age(b)))
     .sort((a, b) => collator.compare(displayName(getThing(doc, a[0])), displayName(getThing(doc, b[0]))))
 }

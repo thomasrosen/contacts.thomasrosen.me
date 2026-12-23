@@ -71,6 +71,7 @@ import { EventsGroup } from './EventRow'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
 import { OrgLinkDialog } from './OrgLinkDialog'
+import { OrgCategoriesRow, OrgVisitors } from './OrgCategories'
 import { OrgDetails } from './OrgDetails'
 import { DissolvedRoles, OrgLinksGroup, ParentMemberships } from './OrgStructure'
 import { OwnDates } from './OwnDates'
@@ -360,7 +361,7 @@ export function ThingEditor({ id }: { id: string }) {
   const name = displayName(t)
   const photos = photosOf(t)
   const heroId = currentPhoto(t)
-  const sub = isOrg ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
+  const sub = isOrg ? orgSubInfo(doc, id, t, false) : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
   const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => {
@@ -395,6 +396,7 @@ export function ThingEditor({ id }: { id: string }) {
         {photoUpload.error && <p className="text-xs text-destructive">{photoUpload.error}</p>}
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
+        {isOrg && <OrgCategoriesRow id={id} thing={t} />}
         <div className="mt-3 flex gap-1 sm:gap-2">
           <ActionButton icon={<Download className="size-4" />} label="vCard" onClick={() => download(`${fileSafe(name)}.vcf`, exportVCards(doc, [id]), 'text/vcard')} />
           {!deleted && <ActionButton icon={<Upload className="size-4" />} label="Import" onClick={() => vcfRef.current?.click()} />}
@@ -513,6 +515,7 @@ export function ThingEditor({ id }: { id: string }) {
       {isOrg && <OrgLinksGroup id={id} adding={addingLoose === id} onAdded={() => setAddingLoose(null)} />}
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       <ConnectionsGroup id={id} thing={t} />
+      {isOrg && <OrgVisitors id={id} />}
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />
 
       <p className="px-6 text-center text-xs text-muted-foreground">

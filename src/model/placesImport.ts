@@ -1,8 +1,8 @@
 import type * as Y from 'yjs'
 import { hasParts } from './address'
-import { addProp, getThing, isPassing, liveThings, propsOf, propValue, resolveWho, val } from './ops'
+import { addProp, createThing, displayName, getThing, kindOf, liveThings, propsOf, propValue, resolveWho } from './ops'
 import { coordinates, googleCid, mapLinkIn, readLink, type LinkedPlace, type LngLat } from './placeLinks'
-import { addPlaceCategory, createPlace, createPlaceCategory, formatGeo, parseGeo, labelKey, personLabels, placeCategories, placeInfo, setSpot, type PersonLabel, type PlaceCategory } from './places'
+import { addOrgCategory, addressAtSpot, createOrgCategory, createPlace, formatGeo, labelKey, linkedPlace, livePlaces, orgAddress, orgCategories, passingLabels, placesAt, settlePlace, type NewPlace, type OrgCategory, type PersonLabel } from './places'
 import { KIND } from './schema'
 import { fold } from './text'
 import { unzipText } from './unzip'
@@ -11,6 +11,9 @@ import { unzipText } from './unzip'
  * Saved places from Google Maps: Google Takeout ("Gespeichert") gives one CSV per list, named like
  * it, with Title, Note, URL, Tags, Comment. No address, and a position only for own pins; the link
  * says roughly where a place is (placeLinks.ts), the rest is looked up afterwards (placeQueue.ts).
+ *
+ * What has a name there is an organisation here, with the link and an address at a place that holds
+ * the spot. A pin without a name is only a place.
  */
 
 export type ListRow = { key: string; name: string; note: string; url?: string; geo?: LngLat; near?: LngLat }
@@ -40,6 +43,9 @@ export function parseCsv(text: string): string[][] {
 /** What Google calls a pin without a name, or its coordinates ("50°44'14.7\"N 7°05'53.5\"E"). */
 const NO_NAME = /^(dropped pin|abgelegte[rs]? (pin|markierung)|markierte (position|stelle)|gesetzte markierung|\d+°.*|-?\d+\.\d+\s*,\s*-?\d+\.\d+)$/i
 
+/** The same spot, and for something with a name also that. */
+const spotKey = (geo: LngLat, name: string) => `geo:${formatGeo(geo)}${name && `|${fold(name)}`}`
+
 export function readList(file: string, csv: string): SavedList | null {
   const table = parseCsv(csv)
   // the list's description may stand above the header
@@ -56,9 +62,12 @@ export function readList(file: string, csv: string): SavedList | null {
     const title = (r[0] ?? '').trim()
     const { geo, near, url } = readLink(link)
     const cid = googleCid(link.href)
-    const key = cid ? `cid:${cid}` : geo ? `geo:${formatGeo(geo)}` : link.href
+    const at = geo ?? coordinates(title)
+    const spot = at ?? near
+    const name = title && !(spot && NO_NAME.test(title)) ? title : spot ? '' : 'Ohne Namen'
+    const key = name && cid ? `cid:${cid}` : spot && (at || !name) ? spotKey(spot, name) : link.href
     const note = [urlAt > 1 ? r[1] : '', commentAt >= 0 ? r[commentAt] : ''].map((x) => (x ?? '').trim()).filter(Boolean).join('\n')
-    rows.set(key, { key, name: NO_NAME.test(title) ? '' : title, note, url: cid ? url : undefined, geo: geo ?? coordinates(title), near })
+    rows.set(key, { key, name, note, url: cid ? url : at ? undefined : link.href, geo: at, near })
   }
   const name = file.split('/').pop()!.replace(/\.csv$/i, '').replace(/\s*\(\d+\)$/, '').replace(/\s+_\s+/g, ' / ').trim()
   return rows.size ? { name, rows: [...rows.values()] } : null
@@ -71,14 +80,12 @@ export async function readSavedPlaces(files: File[]): Promise<SavedList[]> {
 
 const words = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ')
 /** The category called like the list: "Restaurant + TakeAway (Pizza, …)" is "Restaurant + TakeAway". */
-export function categoryFor(doc: Y.Doc, list: string): PlaceCategory | undefined {
+export function categoryFor(doc: Y.Doc, list: string): OrgCategory | undefined {
   const w = words(list)
-  return placeCategories(doc, 'place')
+  return orgCategories(doc)
     .filter((c) => words(c.label) && (w === words(c.label) || w.startsWith(`${words(c.label)} `)))
     .sort((a, b) => b.label.length - a.label.length)[0]
 }
-/** What places can be to whoever imports them: they were there, or would like to go. */
-export const passingLabels = (doc: Y.Doc) => personLabels(doc).filter((l) => isPassing(l.type))
 /** "Went" and "Want to go" say what a place is to somebody, not what it is. */
 export function labelFor(doc: Y.Doc, list: string): PersonLabel | undefined {
   const all = passingLabels(doc), w = words(list)
@@ -90,38 +97,57 @@ const linkKey = (url: string) => {
   const cid = googleCid(url)
   return cid ? `cid:${cid}` : url
 }
-/** Places that are there already, by the key of a row. */
+/** What is there already, organisations and places, by the key of a row. */
 export function knownPlaces(doc: Y.Doc): Map<string, string> {
   const out = new Map<string, string>()
-  for (const [id, t] of liveThings(doc, KIND.place)) {
-    const geo = parseGeo(val(t, 'geo'))
-    if (geo) out.set(`geo:${formatGeo(geo)}`, id)
-    for (const [, p] of propsOf(t, 'url')) {
-      out.set(linkKey(propValue(p)), id)
+  for (const p of livePlaces(doc)) if (p.geo) out.set(spotKey(p.geo, ''), p.id)
+  for (const [id, t] of liveThings(doc, KIND.org)) {
+    for (const [, p] of propsOf(t, 'url')) out.set(linkKey(propValue(p)), id)
+    for (const [, p] of propsOf(t, 'adr')) {
+      const geo = linkedPlace(doc, p)?.geo
+      if (geo) out.set(spotKey(geo, displayName(t)), id)
     }
   }
   return out
 }
 
-/** The place of a pasted link: the one that is there already (now with what the link knows better) or a new one. */
-export function addShared(doc: Y.Doc, user: string, p: LinkedPlace): { id: string; known: boolean } {
-  const known = knownPlaces(doc)
-  const id = (p.url && known.get(linkKey(p.url))) || (!p.name && p.geo && known.get(`geo:${formatGeo(p.geo)}`)) || ''
-  const t = getThing(doc, id)
-  if (!t) return { id: createPlace(doc, user, { ...p, geo: p.geo ?? p.near, rough: !p.geo }), known: false }
-  const info = placeInfo(doc, id, t)
-  doc.transact(() => {
-    if (p.geo && (info.rough || (!info.geo && !hasParts(info.parts)))) setSpot(doc, user, t, formatGeo(p.geo))
-    if (p.parts && !propsOf(t, 'adr').length) addProp(doc, user, t, 'adr', { extra: { ...p.parts } as Record<string, string> })
-  })
-  return { id, known: true }
+export const mapLabel = (url: string) => (/^https:\/\/maps\.apple\./.test(url) ? 'Apple Karten' : 'Google Maps')
+/** Something with a name at a spot: an organisation, its address, and the place there. */
+function createOrgAt(doc: Y.Doc, user: string, p: NewPlace & { categories?: Iterable<string>; url?: string; note?: string }) {
+  const adr = addressAtSpot(doc, user, p)
+  return createThing(doc, user, KIND.org, [
+    { key: 'name', value: p.name!.trim() },
+    ...[...(p.categories ?? [])].map((value) => ({ key: 'orgCategory', value })),
+    ...(Object.keys(adr).length ? [{ key: 'adr', extra: adr }] : []),
+    ...(p.url ? [{ key: 'url', value: p.url, label: mapLabel(p.url) }] : []),
+    ...(p.note ? [{ key: 'note', value: p.note, text: true }] : []),
+  ])
+}
+const placeOfOrg = (doc: Y.Doc, id: string) => {
+  const adr = orgAddress(getThing(doc, id))
+  return adr && linkedPlace(doc, adr)
 }
 
-/** skip: leave the list out; none: its places without a category; new: a category called like the list; person: among the addresses of whoever imports, with that label. */
+/** What a pasted link means: the organisation or the place that is there already (now with what the link knows better) or a new one. '' for a house nobody has to set anything about. */
+export function addShared(doc: Y.Doc, user: string, p: LinkedPlace): string {
+  const known = knownPlaces(doc)
+  const at: NewPlace = { parts: p.parts, geo: p.geo ?? p.near, rough: !p.geo }
+  if (!p.name) {
+    const id = (p.geo && known.get(spotKey(p.geo, ''))) || placesAt(doc, p.parts ?? {})[0]?.id
+    return id ?? (p.geo || !p.parts || !hasParts(p.parts) ? createPlace(doc, user, at) : '')
+  }
+  const id = (p.url && known.get(linkKey(p.url))) || (p.geo && known.get(spotKey(p.geo, p.name)))
+  if (!id) return createOrgAt(doc, user, { ...at, name: p.name, url: p.url })
+  const place = placeOfOrg(doc, id)
+  if (p.geo && place?.rough) settlePlace(doc, user, place.id, p)
+  return id
+}
+
+/** skip: leave the list out; none: without a category; new: a category called like the list; person: among the addresses of whoever imports, with that label. */
 export type ListTarget = { to: 'skip' | 'none' | 'new' } | { to: 'category'; id: string } | { to: 'person'; label: string }
 export type ToFind = { id: string; name: string; near?: LngLat }
 
-/** Places written at once. The server keeps every update in one row of at most 2 MB; a place takes about 1.5 KB. */
+/** Entries written at once. The server keeps every update in one row of at most 2 MB; one takes about 2 KB. */
 const BATCH = 200
 
 /** `sent`: waits until the last batch is on its way to the server; false stops the import there (doing it again adds the rest). */
@@ -133,7 +159,7 @@ export async function importPlaces(doc: Y.Doc, user: string, lists: { list: Save
   const all = new Map<string, Import>()
   for (const { list, target } of lists) {
     if (target.to === 'skip') continue
-    const category = target.to === 'category' ? target.id : target.to === 'new' ? createPlaceCategory(doc, user, 'place', list.name) : ''
+    const category = target.to === 'category' ? target.id : target.to === 'new' ? createOrgCategory(doc, user, list.name) : ''
     for (const row of list.rows) {
       let p = all.get(row.key)
       if (!p) all.set(row.key, (p = { row, notes: new Set(), categories: new Set(), labels: new Set() }))
@@ -144,30 +170,41 @@ export async function importPlaces(doc: Y.Doc, user: string, lists: { list: Save
   }
   const known = knownPlaces(doc)
   const me = getThing(doc, resolveWho(doc, user))
-  const mine = new Set(propsOf(me, 'adr').map(([, p]) => `${p.get('place')}|${labelKey(String(p.get('label') ?? ''))}`))
-  /** Links the place to whoever imports; how many links are new. */
+  const mine = new Set(propsOf(me, 'adr').map(([, p]) => `${p.get('org') || p.get('place')}|${labelKey(String(p.get('label') ?? ''))}`))
+  /** Puts it among the addresses of whoever imports; how many are new. */
   const link = (id: string, labels: Set<string>) => {
     const more = me ? [...labels].filter((l) => !mine.has(`${id}|${labelKey(l)}`)) : []
     if (!me || !more.length) return 0
     // only the link, without a copy of the address (see isPlaceLink)
-    for (const label of more) addProp(doc, user, me, 'adr', { value: val(getThing(doc, id)!, 'name').trim(), label, extra: { place: id } })
+    const org = kindOf(getThing(doc, id)) === KIND.org, place = org ? orgAddress(getThing(doc, id))?.get('place') : id
+    const extra = { ...(place ? { place: String(place) } : {}), ...(org ? { org: id } : {}) } as Record<string, string>
+    for (const label of more) addProp(doc, user, me, 'adr', { value: org ? displayName(getThing(doc, id)) : '', label, extra })
     return more.length
   }
   const write = ({ row, notes, categories, labels }: Import) => {
-    const note = [...notes].join('\n'), t = getThing(doc, known.get(row.key) ?? '')
+    const note = [...notes].join('\n'), there = known.get(row.key), t = getThing(doc, there ?? '')
     if (t) {
-      const has = propsOf(t, 'placeCategory').map(([, p]) => propValue(p))
-      const more = [...categories].filter((c) => !has.includes(c))
-      for (const c of more) addPlaceCategory(doc, user, t, c)
+      const has = propsOf(t, 'orgCategory').map(([, p]) => propValue(p))
+      const more = kindOf(t) === KIND.org ? [...categories].filter((c) => !has.includes(c)) : []
+      for (const c of more) addOrgCategory(doc, user, t, c)
       const addNote = !!note && !propsOf(t, 'note').length
       if (addNote) addProp(doc, user, t, 'note', { value: note, text: true })
-      if (link(known.get(row.key)!, labels) || more.length || addNote) updated++
+      if (link(there!, labels) || more.length || addNote) updated++
       return
     }
-    const id = createPlace(doc, user, { name: row.name, geo: row.geo ?? row.near, rough: !row.geo, categories: [...categories], url: row.url, note })
-    link(id, labels)
     created++
-    if (!row.geo && row.name && row.near) queue.push({ id, name: row.name, near: row.near })
+    const at = { geo: row.geo ?? row.near, rough: !row.geo }
+    if (!row.name) {
+      // a place has no categories: a pin from "Parks" is called like that
+      const name = orgCategories(doc).find((c) => categories.has(c.id))?.label
+      const id = createPlace(doc, user, { ...at, name })
+      if (note) addProp(doc, user, getThing(doc, id)!, 'note', { value: note, text: true })
+      return void link(id, labels)
+    }
+    const id = createOrgAt(doc, user, { ...at, name: row.name, categories, url: row.url, note })
+    link(id, labels)
+    const place = orgAddress(getThing(doc, id))?.get('place')
+    if (place && !row.geo) queue.push({ id: String(place), name: row.name, near: row.near })
   }
   const places = [...all.values()]
   for (let i = 0; i < places.length && complete; i += BATCH) {

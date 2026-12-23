@@ -350,7 +350,7 @@ export const addressPeriod = (p: YProp) =>
 /** Extra attributes of a prop worth copying (merge, restore, history). */
 export function extraOf(p: Y.Map<unknown>): Record<string, string> {
   const out: Record<string, string> = {}
-  for (const k of [...ADR_EXTRA_KEYS, 'approx', 'level', 'lang', 'place']) {
+  for (const k of [...ADR_EXTRA_KEYS, 'approx', 'level', 'lang', 'place', 'org']) {
     const v = p.get(k)
     if (typeof v === 'string' && v) out[k] = v
   }

@@ -28,12 +28,12 @@ import {
 import { bookHits } from '@/model/addressSearch'
 import type { FieldDef } from '@/model/fields'
 import { partsAround, placeDetails, searchPlaces, type PlaceHit } from '@/model/geocode'
-import { addProp, adrPeriod, getThing, kindOf, propsOf, propValue, removeProp, setProp, setVal, val } from '@/model/ops'
-import { formatGeo, linkedPlace, linkLabel, linkTo, placeInfo, placesOf, setSpot } from '@/model/places'
+import { addProp, addressTypeOf, adrPeriod, displayName, getThing, kindOf, propsOf, propValue, removeProp, setProp, setVal, val } from '@/model/ops'
 import { readShared } from '@/model/placeFind'
 import { mapLinkIn } from '@/model/placeLinks'
-import { addShared } from '@/model/placesImport'
-import { addressQuery, MAP_SERVICES, placeQuery, type MapQuery } from '@/model/mapLinks'
+import { addShared, mapLabel } from '@/model/placesImport'
+import { addressAtSpot, categoriesOf, formatGeo, linkedPlace, linkTo, linkToOrg, orgOf, personLabels, placeInfo, placeTitle, setSpot } from '@/model/places'
+import { addressQuery, MAP_SERVICES, orgQuery, placeQuery, type MapQuery } from '@/model/mapLinks'
 import { useGeoVersion } from '@/model/geoCache'
 import { PLACE_FACETS, targetOf } from '@/model/geoData'
 import { placeOf } from '@/model/geoPeople'
@@ -45,6 +45,7 @@ import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
 import { CategoryBadges, EmojiTile } from './PlaceParts'
 import { RemoveButton } from './Grouped'
+import { ThingAvatar } from './ThingAvatar'
 import { MapLink, MapMenu } from './MapLinks'
 import { noCallout } from './PersonActions'
 import { DateInput } from './DateInput'
@@ -147,6 +148,7 @@ function PlaceField({
   value,
   onChange,
   onPick,
+  things,
   context,
   comment,
   onComment,
@@ -160,6 +162,8 @@ function PlaceField({
   value: string
   onChange: (v: string) => void
   onPick?: (hit: PlaceHit) => void
+  /** for the name: what in the book can be meant by it */
+  things?: { orgs?: boolean; places?: boolean }
   /** narrows the OSM search, e.g. the town for a street */
   context?: string
   comment?: string
@@ -190,7 +194,7 @@ function PlaceField({
   }, [searching, online, query, field, context, accessKey])
 
   const osm = searching && online && (query ?? '').trim().length >= 3 ? osmHits : []
-  const book = searching ? bookHits(doc, field, query!) : []
+  const book = searching ? bookHits(doc, field, query!, things) : []
   const seen = new Set(book.map((h) => `${h.value}|${h.detail}`.toLowerCase()))
   const items = [...book, ...osm.filter((h) => !seen.has(`${h.value}|${h.detail}`.toLowerCase()))].slice(0, 8)
   const filled = !!value
@@ -228,7 +232,7 @@ function PlaceField({
             <AutocompleteList>
               {(h: PlaceHit) => (
                 <AutocompleteItem key={h.key} value={h} onClick={() => onPick?.(h)}>
-                  {h.place && <EmojiTile emoji={h.place.emoji} size={28} />}
+                  {h.thing && (kindOf(getThing(doc, h.thing)) === KIND.org ? <ThingAvatar thing={getThing(doc, h.thing)} size={28} mark={false} /> : <EmojiTile size={28} />)}
                   <span className="min-w-0">
                     <span className="block truncate">{h.value}</span>
                     {h.detail && <span className="block truncate text-xs text-muted-foreground">{h.detail}</span>}
@@ -268,6 +272,7 @@ export function DateRow({ label, value, placeholder, onChange, comment, onCommen
  */
 const PlaceThumb = lazy(() => import('./PlaceThumb'))
 const THUMB = 76
+const PLACES = { places: true }, ORGS_AND_PLACES = { orgs: true, places: true }
 
 /**
  * The map next to an address: the most exact place that is loaded, as tall as the whole entry
@@ -326,7 +331,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const comment = (prop.get('comment') as string) ?? ''
   const start = (prop.get('start') as string) ?? ''
   const end = (prop.get('end') as string) ?? ''
-  const [editing, setEditing] = useState(() => !!autoFocus || (!text.trim() && !hasParts(parts)))
+  const [editing, setEditing] = useState(() => !!autoFocus || (!text.trim() && !hasParts(parts) && !prop.get('place')))
+  const [nameShown, setNameShown] = useState(!!autoFocus)
   const [commentOpen, setCommentOpen] = useState(false)
   const [tapMenu] = useState(() => Menu.createHandle())
   const [tapped, setTapped] = useState(false)
@@ -340,11 +346,14 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const get = (field: string) => ((prop.get(field) as string | undefined) ?? '').trim()
   const isPlace = kindOf(thing) === KIND.place
   const linked = isPlace ? undefined : linkedPlace(doc, prop)
-  /** another name: no longer that place */
+  // what is meant at that address: somebody was at the café, not only in the house
+  const org = isPlace || kindOf(thing) === KIND.org ? undefined : orgOf(doc, prop)
+  /** another name: no longer that organisation, and no longer the place it was copied from */
   const rename = (v: string) =>
     doc.transact(() => {
+      if (get('org')) set('org', '')
+      if (get('place') && text.trim() && (org || text.trim() === linked?.name)) set('place', '')
       set('value', v)
-      if (get('place')) set('place', '')
     })
   const lines = addressLines(parts)
   const areas = areaParts(parts)
@@ -389,12 +398,16 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     }
     const iconClass = 'shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground'
     const named = !!text.trim() && !(hasParts(parts) && sameText(text, lines))
-    const query = linked && !hasParts(parts) ? placeQuery(linked) : addressQuery(named ? text : '', parts)
+    const orgThing = getThing(doc, org)
+    const meant = orgThing ?? (kindOf(thing) === KIND.org ? thing : undefined)
+    const query = orgQuery(meant, displayName(meant), linked && !hasParts(parts) ? placeQuery(linked) : isPlace ? placeQuery(placeInfo(doc, thingId, thing)) : addressQuery(named ? text : '', parts))
+    // only a spot: its name, else where it is
+    const spot = linked && !hasParts(parts) && (linked.rough && !linked.name && !hasParts(linked.parts) ? 'Standort ungefähr' : linked.name || hasParts(linked.parts) ? placeTitle(linked) : linked.geo ? formatGeo(linked.geo).replace(',', ', ') : placeTitle(linked))
     const address = (asButtons: boolean) => (
       <>
-        {named && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
+        {named && !orgThing && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
         {lines.map((line, i) => (
-          <div key={i} className={cn('break-words', (named || i > 0) && hasParts(parts) && 'text-muted-foreground')}>
+          <div key={i} className={cn('break-words', (named || orgThing || i > 0) && hasParts(parts) && 'text-muted-foreground')}>
             {line.map((tok, j) => ('sep' in tok ? <span key={j}>{tok.sep}</span> : asButtons ? partButton(tok.field, tok.value, j) : <span key={j}>{tok.value}</span>))}
           </div>
         ))}
@@ -416,10 +429,10 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       if ('sep' in tok || !facetOfField(tok.field) || menuParts.some((m) => facetOfField(m.field) === facetOfField(tok.field))) continue
       menuParts.push({ field: tok.field, value: tok.value })
     }
-    const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} className={hasParts(parts) ? 'absolute top-1 right-1 mt-0 flex size-5 items-center justify-center rounded-full bg-white/85 dark:bg-black/70 text-muted-foreground shadow-sm' : undefined} />
+    const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} className={hasParts(parts) && !isPlace ? 'absolute top-1 right-1 mt-0 flex size-5 items-center justify-center rounded-full bg-white/85 dark:bg-black/70 text-muted-foreground shadow-sm' : undefined} />
     return (
       // with the map the right edge is as narrow as top and bottom, so it sits in the corner
-      <div className={cn('group flex items-start gap-2 py-2 pl-3', hasParts(parts) ? 'pr-2' : 'pr-3')} {...focus}>
+      <div className={cn('group flex items-start gap-2 py-2 pl-3', (hasParts(parts) && !isPlace) || linked ? 'pr-2' : 'pr-3')} {...focus}>
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
         <div className="flex min-w-0 flex-1 items-stretch gap-3">
           {/* like Apple Contacts: the label above the address, all in one size */}
@@ -436,9 +449,18 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                 <Pencil className="size-3.5" />
               </button>
               {commentButton(cn('shrink-0', !comment && 'max-lg:hidden'))}
-              {!hasParts(parts) && info}
+              {(!hasParts(parts) || isPlace) && info}
             </div>
-            {!text.trim() && !hasParts(parts) ? (
+            {orgThing && (
+              <button className="my-0.5 flex max-w-full items-center gap-2 text-left transition hover:brightness-95" title={`${displayName(orgThing)} öffnen`} onClick={() => select({ kind: 'things', ids: [org!] })}>
+                <ThingAvatar thing={orgThing} size={28} />
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{displayName(orgThing)}</span>
+                  <CategoryBadges categories={categoriesOf(doc, orgThing)} />
+                </span>
+              </button>
+            )}
+            {!text.trim() && !hasParts(parts) && !linked && !org ? (
               <button className="text-muted-foreground/60" onClick={() => setEditing(true)}>
                 {def.placeholder}
               </button>
@@ -483,14 +505,11 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
               </MapMenu>
             )}
             {period && <p className="mt-0.5 text-xs text-muted-foreground">{period}</p>}
-            {/* what is there (the café in this house); a place itself shows this at its top */}
-            {!isPlace &&
-              placesOf(doc, prop).filter((p) => p.categories.length || p.id === linked?.id).map((p) => (
-                <button key={p.id} className="mt-1 block text-left transition hover:brightness-95" title={`${p.name} öffnen`} onClick={() => select({ kind: 'place', id: p.id })}>
-                  {p.name !== text.trim() && <span className="block text-xs text-muted-foreground">{p.name}</span>}
-                  <CategoryBadges categories={p.categories} className="mt-0.5" />
-                </button>
-              ))}
+            {spot && spot !== text.trim() && !orgThing && (
+              <button className="block text-left text-muted-foreground hover:underline" onClick={() => select({ kind: 'place', id: linked!.id })}>
+                {spot}
+              </button>
+            )}
             {partComments.map(([k, c]) => (
               <p key={k} className="text-xs text-muted-foreground italic">
                 {FIELD_LABEL[k]}: {c}
@@ -498,10 +517,15 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             ))}
             {commentInput}
           </div>
-          {hasParts(parts) && (
+          {hasParts(parts) && !isPlace && (
             <AddressPreview parts={parts} from={thingId} query={query}>
               {info}
             </AddressPreview>
+          )}
+          {!hasParts(parts) && linked && (
+            <button className="flex shrink-0 items-center justify-center self-stretch rounded-xl bg-muted text-muted-foreground ring-1 ring-black/5 transition hover:brightness-95 dark:ring-white/10" style={{ width: THUMB, minHeight: THUMB }} title="Ort öffnen" onClick={() => select({ kind: 'place', id: linked.id })}>
+              <MapPin className="size-5" />
+            </button>
           )}
         </div>
       </div>
@@ -518,20 +542,29 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const visibleMore = more.filter((k) => get(k) || shown.includes(k))
   const hidden = more.filter((k) => !visibleMore.includes(k))
 
+  // most houses have no name: only on request
+  const nameHidden = isPlace && hasParts(parts) && !text.trim() && !nameShown
+
+  /** Says what an organisation or a place says; `parts`: also instead of the address that was there. */
+  const linkWith = (link: Record<string, string>, parts: boolean) =>
+    doc.transact(() => {
+      if (parts) for (const k of ADR_PART_KEYS) if (get(k) && !link[k]) set(k, '')
+      for (const k of ['place', 'org']) if (get(k) && !link[k]) set(k, '')
+      for (const [k, v] of Object.entries(link)) set(k, v)
+      // nobody lives in a café: they were there
+      const visit = link.org && addressTypeOf(doc, label) === 'home' && personLabels(doc).find((l) => l.type === 'visit')
+      if (visit) set('label', visit.label)
+    })
+
   /** Fill in the empty fields around a picked suggestion; nothing already filled in is overwritten. */
   const pick = (field: AdrPartKey | 'name', hit: PlaceHit) => {
     const n = ++latestPick.current
-    const at = !isPlace && hit.place && getThing(doc, hit.place.id)
+    const at = getThing(doc, hit.thing)
     if (at) {
-      // a place from the book: linked to it, with the address it has now
-      const link = linkTo(placeInfo(doc, hit.place!.id, at))
-      const old = hasParts(hit.parts) ? ADR_PART_KEYS.filter((k) => !link[k]) : []
-      return doc.transact(() => {
-        for (const k of old) if (get(k)) set(k, '')
-        for (const [k, v] of Object.entries(link)) set(k, v)
-      })
+      // from the book: linked to it, with the address it has now
+      return linkWith(kindOf(at) === KIND.org ? linkToOrg(doc, hit.thing!) : linkTo(placeInfo(doc, hit.thing!, at)), hasParts(hit.parts))
     }
-    if (field === 'name' && get('place')) set('place', '')
+    if (field === 'name') for (const k of ['place', 'org']) if (get(k)) set(k, '')
     if (field === 'name') {
       if (hit.name) set('value', hit.name)
     } else set(field, hit.value)
@@ -546,26 +579,27 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       })
   }
 
-  /** a link from Google Maps or Apple Karten in any field: the whole address from it */
-  const pasteLink = async (text: string) => {
+  /** a link from Google Maps or Apple Karten in any field: the whole address from it, and the organisation when it has a name */
+  const pasteLink = async (pasted: string) => {
     const n = ++latestPick.current
     setLinkState('loading')
-    const p = await readShared(text, accessKey, true).catch(() => undefined)
+    const p = await readShared(pasted, accessKey, true).catch(() => undefined)
     if (n !== latestPick.current) return
     if (p === undefined) return setLinkState(navigator.onLine ? 'Der Link ließ sich nicht lesen.' : 'Das geht nur online.')
     if (p?.list) return setLinkState('Das ist eine Liste. Listen kommen über Einstellungen → Importieren.')
     if (!p || !(p.name || p.parts || p.geo)) return setLinkState('In diesem Link steckt kein Ort.')
     setLinkState('')
     doc.transact(() => {
-      // something with a name is a place of its own, with the link and the exact spot
-      const id = p.name && !isPlace ? addShared(doc, user, p).id : ''
-      const found = id ? linkTo(placeInfo(doc, id, getThing(doc, id)!)) : { ...(p.parts as Record<string, string>), ...(isPlace ? {} : { value: '', place: '' }) }
-      if (p.parts || id) for (const k of ADR_PART_KEYS) if (get(k) && !found[k]) set(k, '')
-      for (const [k, v] of Object.entries(found)) if (v || get(k)) set(k, v)
-      if (!isPlace) return
-      if (p.geo) setSpot(doc, user, thing, formatGeo(p.geo))
-      if (p.name && !val(thing, 'name').trim()) setVal(doc, user, thing, 'name', p.name)
-      if (p.url && !propsOf(thing, 'url').length) addProp(doc, user, thing, 'url', { value: p.url, label: linkLabel(p.url) })
+      if (isPlace) {
+        linkWith({ ...(p.parts as Record<string, string>), value: text.trim() || (p.name ?? '') }, !!p.parts)
+        if (p.geo) setSpot(doc, user, thing, formatGeo(p.geo))
+      } else if (kindOf(thing) === KIND.org) {
+        // the link is this organisation, or at least where it is
+        if (p.parts || !hasParts(parts)) linkWith({ ...addressAtSpot(doc, user, { parts: p.parts, geo: p.geo ?? p.near, rough: !p.geo }), value: text }, true)
+        if (p.name && !val(thing, 'name').trim()) setVal(doc, user, thing, 'name', p.name)
+        if (p.name && p.url && !propsOf(thing, 'url').some(([, u]) => propValue(u) === p.url)) addProp(doc, user, thing, 'url', { value: p.url, label: mapLabel(p.url) })
+      } else if (p.name) linkWith(linkToOrg(doc, addShared(doc, user, p)), true)
+      else linkWith({ ...(p.parts ? (p.parts as Record<string, string>) : addressAtSpot(doc, user, p)), value: '' }, true)
     })
   }
 
@@ -610,9 +644,20 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
       </div>
       {commentInput}
-      <PlaceField field="name" label="Name" hint="Name oder Karten-Link" value={text} onChange={rename} onPick={(h) => pick('name', h)} autoFocus={autoFocus && !hasParts(parts)} />
+      {!nameHidden && (
+        <PlaceField
+          field="name"
+          label="Name"
+          hint={isPlace ? 'Name, z. B. Liegewiese' : 'Name oder Karten-Link'}
+          value={text}
+          onChange={rename}
+          onPick={(h) => pick('name', h)}
+          things={isPlace ? undefined : kindOf(thing) === KIND.org ? PLACES : ORGS_AND_PLACES}
+          autoFocus={(autoFocus && !hasParts(parts)) || (isPlace && nameShown)}
+        />
+      )}
       {linkState && (
-        <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
+        <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground" role="status">
           {linkState === 'loading' ? (
             <>
               <Loader2 className="size-3 animate-spin" /> Link wird gelesen …
@@ -643,12 +688,13 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         </div>
       )}
       <div className="flex items-center gap-2">
-        {hidden.length > 0 && (
+        {(hidden.length > 0 || nameHidden) && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" />}>
               <Plus /> Feld hinzufügen
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
+              {nameHidden && <DropdownMenuItem onClick={() => setNameShown(true)}>Name</DropdownMenuItem>}
               {hidden.map((k) => (
                 <DropdownMenuItem
                   key={k}

@@ -4,9 +4,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
 import { enqueuePlaces } from '@/model/placeQueue'
-import { categoryFor, importPlaces, knownPlaces, labelFor, passingLabels, readSavedPlaces, type ListTarget, type SavedList } from '@/model/placesImport'
+import { categoryFor, importPlaces, knownPlaces, labelFor, readSavedPlaces, type ListTarget, type SavedList } from '@/model/placesImport'
 import { getThing, resolveWho } from '@/model/ops'
-import { labelKey, placeCategories } from '@/model/places'
+import { labelKey, orgCategories, passingLabels } from '@/model/places'
 import { cn } from '@/lib/utils'
 import { Group } from './Grouped'
 import { EmojiTile } from './PlaceParts'
@@ -69,7 +69,7 @@ export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; o
     const { created, updated, queue, complete } = await importPlaces(doc, user, lists!.map((list, i) => ({ list, target: targets[i] })), notes, sent)
     enqueuePlaces(queue)
     if (!complete) return setState('cut')
-    onDone([count(created) + ' importiert', updated && `${updated.toLocaleString('de')} ergänzt`].filter(Boolean).join(', '))
+    onDone([created && count(created) + ' importiert', updated && count(updated) + ' ergänzt'].filter(Boolean).join(', ') || 'Alles war schon da')
     onClose()
   }
   const busy = state === 'reading' || state === 'importing'
@@ -159,7 +159,7 @@ const Step = ({ n }: { n: number }) => <span className="flex size-6 shrink-0 ite
 
 function ListRow({ list, target, canLink, onChange }: { list: SavedList; target: ListTarget; /** whoever imports has a card of their own */ canLink: boolean; onChange: (t: ListTarget) => void }) {
   const { doc } = useApp()
-  const all = placeCategories(doc, 'place').filter((c) => c.label)
+  const all = orgCategories(doc).filter((c) => c.label)
   const chosen = target.to === 'category' ? all.find((c) => c.id === target.id) : undefined
   const labels = passingLabels(doc)
   const personal = target.to === 'person' ? labels.find((l) => l.label === target.label) : undefined

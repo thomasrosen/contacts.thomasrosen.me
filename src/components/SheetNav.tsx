@@ -22,7 +22,7 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
       return s.ids.length === 1 ? displayName(getThing(doc, s.ids[0])) : `${s.ids.length} ausgewählt`
     case 'event':
     case 'place':
-    case 'placeCategory':
+    case 'orgCategory':
       return displayName(getThing(doc, s.id))
     case 'pair':
       return `${displayName(getThing(doc, s.a))} & ${displayName(getThing(doc, s.b))}`
@@ -36,7 +36,7 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
 function EntryIcon({ s }: { s: Selection }) {
   const { doc } = useApp()
   if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
-  if (s.kind === 'place' || s.kind === 'placeCategory') return <SelectionEmoji id={s.id} />
+  if (s.kind === 'place' || s.kind === 'orgCategory') return <SelectionEmoji id={s.id} />
   const Icon = s.kind === 'event' ? CalendarDays : s.kind === 'adr' ? MapPin : s.kind === 'lang' ? Languages : Users
   return (
     <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">

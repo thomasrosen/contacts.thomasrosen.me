@@ -4,14 +4,15 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
 import { placeSpot } from '@/model/geoPeople'
-import { getThing } from '@/model/ops'
+import { getThing, kindOf } from '@/model/ops'
 import { readShared } from '@/model/placeFind'
 import { coordinates, mapLinkIn } from '@/model/placeLinks'
-import { createPlace, placeInfo } from '@/model/places'
+import { createPlace, orgAddress, placeInfo, whereIs } from '@/model/places'
 import { addShared } from '@/model/placesImport'
+import { KIND } from '@/model/schema'
 import { requestMapCamera, requestPlacing } from './mapCamera'
 
-/** A new place that belongs to nobody yet: from a link of Google Maps or Apple Karten, from a tap on the map, or empty. Its page opens. */
+/** A new place that belongs to nobody yet: from a link of Google Maps or Apple Karten (what has a name there is an organisation), from a tap on the map, or empty. Its page opens. */
 export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
   const { doc, user, accessKey, select, setMainView, setListOpen, setSheetSnap, compact } = useApp()
   const [text, setText] = useState('')
@@ -31,9 +32,10 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
       if (n !== latest.current) return
       if (p?.list) return setState('Das ist eine Liste. Listen kommen über Einstellungen → Importieren.')
       if (!p || !(p.name || p.parts || p.geo)) return setState('In diesem Link steckt kein Ort.')
-      const { id } = addShared(doc, user, p)
-      const { center } = placeSpot(placeInfo(doc, id, getThing(doc, id)!))
-      select({ kind: 'place', id })
+      const id = addShared(doc, user, p), t = getThing(doc, id)
+      const org = kindOf(t) === KIND.org, adr = org ? orgAddress(t) : undefined
+      const { center } = placeSpot(org ? (adr ? whereIs(doc, adr) : { parts: {} }) : t ? placeInfo(doc, id, t) : { parts: p.parts! })
+      select(org ? { kind: 'things', ids: [id] } : t ? { kind: 'place', id } : { kind: 'adr', facet: 'streetAddress', parts: p.parts! })
       if (center) requestMapCamera({ center, zoom: 15 })
       onClose()
     } catch {

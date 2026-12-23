@@ -1,4 +1,5 @@
 import type * as Y from 'yjs'
+import { categoriesOf } from './places'
 import { ORG_DATE_LABELS } from './fields'
 import { orgKindInfo } from './legalForms'
 import { addLink, categoryOf, collator, copyLinkDetails, dateWithLabel, defaultDir, displayName, fittingCategories, getThing, isDepartment, kindOf, linkEnded, linksBetween, linksOf, liveCategories, liveLinks, memoDoc, propValue, setProp, sortByPeriod, val, type Link, dateOf, dateVal, setDate } from './ops'
@@ -78,9 +79,10 @@ export function addPartOf(doc: Y.Doc, user: string, child: string, parent: strin
   return cat.type === 'part-of' ? addLink(doc, user, child, parent, cat.id, 'ab') : addLink(doc, user, parent, child, cat.id, 'ab')
 }
 
-/** The line under an organisation's name; a department says of which organisation. */
-export function orgSubInfo(doc: Y.Doc, id: string, t: YThing | undefined) {
+/** The line under an organisation's name: a department says of which organisation, one without a legal form its categories (unless they stand next to it anyway). */
+export function orgSubInfo(doc: Y.Doc, id: string, t: YThing | undefined, categories = true) {
   const info = orgKindInfo(t)
+  if (categories && info === 'Organisation') return categoriesOf(doc, t).filter((c) => !c.past).map((c) => c.label).join(', ') || info
   const parent = isDepartment(t) && (orgStructure(doc).above.get(id) ?? []).find((s) => !linkEnded(s.l))
   return parent ? info.replace('Abteilung', `Abteilung von ${displayName(getThing(doc, parent.id))}`) : info
 }

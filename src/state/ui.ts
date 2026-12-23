@@ -52,10 +52,8 @@ type Persisted = {
   /** timeline: how high a row is, in px */
   timelineRow: number
   timelineHidden: string[]
-  /** map: whether people and organisations are shown */
-  mapShow: { people: boolean; orgs: boolean }
-  /** map: whether places are shown, and only those of these categories (empty: all) */
-  mapPlaces: { show: boolean; categories: string[] }
+  /** map: whether people and organisations are shown; organisations only of these categories (empty: all) */
+  mapShow: { people: boolean; orgs: boolean; categories: string[] }
 }
 
 /** only until the app is closed */
@@ -89,7 +87,7 @@ export function selectionKey(s: Selection): string {
       return `adr|${s.facet}|${JSON.stringify(s.parts)}`
     case 'event':
     case 'place':
-    case 'placeCategory':
+    case 'orgCategory':
       return `${s.kind}|${s.id}`
     case 'lang':
       return `lang|${s.tag}|${s.custom ?? ''}`
@@ -141,8 +139,7 @@ const defaults: Persisted = {
   timelineRange: null,
   timelineRow: 24,
   timelineHidden: [],
-  mapShow: { people: true, orgs: true },
-  mapPlaces: { show: true, categories: [] },
+  mapShow: { people: true, orgs: true, categories: [] },
 }
 
 export const useUi = create<UiState>()(
@@ -185,7 +182,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, mapShow, mapPlaces }) => ({
+      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, mapShow }) => ({
         mainView,
         listOpen,
         view,
@@ -207,7 +204,6 @@ export const useUi = create<UiState>()(
         timelineRow,
         timelineHidden,
         mapShow,
-        mapPlaces,
       }),
     },
   ),

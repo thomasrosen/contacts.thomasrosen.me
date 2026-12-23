@@ -1,9 +1,8 @@
 import type * as Y from 'yjs'
 import { create } from 'zustand'
-import { hasParts } from './address'
-import { addProp, getThing, propsOf } from './ops'
+import { getThing } from './ops'
 import { Busy, findPlace } from './placeFind'
-import { formatGeo, placeInfo, setSpot } from './places'
+import { placeInfo, settlePlace } from './places'
 import type { ToFind } from './placesImport'
 
 /*
@@ -59,12 +58,7 @@ async function work(doc: Y.Doc, user: string, key: string, signal: AbortSignal) 
       const hit = still() ? await findPlace(item, key) : null
       if (signal.aborted) return
       // somebody may have moved it in the meantime
-      const t = still()
-      if (hit && t)
-        doc.transact(() => {
-          setSpot(doc, user, t, formatGeo(hit.geo))
-          if (hasParts(hit.parts) && !propsOf(t, 'adr').length) addProp(doc, user, t, 'adr', { extra: { ...hit.parts } as Record<string, string> })
-        })
+      if (hit && still()) settlePlace(doc, user, item.id, hit)
       failures = 0
     } catch (e) {
       if (e instanceof Busy || !navigator.onLine || ++failures < 3) {
