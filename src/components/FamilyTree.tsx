@@ -300,7 +300,7 @@ export function FamilyTree() {
             <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1.5rem)] p-3">
               <p className="mb-1 text-sm font-medium">Ansicht</p>
               <p className="text-xs text-muted-foreground">Die Familie und aktuelle Paare sind immer zu sehen. Gilt nur in diesem Browser.</p>
-              {option('step', 'Stiefeltern', 'gestrichelt, wenn jemand ausgewählt ist')}
+              {option('step', 'Stiefeltern', 'Partner eines Elternteils (gestrichelt)')}
               {option('past', 'Vergangene Paare', 'Ex, geschieden (gestrichelt)')}
               {option('dates', 'Dates', 'Paar-Kategorien mit „date“ im Namen (gepunktet)')}
               {option('fade', 'Nahe Verwandte hervorheben', 'Bei einer Auswahl sind alle anderen blasser')}
@@ -357,11 +357,11 @@ const World = memo(function World({ layout, chosen, emphasis, gone, onAdd }: Wor
   const pair = selection.kind === 'pair' ? [selection.a, selection.b] : []
   return (
     <>
-      <Lines layout={layout} pair={pair} emphasis={emphasis} selected={selected} />
+      <Lines layout={layout} pair={pair} emphasis={emphasis} />
       {gone && (
         <div className="pointer-events-none animate-out fade-out-0 fill-mode-forwards" style={{ animationDuration: `${GONE_FOR}ms` }} aria-hidden>
           <svg className="absolute top-0 left-0 overflow-visible" width={layout.width} height={layout.height}>
-            {gone.paths.filter((p) => !p.step).map((p) => (
+            {gone.paths.map((p) => (
               <path key={p.id} d={pathData(p)} className={cn('stroke-(--tree-line)', p.blob ? 'fill-(--tree-line)' : 'fill-none')} style={{ strokeWidth: 'var(--line)' }} strokeDasharray={DASH[p.style]} strokeLinecap="round" />
             ))}
           </svg>
@@ -391,11 +391,10 @@ function linesOfPair(paths: TreePath[], [a, b]: string[]): TreePath[] {
 }
 
 /** All lines (one SVG under the people) and the notes on them. */
-function Lines({ layout, pair, emphasis, selected }: { layout: TreeLayout; pair: string[]; emphasis: Emphasis | null; selected: Set<string> }) {
+function Lines({ layout, pair, emphasis }: { layout: TreeLayout; pair: string[]; emphasis: Emphasis | null }) {
   const { select } = useApp()
   const open = (p?: [string, string]) => p && select({ kind: 'pair', a: p[0], b: p[1] })
   const near = (p: TreePath) => !emphasis || isNear(p, emphasis.people)
-  const paths = layout.paths.filter((p) => !p.step || [...p.from, ...p.to].some((id) => selected.has(id) || pair.includes(id)))
   const line = (p: TreePath, color?: string) => (
     <path
       key={(color ?? '') + p.id}
@@ -403,7 +402,7 @@ function Lines({ layout, pair, emphasis, selected }: { layout: TreeLayout; pair:
       d={pathData(p)}
       fill={p.blob ? color : 'none'}
       // one opaque colour and width: where lines meet or lie on each other they read as one
-      className={color ? undefined : cn('transition-[stroke,fill] duration-300', near(p) ? 'stroke-(--tree-line)' : 'stroke-(--tree-line-far)', p.step && 'animate-in fade-in duration-300', p.blob && (near(p) ? 'fill-(--tree-line)' : 'fill-(--tree-line-far)'))}
+      className={color ? undefined : cn('transition-[stroke,fill] duration-300', near(p) ? 'stroke-(--tree-line)' : 'stroke-(--tree-line-far)', p.blob && (near(p) ? 'fill-(--tree-line)' : 'fill-(--tree-line-far)'))}
       stroke={color}
       style={{ strokeWidth: color ? 'calc(var(--line) * 2)' : 'var(--line)' }}
       strokeDasharray={DASH[p.style]}
@@ -417,12 +416,12 @@ function Lines({ layout, pair, emphasis, selected }: { layout: TreeLayout; pair:
     <>
       <svg className="pointer-events-none absolute top-0 left-0 overflow-visible" width={layout.width} height={layout.height}>
         {/* those that stand out over the others where they share a piece */}
-        {paths.map((p) => line(p))}
-        {emphasis && paths.filter(near).map((p) => <Fragment key={'near' + p.id}>{line(p)}</Fragment>)}
+        {layout.paths.map((p) => line(p))}
+        {emphasis && layout.paths.filter(near).map((p) => <Fragment key={'near' + p.id}>{line(p)}</Fragment>)}
         {emphasis?.ways.map((p) => line(p, BLUE))}
         {linesOfPair(layout.paths, pair).map((p) => line(p, PINK))}
         {/* wide invisible copies of the lines that open their connection */}
-        {paths.map((p) =>
+        {layout.paths.map((p) =>
           p.pairs.length ? (
             <path key={'hit' + p.id} data-line={p.id} d={pathData(p)} fill="none" stroke="transparent" strokeWidth={14} className="pointer-events-auto cursor-pointer hover:stroke-foreground/10" onClick={() => open(p.pairs[0])}>
               <title>{p.title ? `${p.title} – Verbindung anschauen` : 'Verbindung anschauen'}</title>

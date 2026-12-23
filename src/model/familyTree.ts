@@ -219,7 +219,7 @@ export type Hop = { level: boolean; at: number; from: number; to: number; /** ha
  * x and y of the end). `id` stays the same when the tree changes, so it can move there.
  * pairs: the connections it stands for (a click opens the first one); from, to: everyone at its ends.
  */
-export type TreePath = { id: string; pts?: Point[]; arc?: number[]; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string; pairs: [string, string][]; from: string[]; to: string[]; hops?: Hop[]; /** a filled shape where three or more partners meet: `pts` are the middle and its tips around it */ blob?: boolean; /** to a step-parent: an extra, only shown while one of the two is chosen */ step?: boolean }
+export type TreePath = { id: string; pts?: Point[]; arc?: number[]; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string; pairs: [string, string][]; from: string[]; to: string[]; hops?: Hop[]; /** a filled shape where three or more partners meet: `pts` are the middle and its tips around it */ blob?: boolean; /** to a step-parent: an extra that the others don't make room for */ step?: boolean }
 /** a note on a line: what kind of couple and since when (centred on x, bottom at y) */
 export type TreeText = { id: string; x: number; y: number; text: string; sub?: string; width: number; title?: string; pair?: [string, string] }
 /** "0" for the newest generation, "−1" for the one before it. */
@@ -507,7 +507,7 @@ function addHops(paths: TreePath[], partOf: (p: TreePath) => string) {
       }
     }
   }
-  // those to step-parents aren't always there: they jump over the others, never the other way round
+  // those to step-parents are an extra: they jump over the others, never the other way round
   const always = (p: Piece) => !p.path.step, extra = (p: Piece) => !!p.path.step
   jump(levels.filter(always), uprights.filter(always), 0)
   jump(uprights.filter(always), slanted, 1)

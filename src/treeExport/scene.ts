@@ -45,7 +45,7 @@ export function sceneOf(doc: Y.Doc, l: TreeLayout): Scene {
   const parts: Part[] = []
 
   // lines, and what is written on them
-  const lines: Part = { role: 'decor', shapes: l.paths.filter((p) => !p.step).map((p) => ({ kind: 'path', d: pathData(p), width: 2, dash: DASH[p.style], fill: p.blob })) }
+  const lines: Part = { role: 'decor', shapes: l.paths.map((p) => ({ kind: 'path', d: pathData(p), width: 2, dash: DASH[p.style], fill: p.blob })) }
   for (const t of l.texts) {
     const rows = [t.text, ...(t.sub ? [t.sub] : [])]
     rows.forEach((text, i) => lines.shapes.push({ kind: 'text', x: t.x, y: baseline(t.y - 13 * (rows.length - i), 13, 10), text: shorten(text, fontOf(400, 10), t.width), size: 10, weight: 400, ink: 'muted', align: 'middle' }))
