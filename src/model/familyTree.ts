@@ -1,8 +1,10 @@
 import type * as Y from 'yjs'
+import { breakLines, FONT_FAMILY } from '@/lib/textWidth'
 import { parseBirthday } from './dashboard'
 import { guessKin, parentIn } from './kinship'
 import { isApprox } from './period'
 import { categoryOf, collator, displayName, getThing, kindOf, linkApprox, linkEnded, liveLinks, memoDoc, pairKey, propsOf, propValue, val, type Link, dateVal } from './ops'
+import type { Relative } from './relatives'
 import { KIND } from './schema'
 import { arrange, generationsOf, memberX, PLACE, UnionFind, type ArrangeInput, type Arrangement, type Net } from './treeArrange'
 
@@ -17,11 +19,12 @@ import { arrange, generationsOf, memberX, PLACE, UnionFind, type ArrangeInput, t
  * are orthogonal with rounded corners and never lie on each other unless they belong together.
  */
 
-/** plus: buttons to add someone, on unless switched off */
-export type TreeOptions = { past: boolean; dates: boolean; plus?: boolean }
+/** likely: people who are probably there but not entered; step: lines to step-parents. Both on unless switched off. */
+export type TreeOptions = { past: boolean; dates: boolean; likely?: boolean; step?: boolean }
 export const DEFAULT_TREE_OPTIONS: TreeOptions = { past: false, dates: false }
 
-export type CoupleKind = 'current' | 'past' | 'date'
+/** likely: a parent and the other one nobody has entered */
+export type CoupleKind = 'current' | 'past' | 'date' | 'likely'
 /** One couple (all their couple connections merged): what it is now, its name and years. */
 export type Couple = { a: string; b: string; kind: CoupleKind; label: string; years: string; title: string }
 
@@ -41,6 +44,8 @@ export function shortCoupleLabel(label: string) {
   return s || label
 }
 
+/** what a name is made from (and stands in for it) */
+const NAME_KEYS = ['additionalName', 'nickname', 'social', 'org', 'email', 'tel']
 const DEPS = { links: true, keys: ['categoryType', 'directed', 'reverse', 'label', 'labelPast', 'date', 'familyName', 'givenName'] }
 
 type Kin = { parents: ParentEdge[]; siblings: [string, string][]; relatives: [string, string][]; couples: Couple[] }
@@ -102,7 +107,7 @@ function kinOf(doc: Y.Doc): Kin {
         return { kind, label, years, start: yStart }
       })
       // the strongest says what the couple is: together now, else past, else dates
-      const rank = { current: 0, past: 1, date: 2 }
+      const rank = { current: 0, past: 1, date: 2, likely: 3 }
       info.sort((x, y) => rank[x.kind] - rank[y.kind] || y.start.localeCompare(x.start))
       const best = info[0]
       couples.push({ a, b, kind: best.kind, label: shortCoupleLabel(best.label), years: best.years, title: info.map((i) => [i.label, i.years].filter(Boolean).join(' ')).join(', ') })
@@ -184,21 +189,27 @@ export function lifeSpan(doc: Y.Doc, id: string) {
 // ---------------------------------------------------------------- layout
 
 /** Size of a person in the tree: the photo (radius R) and the room for name and years below. */
-export const TREE = { R: 30, SLOT: PLACE.SLOT, LABEL_BOTTOM: 76, LANE: 14, /** radius of a plus button */ PLUS: 10 }
+export const TREE = { R: 30, SLOT: PLACE.SLOT, LANE: 14, /** height of a line of the name, and of the years below */ LINE: 16 }
+const NAME_FONT = `500 13px ${FONT_FAMILY}`
+const NAME_WIDTH = PLACE.SLOT - 10
 
 export type TreeNode = {
   id: string
   x: number
   y: number
   row: number
-  /** 1 = the newest generation */
-  gen: number
+  /** the name, broken into lines */
+  name: string[]
+  /** "1940 – 2010" */
+  years: string
   /** a stand-in parent of siblings whose parents aren't known */
   unknown?: boolean
   /** not part of the family, only shown as a past partner or date */
   guest?: boolean
   /** unknown: the children it stands in for */
   children?: string[]
+  /** nobody has entered them yet, but they are probably there: what they would be */
+  likely?: Relative
 }
 export type LineStyle = 'solid' | 'dashed' | 'dotted'
 export type Point = [number, number]
@@ -211,19 +222,20 @@ export type Point = [number, number]
 export type TreePath = { id: string; pts?: Point[]; arc?: number[]; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string; pairs: [string, string][]; from: string[]; to: string[] }
 /** a note on a line: what kind of couple and since when (centred on x, bottom at y) */
 export type TreeText = { id: string; x: number; y: number; text: string; sub?: string; width: number; title?: string; pair?: [string, string] }
-/** Where someone can be added: parent above, partner beside, child below (sibling: below unknown parents); `of`: the people it is about. */
-export type TreePlus = { id: string; kind: 'parent' | 'partner' | 'child' | 'sibling'; of: string[]; x: number; y: number; /** short dashed line to it */ stub?: Point[] }
+/** "0" for the newest generation, "−1" for the one before it. */
+export const generationName = (gen: number) => (gen ? `−${gen}` : '0')
+
+/** gen: how many generations above the newest one (null: only likely people) */
+export type TreeRow = { y: number; gen: number | null }
 export type TreeLayout = {
   family: Family
   nodes: Map<string, TreeNode>
   paths: TreePath[]
   texts: TreeText[]
-  plus: TreePlus[]
   /** who belongs together, as shown: [parent, child], couples, and others beside each other */
   links: { parents: [string, string][]; couples: [string, string][]; others: [string, string][] }
-  /** y of each row (row 0 at the top) */
-  rows: number[]
-  generations: number
+  /** row 0 at the top */
+  rows: TreeRow[]
   width: number
   height: number
 }
@@ -237,25 +249,27 @@ type Shown = {
   unknown: Set<string>
   guests: Set<string>
   extras: Extra[]
+  /** likely people, by their id */
+  likely: Map<string, Relative>
   input: ArrangeInput
 }
 
-const treeKey = (family: Family, opts: TreeOptions) => `${family.id}:${family.members.length}:${opts.past ? 1 : 0}${opts.dates ? 1 : 0}`
+const treeKey = (family: Family, opts: TreeOptions) => `${family.id}:${family.members.length}:${opts.past ? 1 : 0}${opts.dates ? 1 : 0}${opts.step !== false ? 1 : 0}${opts.likely !== false ? 1 : 0}`
 
 /** The tree of a family (memoised per family and options). */
 export function treeLayout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
-  return memoDoc(doc, `tree:${treeKey(family, opts)}`, DEPS, () => layout(doc, family, opts))
+  return memoDoc(doc, `tree:${treeKey(family, opts)}`, { ...DEPS, keys: [...DEPS.keys, ...NAME_KEYS] }, () => layout(doc, family, opts))
 }
 
 const shownOf = (doc: Y.Doc, family: Family, opts: TreeOptions) => memoDoc(doc, `treeShown:${treeKey(family, opts)}`, DEPS, () => whoIsShown(doc, family, opts))
 
-/** The family of a person and their generation in it (1 = newest). */
+/** The family of a person and their generation in it (0 = the newest one). */
 export function personInTree(doc: Y.Doc, id: string, opts: TreeOptions): { family: Family; gen: number; generations: number } | null {
   const family = familiesOf(doc).byPerson.get(id)
   if (!family) return null
   const { rowOf, rows } = memoDoc(doc, `treeGen:${treeKey(family, opts)}`, DEPS, () => generationsOf(shownOf(doc, family, opts).input))
   const row = rowOf.get(id)
-  return row === undefined ? null : { family, gen: rows - row, generations: rows }
+  return row === undefined ? null : { family, gen: rows - 1 - row, generations: rows }
 }
 
 /**
@@ -374,7 +388,111 @@ function whoIsShown(doc: Y.Doc, family: Family, opts: TreeOptions): Shown {
     near: [...pairs(couples.filter((c) => c.kind === 'past')), ...pairs(couples.filter((c) => c.kind === 'date')), ...pairs(extras.filter((e) => e.label !== 'Geschwister'))],
     born,
   }
-  return { ids, couples, parentEdges, unknown, guests, extras, input }
+  // a partner of a parent who isn't entered as a parent: a step-parent (or the other parent, still missing)
+  if (opts.step !== false) {
+    const step: ArrangeInput['step'] = []
+    for (const [child, ps] of parentMap)
+      for (const c of couples) {
+        if (c.kind !== 'current') continue
+        for (const [p, other] of [[c.a, c.b], [c.b, c.a]]) if (ps.includes(p) && !ps.includes(other) && other !== child && !step.some((s) => s.parent === other && s.child === child)) step.push({ parent: other, child })
+      }
+    input.step = step
+  }
+  return { ids, couples, parentEdges, unknown, guests, extras, likely: new Map(), input }
+}
+
+/** Younger than this one has probably no children. */
+const GROWN_UP = 18
+
+/**
+ * The same with everyone who is probably there but not entered: a second parent (likely a couple
+ * with the known one), both parents, and one (more) child of every couple and every grown-up.
+ */
+function withLikely(doc: Y.Doc, base: Shown): Shown {
+  const { rowOf } = generationsOf(base.input)
+  const rows = new Map(rowOf)
+  const likely = new Map<string, Relative>()
+  const couples = [...base.couples]
+  const edges = base.parentEdges.filter((e) => !base.unknown.has(e.parent))
+  const real = base.ids.filter((id) => !base.unknown.has(id))
+  const parents = new Map<string, string[]>()
+  for (const e of base.parentEdges) parents.set(e.child, [...(parents.get(e.child) ?? []), e.parent])
+  const add = (id: string, r: Relative, row: number) => {
+    likely.set(id, r)
+    rows.set(id, row)
+    return id
+  }
+  const together = (a: string, b: string, label: string) => couples.push({ a, b, kind: 'likely', label, years: '', title: 'wahrscheinlich' })
+
+  // both parents: of one person, or of brothers and sisters
+  const orphans = new Map<string, string[]>()
+  for (const id of real) {
+    const ps = parents.get(id)
+    if (!ps) {
+      if (!base.guests.has(id)) orphans.set(id, [id])
+    } else if (base.unknown.has(ps[0])) orphans.set(ps[0], [...(orphans.get(ps[0]) ?? []), id])
+  }
+  for (const children of orphans.values()) {
+    const row = Math.min(...children.map((c) => rowOf.get(c)!)) - 1
+    const [a, b] = [1, 2].map((n) => add(`likely:parent:${children[0]}:${n}`, { kind: 'parent', children }, row))
+    together(a, b, '')
+    for (const child of children) for (const parent of [a, b]) edges.push({ parent, child, assumed: false })
+  }
+  // the second parent: of everyone who has only this one
+  const single = new Map<string, string[]>()
+  for (const [child, ps] of parents) if (ps.length === 1 && !base.unknown.has(ps[0]) && rowOf.get(ps[0])! < rowOf.get(child)!) single.set(ps[0], [...(single.get(ps[0]) ?? []), child])
+  for (const [parent, children] of single) {
+    const other = add(`likely:partner:${parent}`, { kind: 'parent', children }, rowOf.get(parent)!)
+    together(parent, other, 'wahrscheinlich')
+    for (const child of children) edges.push({ parent: other, child, assumed: false })
+  }
+  // a child of all who have some, of couples, and of everyone else who is grown up
+  const families = new Map<string, string[]>()
+  const has = new Set<string>()
+  for (const [child, ps] of parents) {
+    if (base.unknown.has(ps[0]) || ps.some((p) => base.guests.has(p) || rowOf.get(p)! >= rowOf.get(child)!)) continue
+    const all = ps.length === 1 ? [...ps, `likely:partner:${ps[0]}`] : [...ps].sort()
+    families.set(all.join('|'), all)
+    for (const p of ps) has.add(p)
+  }
+  for (const c of base.couples) {
+    if (c.kind !== 'current') continue
+    has.add(c.a).add(c.b)
+    if (rowOf.get(c.a) === rowOf.get(c.b)) families.set([c.a, c.b].sort().join('|'), [c.a, c.b].sort())
+  }
+  const now = new Date().getFullYear()
+  for (const id of real) {
+    const born = birthYearOf(doc, id)
+    if (!has.has(id) && !base.guests.has(id) && !(born && (deathYearOf(doc, id) ?? now) - born < GROWN_UP)) families.set(id, [id])
+  }
+  for (const [key, ps] of families) {
+    const known = ps.filter((p) => !likely.has(p))
+    const child = add(`likely:child:${key}`, { kind: 'child', parents: known }, Math.max(...ps.map((p) => rows.get(p)!)) + 1)
+    for (const parent of ps) edges.push({ parent, child, assumed: false })
+  }
+
+  const top = Math.min(...rows.values())
+  if (top) for (const [id, r] of rows) rows.set(id, r - top)
+  for (const u of base.unknown) rows.delete(u)
+  const ghosts = [...likely.keys()]
+  const { input } = base
+  const known = ([a, b]: [string, string]) => !base.unknown.has(a) && !base.unknown.has(b)
+  return {
+    ...base,
+    ids: [...real, ...ghosts],
+    couples,
+    parentEdges: edges,
+    unknown: new Set(),
+    likely,
+    input: {
+      ...input,
+      ids: [...real, ...ghosts],
+      parents: edges.map(({ parent, child }) => ({ parent, child })),
+      same: [...input.same.filter(known), ...couples.filter((c) => c.kind === 'likely').map((c): [string, string] => [c.a, c.b])],
+      rowOf: rows,
+      last: new Set(ghosts.filter((id) => likely.get(id)!.kind === 'child')),
+    },
+  }
 }
 
 /**
@@ -383,23 +501,26 @@ function whoIsShown(doc: Y.Doc, family: Family, opts: TreeOptions): Shown {
  */
 const arranged = new WeakMap<Y.Doc, { done: Map<string, Arrangement>; last: Map<string, number> }>()
 
-function arrangementOf(doc: Y.Doc, input: ArrangeInput): Arrangement {
+/** `like`: the same without the likely people, who only find a place around the others. */
+function arrangementOf(doc: Y.Doc, input: ArrangeInput, like?: Arrangement): Arrangement {
   let known = arranged.get(doc)
   if (!known) arranged.set(doc, (known = { done: new Map(), last: new Map() }))
-  const key = JSON.stringify([input.ids, input.parents.map((e) => [e.parent, e.child]), input.same, input.near, [...input.born]])
+  const key = JSON.stringify([input.ids, input.parents.map((e) => [e.parent, e.child]), input.same, input.near, [...input.born], input.step])
   let a = known.done.get(key)
   if (!a) {
-    a = arrange(input, known.last)
+    a = like ? arrange(input, new Map([...like.itemOf].map(([id, item]) => [id, memberX(item, id)])), true) : arrange(input, known.last)
     if (known.done.size > 30) known.done.clear()
     known.done.set(key, a)
   }
-  for (const id of input.ids) known.last.set(id, memberX(a.itemOf.get(id)!, id))
+  if (!like) for (const id of input.ids) known.last.set(id, memberX(a.itemOf.get(id)!, id))
   return a
 }
 
 function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
-  const { ids, couples, parentEdges, unknown, guests, extras, input } = shownOf(doc, family, opts)
-  const { rowOf, rows: items, nets, itemOf } = arrangementOf(doc, input)
+  const base = shownOf(doc, family, opts)
+  const { ids, couples, parentEdges, unknown, guests, extras, likely, input } = opts.likely === false ? base : withLikely(doc, base)
+  const plain = arrangementOf(doc, base.input)
+  const { rowOf, rows: items, nets, itemOf } = opts.likely === false ? plain : arrangementOf(doc, input, plain)
   const rowCount = items.length
   const { R, LANE } = TREE
   const row = (id: string) => rowOf.get(id)!
@@ -415,8 +536,17 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     return ia === ib && Math.abs(ia.members.indexOf(a) - ia.members.indexOf(b)) === 1
   }
   const coupleSet = new Map(couples.map((c) => [pairKey(c.a, c.b), c]))
-  /** Just below the name (or the second line, if there is one). */
-  const labelRoom = (id: string) => R + (unknown.has(id) || lifeSpan(doc, id) ? 46 : 30)
+  const label = new Map(
+    ids.map((id) => {
+      const as = likely.get(id)
+      if (unknown.has(id)) return [id, { name: ['Unbekannt'], years: 'Elternteil anlegen' }]
+      if (as) return [id, { name: [as.kind === 'parent' ? 'Elternteil' : 'Kind'], years: '' }]
+      return [id, { name: breakLines(displayName(getThing(doc, id)), NAME_FONT, NAME_WIDTH), years: lifeSpan(doc, id) }]
+    }),
+  )
+  /** Just below the name and the years, if there are any. */
+  const labelRoom = (id: string) => R + 14 + TREE.LINE * (label.get(id)!.name.length + (label.get(id)!.years ? 1 : 0))
+  const rowRoom = Array.from({ length: rowCount }, (_, r) => Math.max(R + 46, ...ids.filter((id) => row(id) === r).map(labelRoom)))
 
   // ------------------------------------------------ where the lines leave and arrive
   type U = Net & {
@@ -532,7 +662,10 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
         for (const [j, b] of bars.entries()) {
           if (i === j || lanes[i] >= lanes[j] || !onTop(a.to, [b.from])) continue
           const aside = b.from + (b.to.some((x) => x > b.from) ? -APART : APART)
-          for (const c of a.u.children) if (row(c) === r + 1 && Math.abs(a.u.ends.get(c)! - b.from) < APART) a.u.ends.set(c, aside)
+          for (const c of a.u.children) if (row(c) === r + 1 && Math.abs(a.u.ends.get(c)! - b.from) < APART) {
+            const others = above.get(c)!.filter((o) => o !== a.u).map((o) => o.ends.get(c)!)
+            a.u.ends.set(c, [aside, 2 * b.from - aside].find((x) => others.every((o) => Math.abs(o - x) >= APART)) ?? aside)
+          }
           if (a.u.pass.has(r + 1) && Math.abs(a.u.pass.get(r + 1)! - b.from) < APART) a.u.pass.set(r + 1, aside)
           moved = true
         }
@@ -566,12 +699,12 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   const arcRoom = (r: number) => Math.max(0, (arcLevels[r] ?? 0) - 1) * ARC
 
   /** First parent bar and first child bar below a row, last child bar above one. */
-  const PARENT_BAR = R + TREE.LABEL_BOTTOM - 16
-  const firstBar = (r: number) => PARENT_BAR + (parentLanes[r] ? (parentLanes[r] - 1) * LANE + 38 : 28)
+  const parentBar = (r: number) => rowRoom[r] + 14
+  const firstBar = (r: number) => parentBar(r) + (parentLanes[r] ? (parentLanes[r] - 1) * LANE + 38 : 28)
   const lastBar = (r: number) => R + 58 + arcRoom(r)
   const rowYs: number[] = []
-  // room above the first row for arcs between partners that aren't side by side, and for the plus
-  let y = R + 60 + arcRoom(0)
+  // room above the first row for arcs between partners that aren't side by side
+  let y = R + 30 + (arcLevels[0] ? 20 : 0) + arcRoom(0)
   for (let r = 0; r < rowCount; r++) {
     rowYs.push(y)
     y += firstBar(r) + Math.max(0, childLanes[r] - 1) * LANE + lastBar(r + 1)
@@ -582,7 +715,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   // ------------------------------------------------ lines
   const paths: TreePath[] = []
   const texts: TreeText[] = []
-  const styleOf = (k: CoupleKind): LineStyle => (k === 'current' ? 'solid' : k === 'past' ? 'dashed' : 'dotted')
+  const styleOf = (k: CoupleKind): LineStyle => (k === 'current' || k === 'likely' ? 'solid' : k === 'past' ? 'dashed' : 'dotted')
   /** The arc's line, and where its note goes (below its middle). */
   const arcLine = ({ a, b, xa, xb, level }: Arc) => {
     const ya = yOf(a)
@@ -592,8 +725,8 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     const peak = ya - R - 23 - level * ARC
     return { arc: [xa, sa, (peak - (sa + sb) / 8) / 0.75, xb, sb], x: (xa + xb) / 2, y: peak + 17 }
   }
-  const beside: { e: { a: string; b: string }; style: LineStyle; kind: 'couple' | 'other'; text: string; years: string; title: string }[] = [
-    ...couples.map((c) => ({ e: c, style: styleOf(c.kind), kind: 'couple' as const, text: c.label, years: c.years, title: c.title })),
+  const beside: { e: { a: string; b: string }; likely?: boolean; style: LineStyle; kind: 'couple' | 'other'; text: string; years: string; title: string }[] = [
+    ...couples.map((c) => ({ e: c, likely: c.kind === 'likely', style: styleOf(c.kind), kind: 'couple' as const, text: c.label, years: c.years, title: c.title })),
     ...extras.map((e) => ({ e, style: 'dashed' as const, kind: 'other' as const, text: e.label, years: '', title: e.label })),
   ]
   /** what is said about two people who don't share a row */
@@ -601,7 +734,9 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   for (const c of beside) {
     const [a, b] = xOf(c.e.a) < xOf(c.e.b) ? [c.e.a, c.e.b] : [c.e.b, c.e.a]
     const id = `${c.kind}:${pairKey(a, b)}`
-    const pair: [string, string] = [a, b]
+    // nothing to open where one isn't entered
+    const pair: [string, string] | undefined = c.likely ? undefined : [a, b]
+    const pairs = pair ? [pair] : []
     if (yOf(a) !== yOf(b)) {
       if (!apart.has(pairKey(a, b))) apart.set(pairKey(a, b), c)
       continue
@@ -609,23 +744,23 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     const ya = yOf(a), xa = xOf(a), xb = xOf(b)
     const arc = arcs.get(c.e)
     if (!arc) {
-      paths.push({ id, pts: [[xa + R + 6, ya], [xb - R - 6, ya]], style: c.style, kind: c.kind, title: c.title, pairs: [pair], from: [a], to: [b] })
-      texts.push({ id, x: (xa + xb) / 2, y: ya - 6, text: c.text, sub: c.years || undefined, width: Math.max(60, xb - xa - 2 * R - 12), title: c.title, pair })
+      paths.push({ id, pts: [[xa + R + 6, ya], [xb - R - 6, ya]], style: c.style, kind: c.kind, title: c.title, pairs, from: [a], to: [b] })
+      if (c.text) texts.push({ id, x: (xa + xb) / 2, y: ya - 6, text: c.text, sub: c.years || undefined, width: Math.max(60, xb - xa - 2 * R - 12), title: c.title, pair })
     } else {
       const line = arcLine(arc)
-      paths.push({ id, arc: line.arc, style: c.style, kind: c.kind, title: c.title, pairs: [pair], from: [a], to: [b] })
-      texts.push({ id, x: line.x, y: line.y, text: c.years ? `${c.text} · ${c.years}` : c.text, width: 140, title: c.title, pair })
+      paths.push({ id, arc: line.arc, style: c.style, kind: c.kind, title: c.title, pairs, from: [a], to: [b] })
+      if (c.text) texts.push({ id, x: line.x, y: line.y, text: c.years ? `${c.text} · ${c.years}` : c.text, width: 140, title: c.title, pair })
     }
   }
   const assumed = new Set(parentEdges.filter((e) => e.assumed).map((e) => e.parent + '>' + e.child))
   for (const u of us) {
-    const real = u.parents.filter((p) => !unknown.has(p))
+    const real = u.parents.filter((p) => !unknown.has(p) && !likely.has(p))
     let uy = rowYs[u.row]
     if (isBar(u)) {
       // several parents that aren't a couple side by side: a bar below their names
-      uy += PARENT_BAR + u.pLane * LANE
+      uy += parentBar(u.row) + u.pLane * LANE
       u.parents.forEach((p, i) =>
-        paths.push({ id: `port:${u.id}:${p}`, pts: [[u.ports[i], yOf(p) + labelRoom(p)], [u.ports[i], uy], [u.ux, uy]], style: 'solid', kind: 'child', pairs: unknown.has(p) ? [] : u.children.map((c) => [p, c]), from: [p], to: u.children }),
+        paths.push({ id: `port:${u.id}:${p}`, pts: [[u.ports[i], yOf(p) + labelRoom(p)], [u.ports[i], uy], [u.ux, uy]], style: 'solid', kind: 'child', pairs: unknown.has(p) || likely.has(p) ? [] : u.children.filter((c) => !likely.has(c)).map((c) => [p, c]), from: [p], to: u.children }),
       )
     } else if (!u.viaCouple) uy += labelRoom(u.parents[0])
     // each child's line starts at its parents: brothers and sisters share the way until they part
@@ -638,7 +773,14 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
       pts.push([pts[pts.length - 1][0], yOf(c) - R - 4])
       if (u.kin) {
         const guessed = u.parents.some((p) => assumed.has(p + '>' + c))
-        paths.push({ id: above.get(c)!.filter((o) => o.kin).length < 2 ? `child:${c}` : `child:${c}:${u.id}`, pts, style: guessed ? 'dashed' : 'solid', kind: 'child', title: guessed ? 'vermutet' : undefined, pairs: real.map((p) => [p, c]), from: u.parents, to: [c] })
+        paths.push({ id: above.get(c)!.filter((o) => o.kin).length < 2 ? `child:${c}` : `child:${c}:${u.id}`, pts, style: guessed ? 'dashed' : 'solid', kind: 'child', title: guessed ? 'vermutet' : undefined, pairs: likely.has(c) ? [] : real.map((p) => [p, c]), from: u.parents, to: [c] })
+        continue
+      }
+      if (u.step) {
+        const [p] = u.parents
+        const name = (id: string) => displayName(getThing(doc, id))
+        const via = couples.filter((o) => o.kind === 'current' && (o.a === p || o.b === p)).map((o) => (o.a === p ? o.b : o.a)).find((o) => parentEdges.some((e) => e.parent === o && e.child === c))
+        paths.push({ id: `step:${p}>${c}`, pts, style: 'dashed', kind: 'other', title: `${name(p)} ist nicht als Elternteil von ${name(c)} eingetragen${via ? `, aber mit ${name(via)} zusammen` : ''}`, pairs: [[p, c]], from: [p], to: [c] })
         continue
       }
       const what = apart.get(pairKey(u.parents[0], c))
@@ -652,45 +794,6 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     }
   }
 
-  // ------------------------------------------------ where someone can be added
-  const plus: TreePlus[] = []
-  const P = TREE.PLUS
-  /** at an end of an arc or below one: no room above */
-  const withArc = new Set(ids.filter((id) => [...arcs.values()].some((a) => a.a === id || a.b === id || (row(a.a) === row(id) && xOf(id) > a.xa - 12 && xOf(id) < a.xb + 12))))
-  const parentCount = new Map<string, number>()
-  for (const e of parentEdges) parentCount.set(e.child, unknown.has(e.parent) ? 2 : (parentCount.get(e.child) ?? 0) + 1)
-  const paired = new Set(couples.flatMap((c) => [c.a, c.b]))
-  for (const id of ids) {
-    if (unknown.has(id) || guests.has(id)) continue
-    const x = xOf(id), py = yOf(id)
-    const n = parentCount.get(id) ?? 0
-    const up = py - R - 14 - P
-    if (!n && !withArc.has(id) && !above.has(id)) plus.push({ id: `parent:${id}`, kind: 'parent', of: [id], x, y: up, stub: [[x, py - R - 4], [x, up + P]] })
-    else if (n === 1 && !withArc.has(id) && above.get(id)?.length === 1) {
-      const line = us.find((u) => u.ends.has(id))!.ends.get(id)!
-      plus.push({ id: `parent:${id}`, kind: 'parent', of: [id], x: line + 26, y: up, stub: [[line, up], [line + 26 - P, up]] })
-    }
-    if (!paired.has(id)) {
-      const it = itemOf.get(id)!.members, i = it.indexOf(id)
-      const side = i === it.length - 1 ? 1 : i === 0 ? -1 : 0
-      if (side) plus.push({ id: `partner:${id}`, kind: 'partner', of: [id], x: x + side * (R + 14 + P), y: py, stub: [[x + side * (R + 4), py], [x + side * (R + 14), py]] })
-      if (!below.has(id)) plus.push({ id: `child:${id}`, kind: 'child', of: [id], x, y: py + labelRoom(id) + 8 + P, stub: [[x, py + labelRoom(id)], [x, py + labelRoom(id) + 8]] })
-    }
-  }
-  for (const u of us) {
-    if (!u.kin) continue
-    const y0 = u.viaCouple ? rowYs[u.row] + 14 : isBar(u) ? rowYs[u.row] + PARENT_BAR + u.pLane * LANE + 6 : rowYs[u.row] + labelRoom(u.parents[0]) + 8
-    const nobody = u.parents.some((p) => unknown.has(p))
-    plus.push({ id: `child:${u.parents.join('|')}`, kind: nobody ? 'sibling' : 'child', of: nobody ? u.children.slice(0, 1) : u.parents, x: u.ux, y: y0 + P })
-  }
-  const withChildren = new Set(us.filter((u) => u.kin).map((u) => u.parents.join('|')))
-  for (const c of couples) {
-    const of = [c.a, c.b].sort()
-    if (withChildren.has(of.join('|')) || guests.has(c.a) || guests.has(c.b) || row(c.a) !== row(c.b) || !adjacent(c.a, c.b)) continue
-    const x = (xOf(c.a) + xOf(c.b)) / 2, py = yOf(c.a)
-    plus.push({ id: `child:${of.join('|')}`, kind: 'child', of, x, y: py + 14 + P, stub: [[x, py + 3], [x, py + 14]] })
-  }
-
   // ------------------------------------------------ people
   const nodes = new Map<string, TreeNode>()
   for (const id of ids)
@@ -699,22 +802,23 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
       x: xOf(id),
       y: yOf(id),
       row: row(id),
-      gen: rowCount - row(id),
+      ...label.get(id)!,
       unknown: unknown.has(id) || undefined,
       guest: guests.has(id) || undefined,
       children: unknown.has(id) ? parentEdges.filter((e) => e.parent === id).map((e) => e.child) : undefined,
+      likely: likely.get(id),
     })
+  const newest = Math.max(...ids.filter((id) => !likely.has(id)).map(row))
+  const oldest = Math.min(...ids.filter((id) => !likely.has(id)).map(row))
   return {
     family,
     nodes,
     paths,
     texts,
-    plus,
     links: { parents: parentEdges.map((e) => [e.parent, e.child]), couples: couples.map((c) => [c.a, c.b]), others: extras.map((e) => [e.a, e.b]) },
-    rows: rowYs,
-    generations: rowCount,
+    rows: rowYs.map((y, r) => ({ y, gen: r < oldest || r > newest ? null : newest - r })),
     width: Math.max(...ids.map(xOf)) + PLACE.SLOT / 2,
-    height: rowYs[rowCount - 1] + R + TREE.LABEL_BOTTOM + 40,
+    height: rowYs[rowCount - 1] + rowRoom[rowCount - 1] + 40,
   }
 }
 

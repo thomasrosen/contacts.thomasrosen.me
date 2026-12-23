@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
-import { personInTree } from '@/model/familyTree'
+import { generationName, personInTree } from '@/model/familyTree'
 import { useUi } from '@/state/ui'
 import {
   fieldsFor,
@@ -238,7 +238,7 @@ function TreeRow({ id }: { id: string }) {
         <span className="block">Person im Stammbaum anschauen</span>
         <span className="block truncate text-xs text-muted-foreground">
           {inTree.family.name}
-          {inTree.generations > 1 && ` · Generation ${inTree.gen} von ${inTree.generations}`}
+          {inTree.generations > 1 && ` · Generation ${generationName(inTree.gen)}`}
         </span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

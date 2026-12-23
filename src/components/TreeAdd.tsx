@@ -12,13 +12,13 @@ import { KIND } from '@/model/schema'
 import { appleGreen } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 
-/** Someone is being added in the family tree: what they become, and where the plus is (in the drawing). */
+/** Someone is being added in the family tree: what they become, and where (in the drawing). */
 export type Adding = { r: Relative; x: number; y: number }
 
 const TITLE = { parent: 'Elternteil von', child: 'Kind von', sibling: 'Geschwister von', partner: 'Partner von' }
 
 /**
- * Opens at a plus of the family tree: who it is. A new person (its editor opens, already
+ * Opens at a likely relative of the family tree: who it is. A new person (its editor opens, already
  * connected) or someone from the address book.
  */
 export function TreeAdd({ adding, anchor, onClose, onAdded }: { adding: Adding | null; anchor: React.RefObject<HTMLElement | null>; onClose: () => void; onAdded: (id: string) => void }) {

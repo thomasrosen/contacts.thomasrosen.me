@@ -19,6 +19,8 @@ function closest(l: TreeLayout, id: string): Set<string> {
   for (const p of parents) out.add(p)
   for (const [p, c] of l.links.parents) if (p === id || parents.includes(p)) out.add(c)
   for (const [a, b] of l.links.couples) if (a === id || b === id) out.add(a === id ? b : a)
+  // step-parents
+  for (const p of l.paths) if (p.id.startsWith('step:') && (p.from[0] === id || p.to[0] === id)) out.add(p.from[0]).add(p.to[0])
   return out
 }
 
