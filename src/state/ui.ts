@@ -49,6 +49,8 @@ type Persisted = {
   orgCamera: OrgCam | null
   /** timeline: the stretch of time that was looked at (in minutes), and the kinds that are hidden */
   timelineRange: [number, number] | null
+  /** timeline: how high a row is, in px */
+  timelineRow: number
   timelineHidden: string[]
 }
 
@@ -131,6 +133,7 @@ const defaults: Persisted = {
   orgOptions: DEFAULT_ORG_CHART_OPTIONS,
   orgCamera: null,
   timelineRange: null,
+  timelineRow: 24,
   timelineHidden: [],
 }
 
@@ -174,7 +177,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineHidden }) => ({
+      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden }) => ({
         mainView,
         listOpen,
         view,
@@ -193,6 +196,7 @@ export const useUi = create<UiState>()(
         orgOptions,
         orgCamera,
         timelineRange,
+        timelineRow,
         timelineHidden,
       }),
     },

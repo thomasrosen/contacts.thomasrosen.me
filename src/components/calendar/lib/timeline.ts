@@ -1,6 +1,6 @@
 import { fuzzyFrom } from './approx'
 import { addMonths, dateFrom, DAY, dayFrom, dayOf, HOUR, monthStart, partialRange, weekStart } from './time'
-import type { CalendarEvent, CalendarSource, Occurrence } from './types'
+import type { CalendarEvent, CalendarPerson, CalendarSource, Occurrence } from './types'
 
 // ---------------------------------------------------------------- what is shown
 
@@ -11,6 +11,8 @@ import type { CalendarEvent, CalendarSource, Occurrence } from './types'
 export type TimelineItem = {
   key: string
   title: string
+  /** Who it is about, instead of the title. */
+  names?: CalendarPerson[]
   color: string
   group: string
   from: number
@@ -38,7 +40,7 @@ export function timelineItem(e: CalendarEvent, source: CalendarSource | undefine
   if (surely > until) surely = until = (from + to) / 2
   const span = (iso: string | undefined, last: boolean) => (iso ? partialRange(iso)[last && iso.length === 10 ? 1 : 0] : now)
   return {
-    key: e.id, title: e.title, color: source?.color ?? '#888', group: e.calendar, from, surely, until, to,
+    key: e.id, title: e.title, names: e.names, color: source?.color ?? '#888', group: e.calendar, from, surely, until, to,
     ongoing: !!e.ongoing,
     openStart: !!e.openStart,
     moment: !!e.moment,
