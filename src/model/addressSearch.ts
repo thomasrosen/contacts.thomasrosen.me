@@ -3,7 +3,7 @@ import { addressText, hasParts, matchesFacet, partsOf, textMentions, type Addres
 import { describe, partsAround, type PlaceHit } from './geocode'
 import { NODE_KINDS } from './filter'
 import { kindOf, liveThings, memoDoc, propsOf, propValue, val } from './ops'
-import { livePlaces, placeAddress, placeEmoji } from './places'
+import { livePlaces, orgAddress, partsText, whereIs } from './places'
 import { KIND, type YProp, type YThing } from './schema'
 import { fold } from './text'
 
@@ -19,7 +19,7 @@ export function addressMatches(doc: Y.Doc, facet: AdrFacet, wanted: AddressParts
   for (const [id, t] of liveThings(doc)) {
     if (!kinds.includes(kindOf(t))) continue
     for (const [propId, prop] of propsOf(t, 'adr')) {
-      const parts = partsOf(prop)
+      const { parts } = whereIs(doc, prop)
       if (hasParts(parts)) {
         if (matchesFacet(facet, wanted, parts)) exact.push({ id, t, propId, prop })
       } else if (textMentions(facet, wanted, propValue(prop))) text.push({ id, t, propId, prop })
@@ -49,7 +49,7 @@ function countPartValues(doc: Y.Doc, key: AdrPartKey) {
   return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).map(([v]) => v)
 }
 
-export const matchText = (m: AddressMatch) => addressText(propValue(m.prop), partsOf(m.prop))
+export const matchText = (doc: Y.Doc, m: AddressMatch) => addressText(propValue(m.prop), whereIs(doc, m.prop).parts)
 
 /** Edit distance, for small typos ("Endenisch" → Endenich). */
 function distance(a: string, b: string) {
@@ -79,24 +79,28 @@ function matchRank(value: string, query: string) {
  * Suggestions from addresses already in the book: a value that starts with (or contains) what is
  * typed, with the coarser parts that came with it ("Endenich" → Bonn, Nordrhein-Westfalen …).
  */
-export function bookHits(doc: Y.Doc, field: AdrPartKey | 'name', query: string, limit = 5): PlaceHit[] {
+export function bookHits(doc: Y.Doc, field: AdrPartKey | 'name', query: string, things: { orgs?: boolean; places?: boolean } = {}, limit = 5): PlaceHit[] {
   const q = query.trim().toLowerCase()
   if (!q) return []
   const hits: (PlaceHit & { rank: number })[] = []
   const seen = new Set<string>()
-  // the places by their own name, also when it is typed in full
-  if (field === 'name')
-    for (const p of livePlaces(doc)) {
-      const value = val(p.t, 'name').trim(), rank = fold(value) === fold(q) ? 0 : matchRank(value, q)
-      if (rank < 0) continue
-      const detail = placeAddress(p) || 'Ohne Adresse'
-      seen.add(`${value}|${describe(p.parts, [])}`.toLowerCase())
-      hits.push({ key: `place:${p.id}`, value, detail, parts: p.parts, name: value, source: 'book', place: { id: p.id, emoji: placeEmoji(p) }, rank })
+  // organisations and places by their own name, also when it is typed in full
+  const add = (id: string, value: string, parts: AddressParts, detail: string) => {
+    const rank = fold(value) === fold(q) ? 0 : matchRank(value, q)
+    if (rank < 0) return
+    seen.add(`${value}|${describe(parts, [])}`.toLowerCase())
+    hits.push({ key: `thing:${id}`, value, detail, parts, name: value, source: 'book', thing: id, rank })
+  }
+  if (field === 'name' && things.orgs)
+    for (const [id, t] of liveThings(doc, KIND.org)) {
+      const adr = orgAddress(t), parts = adr ? whereIs(doc, adr).parts : {}
+      add(id, val(t, 'name').trim(), parts, partsText(parts) || 'Organisation')
     }
+  if (field === 'name' && things.places) for (const p of livePlaces(doc)) if (p.name) add(p.id, p.name, p.parts, partsText(p.parts) || 'Ohne Adresse')
   for (const [, t] of liveThings(doc))
     for (const [, p] of propsOf(t, 'adr')) {
       const parts = partsOf(p)
-      const value = (field === 'name' ? (kindOf(t) === KIND.place ? '' : propValue(p)) : (parts[field] ?? '')).trim()
+      const value = (field === 'name' ? propValue(p) : (parts[field] ?? '')).trim()
       const rank = matchRank(value, q)
       if (rank < 0) continue
       const around = partsAround(field, parts)
@@ -106,5 +110,5 @@ export function bookHits(doc: Y.Doc, field: AdrPartKey | 'name', query: string, 
       seen.add(key)
       hits.push({ key: `book:${key}`, value, detail, parts: around, name: field === 'name' ? value : undefined, source: 'book', rank })
     }
-  return hits.sort((a, b) => a.rank - b.rank || Number(!!b.place) - Number(!!a.place) || a.value.localeCompare(b.value, 'de')).slice(0, limit)
+  return hits.sort((a, b) => a.rank - b.rank || Number(!!b.thing) - Number(!!a.thing) || a.value.localeCompare(b.value, 'de')).slice(0, limit)
 }

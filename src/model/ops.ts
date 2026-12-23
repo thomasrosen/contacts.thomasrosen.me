@@ -335,8 +335,11 @@ function computeDisplayName(t: YThing): string {
   if (kind === KIND.category) return val(t, 'label') || 'Kategorie'
   if (kind === KIND.role) return val(t, 'label') || 'Rolle'
   if (kind === KIND.generation) return val(t, 'label') || 'Generation'
-  if (kind === KIND.placeCategory) return val(t, 'label').trim() || 'Kategorie ohne Namen'
-  if (kind === KIND.place) return val(t, 'name').trim() || linesToText(addressLines(partsOf(propsOf(t, 'adr')[0]?.[1])).slice(0, 1)) || 'Ort ohne Namen'
+  if (kind === KIND.orgCategory || kind === KIND.addressLabel) return val(t, 'label').trim() || 'Kategorie ohne Namen'
+  if (kind === KIND.place) {
+    const adr = propsOf(t, 'adr')[0]?.[1]
+    return (adr && propValue(adr).trim()) || linesToText(addressLines(partsOf(adr)).slice(0, 1)) || 'Ort ohne Namen'
+  }
   if (kind === KIND.event) return val(t, 'title').trim() || 'Termin ohne Namen'
   if (kind === KIND.socialService) return val(t, 'label') || 'Online-Profil'
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
@@ -378,7 +381,7 @@ export function currentOrgName(doc: Y.Doc, id: string, t: YThing | undefined) {
 
 /**
  * What an address is to a person, whatever its label says: they live or work there, come from
- * there, visited it or would like to go. Set for each label (kind 'placeCategory', see places.ts);
+ * there, visited it or would like to go. Set for each label (kind 'addressLabel', see places.ts);
  * labels nobody set up are guessed from the word, '' when that says nothing.
  */
 export type AddressType = 'home' | 'work' | 'origin' | 'visit' | 'wish' | ''
@@ -395,7 +398,7 @@ export function addressTypeOf(doc: Y.Doc | null | undefined, label: unknown): Ad
     doc &&
     memoDoc(doc, 'addressTypes', { keys: ['label', 'addressType'] }, () => {
       const out = new Map<string, AddressType>()
-      for (const [, t] of liveThings(doc, KIND.placeCategory)) if (val(t, 'about') === 'person' && val(t, 'addressType')) out.set(val(t, 'label').trim().toLowerCase(), val(t, 'addressType').replace('none', '') as AddressType)
+      for (const [, t] of liveThings(doc, KIND.addressLabel)) if (val(t, 'addressType')) out.set(val(t, 'label').trim().toLowerCase(), val(t, 'addressType').replace('none', '') as AddressType)
       return out
     }).get(name.toLowerCase())
   return set ?? GUESSED_TYPES.find(([, r]) => r.test(name))?.[0] ?? ''
@@ -1047,7 +1050,7 @@ export function docStamp(doc: Y.Doc, deps: { keys?: string[]; links?: boolean })
  * sub-info (nickname, social, current organisation with its period), photo, core star, and the
  * categories' labels and colours. '@photo' / '@core': the chosen photo, core members.
  */
-export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'legalForm', 'nonprofit', 'orgKind', 'label', 'labelPast', 'directed', 'reverse', 'categoryType', 'color', 'colorProminent', 'date', '@photo', '@core']
+export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickname', 'social', 'org', 'email', 'tel', 'name', 'legalForm', 'nonprofit', 'orgKind', 'label', 'labelPast', 'directed', 'reverse', 'categoryType', 'color', 'colorProminent', 'date', 'orgCategory', 'emoji', '@photo', '@core']
 
 /**
  * Cached result of `fn` that is computed again only when things are added or deleted, when links

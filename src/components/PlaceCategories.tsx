@@ -6,7 +6,7 @@ import { useApp } from '@/context'
 import { useOrder } from '@/hooks/useOrder'
 import { useDocVersion } from '@/hooks/useY'
 import { getThing, setVal, softDeleteThing, type AddressType } from '@/model/ops'
-import { createPlaceCategory, deletePersonLabel, labelKey, personLabels, placeCategories, placesByCategory, renamePersonLabel, setPersonLabel, type CategoryAbout, type PersonLabel, type PlaceCategory } from '@/model/places'
+import { createAddressLabel, createOrgCategory, deletePersonLabel, labelKey, orgCategories, orgsByCategory, personLabels, renamePersonLabel, setPersonLabel, type CategoryAbout, type OrgCategory, type PersonLabel } from '@/model/places'
 import { cn } from '@/lib/utils'
 import { Segmented } from './calendar/segmented'
 import { EmojiField } from './EmojiField'
@@ -23,7 +23,7 @@ const TYPES: { key: AddressType; label: string; hint: string }[] = [
   { key: '', label: 'keine', hint: '' },
 ]
 
-const placesText = (n: number) => (n === 1 ? '1 Ort' : `${n} Orte`)
+const orgsText = (n: number) => (n === 1 ? '1 Organisation' : `${n} Organisationen`)
 const addressesText = (n: number) => (n === 1 ? '1 Adresse' : `${n} Adressen`)
 
 function DeleteAsk({ text, onCancel, onDelete }: { text: string; onCancel: () => void; onDelete: () => void }) {
@@ -79,9 +79,9 @@ function Row({ emoji, onEmoji, label, onLabel, fresh, usage, onUsage, taken, ask
   )
 }
 
-function PlaceCategoryRow({ c, fresh, onShow }: { c: PlaceCategory; fresh: boolean; onShow: () => void }) {
+function OrgCategoryRow({ c, fresh, onShow }: { c: OrgCategory; fresh: boolean; onShow: () => void }) {
   const { doc, user } = useApp()
-  const n = placesByCategory(doc).get(c.id)?.length ?? 0
+  const n = orgsByCategory(doc).get(c.id)?.length ?? 0
   const set = (key: string) => (v: string) => setVal(doc, user, getThing(doc, c.id)!, key, v)
   return (
     <Row
@@ -90,10 +90,10 @@ function PlaceCategoryRow({ c, fresh, onShow }: { c: PlaceCategory; fresh: boole
       label={c.label}
       onLabel={set('label')}
       fresh={fresh}
-      usage={placesText(n)}
+      usage={orgsText(n)}
       onUsage={n ? onShow : undefined}
-      taken={(name) => !!name.trim() && placeCategories(doc, 'place').some((x) => x.id !== c.id && labelKey(x.label) === labelKey(name))}
-      ask={n ? `„${c.label}“ löschen? ${placesText(n)} ${n === 1 ? 'verliert' : 'verlieren'} diese Kategorie, ${n === 1 ? 'bleibt' : 'bleiben'} aber bestehen.` : ''}
+      taken={(name) => !!name.trim() && orgCategories(doc).some((x) => x.id !== c.id && labelKey(x.label) === labelKey(name))}
+      ask={n ? `„${c.label}“ löschen? ${orgsText(n)} ${n === 1 ? 'verliert' : 'verlieren'} diese Kategorie, ${n === 1 ? 'bleibt' : 'bleiben'} aber bestehen.` : ''}
       onDelete={() => softDeleteThing(doc, user, c.id)}
     />
   )
@@ -144,7 +144,7 @@ function PersonLabelRow({ l, fresh, onKey }: { l: PersonLabel; fresh: boolean; o
   )
 }
 
-/** Settings → "Ortskategorien verwalten": what places are, and what places are to people. */
+/** Settings → "Ortskategorien verwalten": what organisations are, and what addresses are to people. */
 export function PlaceCategoriesDialog({ open, about, onOpenChange }: { open: boolean; about: CategoryAbout; onOpenChange: (o: boolean) => void }) {
   return (
     <SheetDialog open={open} onOpenChange={onOpenChange} label="Ortskategorien">
@@ -162,9 +162,9 @@ function Content({ about, onClose }: { about: CategoryAbout; onClose: () => void
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const [order, setOrder] = useOrder(useMemo(() => personLabels(doc).map((l) => l.key), []))
   const at = (key: string) => order.indexOf(key)
-  const places = placeCategories(doc, 'place')
+  const orgs = orgCategories(doc)
   const add = () => {
-    const id = createPlaceCategory(doc, user, tab)
+    const id = (tab === 'org' ? createOrgCategory : createAddressLabel)(doc, user)
     setFresh(id)
   }
   return (
@@ -188,28 +188,28 @@ function Content({ about, onClose }: { about: CategoryAbout; onClose: () => void
           label="Welche Kategorien"
           value={tab}
           options={[
-            { value: 'place', label: 'Was ein Ort ist' },
-            { value: 'person', label: 'Person und Ort' },
+            { value: 'org', label: 'Organisationen' },
+            { value: 'person', label: 'Adressen von Personen' },
           ]}
           onChange={setTab}
           className="bg-black/5 dark:bg-white/10"
         />
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
-        {tab === 'place' ? (
+        {tab === 'org' ? (
           <>
-            {[...places].sort((a, b) => Number(b.id === fresh) - Number(a.id === fresh)).map((c) => (
-              <PlaceCategoryRow
+            {[...orgs].sort((a, b) => Number(b.id === fresh) - Number(a.id === fresh)).map((c) => (
+              <OrgCategoryRow
                 key={c.id}
                 c={c}
                 fresh={c.id === fresh}
                 onShow={() => {
                   onClose()
-                  select({ kind: 'placeCategory', id: c.id })
+                  select({ kind: 'orgCategory', id: c.id })
                 }}
               />
             ))}
-            {!places.length && <p className="px-3 text-sm text-muted-foreground">Noch keine Kategorien.</p>}
+            {!orgs.length && <p className="px-3 text-sm text-muted-foreground">Noch keine Kategorien.</p>}
           </>
         ) : (
           [...personLabels(doc)]

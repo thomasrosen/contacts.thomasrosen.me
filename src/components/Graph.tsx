@@ -24,6 +24,7 @@ import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { boxOf, computeLayout, dragSimulation, fitView, radius, type IslandMemory, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
 import { loadGeo } from '@/model/geoCache'
 import { placeOf } from '@/model/geoPeople'
+import { orgEmoji } from '@/model/places'
 import { partsOf } from '@/model/address'
 
 type Node = LayoutNode
@@ -243,6 +244,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const label = {
       name: lazy((id) => displayName(things.get(id))),
       hint: lazy((id) => personSubInfo(doc, id, things.get(id), 'short')),
+      emoji: lazy((id) => orgEmoji(things.get(id))),
       initials: lazy((id) => initials(things.get(id))),
       photo: lazy((id) => currentPhoto(things.get(id))),
     }
@@ -706,10 +708,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           c.fill()
           c.restore()
           if (r * k > 5) {
-            c.font = `600 ${r * 0.75}px ${colors.font}`
+            const emoji = lab.emoji(n.id)
+            c.font = `600 ${r * (emoji ? 1.05 : 0.75)}px ${colors.font}`
             c.fillStyle = 'white'
             c.textBaseline = 'middle'
-            c.fillText(lab.initials(n.id), d.x, d.y + r * 0.03)
+            c.fillText(emoji || lab.initials(n.id), d.x, d.y + r * (emoji ? 0.08 : 0.03))
             c.textBaseline = 'alphabetic'
           }
         }

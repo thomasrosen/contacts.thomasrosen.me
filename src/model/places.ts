@@ -1,76 +1,89 @@
 import type * as Y from 'yjs'
-import { addressText, approxKey, hasParts, matchesFacet, norm, partsOf, type AddressParts, type AdrFacet } from './address'
+import { addressLines, addressText, approxKey, hasParts, linesToText, matchesFacet, norm, partsOf, type AddressParts, type AdrFacet } from './address'
 import { targetOf } from './geoData'
 import { newProp, newThing, setProps } from './migrate'
-import { addProp, addressTypeOf, collator, createThing, displayName, endedBy, getThing, liveThings, memoDoc, propsOf, propValue, setProp, setVal, softDeleteThing, val, type AddressType } from './ops'
+import { addProp, addressTypeOf, collator, createThing, displayName, endedBy, getThing, isPassing, kindOf, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setProp, setVal, softDeleteThing, val, type AddressType } from './ops'
 import { comparePeriods, formatPeriod, parseApprox, periodSortKey } from './period'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
 
 /*
- * Places: a café, a park, a doctor's practice. A place is one spot and never moves: when a café
- * moves, its new spot is another place. A thing of kind 'place' with
+ * Places and what is there.
  *
- *   name           what is there
- *   adr            its address (parts as on a person, value empty), if it has one
- *   geo            "50.73743,7.09820" (latitude, longitude): the exact spot. Without it the spot
- *                  comes from the address; with it a place needs no address
- *   placeCategory  one entry per category: the category's id, with start/end (and startApprox/
- *                  endApprox) like an address, so a club can become a sauna
- *   url, note      as on a person
+ * A place is an address, or only a spot (a meadow by the river). It says nothing about what is
+ * there: a café is an organisation that has this address, like a person who lives there. Every
+ * house is a place by itself; it only becomes a thing (kind 'place') once somebody sets something
+ * that belongs to the place alone:
  *
- * Categories are things of kind 'placeCategory' (label, emoji, order), the same for everybody.
- * There are two sorts, kept apart by `about`:
- *   'place'   what a place is ("Cafés")
- *   'person'  what it is to somebody ("Lived", "Visited"): the label of an address on a person.
- *             It stays plain text there; what is known about it (emoji, addressType) is matched by
- *             name, like roles
+ *   adr    its address (parts as on a person). The value is its name, if it has one ("Alte Post",
+ *          "Liegewiese"); a place without an address may have only that
+ *   geo    "50.73743,7.09820" (latitude, longitude): the exact spot. Without it the spot comes
+ *          from the address
+ *   note   as on a person
  *
- * An address and a place belong together when it is the same house (placesAt), or when somebody
- * picked the place for it: then the address has its id (`place`), which also works for a place
- * without an address. Either way the address keeps its own text and parts, so a person's address
- * never changes because somebody edits a place.
+ * An address (`adr` on a person, an organisation, an event) belongs to the place in the same house
+ * (placesAt), or to the one somebody picked: then it has the place's id (`place`), which also
+ * works without an address. The address keeps its own text and parts, so nobody's address changes
+ * because somebody edits a place or an organisation moves. With parts of its own missing, those of
+ * the place count (whereIs).
+ *
+ * On a person or an event an address can also mean an organisation there ("Visited: Café Mokka"):
+ * then it has the organisation's id (`org`).
+ *
+ * What an organisation is ("Cafés"): `orgCategory` on it, one entry per category with the
+ * category's id and start/end (and startApprox/endApprox) like an address, so a club can become a
+ * sauna. The categories are things of kind 'orgCategory' (label, emoji, order), the same for
+ * everybody.
+ *
+ * What an address is to a person ("Lived", "Visited"): its label, plain text there; what is known
+ * about it is a thing of kind 'addressLabel' (label, emoji, addressType, order), matched by name,
+ * like roles.
  */
 
-export type CategoryAbout = 'place' | 'person'
-export type PlaceCategory = { id: string; label: string; emoji: string; about: CategoryAbout; /** only 'person' */ type: AddressType; order: number }
+/** Which of the two sorts of categories: what organisations are, or what addresses are to people. */
+export type CategoryAbout = 'org' | 'person'
+export type OrgCategory = { id: string; label: string; emoji: string; order: number }
 
-export const DEFAULT_PLACE_CATEGORIES: { id: string; emoji: string; label: string; about: CategoryAbout; type?: AddressType }[] = [
-  ...(
-    [
-      ['cafes', '🍰', 'Cafés'],
-      ['restaurant', '🍕', 'Restaurant + TakeAway'],
-      ['fine-restaurant', '🍽️', 'Fine Restaurant'],
-      ['ice-cream', '🍦', 'Ice Cream'],
-      ['bars', '🍹', 'Bars / Pubs / Going out'],
-      ['clubbing', '🪩', 'Clubbing'],
-      ['queer', '🏳️‍🌈', 'Queer'],
-      ['theater', '✨', 'Theater / Musical / Varieté'],
-      ['cinema', '🍿', 'Cinema'],
-      ['museum', '🖼️', 'Museum'],
-      ['sightseeing', '🗽', 'Sightseeing'],
-      ['parks', '🌳', 'Parks / Regeneration'],
-      ['kirmes', '🎡', 'rollercoaster / kirmes'],
-      ['sport', '🏆', 'Sport'],
-      ['library', '📚', 'Library'],
-      ['groceries', '🍎', 'Groceries'],
-      ['shopping', '🛍️', 'Shopping in General'],
-      ['skateboard', '🛹', 'Skateboard Läden'],
-      ['doctors', '⛑️', 'Doctors'],
-      ['hotel', '🏨', 'Hotel / Hostel'],
-      ['station', '🚂', 'Station (Bus, Train, …)'],
-      ['dont', '⛔️', 'DONT'],
-    ] as const
-  ).map(([id, emoji, label]) => ({ id: `place-${id}`, emoji, label, about: 'place' as const })),
-  { id: 'person-place-lived', emoji: '🏠', label: 'Lived', about: 'person', type: 'home' },
-  { id: 'person-place-work', emoji: '💼', label: 'Work', about: 'person', type: 'work' },
-  { id: 'person-place-born', emoji: '👶', label: 'Born', about: 'person', type: 'origin' },
-  { id: 'person-place-grew-up', emoji: '🌱', label: 'Grew-Up', about: 'person', type: 'origin' },
-  { id: 'person-place-visited', emoji: '👣', label: 'Visited', about: 'person', type: 'visit' },
-  { id: 'person-place-want', emoji: '⭐️', label: 'Want to go', about: 'person', type: 'wish' },
+const DEFAULT_ORG_CATEGORIES = [
+  ['cafes', '🍰', 'Cafés'],
+  ['restaurant', '🍕', 'Restaurant + TakeAway'],
+  ['fine-restaurant', '🍽️', 'Fine Restaurant'],
+  ['ice-cream', '🍦', 'Ice Cream'],
+  ['bars', '🍹', 'Bars / Pubs / Going out'],
+  ['clubbing', '🪩', 'Clubbing'],
+  ['queer', '🏳️‍🌈', 'Queer'],
+  ['theater', '✨', 'Theater / Musical / Varieté'],
+  ['cinema', '🍿', 'Cinema'],
+  ['museum', '🖼️', 'Museum'],
+  ['sightseeing', '🗽', 'Sightseeing'],
+  ['parks', '🌳', 'Parks / Regeneration'],
+  ['kirmes', '🎡', 'rollercoaster / kirmes'],
+  ['sport', '🏆', 'Sport'],
+  ['library', '📚', 'Library'],
+  ['groceries', '🍎', 'Groceries'],
+  ['shopping', '🛍️', 'Shopping in General'],
+  ['skateboard', '🛹', 'Skateboard Läden'],
+  ['doctors', '⛑️', 'Doctors'],
+  ['hotel', '🏨', 'Hotel / Hostel'],
+  ['station', '🚂', 'Station (Bus, Train, …)'],
+  ['dont', '⛔️', 'DONT'],
+] as const
+
+const DEFAULT_ADDRESS_LABELS: [string, string, string, AddressType][] = [
+  ['lived', '🏠', 'Lived', 'home'],
+  ['work', '💼', 'Work', 'work'],
+  ['born', '👶', 'Born', 'origin'],
+  ['grew-up', '🌱', 'Grew-Up', 'origin'],
+  ['visited', '👣', 'Visited', 'visit'],
+  ['want', '⭐️', 'Want to go', 'wish'],
+  ['like', '❤️', 'Mag ich', 'visit'],
 ]
 
 /** Fixed ids, so a deleted one stays deleted. */
-const missing = (doc: Y.Doc) => DEFAULT_PLACE_CATEGORIES.filter((c) => !getRoots(doc).things.has(c.id))
+const DEFAULTS: { id: string; kind: string; emoji: string; label: string; type?: AddressType }[] = [
+  ...DEFAULT_ORG_CATEGORIES.map(([id, emoji, label]) => ({ id: `org-category-${id}`, kind: KIND.orgCategory, emoji, label })),
+  ...DEFAULT_ADDRESS_LABELS.map(([id, emoji, label, type]) => ({ id: `address-label-${id}`, kind: KIND.addressLabel, emoji, label, type })),
+]
+const missing = (doc: Y.Doc) => DEFAULTS.filter((c) => !getRoots(doc).things.has(c.id))
 export const needsPlaceCategories = (doc: Y.Doc) => missing(doc).length > 0
 
 export function ensurePlaceCategories(doc: Y.Doc) {
@@ -78,44 +91,87 @@ export function ensurePlaceCategories(doc: Y.Doc) {
   const s = { at: now, by: 'system' }
   doc.transact(() => {
     for (const c of missing(doc)) {
-      const t = newThing(KIND.placeCategory, undefined, now)
-      const props = [newProp('label', c.label, 0, s), newProp('emoji', c.emoji, 1, s), newProp('about', c.about, 2, s), newProp('order', String(100 + DEFAULT_PLACE_CATEGORIES.indexOf(c)), 3, s)]
-      if (c.type) props.push(newProp('addressType', c.type, 4, s))
+      const t = newThing(c.kind, undefined, now)
+      const props = [newProp('label', c.label, 0, s), newProp('emoji', c.emoji, 1, s), newProp('order', String(100 + DEFAULTS.indexOf(c)), 2, s)]
+      if (c.type) props.push(newProp('addressType', c.type, 3, s))
       setProps(t, props)
       getRoots(doc).things.set(c.id, t)
     }
   }, 'migration')
 }
 
-// ---------------------------------------------------------------- categories
+// ---------------------------------------------------------------- what organisations are
 
-const CATEGORY_KEYS = ['label', 'emoji', 'about', 'order', 'addressType']
+const CATEGORY_KEYS = ['label', 'emoji', 'order', 'addressType']
 
-/** All of them, in the order they were made. */
-export const placeCategories = (doc: Y.Doc, about: CategoryAbout): PlaceCategory[] =>
-  memoDoc(doc, `placeCategories:${about}`, { keys: CATEGORY_KEYS }, () =>
-    liveThings(doc, KIND.placeCategory)
-      .map(([id, t]) => categoryInfo(id, t))
-      .filter((c) => c.about === about)
-      .sort((a, b) => a.order - b.order),
-  )
-
-const categoryInfo = (id: string, t: YThing): PlaceCategory => ({
+const categoryInfo = (id: string, t: YThing): OrgCategory => ({
   id,
   label: val(t, 'label').trim(),
   emoji: val(t, 'emoji').trim(),
-  about: val(t, 'about') === 'person' ? 'person' : 'place',
-  type: val(t, 'addressType').replace('none', '') as AddressType,
   order: Number(val(t, 'order')) || ((t.get('createdAt') as number) ?? 0),
 })
 
-export function createPlaceCategory(doc: Y.Doc, user: string, about: CategoryAbout, label = '', emoji = '') {
-  return createThing(doc, user, KIND.placeCategory, [
+/** All of them, in the order they were made. */
+export const orgCategories = (doc: Y.Doc): OrgCategory[] =>
+  memoDoc(doc, 'orgCategories', { keys: CATEGORY_KEYS }, () =>
+    liveThings(doc, KIND.orgCategory)
+      .map(([id, t]) => categoryInfo(id, t))
+      .sort((a, b) => a.order - b.order),
+  )
+
+const createCategory = (doc: Y.Doc, user: string, kind: string, label: string, emoji: string) =>
+  createThing(doc, user, kind, [
     { key: 'label', value: label.trim() },
     { key: 'emoji', value: emoji },
-    { key: 'about', value: about },
   ])
+export const createOrgCategory = (doc: Y.Doc, user: string, label = '', emoji = '') => createCategory(doc, user, KIND.orgCategory, label, emoji)
+export const createAddressLabel = (doc: Y.Doc, user: string, label = '', emoji = '') => createCategory(doc, user, KIND.addressLabel, label, emoji)
+
+export type OrgCategoryEntry = OrgCategory & { propId: string; prop: YProp; start: string; end: string; /** no longer */ past: boolean }
+
+const str = (p: YProp, k: string) => String(p.get(k) ?? '').trim()
+export const entryPeriod = (e: OrgCategoryEntry) =>
+  formatPeriod(e.start, e.end, { start: parseApprox(str(e.prop, approxKey('start'))), end: parseApprox(str(e.prop, approxKey('end')), -1) })
+
+/** An organisation's categories: what it is now first, then what it was, newest first. */
+export function categoriesOf(doc: Y.Doc, t: YThing | undefined): OrgCategoryEntry[] {
+  return propsOf(t, 'orgCategory')
+    .flatMap(([propId, prop]): OrgCategoryEntry[] => {
+      const id = propValue(prop), c = getThing(doc, id)
+      if (!c || c.get('deletedAt')) return []
+      const end = str(prop, 'end')
+      return [{ ...categoryInfo(id, c), propId, prop, start: str(prop, 'start'), end, past: endedBy(end) }]
+    })
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => Number(a.e.past) - Number(b.e.past) || (a.e.past ? comparePeriods(periodSortKey(a.e.start, a.e.end), periodSortKey(b.e.start, b.e.end)) : 0) || a.i - b.i)
+    .map((x) => x.e)
 }
+
+export const addOrgCategory = (doc: Y.Doc, user: string, t: YThing, id: string) => addProp(doc, user, t, 'orgCategory', { value: id })
+
+/** The emoji an organisation is shown with: of what it is now, else of what it was. */
+export const orgEmoji = (t: YThing | undefined) => (t?.doc && kindOf(t) === KIND.org ? (categoriesOf(t.doc, t).find((c) => c.emoji)?.emoji ?? '') : '')
+
+function push<T>(m: Map<string, T[]>, key: string, x: T) {
+  const list = m.get(key)
+  if (list) list.push(x)
+  else m.set(key, [x])
+}
+
+export type OrgInCategory = { id: string; t: YThing; categories: OrgCategoryEntry[] }
+/** Organisations by category, those that have it now and those that had it, by name. */
+export const orgsByCategory = (doc: Y.Doc) =>
+  memoDoc(doc, 'orgsByCategory', { keys: ['name', 'orgCategory', ...CATEGORY_KEYS] }, () => {
+    const out = new Map<string, OrgInCategory[]>()
+    for (const [id, t] of liveThings(doc, KIND.org)) {
+      const categories = categoriesOf(doc, t)
+      for (const c of new Set(categories.map((e) => e.id))) push(out, c, { id, t, categories: categories.filter((e) => e.id === c) })
+    }
+    for (const list of out.values()) list.sort((a, b) => collator.compare(displayName(a.t), displayName(b.t)))
+    return out
+  })
+
+// ---------------------------------------------------------------- what addresses are to people
 
 export const labelKey = (s: string) => s.trim().toLowerCase()
 
@@ -125,7 +181,8 @@ export type PersonLabel = { key: string; label: string; emoji: string; type: Add
 export const personLabels = (doc: Y.Doc): PersonLabel[] =>
   memoDoc(doc, 'personLabels', { keys: ['adr', ...CATEGORY_KEYS] }, () => {
     const out = new Map<string, PersonLabel>()
-    for (const c of placeCategories(doc, 'person')) if (!out.has(labelKey(c.label)) || !c.label) out.set(labelKey(c.label) || c.id, { key: labelKey(c.label) || c.id, label: c.label, emoji: c.emoji, type: c.type, id: c.id, uses: [] })
+    const known = liveThings(doc, KIND.addressLabel).map(([id, t]) => ({ ...categoryInfo(id, t), type: val(t, 'addressType').replace('none', '') as AddressType }))
+    for (const c of known.sort((a, b) => a.order - b.order)) if (!out.has(labelKey(c.label)) || !c.label) out.set(labelKey(c.label) || c.id, { key: labelKey(c.label) || c.id, label: c.label, emoji: c.emoji, type: c.type, id: c.id, uses: [] })
     for (const [thing, t] of liveThings(doc, KIND.person))
       for (const [propId, p] of propsOf(t, 'adr')) {
         const label = String(p.get('label') ?? '').trim(), key = labelKey(label)
@@ -140,7 +197,7 @@ export const personLabels = (doc: Y.Doc): PersonLabel[] =>
 /** Give a label an emoji or a type; it gets its thing when it has none yet. */
 export function setPersonLabel(doc: Y.Doc, user: string, l: PersonLabel, key: 'emoji' | 'addressType', value: string) {
   doc.transact(() => {
-    const id = l.id ?? createPlaceCategory(doc, user, 'person', l.label)
+    const id = l.id ?? createAddressLabel(doc, user, l.label)
     setVal(doc, user, getThing(doc, id)!, key, value)
   })
 }
@@ -169,8 +226,7 @@ export function deletePersonLabel(doc: Y.Doc, user: string, l: PersonLabel) {
 // ---------------------------------------------------------------- places
 
 export type LngLat = [number, number]
-export type PlaceCategoryEntry = PlaceCategory & { propId: string; prop: YProp; start: string; end: string; /** no longer */ past: boolean }
-export type PlaceInfo = { id: string; t: YThing; name: string; parts: AddressParts; /** the exact spot, if somebody set it */ geo?: LngLat; categories: PlaceCategoryEntry[] }
+export type PlaceInfo = { id: string; t: YThing; /** '' without one */ name: string; parts: AddressParts; /** the exact spot, if somebody set it */ geo?: LngLat }
 
 /** "50.73743, 7.09820" (as Google Maps copies it) → [longitude, latitude] */
 export function parseGeo(s: string): LngLat | undefined {
@@ -182,122 +238,149 @@ export function parseGeo(s: string): LngLat | undefined {
 /** Five digits after the point: about a metre. */
 export const formatGeo = ([lng, lat]: LngLat) => `${lat.toFixed(5)},${lng.toFixed(5)}`
 
-const str = (p: YProp, k: string) => String(p.get(k) ?? '').trim()
-export const entryPeriod = (e: PlaceCategoryEntry) =>
-  formatPeriod(e.start, e.end, { start: parseApprox(str(e.prop, approxKey('start'))), end: parseApprox(str(e.prop, approxKey('end')), -1) })
-
-/** A place's categories: what it is now first, then what it was, newest first. */
-export function categoriesOf(doc: Y.Doc, t: YThing): PlaceCategoryEntry[] {
-  return propsOf(t, 'placeCategory')
-    .flatMap(([propId, prop]): PlaceCategoryEntry[] => {
-      const id = propValue(prop), c = getThing(doc, id)
-      if (!c || c.get('deletedAt')) return []
-      const end = str(prop, 'end')
-      return [{ ...categoryInfo(id, c), propId, prop, start: str(prop, 'start'), end, past: endedBy(end) }]
-    })
-    .map((e, i) => ({ e, i }))
-    .sort((a, b) => Number(a.e.past) - Number(b.e.past) || (a.e.past ? comparePeriods(periodSortKey(a.e.start, a.e.end), periodSortKey(b.e.start, b.e.end)) : 0) || a.i - b.i)
-    .map((x) => x.e)
+export const placeInfo = (doc: Y.Doc, id: string, t = getThing(doc, id)!): PlaceInfo => {
+  const adr = propsOf(t, 'adr')[0]?.[1]
+  return { id, t, name: adr ? propValue(adr).trim() : '', parts: partsOf(adr), geo: parseGeo(val(t, 'geo')) }
 }
 
-export const placeInfo = (doc: Y.Doc, id: string, t: YThing): PlaceInfo => ({
-  id,
-  t,
-  name: displayName(t),
-  parts: partsOf(propsOf(t, 'adr')[0]?.[1]),
-  geo: parseGeo(val(t, 'geo')),
-  categories: categoriesOf(doc, t),
-})
+const PLACE_KEYS = ['adr', 'geo']
 
-const PLACE_KEYS = ['name', 'adr', 'geo', 'placeCategory', ...CATEGORY_KEYS]
+export const livePlaces = (doc: Y.Doc): PlaceInfo[] => memoDoc(doc, 'livePlaces', { keys: PLACE_KEYS }, () => liveThings(doc, KIND.place).map(([id, t]) => placeInfo(doc, id, t)))
 
-export const livePlaces = (doc: Y.Doc): PlaceInfo[] =>
-  memoDoc(doc, 'livePlaces', { keys: PLACE_KEYS }, () =>
-    liveThings(doc, KIND.place)
-      .map(([id, t]) => placeInfo(doc, id, t))
-      .sort((a, b) => collator.compare(a.name, b.name)),
-  )
+/** An address in one line, '' without one. */
+export const partsText = (parts: AddressParts) => (hasParts(parts) ? addressText('', parts) : '')
+/** What a place is called: its name, else street and number. */
+export const placeTitle = (p: Pick<PlaceInfo, 'name' | 'parts'>) => p.name || linesToText(addressLines(p.parts).slice(0, 1)) || 'Ort ohne Namen'
 
-/** The emoji a place is shown with: of what it is now, else of what it was. */
-export const placeEmoji = (p: PlaceInfo) => p.categories.find((c) => c.emoji)?.emoji ?? ''
-/** Its address in one line, '' without one. */
-export const placeAddress = (p: PlaceInfo) => (hasParts(p.parts) ? addressText('', p.parts) : '')
+/** The key of the house, undefined for anything less exact. */
+export const houseOf = (parts: AddressParts) => targetOf('streetAddress', parts)?.key
 
-function push<T>(m: Map<string, T[]>, key: string, x: T) {
-  const list = m.get(key)
-  if (list) list.push(x)
-  else m.set(key, [x])
-}
-
-/** Places by category, those that have it now and those that had it. */
-export const placesByCategory = (doc: Y.Doc) =>
-  memoDoc(doc, 'placesByCategory', { keys: PLACE_KEYS }, () => {
-    const out = new Map<string, PlaceInfo[]>()
-    for (const p of livePlaces(doc)) for (const id of new Set(p.categories.map((c) => c.id))) push(out, id, p)
-    return out
-  })
-
-const houseOf = (parts: AddressParts) => targetOf('streetAddress', parts)?.key
-
-const byHouse = (doc: Y.Doc) =>
-  memoDoc(doc, 'placesByHouse', { keys: PLACE_KEYS }, () => {
+/** The places set in the same house, the oldest first (more than one only when two people set it at once). */
+export function placesAt(doc: Y.Doc, parts: AddressParts): PlaceInfo[] {
+  const key = houseOf(parts)
+  if (!key) return []
+  const byHouse = memoDoc(doc, 'placesByHouse', { keys: PLACE_KEYS }, () => {
     const out = new Map<string, PlaceInfo[]>()
     for (const p of livePlaces(doc)) {
-      const key = houseOf(p.parts)
-      if (key) push(out, key, p)
+      const house = houseOf(p.parts)
+      if (house) push(out, house, p)
     }
+    for (const list of out.values()) list.sort((a, b) => Number(a.t.get('createdAt') ?? 0) - Number(b.t.get('createdAt') ?? 0))
     return out
   })
-
-/**
- * The places an address means: those in the same house. With a name on the address ("Café Mokka")
- * and a place there called the same, only that one: a house can hold several.
- */
-export function placesAt(doc: Y.Doc, parts: AddressParts, name = ''): PlaceInfo[] {
-  const key = houseOf(parts)
-  const there = (key && byHouse(doc).get(key)) || []
-  const same = name.trim() ? there.filter((p) => norm(p.name) === norm(name)) : []
-  return same.length ? same : there
+  return byHouse.get(key) ?? []
 }
 
-/** The place an address is linked to, for good or until its name is changed. */
+/** Places with a name that share a part of an address (the same street, the same town). */
+export const placesWith = (doc: Y.Doc, facet: AdrFacet, parts: AddressParts) =>
+  livePlaces(doc)
+    .filter((p) => p.name && hasParts(p.parts) && matchesFacet(facet, parts, p.parts))
+    .sort((a, b) => collator.compare(a.name, b.name))
+
+/** The place somebody picked for an address. */
 export function linkedPlace(doc: Y.Doc, prop: YProp): PlaceInfo | undefined {
   const id = str(prop, 'place'), t = id ? getThing(doc, id) : undefined
   return t && !t.get('deletedAt') ? placeInfo(doc, id, t) : undefined
 }
-/** The places an address means: the one it is linked to, else those in the same house. */
-export function placesOf(doc: Y.Doc, prop: YProp): PlaceInfo[] {
-  const linked = linkedPlace(doc, prop)
-  return linked ? [linked] : placesAt(doc, partsOf(prop), propValue(prop))
+
+/** Where an address is: its parts (those of its place when it has none), and the exact spot somebody set there. */
+export function whereIs(doc: Y.Doc, prop: YProp): { parts: AddressParts; place?: PlaceInfo; geo?: LngLat } {
+  const own = partsOf(prop), linked = linkedPlace(doc, prop)
+  const parts = hasParts(own) || !linked ? own : linked.parts
+  const place = linked ?? placesAt(doc, parts)[0]
+  return { parts, place, geo: place?.geo }
 }
-/** What an address linked to this place says: its name and address as they are now. They stay when the place is changed. */
-export const linkTo = (p: PlaceInfo): Record<string, string> => ({ ...(p.parts as Record<string, string>), value: val(p.t, 'name').trim(), place: p.id })
 
-/** Places that share a part of an address (the same street, the same town). */
-export const placesWith = (doc: Y.Doc, facet: AdrFacet, parts: AddressParts) => livePlaces(doc).filter((p) => hasParts(p.parts) && matchesFacet(facet, parts, p.parts))
+/** What an address at this place says. Name and parts are copied, they stay when the place is changed. */
+export const linkTo = (p: { id?: string; name?: string; parts: AddressParts }): Record<string, string> => ({ ...(p.parts as Record<string, string>), value: p.name ?? '', ...(p.id ? { place: p.id } : {}) })
 
-export type PlaceVisitor = { id: string; t: YThing; propId: string; prop: YProp }
-/** Who has a place among their addresses (people, organisations) and which events are there, by place. */
-export const placeVisitors = (doc: Y.Doc): Map<string, PlaceVisitor[]> =>
-  memoDoc(doc, 'placeVisitors', { keys: PLACE_KEYS }, () => {
-    const out = new Map<string, PlaceVisitor[]>()
-    if (!livePlaces(doc).length) return out
+/** Where an organisation is now: its newest address that has not ended, else its last one. */
+export function orgAddress(t: YThing | undefined): YProp | undefined {
+  const all = propsOf(t, 'adr').map(([, p]) => ({ p, k: periodSortKey(str(p, 'start'), str(p, 'end')) }))
+  return all.sort((a, b) => comparePeriods(a.k, b.k))[0]?.p
+}
+/** What an address that means an organisation says: its name and where it is now. They stay when it moves. */
+export function linkToOrg(doc: Y.Doc, id: string): Record<string, string> {
+  const t = getThing(doc, id), adr = orgAddress(t)
+  const place = adr && str(adr, 'place')
+  return { ...((adr ? partsOf(adr) : {}) as Record<string, string>), value: displayName(t), ...(place ? { place } : {}), org: id }
+}
+
+/** The organisation an address means: the one it is linked to, else the one in the same house that is called like the address. */
+export function orgOf(doc: Y.Doc, prop: YProp): string | undefined {
+  const id = resolveWho(doc, str(prop, 'org')), t = id ? getThing(doc, id) : undefined
+  if (t && !t.get('deletedAt')) return id
+  const name = norm(propValue(prop)), key = name && houseOf(whereIs(doc, prop).parts)
+  if (!key) return undefined
+  const byName = memoDoc(doc, 'orgsByHouseName', { keys: ['name', ...PLACE_KEYS] }, () => {
+    const out = new Map<string, string>()
+    for (const [org, o] of liveThings(doc, KIND.org))
+      for (const [, p] of propsOf(o, 'adr')) {
+        const house = houseOf(whereIs(doc, p).parts)
+        if (house) out.set(`${house}|${norm(displayName(o))}`, org)
+      }
+    return out
+  })
+  return byName.get(`${key}|${name}`)
+}
+
+export type AddressEntry = { id: string; t: YThing; propId: string; prop: YProp }
+const spotKey = (id: string) => `place:${id}`
+
+/** Every address of people, organisations and events by the place and the house it is at. */
+const addressesByPlace = (doc: Y.Doc) =>
+  memoDoc(doc, 'addressesByPlace', { keys: PLACE_KEYS }, () => {
+    const out = new Map<string, AddressEntry[]>()
     for (const kind of [KIND.person, KIND.org, KIND.event])
       for (const [id, t] of liveThings(doc, kind))
-        for (const [propId, prop] of propsOf(t, 'adr'))
-          for (const p of placesOf(doc, prop)) push(out, p.id, { id, t, propId, prop })
+        for (const [propId, prop] of propsOf(t, 'adr')) {
+          const linked = linkedPlace(doc, prop), house = houseOf(whereIs(doc, prop).parts)
+          if (linked) push(out, spotKey(linked.id), { id, t, propId, prop })
+          if (house) push(out, house, { id, t, propId, prop })
+        }
     return out
   })
 
-export type NewPlace = { name?: string; parts?: AddressParts; geo?: LngLat; categories?: string[] }
+/** Who and what is at a place: linked to it, or in the same house. */
+export function addressesAt(doc: Y.Doc, p: { id?: string; parts: AddressParts }): AddressEntry[] {
+  const all = addressesByPlace(doc), house = houseOf(p.parts)
+  const found = [...((p.id && all.get(spotKey(p.id))) || []), ...((house && all.get(house)) || [])]
+  return [...new Map(found.map((e) => [e.propId, e])).values()]
+}
+
+/** Addresses of people and events that mean an organisation, by organisation. */
+export const addressesByOrg = (doc: Y.Doc) =>
+  memoDoc(doc, 'addressesByOrg', { keys: ['name', ...PLACE_KEYS] }, () => {
+    const out = new Map<string, AddressEntry[]>()
+    for (const kind of [KIND.person, KIND.event])
+      for (const [id, t] of liveThings(doc, kind))
+        for (const [propId, prop] of propsOf(t, 'adr')) {
+          const org = orgOf(doc, prop)
+          if (org) push(out, org, { id, t, propId, prop })
+        }
+    return out
+  })
+
+export type NewPlace = { name?: string; parts?: AddressParts; geo?: LngLat }
 
 export function createPlace(doc: Y.Doc, user: string, p: NewPlace) {
+  const name = p.name?.trim() ?? ''
   return createThing(doc, user, KIND.place, [
-    { key: 'name', value: p.name?.trim() ?? '' },
-    ...(p.parts && hasParts(p.parts) ? [{ key: 'adr', extra: { ...p.parts } as Record<string, string> }] : []),
+    ...(name || (p.parts && hasParts(p.parts)) ? [{ key: 'adr', value: name, extra: { ...p.parts } as Record<string, string> }] : []),
     ...(p.geo ? [{ key: 'geo', value: formatGeo(p.geo) }] : []),
-    ...(p.categories ?? []).map((value) => ({ key: 'placeCategory', value })),
   ])
 }
 
-export const addPlaceCategory = (doc: Y.Doc, user: string, t: YThing, id: string) => addProp(doc, user, t, 'placeCategory', { value: id })
+// ---------------------------------------------------------------- somebody's own list
+
+/** What a place can be to somebody who does not live or work there: they were there, like it, would like to go. */
+export const passingLabels = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label && isPassing(l.type))
+
+/** Puts a place or an organisation among somebody's addresses with this label, or takes it out again. */
+export function toggleOwn(doc: Y.Doc, user: string, me: YThing, label: string, had: AddressEntry[], link: Record<string, string>) {
+  doc.transact(() => {
+    if (had.length) return had.forEach((e) => removeProp(doc, user, me, e.propId))
+    const { value, ...extra } = link
+    addProp(doc, user, me, 'adr', { value, label, extra })
+  })
+}

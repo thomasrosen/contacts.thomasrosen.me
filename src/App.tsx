@@ -3,8 +3,8 @@ import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useS
 import { CategoriesDialog } from '@/components/Categories'
 import { GenerationsDialog } from '@/components/Generations'
 import { PlaceCategoriesDialog } from '@/components/PlaceCategories'
-import { PlaceCategoryPage } from '@/components/PlaceCategoryPage'
-import { PlaceEditor } from '@/components/PlaceEditor'
+import { OrgCategoryPage } from '@/components/OrgCategoryPage'
+import { PlacePage } from '@/components/PlacePage'
 import { RolesDialog } from '@/components/Roles'
 import { SocialServicesDialog } from '@/components/SocialServices'
 import { LanguagePeople } from '@/components/LanguagePeople'
@@ -183,8 +183,8 @@ function EditorBody({ className }: { className?: string }) {
         )}
         {selection.kind === 'pair' && <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />}
         {selection.kind === 'event' && <EventEditor key={selection.id} id={selection.id} />}
-        {selection.kind === 'place' && <PlaceEditor key={selection.id} id={selection.id} />}
-        {selection.kind === 'placeCategory' && <PlaceCategoryPage key={selection.id} id={selection.id} />}
+        {selection.kind === 'place' && <PlacePage key={selection.id} id={selection.id} />}
+        {selection.kind === 'orgCategory' && <OrgCategoryPage key={selection.id} id={selection.id} />}
         {selection.kind === 'adr' && <AddressPeople facet={selection.facet} parts={selection.parts} from={selection.from} />}
         {selection.kind === 'lang' && <LanguagePeople tag={selection.tag} custom={selection.custom} from={selection.from} />}
       </div>
@@ -448,7 +448,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   }, [note])
   const [socialOpen, setSocialOpen] = useState(false)
   const [rolesOpen, setRolesOpen] = useState(false)
-  const [placeCategories, setPlaceCategories] = useState<{ open: boolean; about: CategoryAbout }>({ open: false, about: 'place' })
+  const [placeCategories, setPlaceCategories] = useState<{ open: boolean; about: CategoryAbout }>({ open: false, about: 'org' })
   const [generationsOpen, setGenerationsOpen] = useState(false)
   // only the few checks below; list, graph and editors listen to the document themselves
   useDocVersion(doc, { throttleMs: 300 })
@@ -513,7 +513,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       const t = getRoots(doc).things.get(id)
       return !!t && !isDeleted(t)
     }
-    const ok = (s: Selection) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'event' || s.kind === 'place' || s.kind === 'placeCategory' ? alive(s.id) : true)
+    const ok = (s: Selection) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' ? alive(s.id) : true)
     const h = useUi.getState().history
     if (!h.every(ok)) setUi({ history: h.filter(ok) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -550,7 +550,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     openSocialServices: () => setSocialOpen(true),
     openRoles: () => setRolesOpen(true),
     openGenerations: () => setGenerationsOpen(true),
-    openPlaceCategories: (about: CategoryAbout = 'place') => setPlaceCategories({ open: true, about }),
+    openPlaceCategories: (about: CategoryAbout = 'org') => setPlaceCategories({ open: true, about }),
     switchUser: () => pickUser(null),
     compact,
     listOpen,

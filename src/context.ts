@@ -18,8 +18,8 @@ export type Selection =
   | { kind: 'lang'; tag: string; custom?: string; from?: string }
   | { kind: 'event'; id: string }
   | { kind: 'place'; id: string }
-  /** every place that has or had this category */
-  | { kind: 'placeCategory'; id: string }
+  /** every organisation that is or was of this category */
+  | { kind: 'orgCategory'; id: string }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
@@ -53,7 +53,7 @@ export type AppCtx = {
   openSocialServices: () => void
   openRoles: () => void
   openGenerations: () => void
-  /** the categories of places; `person`: what places are to people */
+  /** the categories of organisations; `person`: what addresses are to people */
   openPlaceCategories: (about?: CategoryAbout) => void
   /** forget who you are and pick again */
   switchUser: () => void

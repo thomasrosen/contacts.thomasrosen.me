@@ -1,20 +1,22 @@
-import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
+import type { ExpressionSpecification, GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { LngLat } from '@/model/geoData'
 import { COLORS, DARK_COLORS, FONT } from './mapStyle'
 
-/** A place as the big map draws it. `beside`: people are on the same spot, so it goes above them. */
-export type PlaceSpotFeature = { id: string; at: LngLat; emoji: string; name: string; selected: boolean; past: boolean; beside: boolean }
+/** Organisations at one spot as the big map draws them, by their icons. `beside`: people are on the same spot, so it goes above them. */
+export type PlaceSpotFeature = { key: string; at: LngLat; /** the first ones, side by side */ emojis: string[]; name: string; selected: boolean; past: boolean; beside: boolean }
 
 const LAYER = 'place-spots'
 const SIZE = 30
 const PIN = '📍'
 
-/** The emoji on a white (dark mode: grey) disc, as a picture for the map. */
-function disc(emoji: string, dark: boolean) {
-  const ratio = 3, r = SIZE / 2, pad = 4, full = SIZE + 2 * pad
+/** One or more emojis on a white (dark mode: grey) disc, as a picture for the map. */
+function disc(emojis: string[], dark: boolean) {
+  const ratio = 3, r = SIZE / 2, pad = 4, full = SIZE + 2 * pad, step = SIZE * 0.72
+  const width = full + step * (emojis.length - 1)
   const c = document.createElement('canvas')
-  c.width = c.height = full * ratio
+  c.width = width * ratio
+  c.height = full * ratio
   const x = c.getContext('2d')!
   x.scale(ratio, ratio)
   x.shadowColor = 'rgba(0,0,0,.35)'
@@ -22,20 +24,28 @@ function disc(emoji: string, dark: boolean) {
   x.shadowOffsetY = ratio
   x.fillStyle = dark ? '#48484a' : '#fff'
   x.beginPath()
-  x.arc(full / 2, full / 2, r, 0, 2 * Math.PI)
+  x.roundRect(pad, pad, width - 2 * pad, SIZE, r)
   x.fill()
   x.shadowColor = 'transparent'
   x.font = `${SIZE * 0.56}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`
   x.textAlign = 'center'
   x.textBaseline = 'alphabetic'
   // by its real size: emojis sit differently in every font
-  const m = x.measureText(emoji)
-  x.fillText(emoji, full / 2, full / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
+  emojis.forEach((emoji, i) => {
+    const m = x.measureText(emoji)
+    x.fillText(emoji, full / 2 + step * i, full / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
+  })
   return { data: x.getImageData(0, 0, c.width, c.height), ratio }
 }
 
-/** The places on the big map: drawn by the map itself (there can be thousands), crowded ones appear when zoomed in. */
-export function placesLayer(map: MLMap, onOpen: (id: string) => void) {
+/** Where the name of `n` icons may go: below, or to the side (in em); above people only to the side. */
+const names = (n: number): ExpressionSpecification => {
+  const x = 1.6 + 0.9 * (n - 1)
+  return ['case', ['get', 'beside'], ['literal', ['left', [x, -3.7]]], ['literal', ['top', [0, 1.5], 'left', [x, 0], 'right', [-x, 0]]]]
+}
+
+/** The organisations with an icon on the big map: drawn by the map itself (there can be thousands), crowded ones appear when zoomed in. */
+export function placesLayer(map: MLMap, onOpen: (key: string) => void) {
   map.addSource(LAYER, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
   const colors = () => (isDark() ? DARK_COLORS : COLORS)
   map.addLayer({
@@ -58,22 +68,22 @@ export function placesLayer(map: MLMap, onOpen: (id: string) => void) {
       'text-max-width': 9,
       'text-optional': true,
       // to the side when there is no room below
-      'text-variable-anchor-offset': ['case', ['get', 'beside'], ['literal', ['left', [1.6, -3.7]]], ['literal', ['top', [0, 1.5], 'left', [1.6, 0], 'right', [-1.6, 0]]]],
+      'text-variable-anchor-offset': ['match', ['get', 'n'], 1, names(1), 2, names(2), names(3)],
       'text-justify': 'auto',
     },
     paint: { 'text-color': colors().text, 'text-halo-color': colors().halo, 'text-halo-width': 1.5, 'icon-opacity': ['case', ['all', ['get', 'past'], ['!', ['get', 'selected']]], 0.55, 1] },
   })
-  const icon = (emoji: string, dark: boolean) => {
-    const name = `place:${dark ? 'd' : 'l'}:${emoji}`
+  const icon = (emojis: string[], dark: boolean) => {
+    const name = `place:${dark ? 'd' : 'l'}:${emojis.join('|')}`
     if (!map.hasImage(name)) {
-      const { data, ratio } = disc(emoji, dark)
+      const { data, ratio } = disc(emojis, dark)
       map.addImage(name, data, { pixelRatio: ratio })
     }
     return name
   }
   map.on('click', LAYER, (e) => {
-    const id = e.features?.[0]?.properties.id as string | undefined
-    if (id && !e.defaultPrevented) onOpen(id)
+    const key = e.features?.[0]?.properties.key as string | undefined
+    if (key && !e.defaultPrevented) onOpen(key)
   })
   map.on('mouseenter', LAYER, () => void (map.getCanvas().style.cursor = 'pointer'))
   map.on('mouseleave', LAYER, () => void (map.getCanvas().style.cursor = ''))
@@ -83,7 +93,7 @@ export function placesLayer(map: MLMap, onOpen: (id: string) => void) {
     const dark = isDark()
     ;(map.getSource(LAYER) as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: shown.map(({ at, emoji, ...p }) => ({ type: 'Feature', properties: { ...p, icon: icon(emoji || PIN, dark) }, geometry: { type: 'Point', coordinates: at } })),
+      features: shown.map(({ at, emojis, ...p }) => ({ type: 'Feature', properties: { ...p, n: Math.max(1, emojis.length), icon: icon(emojis.length ? emojis : [PIN], dark) }, geometry: { type: 'Point', coordinates: at } })),
     })
   }
   const offDark = onDarkChange(() => {

@@ -224,27 +224,28 @@ function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) 
   )
 }
 
-export function NotesGroup({ thing, placeholder = 'Was war los? …' }: { thing: YThing; placeholder?: string }) {
+/** `make`: for something that only becomes a thing with its first note. */
+export function NotesGroup({ thing, make, placeholder = 'Was war los? …' }: { thing: YThing | undefined; make?: () => YThing; placeholder?: string }) {
   const { doc, user } = useApp()
   const [open, setOpen] = useState<string | null>(null)
   const notes = propsOf(thing, 'note')
   const close = () => {
     // a note left empty is not kept
     const p = notes.find(([id]) => id === open)?.[1]
-    if (open && p && !propValue(p).trim()) removeProp(doc, user, thing, open)
+    if (thing && open && p && !propValue(p).trim()) removeProp(doc, user, thing, open)
     setOpen(null)
   }
   return (
     <Group title="Notizen">
-      {notes.map(([id, p]) => (
+      {thing && notes.map(([id, p]) => (
         <NotePreview key={id} thing={thing} propId={id} prop={p} removable={notes.length > 1} placeholder={placeholder} onOpen={() => setOpen(id)} />
       ))}
       {!notes.length && (
-        <button className="w-full cursor-text px-3 py-3 text-left text-sm text-muted-foreground/60" onClick={() => setOpen(addProp(doc, user, thing, 'note', { text: true }))}>
+        <button className="w-full cursor-text px-3 py-3 text-left text-sm text-muted-foreground/60" onClick={() => setOpen(addProp(doc, user, (thing ?? make?.())!, 'note', { text: true }))}>
           {placeholder}
         </button>
       )}
-      <NoteDialog thing={thing} propId={open} placeholder={placeholder} onClose={close} />
+      {thing && <NoteDialog thing={thing} propId={open} placeholder={placeholder} onClose={close} />}
     </Group>
   )
 }
