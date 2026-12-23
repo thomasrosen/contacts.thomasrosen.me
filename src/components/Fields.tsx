@@ -165,7 +165,6 @@ function linkFor(key: string, value: string): string | null {
   if (key === 'url') return /^https?:\/\//.test(v) ? v : `https://${v}`
   if (key === 'email') return `mailto:${v}`
   if (key === 'tel') return `tel:${v.replace(/\s/g, '')}`
-  if (key === 'adr') return `https://maps.apple.com/?q=${encodeURIComponent(v)}`
   return null
 }
 

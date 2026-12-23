@@ -8,7 +8,7 @@ export function PlaceCard({ place, map }: { place: CalendarPlace; /** A small st
   const { t } = useI18n()
   const query = encodeURIComponent([place.name, place.address].filter(Boolean).join(', '))
   return (
-    <a data-slot="place-card" href={`https://maps.apple.com/?q=${query}`} target="_blank" rel="noreferrer" title={t.event.openMap} className="group/place flex items-start gap-3 px-3 py-2.5 text-sm transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted">
+    <a data-slot="place-card" href={`https://www.google.com/maps/search/?api=1&query=${query}`} target="_blank" rel="noreferrer" title={t.event.openMap} className="group/place flex items-start gap-3 px-3 py-2.5 text-sm transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted">
       <span className="min-w-0 flex-1 py-0.5 break-words">
         <span className="block font-medium">{place.name}</span>
         {place.address?.split(', ').map((line) => (

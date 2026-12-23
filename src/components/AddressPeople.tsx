@@ -1,9 +1,10 @@
-import { MapPin } from 'lucide-react'
+import { ExternalLink, MapPin } from 'lucide-react'
 import { useState } from 'react'
 import { useApp, type Selection } from '@/context'
 import { addressPeriod, facetLabel, FACET_TITLE, partsOf, type AddressParts, type AdrFacet } from '@/model/address'
 import { addressMatches, matchText, type AddressMatch } from '@/model/addressSearch'
 import { displayName, getThing, kindOf, personSubInfo, propValue, val } from '@/model/ops'
+import { facetQuery, MAP_SERVICES } from '@/model/mapLinks'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { eventOf, newestFirst } from '@/model/events'
 import { createPlace, placesWith } from '@/model/places'
@@ -11,6 +12,7 @@ import { KIND } from '@/model/schema'
 import { EventRow } from './EventRow'
 import { AddRow, addRowClass, Group } from './Grouped'
 import { PlaceRow } from './PlaceParts'
+import { MapLink } from './MapLinks'
 import { PlacePanel } from './PlacePanel'
 import { ThingAvatar } from './ThingAvatar'
 import { noCallout, PersonContextMenu } from './PersonActions'
@@ -135,6 +137,9 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
         </span>
         <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{FACET_TITLE[facet]}</p>
         <h2 className="text-2xl font-semibold tracking-tight">{facetLabel(facet, parts)}</h2>
+        <MapLink query={facetQuery(facet, parts)} className={cn('mt-1 flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10', noCallout)}>
+          <ExternalLink className="size-3.5" /> {MAP_SERVICES[0].name}
+        </MapLink>
         {/* only when the sheet's back button does not already lead there */}
         {fromThing && !(prev && selectionKey(prev) === selectionKey(origin)) && (
           <button className="mt-1 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => select(origin)}>
