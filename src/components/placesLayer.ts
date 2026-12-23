@@ -48,6 +48,8 @@ export function placesLayer(map: MLMap, onOpen: (id: string) => void) {
       'icon-size': ['interpolate', ['linear'], ['zoom'], 4, ['case', ['get', 'selected'], 1, 0.6], 13, ['case', ['get', 'selected'], 1.3, 0.85], 16, ['case', ['get', 'selected'], 1.4, 1]],
       'icon-offset': ['case', ['get', 'beside'], ['literal', [0, -38]], ['literal', [0, 0]]],
       'icon-padding': 1,
+      // zoomed in to a few streets none is left out
+      'icon-overlap': ['step', ['zoom'], 'never', 15, 'always'],
       'symbol-sort-key': ['case', ['get', 'selected'], 0, ['get', 'past'], 2, 1],
       'text-field': ['step', ['zoom'], '', 14, ['get', 'name']],
       'text-font': FONT,
