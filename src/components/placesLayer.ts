@@ -50,7 +50,8 @@ export function placesLayer(map: MLMap, onOpen: (id: string) => void) {
       'icon-padding': 1,
       // zoomed in to a few streets none is left out
       'icon-overlap': ['step', ['zoom'], 'never', 15, 'always'],
-      'symbol-sort-key': ['case', ['get', 'selected'], 0, ['get', 'past'], 2, 1],
+      // first come, first served: those with only one possible place for their name go first
+      'symbol-sort-key': ['case', ['get', 'selected'], 0, ['get', 'beside'], 1, ['get', 'past'], 3, 2],
       'text-field': ['step', ['zoom'], '', 14, ['get', 'name']],
       'text-font': FONT,
       'text-size': 12,
