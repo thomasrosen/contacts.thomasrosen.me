@@ -1,7 +1,7 @@
 import { animate, type AnimationPlaybackControls } from 'motion/react'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { clampPpm } from './timeline'
-import { usePinch } from './use-pinch'
+import { usePinch, type Pinch } from './use-pinch'
 
 /** What part of time is on the screen: the minute at the left edge, and px per minute. */
 export type TimeScale = { left: number; ppm: number }
@@ -11,9 +11,9 @@ const EASE = [0.22, 1, 0.36, 1] as const
 /**
  * Moving through time and zooming, from hours to centuries: drag (it glides on), wheel, two fingers,
  * Ctrl/Cmd + wheel, arrow keys, + and −. `range`: what is shown first, in minutes. With another width (a
- * panel opens) everything stays where it is.
+ * panel opens) everything stays where it is. `zoomY`: what an upright pinch does.
  */
-export function useTimeScale(ref: RefObject<HTMLElement | null>, width: number, range: [number, number]) {
+export function useTimeScale(ref: RefObject<HTMLElement | null>, width: number, range: [number, number], zoomY?: Pinch['zoomY']) {
   const pad = Math.min(48, width * 0.06)
   const fit = useCallback(([a, b]: [number, number]): TimeScale => {
     const ppm = clampPpm((width - pad * 2) / Math.max(1, b - a))
@@ -70,6 +70,7 @@ export function useTimeScale(ref: RefObject<HTMLElement | null>, width: number, 
 
   const middle = useRef<number | null>(null)
   usePinch(ref, {
+    zoomY,
     start: () => {
       halt()
       middle.current = null

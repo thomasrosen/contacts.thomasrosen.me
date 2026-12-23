@@ -5,13 +5,23 @@ import type { Swipe } from './use-swipe'
 export type Pinch = {
   /** `factor`: how much larger since the last call; `at`: the middle of the fingers, inside the area. */
   zoom: (factor: number, at: { x: number; y: number }) => void
+  /**
+   * The same for another direction, if there is one: a pinch goes either sideways (`zoom`) or upright
+   * (`zoomY`), whichever it is when it begins; on a trackpad and with the wheel upright with Shift.
+   */
+  zoomY?: (factor: number, at: { x: number; y: number }) => void
   start?: () => void
   end?: () => void
   /** While a finger carries something, another one that goes sideways does this instead of zooming. */
   swipe?: Swipe
 }
 /** Safari's own events for a pinch on a trackpad. */
-type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number }
+type GestureEvent = UIEvent & { scale: number; shiftKey: boolean; clientX: number; clientY: number }
+
+/** So far fingers go, in px, before it is clear which way they pinch. */
+const DECIDE = 10
+/** So many times more upright than sideways is an upright pinch: thumb and finger go a little upright by themselves. */
+const UPRIGHT = 2.4
 
 /**
  * Zooming an area as one is used to: two fingers on a screen, a pinch on a trackpad, or the wheel with
@@ -42,6 +52,9 @@ export function usePinch(ref: RefObject<HTMLElement | null>, handlers: Pinch) {
     }
 
     let distance = 0, touching = false
+    /** Which way two fingers pinch, and how far apart they were before that was clear. */
+    let way: 'x' | 'y' | undefined, apart = { x: 0, y: 0 }
+    const gap = ([a, b]: TouchList | Touch[]) => ({ x: Math.abs(a.clientX - b.clientX), y: Math.abs(a.clientY - b.clientY) })
     /** The finger that came first: while something is carried, the one that carries. */
     let first = -1
     /** The finger beside a carrying one: where it and the other came down, and what it turned out to do. */
@@ -63,6 +76,8 @@ export function usePinch(ref: RefObject<HTMLElement | null>, handlers: Pinch) {
       e.preventDefault()
       letGo()
       distance = spread(free)
+      apart = gap(free)
+      way = undefined
       begin()
     }, on)
     el.addEventListener('touchmove', (e) => {
@@ -93,7 +108,14 @@ export function usePinch(ref: RefObject<HTMLElement | null>, handlers: Pinch) {
       if (pair.length !== 2) return
       if (e.cancelable) e.preventDefault()
       const now = spread(pair), [a, b] = pair
-      latest.current.zoom(now / distance, inside((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2))
+      if (latest.current.zoomY && !way) {
+        const { x, y } = gap(pair), dx = Math.abs(x - apart.x), dy = Math.abs(y - apart.y)
+        if (Math.max(dx, dy) < DECIDE) return
+        way = dy > dx * UPRIGHT ? 'y' : 'x'
+        distance = now
+      }
+      const zoom = (way === 'y' && latest.current.zoomY) || latest.current.zoom
+      zoom(now / distance, inside((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2))
       distance = now
     }, on)
     /** A swipe beside something carried is over. */
@@ -119,8 +141,9 @@ export function usePinch(ref: RefObject<HTMLElement | null>, handlers: Pinch) {
       e.preventDefault()
       begin()
       // a mouse wheel jumps in large steps, a trackpad glides in small ones
-      const by = Math.max(-40, Math.min(40, e.deltaY * (e.deltaMode ? 16 : 1)))
-      latest.current.zoom(Math.exp(-by * 0.01), inside(e.clientX, e.clientY))
+      const by = Math.max(-40, Math.min(40, (e.deltaY || e.deltaX) * (e.deltaMode ? 16 : 1)))
+      const zoom = (e.shiftKey && latest.current.zoomY) || latest.current.zoom
+      zoom(Math.exp(-by * 0.01), inside(e.clientX, e.clientY))
       clearTimeout(quiet)
       quiet = setTimeout(finish, 160)
     }, on)
@@ -137,7 +160,8 @@ export function usePinch(ref: RefObject<HTMLElement | null>, handlers: Pinch) {
       begin()
     })
     gesture('gesturechange', (e) => {
-      latest.current.zoom(e.scale / scale, inside(e.clientX, e.clientY))
+      const zoom = (e.shiftKey && latest.current.zoomY) || latest.current.zoom
+      zoom(e.scale / scale, inside(e.clientX, e.clientY))
       scale = e.scale
     })
     gesture('gestureend', finish)
