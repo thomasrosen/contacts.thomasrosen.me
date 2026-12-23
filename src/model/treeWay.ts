@@ -88,5 +88,5 @@ export function emphasisOf(l: TreeLayout, chosen: string[]): Emphasis | null {
   return { people, ways: [...ways.values()] }
 }
 
-/** Does a line belong to what is put forward? */
-export const isNear = (p: TreePath, people: Set<string>) => p.from.some((x) => people.has(x)) && p.to.some((x) => people.has(x))
+/** Does a line belong to what is put forward? The shape between three or more only with all of them. */
+export const isNear = (p: TreePath, people: Set<string>) => (p.blob ? p.from.every((x) => people.has(x)) : p.from.some((x) => people.has(x)) && p.to.some((x) => people.has(x)))
