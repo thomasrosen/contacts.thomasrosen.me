@@ -19,8 +19,14 @@ export type ArrangeInput = {
   same: [string, string][]
   /** should be about the same generation and next to each other (past couples, dates, „verwandt“) */
   near: [string, string][]
+  /** a partner of a parent, and the child that isn't theirs: a line of its own */
+  step?: { parent: string; child: string }[]
   /** birth years, only for the order of brothers and sisters */
   born: Map<string, number>
+  /** rows already known (else generationsOf) */
+  rowOf?: Map<string, number>
+  /** after their brothers and sisters, where nothing else decides */
+  last?: Set<string>
 }
 
 /** Partners (and others who belong side by side), or the place where a line passes through a row. */
@@ -33,13 +39,15 @@ export type Net = {
   row: number
   /** false: a pair in different rows (or a contradiction in the data), no parents and children */
   kin: boolean
+  /** from a step-parent */
+  step?: boolean
   /** where it passes the rows between, by row */
   via: Map<number, Item>
 }
 export type Arrangement = { rowOf: Map<string, number>; rows: Item[][]; nets: Net[]; itemOf: Map<string, Item> }
 
 /** Room for one person, extra room between partners, between blocks, and beside a passing line. */
-export const PLACE = { SLOT: 150, PARTNER_GAP: 30, BLOCK_GAP: 26, LINE_GAP: 14 }
+export const PLACE = { SLOT: 150, PARTNER_GAP: 30, BLOCK_GAP: 26, LINE_GAP: 14, /** more room between people who aren't brothers and sisters */ FAMILY_GAP: 80 }
 const STEP = PLACE.SLOT + PLACE.PARTNER_GAP
 
 export class UnionFind {
@@ -233,18 +241,26 @@ export function generationsOf({ ids, parents, same, near }: ArrangeInput): Gener
 const isLine = (i: Item) => !i.members.length
 const widthOf = (i: Item) => Math.max(0, i.members.length - 1) * STEP
 /** From the first person (or line) of `a` to that of `b`, its right neighbour, at least. */
-const minStep = (a: Item, b: Item) =>
-  widthOf(a) + (isLine(a) ? (isLine(b) ? PLACE.LINE_GAP : PLACE.SLOT / 2 + PLACE.LINE_GAP) : isLine(b) ? PLACE.SLOT / 2 + PLACE.LINE_GAP : PLACE.SLOT + PLACE.BLOCK_GAP)
+const stepOf = (a: Item, b: Item, family: boolean) =>
+  widthOf(a) + (isLine(a) ? (isLine(b) ? PLACE.LINE_GAP : PLACE.SLOT / 2 + PLACE.LINE_GAP) : isLine(b) ? PLACE.SLOT / 2 + PLACE.LINE_GAP : PLACE.SLOT + PLACE.BLOCK_GAP + (family ? 0 : PLACE.FAMILY_GAP))
 
 /** Where a person of an item stands. */
 export const memberX = (i: Item, m: string) => i.x + Math.max(0, i.members.indexOf(m)) * STEP
 
 /** Cost of one crossing, in pixels of line. */
 const CROSSING = 400
+/** Orders tried when the order is kept. */
+const KEEP_EFFORT = 150
 
-export function arrange(input: ArrangeInput, before?: Map<string, number>): Arrangement {
-  const { ids, parents, same, near, born } = input
-  const { rowOf, rows: rowCount, broken } = generationsOf(input)
+/**
+ * `before`: where everyone stood, kept unless something clearly better is found. `keep`: that order
+ * is good already (someone was only added around it), so it is not looked for anew.
+ */
+export function arrange(input: ArrangeInput, before?: Map<string, number>, keep = false): Arrangement {
+  const { ids, parents, same, near, born, step = [], last } = input
+  const { rowOf, rows: rowCount, broken } = input.rowOf
+    ? { rowOf: input.rowOf, rows: Math.max(...input.rowOf.values()) + 1, broken: new Set(parents.flatMap((e, i) => (input.rowOf!.get(e.parent)! < input.rowOf!.get(e.child)! ? [] : [i]))) }
+    : generationsOf(input)
   const place = new Map(ids.map((id, i) => [id, i]))
   const by = (a: string, b: string) => place.get(a)! - place.get(b)!
   const row = (id: string) => rowOf.get(id)!
@@ -304,7 +320,29 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
     const n = net([up], false)
     if (!n.children.includes(down)) n.children.push(down)
   }
+  for (const { parent, child } of step) {
+    if (row(parent) >= row(child)) continue
+    const id = 'step:' + parent
+    const n: Net = byKey.get(id) ?? { id, parents: [parent], children: [], row: row(parent), kin: false, step: true, via: new Map() }
+    byKey.set(id, n)
+    if (!n.children.includes(child)) n.children.push(child)
+  }
   const nets = [...byKey.values()]
+  // brothers and sisters (with their partners) stand close, others a little apart
+  const familiesOf = new Map<Item, Set<Net>>()
+  for (const n of nets) if (n.kin) for (const c of n.children) familiesOf.set(itemOf.get(c)!, (familiesOf.get(itemOf.get(c)!) ?? new Set()).add(n))
+  const steps = new Map<Item, Map<Item, number>>()
+  const minStep = (a: Item, b: Item) => {
+    let of = steps.get(a)
+    if (!of) steps.set(a, (of = new Map()))
+    let d = of.get(b)
+    if (d === undefined) {
+      const fa = familiesOf.get(a), fb = familiesOf.get(b)
+      const guess = (i: Item) => !!last && i.members.some((m) => last.has(m))
+      of.set(b, (d = stepOf(a, b, (guess(a) && guess(b)) || (!!fa && !!fb && [...fa].some((n) => fb.has(n))))))
+    }
+    return d
+  }
   for (const n of nets)
     for (let r = n.row + 1; r < Math.max(...n.children.map(row)); r++) n.via.set(r, { row: r, members: [], net: n, x: 0 })
 
@@ -318,7 +356,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
       const on = n.via.get(r + 1)
       if (on) to.push({ item: on })
       const from = n.via.get(r) ?? itemOf.get(n.parents[0])!
-      const part: Part = { net: n, from, fromIds: r === n.row ? n.parents : [], to, w: n.kin ? 1 : 0.15 }
+      const part: Part = { net: n, from, fromIds: r === n.row ? n.parents : [], to, w: n.kin ? 1 : n.step ? 0.4 : 0.15 }
       gaps[r].push(part)
       for (const i of new Set([from, ...to.map((t) => t.item)])) push(partsAt, i, part)
     }
@@ -342,17 +380,26 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
   const gapCost = (r: number) => {
     const parts = gaps[r]
     if (!parts) return 0
-    const at = parts.map((p) => ({ s: fromPos(p), t: p.to.map(toPos), w: p.w }))
+    const at = parts.map((p) => {
+      const t = p.to.map(toPos)
+      return { s: fromPos(p), t, lo: Math.min(...t), hi: Math.max(...t), w: p.w }
+    })
     let cost = 0
     for (let i = 0; i < at.length; i++) {
       const a = at[i]
       for (let j = i + 1; j < at.length; j++) {
         const b = at[j]
+        // most don't reach each other
+        if (a.hi < b.lo || b.hi < a.lo) {
+          if (a.s !== b.s && a.s < b.s !== a.hi < b.lo) cost += a.t.length * b.t.length * Math.min(a.w, b.w)
+          continue
+        }
         let less = 0, more = 0
         for (const x of a.t) for (const y of b.t) if (x < y) less++; else if (x > y) more++
         cost += (a.s < b.s ? more : a.s > b.s ? less : Math.min(more, less)) * Math.min(a.w, b.w)
       }
       // brothers and sisters from old to young, if nothing speaks against it
+      if (last && parts[i].net.kin) for (const t of parts[i].to) if (t.id && last.has(t.id)) for (const o of parts[i].to) if (o.id && !last.has(o.id) && toPos(o) > toPos(t)) cost += 0.05
       const kids = parts[i].to.filter((t) => t.id && born.has(t.id))
       for (let x = 0; x < kids.length; x++)
         for (let y = x + 1; y < kids.length; y++) if ((toPos(kids[x]) - toPos(kids[y])) * (born.get(kids[x].id!)! - born.get(kids[y].id!)!) < 0) cost += 0.02
@@ -362,7 +409,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
   /** Couples (and others) of a row that don't stand next to each other. */
   const rowCost = (r: number) => {
     let cost = 0
-    for (const it of rows[r]) if (it.members.length > 2) for (const [i, m] of it.members.entries()) for (const o of adj.get(m) ?? []) cost += Math.max(0, it.members.indexOf(o) - i - 1) * 0.6
+    for (const it of rows[r]) if (it.members.length > 2) for (const [i, m] of it.members.entries()) for (const o of adj.get(m) ?? []) cost += Math.max(0, it.members.indexOf(o) - i - 1) * 1.5
     return cost
   }
   const crossings = () => {
@@ -453,6 +500,8 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
       meanOf((partsAt.get(it) ?? []).flatMap((p) => (up ? (p.from.row === r - 1 ? p.to.filter((t) => t.item === it).map(() => fromPos(p)) : []) : p.from === it ? p.to.map(toPos) : []))),
     )
   }
+  /** How far items are moved to save crossings: not far where the order is good already. */
+  const reach = keep ? 4 : Infinity
   /** Move, turn around or reorder single items while that saves crossings. */
   const untangle = () => {
     for (let r = 0; r < rowCount; r++) index(r)
@@ -488,7 +537,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
         }
         for (let i = 0; i < rows[r].length && best > 0; i++)
           for (let j = 0; j < rows[r].length && best > 0; j++) {
-            if (i === j) continue
+            if (i === j || Math.abs(i - j) > reach) continue
             const move = (a: number, b: number) => rows[r].splice(b, 0, ...rows[r].splice(a, 1))
             move(i, j)
             better(() => move(j, i))
@@ -536,7 +585,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
   }
   const top = [...blocks].sort((a, b) => a.row - b.row || by(a.members[0], b.members[0]))
   const bottom = [...blocks].sort((a, b) => b.row - a.row || by(a.members[0], b.members[0]))
-  for (const down of [true, false]) {
+  if (!keep || !before) for (const down of [true, false]) {
     finish(() => walkFrom(top, down), 0)
     finish(() => walkFrom(bottom, down), 0)
     finish(() => walkFrom(top, down), 4)
@@ -581,7 +630,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
   }
   candidates.sort((a, b) => a.score - b.score)
   const effort = Math.max(300, Math.min(1500, Math.round(60000 / ids.length)))
-  let best = { snap: candidates[0].snap, score: Infinity }
+  let best = { snap: candidates[0]?.snap ?? snapshot(), score: Infinity }
   const warm = before && ids.some((id) => before.has(id))
   for (const c of candidates.slice(0, warm ? 1 : 2)) {
     restore(c.snap)
@@ -601,7 +650,23 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
       if (x === null) continue
       at.set(b, x)
       if (xs.every((v) => v !== undefined)) b.members.sort((m, o) => before.get(m)! - before.get(o)!)
+      else {
+        // someone new among them: the others as before, the new ones beside whom they belong to, outside
+        const next = b.members.filter((m) => before.has(m)).sort((m, o) => before.get(m)! - before.get(o)!)
+        for (const m of b.members) {
+          if (before.has(m)) continue
+          const i = next.findIndex((o) => same.some(([p, q]) => (p === m && q === o) || (q === m && p === o)))
+          next.splice(i < 0 || i >= (next.length - 1) / 2 ? next.length : 0, 0, m)
+        }
+        b.members = next
+      }
     }
+    if (last)
+      for (const b of blocks) {
+        if (at.has(b) || !b.members.every((m) => last.has(m))) continue
+        const xs = (partsAt.get(b) ?? []).filter((p) => p.from !== b).flatMap((p) => [p.from, ...p.to.map((t) => t.item)]).flatMap((o) => (o !== b && o.row === b.row ? (at.get(o) ?? []) : []))
+        if (xs.length) at.set(b, Math.max(...xs) + 1)
+      }
     // the new ones next to those they are connected to
     for (let round = 0; round < 6; round++)
       for (const it of [...blocks, ...lines]) {
@@ -615,7 +680,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
     spreadOut()
     settle(40)
     // nobody changes places for a line that gets only a little shorter
-    const s = shorten(effort, PLACE.SLOT)
+    const s = shorten(keep ? KEEP_EFFORT : effort, PLACE.SLOT)
     if (s <= best.score * 1.15 + CROSSING / 2) best = { snap: snapshot(), score: s }
   }
   restore(best.snap)

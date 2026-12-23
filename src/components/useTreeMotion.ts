@@ -22,7 +22,6 @@ function stateOf(l: TreeLayout): State {
   const at = new Map<string, Point>()
   for (const n of l.nodes.values()) at.set('person:' + n.id, [n.x, n.y])
   for (const t of l.texts) at.set('text:' + t.id, [t.x, t.y])
-  for (const p of l.plus) at.set('plus:' + p.id, [p.x, p.y])
   return { family: l.family.id, at, lines: new Map(l.paths.map((p) => [p.id, { pts: p.pts, arc: p.arc }])) }
 }
 
