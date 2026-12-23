@@ -68,7 +68,7 @@ export function guessKin(doc: Y.Doc, a: string, b: string): KinGuess {
 }
 
 /** The connections between two people that only say "related" (category of kind relative). */
-export function vagueKinLinks(doc: Y.Doc): Link[] {
+function relativeLinks(doc: Y.Doc): Link[] {
   return liveLinks(doc).filter((l) => categoryOf(doc, l.category).type === 'relative' && kindOf(getThing(doc, l.from)) === KIND.person && kindOf(getThing(doc, l.to)) === KIND.person)
 }
 
@@ -279,9 +279,8 @@ function farName(steps: Step[]): string {
   return way === 'KPE' ? 'Stiefgeschwister' : way === 'PGP' || way === 'GPG' ? 'Schwippschwager/Schwippschwägerin' : way === 'EPK' ? 'Gegenschwiegereltern' : 'verschwägert'
 }
 
-/** How a is related to b: by blood, as a couple, by one couple between them, or further away; else somehow, like all people. */
-export function relationOf(doc: Y.Doc, a: string, b: string): Relation {
-  const f = familyOf(doc)
+/** How a is related to b by blood, as a couple, or by one couple between them. */
+function nearRelation(f: Family, a: string, b: string): Relation | null {
   const direct = blood(f, a, b)
   if (direct) return direct
   if (f.partners.get(a)?.has(b)) return { kind: 'partner' }
@@ -299,8 +298,38 @@ export function relationOf(doc: Y.Doc, a: string, b: string): Relation {
     const name = r.name === 'Elternteil' ? 'Schwiegerelternteil' : r.name === 'Kind' ? 'Stiefkind' : r.name === 'Geschwister' || r.name === 'Halbgeschwister' ? 'Schwager/Schwägerin' : `${r.name} der Partnerin/des Partners`
     return { kind: 'inlaw', name, via: [q] }
   }
+  return null
+}
+
+/** How a is related to b: by blood, as a couple, by one couple between them, or further away; else somehow, like all people. */
+export function relationOf(doc: Y.Doc, a: string, b: string): Relation {
+  const f = familyOf(doc)
+  const near = nearRelation(f, a, b)
+  if (near) return near
   const tie = f.ties.get(a)?.get(b)
   if (tie) return { kind: tie }
   const steps = farWay(f, a, b)
   return steps ? { kind: 'far', name: farName(steps), steps } : { kind: 'unknown' }
+}
+
+/**
+ * What a is of b ("Enkelkind"), when the exact connections of others already say it, so that a vague
+ * "related" between the two adds nothing. Not for a parent's partner: whether they are the missing
+ * other parent is still open.
+ */
+export function knownKin(doc: Y.Doc, a: string, b: string): string | null {
+  const r = nearRelation(familyOf(doc), a, b)
+  return (r?.kind === 'blood' || r?.kind === 'inlaw') && !r.name.startsWith('Stief') ? r.name : null
+}
+
+/** "Related" connections, by whether it is known how: `redundant` ones can go, `vague` ones need an answer. */
+export function sortedKinLinks(doc: Y.Doc): { vague: Link[]; redundant: { l: Link; name: string }[] } {
+  const vague: Link[] = []
+  const redundant: { l: Link; name: string }[] = []
+  for (const l of relativeLinks(doc)) {
+    const name = knownKin(doc, l.from, l.to)
+    if (name) redundant.push({ l, name })
+    else vague.push(l)
+  }
+  return { vague, redundant }
 }
