@@ -19,8 +19,8 @@ export type ArrangeInput = {
   same: [string, string][]
   /** should be about the same generation and next to each other (past couples, dates, „verwandt“) */
   near: [string, string][]
-  /** three people who are all together: one of them stands above the other two */
-  trios?: string[][]
+  /** three or more people who are all together with each other: they stand around one middle */
+  circles?: string[][]
   /** a partner of a parent, and the child that isn't theirs: a line of its own */
   step?: { parent: string; child: string }[]
   /** birth years, only for the order of brothers and sisters */
@@ -28,7 +28,7 @@ export type ArrangeInput = {
 }
 
 /** Partners (and others who belong side by side), or the place where a line passes through a row. */
-export type Item = { row: number; members: string[]; net?: Net; x: number; /** relationships of three in it, by trioKey */ trios?: Set<string> }
+export type Item = { row: number; members: string[]; net?: Net; x: number; /** relationships of three or more in it, by circleKey */ circles?: Set<string>; slots?: Slots }
 /** Lines from one place to several below: from parents to their children, or between two people of different rows. */
 export type Net = {
   id: string
@@ -237,41 +237,63 @@ export function generationsOf({ ids, parents, same, near }: ArrangeInput): Gener
 // ---------------------------------------------------------------- arranging
 
 const isLine = (i: Item) => !i.members.length
-export const trioKey = (ids: string[]) => [...ids].sort().join('|')
-/** Where each member stands, in steps from the first. Of three who are together and side by side the middle one is raised, between the other two. */
-function slotsOf(i: Item): { at: number[]; raised: Set<string> } {
-  const at: number[] = [], raised = new Set<string>()
-  i.members.forEach((m, k) => {
-    const next = k ? at[k - 1] + (raised.has(i.members[k - 1]) ? 0.5 : 1) : 0
-    if (k && k + 1 < i.members.length && !raised.has(i.members[k - 1]) && i.trios!.has(trioKey(i.members.slice(k - 1, k + 2)))) {
-      raised.add(m)
-      at.push(next - 0.5)
-    } else at.push(next)
-  })
-  return { at, raised }
+export const circleKey = (ids: string[]) => [...ids].sort().join('|')
+/** People around one middle: where in the item they start, how many, and x of the middle. */
+export type Circle = { start: number; count: number; middle: number }
+/** Where each member stands, from the first one; for which order of members. */
+type Slots = { of: string; at: number[]; circles: Circle[] }
+
+/**
+ * Three or more who are all together stand around their middle: the first and the last on the left
+ * and right, the others above. Nobody stands exactly above the middle, or the line to the children
+ * would look like it came from them alone. The first is as far left of the middle as the last is right.
+ */
+function aroundMiddle(count: number): number[] {
+  const up = count - 2, aside = up % 2 ? 26 : 10
+  const above = Array.from({ length: up }, (_, i) => (i - (up - 1) / 2) * PLACE.SLOT + aside)
+  const side = above[up - 1] + PLACE.SLOT / 2 + 7
+  return [-side, ...above, side]
 }
-const slotOf = (i: Item, m: string) => {
-  const k = i.members.indexOf(m)
-  return i.trios ? (slotsOf(i).at[k] ?? 0) : k
+
+function slotsOf(i: Item): Slots {
+  const { members } = i
+  const of = i.circles ? members.join() : ''
+  if (i.slots?.of === of && i.slots.at.length === members.length) return i.slots
+  const at: number[] = [], circles: Circle[] = []
+  for (let k = 0; k < members.length; k++) {
+    if (at[k] === undefined) at[k] = k ? at[k - 1] + STEP : 0
+    for (let count = i.circles ? members.length - k : 0; count > 2; count--) {
+      if (!i.circles!.has(circleKey(members.slice(k, k + count)))) continue
+      const xs = aroundMiddle(count), middle = at[k] - xs[0]
+      xs.forEach((x, n) => (at[k + n] = middle + x))
+      circles.push({ start: k, count, middle })
+      k += count - 2 // the last one may be the first of the next
+      break
+    }
+  }
+  return (i.slots = { of, at, circles })
 }
-export const raisedOf = (i: Item) => (i.trios ? slotsOf(i).raised : new Set<string>())
-const widthOf = (i: Item) => (i.trios ? slotsOf(i).at[i.members.length - 1] : Math.max(0, i.members.length - 1)) * STEP
-/** From the first person (or line) of `a` to that of `b`, its right neighbour, at least. */
-/** From the last of one to the first of the next. */
+export const circlesOf = (i: Item) => (i.circles ? slotsOf(i).circles : [])
+/** x of a member, from the first one. */
+const offsetOf = (i: Item, m: string) => slotsOf(i).at[i.members.indexOf(m)] ?? 0
+const widthOf = (i: Item) => slotsOf(i).at[i.members.length - 1] ?? 0
+/** From the last person (or the line) of `a` to the first of `b`, its right neighbour, at least. */
 const gapOf = (a: Item, b: Item, family: boolean) =>
   (isLine(a) ? (isLine(b) ? PLACE.LINE_GAP : PLACE.SLOT / 2 + PLACE.LINE_GAP) : isLine(b) ? PLACE.SLOT / 2 + PLACE.LINE_GAP : PLACE.SLOT + PLACE.BLOCK_GAP + (family ? 0 : PLACE.FAMILY_GAP))
 
 /** Where a person of an item stands. */
-export const memberX = (i: Item, m: string) => i.x + Math.max(0, slotOf(i, m)) * STEP
+export const memberX = (i: Item, m: string) => i.x + offsetOf(i, m)
 
 /** Cost of one crossing, in pixels of line. */
 const CROSSING = 400
+/** Lines of step-parents are an extra: nobody leaves their place under their parents for them. */
+const STEP_WEIGHT = 0.01
 
 /**
  * `before`: where everyone stood, kept unless something clearly better is found.
  */
 export function arrange(input: ArrangeInput, before?: Map<string, number>): Arrangement {
-  const { ids, parents, same, near, born, step = [], trios = [] } = input
+  const { ids, parents, same, near, born, step = [], circles = [] } = input
   const { rowOf, rows: rowCount, broken } = generationsOf(input)
   const place = new Map(ids.map((id, i) => [id, i]))
   const by = (a: string, b: string) => place.get(a)! - place.get(b)!
@@ -301,12 +323,15 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
     const members: string[] = []
     const walk = (x: string) => {
       if (members.includes(x)) return
-      members.push(x)
-      for (const o of [...(adj.get(x) ?? [])].sort((a, b) => degree(a) - degree(b) || by(a, b))) walk(o)
+      // those who are all together stay together
+      const all = circles.filter((c) => c.includes(x)).sort((a, b) => b.length - a.length).find((c) => c.every((o) => o === x || !members.includes(o))) ?? []
+      const next = [x, ...all.filter((o) => o !== x)]
+      members.push(...next)
+      for (const n of next) for (const o of [...(adj.get(n) ?? [])].sort((a, b) => degree(a) - degree(b) || by(a, b))) walk(o)
     }
     walk(start)
-    const own = trios.filter((t) => t.every((x) => group.has(x)))
-    const item: Item = { row: row(id), members, x: 0, trios: own.length ? new Set(own.map(trioKey)) : undefined }
+    const own = circles.filter((c) => group.has(c[0]))
+    const item: Item = { row: row(id), members, x: 0, circles: own.length ? new Set(own.map(circleKey)) : undefined }
     blocks.push(item)
     for (const m of members) itemOf.set(m, item)
   }
@@ -341,9 +366,9 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
     if (!n.children.includes(child)) n.children.push(child)
   }
   const nets = [...byKey.values()]
-  // brothers and sisters (with their partners) stand close, others a little apart
-  const familiesOf = new Map<Item, Set<Net>>()
-  for (const n of nets) if (n.kin) for (const c of n.children) familiesOf.set(itemOf.get(c)!, (familiesOf.get(itemOf.get(c)!) ?? new Set()).add(n))
+  // brothers and sisters, also half ones (with their partners) stand close, others a little apart
+  const familiesOf = new Map<Item, Set<string>>()
+  for (const n of nets) if (n.kin) for (const c of n.children) for (const p of n.parents) familiesOf.set(itemOf.get(c)!, (familiesOf.get(itemOf.get(c)!) ?? new Set()).add(p))
   const steps = new Map<Item, Map<Item, number>>()
   const minStep = (a: Item, b: Item) => {
     let of = steps.get(a)
@@ -351,7 +376,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
     let d = of.get(b)
     if (d === undefined) {
       const fa = familiesOf.get(a), fb = familiesOf.get(b)
-      of.set(b, (d = gapOf(a, b, !!fa && !!fb && [...fa].some((n) => fb.has(n)))))
+      of.set(b, (d = gapOf(a, b, !!fa && !!fb && [...fa].some((p) => fb.has(p)))))
     }
     return widthOf(a) + d
   }
@@ -368,7 +393,7 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
       const on = n.via.get(r + 1)
       if (on) to.push({ item: on })
       const from = n.via.get(r) ?? itemOf.get(n.parents[0])!
-      const part: Part = { net: n, from, fromIds: r === n.row ? n.parents : [], to, w: n.kin ? 1 : n.step ? 0.4 : 0.15 }
+      const part: Part = { net: n, from, fromIds: r === n.row ? n.parents : [], to, w: n.kin ? 1 : n.step ? STEP_WEIGHT : 0.15 }
       gaps[r].push(part)
       for (const i of new Set([from, ...to.map((t) => t.item)])) push(partsAt, i, part)
     }
@@ -420,9 +445,16 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
   /** Couples (and others) of a row that don't stand next to each other. */
   const rowCost = (r: number) => {
     let cost = 0
-    for (const it of rows[r]) if (it.members.length > 2) for (const [i, m] of it.members.entries()) for (const o of adj.get(m) ?? []) cost += Math.max(0, it.members.indexOf(o) - i - 1) * 1.5
-    // whoever has children without the other two shouldn't be the raised one: their line would run through the middle
-    for (const it of rows[r]) if (it.trios) for (const m of raisedOf(it)) for (const p of partsAt.get(it) ?? []) if (p.from === it && p.net.kin && p.fromIds.includes(m) && p.fromIds.length < 3) cost += 0.7
+    for (const it of rows[r]) {
+      if (it.members.length < 3) continue
+      for (const [i, m] of it.members.entries()) for (const o of adj.get(m) ?? []) cost += Math.max(0, it.members.indexOf(o) - i - 1) * 1.5
+      if (!it.circles) continue
+      const found = circlesOf(it)
+      cost += (it.circles.size - found.length) * 3
+      // whoever has children without the others stands on the left or right: from above, the line would run through the others'
+      for (const c of found)
+        for (const m of it.members.slice(c.start + 1, c.start + c.count - 1)) for (const p of partsAt.get(it) ?? []) if (p.from === it && p.net.kin && p.fromIds.includes(m) && p.fromIds.length < c.count) cost += 0.7
+    }
     return cost
   }
   const crossings = () => {
@@ -433,8 +465,8 @@ export function arrange(input: ArrangeInput, before?: Map<string, number>): Arra
   }
 
   // ------------------------------------------------ x for an order
-  const fromOffset = (p: Part) => (p.fromIds.length ? spread(p.fromIds.map((m) => slotOf(p.from, m) * STEP)) : 0)
-  const toOffset = (t: Part['to'][number]) => (t.id ? slotOf(t.item, t.id) * STEP : 0)
+  const fromOffset = (p: Part) => (p.fromIds.length ? spread(p.fromIds.map((m) => offsetOf(p.from, m))) : 0)
+  const toOffset = (t: Part['to'][number]) => (t.id ? offsetOf(t.item, t.id) : 0)
   const spaceOut = () => {
     for (const items of rows) items.forEach((it, i) => i && (it.x = Math.max(it.x, items[i - 1].x + minStep(items[i - 1], it))))
   }

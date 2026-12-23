@@ -1,12 +1,12 @@
 import type * as Y from 'yjs'
-import { breakLines, FONT_FAMILY } from '@/lib/textWidth'
+import { breakLines, FONT_FAMILY, textWidth } from '@/lib/textWidth'
 import { parseBirthday } from './dashboard'
 import { datingName, guessKin, knownKin, parentIn } from './kinship'
 import { isApprox } from './period'
 import { categoryOf, collator, displayName, getThing, kindOf, linkApprox, linkEnded, liveLinks, memoDoc, pairKey, propsOf, propValue, val, type Link, dateVal } from './ops'
 import { GENERATION_KEYS, isBornIn, namedGenerations } from './generations'
 import { KIND } from './schema'
-import { arrange, generationsOf, memberX, PLACE, raisedOf, trioKey, UnionFind, type ArrangeInput, type Arrangement, type Net } from './treeArrange'
+import { arrange, circleKey, circlesOf, generationsOf, memberX, PLACE, UnionFind, type ArrangeInput, type Arrangement, type Net } from './treeArrange'
 
 /*
  * Family trees (Stammbäume), built only from the types of the categories (see CategoryType):
@@ -209,14 +209,17 @@ export type TreeNode = {
   /** nobody has entered them yet, but they are probably there: what they would be */
 }
 export type LineStyle = 'solid' | 'dashed' | 'dotted'
-export type Point = [number, number]
+/** x, y, and how round the corner is there (CORNER, if nothing else is said) */
+export type Point = [number, number, number?]
+/** Where a line jumps over another one, in a small soft arc: on a level piece at y = `at` from x to x, or an upright one at x = `at`. */
+export type Hop = { level: boolean; at: number; from: number; to: number; /** half the width of the arc */ half: number }
 /**
  * A line: corner points (`pts`, only level and upright pieces, drawn with round corners) or a
  * curve from a to b over the people between (`arc`: x and y of the start, height of the handles,
  * x and y of the end). `id` stays the same when the tree changes, so it can move there.
  * pairs: the connections it stands for (a click opens the first one); from, to: everyone at its ends.
  */
-export type TreePath = { id: string; pts?: Point[]; arc?: number[]; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string; pairs: [string, string][]; from: string[]; to: string[]; /** the point where three partners meet */ dot?: boolean }
+export type TreePath = { id: string; pts?: Point[]; arc?: number[]; style: LineStyle; kind: 'child' | 'couple' | 'other'; title?: string; pairs: [string, string][]; from: string[]; to: string[]; hops?: Hop[]; /** a filled shape where three or more partners meet: `pts` are the middle and its tips around it */ blob?: boolean; /** to a step-parent: an extra, only shown while one of the two is chosen */ step?: boolean }
 /** a note on a line: what kind of couple and since when (centred on x, bottom at y) */
 export type TreeText = { id: string; x: number; y: number; text: string; sub?: string; width: number; title?: string; pair?: [string, string] }
 /** "0" for the newest generation, "−1" for the one before it. */
@@ -383,7 +386,7 @@ function whoIsShown(doc: Y.Doc, family: Family, opts: TreeOptions): Shown {
     near: [...pairs(couples.filter((c) => c.kind === 'past')), ...pairs(couples.filter((c) => c.kind === 'date')), ...pairs(extras.filter((e) => e.label !== 'Geschwister'))],
     born,
   }
-  input.trios = triosOf(couples)
+  input.circles = circlesIn(couples)
   // a partner of a parent who isn't entered as a parent: a step-parent (or the other parent, still missing)
   if (opts.step !== false) {
     const step: ArrangeInput['step'] = []
@@ -397,15 +400,22 @@ function whoIsShown(doc: Y.Doc, family: Family, opts: TreeOptions): Shown {
   return { ids, couples, parentEdges, unknown, guests, extras, input }
 }
 
-/** Three people who are all together with each other. */
-function triosOf(couples: Couple[]): string[][] {
+/** Three or more people who are all together with each other, each as many as possible (Bron–Kerbosch). */
+function circlesIn(couples: Couple[]): string[][] {
   const by = new Map<string, Set<string>>()
   for (const c of couples) {
     if (c.kind !== 'current') continue
     for (const [a, b] of [[c.a, c.b], [c.b, c.a]]) by.set(a, (by.get(a) ?? new Set()).add(b))
   }
   const out: string[][] = []
-  for (const [a, as] of by) for (const b of as) if (b > a) for (const c of by.get(b)!) if (c > b && as.has(c)) out.push([a, b, c])
+  const grow = (all: string[], more: string[], done: string[]) => {
+    if (!more.length && !done.length && all.length > 2) out.push(all)
+    for (const [i, x] of more.entries()) {
+      const knows = (o: string) => by.get(x)!.has(o)
+      grow([...all, x], more.slice(i + 1).filter(knows), [...done, ...more.slice(0, i)].filter(knows))
+    }
+  }
+  grow([], [...by.keys()].filter((x) => by.get(x)!.size > 1), [])
   return out
 }
 
@@ -418,7 +428,7 @@ const arranged = new WeakMap<Y.Doc, { done: Map<string, Arrangement>; last: Map<
 function arrangementOf(doc: Y.Doc, input: ArrangeInput): Arrangement {
   let known = arranged.get(doc)
   if (!known) arranged.set(doc, (known = { done: new Map(), last: new Map() }))
-  const key = JSON.stringify([input.ids, input.parents.map((e) => [e.parent, e.child]), input.same, input.near, [...input.born], input.step, input.trios])
+  const key = JSON.stringify([input.ids, input.parents.map((e) => [e.parent, e.child]), input.same, input.near, [...input.born], input.step, input.circles])
   let a = known.done.get(key)
   if (!a) {
     a = arrange(input, known.last)
@@ -427,6 +437,82 @@ function arrangementOf(doc: Y.Doc, input: ArrangeInput): Arrangement {
   }
   for (const id of input.ids) known.last.set(id, memberX(a.itemOf.get(id)!, id))
   return a
+}
+
+/** In a ring the last one stands this much lower than the first: they are turned around their middle a little. */
+const TILT = 36
+
+/** How far above the middle of a ring those on top stand: on an oval, high enough for the names. */
+function ringHeights(people: { x: number; room: number }[]): number[] {
+  const { R } = TREE
+  const side = people[people.length - 1].x
+  const top = people.slice(1, -1)
+  const bend = (x: number) => Math.sqrt(1 - (x / side) ** 2)
+  let height = Math.max(...top.map((p) => (p.room + R + 14) / bend(p.x)))
+  // no line to the middle runs through someone else's name
+  const hit = () => top.some((p) => top.some((o) => o !== p && Math.sign(o.x) === Math.sign(p.x) && Math.abs(o.x) > Math.abs(p.x) && (height * bend(o.x) * Math.min(Math.abs(o.x), Math.abs(p.x) + NAME_WIDTH / 2)) / Math.abs(o.x) > height * bend(p.x) - p.room - 8))
+  while (hit() && height < 600) height += 10
+  return people.map((p) => height * bend(p.x))
+}
+
+/** Where a line from a person to `to` leaves their photo and name. */
+function leave(at: Point, to: Point, room: number, wide: number): Point {
+  const far = Math.hypot(to[0] - at[0], to[1] - at[1])
+  const point = (d: number): Point => [at[0] + ((to[0] - at[0]) * d) / far, at[1] + ((to[1] - at[1]) * d) / far]
+  const inside = ([x, y]: Point) => Math.hypot(x - at[0], y - at[1]) < TREE.R + 6 || (y > at[1] && y < at[1] + room && Math.abs(x - at[0]) < wide / 2 + 6)
+  let d = far * 0.8
+  while (d > 0 && !inside(point(d))) d--
+  return point(d + 1)
+}
+
+type Axis = 0 | 1
+const OTHER = [1, 0] as const
+
+/** Lines that cross without belonging together: the level one jumps over the upright one. */
+function addHops(paths: TreePath[], partOf: (p: TreePath) => string) {
+  type Piece = { part: string; path: TreePath; a: Point; b: Point }
+  const pieces: Piece[] = paths.flatMap((path) => (path.blob ? [] : (path.pts ?? []).slice(1).map((b, i) => ({ part: partOf(path), path, a: path.pts![i], b }))))
+  const flat = (p: Piece, axis: Axis) => Math.abs(p.a[OTHER[axis]] - p.b[OTHER[axis]]) < 0.5 && Math.abs(p.a[axis] - p.b[axis]) > 0.5
+  const levels = pieces.filter((p) => flat(p, 0)), uprights = pieces.filter((p) => flat(p, 1)), slanted = pieces.filter((p) => !flat(p, 0) && !flat(p, 1) && Math.hypot(p.a[0] - p.b[0], p.a[1] - p.b[1]) > 1)
+  /** Pieces along an axis jump over others where they meet them. */
+  const jump = (over: Piece[], others: Piece[], axis: Axis) => {
+    const lines = new Map<string, Piece[]>()
+    for (const p of over) {
+      const key = `${p.part}:${Math.round(p.a[OTHER[axis]])}`
+      lines.set(key, [...(lines.get(key) ?? []), p])
+    }
+    for (const own of lines.values()) {
+      const at = own[0].a[OTHER[axis]]
+      const lo = Math.min(...own.flatMap((p) => [p.a[axis], p.b[axis]])), hi = Math.max(...own.flatMap((p) => [p.a[axis], p.b[axis]]))
+      const meets = others.flatMap((o) => {
+        const [c, d] = [o.a[OTHER[axis]] - at, o.b[OTHER[axis]] - at]
+        if (o.part === own[0].part || c * d >= 0 || Math.min(Math.abs(c), Math.abs(d)) < 2) return []
+        const x = o.a[axis] + ((o.b[axis] - o.a[axis]) * c) / (c - d)
+        return x > lo && x < hi ? [x] : []
+      })
+      if (!meets.length) continue
+      // where it bends or parts there is no room for an arc
+      const bends = own.flatMap((p) => [p.a[axis], p.b[axis]])
+      const groups: number[][] = []
+      for (const x of meets.sort((a, b) => a - b)) {
+        const last = groups[groups.length - 1]
+        if (last && x - last[last.length - 1] < 2 * HOP) last.push(x)
+        else groups.push([x])
+      }
+      for (const g of groups) {
+        const from = g[0], to = g[g.length - 1]
+        const half = [HOP, 10, 7].find((w) => bends.every((b) => b < from - w - CORNER || b > to + w + CORNER))
+        if (!half) continue
+        for (const p of new Set(own.filter((p) => Math.min(p.a[axis], p.b[axis]) < from && Math.max(p.a[axis], p.b[axis]) > to).map((p) => p.path))) (p.hops ??= []).push({ level: axis === 0, at, from, to, half })
+      }
+    }
+  }
+  // those to step-parents aren't always there: they jump over the others, never the other way round
+  const always = (p: Piece) => !p.path.step, extra = (p: Piece) => !!p.path.step
+  jump(levels.filter(always), uprights.filter(always), 0)
+  jump(uprights.filter(always), slanted, 1)
+  jump(levels.filter(extra), uprights, 0)
+  jump(uprights.filter(extra), [...slanted, ...levels.filter(always)], 1)
 }
 
 function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
@@ -442,21 +528,9 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   const xOf = (id: string) => xs.get(id)!
   const mean = (list: number[]) => list.reduce((s, x) => s + x, 0) / list.length
 
-  // three together: one stands above the other two, and their lines meet in one point
-  const raised = new Set<string>()
-  const trios: { ids: [string, string, string]; key: string }[] = []
-  for (const item of new Set(itemOf.values()))
-    for (const m of raisedOf(item)) {
-      const k = item.members.indexOf(m)
-      raised.add(m)
-      const three = [item.members[k - 1], m, item.members[k + 1]] as [string, string, string]
-      trios.push({ ids: three, key: trioKey(three) })
-    }
-  const inTrio = new Set(trios.flatMap(({ ids: [a, b, c] }) => [pairKey(a, b), pairKey(b, c), pairKey(a, c)]))
-  const isTrio = new Set(trios.map((t) => t.key))
   const adjacent = (a: string, b: string) => {
     const ia = itemOf.get(a)!, ib = itemOf.get(b)!
-    return ia === ib && Math.abs(ia.members.indexOf(a) - ia.members.indexOf(b)) === 1 && !inTrio.has(pairKey(a, b))
+    return ia === ib && Math.abs(ia.members.indexOf(a) - ia.members.indexOf(b)) === 1 && !inRing.has(pairKey(a, b))
   }
   const coupleSet = new Map(couples.map((c) => [pairKey(c.a, c.b), c]))
   const label = new Map(
@@ -467,13 +541,41 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   )
   /** Just below the name and the years, if there are any. */
   const labelRoom = (id: string) => R + 14 + TREE.LINE * (label.get(id)!.name.length + (label.get(id)!.years ? 1 : 0))
-  const rowRoom = Array.from({ length: rowCount }, (_, r) => Math.max(R + 46, ...ids.filter((id) => row(id) === r && !raised.has(id)).map(labelRoom)))
-  /** How far the raised ones of a row stand above it: their name fits in between. */
-  const lift = Array.from({ length: rowCount }, (_, r) => Math.max(0, ...[...raised].filter((id) => row(id) === r).map((id) => labelRoom(id) + 22)))
+  // three or more who are all together stand around their middle, where their lines meet
+  type Ring = { ids: string[]; key: string; x: number; y: number; r: number }
+  const rings: Ring[] = []
+  /** how far down from the line of their row people stand */
+  const down = new Map<string, number>()
+  /** above the middle of a ring: its x */
+  const over = new Map<string, number>()
+  for (const item of new Set(itemOf.values())) {
+    let level = 0
+    for (const { start, count, middle } of circlesOf(item)) {
+      const own = item.members.slice(start, start + count)
+      const ring = { ids: own, key: circleKey(own), x: item.x + middle - left, y: level + TILT / 2 - 11, r: 22 + count * 2 }
+      const heights = ringHeights(own.map((id) => ({ x: xOf(id) - ring.x, room: labelRoom(id) })))
+      own.forEach((id, i) => {
+        down.set(id, i === 0 ? level : i === count - 1 ? level + TILT : ring.y - heights[i])
+        if (i && i < count - 1) over.set(id, ring.x)
+      })
+      rings.push(ring)
+      level += TILT
+      for (const m of item.members.slice(start + count)) down.set(m, level)
+    }
+    // left ones a little higher, right ones a little lower than their row
+    if (level) for (const m of item.members) down.set(m, (down.get(m) ?? 0) - level / 2)
+    if (level) for (const ring of rings) if (item.members.includes(ring.ids[0])) ring.y -= level / 2
+  }
+  const inRing = new Set(rings.flatMap((g) => g.ids.flatMap((a, i) => g.ids.slice(i + 1).map((b) => pairKey(a, b)))))
+  const ringOf = new Map(rings.map((g) => [g.key, g]))
+  const downOf = (id: string) => down.get(id) ?? 0
+  const rowRoom = Array.from({ length: rowCount }, (_, r) => Math.max(R + 46, ...ids.filter((id) => row(id) === r).map((id) => labelRoom(id) + downOf(id))))
+  /** How far people of a row stand above it. */
+  const lift = Array.from({ length: rowCount }, (_, r) => Math.max(0, ...ids.filter((id) => row(id) === r).map((id) => -downOf(id))))
 
   // ------------------------------------------------ where the lines leave and arrive
   type U = Net & {
-    /** from the middle of the line between two partners side by side (or where three meet) */
+    /** from the middle of the line between two partners side by side (or of a ring) */
     viaCouple: boolean
     /** x below each parent, and x of the line down from there */
     ports: number[]
@@ -487,7 +589,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   }
   const us: U[] = nets.map((n) => {
     const ports = n.parents.map(xOf)
-    const viaCouple = n.kin && n.parents.length === 3 ? isTrio.has(trioKey(n.parents)) : n.kin && n.parents.length === 2 && adjacent(n.parents[0], n.parents[1]) && coupleSet.has(pairKey(n.parents[0], n.parents[1]))
+    const viaCouple = n.kin && (n.parents.length === 2 ? adjacent(n.parents[0], n.parents[1]) && coupleSet.has(pairKey(n.parents[0], n.parents[1])) : ringOf.has(circleKey(n.parents)))
     return {
       ...n,
       viaCouple,
@@ -508,15 +610,20 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   for (const [p, own] of below) {
     const towards = (u: U) => (u.parents.length > 1 ? u.ux : u.pass.get(u.row + 1) ?? mean(u.children.map(xOf)))
     own.sort((a, b) => towards(a) - towards(b))
-    // below a raised one the middle belongs to all three
-    const half = own.length >> 1
-    own.forEach((u, i) => (u.ports[u.parents.indexOf(p)] = xOf(p) + (raised.has(p) ? (i < half ? i - half : i - half + 1) : i - (own.length - 1) / 2) * LANE))
+    // above the middle of a ring: beside the line that leads there
+    const middle = over.get(p)
+    const shift = middle === undefined ? -(own.length - 1) / 2 : xOf(p) > middle ? 1 : -own.length
+    own.forEach((u, i) => (u.ports[u.parents.indexOf(p)] = xOf(p) + (i + shift) * LANE))
   }
   for (const [c, own] of above) {
     if (own.length < 2) continue
     const from = (u: U) => u.pass.get(row(c) - 1) ?? u.ux
     own.sort((a, b) => from(a) - from(b))
-    own.forEach((u, i) => u.ends.set(c, xOf(c) + (i - (own.length - 1) / 2) * LANE))
+    // step-parents beside the lines of the parents, which stay as if there were none
+    const kin = own.filter((u) => !u.step)
+    const mid = kin.length ? own.indexOf(kin[0]) + (kin.length - 1) / 2 : (own.length - 1) / 2
+    const inOrder = kin.length ? [...own.slice(0, own.indexOf(kin[0])), ...kin, ...own.slice(own.indexOf(kin[0])).filter((u) => u.step)] : own
+    inOrder.forEach((u, i) => u.ends.set(c, xOf(c) + (i - mid) * LANE))
   }
   // a line from a bar below several parents may go down anywhere: not where another one already does
   const downX = new Map<number, number[]>()
@@ -532,7 +639,10 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     if (!isBar(u)) continue
     const lo = Math.min(...u.ports), hi = Math.max(...u.ports)
     const taken = [...(downX.get(u.row) ?? []), ...us.filter((o) => isBar(o) && o.row === u.row).flatMap((o) => o.ports)]
-    u.ux = [0, 1, -1, 2, -2, 3, -3, 4, -4].map((i) => u.ux + i * LANE).find((x) => x > lo && x < hi && taken.every((t) => Math.abs(t - x) >= LANE - 1)) ?? u.ux
+    // rather towards the children, and with room for the arc where it jumps over a line
+    const to = Math.sign(mean(u.children.map(xOf)) - u.ux) || 1
+    const spots = [0, 1, -1, 2, -2, 3, -3, 4, -4].map((i) => u.ux + i * to * LANE).filter((x) => x > lo && x < hi)
+    u.ux = [HOP + CORNER + 2, LANE - 1].flatMap((far) => spots.find((x) => taken.every((t) => Math.abs(t - x) >= far)) ?? [])[0] ?? u.ux
     downX.set(u.row, [...(downX.get(u.row) ?? []), u.ux])
   }
   // almost straight: make it straight, start and end give in a little (never so far that the line
@@ -540,16 +650,16 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   const NEAR = 24
   const free = (r: number, x: number, own: U) => ids.every((id) => row(id) !== r || Math.abs(xOf(id) - x) > PLACE.SLOT / 2 + 4) && us.every((o) => o === own || !o.pass.has(r) || Math.abs(o.pass.get(r)! - x) >= LANE - 2)
   for (const u of us) {
-    const movable = u.viaCouple || (u.parents.length === 1 && below.get(u.parents[0])!.length === 1 && !raised.has(u.parents[0]))
+    const movable = u.viaCouple || (u.parents.length === 1 && below.get(u.parents[0])!.length === 1 && !over.has(u.parents[0]))
     for (let r = u.row; r + 1 < rowCount; r++) {
       const from = u.pass.get(r) ?? u.ux
-      const ends = u.children.filter((c) => row(c) === r + 1 && above.get(c)!.length === 1).map((c) => ({ c, d: xOf(c) - from }))
+      const ends = u.children.filter((c) => row(c) === r + 1 && !u.step && above.get(c)!.filter((o) => !o.step).length === 1).map((c) => ({ c, d: xOf(c) - from }))
       const near = ends.sort((a, b) => Math.abs(a.d) - Math.abs(b.d))[0]
       if (near && Math.abs(near.d) <= NEAR) {
         const mid = from + (near.d * (r === u.row && movable ? 0.5 : 0))
         if (Math.abs(xOf(near.c) - mid) <= NEAR / 2) {
           if (r === u.row) u.ux = mid
-          u.ends.set(near.c, mid)
+          for (const o of above.get(near.c)!) o.ends.set(near.c, o.ends.get(near.c)! + mid - xOf(near.c))
           continue
         }
       }
@@ -575,9 +685,12 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     const here = us.filter((u) => u.row <= r && step(u, r).to.length)
     const arrange = () => {
       const bars = here.map((u) => ({ u, ...step(u, r) })).filter((b) => b.to.some((x) => Math.abs(x - b.from) >= 1))
-      const { lanes, count } = barLanes(bars.map((b) => ({ from: [b.from], to: b.to })))
-      bars.forEach((b, i) => b.u.lanes.set(r, lanes[i]))
-      return { bars, lanes, count }
+      // those to step-parents below all others, so that these are the same with and without them
+      const kin = bars.filter((b) => !b.u.step), extra = bars.filter((b) => b.u.step)
+      const [k, e] = [kin, extra].map((some) => barLanes(some.map((b) => ({ from: [b.from], to: b.to }))))
+      const all = [...kin, ...extra], lanes = [...k.lanes, ...e.lanes.map((l) => l + k.count)]
+      all.forEach((b, i) => b.u.lanes.set(r, lanes[i]))
+      return { bars: all, lanes, count: k.count + e.count }
     }
     for (let guard = 0; ; guard++) {
       const { bars, lanes, count } = arrange()
@@ -587,6 +700,16 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
         for (const [j, b] of bars.entries()) {
           if (i === j || lanes[i] >= lanes[j] || !onTop(a.to, [b.from])) continue
           const aside = b.from + (b.to.some((x) => x > b.from) ? -APART : APART)
+          // the line of a step-parent makes room for the others, if it can
+          if (b.u.step && !a.u.step && b.u.row === r) {
+            const taken = below.get(b.u.parents[0])!.filter((o) => o !== b.u).map((o) => (isBar(o) ? o.ports[o.parents.indexOf(b.u.parents[0])] : o.ux))
+            const spot = [aside, 2 * b.from - aside].find((x) => [...taken, ...a.to].every((t) => Math.abs(t - x) >= APART))
+            if (spot !== undefined) {
+              b.u.ux = spot
+              moved = true
+              continue
+            }
+          }
           for (const c of a.u.children) if (row(c) === r + 1 && Math.abs(a.u.ends.get(c)! - b.from) < APART) {
             const others = above.get(c)!.filter((o) => o !== a.u).map((o) => o.ends.get(c)!)
             a.u.ends.set(c, [aside, 2 * b.from - aside].find((x) => others.every((o) => Math.abs(o - x) >= APART)) ?? aside)
@@ -594,7 +717,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
           if (a.u.pass.has(r + 1) && Math.abs(a.u.pass.get(r + 1)! - b.from) < APART) a.u.pass.set(r + 1, aside)
           moved = true
         }
-      if (!moved || guard > 3) return count
+      if (!moved || guard > 8) return count
     }
   })
 
@@ -602,7 +725,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   type Arc = { a: string; b: string; xa: number; xb: number; level: number }
   const arcs = new Map<object, Arc>()
   for (const e of [...couples, ...extras]) {
-    if (row(e.a) !== row(e.b) || adjacent(e.a, e.b) || inTrio.has(pairKey(e.a, e.b))) continue
+    if (row(e.a) !== row(e.b) || adjacent(e.a, e.b) || inRing.has(pairKey(e.a, e.b))) continue
     const [a, b] = xOf(e.a) < xOf(e.b) ? [e.a, e.b] : [e.b, e.a]
     arcs.set(e, { a, b, xa: xOf(a), xb: xOf(b), level: 0 })
   }
@@ -634,7 +757,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     rowYs.push(y)
     y += firstBar(r) + Math.max(0, childLanes[r] - 1) * LANE + lastBar(r + 1)
   }
-  const yOf = (id: string) => rowYs[row(id)] - (raised.has(id) ? lift[row(id)] : 0)
+  const yOf = (id: string) => rowYs[row(id)] + downOf(id)
   const barY = (u: U, r: number) => rowYs[r] + firstBar(r) + (u.lanes.get(r) ?? 0) * LANE
 
   // ------------------------------------------------ lines
@@ -643,7 +766,8 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   const styleOf = (k: CoupleKind): LineStyle => (k === 'current' ? 'solid' : k === 'past' ? 'dashed' : 'dotted')
   /** The arc's line, and where its note goes (below its middle). */
   const arcLine = ({ a, b, xa, xb, level }: Arc) => {
-    const ya = Math.min(yOf(a), yOf(b))
+    // above everyone between them
+    const ya = Math.min(...itemOf.get(a)!.members.concat(itemOf.get(b)!.members).filter((m) => xOf(m) >= xOf(a) && xOf(m) <= xOf(b)).map(yOf))
     const start = (x: number, id: string) => yOf(id) - Math.sqrt((R + 5) ** 2 - (x - xOf(id)) ** 2)
     const sa = start(xa, a), sb = start(xb, b)
     // a curve's middle is a quarter of the ends and three quarters of the handles
@@ -662,7 +786,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     // nothing to open where one isn't entered
     const pair: [string, string] = [a, b]
     const pairs = pair ? [pair] : []
-    if (inTrio.has(pairKey(a, b)) && c.kind === 'couple') continue
+    if (inRing.has(pairKey(a, b)) && c.kind === 'couple') continue
     if (row(a) !== row(b)) {
       if (!apart.has(pairKey(a, b))) apart.set(pairKey(a, b), c)
       continue
@@ -678,23 +802,39 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
       if (c.text) texts.push({ id, x: line.x, y: line.y, text: c.years ? `${c.text} · ${c.years}` : c.text, width: 140, title: c.title, pair })
     }
   }
-  for (const { ids: [a, up, b], key } of trios) {
-    const y = rowYs[row(a)], x = xOf(up)
-    const all = [pairKey(a, up), pairKey(up, b), pairKey(a, b)].map((k) => coupleSet.get(k)!)
+  /** lines that belong together (they may meet and part), by path */
+  const partOf = new Map<TreePath, string>()
+  for (const { ids: own, key, x: middle, y: offset, r } of rings) {
+    // the line to their children starts in the middle
+    const net = us.find((u) => u.viaCouple && circleKey(u.parents) === key)
+    const x = net?.ux ?? middle, y = rowYs[row(own[0])] + offset
+    const all = own.flatMap((a, i) => own.slice(i + 1).map((b) => coupleSet.get(pairKey(a, b))!))
     const same = (k: 'label' | 'years') => (all.every((c) => c[k] === all[0][k]) ? all[0][k] : '')
     const title = all.map((c) => c.title).join('\n')
-    // each line opens another one of the three connections
-    const lines: [string, Point, [string, string]][] = [[a, [xOf(a) + R + 6, y], [up, b]], [up, [x, yOf(up) + labelRoom(up)], [b, a]], [b, [xOf(b) - R - 6, y], [a, up]]]
-    for (const [p, from, others] of lines) paths.push({ id: `trio:${key}:${p}`, pts: [from, [x, y]], style: 'solid', kind: 'couple', title, pairs: others.map((o) => [p, o]), from: [p], to: others })
-    paths.push({ id: `trio:${key}`, pts: [[x, y]], dot: true, style: 'solid', kind: 'couple', pairs: [], from: [a], to: [up, b] })
-    // that they are together is plain to see; below the line, as the name of the third is above it
+    const tips: Point[] = net ? [[x, y + r]] : []
+    for (const [i, p] of own.entries()) {
+      const at: Point = [xOf(p), yOf(p)]
+      const from = leave(at, [x, y], labelRoom(p), Math.max(...[...label.get(p)!.name, label.get(p)!.years].map((t) => textWidth(t, NAME_FONT))))
+      const far = Math.hypot(from[0] - x, from[1] - y), k = Math.min(r, far) / far
+      tips.push([x + (from[0] - x) * k, y + (from[1] - y) * k])
+      // each line opens another one of the connections
+      const others = own.map((_, n) => own[(i + n) % own.length]).slice(1)
+      const ray: TreePath = { id: `ring:${key}:${p}`, pts: [from, [x, y, r]], style: 'solid', kind: 'couple', title, pairs: others.map((o) => [p, o]), from: [p], to: others }
+      partOf.set(ray, key)
+      paths.push(ray)
+    }
+    const angle = (p: Point) => Math.atan2(p[1] - y, p[0] - x)
+    paths.push({ id: `blob:${key}`, pts: [[x, y], ...tips.sort((a, b) => angle(a) - angle(b))], blob: true, style: 'solid', kind: 'couple', pairs: [], from: own, to: own })
+    // that they are together is plain to see
     const says = [same('label'), same('years')].filter((t) => t && t !== 'zusammen')
-    if (says.length) texts.push({ id: `trio:${key}`, x: (xOf(a) + R + 6 + x) / 2, y: y + 4 + 13 * says.length, text: says[0], sub: says[1], width: x - xOf(a) - R - 6, title, pair: [a, b] })
+    if (says.length) texts.push({ id: `ring:${key}`, x: x - 46, y: y - 10, text: says[0], sub: says[1], width: 66, title, pair: [own[0], own[1]] })
   }
   const assumed = new Set(parentEdges.filter((e) => e.assumed).map((e) => e.parent + '>' + e.child))
   for (const u of us) {
     const real = u.parents.filter((p) => !unknown.has(p))
-    let uy = rowYs[u.row]
+    const ring = ringOf.get(circleKey(u.parents))
+    let uy = u.viaCouple ? (ring ? rowYs[u.row] + ring.y : yOf(u.parents[0])) : rowYs[u.row]
+    const first = paths.length
     if (isBar(u)) {
       // several parents that aren't a couple side by side: a bar below their names
       uy += parentBar(u.row) + u.pLane * LANE
@@ -719,7 +859,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
         const [p] = u.parents
         const name = (id: string) => displayName(getThing(doc, id))
         const via = couples.filter((o) => o.kind === 'current' && (o.a === p || o.b === p)).map((o) => (o.a === p ? o.b : o.a)).find((o) => parentEdges.some((e) => e.parent === o && e.child === c))
-        paths.push({ id: `step:${p}>${c}`, pts, style: 'dashed', kind: 'other', title: `${name(p)} ist nicht als Elternteil von ${name(c)} eingetragen${via ? `, aber mit ${name(via)} zusammen` : ''}`, pairs: [[p, c]], from: [p], to: [c] })
+        paths.push({ id: `step:${p}>${c}`, step: true, pts, style: 'dashed', kind: 'other', title: `${name(p)} ist nicht als Elternteil von ${name(c)} eingetragen${via ? `, aber mit ${name(via)} zusammen` : ''}`, pairs: [[p, c]], from: [p], to: [c] })
         continue
       }
       const what = apart.get(pairKey(u.parents[0], c))
@@ -731,7 +871,9 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
       const wide = Math.abs(from[0] - to[0]) >= 70
       if (what) texts.push({ id, x: wide ? (from[0] + to[0]) / 2 : to[0] + 60, y: wide ? to[1] - 5 : to[1] + 18, text: what.years ? `${what.text} · ${what.years}` : what.text, width: 110, title: what.title, pair })
     }
+    for (const p of paths.slice(first)) partOf.set(p, u.viaCouple && ring ? ring.key : u.id)
   }
+  addHops(paths, (p) => partOf.get(p) ?? p.id)
 
   // ------------------------------------------------ people
   const nodes = new Map<string, TreeNode>()
@@ -761,27 +903,54 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   }
 }
 
-/** A line as an SVG path: corner points with round corners, or a curve. */
-export function pathData({ pts, arc }: Pick<TreePath, 'pts' | 'arc'>): string {
+/** How round corners are. */
+const CORNER = 12
+/** Half the width of the arc over another line, and its height. */
+const HOP = 17
+const HOP_HEIGHT = 7
+
+/** A straight piece, with its soft arcs over other lines. */
+function straight(a: Point, b: Point, hops: Hop[]): string {
+  let d = ''
+  const level = Math.abs(a[1] - b[1]) < 0.5
+  const axis: Axis = level ? 0 : 1, way = Math.sign(b[axis] - a[axis])
+  const at = (along: number, off: number) => (level ? `${along} ${a[1] - off}` : `${a[0] + off} ${along}`)
+  const own = hops.filter((h) => h.level === level && Math.abs(h.at - a[OTHER[axis]]) < 0.5 && Math.min(a[axis], b[axis]) < h.from && Math.max(a[axis], b[axis]) > h.to)
+  for (const h of own.sort((x, y) => (x.from - y.from) * way)) {
+    const [on, off] = way > 0 ? [h.from, h.to] : [h.to, h.from], w = h.half * way, H = HOP_HEIGHT
+    d += ` L ${at(on - w, 0)} C ${at(on - w * 0.5, 0)} ${at(on - w * 0.5, H)} ${at(on, H)}`
+    if (on !== off) d += ` L ${at(off, H)}`
+    d += ` C ${at(off + w * 0.5, H)} ${at(off + w * 0.5, 0)} ${at(off + w, 0)}`
+  }
+  return d + ` L ${b[0]} ${b[1]}`
+}
+
+/** A line as an SVG path: corner points with round corners, or a curve; or the shape in the middle of a ring. */
+export function pathData({ pts, arc, blob, hops = [] }: Pick<TreePath, 'pts' | 'arc' | 'blob' | 'hops'>): string {
   if (arc) {
     const [xa, ya, h, xb, yb] = arc
     return `M ${xa} ${ya} C ${xa} ${h} ${xb} ${h} ${xb} ${yb}`
   }
+  if (blob) {
+    const [[x, y], ...tips] = pts!
+    return `M ${tips[0][0]} ${tips[0][1]}` + tips.map((_, i) => tips[(i + 1) % tips.length]).map((t) => ` Q ${x} ${y} ${t[0]} ${t[1]}`).join('') + ' Z'
+  }
   const ps = (pts ?? []).filter((p, i, all) => !i || Math.abs(p[0] - all[i - 1][0]) + Math.abs(p[1] - all[i - 1][1]) > 0.5)
   if (!ps.length) return ''
-  // a dot: the round end of a line without length
-  if (ps.length === 1) return `M ${ps[0][0]} ${ps[0][1]} h 0.01`
   let d = `M ${ps[0][0]} ${ps[0][1]}`
+  let at = ps[0]
   for (let i = 1; i < ps.length; i++) {
-    const [x, y] = ps[i], next = ps[i + 1]
+    const [x, y, round = CORNER] = ps[i], next = ps[i + 1]
     if (!next) {
-      d += ` L ${x} ${y}`
+      d += straight(at, ps[i], hops)
       continue
     }
     const [px, py] = ps[i - 1]
     const before = Math.hypot(x - px, y - py), after = Math.hypot(next[0] - x, next[1] - y)
-    const r = Math.min(12, before / 2, after / 2)
-    d += ` L ${x + ((px - x) / before) * r} ${y + ((py - y) / before) * r} Q ${x} ${y} ${x + ((next[0] - x) / after) * r} ${y + ((next[1] - y) / after) * r}`
+    const r = Math.min(round, before / 2, after / 2)
+    d += straight(at, [x + ((px - x) / before) * r, y + ((py - y) / before) * r], hops)
+    at = [x + ((next[0] - x) / after) * r, y + ((next[1] - y) / after) * r]
+    d += ` Q ${x} ${y} ${at[0]} ${at[1]}`
   }
   return d
 }

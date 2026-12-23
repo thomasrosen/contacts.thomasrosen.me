@@ -60,12 +60,12 @@ function lineBetween(l: TreeLayout, a: string, b: string): TreePath | null {
     const at = l.nodes.get(p)!
     const [x, y] = down.pts[0]
     // from the middle between two partners: first along the line between them
-    // three together: along the own line to where all meet
-    const own = l.paths.find((x) => x.id.startsWith('trio:') && x.pts!.length === 2 && x.from[0] === p && x.pts![1].join() === down.pts![0].join())
+    // in a ring: along the own line to the middle
+    const own = down.from.length > 2 ? l.paths.find((x) => x.id.startsWith('ring:') && x.from[0] === p && x.pts![1][0] === down.pts![0][0] && x.pts![1][1] === down.pts![0][1]) : undefined
     const start: Point[] = port?.pts ?? own?.pts ?? (down.from.length > 1 && Math.abs(y - at.y) < 1 ? [[at.x + Math.sign(x - at.x) * (TREE.R + 6), y]] : [])
-    return { ...down, id, pts: [...start, ...down.pts], pairs: [] }
+    return { ...down, id, pts: [...start, ...down.pts], hops: [...(port?.hops ?? []), ...(down.hops ?? [])], pairs: [] }
   }
-  const [one, two] = [[a, b], [b, a]].map(([p, o]) => l.paths.find((x) => x.id.startsWith('trio:') && !x.dot && x.from[0] === p && x.to.includes(o)))
+  const [one, two] = [[a, b], [b, a]].map(([p, o]) => l.paths.find((x) => x.id.startsWith('ring:') && x.from[0] === p && x.to.includes(o)))
   if (one?.pts && two?.pts) return { ...one, id, pts: [...one.pts, two.pts[0]], pairs: [] }
   const beside = l.paths.find((x) => x.kind !== 'child' && ((x.from[0] === a && x.to[0] === b) || (x.from[0] === b && x.to[0] === a)))
   return beside ? { ...beside, id, pairs: [] } : null

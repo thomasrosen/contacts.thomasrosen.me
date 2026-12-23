@@ -11,7 +11,7 @@ import { nameList } from '@/model/relatives'
 
 export type Ink = 'ground' | 'text' | 'muted' | 'line' | 'white'
 export type Shape =
-  | { kind: 'path'; d: string; width: number; dash?: number[] }
+  | { kind: 'path'; d: string; width: number; dash?: number[]; fill?: boolean }
   | { kind: 'circle'; x: number; y: number; r: number }
   /** circle behind initials */
   | { kind: 'blank'; x: number; y: number; r: number }
@@ -45,7 +45,7 @@ export function sceneOf(doc: Y.Doc, l: TreeLayout): Scene {
   const parts: Part[] = []
 
   // lines, and what is written on them
-  const lines: Part = { role: 'decor', shapes: l.paths.map((p) => ({ kind: 'path', d: pathData(p), width: p.dot ? 10 : 2, dash: DASH[p.style] })) }
+  const lines: Part = { role: 'decor', shapes: l.paths.filter((p) => !p.step).map((p) => ({ kind: 'path', d: pathData(p), width: 2, dash: DASH[p.style], fill: p.blob })) }
   for (const t of l.texts) {
     const rows = [t.text, ...(t.sub ? [t.sub] : [])]
     rows.forEach((text, i) => lines.shapes.push({ kind: 'text', x: t.x, y: baseline(t.y - 13 * (rows.length - i), 13, 10), text: shorten(text, fontOf(400, 10), t.width), size: 10, weight: 400, ink: 'muted', align: 'middle' }))

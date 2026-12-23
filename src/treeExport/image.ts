@@ -35,6 +35,10 @@ export async function treeJpeg(scene: Scene, theme: 'light' | 'dark'): Promise<B
         ctx.lineWidth = s.width
         ctx.setLineDash(s.dash ?? [])
         ctx.stroke(new Path2D(s.d))
+        if (s.fill) {
+          ctx.fillStyle = ink.line
+          ctx.fill(new Path2D(s.d))
+        }
         ctx.setLineDash([])
       } else {
         ctx.beginPath()
