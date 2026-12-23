@@ -17,6 +17,7 @@ import { DrawingPicker } from './DrawingPicker'
 import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
+import { TreeExportMenu } from './TreeExportMenu'
 import { TreeAdd, type Adding } from './TreeAdd'
 import { treeFocus } from './treeFocus'
 import { placeOf, useTreeMotion } from './useTreeMotion'
@@ -303,6 +304,7 @@ export function FamilyTree() {
               </Button>
             </PopoverContent>
           </Popover>
+          {layout && <TreeExportMenu layout={layout} />}
         </div>
         {layout && (
           <div data-tree-ui className={controlColumn}>
