@@ -52,8 +52,10 @@ const dayKnown = (a: Approx) => a.later % 12 === 0 && a.earlier % 12 === 0
 /** The last and the next time a day comes round, seen from `today`, but none after `until` ("2023", "2023-10-04"). */
 function rounds(value: string, approx: Approx, until: string, today: string): { start: string; years?: number }[] {
   const { y, m, d } = parseDateParts(value)
-  if (!m || !d || !dayKnown(approx)) return []
-  const since = y && y !== NO_YEAR ? y : undefined, now = Number(today.slice(0, 4))
+  const since = y && y !== NO_YEAR ? y : undefined
+  // without a year there is no ≈ (it can't be seen or changed then)
+  if (!m || !d || (since && !dayKnown(approx))) return []
+  const now = Number(today.slice(0, 4))
   const from = `${now - 1}${today.slice(4)}`, to = `${now + 1}${today.slice(4)}`
   return [now - 1, now, now + 1]
     .map((year) => ({ start: dayIn(year, m, d), years: since && year - since }))

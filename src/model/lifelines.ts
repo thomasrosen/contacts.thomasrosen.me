@@ -42,8 +42,9 @@ function connection(doc: Y.Doc, l: Link): CalendarEvent | undefined {
     openStart: !start,
     end: end?.iso,
     endApprox: end?.approx,
-    ongoing: !end,
-    note: [[(linkEnded(l) && c.labelPast) || c.label, val(l.t, 'role')].filter(Boolean).join(', '), formatPeriod(start?.iso ?? '', end?.iso ?? '', approx)].filter(Boolean).join('\n'),
+    // an end without its year is one too
+    ongoing: !dateVal(l.t, 'end').trim(),
+    note: [[(linkEnded(l) && c.labelPast) || c.label, val(l.t, 'role')].filter(Boolean).join(', '), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), approx)].filter(Boolean).join('\n'),
   }
 }
 

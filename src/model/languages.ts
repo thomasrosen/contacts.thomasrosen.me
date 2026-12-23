@@ -276,7 +276,8 @@ export const START_APPROX_FIELD = 'startApprox'
 /** Newest first (undated at the end, in the order entered). */
 export function newestFirst<T>(list: T[], date: (x: T) => string): T[] {
   return list
-    .map((e, i) => ({ e, i, d: date(e) }))
+    // without a year it says nothing about the order
+    .map((e, i) => ({ e, i, d: date(e).startsWith('-') ? '' : date(e) }))
     .sort((a, b) => (a.d ? 0 : 1) - (b.d ? 0 : 1) || b.d.localeCompare(a.d) || a.i - b.i)
     .map((x) => x.e)
 }

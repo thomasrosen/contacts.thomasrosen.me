@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { addressText, hasParts, partsOf } from './address'
 import { addProp, createThing, DATE_LABELS, dateOf, displayName, getThing, isDeleted, kindOf, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setVal, softDeleteThing, val } from './ops'
-import { EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
+import { EXACT, formatApproxDate, isApprox, knownParts, MONTH_NAMES, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
 import { fold } from './text'
 
@@ -40,7 +40,8 @@ export const joinWhen = (date: string, time?: EventTime) => (time && /^\d{4}-\d{
 const parseWhen = (s: string): (PartialDate & { time?: EventTime }) | null => {
   const { date, time } = splitWhen(s)
   const { y, m, d } = parseDateParts(date)
-  return y ? { y, m, d, time } : null
+  // a day without its month doesn't narrow it down
+  return y ? { y, m, d: m && d, time } : null
 }
 
 /** Hours from an `approx` such as "+2h/-1h"; other units count as exact here. */
@@ -67,6 +68,12 @@ export function addDays(date: string, days: number) {
 export const daysBetween = (a: string, b: string) => {
   const x = dayNumber(a), y = dayNumber(b)
   return x === null || y === null ? null : y - x
+}
+
+/** Something of the date is known, but not its year. */
+const yearless = (s: string) => {
+  const p = knownParts(splitWhen(s).date)
+  return !!p && !p.y
 }
 
 /** First and last moment a stored date can mean (without what `approx` adds). */
@@ -111,8 +118,8 @@ function timeText(t: EventTime, approx: Approx, unit = '') {
 }
 
 function dateText(s: string, approx: string, withYear = true) {
-  const p = parseWhen(s)!
-  const text = formatApproxDate(p, p.time ? EXACT : parseApprox(approx))
+  const { date, time } = splitWhen(s), p = parseDateParts(date)
+  const text = formatApproxDate(p, time ? EXACT : parseApprox(approx))
   const day = weekday(p)
   return `${day ? `${day} ` : ''}${withYear ? text : text.replace(/ \d{4}$/, '')}`
 }
@@ -122,11 +129,15 @@ function dateText(s: string, approx: string, withYear = true) {
  * ("Fr. 18. Dez. 2026 · 22:00–5:00 Uhr"); over several days "Fr. 18. Dez. – So. 20. Dez. 2026".
  */
 export function whenText(e: Dated): string {
-  const s = parseWhen(e.start), n = parseWhen(e.end)
+  const parts = (iso: string) => {
+    const { date, time } = splitWhen(iso), p = knownParts(date)
+    return p && { ...p, time }
+  }
+  const s = parts(e.start), n = parts(e.end)
   if (!s && !n) return ''
   const one = (iso: string, approx: string, withYear = true) => {
-    const p = parseWhen(iso)!
-    return dateText(iso, approx, withYear) + (p.time ? `, ${timeText(p.time, parseHours(approx), ' Uhr')}` : '')
+    const { time } = splitWhen(iso)
+    return dateText(iso, approx, withYear) + (time ? `, ${timeText(time, parseHours(approx), ' Uhr')}` : '')
   }
   if (!s) return `bis ${one(e.end, e.endApprox)}`
   const days = n ? daysBetween(splitWhen(e.start).date, splitWhen(e.end).date) : null
@@ -210,8 +221,11 @@ export function eventPlace(t: YThing): string {
   return hasParts(parts) ? addressText('', parts).replace(/\s*\n\s*/g, ', ') : ''
 }
 
-/** Newest first, so what lies furthest ahead is on top; those without a date come last. */
-export const newestFirst = (a: Dated & { title: string }, b: Dated & { title: string }) => (startsAt(b) ?? 0) - (startsAt(a) ?? 0) || a.title.localeCompare(b.title, 'de')
+/** Newest first, so what lies furthest ahead is on top; those without a year come last, after them those without a date. */
+export const newestFirst = (a: Dated & { title: string }, b: Dated & { title: string }) => {
+  const at = (e: Dated) => startsAt(e) ?? (yearless(e.start || e.end) ? -1e15 : -1e16)
+  return at(b) - at(a) || a.title.localeCompare(b.title, 'de')
+}
 
 export const liveEvents = (doc: Y.Doc) => liveThings(doc, KIND.event).map(([id, t]) => eventOf(id, t))
 
@@ -223,8 +237,9 @@ export function eventsOnDay(doc: Y.Doc, date: string): EventInfo[] {
 
 /** The month an event stands under: "Dezember 2026", only "2015" when the month is not known. */
 export function monthOf(e: Dated) {
-  const { y, m } = parseDateParts(splitWhen(e.start || e.end).date)
-  return !y ? 'Ohne Datum' : m ? `${MONTH_NAMES[m - 1]} ${y}` : String(y)
+  // the same date it is sorted by
+  const { y, m } = parseDateParts(splitWhen(span(e.start) || !span(e.end) ? e.start || e.end : e.end).date)
+  return !y ? (yearless(e.start || e.end) ? 'Ohne Jahr' : 'Ohne Datum') : m ? `${MONTH_NAMES[m - 1]} ${y}` : String(y)
 }
 
 /** Whether every typed word appears in one of the texts; without words all do. */
@@ -322,7 +337,7 @@ export function partsByDay(parts: EventInfo[], main: EventInfo): PartsOfDay[] {
   for (const event of parts) {
     const { date, time } = splitWhen(event.start), end = parseWhen(event.end)
     if (!days.has(date)) {
-      const p = parseWhen(event.start)
+      const p = knownParts(date)
       days.set(date, { date, title: p ? dateText(event.start, event.startApprox, p.y !== year || !p.m) : 'Ohne Datum', parts: [] })
     }
     const apart = daysBetween(date, splitWhen(event.end).date)

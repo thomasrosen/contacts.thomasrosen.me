@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { APPROX_DAYS, APPROX_MONTHS, APPROX_YEARS, approxDays, approxOf, approxString, daysAsApprox, daysInMonth, EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, toIsoDate, type Approx, type DateParts } from '@/model/period'
 import { hoursString, parseHours, type EventTime } from '@/model/events'
@@ -134,9 +134,7 @@ export function TimeInput({ value, onChange, disabled }: { value?: EventTime; on
 
 /**
  * A date of which any part may be left out, plus (with onApprox) how approximate it is.
- * Stores "YYYY-MM-DD", "YYYY-MM", "YYYY", "--MM-DD" or "--MM" (see period.ts). Parts that can't be
- * stored like that yet (a day without a month; without a year when `needsYear`) wait in the field
- * until the missing part is there.
+ * Whatever is known is stored right away, no part needs another one (see toIsoDate in period.ts).
  */
 export function DateInput({
   value,
@@ -144,7 +142,6 @@ export function DateInput({
   approx,
   onApprox,
   approxUnsigned = 1,
-  needsYear,
   yearPlaceholder = 'JJJJ',
   autoFocus,
   className,
@@ -156,23 +153,15 @@ export function DateInput({
   onApprox?: (approx: string) => void
   /** direction of an approximation stored without a sign (older data: + for a start, − for an end) */
   approxUnsigned?: 1 | -1
-  /** a date only counts with a year (the start or end of a period) */
-  needsYear?: boolean
   yearPlaceholder?: string
   autoFocus?: boolean
   className?: string
 }) {
-  const stored = parseDateParts(value)
-  // parts that can't be stored yet; dropped as soon as the stored value changes
-  const [pending, setPending] = useState<{ base: string; parts: DateParts } | null>(null)
-  const parts = pending && pending.base === value ? pending.parts : stored
-  const waiting = pending && pending.base === value ? pending.parts : null
+  const parts = parseDateParts(value)
 
   const set = (next: DateParts) => {
     if (next.d && next.m) next = { ...next, d: Math.min(next.d, daysInMonth(next.m, next.y)) }
-    const iso = toIsoDate(next, needsYear)
-    if (iso === null) return setPending({ base: value, parts: next })
-    setPending(null)
+    const iso = toIsoDate(next)
     if (iso !== value) onChange(iso)
   }
   const setPart = (k: Part, v: number | undefined) => set({ ...parts, [k]: v })
@@ -201,7 +190,6 @@ export function DateInput({
         placeholder="MM"
         title={parts.m ? `${MONTH_NAMES[parts.m - 1]} (kann leer bleiben)` : 'Monat (kann leer bleiben)'}
         className="w-[calc(2ch+1rem)]"
-        attention={!!waiting && !waiting.m && !!waiting.d}
       />
     ),
     y: (
@@ -212,9 +200,8 @@ export function DateInput({
         parse={parseYear}
         onChange={(v) => setPart('y', v)}
         placeholder={yearPlaceholder}
-        title={needsYear ? 'Jahr' : 'Jahr (kann leer bleiben)'}
+        title="Jahr (kann leer bleiben)"
         className="w-[calc(4ch+1rem)]"
-        attention={!!waiting && needsYear && !waiting.y}
       />
     ),
   }

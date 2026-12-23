@@ -10,7 +10,7 @@ import type { FieldDef } from '@/model/fields'
 import { canonicalTag, dialectTag, knownName, languageLabel, LANGUAGES, LEVEL_FIELD, LEVELS, levelShort, newestFirst, START_APPROX_FIELD, START_FIELD, type LanguageOption } from '@/model/languages'
 import { addProp, propValue, removeProp, setProp } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
-import { formatApproxDate, parseApprox, parsePartialDate } from '@/model/period'
+import { formatApproxDate, knownParts, parseApprox } from '@/model/period'
 import { cn } from '@/lib/utils'
 import { DateInput } from './DateInput'
 import { FieldPeople } from './FieldPeople'
@@ -97,7 +97,7 @@ export function LevelPicker({ value, onChange }: { value: string; onChange: (key
 
 /** "B2 · seit 2019", "Muttersprache · seit ≈1985…1992"; with `language` in front when given. */
 export function LevelLine({ language, level, start, approx, className }: { language?: string; level: string; start: string; approx: string; className?: string }) {
-  const date = parsePartialDate(start)
+  const date = knownParts(start)
   const text = [language, level ? levelShort(level) : '', date ? `seit ${formatApproxDate(date, parseApprox(approx))}` : ''].filter(Boolean).join(' · ')
   return text ? <span className={className}>{text}</span> : null
 }

@@ -6,7 +6,9 @@
  * - neither  → no dates known
  * Missing parts count as the first (January, 1st) when calculating.
  *
- * Other dates (a birthday …) may also leave out the year: "--10-04" or "--10" (as in vCard).
+ * No part is needed: the year may be left out ("--10-04", "--10", "---04" as in vCard), and so may the
+ * month between a year and a day ("2023-XX-04" as in EDTF). Without a year a date can be shown and comes
+ * round every year, but nothing is counted from it.
  *
  * Any date can be approximate, stored next to it as `approx` in years, in months with an "m" or in
  * days with a "d" (none = exact): "+5" = the real date lies up to 5 years after the given one, "-5" =
@@ -66,27 +68,32 @@ export type PeriodApprox = { start?: Approx; end?: Approx }
 /** The known parts of a date; any of them may be missing. */
 export type DateParts = { y?: number; m?: number; d?: number }
 
-/** "2023-10-04", "2023-10", "2023", "--10-04", "--10" → its parts ({} when empty or unknown). */
+/** "2023-10-04", "2023-10", "2023", "2023-XX-04", "--10-04", "--10", "---04" → its parts ({} when empty or unknown). A day may come without a month. */
 export function parseDateParts(s: string | undefined): DateParts {
   const t = (s ?? '').trim()
   const full = /^(\d{4})(?:-?(\d{2})(?:-?(\d{2}))?)?$/.exec(t) ?? /^(\d{4})-(\d{2})-(\d{2})/.exec(t)
   const noYear = /^--(\d{2})(?:-?(\d{2}))?$/.exec(t)
+  const noMonth = /^(?:(\d{4})-XX|--)-(\d{2})$/.exec(t)
   const ok = (m?: number, d?: number) => ({ m: m && m >= 1 && m <= 12 ? m : undefined, d: m && m >= 1 && m <= 12 && d && d >= 1 && d <= 31 ? d : undefined })
   if (full) return { y: Number(full[1]), ...ok(full[2] ? Number(full[2]) : undefined, full[3] ? Number(full[3]) : undefined) }
+  if (noMonth) return { y: noMonth[1] ? Number(noMonth[1]) : undefined, d: Number(noMonth[2]) >= 1 && Number(noMonth[2]) <= 31 ? Number(noMonth[2]) : undefined }
   if (noYear) return ok(Number(noYear[1]), noYear[2] ? Number(noYear[2]) : undefined)
   return {}
 }
 
-/**
- * The stored form of date parts, or null when they can't be stored like this (a day without a
- * month; anything without a year when `needsYear`). No part at all → ''.
- */
-export function toIsoDate(p: DateParts, needsYear = false): string | null {
+/** The parts of a stored date, or null when none is known. */
+export function knownParts(s: string | undefined): DateParts | null {
+  const p = parseDateParts(s)
+  return p.y || p.m || p.d ? p : parsePartialDate(s)
+}
+
+/** The stored form of date parts, whichever are known. No part at all → ''. */
+export function toIsoDate({ y, m, d }: DateParts): string {
   const pad = (n: number) => String(n).padStart(2, '0')
-  if (!p.y && !p.m && !p.d) return ''
-  if (p.d && !p.m) return null
-  if (!p.y) return needsYear ? null : `--${pad(p.m!)}${p.d ? `-${pad(p.d)}` : ''}`
-  return String(p.y).padStart(4, '0') + (p.m ? `-${pad(p.m)}` + (p.d ? `-${pad(p.d)}` : '') : '')
+  if (!y && !m && !d) return ''
+  const year = y ? String(y).padStart(4, '0') : '-'
+  if (!m) return d ? `${year}-${y ? 'XX-' : '-'}${pad(d)}` : year
+  return `${year}-${pad(m)}${d ? `-${pad(d)}` : ''}`
 }
 
 /** Days of a month (with a leap year when the year is unknown, so the 29th of February is allowed). */
@@ -111,9 +118,10 @@ export function toIsoPartial(p: PartialDate | null): string {
 const MONTHS = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.']
 export const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
 
-export function formatPartialDate(p: PartialDate) {
-  if (!p.m) return String(p.y)
-  return `${p.d ? `${p.d}. ` : ''}${MONTHS[p.m - 1]} ${p.y}`
+/** "26. Juli 2026", "Juli 2026", "2026", "26. Juli", "Juli"; a day without its month: "26.?.2026", "26.?." */
+export function formatPartialDate(p: DateParts, months = MONTHS) {
+  if (p.d && !p.m) return `${p.d}.?.${p.y ?? ''}`
+  return [p.d && `${p.d}.`, p.m && months[p.m - 1], p.y].filter(Boolean).join(' ')
 }
 
 const monthIndex = (p: PartialDate) => p.y * 12 + ((p.m ?? 1) - 1)
@@ -155,9 +163,11 @@ export const shift = (p: PartialDate, months: number): PartialDate => {
  * A date that may be approximate: "2010", "2010…2015" when it lies up to 5 years after it (+5),
  * "2001…2026" when up to 25 years before (−25), "2005…2012" for +2/−5, "März…Sept. 2015" for months,
  * "20. … 23. Dez. 2026" for days.
- * The span can be kept within `[min, max]` (months, see monthIndex).
+ * The span can be kept within `[min, max]` (months, see monthIndex). Without a year there is none.
  */
-export function formatApproxDate(p: PartialDate, approx: Approx = EXACT, min = -Infinity, max = Infinity) {
+export function formatApproxDate(parts: DateParts, approx: Approx = EXACT, min = -Infinity, max = Infinity) {
+  if (!parts.y) return formatPartialDate(parts)
+  const p: PartialDate = { ...parts, y: parts.y }
   const a = approxOf(approx, p)
   /** one edge of the span: the year for whole years, else month and year; null = the date itself */
   const edge = (months: number): PartialDate | null => {
@@ -182,15 +192,17 @@ export function formatApproxDate(p: PartialDate, approx: Approx = EXACT, min = -
 /**
  * "Juni 2026 – heute · 6 Monate", "2020 – 2022 · 2 Jahre", "bis Sept. 2025", or '' when unknown.
  * Approximate dates show their span ("2001…2026"); the length then is the longest it can be
- * ("bis zu …").
+ * ("bis zu …"). Without the year of one of them there is no length: "26. Juli – heute".
  */
 export function formatPeriod(startIso: string, endIso: string, approx: PeriodApprox = {}) {
+  const from = knownParts(startIso), to = knownParts(endIso)
+  if (!from && !to) return ''
   const start = parsePartialDate(startIso), end = parsePartialDate(endIso)
-  if (!start && !end) return ''
   const as = start && approx.start ? approxOf(approx.start, start) : EXACT, ae = end && approx.end ? approxOf(approx.end, end) : EXACT
-  const range = start
-    ? `${formatApproxDate(start, as, -Infinity, end ? lastMonth(shift(end, ae.later)) : monthIndex(nowPartial()))} – ${end ? formatApproxDate(end, ae, monthIndex(shift(start, -as.earlier))) : 'heute'}`
-    : `bis ${formatApproxDate(end!, ae)}`
+  const range = from
+    ? `${formatApproxDate(from, as, -Infinity, end ? lastMonth(shift(end, ae.later)) : to ? Infinity : monthIndex(nowPartial()))} – ${to ? formatApproxDate(to, ae, start ? monthIndex(shift(start, -as.earlier)) : -Infinity) : 'heute'}`
+    : `bis ${formatApproxDate(to!, ae)}`
+  if ((from && !start) || (to && !end)) return range
   // longest possible: from the earliest start to the latest end
   const months = durationMonths(start && shift(start, -as.earlier), end && shift(end, ae.later))
   if (months === null) return range
@@ -200,19 +212,21 @@ export function formatPeriod(startIso: string, endIso: string, approx: PeriodApp
 
 /**
  * Sort key, newest first: ongoing entries first, then by end, then by start.
- * Entries without any date come last (key -Infinity).
+ * Entries without any date come last (key -Infinity). An end without its year counts as right
+ * after the start.
  */
 export function periodSortKey(startIso: string, endIso: string): [number, number] {
   const start = parsePartialDate(startIso), end = parsePartialDate(endIso)
-  if (!start && !end) return [-Infinity, -Infinity]
-  const e = end ? monthIndex(end) : Infinity
-  return [e, start ? monthIndex(start) : -Infinity]
+  if (!knownParts(startIso) && !knownParts(endIso)) return [-Infinity, -Infinity]
+  const s = start ? monthIndex(start) : -Infinity
+  return [end ? monthIndex(end) : knownParts(endIso) ? s : Infinity, s]
 }
 
 export const comparePeriods = (a: [number, number], b: [number, number]) => b[0] - a[0] || b[1] - a[1] || 0
 
-/** Total time covered by several periods (earliest start to latest end), e.g. for one organisation. */
+/** Total time covered by several periods (earliest start to latest end), e.g. for one organisation; '' when a year is missing. */
 export function totalSpan(periods: { start: string; end: string }[]) {
+  if (periods.some((p) => [p.start, p.end].some((s) => knownParts(s) && !parsePartialDate(s)))) return ''
   const starts = periods.map((p) => parsePartialDate(p.start)).filter((p): p is PartialDate => !!p)
   if (!starts.length) return ''
   const first = starts.reduce((a, b) => (monthIndex(b) < monthIndex(a) ? b : a))
