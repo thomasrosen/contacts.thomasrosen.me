@@ -17,7 +17,7 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  *   adr    its address (parts as on a person). The value is its name, if it has one ("Alte Post",
  *          "Liegewiese"); a place without an address may have only that
  *   geo    "50.73743,7.09820" (latitude, longitude): the exact spot. Without it the spot comes
- *          from the address
+ *          from the address. `rough`: "1" when it is only about there (imported, see placeQueue.ts)
  *   note   as on a person
  *
  * An address (`adr` on a person, an organisation, an event) belongs to the place in the same house
@@ -237,7 +237,7 @@ export function deletePersonLabel(doc: Y.Doc, user: string, l: PersonLabel) {
 // ---------------------------------------------------------------- places
 
 export type LngLat = [number, number]
-export type PlaceInfo = { id: string; t: YThing; /** '' without one */ name: string; parts: AddressParts; /** the exact spot, if somebody set it */ geo?: LngLat }
+export type PlaceInfo = { id: string; t: YThing; /** '' without one */ name: string; parts: AddressParts; /** the exact spot, if somebody set it */ geo?: LngLat; /** that spot is only a rough one */ rough?: boolean }
 
 /** "50.73743, 7.09820" (as Google Maps copies it) → [longitude, latitude] */
 export function parseGeo(s: string): LngLat | undefined {
@@ -251,7 +251,7 @@ export const formatGeo = ([lng, lat]: LngLat) => `${lat.toFixed(5)},${lng.toFixe
 
 export const placeInfo = (doc: Y.Doc, id: string, t = getThing(doc, id)!): PlaceInfo => {
   const adr = propsOf(t, 'adr')[0]?.[1]
-  return { id, t, name: adr ? propValue(adr).trim() : '', parts: partsOf(adr), geo: parseGeo(val(t, 'geo')) }
+  return { id, t, name: adr ? propValue(adr).trim() : '', parts: partsOf(adr), geo: parseGeo(val(t, 'geo')), rough: propsOf(t, 'geo')[0]?.[1].get('rough') === '1' }
 }
 
 const PLACE_KEYS = ['adr', 'geo']
@@ -372,14 +372,59 @@ export const addressesByOrg = (doc: Y.Doc) =>
     return out
   })
 
-export type NewPlace = { name?: string; parts?: AddressParts; geo?: LngLat }
+export type NewPlace = { name?: string; parts?: AddressParts; geo?: LngLat; rough?: boolean }
 
 export function createPlace(doc: Y.Doc, user: string, p: NewPlace) {
   const name = p.name?.trim() ?? ''
   return createThing(doc, user, KIND.place, [
     ...(name || (p.parts && hasParts(p.parts)) ? [{ key: 'adr', value: name, extra: { ...p.parts } as Record<string, string> }] : []),
-    ...(p.geo ? [{ key: 'geo', value: formatGeo(p.geo) }] : []),
+    ...(p.geo ? [{ key: 'geo', value: formatGeo(p.geo), extra: (p.rough ? { rough: '1' } : {}) as Record<string, string> }] : []),
   ])
+}
+
+/** Somebody (or OpenStreetMap) knows the spot now, so it is no longer a rough one. '' takes it away. */
+export function setSpot(doc: Y.Doc, user: string, t: YThing, geo: string) {
+  doc.transact(() => {
+    setVal(doc, user, t, 'geo', geo)
+    const prop = propsOf(t, 'geo')[0]
+    if (prop?.[1].get('rough')) setProp(doc, user, t, prop[0], 'rough', '')
+  })
+}
+
+/** What an address at this spot says besides its label: the parts, and the place, made now when only that can hold the spot. */
+export function addressAtSpot(doc: Y.Doc, user: string, { parts = {}, geo, rough }: NewPlace): Record<string, string> {
+  const own = parts as Record<string, string>
+  const there = placesAt(doc, parts)[0]
+  if (there && geo && !rough && (!there.geo || there.rough)) setSpot(doc, user, there.t, formatGeo(geo))
+  const place = there?.id ?? (geo ? createPlace(doc, user, { parts, geo, rough }) : '')
+  return { ...own, ...(place ? { place } : {}) }
+}
+
+/**
+ * A place with a rough spot was found: the exact spot, and the address if it had none. The
+ * organisations there get the address too. A house that is a place already takes them in.
+ */
+export function settlePlace(doc: Y.Doc, user: string, id: string, { geo, parts = {} }: NewPlace) {
+  const t = getThing(doc, id)
+  if (!t || !geo) return
+  const linked = addressesAt(doc, { id, parts: {} })
+  const there = placesAt(doc, parts).find((p) => p.id !== id)
+  doc.transact(() => {
+    if (there) {
+      if (!there.geo || there.rough) setSpot(doc, user, there.t, formatGeo(geo))
+      for (const e of linked) setProp(doc, user, e.t, e.propId, 'place', there.id)
+      softDeleteThing(doc, user, id)
+    } else {
+      setSpot(doc, user, t, formatGeo(geo))
+      if (hasParts(parts) && !hasParts(placeInfo(doc, id, t).parts)) {
+        const adr = propsOf(t, 'adr')[0]
+        if (!adr) addProp(doc, user, t, 'adr', { extra: { ...parts } as Record<string, string> })
+        else for (const [k, v] of Object.entries(parts)) if (v) setProp(doc, user, t, adr[0], k, v)
+      }
+    }
+    // people only keep the link (see isPlaceLink)
+    for (const e of linked) if (kindOf(e.t) === KIND.org && !hasParts(partsOf(e.prop))) for (const [k, v] of Object.entries(parts)) if (v) setProp(doc, user, e.t, e.propId, k, v)
+  })
 }
 
 // ---------------------------------------------------------------- somebody's own list

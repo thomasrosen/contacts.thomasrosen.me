@@ -6,6 +6,7 @@ import * as Y from 'yjs'
 import { applyEvent, createFromICS, eventData, matchGuestEmails, readICS, standIn, toICS, type EventData, type Extras, type Mails, type ReadEvent, type Viewer } from '../src/model/caldav'
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../src/model/carddav'
 import { geo } from './geo'
+import { placeLink } from './placeLink'
 import { appleProfile, PROFILES } from './profiles'
 import { snapchatPhoto } from './snapchat'
 import { runMigrations } from '../src/model/migrations'
@@ -900,6 +901,9 @@ export default {
 
     // address suggestions from OpenStreetMap (cached and throttled, see geo.ts)
     if (url.pathname.startsWith('/api/geo/')) return authorized(request, env) ? geo(request, ctx) : new Response('Unauthorized', { status: 401 })
+
+    // what a link shared from Google Maps or Apple Maps is about (see placeLink.ts)
+    if (url.pathname === '/api/place-link') return authorized(request, env) ? placeLink(request) : new Response('Unauthorized', { status: 401 })
 
     // public Snapchat profile picture (no CORS on Snapchat's CDN, see snapchat.ts)
     if (url.pathname === '/api/snapchat-photo') return authorized(request, env) ? snapchatPhoto(url) : new Response('Unauthorized', { status: 401 })

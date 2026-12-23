@@ -68,6 +68,8 @@ const PLACE_PARAMS = ['q', 'street', 'city', 'county', 'state', 'country', 'post
 /**
  * /api/geo/search?q=…&layer=street&layer=house  ·  /api/geo/lookup?osm=W123
  * /api/geo/place?city=…&country=…&polygon_threshold=0.001  (Nominatim with outline)
+ * /api/geo/find?q=…&viewbox=7,50.8,7.2,50.7  (Nominatim: a place by name in that box, or by its address)
+ * /api/geo/reverse?lat=…&lon=…  (Nominatim: the address at a spot)
  * /api/geo/overpass?data=…  (map data around a place; `fresh=1` skips the cache)
  */
 export async function geo(request: Request, ctx: ExecutionContext): Promise<Response> {
@@ -111,6 +113,24 @@ export async function geo(request: Request, ctx: ExecutionContext): Promise<Resp
     target.searchParams.set('format', 'jsonv2')
     target.searchParams.set('limit', '3')
     target.searchParams.set('polygon_geojson', '1')
+    target.searchParams.set('accept-language', 'de')
+    name = 'nominatim'
+  } else if (url.pathname === '/api/geo/find' || url.pathname === '/api/geo/reverse') {
+    const find = url.pathname === '/api/geo/find'
+    target = new URL(`https://nominatim.openstreetmap.org/${find ? 'search' : 'reverse'}`)
+    cacheKey = new URL(`https://geo-cache.invalid/${find ? 'find' : 'reverse'}`)
+    for (const k of find ? ['q', 'viewbox'] : ['lat', 'lon']) {
+      const v = (url.searchParams.get(k) ?? '').trim().slice(0, 300)
+      if (!v) continue
+      target.searchParams.set(k, v)
+      cacheKey.searchParams.set(k, v.toLowerCase())
+    }
+    if (!cacheKey.searchParams.has(find ? 'q' : 'lat')) return json({ error: 'bad query' }, 400)
+    if (find && cacheKey.searchParams.has('viewbox')) target.searchParams.set('bounded', '1')
+    if (find) target.searchParams.set('limit', '5')
+    if (find) target.searchParams.set('namedetails', '1')
+    target.searchParams.set('format', 'jsonv2')
+    target.searchParams.set('addressdetails', '1')
     target.searchParams.set('accept-language', 'de')
     name = 'nominatim'
   } else if (url.pathname === '/api/geo/overpass') {

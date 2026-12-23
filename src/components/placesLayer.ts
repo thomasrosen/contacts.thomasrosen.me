@@ -4,14 +4,14 @@ import type { LngLat } from '@/model/geoData'
 import { COLORS, DARK_COLORS, FONT } from './mapStyle'
 
 /** Organisations at one spot as the big map draws them, by their icons. `beside`: people are on the same spot, so it goes above them. */
-export type PlaceSpotFeature = { key: string; at: LngLat; /** the first ones, side by side */ emojis: string[]; name: string; selected: boolean; past: boolean; beside: boolean }
+export type PlaceSpotFeature = { key: string; at: LngLat; /** the first ones, side by side */ emojis: string[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean; beside: boolean }
 
 const LAYER = 'place-spots'
 const SIZE = 30
 const PIN = '📍'
 
 /** One or more emojis on a white (dark mode: grey) disc, as a picture for the map. */
-function disc(emojis: string[], dark: boolean) {
+function disc(emojis: string[], dark: boolean, rough: boolean) {
   const ratio = 3, r = SIZE / 2, pad = 4, full = SIZE + 2 * pad, step = SIZE * 0.72
   const width = full + step * (emojis.length - 1)
   const c = document.createElement('canvas')
@@ -19,14 +19,25 @@ function disc(emojis: string[], dark: boolean) {
   c.height = full * ratio
   const x = c.getContext('2d')!
   x.scale(ratio, ratio)
-  x.shadowColor = 'rgba(0,0,0,.35)'
-  x.shadowBlur = 3 * ratio
-  x.shadowOffsetY = ratio
-  x.fillStyle = dark ? '#48484a' : '#fff'
+  if (!rough) {
+    x.shadowColor = 'rgba(0,0,0,.35)'
+    x.shadowBlur = 3 * ratio
+    x.shadowOffsetY = ratio
+  }
+  x.fillStyle = rough ? (dark ? 'rgba(72,72,74,.6)' : 'rgba(255,255,255,.6)') : dark ? '#48484a' : '#fff'
   x.beginPath()
   x.roundRect(pad, pad, width - 2 * pad, SIZE, r)
   x.fill()
   x.shadowColor = 'transparent'
+  if (rough) {
+    // a dashed edge: somewhere around here
+    x.strokeStyle = dark ? '#aeaeb2' : '#8e8e93'
+    x.lineWidth = 1.5
+    x.setLineDash([3.5, 3])
+    x.stroke()
+    x.setLineDash([])
+    x.globalAlpha = 0.75
+  }
   x.font = `${SIZE * 0.56}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`
   x.textAlign = 'center'
   x.textBaseline = 'alphabetic'
@@ -73,10 +84,10 @@ export function placesLayer(map: MLMap, onOpen: (key: string) => void) {
     },
     paint: { 'text-color': colors().text, 'text-halo-color': colors().halo, 'text-halo-width': 1.5, 'icon-opacity': ['case', ['all', ['get', 'past'], ['!', ['get', 'selected']]], 0.55, 1] },
   })
-  const icon = (emojis: string[], dark: boolean) => {
-    const name = `place:${dark ? 'd' : 'l'}:${emojis.join('|')}`
+  const icon = (emojis: string[], dark: boolean, rough: boolean) => {
+    const name = `place:${dark ? 'd' : 'l'}${rough ? '~' : ''}:${emojis.join('|')}`
     if (!map.hasImage(name)) {
-      const { data, ratio } = disc(emojis, dark)
+      const { data, ratio } = disc(emojis, dark, rough)
       map.addImage(name, data, { pixelRatio: ratio })
     }
     return name
@@ -93,7 +104,7 @@ export function placesLayer(map: MLMap, onOpen: (key: string) => void) {
     const dark = isDark()
     ;(map.getSource(LAYER) as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: shown.map(({ at, emojis, ...p }) => ({ type: 'Feature', properties: { ...p, n: Math.max(1, emojis.length), icon: icon(emojis.length ? emojis : [PIN], dark) }, geometry: { type: 'Point', coordinates: at } })),
+      features: shown.map(({ at, emojis, ...p }) => ({ type: 'Feature', properties: { ...p, n: Math.max(1, emojis.length), icon: icon(emojis.length ? emojis : [PIN], dark, p.rough) }, geometry: { type: 'Point', coordinates: at } })),
     })
   }
   const offDark = onDarkChange(() => {

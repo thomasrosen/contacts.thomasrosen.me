@@ -10,8 +10,8 @@ import { spotTarget, type LngLat } from '@/model/geoData'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
 import { MAP_SERVICES, placeQuery } from '@/model/mapLinks'
-import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, setVal, softDeleteThing, whoName } from '@/model/ops'
-import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgEmoji, parseGeo, partsText, labelChoices, placeInfo, placesAt, type AddressEntry, type PlaceInfo } from '@/model/places'
+import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName } from '@/model/ops'
+import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgEmoji, parseGeo, partsText, labelChoices, placeInfo, placesAt, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
 import { useUi } from '@/state/ui'
@@ -32,7 +32,7 @@ const SpotMap = lazy(() => import('./SpotMap'))
 const ADDRESS: FieldDef = { key: 'adr', label: 'Adresse', input: 'text', labels: [], ownLabelsOnly: true, optionalLabel: true, placeholder: 'Straße, PLZ Ort' }
 
 /** A place: a house, or a spot somebody set. Without an id nobody has set anything about it yet; `set` makes it a thing then. */
-type Spot = Pick<PlaceInfo, 'parts' | 'geo' | 'name'> & { id?: string }
+type Spot = Pick<PlaceInfo, 'parts' | 'geo' | 'name' | 'rough'> & { id?: string }
 type SetGeo = (geo: string) => void
 
 /** The map of the place; its pin can be moved to the exact spot. */
@@ -105,6 +105,14 @@ function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo:
           </div>
         )}
       </div>
+      {place.rough && !moving && (
+        <div className="mt-2 flex items-center gap-2">
+          <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">Standort ungefähr</p>
+          <Button size="sm" variant="ghost" onClick={() => place.geo && onGeo(formatGeo(place.geo))}>
+            Stimmt so
+          </Button>
+        </div>
+      )}
       {moving && (
         <div className="mt-2 flex items-center gap-2">
           <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">Punkt ziehen oder auf die Stelle tippen.</p>
@@ -199,7 +207,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
   const place: Spot = info ?? { name: '', parts: bare }
   /** the thing of this place, made now if there is none */
   const thing = () => t ?? getThing(doc, createPlace(doc, user, { parts: place.parts }))!
-  const setGeo: SetGeo = (geo) => doc.transact(() => setVal(doc, user, thing(), 'geo', geo))
+  const setGeo: SetGeo = (geo) => doc.transact(() => setSpot(doc, user, thing(), geo))
   const deleted = !!t?.get('deletedAt')
   const adr = propsOf(t, 'adr')[0]
   const of = (kind: string) => here.filter((v) => kindOf(v.t) === kind)

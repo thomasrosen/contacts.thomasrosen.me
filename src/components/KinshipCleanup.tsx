@@ -157,7 +157,7 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
           <p className="px-1 text-xs text-muted-foreground">Verbindungen, die nur „verwandt“ sagen (Art: Verwandt), genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.</p>
           {missing.length > 0 && (
             <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">
-              Noch keine Kategorie hat als „Art der Kategorie“ {missing.join(', ')} eingestellt. Das geht unter Einstellungen → Kategorien verwalten.
+              Noch keine Kategorie hat als „Art der Kategorie“ {missing.join(', ')} eingestellt. Das geht unter Einstellungen → Kategorien.
             </p>
           )}
           <section className="grid gap-2">

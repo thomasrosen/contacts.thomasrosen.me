@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
 import { addressFormat, countryName, hasParts, partsOf } from './address'
-import { categoryOf, dirFor, linkLabel, displayName, isDeleted, kindOf, linksOf, profileOfProp, propsOf, propValue, sortByPeriod, val } from './ops'
+import { categoryOf, dirFor, linkLabel, displayName, isDeleted, isPlaceLink, kindOf, linksOf, profileOfProp, propsOf, propValue, sortByPeriod, val } from './ops'
 
 // ------------------------------------------------------------------ labels → vCard TYPE
 
@@ -49,6 +49,7 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
     const label = prop.get('label') as string | undefined
     const value = propValue(prop).trim()
     if (key === 'adr') {
+      if (isPlaceLink(prop.doc, prop)) continue
       const parts = partsOf(prop)
       if (hasParts(parts)) {
         const fmt = addressFormat(parts.country)

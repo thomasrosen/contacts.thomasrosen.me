@@ -3,14 +3,14 @@ import { hasParts, partsOf } from './address'
 import { geoEntry } from './geoCache'
 import { PLACE_FACETS, spotTarget, targetOf, targetsOf, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
 import { hasPlace } from './geoFetch'
-import { addressTypeOf, displayName, endedBy, getThing, kindOf, liveThings, propsOf, val } from './ops'
-import { categoriesOf, orgEmoji, parseGeo, placeTitle, whereIs, type PlaceInfo } from './places'
+import { addressTypeOf, displayName, endedBy, getThing, isPlaceLink, kindOf, liveThings, propsOf, val } from './ops'
+import { categoriesOf, linkedPlace, orgEmoji, parseGeo, placeTitle, whereIs, type PlaceInfo } from './places'
 import { KIND, type YThing } from './schema'
 
 /** A spot on the map with the people (and organisations) whose addresses are there. `place`: set by somebody, else `target` is what it shows. */
 export type MapPlace = { key: string; at: LngLat; name: string; place?: string; target?: GeoTarget; ids: string[] }
 /** An organisation with an icon, exactly where it is. */
-export type OrgSpot = { id: string; at: LngLat; emoji: string; name: string; past: boolean }
+export type OrgSpot = { id: string; at: LngLat; emoji: string; name: string; /** only roughly there */ rough: boolean; past: boolean }
 
 /** The most exact place of an address that the map knows (house, street, area, town, country). */
 export function placeOf(parts: ReturnType<typeof partsOf>): { target: GeoTarget; entry: GeoEntry } | null {
@@ -31,7 +31,7 @@ export function placeSpot(p: Pick<PlaceInfo, 'geo' | 'parts'>): { center?: LngLa
   return { kind: 'house', target: PLACE_FACETS.map((f) => targetOf(f, p.parts)).find((t) => !!t) ?? null }
 }
 
-/** A place with a spot of its own needs no map of its address (many are imported at once). */
+/** A place with a spot of its own needs no map of its address, nor does an address linked to one (many are imported at once). */
 const hasOwnSpot = (t: YThing) => kindOf(t) === KIND.place && !!parseGeo(val(t, 'geo'))
 
 /**
@@ -47,7 +47,8 @@ export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
     const t = getThing(doc, id), org = kindOf(t) === KIND.org
     const categories = org ? categoriesOf(doc, t) : [], emoji = org ? orgEmoji(t) : ''
     for (const [, prop] of propsOf(t, 'adr')) {
-      if (addressTypeOf(doc, prop.get('label')) === 'wish') continue
+      // hundreds of places somebody was at would bury the map under one face: the organisation is there itself
+      if (addressTypeOf(doc, prop.get('label')) === 'wish' || (!org && prop.get('org') && isPlaceLink(doc, prop))) continue
       const { parts, place, geo } = whereIs(doc, prop)
       const known = geo ? null : placeOf(parts)
       if (!geo && !known) {
@@ -56,7 +57,7 @@ export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
       }
       const at = geo ?? known!.entry.center
       if (emoji && (geo || known!.entry.kind === 'house')) {
-        spots.push({ id, at, emoji, name: displayName(t), past: endedBy(String(prop.get('end') ?? '')) || categories.every((c) => c.past) })
+        spots.push({ id, at, emoji, name: displayName(t), rough: !!geo && !!place?.rough, past: endedBy(String(prop.get('end') ?? '')) || categories.every((c) => c.past) })
         continue
       }
       const key = geo ? `place:${place!.id}` : known!.entry.key
@@ -73,6 +74,7 @@ export function missingPlaces(doc: Y.Doc): GeoTarget[] {
   const out = new Map<string, GeoTarget>()
   for (const [, t] of liveThings(doc).filter(([, t]) => !hasOwnSpot(t)))
     for (const [, prop] of propsOf(t, 'adr')) {
+      if (linkedPlace(doc, prop)?.geo) continue
       const parts = partsOf(prop)
       if (!hasParts(parts)) continue
       for (const target of targetsOf(parts)) if (!out.has(target.key) && !hasPlace(target)) out.set(target.key, target)
@@ -87,6 +89,7 @@ export function addressPlaceKeys(doc: Y.Doc) {
   const keys = new Map<string, GeoTarget>()
   for (const [, t] of liveThings(doc).filter(([, t]) => !hasOwnSpot(t)))
     for (const [, prop] of propsOf(t, 'adr')) {
+      if (linkedPlace(doc, prop)?.geo) continue
       const parts = partsOf(prop)
       if (hasParts(parts)) for (const target of targetsOf(parts)) keys.set(target.key, target)
     }

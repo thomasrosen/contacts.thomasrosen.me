@@ -11,6 +11,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { filteredIds } from '@/model/filter'
 import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
+import { stopPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
 import { peoplePlaces, placeOf, placeSpot, type MapPlace } from '@/model/geoPeople'
 import { categoriesOf, createPlace, orgEmoji, placeInfo, placesAt, placeTitle, whereIs } from '@/model/places'
 import { currentPhoto, displayName, getThing, initials, kindOf, propsOf } from '@/model/ops'
@@ -157,10 +158,11 @@ export default function WorldMap() {
         name: shown.length > 2 ? `${shown[0].name} +${shown.length - 1}` : shown.map((o) => o.name).join(', '),
         selected: list.some((o) => chosen.includes(o.id)) || (!!at && cell(at, 5) === key),
         past: !now.length,
+        rough: list.every((o) => o.rough),
         beside: people.has(cell(list[0].at, 4)),
       }
     })
-    if (open && at && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: '', at, emojis: [], name: placeTitle(open), selected: true, past: false, beside: false })
+    if (open && at && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: '', at, emojis: [], name: placeTitle(open), selected: true, past: false, rough: !!open.rough, beside: false })
     return { spots, idsAt: new Map([...groups].map(([key, list]) => [key, [...new Set(list.map((o) => o.id))]])) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version, geoVersion, openPlace, openThings, places, orgSpots])
@@ -176,6 +178,7 @@ export default function WorldMap() {
   const layerRef = useRef<ReturnType<typeof placesLayer> | null>(null)
   // adding one: the next tap on the map says where
   const [placing, setPlacing] = useState(false)
+  const search = usePlaceQueue()
   useEffect(() => onPlacing(() => setPlacing(true)), [])
   const placingRef = useRef(false)
   placingRef.current = placing
@@ -411,6 +414,13 @@ export default function WorldMap() {
         ) : progress.total > 0 ? (
           <span className={cn('flex items-center gap-2', floatPill)}>
             <Loader2 className="size-4 animate-spin" /> Karte wird geladen … {progress.done}/{progress.total}
+          </span>
+        ) : search.total > 0 ? (
+          <span className={cn('flex items-center gap-2 tabular-nums', floatPill)} title="Sucht die genauen Standorte der importierten Orte, solange die App offen ist">
+            <Loader2 className="size-4 animate-spin" /> Orte werden gesucht … {search.done}/{search.total}
+            <button title="Suche beenden" aria-label="Suche beenden" onClick={stopPlaceQueue}>
+              <X className="size-4" />
+            </button>
           </span>
         ) : (
           unplaced > 0 && (

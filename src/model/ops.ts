@@ -1,5 +1,5 @@
 import * as Y from 'yjs'
-import { addressLines, addressPeriod, approxKey, countryName, extraOf, linesToText, partsOf } from './address'
+import { addressLines, addressPeriod, approxKey, countryName, extraOf, hasParts, linesToText, partsOf } from './address'
 import { mutedOf } from './colors'
 import { comparePeriods, formatApproxDate, parseApprox, parsePartialDate, periodSortKey, type PeriodApprox } from './period'
 import { looksLikeUrl, parseTemplate, readProfile, readUrl } from './profileTemplate'
@@ -405,6 +405,12 @@ export function addressTypeOf(doc: Y.Doc | null | undefined, label: unknown): Ad
 }
 /** They are or were only there for a while, or not yet: says nothing about where they live. */
 export const isPassing = (type: AddressType) => type === 'visit' || type === 'wish'
+
+/**
+ * Only a link to a place or an organisation they visited or would like to go to, without an address: hundreds of them
+ * come with an import. Address books outside (iPhone, vCard) do not get them, a name says nothing there.
+ */
+export const isPlaceLink = (doc: Y.Doc | null | undefined, p: YProp) => !!(p.get('place') || p.get('org')) && !hasParts(partsOf(p)) && isPassing(addressTypeOf(doc, p.get('label')))
 
 /** From when to when somebody had an address; a visit without an end is over, not still going on. */
 export function adrPeriod(doc: Y.Doc, p: YProp) {

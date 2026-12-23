@@ -1,5 +1,5 @@
 import { Menu } from '@base-ui/react/menu'
-import { Check, ExternalLink, MapPin, MessageSquare, Pencil, Plus } from 'lucide-react'
+import { Check, ExternalLink, Loader2, MapPin, MessageSquare, Pencil, Plus } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
 import { Button } from '@/components/ui/button'
@@ -28,9 +28,12 @@ import {
 import { bookHits } from '@/model/addressSearch'
 import type { FieldDef } from '@/model/fields'
 import { partsAround, placeDetails, searchPlaces, type PlaceHit } from '@/model/geocode'
-import { addressTypeOf, adrPeriod, displayName, getThing, kindOf, propValue, removeProp, setProp } from '@/model/ops'
-import { categoriesOf, formatGeo, linkedPlace, linkTo, linkToOrg, orgOf, personLabels, placeInfo, placeTitle } from '@/model/places'
-import { addressQuery, MAP_SERVICES, placeQuery, type MapQuery } from '@/model/mapLinks'
+import { addProp, addressTypeOf, adrPeriod, displayName, getThing, kindOf, propsOf, propValue, removeProp, setProp, setVal, val } from '@/model/ops'
+import { readShared } from '@/model/placeFind'
+import { mapLinkIn } from '@/model/placeLinks'
+import { addShared, mapLabel } from '@/model/placesImport'
+import { addressAtSpot, categoriesOf, formatGeo, linkedPlace, linkTo, linkToOrg, orgOf, personLabels, placeInfo, placeTitle, setSpot } from '@/model/places'
+import { addressQuery, MAP_SERVICES, orgQuery, placeQuery, type MapQuery } from '@/model/mapLinks'
 import { useGeoVersion } from '@/model/geoCache'
 import { PLACE_FACETS, targetOf } from '@/model/geoData'
 import { placeOf } from '@/model/geoPeople'
@@ -213,7 +216,7 @@ function PlaceField({
         }}
       >
         <div className="group/ff relative">
-          <AutocompleteInput className={cn(fieldBox, filled && 'pt-3.5')} autoFocus={autoFocus} aria-label={label} />
+          <AutocompleteInput data-place-field className={cn(fieldBox, filled && 'pt-3.5')} autoFocus={autoFocus} aria-label={label} />
           <span
             className={cn(
               'pointer-events-none absolute left-2.5 max-w-[calc(100%-2.5rem)] truncate transition-all',
@@ -336,6 +339,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const [shown, setShown] = useState<AdrPartKey[]>([])
   const [focusField, setFocusField] = useState<AdrPartKey | null>(null)
   const latestPick = useRef(0)
+  const [linkState, setLinkState] = useState<'' | 'loading' | string>('')
   const focus = useFieldFocus(propId)
   const compact = useCompact()
   const set = (field: string, v: string) => setProp(doc, user, thing, propId, field, v)
@@ -394,10 +398,11 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     }
     const iconClass = 'shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground'
     const named = !!text.trim() && !(hasParts(parts) && sameText(text, lines))
-    const query = linked && !hasParts(parts) ? placeQuery(linked) : isPlace ? placeQuery(placeInfo(doc, thingId, thing)) : addressQuery(named ? text : '', parts)
     const orgThing = getThing(doc, org)
+    const meant = orgThing ?? (kindOf(thing) === KIND.org ? thing : undefined)
+    const query = orgQuery(meant, displayName(meant), linked && !hasParts(parts) ? placeQuery(linked) : isPlace ? placeQuery(placeInfo(doc, thingId, thing)) : addressQuery(named ? text : '', parts))
     // only a spot: its name, else where it is
-    const spot = linked && !hasParts(parts) && (linked.name || hasParts(linked.parts) ? placeTitle(linked) : linked.geo ? formatGeo(linked.geo).replace(',', ', ') : placeTitle(linked))
+    const spot = linked && !hasParts(parts) && (linked.rough && !linked.name && !hasParts(linked.parts) ? 'Standort ungefähr' : linked.name || hasParts(linked.parts) ? placeTitle(linked) : linked.geo ? formatGeo(linked.geo).replace(',', ', ') : placeTitle(linked))
     const address = (asButtons: boolean) => (
       <>
         {named && !orgThing && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
@@ -540,21 +545,24 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   // most houses have no name: only on request
   const nameHidden = isPlace && hasParts(parts) && !text.trim() && !nameShown
 
+  /** Says what an organisation or a place says; `parts`: also instead of the address that was there. */
+  const linkWith = (link: Record<string, string>, parts: boolean) =>
+    doc.transact(() => {
+      if (parts) for (const k of ADR_PART_KEYS) if (get(k) && !link[k]) set(k, '')
+      for (const k of ['place', 'org']) if (get(k) && !link[k]) set(k, '')
+      for (const [k, v] of Object.entries(link)) set(k, v)
+      // nobody lives in a café: they were there
+      const visit = link.org && addressTypeOf(doc, label) === 'home' && personLabels(doc).find((l) => l.type === 'visit')
+      if (visit) set('label', visit.label)
+    })
+
   /** Fill in the empty fields around a picked suggestion; nothing already filled in is overwritten. */
   const pick = (field: AdrPartKey | 'name', hit: PlaceHit) => {
     const n = ++latestPick.current
     const at = getThing(doc, hit.thing)
     if (at) {
       // from the book: linked to it, with the address it has now
-      const link = kindOf(at) === KIND.org ? linkToOrg(doc, hit.thing!) : linkTo(placeInfo(doc, hit.thing!, at))
-      return doc.transact(() => {
-        if (hasParts(hit.parts)) for (const k of ADR_PART_KEYS) if (get(k) && !link[k]) set(k, '')
-        for (const k of ['place', 'org']) if (get(k) && !link[k]) set(k, '')
-        for (const [k, v] of Object.entries(link)) set(k, v)
-        // nobody lives in a café: they were there
-        const visit = link.org && addressTypeOf(doc, label) === 'home' && personLabels(doc).find((l) => l.type === 'visit')
-        if (visit) set('label', visit.label)
-      })
+      return linkWith(kindOf(at) === KIND.org ? linkToOrg(doc, hit.thing!) : linkTo(placeInfo(doc, hit.thing!, at)), hasParts(hit.parts))
     }
     if (field === 'name') for (const k of ['place', 'org']) if (get(k)) set(k, '')
     if (field === 'name') {
@@ -569,6 +577,30 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       void placeDetails(hit, accessKey).then((p) => {
         if (n === latestPick.current) apply(p)
       })
+  }
+
+  /** a link from Google Maps or Apple Karten in any field: the whole address from it, and the organisation when it has a name */
+  const pasteLink = async (pasted: string) => {
+    const n = ++latestPick.current
+    setLinkState('loading')
+    const p = await readShared(pasted, accessKey, true).catch(() => undefined)
+    if (n !== latestPick.current) return
+    if (p === undefined) return setLinkState(navigator.onLine ? 'Der Link ließ sich nicht lesen.' : 'Das geht nur online.')
+    if (p?.list) return setLinkState('Das ist eine Liste. Listen kommen über Einstellungen → Importieren.')
+    if (!p || !(p.name || p.parts || p.geo)) return setLinkState('In diesem Link steckt kein Ort.')
+    setLinkState('')
+    doc.transact(() => {
+      if (isPlace) {
+        linkWith({ ...(p.parts as Record<string, string>), value: text.trim() || (p.name ?? '') }, !!p.parts)
+        if (p.geo) setSpot(doc, user, thing, formatGeo(p.geo))
+      } else if (kindOf(thing) === KIND.org) {
+        // the link is this organisation, or at least where it is
+        if (p.parts || !hasParts(parts)) linkWith({ ...addressAtSpot(doc, user, { parts: p.parts, geo: p.geo ?? p.near, rough: !p.geo }), value: text }, true)
+        if (p.name && !val(thing, 'name').trim()) setVal(doc, user, thing, 'name', p.name)
+        if (p.name && p.url && !propsOf(thing, 'url').some(([, u]) => propValue(u) === p.url)) addProp(doc, user, thing, 'url', { value: p.url, label: mapLabel(p.url) })
+      } else if (p.name) linkWith(linkToOrg(doc, addShared(doc, user, p)), true)
+      else linkWith({ ...(p.parts ? (p.parts as Record<string, string>) : addressAtSpot(doc, user, p)), value: '' }, true)
+    })
   }
 
   const place = (field: AdrPartKey, className?: string, context?: string): ReactNode => (
@@ -591,7 +623,17 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const postal = [place('postalCode', 'w-28 shrink-0'), place('locality', 'flex-1', get('region'))]
 
   return (
-    <div className="group relative grid gap-1.5 px-3 py-2" {...focus}>
+    <div
+      className="group relative grid gap-1.5 px-3 py-2"
+      {...focus}
+      onPasteCapture={(e) => {
+        const text = e.clipboardData.getData('text')
+        if (!(e.target as HTMLElement).closest('[data-place-field]') || !mapLinkIn(text)) return
+        e.preventDefault()
+        e.stopPropagation()
+        void pasteLink(text)
+      }}
+    >
       <FieldPeople field={propId} className="pointer-events-none absolute top-0 right-3 flex gap-0.5" />
       <div className="flex items-start gap-2">
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
@@ -606,13 +648,24 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         <PlaceField
           field="name"
           label="Name"
-          hint={isPlace ? 'Name, z. B. Liegewiese' : 'Name, z. B. Gasthaus Nolden'}
+          hint={isPlace ? 'Name, z. B. Liegewiese' : 'Name oder Karten-Link'}
           value={text}
           onChange={rename}
           onPick={(h) => pick('name', h)}
           things={isPlace ? undefined : kindOf(thing) === KIND.org ? PLACES : ORGS_AND_PLACES}
           autoFocus={(autoFocus && !hasParts(parts)) || (isPlace && nameShown)}
         />
+      )}
+      {linkState && (
+        <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground" role="status">
+          {linkState === 'loading' ? (
+            <>
+              <Loader2 className="size-3 animate-spin" /> Link wird gelesen …
+            </>
+          ) : (
+            linkState
+          )}
+        </p>
       )}
       <div className="flex gap-1.5">{numberFirst ? [...street].reverse() : street}</div>
       <div className="flex gap-1.5">{zipFirst ? postal : [...postal].reverse()}</div>

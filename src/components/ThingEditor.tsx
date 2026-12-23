@@ -1,4 +1,4 @@
-import { ChevronRight, Download, History, Link2, Star, Trash2, TreeDeciduous, Undo2, Upload } from 'lucide-react'
+import { ChevronDown, ChevronRight, Download, History, Link2, Star, Trash2, TreeDeciduous, Undo2, Upload } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
@@ -29,6 +29,7 @@ import {
   displayName,
   endKindOf,
   getThing,
+  isPlaceLink,
   kindOf,
   linkEnded,
   linkOf,
@@ -56,6 +57,8 @@ import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
 import { AddressRow } from './AddressRow'
+import { EmojiTile } from './PlaceParts'
+import { labelKey, personLabels } from '@/model/places'
 import { LinkSummary } from './LinkSummary'
 import { LanguageGroups } from './LanguageRow'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
@@ -119,6 +122,33 @@ function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout
   return <Group>{rows}</Group>
 }
 
+/** More places with the same label than this are one row until it is opened. */
+const FOLD_FROM = 5
+const PAGE = 30
+function FoldedPlaces({ label, props, id, thing, def }: { label: string; props: [string, YProp][]; id: string; thing: YThing; def: FieldDef }) {
+  const { doc } = useApp()
+  const [shown, setShown] = useState(0)
+  const emoji = personLabels(doc).find((l) => l.key === labelKey(label))?.emoji ?? ''
+  return (
+    <>
+      <button className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50" aria-expanded={shown > 0} onClick={() => setShown(shown ? 0 : PAGE)}>
+        <EmojiTile emoji={emoji} size={28} />
+        <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{props.length.toLocaleString('de')} Orte</span>
+        <ChevronDown className={cn('size-4 text-muted-foreground transition', shown > 0 && 'rotate-180')} />
+      </button>
+      {props.slice(0, shown).map(([pid, p]) => (
+        <AddressRow key={pid} thingId={id} thing={thing} def={def} propId={pid} prop={p} removable />
+      ))}
+      {shown > 0 && shown < props.length && (
+        <button className="w-full px-3 py-2.5 text-center text-sm text-primary hover:bg-muted/50" onClick={() => setShown(shown + PAGE)}>
+          Mehr anzeigen
+        </button>
+      )}
+    </>
+  )
+}
+
 export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
   const { doc, user } = useApp()
   let props = propsOf(thing, def.key)
@@ -130,9 +160,17 @@ export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: st
   }
   if (!props.length && !always) return null
   const fixed = CAPTIONED(def) ? def.label : undefined
+  // places they visited or would like to go to can be hundreds: folded up, by label
+  const folded = new Map<string, [string, YProp][]>()
+  if (def.key === 'adr') {
+    for (const e of props) if (e[0] !== lastAdded && isPlaceLink(doc, e[1])) folded.set(String(e[1].get('label')).trim(), [...(folded.get(String(e[1].get('label')).trim()) ?? []), e])
+    for (const [label, list] of folded) if (list.length <= FOLD_FROM) folded.delete(label)
+    const inside = new Set([...folded.values()].flatMap((l) => l.map(([pid]) => pid)))
+    props = props.filter(([pid]) => !inside.has(pid))
+  }
   return (
     <Group>
-      {!props.length && <PropRow key={`${def.key}-0`} thing={thing} def={def} fixedLabel={fixed} removable={false} defaultLabel={firstLabel(doc, def)} />}
+      {!props.length && !folded.size && <PropRow key={`${def.key}-0`} thing={thing} def={def} fixedLabel={fixed} removable={false} defaultLabel={firstLabel(doc, def)} />}
       {def.key === 'lang' && <LanguageGroups thingId={id} thing={thing} def={def} props={props} lastAdded={lastAdded} />}
       {def.key !== 'lang' &&
         props.map(([pid, p], i) =>
@@ -142,8 +180,11 @@ export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: st
             <PropRow key={i === 0 ? `${def.key}-0` : pid} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
           ),
         )}
+      {[...folded].map(([label, list]) => (
+        <FoldedPlaces key={label} label={label} props={list} id={id} thing={thing} def={def} />
+      ))}
       {/* every filled group carries its own plus row at its end */}
-      {props.length > 0 && !PERSON_LEGACY_KEYS.includes(def.key) && (
+      {(props.length > 0 || folded.size > 0) && !PERSON_LEGACY_KEYS.includes(def.key) && (
         <AddRow label={def.label} ariaLabel={`${def.label} hinzufügen`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
       )}
     </Group>

@@ -1,7 +1,11 @@
 import {
   AtSign,
   Baby,
+  Briefcase,
+  CalendarPlus,
   MapPinned,
+  MapPinPlus,
+  UserPlus,
   BookUser,
   CalendarDays,
   CloudDownload,
@@ -42,11 +46,15 @@ import { KinshipCleanupDialog } from './KinshipCleanup'
 import { OrgCleanupDialog } from './OrgCleanup'
 import { cn } from '@/lib/utils'
 import { onlinePeople, type PresenceState } from '@/hooks/useY'
-import { getThing, resolveWho, whoName } from '@/model/ops'
+import { createThing, getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
+import { createEvent } from '@/model/events'
+import { KIND } from '@/model/schema'
 import { hasPendingPhotos } from '@/model/photos'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
+import { PlaceAddDialog } from './PlaceAdd'
+import { PlacesImportDialog } from './PlacesImport'
 import { VCardImportDialog } from './VCardImport'
 import { fmtTime } from './Fields'
 import { AppleSyncDialog, type AppleSync } from './AppleSync'
@@ -132,19 +140,28 @@ export function SyncDetails({ presence }: { presence: PresenceState[] }) {
 
 /** Round button with your own picture, top left of the header: settings, import/export, sign out. */
 export function UserMenu({ onMessage, className }: { onMessage: (m: string) => void; className?: string }) {
-  const { doc, user, selection, select, accessKey, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser } = useApp()
+  const { doc, user, selection, select, accessKey, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser, setView } = useApp()
   const myId = resolveWho(doc, user)
   const me = getThing(doc, myId)
   const myName = whoName(doc, user)
+  const mySub = me && personSubInfo(doc, myId, me)
+  const showMe = () => select({ kind: 'things', ids: [myId] })
   const vcfRef = useRef<HTMLInputElement>(null)
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
+  const [placeOpen, setPlaceOpen] = useState(false)
+  const [placesOpen, setPlacesOpen] = useState(false)
   const [mapsOpen, setMapsOpen] = useState(false)
   const [appleSync, setAppleSync] = useState<AppleSync | null>(null)
   const [kinOpen, setKinOpen] = useState(false)
   const [orgCleanupOpen, setOrgCleanupOpen] = useState(false)
   const [reset, setReset] = useState<ResetMode | null>(null)
   const [importReq, setImportReq] = useState<ImportRequest | null>(null)
+  const addThing = (kind: string) => {
+    // a filtered list would not show it
+    setView('all')
+    select({ kind: 'things', ids: [createThing(doc, user, kind)] })
+  }
   const selectedIds = selection.kind === 'things' ? selection.ids : []
 
   return (
@@ -153,105 +170,147 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
         <DropdownMenuTrigger className={cn('flex shrink-0 items-center justify-center rounded-full', className)} title={`${myName} · Einstellungen`}>
           <ThingAvatar thing={me} size={40} />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-64">
-          <DropdownMenuGroup>
-            {me ? (
-              // tap your own name to open your profile card
-              <DropdownMenuItem className="block text-muted-foreground" title="Eigenes Profil öffnen" onClick={() => select({ kind: 'things', ids: [myId] })}>
-                Angemeldet als <span className="font-medium text-foreground underline-offset-2 hover:underline">{myName}</span>
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuLabel className="font-normal text-muted-foreground">
-                Angemeldet als <span className="font-medium text-foreground">{myName}</span>
-              </DropdownMenuLabel>
-            )}
-          </DropdownMenuGroup>
+        <DropdownMenuContent align="start" className="w-72">
+          <DropdownMenuItem className="gap-3 py-2" title="Eigenes Profil öffnen" disabled={!me} onClick={showMe}>
+            <ThingAvatar thing={me} size={44} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{myName}</span>
+              {mySub && <span className="block truncate text-xs text-muted-foreground">{mySub}</span>}
+            </span>
+          </DropdownMenuItem>
+          {me && (
+            <DropdownMenuItem onClick={showMe}>
+              <IdCard /> Person anschauen
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={switchUser}>
             <UserRound /> Person wechseln
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Auf iPhone und Mac</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => setAppleSync('contacts')}>
-              <BookUser />
-              <span>
-                Kontakte hinzufügen…
-                <span className="block text-xs text-muted-foreground">in Apples Kontakte-App</span>
-              </span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setAppleSync('calendar')}>
-              <CalendarDays />
-              <span>
-                Termine hinzufügen…
-                <span className="block text-xs text-muted-foreground">in Apples Kalender-App</span>
-              </span>
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={openCategories}>
-            <Tags /> Kategorien verwalten…
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => openPlaceCategories()}>
-            <MapPinned /> Ortskategorien verwalten…
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={openRoles}>
-            <IdCard /> Rollen verwalten…
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={openGenerations}>
-            <Baby /> Generationen verwalten…
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={openSocialServices}>
-            <AtSign /> Vorlagen für Online-Profile…
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setKinOpen(true)}>
-            <Network /> Verwandtschaft aufräumen…
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setOrgCleanupOpen(true)}>
-            <Building2 /> Organisationen aufräumen…
-          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Tags /> Kategorien
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-64">
+              <DropdownMenuItem onClick={openCategories}>
+                <Tags /> Kategorien
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openPlaceCategories()}>
+                <MapPinned /> Ortskategorien
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={openRoles}>
+                <Briefcase /> Rollen
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={openGenerations}>
+                <Baby /> Generationen
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={openSocialServices}>
+                <AtSign /> Vorlagen für Online-Profile
+              </DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <Upload /> Importieren
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-60">
-              <DropdownMenuItem onClick={() => vcfRef.current?.click()}>
-                <Users /> vCard-Datei (.vcf)…
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => yjsRef.current?.click()}>
-                <FileUp /> Backup-Datei (.yjs)…
-              </DropdownMenuItem>
+            <DropdownMenuSubContent className="w-64">
+              {/* for what belongs to nobody yet; everything else is added where it is connected */}
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Hinzufügen</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => addThing(KIND.person)}>
+                  <UserPlus /> Person
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => addThing(KIND.org)}>
+                  <Building2 /> Organisation
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => select({ kind: 'event', id: createEvent(doc, user) })}>
+                  <CalendarPlus /> Termin
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPlaceOpen(true)}>
+                  <MapPinPlus /> Ort…
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Aus einer Datei</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => vcfRef.current?.click()}>
+                  <Users /> vCard (.vcf)…
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPlacesOpen(true)}>
+                  <MapPinned /> Orte aus Google Maps…
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => yjsRef.current?.click()}>
+                  <FileUp /> Backup (.yjs)…
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Laden</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => setMapsOpen(true)}>
+                  <MapIcon /> Karten für alle Adressen…
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setReset('reload')}>
+                  <CloudDownload /> Daten neu vom Server…
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <Download /> Exportieren
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-60">
-              <DropdownMenuItem onClick={() => downloadVcf(doc)}>
-                <Users /> Alle als vCard
-              </DropdownMenuItem>
-              {selectedIds.length > 0 && (
-                <DropdownMenuItem onClick={() => downloadVcf(doc, selectedIds)}>
-                  <Users /> Auswahl als vCard ({selectedIds.length})
+            <DropdownMenuSubContent className="w-64">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Auf iPhone und Mac</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => setAppleSync('contacts')}>
+                  <BookUser />
+                  <span>
+                    Kontakte abonnieren…
+                    <span className="block text-xs text-muted-foreground">in Apples Kontakte-App</span>
+                  </span>
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={() => downloadJson(doc)}>
-                <FileJson /> JSON (lesbar)
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => downloadYjs(doc)}>
-                <Download /> Komplett-Backup (.yjs)
+                <DropdownMenuItem onClick={() => setAppleSync('calendar')}>
+                  <CalendarDays />
+                  <span>
+                    Termine abonnieren…
+                    <span className="block text-xs text-muted-foreground">in Apples Kalender-App</span>
+                  </span>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Als Datei</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => downloadVcf(doc)}>
+                  <Users /> Alle als vCard
+                </DropdownMenuItem>
+                {selectedIds.length > 0 && (
+                  <DropdownMenuItem onClick={() => downloadVcf(doc, selectedIds)}>
+                    <Users /> Auswahl als vCard ({selectedIds.length})
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => downloadJson(doc)}>
+                  <FileJson /> JSON (lesbar)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => downloadYjs(doc)}>
+                  <Download /> Komplett-Backup (.yjs)
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setServerOpen(true)}>
+                <Database /> Server-Backups & Speicher…
               </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
-          <DropdownMenuItem onClick={() => setMapsOpen(true)}>
-            <MapIcon /> Karten für alle Adressen laden…
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setServerOpen(true)}>
-            <Database /> Server-Backups & Speicher…
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setReset('reload')}>
-            <CloudDownload /> Daten neu vom Server laden…
-          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Aufräumen</DropdownMenuLabel>
+            <DropdownMenuItem onClick={() => setKinOpen(true)}>
+              <Network /> Verwandtschaften
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setOrgCleanupOpen(true)}>
+              <Building2 /> Organisationen
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={() => setReset('logout')}>
             <LogOut /> Abmelden
@@ -287,6 +346,8 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
         }}
       />
       {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={onMessage} />}
+      {placeOpen && <PlaceAddDialog onClose={() => setPlaceOpen(false)} />}
+      {placesOpen && <PlacesImportDialog onClose={() => setPlacesOpen(false)} onDone={onMessage} />}
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
       <OrgCleanupDialog open={orgCleanupOpen} onOpenChange={setOrgCleanupOpen} />
