@@ -1,11 +1,12 @@
 import { addressLines, areaParts, facetLabel, hasParts, linesToText, type AddressParts, type AdrFacet } from './address'
 import { PLACE_FACETS, targetOf, type GeoKind } from './geoData'
 import { placeOf } from './geoPeople'
-import { val } from './ops'
+import { propsOf, propValue, val } from './ops'
+import { googleCid } from './placeLinks'
 import type { PlaceInfo } from './places'
 
 /** A place to look up in a map service: as text and, if the app knows it exactly, as a spot. */
-export type MapQuery = { text: string; spot?: { lat: number; lon: number; zoom: number } }
+export type MapQuery = { text: string; spot?: { lat: number; lon: number; zoom: number }; /** its own page there, if known */ google?: string; apple?: string }
 
 const ZOOM: Record<GeoKind, number> = { house: 19, street: 17, area: 14, city: 12, region: 8, country: 5 }
 
@@ -35,10 +36,13 @@ export function addressQuery(name: string, parts: AddressParts): MapQuery | null
 
 /** A place: its name with the address, or only its position when it has none. */
 export function placeQuery(p: PlaceInfo): MapQuery | null {
-  const spot = p.geo ? { lat: p.geo[1], lon: p.geo[0], zoom: ZOOM.house } : spotOf(p.parts)
+  const links = propsOf(p.t, 'url').map(([, prop]) => propValue(prop))
+  const pages = { google: links.find((l) => !!googleCid(l)), apple: links.find((l) => /^https:\/\/maps\.apple\.com\/place\?place-id=/.test(l)) }
+  const geo = p.rough ? undefined : p.geo
+  const spot = geo ? { lat: geo[1], lon: geo[0], zoom: ZOOM.house } : spotOf(p.parts)
   const name = val(p.t, 'name').trim()
-  if (hasParts(p.parts)) return { text: [name, linesToText(addressLines(p.parts))].filter(Boolean).join(', '), spot }
-  return p.geo ? { text: `${p.geo[1]},${p.geo[0]}`, spot } : name ? { text: name } : null
+  if (hasParts(p.parts)) return { text: [name, linesToText(addressLines(p.parts))].filter(Boolean).join(', '), spot, ...pages }
+  return geo ? { text: `${geo[1]},${geo[0]}`, spot, ...pages } : name || pages.google || pages.apple ? { text: name, ...pages } : null
 }
 
 /** A part of an address: a street, a part of town, a town … */
@@ -46,8 +50,8 @@ export const facetQuery = (facet: AdrFacet, parts: AddressParts): MapQuery => ({
 
 /** The first one opens on a plain click. */
 export const MAP_SERVICES: { name: string; href: (q: MapQuery) => string }[] = [
-  { name: 'Google Maps', href: ({ text }) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}` },
-  { name: 'Apple Karten', href: ({ text }) => `https://maps.apple.com/?q=${encodeURIComponent(text)}` },
+  { name: 'Google Maps', href: ({ text, google }) => google ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}` },
+  { name: 'Apple Karten', href: ({ text, apple }) => apple ?? `https://maps.apple.com/?q=${encodeURIComponent(text)}` },
   {
     name: 'OpenStreetMap',
     // its search is less forgiving than the others, a known spot always works

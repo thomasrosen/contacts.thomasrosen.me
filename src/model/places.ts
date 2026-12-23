@@ -13,7 +13,8 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  *   name           what is there
  *   adr            its address (parts as on a person, value empty), if it has one
  *   geo            "50.73743,7.09820" (latitude, longitude): the exact spot. Without it the spot
- *                  comes from the address; with it a place needs no address
+ *                  comes from the address; with it a place needs no address. `rough` ("1") on it:
+ *                  only roughly there (from the Google Maps import, see placeLinks.ts)
  *   placeCategory  one entry per category: the category's id, with start/end (and startApprox/
  *                  endApprox) like an address, so a club can become a sauna
  *   url, note      as on a person
@@ -170,7 +171,7 @@ export function deletePersonLabel(doc: Y.Doc, user: string, l: PersonLabel) {
 
 export type LngLat = [number, number]
 export type PlaceCategoryEntry = PlaceCategory & { propId: string; prop: YProp; start: string; end: string; /** no longer */ past: boolean }
-export type PlaceInfo = { id: string; t: YThing; name: string; parts: AddressParts; /** the exact spot, if somebody set it */ geo?: LngLat; categories: PlaceCategoryEntry[] }
+export type PlaceInfo = { id: string; t: YThing; name: string; parts: AddressParts; /** the exact spot, if somebody set it */ geo?: LngLat; /** that spot is only a rough one */ rough: boolean; categories: PlaceCategoryEntry[] }
 
 /** "50.73743, 7.09820" (as Google Maps copies it) → [longitude, latitude] */
 export function parseGeo(s: string): LngLat | undefined {
@@ -206,6 +207,7 @@ export const placeInfo = (doc: Y.Doc, id: string, t: YThing): PlaceInfo => ({
   name: displayName(t),
   parts: partsOf(propsOf(t, 'adr')[0]?.[1]),
   geo: parseGeo(val(t, 'geo')),
+  rough: propsOf(t, 'geo')[0]?.[1].get('rough') === '1',
   categories: categoriesOf(doc, t),
 })
 
@@ -289,15 +291,28 @@ export const placeVisitors = (doc: Y.Doc): Map<string, PlaceVisitor[]> =>
     return out
   })
 
-export type NewPlace = { name?: string; parts?: AddressParts; geo?: LngLat; categories?: string[] }
+/** The label of a link to the place in Google Maps or Apple Karten. */
+export const linkLabel = (url: string) => (/^https:\/\/maps\.apple\./.test(url) ? 'Apple Karten' : 'Google Maps')
+export type NewPlace = { name?: string; parts?: AddressParts; geo?: LngLat; rough?: boolean; categories?: string[]; /** in Google Maps or Apple Karten */ url?: string; note?: string }
 
 export function createPlace(doc: Y.Doc, user: string, p: NewPlace) {
   return createThing(doc, user, KIND.place, [
     { key: 'name', value: p.name?.trim() ?? '' },
     ...(p.parts && hasParts(p.parts) ? [{ key: 'adr', extra: { ...p.parts } as Record<string, string> }] : []),
-    ...(p.geo ? [{ key: 'geo', value: formatGeo(p.geo) }] : []),
+    ...(p.geo ? [{ key: 'geo', value: formatGeo(p.geo), extra: (p.rough ? { rough: '1' } : {}) as Record<string, string> }] : []),
     ...(p.categories ?? []).map((value) => ({ key: 'placeCategory', value })),
+    ...(p.url ? [{ key: 'url', value: p.url, label: linkLabel(p.url) }] : []),
+    ...(p.note?.trim() ? [{ key: 'note', value: p.note.trim(), text: true }] : []),
   ])
+}
+
+/** Somebody (or OpenStreetMap) knows the spot now, so it is no longer a rough one. '' takes it away. */
+export function setSpot(doc: Y.Doc, user: string, t: YThing, geo: string) {
+  doc.transact(() => {
+    setVal(doc, user, t, 'geo', geo)
+    const prop = propsOf(t, 'geo')[0]
+    if (prop) setProp(doc, user, t, prop[0], 'rough', '')
+  })
 }
 
 export const addPlaceCategory = (doc: Y.Doc, user: string, t: YThing, id: string) => addProp(doc, user, t, 'placeCategory', { value: id })

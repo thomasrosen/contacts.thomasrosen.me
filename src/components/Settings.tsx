@@ -47,6 +47,7 @@ import { hasPendingPhotos } from '@/model/photos'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
+import { PlacesImportDialog } from './PlacesImport'
 import { VCardImportDialog } from './VCardImport'
 import { fmtTime } from './Fields'
 import { AppleSyncDialog, type AppleSync } from './AppleSync'
@@ -139,6 +140,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
   const vcfRef = useRef<HTMLInputElement>(null)
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
+  const [placesOpen, setPlacesOpen] = useState(false)
   const [mapsOpen, setMapsOpen] = useState(false)
   const [appleSync, setAppleSync] = useState<AppleSync | null>(null)
   const [kinOpen, setKinOpen] = useState(false)
@@ -220,6 +222,9 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
               <DropdownMenuItem onClick={() => yjsRef.current?.click()}>
                 <FileUp /> Backup-Datei (.yjs)…
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setPlacesOpen(true)}>
+                <MapPinned /> Orte aus Google Maps…
+              </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSub>
@@ -287,6 +292,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
         }}
       />
       {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={onMessage} />}
+      {placesOpen && <PlacesImportDialog onClose={() => setPlacesOpen(false)} onDone={onMessage} />}
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
       <OrgCleanupDialog open={orgCleanupOpen} onOpenChange={setOrgCleanupOpen} />

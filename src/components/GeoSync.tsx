@@ -3,6 +3,7 @@ import { useApp } from '@/context'
 import { loadGeo, setGeoKey, syncGeo } from '@/model/geoCache'
 import { loadPlaces, setGeoFetchKey } from '@/model/geoFetch'
 import { addressPlaceKeys } from '@/model/geoPeople'
+import { runPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
 import { useSyncStatus } from './Settings'
 
 /**
@@ -12,7 +13,7 @@ import { useSyncStatus } from './Settings'
  * Adressen laden" in the settings, or the button next to a place).
  */
 export function GeoSync() {
-  const { doc, accessKey } = useApp()
+  const { doc, user, accessKey } = useApp()
   const { online } = useSyncStatus()
   useEffect(() => {
     setGeoKey(accessKey)
@@ -26,6 +27,10 @@ export function GeoSync() {
     const t = setInterval(() => void syncGeo(), 10 * 60 * 1000)
     return () => clearInterval(t)
   }, [online])
+
+  // the exact spots of imported places
+  const searching = usePlaceQueue((s) => s.total > 0)
+  useEffect(() => (online && searching ? runPlaceQueue(doc, user, accessKey) : undefined), [online, searching, doc, user, accessKey])
 
   // new places of addresses typed on this device: loaded a few seconds after typing stops
   const known = useRef<Set<string> | null>(null)

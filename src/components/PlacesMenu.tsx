@@ -1,4 +1,4 @@
-import { Check, MapPin, MapPinPlus } from 'lucide-react'
+import { Check, Link, MapPin, MapPinPlus } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { livePlaces, placeCategories, placesByCategory } from '@/model/places'
@@ -6,7 +6,7 @@ import { useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
 
 /** The big map's button for places: which are shown, and adding one. */
-export function PlacesMenu({ onAdd, className }: { onAdd: () => void; className?: string }) {
+export function PlacesMenu({ onAdd, onPaste, className }: { onAdd: () => void; onPaste: () => void; className?: string }) {
   const { doc } = useApp()
   const { show, categories } = useUi((s) => s.mapPlaces)
   const set = (mapPlaces: { show: boolean; categories: string[] }) => useUi.getState().set({ mapPlaces })
@@ -29,6 +29,12 @@ export function PlacesMenu({ onAdd, className }: { onAdd: () => void; className?
             <MapPinPlus />
           </span>
           Ort hinzufügen
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onPaste}>
+          <span className="flex w-4 justify-center">
+            <Link />
+          </span>
+          Ort aus Link hinzufügen…
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem closeOnClick={false} onClick={() => set({ show: true, categories: [] })}>

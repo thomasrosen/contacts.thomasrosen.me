@@ -11,7 +11,7 @@ import { isLoadingPlace, loadPlaces, onGeoProgress } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
 import { MAP_SERVICES, placeQuery } from '@/model/mapLinks'
 import { addProp, getThing, propsOf, removeProp, setProp, setVal, softDeleteThing, val, whoName } from '@/model/ops'
-import { addPlaceCategory, entryPeriod, formatGeo, linkTo, parseGeo, personLabels, placeAddress, placeEmoji, placeInfo, placesAt, placesByCategory, placeVisitors, type PlaceCategoryEntry, type PlaceInfo } from '@/model/places'
+import { addPlaceCategory, entryPeriod, formatGeo, linkTo, parseGeo, personLabels, placeAddress, placeEmoji, placeInfo, placesAt, placesByCategory, placeVisitors, setSpot, type PlaceCategoryEntry, type PlaceInfo } from '@/model/places'
 import { KIND, type YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { byPerson, PersonRow } from './AddressPeople'
@@ -107,7 +107,7 @@ function PlaceSpot({ place }: { place: PlaceInfo }) {
     setMoved(null)
   }
   const save = () => {
-    if (moved) setVal(doc, user, place.t, 'geo', formatGeo(moved))
+    if (moved) setSpot(doc, user, place.t, formatGeo(moved))
     stop()
   }
   const focus = !place.geo && target && geoEntry(target.key) && version >= 0 ? target.key : undefined
@@ -129,6 +129,14 @@ function PlaceSpot({ place }: { place: PlaceInfo }) {
           </Button>
         )}
       </div>
+      {place.rough && !moving && (
+        <div className="mt-2 flex items-center gap-2">
+          <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">Standort ungefähr</p>
+          <Button size="sm" variant="ghost" onClick={() => place.geo && setSpot(doc, user, place.t, formatGeo(place.geo))}>
+            Stimmt so
+          </Button>
+        </div>
+      )}
       {moving && (
         <div className="mt-2 flex items-center gap-2">
           <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">Punkt ziehen oder auf die Stelle tippen.</p>
@@ -157,7 +165,7 @@ function GeoRow({ place }: { place: PlaceInfo }) {
   const bad = !!text.trim() && !parseGeo(text)
   const save = () => {
     const geo = parseGeo(text)
-    if (geo) setVal(doc, user, place.t, 'geo', formatGeo(geo))
+    if (geo && formatGeo(geo) !== val(place.t, 'geo')) setSpot(doc, user, place.t, formatGeo(geo))
     else setText(saved)
   }
   return (
@@ -174,7 +182,7 @@ function GeoRow({ place }: { place: PlaceInfo }) {
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
         {place.geo && hasParts(place.parts) && (
-          <button className="shrink-0 text-muted-foreground hover:text-foreground" title="Wieder den Standort der Adresse nehmen" aria-label="Wieder den Standort der Adresse nehmen" onClick={() => setVal(doc, user, place.t, 'geo', '')}>
+          <button className="shrink-0 text-muted-foreground hover:text-foreground" title="Wieder den Standort der Adresse nehmen" aria-label="Wieder den Standort der Adresse nehmen" onClick={() => setSpot(doc, user, place.t, '')}>
             <X className="size-4" />
           </button>
         )}

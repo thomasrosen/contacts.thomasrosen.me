@@ -13,6 +13,7 @@ import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
 import { peoplePlaces, placeSpot, type MapPlace } from '@/model/geoPeople'
 import { createPlace, livePlaces, placeEmoji, placeInfo } from '@/model/places'
+import { stopPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
 import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { targetOf } from '@/model/geoData'
@@ -26,6 +27,7 @@ import { globeLight } from './globeLight'
 import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData } from './mapStyle'
 import { placesLayer, type PlaceSpotFeature } from './placesLayer'
+import { PlaceLinkDialog } from './PlaceLink'
 import { PlacesMenu } from './PlacesMenu'
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -134,13 +136,15 @@ export default function WorldMap() {
       const at = placeSpot(p)
       // only where it really is, not in the middle of its town
       if (!at.center || at.kind !== 'house') return []
-      return [{ id: p.id, at: at.center, emoji: placeEmoji(p), name: p.name, selected: p.id === openPlace, past: p.categories.length > 0 && p.categories.every((c) => c.past), beside: people.has(cell(at.center)) }]
+      return [{ id: p.id, at: at.center, emoji: placeEmoji(p), name: p.name, selected: p.id === openPlace, past: p.categories.length > 0 && p.categories.every((c) => c.past), rough: p.rough, beside: people.has(cell(at.center)) }]
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version, geoVersion, mapPlaces, openPlace, places])
   const layerRef = useRef<ReturnType<typeof placesLayer> | null>(null)
   // adding one: the next tap on the map says where
   const [placing, setPlacing] = useState(false)
+  const [pasting, setPasting] = useState(false)
+  const search = usePlaceQueue()
   const placingRef = useRef(false)
   placingRef.current = placing
   const selectRef = useRef(select)
@@ -373,6 +377,13 @@ export default function WorldMap() {
           <span className={cn('flex items-center gap-2', floatPill)}>
             <Loader2 className="size-4 animate-spin" /> Karte wird geladen … {progress.done}/{progress.total}
           </span>
+        ) : search.total > 0 ? (
+          <span className={cn('flex items-center gap-2 tabular-nums', floatPill)} title="Sucht die genauen Standorte der importierten Orte, solange die App offen ist">
+            <Loader2 className="size-4 animate-spin" /> Orte werden gesucht … {search.done}/{search.total}
+            <button title="Suche beenden" aria-label="Suche beenden" onClick={stopPlaceQueue}>
+              <X className="size-4" />
+            </button>
+          </span>
         ) : (
           unplaced > 0 && (
             <Button variant="secondary" className={floatPill} onClick={() => setLoadAll(true)} title="Kartendaten für alle Adressen laden">
@@ -397,7 +408,7 @@ export default function WorldMap() {
         >
           {locState === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />}
         </Button>
-        <PlacesMenu onAdd={() => setPlacing(true)} className="size-(--ctl) rounded-full hover:bg-sidebar-accent" />
+        <PlacesMenu onAdd={() => setPlacing(true)} onPaste={() => setPasting(true)} className="size-(--ctl) rounded-full hover:bg-sidebar-accent" />
         <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
           <Users />
         </Button>
@@ -405,6 +416,7 @@ export default function WorldMap() {
       <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         © OpenStreetMap · Natural Earth · NASA
       </span>
+      {pasting && <PlaceLinkDialog onClose={() => setPasting(false)} />}
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
     </div>
     </PersonContextMenu>

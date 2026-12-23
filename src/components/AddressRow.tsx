@@ -1,5 +1,5 @@
 import { Menu } from '@base-ui/react/menu'
-import { Check, ExternalLink, MapPin, MessageSquare, Pencil, Plus } from 'lucide-react'
+import { Check, ExternalLink, Loader2, MapPin, MessageSquare, Pencil, Plus } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
 import { Button } from '@/components/ui/button'
@@ -28,8 +28,11 @@ import {
 import { bookHits } from '@/model/addressSearch'
 import type { FieldDef } from '@/model/fields'
 import { partsAround, placeDetails, searchPlaces, type PlaceHit } from '@/model/geocode'
-import { adrPeriod, getThing, kindOf, propValue, removeProp, setProp } from '@/model/ops'
-import { linkedPlace, linkTo, placeInfo, placesOf } from '@/model/places'
+import { addProp, adrPeriod, getThing, kindOf, propsOf, propValue, removeProp, setProp, setVal, val } from '@/model/ops'
+import { formatGeo, linkedPlace, linkLabel, linkTo, placeInfo, placesOf, setSpot } from '@/model/places'
+import { readShared } from '@/model/placeFind'
+import { mapLinkIn } from '@/model/placeLinks'
+import { addShared } from '@/model/placesImport'
 import { addressQuery, MAP_SERVICES, placeQuery, type MapQuery } from '@/model/mapLinks'
 import { useGeoVersion } from '@/model/geoCache'
 import { PLACE_FACETS, targetOf } from '@/model/geoData'
@@ -42,6 +45,7 @@ import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
 import { CategoryBadges, EmojiTile } from './PlaceParts'
 import { RemoveButton } from './Grouped'
+import { LINK_FAILED } from './PlaceLink'
 import { MapLink, MapMenu } from './MapLinks'
 import { noCallout } from './PersonActions'
 import { DateInput } from './DateInput'
@@ -209,7 +213,7 @@ function PlaceField({
         }}
       >
         <div className="group/ff relative">
-          <AutocompleteInput className={cn(fieldBox, filled && 'pt-3.5')} autoFocus={autoFocus} aria-label={label} />
+          <AutocompleteInput data-place-field className={cn(fieldBox, filled && 'pt-3.5')} autoFocus={autoFocus} aria-label={label} />
           <span
             className={cn(
               'pointer-events-none absolute left-2.5 max-w-[calc(100%-2.5rem)] truncate transition-all',
@@ -330,6 +334,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const [shown, setShown] = useState<AdrPartKey[]>([])
   const [focusField, setFocusField] = useState<AdrPartKey | null>(null)
   const latestPick = useRef(0)
+  const [linkState, setLinkState] = useState<'' | 'loading' | 'failed'>('')
   const focus = useFieldFocus(propId)
   const compact = useCompact()
   const set = (field: string, v: string) => setProp(doc, user, thing, propId, field, v)
@@ -542,6 +547,27 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       })
   }
 
+  /** a link from Google Maps or Apple Karten in any field: the whole address from it */
+  const pasteLink = async (text: string) => {
+    const n = ++latestPick.current
+    setLinkState('loading')
+    const p = await readShared(text, accessKey, true).catch(() => null)
+    if (n !== latestPick.current) return
+    if (!p || p.list || !(p.name || p.parts || p.geo)) return setLinkState('failed')
+    setLinkState('')
+    doc.transact(() => {
+      // something with a name is a place of its own, with the link and the exact spot
+      const id = p.name && !isPlace ? addShared(doc, user, p).id : ''
+      const found = id ? linkTo(placeInfo(doc, id, getThing(doc, id)!)) : { ...(p.parts as Record<string, string>), ...(isPlace ? {} : { value: '', place: '' }) }
+      if (p.parts || id) for (const k of ADR_PART_KEYS) if (get(k) && !found[k]) set(k, '')
+      for (const [k, v] of Object.entries(found)) if (v || get(k)) set(k, v)
+      if (!isPlace) return
+      if (p.geo) setSpot(doc, user, thing, formatGeo(p.geo))
+      if (p.name && !val(thing, 'name').trim()) setVal(doc, user, thing, 'name', p.name)
+      if (p.url && !propsOf(thing, 'url').length) addProp(doc, user, thing, 'url', { value: p.url, label: linkLabel(p.url) })
+    })
+  }
+
   const place = (field: AdrPartKey, className?: string, context?: string): ReactNode => (
     <PlaceField
       key={field}
@@ -562,7 +588,17 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const postal = [place('postalCode', 'w-28 shrink-0'), place('locality', 'flex-1', get('region'))]
 
   return (
-    <div className="group relative grid gap-1.5 px-3 py-2" {...focus}>
+    <div
+      className="group relative grid gap-1.5 px-3 py-2"
+      {...focus}
+      onPasteCapture={(e) => {
+        const text = e.clipboardData.getData('text')
+        if (!(e.target as HTMLElement).closest('[data-place-field]') || !mapLinkIn(text)) return
+        e.preventDefault()
+        e.stopPropagation()
+        void pasteLink(text)
+      }}
+    >
       <FieldPeople field={propId} className="pointer-events-none absolute top-0 right-3 flex gap-0.5" />
       <div className="flex items-start gap-2">
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
@@ -573,7 +609,18 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
       </div>
       {commentInput}
-      <PlaceField field="name" label="Name" hint="Name, z. B. Gasthaus Nolden" value={text} onChange={rename} onPick={(h) => pick('name', h)} autoFocus={autoFocus && !hasParts(parts)} />
+      <PlaceField field="name" label="Name" hint="Name oder Karten-Link" value={text} onChange={rename} onPick={(h) => pick('name', h)} autoFocus={autoFocus && !hasParts(parts)} />
+      {linkState && (
+        <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
+          {linkState === 'loading' ? (
+            <>
+              <Loader2 className="size-3 animate-spin" /> Link wird gelesen …
+            </>
+          ) : (
+            LINK_FAILED
+          )}
+        </p>
+      )}
       <div className="flex gap-1.5">{numberFirst ? [...street].reverse() : street}</div>
       <div className="flex gap-1.5">{zipFirst ? postal : [...postal].reverse()}</div>
       <div className="flex gap-1.5">
