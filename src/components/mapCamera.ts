@@ -23,3 +23,21 @@ export function onMapCamera(fn: () => void) {
   return () => void listeners.delete(fn)
 }
 
+
+/** The next tap on the big map says where a new place is: asked for in the settings, taken by the map like a camera. */
+let placing = false
+const placingListeners = new Set<() => void>()
+export function requestPlacing() {
+  placing = true
+  for (const l of placingListeners) l()
+}
+export function onPlacing(fn: () => void) {
+  const take = () => {
+    if (!placing) return
+    placing = false
+    fn()
+  }
+  take()
+  placingListeners.add(take)
+  return () => void placingListeners.delete(take)
+}

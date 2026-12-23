@@ -1,7 +1,11 @@
 import {
   AtSign,
   Baby,
+  CalendarPlus,
   MapPinned,
+  MapPinPlus,
+  Plus,
+  UserPlus,
   BookUser,
   CalendarDays,
   CloudDownload,
@@ -42,11 +46,14 @@ import { KinshipCleanupDialog } from './KinshipCleanup'
 import { OrgCleanupDialog } from './OrgCleanup'
 import { cn } from '@/lib/utils'
 import { onlinePeople, type PresenceState } from '@/hooks/useY'
-import { getThing, resolveWho, whoName } from '@/model/ops'
+import { createThing, getThing, resolveWho, whoName } from '@/model/ops'
+import { createEvent } from '@/model/events'
+import { KIND } from '@/model/schema'
 import { hasPendingPhotos } from '@/model/photos'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
+import { PlaceAddDialog } from './PlaceAdd'
 import { PlacesImportDialog } from './PlacesImport'
 import { VCardImportDialog } from './VCardImport'
 import { fmtTime } from './Fields'
@@ -133,13 +140,14 @@ export function SyncDetails({ presence }: { presence: PresenceState[] }) {
 
 /** Round button with your own picture, top left of the header: settings, import/export, sign out. */
 export function UserMenu({ onMessage, className }: { onMessage: (m: string) => void; className?: string }) {
-  const { doc, user, selection, select, accessKey, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser } = useApp()
+  const { doc, user, selection, select, accessKey, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser, setView } = useApp()
   const myId = resolveWho(doc, user)
   const me = getThing(doc, myId)
   const myName = whoName(doc, user)
   const vcfRef = useRef<HTMLInputElement>(null)
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
+  const [placeOpen, setPlaceOpen] = useState(false)
   const [placesOpen, setPlacesOpen] = useState(false)
   const [mapsOpen, setMapsOpen] = useState(false)
   const [appleSync, setAppleSync] = useState<AppleSync | null>(null)
@@ -147,6 +155,11 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
   const [orgCleanupOpen, setOrgCleanupOpen] = useState(false)
   const [reset, setReset] = useState<ResetMode | null>(null)
   const [importReq, setImportReq] = useState<ImportRequest | null>(null)
+  const addThing = (kind: string) => {
+    // a filtered list would not show it
+    setView('all')
+    select({ kind: 'things', ids: [createThing(doc, user, kind)] })
+  }
   const selectedIds = selection.kind === 'things' ? selection.ids : []
 
   return (
@@ -211,6 +224,26 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           <DropdownMenuItem onClick={() => setOrgCleanupOpen(true)}>
             <Building2 /> Organisationen aufräumen…
           </DropdownMenuItem>
+          {/* for what belongs to nobody yet; everything else is added where it is connected */}
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Plus /> Hinzufügen
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-60">
+              <DropdownMenuItem onClick={() => addThing(KIND.person)}>
+                <UserPlus /> Person
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => addThing(KIND.org)}>
+                <Building2 /> Organisation
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => select({ kind: 'event', id: createEvent(doc, user) })}>
+                <CalendarPlus /> Termin
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setPlaceOpen(true)}>
+                <MapPinPlus /> Ort…
+              </DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <Upload /> Importieren
@@ -292,6 +325,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
         }}
       />
       {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={onMessage} />}
+      {placeOpen && <PlaceAddDialog onClose={() => setPlaceOpen(false)} />}
       {placesOpen && <PlacesImportDialog onClose={() => setPlacesOpen(false)} onDone={onMessage} />}
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />

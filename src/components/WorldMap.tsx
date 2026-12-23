@@ -18,7 +18,7 @@ import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/o
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { targetOf } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
-import { onMapCamera, takeMapCamera } from './mapCamera'
+import { onMapCamera, onPlacing, takeMapCamera } from './mapCamera'
 import { useUi } from '@/state/ui'
 import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
@@ -143,6 +143,7 @@ export default function WorldMap() {
   // adding one: the next tap on the map says where
   const [placing, setPlacing] = useState(false)
   const search = usePlaceQueue()
+  useEffect(() => onPlacing(() => setPlacing(true)), [])
   const placingRef = useRef(false)
   placingRef.current = placing
   const selectRef = useRef(select)
@@ -406,7 +407,7 @@ export default function WorldMap() {
         >
           {locState === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />}
         </Button>
-        <PlacesMenu onAdd={() => setPlacing(true)} className="size-(--ctl) rounded-full hover:bg-sidebar-accent" />
+        <PlacesMenu className="size-(--ctl) rounded-full hover:bg-sidebar-accent" />
         <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
           <Users />
         </Button>

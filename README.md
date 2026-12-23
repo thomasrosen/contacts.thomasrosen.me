@@ -25,7 +25,7 @@ Der Link an einer Adresse (Personen, Organisationen, Termine) und auf der Seite 
 
 ## Orte und Ortskategorien
 
-Ein Ort (Café, Park, Praxis) ist ein Ding der Art `place` (`src/model/places.ts`, Seite in `src/components/PlaceEditor.tsx`): Name, Adresse, Standort, Kategorien, Webseiten, Notizen. Angelegt wird er auf der Karte (Stecknadel → „Ort hinzufügen“, dann auf die Stelle tippen) oder auf der Seite einer Adresse mit Hausnummer. Er braucht keine Adresse: `geo` ist seine genaue Stelle („Breite,Länge“), ohne sie gilt die Stelle der Adresse. „Verschieben“ setzt den Punkt (ziehen oder tippen), Koordinaten lassen sich auch eintippen.
+Ein Ort (Café, Park, Praxis) ist ein Ding der Art `place` (`src/model/places.ts`, Seite in `src/components/PlaceEditor.tsx`): Name, Adresse, Standort, Kategorien, Webseiten, Notizen. Angelegt wird er unter Einstellungen → Hinzufügen → Ort (Link, Stelle auf der Karte oder leer), beim Einfügen eines Karten-Links in eine Adresse oder auf der Seite einer Adresse mit Hausnummer. Er braucht keine Adresse: `geo` ist seine genaue Stelle („Breite,Länge“), ohne sie gilt die Stelle der Adresse. „Verschieben“ setzt den Punkt (ziehen oder tippen), Koordinaten lassen sich auch eintippen.
 
 Ortskategorien sind für alle gleich (Einstellungen → „Ortskategorien verwalten…“, Dinge der Art `placeCategory` mit Emoji und Name) und in zwei Arten getrennt:
 
@@ -42,7 +42,7 @@ Einstellungen → Importieren → „Orte aus Google Maps…“ (`src/components
 
 Im Export steht nicht, wo ein Ort ist. Aus seiner Nummer lässt sich eine Stelle lesen, die oft auf 200 m stimmt, manchmal aber Kilometer daneben liegt (`src/model/placeLinks.ts`); sie wird mit `rough` am `geo` gespeichert, auf der Karte blass und gestrichelt gezeichnet und am Ort als „Standort ungefähr“ gezeigt („Stimmt so“ oder Verschieben hebt das auf). Danach sucht das Gerät, von dem importiert wurde, jeden Ort bei OpenStreetMap (`src/model/placeQueue.ts`, eine Anfrage pro Sekunde, solange die App offen ist). Übernommen wird nur ein Treffer mit demselben Namen in der Nähe (`src/model/placeFind.ts`).
 
-Einzelne Orte kommen über einen geteilten Link aus Google Maps oder Apple Karten: in ein Feld einer Adresse eingefügt, bei Personen, Organisationen, Terminen und Orten. Hat der Ort dort einen Namen, wird er als Ort angelegt und mit der Adresse verbunden, sonst füllt der Link nur die Felder. Kurzen Links folgt der Worker (`worker/placeLink.ts`, nur Google und Apple). Apple nennt Name, Adresse und genaue Stelle, Google nur Name und Adresse, die Stelle kommt dann von OpenStreetMap. Links auf ganze Listen gehen nicht.
+Einzelne Orte kommen über einen geteilten Link aus Google Maps oder Apple Karten: in ein Feld einer Adresse eingefügt, bei Personen, Organisationen, Terminen und Orten, oder unter Einstellungen → Hinzufügen → Ort (`src/components/PlaceAdd.tsx`; dort gehen auch Koordinaten, eine Stelle auf der Karte oder ein leerer Ort). In diesem Menü lässt sich alles anlegen, was mit nichts verbunden ist: Person, Organisation, Termin, Ort. Hat der Ort dort einen Namen, wird er als Ort angelegt und mit der Adresse verbunden, sonst füllt der Link nur die Felder. Kurzen Links folgt der Worker (`worker/placeLink.ts`, nur Google und Apple). Apple nennt Name, Adresse und genaue Stelle, Google nur Name und Adresse, die Stelle kommt dann von OpenStreetMap. Links auf ganze Listen gehen nicht.
 
 ## Ungefähre Daten
 
