@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import type { MainView, Selection, View } from '@/context'
 import { EMPTY_FILTER, type Filter } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
+import type { ListKind } from '@/model/specialDays'
 import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
 
 /*
@@ -52,6 +53,8 @@ type Persisted = {
   /** timeline: how high a row is, in px */
   timelineRow: number
   timelineHidden: string[]
+  /** list of events: what is switched off */
+  eventsHidden: ListKind[]
   /** map: whether people and organisations are shown; organisations only of these categories (empty: all) */
   mapShow: { people: boolean; orgs: boolean; categories: string[] }
 }
@@ -139,6 +142,7 @@ const defaults: Persisted = {
   timelineRange: null,
   timelineRow: 24,
   timelineHidden: [],
+  eventsHidden: [],
   mapShow: { people: true, orgs: true, categories: [] },
 }
 
@@ -182,7 +186,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, mapShow }) => ({
+      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, eventsHidden, mapShow }) => ({
         mainView,
         listOpen,
         view,
@@ -203,6 +207,7 @@ export const useUi = create<UiState>()(
         timelineRange,
         timelineRow,
         timelineHidden,
+        eventsHidden,
         mapShow,
       }),
     },

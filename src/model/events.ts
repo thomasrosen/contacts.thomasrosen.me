@@ -81,8 +81,11 @@ function span(s: string): [Date, Date] | null {
   return [new Date(y, (m ?? 1) - 1, d ?? 1), d ? new Date(y, m! - 1, d + 1) : new Date(y, m ?? 12, 1)]
 }
 
+/** What has a beginning and an end, as stored ('' when not known). */
+export type Dated = { start: string; end: string; startApprox: string; endApprox: string }
+
 /** When it begins, for sorting; null without a date. */
-export const startsAt = (e: EventInfo) => (span(e.start) ?? span(e.end))?.[0].getTime() ?? null
+export const startsAt = (e: Dated) => (span(e.start) ?? span(e.end))?.[0].getTime() ?? null
 
 /** Still to come, or going on. Without a known day only once all of the time it can mean lies ahead. */
 export function isUpcoming(e: EventInfo, now = new Date()) {
@@ -118,7 +121,7 @@ function dateText(s: string, approx: string, withYear = true) {
  * When it is in words: "Di. 22. Dez. 2026 · 9:00–10:00 Uhr"; a night counts to the day it began
  * ("Fr. 18. Dez. 2026 · 22:00–5:00 Uhr"); over several days "Fr. 18. Dez. – So. 20. Dez. 2026".
  */
-export function whenText(e: EventInfo): string {
+export function whenText(e: Dated): string {
   const s = parseWhen(e.start), n = parseWhen(e.end)
   if (!s && !n) return ''
   const one = (iso: string, approx: string, withYear = true) => {
@@ -139,7 +142,7 @@ export function whenText(e: EventInfo): string {
 }
 
 /** Begins on a later day than today (a month or year that has begun does not lie ahead). */
-export function isAfterToday(e: EventInfo, now = new Date()) {
+export function isAfterToday(e: Dated, now = new Date()) {
   const at = startsAt(e)
   return at !== null && at >= new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime()
 }
@@ -154,7 +157,7 @@ export function endsBeforeStart(e: EventInfo) {
 // ---------------------------------------------------------------- the event
 
 export type EventRole = 'host' | 'guest'
-export type EventInfo = { id: string; t: YThing; title: string; start: string; end: string; startApprox: string; endApprox: string }
+export type EventInfo = Dated & { id: string; t: YThing; title: string }
 
 export function eventOf(id: string, t: YThing): EventInfo {
   const start = dateOf(t, 'start')?.[1], end = dateOf(t, 'end')?.[1]
@@ -208,7 +211,7 @@ export function eventPlace(t: YThing): string {
 }
 
 /** Newest first, so what lies furthest ahead is on top; those without a date come last. */
-export const newestFirst = (a: EventInfo, b: EventInfo) => (startsAt(b) ?? 0) - (startsAt(a) ?? 0) || a.title.localeCompare(b.title, 'de')
+export const newestFirst = (a: Dated & { title: string }, b: Dated & { title: string }) => (startsAt(b) ?? 0) - (startsAt(a) ?? 0) || a.title.localeCompare(b.title, 'de')
 
 export const liveEvents = (doc: Y.Doc) => liveThings(doc, KIND.event).map(([id, t]) => eventOf(id, t))
 
@@ -219,15 +222,25 @@ export function eventsOnDay(doc: Y.Doc, date: string): EventInfo[] {
 }
 
 /** The month an event stands under: "Dezember 2026", only "2015" when the month is not known. */
-export function monthOf(e: EventInfo) {
+export function monthOf(e: Dated) {
   const { y, m } = parseDateParts(splitWhen(e.start || e.end).date)
   return !y ? 'Ohne Datum' : m ? `${MONTH_NAMES[m - 1]} ${y}` : String(y)
 }
 
+/** Whether every typed word appears in one of the texts; without words all do. */
+export function wordSearch(query: string) {
+  const words = fold(query).split(/\s+/).filter(Boolean)
+  return (texts: string[]) => {
+    if (!words.length) return true
+    const text = fold(texts.join(' \n'))
+    return words.every((w) => text.includes(w))
+  }
+}
+
 /** Events in which every typed word appears: in the name, the place, someone's name, the notes or the month. */
 export function searchEvents(doc: Y.Doc, events: EventInfo[], query: string) {
-  const words = fold(query).split(/\s+/).filter(Boolean)
-  if (!words.length) return events
+  if (!query.trim()) return events
+  const found = wordSearch(query)
   return events.filter((e) => {
     const people = (['host', 'guest'] as const).flatMap((role) => eventPeople(doc, e.t, role)).flatMap(({ id }) => {
       const t = getThing(doc, id)
@@ -235,8 +248,7 @@ export function searchEvents(doc: Y.Doc, events: EventInfo[], query: string) {
     })
     const places = propsOf(e.t, 'adr').map(([, p]) => `${propValue(p)}\n${addressText('', partsOf(p))}`)
     const unknown = guestEmails(e.t).map((g) => `${g.name} ${g.mail}`)
-    const text = fold([e.title, monthOf(e), ...places, ...people, ...unknown, ...propsOf(e.t, 'note').map(([, p]) => propValue(p))].join(' \n'))
-    return words.every((w) => text.includes(w))
+    return found([e.title, monthOf(e), ...places, ...people, ...unknown, ...propsOf(e.t, 'note').map(([, p]) => propValue(p))])
   })
 }
 
