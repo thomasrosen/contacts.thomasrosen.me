@@ -75,7 +75,11 @@ Die Rolle einer Verbindung ist freier Text. Was dahintersteckt, sagt die **Art d
 
 ## Zeitleiste
 
-Siebte Ansicht (`src/components/LifeTimeline.tsx`, was darin steht: `src/model/lifelines.ts`, gezeichnet von der Zeitleiste aus `src/components/calendar`): jede Verbindung mit Beginn oder Ende als Balken in der Farbe ihrer Kategorie, so lang wie sie dauerte, und jede Geburt mit bekanntem Jahr als einzelner Strich. Was nur ungefähr bekannt ist (nur das Jahr, „≈“), läuft weich aus; ebenso, was noch andauert oder wovon nur das Ende bekannt ist. Verbindungen ohne Datum fehlen. Geburten bekommen höchstens vier Zeilen mit Namen, die übrigen stehen ohne Namen darunter, bis man näher herangeht. Die Kategorien oben blenden ihre Einträge aus und ein. Ist jemand offen oder ausgewählt, treten alle anderen zurück. Ausschnitt und Ausgeblendetes merkt sich das Gerät.
+Siebte Ansicht (`src/components/LifeTimeline.tsx`, was darin steht: `src/model/lifelines.ts`, gezeichnet von der Zeitleiste aus `src/components/calendar`): jede Verbindung mit Beginn oder Ende als Balken in der Farbe ihrer Kategorie, genau so lang wie sie dauerte, und jede Geburt mit bekanntem Jahr als einzelner Strich. Ohne Ende reicht ein Balken bis heute; ist nur das Ende bekannt, steht dort nur ein ganz kurzer Verlauf, weil jede Länge geraten wäre. Was nur ungefähr bekannt ist (nur das Jahr, „≈“), läuft weich aus. Verbindungen ohne Datum fehlen.
+
+Vor jedem Namen steht das Bild. Reicht der Platz nicht, fallen erst die Nachnamen weg, dann die Vornamen, dann die Bilder (`timeline-names.tsx`). Zwei Finger zoomen entweder die Zeit (seitlich) oder die Höhe der Zeilen mit den Bildern (senkrecht), je nachdem, wie die Bewegung beginnt; schräg gilt als seitlich. Am Computer Strg/Cmd + Mausrad oder das Trackpad, mit Umschalt für die Höhe.
+
+Jeder Eintrag hat eine feste Zeile, egal welche Zeit zu sehen ist: Balken kommen nach ihrem Beginn in die oberste freie Zeile, Geburten füllen die Lücken. So rückt beim Verschieben nichts nach oben oder unten. Die Kategorien oben blenden ihre Einträge aus und ein. Ist jemand offen oder ausgewählt, treten alle anderen zurück. Ausschnitt, Höhe und Ausgeblendetes merkt sich das Gerät.
 
 ## Organigramme
 

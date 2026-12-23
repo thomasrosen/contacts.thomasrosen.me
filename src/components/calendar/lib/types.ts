@@ -3,7 +3,7 @@
 /** A set of events that belong together, with one colour ("Familie", "Arbeit" …). */
 export type CalendarSource = { id: string; name: string; color: string }
 
-export type CalendarPerson = { id: string; name: string; image?: string; status?: 'yes' | 'maybe' | 'no' }
+export type CalendarPerson = { id: string; name: string; /** The first name, where the whole one has no room. */ short?: string; image?: string; status?: 'yes' | 'maybe' | 'no' }
 
 export type CalendarPlace = { name: string; address?: string; lat?: number; lon?: number }
 
@@ -24,6 +24,8 @@ export type CalendarEvent = {
   openStart?: boolean
   /** On the timeline: only a moment (a birth), drawn as a stroke instead of a bar. */
   moment?: boolean
+  /** On the timeline: who it is about. Their pictures and names stand there instead of the title. */
+  names?: CalendarPerson[]
   /** How inexact start and end are: "+2h/-1h", "+1/-1" (years), "+3m" (months). */
   startApprox?: string
   endApprox?: string

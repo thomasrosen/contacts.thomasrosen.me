@@ -1,9 +1,9 @@
 import { ChartGantt, MoveHorizontal } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { BIRTHS, lifelines } from '@/model/lifelines'
-import { docStamp, VISIBLE_KEYS } from '@/model/ops'
+import { docStamp, getThing, VISIBLE_KEYS } from '@/model/ops'
 import { throttledSave, useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
 import { CalendarContext, type CalendarState } from './calendar/calendar-context'
@@ -11,16 +11,18 @@ import { I18nContext } from './calendar/lib/i18n'
 import { DAY, nowMinutes, partialRange } from './calendar/lib/time'
 import type { CalendarEvent } from './calendar/lib/types'
 import { Timeline, type TimelineHandle } from './calendar/timeline'
+import type { Face } from './calendar/timeline-names'
 import { TimelineLegend } from './calendar/timeline-legend'
 import { TimelineZoom } from './calendar/timeline-zoom'
 import { GERMAN } from './calendarGerman'
 import { Button } from './ui/button'
 import { MainViewNav } from './MainViewSwitch'
+import { ThingAvatar } from './ThingAvatar'
 
 const NO_EVENTS = { days: () => [] }
 const BIRTH_GROUP = { id: BIRTHS, name: 'Geburten', color: 'var(--foreground)' }
 const KEYS = [...VISIBLE_KEYS, 'role']
-const saveRange = throttledSave('timelineRange')
+const saveRange = throttledSave('timelineRange'), saveRow = throttledSave('timelineRow')
 
 /** For a small screen: from when on most connections and half of the births are, until today. */
 function recent(items: CalendarEvent[]): [number, number] | undefined {
@@ -29,7 +31,7 @@ function recent(items: CalendarEvent[]): [number, number] | undefined {
     return all[Math.floor(all.length * part)] ?? Infinity
   }
   const from = Math.min(begin(false, 0.15), begin(true, 0.5)), now = nowMinutes()
-  return from < now - 365 * DAY ? [from, now + (now - from) * 0.25] : undefined
+  return from < now - 365 * DAY ? [from, now + (now - from) * 0.1] : undefined
 }
 
 /**
@@ -42,6 +44,9 @@ export function LifeTimeline() {
   const stamp = docStamp(doc, { keys: KEYS, links: true })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const { items, groups, who } = useMemo(() => lifelines(doc, BIRTH_GROUP), [doc, stamp])
+  // another picture is another function
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const face = useCallback<Face>((who, size) => <ThingAvatar thing={getThing(doc, who.id)} size={size} />, [doc, stamp])
   const [range] = useState(() => useUi.getState().timelineRange ?? (compact ? recent(items) : undefined))
   const off = useUi((u) => u.timelineHidden)
   const hidden = useMemo(() => new Set(off), [off])
@@ -96,7 +101,7 @@ export function LifeTimeline() {
                   </Button>
                 )}
               </div>
-              <Timeline ref={chart} items={items} groups={groups} hidden={hidden} range={range} onRange={saveRange} lit={lit} attributes={(key) => (who.get(key)?.length === 1 ? { 'data-person-menu': key } : undefined)} bottom={compact && selection.kind !== 'none' ? innerHeight / 2 : 80} className="min-h-0 flex-1" />
+              <Timeline ref={chart} items={items} groups={groups} hidden={hidden} range={range} onRange={saveRange} row={useUi.getState().timelineRow} onRow={saveRow} face={face} lit={lit} attributes={(key) => (who.get(key)?.length === 1 ? { 'data-person-menu': key } : undefined)} bottom={compact && selection.kind !== 'none' ? innerHeight / 2 : 80} className="min-h-0 flex-1" />
             </>
           ) : (
             <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
