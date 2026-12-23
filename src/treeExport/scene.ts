@@ -13,7 +13,7 @@ export type Ink = 'ground' | 'text' | 'muted' | 'line' | 'white'
 export type Shape =
   | { kind: 'path'; d: string; width: number; dash?: number[] }
   | { kind: 'circle'; x: number; y: number; r: number }
-  /** grey circle behind initials */
+  /** circle behind initials */
   | { kind: 'blank'; x: number; y: number; r: number }
   | { kind: 'photo'; id: string; x: number; y: number; r: number }
   /** y: where the letters stand */
@@ -97,13 +97,16 @@ function grey(L: number) {
   const x = L ** 3
   return '#' + hex(x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055).repeat(3)
 }
-/** The colours of index.css (--foreground, --muted-foreground, --tree-line), whatever the screen shows now. */
-export const INKS: Record<'light' | 'dark', Record<Ink, string>> = {
-  light: { ground: '#fcfcfc', text: grey(0.145), muted: grey(0.556), line: grey(0.145 * 0.48 + 0.52), white: '#ffffff' },
-  dark: { ground: '#111111', text: grey(0.985), muted: grey(0.708), line: grey(0.985 * 0.48 + 0.145 * 0.52), white: '#ffffff' },
+/** blank: the circle behind initials, from top to bottom; faint: how much of someone only shown for a connection is seen. */
+export type Colours = Record<Ink, string> & { blank: readonly [string, string]; faint: number }
+/** zinc-300, zinc-500 */
+const BLANK = ['#d4d4d8', '#71717b'] as const
+/** The colours of index.css (--foreground, --muted-foreground, --tree-line), whatever the screen shows now; contrast: only black and white. */
+export const COLOURS: Record<'light' | 'dark' | 'contrast', Colours> = {
+  light: { ground: '#fcfcfc', text: grey(0.145), muted: grey(0.556), line: grey(0.145 * 0.48 + 0.52), white: '#ffffff', blank: BLANK, faint: 0.75 },
+  dark: { ground: '#111111', text: grey(0.985), muted: grey(0.708), line: grey(0.985 * 0.48 + 0.145 * 0.52), white: '#ffffff', blank: BLANK, faint: 0.75 },
+  contrast: { ground: '#ffffff', text: '#000000', muted: '#000000', line: '#000000', white: '#ffffff', blank: ['#000000', '#000000'], faint: 1 },
 }
-/** The circle behind initials, from top to bottom (zinc-300, zinc-500). */
-export const BLANK = ['#d4d4d8', '#71717b'] as const
 
 // ---------------------------------------------------------------- pictures
 

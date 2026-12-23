@@ -1,4 +1,4 @@
-import { Download, FileText, Loader2, Moon, Sun } from 'lucide-react'
+import { Contrast, Download, FileText, Loader2, Moon, Sun } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -8,21 +8,28 @@ import type { TreeLayout } from '@/model/familyTree'
 import { download, fileSafe } from '@/model/vcard'
 import { floatPill } from './MainViewSwitch'
 
+/** What there is to save, and what the file is called after the name of the family. */
+const FILES = {
+  pdf: { label: 'PDF', Icon: FileText, end: '.pdf' },
+  contrast: { label: 'PDF hoher Kontrast', Icon: Contrast, end: '-kontrast.pdf' },
+  light: { label: 'JPG hell', Icon: Sun, end: '-hell.jpg' },
+  dark: { label: 'JPG dunkel', Icon: Moon, end: '-dunkel.jpg' },
+}
+
 /** Save the family tree as it is drawn (all of it) as a file. */
 export function TreeExportMenu({ layout }: { layout: TreeLayout }) {
   const { doc, compact } = useApp()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
-  const save = async (as: 'pdf' | 'light' | 'dark') => {
+  const save = async (as: keyof typeof FILES) => {
     setBusy(true)
     setFailed('')
     try {
       // only loaded when somebody wants a file
       const { sceneOf } = await import('@/treeExport/scene')
       const scene = sceneOf(doc, layout)
-      const file = as === 'pdf' ? await (await import('@/treeExport/pdf')).treePdf(scene) : await (await import('@/treeExport/image')).treeJpeg(scene, as)
-      const name = `${fileSafe(scene.title)}${as === 'pdf' ? '' : as === 'dark' ? '-dunkel' : '-hell'}`
-      download(`${name}.${as === 'pdf' ? 'pdf' : 'jpg'}`, file, file.type)
+      const file = as === 'light' || as === 'dark' ? await (await import('@/treeExport/image')).treeJpeg(scene, as) : await (await import('@/treeExport/pdf')).treePdf(scene, as === 'pdf' ? 'light' : 'contrast')
+      download(fileSafe(scene.title) + FILES[as].end, file, file.type)
     } catch (e) {
       console.error(e)
       setFailed('Export fehlgeschlagen')
@@ -35,16 +42,15 @@ export function TreeExportMenu({ layout }: { layout: TreeLayout }) {
         {busy ? <Loader2 className="animate-spin" /> : <Download />}
         {!compact && (failed || 'Exportieren')}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-44">
-        <DropdownMenuItem onClick={() => save('pdf')}>
-          <FileText /> PDF (A4)
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => save('light')}>
-          <Sun /> JPG hell
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => save('dark')}>
-          <Moon /> JPG dunkel
-        </DropdownMenuItem>
+      <DropdownMenuContent align="start" className="w-52">
+        {(Object.keys(FILES) as (keyof typeof FILES)[]).map((as) => {
+          const { label, Icon } = FILES[as]
+          return (
+            <DropdownMenuItem key={as} onClick={() => save(as)}>
+              <Icon /> {label}
+            </DropdownMenuItem>
+          )
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   )
