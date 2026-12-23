@@ -1,13 +1,16 @@
 import { MapPin } from 'lucide-react'
+import { useState } from 'react'
 import { useApp, type Selection } from '@/context'
-import { addressPeriod, facetLabel, FACET_TITLE, type AddressParts, type AdrFacet } from '@/model/address'
+import { addressPeriod, facetLabel, FACET_TITLE, partsOf, type AddressParts, type AdrFacet } from '@/model/address'
 import { addressMatches, matchText, type AddressMatch } from '@/model/addressSearch'
-import { displayName, getThing, kindOf, personSubInfo, val } from '@/model/ops'
+import { displayName, getThing, kindOf, personSubInfo, propValue, val } from '@/model/ops'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { eventOf, newestFirst } from '@/model/events'
+import { createPlace, placesWith } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { EventRow } from './EventRow'
-import { Group } from './Grouped'
+import { AddRow, addRowClass, Group } from './Grouped'
+import { PlaceRow } from './PlaceParts'
 import { PlacePanel } from './PlacePanel'
 import { ThingAvatar } from './ThingAvatar'
 import { noCallout, PersonContextMenu } from './PersonActions'
@@ -34,7 +37,7 @@ const periodOf = (m: AddressMatch) => periodSortKey((m.prop.get('start') as stri
  * One row per person or organisation. Several addresses at this place (lived there twice, home and
  * work) are shown under the name as a small timeline, newest first, like organisations in Experience.
  */
-function PersonRow({ matches, onOpen }: { matches: AddressMatch[]; onOpen: () => void }) {
+export function PersonRow({ matches, onOpen }: { matches: AddressMatch[]; onOpen: () => void }) {
   const { doc } = useApp()
   const t = matches[0].t
   // a line under the name, so people saved with a first name only can be told apart
@@ -68,12 +71,45 @@ function PersonRow({ matches, onOpen }: { matches: AddressMatch[]; onOpen: () =>
 }
 
 /** Matches grouped by person, newest address first; people in the order of their newest address, then by name. */
-function byPerson(matches: AddressMatch[]) {
+export function byPerson(matches: AddressMatch[]) {
   const groups = new Map<string, AddressMatch[]>()
   for (const m of matches) groups.set(m.id, [...(groups.get(m.id) ?? []), m])
   return [...groups.values()]
     .map((ms) => [...ms].sort((a, b) => comparePeriods(periodOf(a), periodOf(b))))
     .sort((a, b) => comparePeriods(periodOf(a[0]), periodOf(b[0])) || displayName(a[0].t).localeCompare(displayName(b[0].t), 'de'))
+}
+
+/** How many places of a street or town are listed until all are asked for. */
+const FIRST = 5
+
+/** The places in this house (street, town …). A house can get one here, with the address it has anyway. */
+function PlacesHere({ facet, parts, from }: { facet: AdrFacet; parts: AddressParts; from?: string }) {
+  const { doc, user, select } = useApp()
+  const [all, setAll] = useState(false)
+  const places = placesWith(doc, facet, parts)
+  const isHouse = facet === 'streetAddress' && !!parts.houseNumber
+  if (!places.length && !isHouse) return null
+  const shown = all ? places : places.slice(0, FIRST)
+  const add = () => {
+    // everything known about this house, and the name somebody gave it
+    const known = addressMatches(doc, facet, parts).exact.sort((a, b) => Number(b.id === from) - Number(a.id === from))
+    const name = known.map((m) => propValue(m.prop).trim()).find(Boolean)
+    const { extended: _, ...house } = known[0] ? partsOf(known[0].prop) : parts
+    select({ kind: 'place', id: createPlace(doc, user, { name, parts: house }) })
+  }
+  return (
+    <Group title={places.length ? (places.length === 1 ? '1 Ort' : `${places.length} Orte`) : undefined}>
+      {shown.map((p) => (
+        <PlaceRow key={p.id} place={p} line={isHouse ? '' : undefined} />
+      ))}
+      {shown.length < places.length && (
+        <button className={cn(addRowClass, 'text-primary')} onClick={() => setAll(true)}>
+          Alle {places.length} anzeigen
+        </button>
+      )}
+      {isHouse && <AddRow label="Ort hinzufügen" onClick={add} />}
+    </Group>
+  )
 }
 
 /** Everyone with an address that shares one part (street, street + number, town, postcode …). */
@@ -107,6 +143,7 @@ export function AddressPeople({ facet, parts, from }: { facet: AdrFacet; parts: 
         )}
       </div>
       <PlacePanel facet={facet} parts={parts} />
+      <PlacesHere key={selectionKey({ kind: 'adr', facet, parts })} facet={facet} parts={parts} from={from} />
       {orgs.length > 0 && (
         <Group title={`${orgs.length} ${orgs.length === 1 ? 'Organisation' : 'Organisationen'}`}>
           {orgs.map((ms) => (

@@ -2,8 +2,8 @@ import type * as Y from 'yjs'
 import { addressText, hasParts, matchesFacet, partsOf, textMentions, type AddressParts, type AdrFacet, type AdrPartKey } from './address'
 import { describe, partsAround, type PlaceHit } from './geocode'
 import { NODE_KINDS } from './filter'
-import { kindOf, liveThings, memoDoc, propsOf, propValue } from './ops'
-import type { YProp, YThing } from './schema'
+import { kindOf, liveThings, memoDoc, propsOf, propValue, val } from './ops'
+import { KIND, type YProp, type YThing } from './schema'
 import { fold } from './text'
 
 export type AddressMatch = { id: string; t: YThing; propId: string; prop: YProp }
@@ -86,7 +86,8 @@ export function bookHits(doc: Y.Doc, field: AdrPartKey | 'name', query: string, 
   for (const [, t] of liveThings(doc))
     for (const [, p] of propsOf(t, 'adr')) {
       const parts = partsOf(p)
-      const value = (field === 'name' ? propValue(p) : (parts[field] ?? '')).trim()
+      // a place carries its name itself
+      const value = (field === 'name' ? (kindOf(t) === KIND.place ? val(t, 'name') : propValue(p)) : (parts[field] ?? '')).trim()
       const rank = matchRank(value, q)
       if (rank < 0) continue
       const around = partsAround(field, parts)

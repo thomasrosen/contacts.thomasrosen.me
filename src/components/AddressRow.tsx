@@ -28,16 +28,18 @@ import {
 import { bookHits } from '@/model/addressSearch'
 import type { FieldDef } from '@/model/fields'
 import { partsAround, placeDetails, searchPlaces, type PlaceHit } from '@/model/geocode'
-import { propValue, removeProp, setProp } from '@/model/ops'
+import { kindOf, propValue, removeProp, setProp } from '@/model/ops'
+import { placesAt } from '@/model/places'
 import { useGeoVersion } from '@/model/geoCache'
 import { PLACE_FACETS, targetOf } from '@/model/geoData'
 import { placeOf } from '@/model/geoPeople'
-import type { YProp, YThing } from '@/model/schema'
+import { KIND, type YProp, type YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { useCompact } from '@/hooks/useCompact'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
+import { CategoryBadges } from './PlaceParts'
 import { RemoveButton } from './Grouped'
 import { DateInput } from './DateInput'
 import { useSyncStatus } from './Settings'
@@ -237,7 +239,7 @@ function PlaceField({
 }
 
 /** Von / Bis with its comment. */
-function DateRow({ label, value, placeholder, onChange, comment, onComment, approx, onApprox }: { label: string; value: string; placeholder: string; onChange: (v: string) => void; comment: string; onComment: (v: string) => void; approx: string; onApprox: (v: string) => void }) {
+export function DateRow({ label, value, placeholder, onChange, comment, onComment, approx, onApprox }: { label: string; value: string; placeholder: string; onChange: (v: string) => void; comment: string; onComment: (v: string) => void; approx: string; onApprox: (v: string) => void }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="group/ff">
@@ -303,7 +305,7 @@ function AddressPreview({ parts, from, children }: { parts: AddressParts; from: 
   )
 }
 
-/** place: the place of an event – only where it is, without a label and a period of its own */
+/** place: the place of an event, or the address of a place – only where it is, without a label and a period of its own */
 export function AddressRow({ thingId, thing, def, propId, prop, removable, autoFocus, place: placeOnly = false }: { thingId: string; thing: YThing; def: FieldDef; propId: string; prop: YProp; removable: boolean; autoFocus?: boolean; place?: boolean }) {
   const { doc, user, select, accessKey } = useApp()
   const text = propValue(prop)
@@ -462,6 +464,13 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
               address(true)
             )}
             {period && <p className="mt-0.5 text-xs text-muted-foreground">{period}</p>}
+            {/* what is there (the café in this house); a place itself shows this at its top */}
+            {kindOf(thing) !== KIND.place &&
+              placesAt(doc, parts, text).filter((p) => p.categories.length).map((p) => (
+                <button key={p.id} className="mt-1 block text-left transition hover:brightness-95" title={`${p.name} öffnen`} onClick={() => select({ kind: 'place', id: p.id })}>
+                  <CategoryBadges categories={p.categories} />
+                </button>
+              ))}
             {partComments.map(([k, c]) => (
               <p key={k} className="text-xs text-muted-foreground italic">
                 {FIELD_LABEL[k]}: {c}

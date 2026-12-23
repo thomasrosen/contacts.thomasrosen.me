@@ -5,7 +5,8 @@ import { addressText, partsOf } from '@/model/address'
 import { formatPeriod } from '@/model/period'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
-import type { FieldDef } from '@/model/fields'
+import { PERSON_FIELDS, type FieldDef } from '@/model/fields'
+import { labelKey, personLabels } from '@/model/places'
 import { shownValue } from '@/model/legalForms'
 import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, storedLabels } from '@/model/ops'
 import type { HistoryItem, YProp, YThing } from '@/model/schema'
@@ -114,6 +115,8 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
 
 /** Label suggestions of a field: its defaults plus (unless it keeps to its own) labels anyone in this address book typed. */
 export function labelSuggestions(doc: Y.Doc, def: FieldDef) {
+  // what an address is to a person can be edited (settings → Ortskategorien)
+  if (def === PERSON_FIELDS.adr) return personLabels(doc).map((l) => l.label).filter(Boolean)
   return [...new Set([...(def.labels ?? []), ...(def.ownLabelsOnly ? [] : storedLabels(doc, def.key))])]
 }
 
@@ -136,8 +139,10 @@ export function LabelInput({
   showTrigger?: boolean
 }) {
   const { doc } = useApp()
+  const emoji = def === PERSON_FIELDS.adr ? (l: string) => personLabels(doc).find((x) => x.key === labelKey(l))?.emoji : undefined
   return (
     <TextSuggest
+      mark={emoji}
       className={className ?? 'mt-0.5 w-24 shrink-0'}
       inputClassName={cn('truncate text-primary placeholder:text-primary/50', inputClassName)}
       suggestions={labelSuggestions(doc, def)}

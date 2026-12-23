@@ -8,6 +8,7 @@ import {
   overpassGroups,
   overpassLines,
   ringArea,
+  spotCenter,
   type GeoEntry,
   type GeoTarget,
   type LngLat,
@@ -259,10 +260,30 @@ async function fetchHouse(t: GeoTarget, around: boolean): Promise<GeoEntry> {
   return buildEntry(t, raw, { center: [lon, lat], around, osm: osmId(h), name })
 }
 
+/** Around a bare position: buildings, streets and paths, water and green. */
+async function fetchSpot(t: GeoTarget, [lon, lat]: LngLat): Promise<GeoEntry> {
+  const near = (m: number) => `(around:${m},${lat},${lon})`
+  const q =
+    `[out:json][timeout:25];way[building]${near(130)};out tags geom;out count;` +
+    `way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|footway|path|cycleway)$"]${near(250)};out tags geom;out count;` +
+    `(way[natural=water]${near(250)};relation[natural=water]${near(250)};);out tags geom;out count;` +
+    `(way[leisure=park]${near(250)};way[leisure=garden][name]${near(250)};way[landuse=forest]${near(250)};way[natural=wood]${near(250)};);out tags geom;`
+  const [buildings = [], streets = [], water = [], green = []] = overpassGroups(await overpass(q))
+  const raw: RawFeature[] = [
+    ...overpassAreas(water, 'water', 200),
+    ...overpassAreas(green, 'park', 500),
+    ...overpassAreas(buildings, 'building').filter((b) => ringArea(b.g[0]) < 50_000),
+    ...overpassLines(streets, 'street', roadClass),
+  ]
+  return buildEntry(t, raw, { center: [lon, lat], around: true })
+}
+
 const osmId = (h: NominatimHit) => (h.osm_type && h.osm_id ? `${h.osm_type[0].toUpperCase()}${h.osm_id}` : undefined)
 
 /** Fetches one place (no queue, no retries). */
 export async function fetchPlace(t: GeoTarget, around: boolean): Promise<GeoEntry> {
+  const spot = spotCenter(t)
+  if (spot) return fetchSpot(t, spot)
   switch (t.kind) {
     case 'country':
       return fetchCountry(t)

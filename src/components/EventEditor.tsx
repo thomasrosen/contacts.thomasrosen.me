@@ -224,11 +224,10 @@ function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) 
   )
 }
 
-function NotesGroup({ thing }: { thing: YThing }) {
+export function NotesGroup({ thing, placeholder = 'Was war los? …' }: { thing: YThing; placeholder?: string }) {
   const { doc, user } = useApp()
   const [open, setOpen] = useState<string | null>(null)
   const notes = propsOf(thing, 'note')
-  const placeholder = 'Was war los? …'
   const close = () => {
     // a note left empty is not kept
     const p = notes.find(([id]) => id === open)?.[1]
