@@ -195,7 +195,7 @@ export function PersonContextMenu({
       }}
     >
       <ContextMenuTrigger render={render ?? <div className="contents" />}>{children}</ContextMenuTrigger>
-      <ContextMenuContent className="w-56 pointer-coarse:w-64">
+      <ContextMenuContent className="w-56 pointer-coarse:w-72">
         <PersonMenuItems ids={resolve ? resolved : (ids ?? [])} extra={extra} />
       </ContextMenuContent>
     </ContextMenu>

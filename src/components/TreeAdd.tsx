@@ -18,7 +18,7 @@ export type Adding = { r: Relative; x: number; y: number }
 const TITLE = { parent: 'Elternteil von', child: 'Kind von', sibling: 'Geschwister von', partner: 'Partner von' }
 
 /**
- * Opens at a likely relative of the family tree: who it is. A new person (its editor opens, already
+ * Opens at a person of the family tree: who the new relative is. A new person (its editor opens, already
  * connected) or someone from the address book.
  */
 export function TreeAdd({ adding, anchor, onClose, onAdded }: { adding: Adding | null; anchor: React.RefObject<HTMLElement | null>; onClose: () => void; onAdded: (id: string) => void }) {
@@ -44,6 +44,8 @@ function Choices<T extends string>({ value, options, onChange }: { value: T; opt
   )
 }
 
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
+
 function AddForm({ start, onClose, onAdded }: { start: Relative; onClose: () => void; onAdded: (id: string) => void }) {
   const { doc, user, select } = useApp()
   const [q, setQ] = useState('')
@@ -52,9 +54,9 @@ function AddForm({ start, onClose, onAdded }: { start: Relative; onClose: () => 
   // someone without parents: the new one may be a brother or sister instead
   const single = start.kind === 'parent' && start.children.length === 1 ? start.children[0] : null
   const known = single ? parentsOf(doc, single) : []
-  // whoever has the same only parent probably has the same second one, too
-  const siblings = single && known.length === 1 ? liveThings(doc, KIND.person).map(([id]) => id).filter((id) => id !== single && parentsOf(doc, id).join() === known[0]) : []
-  const [withSiblings, setWithSiblings] = useState(true)
+  // brothers and sisters with the same parents: the new one may be theirs, too (most likely if it is only the second)
+  const siblings = single && known.length ? liveThings(doc, KIND.person).map(([id]) => id).filter((id) => id !== single && sameSet(parentsOf(doc, id), known)) : []
+  const [withSiblings, setWithSiblings] = useState(known.length === 1)
   // a child of one person: together with whom
   const alone = start.kind === 'child' && start.parents.length === 1 ? start.parents[0] : null
   const partners = alone ? partnersOf(doc, alone) : []
