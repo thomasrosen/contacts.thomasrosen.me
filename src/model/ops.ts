@@ -23,6 +23,8 @@ const HISTORY_WINDOW = 10 * 60 * 1000
 // ---------------------------------------------------------------- things
 
 export const getThing = (doc: Y.Doc, id: string | undefined) => (id ? getRoots(doc).things.get(id) : undefined)
+/** The id of a thing: its key in the document. */
+export const thingIdOf = (t: YThing | undefined) => t?._item?.parentSub ?? undefined
 export const kindOf = (t: YThing | undefined) => (t?.get('kind') as string) ?? ''
 export const isDeleted = (t: YThing | undefined) => !t || !!t.get('deletedAt')
 

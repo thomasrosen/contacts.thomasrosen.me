@@ -23,7 +23,7 @@ function OrgRow({ id, other, links }: { id: string; other: string; links: Link[]
   const leads = leadsOf(doc, other).map((p) => displayName(getThing(doc, p)))
   const sub = [orgKindInfo(t), leads.length > 0 && `Leitung: ${leads.join(', ')}`, below > 0 && `${below} darunter`].filter(Boolean).join(' · ')
   return (
-    <div className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50">
+    <div data-person-menu={other} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50">
       <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">
         <ThingAvatar thing={t} size={36} />
       </button>
@@ -56,7 +56,7 @@ function PathAbove({ id }: { id: string }) {
     <p className="flex flex-wrap items-center gap-x-1 px-3 py-2 text-xs text-muted-foreground">
       {path.map((x) => (
         <span key={x} className="flex items-center gap-1">
-          <button className="text-left hover:text-foreground hover:underline" onClick={() => clickThing(x, false)}>
+          <button data-person-menu={x} className="text-left hover:text-foreground hover:underline" onClick={() => clickThing(x, false)}>
             {displayName(getThing(doc, x))}
           </button>
           <ChevronRight className="size-3 shrink-0" />
@@ -221,7 +221,7 @@ export function DissolvedRoles({ id }: { id: string }) {
         {displayName(getThing(doc, id))} wurde aufgelöst ({day}). {links.length === 1 ? 'Eine Rolle läuft' : `${links.length} Rollen laufen`} hier noch weiter. Verbindungen zu anderen Organisationen ändern sich nicht.
       </p>
       {links.map(({ l, person }) => (
-        <div key={l.id} className="flex items-center gap-3 px-3 py-2">
+        <div key={l.id} data-person-menu={person} className="flex items-center gap-3 px-3 py-2">
           <ThingAvatar thing={getThing(doc, person)} size={32} />
           <button className="min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: person, b: id })} title="Verbindung bearbeiten">
             <span className="block text-sm font-medium">{displayName(getThing(doc, person))}</span>

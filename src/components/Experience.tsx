@@ -51,7 +51,7 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
         const open = () => select({ kind: 'pair', a: id, b: orgId })
         const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
         return (
-          <div key={orgId} className="flex gap-3 px-3 py-3">
+          <div key={orgId} data-person-menu={orgId} className="flex gap-3 px-3 py-3">
             <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(orgId, false)} title={`${name} öffnen`}>
               <ThingAvatar thing={getThing(doc, orgId)} size={40} />
             </button>

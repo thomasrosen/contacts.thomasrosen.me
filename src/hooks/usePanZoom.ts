@@ -12,7 +12,7 @@ const MIN_K = 0.03, MAX_K = 5
 export const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k))
 
 export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
-  const { selection, compact, sheetSnap } = useApp()
+  const { selection, compact, sheetSnap, clickGround } = useApp()
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
@@ -139,6 +139,11 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     }
     if (!pointers.current.size) drag.current = null
   }
+  /** Beside everything that can be clicked. */
+  const onClick = (e: React.MouseEvent) => {
+    const el = e.target as Element
+    if (ref.current?.contains(el) && !el.closest('[data-tree-ui],[data-person],[data-line],button')) clickGround()
+  }
   /** Forget the fingers that are down (a context menu took over). */
   const cancel = () => {
     pointers.current.clear()
@@ -157,6 +162,6 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     zoomAt,
     cancel,
     transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`,
-    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onClickCapture },
+    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onClickCapture, onClick },
   }
 }

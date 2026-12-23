@@ -36,7 +36,8 @@ function between(a: Line, b: Line, t: number): Line {
 }
 const sameLine = (a: Line, b: Line) => pathData(a) === pathData(b)
 
-export function useTreeMotion(ref: RefObject<HTMLElement | null>, layout: TreeLayout | null) {
+/** `more`: lines drawn on top of those of the layout (the way between chosen people). */
+export function useTreeMotion(ref: RefObject<HTMLElement | null>, layout: TreeLayout | null, more?: TreePath[]) {
   /** what is on the screen right now, also in the middle of a move */
   const now = useRef<State | null>(null)
   useLayoutEffect(() => {
@@ -46,16 +47,17 @@ export function useTreeMotion(ref: RefObject<HTMLElement | null>, layout: TreeLa
       return
     }
     const to = stateOf(layout), from = now.current
+    for (const p of more ?? []) to.lines.set(p.id, p)
     now.current = to
     const known = from && [...to.at.keys()].some((k) => k.startsWith('person:') && from.at.has(k))
     if (!known || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const moves: { el: HTMLElement; id: string; a: Point; b: Point }[] = []
     const draws: { els: SVGPathElement[]; id: string; a: Line; b: Line }[] = []
-    const appear = (el: Element) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: DURATION - 200, fill: 'backwards' })
+    const fresh: Element[] = []
     for (const el of root.querySelectorAll<HTMLElement>('[data-move]')) {
       const id = el.dataset.move!, b = to.at.get(id), a = from.at.get(id)
       if (!b) continue
-      if (!a) appear(el)
+      if (!a) fresh.push(el)
       else if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 0.5) moves.push({ el, id, a, b })
     }
     const lines = new Map<string, SVGPathElement[]>()
@@ -63,9 +65,12 @@ export function useTreeMotion(ref: RefObject<HTMLElement | null>, layout: TreeLa
     for (const [id, els] of lines) {
       const b = to.lines.get(id), a = from.lines.get(id)
       if (!b) continue
-      if (!a || !a.arc !== !b.arc) els.forEach(appear)
+      if (!a || !a.arc !== !b.arc) fresh.push(...els)
       else if (!sameLine(a, b)) draws.push({ els, id, a, b })
     }
+    // whoever is new appears once the others have made room
+    const delay = moves.length || draws.length ? DURATION - 200 : 0
+    for (const el of fresh) el.animate([{ opacity: 0, offset: 0 }], { duration: 250, delay, fill: 'backwards' })
     if (!moves.length && !draws.length) return
     const shown: State = { family: to.family, at: new Map(to.at), lines: new Map(to.lines) }
     now.current = shown
@@ -92,5 +97,5 @@ export function useTreeMotion(ref: RefObject<HTMLElement | null>, layout: TreeLa
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [ref, layout])
+  }, [ref, layout, more])
 }

@@ -179,7 +179,7 @@ function PeopleGroup({ event, above, role, title, add }: { event: EventInfo; abo
         const p = getThing(doc, id)
         const sub = kindOf(p) === KIND.org ? orgSubInfo(doc, id, p) : personSubInfo(doc, id, p)
         return (
-          <div key={id} className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 [&>button:first-child]:mt-0">
+          <div key={id} data-person-menu={id} className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 [&>button:first-child]:mt-0">
             <RemoveButton title={`${displayName(p)} entfernen`} onClick={() => removeFromEvent(doc, user, event.t, role, id)} />
             <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => clickThing(id, false)}>
               <ThingAvatar thing={p} size={36} />

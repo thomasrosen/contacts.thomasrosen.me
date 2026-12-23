@@ -70,6 +70,8 @@ export type AppCtx = {
   /** add or remove one or more; ids already picked are removed when `on` is left out */
   togglePick: (ids: string[], on?: boolean) => void
   clearPicked: () => void
+  /** a click on nobody in a drawing: with a mouse it ends the choice */
+  clickGround: () => void
 }
 
 export const Ctx = createContext<AppCtx | null>(null)

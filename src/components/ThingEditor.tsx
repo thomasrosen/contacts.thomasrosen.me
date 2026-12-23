@@ -72,7 +72,7 @@ import { OrgDetails } from './OrgDetails'
 import { DissolvedRoles, OrgLinksGroup, ParentMemberships } from './OrgStructure'
 import { OwnDates } from './OwnDates'
 import { PersonPicker } from './PersonPicker'
-import { ThingAvatar } from './ThingAvatar'
+import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
 import { planFor, prepareImport, splitFullName, type ImportRequest } from '@/model/vcardImport'
 import { CardChooserDialog, VCardImportDialog } from './VCardImport'
 
@@ -176,7 +176,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
         const open = () => select({ kind: 'pair', a: id, b: other })
         const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
         return (
-          <div key={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
+          <div key={other} data-person-menu={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
             <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">
               <ThingAvatar thing={ot} size={36} />
             </button>
@@ -289,6 +289,7 @@ function OriginBanner({ id, origin }: { id: string; origin: { id: string; link: 
 
 export function ThingEditor({ id }: { id: string }) {
   const { doc, user, select, clickThing, selection } = useApp()
+  const picked = usePicked(id)
   const origin = selection.kind === 'things' && selection.ids.length === 1 && selection.ids[0] === id ? selection.origin : undefined
   const { core } = getRoots(doc)
   const t = getThing(doc, id)
@@ -340,11 +341,12 @@ export function ThingEditor({ id }: { id: string }) {
     <PhotoDropArea thing={t} className="pb-8">
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
         <button
-          className={cn('transition hover:scale-105 hover:brightness-95 active:scale-95', isOrg ? 'rounded-[22%]' : 'rounded-full')}
+          className={cn('transition hover:scale-105 hover:brightness-95 active:scale-95', isOrg ? 'rounded-[22%]' : 'rounded-full', picked && cn(pickedRing, 'outline-offset-4'))}
+          data-person-menu={id}
           onClick={() => (photos.length ? setGalleryOpen(true) : photoUpload.pick())}
           title={photos.length ? 'Bilder ansehen' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
         >
-          {heroId ? <HeroPhoto id={heroId} size={96} contain={isOrg} hidden={galleryOpen} /> : <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} />}
+          {heroId ? <HeroPhoto id={heroId} size={96} contain={isOrg} hidden={galleryOpen} /> : <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} mark={false} />}
         </button>
         <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 disabled:opacity-60 dark:hover:bg-white/10" onClick={photoUpload.pick} disabled={photoUpload.busy}>
           {photoUpload.busy ? 'Wird hochgeladen…' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}

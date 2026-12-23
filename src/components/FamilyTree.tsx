@@ -1,5 +1,5 @@
 import { Baby, Eye, Heart, LocateFixed, Minus, Plus, TreeDeciduous, UserRoundPlus, Users, UsersRound } from 'lucide-react'
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ContextMenuGroup, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { familiesOf, lifeSpan, pathData, TREE, treeLayout, type TreeLayout, type TreeNode, type TreePath, type TreePlus } from '@/model/familyTree'
 import { displayName, getThing } from '@/model/ops'
 import { canAdd, nameList, parentsOf, type Relative } from '@/model/relatives'
+import { emphasisOf, isNear, type Emphasis } from '@/model/treeWay'
 import { throttledSave, useUi, type TreeCam } from '@/state/ui'
 import { DrawingPicker } from './DrawingPicker'
 import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
@@ -28,8 +29,10 @@ import { placeOf, useTreeMotion } from './useTreeMotion'
 
 const saveCamera = throttledSave('treeCamera')
 
-/** The selected connection: bright pink, whatever its kind. */
+/** The open connection: bright pink, whatever its kind. */
 const PINK = '#ff2d55'
+/** Chosen people, and the way between them. */
+const BLUE = '#2563eb'
 /** Below this zoom the plus buttons would be too small to hit. */
 const PLUS_FROM = 0.4
 
@@ -62,7 +65,7 @@ function placeLike(fresh: TreeLayout, before?: TreeLayout): Placed {
 }
 
 export function FamilyTree() {
-  const { doc, user, compact, openCategories } = useApp()
+  const { doc, user, compact, openCategories, selection, picked } = useApp()
   const version = useDocVersion(doc, { throttleMs: 300 })
   const anchor = useUi((u) => u.treeAnchor)
   const opts = useUi((u) => u.treeOptions)
@@ -146,7 +149,10 @@ export function FamilyTree() {
   }, [familyId, layout, size.w > 0, focusTick])
 
   const world = useRef<HTMLDivElement>(null)
-  useTreeMotion(world, layout)
+  // who is open or chosen: their closest relatives, or the way between them, stand out
+  const chosenKey = [...new Set([...(selection.kind === 'things' ? selection.ids : []), ...picked])].join('|')
+  const emphasis = useMemo(() => (layout && chosenKey ? emphasisOf(layout, chosenKey.split('|')) : null), [layout, chosenKey])
+  useTreeMotion(world, layout, emphasis?.ways)
 
   // ------------------------------------------------------------------ adding relatives
   const [adding, setAdding] = useState<Adding | null>(null)
@@ -215,7 +221,7 @@ export function FamilyTree() {
               // lines stay visible when everything is far away
               style={{ transform, width: layout.width, height: layout.height, '--line': `${Math.max(2, 1 / cam.k)}px` } as React.CSSProperties}
             >
-              <World layout={layout} version={version} plus={plusOn && cam.k >= PLUS_FROM} can={can} onAdd={addAt} />
+              <World layout={layout} version={version} chosen={chosenKey} emphasis={emphasis} plus={plusOn && cam.k >= PLUS_FROM} can={can} onAdd={addAt} />
               <span ref={anchorRef} className="pointer-events-none absolute size-0" style={{ left: adding?.x ?? 0, top: adding?.y ?? 0 }} />
             </div>
             <TreeAdd adding={adding} anchor={anchorRef} onClose={closeAdd} onAdded={setAdded} />
@@ -302,28 +308,36 @@ export function FamilyTree() {
   )
 }
 
+/** Who isn't closely related to the chosen person steps back a little. */
+const fading = 'transition-opacity duration-300'
+const FAR = 'opacity-60'
+
 const DASH = { solid: undefined, dashed: '7 5', dotted: '1.5 4' }
 
 type WorldProps = {
   layout: TreeLayout
   /** changes with the document: names, photos, dates */
   version: number
+  /** ids of the open and the chosen people, and what stands out because of them */
+  chosen: string
+  emphasis: Emphasis | null
   plus: boolean
   can: ReturnType<typeof canAdd>
   onAdd: (r: Relative, x: number, y: number) => void
 }
 
 /** Everything that moves with the camera; not drawn anew while it is moved. */
-const World = memo(function World({ layout, plus, can, onAdd }: WorldProps) {
+const World = memo(function World({ layout, chosen, emphasis, plus, can, onAdd }: WorldProps) {
   const { selection, clickThing } = useApp()
-  const selected = new Set(selection.kind === 'things' ? selection.ids : [])
+  const selected = new Set(chosen.split('|'))
+  const near = emphasis?.people
   const pair = selection.kind === 'pair' ? [selection.a, selection.b] : []
   return (
     <>
-      <Lines layout={layout} pair={pair} />
-      {plus && layout.plus.map((p) => can[p.kind === 'child' ? 'parent' : p.kind] && <PlusButton key={p.id} p={p} onAdd={onAdd} />)}
+      <Lines layout={layout} pair={pair} emphasis={emphasis} />
+      {plus && layout.plus.map((p) => can[p.kind === 'child' ? 'parent' : p.kind] && <PlusButton key={p.id} p={p} dim={!!near && !p.of.some((id) => near.has(id))} onAdd={onAdd} />)}
       {[...layout.nodes.values()].map((n) => (
-        <Person key={n.id} n={n} ring={selected.has(n.id) ? '#2563eb' : pair.includes(n.id) ? PINK : undefined} onClick={(e) => clickThing(n.id, e.metaKey || e.ctrlKey || e.shiftKey)} onAdd={onAdd} />
+        <Person key={n.id} n={n} dim={!!near && !near.has(n.id)} ring={selected.has(n.id) ? BLUE : pair.includes(n.id) ? PINK : undefined} onClick={(e) => clickThing(n.id, e.metaKey || e.ctrlKey || e.shiftKey)} onAdd={onAdd} />
       ))}
     </>
   )
@@ -340,19 +354,20 @@ function linesOfPair(paths: TreePath[], [a, b]: string[]): TreePath[] {
 }
 
 /** All lines (one SVG under the people) and the notes on them. */
-function Lines({ layout, pair }: { layout: TreeLayout; pair: string[] }) {
+function Lines({ layout, pair, emphasis }: { layout: TreeLayout; pair: string[]; emphasis: Emphasis | null }) {
   const { select } = useApp()
   const open = (p?: [string, string]) => p && select({ kind: 'pair', a: p[0], b: p[1] })
-  const line = (p: TreePath, chosen: boolean) => (
+  const near = (p: TreePath) => !emphasis || isNear(p, emphasis.people)
+  const line = (p: TreePath, color?: string) => (
     <path
-      key={(chosen ? 'chosen' : '') + p.id}
+      key={(color ?? '') + p.id}
       data-line={p.id}
       d={pathData(p)}
       fill="none"
       // one opaque colour and width: where lines meet or lie on each other they read as one
-      className={chosen ? undefined : 'stroke-(--tree-line)'}
-      stroke={chosen ? PINK : undefined}
-      style={{ strokeWidth: chosen ? 'calc(var(--line) * 2)' : 'var(--line)' }}
+      className={color ? undefined : cn('transition-[stroke] duration-300', near(p) ? 'stroke-(--tree-line)' : 'stroke-(--tree-line-far)')}
+      stroke={color}
+      style={{ strokeWidth: color ? 'calc(var(--line) * 2)' : 'var(--line)' }}
       strokeDasharray={DASH[p.style]}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -363,9 +378,11 @@ function Lines({ layout, pair }: { layout: TreeLayout; pair: string[] }) {
   return (
     <>
       <svg className="pointer-events-none absolute top-0 left-0 overflow-visible" width={layout.width} height={layout.height}>
-        {layout.paths.map((p) => line(p, false))}
-        {/* on top of the others */}
-        {linesOfPair(layout.paths, pair).map((p) => line(p, true))}
+        {/* those that stand out over the others where they share a piece */}
+        {layout.paths.map((p) => line(p))}
+        {emphasis && layout.paths.filter(near).map((p) => <Fragment key={'near' + p.id}>{line(p)}</Fragment>)}
+        {emphasis?.ways.map((p) => line(p, BLUE))}
+        {linesOfPair(layout.paths, pair).map((p) => line(p, PINK))}
         {/* wide invisible copies of the lines that open their connection */}
         {layout.paths.map((p) =>
           p.pairs.length ? (
@@ -376,7 +393,7 @@ function Lines({ layout, pair }: { layout: TreeLayout; pair: string[] }) {
         )}
       </svg>
       {layout.texts.map((x) => (
-        <div key={x.id} data-move={`text:${x.id}`} className="absolute top-0 left-0" style={{ transform: placeOf(x.x, x.y) }}>
+        <div key={x.id} data-move={`text:${x.id}`} className={cn('absolute top-0 left-0', fading, emphasis && !(x.pair?.every((id) => emphasis.people.has(id)) ?? false) && FAR)} style={{ transform: placeOf(x.x, x.y) }}>
           <div
             title={x.title}
             className={cn('absolute bottom-0 -translate-x-1/2 text-center text-[10px] leading-[13px] text-muted-foreground', x.pair && 'cursor-pointer hover:text-foreground')}
@@ -393,14 +410,14 @@ function Lines({ layout, pair }: { layout: TreeLayout; pair: string[] }) {
 }
 
 /** Someone could be here: a small plus at the end of a dashed line. */
-function PlusButton({ p, onAdd }: { p: TreePlus; onAdd: WorldProps['onAdd'] }) {
+function PlusButton({ p, dim, onAdd }: { p: TreePlus; dim: boolean; onAdd: WorldProps['onAdd'] }) {
   const { doc } = useApp()
   const about = nameList(doc, p.of)
   const title = p.kind === 'parent' ? `Elternteil von ${about} hinzufügen` : p.kind === 'partner' ? `Partner von ${about} hinzufügen` : p.kind === 'sibling' ? `Geschwister von ${about} hinzufügen` : `Kind von ${about} hinzufügen`
   const r: Relative = p.kind === 'parent' ? { kind: 'parent', children: p.of } : p.kind === 'child' ? { kind: 'child', parents: p.of } : { kind: p.kind, of: p.of[0] }
   const d = TREE.PLUS * 2
   return (
-    <div data-move={`plus:${p.id}`} className="absolute top-0 left-0" style={{ transform: placeOf(p.x, p.y) }}>
+    <div data-move={`plus:${p.id}`} className={cn('absolute top-0 left-0', fading, dim && FAR)} style={{ transform: placeOf(p.x, p.y) }}>
       {p.stub && (
         <svg className="pointer-events-none absolute overflow-visible" width={1} height={1}>
           <path d={pathData({ pts: p.stub.map(([x, y]) => [x - p.x, y - p.y]) })} fill="none" className="stroke-(--tree-line)" strokeWidth={1.5} strokeDasharray="3 3" />
@@ -421,11 +438,11 @@ function PlusButton({ p, onAdd }: { p: TreePlus; onAdd: WorldProps['onAdd'] }) {
 }
 
 /** A person: round photo, name, years of life below. */
-function Person({ n, ring, onClick, onAdd }: { n: TreeNode; ring?: string; onClick: (e: React.MouseEvent) => void; onAdd: WorldProps['onAdd'] }) {
+function Person({ n, ring, dim, onClick, onAdd }: { n: TreeNode; ring?: string; dim: boolean; onClick: (e: React.MouseEvent) => void; onAdd: WorldProps['onAdd'] }) {
   const { doc } = useApp()
   const { R, SLOT } = TREE
   const box = { left: -SLOT / 2, top: -R, width: SLOT }
-  const outer = { 'data-move': `person:${n.id}`, className: 'absolute top-0 left-0', style: { transform: placeOf(n.x, n.y) } }
+  const outer = { 'data-move': `person:${n.id}`, className: cn('absolute top-0 left-0', fading, dim && FAR), style: { transform: placeOf(n.x, n.y) } }
   if (n.unknown)
     return (
       <div {...outer}>
@@ -451,7 +468,7 @@ function Person({ n, ring, onClick, onAdd }: { n: TreeNode; ring?: string; onCli
           onClick={onClick}
           title={displayName(t)}
         >
-          <ThingAvatar thing={t} size={R * 2} className="shadow-sm" />
+          <ThingAvatar thing={t} size={R * 2} className="shadow-sm" mark={false} />
         </button>
         <button data-person={n.id} className="mt-2 max-w-full truncate px-1 text-[13px] leading-tight font-medium hover:underline" onClick={onClick}>
           {displayName(t)}

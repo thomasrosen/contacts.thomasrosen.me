@@ -1,17 +1,29 @@
+import { createContext, useContext } from 'react'
 import type { YThing } from '@/model/schema'
-import { currentPhoto, initials, kindOf } from '@/model/ops'
+import { currentPhoto, initials, kindOf, thingIdOf } from '@/model/ops'
+import { useUi } from '@/state/ui'
 import { usePhotoSrc } from '@/hooks/usePhoto'
 import { cn } from '@/lib/utils'
+
+/** Whether pictures of chosen people get a ring; off where the chosen people themselves are listed. */
+export const MarkPicked = createContext(true)
+/** The ring around whoever is chosen (Auswahl), everywhere the same. An outline follows the shape and moves nothing. */
+export const pickedRing = 'outline-2 outline-offset-2 outline-blue-600'
+export const usePicked = (id: string | undefined) => useUi((u) => !!id && u.picked.includes(id))
 
 /**
  * People: round photo or initials (Apple Contacts style).
  * Organisations: slightly rounded square; a logo is shown whole ("contain") without background.
  */
-export function ThingAvatar({ thing, size = 32, className }: { thing: YThing | undefined; size?: number; className?: string }) {
+export function ThingAvatar({ thing, size = 32, className, mark = true }: { thing: YThing | undefined; size?: number; className?: string; /** false: the place around it shows who is chosen */ mark?: boolean }) {
   const src = usePhotoSrc(currentPhoto(thing))
   const org = kindOf(thing) === 'org'
+  const marked = useContext(MarkPicked) && mark
+  const picked = usePicked(thingIdOf(thing)) && marked
   return (
     <span
+      // right click or long press: its menu (PersonMenus)
+      data-person-menu={mark ? thingIdOf(thing) : undefined}
       className={cn(
         // align-top: with a photo inside, a button or frame around it would else grow by the room below the line
         'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold text-white select-none align-top',
@@ -19,6 +31,7 @@ export function ThingAvatar({ thing, size = 32, className }: { thing: YThing | u
         !src && (org ? 'bg-linear-to-b from-slate-400 to-slate-600' : 'bg-linear-to-b from-zinc-300 to-zinc-500'),
         src && org && 'bg-transparent',
         className,
+        picked && cn(pickedRing, size < 30 && 'outline-offset-1'),
       )}
       style={{ width: size, height: size, fontSize: size * 0.38 }}
     >

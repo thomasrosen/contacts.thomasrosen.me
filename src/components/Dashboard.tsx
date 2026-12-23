@@ -31,15 +31,23 @@ const TRACK = 'bg-foreground/[0.06]'
 
 // ---------------------------------------------------------------- small pieces
 
+/** Open in the side panel or chosen: a ring around the name. */
+function useMarked(id: string) {
+  const { selection, picked } = useApp()
+  return picked.includes(id) || (selection.kind === 'things' && selection.ids.includes(id))
+}
+
 /** A name that opens the person in the side panel (the view stays as it is). */
 function PersonLink({ id, children, className }: { id: string; children?: ReactNode; className?: string }) {
-  const { doc, select } = useApp()
+  const { doc, clickThing } = useApp()
+  const marked = useMarked(id)
   if (!id || !getThing(doc, id)) return <span className={className}>{children}</span>
   return (
     <button
       type="button"
-      className={cn('min-w-0 truncate text-left underline decoration-foreground/20 underline-offset-[3px] transition-colors hover:decoration-foreground', className)}
-      onClick={() => select({ kind: 'things', ids: [id] })}
+      data-person-menu={id}
+      className={cn('min-w-0 truncate text-left underline decoration-foreground/20 underline-offset-[3px] transition-colors hover:decoration-foreground', marked && 'rounded-full no-underline outline-2 outline-offset-3 outline-blue-600', className)}
+      onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
     >
       {children ?? displayName(getThing(doc, id))}
     </button>
@@ -48,7 +56,8 @@ function PersonLink({ id, children, className }: { id: string; children?: ReactN
 
 /** The people behind a bar, as small pills; more than `limit` open on a click. */
 function PeoplePills({ ids, limit = 24 }: { ids: string[]; limit?: number }) {
-  const { doc, select } = useApp()
+  const { doc, clickThing, selection, picked } = useApp()
+  const marked = new Set([...(selection.kind === 'things' ? selection.ids : []), ...picked])
   const [all, setAll] = useState(false)
   const shown = all ? ids : ids.slice(0, limit)
   return (
@@ -57,8 +66,9 @@ function PeoplePills({ ids, limit = 24 }: { ids: string[]; limit?: number }) {
         <button
           key={id}
           type="button"
-          className="max-w-full truncate rounded-full bg-foreground/[0.06] px-2.5 py-1 text-xs transition-colors hover:bg-foreground/10"
-          onClick={() => select({ kind: 'things', ids: [id] })}
+          data-person-menu={id}
+          className={cn('max-w-full truncate rounded-full bg-foreground/[0.06] px-2.5 py-1 text-xs transition-colors hover:bg-foreground/10', marked.has(id) && 'outline-2 outline-blue-600')}
+          onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
         >
           {displayName(getThing(doc, id))}
         </button>
