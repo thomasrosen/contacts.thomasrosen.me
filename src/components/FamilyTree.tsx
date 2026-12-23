@@ -73,7 +73,7 @@ function placeLike(fresh: TreeLayout, before?: TreeLayout): Placed {
 }
 
 export function FamilyTree() {
-  const { doc, user, compact, openCategories, selection, picked } = useApp()
+  const { doc, user, compact, openCategories, openGenerations, selection, picked } = useApp()
   const version = useDocVersion(doc, { throttleMs: 300 })
   const anchor = useUi((u) => u.treeAnchor)
   const opts = useUi((u) => u.treeOptions)
@@ -131,7 +131,7 @@ export function FamilyTree() {
     if (!layout || !size.w) return
     const all = view()
     // next to the numbers of the generations
-    const pad = compact ? 48 : 120
+    const pad = compact ? 84 : 200
     // phone: the buttons on the right are above the middle, where a wide tree ends up
     const v = { ...all, left: all.left + pad, w: all.w - pad + (compact ? 60 : 0) }
     const k = clampK(Math.max(!readable ? 0 : compact ? 0.55 : 0.4, Math.min(1, v.w / layout.width, v.h / layout.height)))
@@ -177,7 +177,12 @@ export function FamilyTree() {
   const world = useRef<HTMLDivElement>(null)
   // who is open or chosen: their closest relatives, or the way between them, stand out
   const chosenKey = [...new Set([...(selection.kind === 'things' ? selection.ids : []), ...picked])].join('|')
-  const emphasis = useMemo(() => (layout && chosenKey ? emphasisOf(layout, chosenKey.split('|')) : null), [layout, chosenKey])
+  const fade = opts.fade !== false
+  const emphasis = useMemo(() => {
+    const e = layout && chosenKey ? emphasisOf(layout, chosenKey.split('|')) : null
+    // nobody steps back, only the way between them stays
+    return e && !fade ? { ...e, people: new Set(layout!.nodes.keys()) } : e
+  }, [layout, chosenKey, fade])
   useTreeMotion(world, layout, emphasis?.ways)
 
   // ------------------------------------------------------------------ adding relatives
@@ -239,7 +244,6 @@ export function FamilyTree() {
       >
         {layout ? (
           <>
-            <Generations layout={layout} cam={cam} height={size.h} short={compact} />
             <div
               className={cn('absolute top-0 left-0 origin-top-left', animate && 'transition-transform duration-500 ease-out')}
               ref={world}
@@ -249,6 +253,7 @@ export function FamilyTree() {
               <World layout={layout} version={version} chosen={chosenKey} emphasis={emphasis} gone={gone} onAdd={addAt} />
               <span ref={anchorRef} className="pointer-events-none absolute size-0" style={{ left: adding?.x ?? 0, top: adding?.y ?? 0 }} />
             </div>
+            <Generations layout={layout} cam={cam} height={size.h} short={compact} />
             <TreeAdd adding={adding} anchor={anchorRef} onClose={closeAdd} onAdded={setAdded} />
           </>
         ) : (
@@ -292,6 +297,10 @@ export function FamilyTree() {
               {option('step', 'Stiefeltern', 'Partner eines Elternteils (gestrichelt)')}
               {option('past', 'Vergangene Paare', 'Ex, geschieden (gestrichelt)')}
               {option('dates', 'Dates', 'Paar-Kategorien mit „date“ im Namen (gepunktet)')}
+              {option('fade', 'Nahe Verwandte hervorheben', 'Bei einer Auswahl sind alle anderen blasser')}
+              <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={openGenerations}>
+                Generationen verwalten…
+              </Button>
             </PopoverContent>
           </Popover>
         </div>
@@ -318,7 +327,7 @@ export function FamilyTree() {
 
 /** Who isn't closely related to the chosen person steps back a little. */
 const fading = 'transition-opacity duration-300'
-const FAR = 'opacity-60'
+const FAR = 'opacity-(--tree-far)'
 
 const DASH = { solid: undefined, dashed: '7 5', dotted: '1.5 4' }
 
@@ -492,19 +501,26 @@ function Person({ n, ring, dim, onClick, onAdd }: { n: TreeNode; ring?: string; 
   )
 }
 
-/** On the left, at each row: which generation it is (0 = the newest, the one before it -1). */
+/** On the left, at each row: which generation it is (0 = the newest, the one before it -1), when they were born and what people born then are called. */
 function Generations({ layout, cam, height, short }: { layout: TreeLayout; cam: Cam; height: number; short: boolean }) {
+  const { rows } = layout
+  // rows close together: one line each
+  const room = Math.min(...rows.slice(1).map((r, i) => r.y - rows[i].y)) * cam.k
+  // even closer: only every second or third
+  const every = Math.max(1, Math.ceil(24 / room))
   return (
     <div className="pointer-events-none absolute inset-y-0 left-0">
-      {layout.rows.map(({ y, gen }, r) => {
-        if (gen === null) return null
+      {rows.map(({ y, gen, years, names }, r) => {
         const top = cam.y + y * cam.k
-        if (top < 40 || top > height - 20) return null
+        if (gen === null || gen % every || top < 40 || top > height - 20) return null
+        const name = `${short ? 'Gen.' : 'Generation'} ${generationName(gen)}${!gen && !short ? ' · neueste' : ''}`
+        const born = years && (years[0] === years[1] ? String(years[0]) : `${years[0]}–${years[1]}`)
         return (
-          <span key={r} className="absolute left-2 -translate-y-1/2 rounded-full bg-background/80 px-2 py-0.5 text-[11px] whitespace-nowrap text-muted-foreground shadow-xs backdrop-blur" style={{ top }}>
-            {short ? 'Gen.' : 'Generation'} {generationName(gen)}
-            {!gen && !short && ' · neueste'}
-          </span>
+          <div key={r} className="absolute left-2 -translate-y-1/2 rounded-xl bg-background/80 px-2 py-1 text-[11px] leading-[15px] whitespace-nowrap text-muted-foreground shadow-xs backdrop-blur" style={{ top }}>
+            <span className="font-medium text-foreground/80">{name}</span>
+            {born && (room < 60 ? <span className="tabular-nums"> · {born}</span> : <span className="block tabular-nums">{born}</span>)}
+            {room >= 60 && (short ? names.map((n) => <span key={n} className="block text-[10px] leading-[13px]">{n}</span>) : names.length > 0 && <span className="block">{names.join(', ')}</span>)}
+          </div>
         )
       })}
     </div>

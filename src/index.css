@@ -126,7 +126,8 @@
   /* lines of the family tree: opaque, so overlapping ones don't get darker */
   --tree-line: color-mix(in oklab, var(--foreground) 48%, var(--background));
   /* the same where other people stand out */
-  --tree-line-far: color-mix(in oklab, var(--foreground) 28%, var(--background));
+  --tree-far: 0.4;
+  --tree-line-far: color-mix(in oklab, var(--foreground) 19%, var(--background));
   /* org chart: grey behind white cards, quiet lines */
   --chart-ground: color-mix(in oklab, var(--foreground) 7%, var(--background));
   --chart-line: color-mix(in oklab, var(--foreground) 26%, var(--background));

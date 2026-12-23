@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
+import { useOrder } from '@/hooks/useOrder'
 import { useDocVersion } from '@/hooks/useY'
 import { createRole, deleteRole, orgRoles, renameRole, ROLE_TYPE_GROUPS, roleKey, setRoleType, type RoleInfo, type RoleType } from '@/model/roles'
 import { cn } from '@/lib/utils'
@@ -143,11 +144,4 @@ export function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       </div>
     </SheetDialog>
   )
-}
-
-/** A list that starts over when `initial` does and can be changed in between. */
-function useOrder(initial: string[]) {
-  const [state, set] = useState({ initial, order: initial })
-  if (state.initial !== initial) set({ initial, order: initial })
-  return [state.initial === initial ? state.order : initial, (f: (o: string[]) => string[]) => set((s) => ({ ...s, order: f(s.order) }))] as const
 }

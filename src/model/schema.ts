@@ -35,7 +35,7 @@ import * as Y from 'yjs'
  * event it is a part of; see events.ts.
  */
 
-export const SCHEMA_VERSION = 10
+export const SCHEMA_VERSION = 11
 
 export type YThing = Y.Map<unknown>
 export type YProp = Y.Map<unknown>
@@ -55,7 +55,7 @@ export type HistoryItem = {
   field?: string
 }
 
-export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event' } as const
+export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation' } as const
 
 /**
  * Default relation categories. Labels read "A <label> B". Directed ones say what may stand at the

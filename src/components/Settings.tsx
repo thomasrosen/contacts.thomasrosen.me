@@ -1,5 +1,6 @@
 import {
   AtSign,
+  Baby,
   BookUser,
   CalendarDays,
   CloudDownload,
@@ -130,7 +131,7 @@ export function SyncDetails({ presence }: { presence: PresenceState[] }) {
 
 /** Round button with your own picture, top left of the header: settings, import/export, sign out. */
 export function UserMenu({ onMessage, className }: { onMessage: (m: string) => void; className?: string }) {
-  const { doc, user, selection, select, accessKey, openCategories, openRoles, openSocialServices, switchUser } = useApp()
+  const { doc, user, selection, select, accessKey, openCategories, openRoles, openGenerations, openSocialServices, switchUser } = useApp()
   const myId = resolveWho(doc, user)
   const me = getThing(doc, myId)
   const myName = whoName(doc, user)
@@ -191,6 +192,9 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           </DropdownMenuItem>
           <DropdownMenuItem onClick={openRoles}>
             <IdCard /> Rollen verwalten…
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={openGenerations}>
+            <Baby /> Generationen verwalten…
           </DropdownMenuItem>
           <DropdownMenuItem onClick={openSocialServices}>
             <AtSign /> Vorlagen für Online-Profile…
