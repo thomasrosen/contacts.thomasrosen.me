@@ -8,7 +8,7 @@ import { fieldsFor, type FieldDef } from '@/model/fields'
 import { matchesName } from '@/model/filter'
 import { categoryOf, collator, displayName, getThing, liveThings, personSubInfo, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { cardsByMatch, photoReplaces, runImport, withTarget, type Candidate, type Conn, type FieldChange, type ImportCard, type ImportRequest, type Plan } from '@/model/vcardImport'
+import { cardsByMatch, photoReplaces, planFor, runImport, withTarget, type Candidate, type Conn, type FieldChange, type ImportCard, type ImportRequest, type Plan } from '@/model/vcardImport'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
 import { LabelInput } from './Fields'
@@ -92,7 +92,7 @@ function Badge({ children }: { children: ReactNode }) {
 }
 
 /** A row like in the contact list: avatar, name, a subline with badges. */
-function ThingRow({ avatar, name, sub, badges, onClick, className }: { avatar: ReactNode; name: ReactNode; sub?: ReactNode; badges?: ReactNode; onClick?: () => void; className?: string }) {
+function ThingRow({ avatar, name, sub, badges, right, onClick, className }: { avatar: ReactNode; name: ReactNode; sub?: ReactNode; badges?: ReactNode; right?: ReactNode; onClick?: () => void; className?: string }) {
   const Tag = onClick ? 'button' : 'div'
   return (
     <Tag className={cn('flex w-full items-center gap-3 px-3 py-2 text-left', onClick && 'hover:bg-muted/50', className)} onClick={onClick}>
@@ -106,6 +106,7 @@ function ThingRow({ avatar, name, sub, badges, onClick, className }: { avatar: R
           </span>
         )}
       </span>
+      {right}
     </Tag>
   )
 }
@@ -177,16 +178,52 @@ function PickList({
 
 // ------------------------------------------------------------------ one card, like the editor
 
-/** Where the card goes: the matched contact, a new one, or nowhere. Tap to change. */
-function MatchBox({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => void }) {
+/** ✓ in a circle: the chosen one of a few rows */
+const Chosen = ({ on }: { on: boolean }) => (
+  <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', on ? appleGreen : 'border-2 border-muted-foreground/30')}>{on && <Check className="size-4" strokeWidth={3} />}</span>
+)
+
+/**
+ * Where the card goes: the matched contact, a new one, or nowhere. Tap to change. With `choice`
+ * (one card, not meant for a certain contact) the match and „neu anlegen“ stand next to each other.
+ */
+function MatchBox({ plan, choice, onChange }: { plan: Plan; choice?: boolean; onChange: (p: Plan) => void }) {
   const { doc } = useApp()
   const [open, setOpen] = useState(false)
+  // the contact offered next to „neu anlegen“ stays while the new one is chosen
+  const [offered, setOffered] = useState(() => (getThing(doc, plan.target) ? plan.target : (plan.candidates[0]?.id ?? '')))
   const kind = plan.card.card.kind === 'org' ? KIND.org : KIND.person
   const best = plan.candidates.find((c) => c.id === plan.target)
   const t = getThing(doc, plan.target)
+  const subOf = (id: string) => (kind === KIND.org ? 'Organisation' : personSubInfo(doc, id, getThing(doc, id), 'short'))
+  const offeredMatch = plan.candidates.find((c) => c.id === offered)
+  const pick = (id: string) => {
+    if (getThing(doc, id)) setOffered(id)
+    if (id !== plan.target) onChange(withTarget(doc, plan, id))
+  }
   return (
     <Group title="Importieren zu">
-      {plan.target === 'skip' ? (
+      {choice && offered && plan.target !== 'skip' ? (
+        <>
+          <ThingRow
+            avatar={<ThingAvatar thing={getThing(doc, offered)} size={40} />}
+            name={displayName(getThing(doc, offered))}
+            sub={subOf(offered)}
+            badges={offeredMatch ? <MatchBadge c={offeredMatch} /> : <Badge>selbst gewählt</Badge>}
+            right={<Chosen on={plan.target === offered} />}
+            onClick={() => pick(offered)}
+          />
+          <ThingRow
+            avatar={<NewAvatar name={plan.card.name} org={kind === KIND.org} size={40} />}
+            name={`„${plan.card.name}“ neu anlegen`}
+            right={<Chosen on={plan.target === 'new'} />}
+            onClick={() => pick('new')}
+          />
+          <button className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-muted/50" onClick={() => setOpen(true)}>
+            Anderer Kontakt… <ChevronRight className="size-4 text-muted-foreground" />
+          </button>
+        </>
+      ) : plan.target === 'skip' ? (
         <ThingRow avatar={<SkipAvatar size={40} />} name="Nicht importieren" sub="Tippen, um einen Kontakt zu wählen" onClick={() => setOpen(true)} />
       ) : plan.target === 'new' ? (
         <ThingRow
@@ -199,7 +236,7 @@ function MatchBox({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => void 
         <ThingRow
           avatar={<ThingAvatar thing={t} size={40} />}
           name={displayName(t)}
-          sub={kind === KIND.org ? 'Organisation' : personSubInfo(doc, plan.target, t, 'short')}
+          sub={subOf(plan.target)}
           badges={best ? <MatchBadge c={best} /> : <Badge>selbst gewählt</Badge>}
           onClick={() => setOpen(true)}
         />
@@ -219,7 +256,7 @@ function MatchBox({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => void 
               skipLabel="Nicht importieren"
               onPick={(id) => {
                 setOpen(false)
-                onChange(withTarget(doc, plan, id))
+                pick(id)
               }}
             />
           </div>
@@ -317,7 +354,7 @@ function ConnRow({ conn: c, contactName, exclude, onChange }: { conn: Conn; cont
   )
 }
 
-function CardEditor({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => void }) {
+function CardEditor({ plan, choice, onChange }: { plan: Plan; choice?: boolean; onChange: (p: Plan) => void }) {
   const { doc } = useApp()
   const photoUrl = cardPhotoUrl(plan.card)
   const kind = plan.card.card.kind === 'org' ? KIND.org : KIND.person
@@ -361,7 +398,7 @@ function CardEditor({ plan, onChange }: { plan: Plan; onChange: (p: Plan) => voi
       </div>
 
       <div className="pb-4">
-        <MatchBox plan={plan} onChange={onChange} />
+        <MatchBox plan={plan} choice={choice} onChange={onChange} />
       </div>
 
       {skipped ? (
@@ -700,7 +737,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
             className={cn(!swipe && 'transition-transform duration-200', enter && 'animate-in fade-in-0 duration-200', enter === 'right' && 'slide-in-from-right-10', enter === 'left' && 'slide-in-from-left-10')}
             style={swipe ? { transform: `translateX(${swipe}px) rotate(${swipe / 60}deg)`, opacity: 1 - Math.min(0.5, Math.abs(swipe) / 600) } : undefined}
           >
-            <CardEditor plan={plan} onChange={(p) => setPlans((ps) => ps.map((x, i) => (i === index ? p : x)))} />
+            <CardEditor plan={plan} choice={!single && !multi} onChange={(p) => setPlans((ps) => ps.map((x, i) => (i === index ? p : x)))} />
           </div>
         </div>
         {multi && compact && (
@@ -769,7 +806,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
  * Import at a contact from a file with several cards: pick the card for this contact, or import
  * them all (then each goes to its own best match).
  */
-export function CardChooserDialog({ request, contactId, onPick, onAll, onClose }: { request: ImportRequest; contactId: string; onPick: (card: ImportCard) => void; onAll: () => void; onClose: () => void }) {
+function CardChooserDialog({ request, contactId, onPick, onAll, onClose }: { request: ImportRequest; contactId: string; onPick: (card: ImportCard) => void; onAll: () => void; onClose: () => void }) {
   const { doc } = useApp()
   const sorted = cardsByMatch(doc, request.cards, contactId)
   const contact = getThing(doc, contactId)
@@ -799,4 +836,13 @@ export function CardChooserDialog({ request, contactId, onPick, onAll, onClose }
       </DialogContent>
     </Dialog>
   )
+}
+
+/** Import into one contact: a single card goes straight to it, of several one is chosen first. */
+export function ContactImport({ request, contactId, onClose, onDone }: { request: ImportRequest; contactId: string; onClose: () => void; onDone: (message: string) => void }) {
+  const { doc } = useApp()
+  const into = (card: ImportCard) => ({ single: true, request: { cards: request.cards, plans: [planFor(doc, card, contactId)] } })
+  const [chosen, setChosen] = useState<{ single: boolean; request: ImportRequest } | null>(() => (request.cards.length === 1 ? into(request.cards[0]) : null))
+  if (!chosen) return <CardChooserDialog request={request} contactId={contactId} onClose={onClose} onPick={(card) => setChosen(into(card))} onAll={() => setChosen({ single: false, request })} />
+  return <VCardImportDialog request={chosen.request} single={chosen.single} onClose={onClose} onDone={onDone} />
 }

@@ -62,7 +62,7 @@ import { fmtTime, PropRow } from './Fields'
 import { NoteDialog, NotePreview } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
 import { HistoryDialog } from './PersonDialogs'
-import { PhotoDropArea, usePhotoUpload } from './PhotoUpload'
+import { usePhotoUpload } from './PhotoUpload'
 import { HeroPhoto, PhotoGallery } from './PhotoGallery'
 import { EventsGroup } from './EventRow'
 import { ExperienceGroup } from './Experience'
@@ -73,8 +73,8 @@ import { DissolvedRoles, OrgLinksGroup, ParentMemberships } from './OrgStructure
 import { OwnDates } from './OwnDates'
 import { PersonPicker } from './PersonPicker'
 import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
-import { planFor, prepareImport, splitFullName, type ImportRequest } from '@/model/vcardImport'
-import { CardChooserDialog, VCardImportDialog } from './VCardImport'
+import { readVCards, splitFullName, type ImportRequest } from '@/model/vcardImport'
+import { ContactImport } from './VCardImport'
 
 type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[][]; quickAdd: string[] }
 const LAYOUTS: Record<string, Layout> = {
@@ -301,8 +301,7 @@ export function ThingEditor({ id }: { id: string }) {
   const [addingLoose, setAddingLoose] = useState<string | null>(null)
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
   const vcfRef = useRef<HTMLInputElement>(null)
-  const [importReq, setImportReq] = useState<{ request: ImportRequest; single: boolean } | null>(null)
-  const [chooser, setChooser] = useState<ImportRequest | null>(null)
+  const [importReq, setImportReq] = useState<ImportRequest | null>(null)
   const [importNote, setImportNote] = useState('')
   const photoUpload = usePhotoUpload(t)
   useEffect(() => {
@@ -338,7 +337,7 @@ export function ThingEditor({ id }: { id: string }) {
   }
 
   return (
-    <PhotoDropArea thing={t} className="pb-8">
+    <div className="pb-8">
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
         <button
           className={cn('transition hover:scale-105 hover:brightness-95 active:scale-95', isOrg ? 'rounded-[22%]' : 'rounded-full', picked && cn(pickedRing, 'outline-offset-4'))}
@@ -385,10 +384,9 @@ export function ThingEditor({ id }: { id: string }) {
             const f = e.target.files?.[0]
             e.target.value = ''
             if (!f) return
-            const req = prepareImport(doc, await f.text())
+            const req = await readVCards(doc, [f])
             if (typeof req === 'string') setImportNote(req)
-            else if (req.cards.length === 1) setImportReq({ single: true, request: { cards: req.cards, plans: [planFor(doc, req.cards[0], id)] } })
-            else setChooser(req)
+            else setImportReq(req)
           }}
         />
       </div>
@@ -483,27 +481,12 @@ export function ThingEditor({ id }: { id: string }) {
       </p>
 
       <NoteDialog thing={t} propId={noteOpen} placeholder={notePlaceholder} onClose={closeNote} />
-      {chooser && (
-        <CardChooserDialog
-          request={chooser}
-          contactId={id}
-          onClose={() => setChooser(null)}
-          onPick={(card) => {
-            setChooser(null)
-            setImportReq({ single: true, request: { cards: chooser.cards, plans: [planFor(doc, card, id)] } })
-          }}
-          onAll={() => {
-            setChooser(null)
-            setImportReq({ single: false, request: chooser })
-          }}
-        />
-      )}
-      {importReq && <VCardImportDialog request={importReq.request} single={importReq.single} onClose={() => setImportReq(null)} onDone={setImportNote} />}
+      {importReq && <ContactImport request={importReq} contactId={id} onClose={() => setImportReq(null)} onDone={setImportNote} />}
       <AnimatePresence>
         {galleryOpen && photos.length > 0 && <PhotoGallery key="gallery" thing={t} name={name} photos={photos} startId={heroId ?? photos[0]?.id} contain={isOrg} onClose={() => setGalleryOpen(false)} />}
       </AnimatePresence>
       <HistoryDialog thingId={id} open={historyOpen} onOpenChange={setHistoryOpen} />
       {!isOrg && <OrgLinkDialog personId={id} open={orgOpen} onOpenChange={setOrgOpen} />}
-    </PhotoDropArea>
+    </div>
   )
 }

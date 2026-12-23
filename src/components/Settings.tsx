@@ -45,7 +45,7 @@ import { getThing, resolveWho, whoName } from '@/model/ops'
 import { hasPendingPhotos } from '@/model/photos'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
-import { prepareImport, type ImportRequest } from '@/model/vcardImport'
+import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { VCardImportDialog } from './VCardImport'
 import { fmtTime } from './Fields'
 import { AppleSyncDialog, type AppleSync } from './AppleSync'
@@ -264,7 +264,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           const f = e.target.files?.[0]
           e.target.value = ''
           if (!f) return
-          const req = prepareImport(doc, await f.text())
+          const req = await readVCards(doc, [f])
           if (typeof req === 'string') onMessage(req)
           else setImportReq(req)
         }}
