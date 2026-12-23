@@ -31,6 +31,9 @@ export function parentIn(doc: Y.Doc, l: Link): string | null {
   return type === 'parent' ? start : end
 }
 
+/** Connections of kind "date": a couple category whose name says so (datet, hat gedatet, Date …). */
+export const datingName = (s: string) => /\b(ge)?dat(e|et|en|ing)\b|\bdate/i.test(s)
+
 export const isSibling = (doc: Y.Doc, l: Link) => categoryOf(doc, l.category).type === 'sibling'
 
 /** Person → their parents (by live parent / child connections). */
@@ -99,8 +102,11 @@ export const makeSibling = (doc: Y.Doc, user: string, l: Link, cat: string) => s
 
 // ---------------------------------------------------------------- how two people are related
 
-/** The family as the relation finder needs it: parents, sibling groups, current partners. */
-type Family = { parents: Map<string, Set<string>>; siblingGroup: Map<string, string>; groupMembers: Map<string, string[]>; partners: Map<string, Set<string>> }
+/** partner: a couple now; ex: they were one; coparent: they only have a child together. */
+type Tie = 'partner' | 'ex' | 'coparent'
+
+/** The family as the relation finder needs it: parents, sibling groups, current partners, and everyone tied to someone by a couple or a child. */
+type Family = { parents: Map<string, Set<string>>; siblingGroup: Map<string, string>; groupMembers: Map<string, string[]>; partners: Map<string, Set<string>>; ties: Map<string, Map<string, Tie>>; above: Map<string, Map<string, number>> }
 
 function familyOf(doc: Y.Doc): Family {
   return memoDoc(doc, 'family', { links: true, keys: ['categoryType', 'directed', 'date'] }, () => {
@@ -115,8 +121,21 @@ function familyOf(doc: Y.Doc): Family {
       return top
     }
     const partners = new Map<string, Set<string>>()
+    const ties: Family['ties'] = new Map()
+    const strength: Tie[] = ['coparent', 'ex', 'partner']
+    const tie = (a: string, b: string, t: Tie) => {
+      for (const [x, y] of [[a, b], [b, a]]) {
+        const of = ties.get(x) ?? new Map<string, Tie>()
+        const was = of.get(y)
+        if (!was || strength.indexOf(was) < strength.indexOf(t)) of.set(y, t)
+        ties.set(x, of)
+      }
+    }
+    for (const ps of parents.values()) for (const a of ps) for (const b of ps) if (a < b) tie(a, b, 'coparent')
     for (const l of liveLinks(doc)) {
-      const type = categoryOf(doc, l.category).type
+      const { type, label, labelPast } = categoryOf(doc, l.category)
+      if (type === 'couple' && !linkEnded(l)) tie(l.from, l.to, 'partner')
+      else if (type === 'couple' && !datingName(label) && !datingName(labelPast)) tie(l.from, l.to, 'ex')
       if (type === 'sibling') {
         for (const x of [l.from, l.to]) if (!root.has(x)) root.set(x, x)
         root.set(find(l.from), find(l.to))
@@ -133,12 +152,14 @@ function familyOf(doc: Y.Doc): Family {
       siblingGroup.set(x, g)
       groupMembers.set(g, [...(groupMembers.get(g) ?? []), x])
     }
-    return { parents, siblingGroup, groupMembers, partners }
+    return { parents, siblingGroup, groupMembers, partners, ties, above: new Map() }
   })
 }
 
 /** Everyone above a person (parents, their parents …, and sibling groups as stand-ins), with how many generations up. */
 function ancestorsOf(f: Family, id: string): Map<string, number> {
+  const known = f.above.get(id)
+  if (known) return known
   const out = new Map<string, number>([[id, 0]])
   let frontier = [id]
   for (let depth = 1; frontier.length && depth < 30; depth++) {
@@ -158,6 +179,7 @@ function ancestorsOf(f: Family, id: string): Map<string, number> {
     }
     frontier = next
   }
+  f.above.set(id, out)
   return out
 }
 
@@ -179,7 +201,13 @@ function bloodName(up: number, down: number, half: boolean): string {
 export type Relation =
   | { kind: 'blood'; name: string; degree: number; line: 'gerade' | 'Seitenlinie'; via: string[] }
   | { kind: 'inlaw'; name: string; via: string[] }
-  | { kind: 'partner' }
+  | { kind: Tie }
+  /** through more than one couple, or through relatives on both sides of one: `steps` from a to b */
+  | { kind: 'far'; name: string; steps: Step[] }
+  /** nobody knows how: every two people have ancestors in common somewhere */
+  | { kind: 'unknown' }
+/** says: „ist Kind von“, between the two */
+export type Step = { from: string; to: string; tie?: Tie; says: string }
 
 /** A blood relation of a to b (a is … of b): fewest generations to a shared ancestor. */
 function blood(f: Family, a: string, b: string): Extract<Relation, { kind: 'blood' }> | null {
@@ -206,8 +234,53 @@ function blood(f: Family, a: string, b: string): Extract<Relation, { kind: 'bloo
   return { kind: 'blood', name: bloodName(up, down, half), degree: up + down, line: up === 0 || down === 0 ? 'gerade' : 'Seitenlinie', via }
 }
 
-/** How a is related to b: by blood, by marriage / partnership (one partner step), or as a couple. */
-export function relationOf(doc: Y.Doc, a: string, b: string): Relation | null {
+const TIE_SAYS: Record<Tie, string> = { partner: 'ist Partner/Partnerin von', ex: 'ist Ex von', coparent: 'hat ein Kind mit' }
+
+/** The way from a to b over blood relatives and couples: as few couples as possible (current ones first), then as few generations. */
+function farWay(f: Family, a: string, b: string): Step[] | null {
+  type Stop = { id: string; cost: number; steps: Step[] }
+  const COST: Record<Tie, number> = { partner: 1000, ex: 1100, coparent: 1200 }
+  const open = new Map<string, Stop>([[a, { id: a, cost: 0, steps: [] }]])
+  const done = new Set<string>()
+  let best: Stop | null = null
+  while (open.size) {
+    let at: Stop | null = null
+    for (const s of open.values()) if (!at || s.cost < at.cost) at = s
+    if (!at || (best && best.cost <= at.cost)) break
+    open.delete(at.id)
+    done.add(at.id)
+    const here = at
+    /** The same person, or a blood relative. */
+    const walk = (to: string): Stop | null => {
+      if (to === here.id) return here
+      const r = blood(f, here.id, to)
+      return r && { id: to, cost: here.cost + r.degree, steps: [...here.steps, { from: here.id, to, says: `ist ${r.name} von` }] }
+    }
+    const end = walk(b)
+    if (end && (!best || end.cost < best.cost)) best = end
+    for (const [x, ties] of f.ties) {
+      const s = [...ties.keys()].every((y) => done.has(y)) ? null : walk(x)
+      if (!s) continue
+      for (const [y, tie] of ties) {
+        const cost = s.cost + COST[tie]
+        if (!done.has(y) && cost < (open.get(y)?.cost ?? Infinity)) open.set(y, { id: y, cost, steps: [...s.steps, { from: x, to: y, tie, says: TIE_SAYS[tie] }] })
+      }
+    }
+  }
+  return best && best.steps
+}
+
+/** The word for a longer way. */
+function farName(steps: Step[]): string {
+  if (steps.some((s) => s.tie === 'coparent')) return 'über ein gemeinsames Kind verbunden'
+  if (steps.some((s) => s.tie === 'ex')) return 'verschwägert'
+  const way = steps.map((s) => (s.tie ? 'P' : s.says === 'ist Kind von' ? 'K' : s.says === 'ist Elternteil von' ? 'E' : /^ist (Halbg|G)eschwister von$/.test(s.says) ? 'G' : '?')).join('')
+  // a parent's partner's child; the partner's sibling's partner, or the partner's sibling of a sibling
+  return way === 'KPE' ? 'Stiefgeschwister' : way === 'PGP' || way === 'GPG' ? 'Schwippschwager/Schwippschwägerin' : way === 'EPK' ? 'Gegenschwiegereltern' : 'verschwägert'
+}
+
+/** How a is related to b: by blood, as a couple, by one couple between them, or further away; else somehow, like all people. */
+export function relationOf(doc: Y.Doc, a: string, b: string): Relation {
   const f = familyOf(doc)
   const direct = blood(f, a, b)
   if (direct) return direct
@@ -226,5 +299,8 @@ export function relationOf(doc: Y.Doc, a: string, b: string): Relation | null {
     const name = r.name === 'Elternteil' ? 'Schwiegerelternteil' : r.name === 'Kind' ? 'Stiefkind' : r.name === 'Geschwister' || r.name === 'Halbgeschwister' ? 'Schwager/Schwägerin' : `${r.name} der Partnerin/des Partners`
     return { kind: 'inlaw', name, via: [q] }
   }
-  return null
+  const tie = f.ties.get(a)?.get(b)
+  if (tie) return { kind: tie }
+  const steps = farWay(f, a, b)
+  return steps ? { kind: 'far', name: farName(steps), steps } : { kind: 'unknown' }
 }

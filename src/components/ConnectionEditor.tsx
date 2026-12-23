@@ -302,6 +302,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
         </div>
       )}
 
+      {two && <KinshipInfo a={ids[0]} b={ids[1]} />}
       {!hasOrg && (
         <Group title="Gemeinsam bearbeiten">
           <p className="px-3 py-2.5 text-sm text-muted-foreground">Orte, Sprachen oder Organisationen bei allen {ids.length} hinzufügen.</p>
@@ -313,7 +314,6 @@ export function MultiPanel({ ids }: { ids: string[] }) {
         </Group>
       )}
 
-      {two && <KinshipInfo a={ids[0]} b={ids[1]} />}
       {two && <PathInfo a={ids[0]} b={ids[1]} />}
 
       <Group title="Verbinden">

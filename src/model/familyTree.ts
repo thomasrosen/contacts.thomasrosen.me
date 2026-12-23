@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { breakLines, FONT_FAMILY } from '@/lib/textWidth'
 import { parseBirthday } from './dashboard'
-import { guessKin, parentIn } from './kinship'
+import { datingName, guessKin, parentIn } from './kinship'
 import { isApprox } from './period'
 import { categoryOf, collator, displayName, getThing, kindOf, linkApprox, linkEnded, liveLinks, memoDoc, pairKey, propsOf, propValue, val, type Link, dateVal } from './ops'
 import { GENERATION_KEYS, isBornIn, namedGenerations } from './generations'
@@ -29,8 +29,6 @@ export type Couple = { a: string; b: string; kind: CoupleKind; label: string; ye
 
 type ParentEdge = { parent: string; child: string; assumed: boolean }
 
-/** Connections of kind "date": a couple category whose name says so (datet, hat gedatet, Date …). */
-export const datingName = (s: string) => /\b(ge)?dat(e|et|en|ing)\b|\bdate/i.test(s)
 
 const yearOf = (iso: string) => iso.match(/^(\d{4})/)?.[1] ?? ''
 

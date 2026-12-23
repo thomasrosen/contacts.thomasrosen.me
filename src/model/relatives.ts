@@ -1,6 +1,5 @@
 import type * as Y from 'yjs'
-import { datingName } from './familyTree'
-import { categoriesOfType, makeParent, parentCategories, parentIn, parentsByChild } from './kinship'
+import { categoriesOfType, datingName, makeParent, parentCategories, parentIn, parentsByChild } from './kinship'
 import { addLink, collator, createThing, displayName, getThing, linkEnded, linksBetween, linksOf, categoryOf, memoDoc, setLinkCategory, UNSET_CATEGORY, val, type CategoryInfo, type Link } from './ops'
 import { KIND } from './schema'
 import { splitFullName } from './vcardImport'
