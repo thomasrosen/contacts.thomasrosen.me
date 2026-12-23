@@ -1,23 +1,30 @@
-import { CalendarDays, ChevronRight, Search, X } from 'lucide-react'
+import { CalendarDays, ChevronRight, ListFilter, Search, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { eventOf, isAfterToday, liveEvents, monthOf, newestFirst, ownEvents, searchEvents, type EventInfo } from '@/model/events'
 import { kindOf } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
+import { LIST_KINDS, searchDays, specialDays, type ListKind, type SpecialDay } from '@/model/specialDays'
 import { useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
-import { EventRow } from './EventRow'
+import { SwitchRow } from './calendar/setting-row'
+import { EventRow, SpecialDayRow } from './EventRow'
 import { Group } from './Grouped'
 import { floatSurface, MainViewNav } from './MainViewSwitch'
+import { Button } from './ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
+
+type Entry = EventInfo | SpecialDay
+type Month = { title: string; entries: Entry[] }
 
 /** Neighbours with the same heading together. */
-function byMonth(events: EventInfo[]) {
-  const groups: { title: string; events: EventInfo[] }[] = []
-  for (const e of events) {
+function byMonth(entries: Entry[]) {
+  const groups: Month[] = []
+  for (const e of entries) {
     const title = monthOf(e), last = groups[groups.length - 1]
-    if (last?.title === title) last.events.push(e)
-    else groups.push({ title, events: [e] })
+    if (last?.title === title) last.entries.push(e)
+    else groups.push({ title, entries: [e] })
   }
   return groups
 }
@@ -34,10 +41,39 @@ function TodayMark({ ref }: { ref: Ref<HTMLDivElement> }) {
   )
 }
 
+/** Chooses what the list shows: events, birthdays, other special days, all of it or nothing. */
+function KindFilter({ hidden, onChange }: { hidden: ListKind[]; onChange: (hidden: ListKind[]) => void }) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        className={cn('flex size-12 shrink-0 items-center justify-center rounded-full', floatSurface, hidden.length ? 'bg-primary text-primary-foreground hover:bg-primary/80' : 'hover:bg-sidebar-accent')}
+        title="Anzeigen"
+        aria-label={hidden.length ? 'Anzeigen (manches ist ausgeblendet)' : 'Anzeigen'}
+      >
+        <ListFilter className="size-5" />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 max-w-[calc(100vw-1.5rem)] gap-0 p-0">
+        <p className="px-3 pt-3 pb-1 text-sm font-medium">Anzeigen</p>
+        {LIST_KINDS.map((k) => (
+          <SwitchRow key={k.id} label={k.label} checked={!hidden.includes(k.id)} onChange={(on) => onChange(on ? hidden.filter((x) => x !== k.id) : [...hidden, k.id])} />
+        ))}
+        <div className="grid grid-cols-2 gap-2 p-3 pt-2">
+          <Button variant="secondary" size="sm" disabled={!hidden.length} onClick={() => onChange([])}>
+            Alles
+          </Button>
+          <Button variant="secondary" size="sm" disabled={hidden.length === LIST_KINDS.length} onClick={() => onChange(LIST_KINDS.map((k) => k.id))}>
+            Nichts
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 /** What of the next event above today stays visible after jumping there. */
 const PEEK = 96
 
-/** All events in one list, the newest on top; it opens where today is. */
+/** All events and special days in one list, the newest on top; it opens where today is. */
 export function Events() {
   const { doc, selection, compact } = useApp()
   useDocVersion(doc, { throttleMs: 300 })
@@ -45,17 +81,20 @@ export function Events() {
   const query = useUi((u) => u.eventQuery)
   const setQuery = (eventQuery: string) => useUi.getState().set({ eventQuery })
   const scroller = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), today = useRef<HTMLDivElement>(null)
-  const all = liveEvents(doc)
+  const hidden = useUi((u) => u.eventsHidden)
+  const setHidden = (eventsHidden: ListKind[]) => useUi.getState().set({ eventsHidden })
+  const withEvents = !hidden.includes('event')
+  const events = withEvents ? liveEvents(doc) : [], days = specialDays(doc).filter((d) => !hidden.includes(d.kind))
   // a search finds the parts of events too, each on its own
-  const searching = !!query.trim(), any = all.length > 0
-  const found = (searching ? searchEvents(doc, all, query) : ownEvents(doc, all)).sort(newestFirst)
+  const searching = !!query.trim(), any = events.length + days.length > 0
+  const found: Entry[] = [...(searching ? searchEvents(doc, events, query) : ownEvents(doc, events)), ...(searching ? searchDays(doc, days, query) : days)].sort(newestFirst)
   const ahead = found.filter((e) => isAfterToday(e))
   const months = byMonth(ahead), past = byMonth(found.slice(ahead.length))
   // the month goes on below today: its name is not repeated
   const goesOn = months.length > 0 && past[0]?.title === months[months.length - 1].title
   const deleted = searchEvents(
     doc,
-    [...getRoots(doc).things].filter(([, t]) => kindOf(t) === KIND.event && t.get('deletedAt')).map(([id, t]) => eventOf(id, t)),
+    [...getRoots(doc).things].filter(([, t]) => withEvents && kindOf(t) === KIND.event && t.get('deletedAt')).map(([id, t]) => eventOf(id, t)),
     query,
   ).sort(newestFirst)
   const editing = selection.kind !== 'none'
@@ -68,16 +107,14 @@ export function Events() {
   // opened, or the search was cleared: where today is; while searching: from the top
   useLayoutEffect(() => {
     if (!searching) toToday('instant')
-  }, [searching, any])
+  }, [searching, any, hidden])
   useLayoutEffect(() => {
     if (query.trim()) scroller.current?.scrollTo({ top: 0 })
   }, [query])
 
-  const group = (g: { title: string; events: EventInfo[] }, title: string | undefined) => (
-    <Group key={g.title + g.events[0].id} title={title}>
-      {g.events.map((e) => (
-        <EventRow key={e.id} event={e} people parts={!searching} />
-      ))}
+  const group = (g: Month, title: string | undefined) => (
+    <Group key={g.title + g.entries[0].id} title={title}>
+      {g.entries.map((e) => ('what' in e ? <SpecialDayRow key={e.id} day={e} /> : <EventRow key={e.id} event={e} people parts={!searching} />))}
     </Group>
   )
 
@@ -89,14 +126,23 @@ export function Events() {
           className={cn('mx-auto max-w-2xl pr-(--edge-r) pl-(--edge-l) transition-[padding] duration-200', editing && !compact && 'max-w-[calc(42rem+27.5rem)] pr-[27.5rem]')}
           style={{ paddingTop: 'calc(var(--toolbar-top) + 4.25rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}
         >
-          {!any && (
+          {!any && !withEvents && (
+            <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+              <CalendarDays className="size-10 text-muted-foreground" />
+              <p className="font-medium">{hidden.length === LIST_KINDS.length ? 'Alles ausgeblendet' : 'Keine Einträge'}</p>
+              <Button variant="secondary" onClick={() => setHidden([])}>
+                Alles anzeigen
+              </Button>
+            </div>
+          )}
+          {!any && withEvents && (
             <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
               <CalendarDays className="size-10 text-muted-foreground" />
               <p className="font-medium">Noch keine Termine</p>
               <p className="max-w-96 text-sm text-muted-foreground">Trag ein, was war oder was kommt: wann, wo, wer veranstaltet hat und wer da war.</p>
             </div>
           )}
-          {any && !found.length && <p className="px-6 py-16 text-center text-sm text-muted-foreground">Kein Termin passt zu „{query.trim()}“.</p>}
+          {any && !found.length && <p className="px-6 py-16 text-center text-sm text-muted-foreground">Nichts passt zu „{query.trim()}“.</p>}
           {months.map((g) => group(g, g.title))}
           {found.length > 0 && <TodayMark ref={today} />}
           {past.map((g, i) => group(g, i === 0 && goesOn ? undefined : g.title))}
@@ -140,6 +186,7 @@ export function Events() {
             </button>
           )}
         </label>
+        <KindFilter hidden={hidden} onChange={setHidden} />
         <button className={cn('flex h-12 shrink-0 items-center rounded-full px-5 text-base font-medium hover:bg-sidebar-accent disabled:text-muted-foreground', floatSurface)} title="Zu heute springen" disabled={!found.length} onClick={() => toToday('smooth')}>
           Heute
         </button>

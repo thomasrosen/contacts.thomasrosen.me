@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useApp } from '@/context'
-import { createEvent, eventPeople, eventPlace, eventsOf, mainEventOf, splitWhen, subEvents, whenText, weekday, type EventInfo, type EventRole } from '@/model/events'
-import { displayName, getThing, kindOf, val } from '@/model/ops'
+import { createEvent, eventPeople, eventPlace, eventsOf, mainEventOf, splitWhen, subEvents, whenText, weekday, type Dated, type EventInfo, type EventRole } from '@/model/events'
+import { displayName, getThing, kindOf, pairKey, val } from '@/model/ops'
 import { parseDateParts } from '@/model/period'
 import { KIND } from '@/model/schema'
+import type { SpecialDay } from '@/model/specialDays'
 import { cn } from '@/lib/utils'
 import { AddRow, addRowClass, Group } from './Grouped'
 import { PartsTimeline } from './SubEvents'
@@ -14,7 +15,7 @@ const FACES = 6
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
 
 /** The day as a small calendar leaf: weekday, day, month; what is not known is left out. */
-export function DateTile({ event, size = 44 }: { event: EventInfo; size?: number }) {
+export function DateTile({ event, size = 44 }: { event: Dated; size?: number }) {
   const p = parseDateParts(splitWhen(event.start || event.end).date)
   const top = weekday(p).replace('.', '') || (p.m ? MONTHS[p.m - 1] : '')
   const [main, below] = p.d ? [p.d, MONTHS[p.m! - 1]] : [p.y ?? '?', '']
@@ -74,6 +75,28 @@ export function EventRow({ event, roles, people, parts }: { event: EventInfo; ro
       {row}
       <PartsTimeline main={event} parts={subs} compact />
     </div>
+  )
+}
+
+/** A birthday or another special day in the same list: whose it is and which one. A tap opens the person, the organisation or the couple. */
+export function SpecialDayRow({ day }: { day: SpecialDay }) {
+  const { doc, select, selection } = useApp()
+  const [a, b] = day.who
+  const open = b ? selection.kind === 'pair' && pairKey(selection.a, selection.b) === pairKey(a, b) : selection.kind === 'things' && selection.ids.length === 1 && selection.ids[0] === a
+  return (
+    <button className={cn('flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50', open && 'bg-primary/5')} aria-current={open || undefined} onClick={() => select(b ? { kind: 'pair', a, b } : { kind: 'things', ids: [a] })}>
+      <DateTile event={day} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{day.title}</span>
+        <span className="block truncate text-xs text-muted-foreground">{day.what}</span>
+        <span className="block truncate text-xs text-muted-foreground">{whenText(day)}</span>
+      </span>
+      <span className="flex shrink-0 -space-x-2.5">
+        {day.who.map((id) => (
+          <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-background" />
+        ))}
+      </span>
+    </button>
   )
 }
 
