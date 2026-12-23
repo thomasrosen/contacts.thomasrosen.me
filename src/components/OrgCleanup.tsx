@@ -134,7 +134,7 @@ export function OrgCleanupDialog({ open, onOpenChange }: { open: boolean; onOpen
         />
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
           {!structure && (
-            <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">Keine Kategorie hat als „Art der Kategorie“ „Teil von“ eingestellt. Das geht unter Einstellungen → Kategorien verwalten.</p>
+            <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">Keine Kategorie hat als „Art der Kategorie“ „Teil von“ eingestellt. Das geht unter Einstellungen → Kategorien.</p>
           )}
           <section className="grid gap-2">
             <h3 className="px-1 text-sm font-medium">Unklare Verbindungen ({rows.length})</h3>
