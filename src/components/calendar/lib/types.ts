@@ -20,6 +20,10 @@ export type CalendarEvent = {
   end?: string
   /** Has no end yet (a job, a flat, a friendship). */
   ongoing?: boolean
+  /** On the timeline: it is only known when it ended; it began at some time before `start`. */
+  openStart?: boolean
+  /** On the timeline: only a moment (a birth), drawn as a stroke instead of a bar. */
+  moment?: boolean
   /** How inexact start and end are: "+2h/-1h", "+1/-1" (years), "+3m" (months). */
   startApprox?: string
   endApprox?: string

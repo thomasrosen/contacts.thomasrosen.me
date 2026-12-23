@@ -18,6 +18,10 @@ export type TimelineItem = {
   until: number
   to: number
   ongoing: boolean
+  /** Began at some time before. */
+  openStart: boolean
+  /** Only a stroke. */
+  moment: boolean
   faint: boolean
   phases: { title: string; from: number; to: number }[]
   occurrence: Occurrence
@@ -36,6 +40,8 @@ export function timelineItem(e: CalendarEvent, source: CalendarSource | undefine
   return {
     key: e.id, title: e.title, color: source?.color ?? '#888', group: e.calendar, from, surely, until, to,
     ongoing: !!e.ongoing,
+    openStart: !!e.openStart,
+    moment: !!e.moment,
     faint: e.status === 'tentative' || e.status === 'declined',
     phases: (e.phases ?? []).map((p) => ({ title: p.title, from: span(p.start, false), to: span(p.end, true) })),
     occurrence: { key: e.id, event: e, color: source?.color ?? '#888', allDay: e.start.length < 11, recurring: false, start: a, end: e.ongoing ? now : d, fuzzyStart: start, fuzzyEnd: end },
@@ -46,7 +52,7 @@ export const itemOf = (o: Occurrence): TimelineItem => {
   const from = o.start - o.fuzzyStart.before, to = o.end + o.fuzzyEnd.after
   let surely = o.start + o.fuzzyStart.after, until = o.end - o.fuzzyEnd.before
   if (surely > until) surely = until = (from + to) / 2
-  return { key: o.key, title: o.event.title, color: o.color, group: o.event.calendar, from, surely, until, to, ongoing: false, faint: !!o.event.status, phases: (o.recurring ? [] : (o.event.phases ?? [])).map((p) => ({ title: p.title, from: partialRange(p.start)[0], to: partialRange(p.end ?? p.start)[1] })), occurrence: o }
+  return { key: o.key, title: o.event.title, color: o.color, group: o.event.calendar, from, surely, until, to, ongoing: false, openStart: false, moment: false, faint: !!o.event.status, phases: (o.recurring ? [] : (o.event.phases ?? [])).map((p) => ({ title: p.title, from: partialRange(p.start)[0], to: partialRange(p.end ?? p.start)[1] })), occurrence: o }
 }
 
 // ---------------------------------------------------------------- the scale

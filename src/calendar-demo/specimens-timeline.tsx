@@ -6,6 +6,7 @@ import { Timeline, type TimelineHandle } from '@/components/calendar/timeline'
 import { TimelineAxis } from '@/components/calendar/timeline-axis'
 import { TimelineBar } from '@/components/calendar/timeline-bar'
 import { TimelineLegend } from '@/components/calendar/timeline-legend'
+import { TimelineStroke } from '@/components/calendar/timeline-stroke'
 import { TimelineZoom } from '@/components/calendar/timeline-zoom'
 import { LIFE, TODAY } from './data'
 import { GROUPS } from './life'
@@ -51,6 +52,25 @@ function Bars() {
   )
 }
 
+function Strokes() {
+  const [open, setOpen] = useState<string>()
+  const stroke = (name: string, start: string, startApprox?: string, named = true) => (
+    <Case name={name} className="w-56">
+      <div className="relative h-8 overflow-hidden">
+        <TimelineStroke item={timelineItem({ id: name, calendar: '', title: 'Ada', start, startApprox, moment: true }, { id: '', name: '', color: 'var(--foreground)' }, NOW)} scale={scaleFor('1988', 3200, 224)} named={named} selected={open === name} onClick={() => setOpen(open === name ? undefined : name)} />
+      </div>
+    </Case>
+  )
+  return (
+    <Row>
+      {stroke('Exact', '1991-03-12')}
+      {stroke('Only the year', '1991')}
+      {stroke('Give or take two years', '1991', '+2/-2')}
+      {stroke('No room for the name', '1991-03-12', undefined, false)}
+    </Row>
+  )
+}
+
 function useHidden() {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const toggle = (id: string) => setHidden((h) => (h.has(id) ? new Set([...h].filter((x) => x !== id)) : new Set([...h, id])))
@@ -76,6 +96,7 @@ function Whole() {
 export const TIMELINE_SPECIMENS: Specimen[] = [
   { nr: 20, name: 'Timeline axis', file: 'timeline-axis', Demo: Axes },
   { nr: 21, name: 'Timeline bar', file: 'timeline-bar', Demo: Bars },
+  { nr: 50, name: 'Timeline stroke', file: 'timeline-stroke', Demo: Strokes },
   { nr: 23, name: 'Timeline legend', file: 'timeline-legend', wide: true, Demo: Legend },
   { nr: 24, name: 'Timeline with zoom', file: 'timeline', base: ['Button'], wide: true, Demo: Whole },
 ]

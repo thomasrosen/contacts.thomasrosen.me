@@ -1,5 +1,5 @@
 import { animate, type AnimationPlaybackControls } from 'motion/react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { clampPpm } from './timeline'
 import { usePinch } from './use-pinch'
 
@@ -10,13 +10,17 @@ const EASE = [0.22, 1, 0.36, 1] as const
 
 /**
  * Moving through time and zooming, from hours to centuries: drag (it glides on), wheel, two fingers,
- * Ctrl/Cmd + wheel, arrow keys, + and −. `range`: what is shown first, in minutes.
+ * Ctrl/Cmd + wheel, arrow keys, + and −. `range`: what is shown first, in minutes. With another width (a
+ * panel opens) everything stays where it is.
  */
 export function useTimeScale(ref: RefObject<HTMLElement | null>, width: number, range: [number, number]) {
+  const pad = Math.min(48, width * 0.06)
   const fit = useCallback(([a, b]: [number, number]): TimeScale => {
-    const pad = Math.min(48, width * 0.06), ppm = clampPpm((width - pad * 2) / Math.max(1, b - a))
+    const ppm = clampPpm((width - pad * 2) / Math.max(1, b - a))
     return { ppm, left: (a + b) / 2 - width / 2 / ppm }
-  }, [width])
+  }, [width, pad])
+  /** The stretch that `show` would need for this scale. */
+  const seen = useCallback(({ left, ppm }: TimeScale): [number, number] => [left + pad / ppm, left + (width - pad) / ppm], [width, pad])
   const [scale, setScale] = useState<TimeScale>(() => fit(range))
   const current = useRef(scale)
   const running = useRef<AnimationPlaybackControls | null>(null)
@@ -25,15 +29,6 @@ export function useTimeScale(ref: RefObject<HTMLElement | null>, width: number, 
     setScale(s)
   }, [])
   const halt = useCallback(() => running.current?.stop(), [])
-
-  // another width: the middle stays the middle
-  const last = useRef(width)
-  useLayoutEffect(() => {
-    if (last.current === width) return
-    const { left, ppm } = current.current
-    set({ ppm, left: left + (last.current - width) / 2 / ppm })
-    last.current = width
-  }, [width, set])
 
   const zoomAt = useCallback((factor: number, x: number) => {
     const { left, ppm } = current.current, next = clampPpm(ppm * factor)
@@ -171,5 +166,5 @@ export function useTimeScale(ref: RefObject<HTMLElement | null>, width: number, 
     }
   }, [ref, halt, set, zoom, zoomAt])
 
-  return { scale, show, zoom }
+  return { scale, show, zoom, seen }
 }
