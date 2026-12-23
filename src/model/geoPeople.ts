@@ -1,12 +1,16 @@
 import type * as Y from 'yjs'
 import { hasParts, partsOf } from './address'
 import { geoEntry } from './geoCache'
-import { PLACE_FACETS, targetOf, targetsOf, type GeoEntry, type GeoTarget } from './geoData'
+import { PLACE_FACETS, spotTarget, targetOf, targetsOf, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
 import { hasPlace } from './geoFetch'
-import { getThing, liveThings, propsOf } from './ops'
+import { addressTypeOf, displayName, endedBy, getThing, kindOf, liveThings, propsOf, val } from './ops'
+import { categoriesOf, orgEmoji, parseGeo, placeTitle, whereIs, type PlaceInfo } from './places'
+import { KIND, type YThing } from './schema'
 
-/** A spot on the map with the people (and organisations) whose addresses are there. */
-export type MapPlace = { key: string; entry: GeoEntry; target: GeoTarget; ids: string[] }
+/** A spot on the map with the people (and organisations) whose addresses are there. `place`: set by somebody, else `target` is what it shows. */
+export type MapPlace = { key: string; at: LngLat; name: string; place?: string; target?: GeoTarget; ids: string[] }
+/** An organisation with an icon, exactly where it is. */
+export type OrgSpot = { id: string; at: LngLat; emoji: string; name: string; past: boolean }
 
 /** The most exact place of an address that the map knows (house, street, area, town, country). */
 export function placeOf(parts: ReturnType<typeof partsOf>): { target: GeoTarget; entry: GeoEntry } | null {
@@ -18,32 +22,56 @@ export function placeOf(parts: ReturnType<typeof partsOf>): { target: GeoTarget;
   return null
 }
 
-/** Everyone of `ids` on the map; a person is shown at every address they have. */
+/** Where a place is: the spot set for it, else what the map knows about its address. `target`: the map to load for it. */
+export function placeSpot(p: Pick<PlaceInfo, 'geo' | 'parts'>): { center?: LngLat; kind: GeoKind; target: GeoTarget | null } {
+  if (p.geo) return { center: p.geo, kind: 'house', target: spotTarget(p.geo) }
+  if (!hasParts(p.parts)) return { kind: 'house', target: null }
+  const at = placeOf(p.parts)
+  if (at) return { center: at.entry.center, kind: at.entry.kind, target: at.target }
+  return { kind: 'house', target: PLACE_FACETS.map((f) => targetOf(f, p.parts)).find((t) => !!t) ?? null }
+}
+
+/** A place with a spot of its own needs no map of its address (many are imported at once). */
+const hasOwnSpot = (t: YThing) => kindOf(t) === KIND.place && !!parseGeo(val(t, 'geo'))
+
+/**
+ * Everyone of `ids` on the map; a person is shown at every address they have (not where they only
+ * would like to go). Organisations with an icon come as `spots` of their own where the house or the
+ * exact spot is known.
+ */
 export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
   const places = new Map<string, MapPlace>()
+  const spots: OrgSpot[] = []
   let unplaced = 0
   for (const id of ids) {
-    const t = getThing(doc, id)
+    const t = getThing(doc, id), org = kindOf(t) === KIND.org
+    const categories = org ? categoriesOf(doc, t) : [], emoji = org ? orgEmoji(t) : ''
     for (const [, prop] of propsOf(t, 'adr')) {
-      const parts = partsOf(prop)
-      if (!hasParts(parts)) continue
-      const at = placeOf(parts)
-      if (!at) {
-        unplaced++
+      if (addressTypeOf(doc, prop.get('label')) === 'wish') continue
+      const { parts, place, geo } = whereIs(doc, prop)
+      const known = geo ? null : placeOf(parts)
+      if (!geo && !known) {
+        if (hasParts(parts)) unplaced++
         continue
       }
-      const p = places.get(at.entry.key) ?? { key: at.entry.key, entry: at.entry, target: at.target, ids: [] }
+      const at = geo ?? known!.entry.center
+      if (emoji && (geo || known!.entry.kind === 'house')) {
+        spots.push({ id, at, emoji, name: displayName(t), past: endedBy(String(prop.get('end') ?? '')) || categories.every((c) => c.past) })
+        continue
+      }
+      const key = geo ? `place:${place!.id}` : known!.entry.key
+      const p = places.get(key) ?? { key, at, name: geo ? placeTitle(place!) : known!.entry.name, ...(geo ? { place: place!.id } : { target: known!.target }), ids: [] }
       if (!p.ids.includes(id)) p.ids.push(id)
-      places.set(at.entry.key, p)
+      places.set(key, p)
     }
   }
-  return { places: [...places.values()], unplaced }
+  return { places: [...places.values()], spots, unplaced }
 }
 
 /** Places of all addresses in the book that are not loaded yet (country, town, street, house). */
 export function missingPlaces(doc: Y.Doc): GeoTarget[] {
   const out = new Map<string, GeoTarget>()
-  for (const [, t] of liveThings(doc))
+  for (const [, t] of liveThings(doc).filter(([, t]) => !hasOwnSpot(t)))
     for (const [, prop] of propsOf(t, 'adr')) {
       const parts = partsOf(prop)
       if (!hasParts(parts)) continue
@@ -57,7 +85,7 @@ export function missingPlaces(doc: Y.Doc): GeoTarget[] {
 /** Every place key used by an address (to notice new ones). */
 export function addressPlaceKeys(doc: Y.Doc) {
   const keys = new Map<string, GeoTarget>()
-  for (const [, t] of liveThings(doc))
+  for (const [, t] of liveThings(doc).filter(([, t]) => !hasOwnSpot(t)))
     for (const [, prop] of propsOf(t, 'adr')) {
       const parts = partsOf(prop)
       if (hasParts(parts)) for (const target of targetsOf(parts)) keys.set(target.key, target)

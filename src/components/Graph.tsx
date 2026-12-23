@@ -11,7 +11,7 @@ import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { personColor, textOn } from '@/model/colors'
 import { filteredIds, filteredLinks } from '@/model/filter'
-import { categoryOf, propsOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
+import { addressTypeOf, categoryOf, isPassing, propsOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { languageSpeakers } from '@/model/languagePeople'
@@ -24,6 +24,7 @@ import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { boxOf, computeLayout, dragSimulation, fitView, radius, type IslandMemory, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
 import { loadGeo } from '@/model/geoCache'
 import { placeOf } from '@/model/geoPeople'
+import { orgEmoji } from '@/model/places'
 import { partsOf } from '@/model/address'
 
 type Node = LayoutNode
@@ -243,6 +244,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const label = {
       name: lazy((id) => displayName(things.get(id))),
       hint: lazy((id) => personSubInfo(doc, id, things.get(id), 'short')),
+      emoji: lazy((id) => orgEmoji(things.get(id))),
       initials: lazy((id) => initials(things.get(id))),
       photo: lazy((id) => currentPhoto(things.get(id))),
     }
@@ -314,7 +316,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     for (const id of nodeIds) {
       let lon = 0, lat = 0, k = 0
       for (const [, p] of propsOf(things.get(id), 'adr')) {
-        if (String(p.get('end') ?? '').trim()) continue
+        if (String(p.get('end') ?? '').trim() || isPassing(addressTypeOf(doc, p.get('label')))) continue
         const at = placeOf(partsOf(p))
         if (!at) continue
         lon += at.entry.center[0]
@@ -706,10 +708,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           c.fill()
           c.restore()
           if (r * k > 5) {
-            c.font = `600 ${r * 0.75}px ${colors.font}`
+            const emoji = lab.emoji(n.id)
+            c.font = `600 ${r * (emoji ? 1.05 : 0.75)}px ${colors.font}`
             c.fillStyle = 'white'
             c.textBaseline = 'middle'
-            c.fillText(lab.initials(n.id), d.x, d.y + r * 0.03)
+            c.fillText(emoji || lab.initials(n.id), d.x, d.y + r * (emoji ? 0.08 : 0.03))
             c.textBaseline = 'alphabetic'
           }
         }

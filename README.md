@@ -23,6 +23,24 @@ Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Pers
 
 Der Link an einer Adresse (Personen, Organisationen, Termine) und auf der Seite eines Orts öffnet Google Maps; Rechtsklick oder langes Drücken auf Link, Adresse oder kleine Karte zeigt alle drei und „Kopieren“ (`src/components/MapLinks.tsx`). Die Links baut `src/model/mapLinks.ts`: mit Hausnummer wird nach der reinen Postanschrift gesucht, ohne nach Name oder Stadtteil und Ort. OpenStreetMap bekommt eine Nadel, wenn die App die genaue Stelle kennt, sonst eine Suche.
 
+## Orte und Kategorien
+
+Ein **Ort** ist nur eine Adresse oder ein Punkt auf der Karte (`src/model/places.ts`, Seite in `src/components/PlacePage.tsx`). Was dort ist, sind die Organisationen, Personen und Termine mit dieser Adresse; das Café ist eine Organisation, so wie jemand dort wohnt. Seine Seite sammelt sie alle. Jede Hausnummer hat so eine Seite. In der Datenbank steht ein Ort (Art `place`) erst, wenn jemand etwas festhält, das nur ihm gehört:
+
+- `adr`: die Adresse; ihr Wert ist der Name („Alte Post“, „Liegewiese“), der auch ohne Adresse stehen kann
+- `geo`: die genaue Stelle („Breite,Länge“), ohne sie gilt die der Adresse. „Verschieben“ setzt sie (ziehen oder tippen), Koordinaten lassen sich auch eintippen
+- `note`: Notizen
+
+Eine Adresse gehört zum Ort im selben Haus (`placesAt`) oder zu dem, der beim Namen ausgewählt wurde (`place` am Eintrag, geht auch ohne Adresse). An Personen und Terminen kann sie außerdem eine Organisation meinen („Visited: Café Mokka“, `org` am Eintrag). Name und Adresse werden dabei kopiert: Zieht das Café um, bleibt die Adresse der Person, wie sie war.
+
+**Kategorien** haben die Organisationen („Cafés“, `orgCategory` am Eintrag), mehrere sind möglich, jede mit eigenem Von/Bis (erst Club, dann Sauna; Früheres ist blass und steht hinten). Ein Klick darauf ändert die Zeiten oder zeigt alle Organisationen dieser Kategorie. Das Emoji der ersten ist das Icon der Organisation, solange sie kein Logo hat. Am Ort stehen die Kategorien seiner Organisationen nur zum Lesen.
+
+Was eine **Adresse für eine Person** ist („Lived“, „Visited“, „Mag ich“, „Want to go“), sagt ihr Label. „Merken“ an Organisation und Ort trägt sie bei einem selbst ein. Umbenennen ändert das Label überall. Die Art daneben sagt, was es bedeutet: Besuchte und gewünschte Orte zählen nicht als Wohnort, gewünschte stehen nicht bei den Personen auf der Karte.
+
+Beides ist für alle gleich und in den Einstellungen unter „Ortskategorien“ zu bearbeiten (Dinge der Art `orgCategory` und `addressLabel` mit Emoji und Name). Das Emoji ist ein Textfeld für ein einziges Zeichen, gezeigt wird es mit den Emojis des Betriebssystems.
+
+Auf der Karte stehen die Organisationen mit ihrem Icon. MapLibre zeichnet sie selbst (`src/components/placesLayer.ts`), damit auch Tausende gehen; mehrere im selben Haus teilen sich ein Schild, das den Ort öffnet. Orte, an denen nichts ist, stehen nicht auf der Karte. Die Ebenen rechts (`src/components/MapLayersMenu.tsx`) wählen aus, ob Personen und welche Organisationen zu sehen sind. „Karte laden“ holt Straßen und Häuser um den Ort, auf Wunsch mit mehr Umgebung.
+
 ## Ungefähre Daten
 
 Jedes Datum (Felder wie Geburtstag oder Todestag, Von und Bis bei Verbindungen und Adressen) wird mit derselben Komponente eingegeben (`src/components/DateInput.tsx`): Tag, Monat und Jahr sind einzelne kleine Felder nur für Ziffern in deutscher Reihenfolge (TT.MM.JJJJ, Tag und Monat mit führender Null: „04.03.1990“); jedes kann leer bleiben. Über dem Monatsfeld steht der Monat in drei Buchstaben („Mär“). Daneben öffnet ein Kalender-Symbol die Datumsauswahl des Browsers für ein genaues Datum. Gespeichert wird ISO 8601 bis zum letzten bekannten Teil („2023“, „2023-10“, „2023-10-04“), ohne Jahr wie in vCard („--10-04“, „--10“); Von und Bis brauchen ein Jahr. Daten ohne Tag oder Monat gehen nicht ans iPhone (das kennt nur ganze Daten oder Tag + Monat).

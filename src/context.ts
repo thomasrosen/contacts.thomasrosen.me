@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import type * as Y from 'yjs'
 import type YProvider from 'y-partyserver/provider'
 import type { AddressParts, AdrFacet } from '@/model/address'
+import type { CategoryAbout } from '@/model/places'
 import type { Filter } from '@/model/filter'
 import type { Sync } from '@/model/sync'
 import type { MapCamera } from '@/components/mapCamera'
@@ -16,6 +17,9 @@ export type Selection =
   /** lang: everyone who speaks a language (tag; `custom`: a name typed in by hand), opened from `from` */
   | { kind: 'lang'; tag: string; custom?: string; from?: string }
   | { kind: 'event'; id: string }
+  | { kind: 'place'; id: string }
+  /** every organisation that is or was of this category */
+  | { kind: 'orgCategory'; id: string }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
@@ -49,6 +53,8 @@ export type AppCtx = {
   openSocialServices: () => void
   openRoles: () => void
   openGenerations: () => void
+  /** the categories of organisations; `person`: what addresses are to people */
+  openPlaceCategories: (about?: CategoryAbout) => void
   /** forget who you are and pick again */
   switchUser: () => void
   /** narrow screens: panels cover the whole window */

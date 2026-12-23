@@ -1,0 +1,313 @@
+import { ExternalLink, Loader2, MapPin, Move, Trash2, Undo2, X } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { useApp } from '@/context'
+import { addressLines, FACET_TITLE, hasParts, linesToText, partsOf, type AddressParts } from '@/model/address'
+import { createEvent, eventOf, newestFirst } from '@/model/events'
+import type { FieldDef } from '@/model/fields'
+import { geoEntry, useGeoVersion } from '@/model/geoCache'
+import { spotTarget, type LngLat } from '@/model/geoData'
+import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
+import { placeSpot } from '@/model/geoPeople'
+import { MAP_SERVICES, placeQuery } from '@/model/mapLinks'
+import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, setVal, softDeleteThing, whoName } from '@/model/ops'
+import { addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgEmoji, orgOf, parseGeo, partsText, personLabels, placeInfo, placesAt, type AddressEntry, type PlaceInfo } from '@/model/places'
+import { KIND } from '@/model/schema'
+import { splitFullName } from '@/model/vcardImport'
+import { useUi } from '@/state/ui'
+import { cn } from '@/lib/utils'
+import { BackTo, byPerson, PersonRow } from './AddressPeople'
+import { AddressRow } from './AddressRow'
+import { NotesGroup } from './EventEditor'
+import { EventRow } from './EventRow'
+import { fmtTime } from './Fields'
+import { AddRow, addRowClass, fieldBox, Group } from './Grouped'
+import { MapLink } from './MapLinks'
+import { noCallout } from './PersonActions'
+import { LoadMenu, useLoading } from './PlacePanel'
+import { PersonPicker } from './PersonPicker'
+import { RememberMenu } from './PlaceParts'
+
+const SpotMap = lazy(() => import('./SpotMap'))
+
+const ADDRESS: FieldDef = { key: 'adr', label: 'Adresse', input: 'text', labels: [], ownLabelsOnly: true, optionalLabel: true, placeholder: 'Straße, PLZ Ort' }
+
+/** A place: a house, or a spot somebody set. Without an id nobody has set anything about it yet; `set` makes it a thing then. */
+type Spot = Pick<PlaceInfo, 'parts' | 'geo' | 'name'> & { id?: string }
+type SetGeo = (geo: string) => void
+
+/** The map of the place; its pin can be moved to the exact spot. */
+function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo: SetGeo }) {
+  const { openMap } = useApp()
+  const [moving, setMoving] = useState(false)
+  const [moved, setMoved] = useState<LngLat | null>(null)
+  const version = useGeoVersion()
+  const { center, kind, target } = placeSpot(place)
+  const key = target?.key
+  // where the house is known: everything around that spot, not only the houses next to it
+  const around = center && kind === 'house' ? spotTarget(center) : target
+  const loadingPlace = useLoading(key), loadingAround = useLoading(around?.key)
+  const loading = loadingPlace || loadingAround
+  const lastSeen = useUi((s) => s.mapCamera)
+  // the map around it is fetched the first time somebody looks at the place
+  useEffect(() => {
+    if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target], place.geo ? { around: false } : {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  if (!center && !moving)
+    return (
+      <div className="mx-3 mb-4 flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-background p-3 text-sm text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
+        {loading ? (
+          <span className="flex items-center gap-2">
+            <Loader2 className="size-4 animate-spin" /> Karte wird geladen …
+          </span>
+        ) : (
+          <>
+            {target && geoEntry(target.key)?.missing && 'OpenStreetMap kennt diese Adresse nicht.'}
+            <span className="flex flex-wrap justify-center gap-2">
+              {target && !geoEntry(target.key) && <LoadMenu target={target} label="Karte laden" variant="secondary" />}
+              <Button size="sm" variant="secondary" onClick={() => setMoving(true)}>
+                <MapPin /> Standort wählen
+              </Button>
+            </span>
+          </>
+        )}
+      </div>
+    )
+  // nothing known yet: start where the big map was
+  const at: LngLat = moved ?? center ?? lastSeen?.center ?? [10, 51]
+  const stop = () => {
+    setMoving(false)
+    setMoved(null)
+  }
+  const save = () => {
+    if (moved) onGeo(formatGeo(moved))
+    stop()
+  }
+  const focus = !place.geo && target && geoEntry(target.key) && version >= 0 ? target.key : undefined
+  return (
+    <div className="mx-3 mb-4">
+      <div className={cn('relative overflow-hidden rounded-2xl bg-[#f3f1ec] shadow-xs ring-1 ring-black/5 transition-[height] duration-300 dark:bg-[#2b2c30] dark:ring-white/10', moving ? 'h-80' : 'h-44')}>
+        <Suspense>
+          <SpotMap center={at} kind={center ? kind : lastSeen && lastSeen.zoom > 9 ? 'area' : 'country'} focus={focus} emoji={emoji} moving={moving} onMove={setMoved} />
+        </Suspense>
+        {!moving && <button className="absolute inset-0 cursor-pointer" title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen" onClick={() => openMap({ center: at, zoom: 16.5 })} />}
+        {loading && (
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-background/85 py-1.5 text-xs backdrop-blur">
+            <Loader2 className="size-3.5 animate-spin" /> Wird geladen …
+          </span>
+        )}
+        {!moving && (
+          <div className="absolute top-2 right-2 flex gap-2">
+            {!loading && around && <LoadMenu target={around} label="Karte laden" variant="secondary" />}
+            <Button size="sm" variant="secondary" className="shadow-sm" onClick={() => setMoving(true)}>
+              <Move /> Verschieben
+            </Button>
+          </div>
+        )}
+      </div>
+      {moving && (
+        <div className="mt-2 flex items-center gap-2">
+          <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">Punkt ziehen oder auf die Stelle tippen.</p>
+          <Button size="sm" variant="ghost" onClick={stop}>
+            Abbrechen
+          </Button>
+          <Button size="sm" onClick={save} disabled={!moved}>
+            Speichern
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** "50.73743, 7.09820" typed or pasted from another map; saved when the field is left. */
+function GeoRow({ place, onGeo }: { place: Spot; onGeo: SetGeo }) {
+  const saved = place.geo ? formatGeo(place.geo).replace(',', ', ') : ''
+  const [text, setText] = useState(saved)
+  const [known, setKnown] = useState(saved)
+  if (known !== saved) {
+    setKnown(saved)
+    setText(saved)
+  }
+  const bad = !!text.trim() && !parseGeo(text)
+  const save = () => {
+    const geo = parseGeo(text)
+    if (geo) onGeo(formatGeo(geo))
+    else setText(saved)
+  }
+  return (
+    <div className="px-3 py-2">
+      <div className="flex items-center gap-3">
+        <span className="shrink-0 text-sm text-muted-foreground">Standort</span>
+        <input
+          className={cn(fieldBox, 'h-8 min-w-0 flex-1 px-2 text-sm tabular-nums outline-none focus:ring-2 focus:ring-ring/40')}
+          aria-label="Standort in Koordinaten"
+          placeholder={hasParts(place.parts) ? 'aus der Adresse' : '50.73743, 7.09820'}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={save}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+        {place.geo && hasParts(place.parts) && (
+          <button className="shrink-0 text-muted-foreground hover:text-foreground" title="Wieder den Standort der Adresse nehmen" aria-label="Wieder den Standort der Adresse nehmen" onClick={() => onGeo('')}>
+            <X className="size-4" />
+          </button>
+        )}
+      </div>
+      {bad && <p className="mt-1 text-xs text-destructive">Breite und Länge, zum Beispiel 50.73743, 7.09820</p>}
+    </div>
+  )
+}
+
+/** How many events are listed until all are asked for. */
+const FIRST_EVENTS = 5
+
+/** What is there says what the place is: the categories of its organisations, only to read. */
+function InheritedCategories({ orgs }: { orgs: AddressEntry[] }) {
+  const { doc, select } = useApp()
+  const now = orgs.filter((o) => !endedBy(String(o.prop.get('end') ?? ''))).flatMap((o) => categoriesOf(doc, o.t).filter((c) => !c.past))
+  const all = [...new Map(now.map((c) => [c.id, c])).values()]
+  if (!all.length) return null
+  return (
+    <div className="mt-2 flex max-w-full flex-wrap justify-center gap-1.5">
+      {all.map((c) => (
+        <button key={c.id} className="flex h-7 max-w-full items-center gap-1.5 rounded-full bg-black/5 px-2.5 text-xs transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" onClick={() => select({ kind: 'orgCategory', id: c.id })}>
+          <span className="text-sm leading-none">{c.emoji}</span>
+          <span className="truncate">{c.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * A place in the sheet: where it is, and everything with this address. Opened by its id, or by the
+ * address of a house, which becomes a thing only when something is set about it.
+ */
+export function PlacePage({ id, parts: house, from }: { id?: string; parts?: AddressParts; from?: string }) {
+  const { doc, user, select, clickThing } = useApp()
+  const [editName, setEditName] = useState(false)
+  const [allEvents, setAllEvents] = useState(false)
+  const known = id ? getThing(doc, id) : undefined
+  if (id && !known) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
+  const info = known ? placeInfo(doc, id!, known) : placesAt(doc, house ?? {})[0]
+  const t = info?.t
+  const here = addressesAt(doc, { id: info?.id, parts: info?.parts ?? house ?? {} })
+  // as much of the address as anybody there knows (country, part of town)
+  const fullest = here.map((e) => partsOf(e.prop)).sort((a, b) => Object.values(b).filter(Boolean).length - Object.values(a).filter(Boolean).length)[0]
+  const { extended: _, ...bare } = { ...(fullest ?? {}), ...house }
+  const place: Spot = info ?? { name: '', parts: bare }
+  /** the thing of this place, made now if there is none */
+  const thing = () => t ?? getThing(doc, createPlace(doc, user, { parts: place.parts }))!
+  const setGeo: SetGeo = (geo) => doc.transact(() => setVal(doc, user, thing(), 'geo', geo))
+  const deleted = !!t?.get('deletedAt')
+  const adr = propsOf(t, 'adr')[0]
+  const of = (kind: string) => here.filter((v) => kindOf(v.t) === kind)
+  const people = byPerson(of(KIND.person)), orgs = byPerson(of(KIND.org))
+  const events = [...new Set(of(KIND.event).map((v) => v.id))].map((e) => eventOf(e, getThing(doc, e)!)).sort(newestFirst)
+  const query = placeQuery(place)
+  // named: the whole address below; else street and number large, the rest below
+  const [first, ...rest] = addressLines(place.parts)
+  const below = place.name ? partsText(place.parts) : linesToText(rest)
+  /** gives a person, an organisation or an event this place as an address */
+  const addTo = (other: string, label?: string) => {
+    const { value, ...extra } = linkTo(place)
+    addProp(doc, user, getThing(doc, other)!, 'adr', { value, label, extra })
+  }
+  const visited = () => personLabels(doc).find((l) => l.type === 'visit')?.label
+  const open = (ms: AddressEntry[]) => () => clickThing(ms[0].id, false)
+  const icons = [...new Set(orgs.map((ms) => orgEmoji(ms[0].t)).filter(Boolean))]
+  return (
+    <div className="pb-8">
+      <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
+        <span className="flex size-16 items-center justify-center rounded-full bg-background text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
+          <MapPin className="size-7" />
+        </span>
+        <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{hasParts(place.parts) ? FACET_TITLE.streetAddress : 'Ort'}</p>
+        <h2 className="text-2xl font-semibold tracking-tight">{place.name || (first ? linesToText([first]) : 'Ort ohne Namen')}</h2>
+        {below && <p className="text-sm text-muted-foreground">{below}</p>}
+        {query && (
+          <MapLink query={query} className={cn('mt-1 flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10', noCallout)}>
+            <ExternalLink className="size-3.5" /> {MAP_SERVICES[0].name}
+          </MapLink>
+        )}
+        <InheritedCategories orgs={of(KIND.org)} />
+        <div className="mt-2 max-w-full">
+          <RememberMenu here={here.filter((e) => !orgOf(doc, e.prop))} link={() => linkTo(place)} />
+        </div>
+        <BackTo from={from} />
+      </div>
+      {deleted && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Gelöscht (von {whoName(doc, t?.get('deletedBy'))}).</p>}
+      <PlaceSpot place={place} emoji={icons.length === 1 ? icons[0] : ''} onGeo={setGeo} />
+      <Group title="Wo">
+        {t && adr ? (
+          <AddressRow key={`${adr[0]}${editName}`} thingId={info!.id} thing={t} def={ADDRESS} propId={adr[0]} prop={adr[1]} removable={!!place.geo} autoFocus={editName} place />
+        ) : (
+          <AddRow
+            label={hasParts(place.parts) ? 'Name hinzufügen' : 'Name oder Adresse hinzufügen'}
+            onClick={() => {
+              const it = thing()
+              if (!propsOf(it, 'adr').length) addProp(doc, user, it, 'adr')
+              setEditName(true)
+            }}
+          />
+        )}
+        <GeoRow place={place} onGeo={setGeo} />
+      </Group>
+      <NotesGroup thing={t} make={thing} placeholder="Notiz" />
+      <Group title={orgs.length ? `Organisationen (${orgs.length})` : 'Organisationen'}>
+        {orgs.map((ms) => (
+          <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={open(ms)} />
+        ))}
+        <PersonPicker label="Organisation hinzufügen" exclude={orgs.map((ms) => ms[0].id)} kinds={[KIND.org]} onPick={(o) => addTo(o)} onCreate={(name) => addTo(findOrCreateOrg(doc, user, name))} />
+      </Group>
+      <Group title={people.length ? `Personen (${people.length})` : 'Personen'}>
+        {people.map((ms) => (
+          <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={open(ms)} />
+        ))}
+        <PersonPicker label="Person hinzufügen" exclude={[]} kinds={[KIND.person]} onPick={(p) => addTo(p, visited())} onCreate={(name) => addTo(createThing(doc, user, KIND.person, splitFullName(name)), visited())} />
+      </Group>
+      <Group title={events.length ? `Termine (${events.length})` : 'Termine'}>
+        {(allEvents ? events : events.slice(0, FIRST_EVENTS)).map((e) => (
+          <EventRow key={e.id} event={e} />
+        ))}
+        {!allEvents && events.length > FIRST_EVENTS && (
+          <button className={cn(addRowClass, 'text-primary')} onClick={() => setAllEvents(true)}>
+            Alle {events.length} anzeigen
+          </button>
+        )}
+        <AddRow
+          label="Termin hinzufügen"
+          onClick={() => {
+            const event = createEvent(doc, user)
+            addTo(event)
+            select({ kind: 'event', id: event })
+          }}
+        />
+      </Group>
+      {t && (
+        <>
+          {/* a house stays as long as somebody has the address: deleting only takes away what was set about it */}
+          <Group>
+            <button
+              className={cn('flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50', !deleted && 'text-destructive')}
+              onClick={() => {
+                softDeleteThing(doc, user, info!.id, !deleted)
+                if (!deleted) select({ kind: 'none' })
+              }}
+            >
+              {deleted ? <Undo2 className="size-4" /> : <Trash2 className="size-4" />}
+              {deleted ? 'Wiederherstellen' : 'Ort löschen'}
+            </button>
+          </Group>
+          <p className="px-6 text-center text-xs text-muted-foreground">
+            Angelegt {fmtTime(t.get('createdAt'))} von {whoName(doc, t.get('createdBy'))}
+            <br />
+            Geändert {fmtTime(t.get('updatedAt'))} von {whoName(doc, t.get('updatedBy'))}
+          </p>
+        </>
+      )}
+    </div>
+  )
+}

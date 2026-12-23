@@ -3,7 +3,7 @@ import { countryName, partsOf, type AddressParts } from './address'
 import { isBornIn, namedGenerations } from './generations'
 import { KIND, type YProp } from './schema'
 import { languageLabel, LEVEL_FIELD } from './languages'
-import { collator, displayName, liveThings, propsOf, propValue, val } from './ops'
+import { addressTypeOf, collator, displayName, liveThings, propsOf, propValue, val } from './ops'
 
 /*
  * Numbers for the statistics view besides computeStats (stats.ts): where people lived, birthdays
@@ -38,8 +38,8 @@ export function parseBirthday(v: string): { y?: number; m: number; d: number } |
 /** Monday = 0 … Sunday = 6 */
 const weekdayOf = (y: number, m: number, d: number) => (new Date(y, m - 1, d).getDay() + 6) % 7
 
-/** Addresses that are not a home (work) do not count as a place someone lived. */
-const isWork = (p: YProp) => /work|arbeit|büro|office/i.test(String(p.get('label') ?? ''))
+/** Addresses that are not a home (work, only visited, a wish) do not count as a place someone lived. */
+const notHome = (doc: Y.Doc, p: YProp) => ['work', 'visit', 'wish'].includes(addressTypeOf(doc, p.get('label')))
 
 function sortBuckets<T extends Bucket>(m: Map<string, T>) {
   return [...m.values()].sort((a, b) => b.ids.length - a.ids.length || collator.compare(a.label, b.label))
@@ -68,7 +68,7 @@ export function computeDashboard(doc: Y.Doc, ids?: Set<string>, today = new Date
   for (const [id, t] of persons) {
     let any = false
     for (const [, p] of propsOf(t, 'adr')) {
-      if (isWork(p)) continue
+      if (notHome(doc, p)) continue
       const a = partsOf(p)
       let town = a.locality?.trim() ?? ''
       // old addresses that are only text: the last part without the postcode
