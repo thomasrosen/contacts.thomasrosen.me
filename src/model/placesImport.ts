@@ -104,11 +104,11 @@ export function knownPlaces(doc: Y.Doc): Map<string, string> {
 }
 
 /** The place of a pasted link: the one that is there already (now with what the link knows better) or a new one. */
-export function addShared(doc: Y.Doc, user: string, p: LinkedPlace, categories: string[] = []): { id: string; known: boolean } {
+export function addShared(doc: Y.Doc, user: string, p: LinkedPlace): { id: string; known: boolean } {
   const known = knownPlaces(doc)
   const id = (p.url && known.get(linkKey(p.url))) || (!p.name && p.geo && known.get(`geo:${formatGeo(p.geo)}`)) || ''
   const t = getThing(doc, id)
-  if (!t) return { id: createPlace(doc, user, { ...p, geo: p.geo ?? p.near, rough: !p.geo, categories }), known: false }
+  if (!t) return { id: createPlace(doc, user, { ...p, geo: p.geo ?? p.near, rough: !p.geo }), known: false }
   const info = placeInfo(doc, id, t)
   doc.transact(() => {
     if (p.geo && (info.rough || (!info.geo && !hasParts(info.parts)))) setSpot(doc, user, t, formatGeo(p.geo))

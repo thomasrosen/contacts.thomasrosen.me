@@ -45,7 +45,6 @@ import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
 import { CategoryBadges, EmojiTile } from './PlaceParts'
 import { RemoveButton } from './Grouped'
-import { LINK_FAILED } from './PlaceLink'
 import { MapLink, MapMenu } from './MapLinks'
 import { noCallout } from './PersonActions'
 import { DateInput } from './DateInput'
@@ -334,7 +333,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const [shown, setShown] = useState<AdrPartKey[]>([])
   const [focusField, setFocusField] = useState<AdrPartKey | null>(null)
   const latestPick = useRef(0)
-  const [linkState, setLinkState] = useState<'' | 'loading' | 'failed'>('')
+  const [linkState, setLinkState] = useState<'' | 'loading' | string>('')
   const focus = useFieldFocus(propId)
   const compact = useCompact()
   const set = (field: string, v: string) => setProp(doc, user, thing, propId, field, v)
@@ -551,9 +550,11 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const pasteLink = async (text: string) => {
     const n = ++latestPick.current
     setLinkState('loading')
-    const p = await readShared(text, accessKey, true).catch(() => null)
+    const p = await readShared(text, accessKey, true).catch(() => undefined)
     if (n !== latestPick.current) return
-    if (!p || p.list || !(p.name || p.parts || p.geo)) return setLinkState('failed')
+    if (p === undefined) return setLinkState(navigator.onLine ? 'Der Link ließ sich nicht lesen.' : 'Das geht nur online.')
+    if (p?.list) return setLinkState('Das ist eine Liste. Listen kommen über Einstellungen → Importieren.')
+    if (!p || !(p.name || p.parts || p.geo)) return setLinkState('In diesem Link steckt kein Ort.')
     setLinkState('')
     doc.transact(() => {
       // something with a name is a place of its own, with the link and the exact spot
@@ -617,7 +618,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
               <Loader2 className="size-3 animate-spin" /> Link wird gelesen …
             </>
           ) : (
-            LINK_FAILED
+            linkState
           )}
         </p>
       )}

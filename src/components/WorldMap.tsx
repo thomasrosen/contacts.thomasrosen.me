@@ -27,7 +27,6 @@ import { globeLight } from './globeLight'
 import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData } from './mapStyle'
 import { placesLayer, type PlaceSpotFeature } from './placesLayer'
-import { PlaceLinkDialog } from './PlaceLink'
 import { PlacesMenu } from './PlacesMenu'
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -143,7 +142,6 @@ export default function WorldMap() {
   const layerRef = useRef<ReturnType<typeof placesLayer> | null>(null)
   // adding one: the next tap on the map says where
   const [placing, setPlacing] = useState(false)
-  const [pasting, setPasting] = useState(false)
   const search = usePlaceQueue()
   const placingRef = useRef(false)
   placingRef.current = placing
@@ -408,7 +406,7 @@ export default function WorldMap() {
         >
           {locState === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />}
         </Button>
-        <PlacesMenu onAdd={() => setPlacing(true)} onPaste={() => setPasting(true)} className="size-(--ctl) rounded-full hover:bg-sidebar-accent" />
+        <PlacesMenu onAdd={() => setPlacing(true)} className="size-(--ctl) rounded-full hover:bg-sidebar-accent" />
         <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
           <Users />
         </Button>
@@ -416,7 +414,6 @@ export default function WorldMap() {
       <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] text-[10px] text-white/50 [text-shadow:0_1px_1px_rgba(0,0,0,.4)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         © OpenStreetMap · Natural Earth · NASA
       </span>
-      {pasting && <PlaceLinkDialog onClose={() => setPasting(false)} />}
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
     </div>
     </PersonContextMenu>
