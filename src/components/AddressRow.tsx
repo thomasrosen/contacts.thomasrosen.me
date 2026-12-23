@@ -7,6 +7,7 @@ import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import {
+  ADR_PART_KEYS,
   addressFormat,
   addressLines,
   areaParts,
@@ -27,9 +28,9 @@ import {
 import { bookHits } from '@/model/addressSearch'
 import type { FieldDef } from '@/model/fields'
 import { partsAround, placeDetails, searchPlaces, type PlaceHit } from '@/model/geocode'
-import { adrPeriod, kindOf, propValue, removeProp, setProp } from '@/model/ops'
-import { placesAt } from '@/model/places'
-import { addressQuery, MAP_SERVICES, type MapQuery } from '@/model/mapLinks'
+import { adrPeriod, getThing, kindOf, propValue, removeProp, setProp } from '@/model/ops'
+import { linkedPlace, linkTo, placeInfo, placesOf } from '@/model/places'
+import { addressQuery, MAP_SERVICES, placeQuery, type MapQuery } from '@/model/mapLinks'
 import { useGeoVersion } from '@/model/geoCache'
 import { PLACE_FACETS, targetOf } from '@/model/geoData'
 import { placeOf } from '@/model/geoPeople'
@@ -39,7 +40,7 @@ import { useCompact } from '@/hooks/useCompact'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
-import { CategoryBadges } from './PlaceParts'
+import { CategoryBadges, EmojiTile } from './PlaceParts'
 import { RemoveButton } from './Grouped'
 import { MapLink, MapMenu } from './MapLinks'
 import { noCallout } from './PersonActions'
@@ -224,6 +225,7 @@ function PlaceField({
             <AutocompleteList>
               {(h: PlaceHit) => (
                 <AutocompleteItem key={h.key} value={h} onClick={() => onPick?.(h)}>
+                  {h.place && <EmojiTile emoji={h.place.emoji} size={28} />}
                   <span className="min-w-0">
                     <span className="block truncate">{h.value}</span>
                     {h.detail && <span className="block truncate text-xs text-muted-foreground">{h.detail}</span>}
@@ -332,6 +334,14 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const compact = useCompact()
   const set = (field: string, v: string) => setProp(doc, user, thing, propId, field, v)
   const get = (field: string) => ((prop.get(field) as string | undefined) ?? '').trim()
+  const isPlace = kindOf(thing) === KIND.place
+  const linked = isPlace ? undefined : linkedPlace(doc, prop)
+  /** another name: no longer that place */
+  const rename = (v: string) =>
+    doc.transact(() => {
+      set('value', v)
+      if (get('place')) set('place', '')
+    })
   const lines = addressLines(parts)
   const areas = areaParts(parts)
   const period = adrPeriod(doc, prop)
@@ -375,7 +385,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     }
     const iconClass = 'shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground'
     const named = !!text.trim() && !(hasParts(parts) && sameText(text, lines))
-    const query = addressQuery(named ? text : '', parts)
+    const query = linked && !hasParts(parts) ? placeQuery(linked) : addressQuery(named ? text : '', parts)
     const address = (asButtons: boolean) => (
       <>
         {named && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
@@ -470,8 +480,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             )}
             {period && <p className="mt-0.5 text-xs text-muted-foreground">{period}</p>}
             {/* what is there (the café in this house); a place itself shows this at its top */}
-            {kindOf(thing) !== KIND.place &&
-              placesAt(doc, parts, text).filter((p) => p.categories.length).map((p) => (
+            {!isPlace &&
+              placesOf(doc, prop).filter((p) => p.categories.length || p.id === linked?.id).map((p) => (
                 <button key={p.id} className="mt-1 block text-left transition hover:brightness-95" title={`${p.name} öffnen`} onClick={() => select({ kind: 'place', id: p.id })}>
                   {p.name !== text.trim() && <span className="block text-xs text-muted-foreground">{p.name}</span>}
                   <CategoryBadges categories={p.categories} className="mt-0.5" />
@@ -507,6 +517,17 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   /** Fill in the empty fields around a picked suggestion; nothing already filled in is overwritten. */
   const pick = (field: AdrPartKey | 'name', hit: PlaceHit) => {
     const n = ++latestPick.current
+    const at = !isPlace && hit.place && getThing(doc, hit.place.id)
+    if (at) {
+      // a place from the book: linked to it, with the address it has now
+      const link = linkTo(placeInfo(doc, hit.place!.id, at))
+      const old = hasParts(hit.parts) ? ADR_PART_KEYS.filter((k) => !link[k]) : []
+      return doc.transact(() => {
+        for (const k of old) if (get(k)) set(k, '')
+        for (const [k, v] of Object.entries(link)) set(k, v)
+      })
+    }
+    if (field === 'name' && get('place')) set('place', '')
     if (field === 'name') {
       if (hit.name) set('value', hit.name)
     } else set(field, hit.value)
@@ -552,7 +573,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
       </div>
       {commentInput}
-      <PlaceField field="name" label="Name" hint="Name, z. B. Gasthaus Nolden" value={text} onChange={(v) => set('value', v)} onPick={(h) => pick('name', h)} autoFocus={autoFocus && !hasParts(parts)} />
+      <PlaceField field="name" label="Name" hint="Name, z. B. Gasthaus Nolden" value={text} onChange={rename} onPick={(h) => pick('name', h)} autoFocus={autoFocus && !hasParts(parts)} />
       <div className="flex gap-1.5">{numberFirst ? [...street].reverse() : street}</div>
       <div className="flex gap-1.5">{zipFirst ? postal : [...postal].reverse()}</div>
       <div className="flex gap-1.5">

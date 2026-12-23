@@ -25,8 +25,10 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  *             It stays plain text there; what is known about it (emoji, addressType) is matched by
  *             name, like roles
  *
- * An address and a place are not linked in the data: they belong together when it is the same house
- * (placesAt). So a person's address never changes because somebody edits a place.
+ * An address and a place belong together when it is the same house (placesAt), or when somebody
+ * picked the place for it: then the address has its id (`place`), which also works for a place
+ * without an address. Either way the address keeps its own text and parts, so a person's address
+ * never changes because somebody edits a place.
  */
 
 export type CategoryAbout = 'place' | 'person'
@@ -258,6 +260,19 @@ export function placesAt(doc: Y.Doc, parts: AddressParts, name = ''): PlaceInfo[
   return same.length ? same : there
 }
 
+/** The place an address is linked to, for good or until its name is changed. */
+export function linkedPlace(doc: Y.Doc, prop: YProp): PlaceInfo | undefined {
+  const id = str(prop, 'place'), t = id ? getThing(doc, id) : undefined
+  return t && !t.get('deletedAt') ? placeInfo(doc, id, t) : undefined
+}
+/** The places an address means: the one it is linked to, else those in the same house. */
+export function placesOf(doc: Y.Doc, prop: YProp): PlaceInfo[] {
+  const linked = linkedPlace(doc, prop)
+  return linked ? [linked] : placesAt(doc, partsOf(prop), propValue(prop))
+}
+/** What an address linked to this place says: its name and address as they are now. They stay when the place is changed. */
+export const linkTo = (p: PlaceInfo): Record<string, string> => ({ ...(p.parts as Record<string, string>), value: val(p.t, 'name').trim(), place: p.id })
+
 /** Places that share a part of an address (the same street, the same town). */
 export const placesWith = (doc: Y.Doc, facet: AdrFacet, parts: AddressParts) => livePlaces(doc).filter((p) => hasParts(p.parts) && matchesFacet(facet, parts, p.parts))
 
@@ -270,7 +285,7 @@ export const placeVisitors = (doc: Y.Doc): Map<string, PlaceVisitor[]> =>
     for (const kind of [KIND.person, KIND.org])
       for (const [id, t] of liveThings(doc, kind))
         for (const [propId, prop] of propsOf(t, 'adr'))
-          for (const p of placesAt(doc, partsOf(prop), propValue(prop))) push(out, p.id, { id, t, propId, prop })
+          for (const p of placesOf(doc, prop)) push(out, p.id, { id, t, propId, prop })
     return out
   })
 

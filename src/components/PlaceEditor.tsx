@@ -11,7 +11,7 @@ import { isLoadingPlace, loadPlaces, onGeoProgress } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
 import { MAP_SERVICES, placeQuery } from '@/model/mapLinks'
 import { addProp, getThing, propsOf, removeProp, setProp, setVal, softDeleteThing, val, whoName } from '@/model/ops'
-import { addPlaceCategory, entryPeriod, formatGeo, parseGeo, personLabels, placeAddress, placeEmoji, placeInfo, placesAt, placesByCategory, placeVisitors, type PlaceCategoryEntry, type PlaceInfo } from '@/model/places'
+import { addPlaceCategory, entryPeriod, formatGeo, linkTo, parseGeo, personLabels, placeAddress, placeEmoji, placeInfo, placesAt, placesByCategory, placeVisitors, type PlaceCategoryEntry, type PlaceInfo } from '@/model/places'
 import { KIND, type YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { byPerson, PersonRow } from './AddressPeople'
@@ -197,9 +197,11 @@ export function PlaceEditor({ id }: { id: string }) {
   const neighbours = placesAt(doc, place.parts).filter((p) => p.id !== id)
   const sub = placeAddress(place) || (place.geo ? 'Ohne Adresse' : '')
   const query = placeQuery(place)
-  const inHouse = !!place.parts.street && !!place.parts.houseNumber && !!place.parts.locality
   const addPerson = (person: string) =>
-    addProp(doc, user, getThing(doc, person)!, 'adr', { value: val(t, 'name').trim(), label: personLabels(doc).find((l) => l.type === 'visit')?.label, extra: { ...place.parts } })
+    {
+    const { value, ...extra } = linkTo(place)
+    addProp(doc, user, getThing(doc, person)!, 'adr', { value, label: personLabels(doc).find((l) => l.type === 'visit')?.label, extra })
+  }
   return (
     <div className="pb-8">
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
@@ -251,14 +253,12 @@ export function PlaceEditor({ id }: { id: string }) {
           ))}
         </Group>
       )}
-      {(people.length > 0 || inHouse) && (
-        <Group title={people.length ? `Personen (${people.length})` : 'Personen'}>
-          {people.map((ms) => (
-            <PersonRow key={ms[0].id} matches={ms} onOpen={() => select({ kind: 'things', ids: [ms[0].id] })} />
-          ))}
-          {inHouse && <PersonPicker label="Person hinzufügen" exclude={[]} kinds={[KIND.person]} onPick={addPerson} />}
-        </Group>
-      )}
+      <Group title={people.length ? `Personen (${people.length})` : 'Personen'}>
+        {people.map((ms) => (
+          <PersonRow key={ms[0].id} matches={ms} onOpen={() => select({ kind: 'things', ids: [ms[0].id] })} />
+        ))}
+        <PersonPicker label="Person hinzufügen" exclude={[]} kinds={[KIND.person]} onPick={addPerson} />
+      </Group>
       <ListGroup id={id} thing={t} def={ORG_FIELDS.url} always={false} lastAdded={added} onAdd={setAdded} />
       <NotesGroup thing={t} placeholder="Notiz" />
       <Group>

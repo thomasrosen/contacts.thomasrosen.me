@@ -3,6 +3,7 @@ import { addressText, hasParts, matchesFacet, partsOf, textMentions, type Addres
 import { describe, partsAround, type PlaceHit } from './geocode'
 import { NODE_KINDS } from './filter'
 import { kindOf, liveThings, memoDoc, propsOf, propValue, val } from './ops'
+import { livePlaces, placeAddress, placeEmoji } from './places'
 import { KIND, type YProp, type YThing } from './schema'
 import { fold } from './text'
 
@@ -83,11 +84,19 @@ export function bookHits(doc: Y.Doc, field: AdrPartKey | 'name', query: string, 
   if (!q) return []
   const hits: (PlaceHit & { rank: number })[] = []
   const seen = new Set<string>()
+  // the places by their own name, also when it is typed in full
+  if (field === 'name')
+    for (const p of livePlaces(doc)) {
+      const value = val(p.t, 'name').trim(), rank = fold(value) === fold(q) ? 0 : matchRank(value, q)
+      if (rank < 0) continue
+      const detail = placeAddress(p) || 'Ohne Adresse'
+      seen.add(`${value}|${describe(p.parts, [])}`.toLowerCase())
+      hits.push({ key: `place:${p.id}`, value, detail, parts: p.parts, name: value, source: 'book', place: { id: p.id, emoji: placeEmoji(p) }, rank })
+    }
   for (const [, t] of liveThings(doc))
     for (const [, p] of propsOf(t, 'adr')) {
       const parts = partsOf(p)
-      // a place carries its name itself
-      const value = (field === 'name' ? (kindOf(t) === KIND.place ? val(t, 'name') : propValue(p)) : (parts[field] ?? '')).trim()
+      const value = (field === 'name' ? (kindOf(t) === KIND.place ? '' : propValue(p)) : (parts[field] ?? '')).trim()
       const rank = matchRank(value, q)
       if (rank < 0) continue
       const around = partsAround(field, parts)
@@ -97,5 +106,5 @@ export function bookHits(doc: Y.Doc, field: AdrPartKey | 'name', query: string, 
       seen.add(key)
       hits.push({ key: `book:${key}`, value, detail, parts: around, name: field === 'name' ? value : undefined, source: 'book', rank })
     }
-  return hits.sort((a, b) => a.rank - b.rank || a.value.localeCompare(b.value, 'de')).slice(0, limit)
+  return hits.sort((a, b) => a.rank - b.rank || Number(!!b.place) - Number(!!a.place) || a.value.localeCompare(b.value, 'de')).slice(0, limit)
 }
