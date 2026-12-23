@@ -256,7 +256,7 @@ export function DateRow({ label, value, placeholder, onChange, comment, onCommen
     <div className="group/ff">
       <div className="flex items-center gap-2">
         <span className="w-8 shrink-0 text-sm text-muted-foreground">{label}</span>
-        <DateInput value={value} yearPlaceholder={placeholder} onChange={onChange} needsYear approx={approx} onApprox={onApprox} approxUnsigned={label === 'Von' ? 1 : -1} className="flex-1" />
+        <DateInput value={value} yearPlaceholder={placeholder} onChange={onChange} approx={approx} onApprox={onApprox} approxUnsigned={label === 'Von' ? 1 : -1} className="flex-1" />
         <CommentToggle has={!!comment} onClick={() => setOpen(true)} />
       </div>
       <div className="pl-8">

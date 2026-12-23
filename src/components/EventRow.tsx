@@ -18,7 +18,7 @@ const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 
 export function DateTile({ event, size = 44 }: { event: Dated; size?: number }) {
   const p = parseDateParts(splitWhen(event.start || event.end).date)
   const top = weekday(p).replace('.', '') || (p.m ? MONTHS[p.m - 1] : '')
-  const [main, below] = p.d ? [p.d, MONTHS[p.m! - 1]] : [p.y ?? '?', '']
+  const [main, below] = p.d ? [p.d, p.m ? (top === MONTHS[p.m - 1] ? '' : MONTHS[p.m - 1]) : p.y] : [p.y ?? (p.m ? '' : '?'), '']
   return (
     <span className="flex shrink-0 flex-col items-center justify-center rounded-xl bg-muted leading-none" style={{ width: size, height: size, fontSize: size / 44 }} aria-hidden>
       {top && <span className="text-[9em] font-semibold text-red-500 uppercase">{top}</span>}

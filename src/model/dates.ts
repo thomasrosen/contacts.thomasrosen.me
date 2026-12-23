@@ -3,7 +3,7 @@
  * "Gegründet" …) in words: the date itself, how long ago or how old, and whether the day comes
  * round again soon. Works with dates of which only a part is known and with approximate ones.
  */
-import { approxDays, approxOf, EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseDateParts, type Approx, type DateParts, type PartialDate } from './period'
+import { approxDays, approxOf, EXACT, formatApproxDate, formatPartialDate, isApprox, MONTH_NAMES, parseDateParts, type Approx, type DateParts, type PartialDate } from './period'
 
 export type OwnDate = { id: string; label: string; value: string; approx: Approx }
 export type DateInWords = { date: string; note: string; soon: string }
@@ -22,7 +22,8 @@ const partsOf = (d: OwnDate): DateParts => {
 }
 const dated = (d: OwnDate | undefined): { p: PartialDate; approx: Approx } | null => {
   const p = d && partsOf(d)
-  return p?.y ? { p: { ...p, y: p.y }, approx: approxOf(d!.approx, p) } : null
+  // a day without its month doesn't narrow it down
+  return p?.y ? { p: { y: p.y, m: p.m, d: p.m && p.d }, approx: approxOf(d!.approx, p) } : null
 }
 
 /** First and last day a date can mean. */
@@ -59,11 +60,7 @@ function daysUntil(m: number, d: number, today: Date): { days: number; year: num
 export function dateInWords(d: OwnDate, all: OwnDate[], now = new Date()): DateInWords {
   const p = partsOf(d), key = keyOf(d), full = dated(d)
   const find = (label: string) => dated(all.find((x) => keyOf(x) === label && parseDateParts(x.value).y))
-  const date = full
-    ? isApprox(full.approx)
-      ? formatApproxDate(full.p, full.approx)
-      : [p.d && `${p.d}.`, p.m && MONTH_NAMES[p.m - 1], p.y].filter(Boolean).join(' ')
-    : [p.d && `${p.d}.`, p.m && MONTH_NAMES[p.m - 1]].filter(Boolean).join(' ')
+  const date = full && isApprox(full.approx) ? formatApproxDate(full.p, full.approx) : formatPartialDate(p, MONTH_NAMES)
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const over = LAST.some((label) => all.some((x) => keyOf(x) === label && x.value))
 

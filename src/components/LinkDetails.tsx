@@ -73,7 +73,6 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
             value={value}
             yearPlaceholder={field.placeholder(target, l)}
             onChange={set}
-            needsYear
             approx={(prop?.get('approx') as string) ?? ''}
             onApprox={(v) => setAttr('approx', v)}
             approxUnsigned={field.key === 'start' ? 1 : -1}

@@ -44,7 +44,7 @@ function WhenInput({ value, approx, onValue, onApprox, withoutDay, dayFor, end }
   }
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-      <DateInput value={date} onChange={setDate} needsYear approx={approx} onApprox={time ? undefined : onApprox} approxUnsigned={end ? -1 : 1} />
+      <DateInput value={date} onChange={setDate} approx={approx} onApprox={time ? undefined : onApprox} approxUnsigned={end ? -1 : 1} />
       <span className="flex items-center gap-1">
         <TimeInput
           value={time}
@@ -99,11 +99,15 @@ function WhenGroup({ event }: { event: EventInfo }) {
     const p = dateOf(t, key)
     if (p) setProp(doc, user, t, p[0], 'approx', v)
   }
+  // the last full start, while a part of it is empty for a moment (it is being typed again)
+  const full = useRef<{ start: string; end: string } | null>(null)
   const setStart = (v: string) =>
     doc.transact(() => {
+      if (daysBetween(start.date, start.date) !== null) full.current = { start: start.date, end: event.end }
       setDate(doc, user, t, 'start', v)
       // the end moves along
-      const by = daysBetween(start.date, splitWhen(v).date)
+      const before = full.current?.end === event.end ? full.current.start : start.date
+      const by = daysBetween(before, splitWhen(v).date)
       const end = splitWhen(event.end)
       if (by && end.date) setDate(doc, user, t, 'end', joinWhen(addDays(end.date, by), end.time))
     })

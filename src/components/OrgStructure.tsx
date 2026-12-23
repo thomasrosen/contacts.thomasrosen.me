@@ -6,7 +6,7 @@ import { orgKindInfo } from '@/model/legalForms'
 import { addLink, catSentence, categoryOf, collator, createThing, displayName, getThing, isDepartment, kindOf, linkApprox, linkEnded, linkPeriodKey, linksBetween, linksOf, liveCategories, propValue, sortByPeriod, val, type Link, dateVal } from '@/model/ops'
 import { orgCharts } from '@/model/orgChart'
 import { addPartOf, copyMembership, endOnDissolved, leadsOf, membershipIn, openAfterDissolved, orgOrder, orgsAbove, orgsBelow, orgStructure, parentMemberships } from '@/model/orgTree'
-import { comparePeriods, formatApproxDate, formatPeriod, parseApprox, parsePartialDate } from '@/model/period'
+import { comparePeriods, formatApproxDate, formatPeriod, parseApprox, parseDateParts } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { useUi } from '@/state/ui'
@@ -214,7 +214,7 @@ export function DissolvedRoles({ id }: { id: string }) {
   const open = openAfterDissolved(doc, id)
   if (!open || left) return null
   const { date, links } = open
-  const day = formatApproxDate(parsePartialDate(propValue(date)) ?? { y: 0 }, parseApprox(String(date.get('approx') ?? ''), -1))
+  const day = formatApproxDate(parseDateParts(propValue(date)), parseApprox(String(date.get('approx') ?? ''), -1))
   return (
     <Group title="Auch alle Rollen beenden?">
       <p className="px-3 py-2.5 text-sm">

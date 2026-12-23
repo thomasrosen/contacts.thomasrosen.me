@@ -141,11 +141,11 @@ export function ConnectionFields({ value: v, onChange, a, b, target }: { value: 
       </div>
       <div className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>Von</span>
-        <DateInput value={v.start ?? ''} yearPlaceholder="JJJJ" needsYear onChange={(start) => set({ start })} />
+        <DateInput value={v.start ?? ''} yearPlaceholder="JJJJ" onChange={(start) => set({ start })} />
       </div>
       <div className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>Bis</span>
-        <DateInput value={v.end ?? ''} yearPlaceholder={v.start ? 'heute' : 'JJJJ'} needsYear onChange={(end) => set({ end })} />
+        <DateInput value={v.end ?? ''} yearPlaceholder={v.start ? 'heute' : 'JJJJ'} onChange={(end) => set({ end })} />
       </div>
       {period && <p className="px-3 py-1.5 text-xs text-muted-foreground">{period}</p>}
       <div className="px-3 py-1">

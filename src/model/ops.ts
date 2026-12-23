@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import { addressLines, addressPeriod, approxKey, countryName, extraOf, hasParts, linesToText, partsOf } from './address'
 import { mutedOf } from './colors'
-import { comparePeriods, formatApproxDate, parseApprox, parsePartialDate, periodSortKey, type PeriodApprox } from './period'
+import { comparePeriods, formatApproxDate, knownParts, parseApprox, parsePartialDate, periodSortKey, type PeriodApprox } from './period'
 import { looksLikeUrl, parseTemplate, readProfile, readUrl } from './profileTemplate'
 import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, type YThing } from './schema'
 
@@ -415,7 +415,7 @@ export const isPlaceLink = (doc: Y.Doc | null | undefined, p: YProp) => !!(p.get
 /** From when to when somebody had an address; a visit without an end is over, not still going on. */
 export function adrPeriod(doc: Y.Doc, p: YProp) {
   const start = String(p.get('start') ?? ''), end = String(p.get('end') ?? '')
-  const day = !end || end === start ? parsePartialDate(start) : null
+  const day = !end || end === start ? knownParts(start) : null
   if (day && addressTypeOf(doc, p.get('label')) === 'visit') return formatApproxDate(day, parseApprox(p.get(approxKey('start')) as string))
   return addressPeriod(p)
 }
@@ -820,9 +820,10 @@ export const linkApprox = (l: Link): PeriodApprox => ({
   end: parseApprox(dateOf(l.t, 'end')?.[1].get('approx') as string, -1),
 })
 
-/** Is an end date ("2023", "2023-10" …) reached? */
+/** Is an end date ("2023", "2023-10" …) reached? One without a year is: it was noted because it ended. */
 export function endedBy(endIso: string | undefined) {
-  const end = (endIso ?? '').trim()
+  // "2023-XX-04": only its year says something
+  const end = (endIso ?? '').trim().replace(/-XX.*$/, '')
   if (!end) return false
   const today = new Date().toISOString().slice(0, 10)
   return end <= today.slice(0, end.length)
