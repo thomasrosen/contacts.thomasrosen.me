@@ -5,7 +5,7 @@ import { Popover, PopoverContent } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { matchesName } from '@/model/filter'
+import { thingRank } from '@/model/fuzzy'
 import { collator, displayName, liveThings, personSubInfo } from '@/model/ops'
 import { aboutOf, addRelative, canAdd, nameList, parentsOf, partnersOf, shortName, type Relative } from '@/model/relatives'
 import { KIND } from '@/model/schema'
@@ -69,9 +69,12 @@ function AddForm({ start, onClose, onAdded }: { start: Relative; onClose: () => 
   const likely = new Set(single ? known.flatMap((p) => partnersOf(doc, p)) : [])
   const name = q.trim().replace(/\s+/g, ' ')
   const people = liveThings(doc, KIND.person)
-    .filter(([id, t]) => !taken.has(id) && (what.kind !== 'child' || !what.parents.every((p) => parentsOf(doc, id).includes(p))) && matchesName(t, q))
-    .map(([id, t]) => ({ id, t, name: displayName(t) }))
-    .sort((a, b) => Number(likely.has(b.id)) - Number(likely.has(a.id)) || collator.compare(a.name, b.name))
+    .filter(([id]) => !taken.has(id) && (what.kind !== 'child' || !what.parents.every((p) => parentsOf(doc, id).includes(p))))
+    .flatMap(([id, t]) => {
+      const rank = thingRank(t, q)
+      return rank === null ? [] : [{ id, t, rank, name: displayName(t) }]
+    })
+    .sort((a, b) => a.rank - b.rank || Number(likely.has(b.id)) - Number(likely.has(a.id)) || collator.compare(a.name, b.name))
     .slice(0, 40)
 
   const add = (who: { id: string } | { name: string }) => {

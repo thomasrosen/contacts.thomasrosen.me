@@ -21,7 +21,7 @@ import {
   UserRound,
   Users,
   Wifi,
-  Network, Building2,
+  Network, Building2, ScanFace,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
@@ -46,6 +46,7 @@ import { cn } from '@/lib/utils'
 import { onlinePeople, type PresenceState } from '@/hooks/useY'
 import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
 import { pendingFiles, useMediaVersion } from '@/model/mediaStore'
+import { scanAllFaces, stopFaceScan, useFaceScan } from '@/model/faceScan'
 import { hasPendingPhotos } from '@/model/photos'
 import { fmtBytes } from '@/lib/bytes'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
@@ -59,6 +60,21 @@ import { ResetDialog, type ResetMode } from './Recovery'
 import { LoadAllDialog } from './GeoDialogs'
 import { ThingAvatar } from './ThingAvatar'
 import { onlineList, PresenceDots } from './PresenceDots'
+
+/** Looks for people in all photos; shows how far it is, a click stops it. */
+function FaceScanItem() {
+  const run = useFaceScan((s) => s.run)
+  return (
+    <DropdownMenuItem closeOnClick={false} onClick={run ? stopFaceScan : scanAllFaces} title={run ? 'Anhalten' : undefined}>
+      {run ? <Loader2 className="animate-spin" /> : <ScanFace />} Personen auf Fotos finden
+      {run && (
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+          {run.done}/{run.total}
+        </span>
+      )}
+    </DropdownMenuItem>
+  )
+}
 
 export type Status = 'connecting' | 'connected' | 'disconnected'
 
@@ -313,6 +329,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
             <DropdownMenuItem onClick={() => setOrgCleanupOpen(true)}>
               <Building2 /> Organisationen
             </DropdownMenuItem>
+            <FaceScanItem />
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={() => setReset('logout')}>

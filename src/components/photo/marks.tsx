@@ -3,11 +3,12 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from '
 import { create } from 'zustand'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { findFaces, openFaces, suggestion } from '@/model/faces'
-import { isPicture, roundShape, type Media, type MediaLink, type Shape } from '@/model/media'
-import { linkMedia, patchMedia } from '@/model/mediaStore'
+import { facesOpen, lookForFaces, openFaces } from '@/model/faces'
+import { isPicture, roundShape, type Circle, type Media, type MediaLink, type Shape } from '@/model/media'
+import { linkMedia } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import { likelyOn } from '@/model/whoOnIt'
 import { dropSpot, isUnnamed, nameSpot } from '@/model/unnamed'
 import { PersonPicker } from '../PersonPicker'
 import { createNamed, TAG_KINDS, thingTitle, type TagKind } from './things'
@@ -46,11 +47,13 @@ export function spotAt(m: Media, kind: string, x: number, y: number): Shape {
   const w = 26, h = clamp(16 / flatOf(m), 8, 40)
   return { t: 'rect', x: clamp(x - w / 2, 0, 100 - w), y: clamp(y - h / 2, 0, 100 - h), w, h }
 }
+const circleOf = ({ x, y, r }: Circle): Circle => ({ t: 'circle', x, y, r })
 /** Starts choosing the spot of somebody who is connected already. */
 export function editSpot(m: Media, by: string, l: MediaLink, person: boolean) {
   if (!l.shape) {
-    const [free] = person ? openFaces(m) : []
-    linkMedia(m.id, by, { ...l, shape: free ? { t: 'circle', x: free.face.x, y: free.face.y, r: free.face.r } : spotAt(m, person ? KIND.person : KIND.org, 50, 50) })
+    // only where there is no choice; with several faces the right one is tapped
+    const free = person ? openFaces(m) : []
+    linkMedia(m.id, by, { ...l, shape: free.length === 1 ? circleOf(free[0].face) : spotAt(m, person ? KIND.person : KIND.org, 50, 50) })
   }
   setMarks({ edit: l.id, hot: '', adding: null })
 }
@@ -61,12 +64,6 @@ export function markUnnamed(m: Media, by: string, person: boolean, x: number, y:
   const link = { id: uid(), thing: '', shape: spotAt(m, person ? KIND.person : KIND.org, x, y) }
   linkMedia(m.id, by, link)
   setMarks({ adding: null, hot: '', edit: link.id })
-}
-/** The suggested person is on that face, or is not. */
-export function answerFace(m: Media, by: string, l: MediaLink, index: number, yes: boolean) {
-  const { x, y, r } = m.props.faces![index]
-  if (yes) linkMedia(m.id, by, { ...l, shape: { t: 'circle', x, y, r } })
-  else patchMedia(m.id, { by, props: { faces: m.props.faces!.map((f, i) => (i === index ? { ...f, no: true } : f)) } })
 }
 
 const place = (s: Shape): React.CSSProperties =>
@@ -80,48 +77,39 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
   const { hot, edit, adding } = useMarks()
   const layer = useRef<HTMLDivElement>(null)
   // looked for once, when somebody looks at who is in the picture
-  const wanted = show && isPicture(m) && !m.props.faces && (m.preview === 'ok' || m.preview === 'self') && !m.deletedAt
+  const wanted = show && isPicture(m) && facesOpen(m) && (m.preview === 'ok' || m.preview === 'self') && !m.deletedAt
   useEffect(() => {
     if (!wanted) return
-    let alive = true
     // not while one only pages past it
-    const timer = setTimeout(() => {
-      void findFaces(m).then((faces) => {
-        if (alive && faces) patchMedia(m.id, { by: user, props: { faces } })
-      })
-    }, 700)
-    return () => {
-      alive = false
-      clearTimeout(timer)
-    }
+    const timer = setTimeout(() => void lookForFaces(m, user), 700)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted, m.id])
-  const maybe = suggestion(m, (l) => isPersonLink(doc, l))
+  /** a person whose circle is being moved */
+  const edited = m.links.find((l) => l.id === edit && l.shape?.t === 'circle')
   return (
     <div ref={layer} className="pointer-events-none absolute inset-0">
       {openFaces(m).map(({ face, i }) => {
-        const asked = maybe?.i === i
         const on = show || hot === `face:${i}`
-        if (face.no && !on) return null
         return (
           <button
             key={`f${i}`}
             className={cn('group/face absolute transition-opacity duration-200', on ? 'pointer-events-auto opacity-100' : 'opacity-0')}
             style={place(face)}
-            title={asked ? undefined : 'Person hinzufügen'}
+            title={edited ? undefined : 'Person hinzufügen'}
             onPointerEnter={() => setMarks({ hot: `face:${i}` })}
             onPointerLeave={() => setMarks({ hot: '' })}
             onClick={(e) => {
               e.stopPropagation()
-              if (asked) answerFace(m, user, maybe.link, i, true)
-              else setMarks({ adding: { kind: KIND.person, shape: { t: 'circle', x: face.x, y: face.y, r: face.r }, key: Date.now(), face: i } })
+              // somebody is being put somewhere: here
+              if (edited) linkMedia(m.id, user, { ...edited, shape: circleOf(face) })
+              else setMarks({ adding: { kind: KIND.person, shape: circleOf(face), key: Date.now(), face: i } })
             }}
           >
             <svg className="absolute inset-0 size-full overflow-visible" aria-hidden>
               <circle cx="50%" cy="50%" r="50%" fill="none" stroke="rgb(0 0 0 / 0.25)" style={{ strokeWidth: 'calc(3.5px / var(--z, 1))' }} />
-              <circle cx="50%" cy="50%" r="50%" fill="none" className={asked ? 'stroke-blue-500' : 'stroke-white'} strokeLinecap="round" style={{ strokeWidth: 'calc(2px / var(--z, 1))', strokeDasharray: 'calc(5px / var(--z, 1)) calc(5px / var(--z, 1))' }} />
+              <circle cx="50%" cy="50%" r="50%" fill="none" className="stroke-white" strokeLinecap="round" style={{ strokeWidth: 'calc(2px / var(--z, 1))', strokeDasharray: 'calc(5px / var(--z, 1)) calc(5px / var(--z, 1))' }} />
             </svg>
-            {asked && <Name className="bg-blue-600 text-white">{thingTitle(doc, resolveWho(doc, maybe.link.thing))}?</Name>}
           </button>
         )
       })}
@@ -129,7 +117,7 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
         if (!l.shape) return null
         const id = resolveWho(doc, l.thing)
         const name = isUnnamed(l) ? 'Unbenannt' : thingTitle(doc, id)
-        if (edit === l.id) return <Editing key={l.id} m={m} l={l} name={name} layer={layer} />
+        if (edit === l.id) return <Editing key={`${l.id}${JSON.stringify(l.shape)}`} m={m} l={l} name={name} layer={layer} />
         if (adding?.link?.id === l.id) return null
         const lit = hot === l.id
         return (
@@ -181,6 +169,7 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
           label={TAG_KINDS.find((k) => k.kind === kind)!.add}
           kinds={[kind]}
           exclude={m.links.filter((l) => l.shape && l.thing).map((l) => resolveWho(doc, l.thing))}
+          first={() => likelyOn(doc, m, kind)}
           defaultOpen
           onPick={take}
           onCreate={(name) => take(createNamed(doc, user, kind, name))}
@@ -191,7 +180,7 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
                   label: face === undefined ? 'Markierung entfernen' : 'Kein Gesicht',
                   icon: face === undefined ? <X /> : <UserRoundX />,
                   run: () => {
-                    dropSpot(m, user, { link, face })
+                    dropSpot(m, user, { link, shape })
                     setMarks({ adding: null, hot: '' })
                   },
                 }

@@ -45,6 +45,7 @@ import type { Filter } from '@/model/filter'
 import { currentPhoto, getThing, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
+import { watchFaces } from '@/model/faceScan'
 import { flushMedia, loadMedia, onMediaMessage, pullMedia } from '@/model/mediaStore'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
@@ -123,7 +124,7 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
         <h1 className="text-lg font-semibold">Kontakte</h1>
         <div className="grid gap-1">
           <Label>Passwort</Label>
-          <Input autoFocus type="password" className="h-10 text-base" value={key} onChange={(e) => setKey(e.target.value)} />
+          <Input autoFocus type="password" autoComplete="current-password" className="h-10 text-base" value={key} onChange={(e) => setKey(e.target.value)} />
         </div>
         {rejected && !error && <p className="text-sm text-amber-700 dark:text-amber-400">Das gemeinsame Passwort wurde geändert. Bitte das neue eingeben.</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
@@ -300,8 +301,9 @@ function EditorSheet() {
 
 /** Keeps photos in sync: upload queued ones when online, prefetch profile pictures for offline use, follow the library. */
 function PhotoSync() {
-  const { doc, provider, accessKey } = useApp()
+  const { doc, provider, accessKey, user } = useApp()
   const { online } = useSyncStatus()
+  useEffect(() => watchFaces(user, accessKey), [user, accessKey])
   useEffect(() => {
     if (!online) return
     void flushPendingPhotos()

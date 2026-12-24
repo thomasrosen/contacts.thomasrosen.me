@@ -1,10 +1,11 @@
 import type * as Y from 'yjs'
 import { liveEvents, newestFirst, searchEvents, wordSearch, type EventInfo } from './events'
 import type { Token } from './filter'
+import { thingRank } from './fuzzy'
 import type { Media } from './media'
 import { searchMedia } from './mediaFilter'
 import { library } from './mediaStore'
-import { collator, displayName, liveCategories, liveThings, propsOf, propValue, type CategoryInfo } from './ops'
+import { collator, displayName, liveCategories, liveThings, type CategoryInfo } from './ops'
 import { livePlaces, orgCategories, orgsByCategory, partsText, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
 import { fold } from './text'
@@ -24,8 +25,6 @@ export type Found = {
   photos: Media[]
 }
 
-const NAMES = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']
-
 /** 0: begins with it, 1: a word in it does, 2: somewhere in it. */
 function rank(name: string, q: string) {
   const n = fold(name)
@@ -36,8 +35,10 @@ export function searchAll(doc: Y.Doc, query: string, max = 5): Found {
   const q = fold(query.trim()), has = wordSearch(query)
   const by = (kind: string) =>
     liveThings(doc, kind)
-      .filter(([, t]) => has([displayName(t), ...propsOf(t).flatMap(([, p]) => (NAMES.includes(p.get('key') as string) ? [propValue(p)] : []))]))
-      .map(([id, t]) => ({ id, name: displayName(t), r: rank(displayName(t), q) }))
+      .flatMap(([id, t]) => {
+        const r = thingRank(t, query)
+        return r === null ? [] : [{ id, name: displayName(t), r }]
+      })
       .sort((a, b) => a.r - b.r || collator.compare(a.name, b.name))
       .map((x) => x.id)
   const people = by(KIND.person), orgs = by(KIND.org)

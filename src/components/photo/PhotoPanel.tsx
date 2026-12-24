@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils'
 import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
-import { suggestion } from '@/model/faces'
 import { isPicture, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
@@ -23,7 +22,7 @@ import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
 import { GeoRow, PlaceSpot } from '../PlacePage'
 import { bytes, clock, number } from './format'
-import { answerFace, editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
+import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
 
@@ -92,7 +91,6 @@ function OnIt({ m }: { m: Media }) {
   const { doc, user, clickThing, select } = useApp()
   const hot = useMarks((s) => s.hot), edit = useMarks((s) => s.edit)
   const picture = isPicture(m)
-  const maybe = suggestion(m, (l) => isPersonLink(doc, l))
   const rank = (id: string) => TAG_KINDS.findIndex((k) => k.kind === kindOf(getThing(doc, id)))
   const unnamed = m.links.filter(isUnnamed)
   const links = m.links.filter((l) => !isUnnamed(l)).map((l) => ({ l, id: resolveWho(doc, l.thing) })).sort((a, b) => rank(a.id) - rank(b.id))
@@ -101,13 +99,13 @@ function OnIt({ m }: { m: Media }) {
   return (
     <Group title={picture ? 'Auf dem Foto' : 'Gehört zu'}>
       {links.map(({ l, id }) => {
-        const person = isPersonLink(doc, l), sub = thingSub(doc, id), asked = maybe?.link.id === l.id
+        const person = isPersonLink(doc, l), sub = thingSub(doc, id)
         const kind = kindOf(getThing(doc, id))
         return (
           <div
             key={l.id}
-            className={cn('flex items-center gap-3 px-3 py-2 transition-colors', (hot === l.id || (asked && hot === `face:${maybe.i}`)) && 'bg-blue-500/10')}
-            onPointerEnter={(e) => e.pointerType === 'mouse' && setMarks({ hot: asked ? `face:${maybe.i}` : l.id })}
+            className={cn('flex items-center gap-3 px-3 py-2 transition-colors', hot === l.id && 'bg-blue-500/10')}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setMarks({ hot: l.id })}
             onPointerLeave={() => setMarks({ hot: '' })}
           >
             <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => (kind === KIND.place ? select({ kind: 'place', id }) : clickThing(id, false))}>
@@ -117,21 +115,10 @@ function OnIt({ m }: { m: Media }) {
                 {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
               </span>
             </button>
-            {asked ? (
-              <span className="flex shrink-0 items-center gap-2">
-                <button className={cn(round, 'bg-foreground/10')} title="Nicht diese Person" aria-label="Nicht diese Person" onClick={() => answerFace(m, user, l, maybe.i, false)}>
-                  <X className="size-4" />
-                </button>
-                <button className={cn(round, 'bg-blue-600 text-white')} title="Gesicht übernehmen" aria-label="Gesicht übernehmen" onClick={() => answerFace(m, user, l, maybe.i, true)}>
-                  <Check className="size-4" />
-                </button>
-              </span>
-            ) : (
-              picture && (
+            {picture && (
                 <button className={cn(round, edit === l.id ? 'bg-blue-600 text-white' : l.shape ? 'text-foreground hover:bg-muted' : 'text-muted-foreground/50 hover:bg-muted hover:text-foreground')} title={l.shape ? 'Position ändern' : 'Position markieren'} aria-label={l.shape ? 'Position ändern' : 'Position markieren'} onClick={() => (edit === l.id ? setMarks({ edit: '' }) : editSpot(m, user, l, person))}>
                   {person ? <ScanFace className="size-4.5" /> : <Scan className="size-4.5" />}
                 </button>
-              )
             )}
             <DropdownMenu>
               <DropdownMenuTrigger className={cn(round, '-mr-1.5 text-muted-foreground hover:bg-muted')} aria-label="Mehr">
@@ -159,7 +146,7 @@ function OnIt({ m }: { m: Media }) {
       {unnamed.map((l) => (
         <div key={l.id} className={cn('flex items-center gap-3 px-3 py-2 transition-colors', hot === l.id && 'bg-blue-500/10')} onPointerEnter={(e) => e.pointerType === 'mouse' && setMarks({ hot: l.id })} onPointerLeave={() => setMarks({ hot: '' })}>
           <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => nameLink(l)}>
-            <MediaCrop m={m} shape={l.shape} size={32} className={cn('size-8 shrink-0', l.shape?.t === 'circle' ? 'rounded-full' : 'rounded-[22%]')} />
+            <MediaCrop m={m} shape={l.shape} alone size={32} className={cn('size-8 shrink-0', l.shape?.t === 'circle' ? 'rounded-full' : 'rounded-[22%]')} />
             <span className="text-sm font-medium text-muted-foreground">Unbenannt</span>
           </button>
           <button className={cn(round, 'text-muted-foreground hover:bg-muted')} title="Entfernen" aria-label="Entfernen" onClick={() => unlinkMedia(m.id, user, l.id)}>

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
-import { matchesName } from '@/model/filter'
+import { thingRank } from '@/model/fuzzy'
 import { addLink, connectAll, LINK_DETAIL_KEYS, detailVal, displayName, findOrCreateOrg, getThing, linksBetween, fittingCategories, liveThings, val } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { KIND } from '@/model/schema'
@@ -22,9 +22,11 @@ export function OrgLinkDialog({ personId, open, onOpenChange, description }: { p
   const [category, setCategory] = useState(() => fittingCategories(doc, 'person', 'org')[0]?.id ?? 'works-at')
   const person = getThing(doc, personId)
   const orgs = liveThings(doc, KIND.org)
-    .filter(([, t]) => matchesName(t, q))
-    .map(([id, t]) => ({ id, t, name: displayName(t), linked: linksBetween(doc, personId, id).length > 0 }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    .flatMap(([id, t]) => {
+      const rank = thingRank(t, q)
+      return rank === null ? [] : [{ id, t, rank, name: displayName(t), linked: linksBetween(doc, personId, id).length > 0 }]
+    })
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'de'))
   const exact = orgs.some((o) => o.name.toLowerCase() === q.trim().toLowerCase())
   const pick = (orgId: string) => {
     // an existing link with role or dates is an experience entry of its own: a second one means another role there
