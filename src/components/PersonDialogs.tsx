@@ -11,6 +11,7 @@ import { fieldsFor } from '@/model/fields'
 import type { YThing } from '@/model/schema'
 import { listBackups, loadBackup, type BackupInfo } from '@/model/sync'
 import { cn } from '@/lib/utils'
+import { Markdown } from './Markdown'
 
 function Thumb({ id, className }: { id: string; className?: string }) {
   const src = usePhotoSrc(id)
@@ -49,7 +50,7 @@ function SnapshotPreview({ thing }: { thing: YThing }) {
       </dl>
       {notes.map((t, i) => (
         <p key={i} className="whitespace-pre-wrap">
-          {t}
+          <Markdown text={t} />
         </p>
       ))}
       {thing.get('deletedAt') ? <p className="text-destructive">Damals im Papierkorb.</p> : null}

@@ -47,6 +47,7 @@ import { CategoryBadges, EmojiTile } from './PlaceParts'
 import { RemoveButton } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 import { MapLink, MapMenu } from './MapLinks'
+import { Markdown } from './Markdown'
 import { noCallout } from './PersonActions'
 import { DateInput } from './DateInput'
 import { useSyncStatus } from './Settings'
@@ -512,7 +513,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             )}
             {partComments.map(([k, c]) => (
               <p key={k} className="text-xs text-muted-foreground italic">
-                {FIELD_LABEL[k]}: {c}
+                {FIELD_LABEL[k]}: <Markdown text={c} />
               </p>
             ))}
             {commentInput}

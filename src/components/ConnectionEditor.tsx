@@ -51,6 +51,7 @@ import { KinshipInfo } from './KinshipInfo'
 import { Choice } from './OrgDetails'
 import { ParentMemberships } from './OrgStructure'
 import { ThingAvatar } from './ThingAvatar'
+import { Markdown } from './Markdown'
 
 const shortName = (t: YThing | undefined) => (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
 
@@ -104,7 +105,7 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
         <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder="Kommentar, z. B. wobei, woher, …" />
       ) : (
         <AddRow
-          label={note ? `Kommentar: ${propValue(note[1])}` : 'Kommentar hinzufügen'}
+          label={note ? <span className="min-w-0 whitespace-pre-wrap">Kommentar: <Markdown text={propValue(note[1])} /></span> : 'Kommentar hinzufügen'}
           onClick={() => addProp(doc, user, l.t, 'note', { value: note ? propValue(note[1]) : '', text: true })}
         />
       )}
