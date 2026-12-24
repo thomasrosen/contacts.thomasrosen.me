@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { matchesName } from '@/model/filter'
+import { thingRank } from '@/model/fuzzy'
 import { useDocVersion } from '@/hooks/useY'
 import { collator, createThing, displayName, liveThings, personSubInfo, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -23,9 +23,11 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
   const [family, setFamily] = useState('')
   useDocVersion(doc, { throttleMs: 200 })
   const people = liveThings(doc, KIND.person)
-    .filter(([, t]) => matchesName(t, q))
-    .map(([id, t]) => ({ id, t, name: displayName(t), legacy: id.startsWith('user-') }))
-    .sort((a, b) => collator.compare(a.name, b.name))
+    .flatMap(([id, t]) => {
+      const rank = thingRank(t, q)
+      return rank === null ? [] : [{ id, t, rank, name: displayName(t), legacy: id.startsWith('user-') }]
+    })
+    .sort((a, b) => a.rank - b.rank || collator.compare(a.name, b.name))
   const shown = people.slice(0, MAX_SHOWN).map((p) => ({ ...p, sub: personSubInfo(doc, p.id, p.t) }))
 
   return (

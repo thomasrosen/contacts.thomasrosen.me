@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { fieldsFor, type FieldDef } from '@/model/fields'
-import { matchesName } from '@/model/filter'
+import { thingRank } from '@/model/fuzzy'
 import { categoryOf, collator, displayName, getThing, liveThings, personSubInfo, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { cardsByMatch, photoReplaces, planFor, runImport, withTarget, type Candidate, type Conn, type FieldChange, type ImportCard, type ImportRequest, type Plan } from '@/model/vcardImport'
@@ -135,9 +135,11 @@ function PickList({
   const [q, setQ] = useState('')
   const found = q.trim()
     ? liveThings(doc, kind)
-        .filter(([id, t]) => !exclude.includes(id) && matchesName(t, q))
-        .map(([id, t]) => ({ id, t, name: displayName(t) }))
-        .sort((a, b) => collator.compare(a.name, b.name))
+        .flatMap(([id, t]) => {
+          const rank = exclude.includes(id) ? null : thingRank(t, q)
+          return rank === null ? [] : [{ id, t, rank, name: displayName(t) }]
+        })
+        .sort((a, b) => a.rank - b.rank || collator.compare(a.name, b.name))
         .slice(0, 30)
     : []
   const sub = (id: string) => (kind === KIND.org ? 'Organisation' : personSubInfo(doc, id, getThing(doc, id), 'short'))

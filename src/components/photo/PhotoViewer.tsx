@@ -508,7 +508,7 @@ function Viewer({ id }: { id: string }) {
                 )
               })}
               {menuFace && (
-                <ContextMenuItem onClick={() => dropSpot(m, user, { face: menuFace.i })}>
+                <ContextMenuItem onClick={() => dropSpot(m, user, { shape: { t: 'circle', x: menuFace.face.x, y: menuFace.face.y, r: menuFace.face.r } })}>
                   <UserRoundX /> Kein Gesicht
                 </ContextMenuItem>
               )}

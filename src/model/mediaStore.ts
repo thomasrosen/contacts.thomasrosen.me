@@ -48,6 +48,8 @@ const subscribe = (f: () => void) => {
   listeners.add(f)
   return () => void listeners.delete(f)
 }
+/** Calls `f` whenever anything in the library changed. */
+export const onMediaChange = subscribe
 /** Re-renders when anything in the library changes. */
 export const useMediaVersion = () => useSyncExternalStore(subscribe, () => version)
 
@@ -515,6 +517,18 @@ export function mediaSrc(m: Media, size: Source): Promise<string | null> {
     inflight.set(key, p)
   }
   return p
+}
+
+/** The picture itself, for looking at it closely; doesn't push out what somebody looked at. */
+export async function mediaBlob(m: Media, size: PreviewSize): Promise<Blob | null> {
+  const kept = await caches.match(cacheKey(m.id, size)).catch(() => undefined)
+  if (kept) return kept.blob()
+  if (waiting.has(m.id) || (m.preview !== 'ok' && m.preview !== 'self')) {
+    const src = await mediaSrc(m, size)
+    return src ? (await fetch(src)).blob() : null
+  }
+  const res = await fetch(api(`/media/${m.id}/${size}`)).catch(() => null)
+  return res?.ok ? res.blob() : null
 }
 
 /** Safari shows HEIC itself (every browser on the iPhone is one). */

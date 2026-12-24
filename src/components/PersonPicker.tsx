@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
-import { matchesName } from '@/model/filter'
+import { cn } from '@/lib/utils'
+import { thingRank } from '@/model/fuzzy'
 import { collator, kindOf, liveThings } from '@/model/ops'
 import { AddRowContent, addRowClass, appleGreen, useReadOnly } from './Grouped'
 import { ThingIcon, thingSub, thingTitle } from './photo/things'
@@ -18,6 +19,7 @@ export type PickerChoice = { value: string; label: string; emoji?: string }
 export function PersonPicker({
   label,
   exclude,
+  first,
   kinds,
   choices,
   onPick,
@@ -31,6 +33,8 @@ export function PersonPicker({
 }: {
   label: string
   exclude: string[]
+  /** the most likely ones, on top in this order */
+  first?: () => string[]
   kinds: string[]
   choices?: PickerChoice[]
   onPick: (id: string, choice?: string) => void
@@ -59,10 +63,13 @@ export function PersonPicker({
   }
   if (read) return null
   // only while the picker is open (it sits in every editor; the list can be long)
+  const likely = open && !next ? (first?.() ?? []) : []
   const items = (open ? liveThings(doc) : [])
-    .filter(([id, t]) => kinds.includes(kindOf(t)) && !exclude.includes(id) && matchesName(t, q))
-    .map(([id, t]) => ({ id, t, name: thingTitle(doc, id) }))
-    .sort((a, b) => collator.compare(a.name, b.name))
+    .flatMap(([id, t]) => {
+      const rank = kinds.includes(kindOf(t)) && !exclude.includes(id) ? thingRank(t, q) : null
+      return rank === null ? [] : [{ id, t, rank, likely: likely.includes(id) ? likely.indexOf(id) : Infinity, name: thingTitle(doc, id) }]
+    })
+    .sort((a, b) => a.rank - b.rank || (a.likely === b.likely ? 0 : a.likely - b.likely) || collator.compare(a.name, b.name))
     .slice(0, 50)
     .map((x) => ({ ...x, sub: thingSub(doc, x.id) }))
   const name = q.trim().replace(/\s+/g, ' ')
@@ -115,10 +122,10 @@ export function PersonPicker({
           <>
             <Input autoFocus placeholder="Name suchen…" value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
             <div className="max-h-64 overflow-y-auto">
-              {items.map(({ id, name, sub }) => (
+              {items.map(({ id, name, sub, likely }, i) => (
                 <button
                   key={id}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
+                  className={cn('flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted', !q.trim() && i > 0 && likely === Infinity && items[i - 1].likely < Infinity && 'mt-4')}
                   onClick={() => finish(name, (choice) => onPick(id, choice))}
                 >
                   <ThingIcon id={id} size={24} />

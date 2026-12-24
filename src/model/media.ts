@@ -18,8 +18,8 @@ export type Shape = Circle | Rect
 export type MediaLink = { id: string; thing: string; shape?: Shape }
 /** Like the date props of a thing: what it is, a date of which parts may be missing, how exact. */
 export type MediaDate = { id: string; label?: string; value: string; approx?: string }
-/** A face found in the picture; `no`: it is not the one who was suggested. `off`: it is none, or nobody one wants to name; never shown again. */
-export type Face = Circle & { no?: boolean; off?: boolean }
+/** A face found in the picture. `off`: it is none, or nobody one wants to name; never shown again. */
+export type Face = Circle & { off?: boolean }
 export type Camera = { make?: string; model?: string; lens?: string; focal?: number; focal35?: number; aperture?: number; exposure?: string; iso?: number; flash?: boolean }
 
 export type MediaProps = {
@@ -31,6 +31,10 @@ export type MediaProps = {
   camera?: Camera
   /** missing: nobody looked for faces yet */
   faces?: Face[]
+  /** which version of the search found them (`FACES_VERSION`); missing: the first */
+  facesBy?: number
+  /** when they were looked for last */
+  facesAt?: number
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
 }
@@ -114,6 +118,9 @@ export function roundShape<T extends Shape>(s: T): T {
 }
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
+/** Found by a device on its own: nobody changed anything. */
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => ['faces', 'facesBy', 'facesAt'].includes(k))
+
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>
   for (const [k, v] of Object.entries(p.props ?? {})) {
@@ -125,7 +132,7 @@ export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
     if ('gone' in l) links = links.filter((x) => x.id !== l.id)
     else links = links.some((x) => x.id === l.id) ? links.map((x) => (x.id === l.id ? l : x)) : [...links, l]
   }
-  const next: Media = { ...m, props: props as MediaProps, links, updatedAt: now, updatedBy: p.by }
+  const next: Media = { ...m, props: props as MediaProps, links, ...(onlyFound(p) ? {} : { updatedAt: now, updatedBy: p.by }) }
   if (p.deleted === true) next.deletedAt = m.deletedAt ?? now
   if (p.deleted === false) delete next.deletedAt
   return next
@@ -139,6 +146,24 @@ export function sortTime(m: Media): number {
   const p = /^(\d{4})(?:-(\d\d))?(?:-(\d\d))?(?:T(\d\d):?(\d\d)?(?::(\d\d))?)?/.exec(takenAt(m))
   if (!p) return m.createdAt
   return new Date(Number(p[1]), Number(p[2] ?? 1) - 1, Number(p[3] ?? 1), Number(p[4] ?? 0), Number(p[5] ?? 0), Number(p[6] ?? 0)).getTime()
+}
+
+/** Every head and other spot known in a picture. */
+export const spotsOf = (m: Media): Shape[] => [...m.links.flatMap((l) => l.shape ?? []), ...(m.props.faces ?? []).filter((f) => !f.off).map(({ x, y, r }) => ({ t: 'circle' as const, x, y, r }))]
+
+/** The square around one person, close enough that nobody next to them is in it. */
+export function cropAlone(s: Shape, others: Shape[], w: number, h: number) {
+  if (s.t !== 'circle') return cropSquare(s, w, h)
+  const own = (s.r / 100) * w
+  let half = own * 1.3
+  for (const o of others) {
+    if (o.t !== 'circle') continue
+    const r = (o.r / 100) * w, away = Math.max((Math.abs(o.x - s.x) / 100) * w, (Math.abs(o.y - s.y) / 100) * h)
+    // the same head, found or marked twice
+    if (away < Math.max(own, r) * 0.6) continue
+    half = Math.min(half, away - r * 0.7)
+  }
+  return cropSquare(s, w, h, Math.max(half / own, 0.8))
 }
 
 /** The square around a spot, with some air, inside a picture of w × h px. */

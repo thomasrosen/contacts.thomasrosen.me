@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import { applyPatch, isPicture, MAX_SERVER_PREVIEW, mediaKind, PREVIEW_SIZES, TRASH_DAYS, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
+import { applyPatch, isPicture, MAX_SERVER_PREVIEW, mediaKind, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
 import { displayName } from '../src/model/ops'
 import { getRoots, type YThing } from '../src/model/schema'
 import { backupsToKeep, DAY } from './backups'
@@ -282,9 +282,7 @@ export class MediaLibrary {
     if (!what && method === 'PATCH') {
       const patch = (await request.json()) as MediaPatch
       const m = this.change(id, (x) => applyPatch(x, patch, Date.now()))
-      // faces are found by the device on its own
-      const own = patch.links?.length || patch.deleted !== undefined || Object.keys(patch.props ?? {}).some((k) => k !== 'faces')
-      if (m && own) this.host.changed(id, String(patch.by ?? '').slice(0, 60))
+      if (m && !onlyFound(patch)) this.host.changed(id, String(patch.by ?? '').slice(0, 60))
       return m ? json({ entry: m }) : fail(404, 'Not found')
     }
     if (what === 'exif' && method === 'GET') {

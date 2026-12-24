@@ -17,7 +17,7 @@ export const isUnnamed = (l: MediaLink) => !l.thing
 export function unnamedIn(m: Media): Unnamed[] {
   return [
     ...m.links.filter((l) => isUnnamed(l) && l.shape).map((l) => ({ key: l.id, m, shape: l.shape!, link: l })),
-    ...openFaces(m).filter(({ face }) => !face.no).map(({ face, i }) => ({ key: `${m.id}:${i}`, m, shape: { t: 'circle', x: face.x, y: face.y, r: face.r } as Circle, face: i })),
+    ...openFaces(m).map(({ face, i }) => ({ key: `${m.id}:${i}`, m, shape: { t: 'circle', x: face.x, y: face.y, r: face.r } as Circle, face: i })),
   ]
 }
 
@@ -32,7 +32,7 @@ export function nameSpot(doc: Y.Doc, m: Media, by: string, { shape, link }: Pick
 }
 
 /** No face, or nobody one wants to name: the mark goes for good. */
-export function dropSpot(m: Media, by: string, { link, face }: Pick<Unnamed, 'link' | 'face'>) {
+export function dropSpot(m: Media, by: string, { link, shape }: Pick<Unnamed, 'link' | 'shape'>) {
   if (link) unlinkMedia(m.id, by, link.id)
-  else patchMedia(m.id, { by, props: { faces: (m.props.faces ?? []).map((f, i) => (i === face ? { ...f, off: true } : f)) } })
+  else patchMedia(m.id, { by, props: { faces: (m.props.faces ?? []).map((f) => (shape.t === 'circle' && f.x === shape.x && f.y === shape.y ? { ...f, off: true } : f)) } })
 }

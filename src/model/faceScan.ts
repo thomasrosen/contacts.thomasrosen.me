@@ -1,0 +1,120 @@
+import { create } from 'zustand'
+import { facesOpen, lookForFaces } from './faces'
+import { isPicture, type Media } from './media'
+import { library, loadMedia, onMediaChange } from './mediaStore'
+
+/*
+ * Makes sure that sooner or later somebody looked for faces in every photo, one after the other:
+ * - photos added by whoever uses this device: right after the upload
+ * - all others nobody looked at yet: on a computer, while nobody does anything
+ * - all of them once more when asked for in the settings: the ones never looked at first, then
+ *   those looked at by an older version, then those not looked at for the longest time. What is
+ *   done is known from the photos themselves, so it goes on after the app was closed.
+ */
+
+const SINCE_KEY = 'facesSince'
+const DAY = 86_400_000
+/** after somebody did something */
+const QUIET = 15_000
+/** what could not be loaded is tried again later */
+const AGAIN = 10 * 60_000
+
+/** How far the look at all photos is; null: not running. */
+export const useFaceScan = create<{ run: { done: number; total: number } | null }>(() => ({ run: null }))
+
+const since = () => Number(localStorage.getItem(SINCE_KEY)) || 0
+const failed = new Map<string, number>()
+let me = ''
+let active = 0
+let working = false
+let timer: ReturnType<typeof setTimeout> | undefined
+
+const usable = (m: Media) => m.ready && isPicture(m) && (m.preview === 'ok' || m.preview === 'self')
+const resting = (m: Media) => Date.now() - (failed.get(m.id) ?? 0) < AGAIN
+const lookedAt = (m: Media) => m.props.facesAt ?? 0
+const byNeed = (a: Media, b: Media) => Number(!!a.props.faces) - Number(!!b.props.faces) || (a.props.facesBy ?? 1) - (b.props.facesBy ?? 1) || lookedAt(a) - lookedAt(b)
+
+/** A computer, not a phone on its battery and somebody's data plan. */
+const strong = () => matchMedia('(pointer: fine)').matches && (navigator.hardwareConcurrency ?? 2) >= 4 && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+
+function next(): { m: Media; pause: number } | null {
+  const all = library().live.filter(usable)
+  const from = since()
+  if (from) {
+    const left = all.filter((m) => lookedAt(m) < from && !resting(m))
+    useFaceScan.setState({ run: { done: all.length - left.length, total: all.length } })
+    if (left.length) return { m: left.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 0 }
+    localStorage.removeItem(SINCE_KEY)
+  }
+  if (useFaceScan.getState().run) useFaceScan.setState({ run: null })
+  const open = all.filter((m) => facesOpen(m) && !resting(m))
+  const own = open.find((m) => m.createdBy === me && Date.now() - m.createdAt < DAY)
+  if (own) return { m: own, pause: 300 }
+  if (!open.length || !strong()) return null
+  return { m: open.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 4000 }
+}
+
+function soon(ms: number) {
+  clearTimeout(timer)
+  timer = setTimeout(() => void work(), ms)
+}
+
+async function work() {
+  if (working || !me || !navigator.onLine) return
+  const job = next()
+  if (!job) return
+  if (job.pause === 4000) {
+    const wait = active + QUIET - Date.now()
+    if (document.hidden) return
+    if (wait > 0) return soon(wait)
+  }
+  working = true
+  try {
+    const look = async () => {
+      if (!(await lookForFaces(job.m, me))) failed.set(job.m.id, Date.now())
+    }
+    // only one of several open windows
+    if (navigator.locks) await navigator.locks.request('faces', look)
+    else await look()
+  } finally {
+    working = false
+    soon(job.pause)
+  }
+}
+
+/** Goes through all photos once. */
+export function scanAllFaces() {
+  localStorage.setItem(SINCE_KEY, String(Date.now()))
+  failed.clear()
+  soon(0)
+}
+export function stopFaceScan() {
+  localStorage.removeItem(SINCE_KEY)
+  useFaceScan.setState({ run: null })
+}
+
+/** Starts looking, for as long as the app is open. */
+export function watchFaces(user: string, accessKey: string) {
+  me = user
+  const seen = () => {
+    active = Date.now()
+  }
+  const wake = () => !working && soon(2000)
+  const events = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const
+  for (const e of events) addEventListener(e, seen, { passive: true })
+  addEventListener('online', wake)
+  document.addEventListener('visibilitychange', wake)
+  const off = onMediaChange(() => {
+    if (!working) soon(2000)
+  })
+  void loadMedia(accessKey).then(wake)
+  return () => {
+    me = ''
+    clearTimeout(timer)
+    off()
+    for (const e of events) removeEventListener(e, seen)
+    removeEventListener('online', wake)
+    document.removeEventListener('visibilitychange', wake)
+  }
+}
+

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import './components/calendar/calendar.css'
 import App from './App.tsx'
+import { noAutofill } from './lib/noAutofill'
 
 // Like an installed app: the page itself never zooms (the graph handles its own zoom and calls
 // preventDefault first). Blocks Ctrl/Cmd+wheel (trackpad pinch), Ctrl/Cmd +/−/0 and Safari's gestures.
@@ -28,6 +29,8 @@ markFullscreen()
 addEventListener('resize', markFullscreen)
 installed.addEventListener('change', markFullscreen)
 document.addEventListener('fullscreenchange', markFullscreen)
+
+noAutofill()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
