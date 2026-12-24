@@ -510,7 +510,7 @@ export function setCore(doc: Y.Doc, id: string, on: boolean) {
 /** Where a photo came from when it was loaded from a social media profile (now in the library: MediaProps.source). */
 export type PhotoSource = { service: string; user: string; propId: string }
 /** `media`: the picture in the library it was cut out of (see profilePhoto.ts); missing until the server moved it there. */
-export type PhotoInfo = { id: string; addedAt: number; addedBy: string; current: boolean; source?: PhotoSource; media?: string }
+export type PhotoInfo = { id: string; addedAt: number; addedBy: string; current: boolean; source?: PhotoSource; media?: string; /** the face it was cut around: "x,y,r" */ spot?: string }
 
 const photosMap = (t: YThing) => {
   let m = t.get('photos') as Y.Map<Y.Map<unknown>> | undefined
@@ -526,7 +526,7 @@ export function photosOf(t: YThing | undefined): PhotoInfo[] {
   const current = currentPhoto(t)
   return [...(m?.entries() ?? [])]
     .filter(([, p]) => !p.get('deletedAt'))
-    .map(([id, p]) => ({ id, addedAt: p.get('addedAt') as number, addedBy: p.get('addedBy') as string, current: id === current, source: p.get('source') as PhotoSource | undefined, media: p.get('media') as string | undefined }))
+    .map(([id, p]) => ({ id, addedAt: p.get('addedAt') as number, addedBy: p.get('addedBy') as string, current: id === current, source: p.get('source') as PhotoSource | undefined, media: p.get('media') as string | undefined, spot: p.get('spot') as string | undefined }))
     .sort((a, b) => b.addedAt - a.addedAt)
 }
 export const currentPhoto = (t: YThing | undefined) => {
@@ -539,7 +539,7 @@ export const currentPhoto = (t: YThing | undefined) => {
  * Adds a profile picture and makes it the current one. With `media` it was cut out of a picture of
  * the library: the ones before it are not needed any more then, they can be cut out again.
  */
-export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { media?: string } = {}) {
+export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { media?: string; spot?: string } = {}) {
   doc.transact(() => {
     const info = new Y.Map<unknown>()
     photosMap(t).set(photoId, info)
@@ -552,9 +552,25 @@ export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, o
         old.set('deletedBy', user)
       }
       info.set('media', opts.media)
+      if (opts.spot) info.set('spot', opts.spot)
     }
     t.set('photo', photoId)
     stamp(t, user)
+  })
+}
+
+/** The profile picture cut out of the same picture once more, closer to the face: nobody changed anything. */
+export function recutPhoto(doc: Y.Doc, t: YThing, photoId: string, spot: string) {
+  const oldId = currentPhoto(t), old = photosMap(t).get(oldId ?? '')
+  if (!old) return
+  doc.transact(() => {
+    const info = new Y.Map<unknown>()
+    photosMap(t).set(photoId, info)
+    for (const key of ['addedAt', 'addedBy', 'source', 'media']) if (old.get(key) !== undefined) info.set(key, old.get(key))
+    info.set('spot', spot)
+    old.set('deletedAt', Date.now())
+    old.set('deletedBy', old.get('addedBy') ?? '')
+    t.set('photo', photoId)
   })
 }
 

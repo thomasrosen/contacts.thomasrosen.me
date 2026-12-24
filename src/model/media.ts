@@ -166,10 +166,15 @@ export function cropAlone(s: Shape, others: Shape[], w: number, h: number) {
   return cropSquare(s, w, h, Math.max(half / own, 0.8))
 }
 
+/** Air around a head where somebody is shown small: the face fills it, and a little of what is around it stays. */
+export const FACE_AIR = 1.45
+/** Fewer pixels than this are only a blur: a tiny head is shown with more around it. */
+const CROP_MIN = 64
+
 /** The square around a spot, with some air, inside a picture of w × h px. */
-export function cropSquare(s: Shape, w: number, h: number, air = 1.35) {
+export function cropSquare(s: Shape, w: number, h: number, air = FACE_AIR) {
   const cx = ((s.t === 'circle' ? s.x : s.x + s.w / 2) / 100) * w, cy = ((s.t === 'circle' ? s.y : s.y + s.h / 2) / 100) * h
-  const want = s.t === 'circle' ? (s.r / 100) * w * 2 * air : Math.max((s.w / 100) * w, (s.h / 100) * h)
+  const want = s.t === 'circle' ? Math.max((s.r / 100) * w * 2 * air, CROP_MIN) : Math.max((s.w / 100) * w, (s.h / 100) * h)
   const side = Math.min(want, w, h)
   const into = (v: number, max: number) => Math.min(Math.max(v, 0), max)
   return { x: into(cx - side / 2, w - side), y: into(cy - side / 2, h - side), side }

@@ -303,7 +303,7 @@ function EditorSheet() {
 function PhotoSync() {
   const { doc, provider, accessKey, user } = useApp()
   const { online } = useSyncStatus()
-  useEffect(() => watchFaces(user, accessKey), [user, accessKey])
+  useEffect(() => watchFaces(doc, user, accessKey), [doc, user, accessKey])
   useEffect(() => {
     if (!online) return
     void flushPendingPhotos()

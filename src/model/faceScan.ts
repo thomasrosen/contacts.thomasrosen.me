@@ -1,8 +1,12 @@
+import type * as Y from 'yjs'
 import { create } from 'zustand'
 import { facesOpen, lookForFaces } from './faces'
 import { canMatch, describeFaces, loadPrints, unseen } from './faceMatch'
 import { isPicture, type Media } from './media'
 import { library, loadMedia, mediaOf, onMediaChange } from './mediaStore'
+import { liveThings } from './ops'
+import { cutToFace, faceToCut } from './profilePhoto'
+import { KIND } from './schema'
 
 /*
  * Makes sure that sooner or later somebody looked for faces in every photo, one after the other:
@@ -11,6 +15,7 @@ import { library, loadMedia, mediaOf, onMediaChange } from './mediaStore'
  * - all of them once more when asked for in the settings: the ones never looked at first, then
  *   those looked at by an older version, then those not looked at for the longest time. What is
  *   done is known from the photos themselves, so it goes on after the app was closed.
+ * - profile pictures are cut out again when the face in them was found or marked (profilePhoto.ts)
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
  *   only those with a name, and only a few of each person
  */
@@ -30,12 +35,13 @@ export const useFaceScan = create<{ run: { done: number; total: number } | null 
 const since = () => Number(localStorage.getItem(SINCE_KEY)) || 0
 const failed = new Map<string, number>()
 let me = ''
+let doc: Y.Doc | null = null
 let active = 0
 let working = false
 let timer: ReturnType<typeof setTimeout> | undefined
 
 const usable = (m: Media) => m.ready && isPicture(m) && (m.preview === 'ok' || m.preview === 'self')
-const resting = (m: Media) => Date.now() - (failed.get(m.id) ?? 0) < AGAIN
+const resting = (m: { id: string }) => Date.now() - (failed.get(m.id) ?? 0) < AGAIN
 const lookedAt = (m: Media) => m.props.facesAt ?? 0
 const byNeed = (a: Media, b: Media) => Number(!!a.props.faces) - Number(!!b.props.faces) || (a.props.facesBy ?? 1) - (b.props.facesBy ?? 1) || lookedAt(a) - lookedAt(b)
 
@@ -56,7 +62,21 @@ function toCompare(all: Media[]): Media | undefined {
   return open.find((m) => names(m).some((id) => (have.get(id) ?? 0) < FEW)) ?? (phone ? undefined : open[0])
 }
 
-function next(): { m: Media; pause: number; idle?: boolean; compare?: boolean } | null {
+/** Somebody whose profile picture is not cut around their face yet. */
+function toCut(): { who: string; idle: boolean } | undefined {
+  if (!doc) return
+  const here = Date.now() - active < 30_000
+  for (const [who] of liveThings(doc, KIND.person)) {
+    const todo = faceToCut(doc, who)
+    if (!todo || resting({ id: who })) continue
+    // whoever marked it does it at once; other devices only when nobody did
+    if (todo.m.updatedBy === me && here && Date.now() - todo.m.updatedAt < DAY) return { who, idle: false }
+    if (strong() && Date.now() - todo.m.updatedAt > 60_000) return { who, idle: true }
+  }
+}
+
+type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { cut: string })
+function next(): Job | null {
   const all = library().live.filter(usable)
   const from = since()
   if (from) {
@@ -69,7 +89,9 @@ function next(): { m: Media; pause: number; idle?: boolean; compare?: boolean } 
   const open = all.filter((m) => facesOpen(m) && !resting(m))
   const own = open.find((m) => m.createdBy === me && Date.now() - m.createdAt < DAY)
   if (own) return { m: own, pause: 300 }
-  if (open.length && strong()) return { m: open.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 4000, idle: true }
+  const cut = toCut()
+  if (cut) return { cut: cut.who, pause: 300, idle: cut.idle }
+  if (open.length && strong()) return { m: open.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 1500, idle: true }
   const m = toCompare(all)
   return m ? { m, pause: 2000, idle: true, compare: true } : null
 }
@@ -91,6 +113,10 @@ async function work() {
   working = true
   try {
     const look = async () => {
+      if ('cut' in job) {
+        if (!(await cutToFace(doc!, job.cut).catch(() => false))) failed.set(job.cut, Date.now())
+        return
+      }
       const ok = (job.compare || (await lookForFaces(job.m, me))) && (!canMatch() || (await describeFaces(mediaOf(job.m.id) ?? job.m)))
       if (!ok) failed.set(job.m.id, Date.now())
     }
@@ -115,8 +141,9 @@ export function stopFaceScan() {
 }
 
 /** Starts looking, for as long as the app is open. */
-export function watchFaces(user: string, accessKey: string) {
+export function watchFaces(book: Y.Doc, user: string, accessKey: string) {
   me = user
+  doc = book
   const seen = () => {
     active = Date.now()
   }
