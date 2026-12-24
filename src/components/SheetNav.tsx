@@ -132,7 +132,7 @@ export function SheetHeader({ className }: { className?: string }) {
   const editing = useEditing(one)
   const editable = !!one && !getThing(doc, one)?.get('deletedAt')
   return (
-    <div className={cn('grid shrink-0 grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(2.75rem,1fr)] items-center gap-3', className)}>
+    <div className={cn('grid shrink-0 grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3', className)}>
       <BackButton className={button} />
       <span className="min-w-0 truncate px-1 text-center text-[17px] font-semibold">{selectionTitle(doc, selection)}</span>
       <span className="flex justify-end gap-2">

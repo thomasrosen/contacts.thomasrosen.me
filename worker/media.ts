@@ -40,6 +40,8 @@ type Part = { partNumber: number; etag: string }
 
 const ID = /^[0-9a-f-]{36}$/
 const PAGE = 500
+/** what Cloudflare stores without charge (R2, all buckets of the account together) */
+const BUCKET_FREE = 10_000_000_000
 const BACKUPS = 'backup/media/'
 /** a picture up to this size is its own preview (the profile pictures from before the library) */
 const SELF_PREVIEW = 60_000
@@ -75,6 +77,8 @@ export class MediaLibrary {
     sql.exec(`CREATE INDEX IF NOT EXISTS media_hash ON media (hash)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_links (id TEXT PRIMARY KEY, media TEXT NOT NULL, thing TEXT NOT NULL, shape TEXT)`)
     sql.exec(`CREATE INDEX IF NOT EXISTS media_links_media ON media_links (media)`)
+    // how much the previews take in the bucket (for the statistics)
+    sql.exec(`CREATE TABLE IF NOT EXISTS media_previews (media TEXT NOT NULL, px INTEGER NOT NULL, size INTEGER NOT NULL, PRIMARY KEY (media, px))`)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_exif (media TEXT PRIMARY KEY, data TEXT NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_uploads (media TEXT PRIMARY KEY, upload TEXT NOT NULL, parts TEXT NOT NULL DEFAULT '[]')`)
   }
@@ -199,6 +203,7 @@ export class MediaLibrary {
         const out = await images.input(new Blob([from]).stream()).transform({ width: px, height: px, fit: 'scale-down' }).output({ format: 'image/webp', quality: px === 64 ? 70 : 78 })
         from = await out.response().arrayBuffer()
         await bucket.put(previewKey(id, px), from, { httpMetadata: { contentType: 'image/webp' } })
+        this.previewStored(id, px, from.byteLength)
         if (px === 1600) {
           // the preview is turned upright, the numbers of the original may not be
           const p = await images.info(new Blob([from]).stream())
@@ -210,6 +215,10 @@ export class MediaLibrary {
       console.error('preview', id, err)
       return set('client')
     }
+  }
+
+  private previewStored(id: string, px: PreviewSize, size: number) {
+    this.host.sql.exec('INSERT OR REPLACE INTO media_previews (media, px, size) VALUES (?, ?, ?)', id, px, size)
   }
 
   private async serve(request: Request, id: string, what: string): Promise<Response> {
@@ -343,6 +352,7 @@ export class MediaLibrary {
       const data = await request.arrayBuffer()
       if (data.byteLength > 1_500_000) return fail(413, 'Too large')
       await bucket.put(previewKey(id, size), data, { httpMetadata: { contentType: type } })
+      this.previewStored(id, size, data.byteLength)
       const w = Number(url.searchParams.get('w')), h = Number(url.searchParams.get('h'))
       // the biggest is sent last
       return json({ entry: size === 1600 ? this.change(id, (x) => ({ ...x, preview: 'ok', ...(w && h ? { w, h } : {}) })) : this.get(id) })
@@ -431,6 +441,7 @@ export class MediaLibrary {
     for (const m of this.rows('WHERE purged = 0 AND deleted_at < ?', Date.now() - TRASH_DAYS * DAY)) {
       await bucket.delete([m.id, ...PREVIEW_SIZES.map((s) => previewKey(m.id, s))])
       sql.exec('DELETE FROM media_exif WHERE media = ?', m.id)
+      sql.exec('DELETE FROM media_previews WHERE media = ?', m.id)
       this.save({ ...m, purged: true, props: {}, links: [], name: '', hash: '' })
     }
     // previews that were interrupted
@@ -474,6 +485,9 @@ export class MediaLibrary {
   }
 
   stats() {
-    return this.host.sql.exec<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM media WHERE purged = 0').toArray()[0]
+    const { sql } = this.host
+    const all = sql.exec<{ n: number; pictures: number; bytes: number }>("SELECT COUNT(*) AS n, COALESCE(SUM(mime LIKE 'image/%'), 0) AS pictures, COALESCE(SUM(size), 0) AS bytes FROM media WHERE purged = 0 AND ready = 1").toArray()[0]
+    const previews = sql.exec<{ bytes: number }>('SELECT COALESCE(SUM(size), 0) AS bytes FROM media_previews').toArray()[0].bytes
+    return { ...all, bytes: all.bytes + previews, limitBytes: BUCKET_FREE }
   }
 }

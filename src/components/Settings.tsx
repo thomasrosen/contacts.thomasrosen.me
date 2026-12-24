@@ -47,6 +47,7 @@ import { onlinePeople, type PresenceState } from '@/hooks/useY'
 import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
 import { pendingFiles, useMediaVersion } from '@/model/mediaStore'
 import { hasPendingPhotos } from '@/model/photos'
+import { fmtBytes } from '@/lib/bytes'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
@@ -78,7 +79,6 @@ export function useSyncStatus() {
   return { status, synced, online: status === 'connected' }
 }
 
-const fmtBytes = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`)
 
 /** Short state of the connection, with its icon (green when everything is on the server). */
 export function SyncLabel({ className }: { className?: string }) {

@@ -144,6 +144,13 @@ export async function prefetchPhotos(ids: string[]) {
   }
 }
 
+/** How much the profile pictures take on this device. */
+export async function photoCacheBytes() {
+  let bytes = 0
+  if (await caches.has(CACHE)) for (const res of await (await caches.open(CACHE)).matchAll()) bytes += (await res.blob()).size
+  return bytes
+}
+
 export async function clearPhotoCache() {
   await caches.delete(CACHE)
   localStorage.removeItem(PENDING_KEY)

@@ -96,7 +96,8 @@ export type StorageInfo = {
   databaseBytes: number
   document: number
   photos: { n: number; bytes: number }
-  media?: { n: number; bytes: number }
+  /** the library's files with their previews; n: all, pictures: only the photos */
+  media?: { n: number; pictures: number; bytes: number; limitBytes: number }
   backups: { n: number; bytes: number }
   geo?: { n: number; bytes: number }
   limitBytes: number

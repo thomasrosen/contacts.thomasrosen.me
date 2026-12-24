@@ -10,6 +10,7 @@ import { computeDashboard, type Bucket, type PlaceBucket, type LanguageBucket } 
 import { displayName, getThing } from '@/model/ops'
 import { computeStats, scopeOf } from '@/model/stats'
 import { Dot } from './Categories'
+import { Storage } from './StorageCards'
 
 /*
  * The statistics view: next to list, graph and map, a page of numbers about everyone. One colour
@@ -446,6 +447,8 @@ export function Dashboard() {
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Statistik</h1>
             <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
           </header>
+
+          <Storage />
 
           <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Kpi value={fmt(s.persons)} label="Personen" />

@@ -405,7 +405,7 @@ async function cachePut(id: string, size: Source, blob: Blob) {
   const key = cacheKey(id, size)
   try {
     const cache = await caches.open(isBig(size) ? BIG_CACHE : CACHE)
-    await cache.put(key, new Response(blob, { headers: { 'content-type': blob.type } }))
+    await cache.put(key, new Response(blob, { headers: { 'content-type': blob.type, 'content-length': String(blob.size) } }))
     if (isBig(size)) {
       const keys = await cache.keys()
       for (const k of keys.slice(0, Math.max(0, keys.length - BIG_KEEP))) await cache.delete(k)
@@ -414,6 +414,16 @@ async function cachePut(id: string, size: Source, blob: Blob) {
     /* storage full or not allowed: shown, not kept */
   }
   return remember(key, blob)
+}
+
+/** How much the pictures take on this device: previews, whole pictures looked at, files still to be sent. */
+export async function mediaBytes() {
+  let bytes = [...waiting.values()].reduce((n, f) => n + f.size, 0)
+  for (const name of [CACHE, BIG_CACHE]) {
+    if (!(await caches.has(name))) continue
+    for (const res of await (await caches.open(name)).matchAll()) bytes += Number(res.headers.get('content-length')) || (await res.blob()).size
+  }
+  return bytes
 }
 
 export const cachedMediaSrc = (id: string, size: Source) => urls.get(cacheKey(id, size))
