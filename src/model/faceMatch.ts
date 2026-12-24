@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
-import { facePrints, openFaces, sameSpot } from './faces'
+import { spotOn } from './faceOf'
+import { facePrints, sameSpot } from './faces'
 import { isPicture, spotsOf, type Circle, type Media, type Shape } from './media'
 import { library, mediaBlob } from './mediaStore'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
@@ -113,19 +114,12 @@ const likeness = (a: Float32Array, b: Float32Array) => {
   return sum
 }
 
-/** Who is where in a picture; one person and one face without a spot belong together. */
+/** Who is where in a picture. */
 export function namedFaces(doc: Y.Doc, m: Media): { who: string; at: Circle }[] {
-  const out: { who: string; at: Circle }[] = [], loose: string[] = []
-  for (const l of m.links) {
-    if (!l.thing) continue
-    const who = resolveWho(doc, l.thing), t = getThing(doc, who)
-    if (!t || isDeleted(t) || kindOf(t) !== KIND.person) continue
-    if (l.shape?.t === 'circle') out.push({ who, at: l.shape })
-    else if (!l.shape) loose.push(who)
-  }
-  const faces = loose.length === 1 && !out.length ? openFaces(m) : []
-  if (faces.length === 1 && circles(m).length === 1) out.push({ who: loose[0], at: { ...faces[0].face, t: 'circle' } })
-  return out
+  return [...new Set(m.links.flatMap((l) => (l.thing ? resolveWho(doc, l.thing) : [])))].flatMap((who) => {
+    const t = getThing(doc, who), at = t && !isDeleted(t) && kindOf(t) === KIND.person ? spotOn(doc, m, who) : undefined
+    return at?.t === 'circle' ? [{ who, at }] : []
+  })
 }
 
 let known: { lib: Media[]; people: Map<string, { m: string; print: Float32Array }[]> } | null = null

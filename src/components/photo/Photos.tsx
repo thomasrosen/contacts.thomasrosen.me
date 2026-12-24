@@ -12,6 +12,7 @@ import { filteredMedia, isLoose, monthTitle } from '@/model/mediaFilter'
 import { library, uploadOf, useMediaVersion } from '@/model/mediaStore'
 import { collator, displayName, getThing, isDeleted, kindOf, resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import { spotOn } from '@/model/faceOf'
 import { bySamePerson } from '@/model/faceMatch'
 import { likelyOn } from '@/model/whoOnIt'
 import { dropSpot, nameSpot, unnamedIn, type Unnamed } from '@/model/unnamed'
@@ -265,11 +266,11 @@ function Albums() {
       if (isLoose(doc, m)) loose.push(m)
       unnamed.push(...unnamedIn(m))
       for (const l of new Map(m.links.map((l) => [resolveWho(doc, l.thing), l])).entries()) {
-        const [id, link] = l, t = getThing(doc, id)
+        const [id] = l, t = getThing(doc, id)
         if (isDeleted(t) || !([KIND.person, KIND.org] as string[]).includes(kindOf(t))) continue
         const a = by.get(id)
         if (a) a.count++
-        else by.set(id, { token: { k: 'thing', id }, name: displayName(t), count: 1, cover: m, shape: link.shape })
+        else by.set(id, { token: { k: 'thing', id }, name: displayName(t), count: 1, cover: m, shape: spotOn(doc, m, id) })
       }
     }
     const has = wordSearch(filter.query)

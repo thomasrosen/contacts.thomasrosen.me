@@ -1,9 +1,10 @@
 import type * as Y from 'yjs'
-import type { Media, MediaProps } from './media'
-import { addFile, fullSrc, mediaOf, mediaSrc, patchMedia } from './mediaStore'
-import { addPhoto, currentPhoto, getThing, photosOf, resolveWho, uid } from './ops'
+import { spotOn } from './faceOf'
+import { FACE_AIR, type Circle, type Media, type MediaProps, type Shape } from './media'
+import { addFile, fullSrc, mediaBlob, mediaOf, mediaSrc, patchMedia } from './mediaStore'
+import { addPhoto, currentPhoto, getThing, isDeleted, kindOf, photosOf, recutPhoto, resolveWho, uid } from './ops'
 import { resizePhoto, storePhoto } from './photos'
-import type { YThing } from './schema'
+import { KIND, type YThing } from './schema'
 
 /** The picture in the library that the profile picture is cut out of. */
 export const profileMedia = (t: YThing | undefined) => {
@@ -11,23 +12,56 @@ export const profileMedia = (t: YThing | undefined) => {
   return id ? photosOf(t).find((p) => p.id === id)?.media || undefined : undefined
 }
 
-const spotOf = (doc: Y.Doc, m: Media, thing: string) => m.links.find((l) => resolveWho(doc, l.thing) === thing && l.shape)?.shape
+/** A picture has to be this many pixels wide around the face to be sharp. */
+const SHARP = 300
+
+const spotText = (s: Shape | undefined) => (s?.t === 'circle' ? [s.x, s.y, s.r].map((n) => n.toFixed(1)).join(',') : undefined)
+
+/** The picture to cut from: the big preview, or the original when the face is small in it. */
+async function sourceOf(m: Media, s: Shape | undefined) {
+  const big = await mediaBlob(m, 1600), w = m.w ?? 0, shown = Math.min(1, 1600 / Math.max(w, m.h ?? 0, 1)) * w
+  const small = s?.t === 'circle' && w > shown && (s.r / 100) * 2 * FACE_AIR * shown < SHARP
+  const src = !big || small ? ((await fullSrc(m)) ?? (big ? null : await mediaSrc(m, 400))) : null
+  return src ? (await fetch(src)).blob() : big
+}
 
 /** Cuts the profile picture out of a picture of the library, around where the person is in it. */
 export async function setProfilePhoto(doc: Y.Doc, user: string, thing: string, mediaId: string, file?: Blob) {
   const t = getThing(doc, thing), m = mediaOf(mediaId)
   if (!t || !m) return
-  let blob = file
-  if (!blob) {
-    const src = (await mediaSrc(m, 1600)) ?? (await fullSrc(m)) ?? (await mediaSrc(m, 400))
-    if (!src) throw new Error('Das Bild ist gerade nicht erreichbar.')
-    blob = await (await fetch(src)).blob()
-  }
-  const small = await resizePhoto(blob, spotOf(doc, m, thing))
+  const spot = spotOn(doc, m, thing), blob = file ?? (await sourceOf(m, spot))
+  if (!blob) throw new Error('Das Bild ist gerade nicht erreichbar.')
+  const small = await resizePhoto(blob, spot)
   const id = uid()
   await storePhoto(id, small)
-  addPhoto(doc, user, t, id, { media: mediaId })
+  addPhoto(doc, user, t, id, { media: mediaId, spot: spotText(spot) })
   if (!m.links.some((l) => resolveWho(doc, l.thing) === thing)) patchMedia(mediaId, { by: user, links: [{ id: uid(), thing }] })
+}
+
+/** The face a profile picture should be cut around but is not yet (found or moved since). */
+export function faceToCut(doc: Y.Doc, thing: string): { m: Media; at: Circle } | undefined {
+  const t = getThing(doc, thing)
+  if (isDeleted(t) || kindOf(t) !== KIND.person) return
+  const info = photosOf(t).find((p) => p.current), m = info?.media ? mediaOf(info.media) : undefined
+  const at = m && !m.deletedAt ? spotOn(doc, m, thing) : undefined
+  if (!m || at?.t !== 'circle') return
+  const [x, y, r] = (info!.spot ?? '').split(',').map(Number)
+  // a little off is not worth another picture
+  return r && Math.hypot(x - at.x, ((y - at.y) * (m.h ?? 1)) / (m.w ?? 1)) < at.r * 0.2 && Math.abs(r / at.r - 1) < 0.2 ? undefined : { m, at }
+}
+/** Cuts the profile picture out again around the face; false when the picture can't be loaded now. */
+export async function cutToFace(doc: Y.Doc, thing: string): Promise<boolean> {
+  const todo = faceToCut(doc, thing)
+  if (!todo) return true
+  const before = currentPhoto(getThing(doc, thing)), blob = await sourceOf(todo.m, todo.at)
+  if (!blob) return false
+  const small = await resizePhoto(blob, todo.at), t = getThing(doc, thing)
+  // another picture was chosen, or another device was faster
+  if (!t || currentPhoto(t) !== before) return true
+  const id = uid()
+  await storePhoto(id, small)
+  recutPhoto(doc, t, id, spotText(todo.at)!)
+  return true
 }
 
 /** A new picture of somebody: into the library, and as their profile picture. */

@@ -195,6 +195,13 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
   if (same) {
     const fresh = links.filter((l) => !same.links.some((x) => x.thing === l.thing))
     if (fresh.length || same.deletedAt) patchMedia(same.id, { by, links: fresh, ...(same.deletedAt ? { deleted: false } : {}) })
+    // known, but the file never arrived: here it is
+    if (!same.ready && !waiting.has(same.id)) {
+      waiting.set(same.id, file)
+      await write(['files'], (tx) => tx.objectStore('files').put(file, same.id))
+      notify()
+      flushSoon()
+    }
     return same.id
   }
   const bitmap = isPicture({ name: file.name, mime: file.type }) ? await drawable(file, file.name) : null
@@ -261,7 +268,7 @@ export function flushMedia(): Promise<void> {
         ops = ops.filter((x) => x.n !== op.n)
         sending = null
         await write(['ops'], (tx) => tx.objectStore('ops').delete(op.n))
-        if (entry && entry.id !== op.id) await becameSame(op.id, entry.id)
+        if (entry && entry.id !== op.id) await becameSame(op.id, entry)
         if (entry) put([entry])
       }
       await Promise.all([1, 2, 3].map(uploadNext))
@@ -280,13 +287,17 @@ export function flushMedia(): Promise<void> {
 }
 
 /** The server knows this file already: what was meant for the new entry goes to the known one. */
-async function becameSame(id: string, known: string) {
+async function becameSame(id: string, known: Media) {
+  // its file never arrived there: this one is sent for it
+  const file = known.ready ? undefined : waiting.get(id)
   entries.delete(id)
   waiting.delete(id)
-  ops = ops.map((op) => (op.id === id ? { ...op, id: known } : op))
+  if (file) waiting.set(known.id, file)
+  ops = ops.map((op) => (op.id === id ? { ...op, id: known.id } : op))
   await write(['entries', 'ops', 'files'], (tx) => {
     tx.objectStore('entries').delete(id)
     tx.objectStore('files').delete(id)
+    if (file) tx.objectStore('files').put(file, known.id)
     for (const op of ops) tx.objectStore('ops').put(op)
   })
   notify()

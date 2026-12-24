@@ -18,7 +18,7 @@ export function MediaCrop({ m, shape, alone = false, size, className }: { m: Med
   // some entries came without a size: the picture tells it
   const [own, setOwn] = useState<{ id: string; w: number; h: number }>()
   const { w, h } = m.w && m.h ? { w: m.w, h: m.h } : own?.id === m.id ? own : { w: 0, h: 0 }
-  const crop = shape && w ? (alone ? cropAlone(shape, spotsOf(m), w, h) : cropSquare(shape, w, h, 1.7)) : undefined
+  const crop = shape && w ? (alone ? cropAlone(shape, spotsOf(m), w, h) : cropSquare(shape, w, h)) : undefined
   const zoom = crop ? Math.min(w, h) / crop.side : 1
   const src = useMediaSrc(m, size * zoom * Math.min(devicePixelRatio, 2) > 420 ? 1600 : 400, isPicture(m))
   // while the bigger one loads
