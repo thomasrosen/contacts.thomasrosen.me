@@ -1,4 +1,5 @@
 import type * as Y from 'yjs'
+import type { MainView } from '@/context'
 import { getRoots, KIND, type YThing } from './schema'
 import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, propsOf, propValue, type Link } from './ops'
 import { eventPeople, eventPlace, monthOf, wordSearch, type EventInfo } from './events'
@@ -24,6 +25,21 @@ export type Sort = 'relevant' | 'name' | 'familyName' | 'updated' | 'created'
 export type Filter = { query: string; categories: string[]; coreOnly: boolean; showOrgs: boolean; sort: Sort; tokens: Token[] }
 export const EMPTY_FILTER: Filter = { query: '', categories: [], coreOnly: false, showOrgs: false, sort: 'name', tokens: [] }
 export const filterActive = (f: Filter) => !!f.categories.length || f.coreOnly || !!f.tokens.length
+
+/** What a view can be narrowed down by, besides the search and what it has of its own. */
+export type ViewFilter = 'person' | 'org' | 'core' | 'links' | 'trash' | 'sort'
+export const VIEW_FILTERS: Record<MainView | 'list', ViewFilter[]> = {
+  list: ['person', 'org', 'core', 'links', 'trash', 'sort'],
+  graph: ['person', 'org', 'core', 'links'],
+  // people and organisations have switches of their own there
+  map: ['core', 'links'],
+  photos: ['person', 'org', 'core', 'trash'],
+  events: [],
+  timeline: ['person', 'org', 'core', 'links'],
+  tree: ['core'],
+  orgs: ['core'],
+  stats: ['core', 'links'],
+}
 
 const NAME_KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']
 /** Kinds that appear in the list and as graph nodes. */

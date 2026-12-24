@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, CircleX, Contact, Ellipsis, History, Images, Link2, ListFilter, Search, Users, X } from 'lucide-react'
+import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link2, ListFilter, Search, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -7,7 +7,7 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { eventOf, eventPlace, whenText } from '@/model/events'
-import { addToken, dropToken, EMPTY_FILTER, filterActive, LOOSE, sameToken, tokenLabel, type Sort, type Token } from '@/model/filter'
+import { addToken, dropToken, EMPTY_FILTER, filterActive, LOOSE, sameToken, tokenLabel, VIEW_FILTERS, type Sort, type Token, type ViewFilter } from '@/model/filter'
 import { useMediaVersion } from '@/model/mediaStore'
 import { categoryOf, displayName, getThing, isDeleted, kindOf, liveCategories, personSubInfo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
@@ -31,9 +31,16 @@ import { ThingAvatar } from './ThingAvatar'
 
 const RECENT_KEEP = 8
 
-function useViewName() {
+/** The name of what lies under the search (and under an open photo). */
+export function useViewName() {
   const { compact, listOpen, mainView } = useApp()
   return compact && listOpen ? 'Liste' : (MAIN_VIEWS.find((v) => v.key === mainView)?.title ?? '')
+}
+
+/** What can be narrowed down in the view this filter belongs to. */
+function useViewFilters(): ViewFilter[] {
+  const { side, compact, listOpen, mainView } = useApp()
+  return VIEW_FILTERS[side === 'list' || (compact && listOpen) ? 'list' : mainView]
 }
 
 function remember(r: Recent) {
@@ -126,14 +133,14 @@ function ThingRow({ id, active, onDone }: { id: string; active?: boolean; onDone
 function Finds({ onDone }: { onDone: () => void }) {
   const { doc, filter, setFilter, setMainView, setListOpen, compact } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
-  const view = useViewName()
+  const view = useViewName(), fits = useViewFilters()
   const { narrow } = useFind(onDone)
   const recent = useUi((u) => u.recent)
   const q = filter.query.trim()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const found = useMemo(() => (q ? searchAll(doc, q) : null), [doc, q, version, media])
   if (!found) {
-    const kinds: Token[] = [{ k: 'kind', id: KIND.person }, { k: 'kind', id: KIND.org }]
+    const kinds = ([{ k: 'kind', id: KIND.person }, { k: 'kind', id: KIND.org }] as Token[]).filter((t) => fits.includes(t.id as ViewFilter))
     const known = recent.filter((r) => ('open' in r ? !isDeleted(getThing(doc, r.open)) : r.token.k === 'text' || r.token.k === 'kind' || !isDeleted(getThing(doc, r.token.id))))
     return (
       <>
@@ -142,11 +149,13 @@ function Finds({ onDone }: { onDone: () => void }) {
             {known.map((r) => ('open' in r ? <ThingRow key={r.open} id={r.open} onDone={onDone} /> : <Row key={r.token.k + r.token.id} icon={r.token.k === 'text' ? <span className={tile}><History /></span> : <TokenIcon token={r.token} />} title={tokenLabel(doc, r.token)} onClick={() => narrow(r.token)} />))}
           </Section>
         )}
-        <Section title="Filter">
-          {kinds.map((t) => (
-            <Row key={t.id} icon={<TokenIcon token={t} />} title={tokenLabel(doc, t)} onClick={() => narrow(t)} />
-          ))}
-        </Section>
+        {kinds.length > 0 && (
+          <Section title="Filter">
+            {kinds.map((t) => (
+              <Row key={t.id} icon={<TokenIcon token={t} />} title={tokenLabel(doc, t)} onClick={() => narrow(t)} />
+            ))}
+          </Section>
+        )}
       </>
     )
   }
@@ -510,15 +519,33 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'created', label: 'Zuletzt hinzugefügt' },
 ]
 
-/** The same button and menu in every view. */
+/** The same button in every view; its menu has what the view can be narrowed down by, the rest is greyed out under „Mehr“. */
 export function FilterMenu({ className }: { className?: string }) {
-  const { doc, filter, setFilter, view, setView, side, listOpen, compact, mainView } = useApp()
+  const { doc, filter, setFilter, view, setView, side, compact } = useApp()
   const clearAll = useClearAll()
-  const list = side === 'list' || (compact && listOpen)
+  const fits = useViewFilters()
   const kind = (id: string) => ({ k: 'kind', id }) as Token
   const has = (t: Token) => filter.tokens.some((x) => sameToken(x, t))
   const on = narrowed(filter, view)
   const toggle = (t: Token) => (v: boolean) => setFilter(v ? { ...addToken(filter, t), query: filter.query } : dropToken(filter, t))
+  const switches: { fit: ViewFilter; key: string; label: string; icon?: ReactNode; checked: boolean; onChange: (v: boolean) => void }[] = [
+    { fit: 'person', key: 'person', label: 'Nur Personen', checked: has(kind(KIND.person)), onChange: toggle(kind(KIND.person)) },
+    { fit: 'org', key: 'org', label: 'Nur Organisationen', checked: has(kind(KIND.org)), onChange: toggle(kind(KIND.org)) },
+    { fit: 'core', key: 'core', label: 'Nur Kernmitglieder', checked: filter.coreOnly, onChange: (coreOnly) => setFilter({ ...filter, coreOnly }) },
+    { fit: 'trash', key: 'trash', label: 'Papierkorb', checked: view === 'trash', onChange: (v) => setView(v ? 'trash' : 'all') },
+    ...liveCategories(doc).map((c) => ({
+      fit: 'links' as const,
+      key: c.id,
+      label: c.label,
+      icon: <Dot color={c.color} />,
+      checked: filter.categories.includes(c.id),
+      onChange: (v: boolean) => setFilter({ ...filter, categories: v ? [...filter.categories, c.id] : filter.categories.filter((x) => x !== c.id) }),
+    })),
+  ]
+  // what was switched on in another view still holds here: it can be switched off here too
+  const usable = switches.filter((x) => fits.includes(x.fit) || x.checked), rest = switches.filter((x) => !usable.includes(x))
+  const rows = (list: typeof switches, disabled?: boolean) => list.map((x) => <SwitchRow key={x.key} label={x.label} icon={x.icon} checked={x.checked} onChange={x.onChange} disabled={disabled} />)
+  const plain = usable.filter((x) => x.fit !== 'links'), links = usable.filter((x) => x.fit === 'links')
   return (
     <Popover>
       <PopoverTrigger className={cn('flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-sidebar-accent', className, on && 'bg-primary text-primary-foreground hover:bg-primary/85')} title="Filter" aria-label={on ? 'Filter (aktiv)' : 'Filter'}>
@@ -535,24 +562,23 @@ export function FilterMenu({ className }: { className?: string }) {
         </div>
         <div className="grid gap-4">
           {side === 'main' && <div ref={setSlot} className="grid gap-4 empty:hidden" />}
-          <FilterGroup title={compact ? 'Überall' : undefined}>
-            <SwitchRow label="Nur Personen" checked={has(kind(KIND.person))} onChange={toggle(kind(KIND.person))} />
-            <SwitchRow label="Nur Organisationen" checked={has(kind(KIND.org))} onChange={toggle(kind(KIND.org))} />
-            <SwitchRow label="Nur Kernmitglieder" checked={filter.coreOnly} onChange={(v) => setFilter({ ...filter, coreOnly: v })} />
-            {(list || mainView === 'photos') && <SwitchRow label="Papierkorb" checked={view === 'trash'} onChange={(v) => setView(v ? 'trash' : 'all')} />}
-            {list && <ChoiceRow label="Liste nach" value={filter.sort} options={SORTS} onChange={(sort) => setFilter({ ...filter, sort })} />}
-          </FilterGroup>
-          <FilterGroup title="Verbindungen">
-            {liveCategories(doc).map((c) => (
-              <SwitchRow
-                key={c.id}
-                icon={<Dot color={c.color} />}
-                label={c.label}
-                checked={filter.categories.includes(c.id)}
-                onChange={(v) => setFilter({ ...filter, categories: v ? [...filter.categories, c.id] : filter.categories.filter((x) => x !== c.id) })}
-              />
-            ))}
-          </FilterGroup>
+          {(plain.length > 0 || fits.includes('sort')) && (
+            <FilterGroup>
+              {rows(plain)}
+              {fits.includes('sort') && <ChoiceRow label="Liste nach" value={filter.sort} options={SORTS} onChange={(sort) => setFilter({ ...filter, sort })} />}
+            </FilterGroup>
+          )}
+          {links.length > 0 && <FilterGroup title="Verbindungen">{rows(links)}</FilterGroup>}
+          {rest.length > 0 && (
+            <details className="group/more">
+              <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 px-3 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                Mehr <ChevronDown className="size-4 transition-transform group-open/more:rotate-180" />
+              </summary>
+              <div className="pt-1">
+                <FilterGroup>{rows(rest, true)}</FilterGroup>
+              </div>
+            </details>
+          )}
         </div>
       </PopoverContent>
     </Popover>

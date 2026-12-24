@@ -27,6 +27,7 @@ export function PersonPicker({
   onClose,
   triggerClass,
   trigger,
+  action,
 }: {
   label: string
   exclude: string[]
@@ -41,6 +42,8 @@ export function PersonPicker({
   /** instead of the green plus row */
   triggerClass?: string
   trigger?: ReactNode
+  /** something else to do with it than picking somebody, at the end */
+  action?: { label: string; icon: ReactNode; run: () => void }
 }) {
   const { doc } = useApp()
   const read = useReadOnly()
@@ -129,6 +132,12 @@ export function PersonPicker({
               {onCreateOrg && name && !exact && createRow(`„${name}“ als Organisation anlegen`, onCreateOrg)}
               {!items.length && !(onCreate && name) && <p className="p-2 text-sm text-muted-foreground">{onCreate ? 'Namen eintippen, um etwas Neues anzulegen.' : 'Keine Treffer.'}</p>}
             </div>
+            {action && (
+              <button className="mt-2 flex w-full items-center gap-2 border-t px-2 pt-3 pb-1.5 text-left text-sm font-medium text-destructive hover:opacity-80 [&_svg]:size-4.5" onClick={action.run}>
+                <span className="flex w-6 justify-center">{action.icon}</span>
+                {action.label}
+              </button>
+            )}
           </>
         )}
       </PopoverContent>

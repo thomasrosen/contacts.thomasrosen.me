@@ -232,7 +232,8 @@ export class MediaLibrary {
     if (what !== 'original' && !PREVIEW_SIZES.includes(size)) return fail(404, 'Not found')
     const file = await bucket.get(preview ? previewKey(id, size) : id, preview ? undefined : { range: request.headers })
     if (!file) return fail(404, 'Not found')
-    const mime = preview ? 'image/webp' : m.mime
+    // previews made in a browser can be JPEG
+    const mime = preview ? (file.httpMetadata?.contentType ?? 'image/webp') : m.mime
     const headers = new Headers({ 'content-type': mime, 'cache-control': IMMUTABLE, etag: file.httpEtag, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff', 'content-security-policy': "sandbox; default-src 'none'" })
     if (!preview) {
       const inline = INLINE.test(m.mime) && !new URL(request.url).searchParams.has('download')

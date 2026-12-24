@@ -1,5 +1,5 @@
 import type { Simulation } from 'd3-force'
-import { Loader2, LocateFixed, Minus, Plus, Users } from 'lucide-react'
+import { Loader2, LocateFixed, Users, ZoomIn, ZoomOut } from 'lucide-react'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -1192,10 +1192,10 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         onPointerDown={(e) => e.stopPropagation()}
       >
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25)}>
-          <Plus />
+          <ZoomIn />
         </Button>
         <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8)}>
-          <Minus />
+          <ZoomOut />
         </Button>
         <Button variant="ghost" size="icon" className="rounded-none" title="Mich finden" onClick={showMe}>
           <LocateFixed />

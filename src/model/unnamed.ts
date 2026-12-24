@@ -31,8 +31,8 @@ export function nameSpot(doc: Y.Doc, m: Media, by: string, { shape, link }: Pick
   return next.id
 }
 
-/** Nobody one wants to name: the mark goes, a found face is not asked about again. */
-export function dropSpot(m: Media, by: string, { link, face }: Unnamed) {
+/** No face, or nobody one wants to name: the mark goes for good. */
+export function dropSpot(m: Media, by: string, { link, face }: Pick<Unnamed, 'link' | 'face'>) {
   if (link) unlinkMedia(m.id, by, link.id)
-  else patchMedia(m.id, { by, props: { faces: (m.props.faces ?? []).map((f, i) => (i === face ? { ...f, no: true } : f)) } })
+  else patchMedia(m.id, { by, props: { faces: (m.props.faces ?? []).map((f, i) => (i === face ? { ...f, off: true } : f)) } })
 }

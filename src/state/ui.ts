@@ -60,8 +60,8 @@ type Persisted = {
   eventsHidden: ListKind[]
   /** map: what is shown; organisations only of these categories (empty: all) */
   mapShow: MapShow
-  /** photos: squares filled by the picture, or the whole picture in the square */
-  photoFit: 'cover' | 'contain'
+  /** photos: cut to squares instead of whole */
+  photoSquares: boolean
   /** photos: all of them, the albums, or the spots without a name */
   photoPage: 'all' | 'albums' | 'unnamed'
   /** albums: by name, or what one has most to do with first */
@@ -170,7 +170,7 @@ const defaults: Persisted = {
   timelineHidden: [],
   eventsHidden: [],
   mapShow: { people: true, orgs: true, categories: [], photos: true, places: true, satellite: false },
-  photoFit: 'cover',
+  photoSquares: false,
   photoPage: 'albums',
   albumSort: 'name',
   photoScroll: 0,
@@ -221,7 +221,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, listView, listFilter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, eventsHidden, mapShow, photoFit, photoPage, albumSort, photoScroll, openPhoto, photoInfo, recent }) => ({
+      partialize: ({ mainView, listOpen, view, filter, listView, listFilter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, eventsHidden, mapShow, photoSquares, photoPage, albumSort, photoScroll, openPhoto, photoInfo, recent }) => ({
         mainView,
         listOpen,
         view,
@@ -246,7 +246,7 @@ export const useUi = create<UiState>()(
         timelineHidden,
         eventsHidden,
         mapShow,
-        photoFit,
+        photoSquares,
         photoPage,
         albumSort,
         photoScroll,

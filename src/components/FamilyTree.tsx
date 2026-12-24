@@ -1,4 +1,4 @@
-import { Baby, Heart, LocateFixed, Minus, Plus, TreeDeciduous, UserRoundPlus, Users, UsersRound } from 'lucide-react'
+import { Baby, Heart, LocateFixed, Plus, TreeDeciduous, UserRoundPlus, Users, UsersRound, ZoomIn, ZoomOut } from 'lucide-react'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -308,10 +308,10 @@ export function FamilyTree() {
         {layout && (
           <div data-tree-ui className={controlColumn}>
             <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25, undefined, undefined, true)}>
-              <Plus />
+              <ZoomIn />
             </Button>
             <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8, undefined, undefined, true)}>
-              <Minus />
+              <ZoomOut />
             </Button>
             <Button variant="ghost" size="icon" className={cn('rounded-none', !me && 'opacity-40')} disabled={!me} title={me ? 'Mich finden' : 'Du bist nicht in dieser Familie'} onClick={() => me && focus(me)}>
               <LocateFixed />

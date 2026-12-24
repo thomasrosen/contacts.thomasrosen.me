@@ -104,7 +104,8 @@ function BackButton({ className }: { className?: string }) {
           else back()
         }}
       >
-        <ChevronLeft className="size-6" />
+        <ChevronLeft className="size-6 shrink-0" />
+        <span className="min-w-0 truncate text-[15px] font-medium">{selectionTitle(doc, previous.s)}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuGroup>
@@ -138,9 +139,9 @@ export function SheetHeader({ className }: { className?: string }) {
   const editing = useEditing(one)
   const editable = !!one && !getThing(doc, one)?.get('deletedAt')
   return (
-    <div className={cn('grid shrink-0 grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3', className)}>
+    <div className={cn('grid shrink-0 items-center gap-3', history.length > 1 ? 'grid-cols-[minmax(6.5rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)]' : 'grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)]', className)}>
       {history.length > 1 ? (
-        <BackButton className={button} />
+        <BackButton className={cn(button, 'w-fit max-w-full justify-start gap-0.5 pr-3.5 pl-2')} />
       ) : (
         <button className={button} title="Schließen (Esc)" aria-label="Schließen" onClick={() => select({ kind: 'none' })}>
           <X className="size-5" />

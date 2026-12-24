@@ -186,7 +186,7 @@ Personen (rund) und Organisationen (eckig, mit Logo) stehen an jeder ihrer Adres
 Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilbild ist nur ein Ausschnitt aus einem Bild darin (`profilePhoto.ts`). Bilder aus der Zeit davor zieht der Server beim ersten Start um und verknüpft sie mit ihren Personen.
 
 - Dateien liegen im R2-Bucket `contacts-media` (EU), die ID ist der Dateiname; Name, Angaben und Verbindungen in eigenen Tabellen im Durable Object (`worker/media.ts`), nicht im Yjs-Dokument
-- zuerst geht das Original hoch (ab 16 MB in Teilen, wird fortgesetzt), dann macht der Server Vorschaubilder mit 64, 400 und 1600 px (WebP, Cloudflare Images). Was er nicht lesen kann (RAW, über 20 MB), macht der Browser
+- zuerst geht das Original hoch (ab 16 MB in Teilen, wird fortgesetzt), dann macht der Server Vorschaubilder mit 64, 400 und 1600 px (WebP, Cloudflare Images). Was er nicht lesen kann (RAW, über 20 MB), macht der Browser. Fehlt trotzdem eine Vorschau oder die Bildgröße, holt das nächste Gerät, das die Datei lesen kann, es nach (`mend` in `mediaStore.ts`)
 - Geräte laden nur Vorschaubilder; das Original erst beim Hineinzoomen oder Laden. Hinzufügen und Ändern gehen offline, gesendet wird später (`mediaStore.ts`)
 - dieselbe Datei gibt es nur einmal (Prüfsumme). Gelöschtes bleibt 30 Tage im Papierkorb. Jeden Tag eine Kopie aller Angaben nach `backup/media/`
 - Verbindungen zu Personen, Organisationen und Orten mit oder ohne Stelle im Bild (Kreis bei Personen, sonst Rechteck, in Prozent). Gesichter findet MediaPipe auf dem Gerät und schlägt nur die Stelle vor (`src/model/faces.ts`)
@@ -195,7 +195,7 @@ Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilb
 
 ## Suche und Filter
 
-Ein Suchfeld und ein Filter für alle Ansichten (`src/components/Search.tsx`, `src/model/filter.ts`); was gewählt ist, bleibt beim Wechsel der Ansicht. Am Computer hat die Liste daneben eigene, unten (`side` in `src/context.ts`). Vorschläge werden zu genauen Filtern (eine Person, ihre Familie, ihre Verbindungen, eine Art). Treffer stehen nach Art gruppiert, oben „In … suchen“. Die letzten Suchen bleiben nur auf dem Gerät.
+Ein Suchfeld und ein Filter für alle Ansichten (`src/components/Search.tsx`, `src/model/filter.ts`); was gewählt ist, bleibt beim Wechsel der Ansicht. Am Computer hat die Liste daneben eigene, unten (`side` in `src/context.ts`). Vorschläge werden zu genauen Filtern (eine Person, ihre Familie, ihre Verbindungen, eine Art). Treffer stehen nach Art gruppiert, oben „In … suchen“. Die letzten Suchen bleiben nur auf dem Gerät. Welche Filter eine Ansicht kennt, steht in `VIEW_FILTERS`; die anderen stehen ausgegraut unter „Mehr“. Was in einer anderen Ansicht eingeschaltet wurde, gilt weiter und lässt sich überall ausschalten.
 
 Schnell bleiben bei vielen Kontakten: Verbindungen, Namen und Listen über das ganze Adressbuch kommen aus einem Index in `ops.ts` (`docIndex`, `memoDoc`), der aus den Änderungen nachgeführt wird. Liste und Graph zeichnen gebündelt neu (`useDocVersion` mit `throttleMs`), nur die Editoren sofort.
 

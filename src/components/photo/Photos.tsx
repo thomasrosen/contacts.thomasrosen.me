@@ -1,4 +1,4 @@
-import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader2, RectangleHorizontal, ScanFace, Square, TriangleAlert, X } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader2, ScanFace, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -19,11 +19,12 @@ import { throttledSave, useUi } from '@/state/ui'
 import { SwitchRow } from '../calendar/setting-row'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
-import { AlbumsButton, floatSurface, roundButton } from '../MainViewSwitch'
+import { AlbumsButton, floatSurface } from '../MainViewSwitch'
 import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
 import { FilterGroup, FilterOptions } from '../Search'
 import { useOpenAlbum, usePhotoPage } from './albums'
+import { fits, photoRows } from './layout'
 import { FileIcon, fileType, MediaCrop } from './MediaView'
 import { setReveal, showPhoto } from './open'
 import { createNamed } from './things'
@@ -79,7 +80,7 @@ const saveScroll = throttledSave('photoScroll')
 function Grid({ things }: { things: string[] }) {
   const { user, compact, view } = useApp()
   const photos = usePhotos()
-  const fit = useUi((u) => u.photoFit)
+  const squares = useUi((u) => u.photoSquares)
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0, top: 0 })
   useLayoutEffect(() => {
@@ -91,7 +92,6 @@ function Grid({ things }: { things: string[] }) {
       setSize((s) => (s.w === w && s.h === el.clientHeight && s.top === el.scrollTop ? s : { w, h: el.clientHeight, top: el.scrollTop }))
     }
     read()
-    el.scrollTop = useUi.getState().photoScroll
     const onScroll = () => {
       frame ||= requestAnimationFrame(read)
       saveScroll(el.scrollTop)
@@ -105,41 +105,58 @@ function Grid({ things }: { things: string[] }) {
       cancelAnimationFrame(frame)
     }
   }, [])
-  const cols = Math.max(3, Math.round(size.w / (compact ? 170 : 200)))
-  const gap = fit === 'cover' ? 2 : compact ? 6 : 10
-  const cell = (size.w - gap * (cols - 1)) / cols, row = cell + gap
-  const rows = Math.ceil(photos.length / cols)
-  const from = Math.max(0, Math.floor((size.top - 600) / row)), to = Math.min(rows, Math.ceil((size.top + size.h + 600) / row))
-  // under the header, so not the row that is hidden by it
-  const first = photos[Math.min(photos.length - 1, Math.max(0, Math.floor((size.top + 100) / row)) * cols)]
+  const { rows, height } = useMemo(() => photoRows(photos, size.w, squares, compact), [photos, size.w, squares, compact])
+  // the first row stands below the header when nothing is scrolled: `top` of a row is what is hidden above it then
+  const at = Math.max(0, rows.findIndex((r) => r.top + r.h > size.top))
+  const first = rows[at]?.tiles[0].m
 
-  const state = useRef({ photos, cols, row })
+  // what was on top stays on top when the rows change (other width, squares, new photos), and when the view comes back
+  const top = useRef<{ id: string; off: number } | null>(null)
+  const ready = useRef(false)
+  useLayoutEffect(() => {
+    const el = box.current!
+    if (!rows.length) return
+    if (!ready.current) {
+      ready.current = true
+      el.scrollTop = useUi.getState().photoScroll
+      return
+    }
+    const was = top.current, row = was && rows.find((r) => r.tiles.some((t) => t.m.id === was.id))
+    if (row && el.scrollTop > 4) el.scrollTop = row.top + Math.min(was.off, row.h)
+  }, [rows])
   useEffect(() => {
-    state.current = { photos, cols, row }
+    if (rows[at]) top.current = { id: rows[at].tiles[0].m.id, off: size.top - rows[at].top }
+  }, [rows, at, size.top])
+
+  const state = useRef(rows)
+  useEffect(() => {
+    state.current = rows
   })
   useEffect(() => {
     setReveal((id) => {
-      const el = box.current, { photos, cols, row } = state.current
-      const i = photos.findIndex((m) => m.id === id)
-      if (!el || i < 0) return
-      const top = Math.floor(i / cols) * row
-      if (top < el.scrollTop || top + row > el.scrollTop + el.clientHeight) el.scrollTop = top - el.clientHeight / 2 + row / 2
+      const el = box.current, row = state.current.find((r) => r.tiles.some((t) => t.m.id === id))
+      if (!el || !row) return
+      const room = parseFloat(getComputedStyle(el).paddingTop)
+      if (row.top < el.scrollTop || row.top + room + row.h > el.scrollTop + el.clientHeight) el.scrollTop = row.top + room - el.clientHeight / 2 + row.h / 2
     })
     return () => setReveal(null)
   }, [])
 
   return (
     <>
-      {/* room at the end, so that the search never covers the last row */}
-      <div ref={box} className="h-full overflow-y-auto overscroll-contain pr-(--pane-r) pl-(--pane-l) [scrollbar-width:none]" data-photo-grid>
-        {size.w > 0 && (
-          <div className="relative" style={{ height: rows * row + (compact ? 90 : 0) }}>
-            {photos.slice(from * cols, to * cols).map((m, n) => {
-              const i = from * cols + n
-              return <Tile key={m.id} m={m} fit={fit} style={{ left: (i % cols) * row, top: Math.floor(i / cols) * row, width: cell, height: cell }} />
-            })}
-          </div>
-        )}
+      {/* room around them, so that the first and the last row can be seen whole */}
+      <div
+        ref={box}
+        className={cn('h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+var(--ctl)+0.75rem)] [scrollbar-width:none]', squares ? 'pr-(--pane-r) pl-(--pane-l)' : 'pr-[calc(var(--pane-r)+var(--edge-r))] pl-[calc(var(--pane-l)+var(--edge-l))]')}
+        data-photo-grid
+      >
+        <div className="relative" style={{ height }}>
+          {rows
+            .filter((r) => r.top + r.h > size.top - 800 && r.top < size.top + size.h + 600)
+            .flatMap((r) => r.tiles.map((t) => <Tile key={t.m.id} m={t.m} squares={squares} style={{ left: t.left, top: r.top, width: t.w, height: r.h }} />))}
+        </div>
+        {/* not padding: some browsers leave it out at the end */}
+        <div className={compact ? 'h-[calc(var(--edge-b)+4.25rem)]' : 'h-(--edge-b)'} />
         {!photos.length && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 pr-(--pane-r) pl-(--pane-l) text-center">
             <Images className="size-12 text-muted-foreground" strokeWidth={1.25} />
@@ -154,17 +171,13 @@ function Grid({ things }: { things: string[] }) {
         )}
       </div>
       <div className={bar}>
-        {compact && <AlbumsButton className="size-(--ctl)" />}
+        {compact && <AlbumsButton />}
         {first && <span className={cn('flex h-(--ctl) items-center rounded-full px-4 text-sm font-medium', floatSurface)}>{monthTitle(first)}</span>}
-        <span className="pointer-events-none! flex-1" />
-        <button className={cn(roundButton, floatSurface, 'size-(--ctl) hover:bg-sidebar-accent')} title={fit === 'cover' ? 'Ganze Bilder zeigen' : 'Quadrate füllen'} aria-label={fit === 'cover' ? 'Ganze Bilder zeigen' : 'Quadrate füllen'} onClick={() => useUi.getState().set({ photoFit: fit === 'cover' ? 'contain' : 'cover' })}>
-          {fit === 'cover' ? <RectangleHorizontal className="size-5" /> : <Square className="size-5" />}
-        </button>
       </div>
       <FilterOptions>
         <FilterGroup title="Fotos">
-          <SwitchRow label="Ganze Bilder zeigen" checked={fit === 'contain'} onChange={(v) => useUi.getState().set({ photoFit: v ? 'contain' : 'cover' })} />
           <LooseRow />
+          <SwitchRow label="Quadratisch zuschneiden" checked={squares} onChange={(photoSquares) => useUi.getState().set({ photoSquares })} />
         </FilterGroup>
       </FilterOptions>
     </>
@@ -177,27 +190,24 @@ function LooseRow() {
   return <SwitchRow label="Ohne Zuordnung" checked={on} onChange={(v) => setFilter({ ...filter, tokens: [...filter.tokens.filter((t) => t.k !== 'kind' || t.id !== LOOSE), ...(v ? [{ k: 'kind' as const, id: LOOSE }] : [])] })} />
 }
 
-/** One square. The picture grows and shrinks between filling it and fitting into it. */
-function Tile({ m, fit, style }: { m: Media; fit: 'cover' | 'contain'; style: React.CSSProperties }) {
+/** One photo: whole, in a tile of its own shape, or cut to a square. */
+function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.CSSProperties }) {
   const src = useMediaSrc(m, 400, isPicture(m))
   const sent = uploadOf(m.id)
-  const wide = (m.w ?? 1) / (m.h ?? 1)
-  const whole = fit === 'contain' && src
   const [broken, setBroken] = useState(false)
   return (
     <button
-      className="group/tile absolute flex items-center justify-center overflow-hidden bg-transparent outline-offset-[-3px]"
+      className={cn('absolute overflow-hidden bg-transparent outline-offset-[-3px]', !squares && 'rounded-md')}
       style={style}
       title={m.props.title || m.name}
       onClick={(e) => showPhoto(m.id, { from: e.currentTarget.firstElementChild as HTMLElement })}
     >
       <span
         data-media={m.id}
-        className={cn('relative flex items-center justify-center overflow-hidden transition-[width,height,border-radius] duration-300 ease-out', !src && 'bg-foreground/[0.06] text-muted-foreground')}
-        style={{ width: whole && wide < 1 ? `${wide * 100}%` : '100%', height: whole && wide > 1 ? `${100 / wide}%` : '100%', borderRadius: whole ? 6 : 0 }}
+        className={cn('flex size-full items-center justify-center overflow-hidden', !squares && 'rounded-md', !src && 'bg-foreground/[0.06] text-muted-foreground')}
       >
         {src && !broken ? (
-          <img src={src} alt="" draggable={false} className={cn('size-full object-cover transition-opacity', m.deletedAt && 'opacity-60')} onError={() => setBroken(true)} />
+          <img src={src} alt="" draggable={false} className={cn('size-full transition-opacity', squares || fits(m) ? 'object-cover' : 'object-contain', m.deletedAt && 'opacity-60')} onError={() => setBroken(true)} />
         ) : isPicture(m) && !m.ready && sent === undefined ? (
           // its file is still on another device
           <Loader2 className="size-5 animate-spin opacity-50" />
@@ -353,7 +363,7 @@ function UnnamedSpots() {
                   <button className="block w-full" title="Ganzes Foto zeigen" onClick={(e) => showPhoto(s.m.id, { list: [...new Set(spots.map((x) => x.m.id))], from: e.currentTarget })}>
                     <MediaCrop m={s.m} shape={s.shape} size={220} className="aspect-square w-full rounded-2xl transition duration-300 group-hover:brightness-95" />
                   </button>
-                  <button className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/65 focus-visible:opacity-100 pointer-coarse:opacity-100" title="Nicht benennen" aria-label="Nicht benennen" onClick={() => dropSpot(s.m, user, s)}>
+                  <button className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/65 focus-visible:opacity-100 pointer-coarse:opacity-100" title="Entfernen" aria-label="Entfernen" onClick={() => dropSpot(s.m, user, s)}>
                     <X className="size-4" />
                   </button>
                   <PersonPicker
@@ -384,7 +394,7 @@ function UnnamedSpots() {
         )}
       </div>
       <div className={bar}>
-        {compact && <AlbumsButton className="size-(--ctl)" />}
+        {compact && <AlbumsButton />}
         <span className={cn('flex h-(--ctl) items-center gap-2 rounded-full px-4 text-sm font-medium', floatSurface)}>
           Unbenannt <span className="text-muted-foreground tabular-nums">{spots.length.toLocaleString('de')}</span>
         </span>
