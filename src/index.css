@@ -343,7 +343,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   }
 }
 
-/* photos on the big map (photoMarkers.ts): prints that lie a bit turned and rise under the mouse */
+/* photos on the big map (mapThings.ts): prints that lie a bit turned and rise under the mouse */
 .map-photo {
   display: flex;
   align-items: center;
