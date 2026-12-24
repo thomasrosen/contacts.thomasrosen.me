@@ -3,6 +3,7 @@ import type * as Y from 'yjs'
 import { applyPatch, isHeic, isPicture, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type PreviewSize } from './media'
 import { drawable, fileHash, readFileInfo, shrink } from './mediaFile'
 import { resolveWho, uid } from './ops'
+import { hasPendingPhotos } from './photos'
 import { ROOM } from './room'
 
 /*
@@ -110,7 +111,8 @@ export function loadMedia(key: string) {
 
 export const mediaOf = (id: string) => entries.get(id)
 export const uploadOf = (id: string) => (waiting.has(id) ? (progress.get(id) ?? 0) : undefined)
-export const hasPendingMedia = () => ops.length > 0 || waiting.size > 0
+/** Photos, files or changes to them that the server does not have yet. */
+export const hasPendingFiles = () => ops.length > 0 || waiting.size > 0 || hasPendingPhotos()
 export const pendingFiles = () => waiting.size
 
 let sorted: { version: number; live: Media[]; trash: Media[] } | null = null

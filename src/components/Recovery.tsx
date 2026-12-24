@@ -4,7 +4,7 @@ import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
-import { hasPendingPhotos } from '@/model/photos'
+import { hasPendingFiles } from '@/model/mediaStore'
 import { getRoots } from '@/model/schema'
 import { currentSync, reloadFromServer, signOutAndWipe, waitForSync } from '@/model/sync'
 
@@ -43,7 +43,7 @@ export function ResetDialog({ mode, open, onOpenChange }: { mode: ResetMode; ope
   const run = async (force = false) => {
     if (!force) {
       setPhase('syncing')
-      const ok = (await waitForSync()) && !hasPendingPhotos()
+      const ok = (await waitForSync()) && !hasPendingFiles()
       if (!ok) return setPhase('unsynced')
     }
     setPhase('working')
@@ -72,7 +72,7 @@ export function ResetDialog({ mode, open, onOpenChange }: { mode: ResetMode; ope
           <div className="grid gap-3">
             <p className="flex gap-2 rounded-md bg-destructive/10 p-2 text-sm text-destructive">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              Der Server war nicht erreichbar{hasPendingPhotos() ? ' und es warten noch Fotos' : ''}. Änderungen, die nur auf diesem Gerät sind, gingen verloren. Lade vorher ein Backup herunter:
+              Der Server war nicht erreichbar{hasPendingFiles() ? ' und es warten noch Fotos' : ''}. Änderungen, die nur auf diesem Gerät sind, gingen verloren. Lade vorher ein Backup herunter:
             </p>
             <BackupButtons doc={doc} />
           </div>
