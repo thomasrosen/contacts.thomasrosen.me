@@ -5,8 +5,6 @@ import {
   profileKey,
   profileOfProp,
   addLink,
-  addPhoto,
-  uid,
   addProp,
   createThing,
   currentPhoto,
@@ -26,7 +24,7 @@ import {
   setDetail,
 } from './ops'
 import { KIND, type Direction, type YThing } from './schema'
-import { resizePhoto, storePhoto } from './photos'
+import { addProfilePhoto } from './profilePhoto'
 
 /*
  * vCard import into an existing contact (or as new contacts), as normal changes (ops.ts), so every
@@ -623,9 +621,7 @@ export async function runImport(doc: Y.Doc, user: string, plans: Plan[]): Promis
   for (const r of done) {
     if (!r.photo) continue
     try {
-      const id = uid()
-      await storePhoto(id, await resizePhoto(r.photo.blob))
-      addPhoto(doc, user, getThing(doc, r.id)!, id)
+      await addProfilePhoto(doc, user, r.id, new File([r.photo.blob], `${displayName(getThing(doc, r.id))}.${r.photo.blob.type.split('/')[1] || 'jpg'}`, { type: r.photo.blob.type }))
       photos++
     } catch {
       /* an unreadable photo is skipped */

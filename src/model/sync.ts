@@ -6,6 +6,7 @@ import { runMigrations } from './migrations'
 import { ROOM } from './room'
 import { decodeUpdates } from './updates'
 import { clearGeoCache } from './geoCache'
+import { clearMedia } from './mediaStore'
 
 export { ROOM }
 
@@ -94,6 +95,7 @@ export type StorageInfo = {
   databaseBytes: number
   document: number
   photos: { n: number; bytes: number }
+  media?: { n: number; bytes: number }
   backups: { n: number; bytes: number }
   geo?: { n: number; bytes: number }
   limitBytes: number
@@ -152,6 +154,7 @@ export async function reloadFromServer() {
 export async function signOutAndWipe() {
   await deleteLocalDocument().catch(() => {})
   await clearGeoCache().catch(() => {})
+  await clearMedia().catch(() => {})
   for (const name of await caches.keys()) await caches.delete(name)
   for (const reg of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await reg.unregister()
   localStorage.clear()

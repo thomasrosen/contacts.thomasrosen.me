@@ -12,6 +12,9 @@
   "durable_objects": {
     "bindings": [{ "name": "AddressBook", "class_name": "AddressBook" }]
   },
+  // photos and files of the library, see worker/media.ts
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "contacts-media", "jurisdiction": "eu" }],
+  "images": { "binding": "IMAGES" },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AddressBook"] }],
   "routes": [{ "pattern": "contacts.thomasrosen.me", "custom_domain": true }],
   "workers_dev": false,

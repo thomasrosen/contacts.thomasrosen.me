@@ -40,6 +40,7 @@ import type { Filter } from '@/model/filter'
 import { currentPhoto, getThing, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
+import { flushMedia, loadMedia, onMediaMessage, pullMedia } from '@/model/mediaStore'
 import { getRoots } from '@/model/schema'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
@@ -288,17 +289,26 @@ function EditorSheet() {
   )
 }
 
-/** Keeps photos in sync: upload queued ones when online, prefetch current ones for offline use. */
+/** Keeps photos in sync: upload queued ones when online, prefetch profile pictures for offline use, follow the library. */
 function PhotoSync() {
-  const { doc } = useApp()
+  const { doc, provider, accessKey } = useApp()
   const { online } = useSyncStatus()
   useEffect(() => {
     if (!online) return
     void flushPendingPhotos()
+    void loadMedia(accessKey).then(pullMedia).then(flushMedia)
     void prefetchPhotos(liveThings(doc).map(([, t]) => currentPhoto(t)).filter((x): x is string => !!x))
-  }, [online, doc])
+  }, [online, doc, accessKey])
   useEffect(() => {
-    const f = () => void flushPendingPhotos()
+    void loadMedia(accessKey)
+    provider.on('custom-message', onMediaMessage)
+    return () => provider.off('custom-message', onMediaMessage)
+  }, [provider, accessKey])
+  useEffect(() => {
+    const f = () => {
+      void flushPendingPhotos()
+      void flushMedia()
+    }
     window.addEventListener('online', f)
     return () => window.removeEventListener('online', f)
   }, [])

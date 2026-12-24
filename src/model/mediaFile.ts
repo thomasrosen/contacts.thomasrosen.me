@@ -1,0 +1,128 @@
+import { isPicture, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize } from './media'
+import { uid } from './ops'
+
+/*
+ * What a file says about itself, read on the device before it is sent: when and where it was
+ * taken, the camera, every tag; and small pictures of it where the browser can draw it.
+ */
+
+/** Bigger files are not read as a whole. */
+const WHOLE = 256 * 1024 * 1024
+const HEAD = 8 * 1024 * 1024
+
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
+
+/** To recognise the same file again. Very big ones: by size, beginning and end. */
+export async function fileHash(file: Blob): Promise<string> {
+  if (file.size <= WHOLE) return hex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
+  const ends = new Blob([file.slice(0, HEAD), file.slice(file.size - HEAD)])
+  return `${file.size}-${hex(await crypto.subtle.digest('SHA-256', await ends.arrayBuffer()))}`
+}
+
+type Tag = { description?: string; value?: unknown; computed?: unknown }
+const text = (t: Tag | undefined) => {
+  const v = t?.description ?? t?.value
+  return typeof v === 'string' || typeof v === 'number' ? String(v).split('\0').join('').trim() : ''
+}
+const num = (t: Tag | undefined) => {
+  const v = t?.computed ?? t?.value
+  if (typeof v === 'number') return v
+  if (Array.isArray(v) && typeof v[0] === 'number') return v.length === 2 && v[1] ? v[0] / v[1] : v[0]
+  const n = parseFloat(text(t).replace(',', '.'))
+  return Number.isFinite(n) ? n : undefined
+}
+
+export type FileInfo = { props: MediaProps; exif: ExifTag[] }
+
+/** Date, place, camera and all tags. Never fails: a file without them has none. */
+export async function readFileInfo(file: File): Promise<FileInfo> {
+  const none: FileInfo = { props: {}, exif: [] }
+  if (!isPicture({ name: file.name, mime: file.type })) return none
+  try {
+    const { default: ExifReader } = await import('exifreader')
+    const data = await (file.size > WHOLE ? file.slice(0, HEAD) : file).arrayBuffer()
+    const groups = ExifReader.load(data, { expanded: true, includeUnknown: false }) as unknown as Record<string, Record<string, Tag> | undefined>
+    const exif: ExifTag[] = []
+    for (const [group, tags] of Object.entries(groups)) {
+      if (!tags || ['gps', 'Thumbnail', 'thumbnail'].includes(group) || typeof tags !== 'object') continue
+      for (const [name, tag] of Object.entries(tags)) {
+        if (name === '_raw' || name === 'MakerNote' || !tag || typeof tag !== 'object') continue
+        const v = text(tag)
+        if (v && v !== '[Unicode encoded text]') exif.push([group, name, v.slice(0, 2000)])
+      }
+    }
+    const e = { ...groups.file, ...groups.xmp, ...groups.exif } as Record<string, Tag>
+    const props: MediaProps = {}
+    const taken = /^(\d{4})[:-](\d\d)[:-](\d\d)[ T](\d\d):(\d\d)/.exec(text(e.DateTimeOriginal) || text(e.DateTimeDigitized) || text(e.DateCreated))
+    if (taken && Number(taken[1]) > 1800) props.dates = [{ id: uid(), label: TAKEN, value: `${taken[1]}-${taken[2]}-${taken[3]}T${taken[4]}:${taken[5]}` }]
+    const gps = groups.gps as unknown as { Latitude?: number; Longitude?: number } | undefined
+    if (gps?.Latitude !== undefined && gps.Longitude !== undefined && (gps.Latitude || gps.Longitude)) props.geo = `${gps.Latitude.toFixed(6)},${gps.Longitude.toFixed(6)}`
+    const camera: Camera = {
+      make: text(e.Make) || undefined,
+      model: text(e.Model) || undefined,
+      lens: text(e.LensModel) || undefined,
+      focal: num(e.FocalLength),
+      focal35: num(e.FocalLengthIn35mmFilm),
+      aperture: num(e.FNumber),
+      exposure: text(e.ExposureTime) || undefined,
+      iso: num(e.ISOSpeedRatings ?? e.PhotographicSensitivity),
+      flash: e.Flash ? /fired/i.test(text(e.Flash)) && !/not fire/i.test(text(e.Flash)) : undefined,
+    }
+    const known = Object.fromEntries(Object.entries(camera).filter(([, v]) => v !== undefined)) as Camera
+    if (known.model || known.lens || known.aperture) props.camera = known
+    const title = text(groups.iptc?.['Object Name']) || text(groups.xmp?.title)
+    if (title) props.title = title
+    const note = text(groups.iptc?.['Caption/Abstract']) || text(groups.xmp?.description)
+    if (note && note !== title) props.note = note
+    return { props, exif }
+  } catch {
+    return none
+  }
+}
+
+/** The biggest JPEG inside a camera's RAW file (they carry a finished picture for their own screen). */
+async function jpegInRaw(file: Blob): Promise<Blob | null> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let best: { at: number; w: number; end: number } | null = null
+  for (let i = 0; i < bytes.length - 4; i++) {
+    if (bytes[i] !== 0xff || bytes[i + 1] !== 0xd8 || bytes[i + 2] !== 0xff) continue
+    // walk the segments up to the one with the size (0xC0–0xC2; 0xC3 is the raw data itself)
+    let p = i + 2
+    while (p < bytes.length - 9 && bytes[p] === 0xff) {
+      const marker = bytes[p + 1], length = (bytes[p + 2] << 8) | bytes[p + 3]
+      if (marker >= 0xc0 && marker <= 0xc3) {
+        const w = (bytes[p + 7] << 8) | bytes[p + 8]
+        if (marker !== 0xc3 && w > (best?.w ?? 0)) best = { at: i, w, end: bytes.length }
+        break
+      }
+      if (marker === 0xda || length < 2) break
+      p += 2 + length
+    }
+  }
+  return best && best.w >= 400 ? new Blob([bytes.slice(best.at, best.end)], { type: 'image/jpeg' }) : null
+}
+
+/** The file as something this browser can draw, or null. */
+export async function drawable(file: Blob, name: string): Promise<ImageBitmap | null> {
+  const raw = mediaKind({ name, mime: file.type }) === 'raw'
+  try {
+    const source = raw ? await jpegInRaw(file) : file
+    return source && (await createImageBitmap(source, { imageOrientation: 'from-image' }))
+  } catch {
+    return null
+  }
+}
+
+/** A smaller copy: at most `size` px on its longer side. WebP, or JPEG where the browser can't write that (Safari). */
+export async function shrink(bitmap: ImageBitmap, size: PreviewSize): Promise<Blob> {
+  const k = Math.min(1, size / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(bitmap.width * k))
+  canvas.height = Math.max(1, Math.round(bitmap.height * k))
+  const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  const encode = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.78))
+  const webp = await encode('image/webp')
+  return webp?.type === 'image/webp' ? webp : (await encode('image/jpeg'))!
+}

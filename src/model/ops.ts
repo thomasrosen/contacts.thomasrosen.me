@@ -507,9 +507,10 @@ export function setCore(doc: Y.Doc, id: string, on: boolean) {
 
 // ---------------------------------------------------------------- photos
 
-/** Where a photo came from when it was loaded automatically from a social media profile. */
+/** Where a photo came from when it was loaded from a social media profile (now in the library: MediaProps.source). */
 export type PhotoSource = { service: string; user: string; propId: string }
-export type PhotoInfo = { id: string; addedAt: number; addedBy: string; current: boolean; source?: PhotoSource }
+/** `media`: the picture in the library it was cut out of (see profilePhoto.ts); missing until the server moved it there. */
+export type PhotoInfo = { id: string; addedAt: number; addedBy: string; current: boolean; source?: PhotoSource; media?: string }
 
 const photosMap = (t: YThing) => {
   let m = t.get('photos') as Y.Map<Y.Map<unknown>> | undefined
@@ -525,7 +526,7 @@ export function photosOf(t: YThing | undefined): PhotoInfo[] {
   const current = currentPhoto(t)
   return [...(m?.entries() ?? [])]
     .filter(([, p]) => !p.get('deletedAt'))
-    .map(([id, p]) => ({ id, addedAt: p.get('addedAt') as number, addedBy: p.get('addedBy') as string, current: id === current, source: p.get('source') as PhotoSource | undefined }))
+    .map(([id, p]) => ({ id, addedAt: p.get('addedAt') as number, addedBy: p.get('addedBy') as string, current: id === current, source: p.get('source') as PhotoSource | undefined, media: p.get('media') as string | undefined }))
     .sort((a, b) => b.addedAt - a.addedAt)
 }
 export const currentPhoto = (t: YThing | undefined) => {
@@ -534,23 +535,29 @@ export const currentPhoto = (t: YThing | undefined) => {
   return id && m && !m.get('deletedAt') ? id : undefined
 }
 
-/** Adds a photo; `select: false` keeps the current one (e.g. a photo preloaded from social media). */
-export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { select?: boolean; source?: PhotoSource } = {}) {
+/**
+ * Adds a profile picture and makes it the current one. With `media` it was cut out of a picture of
+ * the library: the ones before it are not needed any more then, they can be cut out again.
+ */
+export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { media?: string } = {}) {
   doc.transact(() => {
     const info = new Y.Map<unknown>()
     photosMap(t).set(photoId, info)
     info.set('addedAt', Date.now())
     info.set('addedBy', user)
-    if (opts.source) info.set('source', opts.source)
-    if (opts.select ?? true) t.set('photo', photoId)
+    if (opts.media) {
+      for (const [id, old] of photosMap(t)) {
+        if (id === photoId || old.get('deletedAt') || !old.get('media')) continue
+        old.set('deletedAt', Date.now())
+        old.set('deletedBy', user)
+      }
+      info.set('media', opts.media)
+    }
+    t.set('photo', photoId)
     stamp(t, user)
   })
 }
 
-/** The newest photo preloaded for this social media entry and username, if any. */
-export function socialPhotoOf(t: YThing, propId: string, service: string, username: string) {
-  return photosOf(t).find((p) => p.source?.propId === propId && p.source.service === service && p.source.user === username)
-}
 export function selectPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string | null) {
   doc.transact(() => {
     if (photoId) t.set('photo', photoId)
@@ -558,17 +565,6 @@ export function selectPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string
     stamp(t, user)
   })
 }
-export function deletePhoto(doc: Y.Doc, user: string, t: YThing, photoId: string) {
-  const info = (t.get('photos') as Y.Map<Y.Map<unknown>> | undefined)?.get(photoId)
-  if (!info) return
-  doc.transact(() => {
-    info.set('deletedAt', Date.now())
-    info.set('deletedBy', user)
-    if (t.get('photo') === photoId) t.delete('photo')
-    stamp(t, user)
-  })
-}
-
 // ---------------------------------------------------------------- categories
 
 /** What may stand on one side of a connection. */
@@ -1280,6 +1276,7 @@ export function mergeThings(doc: Y.Doc, user: string, ids: string[]) {
         m.set(ph.id, info)
         info.set('addedAt', ph.addedAt)
         info.set('addedBy', ph.addedBy)
+        if (ph.media !== undefined) info.set('media', ph.media)
       }
       if (!currentPhoto(tt) && currentPhoto(s)) tt.set('photo', currentPhoto(s))
       if (core.has(sid)) {

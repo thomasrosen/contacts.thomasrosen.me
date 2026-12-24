@@ -1,0 +1,20 @@
+import { useEffect, useState } from 'react'
+import { cachedMediaSrc, mediaSrc } from '@/model/mediaStore'
+import type { Media, PreviewSize } from '@/model/media'
+
+/** Object URL of a preview, undefined while it loads or when there is none. */
+export function useMediaSrc(m: Media | undefined, size: PreviewSize, on = true) {
+  const key = m && on ? `${m.id}/${size}/${m.preview}/${m.ready}` : ''
+  const known = m && on ? cachedMediaSrc(m.id, size) : undefined
+  const [loaded, setLoaded] = useState<{ key: string; src: string } | null>(null)
+  useEffect(() => {
+    if (!m || !on || known) return
+    let alive = true
+    void mediaSrc(m, size).then((src) => alive && src && setLoaded({ key, src }))
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, !!known])
+  return known ?? (loaded?.key === key ? loaded.src : undefined)
+}
