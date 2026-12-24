@@ -502,7 +502,7 @@ export default function WorldMap() {
           <Users />
         </Button>
       </div>
-      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] text-[10px] text-white/80 [text-shadow:0_0_2px_rgba(0,0,0,.6)]" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
+      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] rounded-full bg-background/60 px-1.5 text-[10px] text-foreground/70" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         © OpenStreetMap · OpenMapTiles · OpenFreeMap{satellite && ' · MapTiler'}
       </span>
       <MapOptions />
