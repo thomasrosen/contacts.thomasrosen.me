@@ -1,4 +1,4 @@
-import { ExternalLink, Loader2, MapPin, Move, Trash2, Undo2, X } from 'lucide-react'
+import { Loader2, MapPin, Move, Trash2, Undo2, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -9,7 +9,7 @@ import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
-import { MAP_SERVICES, placeQuery } from '@/model/mapLinks'
+import { placeQuery } from '@/model/mapLinks'
 import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName } from '@/model/ops'
 import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgEmoji, parseGeo, partsText, labelChoices, placeInfo, placesAt, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
 import { KIND } from '@/model/schema'
@@ -21,8 +21,7 @@ import { AddressRow } from './AddressRow'
 import { NotesGroup } from './EventEditor'
 import { EventRow } from './EventRow'
 import { AddRow, addRowClass, fieldBox, Group } from './Grouped'
-import { MapLink } from './MapLinks'
-import { noCallout } from './PersonActions'
+import { MapButtons } from './MapLinks'
 import { SearchAgain, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
 import { PhotoStrip } from './photo/PhotoStrip'
@@ -228,9 +227,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
         <h2 className="text-2xl font-semibold tracking-tight">{place.name || (first ? linesToText([first]) : 'Ort ohne Namen')}</h2>
         {below && <p className="text-sm text-muted-foreground">{below}</p>}
         {query && (
-          <MapLink query={query} className={cn('mt-1 flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10', noCallout)}>
-            <ExternalLink className="size-3.5" /> {MAP_SERVICES[0].name}
-          </MapLink>
+          <MapButtons query={query} className="mt-2" />
         )}
         <InheritedCategories orgs={of(KIND.org)} />
         {info && <PhotoStrip id={info.id} className="mt-3" />}

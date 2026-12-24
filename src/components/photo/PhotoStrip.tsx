@@ -15,7 +15,7 @@ export function useThingPhotos(id: string) {
   return (photo?: string, from?: HTMLElement) => {
     setView('all')
     setFilter({ ...filter, query: '', tokens: [{ k: 'thing', id }] })
-    useUi.getState().set({ mainView: 'photos', photoPage: 'all', photoScroll: 0 })
+    useUi.getState().set({ mainView: 'photos', photoPage: 'all', photoScroll: 0, openPhoto: '' })
     if (compact) {
       setListOpen(false)
       if (!photo) setSheetSnap('peek')
