@@ -18,8 +18,8 @@ export type Shape = Circle | Rect
 export type MediaLink = { id: string; thing: string; shape?: Shape }
 /** Like the date props of a thing: what it is, a date of which parts may be missing, how exact. */
 export type MediaDate = { id: string; label?: string; value: string; approx?: string }
-/** A face found in the picture; `no`: it is not to be asked about again. */
-export type Face = Circle & { no?: boolean }
+/** A face found in the picture; `no`: it is not the one who was suggested. `off`: it is none, or nobody one wants to name; never shown again. */
+export type Face = Circle & { no?: boolean; off?: boolean }
 export type Camera = { make?: string; model?: string; lens?: string; focal?: number; focal35?: number; aperture?: number; exposure?: string; iso?: number; flash?: boolean }
 
 export type MediaProps = {

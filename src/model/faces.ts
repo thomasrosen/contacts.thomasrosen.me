@@ -102,7 +102,7 @@ export function sameSpot(a: Circle, b: Circle, m: Pick<Media, 'w' | 'h'>) {
 }
 /** Faces nobody is connected with yet. */
 export const openFaces = (m: Media) =>
-  (m.props.faces ?? []).map((face, i) => ({ face, i })).filter(({ face }) => !m.links.some((l) => l.shape?.t === 'circle' && sameSpot(l.shape, face, m)))
+  (m.props.faces ?? []).map((face, i) => ({ face, i })).filter(({ face }) => !face.off && !m.links.some((l) => l.shape?.t === 'circle' && sameSpot(l.shape, face, m)))
 
 /** One person without a spot and one face without a person: probably the same. */
 export function suggestion(m: Media, isPerson: (l: MediaLink) => boolean) {

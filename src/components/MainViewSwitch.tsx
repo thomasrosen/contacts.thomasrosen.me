@@ -86,7 +86,7 @@ function ViewSwitch({ className }: { className?: string }) {
 }
 
 /** Something new: what the open view is about comes first. */
-function AddMenu({ className }: { className?: string }) {
+function AddMenu({ className, label }: { className?: string; /** says what it does, where there is room */ label?: boolean }) {
   const { doc, user, select, mainView, compact, listOpen } = useApp()
   const [placeOpen, setPlaceOpen] = useState(false)
   const thing = (kind: string) => () => {
@@ -110,6 +110,7 @@ function AddMenu({ className }: { className?: string }) {
       <DropdownMenu>
         <DropdownMenuTrigger className={cn(roundButton, className)} title="Hinzufügen" aria-label="Hinzufügen">
           <Plus className="size-6" />
+          {label && <span className="ml-1.5 text-base font-medium @max-4xl/bar:hidden">Hinzufügen</span>}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           {items.map((i) => (
@@ -159,8 +160,16 @@ export function AlbumsButton({ className }: { className?: string }) {
   const back = useToAlbums()
   if (!back) return null
   return (
-    <button className={cn(roundButton, floatSurface, 'hover:bg-sidebar-accent', className)} title="Alben" aria-label="Alben" onClick={back}>
+    <BackTo className={className} to="Alben" onClick={back} />
+  )
+}
+
+/** Back, and where that is. */
+export function BackTo({ to, title = `Zurück zu ${to}`, className, onClick }: { to: string; title?: string; className?: string; onClick: () => void }) {
+  return (
+    <button className={cn('flex h-(--ctl) shrink-0 items-center gap-0.5 rounded-full pr-4 pl-2 text-base font-medium transition-colors hover:bg-sidebar-accent', floatSurface, className)} title={title} aria-label={`Zurück zu ${to}`} onClick={onClick}>
       <ChevronLeft className="size-6" />
+      <span className="@max-3xl/bar:hidden">{to}</span>
     </button>
   )
 }
@@ -184,11 +193,11 @@ export function TopBar({ presence, onMessage }: { presence: PresenceState[]; onM
           </button>
         </>
       )}
-      {mainView === 'photos' && <AlbumsButton className="size-12" />}
+      {mainView === 'photos' && <AlbumsButton className="@max-3xl/bar:w-12 @max-3xl/bar:justify-center @max-3xl/bar:px-0" />}
       <SearchField />
       </div>
       <ViewSwitch className={cn('pointer-events-auto h-12 text-base', surface(true))} />
-      <AddMenu className={cn('pointer-events-auto size-12 justify-self-end', surface(true))} />
+      <AddMenu className={cn('pointer-events-auto h-12 w-auto justify-self-end pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0', surface(true))} label />
       </div>
     </div>
   )

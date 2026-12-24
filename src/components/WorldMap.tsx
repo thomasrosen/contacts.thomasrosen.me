@@ -1,5 +1,5 @@
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
-import { Download, Loader2, LocateFixed, Minus, Plus, Users, X } from 'lucide-react'
+import { Download, Loader2, LocateFixed, Users, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp, type Selection } from '@/context'
@@ -346,10 +346,10 @@ export default function WorldMap() {
       </div>
       <div className={controlColumn}>
         <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomBy(1)}>
-          <Plus />
+          <ZoomIn />
         </Button>
         <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomBy(-1)}>
-          <Minus />
+          <ZoomOut />
         </Button>
         <Button
           variant="ghost"

@@ -1,5 +1,5 @@
 import { animate } from 'motion'
-import { ArchiveRestore, ChevronLeft, CircleDashed, Download, ExternalLink, Info, Loader2, Pencil, SquareDashed, Tag, Trash2, UserRound, Building2, MapPin, X } from 'lucide-react'
+import { ArchiveRestore, ChevronLeft, CircleDashed, Download, ExternalLink, Info, Loader2, Pencil, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useApp } from '@/context'
@@ -11,9 +11,12 @@ import { resolveWho } from '@/model/ops'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 import { splitWhen } from '@/model/events'
 import { KIND } from '@/model/schema'
-import { isUnnamed } from '@/model/unnamed'
+import { openFaces } from '@/model/faces'
+import { dropSpot, isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
-import { floatSurface, roundButton } from '../MainViewSwitch'
+import { BackTo, floatSurface, roundButton } from '../MainViewSwitch'
+import { useViewName } from '../Search'
+import { usePhotoPage } from './albums'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
 import { bytes, clock } from './format'
 import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
@@ -73,7 +76,9 @@ type Pose = { /** paging */ off: number; x: number; y: number; s: number; /** be
 const REST: Pose = { off: 0, x: 0, y: 0, s: 1, gone: 0 }
 
 function Viewer({ id }: { id: string }) {
-  const { doc, user, compact, selection, select, sheetSnap, setSheetSnap } = useApp()
+  const { doc, user, compact, selection, select, sheetSnap, setSheetSnap, mainView } = useApp()
+  const view = useViewName(), page = usePhotoPage()
+  const under = mainView === 'photos' && page === 'unnamed' ? 'Unbenannt' : view
   const photos = usePhotos()
   const own = useUi((u) => u.photoList)
   const list = useMemo(() => {
@@ -431,6 +436,7 @@ function Viewer({ id }: { id: string }) {
   const release = useRef<(() => void) | null>(null)
   useEffect(() => () => release.current?.(), [])
   const marked = menuAt?.mark ? m.links.find((l) => l.id === menuAt.mark) : undefined
+  const menuFace = menuAt && openFaces(m).find(({ face }) => Math.hypot(face.x - menuAt.x, (face.y - menuAt.y) * ((m.h ?? 1) / (m.w ?? 1))) < face.r)
 
   // phone with the panel half up: the picture has the room above it
   const above = compact && info && sheetSnap !== 'peek'
@@ -501,6 +507,11 @@ function Viewer({ id }: { id: string }) {
                   </ContextMenuItem>
                 )
               })}
+              {menuFace && (
+                <ContextMenuItem onClick={() => dropSpot(m, user, { face: menuFace.i })}>
+                  <UserRoundX /> Kein Gesicht
+                </ContextMenuItem>
+              )}
               <ContextMenuSeparator />
               <ContextMenuItem onClick={() => menuAt && markUnnamed(m, user, true, menuAt.x, menuAt.y)}>
                 <CircleDashed /> Unbekannte Person
@@ -515,9 +526,13 @@ function Viewer({ id }: { id: string }) {
       </ContextMenu>
 
       <div className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', '[&>*]:pointer-events-auto', chrome, (bare || !!edit || phase !== 'here') && '[&>*]:pointer-events-none')}>
-        <button className={cn(roundButton, floatSurface, 'size-(--ctl) hover:bg-sidebar-accent')} title="Zurück (Esc)" aria-label="Zurück" onClick={() => void close()}>
-          <ChevronLeft className="size-6" />
-        </button>
+        {compact ? (
+          <button className={cn(roundButton, floatSurface, 'size-(--ctl) hover:bg-sidebar-accent')} title="Zurück" aria-label="Zurück" onClick={() => void close()}>
+            <ChevronLeft className="size-6" />
+          </button>
+        ) : (
+          <BackTo to={under} title={`Zurück zu ${under} (Esc)`} onClick={() => void close()} />
+        )}
         {compact && !above && takenAt(m) && (
           <span className={cn('flex h-(--ctl) flex-col items-center justify-center rounded-full px-4 text-center text-sm leading-tight font-medium', floatSurface)}>
             {formatPartialDate(parseDateParts(splitWhen(takenAt(m)).date))}

@@ -1,4 +1,4 @@
-import { Building2, LocateFixed, Maximize, Minus, Plus } from 'lucide-react'
+import { Building2, LocateFixed, Maximize, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -178,10 +178,10 @@ export function OrgChart() {
         {layout && (
           <div data-tree-ui className={controlColumn}>
             <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25, undefined, undefined, true)}>
-              <Plus />
+              <ZoomIn />
             </Button>
             <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8, undefined, undefined, true)}>
-              <Minus />
+              <ZoomOut />
             </Button>
             <Button variant="ghost" size="icon" className={cn('rounded-none', !mine.length && 'opacity-40')} disabled={!mine.length} title={mine.length ? 'Mich finden' : 'Du bist nicht in dieser Organisation'} onClick={findMe}>
               <LocateFixed />

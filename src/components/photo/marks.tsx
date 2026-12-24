@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, UserRoundX, X } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react'
 import { create } from 'zustand'
 import { useApp } from '@/context'
@@ -8,7 +8,7 @@ import { isPicture, roundShape, type Media, type MediaLink, type Shape } from '@
 import { linkMedia, patchMedia } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { isUnnamed, nameSpot } from '@/model/unnamed'
+import { dropSpot, isUnnamed, nameSpot } from '@/model/unnamed'
 import { PersonPicker } from '../PersonPicker'
 import { createNamed, TAG_KINDS, thingTitle, type TagKind } from './things'
 
@@ -24,7 +24,7 @@ type Marks = {
   /** the connection whose spot is being changed */
   edit: string
   /** somebody is being chosen for this spot */
-  adding: { kind: TagKind; shape: Shape; key: number; /** marked already, without a name */ link?: MediaLink } | null
+  adding: { kind: TagKind; shape: Shape; key: number; /** marked already, without a name */ link?: MediaLink; /** found by the device: its number */ face?: number } | null
 }
 const NOTHING: Marks = { hot: '', edit: '', adding: null }
 export const useMarks = create<Marks>(() => NOTHING)
@@ -40,7 +40,7 @@ export function spotAt(m: Media, kind: string, x: number, y: number): Shape {
   if (kind === KIND.person) {
     // a face under the pointer: exactly that one
     const flat = flatOf(m)
-    const face = (m.props.faces ?? []).find((f) => Math.hypot(f.x - x, (f.y - y) * flat) < f.r)
+    const face = (m.props.faces ?? []).find((f) => !f.off && Math.hypot(f.x - x, (f.y - y) * flat) < f.r)
     return face ? { t: 'circle', x: face.x, y: face.y, r: face.r } : { t: 'circle', x, y, r: flat < 1 ? 8 : 12 }
   }
   const w = 26, h = clamp(16 / flatOf(m), 8, 40)
@@ -114,7 +114,7 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
             onClick={(e) => {
               e.stopPropagation()
               if (asked) answerFace(m, user, maybe.link, i, true)
-              else setMarks({ adding: { kind: KIND.person, shape: { t: 'circle', x: face.x, y: face.y, r: face.r }, key: Date.now() } })
+              else setMarks({ adding: { kind: KIND.person, shape: { t: 'circle', x: face.x, y: face.y, r: face.r }, key: Date.now(), face: i } })
             }}
           >
             <svg className="absolute inset-0 size-full overflow-visible" aria-hidden>
@@ -166,7 +166,7 @@ const Name = ({ className, children }: { className?: string; children: React.Rea
 )
 
 /** Choosing who is at a spot. */
-function Adding({ m, adding: { kind, shape, link } }: { m: Media; adding: NonNullable<Marks['adding']> }) {
+function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: NonNullable<Marks['adding']> }) {
   const { doc, user } = useApp()
   const take = (thing: string) => {
     const id = nameSpot(doc, m, user, { shape, link }, thing)
@@ -185,6 +185,18 @@ function Adding({ m, adding: { kind, shape, link } }: { m: Media; adding: NonNul
           onPick={take}
           onCreate={(name) => take(createNamed(doc, user, kind, name))}
           onClose={() => setTimeout(() => setMarks({ adding: null }))}
+          action={
+            link || face !== undefined
+              ? {
+                  label: face === undefined ? 'Markierung entfernen' : 'Kein Gesicht',
+                  icon: face === undefined ? <X /> : <UserRoundX />,
+                  run: () => {
+                    dropSpot(m, user, { link, face })
+                    setMarks({ adding: null, hot: '' })
+                  },
+                }
+              : undefined
+          }
         />
       </div>
     </div>
