@@ -5,6 +5,7 @@ import { formatPeriod, totalSpan } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { AddRow, Group } from './Grouped'
+import { Markdown } from './Markdown'
 import { ThingAvatar } from './ThingAvatar'
 
 const lineClass = 'block text-sm text-muted-foreground'
@@ -25,7 +26,7 @@ function Entry({ l, orgName, onOpen }: { l: Link; orgName?: string; onOpen: () =
       <span className="block font-medium leading-snug">{title}</span>
       {sub && <span className="block text-sm">{sub}</span>}
       {period && <span className={lineClass}>{period}</span>}
-      {note && <span className="mt-1 line-clamp-4 block text-sm whitespace-pre-wrap">{note}</span>}
+      {note && <span className="mt-1 line-clamp-4 block text-sm whitespace-pre-wrap"><Markdown text={note} /></span>}
     </button>
   )
 }

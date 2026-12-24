@@ -18,7 +18,7 @@ export function Group({ title, children }: { title?: ReactNode; children: ReactN
 }
 
 export const addRowClass = 'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50'
-export const AddRowContent = ({ label }: { label: string }) => (
+export const AddRowContent = ({ label }: { label: ReactNode }) => (
   <>
     <span className={`flex size-5 shrink-0 items-center justify-center rounded-full ${appleGreen}`}>
       <Plus className="size-3.5" strokeWidth={3} />
@@ -27,7 +27,7 @@ export const AddRowContent = ({ label }: { label: string }) => (
   </>
 )
 /** ariaLabel: what screen readers hear when the visible label leans on the plus icon */
-export function AddRow({ label, ariaLabel, onClick }: { label: string; ariaLabel?: string; onClick: () => void }) {
+export function AddRow({ label, ariaLabel, onClick }: { label: ReactNode; ariaLabel?: string; onClick: () => void }) {
   return (
     <button className={addRowClass} aria-label={ariaLabel} onClick={onClick}>
       <AddRowContent label={label} />

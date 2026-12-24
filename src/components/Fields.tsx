@@ -12,6 +12,7 @@ import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue,
 import type { HistoryItem, YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { RemoveButton } from './Grouped'
+import { Markdown } from './Markdown'
 import { ProfileValue } from './ProfileValue'
 import { SocialPhotoImport } from './SocialPhotoImport'
 import { SocialServicePicker } from './SocialServices'
@@ -34,6 +35,10 @@ export const fmtTime = (t?: unknown) =>
 const CONFLICT_FIELD: Record<string, string> = { value: 'geändert', label: 'Label geändert', comment: 'Kommentar geändert' }
 /** when a history value stopped being current: when the next newer regular entry was written */
 const until = (history: HistoryItem[], i: number) => history.slice(0, i).findLast((e) => !e.conflict)?.at
+
+/** An earlier value as it was shown: bold and italic in notes, addresses with their parts. */
+const shownText = (key: unknown, value: string, parts: Record<string, string> = {}) =>
+  key === 'note' ? value && <Markdown text={value} /> : addressText(shownValue(key, value), parts)
 
 /** Tiny, unobtrusive "i": who changed this field when, and its earlier values. */
 export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp; thing?: YThing; fieldKey?: string; className?: string }) {
@@ -68,10 +73,10 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                 <li key={i} className="rounded-md bg-muted px-2 py-1">
                   <span className="block break-words whitespace-pre-wrap">
                     {h.label && <span className="mr-1 text-muted-foreground">{h.label}:</span>}
-                    {addressText(shownValue(prop?.get('key'), h.value), h.extra ?? {}) || <i className="text-muted-foreground">leer</i>}
+                    {shownText(prop?.get('key'), h.value, h.extra) || <i className="text-muted-foreground">leer</i>}
                     {h.extra && (h.extra.start || h.extra.end) && <span className="block text-muted-foreground">{formatPeriod(h.extra.start ?? '', h.extra.end ?? '')}</span>}
                   </span>
-                  {h.comment && <span className="block text-muted-foreground italic">{h.comment}</span>}
+                  {h.comment && <span className="block text-muted-foreground italic"><Markdown text={h.comment} /></span>}
                   {h.conflict ? (
                     <span className="text-[10px] text-amber-700 dark:text-amber-400">
                       Gleichzeitig {CONFLICT_FIELD[h.field ?? 'value'] ?? 'geändert'}
@@ -96,7 +101,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                 <li key={id} className="rounded-md bg-muted px-2 py-1">
                   <span className="block break-words">
                     {p.get('label') ? <span className="mr-1 text-muted-foreground">{String(p.get('label'))}:</span> : null}
-                    {addressText(shownValue(p.get('key'), propValue(p)), partsOf(p)) || historyOf(p)[0]?.value || '–'}
+                    {shownText(p.get('key'), propValue(p), partsOf(p)) || shownText(p.get('key'), historyOf(p)[0]?.value ?? '') || '–'}
                   </span>
                   <span className="text-[10px] text-muted-foreground">
                     gelöscht {fmtTime(p.get('deletedAt'))} von {whoName(doc, p.get('deletedBy'))}
@@ -317,7 +322,7 @@ export function NoteRow({ thing, propId, prop, removable, placeholder = 'Notiz',
           />
         </Suspense>
       ) : (
-        <p className="flex-1 py-2 text-sm">{String(text ?? '')}</p>
+        <p className="flex-1 py-2 text-sm whitespace-pre-wrap"><Markdown text={String(text ?? '')} /></p>
       )}
       <InfoButton prop={prop} thing={thing} fieldKey="note" />
     </div>

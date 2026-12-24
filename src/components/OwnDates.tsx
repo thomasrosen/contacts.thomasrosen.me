@@ -14,6 +14,7 @@ import { DateInput } from './DateInput'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput, labelSuggestions } from './Fields'
 import { AddRowContent, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
+import { Markdown } from './Markdown'
 
 /** dates that end something: an approximation stored without a sign (older data) means "earlier" there */
 const ENDS = /^(todestag|aufgelöst)$/i
@@ -54,7 +55,7 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
               {words.soon && <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] leading-none font-medium text-primary">{words.soon}</span>}
             </span>
             <span className="block text-muted-foreground">{[words.date || 'noch kein Datum', words.note].filter(Boolean).join(' · ')}</span>
-            {comment && <span className="block text-xs break-words text-muted-foreground italic">{comment}</span>}
+            {comment && <span className="block text-xs break-words text-muted-foreground italic"><Markdown text={comment} /></span>}
           </button>
         )}
       </div>

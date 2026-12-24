@@ -7,12 +7,13 @@ import { yCollab, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next'
 import * as Y from 'yjs'
 import { useApp } from '@/context'
 import { enterField, leaveField } from '@/hooks/useFieldPresence'
+import { noteMarkdown } from '@/model/markdown'
 
 /**
  * A note: plain text in a Y.Text, edited by several people at once (merged character by
  * character), with everyone's cursor and name shown. Markdown is stored as typed; only bold and
  * italic are displayed (`**bold**`, `_italic_`; `*italic*` works too), their markers stay visible
- * (dimmed) and editable.
+ * (dimmed) and editable. Where a note is only shown, `Markdown` does the same without the markers.
  */
 export function NoteEditor({
   ytext,
@@ -47,7 +48,7 @@ export function NoteEditor({
         extensions: [
           Prec.high(keymap.of([...markKeymap, ...yUndoManagerKeymap])),
           yCollab(ytext, aw, { undoManager }),
-          markdown({ addKeymap: false, extensions: { remove: UNUSED_MARKDOWN } }),
+          markdown({ addKeymap: false, extensions: noteMarkdown }),
           emphasis,
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': placeholder ?? 'Notiz' }),
@@ -83,9 +84,6 @@ export function NoteEditor({
 
   return <div ref={host} className="min-w-0 flex-1" />
 }
-
-/** block syntax that would hide bold/italic in a plain note (indented or fenced code, HTML) */
-const UNUSED_MARKDOWN = ['IndentedCode', 'FencedCode', 'HTMLBlock', 'HTMLTag', 'InlineCode', 'LinkReference']
 
 const bold = Decoration.mark({ class: 'cm-md-strong' })
 const italic = Decoration.mark({ class: 'cm-md-em' })

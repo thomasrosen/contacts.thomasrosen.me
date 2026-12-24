@@ -8,6 +8,7 @@ import { beforeTextEdit, displayName, propsOf, propValue, removeProp } from '@/m
 import type { YProp, YThing } from '@/model/schema'
 import { InfoButton } from './Fields'
 import { RemoveButton } from './Grouped'
+import { Markdown } from './Markdown'
 
 const NoteEditor = lazy(() => import('./NoteEditor').then((m) => ({ default: m.NoteEditor })))
 
@@ -48,7 +49,7 @@ export function NotePreview({ thing, propId, prop, removable, placeholder, onOpe
       {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
       <button className="group min-w-0 flex-1 cursor-text py-2 text-left text-sm" onClick={onOpen}>
         <p ref={box} className={text.trim() ? 'line-clamp-5 break-words whitespace-pre-wrap' : 'text-muted-foreground/60'}>
-          {text.trim() ? text : placeholder}
+          {text.trim() ? <Markdown text={text} /> : placeholder}
         </p>
         {cut && <span className="mt-2 inline-block cursor-pointer text-xs font-medium text-primary opacity-60 transition-opacity group-hover:opacity-100">Mehr anzeigen</span>}
       </button>
@@ -99,7 +100,7 @@ export function NoteDialog({ thing, propId, placeholder, onClose }: { thing: YTh
               />
             </Suspense>
           ) : (
-            <p className="py-2 text-sm whitespace-pre-wrap">{String(value ?? '')}</p>
+            <p className="py-2 text-sm whitespace-pre-wrap"><Markdown text={String(value ?? '')} /></p>
           )}
         </div>
       </DialogContent>
