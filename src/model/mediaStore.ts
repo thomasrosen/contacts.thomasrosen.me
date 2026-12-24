@@ -316,6 +316,65 @@ const putBody = (path: string, body: Blob, type: string, onProgress: (sent: numb
     x.send(body)
   })
 
+/** Previews made here and sent to the server; null: this browser can't read the file either. */
+async function makePreviews(id: string, file: Blob, name: string): Promise<Media | null> {
+  const bitmap = await drawable(file, name)
+  if (!bitmap) return null
+  let entry: Media | null = null
+  for (const px of PREVIEW_SIZES) {
+    const blob = await shrink(bitmap, px)
+    entry = (JSON.parse(await putBody(`/media/${id}/preview/${px}?w=${bitmap.width}&h=${bitmap.height}`, blob, blob.type, () => {})) as { entry: Media }).entry
+  }
+  bitmap.close()
+  return entry
+}
+
+// ---- pictures the server could not read (no previews, or no width and height)
+
+const MEND_MAX = 30_000_000
+/** whoever uploads it is still at it */
+const MEND_AFTER = 2 * 60_000
+const unreadable = new Set<string>()
+const needsMending = (m: Media) =>
+  m.ready && !m.purged && !m.deletedAt && mediaKind(m) === 'image' && m.size <= MEND_MAX && !unreadable.has(m.id) && !waiting.has(m.id) && (m.preview === 'client' || (m.preview === 'self' && !m.w))
+let mending = false
+let mendTimer: ReturnType<typeof setTimeout> | undefined
+function mendSoon(ms = 3000) {
+  clearTimeout(mendTimer)
+  mendTimer = setTimeout(() => void mend(), ms)
+}
+/** Any device that can read such a picture makes what is missing, one after the other. */
+async function mend() {
+  if (mending || !navigator.onLine) return
+  mending = true
+  try {
+    for (;;) {
+      const all = [...entries.values()].filter(needsMending)
+      const m = all.find((x) => Date.now() - x.updatedAt > MEND_AFTER)
+      if (!m) {
+        if (all.length) mendSoon(MEND_AFTER)
+        return
+      }
+      // never the same one twice
+      unreadable.add(m.id)
+      try {
+        const entry = await makePreviews(m.id, await (await send(`/media/${m.id}/original`)).blob(), m.name)
+        if (entry) put([entry])
+      } catch (err) {
+        const { status } = err as { status?: number }
+        if (status && status < 500 && status !== 401) continue
+        unreadable.delete(m.id)
+        throw err
+      }
+    }
+  } catch {
+    // offline or the server is down
+    mendSoon(120_000)
+  } finally {
+    mending = false
+  }
+}
+
 async function upload(id: string, file: File) {
   const at = (sent: number) => {
     progress.set(id, Math.min(0.99, sent / Math.max(1, file.size)))
@@ -337,16 +396,7 @@ async function upload(id: string, file: File) {
     }
   }
   // the server can't make previews of it (RAW, very big): this browser does, if it can
-  if (entry.preview === 'client') {
-    const bitmap = await drawable(file, file.name)
-    if (bitmap) {
-      for (const px of PREVIEW_SIZES) {
-        const blob = await shrink(bitmap, px)
-        entry = (JSON.parse(await putBody(`/media/${id}/preview/${px}?w=${bitmap.width}&h=${bitmap.height}`, blob, blob.type, () => {})) as { entry: Media }).entry
-      }
-      bitmap.close()
-    }
-  }
+  if (entry.preview === 'client') entry = (await makePreviews(id, file, file.name)) ?? entry
   waiting.delete(id)
   progress.delete(id)
   await write(['files'], (tx) => tx.objectStore('files').delete(id))
@@ -365,6 +415,7 @@ export function pullMedia(): Promise<void> {
       localStorage.setItem(SINCE_KEY, String(page.until))
       more = page.more
     }
+    mendSoon()
   })()
     .catch(() => {})
     .finally(() => (pulling = null)))
@@ -375,6 +426,7 @@ export function onMediaMessage(text: string) {
   const { media } = JSON.parse(text) as { media?: Media[] }
   if (!media) return
   put(media)
+  if (media.some(needsMending)) mendSoon()
   const since = Number(localStorage.getItem(SINCE_KEY)) || 0
   for (const m of media) {
     if (m.seq === since + 1) localStorage.setItem(SINCE_KEY, String(m.seq))
@@ -450,6 +502,8 @@ export function mediaSrc(m: Media, size: Source): Promise<string | null> {
       // not sent yet: the file itself, if the browser can show it
       if (file && size !== 64 && size !== 400) return mediaKind(m) === 'raw' || (isHeic(m) && !showsHeic()) ? null : remember(key, file)
       if (file && !m.ready) return null
+      // no preview yet: big, it is shown from the file itself if the browser can
+      if (size === 1600 && m.preview === 'client' && mediaKind(m) === 'image' && m.size <= MEND_MAX && (!isHeic(m) || showsHeic())) return mediaSrc(m, 'original')
       if (size !== 'original' && size !== 'full' && m.preview !== 'ok' && m.preview !== 'self') return null
       try {
         const net = await fetch(api(`/media/${m.id}/${size}`))

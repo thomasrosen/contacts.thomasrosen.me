@@ -186,7 +186,7 @@ Personen (rund) und Organisationen (eckig, mit Logo) stehen an jeder ihrer Adres
 Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilbild ist nur ein Ausschnitt aus einem Bild darin (`profilePhoto.ts`). Bilder aus der Zeit davor zieht der Server beim ersten Start um und verknüpft sie mit ihren Personen.
 
 - Dateien liegen im R2-Bucket `contacts-media` (EU), die ID ist der Dateiname; Name, Angaben und Verbindungen in eigenen Tabellen im Durable Object (`worker/media.ts`), nicht im Yjs-Dokument
-- zuerst geht das Original hoch (ab 16 MB in Teilen, wird fortgesetzt), dann macht der Server Vorschaubilder mit 64, 400 und 1600 px (WebP, Cloudflare Images). Was er nicht lesen kann (RAW, über 20 MB), macht der Browser
+- zuerst geht das Original hoch (ab 16 MB in Teilen, wird fortgesetzt), dann macht der Server Vorschaubilder mit 64, 400 und 1600 px (WebP, Cloudflare Images). Was er nicht lesen kann (RAW, über 20 MB), macht der Browser. Fehlt trotzdem eine Vorschau oder die Bildgröße, holt das nächste Gerät, das die Datei lesen kann, es nach (`mend` in `mediaStore.ts`)
 - Geräte laden nur Vorschaubilder; das Original erst beim Hineinzoomen oder Laden. Hinzufügen und Ändern gehen offline, gesendet wird später (`mediaStore.ts`)
 - dieselbe Datei gibt es nur einmal (Prüfsumme). Gelöschtes bleibt 30 Tage im Papierkorb. Jeden Tag eine Kopie aller Angaben nach `backup/media/`
 - Verbindungen zu Personen, Organisationen und Orten mit oder ohne Stelle im Bild (Kreis bei Personen, sonst Rechteck, in Prozent). Gesichter findet MediaPipe auf dem Gerät und schlägt nur die Stelle vor (`src/model/faces.ts`)
