@@ -4,8 +4,9 @@ import { create } from 'zustand'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { facesOpen, lookForFaces, openFaces } from '@/model/faces'
+import { canMatch, describeFaces, unseen, usePrintsVersion } from '@/model/faceMatch'
 import { isPicture, roundShape, type Circle, type Media, type MediaLink, type Shape } from '@/model/media'
-import { linkMedia } from '@/model/mediaStore'
+import { linkMedia, mediaOf } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { likelyOn } from '@/model/whoOnIt'
@@ -77,11 +78,14 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
   const { hot, edit, adding } = useMarks()
   const layer = useRef<HTMLDivElement>(null)
   // looked for once, when somebody looks at who is in the picture
-  const wanted = show && isPicture(m) && facesOpen(m) && (m.preview === 'ok' || m.preview === 'self') && !m.deletedAt
+  const wanted = show && isPicture(m) && (facesOpen(m) || (canMatch() && unseen(m).length > 0)) && (m.preview === 'ok' || m.preview === 'self') && !m.deletedAt
   useEffect(() => {
     if (!wanted) return
     // not while one only pages past it
-    const timer = setTimeout(() => void lookForFaces(m, user), 700)
+    const timer = setTimeout(async () => {
+      if (facesOpen(m) && !(await lookForFaces(m, user))) return
+      if (canMatch()) void describeFaces(mediaOf(m.id) ?? m)
+    }, 700)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted, m.id])
@@ -156,6 +160,8 @@ const Name = ({ className, children }: { className?: string; children: React.Rea
 /** Choosing who is at a spot. */
 function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: NonNullable<Marks['adding']> }) {
   const { doc, user } = useApp()
+  // whom the face looks like may only be known a moment later
+  usePrintsVersion()
   const take = (thing: string) => {
     const id = nameSpot(doc, m, user, { shape, link }, thing)
     // a found face fits, everything else is put right by hand
@@ -169,7 +175,7 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
           label={TAG_KINDS.find((k) => k.kind === kind)!.add}
           kinds={[kind]}
           exclude={m.links.filter((l) => l.shape && l.thing).map((l) => resolveWho(doc, l.thing))}
-          first={() => likelyOn(doc, m, kind)}
+          first={() => likelyOn(doc, m, kind, shape)}
           defaultOpen
           onPick={take}
           onCreate={(name) => take(createNamed(doc, user, kind, name))}

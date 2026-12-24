@@ -554,8 +554,10 @@ export async function clearMedia() {
   const d = await dbp?.catch(() => null)
   d?.close()
   dbp = null
-  await new Promise<void>((resolve) => {
-    const req = indexedDB.deleteDatabase(DB)
-    req.onsuccess = req.onerror = req.onblocked = () => resolve()
-  })
+  // and what the faces in it look like (faceMatch.ts)
+  for (const name of [DB, 'faceprints'])
+    await new Promise<void>((resolve) => {
+      const req = indexedDB.deleteDatabase(name)
+      req.onsuccess = req.onerror = req.onblocked = () => resolve()
+    })
 }
