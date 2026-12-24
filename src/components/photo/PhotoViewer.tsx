@@ -29,6 +29,8 @@ import { TAG_KINDS, thingTitle } from './things'
  */
 
 const GAP = 24
+/** from one picture to the next: past the whole window, or its neighbour looks out from under the list and the panel */
+const stride = (w: number) => Math.max(w, window.innerWidth) + GAP
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -148,7 +150,7 @@ function Viewer({ id }: { id: string }) {
       el.style.transform = ''
       el.style.setProperty('--z', '1')
     }
-    pose.current = { ...REST, off: Math.abs(step) === 1 ? pose.current.off + step * (size.w + GAP) : 0 }
+    pose.current = { ...REST, off: Math.abs(step) === 1 ? pose.current.off + step * stride(size.w) : 0 }
     setZoomed(false)
     apply()
     if (pose.current.off) settle({ off: 0 })
@@ -467,7 +469,7 @@ function Viewer({ id }: { id: string }) {
             {size.w > 0 &&
               [idx - 1, idx, idx + 1].map((i) => {
                 const one = list[i] ? mediaOf(list[i]) : undefined
-                return one && <Slide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * (size.w + GAP)} zoomed={i === idx && zoomed} show={i === idx && phase === 'here' && info} />
+                return one && <Slide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} zoomed={i === idx && zoomed} show={i === idx && phase === 'here' && info} />
               })}
           </div>
         </ContextMenuTrigger>

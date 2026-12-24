@@ -528,8 +528,15 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             </AddressPreview>
           )}
           {!hasParts(parts) && linked && (
-            <button className="flex shrink-0 items-center justify-center self-stretch rounded-xl bg-muted text-muted-foreground ring-1 ring-black/5 transition hover:brightness-95 dark:ring-white/10" style={{ width: THUMB, minHeight: THUMB }} title="Ort öffnen" onClick={() => select({ kind: 'place', id: linked.id })}>
-              <MapPin className="size-5" />
+            <button className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground transition hover:brightness-95" style={{ width: THUMB, height: THUMB }} title="Ort öffnen" onClick={() => select({ kind: 'place', id: linked.id })}>
+              {linked.geo && (
+                <Suspense fallback={null}>
+                  <span className="absolute inset-0">
+                    <PlaceThumb spot={linked.geo} width={THUMB} height={THUMB} />
+                  </span>
+                </Suspense>
+              )}
+              <MapPin className={cn('relative size-5', linked.geo && '-translate-y-1/2 fill-[#ff9f0a] text-white drop-shadow-sm')} />
             </button>
           )}
         </div>

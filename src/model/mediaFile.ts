@@ -22,7 +22,7 @@ export async function fileHash(file: Blob): Promise<string> {
 type Tag = { description?: string; value?: unknown; computed?: unknown }
 const text = (t: Tag | undefined) => {
   const v = t?.description ?? t?.value
-  return typeof v === 'string' || typeof v === 'number' ? String(v).split('\0').join('').trim() : ''
+  return typeof v === 'string' || typeof v === 'number' ? String(v).split('\0').join('').trim().replace(/^.*(NaN|Infinity).*$/, '') : ''
 }
 const num = (t: Tag | undefined) => {
   const v = t?.computed ?? t?.value
