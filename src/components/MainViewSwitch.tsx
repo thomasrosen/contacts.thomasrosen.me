@@ -57,7 +57,8 @@ function ViewSwitch({ className }: { className?: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={cn('flex shrink-0 items-center justify-center gap-2 rounded-full pr-4 pl-5 font-semibold', className)} title="Ansicht wechseln" aria-label={`Ansicht wechseln (gerade: ${active.title})`}>
-        <active.icon className="size-5" /> {active.title}
+        <active.icon className="size-5" />
+        <span className="@max-md/bar:hidden">{active.title}</span>
         <ChevronDown className="size-4 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" className="w-68">
@@ -169,9 +170,11 @@ export function TopBar({ presence, onMessage }: { presence: PresenceState[]; onM
   const { listOpen, setListOpen, mainView } = useApp()
   return (
     <div
-      className="pointer-events-none absolute top-(--edge-t) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-15 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 transition-[right] duration-200"
+      className="pointer-events-none absolute top-(--edge-t) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] @container/bar z-15 transition-[right] duration-200"
       onPointerDown={(e) => e.stopPropagation()}
     >
+      {/* the view stands in the middle as long as there is room for it */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-2 @2xl/bar:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       <div className="flex min-w-0 gap-2 [&>*]:pointer-events-auto">
       {!listOpen && (
         <>
@@ -186,6 +189,7 @@ export function TopBar({ presence, onMessage }: { presence: PresenceState[]; onM
       </div>
       <ViewSwitch className={cn('pointer-events-auto h-12 text-base', surface(true))} />
       <AddMenu className={cn('pointer-events-auto size-12 justify-self-end', surface(true))} />
+      </div>
     </div>
   )
 }

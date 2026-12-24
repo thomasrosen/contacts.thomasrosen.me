@@ -273,7 +273,7 @@ function Albums() {
     <>
       <div className="h-full overflow-y-auto overscroll-contain pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 1.25rem)' }}>
         <div className="@container mx-auto max-w-[90rem] px-1">
-          <div className={albumGrid}>
+          <div className={cn(albumGrid, 'grid-cols-3')}>
             <AlbumCard name="Alle" count={all.length} cover={all[0]} onOpen={() => open(null)} />
             <AlbumCard name="Ohne Zuordnung" count={loose.length} cover={loose[0]} onOpen={() => open({ k: 'kind', id: LOOSE })} />
             <AlbumCard name="Unbenannt" count={unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().set({ photoPage: 'unnamed' })} />

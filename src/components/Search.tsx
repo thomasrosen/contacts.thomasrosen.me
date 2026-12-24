@@ -361,7 +361,7 @@ export function SearchField() {
   return (
     <div
       ref={box}
-      className="relative flex max-w-120 min-w-0 flex-[8] items-center gap-2"
+      className="relative flex max-w-120 min-w-0 flex-[8] items-center gap-2 @max-3xs/bar:hidden"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && open) {
           e.preventDefault()

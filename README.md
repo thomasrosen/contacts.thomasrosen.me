@@ -39,7 +39,7 @@ Was eine **Adresse für eine Person** ist („Lived“, „Born“, „Visited�
 
 Beides ist für alle gleich und unter Einstellungen → Kategorien → „Ortskategorien“ zu bearbeiten (Dinge der Art `orgCategory` und `addressLabel` mit Emoji und Name). Das Emoji ist ein Textfeld für ein einziges Zeichen, gezeigt wird es mit den Emojis des Betriebssystems.
 
-Auf der Karte stehen die Organisationen mit ihrem Icon. MapLibre zeichnet sie selbst (`src/components/placesLayer.ts`), damit auch Tausende gehen; mehrere im selben Haus teilen sich ein Schild, das den Ort öffnet. Orte, an denen nichts ist, sind kleine Punkte mit ihrem Icon.
+Auf der Karte stehen die Organisationen mit ihrem Icon. MapLibre zeichnet sie selbst (`src/components/mapThings.ts`), damit auch Tausende gehen; mehrere im selben Haus teilen sich ein Schild, das den Ort öffnet. Orte, an denen nichts ist, sind kleine Punkte mit ihrem Icon.
 
 ## Orte aus Google Maps importieren
 
@@ -155,9 +155,13 @@ Unter „Ansicht“: vergangene Paare (Ex, geschieden; gestrichelt) und Dates (P
 
 Eine neue Verbindung zwischen zwei Personen hat erst keine Art (`unset`, „Art der Verbindung wählen…“) und zählt so lange nirgends. Bei Paaren, auch vergangenen, stehen auf der Verbindung die gemeinsamen Kinder; ein dort hinzugefügtes Kind bekommt beide als Eltern (`src/components/CoupleChildren.tsx`).
 
+## Aufrufe und Änderungen
+
+Ganz unten auf jeder Seite (Person, Organisation, Ort, Termin, Verbindung, Foto) steht, wie oft sie geöffnet und geändert wurde; ein Klick zeigt, von wem (`src/components/Usage.tsx`, `src/model/usage.ts`). Ein Aufruf zählt nach einer Sekunde. Aufrufe liegen in einer eigenen Tabelle auf dem Server (`worker/usage.ts`), offline gezählte kommen später dazu, jede Lieferung nur einmal. Änderungen stehen schon im Dokument (Verlauf jeder Angabe), nur die an Fotos zählt der Server. „Relevant für dich“ (Liste, Alben) sortiert nach eigenen Aufrufen plus eigenen Änderungen.
+
 ## Sheet und App-Zustand
 
-Was rechts (Computer) bzw. im Sheet (Handy) offen ist, liegt über Graph, Karte, Statistik oder Liste; die bleiben darunter, wie sie sind. Auf dem Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) mit drei Höhen (nur Kopf, halb, ganz), Ecken konzentrisch zu den runden Kopf-Knöpfen; „Neue Person“ sitzt über dem eingeklappten Sheet; durch Ziehen verschwindet es nie, nur mit dem X. Der Kopf (`src/components/SheetNav.tsx`): links Zurück (Tippen: ein Schritt zurück, lange drücken oder Rechtsklick: Liste aller Schritte), Mitte der Titel, rechts „Bearbeiten“ und Schließen: Personen und Organisationen sieht man erst an (`src/hooks/useEditing.ts`), neue sind gleich zum Bearbeiten offen. Jeder Klick auf eine Person (Liste, Graph, Karte) ist ein neuer Schritt; Schließen vergisst den Weg. Ein Tipp auf die kleine Karte eines Orts schiebt das Sheet nach unten und fährt die große Karte dorthin.
+Was rechts (Computer) bzw. im Sheet (Handy) offen ist, liegt über Graph, Karte, Statistik oder Liste; die bleiben darunter, wie sie sind. Auf dem Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) mit drei Höhen (nur Kopf, halb, ganz), Ecken konzentrisch zu den runden Kopf-Knöpfen; „Neue Person“ sitzt über dem eingeklappten Sheet; durch Ziehen verschwindet es nie, nur mit dem X. Der Kopf (`src/components/SheetNav.tsx`): links Schließen oder, wenn es einen Schritt zurück gibt, Zurück (lange drücken oder Rechtsklick: Liste aller Schritte, unten „Schließen“), Mitte der Titel, rechts „Bearbeiten“: Personen und Organisationen sieht man erst an (`src/hooks/useEditing.ts`), neue sind gleich zum Bearbeiten offen. Jeder Klick auf eine Person (Liste, Graph, Karte) ist ein neuer Schritt; Schließen vergisst den Weg. Ein Tipp auf die kleine Karte eines Orts schiebt das Sheet nach unten und fährt die große Karte dorthin.
 
 Ausgewählte Personen (Auswahl) haben überall einen blauen Kreis um ihr Bild (`ThingAvatar`), in der Statistik um den Namen, nur nicht dort, wo die Ausgewählten selbst aufgelistet sind. Rechtsklick oder langes Drücken öffnet überall das Menü der Person (`PersonMenus`, alles mit `data-person-menu`), auch zum Aus- und Abwählen. Mit der Maus endet die Auswahl beim nächsten einfachen Klick auf jemanden oder ins Leere, mit dem Finger erst, wenn man sie aufhebt.
 
@@ -165,9 +169,9 @@ Wo man in der App ist (Ansicht, Weg des Sheets, Auswahl, Filter, Kamera von Kart
 
 ## Karte
 
-Mit Netz eine richtige Karte: Vektorkacheln von OpenFreeMap (OpenStreetMap, ohne Schlüssel) in eigenen Farben, hell und dunkel, mit 3D-Gebäuden (Knopf „3D“ kippt sie); Satellit als Schalter (MapTiler, nur online). Weit herausgezoomt ein Globus aus Daten in der App (`src/model/world.json`, Natural Earth 1:50m), der auch ganz ohne Netz da ist. Aussehen: `src/components/mapStyle.ts`, gemeinsamer Einstieg für alle Karten: `src/components/mapEngine.ts`.
+Mit Netz eine richtige Karte: Vektorkacheln von OpenFreeMap (OpenStreetMap, ohne Schlüssel) in eigenen Farben (Vorbild: die Karte im Adventskalender), hell und dunkel, mit Hügeln (Höhen von Mapterhorn, `src/model/hills.ts`) und 3D-Gebäuden (Knopf „3D“ kippt sie); Satellit als Schalter (MapTiler, nur online). Weit herausgezoomt ein Globus aus Daten in der App (`src/model/world.json`, Natural Earth 1:50m), der auch ganz ohne Netz da ist. Aussehen: `src/components/mapStyle.ts`, gemeinsamer Einstieg für alle Karten: `src/components/mapEngine.ts`.
 
-Kacheln bleiben auf dem Gerät (`src/model/tiles.ts`, IndexedDB `map-tiles`), verkleinert auf das, was gezeichnet wird (`tileSlim.ts`, etwa 40 % des Originals):
+Kacheln bleiben auf dem Gerät (`src/model/tiles.ts`, IndexedDB `map-tiles`), verkleinert auf das, was gezeichnet wird (`tileSlim.ts`, etwa 40 % des Originals), Höhen ebenso:
 - höchstens 150 MB. Alle Zoomstufen (4 bis 14) um einen Ort sind zusammen etwa 1,2 MB, nahe Orte teilen sich das meiste
 - was bleibt, entscheidet eine Zahl je Kachel: wie viele Personen, Organisationen, Orte und Fotos darin sind und wie oft sie angesehen wurde (halbiert sich alle 45 Tage). Ist das Budget voll, geht die unwichtigste
 - was gebraucht wird, holt das Gerät im Hintergrund vorab, höchstens 40 MB am Tag
@@ -175,7 +179,7 @@ Kacheln bleiben auf dem Gerät (`src/model/tiles.ts`, IndexedDB `map-tiles`), ve
 
 Umrisse und Stellen von Adressen (Land, Ort, Straße, Haus) kommen von OpenStreetMap über den Worker (`/api/geo/place` = Nominatim, `/api/geo/overpass`), vereinfacht in `geoFetch.ts`. Sie sind ein Cache, nicht im Dokument: Tabelle `geo` im Durable Object, jedes Gerät lädt alles in IndexedDB (`geoCache.ts`). Neue Adressen werden automatisch gesucht; alle auf einmal: Einstellungen → Importieren → „Adressen auf die Karte setzen“.
 
-Personen (rund) und Organisationen (eckig, mit Logo) stehen an jeder ihrer Adressen; bei Organisationen heißen sie „Standorte“ (dasselbe Feld `adr`, eigene Label-Vorschläge wie Headquarter oder Geschäftsstelle in `src/model/fields.ts`). Fotos stehen als kleine Abzüge dort, wo sie aufgenommen wurden (`photoMarkers.ts`); liegen mehrere aufeinander, das neueste oben mit der Anzahl. Was zu sehen ist (Personen, Organisationen je Kategorie, Orte, Fotos, Satellit), wählt man im Filter (`MapOptions.tsx`).
+Personen (rund) und Organisationen (eckig, mit Logo) stehen an jeder ihrer Adressen; bei Organisationen heißen sie „Standorte“ (dasselbe Feld `adr`, eigene Label-Vorschläge wie Headquarter oder Geschäftsstelle in `src/model/fields.ts`). Fotos stehen als kleine Abzüge dort, wo sie aufgenommen wurden. Was sich überlappt, egal was, wird eine Gruppe: die drei mit den meisten Verbindungen und Aufrufen und die Anzahl (`mapThings.ts`, supercluster). Ein Klick fährt heran, bis sie sich trennt; was an derselben Stelle ist, kommt als Liste (`MapGroup.tsx`). Was zu sehen ist (Personen, Organisationen je Kategorie, Orte, Fotos, Satellit), wählt man im Filter (`MapOptions.tsx`).
 
 ## Fotos und Dateien
 
@@ -186,11 +190,12 @@ Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilb
 - Geräte laden nur Vorschaubilder; das Original erst beim Hineinzoomen oder Laden. Hinzufügen und Ändern gehen offline, gesendet wird später (`mediaStore.ts`)
 - dieselbe Datei gibt es nur einmal (Prüfsumme). Gelöschtes bleibt 30 Tage im Papierkorb. Jeden Tag eine Kopie aller Angaben nach `backup/media/`
 - Verbindungen zu Personen, Organisationen und Orten mit oder ohne Stelle im Bild (Kreis bei Personen, sonst Rechteck, in Prozent). Gesichter findet MediaPipe auf dem Gerät und schlägt nur die Stelle vor (`src/model/faces.ts`)
-- Ansicht in `src/components/photo/`: Raster (gefüllt oder ganze Bilder), Alben (zuerst „Ohne Zuordnung“, dann Personen und Organisationen), einzelnes Bild mit Angaben
+- Ansicht in `src/components/photo/`: Raster (gefüllt oder ganze Bilder), Alben als Einstieg („Alle“, „Ohne Zuordnung“, „Unbenannt“, dann Personen und Organisationen), einzelnes Bild mit Angaben
+- „Unbenannt“: Stellen, an denen jemand oder etwas ist, aber noch nicht wer oder was (`src/model/unnamed.ts`): von Hand markiert (Verbindung mit leerem `thing`) oder ein gefundenes Gesicht. Mit einem Namen verschwinden sie dort
 
 ## Suche und Filter
 
-Ein Suchfeld und ein Filter für alle Ansichten (`src/components/Search.tsx`, `src/model/filter.ts`); was gewählt ist, bleibt beim Wechsel der Ansicht. Vorschläge werden zu genauen Filtern (eine Person, ihre Familie, ihre Verbindungen, eine Art). Treffer stehen nach Art gruppiert, oben „In … suchen“. Die letzten Suchen bleiben nur auf dem Gerät.
+Ein Suchfeld und ein Filter für alle Ansichten (`src/components/Search.tsx`, `src/model/filter.ts`); was gewählt ist, bleibt beim Wechsel der Ansicht. Am Computer hat die Liste daneben eigene, unten (`side` in `src/context.ts`). Vorschläge werden zu genauen Filtern (eine Person, ihre Familie, ihre Verbindungen, eine Art). Treffer stehen nach Art gruppiert, oben „In … suchen“. Die letzten Suchen bleiben nur auf dem Gerät.
 
 Schnell bleiben bei vielen Kontakten: Verbindungen, Namen und Listen über das ganze Adressbuch kommen aus einem Index in `ops.ts` (`docIndex`, `memoDoc`), der aus den Änderungen nachgeführt wird. Liste und Graph zeichnen gebündelt neu (`useDocVersion` mit `throttleMs`), nur die Editoren sofort.
 

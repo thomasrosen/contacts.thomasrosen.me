@@ -33,7 +33,7 @@ import { showPhoto } from './photo/open'
 export type Spot = { key: string; at: LngLat; ids: string[]; place?: string; /** the icons of the first ones, side by side */ emojis: string[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean }
 export type MapItem = { k: 'people'; at: LngLat; p: MapPlace } | { k: 'spot'; at: LngLat; s: Spot } | { k: 'photo'; at: LngLat; m: Media }
 
-const RADIUS = 56
+const RADIUS = 66
 /** Beyond this they are not parted any more: about 10 m. */
 const LAST_ZOOM = 18
 const LAYER = 'place-spots'

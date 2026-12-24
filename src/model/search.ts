@@ -60,6 +60,6 @@ export function searchAll(doc: Y.Doc, query: string, max = 5): Found {
       .sort((a, b) => rank(a.name, q) - rank(b.name, q) || collator.compare(placeTitle(a), placeTitle(b)))
       .slice(0, max),
     events: searchEvents(doc, liveEvents(doc), query).sort(newestFirst).slice(0, max),
-    photos: searchMedia(doc, library().live, query).slice(0, 12),
+    photos: searchMedia(doc, library().live, query).slice(0, 16),
   }
 }
