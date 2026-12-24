@@ -1,13 +1,9 @@
-import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource } from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef } from 'react'
 import { geoEntry, onGeoChanged } from '@/model/geoCache'
 import { focusBox } from '@/model/geoData'
+import { followTiles, maplibregl } from './mapEngine'
 import { followDark, mapStyle, placeData } from './mapStyle'
-
-maplibregl.setWorkerUrl(workerUrl)
 
 /** Zoom for a place without an extent (a house known only as a point). */
 const POINT_ZOOM: Record<string, number> = { house: 17.5, street: 16, area: 13, city: 11, region: 7, country: 4 }
@@ -50,12 +46,14 @@ export default function PlaceMap({ placeKey, onMap }: { placeKey: string; onMap?
       ;(map.getSource('labels') as GeoJSONSource | undefined)?.setData(labels)
       fit()
     })
-    const offDark = followDark(map, { focus: placeKey })
+    const offDark = followDark(map, () => ({ focus: placeKey }))
+    const offTiles = followTiles(map)
     const ro = new ResizeObserver(() => map.resize())
     ro.observe(ref.current)
     return () => {
       off()
       offDark()
+      offTiles()
       ro.disconnect()
       onMap?.(null)
       map.remove()

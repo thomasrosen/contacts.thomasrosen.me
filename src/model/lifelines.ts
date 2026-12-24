@@ -4,7 +4,8 @@
  */
 import type * as Y from 'yjs'
 import type { CalendarEvent, CalendarPerson, CalendarSource } from '@/components/calendar/lib/types'
-import { categoryOf, dateVal, dateWithLabel, displayName, getThing, kindOf, linkApprox, linkEnded, liveCategories, liveLinks, liveThings, propValue, UNSET_CATEGORY, val, type Link } from './ops'
+import { EMPTY_FILTER, filterActive, filteredIds, filteredLinks, type Filter } from './filter'
+import { categoryOf, dateVal, dateWithLabel, displayName, getThing, kindOf, linkApprox, linkEnded, liveCategories, liveThings, propValue, UNSET_CATEGORY, val, type Link } from './ops'
 import { approxOf, approxString, formatPeriod, parseApprox, parsePartialDate, type Approx } from './period'
 import { KIND } from './schema'
 
@@ -50,16 +51,19 @@ function connection(doc: Y.Doc, l: Link): CalendarEvent | undefined {
 
 export type Lifelines = { items: CalendarEvent[]; groups: CalendarSource[]; /** Who is connected by an entry, or was born. */ who: Map<string, string[]> }
 
-/** `births`: how their group is called. */
-export function lifelines(doc: Y.Doc, births: CalendarSource): Lifelines {
+/** `births`: how their group is called; `filter`: only births of the people it leaves, and what they are connected by. */
+export function lifelines(doc: Y.Doc, births: CalendarSource, filter: Filter = EMPTY_FILTER): Lifelines {
+  const only = filterActive(filter) ? new Set(filteredIds(doc, filter, { map: true })) : null
   const items: CalendarEvent[] = [], who = new Map<string, string[]>()
   for (const [id, t] of liveThings(doc, KIND.person)) {
+    if (only && !only.has(id)) continue
     const p = dateWithLabel(t, 'Geburtstag')?.[1], date = p && known(propValue(p), parseApprox(p.get('approx') as string))
     if (!date) continue
     items.push({ id, calendar: births.id, title: displayName(t), names: [named(doc, id)], start: date.iso, startApprox: date.approx, moment: true })
     who.set(id, [id])
   }
-  for (const l of liveLinks(doc)) {
+  for (const l of filteredLinks(doc, filter)) {
+    if (only && !only.has(l.from) && !only.has(l.to)) continue
     const e = connection(doc, l)
     if (!e) continue
     items.push(e)

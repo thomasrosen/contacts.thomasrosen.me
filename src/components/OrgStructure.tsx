@@ -10,7 +10,7 @@ import { comparePeriods, formatApproxDate, formatPeriod, parseApprox, parseDateP
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { useUi } from '@/state/ui'
-import { AddRowContent, addRowClass, Group } from './Grouped'
+import { AddRowContent, addRowClass, Group, useReadOnly } from './Grouped'
 import { LinkSummary } from './LinkSummary'
 import { PersonPicker } from './PersonPicker'
 import { ThingAvatar } from './ThingAvatar'
@@ -129,22 +129,23 @@ export function OrgLinksGroup({ id, adding, onAdded }: { id: string; adding: boo
       select({ kind: 'pair', a: id, b: other })
     },
   })
+  const read = useReadOnly(), inChart = !!orgCharts(doc, useUi.getState().orgOptions.former).byOrg.get(id)
   return (
     <>
-      <Group title="Gehört zu">
+      {(!read || inChart || above.length > 0) && <Group title="Gehört zu">
         <ChartRow id={id} />
         <PathAbove id={id} />
         {above.map(([other, links]) => (
           <OrgRow key={other} id={id} other={other} links={links} />
         ))}
         {structured && <PersonPicker label="Dachorganisation hinzufügen" exclude={[id, ...orgsBelow(doc, id), ...above.map((x) => x[0])]} {...add((other) => addPartOf(doc, user, id, other))} />}
-      </Group>
-      <Group title={`Unterorganisationen/Abteilungen (${below.length})`}>
+      </Group>}
+      {(!read || below.length > 0) && <Group title={`Unterorganisationen/Abteilungen (${below.length})`}>
         {below.map(([other, links]) => (
           <OrgRow key={other} id={id} other={other} links={links} />
         ))}
         {structured && <PersonPicker label="Unterorganisation/Abteilung hinzufügen" exclude={[id, ...orgsAbove(doc, id), ...below.map((x) => x[0])]} {...add((other) => addPartOf(doc, user, other, id))} />}
-      </Group>
+      </Group>}
       {(rest.length > 0 || adding) && (
         <div ref={(el) => void (adding && el?.scrollIntoView({ block: 'nearest' }))}>
           <Group title="Weitere Verbindungen zu Organisationen">

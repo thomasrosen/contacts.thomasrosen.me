@@ -16,7 +16,6 @@ import { TimelineLegend } from './calendar/timeline-legend'
 import { TimelineZoom } from './calendar/timeline-zoom'
 import { GERMAN } from './calendarGerman'
 import { Button } from './ui/button'
-import { MainViewNav } from './MainViewSwitch'
 import { ThingAvatar } from './ThingAvatar'
 
 const NO_EVENTS = { days: () => [] }
@@ -39,11 +38,11 @@ function recent(items: CalendarEvent[]): [number, number] | undefined {
  * the connection or the person; what belongs to whoever is open stays, the rest steps back.
  */
 export function LifeTimeline() {
-  const { doc, selection, select, clickGround, picked, compact } = useApp()
+  const { doc, selection, select, clickGround, picked, compact, filter } = useApp()
   useDocVersion(doc, { throttleMs: 300 })
   const stamp = docStamp(doc, { keys: KEYS, links: true })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const { items, groups, who } = useMemo(() => lifelines(doc, BIRTH_GROUP), [doc, stamp])
+  const { items, groups, who } = useMemo(() => lifelines(doc, BIRTH_GROUP, filter), [doc, stamp, filter])
   // another picture is another function
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const face = useCallback<Face>((who, size) => <ThingAvatar thing={getThing(doc, who.id)} size={size} />, [doc, stamp])
@@ -87,7 +86,6 @@ export function LifeTimeline() {
         <div className="absolute inset-0 flex flex-col bg-background pt-(--toolbar-top) pr-(--pane-r) pl-(--pane-l)" onClick={(e) => !(e.target as Element).closest('button') && clickGround()}>
           <h1 className="sr-only">Zeitleiste</h1>
           <div className={cn('flex shrink-0 items-center gap-2 pr-(--edge-r) pl-(--edge-l)', !compact && 'min-h-12 pb-3')}>
-            <MainViewNav />
             {!compact && <span className="flex-1" />}
             {!compact && items.length > 0 && <TimelineZoom onZoom={(f) => chart.current?.zoom(f)} onAll={() => chart.current?.showAll()} />}
           </div>

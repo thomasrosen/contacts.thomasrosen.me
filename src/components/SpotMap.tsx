@@ -1,13 +1,9 @@
-import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource } from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef } from 'react'
 import { onGeoChanged } from '@/model/geoCache'
 import type { GeoKind, LngLat } from '@/model/geoData'
+import { followTiles, maplibregl } from './mapEngine'
 import { followDark, mapStyle, placeData } from './mapStyle'
-
-maplibregl.setWorkerUrl(workerUrl)
 
 const ZOOM: Record<GeoKind, number> = { house: 16.5, street: 15.5, area: 13, city: 11, region: 7, country: 4 }
 
@@ -56,12 +52,14 @@ export default function SpotMap({ center, kind, focus, emoji, moving, onMove }: 
       ;(map.getSource('places') as GeoJSONSource | undefined)?.setData(shapes)
       ;(map.getSource('labels') as GeoJSONSource | undefined)?.setData(labels)
     })
-    const offDark = followDark(map, { focus })
+    const offDark = followDark(map, () => ({ focus }))
+    const offTiles = followTiles(map)
     const ro = new ResizeObserver(() => map.resize())
     ro.observe(ref.current!)
     return () => {
       off()
       offDark()
+      offTiles()
       ro.disconnect()
       map.remove()
       mapRef.current = null

@@ -6,7 +6,7 @@ import { parseDateParts } from '@/model/period'
 import { KIND } from '@/model/schema'
 import type { SpecialDay } from '@/model/specialDays'
 import { cn } from '@/lib/utils'
-import { AddRow, addRowClass, Group } from './Grouped'
+import { AddRow, addRowClass, Group, useReadOnly } from './Grouped'
 import { PartsTimeline } from './SubEvents'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -110,6 +110,7 @@ export function EventsGroup({ id, role }: { id: string; role: EventRole }) {
   const [all, setAll] = useState(false)
   const events = eventsOf(doc, id)
   const shown = all ? events : events.slice(0, FIRST)
+  if (useReadOnly() && !events.length) return null
   return (
     <Group title={`Termine (${events.length})`}>
       {shown.map(({ event, roles }) => (

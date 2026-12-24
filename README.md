@@ -39,7 +39,7 @@ Was eine **Adresse für eine Person** ist („Lived“, „Born“, „Visited�
 
 Beides ist für alle gleich und unter Einstellungen → Kategorien → „Ortskategorien“ zu bearbeiten (Dinge der Art `orgCategory` und `addressLabel` mit Emoji und Name). Das Emoji ist ein Textfeld für ein einziges Zeichen, gezeigt wird es mit den Emojis des Betriebssystems.
 
-Auf der Karte stehen die Organisationen mit ihrem Icon. MapLibre zeichnet sie selbst (`src/components/placesLayer.ts`), damit auch Tausende gehen; mehrere im selben Haus teilen sich ein Schild, das den Ort öffnet. Orte, an denen nichts ist, stehen nicht auf der Karte. Die Ebenen rechts (`src/components/MapLayersMenu.tsx`) wählen aus, ob Personen und welche Organisationen zu sehen sind. „Karte laden“ holt Straßen und Häuser um den Ort, auf Wunsch mit mehr Umgebung.
+Auf der Karte stehen die Organisationen mit ihrem Icon. MapLibre zeichnet sie selbst (`src/components/mapThings.ts`), damit auch Tausende gehen; mehrere im selben Haus teilen sich ein Schild, das den Ort öffnet. Orte, an denen nichts ist, sind kleine Punkte mit ihrem Icon.
 
 ## Orte aus Google Maps importieren
 
@@ -47,7 +47,7 @@ Einstellungen → Importieren → „Orte aus Google Maps…“ (`src/components
 
 Heißt eine Liste wie eine Kategorie, ist diese vorausgewählt; alle anderen stehen auf „Nicht importieren“, weil das Adressbuch allen gehört. „Went“ und „Want to go“ werden Adressen der eigenen Person („Visited“, „Want to go“): Einträge `adr`, die nur mit Organisation und Ort verbunden sind, ohne Kopie der Adresse. Ab sechs mit demselben Label stehen sie am Kontakt eingeklappt; auf der Karte steht dort nur die Organisation, nicht noch einmal die Person, und auf das iPhone oder in vCards gehen sie nicht (`isPlaceLink` in `ops.ts`). Steht etwas in mehreren Listen, bekommt es mehrere Kategorien. Googles Nummer (`cid`) steht im Link an der Organisation, daran erkennt ein zweiter Import, was schon da ist, und ergänzt nur. Geschrieben wird in Schritten von 200, weil der Server jedes Update in einer Zeile (höchstens 2 MB) speichert; darum geht der Import nur online.
 
-Im Export steht nicht, wo etwas ist. Aus der Nummer lässt sich eine Stelle lesen, die oft auf 200 m stimmt, manchmal aber Kilometer daneben liegt (`src/model/placeLinks.ts`); sie wird mit `rough` am `geo` des Orts gespeichert, auf der Karte blass und gestrichelt gezeichnet und am Ort als „Standort ungefähr“ gezeigt („Stimmt so“ oder Verschieben hebt das auf). Danach sucht das Gerät, von dem importiert wurde, alles bei OpenStreetMap (`src/model/placeQueue.ts`, eine Anfrage pro Sekunde, solange die App offen ist). Übernommen wird nur ein Treffer mit demselben Namen in der Nähe (`src/model/placeFind.ts`); dann bekommt auch die Organisation die Adresse, und was im selben Haus ist, teilt sich einen Ort (`settlePlace`). Für Adressen an einem Ort mit eigenem Punkt werden keine Karten geladen.
+Im Export steht nicht, wo etwas ist. Aus der Nummer lässt sich eine Stelle lesen, die oft auf 200 m stimmt, manchmal aber Kilometer daneben liegt (`src/model/placeLinks.ts`); sie wird mit `rough` am `geo` des Orts gespeichert, auf der Karte blass und gestrichelt gezeichnet und am Ort als „Standort ungefähr“ gezeigt („Stimmt so“ oder Verschieben hebt das auf). Danach sucht das Gerät, von dem importiert wurde, alles bei OpenStreetMap (`src/model/placeQueue.ts`, eine Anfrage pro Sekunde, solange die App offen ist). Übernommen wird nur ein Treffer mit demselben Namen in der Nähe (`src/model/placeFind.ts`); dann bekommt auch die Organisation die Adresse, und was im selben Haus ist, teilt sich einen Ort (`settlePlace`).
 
 Einzelnes kommt über einen geteilten Link aus Google Maps oder Apple Karten: in ein Feld einer Adresse eingefügt oder unter Einstellungen → Importieren → Ort (`src/components/PlaceAdd.tsx`; dort gehen auch Koordinaten, eine Stelle auf der Karte oder ein leerer Ort). In diesem Menü lässt sich alles anlegen, was mit nichts verbunden ist: Person, Organisation, Termin, Ort. Hat der Link einen Namen, wird daraus eine Organisation, und die Adresse einer Person oder eines Termins wird mit ihr verbunden; an einer Organisation füllt er deren eigene Adresse. Kurzen Links folgt der Worker (`worker/placeLink.ts`, nur Google und Apple). Apple nennt Name, Adresse und genaue Stelle, Google nur Name und Adresse, die Stelle kommt dann von OpenStreetMap. Links auf ganze Listen gehen nicht.
 
@@ -131,6 +131,8 @@ Mehrere Karten: jede Karte ist Ja, Nein oder offen (Start), importiert werden nu
 
 ## Statistik
 
+Ganz oben der Speicherplatz (`src/components/StorageCards.tsx`, `src/model/storage.ts`): Datenbank (1 GB je Durable Object im kostenlosen Tarif), Fotos in R2 (10 GB sind kostenlos) und was auf diesem Gerät Platz braucht, immer in der Reihenfolge Kontakte, Fotos, Karte, App.
+
 Dritte Ansicht neben Graph und Karte (`src/components/Dashboard.tsx`, Zahlen aus `src/model/stats.ts` und `src/model/dashboard.ts`): Personen, Organisationen, Verbindungen, Durchschnittsalter; Geburtsjahre, Geburtstage nach Monat und Wochentag (dieses Jahr oder bei Geburt), nächste Geburtstage, beliebteste Vornamen je Generation (Pew Research Center, Alpha/Beta nach McCrindle); Städte und Länder, in denen jemand gewohnt hat (ohne Arbeitsadressen); Verbindungen, Grade der Trennung, was wir wissen, wer beigetragen hat. Oben lässt sich auswählen, worum es geht: alle Personen oder nur die mit einer Person oder Organisation verbundenen (Suche, du zuerst), und welche Arten von Verbindung zählen (eine oder mehrere, `scopeOf` in `stats.ts`). Generationen stehen von neu nach alt. Ein Klick auf eine Säule zeigt die Personen dahinter, jeder Name öffnet die Person in der Seitenleiste, jede Stadt und jedes Land alle, die dort gewohnt haben.
 
 ## Stammbäume
@@ -153,24 +155,47 @@ Unter „Ansicht“: vergangene Paare (Ex, geschieden; gestrichelt) und Dates (P
 
 Eine neue Verbindung zwischen zwei Personen hat erst keine Art (`unset`, „Art der Verbindung wählen…“) und zählt so lange nirgends. Bei Paaren, auch vergangenen, stehen auf der Verbindung die gemeinsamen Kinder; ein dort hinzugefügtes Kind bekommt beide als Eltern (`src/components/CoupleChildren.tsx`).
 
+## Aufrufe und Änderungen
+
+Ganz unten auf jeder Seite (Person, Organisation, Ort, Termin, Verbindung, Foto) steht, wie oft sie geöffnet und geändert wurde; ein Klick zeigt, von wem (`src/components/Usage.tsx`, `src/model/usage.ts`). Ein Aufruf zählt nach einer Sekunde. Aufrufe liegen in einer eigenen Tabelle auf dem Server (`worker/usage.ts`), offline gezählte kommen später dazu, jede Lieferung nur einmal. Änderungen stehen schon im Dokument (Verlauf jeder Angabe), nur die an Fotos zählt der Server. „Relevant für dich“ (Liste, Alben) sortiert nach eigenen Aufrufen plus eigenen Änderungen.
+
 ## Sheet und App-Zustand
 
-Was rechts (Computer) bzw. im Sheet (Handy) offen ist, liegt über Graph, Karte, Statistik oder Liste; die bleiben darunter, wie sie sind. Auf dem Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) mit drei Höhen (nur Kopf, halb, ganz), Ecken konzentrisch zu den runden Kopf-Knöpfen; „Neue Person“ sitzt über dem eingeklappten Sheet; durch Ziehen verschwindet es nie, nur mit dem X. Der Kopf (`src/components/SheetNav.tsx`): links Zurück (Tippen: ein Schritt zurück, lange drücken oder Rechtsklick: Liste aller Schritte), Mitte der Titel, rechts Schließen. Jeder Klick auf eine Person (Liste, Graph, Karte) ist ein neuer Schritt; Schließen vergisst den Weg. Ein Tipp auf die kleine Karte eines Orts schiebt das Sheet nach unten und fährt die große Karte dorthin.
+Was rechts (Computer) bzw. im Sheet (Handy) offen ist, liegt über Graph, Karte, Statistik oder Liste; die bleiben darunter, wie sie sind. Auf dem Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) mit drei Höhen (nur Kopf, halb, ganz), Ecken konzentrisch zu den runden Kopf-Knöpfen; „Neue Person“ sitzt über dem eingeklappten Sheet; durch Ziehen verschwindet es nie, nur mit dem X. Der Kopf (`src/components/SheetNav.tsx`): links Schließen oder, wenn es einen Schritt zurück gibt, Zurück (lange drücken oder Rechtsklick: Liste aller Schritte, unten „Schließen“), Mitte der Titel, rechts „Bearbeiten“: Personen und Organisationen sieht man erst an (`src/hooks/useEditing.ts`), neue sind gleich zum Bearbeiten offen. Jeder Klick auf eine Person (Liste, Graph, Karte) ist ein neuer Schritt; Schließen vergisst den Weg. Ein Tipp auf die kleine Karte eines Orts schiebt das Sheet nach unten und fährt die große Karte dorthin.
 
 Ausgewählte Personen (Auswahl) haben überall einen blauen Kreis um ihr Bild (`ThingAvatar`), in der Statistik um den Namen, nur nicht dort, wo die Ausgewählten selbst aufgelistet sind. Rechtsklick oder langes Drücken öffnet überall das Menü der Person (`PersonMenus`, alles mit `data-person-menu`), auch zum Aus- und Abwählen. Mit der Maus endet die Auswahl beim nächsten einfachen Klick auf jemanden oder ins Leere, mit dem Finger erst, wenn man sie aufhebt.
 
 Wo man in der App ist (Ansicht, Weg des Sheets, Auswahl, Filter, Kamera von Karte, Graph, Stammbaum und Organigramm, gewählte Familie und Organisation, Scrollposition von Statistik und Liste), steht in einem eigenen Store (Zustand, `src/state/ui.ts`), nur auf dem Gerät (localStorage `ui`), getrennt vom Adressbuch und nicht synchronisiert. Nach Neuladen oder Update ist alles wieder da.
 
-## Karte (Globus, offline)
+## Karte
 
-Graph oder Karte: am Computer das Auswahlmenü oben links neben der Seitenleiste, auf dem Handy das •••-Menü oben rechts (Liste, Graph, Karte). Die Karte (MapLibre, `src/components/WorldMap.tsx`) zeichnet nur Daten auf dem Gerät, keine Kacheln:
-- Kontinente und große Seen: Natural Earth 1:50m, vereinfacht, in der App (`src/model/world.json`, ~200 KB)
-- je Ort einer Adresse (Land, Ort, Straße, Haus; Stadtteil/Region auf Wunsch) ein kleiner Eintrag mit Umriss und etwas Umgebung
-  (`src/model/geoData.ts`): von OpenStreetMap über den Worker (`/api/geo/place` = Nominatim, `/api/geo/overpass`), im Browser vereinfacht (`geoFetch.ts`)
-- Einträge sind ein Cache, nicht im Dokument (keine Historie): Tabelle `geo` im Durable Object, jedes Gerät lädt alles in IndexedDB (`geoCache.ts`)
-- gemessen: Haus ~1 KB, Straße ~3 KB, Bonn mit Umgebung ~8 KB, Berlin ~57 KB, Tokyo ~127 KB, Land 4–24 KB
-- Personen (rund) und Organisationen (eckig, mit Logo) stehen an jeder ihrer Adressen; bei Organisationen heißen sie „Standorte“ (dasselbe Feld `adr`, eigene Label-Vorschläge wie Headquarter oder Geschäftsstelle in `src/model/fields.ts`). Der Schalter „Organisationen anzeigen“ gilt nur für den Graph
-- neue Adressen werden automatisch geladen; Einstellungen → Importieren → „Karten für alle Adressen…“; einzelne Orte in der Orts-Seitenleiste (nur der Ort / mit Umgebung)
+Mit Netz eine richtige Karte: Vektorkacheln von OpenFreeMap (OpenStreetMap, ohne Schlüssel) in eigenen Farben (Vorbild: die Karte im Adventskalender), hell und dunkel, mit Hügeln (Höhen von Mapterhorn, `src/model/hills.ts`) und 3D-Gebäuden (Knopf „3D“ kippt sie); Satellit als Schalter (MapTiler, nur online). Weit herausgezoomt ein Globus aus Daten in der App (`src/model/world.json`, Natural Earth 1:50m), der auch ganz ohne Netz da ist. Aussehen: `src/components/mapStyle.ts`, gemeinsamer Einstieg für alle Karten: `src/components/mapEngine.ts`.
+
+Kacheln bleiben auf dem Gerät (`src/model/tiles.ts`, IndexedDB `map-tiles`), verkleinert auf das, was gezeichnet wird (`tileSlim.ts`, etwa 40 % des Originals), Höhen ebenso:
+- höchstens 150 MB. Alle Zoomstufen (4 bis 14) um einen Ort sind zusammen etwa 1,2 MB, nahe Orte teilen sich das meiste
+- was bleibt, entscheidet eine Zahl je Kachel: wie viele Personen, Organisationen, Orte und Fotos darin sind und wie oft sie angesehen wurde (halbiert sich alle 45 Tage). Ist das Budget voll, geht die unwichtigste
+- was gebraucht wird, holt das Gerät im Hintergrund vorab, höchstens 40 MB am Tag
+- fehlt offline eine Kachel, wird die nächstgröbere vergrößert gezeichnet
+
+Umrisse und Stellen von Adressen (Land, Ort, Straße, Haus) kommen von OpenStreetMap über den Worker (`/api/geo/place` = Nominatim, `/api/geo/overpass`), vereinfacht in `geoFetch.ts`. Sie sind ein Cache, nicht im Dokument: Tabelle `geo` im Durable Object, jedes Gerät lädt alles in IndexedDB (`geoCache.ts`). Neue Adressen werden automatisch gesucht; alle auf einmal: Einstellungen → Importieren → „Adressen auf die Karte setzen“.
+
+Personen (rund) und Organisationen (eckig, mit Logo) stehen an jeder ihrer Adressen; bei Organisationen heißen sie „Standorte“ (dasselbe Feld `adr`, eigene Label-Vorschläge wie Headquarter oder Geschäftsstelle in `src/model/fields.ts`). Fotos stehen als kleine Abzüge dort, wo sie aufgenommen wurden. Was sich überlappt, egal was, wird eine Gruppe: die drei mit den meisten Verbindungen und Aufrufen und die Anzahl (`mapThings.ts`, supercluster). Ein Klick fährt heran, bis sie sich trennt; was an derselben Stelle ist, kommt als Liste (`MapGroup.tsx`). Was zu sehen ist (Personen, Organisationen je Kategorie, Orte, Fotos, Satellit), wählt man im Filter (`MapOptions.tsx`).
+
+## Fotos und Dateien
+
+Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilbild ist nur ein Ausschnitt aus einem Bild darin (`profilePhoto.ts`). Bilder aus der Zeit davor zieht der Server beim ersten Start um und verknüpft sie mit ihren Personen.
+
+- Dateien liegen im R2-Bucket `contacts-media` (EU), die ID ist der Dateiname; Name, Angaben und Verbindungen in eigenen Tabellen im Durable Object (`worker/media.ts`), nicht im Yjs-Dokument
+- zuerst geht das Original hoch (ab 16 MB in Teilen, wird fortgesetzt), dann macht der Server Vorschaubilder mit 64, 400 und 1600 px (WebP, Cloudflare Images). Was er nicht lesen kann (RAW, über 20 MB), macht der Browser
+- Geräte laden nur Vorschaubilder; das Original erst beim Hineinzoomen oder Laden. Hinzufügen und Ändern gehen offline, gesendet wird später (`mediaStore.ts`)
+- dieselbe Datei gibt es nur einmal (Prüfsumme). Gelöschtes bleibt 30 Tage im Papierkorb. Jeden Tag eine Kopie aller Angaben nach `backup/media/`
+- Verbindungen zu Personen, Organisationen und Orten mit oder ohne Stelle im Bild (Kreis bei Personen, sonst Rechteck, in Prozent). Gesichter findet MediaPipe auf dem Gerät und schlägt nur die Stelle vor (`src/model/faces.ts`)
+- Ansicht in `src/components/photo/`: Raster (gefüllt oder ganze Bilder), Alben als Einstieg („Alle“, „Ohne Zuordnung“, „Unbenannt“, dann Personen und Organisationen), einzelnes Bild mit Angaben
+- „Unbenannt“: Stellen, an denen jemand oder etwas ist, aber noch nicht wer oder was (`src/model/unnamed.ts`): von Hand markiert (Verbindung mit leerem `thing`) oder ein gefundenes Gesicht. Mit einem Namen verschwinden sie dort
+
+## Suche und Filter
+
+Ein Suchfeld und ein Filter für alle Ansichten (`src/components/Search.tsx`, `src/model/filter.ts`); was gewählt ist, bleibt beim Wechsel der Ansicht. Am Computer hat die Liste daneben eigene, unten (`side` in `src/context.ts`). Vorschläge werden zu genauen Filtern (eine Person, ihre Familie, ihre Verbindungen, eine Art). Treffer stehen nach Art gruppiert, oben „In … suchen“. Die letzten Suchen bleiben nur auf dem Gerät.
 
 Schnell bleiben bei vielen Kontakten: Verbindungen, Namen und Listen über das ganze Adressbuch kommen aus einem Index in `ops.ts` (`docIndex`, `memoDoc`), der aus den Änderungen nachgeführt wird. Liste und Graph zeichnen gebündelt neu (`useDocVersion` mit `throttleMs`), nur die Editoren sofort.
 

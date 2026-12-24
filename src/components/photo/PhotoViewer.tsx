@@ -1,0 +1,647 @@
+import { animate } from 'motion'
+import { ArchiveRestore, ChevronLeft, CircleDashed, Download, ExternalLink, Info, Loader2, Pencil, SquareDashed, Tag, Trash2, UserRound, Building2, MapPin, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { useApp } from '@/context'
+import { useMediaSrc } from '@/hooks/useMedia'
+import { cn } from '@/lib/utils'
+import { isPicture, takenAt, type Media } from '@/model/media'
+import { downloadUrl, fileUrl, fullSrc, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
+import { resolveWho } from '@/model/ops'
+import { formatPartialDate, parseDateParts } from '@/model/period'
+import { splitWhen } from '@/model/events'
+import { KIND } from '@/model/schema'
+import { isUnnamed } from '@/model/unnamed'
+import { useSelection, useUi } from '@/state/ui'
+import { floatSurface, roundButton } from '../MainViewSwitch'
+import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
+import { bytes, clock } from './format'
+import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
+import { FileIcon, fileType } from './MediaView'
+import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
+import { usePhotos } from './Photos'
+import { TAG_KINDS, thingTitle } from './things'
+
+/*
+ * One photo, big, over whatever view it was opened from: it grows out of where it was small and
+ * goes back there. Swipe to page, pinch, double tap or Ctrl + wheel to zoom, pull down to close.
+ * Everything that follows the finger is written straight to the elements, React only knows which
+ * photo it is.
+ */
+
+const GAP = 24
+/** from one picture to the next: past the whole window, or its neighbour looks out from under the list and the panel */
+const stride = (w: number) => Math.max(w, window.innerWidth) + GAP
+const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Only while a photo is open; also follows the panel when that goes back to another photo. */
+export function PhotoViewer() {
+  const id = useUi((u) => u.openPhoto)
+  const selection = useSelection()
+  useMediaVersion()
+  const shown = selection.kind === 'photo' ? selection.id : ''
+  useEffect(() => {
+    if (shown && shown !== useUi.getState().openPhoto && mediaOf(shown)) useUi.getState().set({ openPhoto: shown })
+  }, [shown])
+  return id && mediaOf(id) ? <Viewer id={id} /> : null
+}
+
+/** Flies a picture from one place to another, over everything in `root`. */
+async function fly(root: HTMLElement, src: string, from: Origin, to: Origin) {
+  const base = root.getBoundingClientRect()
+  const el = document.createElement('div'), img = document.createElement('img')
+  el.style.cssText = 'position:absolute;z-index:5;overflow:hidden;border-style:solid;pointer-events:none;box-sizing:border-box'
+  img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block'
+  img.src = src
+  el.append(img)
+  root.append(el)
+  const key = (o: Origin) => ({ left: `${o.x - base.left}px`, top: `${o.y - base.top}px`, width: `${o.w}px`, height: `${o.h}px`, borderRadius: `${o.radius}px`, borderWidth: `${o.border ?? 0}px`, borderColor: o.color ?? from.color ?? to.color ?? 'white', transform: `rotate(${o.rotate}deg)` })
+  await el.animate([key(from), key(to)], { duration: calm() ? 1 : 420, easing: EASE, fill: 'both' }).finished.catch(() => {})
+  return el
+}
+const frames = (n: number) => new Promise<void>((done) => {
+  const step = (left: number) => (left ? requestAnimationFrame(() => step(left - 1)) : done())
+  step(n)
+})
+const rectOf = (el: HTMLElement): Origin => {
+  const r = el.getBoundingClientRect()
+  return { x: r.left, y: r.top, w: r.width, h: r.height, rotate: 0, radius: 0 }
+}
+
+type Pose = { /** paging */ off: number; x: number; y: number; s: number; /** being pulled away: 0…1 */ gone: number }
+const REST: Pose = { off: 0, x: 0, y: 0, s: 1, gone: 0 }
+
+function Viewer({ id }: { id: string }) {
+  const { doc, user, compact, selection, select, sheetSnap, setSheetSnap } = useApp()
+  const photos = usePhotos()
+  const own = useUi((u) => u.photoList)
+  const list = useMemo(() => {
+    const ids = own ?? photos.map((m) => m.id)
+    return ids.includes(id) ? ids : [id]
+  }, [own, photos, id])
+  const idx = list.indexOf(id)
+  const m = mediaOf(id)!
+  const info = selection.kind === 'photo'
+  const { edit, adding } = useMarks()
+
+  const root = useRef<HTMLDivElement>(null), ground = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [phase, setPhase] = useState<'coming' | 'here' | 'leaving'>('coming')
+  /** phone: only the picture, nothing over it */
+  const [bare, setBare] = useState(false)
+  const [zoomed, setZoomed] = useState(false)
+
+  useLayoutEffect(() => {
+    const el = stage.current!
+    const read = () => setSize((s) => (s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight }))
+    read()
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // ---- moving
+
+  const pose = useRef<Pose>({ ...REST })
+  const running = useRef<{ stop: () => void } | null>(null)
+  const frame = () => track.current?.querySelector<HTMLElement>('[data-frame][data-now]') ?? null
+  const apply = () => {
+    const { off, x, y, s, gone } = pose.current, el = frame()
+    if (track.current) track.current.style.transform = off ? `translate3d(${off}px,0,0)` : ''
+    if (el) {
+      el.style.transform = x || y || s !== 1 ? `translate3d(${x}px,${y}px,0) scale(${s})` : ''
+      el.style.setProperty('--z', String(s))
+    }
+    if (ground.current) ground.current.style.opacity = String(1 - gone * 0.85)
+  }
+  const stop = () => {
+    running.current?.stop()
+    running.current = null
+  }
+  const settle = (to: Partial<Pose>, ms = 0.36) => {
+    stop()
+    const from = { ...pose.current }, end = { ...from, ...to }
+    if ((to.s ?? from.s) !== from.s) setZoomed(end.s > 1.01)
+    running.current = animate(0, 1, {
+      duration: calm() ? 0 : ms,
+      ease: [0.22, 0.8, 0.2, 1],
+      onUpdate: (t) => {
+        for (const k of ['off', 'x', 'y', 's', 'gone'] as const) pose.current[k] = from[k] + (end[k] - from[k]) * t
+        apply()
+      },
+    })
+  }
+
+  const go = (next: string | undefined) => {
+    if (!next || next === id) return
+    clearMarks()
+    const ui = useUi.getState()
+    ui.set({ openPhoto: next })
+    if (selection.kind === 'photo') ui.replace({ kind: 'photo', id: next })
+  }
+  // the next one is in the middle now: it starts where it was on the screen and goes on to its place
+  const before = useRef(id)
+  useLayoutEffect(() => {
+    const was = list.indexOf(before.current), step = was < 0 ? 0 : idx - was
+    if (before.current === id) return
+    before.current = id
+    stop()
+    for (const el of track.current?.querySelectorAll<HTMLElement>('[data-frame]') ?? []) {
+      el.style.transform = ''
+      el.style.setProperty('--z', '1')
+    }
+    pose.current = { ...REST, off: Math.abs(step) === 1 ? pose.current.off + step * stride(size.w) : 0 }
+    setZoomed(false)
+    apply()
+    if (pose.current.off) settle({ off: 0 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
+
+  // ---- coming and going
+
+  const came = useRef(false)
+  useLayoutEffect(() => {
+    if (!size.w || came.current) return
+    came.current = true
+    const from = takeOrigin(id), el = frame(), src = el?.querySelector('img')?.src
+    if (!from || !el || !src) return setPhase('here')
+    const tile = tileOf(id)
+    el.style.visibility = 'hidden'
+    if (tile) tile.style.visibility = 'hidden'
+    void fly(root.current!, src, from, rectOf(el)).then((flying) => {
+      el.style.visibility = ''
+      if (tile) tile.style.visibility = ''
+      requestAnimationFrame(() => flying.remove())
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setPhase('here')
+  }, [size.w])
+
+  const leaving = useRef(false)
+  const close = async () => {
+    if (leaving.current) return
+    leaving.current = true
+    clearMarks()
+    stop()
+    const el = frame(), img = el?.querySelector('img'), at = el && rectOf(el), src = img?.src
+    setPhase('leaving')
+    const ui = useUi.getState()
+    // its panel goes with it: back to what was open before
+    ui.set({ history: ui.history.filter((s) => s.kind !== 'photo'), dir: -1 })
+    if (at && src) {
+      // stays where it is while the view underneath gets ready
+      const still = document.createElement('img'), base = root.current!.getBoundingClientRect()
+      still.src = src
+      still.style.cssText = `position:absolute;z-index:5;object-fit:cover;left:${at.x - base.left}px;top:${at.y - base.top}px;width:${at.w}px;height:${at.h}px`
+      root.current!.append(still)
+      track.current!.style.visibility = 'hidden'
+      revealPhoto(id)
+      await frames(3)
+      const to = originOf(id), tile = tileOf(id)
+      if (to) {
+        if (tile) tile.style.visibility = 'hidden'
+        const flying = fly(root.current!, src, at, to)
+        still.remove()
+        await flying
+        if (tile) tile.style.visibility = ''
+      } else await still.animate([{}, { opacity: 0, transform: 'scale(0.92)' }], { duration: calm() ? 1 : 220, easing: 'ease-out', fill: 'both' }).finished
+    } else await new Promise((r) => setTimeout(r, calm() ? 0 : 200))
+    leaving.current = false
+    // another one was opened meanwhile
+    if (useUi.getState().openPhoto === id) useUi.getState().set({ openPhoto: '', photoList: null })
+  }
+
+  // ---- fingers, mouse, keys
+
+  const fit = () => {
+    const el = frame()
+    return { w: el?.offsetWidth ?? 0, h: el?.offsetHeight ?? 0 }
+  }
+  const inside = (p: Pick<Pose, 'x' | 'y' | 's'>) => {
+    const { w, h } = fit(), mx = Math.max(0, (w * p.s - size.w) / 2), my = Math.max(0, (h * p.s - size.h) / 2)
+    return { s: p.s, x: Math.min(Math.max(p.x, -mx), mx), y: Math.min(Math.max(p.y, -my), my) }
+  }
+  /** as far as the original has pixels, at least 4 times */
+  const maxZoom = () => Math.max(4, ((m.w ?? 0) / (fit().w || 1)) * 1.5)
+  /** the point under the finger stays there */
+  const zoomTo = (s: number, cx: number, cy: number, from: Pick<Pose, 'x' | 'y' | 's'> = pose.current) => {
+    const r = stage.current!.getBoundingClientRect(), px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2
+    return { s, x: px - (px - from.x) * (s / from.s), y: py - (py - from.y) * (s / from.s) }
+  }
+
+  const live = useRef({ go, close, list, idx, size, m, compact })
+  useEffect(() => {
+    live.current = { go, close, list, idx, size, m, compact }
+  })
+  const lastTap = useRef({ at: 0, x: 0, y: 0 })
+  const tapTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  useEffect(() => {
+    const el = stage.current!
+    const fingers = new Map<number, { x: number; y: number }>()
+    let mode: '' | 'page' | 'pull' | 'pan' | 'pinch' = ''
+    let from = { x: 0, y: 0, pose: { ...REST }, dist: 1 }
+    let last = { x: 0, y: 0, t: 0 }, speed = { x: 0, y: 0 }
+    const begin = () => {
+      const [a, b] = [...fingers.values()]
+      from = { x: b ? (a.x + b.x) / 2 : a.x, y: b ? (a.y + b.y) / 2 : a.y, pose: { ...pose.current }, dist: b ? Math.hypot(a.x - b.x, a.y - b.y) : 1 }
+    }
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0 || (e.target as Element).closest('[data-editing],a')) return
+      stop()
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      last = { x: e.clientX, y: e.clientY, t: e.timeStamp }
+      speed = { x: 0, y: 0 }
+      mode = fingers.size === 2 ? 'pinch' : ''
+      begin()
+    }
+    const move = (e: PointerEvent) => {
+      if (!fingers.has(e.pointerId)) return
+      if (personMenuBusy()) return void fingers.clear()
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      const dt = Math.max(1, e.timeStamp - last.t)
+      speed = { x: 0.7 * speed.x + (0.3 * (e.clientX - last.x)) / dt, y: 0.7 * speed.y + (0.3 * (e.clientY - last.y)) / dt }
+      last = { x: e.clientX, y: e.clientY, t: e.timeStamp }
+      const { size, list, idx, compact } = live.current
+      if (mode === 'pinch' && fingers.size === 2) {
+        const [a, b] = [...fingers.values()]
+        const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2
+        let s = from.pose.s * (Math.hypot(a.x - b.x, a.y - b.y) / from.dist)
+        // smaller than whole: harder and harder
+        if (s < 1) s = 1 - (1 - s) * 0.4
+        const p = zoomTo(s, from.x, from.y, from.pose)
+        Object.assign(pose.current, { s: p.s, x: p.x + cx - from.x, y: p.y + cy - from.y, off: 0 })
+        return apply()
+      }
+      const dx = e.clientX - from.x, dy = e.clientY - from.y
+      if (!mode) {
+        if (Math.hypot(dx, dy) < 7) return
+        if (from.pose.s > 1.01) mode = 'pan'
+        // with the mouse only what is zoomed in is moved; pages have keys
+        else if (e.pointerType === 'mouse' && !compact) return
+        else mode = Math.abs(dx) > Math.abs(dy) ? 'page' : dy > 0 ? 'pull' : ''
+        if (!mode) return void fingers.clear()
+        try {
+          el.setPointerCapture(e.pointerId)
+        } catch {
+          /* lifted already */
+        }
+      }
+      if (mode === 'page') {
+        const end = (dx > 0 && idx === 0) || (dx < 0 && idx === list.length - 1)
+        pose.current.off = from.pose.off + (end ? dx * 0.3 : dx)
+      } else if (mode === 'pull') {
+        const gone = Math.min(1, Math.max(0, dy) / (size.h * 0.6))
+        Object.assign(pose.current, { x: dx, y: dy, s: 1 - gone * 0.4, gone })
+      } else if (mode === 'pan') Object.assign(pose.current, { x: from.pose.x + dx, y: from.pose.y + dy })
+      apply()
+    }
+    const up = (e: PointerEvent) => {
+      if (!fingers.delete(e.pointerId)) return
+      const { size, list, idx, go, close } = live.current
+      const was = mode
+      if (was === 'pinch') {
+        if (fingers.size) {
+          mode = 'pan'
+          return begin()
+        }
+        const { s } = pose.current
+        settle(s < 1.02 ? { x: 0, y: 0, s: 1 } : inside(s > maxZoom() ? zoomTo(maxZoom(), last.x, last.y) : pose.current))
+        setZoomed(s >= 1.02)
+      } else if (was === 'page') {
+        const { off } = pose.current
+        const dir = off < -size.w / 4 || speed.x < -0.4 ? 1 : off > size.w / 4 || speed.x > 0.4 ? -1 : 0
+        const next = Math.sign(off) === -dir ? list[idx + dir] : undefined
+        if (next) go(next)
+        else settle({ off: 0 })
+      } else if (was === 'pull') {
+        if (pose.current.y > size.h * 0.16 || speed.y > 0.5) void close()
+        else settle(REST)
+      } else if (was === 'pan') {
+        // glides on a little
+        settle(inside({ s: pose.current.s, x: pose.current.x + speed.x * 160, y: pose.current.y + speed.y * 160 }), 0.5)
+      }
+      mode = ''
+    }
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const { size, list, idx, go } = live.current
+      if (e.ctrlKey || e.metaKey) {
+        stop()
+        const s = Math.min(maxZoom(), Math.max(1, pose.current.s * Math.exp(-e.deltaY * 0.012)))
+        Object.assign(pose.current, inside(zoomTo(s, e.clientX, e.clientY)))
+        setZoomed(s > 1.01)
+        return apply()
+      }
+      if (pose.current.s > 1.01) {
+        stop()
+        Object.assign(pose.current, inside({ s: pose.current.s, x: pose.current.x - e.deltaX, y: pose.current.y - e.deltaY }))
+        return apply()
+      }
+      // one swipe on the trackpad, which keeps on sending for a while, is one page
+      const now = e.timeStamp
+      const goes = now - swipe.at < 160
+      swipe.at = now
+      if (goes && swipe.done) return
+      if (!goes) Object.assign(swipe, { done: false, sum: 0 })
+      swipe.sum += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : 0
+      if (Math.abs(swipe.sum) < Math.min(60, size.w / 6)) return
+      swipe.done = true
+      go(list[idx + Math.sign(swipe.sum)])
+    }
+    const swipe = { at: 0, sum: 0, done: false }
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => {
+      el.removeEventListener('pointerdown', down)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', up)
+      el.removeEventListener('wheel', wheel)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const tap = (e: React.MouseEvent) => {
+    if (personMenuBusy()) return
+    if (useMarks.getState().edit) return setMarks({ edit: '' })
+    const twice = e.timeStamp - lastTap.current.at < 320 && Math.hypot(e.clientX - lastTap.current.x, e.clientY - lastTap.current.y) < 30
+    lastTap.current = { at: twice ? 0 : e.timeStamp, x: e.clientX, y: e.clientY }
+    clearTimeout(tapTimer.current)
+    if (twice) {
+      if (!isPicture(m)) return
+      if (pose.current.s > 1.01) settle({ x: 0, y: 0, s: 1 })
+      else settle(inside(zoomTo(2.5, e.clientX, e.clientY)))
+    } else if (compact && !info) tapTimer.current = setTimeout(() => setBare((b) => !b), 260)
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const at = e.target as HTMLElement
+      if (e.defaultPrevented || at.closest?.('[role=dialog],[role=menu],[role=combobox],[data-slot=popover-content]')) return
+      const typing = at.closest?.('input,textarea,[contenteditable=true]') as HTMLElement | null
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        if (typing) typing.blur()
+        else if (useMarks.getState().edit) setMarks({ edit: '' })
+        else void live.current.close()
+      }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+      if (!step) return
+      e.preventDefault()
+      live.current.go(live.current.list[live.current.idx + step])
+    }
+    // before the app's own Escape, which closes the panel
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+
+  useEffect(() => () => clearMarks(), [])
+
+  // ---- what is around it
+
+  const toggleInfo = () => {
+    const ui = useUi.getState()
+    clearMarks()
+    if (info) return ui.set({ photoInfo: false, history: ui.history.filter((s) => s.kind !== 'photo'), dir: -1 })
+    if (!compact) ui.set({ photoInfo: true })
+    select({ kind: 'photo', id })
+    if (compact) setSheetSnap('half')
+    setBare(false)
+  }
+  // closed with its X: stays closed for the next ones
+  const wasInfo = useRef(info)
+  useEffect(() => {
+    if (wasInfo.current && !info && selection.kind === 'none' && !leaving.current) useUi.getState().set({ photoInfo: false })
+    wasInfo.current = info
+  }, [info, selection.kind])
+  const remove = () => {
+    const next = list[idx + 1] ?? list[idx - 1]
+    patchMedia(id, { by: user, deleted: !m.deletedAt })
+    if (next) go(next)
+    else void close()
+  }
+
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number; mark: string } | null>(null)
+  const release = useRef<(() => void) | null>(null)
+  useEffect(() => () => release.current?.(), [])
+  const marked = menuAt?.mark ? m.links.find((l) => l.id === menuAt.mark) : undefined
+
+  // phone with the panel half up: the picture has the room above it
+  const above = compact && info && sheetSnap !== 'peek'
+  const chrome = cn('transition-opacity duration-200', (phase !== 'here' || bare || !!edit) && 'pointer-events-none opacity-0')
+  return (
+    <div ref={root} role="group" aria-label="Foto" data-photo-viewer className={cn('absolute inset-0 overflow-hidden select-none', compact ? 'z-30' : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
+      <div className={cn('absolute inset-0 transition-opacity duration-300', phase === 'here' ? 'opacity-100' : 'opacity-0')}>
+        <div ref={ground} className={cn('absolute inset-0 transition-colors duration-300', bare ? 'bg-black' : 'bg-background')} />
+      </div>
+      <ContextMenu
+        onOpenChange={(open, d) => {
+          if (!open) {
+            release.current?.()
+            release.current = null
+            return
+          }
+          const p = pointOf(d.event as Event | undefined), el = frame()
+          if (!p || !el || !isPicture(m) || edit || m.deletedAt) return d.cancel()
+          const r = el.getBoundingClientRect()
+          const x = ((p.x - r.left) / r.width) * 100, y = ((p.y - r.top) / r.height) * 100
+          if (x < 0 || x > 100 || y < 0 || y > 100) return d.cancel()
+          setMenuAt({ x, y, mark: p.target?.closest<HTMLElement>('[data-mark]')?.dataset.mark ?? '' })
+          release.current ??= holdMenu()
+        }}
+      >
+        <ContextMenuTrigger
+          render={
+            <div
+              ref={stage}
+              className={cn('absolute touch-none', noCallout, compact ? 'inset-x-0 top-0' : 'top-[calc(var(--edge-t)+3.75rem)] right-[calc(var(--pane-r,0px)+1.5rem)] bottom-[calc(var(--edge-b)+4rem)] left-[calc(var(--pane-l,0px)+1.5rem)]')}
+              style={compact ? { bottom: above ? '50dvh' : 0 } : undefined}
+              onClick={tap}
+            />
+          }
+        >
+          <div ref={track} className="absolute inset-0">
+            {size.w > 0 &&
+              [idx - 1, idx, idx + 1].map((i) => {
+                const one = list[i] ? mediaOf(list[i]) : undefined
+                return one && <Slide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} zoomed={i === idx && zoomed} show={i === idx && phase === 'here' && info} />
+              })}
+          </div>
+        </ContextMenuTrigger>
+        <ContextMenuContent className="w-60 pointer-coarse:w-72">
+          <ContextMenuGroup>
+            {marked ? (
+              <>
+                <ContextMenuLabel className="truncate">{isUnnamed(marked) ? 'Unbenannt' : thingTitle(doc, resolveWho(doc, marked.thing))}</ContextMenuLabel>
+                {isUnnamed(marked) && (
+                  <ContextMenuItem onClick={() => setTimeout(() => nameLink(marked), 60)}>
+                    <Tag /> Benennen
+                  </ContextMenuItem>
+                )}
+                <ContextMenuItem onClick={() => editSpot(m, user, marked, isPersonLink(doc, marked))}>
+                  <Pencil /> Position ändern
+                </ContextMenuItem>
+                <ContextMenuItem onClick={() => unlinkMedia(id, user, marked.id)}>
+                  <X /> Vom Foto entfernen
+                </ContextMenuItem>
+              </>
+            ) : (
+              <>
+              {TAG_KINDS.map(({ kind, add }) => {
+                const Icon = kind === KIND.person ? UserRound : kind === KIND.org ? Building2 : MapPin
+                return (
+                  <ContextMenuItem key={kind} onClick={() => menuAt && setTimeout(() => setMarks({ adding: { kind, shape: spotAt(m, kind, menuAt.x, menuAt.y), key: Date.now() } }), 60)}>
+                    <Icon /> {add}
+                  </ContextMenuItem>
+                )
+              })}
+              <ContextMenuSeparator />
+              <ContextMenuItem onClick={() => menuAt && markUnnamed(m, user, true, menuAt.x, menuAt.y)}>
+                <CircleDashed /> Unbekannte Person
+              </ContextMenuItem>
+              <ContextMenuItem onClick={() => menuAt && markUnnamed(m, user, false, menuAt.x, menuAt.y)}>
+                <SquareDashed /> Unbekannte Sache
+              </ContextMenuItem>
+              </>
+            )}
+          </ContextMenuGroup>
+        </ContextMenuContent>
+      </ContextMenu>
+
+      <div className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', '[&>*]:pointer-events-auto', chrome, (bare || !!edit || phase !== 'here') && '[&>*]:pointer-events-none')}>
+        <button className={cn(roundButton, floatSurface, 'size-(--ctl) hover:bg-sidebar-accent')} title="Zurück (Esc)" aria-label="Zurück" onClick={() => void close()}>
+          <ChevronLeft className="size-6" />
+        </button>
+        {compact && !above && takenAt(m) && (
+          <span className={cn('flex h-(--ctl) flex-col items-center justify-center rounded-full px-4 text-center text-sm leading-tight font-medium', floatSurface)}>
+            {formatPartialDate(parseDateParts(splitWhen(takenAt(m)).date))}
+            {clock(takenAt(m)) && <span className="text-[11px] leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
+          </span>
+        )}
+        <div className={cn('flex h-(--ctl) items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
+          <a href={downloadUrl(id)} download={m.name} title="Laden" aria-label="Laden">
+            <Download />
+          </a>
+          <button title={m.deletedAt ? 'Wiederherstellen' : 'Löschen'} aria-label={m.deletedAt ? 'Wiederherstellen' : 'Löschen'} onClick={remove}>
+            {m.deletedAt ? <ArchiveRestore /> : <Trash2 />}
+          </button>
+          <button title="Angaben" aria-label="Angaben" aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={toggleInfo}>
+            <Info />
+          </button>
+        </div>
+      </div>
+
+      {list.length > 1 && !above && (
+        <div className={cn('absolute z-10 h-11', compact ? 'inset-x-0 bottom-[calc(var(--safe-b)+0.75rem)]' : 'right-(--pane-r) bottom-(--edge-b) left-(--pane-l)', chrome, (adding || !!edit) && 'pointer-events-none')}>
+          <Strip list={list} idx={idx} go={go} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** One picture in the row: as big as it fits, above it who is on it. */
+function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w: number; h: number; left: number; zoomed: boolean; show: boolean }) {
+  const picture = isPicture(m)
+  const big = useMediaSrc(m, 1600, picture), small = useMediaSrc(m, 400, picture && !big)
+  const [full, setFull] = useState('')
+  const [natural, setNatural] = useState(0)
+  useEffect(() => {
+    if (!zoomed || full || !picture) return
+    let alive = true
+    void fullSrc(m).then(async (src) => {
+      if (!src) return
+      // shown when it is ready, so nothing flickers
+      const img = new Image()
+      img.src = src
+      await img.decode().catch(() => {})
+      if (alive) setFull(src)
+    })
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoomed, full])
+  const src = full || big || small
+  const ratio = m.w && m.h ? m.w / m.h : natural || 1.5
+  // tiny ones are not blown up to the whole screen
+  const fw = Math.min(w, h * ratio, m.w ? Math.max(m.w * 1.5, 320) : Infinity)
+  return (
+    <div className="absolute inset-y-0 flex items-center justify-center" style={{ left, width: w }}>
+      {picture && (src || m.preview !== 'client') ? (
+        <div data-frame data-now={now || undefined} className="relative shrink-0 will-change-transform" style={{ width: fw, height: fw / ratio }}>
+          {src ? (
+            <img src={src} alt={m.props.title ?? ''} draggable={false} className="pointer-events-none size-full object-contain" onLoad={(e) => !m.w && setNatural(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
+          ) : (
+            <span className="flex size-full items-center justify-center bg-foreground/5">
+              <Loader2 className="size-6 animate-spin text-muted-foreground" />
+            </span>
+          )}
+          {now && src && <MarksLayer m={m} show={show} />}
+        </div>
+      ) : (
+        <div data-frame data-now={now || undefined} className="flex max-w-80 flex-col items-center gap-3 px-6 text-center">
+          <FileIcon m={m} className="size-20 text-muted-foreground" />
+          <p className="max-w-full font-medium break-words select-text">{m.name}</p>
+          <p className="text-sm text-muted-foreground">{[fileType(m), bytes(m.size)].filter(Boolean).join(' · ')}</p>
+          {m.ready && (
+            <a href={fileUrl(m.id)} target="_blank" rel="noreferrer" className={cn('mt-2 flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium', floatSurface)}>
+              <ExternalLink className="size-4" /> Öffnen
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const THUMB = 28, HIGH = 40
+
+/** The ones before and after, small; the row moves under the middle. A finger can pull it along. */
+function Strip({ list, idx, go }: { list: string[]; idx: number; go: (id: string | undefined) => void }) {
+  const pull = useRef<{ x: number; idx: number; moved: boolean } | null>(null)
+  const now = mediaOf(list[idx])
+  const wide = Math.min(72, Math.max(THUMB, HIGH * (now?.w && now.h ? now.w / now.h : 1))), extra = (wide - THUMB) / 2 + 6
+  return (
+    <div
+      className="absolute inset-0 touch-none overflow-hidden"
+      style={{ maskImage: 'linear-gradient(to right, transparent, #000 12%, #000 88%, transparent)' }}
+      onPointerDown={(e) => (pull.current = { x: e.clientX, idx, moved: false })}
+      onPointerMove={(e) => {
+        const p = pull.current
+        if (!p || !e.buttons) return
+        const by = Math.round((p.x - e.clientX) / (THUMB + 2))
+        if (Math.abs(p.x - e.clientX) > 6) p.moved = true
+        if (p.moved) go(list[Math.min(list.length - 1, Math.max(0, p.idx + by))])
+      }}
+      onPointerLeave={() => (pull.current = null)}
+    >
+      {list.slice(Math.max(0, idx - 30), idx + 31).map((id, n) => {
+        const d = Math.max(0, idx - 30) + n - idx
+        return <Thumb key={id} id={id} now={!d} width={d ? THUMB : wide} x={d * (THUMB + 2) + Math.sign(d) * extra} onClick={() => !pull.current?.moved && go(id)} />
+      })}
+    </div>
+  )
+}
+function Thumb({ id, now, width, x, onClick }: { id: string; now: boolean; width: number; x: number; onClick: () => void }) {
+  const m = mediaOf(id)
+  const src = useMediaSrc(m, 64, !!m && isPicture(m) && !now), sharp = useMediaSrc(m, 400, !!m && isPicture(m) && now)
+  if (!m) return null
+  return (
+    <button
+      tabIndex={-1}
+      aria-label={m.props.title || m.name}
+      className={cn('absolute top-0.5 left-1/2 flex items-center justify-center overflow-hidden bg-foreground/10 text-muted-foreground transition-[transform,width,border-radius] duration-250 ease-out', now ? 'rounded-md' : 'rounded-sm')}
+      style={{ width, height: HIGH, transform: `translateX(calc(-50% + ${x}px))` }}
+      onClick={onClick}
+    >
+      {(sharp ?? src) ? <img src={sharp ?? src} alt="" draggable={false} className="size-full object-cover" /> : !isPicture(m) && <FileIcon m={m} className="size-4" />}
+    </button>
+  )
+}

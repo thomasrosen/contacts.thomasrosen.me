@@ -1,5 +1,4 @@
-import { ChevronDown, ChevronRight, Download, History, Link2, Star, Trash2, TreeDeciduous, Undo2, Upload } from 'lucide-react'
-import { AnimatePresence } from 'motion/react'
+import { ChevronDown, ChevronRight, Download, History, Link2, Mail, MessageCircle, Phone, Star, Trash2, TreeDeciduous, Undo2, Upload } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -25,7 +24,6 @@ import {
   addProp,
   categoryOf,
   createThing,
-  currentPhoto,
   displayName,
   endKindOf,
   getThing,
@@ -36,7 +34,6 @@ import {
   linksOf,
   liveSocialServices,
   personSubInfo,
-  photosOf,
   propsOf,
   propValue,
   removeProp,
@@ -62,12 +59,16 @@ import { labelKey, personLabels } from '@/model/places'
 import { LinkSummary } from './LinkSummary'
 import { LanguageGroups } from './LanguageRow'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
-import { fmtTime, PropRow } from './Fields'
+import { EditThing, PropRow } from './Fields'
 import { NoteDialog, NotePreview } from './Notes'
-import { AddRow, AddRowContent, addRowClass, Group } from './Grouped'
+import { AddRow, AddRowContent, addRowClass, Group, ReadOnly, useReadOnly } from './Grouped'
+import { useEditing } from '@/hooks/useEditing'
 import { HistoryDialog } from './PersonDialogs'
 import { usePhotoUpload } from './PhotoUpload'
-import { HeroPhoto, PhotoGallery } from './PhotoGallery'
+import { PhotoStrip, useThingPhotos } from './photo/PhotoStrip'
+import { entriesOf, type Entry } from './PersonActions'
+import { profileMedia } from '@/model/profilePhoto'
+import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { EventsGroup } from './EventRow'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
@@ -81,6 +82,7 @@ import { PersonPicker } from './PersonPicker'
 import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
 import { readVCards, splitFullName, type ImportRequest } from '@/model/vcardImport'
 import { ContactImport } from './VCardImport'
+import { UsageFooter } from './Usage'
 
 type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[][]; quickAdd: string[] }
 const LAYOUTS: Record<string, Layout> = {
@@ -94,6 +96,7 @@ const CAPTIONED = (def: FieldDef) => !def.labels
 
 function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout: Layout; fields: Record<string, FieldDef>; lastAdded: string | null }) {
   const rows: ReactNode[] = []
+  const read = useReadOnly()
   // a removable row (e.g. "Zweiter Vorname") has a remove button in front: indent the others the
   // same, so all names start in one line; the caption sits tiny above the value, not beside it
   const indent = layout.nameKeys.some((key) => propsOf(thing, key).length > (layout.nameAlways.includes(key) ? 1 : 0))
@@ -101,6 +104,8 @@ function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout
     const def = fields[key]
     const props = propsOf(thing, key)
     const always = layout.nameAlways.includes(key)
+    // the name itself stands above already
+    if (read && (always || key === 'name')) continue
     if (!props.length && always) rows.push(<PropRow key={`${key}-0`} thing={thing} def={def} fixedLabel={def.label} captionAbove indent={indent} removable={false} />)
     props.forEach(([id, p], i) =>
       rows.push(
@@ -119,7 +124,7 @@ function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout
       ),
     )
   }
-  return <Group>{rows}</Group>
+  return rows.length ? <Group>{rows}</Group> : null
 }
 
 /** More places with the same label than this are one row until it is opened. */
@@ -151,6 +156,7 @@ function FoldedPlaces({ label, props, id, thing, def }: { label: string; props: 
 
 export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
   const { doc, user } = useApp()
+  const read = useReadOnly()
   let props = propsOf(thing, def.key)
   if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values
   // places newest first (ongoing, then by end and start); undated ones keep their order at the end
@@ -158,7 +164,8 @@ export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: st
     const key = (p: YProp) => periodSortKey(String(p.get('start') ?? ''), String(p.get('end') ?? ''))
     props = props.map((e, i) => ({ e, i, k: key(e[1]) })).sort((a, b) => comparePeriods(a.k, b.k) || a.i - b.i).map((x) => x.e)
   }
-  if (!props.length && !always) return null
+  if (read) props = props.filter(([, p]) => propValue(p).trim() || def.key === 'adr')
+  if (!props.length && (!always || read)) return null
   const fixed = CAPTIONED(def) ? def.label : undefined
   // places they visited or would like to go to can be hundreds: folded up, by label
   const folded = new Map<string, [string, YProp][]>()
@@ -213,6 +220,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   // who has the organisation among their addresses: was there, lived there, would like to go
   const visitors = isOrg ? byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => kindOf(e.t) === KIND.person)) : []
   const count = new Set([...others.map((o) => o.other), ...visitors.map((ms) => ms[0].id)]).size
+  if (useReadOnly() && !count && !personInTree(doc, id, useUi.getState().treeOptions)) return null
   const connect = (other: string) => (isOrg ? addToOrg(doc, user, other, id) : addDefaultLink(doc, user, id, other))
   return (
     <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${count})`}>
@@ -309,6 +317,41 @@ function ActionButton({ icon, label, onClick, active }: { icon: ReactNode; label
   )
 }
 
+const reachClass = 'group flex w-16 flex-col items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground'
+
+/** Message, call, mail: one number is used right away, several are offered with their labels. */
+function Reach({ label, icon: Icon, entries }: { label: string; icon: typeof Phone; entries: Entry[] }) {
+  const face = (
+    <>
+      <span className="flex size-10 items-center justify-center rounded-full bg-background text-primary shadow-xs ring-1 ring-black/5 transition group-hover:scale-110 group-hover:shadow-sm dark:ring-white/10">
+        <Icon className="size-4" />
+      </span>
+      {label}
+    </>
+  )
+  if (entries.length === 1)
+    return (
+      <a className={reachClass} href={entries[0].href} title={entries[0].value}>
+        {face}
+      </a>
+    )
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={reachClass}>{face}</DropdownMenuTrigger>
+      <DropdownMenuContent align="center" className="w-64">
+        {entries.map((e, i) => (
+          <DropdownMenuItem key={i} className="py-2" render={<a href={e.href} />}>
+            <span className="min-w-0 flex-1">
+              {e.label && <span className="block text-xs text-muted-foreground">{e.label}</span>}
+              <span className="block truncate">{e.value}</span>
+            </span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 /** Shown on a person just created from another one's connections: how they are connected, and the way back. */
 function OriginBanner({ id, origin }: { id: string; origin: { id: string; link: string } }) {
   const { doc, user, select } = useApp()
@@ -348,7 +391,6 @@ export function ThingEditor({ id }: { id: string }) {
   const { core } = getRoots(doc)
   const t = getThing(doc, id)
   const [lastAdded, setLastAdded] = useState<string | null>(null)
-  const [galleryOpen, setGalleryOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [orgOpen, setOrgOpen] = useState(false)
   /** the organisation a loose connection is being added to */
@@ -358,6 +400,9 @@ export function ThingEditor({ id }: { id: string }) {
   const [importReq, setImportReq] = useState<ImportRequest | null>(null)
   const [importNote, setImportNote] = useState('')
   const photoUpload = usePhotoUpload(t)
+  const editing = useEditing(id)
+  const openPhotos = useThingPhotos(id)
+  useMediaVersion()
   useEffect(() => {
     if (!importNote) return
     const timer = setTimeout(() => setImportNote(''), 6000)
@@ -371,10 +416,16 @@ export function ThingEditor({ id }: { id: string }) {
   const deleted = !!t.get('deletedAt')
   const mergedInto = t.get('mergedInto') as string | undefined
   const name = displayName(t)
-  const photos = photosOf(t)
-  const heroId = currentPhoto(t)
+  // before the old pictures have moved into the library there is nothing to open yet
+  const hero = mediaOf(profileMedia(t) ?? '')?.id
+  const reach = [
+    { label: 'Nachricht', icon: MessageCircle, entries: isOrg ? [] : entriesOf(doc, id, 'tel', 'sms') },
+    { label: 'Anrufen', icon: Phone, entries: entriesOf(doc, id, 'tel', 'tel') },
+    { label: 'E-Mail', icon: Mail, entries: entriesOf(doc, id, 'email', 'mailto') },
+  ].filter((r) => r.entries.length)
   const sub = isOrg ? orgSubInfo(doc, id, t, false) : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
+  const shownNotes = editing ? notes : notes.filter(([, n]) => propValue(n).trim())
   const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => {
     const def = fields[key]
@@ -391,44 +442,59 @@ export function ThingEditor({ id }: { id: string }) {
   }
 
   return (
+    <ReadOnly value={!editing}>
+    <EditThing value={deleted ? null : () => useUi.getState().set({ editThing: id })}>
     <div className="pb-8">
       <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
         <button
           className={cn('transition hover:scale-105 hover:brightness-95 active:scale-95', isOrg ? 'rounded-[22%]' : 'rounded-full', picked && cn(pickedRing, 'outline-offset-4'))}
           data-person-menu={id}
-          onClick={() => (photos.length ? setGalleryOpen(true) : photoUpload.pick())}
-          title={photos.length ? 'Bilder ansehen' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
+          data-media={hero}
+          onClick={(e) => (hero ? openPhotos(hero, e.currentTarget) : photoUpload.pick())}
+          title={hero ? 'Foto öffnen' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
         >
-          {heroId ? <HeroPhoto id={heroId} size={96} contain={isOrg} hidden={galleryOpen} /> : <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} mark={false} />}
+          <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} mark={false} />
         </button>
-        <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 disabled:opacity-60 dark:hover:bg-white/10" onClick={photoUpload.pick} disabled={photoUpload.busy}>
-          {photoUpload.busy ? 'Wird hochgeladen…' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
-        </button>
+        {editing && (
+          <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 disabled:opacity-60 dark:hover:bg-white/10" onClick={photoUpload.pick} disabled={photoUpload.busy}>
+            {photoUpload.busy ? 'Wird hochgeladen…' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
+          </button>
+        )}
         {photoUpload.fileInput}
         {photoUpload.error && <p className="text-xs text-destructive">{photoUpload.error}</p>}
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
         {isOrg && <OrgCategoriesRow thing={t} />}
-        <div className="mt-3 flex gap-1 sm:gap-2">
-          <ActionButton icon={<Download className="size-4" />} label="vCard" onClick={() => download(`${fileSafe(name)}.vcf`, exportVCards(doc, [id]), 'text/vcard')} />
-          {!deleted && <ActionButton icon={<Upload className="size-4" />} label="Import" onClick={() => vcfRef.current?.click()} />}
-          <ActionButton icon={<History className="size-4" />} label="Verlauf" onClick={() => setHistoryOpen(true)} />
-          {!isOrg && (
-            <ActionButton icon={<Star className={cn('size-4', core.has(id) && 'fill-current')} />} label="Kern" active={core.has(id)} onClick={() => setCore(doc, id, !core.has(id))} />
-          )}
-          {deleted ? (
-            <ActionButton icon={<Undo2 className="size-4" />} label="Zurück" onClick={() => softDeleteThing(doc, user, id, false)} />
-          ) : (
-            <ActionButton
-              icon={<Trash2 className="size-4" />}
-              label="Löschen"
-              onClick={() => {
-                softDeleteThing(doc, user, id)
-                select({ kind: 'none' })
-              }}
-            />
-          )}
-        </div>
+        <PhotoStrip id={id} className="mt-3" />
+        {(editing || deleted || reach.length > 0) && (
+          <div className="mt-3 flex gap-1 sm:gap-2">
+            {!editing && !deleted && reach.map((r) => <Reach key={r.label} {...r} />)}
+            {editing && (
+              <>
+                <ActionButton icon={<Download className="size-4" />} label="vCard" onClick={() => download(`${fileSafe(name)}.vcf`, exportVCards(doc, [id]), 'text/vcard')} />
+                {!deleted && <ActionButton icon={<Upload className="size-4" />} label="Import" onClick={() => vcfRef.current?.click()} />}
+                <ActionButton icon={<History className="size-4" />} label="Verlauf" onClick={() => setHistoryOpen(true)} />
+                {!isOrg && (
+                  <ActionButton icon={<Star className={cn('size-4', core.has(id) && 'fill-current')} />} label="Kern" active={core.has(id)} onClick={() => setCore(doc, id, !core.has(id))} />
+                )}
+              </>
+            )}
+            {deleted ? (
+              <ActionButton icon={<Undo2 className="size-4" />} label="Zurück" onClick={() => softDeleteThing(doc, user, id, false)} />
+            ) : (
+              editing && (
+                <ActionButton
+                  icon={<Trash2 className="size-4" />}
+                  label="Löschen"
+                  onClick={() => {
+                    softDeleteThing(doc, user, id)
+                    select({ kind: 'none' })
+                  }}
+                />
+              )
+            )}
+          </div>
+        )}
         {importNote && <p className="mt-2 text-xs text-muted-foreground">{importNote}</p>}
         <input
           ref={vcfRef}
@@ -477,8 +543,8 @@ export function ThingEditor({ id }: { id: string }) {
         ),
       )}
 
-      <Group title="Notizen">
-        {notes.map(([nid, n]) => (
+      {(editing || shownNotes.length > 0) && <Group title="Notizen">
+        {shownNotes.map(([nid, n]) => (
           <NotePreview key={nid} thing={t} propId={nid} prop={n} removable={notes.length > 1} placeholder={notePlaceholder} onOpen={() => setNoteOpen(nid)} />
         ))}
         {/* always visible: a click starts the first note */}
@@ -487,11 +553,11 @@ export function ThingEditor({ id }: { id: string }) {
             {notePlaceholder}
           </button>
         )}
-      </Group>
+      </Group>}
 
       {/* quick adds only for kinds not yet filled (a filled one has its plus row under its own
           group), followed by the menu for all other fields */}
-      <Group>
+      {editing && <Group>
         {quickAdd.map((key) => (
           <AddRow key={key} label={fields[key].label} onClick={() => add(key)} />
         ))}
@@ -522,26 +588,21 @@ export function ThingEditor({ id }: { id: string }) {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-      </Group>
+      </Group>}
 
       {isOrg && <OrgLinksGroup id={id} adding={addingLoose === id} onAdded={() => setAddingLoose(null)} />}
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       <ConnectionsGroup id={id} thing={t} />
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />
 
-      <p className="px-6 text-center text-xs text-muted-foreground">
-        Angelegt {fmtTime(t.get('createdAt'))} von {whoName(doc, t.get('createdBy'))}
-        <br />
-        Geändert {fmtTime(t.get('updatedAt'))} von {whoName(doc, t.get('updatedBy'))}
-      </p>
+      <UsageFooter id={id} stamps={t} />
 
       <NoteDialog thing={t} propId={noteOpen} placeholder={notePlaceholder} onClose={closeNote} />
       {importReq && <ContactImport request={importReq} contactId={id} onClose={() => setImportReq(null)} onDone={setImportNote} />}
-      <AnimatePresence>
-        {galleryOpen && photos.length > 0 && <PhotoGallery key="gallery" thing={t} name={name} photos={photos} startId={heroId ?? photos[0]?.id} contain={isOrg} onClose={() => setGalleryOpen(false)} />}
-      </AnimatePresence>
       <HistoryDialog thingId={id} open={historyOpen} onOpenChange={setHistoryOpen} />
       {!isOrg && <OrgLinkDialog personId={id} open={orgOpen} onOpenChange={setOrgOpen} />}
     </div>
+    </EditThing>
+    </ReadOnly>
   )
 }

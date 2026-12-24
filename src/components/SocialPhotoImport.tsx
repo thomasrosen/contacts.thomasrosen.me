@@ -4,10 +4,11 @@ import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
-import { addPhoto, displayName, selectPhoto, socialPhotoOf, uid } from '@/model/ops'
-import { resizePhoto, storePhoto } from '@/model/photos'
+import { mediaWith, useMediaVersion } from '@/model/mediaStore'
+import { displayName, thingIdOf } from '@/model/ops'
+import { addProfilePhoto, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
 import type { YProp, YThing } from '@/model/schema'
-import { usePhotoSrc } from '@/hooks/usePhoto'
+import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -74,28 +75,25 @@ const fetchedKey = (s: Source) => `${s.name}:${s.user}`
 /** Remembered on the entry, so a profile is only fetched once (also on other devices). */
 const markFetched = (doc: Y.Doc, prop: YProp, s: Source) => doc.transact(() => prop.set('photoFetched', fetchedKey(s)))
 
-async function savePhoto(doc: Y.Doc, user: string, thing: YThing, prop: YProp, propId: string, source: Source, blob: Blob, select: boolean) {
-  const resized = await resizePhoto(blob)
-  const id = uid()
-  await storePhoto(id, resized)
-  doc.transact(() => {
-    addPhoto(doc, user, thing, id, { select, source: { service: source.name, user: source.user, propId } })
-    prop.set('photoFetched', fetchedKey(source))
-  })
+async function savePhoto(doc: Y.Doc, user: string, thing: YThing, prop: YProp, source: Source, blob: Blob, select: boolean) {
+  const file = new File([blob], `${source.name} ${source.user}.${blob.type.split('/')[1] || 'jpg'}`, { type: blob.type })
+  await addProfilePhoto(doc, user, thingIdOf(thing)!, file, { select, source: { service: source.name, user: source.user } })
+  markFetched(doc, prop, source)
 }
 
 const inFlight = new Set<string>()
 
 /**
  * Under a social media value: the profile photo is loaded automatically once (into the photo
- * list, without replacing the current photo) and shown small; one click makes it the photo.
+ * library, without replacing the current photo) and shown small; one click makes it the photo.
  * "Bild … laden" loads it again with a preview.
  */
 export function SocialPhotoImport({ thing, propId, prop, label, value }: { thing: YThing; propId: string; prop: YProp; label: string; value: string }) {
   const { doc, user, accessKey } = useApp()
   const source = photoImportFor(label, value, accessKey)
-  const existing = source && socialPhotoOf(thing, propId, source.name, source.user)
-  const mini = usePhotoSrc(existing?.id)
+  useMediaVersion()
+  const existing = source ? mediaWith(doc, thingIdOf(thing)!).find((m) => m.props.source?.service === source.name && m.props.source.user === source.user) : undefined
+  const mini = useMediaSrc(existing, 64)
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const key = source && `${propId}|${fetchedKey(source)}`
@@ -110,7 +108,7 @@ export function SocialPhotoImport({ thing, propId, prop, label, value }: { thing
       setLoading(true)
       try {
         const blob = await fetchProfilePhoto(source)
-        if (blob) await savePhoto(doc, user, thing, prop, propId, source, blob, false)
+        if (blob) await savePhoto(doc, user, thing, prop, source, blob, false)
         else markFetched(doc, prop, source)
       } catch {
         // rate limit or offline: try again next time the contact is opened
@@ -133,12 +131,12 @@ export function SocialPhotoImport({ thing, propId, prop, label, value }: { thing
       <div className="flex max-w-full items-center gap-2 pb-1">
         {existing && mini && <img src={mini} alt="" className="size-5 shrink-0 rounded-full object-cover" title={`Bild von ${source.name}`} />}
         {existing ? (
-          existing.current ? (
+          profileMedia(thing) === existing.id ? (
             <span className="flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground">
               <Check className="size-3 shrink-0" /> Ist das Profilbild
             </span>
           ) : (
-            <button className={cn(link, 'text-primary hover:text-primary/80')} onClick={() => selectPhoto(doc, user, thing, existing.id)}>
+            <button className={cn(link, 'text-primary hover:text-primary/80')} onClick={() => void setProfilePhoto(doc, user, thingIdOf(thing)!, existing.id).catch(() => {})}>
               Als Profilbild verwenden
             </button>
           )
@@ -154,12 +152,12 @@ export function SocialPhotoImport({ thing, propId, prop, label, value }: { thing
           </button>
         )}
       </div>
-      {open && <ImportDialog thing={thing} prop={prop} propId={propId} source={source} onClose={() => setOpen(false)} />}
+      {open && <ImportDialog thing={thing} prop={prop} source={source} onClose={() => setOpen(false)} />}
     </>
   )
 }
 
-function ImportDialog({ thing, prop, propId, source, onClose }: { thing: YThing; prop: YProp; propId: string; source: Source; onClose: () => void }) {
+function ImportDialog({ thing, prop, source, onClose }: { thing: YThing; prop: YProp; source: Source; onClose: () => void }) {
   const { doc, user } = useApp()
   const [blob, setBlob] = useState<Blob | null>(null)
   const [preview, setPreview] = useState('')
@@ -192,7 +190,7 @@ function ImportDialog({ thing, prop, propId, source, onClose }: { thing: YThing;
     if (!blob) return
     setSaving(true)
     try {
-      await savePhoto(doc, user, thing, prop, propId, source, blob, true)
+      await savePhoto(doc, user, thing, prop, source, blob, true)
       onClose()
     } catch (e) {
       setError(`Bild konnte nicht gespeichert werden (${(e as Error).message})`)
@@ -206,7 +204,7 @@ function ImportDialog({ thing, prop, propId, source, onClose }: { thing: YThing;
         <DialogHeader>
           <DialogTitle>Profilbild von {source.name}</DialogTitle>
           <DialogDescription>
-            Für {displayName(thing)} ({source.user}{source.via && `, Bild vom gleichnamigen ${source.via}-Profil`}). Das bisherige Foto bleibt in der Fotoliste erhalten.
+            Für {displayName(thing)} ({source.user}{source.via && `, Bild vom gleichnamigen ${source.via}-Profil`}). Das bisherige Foto bleibt erhalten.
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center justify-center gap-6 py-2">

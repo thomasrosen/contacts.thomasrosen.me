@@ -1,6 +1,8 @@
 import type * as Y from 'yjs'
-import { getRoots, KIND, type HistoryItem, type YProp } from './schema'
-import { categoryOf, linkLabel as catLinkLabel, displayName, kindOf, liveCategories, liveLinks, liveThings, orgLinksOf, propsOf, propValue, resolveWho, val, whoName, type Link } from './ops'
+import { getRoots, KIND } from './schema'
+import { addChanges, type Counts } from './usage'
+import { EMPTY_FILTER, filterActive, filteredIds, filteredLinks, type Filter } from './filter'
+import { categoryOf, linkLabel as catLinkLabel, displayName, kindOf, liveCategories, liveThings, orgLinksOf, propsOf, propValue, val, whoName, type Link } from './ops'
 
 /** Shortest path (as node ids) in an undirected graph given by adjacency, or null. */
 export function shortestPath(adj: Map<string, Set<string>>, from: string, to: string): string[] | null {
@@ -46,35 +48,17 @@ const SEPARATION_EXACT = 1500
 const SEPARATION_SAMPLE = 300
 
 /**
- * Which people the statistics are about: everyone, or only those connected to one person or
- * organisation (focus), and only through some kinds of connection (cats, empty = every kind).
- * ids: the people; links: the connections that count (of those kinds, touching one of the people).
+ * Which people the statistics are about: everyone, or those the filter leaves.
+ * ids: the people; links: the connections that count (of the chosen kinds, touching one of them).
  */
-export type StatsScope = { focus: string | null; cats: string[] }
-export const ALL_SCOPE: StatsScope = { focus: null, cats: [] }
-
-export function scopeOf(doc: Y.Doc, scope: StatsScope) {
-  const { things } = getRoots(doc)
-  const cats = new Set(scope.cats)
-  const links = liveLinks(doc).filter((l) => !cats.size || cats.has(l.category))
-  const persons = liveThings(doc, KIND.person)
-  let ids: Set<string>
-  if (scope.focus && things.has(scope.focus)) {
-    ids = new Set()
-    for (const l of links) {
-      const other = l.from === scope.focus ? l.to : l.to === scope.focus ? l.from : null
-      if (other && kindOf(things.get(other)) === KIND.person) ids.add(other)
-    }
-  } else if (cats.size) {
-    const live = new Set(persons.map(([id]) => id))
-    ids = new Set()
-    for (const l of links) for (const id of [l.from, l.to]) if (live.has(id)) ids.add(id)
-  } else ids = new Set(persons.map(([id]) => id))
-  return { ids, links: links.filter((l) => ids.has(l.from) || ids.has(l.to)), all: !scope.focus && !cats.size }
+export function scopeOf(doc: Y.Doc, filter: Filter = EMPTY_FILTER) {
+  const things = getRoots(doc).things
+  const ids = new Set(filteredIds(doc, filter, { map: true }).filter((id) => kindOf(things.get(id)) === KIND.person))
+  return { ids, links: filteredLinks(doc, filter).filter((l) => ids.has(l.from) || ids.has(l.to)), all: !filterActive(filter) }
 }
 export type Scoped = ReturnType<typeof scopeOf>
 
-export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc, ALL_SCOPE)) {
+export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc)) {
   const { things } = getRoots(doc)
   const persons = liveThings(doc, KIND.person).filter(([id]) => scoped.ids.has(id))
   const isOrg = (id: string) => kindOf(things.get(id)) === KIND.org
@@ -159,24 +143,12 @@ export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc, ALL_SCOPE
     { label: 'Notiz', ...has((_, t) => filled(t, 'note')) },
   ]
 
-  // contributions: every creation, every saved version of a field and every deletion counts once
-  const contrib = new Map<string, number>()
-  const add = (who: unknown) => {
-    if (typeof who !== 'string' || !who || who === 'system') return
-    const id = resolveWho(doc, who) // former names and merged people count for the same person
-    contrib.set(id, (contrib.get(id) ?? 0) + 1)
-  }
+  // who added and changed how much (usage.ts)
+  const contrib: Counts = new Map()
   for (const [id, t] of things) {
     // everything when nothing is chosen; else the people and their connections
     if (!scoped.all && !scoped.ids.has(id) && !(kindOf(t) === KIND.link && (scoped.ids.has(val(t, 'from')) || scoped.ids.has(val(t, 'to'))))) continue
-    add(t.get('createdBy'))
-    if (t.get('deletedAt')) add(t.get('deletedBy'))
-    for (const [, p] of ((t.get('props') as Y.Map<YProp> | undefined)?.entries() ?? []) as Iterable<[string, YProp]>) {
-      const history = (p.get('history') as Y.Array<HistoryItem> | undefined)?.toArray() ?? []
-      for (const h of history) add(h.by)
-      add(p.get('updatedBy'))
-      if (p.get('deletedAt')) add(p.get('deletedBy'))
-    }
+    addChanges(doc, t, contrib)
   }
   const contribTotal = [...contrib.values()].reduce((a, b) => a + b, 0)
   const contributors = [...contrib.entries()]

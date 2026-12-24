@@ -2,7 +2,7 @@ import { useLayoutEffect, type RefObject } from 'react'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { MainView, Selection, View } from '@/context'
-import { EMPTY_FILTER, type Filter } from '@/model/filter'
+import { EMPTY_FILTER, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
 import type { ListKind } from '@/model/specialDays'
 import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
@@ -15,7 +15,7 @@ import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
  * synced, so a reload or an update brings back exactly the same screen.
  */
 
-export type MapCam = { center: [number, number]; zoom: number; bearing: number }
+export type MapCam = { center: [number, number]; zoom: number; bearing: number; pitch?: number }
 export type GraphCam = { x: number; y: number; k: number }
 /** where the family tree was looked at, and in which family */
 export type TreeCam = { x: number; y: number; k: number; family: string }
@@ -30,6 +30,9 @@ type Persisted = {
   listOpen: boolean
   view: View
   filter: Filter
+  /** desktop: the list next to the view has a search and filter of its own */
+  listView: View
+  listFilter: Filter
   /** the sheet's way here, oldest first; the last entry is what it shows. Empty: closed. */
   history: Selection[]
   sheetSnap: SheetSnap
@@ -55,20 +58,40 @@ type Persisted = {
   timelineHidden: string[]
   /** list of events: what is switched off */
   eventsHidden: ListKind[]
-  /** map: whether people and organisations are shown; organisations only of these categories (empty: all) */
-  mapShow: { people: boolean; orgs: boolean; categories: string[] }
+  /** map: what is shown; organisations only of these categories (empty: all) */
+  mapShow: MapShow
+  /** photos: squares filled by the picture, or the whole picture in the square */
+  photoFit: 'cover' | 'contain'
+  /** photos: all of them, the albums, or the spots without a name */
+  photoPage: 'all' | 'albums' | 'unnamed'
+  /** albums: by name, or what one has most to do with first */
+  albumSort: 'name' | 'relevant'
+  photoScroll: number
+  /** the photo that is open (over whatever view it was opened from) */
+  openPhoto: string
+  /** what is known about it stands next to it */
+  photoInfo: boolean
+  /** what was searched for last, newest first */
+  recent: Recent[]
 }
+export type MapShow = { people: boolean; orgs: boolean; categories: string[]; photos: boolean; places: boolean; satellite: boolean }
+/** Something found with the search and opened, a filter that was set, or a text. */
+export type Recent = { open: string } | { token: Token }
 
 /** only until the app is closed */
 type Session = {
-  /** what the events are searched for */
-  eventQuery: string
+  /** the photos to page through while one is open; null: those of the photos view */
+  photoList: string[] | null
+  /** phone: the search covers the screen */
+  searching: boolean
+  /** the person or organisation whose page is open for editing */
+  editThing: string
 }
 
 export type UiState = Persisted & Session & {
   /** the last move in the sheet: 1 forward, -1 back (only for its animation) */
   dir: 1 | -1
-  set: (p: Partial<Persisted & Session>) => void
+  set: (p: Partial<Persisted & Session> & { dir?: 1 | -1 }) => void
   /** opens `s` in the sheet (a step forward); `none` closes it and forgets the way */
   navigate: (s: Selection) => void
   /** shows `s` in place of what is open, without a new step */
@@ -91,6 +114,7 @@ export function selectionKey(s: Selection): string {
     case 'event':
     case 'place':
     case 'orgCategory':
+    case 'photo':
       return `${s.kind}|${s.id}`
     case 'lang':
       return `lang|${s.tag}|${s.custom ?? ''}`
@@ -126,6 +150,8 @@ const defaults: Persisted = {
   listOpen: true,
   view: 'all',
   filter: EMPTY_FILTER,
+  listView: 'all',
+  listFilter: EMPTY_FILTER,
   history: [],
   sheetSnap: 'full',
   picked: [],
@@ -143,7 +169,14 @@ const defaults: Persisted = {
   timelineRow: 24,
   timelineHidden: [],
   eventsHidden: [],
-  mapShow: { people: true, orgs: true, categories: [] },
+  mapShow: { people: true, orgs: true, categories: [], photos: true, places: true, satellite: false },
+  photoFit: 'cover',
+  photoPage: 'albums',
+  albumSort: 'name',
+  photoScroll: 0,
+  openPhoto: '',
+  photoInfo: true,
+  recent: [],
 }
 
 export const useUi = create<UiState>()(
@@ -151,12 +184,14 @@ export const useUi = create<UiState>()(
     (set, get) => ({
       ...defaults,
       ...legacy(),
-      eventQuery: '',
+      photoList: null,
+      searching: false,
+      editThing: '',
       dir: 1,
       set: (p) => set(p),
       navigate: (s) => {
         const { history, sheetSnap } = get()
-        if (s.kind === 'none') return set({ history: [], dir: -1 })
+        if (s.kind === 'none') return set({ history: [], dir: -1, editThing: '' })
         const key = selectionKey(s)
         const cur = history[history.length - 1]
         if (cur && selectionKey(cur) === key) return set({ history: [...history.slice(0, -1), s] })
@@ -186,11 +221,13 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, eventsHidden, mapShow }) => ({
+      partialize: ({ mainView, listOpen, view, filter, listView, listFilter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, eventsHidden, mapShow, photoFit, photoPage, albumSort, photoScroll, openPhoto, photoInfo, recent }) => ({
         mainView,
         listOpen,
         view,
         filter,
+        listView,
+        listFilter,
         history,
         sheetSnap,
         picked,
@@ -209,7 +246,19 @@ export const useUi = create<UiState>()(
         timelineHidden,
         eventsHidden,
         mapShow,
+        photoFit,
+        photoPage,
+        albumSort,
+        photoScroll,
+        openPhoto,
+        photoInfo,
+        recent,
       }),
+      // switches that came later are on, also for whoever saved the others before
+      merge: (saved, now) => {
+        const s = (saved ?? {}) as Partial<Persisted>
+        return { ...now, ...s, mapShow: { ...now.mapShow, ...s.mapShow }, filter: { ...now.filter, ...s.filter }, listFilter: { ...now.listFilter, sort: s.filter?.sort ?? 'name', ...s.listFilter } }
+      },
     },
   ),
 )

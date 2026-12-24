@@ -19,7 +19,8 @@ export function globeLight(map: MLMap) {
   const update = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight
     const zoom = map.getZoom()
-    const fade = Math.max(0, Math.min(1, (6 - zoom) / 2))
+    // tilted, the globe is no circle around the middle any more
+    const fade = Math.max(0, Math.min(1, (6 - zoom) / 2) - map.getPitch() / 20)
     halo.style.opacity = shade.style.opacity = String(fade)
     if (!fade || !w || !h) return
     // globe radius in px: from how far one hundredth of a degree reaches at the centre

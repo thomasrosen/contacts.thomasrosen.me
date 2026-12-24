@@ -20,10 +20,14 @@ export type Selection =
   | { kind: 'place'; id: string }
   /** every organisation that is or was of this category */
   | { kind: 'orgCategory'; id: string }
+  /** what is known about a photo or file of the library (the picture itself: `openPhoto` in state/ui.ts) */
+  | { kind: 'photo'; id: string }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'timeline'
+export type MainView = 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'timeline' | 'photos'
+
+export type Side = 'main' | 'list'
 
 export type AppCtx = {
   doc: Y.Doc
@@ -45,6 +49,8 @@ export type AppCtx = {
   setSheetSnap: (s: SheetSnap) => void
   /** plain click selects one, Cmd/Ctrl/Shift click toggles */
   clickThing: (id: string, additive: boolean) => void
+  /** whose search and filter these are: on desktop the list has its own */
+  side: Side
   view: View
   setView: (v: View) => void
   filter: Filter

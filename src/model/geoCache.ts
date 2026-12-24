@@ -69,6 +69,14 @@ export function loadGeo() {
   return loaded
 }
 
+/** How much the outlines of streets and places take on this device (about). */
+export async function geoBytes() {
+  await loadGeo()
+  let bytes = 0
+  for (const e of entries.values()) bytes += JSON.stringify(e).length
+  return bytes
+}
+
 export const geoEntry = (key: string) => entries.get(key)
 export const geoEntries = () => entries
 /** Re-renders when map data arrives. */

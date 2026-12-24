@@ -1,25 +1,24 @@
 import type { Simulation } from 'd3-force'
-import { Eye, Loader2, LocateFixed, Minus, Plus, Users } from 'lucide-react'
+import { Loader2, LocateFixed, Minus, Plus, Users } from 'lucide-react'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
 import { throttledSave, useUi } from '@/state/ui'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { personColor, textOn } from '@/model/colors'
-import { filteredIds, filteredLinks } from '@/model/filter'
+import { filterActive, filteredIds, filteredLinks } from '@/model/filter'
 import { addressTypeOf, categoryOf, isPassing, propsOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { languageSpeakers } from '@/model/languagePeople'
 import { ALL_TRAITS, categoryWeight, graphAnchors, traitAnchors, TRAITS, type TraitKey } from '@/model/graphAnchors'
 import { adjacency, shortestPath } from '@/model/stats'
-import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
-import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
+import { ChoiceRow, SwitchRow } from './calendar/setting-row'
+import { controlColumn } from './MainViewSwitch'
+import { FilterGroup, FilterOptions } from './Search'
 import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { boxOf, computeLayout, dragSimulation, fitView, radius, type IslandMemory, type LayoutGroup, type LayoutNode, type LayoutRequest, type LayoutResult } from './graphLayout'
 import { loadGeo } from '@/model/geoCache'
@@ -44,6 +43,8 @@ export type CatMode = 'hidden' | 'normal' | 'prominent'
 export type CoreLines = 'normal' | 'faint' | 'hidden'
 /** how groups are formed: by connections (with a few shared traits), or by connections and all traits */
 export type Grouping = 'links' | 'traits'
+const CORE_LINES: { value: CoreLines; label: string }[] = [{ value: 'hidden', label: 'Aus' }, { value: 'faint', label: 'Blass' }, { value: 'normal', label: 'Normal' }]
+const CAT_MODES: { value: CatMode; label: string }[] = [{ value: 'hidden', label: 'Aus' }, { value: 'normal', label: 'Normal' }, { value: 'prominent', label: 'Hervorgehoben' }]
 type GraphView = { cats: Record<string, CatMode>; coreLines?: CoreLines; groupNames?: boolean; grouping?: Grouping; traitsOff?: TraitKey[]; v?: number }
 /** Bump to reset the saved per-category modes once (v2: everything "Hervor" by default). */
 const VIEW_VERSION = 2
@@ -1160,90 +1161,32 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
             <>
               <Loader2 className="size-4 animate-spin" /> {empty ? 'Kontakte werden geladen…' : 'Layout wird berechnet…'}
             </>
-          ) : filter.categories.length || filter.coreOnly ? (
+          ) : filterActive(filter) ? (
             'Keine Treffer für den Filter.'
           ) : (
             'Noch keine Kontakte.'
           )}
         </p>
       )}
-      <div className={cn('pointer-events-none absolute top-3 left-(--edge-l) flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }} onPointerDown={(e) => e.stopPropagation()}>
-        <MainViewNav />
-        <Popover>
-          <PopoverTrigger render={<Button variant="secondary" className={floatPill} />}>
-            <Eye /> Ansicht
-          </PopoverTrigger>
-          {/* one scroll area for the whole menu, nothing scrolls inside it */}
-          <PopoverContent align="start" className="block max-h-[min(80dvh,var(--available-height))] w-[26rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain p-3">
-            <p className="mb-1 text-sm font-medium">Ansicht</p>
-            <p className="mb-3 text-xs text-muted-foreground">Gilt nur in diesem Browser.</p>
-            <label className="mb-3 flex items-center justify-between gap-2 text-sm">
-              Organisationen anzeigen
-              <Switch checked={filter.showOrgs} onCheckedChange={(v) => setFilter({ ...filter, showOrgs: v })} />
-            </label>
-            <label className="mb-3 flex items-center justify-between gap-2 text-sm">
-              Gruppennamen beim Rauszoomen
-              <Switch checked={groupNames} onCheckedChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
-            </label>
-            <div className="mb-3 flex min-w-0 items-center gap-2 text-sm">
-              <span className="min-w-0 flex-1">Linien der Kernmitglieder</span>
-              <div className="inline-flex shrink-0 rounded-md bg-muted p-0.5 text-xs">
-                {(['hidden', 'faint', 'normal'] as CoreLines[]).map((m) => (
-                  <button
-                    key={m}
-                    className={cn('rounded px-1.5 py-1 text-muted-foreground', coreLines === m && 'bg-background text-foreground shadow-xs')}
-                    onClick={() => setGv((g) => ({ ...g, coreLines: m }))}
-                  >
-                    {m === 'hidden' ? 'Aus' : m === 'faint' ? 'Blass' : 'Normal'}
-                  </button>
-                ))}
+      <FilterOptions>
+        <FilterGroup title="Graph">
+          <SwitchRow label="Organisationen" checked={filter.showOrgs} onChange={(v) => setFilter({ ...filter, showOrgs: v })} />
+          <SwitchRow label="Gruppennamen beim Rauszoomen" checked={groupNames} onChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
+          <ChoiceRow label="Linien der Kernmitglieder" value={coreLines} options={CORE_LINES} onChange={(m) => setGv((g) => ({ ...g, coreLines: m }))} />
+          <SwitchRow label="Nach Merkmalen gruppieren" checked={grouping === 'traits'} onChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />
+          {grouping === 'traits' &&
+            TRAITS.map((t) => (
+              <div key={t.key} className="pl-4">
+                <SwitchRow label={t.label} checked={!traitsOff.includes(t.key)} onChange={(v) => setGv((g) => ({ ...g, traitsOff: v ? (g.traitsOff ?? []).filter((x) => x !== t.key) : [...(g.traitsOff ?? []), t.key] }))} />
               </div>
-            </div>
-            <p className="mb-1.5 text-xs font-medium text-muted-foreground">Gruppieren</p>
-            <label className="mb-1 flex items-center justify-between gap-2 text-sm">
-              <span className="min-w-0">
-                Nach Merkmalen gruppieren
-                <span className="block text-xs text-muted-foreground">Zusätzlich zu den Verbindungen: Orte, Jahrgang, Sprachen …</span>
-              </span>
-              <Switch checked={grouping === 'traits'} onCheckedChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />
-            </label>
-            {grouping === 'traits' && (
-              <div className="mt-2 mb-1 flex flex-col gap-1.5 border-l-2 border-muted pl-3">
-                {TRAITS.map((t) => (
-                  <label key={t.key} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="min-w-0 truncate">{t.label}</span>
-                    <Switch
-                      size="sm"
-                      checked={!traitsOff.includes(t.key)}
-                      onCheckedChange={(v) => setGv((g) => ({ ...g, traitsOff: v ? (g.traitsOff ?? []).filter((x) => x !== t.key) : [...(g.traitsOff ?? []), t.key] }))}
-                    />
-                  </label>
-                ))}
-              </div>
-            )}
-            <p className="mt-3 mb-1.5 text-xs font-medium text-muted-foreground">Verbindungen</p>
-            <div className="grid min-w-0 grid-cols-1 gap-1.5">
-              {liveCategories(doc).map((c) => (
-                <div key={c.id} className="flex min-w-0 items-center gap-2 text-sm">
-                  <Dot color={modeOf(c.id) === 'prominent' ? c.color : c.muted} />
-                  <span className="min-w-0 flex-1 truncate">{c.label}</span>
-                  <div className="inline-flex shrink-0 rounded-md bg-muted p-0.5 text-xs">
-                    {(['hidden', 'normal', 'prominent'] as CatMode[]).map((m) => (
-                      <button
-                        key={m}
-                        className={cn('rounded px-1.5 py-1 text-muted-foreground', modeOf(c.id) === m && 'bg-background text-foreground shadow-xs')}
-                        onClick={() => setGv((g) => ({ ...g, cats: { ...g.cats, [c.id]: m } }))}
-                      >
-                        {m === 'hidden' ? 'Aus' : m === 'normal' ? 'Normal' : 'Hervor'}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+            ))}
+        </FilterGroup>
+        <FilterGroup title="Linien">
+          {liveCategories(doc).map((c) => (
+            <ChoiceRow key={c.id} icon={<Dot color={modeOf(c.id) === 'prominent' ? c.color : c.muted} />} label={c.label} value={modeOf(c.id)} options={CAT_MODES} onChange={(m) => setGv((g) => ({ ...g, cats: { ...g.cats, [c.id]: m } }))} />
+          ))}
+        </FilterGroup>
+      </FilterOptions>
       <div
         className={controlColumn}
         onPointerDown={(e) => e.stopPropagation()}

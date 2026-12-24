@@ -1,0 +1,65 @@
+import type * as Y from 'yjs'
+import { liveEvents, newestFirst, searchEvents, wordSearch, type EventInfo } from './events'
+import type { Token } from './filter'
+import type { Media } from './media'
+import { searchMedia } from './mediaFilter'
+import { library } from './mediaStore'
+import { collator, displayName, liveCategories, liveThings, propsOf, propValue, type CategoryInfo } from './ops'
+import { livePlaces, orgCategories, orgsByCategory, partsText, placeTitle, type PlaceInfo } from './places'
+import { KIND } from './schema'
+import { fold } from './text'
+
+/*
+ * The one search of the app: whatever is typed is looked for in everything there is, grouped by
+ * what it is. Each find can be opened, or becomes a filter for all views (filter.ts).
+ */
+
+export type Found = {
+  /** what the search can be narrowed down to */
+  filters: ({ token: Token } | { category: CategoryInfo })[]
+  people: string[]
+  orgs: string[]
+  places: PlaceInfo[]
+  events: EventInfo[]
+  photos: Media[]
+}
+
+const NAMES = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']
+
+/** 0: begins with it, 1: a word in it does, 2: somewhere in it. */
+function rank(name: string, q: string) {
+  const n = fold(name)
+  return n.startsWith(q) ? 0 : n.split(/[\s\-/(]+/).some((w) => w.startsWith(q)) ? 1 : 2
+}
+
+export function searchAll(doc: Y.Doc, query: string, max = 5): Found {
+  const q = fold(query.trim()), has = wordSearch(query)
+  const by = (kind: string) =>
+    liveThings(doc, kind)
+      .filter(([, t]) => has([displayName(t), ...propsOf(t).flatMap(([, p]) => (NAMES.includes(p.get('key') as string) ? [propValue(p)] : []))]))
+      .map(([id, t]) => ({ id, name: displayName(t), r: rank(displayName(t), q) }))
+      .sort((a, b) => a.r - b.r || collator.compare(a.name, b.name))
+      .map((x) => x.id)
+  const people = by(KIND.person), orgs = by(KIND.org)
+  const filters: Found['filters'] = []
+  if (q) {
+    for (const [id, label] of [[KIND.person, 'Personen'], [KIND.org, 'Organisationen']]) if (fold(label).startsWith(q)) filters.push({ token: { k: 'kind', id } })
+    const used = orgsByCategory(doc)
+    for (const c of orgCategories(doc)) if (used.has(c.id) && has([c.label])) filters.push({ token: { k: 'orgCategory', id: c.id } })
+    for (const c of liveCategories(doc)) if (has([c.label, c.labelPast])) filters.push({ category: c })
+    // about whoever is meant most likely
+    for (const id of people.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'family', id } }, { token: { k: 'links', id } })
+    if (!people.length) for (const id of orgs.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'links', id } })
+  }
+  return {
+    filters: filters.slice(0, 6),
+    people: people.slice(0, max),
+    orgs: orgs.slice(0, max),
+    places: livePlaces(doc)
+      .filter((p) => p.name && has([p.name, partsText(p.parts)]))
+      .sort((a, b) => rank(a.name, q) - rank(b.name, q) || collator.compare(placeTitle(a), placeTitle(b)))
+      .slice(0, max),
+    events: searchEvents(doc, liveEvents(doc), query).sort(newestFirst).slice(0, max),
+    photos: searchMedia(doc, library().live, query).slice(0, 16),
+  }
+}

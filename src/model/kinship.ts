@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { parseBirthday } from './dashboard'
 import { parseDateParts } from './period'
-import { categoryOf, displayName, getThing, kindOf, linkEnded, liveCategories, liveLinks, memoDoc, propsOf, propValue, setLinkCategory, setVal, val, type CategoryInfo, type CategoryType, type Link } from './ops'
+import { categoryOf, displayName, getThing, kindOf, linkEnded, liveCategories, liveLinks, liveThings, memoDoc, propsOf, propValue, setLinkCategory, setVal, val, type CategoryInfo, type CategoryType, type Link } from './ops'
 import { KIND } from './schema'
 
 /*
@@ -299,6 +299,12 @@ function nearRelation(f: Family, a: string, b: string): Relation | null {
     return { kind: 'inlaw', name, via: [q] }
   }
   return null
+}
+
+/** Everyone related to somebody by blood, as a couple or by one couple between them. */
+export function familyMembers(doc: Y.Doc, id: string): string[] {
+  const f = familyOf(doc)
+  return liveThings(doc, KIND.person).flatMap(([x]) => (x !== id && nearRelation(f, x, id) ? [x] : []))
 }
 
 /** How a is related to b: by blood, as a couple, by one couple between them, or further away; else somehow, like all people. */

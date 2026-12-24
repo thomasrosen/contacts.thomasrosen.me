@@ -18,19 +18,24 @@ import { OrgChart } from '@/components/OrgChart'
 import { FamilyTree } from '@/components/FamilyTree'
 import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { ListPanel } from '@/components/ListPanel'
-import { AppHeader } from '@/components/MainViewSwitch'
+import { AppHeader, TopBar } from '@/components/MainViewSwitch'
+import { SearchScreen } from '@/components/Search'
+import { Photos } from '@/components/photo/Photos'
+import { PhotoPanel } from '@/components/photo/PhotoPanel'
+import { PhotoViewer } from '@/components/photo/PhotoViewer'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
 import { useSyncStatus } from '@/components/Settings'
 import { signOutAndWipe } from '@/model/sync'
 import { PhotoDropArea } from '@/components/PhotoUpload'
 import { ScreenDrop } from '@/components/ScreenDrop'
 import { ThingEditor } from '@/components/ThingEditor'
+import { CountViews } from '@/components/Usage'
 import { WhoAmI } from '@/components/WhoAmI'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
-import { Ctx, useApp, type MainView, type Selection, type View } from '@/context'
+import { Ctx, useApp, type AppCtx, type MainView, type Selection, type View } from '@/context'
 import { BottomBar, PersonMenus } from '@/components/PersonActions'
 import { MarkPicked } from '@/components/ThingAvatar'
 import { useCompact } from '@/hooks/useCompact'
@@ -40,7 +45,9 @@ import type { Filter } from '@/model/filter'
 import { currentPhoto, getThing, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
+import { flushMedia, loadMedia, onMediaMessage, pullMedia } from '@/model/mediaStore'
 import { getRoots } from '@/model/schema'
+import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
@@ -185,6 +192,7 @@ function EditorBody({ className }: { className?: string }) {
         {selection.kind === 'event' && <EventEditor key={selection.id} id={selection.id} />}
         {selection.kind === 'place' && <PlacePage key={selection.id} id={selection.id} />}
         {selection.kind === 'orgCategory' && <OrgCategoryPage key={selection.id} id={selection.id} />}
+        {selection.kind === 'photo' && <PhotoPanel key={selection.id} id={selection.id} />}
         {selection.kind === 'adr' && <AddressPeople facet={selection.facet} parts={selection.parts} from={selection.from} />}
         {selection.kind === 'lang' && <LanguagePeople tag={selection.tag} custom={selection.custom} from={selection.from} />}
       </div>
@@ -235,8 +243,10 @@ function useSafeBottom() {
  * closes it, its X does.
  */
 function EditorSheet() {
-  const { selection, sheetSnap, setSheetSnap } = useApp()
-  const open = selection.kind !== 'none'
+  const { selection, history, sheetSnap, setSheetSnap } = useApp()
+  const photo = useUi((s) => s.openPhoto)
+  // a photo opened from somebody's page is seen whole: that page waits until the photo is closed again
+  const open = selection.kind !== 'none' && (!photo || history.some((s) => s.kind === 'photo'))
   // header: 12 + 44 + 12, and the home indicator
   const peek = Math.round(68 + useSafeBottom())
   // „Neue Person“ sits just above the pulled-down sheet
@@ -288,17 +298,27 @@ function EditorSheet() {
   )
 }
 
-/** Keeps photos in sync: upload queued ones when online, prefetch current ones for offline use. */
+/** Keeps photos in sync: upload queued ones when online, prefetch profile pictures for offline use, follow the library. */
 function PhotoSync() {
-  const { doc } = useApp()
+  const { doc, provider, accessKey } = useApp()
   const { online } = useSyncStatus()
   useEffect(() => {
     if (!online) return
     void flushPendingPhotos()
+    void loadMedia(accessKey).then(pullMedia).then(flushMedia)
+    void syncUsage(accessKey)
     void prefetchPhotos(liveThings(doc).map(([, t]) => currentPhoto(t)).filter((x): x is string => !!x))
-  }, [online, doc])
+  }, [online, doc, accessKey])
   useEffect(() => {
-    const f = () => void flushPendingPhotos()
+    void loadMedia(accessKey)
+    provider.on('custom-message', onMediaMessage)
+    return () => provider.off('custom-message', onMediaMessage)
+  }, [provider, accessKey])
+  useEffect(() => {
+    const f = () => {
+      void flushPendingPhotos()
+      void flushMedia()
+    }
     window.addEventListener('online', f)
     return () => window.removeEventListener('online', f)
   }, [])
@@ -372,6 +392,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const pickedState = useUi((u) => u.picked)
   const view = useUi((u) => u.view)
   const filter = useUi((u) => u.filter)
+  const listView = useUi((u) => u.listView)
+  const listFilter = useUi((u) => u.listFilter)
   const listOpen = useUi((u) => u.listOpen)
   const mainView = useUi((u) => u.mainView)
   const sheetSnap = useUi((u) => u.sheetSnap)
@@ -529,7 +551,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
 
   // memoised, so list, graph and editor only re-render when something they use changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const ctx = useMemo(() => ({
+  const ctx = useMemo<AppCtx>(() => ({
     doc,
     provider,
     status,
@@ -542,6 +564,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     sheetSnap,
     setSheetSnap,
     clickThing,
+    side: 'main',
     view,
     setView,
     filter,
@@ -567,6 +590,12 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       if (lastPointer === 'mouse' && useUi.getState().picked.length) setPicked([])
     },
   }), [doc, provider, status, user, accessKey, selection, history, sheetSnap, view, filter, compact, listOpen, mainView, picked])
+  // desktop: the list is searched and filtered on its own; phone: it is one view among the others
+  const listCtx = useMemo<AppCtx>(
+    () => (compact ? ctx : { ...ctx, side: 'list', view: listView, setView: (v) => setUi({ listView: v }), filter: listFilter, setFilter: (f) => setUi({ listFilter: f }) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ctx, compact, listView, listFilter],
+  )
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
   const synced = provider.synced || status.lastSyncAt > 0
@@ -593,21 +622,23 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
           {listOpen && (
             // desktop: a card like the editor on the right (margin, rounded, shadow), above the map
             <aside className={cn('absolute z-20', compact ? 'inset-0' : 'inset-y-0 left-0 w-(--list-w) py-3 pl-3')}>
-              {compact ? (
-                <ListPanel presence={presence} />
-              ) : (
-                <div className="h-full overflow-hidden rounded-2xl shadow-lg">
+              <Ctx.Provider value={listCtx}>
+                {compact ? (
                   <ListPanel presence={presence} />
-                </div>
-              )}
+                ) : (
+                  <div className="h-full overflow-hidden rounded-2xl shadow-lg">
+                    <ListPanel presence={presence} />
+                  </div>
+                )}
+              </Ctx.Provider>
             </aside>
           )}
           <main
             className="relative min-w-0 flex-1"
             style={
               {
-                // the toolbars of graph and map: below the floating header on the phone
-                '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'var(--edge-t)',
+                // what a view has on top of its own: below the header
+                '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'calc(var(--edge-t) + 3.75rem)',
                 // desktop: the list floats above the left part; graph and map buttons start next to it
                 '--pane-l': !compact && listOpen ? 'var(--list-w)' : '0px',
                 // desktop: the editor card floats above the right part; the buttons there move left of it
@@ -624,10 +655,14 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
               </div>
             )}
+            {!compact && <TopBar presence={presence} onMessage={setNote} />}
+            {!compact && note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
             {mainView === 'map' ? (
               <Suspense fallback={<MapLoading />}>
                 <WorldMap />
               </Suspense>
+            ) : mainView === 'photos' ? (
+              <Photos />
             ) : mainView === 'stats' ? (
               <Dashboard />
             ) : mainView === 'events' ? (
@@ -652,6 +687,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             )}
             <BottomBar />
             <PersonMenus />
+            <PhotoViewer />
+            <CountViews />
             {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
             {editing && !compact && (
               <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-lg duration-200 fade-in-0 slide-in-from-right-4">
@@ -660,6 +697,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             )}
           </main>
           {compact && <EditorSheet />}
+          {compact && <SearchScreen />}
           <div className="app-corners" aria-hidden />
           <ScreenDrop />
         </div>

@@ -9,6 +9,8 @@ import { geo } from './geo'
 import { placeLink } from './placeLink'
 import { appleProfile, PROFILES } from './profiles'
 import { snapchatPhoto } from './snapchat'
+import { MediaLibrary } from './media'
+import { Usage } from './usage'
 import { runMigrations } from '../src/model/migrations'
 import { currentPhoto, displayName, propsOf, propValue, softDeleteThing } from '../src/model/ops'
 import { ROOM } from '../src/model/room'
@@ -24,6 +26,10 @@ interface Env {
   ACCESS_KEY?: string
   /** Password of the CardDAV accounts (iPhone); falls back to ACCESS_KEY. */
   CARDDAV_PASSWORD?: string
+  /** Photos and files of the library, see media.ts. */
+  MEDIA: R2Bucket
+  /** Makes their previews. */
+  IMAGES: ImagesBinding
 }
 
 const MAX_PHOTO_BYTES = 300_000
@@ -103,7 +109,8 @@ type ConnState = { awarenessIds?: number[] }
  *
  * Further tables:
  * - backups: daily gzip'd snapshots, thinned out automatically (see backupsToKeep); there is no delete API
- * - photos:  contact photos (small WebP/JPEG, resized in the browser), immutable by id
+ * - photos:  profile pictures (small WebP/JPEG, cut out in the browser), immutable by id
+ * - media, media_links, media_exif, media_uploads: the library of photos and files, see media.ts
  * - geo:     map data of the places in the address book (a shared cache, not part of the document,
  *            see src/model/geoData.ts); built in the browsers, every device downloads all of it
  * - cards, events (+ versions, extras): what the iPhone gets, made from the document
@@ -119,6 +126,9 @@ export class AddressBook extends Server<Env> {
   private compactTimer: ReturnType<typeof setTimeout> | undefined
   private firstPendingAt = 0
   private awareness?: awarenessProtocol.Awareness
+  private media!: MediaLibrary
+  private usage!: Usage
+  private adopting?: Promise<void>
 
   private db() {
     return this.ctx.storage.sql
@@ -142,6 +152,18 @@ export class AddressBook extends Server<Env> {
     sql.exec(`CREATE TABLE IF NOT EXISTS geo (key TEXT PRIMARY KEY, data TEXT NOT NULL, size INTEGER NOT NULL, updated_at INTEGER NOT NULL)`)
     sql.exec(`CREATE INDEX IF NOT EXISTS geo_updated ON geo (updated_at)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS card_versions (id TEXT NOT NULL, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (id, etag))`)
+    const usage = (this.usage = new Usage(sql, (f) => this.ctx.storage.transactionSync(f)))
+    this.media = new MediaLibrary({
+      sql,
+      bucket: this.env.MEDIA,
+      images: this.env.IMAGES,
+      transaction: (f) => this.ctx.storage.transactionSync(f),
+      changed: (id, by) => usage.add(id, by, 0, 1),
+      // the prefix is how the provider in the browser knows messages that are not Yjs
+      broadcast: (data) => {
+        for (const c of this.getConnections()) this.sendText(c, `__YPS:${JSON.stringify(data)}`)
+      },
+    })
     this.convertOldStorage()
 
     const saved = this.getMeta('sv')
@@ -331,6 +353,14 @@ export class AddressBook extends Server<Env> {
     }
   }
 
+  private sendText(conn: Connection, text: string) {
+    try {
+      conn.send(text)
+    } catch {
+      /* closed meanwhile */
+    }
+  }
+
   private getAwareness() {
     if (!this.awareness) {
       const aw = new awarenessProtocol.Awareness(new Y.Doc())
@@ -424,7 +454,10 @@ export class AddressBook extends Server<Env> {
       this.compact()
       await this.takeBackup()
       this.pruneBackups()
+      await this.adoptPhotos()
       await this.collectPhotos()
+      this.usage.daily()
+      await this.media.daily(gzip)
       this.db().exec('DELETE FROM card_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM cards WHERE cards.id = card_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
       this.db().exec('DELETE FROM event_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM events WHERE events.id = event_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
     } finally {
@@ -467,6 +500,28 @@ export class AddressBook extends Server<Env> {
     }
     const old = this.db().exec<{ id: string }>('SELECT id FROM photos WHERE created_at < ?', Date.now() - PHOTO_GRACE_MS).toArray()
     for (const { id } of old) if (!used.has(id)) this.db().exec('DELETE FROM photos WHERE id = ?', id)
+  }
+
+  /**
+   * Moves profile pictures that are not in the library yet into it (see MediaLibrary.adopt). Asked
+   * for with every look at the library, so it goes on until all are moved; looks at the document
+   * only when it changed since. Big address books: only until they are done once.
+   */
+  private adoptPhotos(): Promise<void> {
+    return (this.adopting ??= (async () => {
+      const size = this.totalSize(), state = hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))
+      const last = this.getMeta('adopted')
+      if (!size || last === state || (last && size > SMALL_DOC)) return
+      let more = false
+      await this.withDocument(async (doc) => {
+        if (!this.media.toAdopt(doc).length) return
+        if (!last) await this.takeBackup()
+        more = await this.media.adopt(doc, (id) => this.db().exec<{ mime: string; data: ArrayBuffer }>('SELECT mime, data FROM photos WHERE id = ?', id).toArray()[0])
+      })
+      if (!more) this.setMeta('adopted', hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0]))))
+    })()
+      .catch((err) => console.error('adopt', err))
+      .finally(() => (this.adopting = undefined)))
   }
 
   // ---------------------------------------------------------------- CardDAV (contacts on the iPhone, see carddav.ts)
@@ -818,7 +873,7 @@ export class AddressBook extends Server<Env> {
       if (!PHOTO_ID.test(id)) return new Response('Bad id', { status: 400 })
       if (request.method === 'GET') {
         const row = sql.exec<{ mime: string; data: ArrayBuffer }>('SELECT mime, data FROM photos WHERE id = ?', id).toArray()[0]
-        if (!row) return new Response('Not found', { status: 404 })
+        if (!row) return (await this.media.original(id)) ?? new Response('Not found', { status: 404 })
         return new Response(row.data, { headers: { 'content-type': row.mime, 'cache-control': 'private, max-age=31536000, immutable' } })
       }
       if (request.method === 'PUT') {
@@ -829,6 +884,13 @@ export class AddressBook extends Server<Env> {
         sql.exec('INSERT OR IGNORE INTO photos (id, mime, data, size, created_at) VALUES (?, ?, ?, ?, ?)', id, mime, data, data.byteLength, Date.now())
         return new Response(null, { status: 204 })
       }
+    }
+
+    if (path === '/usage') return this.usage.request(request)
+
+    if (path === '/media' || path.startsWith('/media/')) {
+      if (path === '/media') this.ctx.waitUntil(this.adoptPhotos())
+      return this.media.request(request, path)
     }
 
     // map data (cache): everything changed since a time, or one entry to store
@@ -867,6 +929,7 @@ export class AddressBook extends Server<Env> {
         document: this.totalSize(),
         chunks: one<{ n: number }>('SELECT COUNT(*) AS n FROM chunks').n,
         photos: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM photos'),
+        media: this.media.stats(),
         backups: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM backups'),
         geo: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM geo'),
         limitBytes: 1_000_000_000,

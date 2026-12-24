@@ -1,0 +1,344 @@
+import { ArchiveRestore, Check, Download, Ellipsis, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useApp } from '@/context'
+import { cn } from '@/lib/utils'
+import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
+import { joinWhen, splitWhen } from '@/model/events'
+import type { FieldDef } from '@/model/fields'
+import { suggestion } from '@/model/faces'
+import { isPicture, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
+import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
+import { parseApprox, parseDateParts } from '@/model/period'
+import { parseGeo, placeInfo } from '@/model/places'
+import { setProfilePhoto } from '@/model/profilePhoto'
+import { KIND } from '@/model/schema'
+import { isUnnamed } from '@/model/unnamed'
+import { DateInput, TimeInput } from '../DateInput'
+import { LabelInput } from '../Fields'
+import { AddRow, fieldBox, Group, RemoveButton } from '../Grouped'
+import { PersonPicker } from '../PersonPicker'
+import { UsageFooter } from '../Usage'
+import { GeoRow, PlaceSpot } from '../PlacePage'
+import { bytes, clock, number } from './format'
+import { answerFace, editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
+import { fileType, MediaCrop } from './MediaView'
+import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
+
+/** What is known about a photo or file, next to it: everything can be changed right here. */
+export function PhotoPanel({ id }: { id: string }) {
+  const { user } = useApp()
+  useMediaVersion()
+  const m = mediaOf(id)
+  if (!m) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
+  return (
+    <div className="pb-8">
+      {m.deletedAt && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Im Papierkorb</p>}
+      <Words m={m} />
+      <OnIt m={m} />
+      <Dates m={m} />
+      <Where m={m} />
+      <CameraCard m={m} />
+      <Group>
+        <a href={downloadUrl(id)} download={m.name} className={action}>
+          <Download className="size-4" /> Laden
+        </a>
+        <button className={cn(action, !m.deletedAt && 'text-destructive')} onClick={() => patchMedia(id, { by: user, deleted: !m.deletedAt })}>
+          {m.deletedAt ? <ArchiveRestore className="size-4" /> : <Trash2 className="size-4" />}
+          {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
+        </button>
+      </Group>
+      <Everything m={m} />
+      <UsageFooter id={id} added="Hinzugefügt" stamps={{ get: (key) => m[key as 'createdAt'] }} />
+    </div>
+  )
+}
+const action = 'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50'
+
+/** Keeps what is typed here until the server's answer came round, so the cursor never jumps. */
+function useTyped(value: string, save: (v: string) => void) {
+  const [text, setText] = useState(value)
+  const [known, setKnown] = useState(value)
+  if (known !== value) {
+    setKnown(value)
+    if (value !== text) setText(value)
+  }
+  return [text, (v: string) => (setText(v), save(v))] as const
+}
+
+function Words({ m }: { m: Media }) {
+  const { user } = useApp()
+  const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
+  const [note, setNote] = useTyped(m.props.note ?? '', (note) => patchMedia(m.id, { by: user, props: { note } }))
+  const row = 'flex cursor-text items-start gap-3 px-3 py-2.5 text-sm'
+  return (
+    <Group>
+      <label className={row}>
+        <span className="w-12 shrink-0 text-muted-foreground">Titel</span>
+        <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label className={row}>
+        <span className="w-12 shrink-0 text-muted-foreground">Notiz</span>
+        <textarea rows={1} className="field-sizing-content max-h-80 min-w-0 flex-1 resize-none bg-transparent outline-none" value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
+    </Group>
+  )
+}
+
+/** Persons, organisations and places in the picture. The pointer on a name lights up its spot. */
+function OnIt({ m }: { m: Media }) {
+  const { doc, user, clickThing, select } = useApp()
+  const hot = useMarks((s) => s.hot), edit = useMarks((s) => s.edit)
+  const picture = isPicture(m)
+  const maybe = suggestion(m, (l) => isPersonLink(doc, l))
+  const rank = (id: string) => TAG_KINDS.findIndex((k) => k.kind === kindOf(getThing(doc, id)))
+  const unnamed = m.links.filter(isUnnamed)
+  const links = m.links.filter((l) => !isUnnamed(l)).map((l) => ({ l, id: resolveWho(doc, l.thing) })).sort((a, b) => rank(a.id) - rank(b.id))
+  const add = (thing: string) => linkMedia(m.id, user, { id: uid(), thing })
+  const [failed, setFailed] = useState('')
+  return (
+    <Group title={picture ? 'Auf dem Foto' : 'Gehört zu'}>
+      {links.map(({ l, id }) => {
+        const person = isPersonLink(doc, l), sub = thingSub(doc, id), asked = maybe?.link.id === l.id
+        const kind = kindOf(getThing(doc, id))
+        return (
+          <div
+            key={l.id}
+            className={cn('flex items-center gap-3 px-3 py-2 transition-colors', (hot === l.id || (asked && hot === `face:${maybe.i}`)) && 'bg-blue-500/10')}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setMarks({ hot: asked ? `face:${maybe.i}` : l.id })}
+            onPointerLeave={() => setMarks({ hot: '' })}
+          >
+            <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => (kind === KIND.place ? select({ kind: 'place', id }) : clickThing(id, false))}>
+              <ThingIcon id={id} size={32} />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{thingTitle(doc, id)}</span>
+                {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+              </span>
+            </button>
+            {asked ? (
+              <span className="flex shrink-0 items-center gap-2">
+                <button className={cn(round, 'bg-foreground/10')} title="Nicht diese Person" aria-label="Nicht diese Person" onClick={() => answerFace(m, user, l, maybe.i, false)}>
+                  <X className="size-4" />
+                </button>
+                <button className={cn(round, 'bg-blue-600 text-white')} title="Gesicht übernehmen" aria-label="Gesicht übernehmen" onClick={() => answerFace(m, user, l, maybe.i, true)}>
+                  <Check className="size-4" />
+                </button>
+              </span>
+            ) : (
+              picture && (
+                <button className={cn(round, edit === l.id ? 'bg-blue-600 text-white' : l.shape ? 'text-foreground hover:bg-muted' : 'text-muted-foreground/50 hover:bg-muted hover:text-foreground')} title={l.shape ? 'Position ändern' : 'Position markieren'} aria-label={l.shape ? 'Position ändern' : 'Position markieren'} onClick={() => (edit === l.id ? setMarks({ edit: '' }) : editSpot(m, user, l, person))}>
+                  {person ? <ScanFace className="size-4.5" /> : <Scan className="size-4.5" />}
+                </button>
+              )
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger className={cn(round, '-mr-1.5 text-muted-foreground hover:bg-muted')} aria-label="Mehr">
+                <Ellipsis className="size-4.5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {picture && kind !== KIND.place && (
+                  <DropdownMenuItem onClick={() => void setProfilePhoto(doc, user, id, m.id).catch((err: Error) => setFailed(err.message))}>
+                    <CircleUserRound /> Als Profilbild
+                  </DropdownMenuItem>
+                )}
+                {l.shape && (
+                  <DropdownMenuItem onClick={() => linkMedia(m.id, user, { id: l.id, thing: l.thing })}>
+                    <CircleOff /> Position entfernen
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem variant="destructive" onClick={() => unlinkMedia(m.id, user, l.id)}>
+                  <X /> Entfernen
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )
+      })}
+      {unnamed.map((l) => (
+        <div key={l.id} className={cn('flex items-center gap-3 px-3 py-2 transition-colors', hot === l.id && 'bg-blue-500/10')} onPointerEnter={(e) => e.pointerType === 'mouse' && setMarks({ hot: l.id })} onPointerLeave={() => setMarks({ hot: '' })}>
+          <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => nameLink(l)}>
+            <MediaCrop m={m} shape={l.shape} size={32} className={cn('size-8 shrink-0', l.shape?.t === 'circle' ? 'rounded-full' : 'rounded-[22%]')} />
+            <span className="text-sm font-medium text-muted-foreground">Unbenannt</span>
+          </button>
+          <button className={cn(round, 'text-muted-foreground hover:bg-muted')} title="Entfernen" aria-label="Entfernen" onClick={() => unlinkMedia(m.id, user, l.id)}>
+            <X className="size-4" />
+          </button>
+        </div>
+      ))}
+      {failed && <p className="px-3 py-2 text-sm text-destructive">{failed}</p>}
+      {TAG_KINDS.map(({ kind, add: label }) => (
+        <PersonPicker key={kind} label={label} kinds={[kind]} exclude={links.map((x) => x.id)} onPick={add} onCreate={(name) => add(createNamed(doc, user, kind, name))} />
+      ))}
+    </Group>
+  )
+}
+const round = 'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors'
+
+const DATE: FieldDef = { key: 'mediaDate', label: 'Datum', input: 'date', labels: [TAKEN, 'Digitalisiert', 'Abgedruckt'], ownLabelsOnly: true }
+const WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'long' })
+/** "Sonntag, 6. Dezember 2026 · 15:42" */
+function whenWords(d: MediaDate, all: OwnDate[]) {
+  const { date } = splitWhen(d.value), p = parseDateParts(date)
+  const words = dateInWords({ id: d.id, label: d.label ?? '', value: date, approx: parseApprox(d.approx ?? '', 1) }, all)
+  const day = p.y && p.m && p.d && !d.approx ? `${WEEKDAY.format(new Date(p.y, p.m - 1, p.d))}, ` : ''
+  return [words.date && day + words.date, clock(d.value), words.note].filter(Boolean).join(' · ') || 'noch kein Datum'
+}
+
+function Dates({ m }: { m: Media }) {
+  const { user } = useApp()
+  const [editing, setEditing] = useState('')
+  const dates = m.props.dates ?? []
+  const save = (next: MediaDate[]) => patchMedia(m.id, { by: user, props: { dates: next } })
+  const set = (id: string, p: Partial<MediaDate>) => save(dates.map((d) => (d.id === id ? { ...d, ...p } : d)))
+  const own: OwnDate[] = dates.map((d) => ({ id: d.id, label: d.label ?? '', value: splitWhen(d.value).date, approx: parseApprox(d.approx ?? '', 1) }))
+  const order = editing ? own : sortDates(own)
+  return (
+    <Group title="Datum">
+      {order.map(({ id }) => {
+        const d = dates.find((x) => x.id === id)!, { date, time } = splitWhen(d.value)
+        return (
+          <div key={id} className="flex items-start gap-2 px-3 py-2">
+            <RemoveButton title="Datum entfernen" onClick={() => save(dates.filter((x) => x.id !== id))} />
+            <div className={cn('min-w-0 flex-1 text-sm leading-snug', editing !== id && 'pt-1')}>
+              {editing === id ? (
+                <div className="grid gap-1.5">
+                  <LabelInput def={DATE} value={d.label ?? ''} onChange={(label) => set(id, { label })} placeholder="Was war da?" className={cn(fieldBox, 'h-8 w-full px-2 focus-within:ring-2 focus-within:ring-ring/40 [&>button]:right-1.5 [&>button]:opacity-100')} inputClassName="font-medium text-foreground placeholder:text-muted-foreground/60" />
+                  <DateInput value={date} onChange={(v) => set(id, { value: joinWhen(v, time) })} approx={d.approx ?? ''} onApprox={(approx) => set(id, { approx })} autoFocus={!d.value} />
+                  <div className="flex items-center justify-between gap-2">
+                    <TimeInput value={time} onChange={(t) => set(id, { value: joinWhen(date, t) })} />
+                    <Button size="sm" variant="secondary" onClick={() => setEditing('')}>
+                      <Check /> Fertig
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <button className="block w-full rounded-sm text-left" title="Bearbeiten" onClick={() => setEditing(id)}>
+                  <span className="block font-medium">{d.label || DATE.label}</span>
+                  <span className="block text-muted-foreground">{whenWords(d, own)}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )
+      })}
+      <AddRow
+        label="Datum hinzufügen"
+        onClick={() => {
+          const id = uid()
+          save([...dates, { id, label: dates.some((d) => d.label === TAKEN) ? '' : TAKEN, value: '' }])
+          setEditing(id)
+        }}
+      />
+    </Group>
+  )
+}
+
+/** Where it was taken; without a spot of its own that of the place it shows. */
+function Where({ m }: { m: Media }) {
+  const { doc, user } = useApp()
+  const geo = parseGeo(m.props.geo ?? '')
+  const linked = geo ? undefined : m.links.map((l) => resolveWho(doc, l.thing)).find((id) => kindOf(getThing(doc, id)) === KIND.place)
+  const info = linked ? placeInfo(doc, linked) : undefined
+  const setGeo = (geo: string) => patchMedia(m.id, { by: user, props: { geo: geo || null } })
+  if (!isPicture(m) && !geo) return null
+  return (
+    <>
+      <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Aufnahmeort</h3>
+      <PlaceSpot place={info ?? { name: '', parts: {}, geo }} emoji="" onGeo={setGeo} />
+      {geo && (
+        <Group>
+          <div className="flex items-center">
+            <div className="min-w-0 flex-1">
+              <GeoRow place={{ name: '', parts: {}, geo }} onGeo={setGeo} />
+            </div>
+            <button className={cn(round, 'mr-1.5 text-muted-foreground hover:bg-muted')} title="Aufnahmeort entfernen" aria-label="Aufnahmeort entfernen" onClick={() => setGeo('')}>
+              <X className="size-4" />
+            </button>
+          </div>
+        </Group>
+      )}
+    </>
+  )
+}
+
+/** Camera and file at a glance, like Apple's. */
+function CameraCard({ m }: { m: Media }) {
+  const c = m.props.camera ?? {}
+  const name = [c.make && !c.model?.toLowerCase().startsWith(c.make.toLowerCase()) ? c.make : '', c.model].filter(Boolean).join(' ')
+  const lens = c.lens?.replace(c.model ?? ' ', '').trim()
+  const values = [c.iso && `ISO ${c.iso}`, (c.focal35 ?? c.focal) && `${number(Math.round(c.focal35 ?? c.focal!))} mm`, c.aperture && `ƒ${number(c.aperture)}`, c.exposure && `${c.exposure.replace(/\s*s(ec)?$/, '')} s`, c.flash && 'Blitz'].filter(Boolean) as string[]
+  const size = m.w && m.h ? [`${number((m.w * m.h) / 1e6)} MP`, `${m.w} × ${m.h}`] : []
+  return (
+    <Group>
+      <div className="flex items-center gap-2 bg-muted/40 px-3 py-2">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{name || (isPicture(m) ? 'Keine Kamera' : m.name)}</span>
+        <span className="shrink-0 rounded-md bg-foreground/10 px-1.5 py-0.5 text-[11px] leading-4 font-semibold">{fileType(m)}</span>
+      </div>
+      <div className="px-3 py-2 text-sm text-muted-foreground">
+        {lens && <p className="truncate">{lens}</p>}
+        <p>{[...size, bytes(m.size)].join(' · ')}</p>
+      </div>
+      {values.length > 0 && (
+        <div className="flex divide-x text-center text-xs text-muted-foreground tabular-nums">
+          {values.map((v) => (
+            <span key={v} className="min-w-0 flex-1 px-1 py-2 whitespace-nowrap">
+              {v}
+            </span>
+          ))}
+        </div>
+      )}
+    </Group>
+  )
+}
+
+const GROUPS: Record<string, string> = { file: 'Datei', exif: 'EXIF', iptc: 'IPTC', xmp: 'XMP', icc: 'Farbprofil', jfif: 'JFIF', pngFile: 'PNG', pngText: 'PNG-Text', png: 'PNG', composite: 'Berechnet', riff: 'RIFF', gif: 'GIF', mpf: 'MPF', photoshop: 'Photoshop' }
+
+/** Really everything the file says about itself. */
+function Everything({ m }: { m: Media }) {
+  const [tags, setTags] = useState<{ id: string; list: ExifTag[] } | null>(null)
+  useEffect(() => {
+    let alive = true
+    loadExif(m.id).then(
+      (list) => alive && setTags({ id: m.id, list }),
+      () => alive && setTags({ id: m.id, list: [] }),
+    )
+    return () => {
+      alive = false
+    }
+  }, [m.id, m.ready])
+  const own: [string, string][] = [
+    ['Name', m.name],
+    ['Art', m.mime],
+    ['Größe', `${bytes(m.size)} (${m.size.toLocaleString('de')} Byte)`],
+    ...(m.w ? [['Maße', `${m.w} × ${m.h} px`] as [string, string]] : []),
+    ...(m.props.source ? [['Quelle', `${m.props.source.service}, ${m.props.source.user}`] as [string, string]] : []),
+    ['Prüfsumme', m.hash],
+    ['ID', m.id],
+  ]
+  const groups = new Map<string, [string, string][]>()
+  for (const [group, name, value] of tags?.id === m.id ? tags.list : []) {
+    const list = groups.get(group) ?? []
+    groups.set(group, list)
+    list.push([name, value])
+  }
+  return (
+    <>
+      <Tags title="Datei" rows={own} />
+      {[...groups].map(([group, rows]) => (
+        <Tags key={group} title={GROUPS[group] ?? group} rows={rows} />
+      ))}
+    </>
+  )
+}
+const Tags = ({ title, rows }: { title: string; rows: [string, string][] }) => (
+  <Group title={title}>
+    {rows.map(([name, value], i) => (
+      <div key={i} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 px-3 py-1.5 text-xs select-text">
+        <span className="break-words text-muted-foreground">{name}</span>
+        <span className="break-words">{value}</span>
+      </div>
+    ))}
+  </Group>
+)

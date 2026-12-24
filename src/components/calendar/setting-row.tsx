@@ -18,11 +18,12 @@ export function SettingRow({ label, icon, children, className }: { label: ReactN
 }
 
 /** The whole row switches something on or off. */
-export function SwitchRow({ label, icon, checked, onChange }: { label: ReactNode; icon?: ReactNode; checked: boolean; onChange: (on: boolean) => void }) {
+export function SwitchRow({ label, icon, extra, indent, checked, onChange }: { label: ReactNode; icon?: ReactNode; /** small, before the switch */ extra?: ReactNode; /** belongs to the row above */ indent?: boolean; checked: boolean; onChange: (on: boolean) => void }) {
   return (
-    <label data-slot="switch-row" className={cn(row, 'cursor-pointer')}>
+    <label data-slot="switch-row" className={cn(row, 'cursor-pointer', indent && 'pl-7')}>
       {icon && <span className="flex w-5 shrink-0 justify-center text-muted-foreground [&_svg]:size-4.5">{icon}</span>}
-      <span className="flex-1">{label}</span>
+      <span className="min-w-0 flex-1">{label}</span>
+      {extra}
       <Switch checked={checked} onCheckedChange={onChange} className="data-checked:bg-[#34C759] dark:data-checked:bg-[#30D158]" />
     </label>
   )

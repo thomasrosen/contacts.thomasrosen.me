@@ -1,0 +1,4 @@
+const fmt = (n: number, d: number) => n.toLocaleString('de-DE', { maximumFractionDigits: d })
+
+/** 1234567 → „1,2 MB“ */
+export const fmtBytes = (n: number) => (n >= 1e9 ? `${fmt(n / 1e9, 1)} GB` : n >= 1e6 ? `${fmt(n / 1e6, n < 1e7 ? 1 : 0)} MB` : `${fmt(n > 0 ? Math.max(1, n / 1e3) : 0, 0)} KB`)

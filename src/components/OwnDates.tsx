@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { DateInput } from './DateInput'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput, labelSuggestions } from './Fields'
-import { AddRowContent, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
+import { AddRowContent, addRowClass, fieldBox, Group, RemoveButton, useReadOnly } from './Grouped'
 import { Markdown } from './Markdown'
 
 /** dates that end something: an approximation stored without a sign (older data) means "earlier" there */
@@ -26,11 +26,12 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
   const focus = useFieldFocus(date.id)
   const comment = String(prop.get('comment') ?? '')
   const set = (field: 'value' | 'label' | 'approx' | 'comment', v: string) => setProp(doc, user, thing, date.id, field, v)
-  const words = dateInWords(date, all)
+  const words = dateInWords(date, all), read = useReadOnly()
+  if (read && !words.date) return null
   return (
     <div className="group flex items-start gap-2 px-3 py-2" {...focus}>
       <RemoveButton title="Datum entfernen" onClick={() => removeProp(doc, user, thing, date.id)} />
-      <div className={cn('relative min-w-0 flex-1 text-sm leading-snug', !editing && 'pt-1')}>
+      <div className={cn('relative min-w-0 flex-1 text-sm leading-snug', !editing && !read && 'pt-1')}>
         <FieldPeople field={date.id} />
         {editing ? (
           <div className="grid gap-1.5">
@@ -49,7 +50,7 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
             </div>
           </div>
         ) : (
-          <button className="block w-full rounded-sm text-left" title="Bearbeiten" onClick={() => onEdit(true)}>
+          <button className="block w-full rounded-sm text-left" title={read ? undefined : 'Bearbeiten'} disabled={read} onClick={() => onEdit(true)}>
             <span className="flex items-center gap-2">
               <span className="min-w-0 truncate font-medium">{date.label || def.label}</span>
               {words.soon && <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] leading-none font-medium text-primary">{words.soon}</span>}
@@ -70,6 +71,7 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
  */
 export function OwnDates({ thing, def, lastAdded }: { thing: YThing; def: FieldDef; lastAdded: string | null }) {
   const { doc, user } = useApp()
+  const read = useReadOnly()
   const props = new Map(propsOf(thing, def.key))
   const all: OwnDate[] = [...props].map(([id, p]) => ({ id, label: labelOf(p), value: propValue(p), approx: parseApprox(String(p.get('approx') ?? ''), ENDS.test(labelOf(p)) ? -1 : 1) }))
   const sorted = sortDates(all)
@@ -97,7 +99,7 @@ export function OwnDates({ thing, def, lastAdded }: { thing: YThing; def: FieldD
       {shown.map((d) => (
         <DateRow key={d.id} thing={thing} def={def} date={d} all={all} prop={props.get(d.id)!} editing={editing?.id === d.id} onEdit={(open) => setEdit(open ? { id: d.id, order: shown.map((x) => x.id) } : null)} />
       ))}
-      <DropdownMenu>
+      {!read && <DropdownMenu>
         <DropdownMenuTrigger className={addRowClass} aria-label="Datum hinzufügen">
           <AddRowContent label="Datum" />
         </DropdownMenuTrigger>
@@ -112,7 +114,7 @@ export function OwnDates({ thing, def, lastAdded }: { thing: YThing; def: FieldD
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => add('')}>Eigenes …</DropdownMenuItem>
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu>}
     </Group>
   )
 }

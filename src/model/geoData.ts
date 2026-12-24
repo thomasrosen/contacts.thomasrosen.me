@@ -4,18 +4,18 @@ import { DEFAULT_COUNTRY, countryName, facetLabel, norm, type AddressParts, type
  * Map data for the places in the address book (see geoCache.ts for storage, geoFetch.ts for fetching).
  *
  * Not the whole world: only what belongs to addresses that exist, a bit at a time. Every place gets
- * a key built from its address parts, and under that key one small entry with its shape and, if
- * wanted, a little of its surroundings:
+ * a key built from its address parts, and under that key one small entry with its position and shape
+ * (what is around it is in the tiles of the map, tiles.ts):
  *
  *   country  outline (≈1.5 km accuracy)
  *   region / area (Bundesland, Stadtteil, Kiez …)  outline
- *   city     outline; around: rivers, lakes, big parks and forests, main roads
- *   street   the street; around: the streets next to it
- *   house    the building; around: the two or three buildings on each side and the street in front
+ *   city     outline
+ *   street   the street
+ *   house    the building
  *
  * Coordinates are simplified to what the kind needs and stored as integers (delta-encoded), so
- * entries stay a few hundred bytes (house) up to a few hundred KB (big city with surroundings).
- * Entries are a cache: they are not part of the document and have no history.
+ * entries stay between a few hundred bytes (house) and about 10 KB (country). Older entries still
+ * carry their surroundings (`around`). Entries are a cache: they are not part of the document and have no history.
  */
 
 export const GEO_VERSION = 1
@@ -49,7 +49,7 @@ export type GeoEntry = {
   /** coordinate units per degree */
   p: number
   f: GeoFeature[]
-  /** surroundings were loaded too */
+  /** older entries: surroundings were loaded too */
   around?: boolean
   /** OpenStreetMap found nothing */
   missing?: boolean
@@ -142,22 +142,6 @@ export function targetOf(facet: AdrFacet, raw: AddressParts): GeoTarget | null {
   return { key, kind, label, facet, parts: p }
 }
 
-const SPOT = 'spot:'
-/**
- * The map around a bare position (a place without an address, or moved by hand): a square of about
- * 100 m, so moving a pin a little and places next to each other share one entry.
- */
-export function spotTarget([lng, lat]: LngLat): GeoTarget {
-  const at = `${lat.toFixed(3)},${lng.toFixed(3)}`
-  return { key: SPOT + at, kind: 'house', label: at, facet: 'streetAddress', parts: {} }
-}
-/** The middle of that square, for such a target. */
-export function spotCenter(t: GeoTarget): LngLat | null {
-  if (!t.key.startsWith(SPOT)) return null
-  const [lat, lng] = t.key.slice(SPOT.length).split(',').map(Number)
-  return [lng, lat]
-}
-
 /** Fine to coarse: where an address can be put on the map. */
 export const PLACE_FACETS: AdrFacet[] = ['streetAddress', 'street', 'neighbourhood', 'sublocality', 'cityDistrict', 'locality', 'county', 'region', 'country']
 /** What "load all" fetches for each address (the areas in between only on request). */
@@ -208,11 +192,10 @@ export function simplify(points: LngLat[], toleranceM: number, closed = false): 
   return out
 }
 
-/** Area of a ring in m² (planar approximation, fine for parks and lakes). */
-export function ringArea(ring: LngLat[]) {
+/** Area of a ring in m² (planar approximation, only to compare). */
+function ringArea(ring: LngLat[]) {
   if (ring.length < 3) return 0
-  const lat0 = ring[0][1] * (Math.PI / 180)
-  const kx = Math.cos(lat0) * 111_320, ky = 110_540
+  const kx = Math.cos(ring[0][1] * (Math.PI / 180)) * 111_320, ky = 110_540
   let s = 0
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) s += ring[j][0] * kx * (ring[i][1] * ky) - ring[i][0] * kx * (ring[j][1] * ky)
   return Math.abs(s / 2)
@@ -225,44 +208,6 @@ function inRing([x, y]: LngLat, ring: LngLat[]) {
     if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
   }
   return inside
-}
-
-/** Joins way segments of a multipolygon relation into closed rings. */
-export function joinRings(segments: LngLat[][]): LngLat[][] {
-  const same = (a: LngLat, b: LngLat) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9
-  const open = segments.filter((s) => s.length >= 2).map((s) => [...s])
-  const rings: LngLat[][] = []
-  while (open.length) {
-    let cur = open.shift()!
-    let grown = true
-    while (!same(cur[0], cur[cur.length - 1]) && grown) {
-      grown = false
-      for (let i = 0; i < open.length; i++) {
-        const s = open[i]
-        const end = cur[cur.length - 1]
-        if (same(end, s[0])) cur = cur.concat(s.slice(1))
-        else if (same(end, s[s.length - 1])) cur = cur.concat([...s].reverse().slice(1))
-        else if (same(cur[0], s[s.length - 1])) cur = s.slice(0, -1).concat(cur)
-        else if (same(cur[0], s[0])) cur = [...s].reverse().slice(0, -1).concat(cur)
-        else continue
-        open.splice(i, 1)
-        grown = true
-        break
-      }
-    }
-    if (cur.length >= 4 && same(cur[0], cur[cur.length - 1])) rings.push(cur)
-  }
-  return rings
-}
-
-/** Outer rings with the holes that lie in them: one polygon each. */
-function groupRings(outers: LngLat[][], inners: LngLat[][]): LngLat[][][] {
-  const polys = outers.map((o) => [o])
-  for (const inner of inners) {
-    const home = polys.find((p) => inRing(inner[0], p[0]))
-    if (home) home.push(inner)
-  }
-  return polys
 }
 
 const encode = (line: LngLat[], p: number) => {
@@ -295,23 +240,22 @@ export function decode(g: number[], p: number): LngLat[] {
 export type RawFeature = { c: GeoClass; s?: string; n?: string; poly?: boolean; main?: boolean; g: LngLat[][] }
 
 /** Accuracy per kind: how much is simplified (m) and the stored precision. */
-const DETAIL: Record<GeoKind, { tol: number; around: number; p: number }> = {
-  country: { tol: 1500, around: 1500, p: 1e3 },
-  region: { tol: 400, around: 400, p: 1e4 },
-  city: { tol: 40, around: 45, p: 1e4 },
-  area: { tol: 10, around: 12, p: 1e5 },
-  street: { tol: 2, around: 4, p: 1e5 },
-  house: { tol: 0.3, around: 0.5, p: 1e5 },
+const DETAIL: Record<GeoKind, { tol: number; p: number }> = {
+  country: { tol: 1500, p: 1e3 },
+  region: { tol: 400, p: 1e4 },
+  city: { tol: 40, p: 1e4 },
+  area: { tol: 10, p: 1e5 },
+  street: { tol: 2, p: 1e5 },
+  house: { tol: 0.3, p: 1e5 },
 }
 
-export function buildEntry(target: GeoTarget, raw: RawFeature[], opts: { center?: LngLat; around: boolean; osm?: string; name?: string }): GeoEntry {
+export function buildEntry(target: GeoTarget, raw: RawFeature[], opts: { center?: LngLat; osm?: string; name?: string }): GeoEntry {
   const d = DETAIL[target.kind]
   const f: GeoFeature[] = []
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity
   for (const r of raw) {
-    const tol = r.main ? d.tol : d.around
     const lines = r.g
-      .map((l) => simplify(l, tol, r.poly))
+      .map((l) => simplify(l, d.tol, r.poly))
       .map((l) => encode(l, d.p))
       .filter((l) => l.length >= (r.poly ? 8 : 4))
     if (!lines.length) continue
@@ -342,7 +286,6 @@ export function buildEntry(target: GeoTarget, raw: RawFeature[], opts: { center?
     bbox: [r6(w), r6(s), r6(e), r6(n)],
     p: d.p,
     f,
-    around: opts.around || undefined,
     osm: opts.osm,
     at: Date.now(),
   }
@@ -400,19 +343,8 @@ export type OverpassElement = {
 }
 
 const ll = (g: ({ lat: number; lon: number } | null)[] | undefined): LngLat[] => (g ?? []).filter((p): p is { lat: number; lon: number } => !!p).map((p) => [p.lon, p.lat])
-const closed = (l: LngLat[]) => l.length >= 4 && l[0][0] === l[l.length - 1][0] && l[0][1] === l[l.length - 1][1]
 
 /** Overpass answer split at its `out count;` separators. */
-export function overpassGroups(elements: OverpassElement[]): OverpassElement[][] {
-  const groups: OverpassElement[][] = [[]]
-  for (const el of elements) {
-    if (el.type === 'count') groups.push([])
-    else groups[groups.length - 1].push(el)
-  }
-  return groups
-}
-
-/** Lines of ways (each way its own line). */
 export function overpassLines(els: OverpassElement[], c: GeoClass, sub?: (el: OverpassElement) => string | undefined, main = false): RawFeature[] {
   const out: RawFeature[] = []
   for (const el of els) {
@@ -422,27 +354,6 @@ export function overpassLines(els: OverpassElement[], c: GeoClass, sub?: (el: Ov
     out.push({ c, s: sub?.(el), n: el.tags?.name, main, g: [line] })
   }
   return mergeLines(out)
-}
-
-/** Polygons of closed ways and multipolygon relations, at least `minArea` m². */
-export function overpassAreas(els: OverpassElement[], c: GeoClass, minArea = 0, main = false): RawFeature[] {
-  const out: RawFeature[] = []
-  for (const el of els) {
-    let polys: LngLat[][][] = []
-    if (el.type === 'way') {
-      const ring = ll(el.geometry)
-      if (closed(ring)) polys = [[ring]]
-    } else if (el.type === 'relation') {
-      const outers = joinRings((el.members ?? []).filter((m) => m.type === 'way' && m.role !== 'inner').map((m) => ll(m.geometry)))
-      const inners = joinRings((el.members ?? []).filter((m) => m.type === 'way' && m.role === 'inner').map((m) => ll(m.geometry)))
-      polys = groupRings(outers, inners)
-    }
-    for (const rings of polys) {
-      if (ringArea(rings[0]) < minArea) continue
-      out.push({ c, n: el.tags?.name, poly: true, main, g: rings })
-    }
-  }
-  return out
 }
 
 /**

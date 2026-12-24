@@ -6,7 +6,7 @@ import { addressLines, FACET_TITLE, hasParts, linesToText, partsOf, type Address
 import { createEvent, eventOf, newestFirst } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
-import { spotTarget, type LngLat } from '@/model/geoData'
+import type { LngLat } from '@/model/geoData'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
 import { MAP_SERVICES, placeQuery } from '@/model/mapLinks'
@@ -20,12 +20,13 @@ import { BackTo, byPerson, PersonRow } from './AddressPeople'
 import { AddressRow } from './AddressRow'
 import { NotesGroup } from './EventEditor'
 import { EventRow } from './EventRow'
-import { fmtTime } from './Fields'
 import { AddRow, addRowClass, fieldBox, Group } from './Grouped'
 import { MapLink } from './MapLinks'
 import { noCallout } from './PersonActions'
-import { LoadMenu, useLoading } from './PlacePanel'
+import { SearchAgain, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
+import { PhotoStrip } from './photo/PhotoStrip'
+import { UsageFooter } from './Usage'
 
 const SpotMap = lazy(() => import('./SpotMap'))
 
@@ -36,21 +37,18 @@ type Spot = Pick<PlaceInfo, 'parts' | 'geo' | 'name' | 'rough'> & { id?: string 
 type SetGeo = (geo: string) => void
 
 /** The map of the place; its pin can be moved to the exact spot. */
-function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo: SetGeo }) {
+export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo: SetGeo }) {
   const { openMap } = useApp()
   const [moving, setMoving] = useState(false)
   const [moved, setMoved] = useState<LngLat | null>(null)
   const version = useGeoVersion()
   const { center, kind, target } = placeSpot(place)
   const key = target?.key
-  // where the house is known: everything around that spot, not only the houses next to it
-  const around = center && kind === 'house' ? spotTarget(center) : target
-  const loadingPlace = useLoading(key), loadingAround = useLoading(around?.key)
-  const loading = loadingPlace || loadingAround
+  const loading = useLoading(key)
   const lastSeen = useUi((s) => s.mapCamera)
-  // the map around it is fetched the first time somebody looks at the place
+  // where it is is looked up the first time somebody opens the place
   useEffect(() => {
-    if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target], place.geo ? { around: false } : {})
+    if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   if (!center && !moving)
@@ -58,13 +56,13 @@ function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo:
       <div className="mx-3 mb-4 flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-background p-3 text-sm text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
         {loading ? (
           <span className="flex items-center gap-2">
-            <Loader2 className="size-4 animate-spin" /> Karte wird geladen …
+            <Loader2 className="size-4 animate-spin" /> Wird gesucht …
           </span>
         ) : (
           <>
             {target && geoEntry(target.key)?.missing && 'OpenStreetMap kennt diese Adresse nicht.'}
             <span className="flex flex-wrap justify-center gap-2">
-              {target && !geoEntry(target.key) && <LoadMenu target={target} label="Karte laden" variant="secondary" />}
+              {target && geoEntry(target.key)?.missing && <SearchAgain target={target} />}
               <Button size="sm" variant="secondary" onClick={() => setMoving(true)}>
                 <MapPin /> Standort wählen
               </Button>
@@ -98,7 +96,6 @@ function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo:
         )}
         {!moving && (
           <div className="absolute top-2 right-2 flex gap-2">
-            {!loading && around && <LoadMenu target={around} label="Karte laden" variant="secondary" />}
             <Button size="sm" variant="secondary" className="shadow-sm" onClick={() => setMoving(true)}>
               <Move /> Verschieben
             </Button>
@@ -129,7 +126,7 @@ function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo:
 }
 
 /** "50.73743, 7.09820" typed or pasted from another map; saved when the field is left. */
-function GeoRow({ place, onGeo }: { place: Spot; onGeo: SetGeo }) {
+export function GeoRow({ place, onGeo }: { place: Spot; onGeo: SetGeo }) {
   const saved = place.geo ? formatGeo(place.geo).replace(',', ', ') : ''
   const [text, setText] = useState(saved)
   const [known, setKnown] = useState(saved)
@@ -236,6 +233,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
           </MapLink>
         )}
         <InheritedCategories orgs={of(KIND.org)} />
+        {info && <PhotoStrip id={info.id} className="mt-3" />}
         <BackTo from={from} />
       </div>
       {deleted && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Gelöscht (von {whoName(doc, t?.get('deletedBy'))}).</p>}
@@ -301,11 +299,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
               {deleted ? 'Wiederherstellen' : 'Ort löschen'}
             </button>
           </Group>
-          <p className="px-6 text-center text-xs text-muted-foreground">
-            Angelegt {fmtTime(t.get('createdAt'))} von {whoName(doc, t.get('createdBy'))}
-            <br />
-            Geändert {fmtTime(t.get('updatedAt'))} von {whoName(doc, t.get('updatedBy'))}
-          </p>
+          <UsageFooter id={info!.id} stamps={t} />
         </>
       )}
     </div>
