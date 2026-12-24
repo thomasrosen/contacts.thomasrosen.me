@@ -1,10 +1,10 @@
-import { ExternalLink, MapPin } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { useState } from 'react'
 import { useApp, type Selection } from '@/context'
 import { facetLabel, FACET_TITLE, type AddressParts, type AdrFacet } from '@/model/address'
 import { addressMatches, matchText, type AddressMatch } from '@/model/addressSearch'
 import { adrPeriod, displayName, getThing, kindOf, personSubInfo, val } from '@/model/ops'
-import { facetQuery, MAP_SERVICES } from '@/model/mapLinks'
+import { facetQuery } from '@/model/mapLinks'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { eventOf, newestFirst } from '@/model/events'
 import { categoriesOf, houseOf, placesWith } from '@/model/places'
@@ -13,7 +13,7 @@ import { EventRow } from './EventRow'
 import { addRowClass, Group } from './Grouped'
 import { PlacePage } from './PlacePage'
 import { CategoryBadges, PlaceRow } from './PlaceParts'
-import { MapLink } from './MapLinks'
+import { MapButtons } from './MapLinks'
 import { PlacePanel } from './PlacePanel'
 import { ThingAvatar } from './ThingAvatar'
 import { noCallout, PersonContextMenu } from './PersonActions'
@@ -149,9 +149,7 @@ function FacetPeople({ facet, parts, from }: { facet: AdrFacet; parts: AddressPa
         </span>
         <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{FACET_TITLE[facet]}</p>
         <h2 className="text-2xl font-semibold tracking-tight">{facetLabel(facet, parts)}</h2>
-        <MapLink query={facetQuery(facet, parts)} className={cn('mt-1 flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10', noCallout)}>
-          <ExternalLink className="size-3.5" /> {MAP_SERVICES[0].name}
-        </MapLink>
+        <MapButtons query={facetQuery(facet, parts)} className="mt-2" />
         <BackTo from={from} />
       </div>
       <PlacePanel facet={facet} parts={parts} />

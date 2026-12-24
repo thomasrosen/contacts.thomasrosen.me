@@ -402,7 +402,11 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const setView = (v: View) => setUi({ view: v })
   const setFilter = (f: Filter) => setUi({ filter: f })
   const setListOpen = (open: boolean) => setUi({ listOpen: open })
-  const setMainView = (v: MainView) => setUi({ mainView: v })
+  /** Another view: a photo that is open over the one before goes, with its panel. */
+  const setMainView = (v: MainView) => {
+    const { openPhoto, history } = useUi.getState()
+    setUi({ mainView: v, ...(openPhoto ? { openPhoto: '', photoList: null, history: history.filter((s) => s.kind !== 'photo') } : {}) })
+  }
   const setSheetSnap = (snap: SheetSnap) => setUi({ sheetSnap: snap })
   const setPicked = (next: string[]) => {
     const prev = useUi.getState().picked
