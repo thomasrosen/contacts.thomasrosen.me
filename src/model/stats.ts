@@ -1,7 +1,8 @@
 import type * as Y from 'yjs'
-import { getRoots, KIND, type HistoryItem, type YProp } from './schema'
+import { getRoots, KIND } from './schema'
+import { addChanges, type Counts } from './usage'
 import { EMPTY_FILTER, filterActive, filteredIds, filteredLinks, type Filter } from './filter'
-import { categoryOf, linkLabel as catLinkLabel, displayName, kindOf, liveCategories, liveThings, orgLinksOf, propsOf, propValue, resolveWho, val, whoName, type Link } from './ops'
+import { categoryOf, linkLabel as catLinkLabel, displayName, kindOf, liveCategories, liveThings, orgLinksOf, propsOf, propValue, val, whoName, type Link } from './ops'
 
 /** Shortest path (as node ids) in an undirected graph given by adjacency, or null. */
 export function shortestPath(adj: Map<string, Set<string>>, from: string, to: string): string[] | null {
@@ -142,24 +143,12 @@ export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc)) {
     { label: 'Notiz', ...has((_, t) => filled(t, 'note')) },
   ]
 
-  // contributions: every creation, every saved version of a field and every deletion counts once
-  const contrib = new Map<string, number>()
-  const add = (who: unknown) => {
-    if (typeof who !== 'string' || !who || who === 'system') return
-    const id = resolveWho(doc, who) // former names and merged people count for the same person
-    contrib.set(id, (contrib.get(id) ?? 0) + 1)
-  }
+  // who added and changed how much (usage.ts)
+  const contrib: Counts = new Map()
   for (const [id, t] of things) {
     // everything when nothing is chosen; else the people and their connections
     if (!scoped.all && !scoped.ids.has(id) && !(kindOf(t) === KIND.link && (scoped.ids.has(val(t, 'from')) || scoped.ids.has(val(t, 'to'))))) continue
-    add(t.get('createdBy'))
-    if (t.get('deletedAt')) add(t.get('deletedBy'))
-    for (const [, p] of ((t.get('props') as Y.Map<YProp> | undefined)?.entries() ?? []) as Iterable<[string, YProp]>) {
-      const history = (p.get('history') as Y.Array<HistoryItem> | undefined)?.toArray() ?? []
-      for (const h of history) add(h.by)
-      add(p.get('updatedBy'))
-      if (p.get('deletedAt')) add(p.get('deletedBy'))
-    }
+    addChanges(doc, t, contrib)
   }
   const contribTotal = [...contrib.values()].reduce((a, b) => a + b, 0)
   const contributors = [...contrib.entries()]

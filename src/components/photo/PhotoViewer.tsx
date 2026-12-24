@@ -1,7 +1,7 @@
 import { animate } from 'motion'
-import { ArchiveRestore, ChevronLeft, Download, ExternalLink, Info, Loader2, Pencil, Trash2, UserRound, Building2, MapPin, X } from 'lucide-react'
+import { ArchiveRestore, ChevronLeft, CircleDashed, Download, ExternalLink, Info, Loader2, Pencil, SquareDashed, Tag, Trash2, UserRound, Building2, MapPin, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
@@ -11,11 +11,12 @@ import { resolveWho } from '@/model/ops'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 import { splitWhen } from '@/model/events'
 import { KIND } from '@/model/schema'
+import { isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
 import { floatSurface, roundButton } from '../MainViewSwitch'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
 import { bytes, clock } from './format'
-import { clearMarks, editSpot, isPersonLink, MarksLayer, setMarks, spotAt, useMarks } from './marks'
+import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
 import { FileIcon, fileType } from './MediaView'
 import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
 import { usePhotos } from './Photos'
@@ -477,7 +478,12 @@ function Viewer({ id }: { id: string }) {
           <ContextMenuGroup>
             {marked ? (
               <>
-                <ContextMenuLabel className="truncate">{thingTitle(doc, resolveWho(doc, marked.thing))}</ContextMenuLabel>
+                <ContextMenuLabel className="truncate">{isUnnamed(marked) ? 'Unbenannt' : thingTitle(doc, resolveWho(doc, marked.thing))}</ContextMenuLabel>
+                {isUnnamed(marked) && (
+                  <ContextMenuItem onClick={() => setTimeout(() => nameLink(marked), 60)}>
+                    <Tag /> Benennen
+                  </ContextMenuItem>
+                )}
                 <ContextMenuItem onClick={() => editSpot(m, user, marked, isPersonLink(doc, marked))}>
                   <Pencil /> Position ändern
                 </ContextMenuItem>
@@ -486,14 +492,23 @@ function Viewer({ id }: { id: string }) {
                 </ContextMenuItem>
               </>
             ) : (
-              TAG_KINDS.map(({ kind, add }) => {
+              <>
+              {TAG_KINDS.map(({ kind, add }) => {
                 const Icon = kind === KIND.person ? UserRound : kind === KIND.org ? Building2 : MapPin
                 return (
                   <ContextMenuItem key={kind} onClick={() => menuAt && setTimeout(() => setMarks({ adding: { kind, shape: spotAt(m, kind, menuAt.x, menuAt.y), key: Date.now() } }), 60)}>
                     <Icon /> {add}
                   </ContextMenuItem>
                 )
-              })
+              })}
+              <ContextMenuSeparator />
+              <ContextMenuItem onClick={() => menuAt && markUnnamed(m, user, true, menuAt.x, menuAt.y)}>
+                <CircleDashed /> Unbekannte Person
+              </ContextMenuItem>
+              <ContextMenuItem onClick={() => menuAt && markUnnamed(m, user, false, menuAt.x, menuAt.y)}>
+                <SquareDashed /> Unbekannte Sache
+              </ContextMenuItem>
+              </>
             )}
           </ContextMenuGroup>
         </ContextMenuContent>

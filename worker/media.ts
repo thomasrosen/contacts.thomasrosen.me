@@ -61,6 +61,8 @@ export type MediaHost = {
   bucket: R2Bucket
   images: ImagesBinding
   transaction: <T>(f: () => T) => T
+  /** somebody changed an entry (for the counts, usage.ts) */
+  changed: (id: string, by: string) => void
   /** to every connected device */
   broadcast: (data: unknown) => void
 }
@@ -279,6 +281,9 @@ export class MediaLibrary {
     if (!what && method === 'PATCH') {
       const patch = (await request.json()) as MediaPatch
       const m = this.change(id, (x) => applyPatch(x, patch, Date.now()))
+      // faces are found by the device on its own
+      const own = patch.links?.length || patch.deleted !== undefined || Object.keys(patch.props ?? {}).some((k) => k !== 'faces')
+      if (m && own) this.host.changed(id, String(patch.by ?? '').slice(0, 60))
       return m ? json({ entry: m }) : fail(404, 'Not found')
     }
     if (what === 'exif' && method === 'GET') {

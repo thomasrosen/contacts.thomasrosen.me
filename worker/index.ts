@@ -10,6 +10,7 @@ import { placeLink } from './placeLink'
 import { appleProfile, PROFILES } from './profiles'
 import { snapchatPhoto } from './snapchat'
 import { MediaLibrary } from './media'
+import { Usage } from './usage'
 import { runMigrations } from '../src/model/migrations'
 import { currentPhoto, displayName, propsOf, propValue, softDeleteThing } from '../src/model/ops'
 import { ROOM } from '../src/model/room'
@@ -126,6 +127,7 @@ export class AddressBook extends Server<Env> {
   private firstPendingAt = 0
   private awareness?: awarenessProtocol.Awareness
   private media!: MediaLibrary
+  private usage!: Usage
   private adopting?: Promise<void>
 
   private db() {
@@ -150,11 +152,13 @@ export class AddressBook extends Server<Env> {
     sql.exec(`CREATE TABLE IF NOT EXISTS geo (key TEXT PRIMARY KEY, data TEXT NOT NULL, size INTEGER NOT NULL, updated_at INTEGER NOT NULL)`)
     sql.exec(`CREATE INDEX IF NOT EXISTS geo_updated ON geo (updated_at)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS card_versions (id TEXT NOT NULL, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (id, etag))`)
+    const usage = (this.usage = new Usage(sql, (f) => this.ctx.storage.transactionSync(f)))
     this.media = new MediaLibrary({
       sql,
       bucket: this.env.MEDIA,
       images: this.env.IMAGES,
       transaction: (f) => this.ctx.storage.transactionSync(f),
+      changed: (id, by) => usage.add(id, by, 0, 1),
       // the prefix is how the provider in the browser knows messages that are not Yjs
       broadcast: (data) => {
         for (const c of this.getConnections()) this.sendText(c, `__YPS:${JSON.stringify(data)}`)
@@ -452,6 +456,7 @@ export class AddressBook extends Server<Env> {
       this.pruneBackups()
       await this.adoptPhotos()
       await this.collectPhotos()
+      this.usage.daily()
       await this.media.daily(gzip)
       this.db().exec('DELETE FROM card_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM cards WHERE cards.id = card_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
       this.db().exec('DELETE FROM event_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM events WHERE events.id = event_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
@@ -880,6 +885,8 @@ export class AddressBook extends Server<Env> {
         return new Response(null, { status: 204 })
       }
     }
+
+    if (path === '/usage') return this.usage.request(request)
 
     if (path === '/media' || path.startsWith('/media/')) {
       if (path === '/media') this.ctx.waitUntil(this.adoptPhotos())

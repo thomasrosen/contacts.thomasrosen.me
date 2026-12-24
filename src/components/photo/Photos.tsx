@@ -1,6 +1,7 @@
-import { Images, Loader2, RectangleHorizontal, Square, TriangleAlert } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader2, RectangleHorizontal, ScanFace, Square, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { useDocVersion } from '@/hooks/useY'
@@ -11,16 +12,21 @@ import { filteredMedia, isLoose, monthTitle } from '@/model/mediaFilter'
 import { library, uploadOf, useMediaVersion } from '@/model/mediaStore'
 import { collator, displayName, getThing, isDeleted, kindOf, resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import { dropSpot, nameSpot, unnamedIn, type Unnamed } from '@/model/unnamed'
+import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { wordSearch } from '@/model/events'
 import { throttledSave, useUi } from '@/state/ui'
 import { SwitchRow } from '../calendar/setting-row'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
-import { floatSurface, roundButton } from '../MainViewSwitch'
+import { AlbumsButton, floatSurface, roundButton } from '../MainViewSwitch'
+import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
 import { FilterGroup, FilterOptions } from '../Search'
+import { useOpenAlbum, usePhotoPage } from './albums'
 import { FileIcon, fileType, MediaCrop } from './MediaView'
 import { setReveal, showPhoto } from './open'
+import { createNamed } from './things'
 
 /** The photos the view shows now, also what the open one is paged through with. */
 export function usePhotos(): Media[] {
@@ -36,7 +42,7 @@ const chosenOn = (tokens: Token[]) => tokens.filter((t) => t.k === 'thing').map(
 /** All photos and files edge to edge, the newest first, or the albums. Files can be dropped anywhere. */
 export function Photos() {
   const { doc, user, filter } = useApp()
-  const page = useUi((u) => u.photoPage)
+  const page = usePhotoPage()
   const zone = useId(), over = useDragOver(zone)
   const things = chosenOn(filter.tokens).filter((id) => ([KIND.person, KIND.org, KIND.place] as string[]).includes(kindOf(getThing(doc, id))))
   const onDrag = (e: DragEvent) => {
@@ -60,22 +66,8 @@ export function Photos() {
       }}
     >
       <h1 className="sr-only">Fotos</h1>
-      {page === 'albums' ? <Albums /> : <Grid things={things} />}
+      {page === 'albums' ? <Albums /> : page === 'unnamed' ? <UnnamedSpots /> : <Grid things={things} />}
       <DropFrame label={over ? 'Hier fallen lassen' : ''} icon={<Images />} className="z-30" />
-    </div>
-  )
-}
-
-/** All photos, or the albums. */
-function PageSwitch() {
-  const page = useUi((u) => u.photoPage), { set } = useUi.getState()
-  return (
-    <div className={cn('flex h-(--ctl) items-center rounded-full p-1 text-sm font-medium', floatSurface)} role="tablist">
-      {([['all', 'Alle'], ['albums', 'Alben']] as const).map(([key, label]) => (
-        <button key={key} role="tab" aria-selected={page === key} className={cn('h-full rounded-full px-4 transition-colors', page === key ? 'bg-foreground/10' : 'text-muted-foreground hover:text-foreground')} onClick={() => set({ photoPage: key })}>
-          {label}
-        </button>
-      ))}
     </div>
   )
 }
@@ -162,7 +154,7 @@ function Grid({ things }: { things: string[] }) {
         )}
       </div>
       <div className={bar}>
-        <PageSwitch />
+        {compact && <AlbumsButton className="size-(--ctl)" />}
         {first && <span className={cn('flex h-(--ctl) items-center rounded-full px-4 text-sm font-medium', floatSurface)}>{monthTitle(first)}</span>}
         <span className="pointer-events-none! flex-1" />
         <button className={cn(roundButton, floatSurface, 'size-(--ctl) hover:bg-sidebar-accent')} title={fit === 'cover' ? 'Ganze Bilder zeigen' : 'Quadrate füllen'} aria-label={fit === 'cover' ? 'Ganze Bilder zeigen' : 'Quadrate füllen'} onClick={() => useUi.getState().set({ photoFit: fit === 'cover' ? 'contain' : 'cover' })}>
@@ -241,16 +233,25 @@ export function Ring({ part, className }: { part: number; className?: string }) 
 
 type Album = { token: Token; name: string; count: number; cover?: Media; shape?: Shape }
 
-/** Everything nobody is on, and one album for each person and organisation. */
+const ALBUM_SORTS = [
+  { key: 'name', label: 'Alphabet' },
+  { key: 'relevant', label: 'Relevant für dich' },
+] as const
+
+/** All, those nobody is on, spots without a name, and one album for each person and organisation. */
 function Albums() {
-  const { doc, filter } = useApp()
+  const { doc, user, filter } = useApp()
+  const open = useOpenAlbum()
+  const sort = useUi((u) => u.albumSort), counted = useUsageLoaded()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
-  const { loose, groups } = useMemo(() => {
+  const { loose, unnamed, groups } = useMemo(() => {
     const by = new Map<string, Album>()
-    const loose: Media[] = []
+    const loose: Media[] = [], unnamed: Unnamed[] = []
+    const me = resolveWho(doc, user)
     // newest first: the first picture of somebody is the cover
     for (const m of library().live) {
       if (isLoose(doc, m)) loose.push(m)
+      unnamed.push(...unnamedIn(m))
       for (const l of new Map(m.links.map((l) => [resolveWho(doc, l.thing), l])).entries()) {
         const [id, link] = l, t = getThing(doc, id)
         if (isDeleted(t) || !([KIND.person, KIND.org] as string[]).includes(kindOf(t))) continue
@@ -260,16 +261,22 @@ function Albums() {
       }
     }
     const has = wordSearch(filter.query)
-    const of = (kind: string) => [...by.values()].filter((a) => kindOf(getThing(doc, a.token.id)) === kind && has([a.name])).sort((a, b) => collator.compare(a.name, b.name))
-    return { loose, groups: [['Personen', of(KIND.person)], ['Organisationen', of(KIND.org)]] as [string, Album[]][] }
+    const of = (kind: string) => {
+      const list = [...by.values()].filter((a) => kindOf(getThing(doc, a.token.id)) === kind && has([a.name]))
+      return sort === 'relevant' ? byRelevance(list, (a) => relevance(doc, a.token.id, me), (a) => a.name) : list.sort((a, b) => collator.compare(a.name, b.name))
+    }
+    return { loose, unnamed, groups: [['Personen', of(KIND.person)], ['Organisationen', of(KIND.org)]] as [string, Album[]][] }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, version, media, filter.query])
+  }, [doc, version, media, filter.query, sort, sort === 'relevant' && counted])
+  const all = library().live
   return (
     <>
       <div className="h-full overflow-y-auto overscroll-contain pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 1.25rem)' }}>
         <div className="@container mx-auto max-w-[90rem] px-1">
           <div className={albumGrid}>
-            <AlbumCard album={{ token: { k: 'kind', id: LOOSE }, name: 'Ohne Zuordnung', count: loose.length, cover: loose[0] }} />
+            <AlbumCard name="Alle" count={all.length} cover={all[0]} onOpen={() => open(null)} />
+            <AlbumCard name="Ohne Zuordnung" count={loose.length} cover={loose[0]} onOpen={() => open({ k: 'kind', id: LOOSE })} />
+            <AlbumCard name="Unbenannt" count={unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().set({ photoPage: 'unnamed' })} />
           </div>
           {groups.map(([title, list]) =>
             list.length ? (
@@ -277,7 +284,7 @@ function Albums() {
                 <h2 className="mt-8 mb-3 text-xl font-semibold tracking-tight">{title}</h2>
                 <div className={albumGrid}>
                   {list.map((a) => (
-                    <AlbumCard key={a.token.id} album={a} />
+                    <AlbumCard key={a.token.id} id={a.token.id} name={a.name} count={a.count} cover={a.cover} shape={a.shape} onOpen={() => open(a.token)} />
                   ))}
                 </div>
               </section>
@@ -286,28 +293,102 @@ function Albums() {
         </div>
       </div>
       <div className={bar}>
-        <PageSwitch />
+        <span className="pointer-events-none! flex-1" />
+        <DropdownMenu>
+          <DropdownMenuTrigger className={cn('flex h-(--ctl) items-center gap-2 rounded-full pr-4 pl-3.5 text-sm font-medium hover:bg-sidebar-accent', floatSurface)} title="Sortieren">
+            <ArrowUpDown className="size-4.5" /> {ALBUM_SORTS.find((x) => x.key === sort)!.label}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            {ALBUM_SORTS.map(({ key, label }) => (
+              <DropdownMenuItem key={key} className="py-2" onClick={() => useUi.getState().set({ albumSort: key })}>
+                <span className="flex w-4 justify-center">{sort === key && <Check />}</span>
+                {label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </>
   )
 }
 const albumGrid = 'grid grid-cols-2 gap-x-3 gap-y-5 @lg:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-7'
 
-function AlbumCard({ album: { token, name, count, cover, shape } }: { album: Album }) {
-  const { filter, setFilter, setView } = useApp()
+function AlbumCard({ id, name, count, cover, shape, onOpen }: { id?: string; name: string; count: number; cover?: Media; shape?: Shape; onOpen: () => void }) {
   return (
-    <button
-      className="group min-w-0 text-left"
-      data-person-menu={token.k === 'thing' ? token.id : undefined}
-      onClick={() => {
-        setView('all')
-        setFilter({ ...filter, query: '', tokens: [token] })
-        useUi.getState().set({ photoPage: 'all', photoScroll: 0 })
-      }}
-    >
+    <button className="group min-w-0 text-left" data-person-menu={id} onClick={onOpen}>
       {cover ? <MediaCrop m={cover} shape={shape} size={220} className="aspect-square w-full rounded-2xl transition duration-300 group-hover:brightness-95" /> : <span className="flex aspect-square w-full items-center justify-center rounded-2xl bg-foreground/5"><Images className="size-10 text-muted-foreground/60" strokeWidth={1.25} /></span>}
       <span className="mt-2 block truncate text-[15px] leading-5 font-medium">{name}</span>
       <span className="block text-sm text-muted-foreground tabular-nums">{count.toLocaleString('de')}</span>
     </button>
+  )
+}
+
+// ---------------------------------------------------------------- spots without a name
+
+const MORE = 60
+
+/** Every marked spot nobody said yet who or what it is: named right below it, a tap shows the whole photo. */
+function UnnamedSpots() {
+  const { doc, user, compact } = useApp()
+  const media = useMediaVersion()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const spots = useMemo(() => library().live.flatMap(unnamedIn), [media])
+  const [shown, setShown] = useState(MORE)
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setShown((n) => n + MORE), { rootMargin: '600px' })
+    io.observe(end.current!)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <>
+      <div className="h-full overflow-y-auto overscroll-contain pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 1.25rem)' }}>
+        <div className="@container mx-auto max-w-[90rem] px-1">
+          <div className={albumGrid}>
+            {spots.slice(0, shown).map((s) => {
+              const person = s.shape.t === 'circle'
+              const name = (id: string) => void nameSpot(doc, s.m, user, s, id)
+              return (
+                <div key={s.key} className="group relative min-w-0">
+                  <button className="block w-full" title="Ganzes Foto zeigen" onClick={(e) => showPhoto(s.m.id, { list: [...new Set(spots.map((x) => x.m.id))], from: e.currentTarget })}>
+                    <MediaCrop m={s.m} shape={s.shape} size={220} className="aspect-square w-full rounded-2xl transition duration-300 group-hover:brightness-95" />
+                  </button>
+                  <button className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/65 focus-visible:opacity-100 pointer-coarse:opacity-100" title="Nicht benennen" aria-label="Nicht benennen" onClick={() => dropSpot(s.m, user, s)}>
+                    <X className="size-4" />
+                  </button>
+                  <PersonPicker
+                    label={person ? 'Wer ist das?' : 'Was ist das?'}
+                    kinds={person ? [KIND.person] : [KIND.org, KIND.place]}
+                    exclude={s.m.links.filter((l) => l.shape && l.thing).map((l) => resolveWho(doc, l.thing))}
+                    triggerClass="mt-2 flex h-10 w-full items-center justify-between gap-2 rounded-xl bg-foreground/[0.06] px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-foreground/10"
+                    trigger={
+                      <>
+                        <span className="truncate">{person ? 'Wer ist das?' : 'Was ist das?'}</span>
+                        <ChevronsUpDown className="size-4 shrink-0 opacity-60" />
+                      </>
+                    }
+                    onPick={name}
+                    onCreate={(text) => name(createNamed(doc, user, person ? KIND.person : KIND.org, text))}
+                  />
+                </div>
+              )
+            })}
+          </div>
+          <div ref={end} />
+        </div>
+        {!spots.length && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 pr-(--pane-r) pl-(--pane-l) text-center">
+            <ScanFace className="size-12 text-muted-foreground" strokeWidth={1.25} />
+            <p className="font-medium">Alles benannt</p>
+          </div>
+        )}
+      </div>
+      <div className={bar}>
+        {compact && <AlbumsButton className="size-(--ctl)" />}
+        <span className={cn('flex h-(--ctl) items-center gap-2 rounded-full px-4 text-sm font-medium', floatSurface)}>
+          Unbenannt <span className="text-muted-foreground tabular-nums">{spots.length.toLocaleString('de')}</span>
+        </span>
+      </div>
+    </>
   )
 }

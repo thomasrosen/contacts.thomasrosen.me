@@ -19,8 +19,8 @@ export const sameToken = (a: Token, b: Token) => a.k === b.k && a.id === b.id
 export const addToken = (f: Filter, t: Token): Filter => ({ ...f, query: '', tokens: [...f.tokens.filter((x) => !sameToken(x, t)), t] })
 export const dropToken = (f: Filter, t: Token): Filter => ({ ...f, tokens: f.tokens.filter((x) => !sameToken(x, t)) })
 
-/** Order of the list: first name, last name, recently changed, recently added. */
-export type Sort = 'name' | 'familyName' | 'updated' | 'created'
+/** Order of the list: what one has most to do with, first name, last name, recently changed, recently added. */
+export type Sort = 'relevant' | 'name' | 'familyName' | 'updated' | 'created'
 export type Filter = { query: string; categories: string[]; coreOnly: boolean; showOrgs: boolean; sort: Sort; tokens: Token[] }
 export const EMPTY_FILTER: Filter = { query: '', categories: [], coreOnly: false, showOrgs: false, sort: 'name', tokens: [] }
 export const filterActive = (f: Filter) => !!f.categories.length || f.coreOnly || !!f.tokens.length

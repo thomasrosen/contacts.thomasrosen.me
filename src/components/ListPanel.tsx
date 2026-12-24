@@ -1,5 +1,6 @@
 import { CircleCheck, Star } from 'lucide-react'
 import { useKeptScroll } from '@/state/ui'
+import type * as Y from 'yjs'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -9,10 +10,12 @@ import { filteredIds, filterActive, type Sort } from '@/model/filter'
 import { collator, docStamp, VISIBLE_KEYS, displayName, isDeleted, kindOf, liveThings, personSubInfo, resolveWho, seedExample, val } from '@/model/ops'
 import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
+import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { cn } from '@/lib/utils'
 import { AppHeader, ListHeader } from './MainViewSwitch'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
+import { ListSearch } from './Search'
 import { ThingAvatar } from './ThingAvatar'
 
 /** first letter for the A–Z sections (accents folded, other characters under #) */
@@ -23,8 +26,9 @@ const initialOf = (name: string) => {
 
 type Item = { id: string; t: YThing; name: string; letter?: string; mine?: boolean }
 
-/** By name: A–Z with a letter per section; by date: newest first, without sections. */
-function sortItems(items: Item[], sort: Sort): Item[] {
+/** By what one has most to do with; by name: A–Z with a letter per section; by date: newest first, without sections. */
+function sortItems(doc: Y.Doc, items: Item[], sort: Sort, me: string): Item[] {
+  if (sort === 'relevant') return byRelevance(items, (it) => relevance(doc, it.id, me), (it) => it.name)
   if (sort === 'updated' || sort === 'created') {
     const at = (t: YThing) => ((sort === 'updated' ? t.get('updatedAt') : t.get('createdAt')) as number | undefined) ?? 0
     return items.sort((a, b) => at(b.t) - at(a.t) || collator.compare(a.name, b.name))
@@ -59,12 +63,15 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
     return () => clearTimeout(t)
   }, [message])
 
+  // what one looks at here moves up only the next time: the list never jumps under the pointer
+  const counted = useUsageLoaded()
+  const relevant = filter.sort === 'relevant'
   const byDate = filter.sort === 'updated' || filter.sort === 'created'
   const items = useMemo(
-    () => sortItems(filteredIds(doc, filter, { trash }).map((id) => ({ id, t: things.get(id)!, name: displayName(things.get(id)) })), filter.sort),
+    () => sortItems(doc, filteredIds(doc, filter, { trash }).map((id) => ({ id, t: things.get(id)!, name: displayName(things.get(id)) })), filter.sort, resolveWho(doc, user)),
     // the dates change with every edit, the names only with visible ones
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc, byDate ? version : stamp, filter, trash],
+    [doc, byDate ? version : stamp, filter, trash, relevant && counted],
   )
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const hasAny = useMemo(() => liveThings(doc).some(([, t]) => [KIND.person, KIND.org].includes(kindOf(t) as 'person')), [doc, stamp])
@@ -87,7 +94,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
       <VirtualList
         items={items}
         mine={mine}
-        sections={!byDate}
+        sections={!byDate && !relevant}
         footer={
           <>
         {!trash && !hasAny && (
@@ -114,6 +121,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
           />
         )}
       />
+      {!compact && <ListSearch />}
     </div>
   )
 })
@@ -234,7 +242,7 @@ function VirtualList({ items, mine, sections, renderItem, footer }: { items: Ite
   const push = next ? Math.min(0, next.top - scroll.top - HEADER_H) : 0 // the next letter pushes it out
 
   return (
-    <div ref={ref} className="relative min-h-0 flex-1 overflow-y-auto pb-[calc(var(--safe-b)+0.5rem)] max-lg:pb-[calc(var(--safe-b)+5rem)]">
+    <div ref={ref} className="relative min-h-0 flex-1 overflow-y-auto pb-[calc(var(--safe-b)+5rem)]">
       {pinned && scroll.top > 0 && (
         <div className="pointer-events-none sticky top-0 z-20 h-0">
           <div className="flex h-7 items-center bg-sidebar/95 px-4 text-xs font-semibold text-muted-foreground backdrop-blur" style={{ transform: `translateY(${push}px)` }}>

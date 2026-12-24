@@ -1,4 +1,4 @@
-import { BarChart3, Building2, CalendarDays, CalendarPlus, ChartGantt, Check, ChevronDown, Globe2, ImagePlus, Images, List, MapPinPlus, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, CalendarPlus, ChartGantt, Check, ChevronDown, ChevronLeft, Globe2, ImagePlus, Images, List, MapPinPlus, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp, type MainView } from '@/context'
@@ -8,6 +8,7 @@ import { createEvent } from '@/model/events'
 import { createThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
+import { useToAlbums } from './photo/albums'
 import { pickPhotos } from './pickPhotos'
 import { PlaceAddDialog } from './PlaceAdd'
 import { SearchField } from './Search'
@@ -59,7 +60,7 @@ function ViewSwitch({ className }: { className?: string }) {
         <active.icon className="size-5" /> {active.title}
         <ChevronDown className="size-4 text-muted-foreground" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={compact ? 'center' : 'start'} className="w-68">
+      <DropdownMenuContent align="center" className="w-68">
         {items.map((v) => (
           <DropdownMenuItem
             key={v.key}
@@ -85,11 +86,11 @@ function ViewSwitch({ className }: { className?: string }) {
 
 /** Something new: what the open view is about comes first. */
 function AddMenu({ className }: { className?: string }) {
-  const { doc, user, select, setView, mainView, compact, listOpen } = useApp()
+  const { doc, user, select, mainView, compact, listOpen } = useApp()
   const [placeOpen, setPlaceOpen] = useState(false)
   const thing = (kind: string) => () => {
     // a filtered list would not show it
-    setView('all')
+    useUi.getState().set({ view: 'all', listView: 'all' })
     const id = createThing(doc, user, kind)
     useUi.getState().set({ editThing: id })
     select({ kind: 'things', ids: [id] })
@@ -152,14 +153,26 @@ export function ListHeader({ presence, count, onMessage }: { presence: PresenceS
   )
 }
 
-/** Desktop, on top of every view: the view, the search, and something new. With the list hidden also your picture. */
+/** Back to the albums from the photos in one of them, or from all photos. */
+export function AlbumsButton({ className }: { className?: string }) {
+  const back = useToAlbums()
+  if (!back) return null
+  return (
+    <button className={cn(roundButton, floatSurface, 'hover:bg-sidebar-accent', className)} title="Alben" aria-label="Alben" onClick={back}>
+      <ChevronLeft className="size-6" />
+    </button>
+  )
+}
+
+/** Desktop, on top of every view: the search on the left, the view in the middle, something new on the right. With the list hidden also your picture. */
 export function TopBar({ presence, onMessage }: { presence: PresenceState[]; onMessage: (m: string) => void }) {
-  const { listOpen, setListOpen } = useApp()
+  const { listOpen, setListOpen, mainView } = useApp()
   return (
     <div
-      className="pointer-events-none absolute top-(--edge-t) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-15 flex items-start gap-2 transition-[right] duration-200 [&>*]:pointer-events-auto"
+      className="pointer-events-none absolute top-(--edge-t) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-15 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 transition-[right] duration-200"
       onPointerDown={(e) => e.stopPropagation()}
     >
+      <div className="flex min-w-0 gap-2 [&>*]:pointer-events-auto">
       {!listOpen && (
         <>
           <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'size-12 shadow-lg hover:opacity-85')} />
@@ -168,10 +181,11 @@ export function TopBar({ presence, onMessage }: { presence: PresenceState[]; onM
           </button>
         </>
       )}
-      <ViewSwitch className={cn('h-12 text-base', surface(true))} />
+      {mainView === 'photos' && <AlbumsButton className="size-12" />}
       <SearchField />
-      <span className="flex-1" />
-      <AddMenu className={cn('size-12', surface(true))} />
+      </div>
+      <ViewSwitch className={cn('pointer-events-auto h-12 text-base', surface(true))} />
+      <AddMenu className={cn('pointer-events-auto size-12 justify-self-end', surface(true))} />
     </div>
   )
 }

@@ -52,6 +52,7 @@ import { Choice } from './OrgDetails'
 import { ParentMemberships } from './OrgStructure'
 import { ThingAvatar } from './ThingAvatar'
 import { Markdown } from './Markdown'
+import { pairId, UsageFooter } from './Usage'
 
 const shortName = (t: YThing | undefined) => (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
 
@@ -181,6 +182,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
           </Button>
         </div>
       )}
+      <UsageFooter id={pairId(a, b)} stamps={single?.t} changes={links.map((l) => l.id)} className="mt-3" />
     </div>
   )
 }

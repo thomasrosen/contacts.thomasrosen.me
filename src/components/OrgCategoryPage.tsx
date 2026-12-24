@@ -10,6 +10,7 @@ import { Button } from './ui/button'
 import { Group } from './Grouped'
 import { EmojiTile } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
+import { UsageFooter } from './Usage'
 
 const orgsText = (n: number) => (n === 1 ? '1 Organisation' : `${n} Organisationen`)
 
@@ -96,6 +97,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
           <Group title="Früher">{rows(before)}</Group>
         </div>
       )}
+      <UsageFooter id={id} stamps={t} />
     </div>
   )
 }

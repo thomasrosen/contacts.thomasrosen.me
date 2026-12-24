@@ -24,8 +24,8 @@ export function useThingPhotos(id: string) {
   }
 }
 
-/** Up to three more pictures, cut to the face, and the way to all of them. */
-export function PhotoStrip({ id, size = 56, className }: { id: string; size?: number; className?: string }) {
+/** One row over the whole width: up to three more pictures, cut to the face, and the way to all of them. */
+export function PhotoStrip({ id, className }: { id: string; className?: string }) {
   const { doc } = useApp()
   useMediaVersion()
   const open = useThingPhotos(id)
@@ -35,14 +35,14 @@ export function PhotoStrip({ id, size = 56, className }: { id: string; size?: nu
   const shown = all.filter((m) => m.id !== profile && isPicture(m)).slice(0, 3)
   const spot = (m: Media) => m.links.find((l) => resolveWho(doc, l.thing) === id && l.shape)?.shape
   return (
-    <div className={cn('flex items-center justify-center gap-2', className)}>
+    <div className={cn('grid grid-cols-4 gap-2', className)}>
       {shown.map((m) => (
-        <button key={m.id} data-media={m.id} className="overflow-hidden rounded-xl shadow-xs transition hover:scale-105 active:scale-95" style={{ width: size, height: size }} title={m.props.title || 'Foto öffnen'} onClick={(e) => open(m.id, e.currentTarget)}>
-          <MediaCrop m={m} shape={spot(m)} size={size} className="size-full" />
+        <button key={m.id} data-media={m.id} className="aspect-square overflow-hidden rounded-xl shadow-xs transition hover:scale-[1.03] active:scale-95" title={m.props.title || 'Foto öffnen'} onClick={(e) => open(m.id, e.currentTarget)}>
+          <MediaCrop m={m} shape={spot(m)} size={96} className="size-full" />
         </button>
       ))}
-      <button className="flex items-center justify-center rounded-full bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" style={{ width: size * 0.75, height: size * 0.75 }} title={`Alle Fotos (${all.length})`} aria-label={`Alle Fotos (${all.length})`} onClick={() => open()}>
-        <Ellipsis className="size-5" />
+      <button className="flex aspect-square items-center justify-center rounded-xl bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" title={`Alle Fotos (${all.length})`} aria-label={`Alle Fotos (${all.length})`} onClick={() => open()}>
+        <Ellipsis className="size-6" />
       </button>
     </div>
   )

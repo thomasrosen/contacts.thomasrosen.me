@@ -10,19 +10,21 @@ import type { FieldDef } from '@/model/fields'
 import { suggestion } from '@/model/faces'
 import { isPicture, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
-import { getThing, kindOf, resolveWho, uid, whoName } from '@/model/ops'
+import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox, parseDateParts } from '@/model/period'
 import { parseGeo, placeInfo } from '@/model/places'
 import { setProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
+import { isUnnamed } from '@/model/unnamed'
 import { DateInput, TimeInput } from '../DateInput'
-import { fmtTime, LabelInput } from '../Fields'
+import { LabelInput } from '../Fields'
 import { AddRow, fieldBox, Group, RemoveButton } from '../Grouped'
 import { PersonPicker } from '../PersonPicker'
+import { UsageFooter } from '../Usage'
 import { GeoRow, PlaceSpot } from '../PlacePage'
 import { bytes, clock, number } from './format'
-import { answerFace, editSpot, isPersonLink, setMarks, useMarks } from './marks'
-import { fileType } from './MediaView'
+import { answerFace, editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
+import { fileType, MediaCrop } from './MediaView'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
 
 /** What is known about a photo or file, next to it: everything can be changed right here. */
@@ -49,6 +51,7 @@ export function PhotoPanel({ id }: { id: string }) {
         </button>
       </Group>
       <Everything m={m} />
+      <UsageFooter id={id} added="Hinzugefügt" stamps={{ get: (key) => m[key as 'createdAt'] }} />
     </div>
   )
 }
@@ -91,7 +94,8 @@ function OnIt({ m }: { m: Media }) {
   const picture = isPicture(m)
   const maybe = suggestion(m, (l) => isPersonLink(doc, l))
   const rank = (id: string) => TAG_KINDS.findIndex((k) => k.kind === kindOf(getThing(doc, id)))
-  const links = m.links.map((l) => ({ l, id: resolveWho(doc, l.thing) })).sort((a, b) => rank(a.id) - rank(b.id))
+  const unnamed = m.links.filter(isUnnamed)
+  const links = m.links.filter((l) => !isUnnamed(l)).map((l) => ({ l, id: resolveWho(doc, l.thing) })).sort((a, b) => rank(a.id) - rank(b.id))
   const add = (thing: string) => linkMedia(m.id, user, { id: uid(), thing })
   const [failed, setFailed] = useState('')
   return (
@@ -152,6 +156,17 @@ function OnIt({ m }: { m: Media }) {
           </div>
         )
       })}
+      {unnamed.map((l) => (
+        <div key={l.id} className={cn('flex items-center gap-3 px-3 py-2 transition-colors', hot === l.id && 'bg-blue-500/10')} onPointerEnter={(e) => e.pointerType === 'mouse' && setMarks({ hot: l.id })} onPointerLeave={() => setMarks({ hot: '' })}>
+          <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => nameLink(l)}>
+            <MediaCrop m={m} shape={l.shape} size={32} className={cn('size-8 shrink-0', l.shape?.t === 'circle' ? 'rounded-full' : 'rounded-[22%]')} />
+            <span className="text-sm font-medium text-muted-foreground">Unbenannt</span>
+          </button>
+          <button className={cn(round, 'text-muted-foreground hover:bg-muted')} title="Entfernen" aria-label="Entfernen" onClick={() => unlinkMedia(m.id, user, l.id)}>
+            <X className="size-4" />
+          </button>
+        </div>
+      ))}
       {failed && <p className="px-3 py-2 text-sm text-destructive">{failed}</p>}
       {TAG_KINDS.map(({ kind, add: label }) => (
         <PersonPicker key={kind} label={label} kinds={[kind]} exclude={links.map((x) => x.id)} onPick={add} onCreate={(name) => add(createNamed(doc, user, kind, name))} />
@@ -282,7 +297,6 @@ const GROUPS: Record<string, string> = { file: 'Datei', exif: 'EXIF', iptc: 'IPT
 
 /** Really everything the file says about itself. */
 function Everything({ m }: { m: Media }) {
-  const { doc } = useApp()
   const [tags, setTags] = useState<{ id: string; list: ExifTag[] } | null>(null)
   useEffect(() => {
     let alive = true
@@ -300,8 +314,6 @@ function Everything({ m }: { m: Media }) {
     ['Größe', `${bytes(m.size)} (${m.size.toLocaleString('de')} Byte)`],
     ...(m.w ? [['Maße', `${m.w} × ${m.h} px`] as [string, string]] : []),
     ...(m.props.source ? [['Quelle', `${m.props.source.service}, ${m.props.source.user}`] as [string, string]] : []),
-    ['Hinzugefügt', `${fmtTime(m.createdAt)}, ${whoName(doc, m.createdBy)}`],
-    ['Geändert', `${fmtTime(m.updatedAt)}, ${whoName(doc, m.updatedBy)}`],
     ['Prüfsumme', m.hash],
     ['ID', m.id],
   ]

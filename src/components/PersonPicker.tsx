@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
@@ -25,6 +25,8 @@ export function PersonPicker({
   onCreateOrg,
   defaultOpen = false,
   onClose,
+  triggerClass,
+  trigger,
 }: {
   label: string
   exclude: string[]
@@ -36,6 +38,9 @@ export function PersonPicker({
   onCreateOrg?: (name: string) => void
   defaultOpen?: boolean
   onClose?: () => void
+  /** instead of the green plus row */
+  triggerClass?: string
+  trigger?: ReactNode
 }) {
   const { doc } = useApp()
   const read = useReadOnly()
@@ -79,8 +84,8 @@ export function PersonPicker({
         else onClose?.()
       }}
     >
-      <PopoverTrigger className={addRowClass}>
-        <AddRowContent label={label} />
+      <PopoverTrigger className={triggerClass ?? addRowClass} aria-label={label}>
+        {trigger ?? <AddRowContent label={label} />}
       </PopoverTrigger>
       <PopoverContent className="w-72 p-2" align="start">
         {next ? (

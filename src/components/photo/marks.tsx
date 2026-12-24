@@ -8,6 +8,7 @@ import { isPicture, roundShape, type Media, type MediaLink, type Shape } from '@
 import { linkMedia, patchMedia } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import { isUnnamed, nameSpot } from '@/model/unnamed'
 import { PersonPicker } from '../PersonPicker'
 import { createNamed, TAG_KINDS, thingTitle, type TagKind } from './things'
 
@@ -23,7 +24,7 @@ type Marks = {
   /** the connection whose spot is being changed */
   edit: string
   /** somebody is being chosen for this spot */
-  adding: { kind: TagKind; shape: Shape; key: number } | null
+  adding: { kind: TagKind; shape: Shape; key: number; /** marked already, without a name */ link?: MediaLink } | null
 }
 const NOTHING: Marks = { hot: '', edit: '', adding: null }
 export const useMarks = create<Marks>(() => NOTHING)
@@ -52,6 +53,14 @@ export function editSpot(m: Media, by: string, l: MediaLink, person: boolean) {
     linkMedia(m.id, by, { ...l, shape: free ? { t: 'circle', x: free.face.x, y: free.face.y, r: free.face.r } : spotAt(m, person ? KIND.person : KIND.org, 50, 50) })
   }
   setMarks({ edit: l.id, hot: '', adding: null })
+}
+/** Asks who or what is at a spot that has no name yet. */
+export const nameLink = (l: MediaLink) => setMarks({ hot: '', edit: '', adding: { kind: l.shape!.t === 'circle' ? KIND.person : KIND.org, shape: l.shape!, key: Date.now(), link: l } })
+/** Somebody or something is there, whoever it is. */
+export function markUnnamed(m: Media, by: string, person: boolean, x: number, y: number) {
+  const link = { id: uid(), thing: '', shape: spotAt(m, person ? KIND.person : KIND.org, x, y) }
+  linkMedia(m.id, by, link)
+  setMarks({ adding: null, hot: '', edit: link.id })
 }
 /** The suggested person is on that face, or is not. */
 export function answerFace(m: Media, by: string, l: MediaLink, index: number, yes: boolean) {
@@ -119,7 +128,9 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
       {m.links.map((l) => {
         if (!l.shape) return null
         const id = resolveWho(doc, l.thing)
-        if (edit === l.id) return <Editing key={l.id} m={m} l={l} name={thingTitle(doc, id)} layer={layer} />
+        const name = isUnnamed(l) ? 'Unbenannt' : thingTitle(doc, id)
+        if (edit === l.id) return <Editing key={l.id} m={m} l={l} name={name} layer={layer} />
+        if (adding?.link?.id === l.id) return null
         const lit = hot === l.id
         return (
           <button
@@ -127,18 +138,19 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
             data-mark={l.id}
             className={cn('pointer-events-auto absolute transition-[opacity,box-shadow] duration-200', show || lit ? 'opacity-100' : 'opacity-0')}
             style={{ ...place(l.shape), boxShadow: `0 0 0 calc(${lit ? 4 : 2}px / var(--z, 1)) ${lit ? '#3b82f6' : '#fff'}, 0 0 calc(10px / var(--z, 1)) calc(2px / var(--z, 1)) rgb(0 0 0 / 0.35)` }}
-            aria-label={thingTitle(doc, id)}
+            aria-label={name}
             onPointerEnter={(e) => e.pointerType === 'mouse' && setMarks({ hot: l.id })}
             onPointerLeave={() => setMarks({ hot: '' })}
             onClick={(e) => {
               // a tap on somebody who is not marked now is a tap on the picture
               if (!show && !lit) return
               e.stopPropagation()
-              if (kindOf(getThing(doc, id)) === KIND.place) select({ kind: 'place', id })
+              if (isUnnamed(l)) nameLink(l)
+              else if (kindOf(getThing(doc, id)) === KIND.place) select({ kind: 'place', id })
               else clickThing(id, false)
             }}
           >
-            <Name className={lit ? 'z-1 bg-blue-600 text-white' : 'bg-background/95 text-foreground'}>{thingTitle(doc, id)}</Name>
+            <Name className={lit ? 'z-1 bg-blue-600 text-white' : 'bg-background/95 text-foreground'}>{name}</Name>
           </button>
         )
       })}
@@ -154,16 +166,13 @@ const Name = ({ className, children }: { className?: string; children: React.Rea
 )
 
 /** Choosing who is at a spot. */
-function Adding({ m, adding: { kind, shape } }: { m: Media; adding: NonNullable<Marks['adding']> }) {
+function Adding({ m, adding: { kind, shape, link } }: { m: Media; adding: NonNullable<Marks['adding']> }) {
   const { doc, user } = useApp()
   const take = (thing: string) => {
-    // connected already, only without a spot: gets this one
-    const known = m.links.find((l) => resolveWho(doc, l.thing) === thing && !l.shape)
-    const link = known ? { ...known, shape } : { id: uid(), thing, shape }
-    linkMedia(m.id, user, link)
+    const id = nameSpot(doc, m, user, { shape, link }, thing)
     // a found face fits, everything else is put right by hand
-    const exact = shape.t === 'circle' && (m.props.faces ?? []).some((f) => f.x === shape.x && f.y === shape.y)
-    setMarks({ adding: null, edit: exact ? '' : link.id })
+    const exact = !!link || shape.t === 'circle' && (m.props.faces ?? []).some((f) => f.x === shape.x && f.y === shape.y)
+    setMarks({ adding: null, edit: exact ? '' : id })
   }
   return (
     <div className="absolute" style={{ ...place(shape), boxShadow: '0 0 0 calc(2px / var(--z, 1)) #3b82f6, 0 0 0 calc(4px / var(--z, 1)) rgb(255 255 255 / 0.7)' }}>
@@ -171,7 +180,7 @@ function Adding({ m, adding: { kind, shape } }: { m: Media; adding: NonNullable<
         <PersonPicker
           label={TAG_KINDS.find((k) => k.kind === kind)!.add}
           kinds={[kind]}
-          exclude={m.links.filter((l) => l.shape).map((l) => resolveWho(doc, l.thing))}
+          exclude={m.links.filter((l) => l.shape && l.thing).map((l) => resolveWho(doc, l.thing))}
           defaultOpen
           onPick={take}
           onCreate={(name) => take(createNamed(doc, user, kind, name))}

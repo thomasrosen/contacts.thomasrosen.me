@@ -13,12 +13,12 @@ import { MainEventGroup, SubEventsGroup } from './SubEvents'
 import { AddressRow } from './AddressRow'
 import { DateInput, HoursApproxSelect, TimeInput } from './DateInput'
 import { DateTile } from './EventRow'
-import { fmtTime } from './Fields'
 import { AddRow, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
 import { NoteDialog, NotePreview } from './Notes'
 import { PersonPicker } from './PersonPicker'
 import { TextSuggest } from './TextSuggest'
 import { ThingAvatar } from './ThingAvatar'
+import { UsageFooter } from './Usage'
 
 // brings parts of the calendar along, so it is only loaded with the first event that has a time
 const EventDay = lazy(() => import('./EventDay').then((m) => ({ default: m.EventDay })))
@@ -324,11 +324,7 @@ export function EventEditor({ id }: { id: string }) {
           </button>
         )}
       </Group>
-      <p className="px-6 text-center text-xs text-muted-foreground">
-        Angelegt {fmtTime(t.get('createdAt'))} von {whoName(doc, t.get('createdBy'))}
-        <br />
-        Geändert {fmtTime(t.get('updatedAt'))} von {whoName(doc, t.get('updatedBy'))}
-      </p>
+      <UsageFooter id={id} stamps={t} />
     </div>
   )
 }

@@ -27,6 +27,8 @@ export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
 export type MainView = 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'timeline' | 'photos'
 
+export type Side = 'main' | 'list'
+
 export type AppCtx = {
   doc: Y.Doc
   provider: YProvider
@@ -47,6 +49,8 @@ export type AppCtx = {
   setSheetSnap: (s: SheetSnap) => void
   /** plain click selects one, Cmd/Ctrl/Shift click toggles */
   clickThing: (id: string, additive: boolean) => void
+  /** whose search and filter these are: on desktop the list has its own */
+  side: Side
   view: View
   setView: (v: View) => void
   filter: Filter

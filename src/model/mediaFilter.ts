@@ -8,7 +8,7 @@ import { categoriesOf } from './places'
 import { KIND } from './schema'
 
 /** Everybody and everything on a picture (merged ones by who they are now). */
-export const shownOn = (doc: Y.Doc, m: Media) => [...new Set(m.links.map((l) => resolveWho(doc, l.thing)))]
+export const shownOn = (doc: Y.Doc, m: Media) => [...new Set(m.links.map((l) => resolveWho(doc, l.thing)))].filter(Boolean)
 
 /** No person and no organisation is on it. */
 export const isLoose = (doc: Y.Doc, m: Media) => !m.links.some((l) => ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, resolveWho(doc, l.thing)))))

@@ -20,13 +20,13 @@ import { BackTo, byPerson, PersonRow } from './AddressPeople'
 import { AddressRow } from './AddressRow'
 import { NotesGroup } from './EventEditor'
 import { EventRow } from './EventRow'
-import { fmtTime } from './Fields'
 import { AddRow, addRowClass, fieldBox, Group } from './Grouped'
 import { MapLink } from './MapLinks'
 import { noCallout } from './PersonActions'
 import { SearchAgain, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
 import { PhotoStrip } from './photo/PhotoStrip'
+import { UsageFooter } from './Usage'
 
 const SpotMap = lazy(() => import('./SpotMap'))
 
@@ -299,11 +299,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
               {deleted ? 'Wiederherstellen' : 'Ort löschen'}
             </button>
           </Group>
-          <p className="px-6 text-center text-xs text-muted-foreground">
-            Angelegt {fmtTime(t.get('createdAt'))} von {whoName(doc, t.get('createdBy'))}
-            <br />
-            Geändert {fmtTime(t.get('updatedAt'))} von {whoName(doc, t.get('updatedBy'))}
-          </p>
+          <UsageFooter id={info!.id} stamps={t} />
         </>
       )}
     </div>

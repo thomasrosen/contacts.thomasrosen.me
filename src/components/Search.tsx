@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, CircleX, Contact, History, Images, Link2, ListFilter, Search, Users, X } from 'lucide-react'
+import { ArrowLeft, CalendarDays, CircleX, Contact, Ellipsis, History, Images, Link2, ListFilter, Search, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -24,8 +24,8 @@ import { SelectionEmoji } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
 
 /*
- * One search and one filter for every view. What was chosen stands as chips in the field and
- * stays when the view changes; the button next to it opens the filter, which also holds what the
+ * One search and one filter for every view; on desktop the list next to it has its own (`side`).
+ * What was chosen stands as chips in the field and stays when the view changes; the button next to it opens the filter, which also holds what the
  * open view can show or hide (FilterOptions).
  */
 
@@ -47,7 +47,7 @@ function useFind(onDone: () => void) {
   const { doc, select, filter, setFilter, compact } = useApp()
   const narrow = (token: Token) => {
     remember({ token })
-    setFilter(addToken(useUi.getState().filter, token))
+    setFilter(addToken(filter, token))
     onDone()
   }
   const open = (id: string) => {
@@ -124,7 +124,7 @@ function ThingRow({ id, active, onDone }: { id: string; active?: boolean; onDone
 }
 
 function Finds({ onDone }: { onDone: () => void }) {
-  const { doc, filter, setFilter } = useApp()
+  const { doc, filter, setFilter, setMainView, setListOpen, compact } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   const view = useViewName()
   const { narrow } = useFind(onDone)
@@ -192,20 +192,34 @@ function Finds({ onDone }: { onDone: () => void }) {
       )}
       {photos.length > 0 && (
         <Section title="Fotos">
-          <div className="flex gap-1.5 overflow-x-auto px-2.5 pt-1 pb-1 [scrollbar-width:none]">
-            {photos.map((m) => (
+          {/* one or two rows of eight; the last one leads to all of them */}
+          <div className="grid grid-cols-8 gap-1.5 px-2.5 pt-1 pb-1">
+            {photos.slice(0, photos.length > 7 ? 15 : 7).map((m) => (
               <button
                 key={m.id}
-                className="shrink-0 transition hover:scale-105"
+                className="transition hover:scale-105"
                 title={m.props.title || m.name}
                 onClick={(e) => {
                   showPhoto(m.id, { list: photos.map((x) => x.id), from: e.currentTarget.firstElementChild as HTMLElement })
                   onDone()
                 }}
               >
-                <MediaCrop m={m} size={72} className="size-18 rounded-lg" />
+                <MediaCrop m={m} size={72} className="aspect-square w-full rounded-lg" />
               </button>
             ))}
+            <button
+              className="flex aspect-square w-full items-center justify-center rounded-lg bg-foreground/[0.07] text-foreground transition hover:bg-foreground/[0.12]"
+              title="Alle in der Fotobibliothek"
+              aria-label="Alle in der Fotobibliothek"
+              onClick={() => {
+                useUi.getState().set({ photoPage: 'all', photoScroll: 0, openPhoto: '' })
+                setMainView('photos')
+                if (compact) setListOpen(false)
+                narrow({ k: 'text', id: q })
+              }}
+            >
+              <Ellipsis className="size-5" />
+            </button>
           </div>
         </Section>
       )}
@@ -252,8 +266,9 @@ function Chips({ className }: { className?: string }) {
 
 const narrowed = (f: ReturnType<typeof useApp>['filter'], view: string) => filterActive(f) || view === 'trash'
 
-function Input({ onEnter, autoFocus, onFocus, inputRef }: { onEnter: () => void; autoFocus?: boolean; onFocus?: () => void; inputRef?: React.Ref<HTMLInputElement> }) {
+function Input({ onEnter, autoFocus, onFocus, inputRef }: { onEnter?: () => void; autoFocus?: boolean; onFocus?: () => void; inputRef?: React.Ref<HTMLInputElement> }) {
   const { filter, setFilter, view } = useApp()
+  const clearAll = useClearAll()
   const last = filter.tokens.at(-1)
   return (
     <>
@@ -269,34 +284,40 @@ function Input({ onEnter, autoFocus, onFocus, inputRef }: { onEnter: () => void;
         onFocus={onFocus}
         onChange={(e) => setFilter({ ...filter, query: e.target.value })}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing) onEnter()
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) onEnter?.()
           if (e.key === 'Backspace' && !filter.query && last) setFilter(dropToken(filter, last))
         }}
       />
       {(filter.query || narrowed(filter, view)) && (
-        <button className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground" title="Suche leeren" aria-label="Suche leeren" onClick={() => clearAll()}>
+        <button className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground" title="Suche leeren" aria-label="Suche leeren" onClick={clearAll}>
           <CircleX className="size-[18px] fill-muted-foreground/40 text-sidebar" />
         </button>
       )}
     </>
   )
 }
-function clearAll() {
-  const { filter, set } = useUi.getState()
-  set({ filter: { ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs }, view: 'all' })
+function useClearAll() {
+  const { filter, setFilter, setView } = useApp()
+  return () => {
+    setFilter({ ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs })
+    setView('all')
+  }
 }
-
-const commitText = () => {
-  const { filter, set } = useUi.getState()
-  const id = filter.query.trim()
-  if (!id) return
-  remember({ token: { k: 'text', id } })
-  set({ filter: addToken(filter, { k: 'text', id }) })
+/** What is typed becomes a filter. */
+function useCommitText() {
+  const { filter, setFilter } = useApp()
+  return () => {
+    const id = filter.query.trim()
+    if (!id) return
+    remember({ token: { k: 'text', id } })
+    setFilter(addToken(filter, { k: 'text', id }))
+  }
 }
 
 /** Desktop: the search in the top bar. The finds hang under it while it is used; the view behind is already filtered. */
 export function SearchField() {
   const { filter } = useApp()
+  const commitText = useCommitText()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null)
   const [marked, setMarked] = useState(-1)
@@ -368,10 +389,24 @@ export function SearchField() {
       </label>
       <FilterMenu className={cn('size-12', floatSurface)} />
       {open && (
-        <div className="absolute top-14 left-0 z-50 max-h-[min(36rem,calc(100dvh-6rem))] w-[max(100%,24rem)] max-w-[calc(100vw-2rem)] animate-in overflow-y-auto overscroll-contain rounded-3xl bg-popover text-popover-foreground shadow-xl ring-1 ring-foreground/10 duration-150 fade-in-0 slide-in-from-top-1 [&_[data-marked]]:bg-foreground/[0.07]">
+        <div className="absolute top-14 left-0 z-50 max-h-[min(36rem,calc(100dvh-6rem))] w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] animate-in overflow-y-auto overscroll-contain rounded-3xl bg-popover text-popover-foreground shadow-xl ring-1 ring-foreground/10 duration-150 fade-in-0 slide-in-from-top-1 [&_[data-marked]]:bg-foreground/[0.07]">
           <Finds onDone={close} />
         </div>
       )}
+    </div>
+  )
+}
+
+/** Desktop, at the bottom of the list: narrows down only the list, right while typing. */
+export function ListSearch() {
+  return (
+    <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-center gap-2 [&>*]:pointer-events-auto">
+      <label className={cn('flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-background pr-1.5 pl-3.5 shadow-lg ring-1 ring-foreground/5')}>
+        <Search className="size-4.5 shrink-0 text-muted-foreground" />
+        <Chips className="max-w-[65%]" />
+        <Input />
+      </label>
+      <FilterMenu className="size-11 bg-background shadow-lg ring-1 ring-foreground/5" />
     </div>
   )
 }
@@ -394,6 +429,7 @@ export function SearchPill() {
 export function SearchScreen() {
   const searching = useUi((u) => u.searching)
   const { filter, setFilter } = useApp()
+  const commitText = useCommitText()
   if (!searching) return null
   const close = () => useUi.getState().set({ searching: false })
   return (
@@ -467,6 +503,7 @@ export function OptionText({ title, hint }: { title: string; hint: string }) {
 }
 
 const SORTS: { value: Sort; label: string }[] = [
+  { value: 'relevant', label: 'Relevant für dich' },
   { value: 'name', label: 'Vorname' },
   { value: 'familyName', label: 'Nachname' },
   { value: 'updated', label: 'Zuletzt geändert' },
@@ -475,7 +512,9 @@ const SORTS: { value: Sort; label: string }[] = [
 
 /** The same button and menu in every view. */
 export function FilterMenu({ className }: { className?: string }) {
-  const { doc, filter, setFilter, view, setView, listOpen, compact, mainView } = useApp()
+  const { doc, filter, setFilter, view, setView, side, listOpen, compact, mainView } = useApp()
+  const clearAll = useClearAll()
+  const list = side === 'list' || (compact && listOpen)
   const kind = (id: string) => ({ k: 'kind', id }) as Token
   const has = (t: Token) => filter.tokens.some((x) => sameToken(x, t))
   const on = narrowed(filter, view)
@@ -485,7 +524,7 @@ export function FilterMenu({ className }: { className?: string }) {
       <PopoverTrigger className={cn('flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-sidebar-accent', className, on && 'bg-primary text-primary-foreground hover:bg-primary/85')} title="Filter" aria-label={on ? 'Filter (aktiv)' : 'Filter'}>
         <ListFilter className="size-5" />
       </PopoverTrigger>
-      <PopoverContent align="end" side={compact ? 'top' : 'bottom'} className="block max-h-[min(80dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-3xl bg-muted p-3">
+      <PopoverContent align={side === 'list' ? 'start' : 'end'} side={compact || side === 'list' ? 'top' : 'bottom'} className="block max-h-[min(80dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-3xl bg-muted p-3">
         <div className="mb-3 flex items-center justify-between px-3">
           <span className="text-base font-semibold">Filter</span>
           {on && (
@@ -495,13 +534,13 @@ export function FilterMenu({ className }: { className?: string }) {
           )}
         </div>
         <div className="grid gap-4">
-          <div ref={setSlot} className="grid gap-4 empty:hidden" />
-          <FilterGroup title="Überall">
+          {side === 'main' && <div ref={setSlot} className="grid gap-4 empty:hidden" />}
+          <FilterGroup title={compact ? 'Überall' : undefined}>
             <SwitchRow label="Nur Personen" checked={has(kind(KIND.person))} onChange={toggle(kind(KIND.person))} />
             <SwitchRow label="Nur Organisationen" checked={has(kind(KIND.org))} onChange={toggle(kind(KIND.org))} />
             <SwitchRow label="Nur Kernmitglieder" checked={filter.coreOnly} onChange={(v) => setFilter({ ...filter, coreOnly: v })} />
-            {(listOpen || mainView === 'photos') && <SwitchRow label="Papierkorb" checked={view === 'trash'} onChange={(v) => setView(v ? 'trash' : 'all')} />}
-            {listOpen && <ChoiceRow label="Liste nach" value={filter.sort} options={SORTS} onChange={(sort) => setFilter({ ...filter, sort })} />}
+            {(list || mainView === 'photos') && <SwitchRow label="Papierkorb" checked={view === 'trash'} onChange={(v) => setView(v ? 'trash' : 'all')} />}
+            {list && <ChoiceRow label="Liste nach" value={filter.sort} options={SORTS} onChange={(sort) => setFilter({ ...filter, sort })} />}
           </FilterGroup>
           <FilterGroup title="Verbindungen">
             {liveCategories(doc).map((c) => (

@@ -29,12 +29,13 @@ import { signOutAndWipe } from '@/model/sync'
 import { PhotoDropArea } from '@/components/PhotoUpload'
 import { ScreenDrop } from '@/components/ScreenDrop'
 import { ThingEditor } from '@/components/ThingEditor'
+import { CountViews } from '@/components/Usage'
 import { WhoAmI } from '@/components/WhoAmI'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
-import { Ctx, useApp, type MainView, type Selection, type View } from '@/context'
+import { Ctx, useApp, type AppCtx, type MainView, type Selection, type View } from '@/context'
 import { BottomBar, PersonMenus } from '@/components/PersonActions'
 import { MarkPicked } from '@/components/ThingAvatar'
 import { useCompact } from '@/hooks/useCompact'
@@ -46,6 +47,7 @@ import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
 import { flushMedia, loadMedia, onMediaMessage, pullMedia } from '@/model/mediaStore'
 import { getRoots } from '@/model/schema'
+import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
@@ -304,6 +306,7 @@ function PhotoSync() {
     if (!online) return
     void flushPendingPhotos()
     void loadMedia(accessKey).then(pullMedia).then(flushMedia)
+    void syncUsage(accessKey)
     void prefetchPhotos(liveThings(doc).map(([, t]) => currentPhoto(t)).filter((x): x is string => !!x))
   }, [online, doc, accessKey])
   useEffect(() => {
@@ -389,6 +392,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const pickedState = useUi((u) => u.picked)
   const view = useUi((u) => u.view)
   const filter = useUi((u) => u.filter)
+  const listView = useUi((u) => u.listView)
+  const listFilter = useUi((u) => u.listFilter)
   const listOpen = useUi((u) => u.listOpen)
   const mainView = useUi((u) => u.mainView)
   const sheetSnap = useUi((u) => u.sheetSnap)
@@ -546,7 +551,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
 
   // memoised, so list, graph and editor only re-render when something they use changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const ctx = useMemo(() => ({
+  const ctx = useMemo<AppCtx>(() => ({
     doc,
     provider,
     status,
@@ -559,6 +564,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     sheetSnap,
     setSheetSnap,
     clickThing,
+    side: 'main',
     view,
     setView,
     filter,
@@ -584,6 +590,12 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       if (lastPointer === 'mouse' && useUi.getState().picked.length) setPicked([])
     },
   }), [doc, provider, status, user, accessKey, selection, history, sheetSnap, view, filter, compact, listOpen, mainView, picked])
+  // desktop: the list is searched and filtered on its own; phone: it is one view among the others
+  const listCtx = useMemo<AppCtx>(
+    () => (compact ? ctx : { ...ctx, side: 'list', view: listView, setView: (v) => setUi({ listView: v }), filter: listFilter, setFilter: (f) => setUi({ listFilter: f }) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ctx, compact, listView, listFilter],
+  )
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
   const synced = provider.synced || status.lastSyncAt > 0
@@ -610,13 +622,15 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
           {listOpen && (
             // desktop: a card like the editor on the right (margin, rounded, shadow), above the map
             <aside className={cn('absolute z-20', compact ? 'inset-0' : 'inset-y-0 left-0 w-(--list-w) py-3 pl-3')}>
-              {compact ? (
-                <ListPanel presence={presence} />
-              ) : (
-                <div className="h-full overflow-hidden rounded-2xl shadow-lg">
+              <Ctx.Provider value={listCtx}>
+                {compact ? (
                   <ListPanel presence={presence} />
-                </div>
-              )}
+                ) : (
+                  <div className="h-full overflow-hidden rounded-2xl shadow-lg">
+                    <ListPanel presence={presence} />
+                  </div>
+                )}
+              </Ctx.Provider>
             </aside>
           )}
           <main
@@ -674,6 +688,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             <BottomBar />
             <PersonMenus />
             <PhotoViewer />
+            <CountViews />
             {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
             {editing && !compact && (
               <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-lg duration-200 fade-in-0 slide-in-from-right-4">

@@ -59,7 +59,7 @@ import { labelKey, personLabels } from '@/model/places'
 import { LinkSummary } from './LinkSummary'
 import { LanguageGroups } from './LanguageRow'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
-import { EditThing, fmtTime, PropRow } from './Fields'
+import { EditThing, PropRow } from './Fields'
 import { NoteDialog, NotePreview } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group, ReadOnly, useReadOnly } from './Grouped'
 import { useEditing } from '@/hooks/useEditing'
@@ -82,6 +82,7 @@ import { PersonPicker } from './PersonPicker'
 import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
 import { readVCards, splitFullName, type ImportRequest } from '@/model/vcardImport'
 import { ContactImport } from './VCardImport'
+import { UsageFooter } from './Usage'
 
 type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[][]; quickAdd: string[] }
 const LAYOUTS: Record<string, Layout> = {
@@ -594,11 +595,7 @@ export function ThingEditor({ id }: { id: string }) {
       <ConnectionsGroup id={id} thing={t} />
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />
 
-      <p className="px-6 text-center text-xs text-muted-foreground">
-        Angelegt {fmtTime(t.get('createdAt'))} von {whoName(doc, t.get('createdBy'))}
-        <br />
-        Geändert {fmtTime(t.get('updatedAt'))} von {whoName(doc, t.get('updatedBy'))}
-      </p>
+      <UsageFooter id={id} stamps={t} />
 
       <NoteDialog thing={t} propId={noteOpen} placeholder={notePlaceholder} onClose={closeNote} />
       {importReq && <ContactImport request={importReq} contactId={id} onClose={() => setImportReq(null)} onDone={setImportNote} />}
