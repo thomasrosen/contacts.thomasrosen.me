@@ -44,7 +44,7 @@ import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
 import { CategoryBadges, EmojiTile } from './PlaceParts'
-import { RemoveButton } from './Grouped'
+import { RemoveButton, useReadOnly } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 import { MapLink, MapMenu } from './MapLinks'
 import { Markdown } from './Markdown'
@@ -342,7 +342,9 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const latestPick = useRef(0)
   const [linkState, setLinkState] = useState<'' | 'loading' | string>('')
   const focus = useFieldFocus(propId)
-  const compact = useCompact()
+  const read = useReadOnly()
+  // the menu on a phone is for editing; what can be looked up is a link then, as on the desktop
+  const compact = useCompact() && !read
   const set = (field: string, v: string) => setProp(doc, user, thing, propId, field, v)
   const get = (field: string) => ((prop.get(field) as string | undefined) ?? '').trim()
   const isPlace = kindOf(thing) === KIND.place
@@ -360,7 +362,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const areas = areaParts(parts)
   const period = adrPeriod(doc, prop)
 
-  const commentInput = (comment || commentOpen) && (
+  const commentInput = read ? comment && <p className="text-xs text-muted-foreground italic">{comment}</p> : (comment || commentOpen) && (
     <input
       className="w-full bg-transparent pb-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
       value={comment}
@@ -370,7 +372,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       onBlur={() => setCommentOpen(false)}
     />
   )
-  const commentButton = (className = 'mt-1.5') => (
+  const commentButton = (className = 'mt-1.5') => !read && (
     <button
       className={cn(className, 'hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
       title="Kommentar zur Adresse"
@@ -380,7 +382,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     </button>
   )
 
-  if (!editing) {
+  if (!editing || read) {
     const partComments = (Object.keys(FIELD_LABEL) as AdrFieldKey[]).map((k) => [k, get(commentKey(k))] as const).filter(([, c]) => c)
     const partButton = (field: AdrPartKey, value: string, key: number | string) => {
       const facet = facetOfField(field)
@@ -446,9 +448,11 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                   <ExternalLink className="size-3.5" />
                 </MapLink>
               )}
-              <button className={cn(iconClass, 'max-lg:hidden')} title="Bearbeiten" onClick={() => setEditing(true)}>
-                <Pencil className="size-3.5" />
-              </button>
+              {!read && (
+                <button className={cn(iconClass, 'max-lg:hidden')} title="Bearbeiten" onClick={() => setEditing(true)}>
+                  <Pencil className="size-3.5" />
+                </button>
+              )}
               {commentButton(cn('shrink-0', !comment && 'max-lg:hidden'))}
               {(!hasParts(parts) || isPlace) && info}
             </div>
@@ -462,7 +466,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
               </button>
             )}
             {!text.trim() && !hasParts(parts) && !linked && !org ? (
-              <button className="text-muted-foreground/60" onClick={() => setEditing(true)}>
+              <button className="text-muted-foreground/60" disabled={read} onClick={() => setEditing(true)}>
                 {def.placeholder}
               </button>
             ) : compact ? (

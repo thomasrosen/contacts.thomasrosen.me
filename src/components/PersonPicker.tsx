@@ -4,11 +4,9 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { matchesName } from '@/model/filter'
-import { collator, displayName, kindOf, liveThings, personSubInfo } from '@/model/ops'
-import { orgSubInfo } from '@/model/orgTree'
-import { KIND } from '@/model/schema'
-import { AddRowContent, addRowClass, appleGreen } from './Grouped'
-import { ThingAvatar } from './ThingAvatar'
+import { collator, kindOf, liveThings } from '@/model/ops'
+import { AddRowContent, addRowClass, appleGreen, useReadOnly } from './Grouped'
+import { ThingIcon, thingSub, thingTitle } from './photo/things'
 
 /** What the one picked is there, asked after the name ("Visited", "Lived"). */
 export type PickerChoice = { value: string; label: string; emoji?: string }
@@ -40,6 +38,7 @@ export function PersonPicker({
   onClose?: () => void
 }) {
   const { doc } = useApp()
+  const read = useReadOnly()
   const [open, setOpen] = useState(defaultOpen)
   const [q, setQ] = useState('')
   /** picked or typed, waiting for its choice */
@@ -50,13 +49,14 @@ export function PersonPicker({
     setQ('')
     then()
   }
+  if (read) return null
   // only while the picker is open (it sits in every editor; the list can be long)
   const items = (open ? liveThings(doc) : [])
     .filter(([id, t]) => kinds.includes(kindOf(t)) && !exclude.includes(id) && matchesName(t, q))
-    .map(([id, t]) => ({ id, t, name: displayName(t) }))
+    .map(([id, t]) => ({ id, t, name: thingTitle(doc, id) }))
     .sort((a, b) => collator.compare(a.name, b.name))
     .slice(0, 50)
-    .map((x) => ({ ...x, sub: kindOf(x.t) === KIND.org ? orgSubInfo(doc, x.id, x.t) : personSubInfo(doc, x.id, x.t) }))
+    .map((x) => ({ ...x, sub: thingSub(doc, x.id) }))
   const name = q.trim().replace(/\s+/g, ' ')
   const exact = items.some((i) => i.name.toLowerCase() === name.toLowerCase())
   const createRow = (label: string, create: (name: string, choice?: string) => void) => (
@@ -107,13 +107,13 @@ export function PersonPicker({
           <>
             <Input autoFocus placeholder="Name suchen…" value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
             <div className="max-h-64 overflow-y-auto">
-              {items.map(({ id, t, name, sub }) => (
+              {items.map(({ id, name, sub }) => (
                 <button
                   key={id}
                   className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
                   onClick={() => finish(name, (choice) => onPick(id, choice))}
                 >
-                  <ThingAvatar thing={t} size={24} />
+                  <ThingIcon id={id} size={24} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{name}</span>
                     {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}

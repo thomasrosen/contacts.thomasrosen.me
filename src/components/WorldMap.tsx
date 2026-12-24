@@ -20,7 +20,7 @@ import { targetOf, type LngLat } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
 import { onMapCamera, onPlacing, takeMapCamera } from './mapCamera'
 import { useUi } from '@/state/ui'
-import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
+import { controlColumn, floatPill, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { MapLayersMenu } from './MapLayersMenu'
@@ -406,7 +406,6 @@ export default function WorldMap() {
         <div ref={containerRef} className="h-full w-full" />
       </div>
       <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
-        <MainViewNav />
         {placing ? (
           <button className={cn('flex items-center gap-2', floatPill)} onClick={() => setPlacing(false)} title="Abbrechen">
             Auf die Stelle tippen <X />

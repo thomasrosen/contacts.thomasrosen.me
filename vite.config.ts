@@ -26,8 +26,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         navigateFallback: '/index.html',
         importScripts: ['/sw-transition.js'],
-        // the calendar playground is a page of its own
-        globIgnores: ['kalender/**', 'assets/kalender/**'],
+        // the calendar playground is a page of its own; what finds faces is big and loaded when needed
+        globIgnores: ['kalender/**', 'assets/kalender/**', '**/vision_*'],
         navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/kalender(\/|$)/],
       },
     }),

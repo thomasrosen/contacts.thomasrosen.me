@@ -1,8 +1,10 @@
-import { ExternalLink, Info, MessageSquare } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { Copy, ExternalLink, Info, MessageSquare, Pencil } from 'lucide-react'
+import { createContext, lazy, Suspense, useContext, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { addressText, partsOf } from '@/model/address'
-import { formatPeriod } from '@/model/period'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { formatApproxDate, formatPeriod, parseApprox, parseDateParts } from '@/model/period'
+import { profileOf } from '@/model/ops'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { PERSON_FIELDS, type FieldDef } from '@/model/fields'
@@ -11,7 +13,8 @@ import { shownValue } from '@/model/legalForms'
 import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, storedLabels } from '@/model/ops'
 import type { HistoryItem, YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
-import { RemoveButton } from './Grouped'
+import { RemoveButton, useReadOnly } from './Grouped'
+import { noCallout } from './PersonActions'
 import { Markdown } from './Markdown'
 import { ProfileValue } from './ProfileValue'
 import { SocialPhotoImport } from './SocialPhotoImport'
@@ -43,6 +46,8 @@ const shownText = (key: unknown, value: string, parts: Record<string, string> = 
 /** Tiny, unobtrusive "i": who changed this field when, and its earlier values. */
 export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp; thing?: YThing; fieldKey?: string; className?: string }) {
   const { doc } = useApp()
+  const read = useReadOnly()
+  if (read) return null
   const history = prop ? historyOf(prop) : []
   const removed = thing && fieldKey ? deletedPropsOf(thing, fieldKey).slice(0, 10) : []
   return (
@@ -144,6 +149,8 @@ export function LabelInput({
   showTrigger?: boolean
 }) {
   const { doc } = useApp()
+  const read = useReadOnly()
+  if (read) return value ? <span className="block truncate text-xs text-muted-foreground">{value}</span> : null
   const emoji = def === PERSON_FIELDS.adr ? (l: string) => personLabels(doc).find((x) => x.key === labelKey(l))?.emoji : undefined
   return (
     <TextSuggest
@@ -173,12 +180,71 @@ function linkFor(key: string, value: string): string | null {
   return null
 }
 
+/** What a right click or long press on a row that is only looked at offers. */
+export function RowMenu({ copy, children }: { copy: string; children: ReactNode }) {
+  const editThing = useEditThing()
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger render={<div className={noCallout} />}>{children}</ContextMenuTrigger>
+      <ContextMenuContent className="w-52">
+        {copy && (
+          <ContextMenuItem onClick={() => void navigator.clipboard?.writeText(copy)}>
+            <Copy /> Kopieren
+          </ContextMenuItem>
+        )}
+        {editThing && (
+          <ContextMenuItem onClick={editThing}>
+            <Pencil /> Bearbeiten
+          </ContextMenuItem>
+        )}
+      </ContextMenuContent>
+    </ContextMenu>
+  )
+}
+/** Opens the page that is looked at for editing. */
+export const EditThing = createContext<(() => void) | null>(null)
+const useEditThing = () => useContext(EditThing)
+
+/** A field to look at: what it is above, the value below, a link where it is one. */
+function ShownProp({ def, prop, label }: { def: FieldDef; prop: YProp; label: string }) {
+  const { doc } = useApp()
+  const value = propValue(prop).trim(), comment = String(prop.get('comment') ?? ''), lang = String(prop.get('lang') ?? '')
+  if (!value) return null
+  const profile = def.key === 'social' ? profileOf(doc, label, value, lang) : null
+  const href = profile ? profile.url : linkFor(def.key, value)
+  const text = def.input === 'date' ? formatApproxDate(parseDateParts(value), parseApprox(String(prop.get('approx') ?? ''))) : (profile?.user ?? value)
+  const body = (
+    <>
+      {label && <span className="block truncate text-xs text-muted-foreground">{label}</span>}
+      <span className={cn('block text-sm break-words', href && 'text-primary')}>{text}</span>
+      {comment && <span className="block text-xs break-words text-muted-foreground italic">{comment}</span>}
+    </>
+  )
+  return (
+    <RowMenu copy={profile?.url ?? value}>
+      {href ? (
+        <a href={href} {...(/^https?:/.test(href) ? { target: '_blank', rel: 'noreferrer' } : {})} className="block px-3 py-2 hover:bg-muted/50">
+          {body}
+        </a>
+      ) : (
+        <div className="px-3 py-2">{body}</div>
+      )}
+    </RowMenu>
+  )
+}
+
 /**
  * One field row: [–] [label] value, optional comment, link, comment and info buttons.
  * Without a propId it is an empty placeholder that creates the prop on first input
  * (render it with the same React key as the first real row so focus is kept).
  */
-export function PropRow({
+type PropRowProps = Parameters<typeof PropRowEdit>[0]
+export function PropRow(p: PropRowProps) {
+  const read = useReadOnly()
+  if (!read) return <PropRowEdit {...p} />
+  return p.prop ? <ShownProp def={p.def} prop={p.prop} label={String(p.prop.get('label') ?? '') || (p.fixedLabel ?? p.def.label)} /> : null
+}
+function PropRowEdit({
   thing,
   def,
   propId,

@@ -1,29 +1,16 @@
-import { CircleCheck, CircleX, ListFilter, Search, Star, Trash2, X } from 'lucide-react'
+import { CircleCheck, Star } from 'lucide-react'
 import { useKeptScroll } from '@/state/ui'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { orgSubInfo } from '@/model/orgTree'
-import { EMPTY_FILTER, filteredIds, filterActive, type Sort } from '@/model/filter'
-import { categoryOf, collator, docStamp, VISIBLE_KEYS, displayName, isDeleted, kindOf, liveCategories, liveThings, personSubInfo, resolveWho, seedExample, val } from '@/model/ops'
+import { filteredIds, filterActive, type Sort } from '@/model/filter'
+import { collator, docStamp, VISIBLE_KEYS, displayName, isDeleted, kindOf, liveThings, personSubInfo, resolveWho, seedExample, val } from '@/model/ops'
 import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
-import { Dot } from './Categories'
-import { AppHeader, roundButton } from './MainViewSwitch'
+import { AppHeader, ListHeader } from './MainViewSwitch'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
 import { ThingAvatar } from './ThingAvatar'
@@ -33,13 +20,6 @@ const initialOf = (name: string) => {
   const c = name.replace(/^@/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase()
   return /[A-Z]/.test(c) ? c : '#'
 }
-
-const SORTS: { key: Sort; title: string }[] = [
-  { key: 'name', title: 'Vorname' },
-  { key: 'familyName', title: 'Nachname' },
-  { key: 'updated', title: 'Zuletzt geändert' },
-  { key: 'created', title: 'Zuletzt hinzugefügt' },
-]
 
 type Item = { id: string; t: YThing; name: string; letter?: string; mine?: boolean }
 
@@ -62,7 +42,7 @@ function sortItems(items: Item[], sort: Sort): Item[] {
 }
 
 export const ListPanel = memo(function ListPanel({ presence }: { presence: PresenceState[] }) {
-  const { doc, user, view, setView, filter, setFilter, selection, picked } = useApp()
+  const { doc, user, view, filter, selection, picked, compact } = useApp()
   // changes show up a moment later, never in the way of typing
   const version = useDocVersion(doc, { throttleMs: 150 })
   // the rows only change when something they show changed (not e.g. a typed note)
@@ -88,7 +68,6 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   )
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const hasAny = useMemo(() => liveThings(doc).some(([, t]) => [KIND.person, KIND.org].includes(kindOf(t) as 'person')), [doc, stamp])
-  const narrowed = filterActive(filter) || trash || filter.sort !== 'name'
   // like Apple Contacts: your own card first, whatever the sort (not while searching, filtering or in the trash)
   const myId = resolveWho(doc, user)
   const myThing = myId ? things.get(myId) : undefined
@@ -97,99 +76,11 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [myId, myThing, stamp, filter, trash],
   )
-  const cats = liveCategories(doc)
 
   return (
     <div className="relative flex h-full flex-col bg-sidebar pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground">
       <div className="grid gap-2.5 border-b px-3 pt-[calc(var(--safe-t)+0.5rem)] pb-3">
-        <AppHeader presence={presence} count={items.length} onMessage={setMessage} />
-        <div className="flex gap-2">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-black/5 dark:bg-white/10 px-3.5 focus-within:ring-3 focus-within:ring-ring/50">
-            <Search className="size-[18px] shrink-0 text-muted-foreground" />
-            <input
-              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-              placeholder={trash ? 'Im Papierkorb suchen' : 'Suchen'}
-              value={filter.query}
-              onChange={(e) => setFilter({ ...filter, query: e.target.value })}
-            />
-            {filter.query && (
-              <button className="-mr-1 flex size-6 items-center justify-center rounded-full text-muted-foreground" title="Suche leeren" onClick={() => setFilter({ ...filter, query: '' })}>
-                <CircleX className="size-[18px] fill-muted-foreground/40 text-sidebar" />
-              </button>
-            )}
-          </label>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              className={cn(roundButton, 'size-10', narrowed ? 'bg-primary text-primary-foreground hover:bg-primary/80' : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15')}
-              title="Filtern und sortieren"
-            >
-              <ListFilter className="size-5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Sortieren nach</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={filter.sort} onValueChange={(v) => setFilter({ ...filter, sort: v as Sort })}>
-                  {SORTS.map((o) => (
-                    <DropdownMenuRadioItem key={o.key} value={o.key} closeOnClick={false}>
-                      {o.title}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Anzeigen</DropdownMenuLabel>
-                <DropdownMenuCheckboxItem checked={filter.coreOnly} closeOnClick={false} onCheckedChange={(v) => setFilter({ ...filter, coreOnly: v })}>
-                  <Star /> Nur Kernmitglieder
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem checked={trash} closeOnClick={false} onCheckedChange={(v) => setView(v ? 'trash' : 'all')}>
-                  <Trash2 /> Papierkorb
-                </DropdownMenuCheckboxItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Nach Verbindung</DropdownMenuLabel>
-                {cats.map((c) => (
-                  <DropdownMenuCheckboxItem
-                    key={c.id}
-                    checked={filter.categories.includes(c.id)}
-                    closeOnClick={false}
-                    onCheckedChange={(v) => setFilter({ ...filter, categories: v ? [...filter.categories, c.id] : filter.categories.filter((x) => x !== c.id) })}
-                  >
-                    <Dot color={c.color} />
-                    {c.label}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuGroup>
-              {filterActive(filter) && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setFilter({ ...EMPTY_FILTER, query: filter.query, showOrgs: filter.showOrgs, sort: filter.sort })}>
-                    <X /> Filter zurücksetzen
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        {(filterActive(filter) || trash) && (
-          <div className="flex flex-wrap gap-1">
-            {trash && (
-              <Chip onRemove={() => setView('all')}>
-                <Trash2 className="size-3" /> Papierkorb
-              </Chip>
-            )}
-            {filter.coreOnly && <Chip onRemove={() => setFilter({ ...filter, coreOnly: false })}>Kernmitglieder</Chip>}
-            {filter.categories.map((id) => {
-              const c = categoryOf(doc, id)
-              return (
-                <Chip key={id} onRemove={() => setFilter({ ...filter, categories: filter.categories.filter((x) => x !== id) })}>
-                  <Dot color={c.color} className="size-2" /> {c.label}
-                </Chip>
-              )
-            })}
-          </div>
-        )}
+        {compact ? <AppHeader presence={presence} onMessage={setMessage} /> : <ListHeader presence={presence} count={items.length} onMessage={setMessage} />}
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </div>
 
@@ -366,14 +257,5 @@ function VirtualList({ items, mine, sections, renderItem, footer }: { items: Ite
       </div>
       {footer}
     </div>
-  )
-}
-
-function Chip({ children, onRemove }: { children: React.ReactNode; onRemove: () => void }) {
-  return (
-    <button className="inline-flex items-center gap-1 rounded-full bg-sidebar-accent px-2 py-0.5 text-xs" onClick={onRemove}>
-      {children}
-      <X className="size-3 opacity-60" />
-    </button>
   )
 }

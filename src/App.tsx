@@ -18,7 +18,11 @@ import { OrgChart } from '@/components/OrgChart'
 import { FamilyTree } from '@/components/FamilyTree'
 import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { ListPanel } from '@/components/ListPanel'
-import { AppHeader } from '@/components/MainViewSwitch'
+import { AppHeader, TopBar } from '@/components/MainViewSwitch'
+import { SearchScreen } from '@/components/Search'
+import { Photos } from '@/components/photo/Photos'
+import { PhotoPanel } from '@/components/photo/PhotoPanel'
+import { PhotoViewer } from '@/components/photo/PhotoViewer'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
 import { useSyncStatus } from '@/components/Settings'
 import { signOutAndWipe } from '@/model/sync'
@@ -186,6 +190,7 @@ function EditorBody({ className }: { className?: string }) {
         {selection.kind === 'event' && <EventEditor key={selection.id} id={selection.id} />}
         {selection.kind === 'place' && <PlacePage key={selection.id} id={selection.id} />}
         {selection.kind === 'orgCategory' && <OrgCategoryPage key={selection.id} id={selection.id} />}
+        {selection.kind === 'photo' && <PhotoPanel key={selection.id} id={selection.id} />}
         {selection.kind === 'adr' && <AddressPeople facet={selection.facet} parts={selection.parts} from={selection.from} />}
         {selection.kind === 'lang' && <LanguagePeople tag={selection.tag} custom={selection.custom} from={selection.from} />}
       </div>
@@ -236,8 +241,10 @@ function useSafeBottom() {
  * closes it, its X does.
  */
 function EditorSheet() {
-  const { selection, sheetSnap, setSheetSnap } = useApp()
-  const open = selection.kind !== 'none'
+  const { selection, history, sheetSnap, setSheetSnap } = useApp()
+  const photo = useUi((s) => s.openPhoto)
+  // a photo opened from somebody's page is seen whole: that page waits until the photo is closed again
+  const open = selection.kind !== 'none' && (!photo || history.some((s) => s.kind === 'photo'))
   // header: 12 + 44 + 12, and the home indicator
   const peek = Math.round(68 + useSafeBottom())
   // „Neue Person“ sits just above the pulled-down sheet
@@ -616,8 +623,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             className="relative min-w-0 flex-1"
             style={
               {
-                // the toolbars of graph and map: below the floating header on the phone
-                '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'var(--edge-t)',
+                // what a view has on top of its own: below the header
+                '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'calc(var(--edge-t) + 3.75rem)',
                 // desktop: the list floats above the left part; graph and map buttons start next to it
                 '--pane-l': !compact && listOpen ? 'var(--list-w)' : '0px',
                 // desktop: the editor card floats above the right part; the buttons there move left of it
@@ -634,10 +641,14 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
               </div>
             )}
+            {!compact && <TopBar presence={presence} onMessage={setNote} />}
+            {!compact && note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
             {mainView === 'map' ? (
               <Suspense fallback={<MapLoading />}>
                 <WorldMap />
               </Suspense>
+            ) : mainView === 'photos' ? (
+              <Photos />
             ) : mainView === 'stats' ? (
               <Dashboard />
             ) : mainView === 'events' ? (
@@ -662,6 +673,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             )}
             <BottomBar />
             <PersonMenus />
+            <PhotoViewer />
             {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
             {editing && !compact && (
               <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-lg duration-200 fade-in-0 slide-in-from-right-4">
@@ -670,6 +682,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             )}
           </main>
           {compact && <EditorSheet />}
+          {compact && <SearchScreen />}
           <div className="app-corners" aria-hidden />
           <ScreenDrop />
         </div>

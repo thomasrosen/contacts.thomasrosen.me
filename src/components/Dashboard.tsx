@@ -1,19 +1,15 @@
-import { Check, ChevronDown, Search, Users, X } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useKeptScroll } from '@/state/ui'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { facetParts, type AdrFacet } from '@/model/address'
 import { computeDashboard, type Bucket, type PlaceBucket, type LanguageBucket } from '@/model/dashboard'
-import { collator, displayName, getThing, isDeleted, kindOf, liveCategories, liveLinks, liveThings, linksOf } from '@/model/ops'
-import { KIND } from '@/model/schema'
-import { ALL_SCOPE, computeStats, scopeOf, type StatsScope } from '@/model/stats'
+import { displayName, getThing } from '@/model/ops'
+import { computeStats, scopeOf } from '@/model/stats'
 import { Dot } from './Categories'
-import { ThingAvatar } from './ThingAvatar'
-import { MainViewNav } from './MainViewSwitch'
 
 /*
  * The statistics view: next to list, graph and map, a page of numbers about everyone. One colour
@@ -420,200 +416,20 @@ function Kpi({ value, label }: { value: ReactNode; label: string }) {
 
 // ---------------------------------------------------------------- what the numbers are about
 
-/** Everyone, or the people connected to one person or organisation: a list with a search, you first. */
-function FocusPicker({ focus, onChange }: { focus: string | null; onChange: (id: string | null) => void }) {
-  const { doc, user } = useApp()
-  const [open, setOpen] = useState(false)
-  const [q, setQ] = useState('')
-  const things = useMemo(
-    () =>
-      open
-        ? [...liveThings(doc, KIND.person), ...liveThings(doc, KIND.org)]
-            .map(([id, t]) => ({ id, t, name: displayName(t), org: kindOf(t) === KIND.org }))
-            .sort((a, b) => (a.id === user ? -1 : b.id === user ? 1 : collator.compare(a.name, b.name)))
-        : [],
-    [doc, user, open],
-  )
-  const needle = q.trim().toLowerCase()
-  const hits = (needle ? things.filter((x) => x.name.toLowerCase().includes(needle)) : things).slice(0, 80)
-  const current = focus ? getThing(doc, focus) : undefined
-  const pick = (id: string | null) => {
-    onChange(id)
-    setOpen(false)
-    setQ('')
-  }
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      {/* an organisation's square picture sits a little further in, so its corners follow the round button */}
-      <PopoverTrigger className={cn(pickerButton, !current ? 'pl-3.5' : kindOf(current) === KIND.org ? 'pl-1.5' : 'pl-1')}>
-        {current ? (
-          <>
-            <ThingAvatar thing={current} size={kindOf(current) === KIND.org ? 28 : 32} />
-            <span className="truncate">
-              <span className="text-muted-foreground">verbunden mit </span>
-              <span className="font-medium">{focus === user ? 'dir' : displayName(current)}</span>
-            </span>
-          </>
-        ) : (
-          <>
-            <Users className="size-4 text-muted-foreground" />
-            <span className="font-medium">Alle Personen</span>
-          </>
-        )}
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1.5rem)] gap-1 p-1.5">
-        <label className="flex items-center gap-2 rounded-md bg-foreground/[0.05] px-2.5">
-          <Search className="size-4 text-muted-foreground" />
-          <input
-            autoFocus
-            className="h-9 min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm"
-            placeholder="Person oder Organisation suchen…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && hits[0] && pick(hits[0].id)}
-          />
-        </label>
-        <div className="max-h-[min(22rem,60svh)] overflow-y-auto overscroll-contain">
-          {!needle && (
-            <PickRow active={!focus} onClick={() => pick(null)}>
-              <span className="flex size-7 items-center justify-center rounded-full bg-foreground/[0.06]">
-                <Users className="size-4" />
-              </span>
-              <span className="flex-1">Alle Personen</span>
-            </PickRow>
-          )}
-          {hits.map((x) => (
-            <PickRow key={x.id} active={focus === x.id} onClick={() => pick(x.id)}>
-              <ThingAvatar thing={x.t} size={28} />
-              <span className="min-w-0 flex-1 truncate">
-                {x.name}
-                {x.id === user && <span className="text-muted-foreground"> (du)</span>}
-              </span>
-              {x.org && <span className="text-xs text-muted-foreground">Organisation</span>}
-            </PickRow>
-          ))}
-          {!hits.length && <p className="px-2.5 py-3 text-sm text-muted-foreground">Niemand gefunden.</p>}
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-function PickRow({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className="flex w-full items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left text-sm hover:bg-foreground/[0.05]" onClick={onClick}>
-      {children}
-      {active && <Check className="size-4 shrink-0" />}
-    </button>
-  )
-}
-
-/** The look of both pickers above the numbers: white like the tiles below, round. */
-const pickerButton =
-  'flex h-10 max-w-full min-w-0 items-center gap-2 rounded-full bg-card pr-3 text-sm ring-1 ring-foreground/[0.07] outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:ring-foreground/25 data-[popup-open]:bg-foreground/[0.03]'
-
-/**
- * Kinds of connection that count (none chosen = all), in a dropdown. With a person or
- * organisation chosen, the kinds they have come first (with how many), then the others; each
- * part alphabetical. The choice stays when another person is chosen.
- */
-function CategoryPicker({ cats, focus, onChange }: { cats: string[]; focus: string | null; onChange: (cats: string[]) => void }) {
-  const { doc, user } = useApp()
-  const all = liveCategories(doc)
-  const counts = new Map<string, number>()
-  for (const l of focus ? linksOf(doc, focus) : liveLinks(doc)) counts.set(l.category, (counts.get(l.category) ?? 0) + 1)
-  const byLabel = (a: { label: string }, b: { label: string }) => collator.compare(a.label, b.label)
-  const used = all.filter((c) => counts.has(c.id)).sort(byLabel)
-  const unused = all.filter((c) => !counts.has(c.id)).sort(byLabel)
-  const chosen = all.filter((c) => cats.includes(c.id))
-  const toggle = (id: string) => onChange(cats.includes(id) ? cats.filter((x) => x !== id) : [...cats, id])
-  const focusName = focus ? (focus === user ? 'dir' : displayName(getThing(doc, focus))) : ''
-  const row = (c: (typeof all)[number]) => (
-    <PickRow key={c.id} active={cats.includes(c.id)} onClick={() => toggle(c.id)}>
-      <span className="flex size-7 shrink-0 items-center justify-center">
-        <Dot color={c.color} />
-      </span>
-      <span className="min-w-0 flex-1 truncate">{c.label}</span>
-      {counts.has(c.id) && <span className="text-xs text-muted-foreground tabular-nums">{fmt(counts.get(c.id)!)}</span>}
-    </PickRow>
-  )
-  return (
-    <Popover>
-      <PopoverTrigger className={cn(pickerButton, 'pl-3.5')}>
-        {chosen.length === 1 ? (
-          <>
-            <Dot color={chosen[0].color} />
-            <span className="truncate font-medium">{chosen[0].label}</span>
-          </>
-        ) : chosen.length > 1 ? (
-          <>
-            {/* the colours of the chosen kinds, overlapping */}
-            <span className="flex shrink-0 -space-x-1">
-              {chosen.slice(0, 5).map((c) => (
-                <span key={c.id} className="size-3 rounded-full ring-2 ring-card" style={{ background: c.color }} />
-              ))}
-            </span>
-            <span className="truncate font-medium">Verbindungsarten wählen</span>
-          </>
-        ) : (
-          <span className="truncate font-medium">Alle Verbindungsarten</span>
-        )}
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 max-w-[calc(100vw-1.5rem)] gap-0 p-1.5">
-        <div className="max-h-[min(24rem,60svh)] overflow-y-auto overscroll-contain">
-          <PickRow active={!cats.length} onClick={() => onChange([])}>
-            <span className="flex size-7 shrink-0 items-center justify-center">
-              <span className="size-2.5 rounded-full ring-1 ring-foreground/30" />
-            </span>
-            <span className="flex-1">Alle Verbindungsarten</span>
-          </PickRow>
-          {used.length > 0 && <p className="px-1.5 pt-2.5 pb-1 text-xs text-muted-foreground">{focus ? `Bei ${focusName}` : 'Verwendet'}</p>}
-          {used.map(row)}
-          {unused.length > 0 && <p className="px-1.5 pt-2.5 pb-1 text-xs text-muted-foreground">{used.length ? 'Weitere' : 'Verbindungsarten'}</p>}
-          {unused.map(row)}
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-function loadScope(): StatsScope {
-  try {
-    const v = JSON.parse(localStorage.getItem('statsScope') ?? '')
-    return { focus: typeof v.focus === 'string' ? v.focus : null, cats: Array.isArray(v.cats) ? v.cats.filter((x: unknown) => typeof x === 'string') : [] }
-  } catch {
-    return ALL_SCOPE
-  }
-}
-
 // ---------------------------------------------------------------- the view
 
 export function Dashboard() {
-  const { doc, user, compact, selection } = useApp()
+  const { doc, compact, selection, filter } = useApp()
   // the numbers follow changes, but not on every keystroke (the degrees of separation take a moment)
   const version = useDocVersion(doc, { throttleMs: 2000 })
-  const [rawScope, setScope] = useState<StatsScope>(loadScope)
-  useEffect(() => localStorage.setItem('statsScope', JSON.stringify(rawScope)), [rawScope])
-  // a chosen person or kind that was deleted meanwhile no longer narrows anything
-  const scope = useMemo<StatsScope>(() => {
-    const live = new Set(liveCategories(doc).map((c) => c.id))
-    return { focus: rawScope.focus && !isDeleted(getThing(doc, rawScope.focus)) ? rawScope.focus : null, cats: rawScope.cats.filter((c) => live.has(c)) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, rawScope, version])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const scoped = useMemo(() => scopeOf(doc, scope), [doc, scope, version])
+  const scoped = useMemo(() => scopeOf(doc, filter), [doc, filter, version])
   const s = useMemo(() => computeStats(doc, scoped), [doc, scoped])
   const d = useMemo(() => computeDashboard(doc, scoped.all ? undefined : scoped.ids), [doc, scoped])
   const editing = selection.kind !== 'none'
   const scrollRef = useRef<HTMLDivElement>(null)
   useKeptScroll(scrollRef, 'statsScroll')
-  const focusName = scope.focus ? (scope.focus === user ? 'dir' : displayName(getThing(doc, scope.focus))) : ''
-  const catNames = liveCategories(doc).filter((c) => scope.cats.includes(c.id)).map((c) => c.label)
-  const subtitle = scoped.all
-    ? `Alles über deine ${fmt(s.persons)} Kontakte auf einen Blick.`
-    : `${people(s.persons)}${scope.focus ? `, verbunden mit ${focusName}` : ''}${catNames.length ? ` · nur Verbindungen: ${catNames.join(', ')}` : ''}`
+  const subtitle = scoped.all ? `Alles über deine ${fmt(s.persons)} Kontakte auf einen Blick.` : people(s.persons)
 
   return (
     <div className="absolute inset-0 bg-[#fafafa] pl-(--pane-l) dark:bg-background">
@@ -624,24 +440,12 @@ export function Dashboard() {
             // desktop: the editor floats on the right; the page moves out of its way
             editing && !compact && 'sm:pr-[27.5rem]',
           )}
-          style={{ paddingTop: compact ? 'calc(var(--toolbar-top) + 0.75rem)' : 'calc(var(--toolbar-top) + 4.5rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}
+          style={{ paddingTop: 'calc(var(--toolbar-top) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}
         >
           <header className="mb-5 px-1">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Statistik</h1>
             <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
           </header>
-
-          <div className="mb-6 px-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <FocusPicker focus={scope.focus} onChange={(focus) => setScope({ ...scope, focus })} />
-              <CategoryPicker cats={scope.cats} focus={scope.focus} onChange={(cats) => setScope({ ...scope, cats })} />
-              {!scoped.all && (
-                <button type="button" className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground" onClick={() => setScope(ALL_SCOPE)}>
-                  <X className="size-3.5" /> Zurücksetzen
-                </button>
-              )}
-            </div>
-          </div>
 
           <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Kpi value={fmt(s.persons)} label="Personen" />
@@ -776,10 +580,6 @@ export function Dashboard() {
 
       {/* phone: the page scrolls under the floating header; a soft fade keeps the header readable */}
       {compact && <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(var(--toolbar-top)-0.5rem)] bg-gradient-to-b from-[#fafafa] via-[#fafafa]/85 to-transparent dark:from-background dark:via-background/85" />}
-      {/* desktop: graph, map, statistics */}
-      <div className="pointer-events-none absolute top-3 right-(--edge-r) left-[calc(var(--pane-l,0px)+var(--edge-l))] flex gap-2 [&>*]:pointer-events-auto" style={{ top: 'var(--toolbar-top)' }}>
-        <MainViewNav />
-      </div>
     </div>
   )
 }

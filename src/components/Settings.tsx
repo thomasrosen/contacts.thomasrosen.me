@@ -2,12 +2,10 @@ import {
   AtSign,
   Baby,
   Briefcase,
-  CalendarPlus,
   MapPinned,
-  MapPinPlus,
-  UserPlus,
   BookUser,
   CalendarDays,
+  Check,
   CloudDownload,
   CloudOff,
   Database,
@@ -46,14 +44,12 @@ import { KinshipCleanupDialog } from './KinshipCleanup'
 import { OrgCleanupDialog } from './OrgCleanup'
 import { cn } from '@/lib/utils'
 import { onlinePeople, type PresenceState } from '@/hooks/useY'
-import { createThing, getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
-import { createEvent } from '@/model/events'
-import { KIND } from '@/model/schema'
+import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
+import { pendingFiles, useMediaVersion } from '@/model/mediaStore'
 import { hasPendingPhotos } from '@/model/photos'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
-import { PlaceAddDialog } from './PlaceAdd'
 import { PlacesImportDialog } from './PlacesImport'
 import { VCardImportDialog } from './VCardImport'
 import { fmtTime } from './Fields'
@@ -82,7 +78,7 @@ export function useSyncStatus() {
   return { status, synced, online: status === 'connected' }
 }
 
-const fmtBytes = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`)
+const fmtBytes = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`)
 
 /** Short state of the connection, with its icon (green when everything is on the server). */
 export function SyncLabel({ className }: { className?: string }) {
@@ -101,12 +97,27 @@ export function SyncLabel({ className }: { className?: string }) {
   )
 }
 
-/** Details of the sync (last sync, problems, who is online, reconnect); shown when the title is tapped. */
+/** The same on the edge of the own picture. */
+function SyncBadge() {
+  const { synced, online } = useSyncStatus()
+  useMediaVersion()
+  const files = pendingFiles()
+  const Icon = !online ? CloudOff : synced && !files ? Check : Loader2
+  const label = !online ? 'Offline' : files ? `${files} ${files === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen` : synced ? 'Synchron' : 'Synchronisiere…'
+  return (
+    <span className={cn('absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full text-white ring-2 ring-sidebar', !online ? 'bg-amber-600' : synced && !files ? 'bg-[#34C759]' : 'bg-[#0a84ff]')} title={label} aria-label={label}>
+      <Icon className={cn('size-2.5', Icon === Loader2 && 'animate-spin')} strokeWidth={3.5} />
+    </span>
+  )
+}
+
+/** Details of the sync (last sync, problems, who is online, reconnect); in the settings menu. */
 export function SyncDetails({ presence }: { presence: PresenceState[] }) {
   const { provider, doc, status: info } = useApp()
   const people = onlinePeople(doc, presence)
   const { status, synced, online } = useSyncStatus()
-  const pending = hasPendingPhotos()
+  useMediaVersion()
+  const pending = hasPendingPhotos(), files = pendingFiles()
   return (
     <>
       <p className="font-medium">{online ? (synced ? 'Mit dem Server synchronisiert' : 'Synchronisiere gerade…') : 'Keine Verbindung zum Server'}</p>
@@ -118,6 +129,11 @@ export function SyncDetails({ presence }: { presence: PresenceState[] }) {
         </p>
       )}
       {pending && <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">Es warten noch Fotos auf das Hochladen.</p>}
+      {files > 0 && (
+        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+          {files} {files === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen.
+        </p>
+      )}
       {people.length > 0 && (
         <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
           <PresenceDots who={presence} /> Gerade online: {onlineList(people)}
@@ -139,8 +155,8 @@ export function SyncDetails({ presence }: { presence: PresenceState[] }) {
 }
 
 /** Round button with your own picture, top left of the header: settings, import/export, sign out. */
-export function UserMenu({ onMessage, className }: { onMessage: (m: string) => void; className?: string }) {
-  const { doc, user, selection, select, accessKey, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser, setView } = useApp()
+export function UserMenu({ presence, onMessage, className }: { presence: PresenceState[]; onMessage: (m: string) => void; className?: string }) {
+  const { doc, user, selection, select, accessKey, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser } = useApp()
   const myId = resolveWho(doc, user)
   const me = getThing(doc, myId)
   const myName = whoName(doc, user)
@@ -149,7 +165,6 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
   const vcfRef = useRef<HTMLInputElement>(null)
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
-  const [placeOpen, setPlaceOpen] = useState(false)
   const [placesOpen, setPlacesOpen] = useState(false)
   const [mapsOpen, setMapsOpen] = useState(false)
   const [appleSync, setAppleSync] = useState<AppleSync | null>(null)
@@ -157,18 +172,14 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
   const [orgCleanupOpen, setOrgCleanupOpen] = useState(false)
   const [reset, setReset] = useState<ResetMode | null>(null)
   const [importReq, setImportReq] = useState<ImportRequest | null>(null)
-  const addThing = (kind: string) => {
-    // a filtered list would not show it
-    setView('all')
-    select({ kind: 'things', ids: [createThing(doc, user, kind)] })
-  }
   const selectedIds = selection.kind === 'things' ? selection.ids : []
 
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className={cn('flex shrink-0 items-center justify-center rounded-full', className)} title={`${myName} · Einstellungen`}>
+        <DropdownMenuTrigger className={cn('relative flex shrink-0 items-center justify-center rounded-full', className)} title={`${myName} · Einstellungen`}>
           <ThingAvatar thing={me} size={40} />
+          <SyncBadge />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-72">
           <DropdownMenuItem className="gap-3 py-2" title="Eigenes Profil öffnen" disabled={!me} onClick={showMe}>
@@ -186,6 +197,15 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           <DropdownMenuItem onClick={switchUser}>
             <UserRound /> Person wechseln
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <SyncLabel className="gap-2 [&_svg]:size-4!" />
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-72 p-3 text-sm">
+              <SyncDetails presence={presence} />
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           <DropdownMenuSeparator />
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
@@ -214,23 +234,6 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
               <Upload /> Importieren
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-64">
-              {/* for what belongs to nobody yet; everything else is added where it is connected */}
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Hinzufügen</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => addThing(KIND.person)}>
-                  <UserPlus /> Person
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => addThing(KIND.org)}>
-                  <Building2 /> Organisation
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => select({ kind: 'event', id: createEvent(doc, user) })}>
-                  <CalendarPlus /> Termin
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setPlaceOpen(true)}>
-                  <MapPinPlus /> Ort…
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Aus einer Datei</DropdownMenuLabel>
                 <DropdownMenuItem onClick={() => vcfRef.current?.click()}>
@@ -346,7 +349,6 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
         }}
       />
       {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={onMessage} />}
-      {placeOpen && <PlaceAddDialog onClose={() => setPlaceOpen(false)} />}
       {placesOpen && <PlacesImportDialog onClose={() => setPlacesOpen(false)} onDone={onMessage} />}
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
@@ -389,8 +391,9 @@ function ServerDialog({ open, onOpenChange, accessKey }: { open: boolean; onOpen
               <div className="h-full bg-primary" style={{ width: `${Math.max(1, (info.databaseBytes / info.limitBytes) * 100)}%` }} />
             </div>
             <p className="text-muted-foreground">
-              {fmtBytes(info.databaseBytes)} von {fmtBytes(info.limitBytes)} belegt · Daten {fmtBytes(info.document)} · {info.photos.n} Fotos (
+              {fmtBytes(info.databaseBytes)} von {fmtBytes(info.limitBytes)} belegt · Daten {fmtBytes(info.document)} · {info.photos.n} Profilbilder (
               {fmtBytes(info.photos.bytes)}) · {info.backups.n} Backups ({fmtBytes(info.backups.bytes)})
+              {info.media && ` · Bibliothek ${info.media.n.toLocaleString('de')} Dateien (${fmtBytes(info.media.bytes)})`}
               {info.geo && ` · ${info.geo.n} Kartenorte (${fmtBytes(info.geo.bytes)})`}
             </p>
           </div>

@@ -7,6 +7,7 @@ import { approxKey, commentKey } from '@/model/address'
 import { removeProp, setProp } from '@/model/ops'
 import { addOrgCategory, categoriesOf, entryPeriod, orgsByCategory, type OrgCategoryEntry } from '@/model/places'
 import type { YThing } from '@/model/schema'
+import { useReadOnly } from './Grouped'
 import { cn } from '@/lib/utils'
 import { DateRow } from './AddressRow'
 import { CategoryPicker } from './PlaceParts'
@@ -20,14 +21,27 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
   const set = (k: string) => (v: string) => setProp(doc, user, thing, propId, k, v)
   const period = entryPeriod(entry), [span] = period.split(' · ')
   const n = orgsByCategory(doc).get(entry.id)?.length ?? 0
+  const read = useReadOnly()
+  const chip = (
+    <>
+      <span className="flex h-8 max-w-full items-center gap-1.5 rounded-full bg-background px-3 text-sm shadow-xs ring-1 ring-black/5 transition hover:brightness-95 dark:ring-white/10">
+        <span className="text-base leading-none">{entry.emoji}</span>
+        <span className="truncate">{entry.label}</span>
+      </span>
+      {span && <span className="mt-1 text-[11px] leading-none text-muted-foreground tabular-nums">{span}</span>}
+    </>
+  )
+  const chipClass = cn('flex max-w-full flex-col items-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/40', entry.past && 'opacity-60')
+  if (read)
+    return (
+      <button className={chipClass} onClick={() => select({ kind: 'orgCategory', id: entry.id })}>
+        {chip}
+      </button>
+    )
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={cn('flex max-w-full flex-col items-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/40', entry.past && 'opacity-60')} title={`${entry.label} bearbeiten`}>
-        <span className="flex h-8 max-w-full items-center gap-1.5 rounded-full bg-background px-3 text-sm shadow-xs ring-1 ring-black/5 transition hover:brightness-95 dark:ring-white/10">
-          <span className="text-base leading-none">{entry.emoji}</span>
-          <span className="truncate">{entry.label}</span>
-        </span>
-        {span && <span className="mt-1 text-[11px] leading-none text-muted-foreground tabular-nums">{span}</span>}
+      <PopoverTrigger className={chipClass} title={`${entry.label} bearbeiten`}>
+        {chip}
       </PopoverTrigger>
       <PopoverContent className="w-80 max-w-[calc(100vw-1.5rem)] gap-0 p-0">
         <p className="flex items-center gap-2 px-3 pt-3 pb-1 font-medium">
@@ -66,12 +80,14 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
 export function OrgCategoriesRow({ thing }: { thing: YThing }) {
   const { doc, user } = useApp()
   const categories = categoriesOf(doc, thing)
+  const read = useReadOnly()
+  if (read && !categories.length) return null
   return (
     <div className="mt-2 flex max-w-full flex-wrap items-start justify-center gap-2">
       {categories.map((c) => (
         <CategoryBadge key={c.propId} thing={thing} entry={c} />
       ))}
-      <CategoryPicker
+      {!read && <CategoryPicker
         // one it had before can come back: only what it is now is taken
         exclude={categories.filter((c) => !c.past).map((c) => c.id)}
         onPick={(c) => addOrgCategory(doc, user, thing, c)}
@@ -79,7 +95,7 @@ export function OrgCategoriesRow({ thing }: { thing: YThing }) {
       >
         <Plus className="size-4" aria-label="Kategorie hinzufügen" />
         {!categories.length && 'Kategorie hinzufügen'}
-      </CategoryPicker>
+      </CategoryPicker>}
     </div>
   )
 }

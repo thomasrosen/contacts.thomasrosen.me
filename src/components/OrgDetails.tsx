@@ -3,13 +3,13 @@ import { Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxG
 import { useApp } from '@/context'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { ORG_FIELDS } from '@/model/fields'
-import { LEGAL_FORMS, legalFormByCode, type LegalForm } from '@/model/legalForms'
+import { LEGAL_FORMS, legalFormByCode, legalFormLabel, type LegalForm } from '@/model/legalForms'
 import { isDepartment, propsOf, setVal, val } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton } from './Fields'
-import { Group } from './Grouped'
+import { Group, useReadOnly } from './Grouped'
 
 /** custom: typed in by hand, `code` is the text */
 type Option = LegalForm & { custom?: boolean }
@@ -115,6 +115,21 @@ export function OrgDetails({ thing }: { thing: YThing }) {
   const { doc, user } = useApp()
   const nonprofit = val(thing, 'nonprofit')
   const department = isDepartment(thing)
+  if (useReadOnly()) {
+    const form = val(thing, 'legalForm')
+    const rows = [department && ['Art', 'Abteilung'], form && [ORG_FIELDS.legalForm.label, legalFormLabel(form)], nonprofit && [ORG_FIELDS.nonprofit.label, nonprofit === '1' ? 'Ja' : 'Nein']].filter(Boolean) as [string, string][]
+    if (!rows.length) return null
+    return (
+      <Group>
+        {rows.map(([label, text]) => (
+          <div key={label} className="px-3 py-2">
+            <span className="block text-xs text-muted-foreground">{label}</span>
+            <span className="block text-sm">{text}</span>
+          </div>
+        ))}
+      </Group>
+    )
+  }
   return (
     <Group>
       <Row thing={thing} label={ORG_FIELDS.orgKind.label} fieldKey="orgKind" entry={propsOf(thing, 'orgKind')[0]}>

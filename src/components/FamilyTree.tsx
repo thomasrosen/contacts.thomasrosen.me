@@ -1,10 +1,8 @@
-import { Baby, Eye, Heart, LocateFixed, Minus, Plus, TreeDeciduous, UserRoundPlus, Users, UsersRound } from 'lucide-react'
+import { Baby, Heart, LocateFixed, Minus, Plus, TreeDeciduous, UserRoundPlus, Users, UsersRound } from 'lucide-react'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ContextMenuGroup, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
 import { clampK, usePanZoom, type Cam } from '@/hooks/usePanZoom'
 import { useDocVersion } from '@/hooks/useY'
@@ -15,7 +13,10 @@ import { canAdd, childrenOf, parentsOf, partnersNow, siblingsOf, type Relative }
 import { emphasisOf, isNear, type Emphasis } from '@/model/treeWay'
 import { throttledSave, useUi, type TreeCam } from '@/state/ui'
 import { DrawingPicker } from './DrawingPicker'
-import { controlColumn, floatPill, MainViewNav, toolbarRight } from './MainViewSwitch'
+import { SwitchRow } from './calendar/setting-row'
+import { filterActive, filteredIds } from '@/model/filter'
+import { controlColumn, toolbarRight } from './MainViewSwitch'
+import { FilterGroup, FilterOptions, OptionText } from './Search'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
 import { TreeExportMenu } from './TreeExportMenu'
@@ -75,13 +76,24 @@ function placeLike(fresh: TreeLayout, before?: TreeLayout): Placed {
 }
 
 export function FamilyTree() {
-  const { doc, user, compact, openCategories, openGenerations, selection, picked } = useApp()
+  const { doc, user, compact, openCategories, openGenerations, selection, picked, filter } = useApp()
   const version = useDocVersion(doc, { throttleMs: 300 })
   const anchor = useUi((u) => u.treeAnchor)
   const opts = useUi((u) => u.treeOptions)
   const set = useUi((u) => u.set)
-  const { list, byPerson } = familiesOf(doc)
-  const family = byPerson.get(anchor) ?? byPerson.get(user) ?? list[0]
+  const all = familiesOf(doc)
+  // the filter leaves the families somebody of is in it
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const only = useMemo(() => (filterActive(filter) ? new Set(filteredIds(doc, filter, { map: true })) : null), [doc, filter, version])
+  const list = only ? all.list.filter((f) => f.members.some((id) => only.has(id))) : all.list
+  const familyWith = (id: string) => list.find((f) => f === all.byPerson.get(id))
+  const family = familyWith(anchor) ?? familyWith(user) ?? list[0]
+  const asked = filter.tokens.findLast((t) => t.k === 'thing' && all.byPerson.has(t.id))?.id
+  useEffect(() => {
+    if (!asked) return
+    treeFocus.request(asked)
+    set({ treeAnchor: asked })
+  }, [asked, set])
   const can = canAdd(doc)
   const fresh = family ? treeLayout(doc, family, opts) : null
 
@@ -108,18 +120,7 @@ export function FamilyTree() {
 
   // always from the store's latest state, so two quick toggles don't undo each other
   const setOpt = (k: keyof TreeOptions, v: boolean) => set({ treeOptions: { ...useUi.getState().treeOptions, [k]: v } })
-  const option = (k: keyof TreeOptions, title: string, sub: string) => {
-    const on = opts[k] !== false
-    return (
-      <div className="mt-3 flex cursor-pointer items-center justify-between gap-3 text-sm" onClick={(e) => (e.target as HTMLElement).closest('[data-slot=switch]') || setOpt(k, !on)}>
-        <span>
-          {title}
-          <span className="block text-xs text-muted-foreground">{sub}</span>
-        </span>
-        <Switch checked={on} onCheckedChange={(v) => setOpt(k, v)} />
-      </div>
-    )
-  }
+  const option = (k: keyof TreeOptions, title: string, sub: string) => <SwitchRow label={<OptionText title={title} hint={sub} />} checked={opts[k] !== false} onChange={(v) => setOpt(k, v)} />
   const familyId = family?.id ?? ''
   const save = useCallback((c: Cam) => {
     const { x, y } = shiftRef.current
@@ -266,18 +267,17 @@ export function FamilyTree() {
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
             <TreeDeciduous className="size-10 text-muted-foreground" />
-            <p className="font-medium">Noch keine Familien</p>
-            <p className="max-w-96 text-sm text-muted-foreground">
+            <p className="font-medium">{only ? 'Keine Treffer' : 'Noch keine Familien'}</p>
+            <p className={cn('max-w-96 text-sm text-muted-foreground', only && 'hidden')}>
               Ein Stammbaum entsteht aus Verbindungen, deren Kategorie eine Art hat: Elternteil, Kind, Geschwister, Paar oder Verwandt.
             </p>
-            <Button variant="secondary" onClick={openCategories} data-tree-ui>
+            <Button variant="secondary" className={cn(only && 'hidden')} onClick={openCategories} data-tree-ui>
               Kategorien verwalten…
             </Button>
           </div>
         )}
 
         <div data-tree-ui className={cn('pointer-events-none absolute top-3 left-(--edge-l) flex gap-2 [&>*]:pointer-events-auto', compact ? 'flex-nowrap' : 'flex-wrap', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
-          <MainViewNav />
           {family && (
             <DrawingPicker
               icon={Users}
@@ -292,25 +292,19 @@ export function FamilyTree() {
               }}
             />
           )}
-          <Popover>
-            <PopoverTrigger render={<Button variant="secondary" className={cn(floatPill, compact && 'w-12 shrink-0 px-0')} title="Ansicht" />}>
-              <Eye />
-              {!compact && 'Ansicht'}
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1.5rem)] p-3">
-              <p className="mb-1 text-sm font-medium">Ansicht</p>
-              <p className="text-xs text-muted-foreground">Die Familie und aktuelle Paare sind immer zu sehen. Gilt nur in diesem Browser.</p>
-              {option('step', 'Stiefeltern', 'Partner eines Elternteils (gestrichelt)')}
-              {option('past', 'Vergangene Paare', 'Ex, geschieden (gestrichelt)')}
-              {option('dates', 'Dates', 'Paar-Kategorien mit „date“ im Namen (gepunktet)')}
-              {option('fade', 'Nahe Verwandte hervorheben', 'Bei einer Auswahl sind alle anderen blasser')}
-              <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={openGenerations}>
-                Generationen verwalten…
-              </Button>
-            </PopoverContent>
-          </Popover>
           {layout && <TreeExportMenu layout={layout} />}
         </div>
+        <FilterOptions>
+          <FilterGroup title="Stammbäume">
+            {option('step', 'Stiefeltern', 'Partner eines Elternteils (gestrichelt)')}
+            {option('past', 'Vergangene Paare', 'Ex, geschieden (gestrichelt)')}
+            {option('dates', 'Dates', 'Paar-Kategorien mit „date“ im Namen (gepunktet)')}
+            {option('fade', 'Nahe Verwandte hervorheben', 'Bei einer Auswahl sind alle anderen blasser')}
+            <button className="flex min-h-11 w-full items-center px-3 text-left text-sm hover:bg-muted/50" onClick={openGenerations}>
+              Generationen…
+            </button>
+          </FilterGroup>
+        </FilterOptions>
         {layout && (
           <div data-tree-ui className={controlColumn}>
             <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25, undefined, undefined, true)}>

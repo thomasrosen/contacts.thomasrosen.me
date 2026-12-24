@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { getRoots, KIND, type HistoryItem, type YProp } from './schema'
-import { categoryOf, linkLabel as catLinkLabel, displayName, kindOf, liveCategories, liveLinks, liveThings, orgLinksOf, propsOf, propValue, resolveWho, val, whoName, type Link } from './ops'
+import { EMPTY_FILTER, filterActive, filteredIds, filteredLinks, type Filter } from './filter'
+import { categoryOf, linkLabel as catLinkLabel, displayName, kindOf, liveCategories, liveThings, orgLinksOf, propsOf, propValue, resolveWho, val, whoName, type Link } from './ops'
 
 /** Shortest path (as node ids) in an undirected graph given by adjacency, or null. */
 export function shortestPath(adj: Map<string, Set<string>>, from: string, to: string): string[] | null {
@@ -46,35 +47,17 @@ const SEPARATION_EXACT = 1500
 const SEPARATION_SAMPLE = 300
 
 /**
- * Which people the statistics are about: everyone, or only those connected to one person or
- * organisation (focus), and only through some kinds of connection (cats, empty = every kind).
- * ids: the people; links: the connections that count (of those kinds, touching one of the people).
+ * Which people the statistics are about: everyone, or those the filter leaves.
+ * ids: the people; links: the connections that count (of the chosen kinds, touching one of them).
  */
-export type StatsScope = { focus: string | null; cats: string[] }
-export const ALL_SCOPE: StatsScope = { focus: null, cats: [] }
-
-export function scopeOf(doc: Y.Doc, scope: StatsScope) {
-  const { things } = getRoots(doc)
-  const cats = new Set(scope.cats)
-  const links = liveLinks(doc).filter((l) => !cats.size || cats.has(l.category))
-  const persons = liveThings(doc, KIND.person)
-  let ids: Set<string>
-  if (scope.focus && things.has(scope.focus)) {
-    ids = new Set()
-    for (const l of links) {
-      const other = l.from === scope.focus ? l.to : l.to === scope.focus ? l.from : null
-      if (other && kindOf(things.get(other)) === KIND.person) ids.add(other)
-    }
-  } else if (cats.size) {
-    const live = new Set(persons.map(([id]) => id))
-    ids = new Set()
-    for (const l of links) for (const id of [l.from, l.to]) if (live.has(id)) ids.add(id)
-  } else ids = new Set(persons.map(([id]) => id))
-  return { ids, links: links.filter((l) => ids.has(l.from) || ids.has(l.to)), all: !scope.focus && !cats.size }
+export function scopeOf(doc: Y.Doc, filter: Filter = EMPTY_FILTER) {
+  const things = getRoots(doc).things
+  const ids = new Set(filteredIds(doc, filter, { map: true }).filter((id) => kindOf(things.get(id)) === KIND.person))
+  return { ids, links: filteredLinks(doc, filter).filter((l) => ids.has(l.from) || ids.has(l.to)), all: !filterActive(filter) }
 }
 export type Scoped = ReturnType<typeof scopeOf>
 
-export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc, ALL_SCOPE)) {
+export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc)) {
   const { things } = getRoots(doc)
   const persons = liveThings(doc, KIND.person).filter(([id]) => scoped.ids.has(id))
   const isOrg = (id: string) => kindOf(things.get(id)) === KIND.org

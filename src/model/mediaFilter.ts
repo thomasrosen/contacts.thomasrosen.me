@@ -1,0 +1,68 @@
+import type * as Y from 'yjs'
+import { splitWhen, wordSearch } from './events'
+import { aboutToken, EMPTY_FILTER, filteredIds, LOOSE, type Filter } from './filter'
+import { sortTime, takenAt, type Media } from './media'
+import { dateVal, displayName, getThing, kindOf, resolveWho } from './ops'
+import { MONTH_NAMES } from './period'
+import { categoriesOf } from './places'
+import { KIND } from './schema'
+
+/** Everybody and everything on a picture (merged ones by who they are now). */
+export const shownOn = (doc: Y.Doc, m: Media) => [...new Set(m.links.map((l) => resolveWho(doc, l.thing)))]
+
+/** No person and no organisation is on it. */
+export const isLoose = (doc: Y.Doc, m: Media) => !m.links.some((l) => ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, resolveWho(doc, l.thing)))))
+
+/** Everything a picture can be found by. */
+function textOf(doc: Y.Doc, m: Media) {
+  const [y, mo] = takenAt(m).split('-')
+  return [m.props.title ?? '', m.props.note ?? '', m.name, m.props.camera?.model ?? '', m.props.camera?.make ?? '', y ?? '', mo ? (MONTH_NAMES[Number(mo) - 1] ?? '') : '', ...shownOn(doc, m).map((id) => displayName(getThing(doc, id)))]
+}
+export function searchMedia(doc: Y.Doc, list: Media[], query: string) {
+  if (!query.trim()) return list
+  const has = wordSearch(query)
+  return list.filter((m) => has(textOf(doc, m)))
+}
+
+/** The pictures the filter leaves: everyone chosen is on them (of a family: at least one). */
+export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[] {
+  const tests: ((m: Media, on: string[]) => boolean)[] = []
+  const kinds: string[] = [], orgCategories: string[] = []
+  for (const t of filter.tokens) {
+    if (t.k === 'text') {
+      const has = wordSearch(t.id)
+      tests.push((m) => has(textOf(doc, m)))
+    } else if (t.k === 'kind') kinds.push(t.id)
+    else if (t.k === 'orgCategory') orgCategories.push(t.id)
+    else if (t.k === 'thing') {
+      const thing = getThing(doc, t.id)
+      if (kindOf(thing) === KIND.event) {
+        // taken on one of its days
+        const from = splitWhen(dateVal(thing, 'start')).date, to = splitWhen(dateVal(thing, 'end')).date || from
+        tests.push((m, on) => on.includes(t.id) || (!!from && takenAt(m).slice(0, 10) >= from && takenAt(m).slice(0, 10) <= to))
+      } else tests.push((_, on) => on.includes(t.id))
+    } else {
+      const who = new Set(aboutToken(doc, t))
+      tests.push((_, on) => on.some((id) => who.has(id)))
+    }
+  }
+  if (kinds.length) tests.push((m, on) => (kinds.includes(LOOSE) && isLoose(doc, m)) || on.some((id) => kinds.includes(kindOf(getThing(doc, id)))))
+  if (orgCategories.length) tests.push((_, on) => on.some((id) => categoriesOf(doc, getThing(doc, id)).some((c) => orgCategories.includes(c.id))))
+  if (filter.categories.length || filter.coreOnly) {
+    const who = new Set(filteredIds(doc, { ...EMPTY_FILTER, categories: filter.categories, coreOnly: filter.coreOnly }, { map: true }))
+    tests.push((_, on) => on.some((id) => who.has(id)))
+  }
+  const found = tests.length ? list.filter((m) => {
+    const on = shownOn(doc, m)
+    return tests.every((ok) => ok(m, on))
+  }) : list
+  return searchMedia(doc, found, filter.query)
+}
+
+/** "Dezember 2026", or the year when nothing more is known; without a date of its own: when it was added. */
+export function monthTitle(m: Media) {
+  const d = takenAt(m)
+  if (/^\d{4}$/.test(d)) return d
+  const at = new Date(sortTime(m))
+  return `${MONTH_NAMES[at.getMonth()]} ${at.getFullYear()}`
+}

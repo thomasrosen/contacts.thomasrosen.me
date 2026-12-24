@@ -248,8 +248,8 @@ export function EventEditor({ id }: { id: string }) {
   // after deleting: a part leads back to its main event
   const leave = () => select(main ? { kind: 'event', id: main.id } : { kind: 'none' })
   const searchTitle = () => {
-    const { eventsHidden, set } = useUi.getState()
-    set({ eventQuery: title.trim(), eventsHidden: eventsHidden.filter((k) => k !== 'event') })
+    const { eventsHidden, filter, set } = useUi.getState()
+    set({ filter: { ...filter, query: '', tokens: [{ k: 'text', id: title.trim() }] }, eventsHidden: eventsHidden.filter((k) => k !== 'event') })
     setMainView('events')
     // on the phone the list lies under the sheet
     if (!compact) return

@@ -26,6 +26,7 @@ import { MapLink } from './MapLinks'
 import { noCallout } from './PersonActions'
 import { LoadMenu, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
+import { PhotoStrip } from './photo/PhotoStrip'
 
 const SpotMap = lazy(() => import('./SpotMap'))
 
@@ -36,7 +37,7 @@ type Spot = Pick<PlaceInfo, 'parts' | 'geo' | 'name' | 'rough'> & { id?: string 
 type SetGeo = (geo: string) => void
 
 /** The map of the place; its pin can be moved to the exact spot. */
-function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo: SetGeo }) {
+export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo: SetGeo }) {
   const { openMap } = useApp()
   const [moving, setMoving] = useState(false)
   const [moved, setMoved] = useState<LngLat | null>(null)
@@ -129,7 +130,7 @@ function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo:
 }
 
 /** "50.73743, 7.09820" typed or pasted from another map; saved when the field is left. */
-function GeoRow({ place, onGeo }: { place: Spot; onGeo: SetGeo }) {
+export function GeoRow({ place, onGeo }: { place: Spot; onGeo: SetGeo }) {
   const saved = place.geo ? formatGeo(place.geo).replace(',', ', ') : ''
   const [text, setText] = useState(saved)
   const [known, setKnown] = useState(saved)
@@ -236,6 +237,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
           </MapLink>
         )}
         <InheritedCategories orgs={of(KIND.org)} />
+        {info && <PhotoStrip id={info.id} className="mt-3" />}
         <BackTo from={from} />
       </div>
       {deleted && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Gelöscht (von {whoName(doc, t?.get('deletedBy'))}).</p>}

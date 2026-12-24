@@ -1,6 +1,5 @@
-import { CalendarPlus, CircleCheck, Circle, Eye, Mail, MessageCircle, Phone, UserPlus, X } from 'lucide-react'
+import { CircleCheck, Circle, Eye, Mail, MessageCircle, Phone, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import {
   ContextMenu,
   ContextMenuCheckboxItem,
@@ -15,10 +14,10 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
 import { useApp } from '@/context'
-import { createEvent } from '@/model/events'
-import { countByKind, createThing, displayName, getThing, kindOf, propsOf, propValue } from '@/model/ops'
+import { countByKind, displayName, getThing, kindOf, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
+import { SearchPill } from './Search'
 import { ThingAvatar } from './ThingAvatar'
 
 // ---------------------------------------------------------------- the menu
@@ -60,9 +59,9 @@ export function pointOf(e: Event | undefined): { x: number; y: number; target: E
   return { x: p.clientX, y: p.clientY, target: e.target instanceof Element ? e.target : null }
 }
 
-type Entry = { label: string; value: string; href: string }
+export type Entry = { label: string; value: string; href: string }
 
-function entriesOf(doc: ReturnType<typeof useApp>['doc'], id: string, key: 'tel' | 'email', scheme: 'tel' | 'sms' | 'mailto'): Entry[] {
+export function entriesOf(doc: ReturnType<typeof useApp>['doc'], id: string, key: 'tel' | 'email', scheme: 'tel' | 'sms' | 'mailto'): Entry[] {
   return propsOf(getThing(doc, id), key)
     .map(([, p]) => ({ label: String(p.get('label') ?? ''), value: propValue(p).trim() }))
     .filter((e) => e.value)
@@ -276,37 +275,27 @@ export const noCallout = 'select-none [-webkit-touch-callout:none]'
 // ---------------------------------------------------------------- bottom corners
 
 /**
- * Always at the bottom, whatever is shown (list, graph, map): left the chosen people (only when
- * someone is chosen; tap: connect or merge them), right a new person, or a new event where the
- * events are shown. Organisations are not created here but from a person (Experience).
+ * At the bottom, whatever is shown: the chosen people (only when someone is chosen; tap: connect or
+ * merge them), and on the phone the search with the filter.
  */
 export function BottomBar() {
-  const { doc, user, picked, clearPicked, compact, listOpen, setView, select, selection, mainView } = useApp()
+  const { doc, picked, clearPicked, compact, listOpen, select, selection } = useApp()
   const overList = compact && listOpen
   // phone: sits just above the pulled-down sheet, which covers it when pulled up
   const aboveSheet = compact && selection.kind !== 'none'
-  const events = mainView === 'events' && !overList
-  const create = () => {
-    if (events) return select({ kind: 'event', id: createEvent(doc, user) })
-    const id = createThing(doc, user, KIND.person)
-    setView('all')
-    select({ kind: 'things', ids: [id] })
-  }
-  const NewIcon = events ? CalendarPlus : UserPlus, newLabel = events ? 'Neuer Termin' : 'Neue Person'
-  // on the phone both do not fit next to each other with text: the new-person button becomes round
-  const roundNew = compact && picked.length > 0
+  if (!compact && !picked.length) return null
   return (
     <div
       className={cn(
-        'pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] flex items-end justify-between gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto',
+        'pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] flex flex-col items-start gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto',
         aboveSheet ? 'bottom-[calc(var(--sheet-peek)+0.75rem)]' : 'bottom-(--edge-b)',
         overList ? 'left-(--edge-l) z-25' : 'left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10',
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {picked.length > 0 ? (
+      {picked.length > 0 && (
         // the red button right next to it ends the choice
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex max-w-full min-w-0 items-center gap-1.5">
           <button
             className="flex h-12 min-w-0 animate-in items-center gap-2 rounded-full bg-blue-600 pr-4 pl-1.5 text-base font-medium text-white shadow-lg duration-200 fade-in-0 zoom-in-90 hover:bg-blue-700"
             title="Ausgewählte verbinden, zusammenführen oder gemeinsam bearbeiten"
@@ -329,18 +318,8 @@ export function BottomBar() {
             <X className="size-4.5" strokeWidth={2.5} />
           </button>
         </div>
-      ) : (
-        <span />
       )}
-      {roundNew ? (
-        <Button className="size-12 shrink-0 rounded-full shadow-lg" title={newLabel} onClick={create}>
-          <NewIcon className="size-5" />
-        </Button>
-      ) : (
-        <Button className="h-12 shrink-0 rounded-full px-5 text-base shadow-lg" onClick={create}>
-          <NewIcon className="size-5" /> {newLabel}
-        </Button>
-      )}
+      {compact && <SearchPill />}
     </div>
   )
 }

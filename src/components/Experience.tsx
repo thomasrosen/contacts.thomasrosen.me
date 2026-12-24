@@ -4,7 +4,7 @@ import { categoryOf, displayName, getThing, kindOf, linkApprox, linkLabel, val, 
 import { formatPeriod, totalSpan } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
-import { AddRow, Group } from './Grouped'
+import { AddRow, Group, useReadOnly } from './Grouped'
 import { Markdown } from './Markdown'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -22,7 +22,7 @@ function Entry({ l, orgName, onOpen }: { l: Link; orgName?: string; onOpen: () =
   const title = role || orgName || cat
   const sub = role ? [orgName, cat].filter(Boolean).join(' · ') : orgName ? cat : ''
   return (
-    <button className="block w-full min-w-0 rounded-md text-left" onClick={onOpen} title="Bearbeiten">
+    <button className="block w-full min-w-0 rounded-md text-left" onClick={onOpen} title="Verbindung öffnen">
       <span className="block font-medium leading-snug">{title}</span>
       {sub && <span className="block text-sm">{sub}</span>}
       {period && <span className={lineClass}>{period}</span>}
@@ -48,6 +48,7 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
   )
   const edit = (org: string) => select({ kind: 'pair', a: id, b: org })
 
+  if (useReadOnly() && !count) return null
   return (
     <Group title={`Experience (${count})`}>
       {groups.map(({ org, entries }) => {
@@ -69,7 +70,7 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
             {avatar(org, 40)}
             <div className="min-w-0 flex-1">
               {/* not in the organisation itself, only in what is below it: there is nothing to edit, so it opens */}
-              <button className="block w-full text-left" onClick={() => (own ? edit(org) : clickThing(org, false))} title={own ? 'Bearbeiten' : `${name(org)} öffnen`}>
+              <button className="block w-full text-left" onClick={() => (own ? edit(org) : clickThing(org, false))} title={own ? 'Verbindung öffnen' : `${name(org)} öffnen`}>
                 <span className="block font-medium leading-snug">{name(org)}</span>
                 {span && <span className={lineClass}>{span}</span>}
               </button>

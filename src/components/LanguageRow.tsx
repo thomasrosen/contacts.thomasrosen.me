@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { DateInput } from './DateInput'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton } from './Fields'
-import { RemoveButton } from './Grouped'
+import { RemoveButton, useReadOnly } from './Grouped'
 
 type Option = LanguageOption & { custom?: string }
 
@@ -112,7 +112,8 @@ const COLUMNS = 'grid grid-cols-[1.25rem_minmax(0,1fr)_1.25rem] gap-x-2'
  */
 function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: string; thing: YThing; def: FieldDef; entries: [string, YProp][]; autoFocus?: boolean }) {
   const { doc, user, select } = useApp()
-  const compact = useCompact()
+  const read = useReadOnly()
+  const compact = useCompact() && !read
   const [firstId, first] = entries[0]
   const focus = useFieldFocus(firstId)
   const tag = propValue(first).trim()
@@ -124,7 +125,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
   const removeAll = () => doc.transact(() => entries.forEach(([pid]) => removeProp(doc, user, thing, pid)))
   const showPeople = () => select({ kind: 'lang', tag, custom: custom || undefined, from: thingId })
 
-  if (!editing) {
+  if (!editing || read) {
     const single = shown.every(([, p]) => !p.get(LEVEL_FIELD) && !p.get(START_FIELD))
     const lines = shown.map(([pid, p], k) => (
       <li key={pid} className={cn('relative', shown.length > 1 && 'pb-1 pl-5 last:pb-0')}>
@@ -165,9 +166,11 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
                 <button className="min-w-0 truncate rounded-sm text-left font-medium decoration-muted-foreground/50 underline-offset-2 hover:underline" title={`Wer spricht noch ${name}?`} onClick={showPeople}>
                   {name}
                 </button>
-                <button className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title="Bearbeiten" onClick={() => setEditing(true)}>
-                  <Pencil className="size-3.5" />
-                </button>
+                {!read && (
+                  <button className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title="Bearbeiten" onClick={() => setEditing(true)}>
+                    <Pencil className="size-3.5" />
+                  </button>
+                )}
               </div>
               <ol className={cn(shown.length > 1 && 'mt-0.5')}>{lines}</ol>
             </div>

@@ -7,7 +7,7 @@ import { useApp } from '@/context'
 import { beforeTextEdit, displayName, propsOf, propValue, removeProp } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { InfoButton } from './Fields'
-import { RemoveButton } from './Grouped'
+import { RemoveButton, useReadOnly } from './Grouped'
 import { Markdown } from './Markdown'
 
 const NoteEditor = lazy(() => import('./NoteEditor').then((m) => ({ default: m.NoteEditor })))
@@ -35,6 +35,9 @@ export function NotePreview({ thing, propId, prop, removable, placeholder, onOpe
   const text = useNoteText(prop)
   const box = useRef<HTMLParagraphElement>(null)
   const [cut, setCut] = useState(false)
+  // only looked at: a tap shows all of it
+  const read = useReadOnly()
+  const [whole, setWhole] = useState(false)
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
@@ -43,12 +46,13 @@ export function NotePreview({ thing, propId, prop, removable, placeholder, onOpe
     const ro = new ResizeObserver(check)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [text])
+  }, [text, whole])
+  if (read && !text.trim()) return null
   return (
     <div className="flex items-start gap-2 px-3 py-1">
       {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
-      <button className="group min-w-0 flex-1 cursor-text py-2 text-left text-sm" onClick={onOpen}>
-        <p ref={box} className={text.trim() ? 'line-clamp-5 break-words whitespace-pre-wrap' : 'text-muted-foreground/60'}>
+      <button className="group min-w-0 flex-1 py-2 text-left text-sm" onClick={read ? () => setWhole(!whole) : onOpen}>
+        <p ref={box} className={text.trim() ? `${whole && read ? '' : 'line-clamp-5'} break-words whitespace-pre-wrap` : 'text-muted-foreground/60'}>
           {text.trim() ? <Markdown text={text} /> : placeholder}
         </p>
         {cut && <span className="mt-2 inline-block cursor-pointer text-xs font-medium text-primary opacity-60 transition-opacity group-hover:opacity-100">Mehr anzeigen</span>}
