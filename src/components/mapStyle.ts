@@ -4,6 +4,7 @@ import { isDark, onDarkChange } from '@/hooks/useDark'
 import landColors from '@/model/land-colors.png'
 import satellite from '@/model/satellite.webp'
 import { geoEntries } from '@/model/geoCache'
+import { HILL_URL, HILL_ZOOMS } from '@/model/hills'
 import { TILE_URL, TILE_ZOOMS } from '@/model/tiles'
 import { decode, entryFeatures, type DrawFeature, type LngLat } from '@/model/geoData'
 import world from '@/model/world.json'
@@ -19,22 +20,24 @@ import world from '@/model/world.json'
 
 export const COLORS = {
   space: '#03050c',
-  water: '#94c8ec',
-  land: '#f3f1ec',
+  water: '#9ad1f2',
+  land: '#e6efbd',
   /** the land when zoomed in close (satellite gone): plain and quiet, like the ground of the towns */
-  landNear: '#f0efec',
-  urban: '#ebe7df',
-  park: '#c9e8b6',
-  forest: '#bddfa6',
-  building: '#e4e0d8',
+  landNear: '#f4f0ec',
+  urban: '#f3efe8',
+  park: '#cfeab2',
+  /** fields: they make the land green when seen from further away */
+  farmland: '#dcedb1',
+  forest: '#b2e285',
+  building: '#e3dfda',
   buildingLine: '#d2ccc2',
   road: '#ffffff',
   roadCase: '#dcd7ce',
-  motorway: '#fcd277',
-  motorwayCase: '#e3ad4b',
+  motorway: '#ffc983',
+  motorwayCase: '#ea9f6e',
   trunk: '#fde5a1',
   trunkCase: '#e8c46c',
-  border: '#9d90c4',
+  border: '#8f8a9c',
   outline: '#bdb6aa',
   text: '#3c3c43',
   textMuted: '#6e6e73',
@@ -48,20 +51,23 @@ export const COLORS = {
   public: '#efe3dc',
   path: '#c9c1b3',
   rail: '#b9b4ab',
-  building3d: '#e9e5dd',
+  building3d: '#dedad4',
   countryText: '#7a6f9e',
   focus: '#ff9f0a',
   focusFill: '#ffd9a0',
+  hillShadow: 'rgba(45,55,40,0.34)',
+  hillLight: 'rgba(255,250,238,0.75)',
+  hillAccent: 'rgba(96,120,70,0.45)',
   /** the coloured land picture (land-colors.webp) on top of the land, see layers() */
-  texOpacity: 0.55,
-  texBrightnessMin: 0,
+  texOpacity: 0.8,
+  texBrightnessMin: 0.44,
   texBrightnessMax: 1,
-  texSaturation: 0,
+  texSaturation: 0.55,
   /** the satellite picture (satellite.webp) when zoomed in */
-  satOpacity: 0.5,
-  satBrightnessMin: 0.2,
+  satOpacity: 0.24,
+  satBrightnessMin: 0.55,
   satBrightnessMax: 1,
-  satSaturation: 0.25,
+  satSaturation: 0.5,
 }
 type Palette = typeof COLORS
 const LIGHT_COLORS = COLORS
@@ -74,6 +80,7 @@ export const DARK_COLORS: Palette = {
   landNear: '#2a2b2f',
   urban: '#333438',
   park: '#263a2b',
+  farmland: '#2e3832',
   forest: '#233528',
   building: '#3b3c41',
   buildingLine: '#4a4b50',
@@ -100,6 +107,9 @@ export const DARK_COLORS: Palette = {
   countryText: '#b3a9db',
   focus: '#ff9f0a',
   focusFill: '#7a521a',
+  hillShadow: 'rgba(0,0,0,0.55)',
+  hillLight: 'rgba(190,215,200,0.22)',
+  hillAccent: 'rgba(0,0,0,0.4)',
   texOpacity: 0.8,
   texBrightnessMin: 0.04,
   texBrightnessMax: 0.7,
@@ -248,6 +258,23 @@ function layers({ focus, dark = isDark(), satellite = false, solid = false }: Lo
 
     // ---- the tiles. Their own ground hides the rough built-in coasts close up (tileSlim.ts)
     { id: 'ground', type: 'fill', ...osm('ground'), minzoom: 6, paint: { 'fill-color': COLORS.landNear, 'fill-antialias': false, 'fill-opacity': faded(6, 0, SAT_OUT[1], 1) } },
+    // the colour of the land also between towns and fields, thinner the closer it gets
+    {
+      id: 'land-tint',
+      type: 'raster',
+      source: 'land-colors',
+      minzoom: 6,
+      maxzoom: 13,
+      paint: {
+        'raster-opacity': faded(6, 0, SAT_OUT[1], COLORS.texOpacity * 0.75, 11, COLORS.texOpacity * 0.55, 13, 0),
+        'raster-brightness-min': COLORS.texBrightnessMin,
+        'raster-brightness-max': COLORS.texBrightnessMax,
+        'raster-saturation': COLORS.texSaturation,
+        'raster-resampling': 'linear',
+        'raster-fade-duration': 0,
+      },
+    },
+    { id: 'farmland', type: 'fill', ...osm('landcover'), filter: cls('farmland'), minzoom: 6.5, paint: { 'fill-color': COLORS.farmland, 'fill-antialias': false, 'fill-opacity': faded(6.5, 0, SAT_OUT[1], 1, 13, 1, 15, 0.6) } },
     { id: 'urban', type: 'fill', ...osm('landuse'), filter: cls('residential', 'commercial', 'retail', 'industrial', 'suburb', 'neighbourhood'), minzoom: 6, paint: { 'fill-color': COLORS.urban, 'fill-opacity': faded(6, 0, 8, 0.8, 14, 0.8, 16, 0.4) } },
     { id: 'forest', type: 'fill', ...osm('landcover'), filter: cls('wood'), minzoom: 7, paint: { 'fill-color': COLORS.forest, 'fill-antialias': false, 'fill-opacity': faded(7, 0, 9, 0.85) } },
     { id: 'grass', type: 'fill', ...osm('landcover'), filter: all(cls('grass'), not(['in', ['get', 'subclass'], ['literal', ['park', 'garden', 'recreation_ground', 'village_green']]])), minzoom: 9, paint: { 'fill-color': COLORS.park, 'fill-antialias': false, 'fill-opacity': faded(9, 0, 11, 0.45) } },
@@ -256,6 +283,23 @@ function layers({ focus, dark = isDark(), satellite = false, solid = false }: Lo
     { id: 'sand', type: 'fill', ...osm('landcover'), filter: cls('sand'), minzoom: 8, paint: { 'fill-color': COLORS.sand, 'fill-opacity': 0.7 } },
     { id: 'ice', type: 'fill', ...osm('landcover'), filter: cls('ice'), minzoom: 6, paint: { 'fill-color': COLORS.ice, 'fill-opacity': 0.7 } },
     { id: 'public', type: 'fill', ...osm('landuse'), filter: cls('school', 'university', 'college', 'hospital', 'kindergarten', 'library'), minzoom: 13, paint: { 'fill-color': COLORS.public, 'fill-opacity': 0.8 } },
+    // hills in soft light and shade (heights: hills.ts); streets and houses stand on them
+    {
+      id: 'hills',
+      type: 'hillshade',
+      source: 'hills',
+      minzoom: HILL_ZOOMS.min,
+      layout: { visibility: satellite ? 'none' : 'visible' },
+      paint: {
+        'hillshade-method': 'combined',
+        'hillshade-illumination-direction': 335,
+        'hillshade-illumination-anchor': 'viewport',
+        'hillshade-shadow-color': COLORS.hillShadow,
+        'hillshade-highlight-color': COLORS.hillLight,
+        'hillshade-accent-color': COLORS.hillAccent,
+        'hillshade-exaggeration': faded(4, 0.4, 6, 0.5, 9, 0.42, 14, 0.7),
+      },
+    },
     { id: 'water', type: 'fill', ...osm('water'), filter: ['!=', ['get', 'brunnel'], 'tunnel'], minzoom: 4, paint: { 'fill-color': COLORS.water } },
     { id: 'river', type: 'line', ...osm('waterway'), filter: ['!=', ['get', 'brunnel'], 'tunnel'], minzoom: 7, layout: ROUND, paint: { 'line-color': COLORS.water, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 7, 0.6, 10, ['match', ['get', 'class'], ['river', 'canal'], 1.5, 0.4], 14, ['match', ['get', 'class'], ['river', 'canal'], 4, 1.2], 17, ['match', ['get', 'class'], ['river', 'canal'], 8, 3]] } },
     { id: 'runway', type: 'line', ...osm('aeroway'), filter: ['all', ['==', ['geometry-type'], 'LineString'], cls('runway', 'taxiway')], minzoom: 10, paint: { 'line-color': COLORS.roadCase, 'line-width': zoomed([[10, 0.8], [14, 8], [17, 40]]) } },
@@ -366,6 +410,8 @@ export function mapStyle(opts: Look & { globe: boolean; labels?: boolean }): Sty
       'land-colors': worldPicture(landColors),
       // sparse: where a tile is not on this device the nearest coarser one fills in
       osm: { type: 'vector', tiles: [TILE_URL], minzoom: TILE_ZOOMS.min, maxzoom: TILE_ZOOMS.max, sparse: true },
+      // half the pixels the map would ask for: soft shades need no more
+      hills: { type: 'raster-dem', tiles: [HILL_URL], minzoom: HILL_ZOOMS.min, maxzoom: HILL_ZOOMS.max, tileSize: 512, encoding: 'terrarium', attribution: '© Mapterhorn' },
       'satellite-tiles': { type: 'raster', tiles: [SATELLITE], tileSize: 512, maxzoom: 20 },
       places: { type: 'geojson', data: shapes, tolerance: 0.3 },
       labels: { type: 'geojson', data: labels },

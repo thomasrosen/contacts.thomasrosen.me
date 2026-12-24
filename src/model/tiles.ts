@@ -1,4 +1,5 @@
 import type { LngLat } from './geoData'
+import { HILL_ZOOMS, hillPicture, hillUrl, packHills } from './hills'
 import { slimTile, withGround } from './tileSlim'
 
 /*
@@ -12,6 +13,9 @@ import { slimTile, withGround } from './tileSlim'
  *
  * A tile that is not here while offline answers "404"; MapLibre then draws the nearest coarser one
  * that is here, cut to its place (`sparse` in mapStyle.ts). Below all of it is the built-in world.
+ *
+ * The heights for the hills (hills.ts) are kept the same way, in the same space; their keys start
+ * with "h/".
  *
  * Measured: everything from a country down to the houses around one spot (zoom 4–14) is about
  * 1.1 MB as it is stored (slimmed and gzipped, 40 % of what comes over the net); spots near each
@@ -87,8 +91,13 @@ async function read(key: string): Promise<Uint8Array | null> {
   }
 }
 
+const isHill = (key: string) => key.startsWith('h/')
+/** zoom, x, y */
+const place = (key: string) => (isHill(key) ? key.slice(2) : key).split('/').map(Number) as [number, number, number]
+
+/** `tile`: already as small as it gets */
 async function keep(key: string, tile: Uint8Array, seen: boolean) {
-  const data = await through(slimTile(tile), new CompressionStream('gzip'))
+  const data = await through(tile, new CompressionStream('gzip'))
   const old = metas.get(key), now = Date.now()
   const m: Meta = { key, size: data.length, views: (old?.views ?? 0) + (seen && !old ? 1 : 0), at: seen ? now : (old?.at ?? now), got: now }
   const tx = (await db()).transaction(['meta', 'data'], 'readwrite')
@@ -121,7 +130,7 @@ function tilesAround(at: LngLat, z: number) {
 function need(key: string, m = metas.get(key)) {
   const views = m ? m.views * 0.5 ** ((Date.now() - m.at) / HALF_LIFE) : 0
   // a coarse one stands in for many finer ones that are missing
-  return 2 * Math.log2(1 + (things?.get(key) ?? 0)) + Math.log2(1 + views) + (TILE_ZOOMS.max - Number(key.split('/')[0])) * 0.1
+  return 2 * Math.log2(1 + (things?.get(key) ?? 0)) + Math.log2(1 + views) + (TILE_ZOOMS.max - place(key)[0]) * 0.1 - (isHill(key) ? 0.5 : 0)
 }
 
 async function evict() {
@@ -174,13 +183,15 @@ const tileset = () =>
     }))
 
 async function download(key: string, signal?: AbortSignal): Promise<Uint8Array | null> {
-  const [z, x, y] = key.split('/')
-  const url = (await tileset()).replace('{z}', z).replace('{x}', x).replace('{y}', y)
+  const [z, x, y] = place(key)
+  const url = isHill(key) ? hillUrl(z, x, y) : (await tileset()).replace('{z}', `${z}`).replace('{x}', `${x}`).replace('{y}', `${y}`)
   const timeout = AbortSignal.timeout(15_000)
   const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
   if (!res.ok) return null
-  return new Uint8Array(await res.arrayBuffer())
+  const data = await res.arrayBuffer()
+  return isHill(key) ? packHills(data, z) : new Uint8Array(data)
 }
+const slim = (key: string, tile: Uint8Array) => (isHill(key) ? tile : slimTile(tile))
 
 /** Something could not be fetched: the maps ask again once the net is back. */
 let missed = false
@@ -200,30 +211,49 @@ window.addEventListener('online', back)
 const NOT_HERE = () => Object.assign(new Error('Kachel nicht da'), { status: 404 })
 const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 5000 }) : setTimeout(f, 500))
 
-/** What the map gets for `tiles://z/x/y`. */
-export async function loadTile(url: string, signal: AbortSignal): Promise<ArrayBuffer> {
-  const key = url.replace('tiles://', '')
+/** A tile from this device, or from the net and then kept. */
+async function tile(key: string, signal: AbortSignal): Promise<Uint8Array> {
   await load()
   const m = metas.get(key)
   if (m) {
-    const tile = await read(key)
-    if (tile) {
+    const here = await read(key)
+    if (here) {
       look(m)
-      if (navigator.onLine && Date.now() - m.got > STALE) idle(() => void download(key).then((t) => t && keep(key, t, false)).catch(() => {}))
-      return withGround(tile)
+      if (navigator.onLine && Date.now() - m.got > STALE) idle(() => void download(key).then((t) => t && keep(key, slim(key, t), false)).catch(() => {}))
+      return here
     }
   }
   try {
     if (!navigator.onLine) throw NOT_HERE()
-    const tile = await download(key, signal)
-    if (!tile) throw NOT_HERE()
-    idle(() => void keep(key, tile, true).catch(() => {}))
+    const got = await download(key, signal)
+    if (!got) throw NOT_HERE()
+    idle(() => void keep(key, slim(key, got), true).catch(() => {}))
     back()
-    return withGround(tile)
+    return got
   } catch (e) {
     if (signal.aborted) throw e
     missed = true
     throw NOT_HERE()
+  }
+}
+
+/** What the map gets for `tiles://z/x/y`. */
+export const loadTile = async (url: string, signal: AbortSignal) => withGround(await tile(url.replace('tiles://', ''), signal))
+
+/** What the map gets for `hills://z/x/y`: where the tile is not to be had, a part of the nearest coarser one that is here. */
+export async function loadHills(url: string, signal: AbortSignal): Promise<ImageBitmap> {
+  const key = url.replace('hills://', 'h/')
+  const [z, x, y] = place(key)
+  try {
+    return await hillPicture(await tile(key, signal), z, x, y)
+  } catch (e) {
+    if (signal.aborted) throw e
+    for (let from = z - 1; from >= HILL_ZOOMS.min; from--) {
+      const above = `h/${from}/${x >> (z - from)}/${y >> (z - from)}`
+      const data = metas.has(above) ? await read(above) : null
+      if (data) return hillPicture(data, z, x, y, from)
+    }
+    throw e
   }
 }
 
@@ -233,7 +263,10 @@ let filling = false
 /** Where the people, organisations, places and photos are: decides which tiles stay, and which are fetched ahead. */
 export async function setTileThings(spots: LngLat[]) {
   const next = new Map<string, number>()
-  for (const at of spots) for (let z = TILE_ZOOMS.min; z <= TILE_ZOOMS.max; z++) for (const key of tilesAround(at, z)) next.set(key, (next.get(key) ?? 0) + 1)
+  for (const at of spots) {
+    for (let z = TILE_ZOOMS.min; z <= TILE_ZOOMS.max; z++) for (const key of tilesAround(at, z)) next.set(key, (next.get(key) ?? 0) + 1)
+    for (let z = HILL_ZOOMS.min; z <= HILL_ZOOMS.max; z++) for (const key of tilesAround(at, z)) next.set(`h/${key}`, (next.get(`h/${key}`) ?? 0) + 1)
+  }
   things = next
   await load()
   if (total > TILE_BUDGET) await evict()
@@ -268,8 +301,8 @@ async function fill() {
         if (!navigator.onLine || failed > 5 || spent() > AHEAD_PER_DAY) return
         if (total > TILE_BUDGET * 0.96 && w.need <= least()) return
         try {
-          const tile = await download(w.key)
-          if (tile && !metas.has(w.key)) spent(await keep(w.key, tile, false))
+          const got = await download(w.key)
+          if (got && !metas.has(w.key)) spent(await keep(w.key, slim(w.key, got), false))
         } catch {
           failed++
         }

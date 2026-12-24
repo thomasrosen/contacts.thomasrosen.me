@@ -503,7 +503,7 @@ export default function WorldMap() {
         </Button>
       </div>
       <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] rounded-full bg-background/60 px-1.5 text-[10px] text-foreground/70" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
-        © OpenStreetMap · OpenMapTiles · OpenFreeMap{satellite && ' · MapTiler'}
+        © OpenStreetMap · OpenMapTiles · OpenFreeMap · {satellite ? 'MapTiler' : 'Mapterhorn'}
       </span>
       <MapOptions />
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
