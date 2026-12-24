@@ -257,6 +257,10 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .world-map .maplibregl-canvas:focus {
   outline: none;
 }
+/* above the photos, which are larger */
+.maplibregl-marker.map-pin {
+  z-index: 3;
+}
 .map-pin {
   position: relative;
   display: flex;
@@ -339,9 +343,64 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   }
 }
 
+/* photos on the big map (photoMarkers.ts): prints that lie a bit turned and rise under the mouse */
+.map-photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 128px;
+  height: 128px;
+  pointer-events: none;
+}
+.map-photo:hover {
+  z-index: 6;
+}
+.map-photo-lift {
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.25));
+  transform: rotate(var(--turn)) scale(var(--size));
+  transition: transform 0.3s cubic-bezier(0.4, 1, 0.4, 1);
+}
+.map-print {
+  grid-area: 1 / 1;
+  max-width: none;
+  border: 2px solid var(--background);
+  border-radius: 6px;
+  background: var(--background);
+  object-fit: cover;
+  transform: rotate(calc(var(--turn) + var(--fan, 0deg))) scale(var(--size));
+  transition: transform 0.3s cubic-bezier(0.4, 1.6, 0.4, 1);
+}
+.map-photo-lift > .map-count {
+  transform: rotate(calc(-1 * var(--turn)));
+  background: #0a84ff;
+  transition: transform 0.3s cubic-bezier(0.4, 1, 0.4, 1);
+}
+.map-photo-lift:hover,
+.map-photo-lift:focus-visible {
+  transform: rotate(0deg) scale(1.35);
+}
+.map-photo-lift:hover > .map-print,
+.map-photo-lift:focus-visible > .map-print {
+  transform: rotate(var(--fan, 0deg)) scale(1);
+}
+.map-photo-lift:hover > .map-count {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-photo-lift,
+  .map-print {
+    transition: none;
+  }
+}
+
 /* the next tap on the big map says where a new place is */
 .maplibregl-canvas-container.is-placing { cursor: crosshair; }
-.is-placing .map-pin { pointer-events: none; }
+.is-placing :is(.map-pin, .map-photo-lift) { pointer-events: none; }
 
 /* the pin of a place on its own small map (SpotMap.tsx): the point is at the spot */
 .place-pin {

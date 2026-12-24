@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { hasParts, partsOf } from './address'
 import { geoEntry } from './geoCache'
-import { PLACE_FACETS, spotTarget, targetOf, targetsOf, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
+import { PLACE_FACETS, targetOf, targetsOf, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
 import { hasPlace } from './geoFetch'
 import { addressTypeOf, displayName, endedBy, getThing, isPlaceLink, kindOf, liveThings, propsOf, val } from './ops'
 import { categoriesOf, linkedPlace, orgEmoji, parseGeo, placeTitle, whereIs, type PlaceInfo } from './places'
@@ -22,9 +22,9 @@ export function placeOf(parts: ReturnType<typeof partsOf>): { target: GeoTarget;
   return null
 }
 
-/** Where a place is: the spot set for it, else what the map knows about its address. `target`: the map to load for it. */
+/** Where a place is: the spot set for it, else what the map knows about its address. `target`: the address to look up for it. */
 export function placeSpot(p: Pick<PlaceInfo, 'geo' | 'parts'>): { center?: LngLat; kind: GeoKind; target: GeoTarget | null } {
-  if (p.geo) return { center: p.geo, kind: 'house', target: spotTarget(p.geo) }
+  if (p.geo) return { center: p.geo, kind: 'house', target: null }
   if (!hasParts(p.parts)) return { kind: 'house', target: null }
   const at = placeOf(p.parts)
   if (at) return { center: at.entry.center, kind: at.entry.kind, target: at.target }

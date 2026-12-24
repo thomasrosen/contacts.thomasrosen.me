@@ -15,7 +15,7 @@ import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
  * synced, so a reload or an update brings back exactly the same screen.
  */
 
-export type MapCam = { center: [number, number]; zoom: number; bearing: number }
+export type MapCam = { center: [number, number]; zoom: number; bearing: number; pitch?: number }
 export type GraphCam = { x: number; y: number; k: number }
 /** where the family tree was looked at, and in which family */
 export type TreeCam = { x: number; y: number; k: number; family: string }

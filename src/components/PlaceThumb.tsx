@@ -1,13 +1,9 @@
-import * as maplibregl from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 import { geoEntry } from '@/model/geoCache'
 import { focusBox } from '@/model/geoData'
 import { useDark } from '@/hooks/useDark'
+import { maplibregl } from './mapEngine'
 import { mapStyle } from './mapStyle'
-
-maplibregl.setWorkerUrl(workerUrl)
 
 const ZOOM: Record<string, number> = { house: 16, street: 15.5, area: 12.5, city: 10, region: 6, country: 4 }
 /** key|version|width x height|light/dark → picture; drawn once, then only the image is kept (no WebGL context per address). */

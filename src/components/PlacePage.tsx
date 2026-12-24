@@ -6,7 +6,7 @@ import { addressLines, FACET_TITLE, hasParts, linesToText, partsOf, type Address
 import { createEvent, eventOf, newestFirst } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
-import { spotTarget, type LngLat } from '@/model/geoData'
+import type { LngLat } from '@/model/geoData'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
 import { MAP_SERVICES, placeQuery } from '@/model/mapLinks'
@@ -24,7 +24,7 @@ import { fmtTime } from './Fields'
 import { AddRow, addRowClass, fieldBox, Group } from './Grouped'
 import { MapLink } from './MapLinks'
 import { noCallout } from './PersonActions'
-import { LoadMenu, useLoading } from './PlacePanel'
+import { SearchAgain, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
 import { PhotoStrip } from './photo/PhotoStrip'
 
@@ -44,14 +44,11 @@ export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string;
   const version = useGeoVersion()
   const { center, kind, target } = placeSpot(place)
   const key = target?.key
-  // where the house is known: everything around that spot, not only the houses next to it
-  const around = center && kind === 'house' ? spotTarget(center) : target
-  const loadingPlace = useLoading(key), loadingAround = useLoading(around?.key)
-  const loading = loadingPlace || loadingAround
+  const loading = useLoading(key)
   const lastSeen = useUi((s) => s.mapCamera)
-  // the map around it is fetched the first time somebody looks at the place
+  // where it is is looked up the first time somebody opens the place
   useEffect(() => {
-    if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target], place.geo ? { around: false } : {})
+    if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   if (!center && !moving)
@@ -59,13 +56,13 @@ export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string;
       <div className="mx-3 mb-4 flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-background p-3 text-sm text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
         {loading ? (
           <span className="flex items-center gap-2">
-            <Loader2 className="size-4 animate-spin" /> Karte wird geladen …
+            <Loader2 className="size-4 animate-spin" /> Wird gesucht …
           </span>
         ) : (
           <>
             {target && geoEntry(target.key)?.missing && 'OpenStreetMap kennt diese Adresse nicht.'}
             <span className="flex flex-wrap justify-center gap-2">
-              {target && !geoEntry(target.key) && <LoadMenu target={target} label="Karte laden" variant="secondary" />}
+              {target && geoEntry(target.key)?.missing && <SearchAgain target={target} />}
               <Button size="sm" variant="secondary" onClick={() => setMoving(true)}>
                 <MapPin /> Standort wählen
               </Button>
@@ -99,7 +96,6 @@ export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string;
         )}
         {!moving && (
           <div className="absolute top-2 right-2 flex gap-2">
-            {!loading && around && <LoadMenu target={around} label="Karte laden" variant="secondary" />}
             <Button size="sm" variant="secondary" className="shadow-sm" onClick={() => setMoving(true)}>
               <Move /> Verschieben
             </Button>
