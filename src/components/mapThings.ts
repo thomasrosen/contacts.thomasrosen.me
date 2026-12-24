@@ -83,21 +83,26 @@ function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
 
 function face(doc: Y.Doc, x: One, size: number) {
   if (x.k === 'thing') return avatar(doc, x.id, size)
+  if (x.k === 'photo') return snap(x.m!, size)
   const el = document.createElement('span')
   el.className = 'map-avatar'
-  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px;border-radius:${x.k === 'place' ? '50%' : '7px'};background:#fff`
-  if (x.k === 'place') el.textContent = '📍'
-  else {
-    const img = document.createElement('img')
-    img.alt = ''
-    img.draggable = false
-    img.style.objectFit = 'cover'
-    img.dataset.media = x.id
-    const known = cachedMediaSrc(x.id, 64)
-    if (known) img.src = known
-    else void mediaSrc(x.m!, 64).then((src) => src && (img.src = src))
-    el.appendChild(img)
-  }
+  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px;border-radius:50%;background:#fff`
+  el.textContent = '📍'
+  return el
+}
+
+/** A photo in a row: a tiny print in its own shape and a bit turned, so nobody takes it for an organisation. It covers as much as the others. */
+function snap(m: Media, size: number) {
+  const el = document.createElement('img')
+  const shape = Math.sqrt(Math.min(1.8, Math.max(0.56, (m.w || 4) / (m.h || 3))))
+  el.className = 'map-snap'
+  el.alt = ''
+  el.draggable = false
+  el.dataset.media = m.id
+  el.style.cssText = `width:${Math.round(size * shape)}px;height:${Math.round(size / shape)}px;--turn:${pick([-10, -6, 6, 10], m.id, 3)}deg`
+  const known = cachedMediaSrc(m.id, 400)
+  if (known) el.src = known
+  else void mediaSrc(m, 400).then((src) => src && (el.src = src))
   return el
 }
 
