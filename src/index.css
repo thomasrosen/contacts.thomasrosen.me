@@ -276,9 +276,25 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 }
 .map-faces {
   display: flex;
+  align-items: center;
 }
 .map-faces > * + * {
   margin-left: -14px;
+}
+.map-snap {
+  max-width: none;
+  border-radius: 3px;
+  background: #fff;
+  object-fit: cover;
+  transform: rotate(var(--turn));
+  transition: transform 0.3s cubic-bezier(0.4, 1.6, 0.4, 1);
+}
+.map-faces > * + .map-snap,
+.map-faces > .map-snap + * {
+  margin-left: -10px;
+}
+.map-pin:hover .map-snap {
+  transform: none;
 }
 .map-avatar {
   display: inline-flex;
@@ -327,7 +343,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
     0 0 2px #fff,
     0 0 3px #fff;
 }
-.map-pin.is-selected .map-avatar {
+.map-pin.is-selected :is(.map-avatar, .map-snap) {
   box-shadow:
     0 0 0 2.5px #fff,
     0 0 0 5px #007aff,
@@ -393,7 +409,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 }
 @media (prefers-reduced-motion: reduce) {
   .map-photo-lift,
-  .map-print {
+  .map-print,
+  .map-snap {
     transition: none;
   }
 }
