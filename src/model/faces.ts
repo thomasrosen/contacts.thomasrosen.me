@@ -25,7 +25,7 @@ const IDLE = 45_000
 let worker: Worker | null = null
 let count = 0
 let idle: ReturnType<typeof setTimeout> | undefined
-const asked = new Map<number, { resolve: (f: Face[]) => void; reject: (e: Error) => void }>()
+const asked = new Map<number, { resolve: (a: FaceAnswer) => void; reject: (e: Error) => void }>()
 
 function stop(err?: Error) {
   worker?.terminate()
@@ -38,22 +38,24 @@ function start() {
   w.onmessage = ({ data }: MessageEvent<FaceAnswer>) => {
     const job = asked.get(data.n)
     asked.delete(data.n)
-    if (data.faces) job?.resolve(data.faces)
-    else job?.reject(new Error(data.error))
+    if (data.error) job?.reject(new Error(data.error))
+    else job?.resolve(data)
     if (!asked.size) idle = setTimeout(() => stop(), IDLE)
   }
   w.onerror = (e) => stop(new Error(e.message))
   return w
 }
-function find(blob: Blob) {
+function ask(blob: Blob, spots?: Circle[]) {
   clearTimeout(idle)
   worker ??= start()
-  return new Promise<Face[]>((resolve, reject) => {
-    const job: FaceJob = { n: ++count, blob }
+  return new Promise<FaceAnswer>((resolve, reject) => {
+    const job: FaceJob = { n: ++count, blob, spots }
     asked.set(job.n, { resolve, reject })
     worker!.postMessage(job)
   })
 }
+/** What the faces at these spots look like (facePrint.ts), null where none can be seen. */
+export const facePrints = async (blob: Blob, spots: Circle[]) => (await ask(blob, spots)).prints ?? []
 
 const busy = new Map<string, Promise<boolean>>()
 /** Looks for faces in a picture of the library and keeps what is found; false when it can't be done now. */
@@ -63,7 +65,7 @@ export function lookForFaces(m: Media, by: string): Promise<boolean> {
     p = (async () => {
       const blob = await mediaBlob(m, 1600)
       if (!blob) return false
-      const found = await find(blob)
+      const found = (await ask(blob)).faces ?? []
       // what was said in the meantime counts too
       patchMedia(m.id, { by, props: { faces: withAnswers(mediaOf(m.id) ?? m, found), facesBy: FACES_VERSION, facesAt: Date.now() } })
       return true

@@ -1,5 +1,5 @@
 import type { FaceDetector, ObjectDetector, PoseLandmarker } from '@mediapipe/tasks-vision'
-import { roundShape, type Face } from './media'
+import { roundShape, type Circle, type Face } from './media'
 
 /*
  * Looks for heads in a picture, beside the page (faces.ts asks for it), with small models of
@@ -166,15 +166,22 @@ async function find(bitmap: ImageBitmap): Promise<Face[]> {
   return sure.sort((a, b) => a.x - b.x).map((h) => roundShape({ t: 'circle', x: (h.x / W) * 100, y: (h.y / H) * 100, r: (h.r / W) * 100 }))
 }
 
-export type FaceJob = { n: number; blob: Blob }
-export type FaceAnswer = { n: number; faces?: Face[]; error?: string }
+/** `spots`: what the faces there look like, instead of where faces are. */
+export type FaceJob = { n: number; blob: Blob; spots?: Circle[] }
+export type FaceAnswer = { n: number; faces?: Face[]; prints?: (Float32Array | null)[]; error?: string }
 
-self.onmessage = async ({ data: { n, blob } }: MessageEvent<FaceJob>) => {
+async function prints(bitmap: ImageBitmap, spots: Circle[]) {
+  const { facePrint } = await import('./facePrint'), { faces } = await models(), out = []
+  for (const s of spots) out.push(await facePrint(bitmap, s, faces))
+  return out
+}
+
+self.onmessage = async ({ data: { n, blob, spots } }: MessageEvent<FaceJob>) => {
   let answer: FaceAnswer
   try {
     const bitmap = await createImageBitmap(blob)
     try {
-      answer = { n, faces: await find(bitmap) }
+      answer = spots ? { n, prints: await prints(bitmap, spots) } : { n, faces: await find(bitmap) }
     } finally {
       bitmap.close()
     }

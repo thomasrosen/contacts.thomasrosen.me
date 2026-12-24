@@ -12,6 +12,7 @@ import { filteredMedia, isLoose, monthTitle } from '@/model/mediaFilter'
 import { library, uploadOf, useMediaVersion } from '@/model/mediaStore'
 import { collator, displayName, getThing, isDeleted, kindOf, resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import { bySamePerson } from '@/model/faceMatch'
 import { likelyOn } from '@/model/whoOnIt'
 import { dropSpot, nameSpot, unnamedIn, type Unnamed } from '@/model/unnamed'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
@@ -343,7 +344,7 @@ function UnnamedSpots() {
   const { doc, user, compact } = useApp()
   const media = useMediaVersion()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const spots = useMemo(() => library().live.flatMap(unnamedIn), [media])
+  const spots = useMemo(() => bySamePerson(library().live.flatMap(unnamedIn)), [media])
   const [shown, setShown] = useState(MORE)
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -371,7 +372,7 @@ function UnnamedSpots() {
                     label={person ? 'Wer ist das?' : 'Was ist das?'}
                     kinds={person ? [KIND.person] : [KIND.org, KIND.place]}
                     exclude={s.m.links.filter((l) => l.shape && l.thing).map((l) => resolveWho(doc, l.thing))}
-                    first={() => likelyOn(doc, s.m, person ? KIND.person : KIND.org)}
+                    first={() => likelyOn(doc, s.m, person ? KIND.person : KIND.org, s.shape)}
                     triggerClass="mt-2 flex h-10 w-full items-center justify-between gap-2 rounded-xl bg-foreground/[0.06] px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-foreground/10"
                     trigger={
                       <>

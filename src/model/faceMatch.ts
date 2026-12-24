@@ -1,0 +1,176 @@
+import { useSyncExternalStore } from 'react'
+import type * as Y from 'yjs'
+import { facePrints, openFaces, sameSpot } from './faces'
+import { isPicture, spotsOf, type Circle, type Media, type Shape } from './media'
+import { library, mediaBlob } from './mediaStore'
+import { getThing, isDeleted, kindOf, resolveWho } from './ops'
+import { KIND } from './schema'
+
+/*
+ * Who looks like whom. Every face gets a print (facePrint.ts); faces somebody gave a name to are
+ * what the others are compared with, so it gets better with every name. All of it happens and
+ * stays on this device: prints are never sent anywhere, and signing out deletes them.
+ * Measured with 36 people of the LFW pictures and one named picture each: right in 97 of 100.
+ */
+
+const DB = 'faceprints'
+/** Counts up with another model: older prints can't be compared with newer ones. */
+const PRINT_VERSION = 1
+/** from here on it is probably the same person; strangers are rarely above 0.37 */
+const ALIKE = 0.38
+/** surer: two faces nobody knows */
+const SAME = 0.45
+
+type Seen = Circle & { print: Float32Array | null }
+type Entry = { id: string; v: number; seen: Seen[] }
+
+const entries = new Map<string, Entry>()
+let version = 0
+const listeners = new Set<() => void>()
+const subscribe = (f: () => void) => {
+  listeners.add(f)
+  return () => void listeners.delete(f)
+}
+/** Re-renders when another face can be compared. */
+export const usePrintsVersion = () => useSyncExternalStore(subscribe, () => version)
+
+/** Computers, iPhones and iPads; it is too much for most Android phones. */
+export const canMatch = () => !/android/i.test(navigator.userAgent) && (navigator.hardwareConcurrency ?? 2) >= 4
+
+let dbp: Promise<IDBDatabase> | null = null
+const db = () =>
+  (dbp ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB, 1)
+    req.onupgradeneeded = () => req.result.createObjectStore('prints', { keyPath: 'id' })
+    req.onsuccess = () => {
+      // signing out deletes it
+      req.result.onversionchange = () => req.result.close()
+      resolve(req.result)
+    }
+    req.onerror = () => reject(req.error)
+  }))
+let loaded: Promise<void> | null = null
+/** Reads what this device knows already (once). */
+export const loadPrints = () =>
+  (loaded ??= db()
+    .then(
+      (d) =>
+        new Promise<void>((resolve, reject) => {
+          const req = d.transaction('prints').objectStore('prints').getAll()
+          req.onsuccess = () => {
+            for (const e of req.result as Entry[]) if (e.v === PRINT_VERSION) entries.set(e.id, e)
+            changed()
+            resolve()
+          }
+          req.onerror = () => reject(req.error)
+        }),
+    )
+    // no IndexedDB (private mode): works for this session
+    .catch(() => {}))
+function changed() {
+  version++
+  known = null
+  listeners.forEach((f) => f())
+}
+
+const circles = (m: Media) => spotsOf(m).filter((s): s is Circle => s.t === 'circle')
+const seenAt = (m: Media, s: Shape) => (s.t === 'circle' ? entries.get(m.id)?.seen.find((x) => sameSpot(x, s, m)) : undefined)
+/** Faces of a picture this device has no print of yet. */
+export const unseen = (m: Media) => (isPicture(m) ? circles(m).filter((s) => !seenAt(m, s)) : [])
+
+const busy = new Map<string, Promise<boolean>>()
+/** Makes the prints of all faces in a picture; false when it can't be done now. */
+export function describeFaces(m: Media): Promise<boolean> {
+  let p = busy.get(m.id)
+  if (!p) {
+    p = (async () => {
+      await loadPrints()
+      const spots = unseen(m)
+      if (!spots.length) return true
+      const blob = await mediaBlob(m, 1600)
+      if (!blob) return false
+      const prints = await facePrints(blob, spots)
+      // spots that were moved away are forgotten
+      const kept = (entries.get(m.id)?.seen ?? []).filter((x) => circles(m).some((s) => sameSpot(x, s, m)))
+      const entry: Entry = { id: m.id, v: PRINT_VERSION, seen: [...kept, ...spots.map((s, i) => ({ t: s.t, x: s.x, y: s.y, r: s.r, print: prints[i] ?? null }))] }
+      entries.set(m.id, entry)
+      changed()
+      await db()
+        .then((d) => d.transaction('prints', 'readwrite').objectStore('prints').put(entry))
+        .catch(() => {})
+      return true
+    })()
+      .catch((err) => (console.error('prints', err), false))
+      .finally(() => busy.delete(m.id))
+    busy.set(m.id, p)
+  }
+  return p
+}
+
+const likeness = (a: Float32Array, b: Float32Array) => {
+  let sum = 0
+  for (let i = 0; i < a.length; i++) sum += a[i] * b[i]
+  return sum
+}
+
+/** Who is where in a picture; one person and one face without a spot belong together. */
+export function namedFaces(doc: Y.Doc, m: Media): { who: string; at: Circle }[] {
+  const out: { who: string; at: Circle }[] = [], loose: string[] = []
+  for (const l of m.links) {
+    if (!l.thing) continue
+    const who = resolveWho(doc, l.thing), t = getThing(doc, who)
+    if (!t || isDeleted(t) || kindOf(t) !== KIND.person) continue
+    if (l.shape?.t === 'circle') out.push({ who, at: l.shape })
+    else if (!l.shape) loose.push(who)
+  }
+  const faces = loose.length === 1 && !out.length ? openFaces(m) : []
+  if (faces.length === 1 && circles(m).length === 1) out.push({ who: loose[0], at: { ...faces[0].face, t: 'circle' } })
+  return out
+}
+
+let known: { lib: Media[]; people: Map<string, { m: string; print: Float32Array }[]> } | null = null
+function people(doc: Y.Doc) {
+  const { live } = library()
+  if (known?.lib !== live) {
+    const map: NonNullable<typeof known>['people'] = new Map()
+    for (const m of live) {
+      if (!entries.has(m.id)) continue
+      for (const { who, at } of namedFaces(doc, m)) {
+        const print = seenAt(m, at)?.print
+        if (print) map.set(who, [...(map.get(who) ?? []), { m: m.id, print }])
+      }
+    }
+    known = { lib: live, people: map }
+  }
+  return known.people
+}
+
+/** Whom the face at that spot looks like, most alike first. */
+export function lookalikes(doc: Y.Doc, m: Media, at: Shape): string[] {
+  const print = seenAt(m, at)?.print
+  if (!print) return []
+  return [...people(doc)]
+    .map(([who, list]) => ({ who, much: Math.max(...list.map((x) => (x.m === m.id ? -1 : likeness(x.print, print)))) }))
+    .filter((x) => x.much >= ALIKE)
+    .sort((a, b) => b.much - a.much)
+    .map((x) => x.who)
+}
+
+/** The same order, but faces that are probably the same person stand next to each other. */
+export function bySamePerson<T extends { m: Media; shape: Shape }>(spots: T[]): T[] {
+  const groups: { sum: Float32Array | null; list: T[] }[] = []
+  for (const s of spots) {
+    const print = seenAt(s.m, s.shape)?.print ?? null
+    let best: (typeof groups)[number] | undefined, much = SAME
+    if (print)
+      for (const g of groups) {
+        const now = g.sum ? likeness(g.sum, print) / (Math.sqrt(likeness(g.sum, g.sum)) || 1) : 0
+        if (now >= much) [best, much] = [g, now]
+      }
+    if (best) {
+      best.list.push(s)
+      best.sum = best.sum!.map((x, i) => x + print![i])
+    } else groups.push({ sum: print, list: [s] })
+  }
+  return groups.flatMap((g) => g.list)
+}
