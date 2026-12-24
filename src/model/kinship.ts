@@ -301,6 +301,9 @@ function nearRelation(f: Family, a: string, b: string): Relation | null {
   return null
 }
 
+/** Related by blood, as a couple or by one couple between them. */
+export const isFamily = (doc: Y.Doc, a: string, b: string) => !!nearRelation(familyOf(doc), a, b)
+
 /** Everyone related to somebody by blood, as a couple or by one couple between them. */
 export function familyMembers(doc: Y.Doc, id: string): string[] {
   const f = familyOf(doc)
