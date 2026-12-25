@@ -1,0 +1,137 @@
+import type { Feature } from 'geojson'
+import type { GeoJSONSource } from 'maplibre-gl'
+import { useEffect, useRef, useState } from 'react'
+import { useApp } from '@/context'
+import { onGeoChanged } from '@/model/geoCache'
+import type { LngLat } from '@/model/geoData'
+import { WAY_COLORS, type Item, type Journey, type Leg } from '@/model/journey'
+import type { Media } from '@/model/media'
+import { followTiles, maplibregl } from './mapEngine'
+import { mapThings, type MapItem } from './mapThings'
+import { followDark, mapStyle, placeData } from './mapStyle'
+
+const WAY = 'way'
+
+const way = (legs: Leg[], by: string[], day: string | null): Feature[] =>
+  legs.map((l) => ({
+    type: 'Feature',
+    properties: { color: WAY_COLORS[Math.max(0, by.indexOf(l.by)) % WAY_COLORS.length], on: !day || l.chapter === day },
+    geometry: { type: 'LineString', coordinates: [l.from, l.to] },
+  }))
+
+/**
+ * The map of an event: the way that was taken with all that has a spot, on `day` only what belongs
+ * to it. It looks at what is shown, so it follows while one reads on.
+ */
+export default function JourneyMap({ journey, title, day, onEvent, onPhotos }: { journey: Journey; title: string; day: string | null; onEvent: (key: string) => void; onPhotos: (list: Media[], el: HTMLElement) => void }) {
+  const { doc } = useApp()
+  const ref = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<maplibregl.Map | null>(null)
+  const things = useRef<ReturnType<typeof mapThings> | null>(null)
+  const [ready, setReady] = useState(false)
+  const on = useRef({ onEvent, onPhotos })
+  useEffect(() => {
+    on.current = { onEvent, onPhotos }
+  })
+  const data = useRef<Feature[]>([])
+  const view = useRef<{ box: maplibregl.LngLatBoundsLike; maxZoom: number } | null>(null)
+
+  useEffect(() => {
+    const map = new maplibregl.Map({
+      container: ref.current!,
+      style: mapStyle({ globe: false }),
+      renderWorldCopies: false,
+      center: journey.area?.center ?? [10, 51],
+      zoom: 5,
+      maxZoom: 18.5,
+      attributionControl: false,
+      fadeDuration: 0,
+      dragRotate: false,
+      pitchWithRotate: false,
+    })
+    map.touchZoomRotate.disableRotation()
+    mapRef.current = map
+    if (import.meta.env.DEV) (window as unknown as { __journey: maplibregl.Map }).__journey = map
+    map.once('style.load', () => {
+      map.addSource(WAY, { type: 'geojson', data: { type: 'FeatureCollection', features: data.current } })
+      const layout = { 'line-cap': 'round', 'line-join': 'round' } as const
+      map.addLayer({ id: `${WAY}-case`, type: 'line', source: WAY, layout, filter: ['get', 'on'], paint: { 'line-color': '#fff', 'line-width': 6, 'line-opacity': 0.8 } })
+      map.addLayer({ id: WAY, type: 'line', source: WAY, layout, paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-opacity': ['case', ['get', 'on'], 1, 0.3] } })
+      things.current = mapThings(map, doc, {
+        open: (it) => it.k === 'spot' && on.current.onEvent(it.s.key),
+        list: (_, items) => {
+          const first = items.find((x) => x.k === 'spot')
+          const photos = items.flatMap((x) => (x.k === 'photo' ? [x.m] : []))
+          if (first?.k === 'spot') on.current.onEvent(first.s.key)
+          else if (photos.length) on.current.onPhotos(photos, ref.current!)
+        },
+        marked: () => ({ key: null, ids: [] }),
+        photos: (list, el) => on.current.onPhotos(list, el),
+        namesFrom: 6,
+      })
+      setReady(true)
+    })
+    const off = onGeoChanged(() => {
+      if (!map.isStyleLoaded()) return
+      const { shapes, labels } = placeData()
+      ;(map.getSource('places') as GeoJSONSource | undefined)?.setData(shapes)
+      ;(map.getSource('labels') as GeoJSONSource | undefined)?.setData(labels)
+    })
+    const offDark = followDark(map, () => ({}))
+    const offTiles = followTiles(map)
+    const ro = new ResizeObserver(() => {
+      map.resize()
+      if (view.current) map.fitBounds(view.current.box, { padding: 48, maxZoom: view.current.maxZoom, duration: 0 })
+    })
+    ro.observe(ref.current!)
+    return () => {
+      things.current?.stop()
+      things.current = null
+      off()
+      offDark()
+      offTiles()
+      ro.disconnect()
+      map.remove()
+      mapRef.current = null
+      setReady(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    const items = journey.chapters.flatMap((c) => (!day || c.date === day ? c.items : []))
+    data.current = way(journey.legs, journey.by, day)
+    ;(map.getSource(WAY) as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: data.current })
+    // one place, not a whole area: it is marked itself
+    const { area } = journey, home = !day && area?.km ? [area.center] : []
+    things.current?.set([...home.map((at) => pin('', at, '📍', title)), ...items.flatMap(mapItem)])
+    const spots = [...home, ...items.flatMap((x) => (x.spot ? [x.spot] : []))]
+    // a day without a spot leaves the map where it is
+    if (!spots.length && day) return
+    const first = !view.current
+    const [w, s, e, n] = spots.length ? boxOf(spots) : (area?.box ?? [5.9, 47.3, 15, 55])
+    view.current = { box: [w, s, e, n], maxZoom: 14 }
+    map.fitBounds([w, s, e, n], { padding: 48, maxZoom: 14, duration: first ? 0 : 900 })
+  }, [journey, day, ready, title])
+
+  return (
+    <div className="absolute inset-0" data-base-ui-swipe-ignore="">
+      <div ref={ref} className="h-full w-full" />
+      <span className="pointer-events-none absolute bottom-1 left-2 rounded-full bg-background/60 px-1.5 text-[10px] text-foreground/70">© OpenStreetMap</span>
+    </div>
+  )
+}
+
+function boxOf(spots: LngLat[]) {
+  const x = spots.map((p) => p[0]), y = spots.map((p) => p[1])
+  return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] as const
+}
+
+function mapItem(x: Item): MapItem[] {
+  if (!x.spot) return []
+  if (x.k === 'photo') return [{ k: 'photo', at: x.spot, m: x.m }]
+  return [x.k === 'event' ? pin(x.key, x.spot, '📅', x.e.title) : pin(x.key, x.spot, '📍', x.name)]
+}
+const pin = (key: string, at: LngLat, emoji: string, name: string): MapItem => ({ k: 'spot', at, s: { key, at, ids: [], place: key, emojis: [emoji], name, selected: false, past: false, rough: false } })

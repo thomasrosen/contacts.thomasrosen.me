@@ -1,9 +1,10 @@
 import type * as Y from 'yjs'
-import { splitWhen, wordSearch } from './events'
+import { photoTest } from './eventArea'
+import { eventOf, wordSearch } from './events'
 import { aboutToken, EMPTY_FILTER, filteredIds, LOOSE, type Filter } from './filter'
 import { identityOn } from './identities'
 import { sortTime, takenAt, type Media } from './media'
-import { dateVal, displayName, getThing, kindOf, resolveWho } from './ops'
+import { displayName, getThing, kindOf, resolveWho } from './ops'
 import { MONTH_NAMES } from './period'
 import { categoriesOf } from './places'
 import { KIND } from './schema'
@@ -38,9 +39,8 @@ export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[
     else if (t.k === 'thing') {
       const thing = getThing(doc, t.id)
       if (kindOf(thing) === KIND.event) {
-        // taken on one of its days
-        const from = splitWhen(dateVal(thing, 'start')).date, to = splitWhen(dateVal(thing, 'end')).date || from
-        tests.push((m, on) => on.includes(t.id) || (!!from && takenAt(m).slice(0, 10) >= from && takenAt(m).slice(0, 10) <= to))
+        const belongs = photoTest(doc, eventOf(t.id, thing!))
+        tests.push((m) => belongs(m))
       } else tests.push((m, on) => on.includes(t.id) && (t.as === undefined || identityOn(doc, m, t.id) === t.as))
     } else {
       const who = new Set(aboutToken(doc, t))
