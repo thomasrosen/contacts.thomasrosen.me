@@ -6,7 +6,6 @@ import { isPicture, type Media } from './media'
 import { library, loadMedia, mediaOf, onMediaChange } from './mediaStore'
 import { liveThings } from './ops'
 import { photoTodo, updatePhoto } from './profilePhoto'
-import { KIND } from './schema'
 import { currentSync, getSync } from './sync'
 
 /*
@@ -82,7 +81,7 @@ function toCut(): { who: string; idle: boolean } | undefined {
   // not before the newest is here: somebody may have chosen a picture on another device
   if (!doc || !inSync()) return
   let later: { who: string; idle: boolean } | undefined
-  for (const [who] of liveThings(doc, KIND.person)) {
+  for (const [who] of liveThings(doc)) {
     if (resting({ id: who })) continue
     const todo = photoTodo(doc, who), when = todo && whose(todo.by, todo.since)
     if (when === 'now') return { who, idle: false }

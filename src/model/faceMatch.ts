@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { spotOn } from './faceOf'
 import { facePrints, sameSpot } from './faces'
-import { isPicture, spotsOf, type Circle, type Media, type Shape } from './media'
+import { isPicture, spotsOf, turnOf, type Circle, type Media, type Shape, type Turn } from './media'
 import { library, mediaBlob } from './mediaStore'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { KIND } from './schema'
@@ -23,7 +23,7 @@ const ALIKE = 0.38
 const SAME = 0.45
 
 type Seen = Circle & { print: Float32Array | null }
-type Entry = { id: string; v: number; seen: Seen[] }
+type Entry = { id: string; v: number; seen: Seen[]; /** how the picture was turned then */ turn?: Turn }
 
 const entries = new Map<string, Entry>()
 let version = 0
@@ -75,7 +75,12 @@ function changed() {
 }
 
 const circles = (m: Media) => spotsOf(m).filter((s): s is Circle => s.t === 'circle')
-const seenAt = (m: Media, s: Shape) => (s.t === 'circle' ? entries.get(m.id)?.seen.find((x) => sameSpot(x, s, m)) : undefined)
+/** What is known of a picture the way it is turned now. */
+const seenIn = (m: Media) => {
+  const e = entries.get(m.id)
+  return e && (e.turn ?? 0) === turnOf(m) ? e.seen : []
+}
+const seenAt = (m: Media, s: Shape) => (s.t === 'circle' ? seenIn(m).find((x) => sameSpot(x, s, m)) : undefined)
 /** Faces of a picture this device has no print of yet. */
 export const unseen = (m: Media) => (isPicture(m) ? circles(m).filter((s) => !seenAt(m, s)) : [])
 
@@ -92,8 +97,8 @@ export function describeFaces(m: Media): Promise<boolean> {
       if (!blob) return false
       const prints = await facePrints(blob, spots)
       // spots that were moved away are forgotten
-      const kept = (entries.get(m.id)?.seen ?? []).filter((x) => circles(m).some((s) => sameSpot(x, s, m)))
-      const entry: Entry = { id: m.id, v: PRINT_VERSION, seen: [...kept, ...spots.map((s, i) => ({ t: s.t, x: s.x, y: s.y, r: s.r, print: prints[i] ?? null }))] }
+      const kept = seenIn(m).filter((x) => circles(m).some((s) => sameSpot(x, s, m)))
+      const entry: Entry = { id: m.id, v: PRINT_VERSION, turn: turnOf(m), seen: [...kept, ...spots.map((s, i) => ({ t: s.t, x: s.x, y: s.y, r: s.r, print: prints[i] ?? null }))] }
       entries.set(m.id, entry)
       changed()
       await db()

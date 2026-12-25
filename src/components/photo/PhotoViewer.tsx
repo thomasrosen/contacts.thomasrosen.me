@@ -1,12 +1,12 @@
 import { animate } from 'motion'
-import { ArchiveRestore, ChevronLeft, CircleDashed, Download, ExternalLink, Info, Loader2, Pencil, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
+import { ArchiveRestore, ChevronLeft, CircleDashed, Download, ExternalLink, Info, Loader2, Pencil, RotateCcw, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { isPicture, takenAt, type Media } from '@/model/media'
-import { downloadUrl, fileUrl, fullSrc, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
+import { isPicture, takenAt, turnOf, type Media } from '@/model/media'
+import { downloadUrl, fileUrl, fullSrc, mediaOf, mediaSrc, patchMedia, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { resolveWho } from '@/model/ops'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 import { splitWhen } from '@/model/events'
@@ -493,6 +493,54 @@ function Viewer({ id }: { id: string }) {
     else void close()
   }
 
+  // ---- turning
+
+  const turning = useRef(Promise.resolve())
+  const swinging = useRef<{ stop: () => void } | null>(null)
+  // the turned picture has taken over
+  const turnedTo = turnOf(m)
+  useLayoutEffect(() => {
+    swinging.current?.stop()
+    swinging.current = null
+  }, [id, turnedTo])
+  /** Turns it on the screen first; every click counts, also while it still turns. */
+  const turn = (degrees: 90 | -90) => {
+    const swing = async () => {
+      const m = mediaOf(id), el = frame(), img = el?.querySelector('img')
+      if (!m) return
+      if (live.current.m.id === id && el && img && !leaving.current) {
+        settle(REST, 0.2)
+        const { size } = live.current, next = turnedMedia(m, degrees)
+        const k = fitWidth(next, size.w, size.h) / el.offsetHeight
+        // the names on it are upright again once it is
+        const marks = track.current?.querySelector<HTMLElement>('[data-over]')
+        if (marks) marks.style.visibility = 'hidden'
+        const moving = img.animate([{ transform: 'none' }, { transform: `rotate(${degrees}deg) scale(${k})` }], { duration: calm() ? 1 : 300, easing: EASE, fill: 'forwards' })
+        // the turned picture is ready before it takes over, so nothing flickers
+        const ready = Promise.all(([400, 1600] as const).map((px) => mediaSrc(next, px))).then(async ([small, big]) => {
+          const src = big ?? small
+          if (!src) return
+          const image = new Image()
+          image.src = src
+          await image.decode().catch(() => {})
+        })
+        await Promise.all([moving.finished.catch(() => {}), ready])
+        const done = new Promise<void>((resolve) => {
+          const stop = () => {
+            moving.cancel()
+            if (marks) marks.style.visibility = ''
+            resolve()
+          }
+          swinging.current = { stop }
+          setTimeout(stop, 1000)
+        })
+        turnMedia(id, user, degrees)
+        await done
+      } else turnMedia(id, user, degrees)
+    }
+    turning.current = turning.current.then(swing, swing)
+  }
+
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; mark: string } | null>(null)
   const release = useRef<(() => void) | null>(null)
   useEffect(() => () => release.current?.(), [])
@@ -604,6 +652,11 @@ function Viewer({ id }: { id: string }) {
           <a href={downloadUrl(id)} download={m.name} title="Laden" aria-label="Laden">
             <Download />
           </a>
+          {isPicture(m) && !m.deletedAt && (
+            <button title="Drehen" aria-label="Drehen" onClick={(e) => turn(e.altKey ? 90 : -90)}>
+              <RotateCcw />
+            </button>
+          )}
           <button title={m.deletedAt ? 'Wiederherstellen' : 'Löschen'} aria-label={m.deletedAt ? 'Wiederherstellen' : 'Löschen'} onClick={remove}>
             {m.deletedAt ? <ArchiveRestore /> : <Trash2 />}
           </button>
@@ -622,11 +675,17 @@ function Viewer({ id }: { id: string }) {
   )
 }
 
+/** How wide a picture is where it is seen whole; tiny ones are not blown up to the whole screen. */
+function fitWidth(m: Media, w: number, h: number, ratio = m.w && m.h ? m.w / m.h : 1.5) {
+  return Math.min(w, h * ratio, m.w ? Math.max(m.w * 1.5, 320) : Infinity)
+}
+
 /** One picture in the row: as big as it fits, above it who is on it. */
 function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w: number; h: number; left: number; zoomed: boolean; show: boolean }) {
   const picture = isPicture(m)
   const big = useMediaSrc(m, 1600, picture), small = useMediaSrc(m, 400, picture && !big)
-  const [full, setFull] = useState('')
+  const turn = turnOf(m), [whole, setWhole] = useState({ turn, src: '' })
+  const full = whole.turn === turn ? whole.src : ''
   const [natural, setNatural] = useState(0)
   useEffect(() => {
     if (!zoomed || full || !picture) return
@@ -637,17 +696,16 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
       const img = new Image()
       img.src = src
       await img.decode().catch(() => {})
-      if (alive) setFull(src)
+      if (alive) setWhole({ turn, src })
     })
     return () => {
       alive = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zoomed, full])
+  }, [zoomed, full, turn])
   const src = full || big || small
   const ratio = m.w && m.h ? m.w / m.h : natural || 1.5
-  // tiny ones are not blown up to the whole screen
-  const fw = Math.min(w, h * ratio, m.w ? Math.max(m.w * 1.5, 320) : Infinity)
+  const fw = fitWidth(m, w, h, ratio)
   return (
     <div className="absolute inset-y-0 flex items-center justify-center" style={{ left, width: w }}>
       {picture && (src || m.preview !== 'client') ? (

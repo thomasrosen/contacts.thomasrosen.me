@@ -23,7 +23,15 @@ export type Face = Circle & { off?: boolean }
 export type Look = { x: number; y: number; r: number; q: number }
 export type Camera = { make?: string; model?: string; lens?: string; focal?: number; focal35?: number; aperture?: number; exposure?: string; iso?: number; flash?: boolean }
 
+export type Turn = 0 | 90 | 180 | 270
+/**
+ * How the picture is changed for looking at it. The file, its previews and every position kept
+ * with it stay as they were; only the devices show them differently (`asShown`, mediaStore.ts).
+ */
+export type Edits = { /** degrees clockwise */ turn?: Turn }
+
 export type MediaProps = {
+  edits?: Edits
   title?: string
   note?: string
   dates?: MediaDate[]
@@ -118,8 +126,57 @@ export const isPicture = (m: Pick<Media, 'name' | 'mime'>) => ['image', 'raw'].i
 
 const round = (n: number) => Math.round(n * 100) / 100
 /** Stored with two decimals: finer than a pixel of any picture. */
-export function roundShape<T extends Shape>(s: T): T {
+export const roundShape = <T extends Shape>(s: T): T => roundNumbers(s)
+function roundNumbers<T extends object>(s: T): T {
   return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, typeof v === 'number' ? round(v) : v])) as T
+}
+
+// ---------------------------------------------------------------- turned pictures
+
+/** Degrees clockwise the picture is turned by. */
+export const turnOf = (m: { props: MediaProps }): Turn => m.props.edits?.turn ?? 0
+const turnBy = (turn: number) => ((((Math.round(turn / 90) * 90) % 360) + 360) % 360) as Turn
+
+/** Where a spot of a picture of w × h px is once that is turned clockwise. */
+function turnSpot<T extends { x: number; y: number; r: number } | Rect>(s: T, turn: Turn, w = 1, h = 1): T {
+  for (let left = turn; left > 0; left -= 90) {
+    // the radius is measured by the width, which is the height now
+    s = 'r' in s ? { ...s, x: 100 - s.y, y: s.x, r: (s.r * w) / h } : { ...s, x: 100 - s.y - s.h, y: s.x, w: s.h, h: s.w }
+    ;[w, h] = [h, w]
+  }
+  return s
+}
+
+/** An entry as people see it: its size and every position in the turned picture. */
+export function asShown(m: Media): Media {
+  const turn = turnOf(m), { w, h } = m, { faces, looks } = m.props
+  if (!turn) return m
+  return {
+    ...m,
+    ...(turn === 180 || !w || !h ? {} : { w: h, h: w }),
+    props: { ...m.props, ...(faces && { faces: faces.map((f) => turnSpot(f, turn, w, h)) }), ...(looks && { looks: looks.map((l) => turnSpot(l, turn, w, h)) }) },
+    links: m.links.map((l) => (l.shape ? { ...l, shape: turnSpot(l.shape, turn, w, h) } : l)),
+  }
+}
+
+/** The way back: a change with positions in the picture as it is shown, for the entry as it is stored. */
+export function asStored(p: MediaPatch, m: Media): MediaPatch {
+  const turn = turnOf(m), { faces, looks } = p.props ?? {}
+  if (!turn) return p
+  const [w, h] = turn === 180 ? [m.w, m.h] : [m.h, m.w]
+  const back = <T extends { x: number; y: number; r: number } | Rect>(s: T) => roundNumbers(turnSpot(s, turnBy(-turn), w, h))
+  return {
+    ...p,
+    ...(p.props && { props: { ...p.props, ...(faces && { faces: faces.map(back) }), ...(looks && { looks: looks.map(back) }) } }),
+    ...(p.links && { links: p.links.map((l) => ('shape' in l && l.shape ? { ...l, shape: back(l.shape) } : l)) }),
+  }
+}
+
+/** Turns a picture on by so many degrees. What was found in it is looked for once more: more can be seen in it upright. */
+export function turnPatch(m: Media, by: string, degrees: number): MediaPatch {
+  const { turn: _, ...rest } = m.props.edits ?? {}, turn = turnBy(turnOf(m) + degrees)
+  const edits: Edits = { ...rest, ...(turn && { turn }) }
+  return { by, props: { edits: Object.keys(edits).length ? edits : null, facesBy: null, looksBy: null } }
 }
 
 /** A patch applied to an entry (on the device right away, on the server for good). */

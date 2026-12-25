@@ -1,5 +1,5 @@
 import type { FaceAnswer, FaceJob } from './faces.worker'
-import type { Circle, Face, Media } from './media'
+import { turnOf, type Circle, type Face, type Media } from './media'
 import { mediaBlob, mediaOf, patchMedia } from './mediaStore'
 
 /*
@@ -70,7 +70,10 @@ export function lookForFaces(m: Media, by: string): Promise<boolean> {
       if (!blob) return false
       const found = (await ask(blob)).faces ?? []
       // what was said in the meantime counts too
-      patchMedia(m.id, { by, props: { faces: withAnswers(mediaOf(m.id) ?? m, found), facesBy: FACES_VERSION, facesAt: Date.now() } })
+      const now = mediaOf(m.id) ?? m
+      // turned in the meantime: these are not the places any more
+      if (turnOf(now) !== turnOf(m)) return false
+      patchMedia(m.id, { by, props: { faces: withAnswers(now, found), facesBy: FACES_VERSION, facesAt: Date.now() } })
       return true
     })()
       .catch((err) => (console.error('faces', err), false))
@@ -93,6 +96,7 @@ export async function rateFaces(m: Media, by: string, spots: Circle[]): Promise<
     const blob = await mediaBlob(m, 1600)
     if (!blob) return false
     const looks = await faceLooks(blob, spots)
+    if (turnOf(mediaOf(m.id) ?? m) !== turnOf(m)) return false
     patchMedia(m.id, { by, props: { looks: spots.map(({ x, y, r }, i) => ({ x, y, r, q: looks[i]?.q ?? 0 })), looksBy: LOOKS_VERSION } })
     return true
   } catch (err) {

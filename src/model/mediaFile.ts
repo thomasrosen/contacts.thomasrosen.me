@@ -1,4 +1,4 @@
-import { isPicture, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize } from './media'
+import { isPicture, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize, type Turn } from './media'
 import { uid } from './ops'
 
 /*
@@ -111,6 +111,27 @@ export async function drawable(file: Blob, name: string): Promise<ImageBitmap | 
   } catch {
     return null
   }
+}
+
+/** A copy turned clockwise, with at most `most` pixels; null: this browser can't read it. */
+export async function turned(file: Blob, turn: Turn, most: number): Promise<Blob | null> {
+  const bitmap = await drawable(file, '')
+  if (!bitmap) return null
+  const { width: w, height: h } = bitmap, k = Math.min(1, Math.sqrt(most / (w * h)))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round((turn === 180 ? w : h) * k)
+  canvas.height = Math.round((turn === 180 ? h : w) * k)
+  const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.translate(canvas.width / 2, canvas.height / 2)
+  ctx.rotate((turn * Math.PI) / 180)
+  ctx.drawImage(bitmap, (-w * k) / 2, (-h * k) / 2, w * k, h * k)
+  bitmap.close()
+  const encode = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.92))
+  // photos are written much faster as JPEG; anything else may be see-through
+  const type = /jpe?g|hei[cf]/.test(file.type) ? 'image/jpeg' : 'image/webp', out = await encode(type)
+  // Safari can't write WebP and gives a PNG, which is only small for what was one
+  return !out || out.type === type || file.type === 'image/png' ? out : encode('image/jpeg')
 }
 
 /** A smaller copy: at most `size` px on its longer side. WebP, or JPEG where the browser can't write that (Safari). */
