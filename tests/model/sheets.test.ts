@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { asShown, asStored, onlyFound, type Media, type Sheet } from '@/model/media'
 import { align } from '@/model/sheetAlign'
+import { mapArea } from '@/model/sheetCut'
 import { apply, fitOf, matrixFor, onSheet, toWorld, type LngLat, type XY } from '@/model/sheetFit'
 import { sheetsAt, laid } from '@/model/sheetLaid'
 import { matchNames, SURE, type Named } from '@/model/sheetMatch'
@@ -113,5 +114,39 @@ describe('Die Farben eines Kartenbilds', () => {
       const [a, b] = [apply(matrix, c), apply(truth, c)]
       expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(0.012)
     }
+  })
+})
+
+describe('Der Ausschnitt eines Kartenbilds', () => {
+  const W = 600, H = 450, one: [number, number, number, number, number, number, number, number, number] = [1 / 6000, 0, 0.5, 0, 1 / 6000, 0.3, 0, 0, 1]
+  /** A meadow, a board between two posts, on it a title, a photo, lines of text and the map, turned a little. */
+  const photo = (map: XY[] | null) => {
+    const random = dice(11), data = new Uint8ClampedArray(W * H * 4)
+    const discs = Array.from({ length: 60 }, () => ({ x: random() * W, y: random() * H, r: 6 + random() * 22, color: random() < 0.6 ? [150, 195, 120] : [150, 190, 235] }))
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const noise = random() * 50
+        let c = [50 + noise, 90 + noise, 30 + noise]
+        if ((x > 60 && x < 80) || (x > 520 && x < 540)) c = [120, 90, 60]
+        if (x >= 80 && x <= 520 && y > 40 && y < 410) c = y < 90 ? [30, 90, 60] : [235, 225, 200]
+        if (x > 400 && x < 500 && y > 110 && y < 180) c = [90 + noise, 60 + noise, 60]
+        if (x > 400 && x < 500 && y > 200 && y < 390 && y % 10 < 5 && random() < 0.5) c = [40, 40, 40]
+        if (!map || onSheet(map, [x, y])) {
+          const disc = discs.find((d) => Math.hypot(d.x - x, d.y - y) < d.r)
+          c = Math.abs(((x * 0.6 + y) % 70) - 35) < 1.5 ? [200, 60, 60] : (disc?.color ?? [250, 248, 240])
+        }
+        data.set([...c, 255], (y * W + x) * 4)
+      }
+    return { w: W, h: H, data }
+  }
+  const names: XY[] = [[150, 150], [320, 170], [240, 250], [180, 330], [330, 320]]
+
+  it('ist nur die Karte, ohne Tafel, Fotos und Pfosten', () => {
+    const map: XY[] = [[105, 112], [382, 118], [378, 372], [101, 366]]
+    mapArea(photo(map), one, names).forEach((c, i) => expect(Math.hypot(c[0] - map[i][0], c[1] - map[i][1])).toBeLessThan(6))
+  })
+
+  it('ist das ganze Bild, wenn nichts anderes darauf ist', () => {
+    expect(mapArea(photo(null), one, names).map((c) => c.map(Math.round))).toEqual([[0, 0], [W, 0], [W, H], [0, H]])
   })
 })

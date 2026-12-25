@@ -92,3 +92,17 @@ export async function openApp(page: Page, who: string, at: { view?: MainView; op
   )
   await page.goto('/')
 }
+
+/** Loads the app once more, as it left it apart from `ui`. Changed only when the page starts: the running app would write its own over it. */
+export async function reopenApp(page: Page, ui: Partial<UiState>) {
+  await page.addInitScript(
+    ([once, ui]) => {
+      if (sessionStorage.getItem(once)) return
+      sessionStorage.setItem(once, '1')
+      const kept = JSON.parse(localStorage.getItem('ui')!)
+      localStorage.setItem('ui', JSON.stringify({ ...kept, state: { ...kept.state, ...JSON.parse(ui) } }))
+    },
+    [crypto.randomUUID(), JSON.stringify(ui)] as const,
+  )
+  await page.reload()
+}

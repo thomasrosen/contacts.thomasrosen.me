@@ -1,7 +1,7 @@
 import { KIND } from '@/model/schema'
 import { addAddress, addressAtSpot, createPlace } from '@/model/places'
 import { createThing } from '@/model/ops'
-import { expect, newName, newPhoto, openApp, test } from './app'
+import { expect, newName, newPhoto, openApp, reopenApp, test } from './app'
 import { device } from './server'
 
 type Spot = [number, number]
@@ -56,12 +56,8 @@ test('Ein weiter Stapel wird näher herangeholt; mit Rechtsklick zeigt er alles'
   await expect(page.getByRole('button', { name: /^Umkreis .* entfernen$/ })).toHaveCount(1)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state.mainView)).toBe('photos')
 
-  await openApp(page, ids[0])
-  await page.evaluate(() => {
-    const ui = JSON.parse(localStorage.getItem('ui')!)
-    localStorage.setItem('ui', JSON.stringify({ ...ui, state: { ...ui.state, mainView: 'map', history: [], filter: { ...ui.state.filter, tokens: [] } } }))
-  })
-  await page.reload()
+  const filter = await page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state.filter)
+  await reopenApp(page, { mainView: 'map', history: [], filter: { ...filter, tokens: [] } })
   await stack.locator('button').click()
   await expect.poll(() => zoomOf(page)).toBeGreaterThan(12)
 })
