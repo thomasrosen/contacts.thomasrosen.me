@@ -1,20 +1,22 @@
-import { ImagePlus, X } from 'lucide-react'
+import { Film, ImagePlus, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { LENSES, type Lens } from './frame'
 import type { Photo } from './photos'
 
 const Thumb = ({ photo }: { photo: Photo }) => <img src={photo.url} alt="" loading="lazy" className="aspect-square size-full rounded-lg object-cover" />
 
 const PAGES = [
   { href: '/3d/', title: '3D aus Fotos', link: 'Einfach' },
+  { href: '/3d/video/', title: '3D aus Video', link: 'Aus Video' },
   { href: '/3d/gruppen/', title: '3D in Gruppen', link: 'In Gruppen' },
   { href: '/3d/zeit/', title: '3D mit Zeitregler', link: 'Mit Zeitregler' },
 ]
 
-/** The page before anything is computed; photos can be dropped anywhere on it. */
-export function PickPage({ href, supported, reading, onAdd, children }: { href: string; supported: boolean; reading: boolean; onAdd: (files: File[]) => void; children: ReactNode }) {
+/** The page before anything is computed; photos and videos can be dropped anywhere on it. */
+export function PickPage({ href, supported, reading, onAdd, children }: { href: string; supported: boolean; reading?: string; onAdd: (files: File[]) => void; children: ReactNode }) {
   const [over, setOver] = useState(false)
-  const picker = useRef<HTMLInputElement>(null)
+  const picker = useRef<HTMLInputElement>(null), video = href === '/3d/video/'
   return (
     <main
       className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-40"
@@ -26,7 +28,7 @@ export function PickPage({ href, supported, reading, onAdd, children }: { href: 
       onDrop={(e) => {
         e.preventDefault()
         setOver(false)
-        onAdd([...e.dataTransfer.files])
+        if (!reading) onAdd([...e.dataTransfer.files])
       }}
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -38,12 +40,12 @@ export function PickPage({ href, supported, reading, onAdd, children }: { href: 
         </nav>
       </header>
       {!supported && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 text-destructive">Dieser Browser hat kein WebGPU. Chrome, Edge oder Safari ab Version 26 können es.</p>}
-      <button type="button" onClick={() => picker.current?.click()} className={cn('flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed px-6 py-10 text-center transition-colors hover:bg-muted/60', over && 'border-primary bg-muted')}>
-        <ImagePlus className="size-8 text-muted-foreground" />
-        <span className="font-medium">{reading ? 'Fotos lesen …' : 'Fotos hinzufügen'}</span>
+      <button type="button" disabled={!!reading} onClick={() => picker.current?.click()} className={cn('flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed px-6 py-10 text-center transition-colors hover:bg-muted/60', over && 'border-primary bg-muted')}>
+        {video ? <Film className="size-8 text-muted-foreground" /> : <ImagePlus className="size-8 text-muted-foreground" />}
+        <span className="font-medium tabular-nums" aria-live="polite">{reading ?? (video ? 'Video hinzufügen' : 'Fotos oder Videos hinzufügen')}</span>
         <span className="text-sm text-muted-foreground">Bleiben auf diesem Gerät</span>
       </button>
-      <input ref={picker} type="file" accept="image/*" multiple hidden onChange={(e) => {
+      <input ref={picker} type="file" accept={video ? 'video/*' : 'image/*,video/*'} multiple hidden onChange={(e) => {
         onAdd([...(e.target.files ?? [])])
         e.target.value = ''
       }} />
@@ -67,6 +69,21 @@ export function PhotoGrid({ photos, onRemove, wrap }: { photos: Photo[]; onRemov
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Only asked for photos that do not say it themselves. */
+export function LensPicker({ photos, value, onChange }: { photos: Photo[]; value: Lens; onChange: (lens: Lens) => void }) {
+  if (photos.every((p) => p.lens)) return null
+  return (
+    <label className="flex items-center gap-3 text-sm font-medium">
+      Objektiv
+      <select value={value} onChange={(e) => onChange(e.target.value as Lens)} className="h-9 rounded-full border bg-background px-3 text-base font-normal md:text-sm">
+        {LENSES.map((l) => (
+          <option key={l.value} value={l.value}>{l.label}</option>
+        ))}
+      </select>
+    </label>
   )
 }
 

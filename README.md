@@ -256,13 +256,16 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 
 ## 3D-Szenen zum Ausprobieren
 
-`/3d/` ist eine öffentliche Testseite ohne Server und ohne Verbindung zum Adressbuch: Fotos eines Ortes auswählen, starten, die berechnete Szene (Gaussian Splats) drehen und als `.ply` sichern. Alles bleibt im Browser, gerechnet wird mit WebGPU (Chrome, Edge, Safari ab 26).
+`/3d/` ist eine öffentliche Testseite ohne Server und ohne Verbindung zum Adressbuch: Fotos oder Videos eines Ortes auswählen, starten, die berechnete Szene (Gaussian Splats) drehen und als `.ply` sichern. Alles bleibt im Browser, gerechnet wird mit WebGPU (Chrome, Edge, Safari ab 26).
 
 - `src/scene3d/reconstruct.ts` – der Ablauf mit [splat.js](https://github.com/arrival-space/splat.js) (MIT, auf einen Commit festgelegt): Kamerapositionen aus den Fotos, dann die Szene. Hier stehen auch die Stufen „Schnell“, „Normal“, „Fein“ und wie viele Fotos sinnvoll sind.
 - `src/scene3d/orbit.ts`, `viewer.tsx` – die Ansicht zum Drehen; oben ist, was auf den meisten Fotos oben ist.
 - `/3d/zeit/` ist dieselbe Seite mit Zeitregler (`main-timed.tsx`). Aus den Fotos aller Jahre entsteht eine Szene; danach lernt `timeline.ts` für jeden Zeitpunkt nur Deckkraft und Farbe der Punkte, vor allem aus den Fotos dieser Zeit. Was damals niemand fotografiert hat, bleibt wie in der ganzen Szene. Das Datum kommt aus dem Anfang des Dateinamens (`2022-10-…` oder `2022-10-05…`), aus EXIF oder von Hand, `time.ts` macht daraus Jahre, Monate, Tage oder Stunden. `timeline.ts` greift in das Innere von splat.js: beim Wechsel auf einen anderen Commit prüfen.
 - `/3d/gruppen/` (`groups-app.tsx`) teilt die Fotos zuerst in Gruppen, die sich überlappen (`groups.ts`): splat.js findet immer nur die größte, der Rest wird noch einmal gefragt. Die gewählten Gruppen rechnen nacheinander ohne Anzeige; wie lange und wie fein, hängt an der Zahl der Fotos (`planFor`). `tidy.ts` blendet danach aus, was über den Kasten um die Szene hinausragt, zu groß ist, direkt vor einer Kamera hängt oder nur auf einem Foto zu sehen ist.
+- `/3d/video/` ist die einfache Seite nur für Videos, alle anderen Seiten nehmen Videos auch an. `video.ts` holt mit splat.js die schärfsten Bilder heraus, immer dann, wenn sich die Kamera ein Stück bewegt hat, und verfolgt dabei die Kamera. Bei einem einzelnen Video beginnt die Berechnung mit diesen Positionen.
 - `src/scene3d/frame.ts` – splat.js erwartet Fotos einer einzigen Kamera. Hoch- und Querformat und verschiedene Objektive werden deshalb vorher auf ein gemeinsames Bildfeld gebracht, der Rand zählt nicht mit.
+- `src/scene3d/fixed.ts` – was auf allen Bildern gleicher Größe an derselben Stelle gleich ist und Kanten hat (Browserleiste, Knöpfe, Logo), wird erkannt: Leisten am Rand werden abgeschnitten, der Rest verdeckt und beim Rechnen ausgelassen. Sonst würden die Bilder dort zusammenpassen statt am Ort.
+- „Objektiv“ erscheint nur, wenn Fotos ihre Brennweite nicht selbst nennen. Google Street View zeigt von unten nach oben 75°, das liegt weit außerhalb dessen, was splat.js selbst durchprobiert. „Automatisch“ nimmt es an, wenn kein Bild eine Brennweite hat und feste Leisten gefunden wurden.
 - Der Service Worker der App lässt die Seiten aus (`ownPage` und `globIgnores` in `vite.config.ts`).
 
 ## Termine im Kalender auf dem iPhone (CalDAV)

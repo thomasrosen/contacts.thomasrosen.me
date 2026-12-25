@@ -1,3 +1,6 @@
+import type { Pose } from 'splat.js'
+import { isVideo, picturesOf } from './video'
+
 export type Photo = {
   id: string
   file: File
@@ -8,6 +11,9 @@ export type Photo = {
   at?: number
   /** focal length as on 35 mm film */
   lens?: number
+  /** the video it is from, and where in it the camera was then */
+  video?: string
+  pose?: Pose
 }
 
 /** "2003:07:05 14:30:00", local time as the camera had it */
@@ -57,11 +63,22 @@ const sizeOf = async (file: File) => {
 export const inOrder = (photos: Photo[]) =>
   photos.toSorted((a, b) => (a.at ?? 0) - (b.at ?? 0) || a.file.name.localeCompare(b.file.name, undefined, { numeric: true }))
 
-/** The pictures this browser can read, and how many it cannot. */
-export async function readPhotos(files: File[]) {
+/** The pictures this browser can read, those of videos too, and how many files it cannot. At most `most` come from all videos together. */
+export async function readPhotos(files: File[], most: number, onProgress: (text: string) => void) {
   const photos: Photo[] = []
-  let unreadable = 0
+  let unreadable = 0, videos = files.filter(isVideo).length, room = most
   for (const file of files) {
+    if (isVideo(file)) {
+      try {
+        const video = crypto.randomUUID(), pictures = await picturesOf(file, Math.max(3, Math.floor(room / videos--)), onProgress)
+        room -= pictures.length
+        for (const { file: picture, ...p } of pictures) photos.push({ id: crypto.randomUUID(), file: picture, url: URL.createObjectURL(picture), ...(await sizeOf(picture))!, at: timeOf(file), video, ...p })
+      } catch (e) {
+        console.error('[3d]', e)
+        unreadable++
+      }
+      continue
+    }
     if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|avif|heic|heif)$/i.test(file.name)) continue
     const size = await sizeOf(file)
     if (!size) unreadable++

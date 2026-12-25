@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Segmented } from '@/components/calendar/segmented'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Bar, PhotoGrid, PhotoStrip, PickPage } from './parts'
+import { Bar, LensPicker, PhotoGrid, PhotoStrip, PickPage } from './parts'
 import { inOrder, type Photo } from './photos'
 import { PHOTOS, reconstruct, type Progress, type Quality } from './reconstruct'
 import { QUALITIES, reason, save, useAwake, usePhotos, useSupported } from './shared'
@@ -14,8 +14,8 @@ import { TimeSlider } from './time-slider'
 import { Viewer } from './viewer'
 
 /** Photos in, scene out. With `timed`, the scene can be seen as it was at any of the times the photos are from. */
-export function Scene3d({ timed }: { timed?: boolean }) {
-  const supported = useSupported(), { photos, setPhotos, reading, note, setNote, add, remove } = usePhotos()
+export function Scene3d({ timed, video }: { timed?: boolean; video?: boolean }) {
+  const supported = useSupported(), { photos, setPhotos, lens, setLens, reading, note, setNote, add, remove } = usePhotos()
   const [quality, setQuality] = useState<Quality>('quick')
   const [progress, setProgress] = useState<Progress>()
   const [session, setSession] = useState<Session>()
@@ -54,7 +54,7 @@ export function Scene3d({ timed }: { timed?: boolean }) {
     setProgress({ label: 'Fotos lesen', part: 0 })
     const failed = (e: unknown) => run.current === ac && fail(e)
     try {
-      await reconstruct(photos, quality, timed ? stops : undefined, {
+      await reconstruct(photos, lens, quality, timed ? stops : undefined, {
         signal: ac.signal,
         onProgress: setProgress,
         onReady: setSession,
@@ -132,15 +132,16 @@ export function Scene3d({ timed }: { timed?: boolean }) {
   /** without a choice, the photos without a date get one */
   const dating = photos.some((p) => chosen.has(p.id)) ? photos.filter((p) => chosen.has(p.id)) : undated
   return (
-    <PickPage href={timed ? '/3d/zeit/' : '/3d/'} supported={supported} reading={reading} onAdd={(files) => void add(files)}>
-      <dl className="grid grid-cols-3 gap-2 text-center">
+    <PickPage href={timed ? '/3d/zeit/' : video ? '/3d/video/' : '/3d/'} supported={supported} reading={reading} onAdd={(files) => void add(files)}>
+      {!video && <dl className="grid grid-cols-3 gap-2 text-center">
         {[['Mindestens', PHOTOS.min], timed ? ['Je Zeitpunkt', `ab ${PHOTOS.each}`] : ['Empfohlen', PHOTOS.good.join('–')], ['Höchstens', PHOTOS.max]].map(([name, value]) => (
           <div key={name} className="flex flex-col-reverse rounded-2xl bg-muted/60 py-3">
             <dt className="text-xs text-muted-foreground">{name}</dt>
             <dd className="text-xl font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
-      </dl>
+      </dl>}
+      <LensPicker photos={photos} value={lens} onChange={setLens} />
       {note && <p role="alert" className="rounded-2xl bg-muted p-4 text-sm">{note}</p>}
       {groups.map(({ label, photos: some }) => (
         <section key={label ?? ''} className="flex flex-col gap-2">
@@ -178,7 +179,7 @@ export function Scene3d({ timed }: { timed?: boolean }) {
         )}
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <Segmented label="Qualität" value={quality} options={QUALITIES} onChange={setQuality} className="max-w-72" />
-          <Button size="lg" className="ml-auto h-10 rounded-full px-5 tabular-nums" disabled={!enough || missing || !supported || reading} onClick={() => void start()}>
+          <Button size="lg" className="ml-auto h-10 rounded-full px-5 tabular-nums" disabled={!enough || missing || !supported || !!reading} onClick={() => void start()}>
             <Box /> {photos.length && !enough ? `Noch ${PHOTOS.min - photos.length} Fotos` : photos.length && missing ? (undated.length ? 'Datum fehlt' : 'Zweites Datum fehlt') : 'Starten'}
           </Button>
         </div>

@@ -1,5 +1,5 @@
 import { createSession, solveTierOpts, type Metrics, type Session } from 'splat.js'
-import { alike, leaveOut } from './frame'
+import { alike, hasGaps, knownOf, leaveOut, type Lens } from './frame'
 import type { Photo } from './photos'
 import type { Stop } from './time'
 import { trained, trainStops, type Timeline } from './timeline'
@@ -41,7 +41,7 @@ export async function hasWebGpu() {
 }
 
 /** The same settings as the app of splat.js itself, measured there. */
-function optionsFor(quality: Quality, { inset, times }: { inset: boolean; times: boolean }) {
+function optionsFor(quality: Quality, { gaps, times }: { gaps: boolean; times: boolean }) {
   const rounds = ROUNDS[quality], phone = small()
   return {
     maxIters: rounds,
@@ -57,7 +57,7 @@ function optionsFor(quality: Quality, { inset, times }: { inset: boolean; times:
     ...(times && { excludeBlurry: false }),
     ...(phone && { lowMem: true, initTarget: 60_000 }),
     // what is around a photo can only be left out while the pictures are at hand
-    frames: { ...(phone && { targetBudgetBytes: 400e6 }), ...(inset && { stream: false }) },
+    frames: { ...(phone && { targetBudgetBytes: 400e6 }), ...(gaps && { stream: false }) },
   }
 }
 
@@ -70,7 +70,7 @@ type Listeners = {
 }
 
 /** Photos to cameras to a scene that is ready to be trained and looked at. With stops, the scene then learns what was there when. */
-export async function reconstruct(photos: Photo[], quality: Quality, stops: Stop[] | undefined, { signal, onProgress, onReady, onDone, onLost }: Listeners) {
+export async function reconstruct(photos: Photo[], lens: Lens, quality: Quality, stops: Stop[] | undefined, { signal, onProgress, onReady, onDone, onLost }: Listeners) {
   const rounds = ROUNDS[quality], stopRounds = STOP_ROUNDS[quality]
   /** the part of the training bar the scene of all photos takes */
   const share = stops ? rounds / (rounds + stops.length * stopRounds) : 1
@@ -87,12 +87,12 @@ export async function reconstruct(photos: Photo[], quality: Quality, stops: Stop
     onProgress({ label: stop ? `${stop.label} herausarbeiten` : step.label, detail, part, stop: !!stop })
   }
 
-  const framed = await alike(photos, (done) => {
+  const { framed, exact } = await alike(photos, lens, (done) => {
     signal.throwIfAborted()
     report('frame', done, photos.length)
   })
   signal.throwIfAborted()
-  const session = createSession(optionsFor(quality, { inset: framed.some((f) => f.inset), times: !!stops }))
+  const session = createSession(optionsFor(quality, { gaps: hasGaps(framed), times: !!stops }))
   signal.addEventListener('abort', () => session.dispose(), { once: true })
   session.on('stage', (e) => report(e.stage, e.done, e.total))
   session.on('metrics', (m) => report('train', m.iter, rounds, m))
@@ -108,7 +108,7 @@ export async function reconstruct(photos: Photo[], quality: Quality, stops: Stop
   await session.load(framed)
   signal.throwIfAborted()
   leaveOut(session.frames, framed)
-  await session.solve({ signal })
+  await session.solve({ signal, ...knownOf(session, exact) })
   signal.throwIfAborted()
   if ((session.recon?.cams.length ?? 0) < 3) throw new Error('reconstruction too sparse')
   await session.seed()
