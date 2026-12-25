@@ -49,6 +49,7 @@ import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
 import { AiOffer } from '@/components/Ai'
 import { setAiKey } from '@/model/ai'
+import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, listShown, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
 import { SheetHeader, useShownPage } from '@/components/SheetNav'
@@ -436,6 +437,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   useMemo(() => setAiKey(accessKey), [accessKey])
   const [localReady, setLocalReady] = useState(sync.local.synced)
   useEffect(() => void sync.local.whenSynced.then(() => setLocalReady(true)), [sync])
+  useEffect(() => (user && localReady ? readFactsWithAi(doc, user) : undefined), [doc, user, localReady])
 
 
   // what others see of this session; fields only, so the note editors' cursors stay untouched

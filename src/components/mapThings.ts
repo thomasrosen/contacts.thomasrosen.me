@@ -5,7 +5,7 @@ import type * as Y from 'yjs'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { LngLat } from '@/model/geoData'
 import type { MapPlace } from '@/model/geoPeople'
-import { isVideo, type Media } from '@/model/media'
+import { isVideo, turnOf, type Media } from '@/model/media'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaStore'
 import { currentPhoto, displayName, getThing, initials, kindOf, linksOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
@@ -103,7 +103,7 @@ function snap(m: Media, size: number) {
   el.draggable = false
   el.dataset.media = m.id
   el.style.cssText = `width:${Math.round(size * shape)}px;height:${Math.round(size / shape)}px;--turn:${pick([-10, -6, 6, 10], m.id, 3)}deg`
-  const known = cachedMediaSrc(m.id, 400)
+  const known = cachedMediaSrc(m, 400)
   if (known) el.src = known
   else void mediaSrc(m, 400).then((src) => src && (el.src = src))
   return el
@@ -168,7 +168,7 @@ function print(m: Media, below: boolean) {
   img.draggable = false
   if (!below) img.dataset.media = m.id
   img.style.cssText = `width:${w}px;height:${h}px;--turn:${pick([-12, -6, -3], m.id, 7)}deg;--size:${pick([0.9, 1], m.id, 11)}`
-  const known = cachedMediaSrc(m.id, 400)
+  const known = cachedMediaSrc(m, 400)
   if (known) img.src = known
   else void mediaSrc(m, 400).then((src) => src && (img.src = src))
   return img
@@ -307,7 +307,8 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
    * The one under the mouse grows a little, like the people: the map can't move single icons
    * smoothly, so a picture of it stands in its place meanwhile.
    */
-  let lifted: { key: string; marker: maplibregl.Marker; grow: HTMLElement } | null = null
+  let lifted: { key: string; look: string; marker: maplibregl.Marker; grow: HTMLElement } | null = null
+  const look = (s: Spot) => JSON.stringify([s.at, s.emojis, s.selected, s.past, s.rough])
   const drop = () => {
     if (!lifted) return
     map.setFeatureState({ source: LAYER, id: lifted.key }, { lifted: false })
@@ -327,7 +328,7 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
     grow.className = 'map-grow'
     grow.appendChild(c)
     el.appendChild(grow)
-    lifted = { key, grow, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(s.at).addTo(map) }
+    lifted = { key, look: look(s), grow, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(s.at).addTo(map) }
     map.setFeatureState({ source: LAYER, id: key }, { lifted: true })
     void grow.offsetWidth // it starts small
     grow.classList.add('is-on')
@@ -368,7 +369,8 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
   return {
     set(spots: Spot[]) {
       if (spots.length === shown.length && spots.every((s, i) => s === shown[i])) return
-      drop()
+      // it stays while only others changed
+      if (lifted && !spots.some((s) => s.key === lifted!.key && look(s) === lifted!.look)) drop()
       shown = spots
       draw()
     },
@@ -471,7 +473,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       let sig: string, make: () => HTMLElement
       if (photos) {
         photos.sort((a, b) => order.get(a.id)! - order.get(b.id)!)
-        sig = `${g.cluster ?? ''}|${photos.length}|${photos.slice(0, 3).map((m) => `${m.id}${m.preview}`).join()}`
+        sig = `${g.cluster ?? ''}|${photos.length}|${photos.slice(0, 3).map((m) => `${m.id}${m.preview}${turnOf(m)}`).join()}`
         make = () => {
           const el = printsEl(photos, photos.length, go)
           if (!alone) stack(el, g.items)
@@ -483,7 +485,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         const places = g.items.flatMap((x) => (x.k === 'people' ? [x.p] : []))
         const selected = places.some((p) => p.key === openKey) || g.items.some((x) => x.k === 'spot' && x.s.selected) || ones.some((x) => x.k === 'thing' && chosen.includes(x.id))
         const label = zoom < 9 ? '' : ones.length === 1 ? ones[0].name : places.length === 1 && (alone || zoom === LAST_ZOOM) ? places[0].name : ''
-        sig = `${g.cluster ?? ''}|${ones.length}|${shown.map((x) => `${x.id}${x.name}`).join()}|${label}|${selected}`
+        sig = `${g.cluster ?? ''}|${ones.length}|${shown.map((x) => `${x.id}${x.name}${x.k === 'photo' ? turnOf(x.m!) : ''}`).join()}|${label}|${selected}`
         make = () => {
           const el = rowEl(doc, shown, ones.length, label, selected)
           el.title = ones.slice(0, 12).map((x) => x.name).join(', ') + (ones.length > 12 ? ' …' : '') + (alone && places[0] ? ` – ${places[0].name}` : '')

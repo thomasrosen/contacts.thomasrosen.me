@@ -33,7 +33,7 @@ test('Man sieht, wie weit das Hochladen ist und was danach noch kommt', async ({
   const { id } = await newPerson('Anna')
   await openApp(page, id, { view: 'photos' })
   await slowSending(page, 40_000)
-  await addPhotos(page, 4)
+  const names = await addPhotos(page, 4)
   await page.getByRole('button', { name: /^\d+ (Datei wird|Dateien werden) hochgeladen$/ }).click()
   const steps = page.locator('[data-slot=popover-content]')
   await expect(steps).toContainText(/Hochladen\s*\d \/ 4/)
@@ -41,7 +41,7 @@ test('Man sieht, wie weit das Hochladen ist und was danach noch kommt', async ({
   await page.keyboard.press('Escape')
 
   await page.getByRole('button', { name: /^Alle/ }).click()
-  await page.getByTitle('Foto 3.png').first().click()
+  await page.getByTitle(names[3]).first().click()
   await page.getByRole('button', { name: 'Wird hochgeladen' }).click()
   await expect(steps).toContainText(/Hochladen\s*(Kommt noch|\d+ %)/)
   await expect(steps).toContainText(/Personen finden\s*Kommt noch/)

@@ -98,7 +98,7 @@ test('Orte wachsen auch, obwohl die Karte sie selbst zeichnet, und haben ihr Sym
     await page.mouse.move(x, y)
     await expect(lifted).toHaveClass(/is-on/, { timeout: 300 })
   }).toPass()
-  await expect.poll(async () => (await lifted.boundingBox())!.width / (await lifted.evaluate((el) => (el as HTMLElement).offsetWidth))).toBeCloseTo(1.1, 1)
+  await expect.poll(() => lifted.evaluate((el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth)).toBeCloseTo(1.1, 1)
   await page.mouse.move(x + 100, y + 100)
   await expect(lifted).toHaveCount(0)
 })
