@@ -2,7 +2,7 @@ import path from 'node:path'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 /** Folder for what only the pages next to the app need; the service worker leaves it out. */
@@ -11,6 +11,13 @@ const ownPage = (ids: string[]) =>
 
 /** Workers AI only runs at Cloudflare: locally only after `wrangler login`, with CLOUDFLARE_AI=1 (it uses up the real daily amount). */
 const withAi = !!process.env.CLOUDFLARE_AI
+
+/** What runs the model on this device is downloaded with it (src/model/aiLocalFiles.ts): Cloudflare takes no files over 25 MB. */
+const withoutRuntime: Plugin = {
+  name: 'without-webgpu-runtime',
+  enforce: 'pre',
+  transform: (code, id) => (id.includes('ort.webgpu.bundle') ? code.replace(/new URL\("ort-wasm-simd-threaded\.asyncify\.wasm",\s*import\.meta\.url\)/g, 'new URL("about:blank")') : undefined),
+}
 
 export default defineConfig(({ command }) => ({
   plugins: [
@@ -52,7 +59,7 @@ export default defineConfig(({ command }) => ({
       },
     },
   },
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: () => [withoutRuntime] },
   // finds its workers next to its own files, which bundling it for development would move
   optimizeDeps: { exclude: ['splat.js'] },
   resolve: {

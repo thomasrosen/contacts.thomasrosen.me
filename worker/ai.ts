@@ -10,7 +10,7 @@ import { checkFacts, checkImage, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, 
  * - cloudflare: Workers AI (binding AI). 10,000 neurons a day are free, afterwards it refuses until
  *   midnight UTC. It keeps nothing of what it is sent.
  * - claude: only with the secret ANTHROPIC_API_KEY. Costs money, so it comes after the free one.
- * A provider that turns out to be more accurate (scripts/ai-eval.ts measures it) goes first in ORDER.
+ * How accurate they are has not been compared yet; the better one goes first in ORDER.
  */
 
 export type AiEnv = { AI?: Ai; ANTHROPIC_API_KEY?: string; MEDIA: R2Bucket }

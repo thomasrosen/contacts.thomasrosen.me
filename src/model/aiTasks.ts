@@ -1,7 +1,6 @@
 /*
  * What the AI is asked and what counts as an answer: the types, instructions, forms and checks
- * that the app (ai.ts), the worker (worker/ai.ts) and the measuring script (scripts/ai-eval.ts)
- * share. Nothing in here knows a provider.
+ * that the app (ai.ts) and the worker (worker/ai.ts) share. Nothing in here knows a provider.
  */
 
 export type Stance = 'like' | 'dislike' | 'avoid' | 'wish' | 'can' | 'has' | 'does' | ''
