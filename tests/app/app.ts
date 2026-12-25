@@ -1,0 +1,80 @@
+import { test as base, expect, type Page } from '@playwright/test'
+import type { MainView, Selection } from '@/context'
+import { KIND } from '@/model/schema'
+import { createEvent } from '@/model/events'
+import { addLink, addProp, createThing, getThing, setDate, setVal } from '@/model/ops'
+import { device, PASSWORD } from './server'
+
+export { expect }
+
+/**
+ * A page that never leaves this machine (no map, no address search), and a test that fails as soon
+ * as something in the app crashes.
+ */
+export const test = base.extend<{ outside: void }>({
+  outside: [
+    async ({ context, page }, use) => {
+      const crashes: string[] = []
+      page.on('pageerror', (err) => crashes.push(err.stack ?? String(err)))
+      await context.route((url) => url.hostname !== 'localhost' || /^\/api\/(geo|place-link|snapchat)/.test(url.pathname), (route) => route.abort())
+      await use()
+      expect(crashes).toEqual([])
+      await expect(page.getByText(CRASHED)).toHaveCount(0)
+    },
+    { auto: true },
+  ],
+})
+/** What the app says when a part of it could not be drawn. */
+const CRASHED = 'Da ist etwas schiefgegangen'
+
+let n = 0
+/** A family name nobody else has: all tests share one address book. */
+export const newName = () => `Test${Date.now().toString(36)}${process.pid.toString(36)}${n++}`
+
+/** A new person on another device, already with everybody. */
+export async function newPerson(given: string, family = newName()) {
+  const d = await device()
+  const id = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: given }, { key: 'familyName', value: family }])
+  await d.close()
+  return { id, name: `${given} ${family}` }
+}
+
+/** A person with a family, a job, an address and an event, so that every view has something to show. */
+export async function newFamily() {
+  const d = await device()
+  const family = newName(), me = 'test', doc = d.doc
+  const person = (givenName: string, birthday: string) => {
+    const id = createThing(doc, me, KIND.person, [{ key: 'givenName', value: givenName }, { key: 'familyName', value: family }])
+    addProp(doc, me, getThing(doc, id)!, 'date', { label: 'Geburtstag', value: birthday })
+    return id
+  }
+  const org = (name: string) => createThing(doc, me, KIND.org, [{ key: 'name', value: `${name} ${family}` }])
+  const anna = person('Anna', '1990-10-04'), mother = person('Maria', '1960'), brother = person('Ben', '--02-29')
+  addLink(doc, me, mother, anna, 'parent', 'ab')
+  addLink(doc, me, mother, brother, 'parent', 'ab')
+  addProp(doc, me, getThing(doc, anna)!, 'adr', { label: 'Privat', extra: { street: 'Hauptstraße', houseNumber: '5a', postalCode: '50667', locality: 'Köln', country: 'DE', lat: '50.938', lon: '6.957' } })
+  const company = org('Firma'), department = org('Abteilung')
+  addLink(doc, me, department, company, 'part-of', 'ab')
+  addLink(doc, me, anna, department, 'works-at', 'ab')
+  const party = getThing(doc, createEvent(doc, me))!
+  setVal(doc, me, party, 'title', `Feier ${family}`)
+  setDate(doc, me, party, 'start', '2026-12-31T21:00')
+  setDate(doc, me, party, 'end', 'T03:00')
+  await d.close()
+  return { id: anna, name: `Anna ${family}`, family }
+}
+
+/** Opens the app signed in as `who` (empty: nobody yet), at a view or with something in the panel, without clicking there. */
+export async function openApp(page: Page, who: string, at: { view?: MainView; open?: Selection } = {}) {
+  const ui = { version: 1, state: { ...(at.view && { mainView: at.view, listOpen: false }), ...(at.open && { history: [at.open] }) } }
+  await page.addInitScript(
+    ([key, userId, ui]) => {
+      if (localStorage.getItem('key')) return // a reload: as the app left it
+      localStorage.setItem('key', key)
+      if (userId) localStorage.setItem('userId', userId)
+      localStorage.setItem('ui', ui)
+    },
+    [PASSWORD, who, JSON.stringify(ui)] as const,
+  )
+  await page.goto('/')
+}

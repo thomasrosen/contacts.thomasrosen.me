@@ -206,6 +206,17 @@ Ein Suchfeld und ein Filter für alle Ansichten (`src/components/Search.tsx`, `s
 
 Schnell bleiben bei vielen Kontakten: Verbindungen, Namen und Listen über das ganze Adressbuch kommen aus einem Index in `ops.ts` (`docIndex`, `memoDoc`), der aus den Änderungen nachgeführt wird. Liste und Graph zeichnen gebündelt neu (`useDocVersion` mit `throttleMs`), nur die Editoren sofort.
 
+## KI
+
+Alles in der App funktioniert ohne KI, sie ergänzt nur. Was andere Teile der App aufrufen, steht in `src/model/ai.ts`: `readFacts` (Sätze lesen), `readImage` (Bilder), `transcribe` (Ton, auf Wunsch mit Sprechern), `embed` und `similar` (Ähnliches finden). Ohne Antwort werfen sie einen `AiError` mit Grund und Zeitpunkt; `catchUp` holt Arbeit nach, sobald es wieder geht. Anweisungen, Formulare und Prüfung der Antworten sind für alle Anbieter gleich (`src/model/aiTasks.ts`).
+
+Anbieter, die Reihenfolge steht in `ORDER` in `worker/ai.ts`:
+- **Cloudflare Workers AI** (Binding `AI`, ohne Schlüssel): 10.000 Neuronen am Tag kostenlos, danach im Free-Plan ein Fehler bis 0 Uhr UTC. Cloudflare speichert die Inhalte nicht, garantiert die Verarbeitung aber nicht in der EU.
+- **Claude**: nur wenn das Secret `ANTHROPIC_API_KEY` gesetzt ist (`npx wrangler secret put ANTHROPIC_API_KEY`), und nur wenn Cloudflare nicht kann. Kostet Geld. Nicht für Ton und Ähnlichkeit.
+- **Auf dem Gerät** (`src/model/aiLocal.ts`): nur Ähnlichkeit von Texten, mit demselben Modell wie bei Cloudflare. 235 MB, nur in der installierten App, nur nach Nachfrage, braucht WebGPU.
+
+Lokal läuft Workers AI nicht mit. Mit `wrangler login` und `CLOUDFLARE_AI=1 npm run dev` wird das echte benutzt, auf Kosten der Tagesmenge.
+
 ## Lokal
 
 ```bash
@@ -215,6 +226,19 @@ npm run dev        # http://localhost:5173 – Worker + DO laufen lokal in worke
 
 Zweites „Gerät“ simulieren: http://b.localhost:5173 (eigener Speicher).
 Offline/PWA testen: `npm run build && npm run preview`, Seite laden, Server stoppen, neu laden.
+
+## Tests
+
+```bash
+npm test           # Logik, wenige Sekunden (Vitest)
+npm run test:app   # fertige App im Browser und der Server, unter einer Minute (Playwright)
+```
+
+- `tests/model/<thema>.test.ts` – Logik aus `src/model` und `worker`, ohne Browser; Helfer in `tests/model/book.ts` (`newBook`, `person`, `org`, `twoDevices` …)
+- `tests/app/*.spec.ts` – echter Browser (Computer- und iPhone-Größe) gegen den echten Worker, der dafür lokal mit leerem Adressbuch startet; Helfer in `tests/app/app.ts` und `tests/app/server.ts`. Nichts davon geht ins Internet
+- Tests hängen möglichst nicht am Layout: Daten kommen über ein zweites „Gerät“ (`device()`), Ansichten öffnet `openApp()`
+- Nur erfundene Namen, keine echten KI- oder Kartendienste
+- GitHub prüft bei jedem Pull Request Typen, Lint und beide Arten von Tests (`.github/workflows/checks.yml`)
 
 ## Deploy (Cloudflare Workers Free)
 

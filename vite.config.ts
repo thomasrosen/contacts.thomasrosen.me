@@ -2,18 +2,28 @@ import path from 'node:path'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 /** Folder for what only the pages next to the app need; the service worker leaves it out. */
 const ownPage = (ids: string[]) =>
   ids.some((id) => /\/kalender\/|\/src\/calendar-demo\//.test(id)) ? 'kalender/' : ids.some((id) => /\/3d\/((zeit|gruppen|video|ki)\/)?index|\/src\/scene3d\/|\/splat\.js\//.test(id)) ? '3d/' : ''
 
-export default defineConfig({
+/** Workers AI only runs at Cloudflare: locally only after `wrangler login`, with CLOUDFLARE_AI=1 (it uses up the real daily amount). */
+const withAi = !!process.env.CLOUDFLARE_AI
+
+/** What runs the model on this device is downloaded with it (src/model/aiLocalFiles.ts): Cloudflare takes no files over 25 MB. */
+const withoutRuntime: Plugin = {
+  name: 'without-webgpu-runtime',
+  enforce: 'pre',
+  transform: (code, id) => (id.includes('ort.webgpu.bundle') ? code.replace(/new URL\("ort-wasm-simd-threaded\.asyncify\.wasm",\s*import\.meta\.url\)/g, 'new URL("about:blank")') : undefined),
+}
+
+export default defineConfig(({ command }) => ({
   plugins: [
     react(),
     tailwindcss(),
-    cloudflare(),
+    cloudflare({ config: (config) => void (command === 'serve' && !withAi && delete config.ai) }),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -49,10 +59,10 @@ export default defineConfig({
       },
     },
   },
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: () => [withoutRuntime] },
   // finds its workers next to its own files, which bundling it for development would move
   optimizeDeps: { exclude: ['splat.js'] },
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
-})
+}))

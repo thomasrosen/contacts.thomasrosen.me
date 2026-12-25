@@ -28,7 +28,8 @@ import { TAG_KINDS, thingTitle } from './things'
 
 /*
  * One photo, big, over whatever view it was opened from: it grows out of where it was small and
- * goes back there. Swipe to page, pinch, double tap or Ctrl + wheel to zoom, pull down to close.
+ * goes back there. Swipe to page, pinch (fingers or trackpad), double tap or Ctrl + wheel to zoom,
+ * scroll or drag to move what is zoomed in, pull down to close.
  * Everything that follows the finger is written straight to the elements, React only knows which
  * photo it is.
  */
@@ -75,6 +76,8 @@ const rectOf = (el: HTMLElement): Origin => {
 
 type Pose = { /** paging */ off: number; x: number; y: number; s: number; /** being pulled away: 0…1 */ gone: number }
 const REST: Pose = { off: 0, x: 0, y: 0, s: 1, gone: 0 }
+/** Safari's own events for a pinch on a trackpad; every other browser sends a wheel with Ctrl. */
+type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number }
 
 function Viewer({ id }: { id: string }) {
   const { doc, user, compact, selection, select, sheetSnap, setSheetSnap, mainView } = useApp()
@@ -225,11 +228,22 @@ function Viewer({ id }: { id: string }) {
     return { w: el?.offsetWidth ?? 0, h: el?.offsetHeight ?? 0 }
   }
   const inside = (p: Pick<Pose, 'x' | 'y' | 's'>) => {
-    const { w, h } = fit(), mx = Math.max(0, (w * p.s - size.w) / 2), my = Math.max(0, (h * p.s - size.h) / 2)
+    const { size } = live.current, { w, h } = fit(), mx = Math.max(0, (w * p.s - size.w) / 2), my = Math.max(0, (h * p.s - size.h) / 2)
     return { s: p.s, x: Math.min(Math.max(p.x, -mx), mx), y: Math.min(Math.max(p.y, -my), my) }
   }
   /** as far as the original has pixels, at least 4 times */
-  const maxZoom = () => Math.max(4, ((m.w ?? 0) / (fit().w || 1)) * 1.5)
+  const maxZoom = () => Math.max(4, ((live.current.m.w ?? 0) / (fit().w || 1)) * 1.5)
+  /** smaller than whole or bigger than the end: harder and harder */
+  const stretch = (s: number) => {
+    const max = maxZoom()
+    return s < 1 ? 1 - (1 - s) * 0.4 : s > max ? max * (s / max) ** 0.3 : s
+  }
+  /** after a pinch: back to whole, or to the end, if it went beyond */
+  const pinched = (cx: number, cy: number) => {
+    const { s } = pose.current, max = maxZoom()
+    settle(s < 1.02 ? { x: 0, y: 0, s: 1 } : inside(s > max ? zoomTo(max, cx, cy) : pose.current))
+    setZoomed(s >= 1.02)
+  }
   /** the point under the finger stays there */
   const zoomTo = (s: number, cx: number, cy: number, from: Pick<Pose, 'x' | 'y' | 's'> = pose.current) => {
     const r = stage.current!.getBoundingClientRect(), px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2
@@ -273,9 +287,7 @@ function Viewer({ id }: { id: string }) {
       if (mode === 'pinch' && fingers.size === 2) {
         const [a, b] = [...fingers.values()]
         const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2
-        let s = from.pose.s * (Math.hypot(a.x - b.x, a.y - b.y) / from.dist)
-        // smaller than whole: harder and harder
-        if (s < 1) s = 1 - (1 - s) * 0.4
+        const s = stretch(from.pose.s * (Math.hypot(a.x - b.x, a.y - b.y) / from.dist))
         const p = zoomTo(s, from.x, from.y, from.pose)
         Object.assign(pose.current, { s: p.s, x: p.x + cx - from.x, y: p.y + cy - from.y, off: 0 })
         return apply()
@@ -309,12 +321,13 @@ function Viewer({ id }: { id: string }) {
       const was = mode
       if (was === 'pinch') {
         if (fingers.size) {
+          // the other finger goes on moving it; how fast the two were says nothing about that one
           mode = 'pan'
+          speed = { x: 0, y: 0 }
+          last = { ...[...fingers.values()][0], t: e.timeStamp }
           return begin()
         }
-        const { s } = pose.current
-        settle(s < 1.02 ? { x: 0, y: 0, s: 1 } : inside(s > maxZoom() ? zoomTo(maxZoom(), last.x, last.y) : pose.current))
-        setZoomed(s >= 1.02)
+        pinched(last.x, last.y)
       } else if (was === 'page') {
         const { off } = pose.current
         const dir = off < -size.w / 4 || speed.x < -0.4 ? 1 : off > size.w / 4 || speed.x > 0.4 ? -1 : 0
@@ -325,49 +338,97 @@ function Viewer({ id }: { id: string }) {
         if (pose.current.y > size.h * 0.16 || speed.y > 0.5) void close()
         else settle(REST)
       } else if (was === 'pan') {
-        // glides on a little
-        settle(inside({ s: pose.current.s, x: pose.current.x + speed.x * 160, y: pose.current.y + speed.y * 160 }), 0.5)
+        // glides on a little, unless the finger rested or the pinch before went beyond an end
+        const glide = e.timeStamp - last.t < 80 ? 160 : 0
+        if (pose.current.s < 1.02 || pose.current.s > maxZoom()) pinched(last.x, last.y)
+        else settle(inside({ s: pose.current.s, x: pose.current.x + speed.x * glide, y: pose.current.y + speed.y * glide }), 0.5)
       }
       mode = ''
+    }
+
+    // ---- trackpad: a pinch zooms, two fingers move what is zoomed in, or page
+    /** how far the fingers have zoomed, also beyond where the picture follows; 0: no pinch */
+    let wants = 0
+    let quiet: ReturnType<typeof setTimeout> | undefined
+    const pinch = (by: number, x: number, y: number) => {
+      if (!wants) {
+        stop()
+        pose.current.off = 0
+        wants = pose.current.s
+      }
+      wants = Math.min(maxZoom() * 3, Math.max(0.3, wants * by))
+      Object.assign(pose.current, inside(zoomTo(stretch(wants), x, y)))
+      setZoomed(pose.current.s > 1.01)
+      apply()
+    }
+    const pinchEnd = (x: number, y: number) => {
+      clearTimeout(quiet)
+      if (!wants) return
+      wants = 0
+      // what the trackpad still sends after this does not turn the page
+      Object.assign(swipe, { at: performance.now(), done: true })
+      pinched(x, y)
     }
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
       const { size, list, idx, go } = live.current
+      const line = e.deltaMode ? 16 : 1, dx = e.deltaX * line, dy = e.deltaY * line
+      const now = e.timeStamp
       if (e.ctrlKey || e.metaKey) {
-        stop()
-        const s = Math.min(maxZoom(), Math.max(1, pose.current.s * Math.exp(-e.deltaY * 0.012)))
-        Object.assign(pose.current, inside(zoomTo(s, e.clientX, e.clientY)))
-        setZoomed(s > 1.01)
-        return apply()
+        // a mouse wheel jumps in large steps, a trackpad glides in small ones
+        pinch(Math.exp(-Math.max(-40, Math.min(40, dy)) * 0.012), e.clientX, e.clientY)
+        // the wheel has no end: it is over when nothing came for a moment
+        clearTimeout(quiet)
+        quiet = setTimeout(() => pinchEnd(e.clientX, e.clientY), 160)
+        return
       }
-      if (pose.current.s > 1.01) {
+      if (wants || pose.current.s > 1.01) {
+        Object.assign(swipe, { at: now, done: true })
+        if (wants) return
         stop()
-        Object.assign(pose.current, inside({ s: pose.current.s, x: pose.current.x - e.deltaX, y: pose.current.y - e.deltaY }))
+        Object.assign(pose.current, inside({ s: pose.current.s, x: pose.current.x - dx, y: pose.current.y - dy }))
         return apply()
       }
       // one swipe on the trackpad, which keeps on sending for a while, is one page
-      const now = e.timeStamp
       const goes = now - swipe.at < 160
       swipe.at = now
       if (goes && swipe.done) return
       if (!goes) Object.assign(swipe, { done: false, sum: 0 })
-      swipe.sum += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : 0
+      swipe.sum += Math.abs(dx) > Math.abs(dy) ? dx : 0
       if (Math.abs(swipe.sum) < Math.min(60, size.w / 6)) return
       swipe.done = true
       go(list[idx + Math.sign(swipe.sum)])
     }
     const swipe = { at: 0, sum: 0, done: false }
+    // on a touch screen Safari sends these too, but there the fingers are counted already
+    let touching = false, scale = 1
+    const touch = (e: TouchEvent) => (touching = e.touches.length > 0)
+    const gesture = (e: Event) => {
+      e.preventDefault()
+      if (touching) return
+      const g = e as GestureEvent
+      if (g.type === 'gestureend') return pinchEnd(g.clientX, g.clientY)
+      if (g.type === 'gesturechange') pinch(g.scale / scale, g.clientX, g.clientY)
+      scale = g.scale || 1
+    }
+    const all = root.current!
+    const touches = ['touchstart', 'touchend', 'touchcancel'] as const, gestures = ['gesturestart', 'gesturechange', 'gestureend']
+    for (const t of touches) all.addEventListener(t, touch, { passive: true })
+    for (const t of gestures) all.addEventListener(t, gesture)
+    all.addEventListener('wheel', wheel, { passive: false })
     el.addEventListener('pointerdown', down)
     el.addEventListener('pointermove', move)
     el.addEventListener('pointerup', up)
     el.addEventListener('pointercancel', up)
-    el.addEventListener('wheel', wheel, { passive: false })
     return () => {
+      clearTimeout(quiet)
+      for (const t of touches) all.removeEventListener(t, touch)
+      for (const t of gestures) all.removeEventListener(t, gesture)
+      all.removeEventListener('wheel', wheel)
       el.removeEventListener('pointerdown', down)
       el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', up)
       el.removeEventListener('pointercancel', up)
-      el.removeEventListener('wheel', wheel)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
