@@ -84,12 +84,11 @@ export async function moveIn(storage: DurableObjectStorage, source: MoveSource, 
   type State = { cursor: MoveCursor | null; rows: number; closedAt: number }
   let state = kv.get<State>(CURSOR)
   // begun before the old object was in use again: from the start
-  if (state && state.closedAt !== closedAt) {
-    clear(storage)
-    state = undefined
-  }
+  if (state?.closedAt !== closedAt) state = undefined
   if (!state) {
     state = { cursor: tables.length ? { table: 0, after: 0 } : null, rows: 0, closedAt }
+    // while a new version is being rolled out, this object may have been started empty by the one before
+    clear(storage)
     storage.transactionSync(() => {
       for (const statement of create) sql.exec(statement)
       kv.put(CURSOR, state)
