@@ -236,6 +236,19 @@ npm run dev        # http://localhost:5173 – Worker + DO laufen lokal in worke
 Zweites „Gerät“ simulieren: http://b.localhost:5173 (eigener Speicher).
 Offline/PWA testen: `npm run build && npm run preview`, Seite laden, Server stoppen, neu laden.
 
+## Tests
+
+```bash
+npm test           # Logik, wenige Sekunden (Vitest)
+npm run test:app   # fertige App im Browser und der Server, unter einer Minute (Playwright)
+```
+
+- `tests/model/<thema>.test.ts` – Logik aus `src/model` und `worker`, ohne Browser; Helfer in `tests/model/book.ts` (`newBook`, `person`, `org`, `twoDevices` …)
+- `tests/app/*.spec.ts` – echter Browser (Computer- und iPhone-Größe) gegen den echten Worker, der dafür lokal mit leerem Adressbuch startet; Helfer in `tests/app/app.ts` und `tests/app/server.ts`. Nichts davon geht ins Internet
+- Tests hängen möglichst nicht am Layout: Daten kommen über ein zweites „Gerät“ (`device()`), Ansichten öffnet `openApp()`
+- Nur erfundene Namen, keine echten KI- oder Kartendienste
+- GitHub prüft bei jedem Pull Request Typen, Lint und beide Arten von Tests (`.github/workflows/checks.yml`)
+
 ## Deploy (Cloudflare Workers Free)
 
 Automatisch: jeder Push auf `main` deployt per GitHub Action (`.github/workflows/deploy.yml`)
