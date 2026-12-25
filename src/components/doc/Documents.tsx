@@ -7,14 +7,14 @@ import { cn } from '@/lib/utils'
 import { docTitle, documents } from '@/model/documents'
 import { docKind, isPicture, type DocKind, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
-import { uploadOf, useMediaVersion } from '@/model/mediaStore'
+import { useMediaVersion } from '@/model/mediaStore'
 import { searchTexts, textNow, useMediaTexts } from '@/model/mediaText'
 import { useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
 import { floatSurface } from '../MainViewSwitch'
 import { showPhoto } from '../photo/open'
-import { Ring } from '../photo/Photos'
+import { UploadRing } from '../photo/Steps'
 import { addDocuments, pickDocuments } from './add'
 import { docSub, DocThumb } from './DocThumb'
 
@@ -70,19 +70,16 @@ export function Documents() {
       <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+var(--ctl)+1.25rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]">
         <div className="@container mx-auto max-w-[90rem] px-1">
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 @lg:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-7">
-            {shown.map((m) => {
-              const sent = uploadOf(m.id)
-              return (
-                <button key={m.id} className="group min-w-0 text-left" onClick={(e) => openDocument(m, query, e.currentTarget.firstElementChild as HTMLElement)}>
-                  <span data-media={isPicture(m) ? m.id : undefined} className="relative block">
-                    <DocThumb m={m} className="aspect-[4/5] w-full rounded-xl transition duration-300 group-hover:brightness-95" />
-                    {sent !== undefined && <Ring part={sent} className="absolute top-2 right-2" />}
-                  </span>
-                  <span className="mt-2 block truncate text-[15px] leading-5 font-medium">{docTitle(m)}</span>
-                  <span className="block truncate text-sm text-muted-foreground">{docSub(m)}</span>
-                </button>
-              )
-            })}
+            {shown.map((m) => (
+              <button key={m.id} className="group min-w-0 text-left" onClick={(e) => openDocument(m, query, e.currentTarget.firstElementChild as HTMLElement)}>
+                <span data-media={isPicture(m) ? m.id : undefined} className="relative block">
+                  <DocThumb m={m} className="aspect-[4/5] w-full rounded-xl transition duration-300 group-hover:brightness-95" />
+                  <UploadRing id={m.id} className="absolute top-2 right-2" />
+                </span>
+                <span className="mt-2 block truncate text-[15px] leading-5 font-medium">{docTitle(m)}</span>
+                <span className="block truncate text-sm text-muted-foreground">{docSub(m)}</span>
+              </button>
+            ))}
           </div>
         </div>
         {!shown.length && (
