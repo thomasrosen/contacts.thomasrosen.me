@@ -3,44 +3,44 @@ import { useId, useMemo, useRef, type DragEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { cn } from '@/lib/utils'
 import { docTitle, documents } from '@/model/documents'
-import { docKind, isPicture, type DocKind, type Media } from '@/model/media'
+import { docKind, isDocument, type DocKind, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
-import { useMediaVersion } from '@/model/mediaStore'
+import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { searchTexts, textNow, useMediaTexts } from '@/model/mediaText'
 import { useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
-import { floatSurface } from '../MainViewSwitch'
+import { SwitchRow } from '../calendar/setting-row'
+import { FilterGroup, FilterOptions } from '../Search'
 import { showPhoto } from '../photo/open'
 import { UploadRing } from '../photo/Steps'
-import { addDocuments, pickDocuments } from './add'
+import { addDocuments, pickDocuments, showAdded } from './add'
 import { docSub, DocThumb } from './DocThumb'
 
-const KINDS: { kind: '' | DocKind; label: string }[] = [
-  { kind: '', label: 'Alle' },
+const KINDS: { kind: DocKind; label: string }[] = [
   { kind: 'pdf', label: 'PDFs' },
   { kind: 'table', label: 'Tabellen' },
   { kind: 'text', label: 'Texte' },
   { kind: 'audio', label: 'Aufnahmen' },
+  { kind: 'file', label: 'Andere' },
 ]
 
 /** Opens a document; found by its text: where the words are. */
-export function openDocument(m: Media, query = '', from?: HTMLElement) {
+export function openDocument(m: Media, query = '') {
   const part = query ? searchTexts(query).get(m.id) : undefined, at = part === undefined ? undefined : textNow(m.id)?.parts[part]
   useUi.getState().set({ docSpot: at ? { media: m.id, words: query, page: at.page, start: at.start } : null })
-  showPhoto(m.id, { list: [m.id], from: isPicture(m) ? from : undefined })
+  showPhoto(m.id, { list: [m.id] })
 }
 
-/** All documents: PDFs, tables, texts and recordings, the newest first. Files can be dropped anywhere. */
+/** All documents: PDFs, tables, texts and recordings together, the newest first; the filter leaves kinds out. Files can be dropped anywhere. */
 export function Documents() {
   const { doc, user, filter, view } = useApp()
-  const kind = useUi((u) => u.docKind)
+  const hidden = useUi((u) => u.docsHidden)
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const all = useMemo(() => filteredMedia(doc, filter, documents(view === 'trash')), [doc, filter, view, version, media, texts])
-  const shown = kind ? all.filter((m) => docKind(m) === kind) : all
+  const shown = hidden.length ? all.filter((m) => !hidden.includes(docKind(m))) : all
   const things = filter.tokens.filter((t) => t.k === 'thing').map((t) => t.id)
   const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
   const box = useRef<HTMLDivElement>(null)
@@ -63,16 +63,20 @@ export function Documents() {
         e.preventDefault()
         e.stopPropagation()
         dragEnd()
-        void addDocuments([...e.dataTransfer.files], user, things)
+        void addDocuments([...e.dataTransfer.files], user, things).then((ids) => {
+          // pictures are not in this view: lead to them
+          const added = ids.flatMap((id) => mediaOf(id) ?? [])
+          if (added.length && !added.some(isDocument)) showAdded(ids, [])
+        })
       }}
     >
       <h1 className="sr-only">Dokumente</h1>
-      <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+var(--ctl)+1.25rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]">
+      <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]">
         <div className="@container mx-auto max-w-[90rem] px-1">
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 @lg:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-7">
             {shown.map((m) => (
-              <button key={m.id} className="group min-w-0 text-left" onClick={(e) => openDocument(m, query, e.currentTarget.firstElementChild as HTMLElement)}>
-                <span data-media={isPicture(m) ? m.id : undefined} className="relative block">
+              <button key={m.id} className="group min-w-0 text-left" onClick={() => openDocument(m, query)}>
+                <span className="relative block">
                   <DocThumb m={m} className="aspect-[4/5] w-full rounded-xl transition duration-300 group-hover:brightness-95" />
                   <UploadRing id={m.id} className="absolute top-2 right-2" />
                 </span>
@@ -97,15 +101,19 @@ export function Documents() {
           </div>
         )}
       </div>
-      <div className="pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex">
-        <div className={cn('pointer-events-auto flex h-(--ctl) max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none]', floatSurface)}>
-          {KINDS.map((k) => (
-            <button key={k.kind} aria-pressed={kind === k.kind} className={cn('h-full shrink-0 rounded-full px-3.5 text-sm font-medium transition-colors', kind === k.kind ? 'bg-foreground/10' : 'text-muted-foreground hover:text-foreground')} onClick={() => useUi.getState().set({ docKind: k.kind, docScroll: 0 })}>
-              {k.label}
-            </button>
+      <FilterOptions>
+        <FilterGroup title="Dateitypen">
+          {KINDS.map(({ kind, label }) => (
+            <SwitchRow
+              key={kind}
+              label={label}
+              extra={<span className="text-xs text-muted-foreground tabular-nums">{all.filter((m) => docKind(m) === kind).length.toLocaleString('de')}</span>}
+              checked={!hidden.includes(kind)}
+              onChange={(on) => useUi.getState().set({ docsHidden: on ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })}
+            />
           ))}
-        </div>
-      </div>
+        </FilterGroup>
+      </FilterOptions>
       <DropFrame label={over ? 'Hier fallen lassen' : ''} icon={<FileText />} className="z-30" />
     </div>
   )

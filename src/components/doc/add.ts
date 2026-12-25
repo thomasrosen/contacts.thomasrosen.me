@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { addFile, expectFiles } from '@/model/mediaStore'
+import { docKind, isDocument } from '@/model/media'
+import { addFile, expectFiles, mediaOf } from '@/model/mediaStore'
 import { uid } from '@/model/ops'
 import { useUi } from '@/state/ui'
 import { showPhoto } from '../photo/open'
@@ -8,14 +9,19 @@ import { showPhoto } from '../photo/open'
 
 const links = (things: string[]) => things.map((thing) => ({ id: uid(), thing }))
 /** Opens one that was just added. */
-export const openNew = (id: string) => showPhoto(id, { list: [id] })
+export function openNew(id: string) {
+  const m = mediaOf(id), { docsHidden, set } = useUi.getState()
+  // its kind was left out: it would be missing among the others
+  if (m) set({ docsHidden: docsHidden.filter((k) => k !== docKind(m)) })
+  showPhoto(id, { list: [id] })
+}
 
 export async function addDocuments(files: File[], user: string, things: string[] = []): Promise<string[]> {
   const ids: string[] = []
   expectFiles(files.length)
   for (const f of files) {
     try {
-      ids.push(await addFile(f, user, links(things), f.type.startsWith('image/') ? { doc: true } : {}))
+      ids.push(await addFile(f, user, links(things)))
     } catch (err) {
       console.error(f.name, err)
     }
@@ -36,8 +42,17 @@ export function pickFiles(accept = ''): Promise<File[]> {
 }
 export async function pickDocuments(user: string, things: string[] = []) {
   const ids = await addDocuments(await pickFiles(), user, things)
-  if (ids.length === 1) openNew(ids[0])
-  else if (ids.length && !things.length) useUi.getState().set({ mainView: 'documents', docKind: '', docScroll: 0 })
+  showAdded(ids, things)
+}
+/** One is opened; of several, the view they are in: the documents, unless all are photos. */
+export function showAdded(ids: string[], things: string[]) {
+  if (ids.length === 1) return openNew(ids[0])
+  if (!ids.length || things.length) return
+  const papers = ids.some((id) => {
+    const m = mediaOf(id)
+    return !!m && isDocument(m)
+  })
+  useUi.getState().set(papers ? { mainView: 'documents', docsHidden: [], docScroll: 0 } : { mainView: 'photos', photoPage: 'all', photoScroll: 0 })
 }
 export async function newText(user: string, things: string[] = []) {
   openNew(await addFile(new File([''], 'Text.md', { type: 'text/markdown' }), user, links(things), {}, { fresh: true }))

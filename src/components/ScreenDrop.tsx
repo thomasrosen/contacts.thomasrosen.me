@@ -8,7 +8,7 @@ import { addProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { useUi } from '@/state/ui'
-import { addDocuments, openNew } from './doc/add'
+import { addDocuments, showAdded } from './doc/add'
 import { Recorder } from './doc/Recorder'
 import { DropFrame, DropNote } from './DropFrame'
 import { dragEnd, dragKind, dragLeft, dragOver, hasFiles, isVCard, useDragOver } from './fileDrag'
@@ -131,16 +131,7 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
             else if (!things.length) useUi.getState().set({ mainView: 'photos', photoPage: 'all', photoScroll: 0 })
           },
         }]
-      : []),
-    {
-      label: 'Dokumente',
-      icon: FileText,
-      run: async () => {
-        const ids = await addDocuments(files, user, things)
-        if (ids.length === 1) openNew(ids[0])
-        else if (!things.length) useUi.getState().set({ mainView: 'documents', docKind: '', docScroll: 0 })
-      },
-    },
+      : [{ label: 'Dokumente', icon: FileText, run: async () => showAdded(await addDocuments(files, user, things), things) }]),
   ]
   return (
     <SheetDialog open onOpenChange={(open) => !open && close()} label="Wohin damit?" className="h-auto max-h-[90dvh] sm:max-w-sm">

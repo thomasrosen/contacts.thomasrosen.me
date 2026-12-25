@@ -29,7 +29,7 @@ const MAP = 'Landkarte'
 const ENOUGH = 6
 export const looksLikeMap = (m: Media) => wordsOn(m).includes(MAP)
 /** Worth looking: it looks like a map, or a lot is written on it and it is known where that was. */
-const maybe = (m: Media) => isPicture(m) && !m.props.doc && (looksLikeMap(m) || (!!m.props.geo && (textNow(m.id)?.parts.length ?? 0) >= ENOUGH && !wordsOn(m).includes('Beleg')))
+const maybe = (m: Media) => isPicture(m) && (looksLikeMap(m) || (!!m.props.geo && (textNow(m.id)?.parts.length ?? 0) >= ENOUGH && !wordsOn(m).includes('Beleg')))
 /** With so many it is looked at closely, though nobody knows yet that it is a map (phones don't look what is on a photo). */
 const MANY = 12
 /** Once it is known what is on it, it gets another chance. */

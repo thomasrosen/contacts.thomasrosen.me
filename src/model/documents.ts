@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { unzipText } from './unzip'
-import { docKind, isDocument, isPicture, type Media, type TextPart } from './media'
+import { docKind, isDocument, type Media, type TextPart } from './media'
 import { library, linkMedia, mediaFile, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
 import { hasText, loadTexts, pullTexts, setMediaText, textNow } from './mediaText'
 import { OCR_VERSION, readPicture } from './ocr'
@@ -223,6 +223,4 @@ export function similarTo(id: string, max = 4): Media[] {
     .map((x) => x.m)
 }
 
-/** Moves a picture between photos and documents. */
-export const setDocument = (m: Media, user: string, doc: boolean) => isPicture(m) && patchMedia(m.id, { by: user, props: { doc: doc || null } })
 export const isGone = (doc: Y.Doc, id: string) => isDeleted(getThing(doc, id))

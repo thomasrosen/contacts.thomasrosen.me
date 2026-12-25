@@ -1,4 +1,4 @@
-import { ArchiveRestore, Check, CloudCheck, CloudUpload, Download, Ellipsis, FileText, Images, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
+import { ArchiveRestore, Check, CloudCheck, CloudUpload, Download, Ellipsis, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -10,7 +10,7 @@ import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
 import { setIdentity } from '@/model/identities'
-import { docTitle, namedIn, notOn, setDocument, similarTo } from '@/model/documents'
+import { docTitle, namedIn, notOn, similarTo } from '@/model/documents'
 import { useMediaTexts, textNow } from '@/model/mediaText'
 import { useDocVersion } from '@/hooks/useY'
 import { hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
@@ -64,18 +64,13 @@ export function PhotoPanel({ id }: { id: string }) {
   )
 }
 function Actions({ m }: { m: Media }) {
-  const { user } = useApp(), { remove, asking } = useDelete(m)
+  const { remove, asking } = useDelete(m)
   return (
     <>
       <Group>
         <a href={downloadUrl(m.id)} download={m.name} className={action}>
           <Download className="size-4" /> Laden
         </a>
-        {isPicture(m) && (
-          <button className={action} onClick={() => setDocument(m, user, !m.props.doc)}>
-            {m.props.doc ? <Images className="size-4" /> : <FileText className="size-4" />} {m.props.doc ? 'Zu den Fotos' : 'Zu den Dokumenten'}
-          </button>
-        )}
         <button className={cn(action, !m.deletedAt && 'text-destructive')} onClick={remove}>
           {m.deletedAt ? <ArchiveRestore className="size-4" /> : <Trash2 className="size-4" />}
           {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}

@@ -80,8 +80,6 @@ export type MediaProps = {
   sheetOff?: boolean
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
-  /** a picture that belongs to the documents (a photographed certificate), not to the photos */
-  doc?: boolean
   /** PDF: how many pages */
   pages?: number
   /** audio: how long, in seconds */
@@ -207,8 +205,8 @@ export function docKind(m: { name: string; mime: string }): DocKind {
   if (TEXT.test(m.name) || /^text\/(plain|markdown)/.test(m.mime)) return 'text'
   return 'file'
 }
-/** Stands with the documents instead of the photos. */
-export const isDocument = (m: Pick<Media, 'name' | 'mime'> & { props?: MediaProps }) => ['file', 'audio'].includes(mediaKind(m)) || !!m.props?.doc
+/** Shown with the documents: everything but pictures and films, which have a view of their own. Only what kind of file it is decides; all are stored alike. */
+export const isDocument = (m: Pick<Media, 'name' | 'mime'>) => !hasPicture(m)
 export const isPicture = (m: Pick<Media, 'name' | 'mime'>) => ['image', 'raw'].includes(mediaKind(m))
 export const isVideo = (m: Pick<Media, 'name' | 'mime'>) => mediaKind(m) === 'video'
 /** Shown by a picture: photos, and videos by one out of them. */

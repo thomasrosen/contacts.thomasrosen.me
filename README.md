@@ -244,7 +244,7 @@ Fotos findet man nach dem, was auf ihnen zu sehen ist und was darauf steht. Alle
 
 ## Dokumente, Tabellen und Quellen
 
-Die Ansicht „Dokumente“ (`src/components/doc/`, `src/model/documents.ts`) zeigt alles in der Mediathek, was kein Foto und kein Video ist: PDFs, Tabellen, Texte, Aufnahmen, andere Dateien. Ein Foto kann dorthin verschoben werden (`props.doc`). Alles liegt wie Fotos in R2 und ist für jeden mit dem Passwort da.
+Die Ansicht „Dokumente“ (`src/components/doc/`, `src/model/documents.ts`) zeigt alles in der Mediathek, was kein Foto und kein Video ist: PDFs, Tabellen, Texte, Aufnahmen, andere Dateien. Das entscheidet allein der Dateityp (`isDocument`); gespeichert ist alles gleich: eine Zeile in `media`, die Datei in R2 unter ihrer ID. Alles ist für jeden mit dem Passwort da.
 
 - Text (`src/model/mediaText.ts`, `worker/mediaText.ts`): Was in einer Datei steht, liest das erste Gerät, das sie hat (pdf.js; eingescannte Seiten mit `ocr.ts`), und legt es in die Tabelle `media_text`, nicht ins Adressbuch. Die Suche findet darin. Personen, deren ganzer Name vorkommt, werden dabei verknüpft (bis zu 8); alles andere steht in den Angaben unter „Im Text genannt“ zum Bestätigen, darunter ähnliche Dokumente.
 - Selbst geschriebene Texte und Transkripte sind je Datei ein eigenes kleines Yjs-Dokument in derselben Tabelle (`openText`). Im Transkript ist `[1:12 Anna]` eine farbige Marke: Antippen spielt die Stelle ab.

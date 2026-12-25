@@ -9,7 +9,7 @@ import { addressText, partsOf } from './address'
 import { endOf, eventPeople, splitWhen, startsAt, type EventInfo } from './events'
 import { calendarFilter } from './calendarFilter'
 import { filterActive, filteredIds, type Filter } from './filter'
-import { hasPicture, isDocument, takenAt, type Media } from './media'
+import { hasPicture, takenAt, type Media } from './media'
 import { filteredMedia, shownOn } from './mediaFilter'
 import { eventType } from './ownHolidays'
 import { addressTypeOf, categoryOf, dateVal, dateWithLabel, displayName, getThing, kindOf, linkLabel, linksOf, liveLinks, liveThings, propsOf, propValue, resolveWho, val, type Link } from './ops'
@@ -144,7 +144,7 @@ export function pickPhotos(doc: Y.Doc, photos: Media[], user: string, n = TILES)
 /** All pictures of which the year is known, the oldest first. */
 export const datedPhotos = (doc: Y.Doc, filter: Filter, media: Media[]) =>
   filteredMedia(doc, filter, media)
-    .filter((m) => hasPicture(m) && !isDocument(m) && /^\d{4}/.test(takenAt(m)))
+    .filter((m) => hasPicture(m) && /^\d{4}/.test(takenAt(m)))
     .sort((a, b) => (takenAt(a) < takenAt(b) ? -1 : 1))
 
 // ---------------------------------------------------------------- all of it
