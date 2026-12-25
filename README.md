@@ -5,7 +5,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 ## Struktur
 
 - `worker/index.ts` – Cloudflare Worker + Durable Object `AddressBook` (Yjs-Relay ohne Dokument im Speicher, SQLite: `chunks` + `pending`)
-- `worker/move.ts` – Umzug des Durable Objects in die EU (2026-12-25): Das neue Objekt (`jurisdiction` `eu`) kopiert beim ersten Start alle Tabellen aus dem alten, macht nach einem Abbruch dort weiter und zählt erst als fertig, wenn beide Seiten dasselbe enthalten. Das alte Objekt bleibt unverändert und nimmt nichts mehr an. Jede Antwort nennt im Kopf `x-data-region`, wo die Daten liegen
+- `worker/move.ts` – Umzug des Durable Objects in die EU: Das neue Objekt (`jurisdiction` `eu`) kopiert alle Tabellen aus dem alten, macht nach einem Abbruch dort weiter und zählt erst als fertig, wenn beide Seiten dasselbe enthalten. Das alte Objekt bleibt unverändert und nimmt dann nichts mehr an. `MOVED` in `worker/index.ts` schaltet um, `x-data-region` im Kopf jeder Antwort nennt, wo die Daten liegen
 - `src/model/schema.ts` – Datenmodell (Feldnamen nach vCard 4.0), Merge-Regeln
 - `src/model/ops.ts` – alle Änderungen am Dokument (anlegen, verbinden, Soft-Delete …)
 - `src/model/vcard.ts` – vCard-4.0-Export, `src/model/vcardImport.ts` – Import mit Best-Match
