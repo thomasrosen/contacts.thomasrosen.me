@@ -45,17 +45,20 @@ function start() {
   w.onerror = (e) => stop(new Error(e.message))
   return w
 }
-function ask(blob: Blob, spots?: Circle[]) {
+function ask(blob: Blob, spots?: Circle[], rate?: boolean) {
   clearTimeout(idle)
   worker ??= start()
   return new Promise<FaceAnswer>((resolve, reject) => {
-    const job: FaceJob = { n: ++count, blob, spots }
+    const job: FaceJob = { n: ++count, blob, spots, rate }
     asked.set(job.n, { resolve, reject })
     worker!.postMessage(job)
   })
 }
 /** What the faces at these spots look like (facePrint.ts), null where none can be seen. */
 export const facePrints = async (blob: Blob, spots: Circle[]) => (await ask(blob, spots)).prints ?? []
+
+/** How good the faces at these spots look (faceLook.ts). */
+const faceLooks = async (blob: Blob, spots: Circle[]) => (await ask(blob, spots, true)).looks ?? []
 
 const busy = new Map<string, Promise<boolean>>()
 /** Looks for faces in a picture of the library and keeps what is found; false when it can't be done now. */
@@ -75,6 +78,27 @@ export function lookForFaces(m: Media, by: string): Promise<boolean> {
     busy.set(m.id, p)
   }
   return p
+}
+
+// ---------------------------------------------------------------- how good they look
+
+/** Counts up when faces are judged differently: then all of them are looked at once more. */
+const LOOKS_VERSION = 1
+/** 0–100, undefined: not known yet. */
+export const lookOf = (m: Media, at: Circle) => (m.props.looksBy === LOOKS_VERSION ? m.props.looks?.find((l) => sameSpot({ t: 'circle', ...l }, at, m))?.q : undefined)
+
+/** Judges the faces at these spots and keeps it with the picture; false when it can't be done now. */
+export async function rateFaces(m: Media, by: string, spots: Circle[]): Promise<boolean> {
+  try {
+    const blob = await mediaBlob(m, 1600)
+    if (!blob) return false
+    const looks = await faceLooks(blob, spots)
+    patchMedia(m.id, { by, props: { looks: spots.map(({ x, y, r }, i) => ({ x, y, r, q: looks[i]?.q ?? 0 })), looksBy: LOOKS_VERSION } })
+    return true
+  } catch (err) {
+    console.error('looks', err)
+    return false
+  }
 }
 
 // ---------------------------------------------------------------- what was found

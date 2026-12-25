@@ -1,8 +1,10 @@
 import type * as Y from 'yjs'
 import { spotOn } from './faceOf'
-import { FACE_AIR, isPicture, type Circle, type Media, type MediaProps, type Shape } from './media'
+import { lookOf, openFaces } from './faces'
+import { identityOn } from './identities'
+import { FACE_AIR, isPicture, sortTime, takenAt, type Circle, type Media, type MediaProps, type Shape } from './media'
 import { addFile, fullSrc, mediaBlob, mediaOf, mediaSrc, mediaWith, patchMedia } from './mediaStore'
-import { addPhoto, currentPhoto, getThing, isDeleted, kindOf, photosOf, recutPhoto, resolveWho, uid } from './ops'
+import { addPhoto, currentPhoto, dropPhoto, getThing, isDeleted, kindOf, liveThings, photosOf, recutPhoto, resolveWho, uid, unpinPhoto, type PhotoInfo } from './ops'
 import { resizePhoto, storePhoto } from './photos'
 import { KIND, type YThing } from './schema'
 
@@ -25,8 +27,8 @@ async function sourceOf(m: Media, s: Shape | undefined) {
   return src ? (await fetch(src)).blob() : big
 }
 
-/** Cuts the profile picture out of a picture of the library, around where the person is in it. */
-export async function setProfilePhoto(doc: Y.Doc, user: string, thing: string, mediaId: string, file?: Blob) {
+/** Cuts the profile picture out of a picture of the library, around where the person is in it. It stays, unless `auto`. */
+export async function setProfilePhoto(doc: Y.Doc, user: string, thing: string, mediaId: string, { file, auto }: { file?: Blob; auto?: boolean } = {}) {
   const t = getThing(doc, thing), m = mediaOf(mediaId)
   if (!t || !m) return
   const spot = spotOn(doc, m, thing), blob = file ?? (await sourceOf(m, spot))
@@ -34,60 +36,116 @@ export async function setProfilePhoto(doc: Y.Doc, user: string, thing: string, m
   const small = await resizePhoto(blob, spot)
   const id = uid()
   await storePhoto(id, small)
-  addPhoto(doc, user, t, id, { media: mediaId, spot: spotText(spot) })
   if (!m.links.some((l) => resolveWho(doc, l.thing) === thing)) patchMedia(mediaId, { by: user, links: [{ id: uid(), thing }] })
+  addPhoto(doc, user, t, id, { media: mediaId, spot: spotText(spot), auto })
 }
 
-/** A face this many pixels wide is good enough: then the newer picture counts, not the bigger face. */
-const CLEAR = 250
+// ---------------------------------------------------------------- the best one, by itself
 
-/** The best picture of somebody who has no profile picture: marked by hand first, then a clear face, then the newest. */
-function firstFace(doc: Y.Doc, thing: string, t: YThing): { m: Media; at: Circle } | undefined {
-  // had one, and it was taken away on purpose: only what was marked after that
-  const since = (t.get('photoOff') as number | undefined) ?? (photosOf(t).length ? ((t.get('updatedAt') as number | undefined) ?? 0) : 0)
-  let best: { m: Media; at: Circle; marked: boolean; px: number } | undefined
-  for (const m of mediaWith(doc, thing)) {
-    if (!m.ready || !isPicture(m) || (m.preview !== 'ok' && m.preview !== 'self') || m.updatedAt < since) continue
-    const at = spotOn(doc, m, thing)
-    if (at?.t !== 'circle') continue
-    const marked = m.links.some((l) => l.shape && resolveWho(doc, l.thing) === thing), px = Math.min(CLEAR, (at.r / 50) * (m.w ?? 0))
-    if (!best || marked > best.marked || (marked === best.marked && px > best.px)) best = { m, at, marked, px }
+/** Before `auto` was written down, pictures that came by themselves can be told by not counting as a change. */
+const AUTO_SINCE = Date.UTC(2026, 11, 25, 2, 29)
+const isAuto = (p: PhotoInfo, t: YThing) => !!p.auto || (p.addedAt > AUTO_SINCE && !!p.spot && p.addedAt > ((t.get('updatedAt') as number | undefined) ?? 0) + 60_000)
+/** Somebody chose this profile picture: it stays until they choose another or let go of it. */
+export const isPinned = (t: YThing | undefined) => {
+  const info = photosOf(t).find((p) => p.current)
+  return !!info && !isAuto(info, t!)
+}
+
+const YEAR = 365.25 * 86_400_000
+/** This much better it has to be, or it would change with every photo. */
+const BETTER = 4
+type Choice = { m: Media; at?: Circle; score: number; rated: boolean }
+
+/** How well a picture shows who somebody is (null: it can't be used): a good look at the face, rather new, marked by hand. */
+function choiceOf(doc: Y.Doc, m: Media, thing: string): Choice | null {
+  if (!m.ready || !isPicture(m) || (m.preview !== 'ok' && m.preview !== 'self')) return null
+  const spot = spotOn(doc, m, thing), at = spot?.t === 'circle' ? spot : undefined
+  const fresh = takenAt(m) ? 22 * Math.exp(-Math.max(0, Date.now() - sortTime(m)) / YEAR / 4) : 6
+  if (at) {
+    const q = lookOf(m, at)
+    return { m, at, score: (q ?? 35) + fresh + (m.links.some((l) => l.shape && resolveWho(doc, l.thing) === thing) ? 4 : 0), rated: q !== undefined }
   }
-  return best
+  // a drawing, say: only theirs, and no face to be found in it
+  const alone = !spot && m.props.faces && !openFaces(m).length && m.links.every((l) => l.thing && resolveWho(doc, l.thing) === thing)
+  return alone ? { m, score: fresh / 10, rated: true } : null
 }
 
-/** The face a profile picture should be cut around but is not yet (found or moved since, or there is no profile picture). */
-export function faceToCut(doc: Y.Doc, thing: string): { m: Media; at: Circle } | undefined {
+/** The pictures somebody could be shown with, the best first; those in another identity only when there are no others. */
+export function choicesFor(doc: Y.Doc, thing: string, as?: string): Choice[] {
+  const all = mediaWith(doc, thing), like = (name: string) => all.filter((m) => identityOn(doc, m, thing) === name)
+  const usual = like(as ?? '')
+  return (usual.length || as !== undefined ? usual : all).flatMap((m) => choiceOf(doc, m, thing) ?? []).sort((a, b) => b.score - a.score)
+}
+
+/** What has to happen with a profile picture; `by` and `since`: whose doing it is. */
+export type PhotoTodo = { m?: Media; at?: Circle; by: string; since: number }
+
+/**
+ * The profile picture somebody should have but has not yet: a better one (unless it was chosen), or
+ * the same cut around the face (found or moved since). Without `m` the one there is should go.
+ */
+export function photoTodo(doc: Y.Doc, thing: string): PhotoTodo | undefined {
   const t = getThing(doc, thing)
   if (!t || isDeleted(t) || kindOf(t) !== KIND.person) return
-  if (!currentPhoto(t)) return firstFace(doc, thing, t)
-  const info = photosOf(t).find((p) => p.current), m = info?.media ? mediaOf(info.media) : undefined
-  const at = m && !m.deletedAt ? spotOn(doc, m, thing) : undefined
-  if (!m || at?.t !== 'circle') return
+  const info = photosOf(t).find((p) => p.current), now = info?.media ? mediaOf(info.media) : undefined
+  // the picture was deleted, or it is somebody else (the connection may take a moment to arrive)
+  const gone = !!now && (!!now.deletedAt || (Date.now() - info!.addedAt > 5 * 60_000 && Date.now() - now.updatedAt > 5000 && !now.links.some((l) => resolveWho(doc, l.thing) === thing)))
+  if (!info || gone || (now && isAuto(info, t))) {
+    const all = choicesFor(doc, thing), best = all[0], own = gone ? undefined : all.find((c) => c.m.id === now?.id)
+    const last = [best?.m, now].flatMap((m) => m ?? []).sort((a, b) => b.updatedAt - a.updatedAt)[0]
+    const whose = { by: last?.updatedBy ?? '', since: last?.updatedAt ?? 0 }
+    if (best && best.m.id !== now?.id && (!info || gone || (all.every((c) => c.rated) && best.score > (own?.score ?? 0) + BETTER))) return { m: best.m, at: best.at, ...whose }
+    if (gone && !best) return whose
+  }
+  const at = now && !gone ? spotOn(doc, now, thing) : undefined
+  if (!now || at?.t !== 'circle') return
   const [x, y, r] = (info!.spot ?? '').split(',').map(Number)
   // a little off is not worth another picture
-  return r && Math.hypot(x - at.x, ((y - at.y) * (m.h ?? 1)) / (m.w ?? 1)) < at.r * 0.2 && Math.abs(r / at.r - 1) < 0.2 ? undefined : { m, at }
+  if (r && Math.hypot(x - at.x, ((y - at.y) * (now.h ?? 1)) / (now.w ?? 1)) < at.r * 0.2 && Math.abs(r / at.r - 1) < 0.2) return
+  return { m: now, at, by: now.updatedBy, since: now.updatedAt }
 }
-/** Cuts the profile picture out (again) around the face; false when the picture can't be loaded now. */
-export async function cutToFace(doc: Y.Doc, thing: string): Promise<boolean> {
-  const todo = faceToCut(doc, thing)
-  if (!todo) return true
-  const before = currentPhoto(getThing(doc, thing)), blob = await sourceOf(todo.m, todo.at)
+
+/** Does what photoTodo says; false when the picture can't be loaded now. */
+export async function updatePhoto(doc: Y.Doc, thing: string): Promise<boolean> {
+  const todo = photoTodo(doc, thing), was = getThing(doc, thing)
+  if (!todo || !was) return true
+  const before = currentPhoto(was)
+  if (!todo.m) {
+    dropPhoto(doc, was)
+    return true
+  }
+  const same = profileMedia(was) === todo.m.id, blob = await sourceOf(todo.m, todo.at)
   if (!blob) return false
   const small = await resizePhoto(blob, todo.at), t = getThing(doc, thing)
   // another picture was chosen, or another device was faster
   if (!t || currentPhoto(t) !== before) return true
-  const id = uid()
+  const id = uid(), spot = spotText(todo.at)
   await storePhoto(id, small)
-  const spot = spotText(todo.at)!
-  if (before) recutPhoto(doc, t, id, spot)
-  else addPhoto(doc, todo.m.updatedBy, t, id, { media: todo.m.id, spot, quiet: true })
+  if (before && same && spot) recutPhoto(doc, t, id, spot)
+  else addPhoto(doc, todo.m.updatedBy, t, id, { media: todo.m.id, spot, auto: true, quiet: true })
   return true
 }
 
-/** A new picture of somebody: into the library, and as their profile picture. */
+/** Everybody whose profile picture was chosen by somebody. */
+export const pinnedPeople = (doc: Y.Doc) => liveThings(doc, KIND.person).flatMap(([id, t]) => (isPinned(t) && profileMedia(t) ? [id] : []))
+/** Lets go of all of them; the better pictures come little by little (faceScan.ts). */
+export const unpinAll = (doc: Y.Doc) => doc.transact(() => pinnedPeople(doc).forEach((id) => unpinPhoto(doc, getThing(doc, id)!)))
+
+/** Lets go of a chosen profile picture: the best one is taken, now and later. */
+export async function choosePhotoAlone(doc: Y.Doc, thing: string) {
+  const t = getThing(doc, thing)
+  if (!t) return
+  unpinPhoto(doc, t)
+  await updatePhoto(doc, thing)
+}
+
+/**
+ * A new picture of somebody: into the library, and as their profile picture. For a person it only
+ * becomes that when asked for (`select`) or when there is none; otherwise the best one is found.
+ */
 export async function addProfilePhoto(doc: Y.Doc, user: string, thing: string, file: File, opts: { select?: boolean; source?: MediaProps['source'] } = {}) {
   const id = await addFile(file, user, [{ id: uid(), thing }], opts.source ? { source: opts.source } : {})
-  if (opts.select ?? true) await setProfilePhoto(doc, user, thing, id, file)
+  const t = getThing(doc, thing), person = kindOf(t) === KIND.person
+  if (opts.select ?? (!person || !currentPhoto(t))) await setProfilePhoto(doc, user, thing, id, { file, auto: person && !opts.select })
   return id
 }

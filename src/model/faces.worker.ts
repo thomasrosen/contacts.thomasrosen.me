@@ -1,4 +1,5 @@
-import type { FaceDetector, ObjectDetector, PoseLandmarker } from '@mediapipe/tasks-vision'
+import type { FaceDetector, FaceLandmarker, ObjectDetector, PoseLandmarker } from '@mediapipe/tasks-vision'
+import type { Look } from './faceLook'
 import { roundShape, type Circle, type Face } from './media'
 
 /*
@@ -8,7 +9,7 @@ import { roundShape, type Circle, type Face } from './media'
  * version of the package is pinned: later ones report their use to Google.
  */
 
-type Models = { faces: FaceDetector; people: ObjectDetector; /** only when somebody has no face */ pose: () => Promise<PoseLandmarker> }
+type Models = { faces: FaceDetector; people: ObjectDetector; /** only when somebody has no face */ pose: () => Promise<PoseLandmarker>; /** only for how good faces look */ looks: () => Promise<FaceLandmarker> }
 let loading: Promise<Models> | null = null
 const models = () =>
   (loading ??= (async () => {
@@ -26,7 +27,7 @@ const models = () =>
       return { wasmLoaderPath: '', wasmBinaryPath: binary.default }
     }
     const base = (modelAssetPath: string) => ({ baseOptions: { modelAssetPath, delegate: 'CPU' as const }, runningMode: 'IMAGE' as const })
-    let pose: Promise<PoseLandmarker> | null = null
+    let pose: Promise<PoseLandmarker> | null = null, looks: Promise<FaceLandmarker> | null = null
     return {
       faces: await vision.FaceDetector.createFromOptions(files(), { ...base(face.default), minDetectionConfidence: 0.55 }),
       people: await vision.ObjectDetector.createFromOptions(files(), { ...base(person.default), scoreThreshold: 0.35, categoryAllowlist: ['person'], maxResults: 30 }),
@@ -35,6 +36,13 @@ const models = () =>
           .then((model) => vision.PoseLandmarker.createFromOptions(files(), { ...base(model.default), numPoses: 2, minPoseDetectionConfidence: 0.3, minPosePresenceConfidence: 0.3 }))
           .catch((err) => {
             pose = null
+            throw err
+          })),
+      looks: () =>
+        (looks ??= import('@/assets/looks.task?url')
+          .then((model) => vision.FaceLandmarker.createFromOptions(files(), { ...base(model.default), numFaces: 3, minFaceDetectionConfidence: 0.4, minFacePresenceConfidence: 0.4, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }))
+          .catch((err) => {
+            looks = null
             throw err
           })),
     }
@@ -166,9 +174,9 @@ async function find(bitmap: ImageBitmap): Promise<Face[]> {
   return sure.sort((a, b) => a.x - b.x).map((h) => roundShape({ t: 'circle', x: (h.x / W) * 100, y: (h.y / H) * 100, r: (h.r / W) * 100 }))
 }
 
-/** `spots`: what the faces there look like, instead of where faces are. */
-export type FaceJob = { n: number; blob: Blob; spots?: Circle[] }
-export type FaceAnswer = { n: number; faces?: Face[]; prints?: (Float32Array | null)[]; error?: string }
+/** `spots`: what the faces there look like, instead of where faces are; `rate`: how good they look. */
+export type FaceJob = { n: number; blob: Blob; spots?: Circle[]; rate?: boolean }
+export type FaceAnswer = { n: number; faces?: Face[]; prints?: (Float32Array | null)[]; looks?: Look[]; error?: string }
 
 async function prints(bitmap: ImageBitmap, spots: Circle[]) {
   const { facePrint } = await import('./facePrint'), { faces } = await models(), out = []
@@ -176,12 +184,17 @@ async function prints(bitmap: ImageBitmap, spots: Circle[]) {
   return out
 }
 
-self.onmessage = async ({ data: { n, blob, spots } }: MessageEvent<FaceJob>) => {
+async function rated(bitmap: ImageBitmap, spots: Circle[]) {
+  const { faceLook } = await import('./faceLook'), model = await (await models()).looks()
+  return spots.map((s) => faceLook(bitmap, s, model))
+}
+
+self.onmessage = async ({ data: { n, blob, spots, rate } }: MessageEvent<FaceJob>) => {
   let answer: FaceAnswer
   try {
     const bitmap = await createImageBitmap(blob)
     try {
-      answer = spots ? { n, prints: await prints(bitmap, spots) } : { n, faces: await find(bitmap) }
+      answer = spots && rate ? { n, looks: await rated(bitmap, spots) } : spots ? { n, prints: await prints(bitmap, spots) } : { n, faces: await find(bitmap) }
     } finally {
       bitmap.close()
     }

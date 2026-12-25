@@ -66,9 +66,11 @@ import { AddRow, AddRowContent, addRowClass, Group, ReadOnly, useReadOnly } from
 import { useEditing } from '@/hooks/useEditing'
 import { HistoryDialog } from './PersonDialogs'
 import { usePhotoUpload } from './PhotoUpload'
+import { IdentitySwitch, identityPhoto, useIdentity } from './Identities'
+import { MediaCrop } from './photo/MediaView'
 import { PhotoStrip, useThingPhotos } from './photo/PhotoStrip'
 import { entriesOf, type Entry } from './PersonActions'
-import { profileMedia } from '@/model/profilePhoto'
+import { choosePhotoAlone, isPinned, profileMedia } from '@/model/profilePhoto'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { EventsGroup } from './EventRow'
 import { ExperienceGroup } from './Experience'
@@ -409,6 +411,7 @@ export function ThingEditor({ id }: { id: string }) {
   const photoUpload = usePhotoUpload(t)
   const editing = useEditing(id)
   const openPhotos = useThingPhotos(id)
+  const identity = useIdentity(id)
   useMediaVersion()
   useEffect(() => {
     if (!importNote) return
@@ -424,7 +427,8 @@ export function ThingEditor({ id }: { id: string }) {
   const mergedInto = t.get('mergedInto') as string | undefined
   const name = displayName(t)
   // before the old pictures have moved into the library there is nothing to open yet
-  const hero = mediaOf(profileMedia(t) ?? '')?.id
+  const other = identity.as ? identityPhoto(doc, id, identity.as) : undefined
+  const hero = other?.m.id ?? mediaOf(profileMedia(t) ?? '')?.id
   const reach = [
     { label: 'Nachricht', icon: MessageCircle, entries: isOrg ? [] : entriesOf(doc, id, 'tel', 'sms') },
     { label: 'Anrufen', icon: Phone, entries: entriesOf(doc, id, 'tel', 'tel') },
@@ -457,14 +461,19 @@ export function ThingEditor({ id }: { id: string }) {
           className={cn('transition hover:scale-105 hover:brightness-95 active:scale-95', isOrg ? 'rounded-[22%]' : 'rounded-full', picked && cn(pickedRing, 'outline-offset-4'))}
           data-person-menu={id}
           data-media={hero}
-          onClick={(e) => (hero ? openPhotos(hero, e.currentTarget) : photoUpload.pick())}
+          onClick={(e) => (hero ? openPhotos(hero, e.currentTarget, identity.as) : photoUpload.pick())}
           title={hero ? 'Foto öffnen' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
         >
-          <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} mark={false} />
+          {other ? <MediaCrop m={other.m} shape={other.at} size={96} className="size-24 rounded-full shadow-sm" /> : <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} mark={false} />}
         </button>
         {editing && (
           <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 disabled:opacity-60 dark:hover:bg-white/10" onClick={photoUpload.pick} disabled={photoUpload.busy}>
             {photoUpload.busy ? 'Wird hochgeladen…' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
+          </button>
+        )}
+        {editing && !isOrg && hero && isPinned(t) && (
+          <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => void choosePhotoAlone(doc, id)}>
+            Automatisch wählen
           </button>
         )}
         {photoUpload.fileInput}
@@ -472,7 +481,8 @@ export function ThingEditor({ id }: { id: string }) {
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
         {isOrg && <OrgCategoriesRow thing={t} />}
-        <PhotoStrip id={id} className="mt-3" />
+        {identity.as !== undefined && <IdentitySwitch id={id} names={identity.names} as={identity.as} onChange={identity.setAs} />}
+        <PhotoStrip id={id} as={identity.as} className="mt-3" />
         {(editing || deleted || reach.length > 0) && (
           <div className="mt-3 flex gap-1 sm:gap-2">
             {!editing && !deleted && reach.map((r) => <Reach key={r.label} {...r} />)}

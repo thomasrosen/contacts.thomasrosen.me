@@ -21,7 +21,7 @@ import {
   UserRound,
   Users,
   Wifi,
-  Network, Building2, ScanFace,
+  Network, Building2, ScanFace, Sparkles,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
@@ -43,10 +43,11 @@ import { useApp } from '@/context'
 import { KinshipCleanupDialog } from './KinshipCleanup'
 import { OrgCleanupDialog } from './OrgCleanup'
 import { cn } from '@/lib/utils'
-import { onlinePeople, type PresenceState } from '@/hooks/useY'
+import { onlinePeople, useDocVersion, type PresenceState } from '@/hooks/useY'
 import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
 import { pendingFiles, useMediaVersion } from '@/model/mediaStore'
-import { scanAllFaces, stopFaceScan, useFaceScan } from '@/model/faceScan'
+import { scanAllFaces, stopFaceScan, useFaceScan, wakeFaceScan } from '@/model/faceScan'
+import { pinnedPeople, unpinAll } from '@/model/profilePhoto'
 import { hasPendingPhotos } from '@/model/photos'
 import { fmtBytes } from '@/lib/bytes'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
@@ -72,6 +73,24 @@ function FaceScanItem() {
           {run.done}/{run.total}
         </span>
       )}
+    </DropdownMenuItem>
+  )
+}
+
+/** Lets go of the profile pictures somebody chose, all at once. Not there when there are none. */
+function AutoPhotosItem() {
+  const { doc } = useApp()
+  useDocVersion(doc)
+  const n = pinnedPeople(doc).length
+  if (!n) return null
+  return (
+    <DropdownMenuItem onClick={() => {
+        if (!confirm(`${n} ${n === 1 ? 'festgelegtes Profilbild' : 'festgelegte Profilbilder'} freigeben? Danach wird das beste Foto automatisch gewählt. Die Fotos bleiben.`)) return
+        unpinAll(doc)
+        wakeFaceScan()
+      }}>
+      <Sparkles /> Profilbilder automatisch wählen
+      <span className="ml-auto text-xs text-muted-foreground tabular-nums">{n}</span>
     </DropdownMenuItem>
   )
 }
@@ -330,6 +349,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               <Building2 /> Organisationen
             </DropdownMenuItem>
             <FaceScanItem />
+            <AutoPhotosItem />
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={() => setReset('logout')}>
