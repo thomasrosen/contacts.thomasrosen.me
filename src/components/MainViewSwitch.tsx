@@ -1,4 +1,4 @@
-import { BarChart3, BookUser, Building2, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, Globe2, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
+import { BarChart3, BookUser, Building2, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, FilePlus, FileText, FileUp, Globe2, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -9,6 +9,7 @@ import { createThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
 import { useToAlbums } from './photo/albums'
+import { newRecording, newText, pickDocuments } from './doc/add'
 import { pickPhotos } from './pickPhotos'
 import { PlaceAddDialog } from './PlaceAdd'
 import { SearchField } from './Search'
@@ -19,6 +20,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; g
   { key: 'contacts', title: 'Adressbuch', icon: BookUser },
   { key: 'map', title: 'Karte', icon: Globe2 },
   { key: 'photos', title: 'Fotos', icon: Images },
+  { key: 'documents', title: 'Dokumente', icon: FileText },
   { key: 'events', title: 'Kalender', icon: CalendarDays },
   { key: 'facts', title: 'Fakten', icon: Lightbulb },
   { key: 'graph', title: 'Graph', icon: Network, group: 'Verbindungen' },
@@ -101,6 +103,9 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
     { key: '', label: 'Person', icon: UserPlus, add: thing(KIND.person) },
     { key: 'orgs', label: 'Organisation', icon: Building2, add: thing(KIND.org) },
     { key: 'photos', label: 'Fotos', icon: ImagePlus, add: () => pickPhotos(user) },
+    { key: 'documents', label: 'Dokument', icon: FileUp, add: () => pickDocuments(user) },
+    { key: 'documents', label: 'Text', icon: FilePlus, add: () => void newText(user) },
+    { key: 'documents', label: 'Aufnahme', icon: Mic, add: () => void newRecording(user) },
     { key: 'events', label: 'Termin', icon: CalendarPlus, add: () => select({ kind: 'event', id: createEvent(doc, user) }) },
     { key: 'places', label: 'Ort', icon: MapPinPlus, add: () => setPlaceOpen(true) },
   ]

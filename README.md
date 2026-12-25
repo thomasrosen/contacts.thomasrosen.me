@@ -209,6 +209,27 @@ Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilb
 - Ansicht in `src/components/photo/`: Raster (gefüllt oder ganze Bilder), Alben als Einstieg („Alle“, „Ohne Zuordnung“, „Unbenannt“, dann Personen und Organisationen), einzelnes Bild mit Angaben
 - „Unbenannt“: Stellen, an denen jemand oder etwas ist, aber noch nicht wer oder was (`src/model/unnamed.ts`): von Hand markiert (Verbindung mit leerem `thing`) oder ein gefundenes Gesicht. Mit einem Namen verschwinden sie dort
 
+## Was auf Fotos ist
+
+Fotos findet man nach dem, was auf ihnen zu sehen ist und was darauf steht. Alles davon macht das Gerät selbst, kein Bild geht dafür irgendwohin (`src/model/photoLook.ts`, Worker `seeing.worker.ts`):
+
+- Dinge: ViTamin-S (MIT, 22 MB) macht aus einem Foto 384 Zahlen, verglichen mit den 408 Begriffen aus `scripts/photo-words.txt` samt Synonymen und Oberbegriffen („Tier“ findet Hunde). Neue Begriffe: Datei ändern, `scripts/photo-words.py` laufen lassen, `LOOK_VERSION` hochzählen. Gemessen an 1800 Fotos (COCO): 78 von 100 Begriffen stimmen, von größeren Dingen werden 44 von 100 gefunden; drinnen/draußen stimmt bei etwa 98 von 100
+- Text: PP-OCRv6 tiny (Apache 2.0, 6 MB, `ocr.ts`), gespeichert bei den Texten der Dateien (`mediaText.ts`)
+- Gruppenfoto (ab drei Köpfen), Beleg (Summe und Preise im Text), Mit Text werden daraus abgeleitet und nicht gespeichert
+- Falsches lässt sich am Foto wegnehmen und kommt nicht wieder (`seen.off`)
+- Aufnahmeort: Hat ein Foto keinen, wird der eines anderen vorgeschlagen, das höchstens eine Stunde davor oder danach entstand oder fast gleich aussieht (`placeHint`). Übernommen wird er nur mit einem Klick
+- Gesucht wird wie nach Gesichtern (`faceScan.ts`): eigene neue Fotos gleich, alle übrigen am Computer nebenbei. Ein Handy lädt von selbst nur das Modell für Text; „Inhalt auf Fotos finden“ im Menü macht alles auch dort
+
+## Dokumente, Tabellen und Quellen
+
+Die Ansicht „Dokumente“ (`src/components/doc/`, `src/model/documents.ts`) zeigt alles in der Mediathek, was kein Foto und kein Video ist: PDFs, Tabellen, Texte, Aufnahmen, andere Dateien. Ein Foto kann dorthin verschoben werden (`props.doc`). Alles liegt wie Fotos in R2 und ist für jeden mit dem Passwort da.
+
+- Text (`src/model/mediaText.ts`, `worker/mediaText.ts`): Was in einer Datei steht, liest das erste Gerät, das sie hat (pdf.js; eingescannte Seiten mit `ocr.ts`), und legt es in die Tabelle `media_text`, nicht ins Adressbuch. Die Suche findet darin. Personen, deren ganzer Name vorkommt, werden dabei verknüpft (bis zu 8); alles andere steht in den Angaben unter „Im Text genannt“ zum Bestätigen, darunter ähnliche Dokumente.
+- Selbst geschriebene Texte und Transkripte sind je Datei ein eigenes kleines Yjs-Dokument in derselben Tabelle (`openText`). Im Transkript ist `[1:12 Anna]` eine farbige Marke: Antippen spielt die Stelle ab.
+- Tabellen (`src/model/table.ts`, in einem Worker): CSV, TSV, Excel und JSON-Listen. Die Zeilen stehen nur in der Datei. Was eine Spalte ist, wird geraten und kann in ihrem Menü geändert werden (`props.table`); bei einem Zählerstand zählt der Zuwachs.
+- Quellen (`src/model/sources.ts`, `src/components/Sources.tsx`): Jede Angabe kann mehrere haben, gespeichert als `source:<id>` an der Angabe selbst: eine Datei, wenn bekannt mit Stelle (Seite, Rechtecke, Sekunde), oder eigener Text. Steht der Wert im Dokument (Daten in allen üblichen Schreibweisen), findet `findValue` die Stelle selbst.
+- Eine Datei, die irgendwo in die App gezogen wird, fragt, wohin sie gehört (`ScreenDrop.tsx`).
+
 ## Suche und Filter
 
 Ein Suchfeld und ein Filter für alle Ansichten (`src/components/Search.tsx`, `src/model/filter.ts`); was gewählt ist, bleibt beim Wechsel der Ansicht. Am Computer hat die Liste daneben eigene, unten (`side` in `src/context.ts`). Vorschläge werden zu genauen Filtern (eine Person, ihre Familie, ihre Verbindungen, eine Art). Treffer stehen nach Art gruppiert, oben „In … suchen“. Die letzten Suchen bleiben nur auf dem Gerät. Namen verzeihen überall Tippfehler (`src/model/fuzzy.ts`). Kein Feld bekommt Vorschläge vom Browser oder System (`src/lib/noAutofill.ts`). Welche Filter eine Ansicht kennt, steht in `VIEW_FILTERS`; die anderen stehen ausgegraut unter „Mehr“. Was in einer anderen Ansicht eingeschaltet wurde, gilt weiter und lässt sich überall ausschalten.

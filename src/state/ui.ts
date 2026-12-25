@@ -5,6 +5,8 @@ import type { MainView, Selection, View } from '@/context'
 import { EMPTY_FILTER, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
 import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
+import type { DocKind } from '@/model/media'
+import type { SourceSpot } from '@/model/sources'
 import type { ListKind } from '@/model/specialDays'
 import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
 
@@ -107,6 +109,9 @@ type Persisted = {
   connectionSort: PeopleSort
   relevantSort: PeopleSort
   photoScroll: number
+  /** documents: only this kind */
+  docKind: '' | DocKind
+  docScroll: number
   /** the photo that is open (over whatever view it was opened from) */
   openPhoto: string
   /** what is known about it stands next to it */
@@ -120,10 +125,17 @@ export type MapShow = { people: boolean; orgs: boolean; categories: string[]; ph
 /** Something found with the search and opened, a filter that was set, or a text. */
 export type Recent = { open: string } | { token: Token }
 
+/** Where in a document or recording, and the words there. */
+export type DocSpot = { media: string; words?: string } & SourceSpot
+
 /** only until the app is closed */
 type Session = {
   /** the photos to page through while one is open; null: those of the photos view */
   photoList: string[] | null
+  /** the spot a document opens at */
+  docSpot: DocSpot | null
+  /** a source that waits for its spot: the words marked next */
+  docPick: { done: (spot: { words: string; at: SourceSpot }) => void } | null
   /** phone: the search covers the screen */
   searching: boolean
   /** the person or organisation whose page is open for editing */
@@ -243,6 +255,8 @@ const defaults: Persisted = {
   connectionSort: { by: 'relevant', desc: true },
   relevantSort: { by: 'relevant', desc: true },
   photoScroll: 0,
+  docKind: '',
+  docScroll: 0,
   openPhoto: '',
   photoInfo: true,
   recent: [],
@@ -276,6 +290,8 @@ export const useUi = create<UiState>()(
       ...defaults,
       ...legacy(),
       photoList: null,
+      docSpot: null,
+      docPick: null,
       searching: false,
       editThing: '',
       dir: 1,
@@ -366,7 +382,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, openPhoto, photoInfo, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docKind, docScroll, openPhoto, photoInfo, recent }) => ({
         mainView,
         page,
         past,
@@ -401,6 +417,8 @@ export const useUi = create<UiState>()(
         connectionSort,
         relevantSort,
         photoScroll,
+        docKind,
+        docScroll,
         openPhoto,
         photoInfo,
         recent,
@@ -447,7 +465,7 @@ export function throttledSave<K extends keyof Persisted>(key: K, ms = 250) {
  * Keeps the scroll position of `ref` under `key`: back where it was when the view comes back
  * (switching views, reload). Content that is still growing is waited for a few frames.
  */
-export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'listScroll') {
+export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'listScroll' | 'docScroll') {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return

@@ -22,7 +22,7 @@ import {
   UserRound,
   Users,
   Wifi,
-  Network, Building2, ScanFace, Sparkles,
+  Network, Building2, ScanFace, ScanSearch, Sparkles,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
@@ -47,7 +47,7 @@ import { cn } from '@/lib/utils'
 import { onlinePeople, useDocVersion, type PresenceState } from '@/hooks/useY'
 import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
 import { pendingFiles, useMediaVersion } from '@/model/mediaStore'
-import { scanAllFaces, stopFaceScan, useFaceScan, wakeFaceScan } from '@/model/faceScan'
+import { scanAllFaces, seeAll, stopFaceScan, stopSeeing, useFaceScan, wakeFaceScan } from '@/model/faceScan'
 import { pinnedPeople, unpinAll } from '@/model/profilePhoto'
 import { hasPendingPhotos } from '@/model/photos'
 import { fmtBytes } from '@/lib/bytes'
@@ -70,6 +70,21 @@ function FaceScanItem() {
   return (
     <DropdownMenuItem closeOnClick={false} onClick={run ? stopFaceScan : scanAllFaces} title={run ? 'Anhalten' : undefined}>
       {run ? <Loader2 className="animate-spin" /> : <ScanFace />} Personen auf Fotos finden
+      {run && (
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+          {run.done}/{run.total}
+        </span>
+      )}
+    </DropdownMenuItem>
+  )
+}
+
+/** Finds what is on all photos and written there, for the search. */
+function SeeAllItem() {
+  const run = useFaceScan((s) => s.see)
+  return (
+    <DropdownMenuItem closeOnClick={false} onClick={run ? stopSeeing : seeAll} title={run ? 'Anhalten' : undefined}>
+      {run ? <Loader2 className="animate-spin" /> : <ScanSearch />} Inhalt auf Fotos finden
       {run && (
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
           {run.done}/{run.total}
@@ -355,6 +370,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               <Building2 /> Organisationen
             </DropdownMenuItem>
             <FaceScanItem />
+            <SeeAllItem />
             <AutoPhotosItem />
           </DropdownMenuGroup>
           <DropdownMenuSeparator />

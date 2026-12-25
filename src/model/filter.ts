@@ -12,10 +12,11 @@ import { addressesAt, categoriesOf, linkedPlace, placeInfo } from './places'
  * thing: a person, organisation, place or event. family: a person's relatives and the person.
  * links: everyone connected with them. kind: only people, only organisations. orgCategory:
  * organisations of a category. text: whatever contains these words.
+ * seen: photos with this on them (photoLook.ts); other views leave it out.
  */
 /** As a kind: photos that show no person and no organisation. */
 export const LOOSE = 'loose'
-export type TokenKind = 'thing' | 'family' | 'links' | 'kind' | 'orgCategory' | 'text'
+export type TokenKind = 'thing' | 'family' | 'links' | 'kind' | 'orgCategory' | 'text' | 'seen'
 /** `as`: only photos of a person in this identity (identities.ts), '' for none. */
 export type Token = { k: TokenKind; id: string; as?: string }
 export const sameToken = (a: Token, b: Token) => a.k === b.k && a.id === b.id && a.as === b.as
@@ -37,6 +38,7 @@ export const VIEW_FILTERS: Record<MainView | 'list', ViewFilter[]> = {
   // people and organisations have switches of their own there
   map: ['core', 'links'],
   photos: ['person', 'org', 'core', 'trash'],
+  documents: ['person', 'org', 'core', 'trash'],
   events: [],
   tree: ['core'],
   orgs: ['core'],
@@ -140,6 +142,7 @@ export function filteredEvents(doc: Y.Doc, filter: Filter, events: EventInfo[]):
 /** What a chip says. */
 export function tokenLabel(doc: Y.Doc, { k, id, as }: Token): string {
   if (k === 'text') return `„${id}“`
+  if (k === 'seen') return id
   if (k === 'kind') return id === LOOSE ? 'Ohne Zuordnung' : id === KIND.org ? 'Organisationen' : 'Personen'
   const name = displayName(getThing(doc, id))
   return k === 'family' ? `Familie von ${name}` : k === 'links' ? `Verbindungen von ${name}` : as === undefined ? name : `${name} · ${nickOf(doc, id, as)?.name ?? usualName(doc, id)}`

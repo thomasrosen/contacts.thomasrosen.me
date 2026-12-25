@@ -17,6 +17,7 @@ import { wideTitleClass } from './Columns'
 import { DateTile, EventRow } from './EventRow'
 import { Group } from './Grouped'
 import { NoteDialog, NotePreview } from './Notes'
+import { DocumentsGroup } from './doc/DocumentsGroup'
 import { showPhoto } from './photo/open'
 import { PhotoRows } from './photo/PhotoRows'
 import { ThingAvatar } from './ThingAvatar'
@@ -190,6 +191,7 @@ export function EventPage({ id }: { id: string }) {
           )}
         </div>
       </div>
+      <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
       <NoteDialog thing={t} propId={noteOpen} placeholder={NOTE} onClose={closeNote} />
     </div>

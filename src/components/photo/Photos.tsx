@@ -7,6 +7,7 @@ import { useMediaSrc } from '@/hooks/useMedia'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { LOOSE, type Token } from '@/model/filter'
+import { photos } from '@/model/documents'
 import { isPicture, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
 import { filteredMedia, isLoose, monthTitle } from '@/model/mediaFilter'
 import { library, uploadOf, useMediaVersion } from '@/model/mediaStore'
@@ -37,7 +38,7 @@ export function usePhotos(): Media[] {
   const { doc, filter, view } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => filteredMedia(doc, filter, view === 'trash' ? library().trash : library().live), [doc, filter, view, version, media])
+  return useMemo(() => filteredMedia(doc, filter, photos(view === 'trash')), [doc, filter, view, version, media])
 }
 
 /** Who is chosen in the search: new photos show them. */
@@ -262,7 +263,7 @@ function Albums() {
     const loose: Media[] = [], unnamed: Unnamed[] = []
     const me = resolveWho(doc, user)
     // newest first: the first picture of somebody is the cover
-    for (const m of library().live) {
+    for (const m of photos()) {
       if (isLoose(doc, m)) loose.push(m)
       unnamed.push(...unnamedIn(m))
       for (const l of new Map(m.links.map((l) => [resolveWho(doc, l.thing), l])).entries()) {
@@ -281,7 +282,7 @@ function Albums() {
     return { loose, unnamed, groups: [['Personen', of(KIND.person)], ['Organisationen', of(KIND.org)]] as [string, Album[]][] }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version, media, filter.query, sort, sort === 'relevant' && counted])
-  const all = library().live
+  const all = photos()
   return (
     <>
       <div className="h-full overflow-y-auto overscroll-contain pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 1.25rem)' }}>

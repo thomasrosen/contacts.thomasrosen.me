@@ -24,6 +24,7 @@ import { NoteDialog, NotePreview } from './Notes'
 import { PersonPicker } from './PersonPicker'
 import { TextSuggest } from './TextSuggest'
 import { ThingAvatar } from './ThingAvatar'
+import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
 
 // brings parts of the calendar along, so it is only loaded with the first event that has a time
@@ -351,6 +352,7 @@ export function EventEditor({ id }: { id: string }) {
           </button>
         )}
       </Group>
+      <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
     </div>
   )

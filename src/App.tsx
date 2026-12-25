@@ -16,6 +16,7 @@ import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/co
 import { PlacesPanel } from '@/components/PlacesList'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
 import { SearchScreen } from '@/components/Search'
+import { Documents } from '@/components/doc/Documents'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
@@ -37,8 +38,10 @@ import type { Filter } from '@/model/filter'
 import { currentPhoto, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
+import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
 import { flushMedia, loadMedia, onMediaMessage, pullMedia } from '@/model/mediaStore'
+import { flushTexts, pullTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
@@ -258,11 +261,12 @@ function EditorSheet() {
 function PhotoSync() {
   const { doc, provider, accessKey, user } = useApp()
   const { online } = useSyncStatus()
+  useEffect(() => watchDocuments(doc, user), [doc, user])
   useEffect(() => watchFaces(doc, user, accessKey), [doc, user, accessKey])
   useEffect(() => {
     if (!online) return
     void flushPendingPhotos()
-    void loadMedia(accessKey).then(pullMedia).then(flushMedia)
+    void loadMedia(accessKey).then(pullMedia).then(flushMedia).then(pullTexts).then(flushTexts)
     void syncUsage(accessKey)
     void prefetchPhotos(liveThings(doc).map(([, t]) => currentPhoto(t)).filter((x): x is string => !!x))
   }, [online, doc, accessKey])
@@ -274,7 +278,7 @@ function PhotoSync() {
   useEffect(() => {
     const f = () => {
       void flushPendingPhotos()
-      void flushMedia()
+      void flushMedia().then(flushTexts)
     }
     window.addEventListener('online', f)
     return () => window.removeEventListener('online', f)
@@ -624,6 +628,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 </Suspense>
               ) : mainView === 'photos' ? (
                 <Photos />
+              ) : mainView === 'documents' ? (
+                <Documents />
               ) : mainView === 'stats' ? (
                 <Dashboard />
               ) : mainView === 'facts' ? (

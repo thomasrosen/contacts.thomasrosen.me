@@ -1,13 +1,16 @@
 import type * as Y from 'yjs'
 import { photoTest } from './eventArea'
-import { eventOf, wordSearch } from './events'
+import { eventOf } from './events'
 import { aboutToken, EMPTY_FILTER, filteredIds, LOOSE, type Filter } from './filter'
 import { identityOn } from './identities'
 import { sortTime, takenAt, type Media } from './media'
+import { searchTexts } from './mediaText'
 import { displayName, getThing, kindOf, resolveWho } from './ops'
 import { MONTH_NAMES } from './period'
 import { categoriesOf } from './places'
+import { hasWord, shows } from './photoLook'
 import { KIND } from './schema'
+import { fold } from './text'
 
 /** Everybody and everything on a picture (merged ones by who they are now). */
 export const shownOn = (doc: Y.Doc, m: Media) => [...new Set(m.links.map((l) => resolveWho(doc, l.thing)))].filter(Boolean)
@@ -20,21 +23,25 @@ function textOf(doc: Y.Doc, m: Media) {
   const [y, mo] = takenAt(m).split('-')
   return [m.props.title ?? '', m.props.note ?? '', m.name, m.props.camera?.model ?? '', m.props.camera?.make ?? '', y ?? '', mo ? (MONTH_NAMES[Number(mo) - 1] ?? '') : '', ...shownOn(doc, m).map((id) => displayName(getThing(doc, id)))]
 }
-export function searchMedia(doc: Y.Doc, list: Media[], query: string) {
-  if (!query.trim()) return list
-  const has = wordSearch(query)
-  return list.filter((m) => has(textOf(doc, m)))
+/** Whether every word is in what is known about it, on it to be seen, or in what is written or said in it. */
+function finder(doc: Y.Doc, query: string) {
+  const words = fold(query).split(/\s+/).filter(Boolean), inside = searchTexts(query)
+  return (m: Media) => {
+    if (inside.has(m.id)) return true
+    const text = fold(textOf(doc, m).join(' \n'))
+    return words.every((w) => text.includes(w) || shows(m, w))
+  }
 }
+export const searchMedia = (doc: Y.Doc, list: Media[], query: string) => (query.trim() ? list.filter(finder(doc, query)) : list)
 
 /** The pictures the filter leaves: everyone chosen is on them (of a family: at least one). */
 export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[] {
   const tests: ((m: Media, on: string[]) => boolean)[] = []
   const kinds: string[] = [], orgCategories: string[] = []
   for (const t of filter.tokens) {
-    if (t.k === 'text') {
-      const has = wordSearch(t.id)
-      tests.push((m) => has(textOf(doc, m)))
-    } else if (t.k === 'kind') kinds.push(t.id)
+    if (t.k === 'text') tests.push(finder(doc, t.id))
+    else if (t.k === 'seen') tests.push((m) => hasWord(m, t.id))
+    else if (t.k === 'kind') kinds.push(t.id)
     else if (t.k === 'orgCategory') orgCategories.push(t.id)
     else if (t.k === 'thing') {
       const thing = getThing(doc, t.id)
