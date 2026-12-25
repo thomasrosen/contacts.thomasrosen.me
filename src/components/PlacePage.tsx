@@ -1,3 +1,4 @@
+import { FactsGroup } from './facts/FactsGroup'
 import { Loader2, MapPin, Move, Trash2, Undo2, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -280,6 +281,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
         )}
         <GeoRow place={place} onGeo={setGeo} />
       </Group>
+      {info && !deleted && <FactsGroup id={info.id} />}
       <NotesGroup thing={t} make={thing} placeholder="Notiz" />
       <Group title={orgs.length ? `Organisationen (${orgs.length})` : 'Organisationen'}>
         {orgs.map((ms) => (

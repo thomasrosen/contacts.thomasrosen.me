@@ -54,7 +54,7 @@ export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpa
 const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
 export const isDrawing = (v: MainView) => DRAWINGS.includes(v)
 /** What can be a page of its own; everything else is only edited in the panel. */
-export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'orgCategory', 'adr', 'lang'].includes(s.kind))
+export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'orgCategory', 'adr', 'lang'].includes(s.kind))
 
 type Persisted = {
   mainView: MainView
@@ -173,6 +173,7 @@ export function selectionKey(s: Selection): string {
     case 'place':
     case 'orgCategory':
     case 'photo':
+    case 'topic':
       return `${s.kind}|${s.id}`
     case 'lang':
       return `lang|${s.tag}|${s.custom ?? ''}`

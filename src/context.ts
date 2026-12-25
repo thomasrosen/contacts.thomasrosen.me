@@ -24,10 +24,12 @@ export type Selection =
   | { kind: 'photo'; id: string }
   /** phone: the list of all places, one level above the map (desktop: it stands next to the map) */
   | { kind: 'places' }
+  /** a thing named in facts, with all of them */
+  | { kind: 'topic'; id: string }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'contacts' | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos'
+export type MainView = 'contacts' | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'facts'
 
 export type Side = 'main' | 'list'
 

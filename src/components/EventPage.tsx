@@ -1,3 +1,4 @@
+import { FactsGroup } from './facts/FactsGroup'
 import { CalendarClock, MapPin, NotebookPen } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
@@ -145,6 +146,7 @@ export function EventPage({ id }: { id: string }) {
         )}
         <div className="min-w-0">
           {guests.length + hosts.length > 0 && <People hosts={hosts} guests={guests.filter((g) => !hosts.includes(g))} />}
+          {!t.get('deletedAt') && <FactsGroup id={id} guests={[...hosts, ...guests]} />}
           {main && (
             <Group>
               <button className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50" onClick={() => select({ kind: 'event', id: main.id })}>
