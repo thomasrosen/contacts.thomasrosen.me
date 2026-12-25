@@ -351,6 +351,38 @@ function computeDisplayName(t: YThing): string {
   return val(t, 'org') || val(t, 'email') || val(t, 'tel') || 'Ohne Namen'
 }
 
+// ---------------------------------------------------------------- nicknames somebody goes by
+
+export type Nick = { id: string; name: string; label: string }
+export const nicknamesOf = (t: YThing | undefined): Nick[] =>
+  propsOf(t, 'nickname').flatMap(([id, p]) => (propValue(p).trim() ? { id, name: propValue(p).trim(), label: ((p.get('label') as string) ?? '').trim() } : []))
+export const sameNick = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/**
+ * The nickname somebody goes by somewhere (on a photo, at an event, in a connection), where the id
+ * of its entry is kept as `as`. After a merge, or when it was removed and added again, that is the
+ * entry with the same name; one that is gone counts as none. `who`: the person as it is written there.
+ */
+export function nickOf(doc: Y.Doc, who: string, as: string | undefined): Nick | undefined {
+  if (!as) return
+  const all = nicknamesOf(getThing(doc, resolveWho(doc, who))), own = all.find((n) => n.id === as)
+  if (own) return own
+  const from = getThing(doc, who), old = from && propById(from, as)
+  const name = old ? propValue(old).trim() : /^[0-9a-f]{8}-/.test(as) ? '' : as
+  // for a short time any word could be written there
+  return all.find((n) => sameNick(n.name, name)) ?? (old || !name ? undefined : { id: as, name, label: '' })
+}
+
+/** Finds the nickname, or adds it to the person. */
+export function nickNamed(doc: Y.Doc, user: string, who: string, name: string): string {
+  const t = getThing(doc, who), has = nicknamesOf(t).find((n) => sameNick(n.name, name))
+  if (has || !t) return has?.id ?? ''
+  const empty = propsOf(t, 'nickname').find(([, p]) => !propValue(p).trim())
+  if (!empty) return addProp(doc, user, t, 'nickname', { value: name.trim() })
+  setProp(doc, user, t, empty[0], 'value', name.trim())
+  return empty[0]
+}
+
 export function initials(t: YThing | undefined) {
   const name = displayName(t).replace(/^@/, '')
   const parts = name.split(/\s+/).filter(Boolean)
@@ -510,7 +542,7 @@ export function setCore(doc: Y.Doc, id: string, on: boolean) {
 /** Where a photo came from when it was loaded from a social media profile (now in the library: MediaProps.source). */
 export type PhotoSource = { service: string; user: string; propId: string }
 /** `media`: the picture in the library it was cut out of (see profilePhoto.ts); missing until the server moved it there. */
-export type PhotoInfo = { id: string; addedAt: number; addedBy: string; current: boolean; source?: PhotoSource; media?: string; /** the face it was cut around: "x,y,r" */ spot?: string }
+export type PhotoInfo = { id: string; addedAt: number; addedBy: string; current: boolean; source?: PhotoSource; media?: string; /** the face it was cut around: "x,y,r" */ spot?: string; /** nobody chose it: a better one may take its place */ auto?: boolean }
 
 const photosMap = (t: YThing) => {
   let m = t.get('photos') as Y.Map<Y.Map<unknown>> | undefined
@@ -526,7 +558,7 @@ export function photosOf(t: YThing | undefined): PhotoInfo[] {
   const current = currentPhoto(t)
   return [...(m?.entries() ?? [])]
     .filter(([, p]) => !p.get('deletedAt'))
-    .map(([id, p]) => ({ id, addedAt: p.get('addedAt') as number, addedBy: p.get('addedBy') as string, current: id === current, source: p.get('source') as PhotoSource | undefined, media: p.get('media') as string | undefined, spot: p.get('spot') as string | undefined }))
+    .map(([id, p]) => ({ id, addedAt: p.get('addedAt') as number, addedBy: p.get('addedBy') as string, current: id === current, source: p.get('source') as PhotoSource | undefined, media: p.get('media') as string | undefined, spot: p.get('spot') as string | undefined, auto: p.get('auto') === true }))
     .sort((a, b) => b.addedAt - a.addedAt)
 }
 export const currentPhoto = (t: YThing | undefined) => {
@@ -538,9 +570,9 @@ export const currentPhoto = (t: YThing | undefined) => {
 /**
  * Adds a profile picture and makes it the current one. With `media` it was cut out of a picture of
  * the library: the ones before it are not needed any more then, they can be cut out again.
- * `quiet`: nobody chose it, so it does not count as a change to the person.
+ * `auto`: it was not chosen by somebody. `quiet`: it does not count as a change to the person.
  */
-export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { media?: string; spot?: string; quiet?: boolean } = {}) {
+export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { media?: string; spot?: string; auto?: boolean; quiet?: boolean } = {}) {
   doc.transact(() => {
     const info = new Y.Map<unknown>()
     photosMap(t).set(photoId, info)
@@ -554,6 +586,7 @@ export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, o
       }
       info.set('media', opts.media)
       if (opts.spot) info.set('spot', opts.spot)
+      if (opts.auto) info.set('auto', true)
     }
     t.set('photo', photoId)
     if (!opts.quiet) stamp(t, user)
@@ -567,7 +600,7 @@ export function recutPhoto(doc: Y.Doc, t: YThing, photoId: string, spot: string)
   doc.transact(() => {
     const info = new Y.Map<unknown>()
     photosMap(t).set(photoId, info)
-    for (const key of ['addedAt', 'addedBy', 'source', 'media']) if (old.get(key) !== undefined) info.set(key, old.get(key))
+    for (const key of ['addedAt', 'addedBy', 'source', 'media', 'auto']) if (old.get(key) !== undefined) info.set(key, old.get(key))
     info.set('spot', spot)
     old.set('deletedAt', Date.now())
     old.set('deletedBy', old.get('addedBy') ?? '')
@@ -575,15 +608,18 @@ export function recutPhoto(doc: Y.Doc, t: YThing, photoId: string, spot: string)
   })
 }
 
-/** `photoOff`: when it was taken away, so that no photo from before comes back by itself (profilePhoto.ts). */
-function dropPhoto(t: YThing) {
-  t.delete('photo')
-  t.set('photoOff', Date.now())
+/** The profile picture is no longer a chosen one: from now on the best one is found by itself (profilePhoto.ts). */
+export function unpinPhoto(doc: Y.Doc, t: YThing) {
+  doc.transact(() => photosMap(t).get(currentPhoto(t) ?? '')?.set('auto', true))
+}
+/** The picture it was cut out of is gone, and there is no other. */
+export function dropPhoto(doc: Y.Doc, t: YThing) {
+  doc.transact(() => t.delete('photo'))
 }
 export function selectPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string | null) {
   doc.transact(() => {
     if (photoId) t.set('photo', photoId)
-    else dropPhoto(t)
+    else t.delete('photo')
     stamp(t, user)
   })
 }
@@ -1165,6 +1201,10 @@ export type LinkDetailKey = (typeof LINK_DETAIL_KEYS)[number]
 export const detailOf = (t: YThing, key: LinkDetailKey): [string, YProp] | undefined => (isDateKey(key) ? dateOf(t, key) : propsOf(t, key)[0])
 export const detailVal = (t: YThing, key: LinkDetailKey) => (isDateKey(key) ? dateVal(t, key) : val(t, key))
 export const setDetail = (doc: Y.Doc, user: string, t: YThing, key: LinkDetailKey, v: string) => (isDateKey(key) ? setDate(doc, user, t, key, v) : setVal(doc, user, t, key, v))
+/** The nickname one side of a connection goes by there. */
+const nickKey = (l: Link, id: string) => (l.from === id ? 'asFrom' : 'asTo')
+export const linkNick = (doc: Y.Doc, l: Link, id: string) => nickOf(doc, id, val(l.t, nickKey(l, id)))
+export const setLinkNick = (doc: Y.Doc, user: string, l: Link, id: string, as: string) => setVal(doc, user, l.t, nickKey(l, id), as)
 /** Add the entry of a detail, e.g. for a comment that comes before the value. */
 export const addDetail = (doc: Y.Doc, user: string, t: YThing, key: LinkDetailKey, init: PropInit) =>
   isDateKey(key) ? addProp(doc, user, t, 'date', { ...init, label: DATE_LABELS[key] }) : addProp(doc, user, t, key, init)
@@ -1311,14 +1351,20 @@ export function mergeThings(doc: Y.Doc, user: string, ids: string[]) {
         if (other === target || sources.includes(other)) continue
         const from = l.from === sid ? target : l.from
         const to = l.to === sid ? target : l.to
+        // the nicknames were copied, so their entries are others now
+        const nicks = [l.from, l.to].map((id) => nickOf(doc, id, val(l.t, nickKey(l, id)))?.name ?? '')
+        const asOf = (id: string, name: string) => nicknamesOf(things.get(id)).find((n) => sameNick(n.name, name))?.id ?? ''
+        const asFrom = asOf(from, nicks[0]), asTo = asOf(to, nicks[1])
         // one with another role, period or comment is an entry of its own and stays
-        const dup = linksBetween(doc, from, to).find((x) => x.category === l.category && LINK_DETAIL_KEYS.every((k) => !detailVal(l.t, k) || detailVal(l.t, k) === detailVal(x.t, k)))
+        const dup = linksBetween(doc, from, to).find((x) => x.category === l.category && LINK_DETAIL_KEYS.every((k) => !detailVal(l.t, k) || detailVal(l.t, k) === detailVal(x.t, k)) && (!asFrom || asFrom === linkNick(doc, x, from)?.id) && (!asTo || asTo === linkNick(doc, x, to)?.id))
         if (dup) {
           if (dirRelative(dup, from) !== dirRelative(l, l.from)) setVal(doc, user, dup.t, 'dir', 'both')
           continue
         }
         const nid = addLink(doc, user, from, to, l.category, l.dir)
         copyLinkDetails(doc, user, l.t, things.get(nid)!)
+        if (asFrom) setVal(doc, user, things.get(nid)!, 'asFrom', asFrom)
+        if (asTo) setVal(doc, user, things.get(nid)!, 'asTo', asTo)
       }
       s.set('deletedAt', Date.now())
       s.set('deletedBy', user)
@@ -1360,7 +1406,7 @@ export function restoreThing(doc: Y.Doc, user: string, id: string, snapshot: YTh
       }
       info.delete('deletedAt')
       t.set('photo', photoId)
-    } else if (currentPhoto(t)) dropPhoto(t)
+    } else t.delete('photo')
     t.delete('deletedAt')
     t.delete('deletedBy')
     t.delete('mergedInto')

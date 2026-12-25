@@ -35,7 +35,7 @@ type Row = {
   deleted_at: number | null
   purged: number
 }
-type LinkRow = { id: string; media: string; thing: string; shape: string | null }
+type LinkRow = { id: string; media: string; thing: string; shape: string | null; identity: string | null }
 type Part = { partNumber: number; etag: string }
 
 const ID = /^[0-9a-f-]{36}$/
@@ -79,6 +79,7 @@ export class MediaLibrary {
     sql.exec(`CREATE INDEX IF NOT EXISTS media_hash ON media (hash)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_links (id TEXT PRIMARY KEY, media TEXT NOT NULL, thing TEXT NOT NULL, shape TEXT)`)
     sql.exec(`CREATE INDEX IF NOT EXISTS media_links_media ON media_links (media)`)
+    if (!sql.exec<{ name: string }>(`PRAGMA table_info(media_links)`).toArray().some((c) => c.name === 'identity')) sql.exec(`ALTER TABLE media_links ADD COLUMN identity TEXT`)
     // how much the previews take in the bucket (for the statistics)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_previews (media TEXT NOT NULL, px INTEGER NOT NULL, size INTEGER NOT NULL, PRIMARY KEY (media, px))`)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_exif (media TEXT PRIMARY KEY, data TEXT NOT NULL)`)
@@ -94,13 +95,13 @@ export class MediaLibrary {
     const links = new Map<string, MediaLink[]>()
     const add = (l: LinkRow) => {
       const list = links.get(l.media) ?? []
-      list.push({ id: l.id, thing: l.thing, ...(l.shape ? { shape: JSON.parse(l.shape) } : {}) })
+      list.push({ id: l.id, thing: l.thing, ...(l.shape ? { shape: JSON.parse(l.shape) } : {}), ...(l.identity ? { as: l.identity } : {}) })
       links.set(l.media, list)
     }
     // SQLite takes at most 100 values in one statement here
     for (let i = 0; i < rows.length; i += 90) {
       const ids = rows.slice(i, i + 90).map((r) => r.id)
-      for (const l of sql.exec<LinkRow>(`SELECT id, media, thing, shape FROM media_links WHERE media IN (${ids.map(() => '?').join(',')}) ORDER BY rowid`, ...ids)) add(l)
+      for (const l of sql.exec<LinkRow>(`SELECT id, media, thing, shape, identity FROM media_links WHERE media IN (${ids.map(() => '?').join(',')}) ORDER BY rowid`, ...ids)) add(l)
     }
     return rows.map((r) => ({
       id: r.id,
@@ -141,7 +142,7 @@ export class MediaLibrary {
       const known = new Set(sql.exec<{ id: string }>('SELECT id FROM media_links WHERE media = ?', m.id).toArray().map((l) => l.id))
       for (const l of m.links) {
         known.delete(l.id)
-        sql.exec('INSERT INTO media_links (id, media, thing, shape) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET thing = excluded.thing, shape = excluded.shape', l.id, m.id, l.thing, l.shape ? JSON.stringify(l.shape) : null)
+        sql.exec('INSERT INTO media_links (id, media, thing, shape, identity) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET thing = excluded.thing, shape = excluded.shape, identity = excluded.identity', l.id, m.id, l.thing, l.shape ? JSON.stringify(l.shape) : null, l.as ? String(l.as).slice(0, 100) : null)
       }
       for (const id of known) sql.exec('DELETE FROM media_links WHERE id = ?', id)
     })

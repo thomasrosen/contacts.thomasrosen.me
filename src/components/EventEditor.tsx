@@ -14,6 +14,7 @@ import { AddressRow } from './AddressRow'
 import { DateInput, HoursApproxSelect, TimeInput } from './DateInput'
 import { DateTile } from './EventRow'
 import { AddRow, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
+import { NicknameField, subWithout } from './NicknameField'
 import { NoteDialog, NotePreview } from './Notes'
 import { PersonPicker } from './PersonPicker'
 import { TextSuggest } from './TextSuggest'
@@ -158,20 +159,23 @@ function PeopleGroup({ event, above, role, title, add }: { event: EventInfo; abo
   const taken = main ? eventPeople(doc, main.t, role) : []
   return (
     <Group title={title}>
-      {main && <AsInMain main={main}>{taken.map((p) => displayName(getThing(doc, p.id))).join(', ')}</AsInMain>}
-      {people.map(({ id }) => {
+      {main && <AsInMain main={main}>{taken.map((p) => p.nick?.name ?? displayName(getThing(doc, p.id))).join(', ')}</AsInMain>}
+      {people.map(({ id, propId, nick }) => {
         const p = getThing(doc, id)
-        const sub = kindOf(p) === KIND.org ? orgSubInfo(doc, id, p) : personSubInfo(doc, id, p)
+        const sub = kindOf(p) === KIND.org ? orgSubInfo(doc, id, p) : subWithout(personSubInfo(doc, id, p), nick)
         return (
           <div key={id} data-person-menu={id} className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 [&>button:first-child]:mt-0">
             <RemoveButton title={`${displayName(p)} entfernen`} onClick={() => removeFromEvent(doc, user, event.t, role, id)} />
-            <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => clickThing(id, false)}>
-              <ThingAvatar thing={p} size={36} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{displayName(p)}</span>
-                {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-              </span>
-            </button>
+            <div className="min-w-0 flex-1">
+              <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => clickThing(id, false)}>
+                <ThingAvatar thing={p} size={36} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{displayName(p)}</span>
+                  {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+                </span>
+              </button>
+              {kindOf(p) === KIND.person && <NicknameField className="pl-12" who={id} nick={nick} onChange={(as) => setProp(doc, user, event.t, propId, 'as', as)} />}
+            </div>
           </div>
         )
       })}

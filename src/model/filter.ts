@@ -1,8 +1,9 @@
 import type * as Y from 'yjs'
 import type { MainView } from '@/context'
 import { getRoots, KIND, type YThing } from './schema'
-import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, propsOf, propValue, type Link } from './ops'
+import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, nickOf, propsOf, propValue, type Link } from './ops'
 import { eventPeople, eventPlace, monthOf, wordSearch, type EventInfo } from './events'
+import { usualName } from './identities'
 import { familyMembers } from './kinship'
 import { addressesAt, categoriesOf, linkedPlace, placeInfo } from './places'
 
@@ -15,8 +16,9 @@ import { addressesAt, categoriesOf, linkedPlace, placeInfo } from './places'
 /** As a kind: photos that show no person and no organisation. */
 export const LOOSE = 'loose'
 export type TokenKind = 'thing' | 'family' | 'links' | 'kind' | 'orgCategory' | 'text'
-export type Token = { k: TokenKind; id: string }
-export const sameToken = (a: Token, b: Token) => a.k === b.k && a.id === b.id
+/** `as`: only photos of a person in this identity (identities.ts), '' for none. */
+export type Token = { k: TokenKind; id: string; as?: string }
+export const sameToken = (a: Token, b: Token) => a.k === b.k && a.id === b.id && a.as === b.as
 export const addToken = (f: Filter, t: Token): Filter => ({ ...f, query: '', tokens: [...f.tokens.filter((x) => !sameToken(x, t)), t] })
 export const dropToken = (f: Filter, t: Token): Filter => ({ ...f, tokens: f.tokens.filter((x) => !sameToken(x, t)) })
 
@@ -135,9 +137,9 @@ export function filteredEvents(doc: Y.Doc, filter: Filter, events: EventInfo[]):
 }
 
 /** What a chip says. */
-export function tokenLabel(doc: Y.Doc, { k, id }: Token): string {
+export function tokenLabel(doc: Y.Doc, { k, id, as }: Token): string {
   if (k === 'text') return `„${id}“`
   if (k === 'kind') return id === LOOSE ? 'Ohne Zuordnung' : id === KIND.org ? 'Organisationen' : 'Personen'
   const name = displayName(getThing(doc, id))
-  return k === 'family' ? `Familie von ${name}` : k === 'links' ? `Verbindungen von ${name}` : name
+  return k === 'family' ? `Familie von ${name}` : k === 'links' ? `Verbindungen von ${name}` : as === undefined ? name : `${name} · ${nickOf(doc, id, as)?.name ?? usualName(doc, id)}`
 }

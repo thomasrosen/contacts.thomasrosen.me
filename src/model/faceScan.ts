@@ -1,11 +1,11 @@
 import type * as Y from 'yjs'
 import { create } from 'zustand'
-import { facesOpen, lookForFaces } from './faces'
-import { canMatch, describeFaces, loadPrints, unseen } from './faceMatch'
+import { facesOpen, lookForFaces, lookOf, rateFaces } from './faces'
+import { canMatch, describeFaces, loadPrints, namedFaces, unseen } from './faceMatch'
 import { isPicture, type Media } from './media'
 import { library, loadMedia, mediaOf, onMediaChange } from './mediaStore'
 import { liveThings } from './ops'
-import { cutToFace, faceToCut } from './profilePhoto'
+import { photoTodo, updatePhoto } from './profilePhoto'
 import { KIND } from './schema'
 import { currentSync, getSync } from './sync'
 
@@ -16,8 +16,9 @@ import { currentSync, getSync } from './sync'
  * - all of them once more when asked for in the settings: the ones never looked at first, then
  *   those looked at by an older version, then those not looked at for the longest time. What is
  *   done is known from the photos themselves, so it goes on after the app was closed.
- * - profile pictures are cut out again when the face in them was found or marked, and whoever has
- *   none gets one from a photo they are on (profilePhoto.ts)
+ * - how good the faces of named people look (faceLook.ts), to find the best profile picture
+ * - profile pictures: the best one, unless somebody chose one, and cut out again when the face in
+ *   them was found or marked (profilePhoto.ts)
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
  *   only those with a name, and only a few of each person
  */
@@ -69,28 +70,49 @@ const inSync = () => {
   return !!p?.wsconnected && p.synced
 }
 
-/** Somebody whose profile picture is not cut around their face yet, or who has none but is on a photo. */
+/** Whoever did it sees the result at once; other devices only do what nobody did. */
+const whose = (by: string, since: number) => {
+  const now = Date.now()
+  if (by === me && now - active < 30_000 && now - since < DAY) return 'now'
+  return strong() && now - since > 60_000 ? 'idle' : null
+}
+
+/** Somebody who should have another profile picture. */
 function toCut(): { who: string; idle: boolean } | undefined {
   // not before the newest is here: somebody may have chosen a picture on another device
   if (!doc || !inSync()) return
-  const here = Date.now() - active < 30_000
   let later: { who: string; idle: boolean } | undefined
   for (const [who] of liveThings(doc, KIND.person)) {
-    const todo = faceToCut(doc, who)
-    if (!todo || resting({ id: who })) continue
-    // whoever marked it does it at once; other devices only when nobody did
-    if (todo.m.updatedBy === me && here && Date.now() - todo.m.updatedAt < DAY) return { who, idle: false }
-    if (strong() && Date.now() - todo.m.updatedAt > 60_000) later ??= { who, idle: true }
+    if (resting({ id: who })) continue
+    const todo = photoTodo(doc, who), when = todo && whose(todo.by, todo.since)
+    if (when === 'now') return { who, idle: false }
+    if (when) later ??= { who, idle: true }
   }
   return later
 }
 
-type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { cut: string })
+/** A picture with faces of named people nobody judged yet. */
+function toRate(all: Media[]): { m: Media; idle: boolean } | undefined {
+  if (!doc) return
+  let later: { m: Media; idle: boolean } | undefined
+  for (const m of all) {
+    if (!m.links.length || resting({ id: `look:${m.id}` })) continue
+    const when = whose(m.updatedBy, m.updatedAt)
+    if (!when || (later && when === 'idle') || !namedFaces(doc, m).some(({ at }) => lookOf(m, at) === undefined)) continue
+    if (when === 'now') return { m, idle: false }
+    later = { m, idle: true }
+  }
+  return later
+}
+
+type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { rate: Media } | { cut: string })
 function next(): Job | null {
   const all = library().live.filter(usable)
   // just marked by somebody who wants to see it
   const cut = toCut()
   if (cut && !cut.idle) return { cut: cut.who, pause: 0 }
+  const rate = toRate(all)
+  if (rate && !rate.idle) return { rate: rate.m, pause: 0 }
   const from = since()
   if (from) {
     const left = all.filter((m) => lookedAt(m) < from && !resting(m))
@@ -102,6 +124,7 @@ function next(): Job | null {
   const open = all.filter((m) => facesOpen(m) && !resting(m))
   const own = open.find((m) => m.createdBy === me && Date.now() - m.createdAt < DAY)
   if (own) return { m: own, pause: 300 }
+  if (rate) return { rate: rate.m, pause: 300, idle: true }
   if (cut) return { cut: cut.who, pause: 300, idle: true }
   if (open.length && strong()) return { m: open.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 1500, idle: true }
   const m = toCompare(all)
@@ -126,7 +149,12 @@ async function work() {
   try {
     const look = async () => {
       if ('cut' in job) {
-        if (!(await cutToFace(doc!, job.cut).catch(() => false))) failed.set(job.cut, Date.now())
+        if (!(await updatePhoto(doc!, job.cut).catch(() => false))) failed.set(job.cut, Date.now())
+        return
+      }
+      if ('rate' in job) {
+        const m = mediaOf(job.rate.id) ?? job.rate
+        if (!(await rateFaces(m, me, namedFaces(doc!, m).map((f) => f.at)))) failed.set(`look:${m.id}`, Date.now())
         return
       }
       const ok = (job.compare || (await lookForFaces(job.m, me))) && (!canMatch() || (await describeFaces(mediaOf(job.m.id) ?? job.m)))
@@ -139,6 +167,11 @@ async function work() {
     working = false
     soon(job.pause)
   }
+}
+
+/** Something changed that it doesn't notice by itself. */
+export const wakeFaceScan = () => {
+  if (!working) soon(0)
 }
 
 /** Goes through all photos once. */

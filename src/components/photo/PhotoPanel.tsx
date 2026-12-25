@@ -1,4 +1,4 @@
-import { ArchiveRestore, Check, Download, Ellipsis, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff } from 'lucide-react'
+import { ArchiveRestore, Check, Download, Ellipsis, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -7,17 +7,19 @@ import { cn } from '@/lib/utils'
 import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
+import { setIdentity } from '@/model/identities'
 import { isPicture, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
-import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
+import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox, parseDateParts } from '@/model/period'
 import { parseGeo, placeInfo } from '@/model/places'
-import { setProfilePhoto } from '@/model/profilePhoto'
+import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
 import { isUnnamed } from '@/model/unnamed'
 import { DateInput, TimeInput } from '../DateInput'
 import { LabelInput } from '../Fields'
 import { AddRow, fieldBox, Group, RemoveButton } from '../Grouped'
+import { NicknameField, subWithout } from '../NicknameField'
 import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
 import { GeoRow, PlaceSpot } from '../PlacePage'
@@ -99,8 +101,9 @@ function OnIt({ m }: { m: Media }) {
   return (
     <Group title={picture ? 'Auf dem Foto' : 'Gehört zu'}>
       {links.map(({ l, id }) => {
-        const person = isPersonLink(doc, l), sub = thingSub(doc, id)
+        const person = isPersonLink(doc, l), nick = nickOf(doc, l.thing, l.as), sub = subWithout(thingSub(doc, id), nick)
         const kind = kindOf(getThing(doc, id))
+        const pinned = person && isPinned(getThing(doc, id)) && profileMedia(getThing(doc, id)) === m.id
         return (
           <div
             key={l.id}
@@ -108,13 +111,16 @@ function OnIt({ m }: { m: Media }) {
             onPointerEnter={(e) => e.pointerType === 'mouse' && setMarks({ hot: l.id })}
             onPointerLeave={() => setMarks({ hot: '' })}
           >
-            <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => (kind === KIND.place ? select({ kind: 'place', id }) : clickThing(id, false))}>
-              <ThingIcon id={id} size={32} />
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{thingTitle(doc, id)}</span>
-                {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-              </span>
-            </button>
+            <div className="min-w-0 flex-1">
+              <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => (kind === KIND.place ? select({ kind: 'place', id }) : clickThing(id, false))}>
+                <ThingIcon id={id} size={32} />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium">{thingTitle(doc, id)}</span>
+                  {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+                </span>
+              </button>
+              {kind === KIND.person && <NicknameField className="pl-11" who={id} nick={nick} onChange={(as) => setIdentity(doc, m, user, id, as)} />}
+            </div>
             {picture && (
                 <button className={cn(round, edit === l.id ? 'bg-blue-600 text-white' : l.shape ? 'text-foreground hover:bg-muted' : 'text-muted-foreground/50 hover:bg-muted hover:text-foreground')} title={l.shape ? 'Position ändern' : 'Position markieren'} aria-label={l.shape ? 'Position ändern' : 'Position markieren'} onClick={() => (edit === l.id ? setMarks({ edit: '' }) : editSpot(m, user, l, person))}>
                   {person ? <ScanFace className="size-4.5" /> : <Scan className="size-4.5" />}
@@ -125,13 +131,18 @@ function OnIt({ m }: { m: Media }) {
                 <Ellipsis className="size-4.5" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                {picture && kind !== KIND.place && (
+                {pinned && (
+                  <DropdownMenuItem onClick={() => void choosePhotoAlone(doc, id)}>
+                    <Sparkles /> Profilbild automatisch wählen
+                  </DropdownMenuItem>
+                )}
+                {picture && !pinned && kind !== KIND.place && (
                   <DropdownMenuItem onClick={() => void setProfilePhoto(doc, user, id, m.id).catch((err: Error) => setFailed(err.message))}>
                     <CircleUserRound /> Als Profilbild
                   </DropdownMenuItem>
                 )}
                 {l.shape && (
-                  <DropdownMenuItem onClick={() => linkMedia(m.id, user, { id: l.id, thing: l.thing })}>
+                  <DropdownMenuItem onClick={() => linkMedia(m.id, user, { id: l.id, thing: l.thing, ...(l.as ? { as: l.as } : {}) })}>
                     <CircleOff /> Position entfernen
                   </DropdownMenuItem>
                 )}

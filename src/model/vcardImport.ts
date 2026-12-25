@@ -621,7 +621,7 @@ export async function runImport(doc: Y.Doc, user: string, plans: Plan[]): Promis
   for (const r of done) {
     if (!r.photo) continue
     try {
-      await addProfilePhoto(doc, user, r.id, new File([r.photo.blob], `${displayName(getThing(doc, r.id))}.${r.photo.blob.type.split('/')[1] || 'jpg'}`, { type: r.photo.blob.type }))
+      await addProfilePhoto(doc, user, r.id, new File([r.photo.blob], `${displayName(getThing(doc, r.id))}.${r.photo.blob.type.split('/')[1] || 'jpg'}`, { type: r.photo.blob.type }), { select: !!currentPhoto(getThing(doc, r.id)) || undefined })
       photos++
     } catch {
       /* an unreadable photo is skipped */
