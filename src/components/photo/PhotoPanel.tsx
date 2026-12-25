@@ -1,4 +1,4 @@
-import { ArchiveRestore, Check, CloudCheck, CloudUpload, Download, Ellipsis, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
+import { Check, CloudCheck, CloudUpload, Ellipsis, ScanFace, Scan, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -14,7 +14,7 @@ import { docTitle, namedIn, notOn, similarTo } from '@/model/documents'
 import { useMediaTexts, textNow } from '@/model/mediaText'
 import { useDocVersion } from '@/hooks/useY'
 import { hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
-import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
+import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox } from '@/model/period'
 import { dropWord, placeHint, wordsOn } from '@/model/photoLook'
@@ -38,9 +38,8 @@ import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
 import { SheetRows, useShowSheet } from './SheetGroup'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
-import { useDelete } from './useDelete'
 
-/** What is known about a photo or file, next to it: everything can be changed right here. */
+/** What is known about a photo or file, next to it: everything can be changed right here. Sharing and deleting are with the open photo or document itself. */
 export function PhotoPanel({ id }: { id: string }) {
   useMediaVersion()
   const m = mediaOf(id)
@@ -57,31 +56,11 @@ export function PhotoPanel({ id }: { id: string }) {
       <Named m={m} />
       <Where key={`where-${id}`} m={m} />
       <Seen m={m} />
-      <Actions m={m} />
       <Everything m={m} />
       <UsageFooter id={id} added="Hinzugefügt" stamps={{ get: (key) => m[key as 'createdAt'] }} />
     </div>
   )
 }
-function Actions({ m }: { m: Media }) {
-  const { remove, asking } = useDelete(m)
-  return (
-    <>
-      <Group>
-        <a href={downloadUrl(m.id)} download={m.name} className={action}>
-          <Download className="size-4" /> Laden
-        </a>
-        <button className={cn(action, !m.deletedAt && 'text-destructive')} onClick={remove}>
-          {m.deletedAt ? <ArchiveRestore className="size-4" /> : <Trash2 className="size-4" />}
-          {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
-        </button>
-      </Group>
-      {asking}
-    </>
-  )
-}
-const action = 'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50'
-
 /** Who is named in a document and may belong to it, and documents that are like it. */
 function Named({ m }: { m: Media }) {
   const { doc, user } = useApp()

@@ -47,7 +47,7 @@ const look = (page: Page) =>
     return { shape: (img.naturalWidth / img.naturalHeight).toFixed(1), frame: (a.width / a.height).toFixed(1), inside: [at(x, y), at(x + r * 0.8, y), at(x, y - r * 0.8)].join(), outside: [at(x + r * 1.2, y), at(x, y + r * 1.2)].join() }
   })
 
-test('Ein Foto lässt sich drehen: die Markierung bleibt auf der Person, die Datei bleibt, wie sie ist', async ({ page }) => {
+test('Ein Foto lässt sich drehen: die Markierung bleibt auf der Person, die Datei bleibt, wie sie ist', async ({ page, isMobile }) => {
   const { id } = await newPerson('Anna')
   await openApp(page, id, { view: 'photos' })
   const m = await newPhoto(page, id)
@@ -59,8 +59,9 @@ test('Ein Foto lässt sich drehen: die Markierung bleibt auf der Person, die Dat
 
   const good = { inside: 'red,red,red', outside: 'grey,grey' }
   await expect.poll(() => look(page)).toEqual({ shape: '1.5', frame: '1.5', ...good })
-  await page.getByRole('group', { name: 'Foto', exact: true }).getByRole('button', { name: 'Mehr' }).click()
-  const turn = page.getByRole('menuitem', { name: 'Nach links drehen' })
+  // phone: at the bottom, else in the menu
+  if (!isMobile) await page.getByRole('group', { name: 'Foto', exact: true }).getByRole('button', { name: 'Mehr' }).click()
+  const turn = page.getByRole(isMobile ? 'button' : 'menuitem', { name: 'Nach links drehen' })
   await turn.click()
   await expect.poll(() => look(page)).toEqual({ shape: '0.7', frame: '0.7', ...good })
   await turn.click()
@@ -95,4 +96,40 @@ test('Ein Foto wird erst nach einer Rückfrage gelöscht', async ({ page }) => {
   expect(await gone()).toBe(false)
   await (await ask()).getByRole('button', { name: 'Löschen' }).click()
   await expect.poll(gone).toBe(true)
+})
+
+test.describe('Teilen oder Laden', () => {
+  /** What is in the menu of the open photo, on a device that can share files or not, in the browser or installed. */
+  const menu = async (page: Page, { shares, app }: { shares: boolean; app: boolean }) => {
+    await page.addInitScript(
+      ({ shares, app }) => {
+        Object.assign(navigator, { canShare: () => shares, share: async (d: ShareData) => void Object.assign(window, { shared: d.files!.map((f) => f.name) }) })
+        const real = window.matchMedia.bind(window)
+        window.matchMedia = (q) => (app && q.includes('standalone') ? Object.assign(real('all'), {}) : real(q))
+      },
+      { shares, app },
+    )
+    const { id } = await newPerson('Anna')
+    await openApp(page, id, { view: 'photos' })
+    const m = await newPhoto(page, id)
+    await page.getByRole('button', { name: /^Alle/ }).filter({ visible: true }).first().click()
+    await page.locator(`[data-media="${m.id}"]`).first().click()
+    await page.getByRole('group', { name: 'Foto', exact: true }).getByRole('button', { name: 'Mehr' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Löschen' })).toBeVisible()
+    return (await page.getByRole('menuitem').allInnerTexts()).map((t) => t.trim()).filter((t) => !t.includes('drehen'))
+  }
+  test('Handy, das teilen kann: nur Teilen', async ({ page, isMobile }) => {
+    test.skip(!isMobile)
+    expect(await menu(page, { shares: true, app: false })).toEqual(['Teilen', 'Löschen'])
+    await page.getByRole('menuitem', { name: 'Teilen' }).click()
+    await expect.poll(() => page.evaluate(() => (window as unknown as { shared?: string[] }).shared)).toEqual(['Test.jpg'])
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  })
+  test('Browser ohne Teilen: Laden in einem neuen Tab', async ({ page }) => {
+    expect(await menu(page, { shares: false, app: false })).toEqual(['Laden', 'Löschen'])
+    await expect(page.getByRole('menuitem', { name: 'Laden' })).toHaveAttribute('target', '_blank')
+  })
+  test('Installierte App ohne Teilen: keins von beiden', async ({ page }) => {
+    expect(await menu(page, { shares: false, app: true })).toEqual(['Löschen'])
+  })
 })

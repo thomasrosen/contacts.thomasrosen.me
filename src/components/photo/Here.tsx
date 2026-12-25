@@ -53,22 +53,17 @@ export function useHere(m: Media, centre: (spot: XY) => void) {
   return { fit, state, away: here?.away ?? 0, locate }
 }
 
-export function HereButton({ state, away, locate }: ReturnType<typeof useHere>) {
+const rough = (m: number) => (m < 1000 ? Math.max(10, Math.round(m / 10) * 10) : m < 20_000 ? Math.round(m / 100) * 100 : Math.round(m / 1000) * 1000)
+/** Everything about one's own place in one: how far the map is, or a tap brings the place to the middle (or asks for it first). */
+export function HerePill({ state, away, locate, className }: ReturnType<typeof useHere> & { className?: string }) {
+  const denied = state === 'denied'
   return (
-    <button className={cn(state === 'on' && !away && 'text-[#0a84ff]', state === 'denied' && 'opacity-50')} title={state === 'denied' ? 'Standort nicht erlaubt (in den Browser-Einstellungen freigeben)' : 'Mein Standort'} aria-label="Mein Standort" onClick={locate}>
-      {state === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />}
+    <button className={cn('flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap tabular-nums', floatSurface, className)} title={denied ? 'In den Browser-Einstellungen freigeben' : undefined} onClick={locate}>
+      {state === 'asking' ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className={cn('size-4', denied ? 'text-muted-foreground' : 'text-[#0a84ff]')} />}
+      {denied ? 'Standort nicht erlaubt' : away > 0 ? `${metresText(rough(away))} entfernt` : 'Mein Standort'}
     </button>
   )
 }
-
-const rough = (m: number) => (m < 1000 ? Math.max(10, Math.round(m / 10) * 10) : m < 20_000 ? Math.round(m / 100) * 100 : Math.round(m / 1000) * 1000)
-/** Not on this map: how far it is to it. */
-export const AwayPill = ({ away, className }: { away: number; className?: string }) =>
-  away > 0 && (
-    <span className={cn('flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium tabular-nums', floatSurface, className)}>
-      <LocateFixed className="size-4 text-[#0a84ff]" /> {metresText(rough(away))} entfernt
-    </span>
-  )
 
 /** The blue dot, in a box as big as the picture. */
 export function HereDot({ m }: { m: Media }) {

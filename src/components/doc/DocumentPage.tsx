@@ -1,4 +1,4 @@
-import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader2, Map as MapIcon, Trash2 } from 'lucide-react'
+import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader2, Map as MapIcon, Share, Trash2 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -11,6 +11,7 @@ import { useUi } from '@/state/ui'
 import { BackTo, floatSurface } from '../MainViewSwitch'
 import { useViewName } from '../Search'
 import { useTyped } from '../photo/PhotoPanel'
+import { sendWay, useShare } from '../photo/share'
 import { useDelete } from '../photo/useDelete'
 import { AudioView } from './AudioView'
 import { DocIcon, docSub } from './DocThumb'
@@ -57,14 +58,19 @@ export function DocumentPage({ m }: { m: Media }) {
     select({ kind: 'photo', id: m.id })
     if (compact) setSheetSnap('half')
   }
-  const download = (e: React.MouseEvent) => {
-    // a text as it is now, not as it was uploaded
+  const way = sendWay(m), { busy, share } = useShare(m)
+  /** a text as it is now, not as it was uploaded */
+  const written = () => {
     const text = kind === 'text' ? writtenText(m.id) : undefined
-    if (text === undefined) return
+    return text === undefined ? undefined : new File([text], `${docTitle(m)}.${m.name.split('.').at(-1)}`, { type: m.mime })
+  }
+  const download = (e: React.MouseEvent) => {
+    const file = written()
+    if (!file) return
     e.preventDefault()
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([text], { type: m.mime }))
-    a.download = `${docTitle(m)}.${m.name.split('.').at(-1)}`
+    a.href = URL.createObjectURL(file)
+    a.download = file.name
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -88,9 +94,16 @@ export function DocumentPage({ m }: { m: Media }) {
               {asMap ? <FileText /> : <MapIcon />}
             </button>
           )}
-          <a href={downloadUrl(m.id)} download={m.name} title="Laden" aria-label="Laden" onClick={download}>
-            <Download />
-          </a>
+          {way === 'share' && (
+            <button title="Teilen" aria-label="Teilen" disabled={busy} onClick={() => void share(written())}>
+              {busy ? <Loader2 className="animate-spin" /> : <Share />}
+            </button>
+          )}
+          {way === 'save' && (
+            <a href={downloadUrl(m.id)} download={m.name} target="_blank" rel="noreferrer" title="Laden" aria-label="Laden" onClick={download}>
+              <Download />
+            </a>
+          )}
           <button
             title={m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
             aria-label={m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
