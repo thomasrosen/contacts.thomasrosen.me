@@ -63,7 +63,7 @@ Sind zwei Personen ausgewählt (oder ihre Verbindung offen), zeigt „Verwandtsc
 
 ## Relevante Personen
 
-Unter den Verbindungen einer Person steht „Relevante Personen“ (`src/components/RelevantPeople.tsx`, `src/model/together.ts`): alle, mit denen sie etwas gemeinsam hat, ohne mit ihnen verbunden zu sein. Es zählen gemeinsame Organisationen (nicht, wenn sich die Zeiträume sicher nicht überschneiden), Fotos, auf denen beide verknüpft sind, und Termine, bei denen beide waren (ein Termin mit seinen Teilen einmal), jedes gleich viel. Abgeleitet und nirgends gespeichert. Beide Listen sind gleich sortiert: zuerst das aktuelle Paar, dann Familie, dann die mit den meisten Gemeinsamkeiten; bei Verbindungen danach wie bisher die neueste zuerst.
+Unter den Verbindungen einer Person steht „Relevante Personen“ (`src/components/RelevantPeople.tsx`, `src/model/together.ts`): alle, mit denen sie etwas gemeinsam hat, ohne mit ihnen verbunden zu sein. Es zählen gemeinsame Organisationen (nicht, wenn sich die Zeiträume sicher nicht überschneiden), Fotos, auf denen beide verknüpft sind, und Termine, bei denen beide waren (ein Termin mit seinen Teilen einmal), jedes gleich viel. Abgeleitet und nirgends gespeichert. Beide Listen sind gleich sortiert: zuerst das aktuelle Paar, dann Familie, dann die mit den meisten Gemeinsamkeiten; bei Verbindungen danach wie bisher die neueste zuerst. Wer zur Familie gehört, hat die Verwandtschaft in der Zeile stehen („Onkel/Tante · 1 Foto“). Der kleine Knopf rechts neben jeder der beiden Überschriften (`src/components/PeopleSortButton.tsx`) sortiert nach Relevanz oder Alphabet, ab- oder aufsteigend; jede Liste merkt sich das für sich, nur auf diesem Gerät.
 
 ## Datenumstellungen (Migrationen)
 

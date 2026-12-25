@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useApp } from '@/context'
 import { useMediaVersion } from '@/model/mediaStore'
 import { displayName, getThing, personSubInfoParts } from '@/model/ops'
-import { relevantPeople, togetherText } from '@/model/together'
+import { relevantPeople, sortPeople, togetherText } from '@/model/together'
 import { cn } from '@/lib/utils'
+import { useUi } from '@/state/ui'
 import { addRowClass, Group } from './Grouped'
+import { PeopleSortButton } from './PeopleSortButton'
 import { ThingAvatar } from './ThingAvatar'
 
 /** How many are listed until all are asked for: a big organisation has hundreds. */
@@ -15,11 +17,12 @@ export function RelevantPeople({ id }: { id: string }) {
   const { doc, clickThing } = useApp()
   const [all, setAll] = useState(false)
   useMediaVersion()
-  const people = relevantPeople(doc, id)
+  const sort = useUi((u) => u.relevantSort)
+  const people = sortPeople(relevantPeople(doc, id), sort, (p) => displayName(getThing(doc, p.id)))
   if (!people.length) return null
   const shown = all ? people : people.slice(0, FIRST)
   return (
-    <Group title={`Relevante Personen (${people.length})`}>
+    <Group title={`Relevante Personen (${people.length})`} action={people.length > 1 && <PeopleSortButton list="relevantSort" />}>
       {shown.map(({ id: other, together }) => {
         const t = getThing(doc, other)
         // the organisation they share stands in the line below already
@@ -31,7 +34,7 @@ export function RelevantPeople({ id }: { id: string }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{displayName(t)}</span>
               {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-              <span className="block text-xs text-muted-foreground">{togetherText(doc, together)}</span>
+              <span className="block text-xs text-muted-foreground">{togetherText(doc, id, other, together)}</span>
             </span>
           </button>
         )

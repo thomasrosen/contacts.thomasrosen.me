@@ -66,6 +66,9 @@ type Persisted = {
   photoPage: 'all' | 'albums' | 'unnamed'
   /** albums: by name, or what one has most to do with first */
   albumSort: 'name' | 'relevant'
+  /** a person's connections, and the relevant people below them */
+  connectionSort: PeopleSort
+  relevantSort: PeopleSort
   photoScroll: number
   /** the photo that is open (over whatever view it was opened from) */
   openPhoto: string
@@ -74,6 +77,8 @@ type Persisted = {
   /** what was searched for last, newest first */
   recent: Recent[]
 }
+/** `desc`: the most relevant first, or Z before A */
+export type PeopleSort = { by: 'relevant' | 'name'; desc: boolean }
 export type MapShow = { people: boolean; orgs: boolean; categories: string[]; photos: boolean; places: boolean; satellite: boolean }
 /** Something found with the search and opened, a filter that was set, or a text. */
 export type Recent = { open: string } | { token: Token }
@@ -173,6 +178,8 @@ const defaults: Persisted = {
   photoSquares: false,
   photoPage: 'albums',
   albumSort: 'name',
+  connectionSort: { by: 'relevant', desc: true },
+  relevantSort: { by: 'relevant', desc: true },
   photoScroll: 0,
   openPhoto: '',
   photoInfo: true,
@@ -221,7 +228,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, listView, listFilter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, eventsHidden, mapShow, photoSquares, photoPage, albumSort, photoScroll, openPhoto, photoInfo, recent }) => ({
+      partialize: ({ mainView, listOpen, view, filter, listView, listFilter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, eventsHidden, mapShow, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, openPhoto, photoInfo, recent }) => ({
         mainView,
         listOpen,
         view,
@@ -249,6 +256,8 @@ export const useUi = create<UiState>()(
         photoSquares,
         photoPage,
         albumSort,
+        connectionSort,
+        relevantSort,
         photoScroll,
         openPhoto,
         photoInfo,

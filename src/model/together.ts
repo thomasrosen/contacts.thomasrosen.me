@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { eventOf, eventPeople, eventsAbove } from './events'
-import { isFamily } from './kinship'
+import { isFamily, kinName } from './kinship'
 import { mediaWith } from './mediaStore'
 import { categoryOf, collator, dateVal, displayName, getThing, isDeleted, kindOf, linkApprox, linkEnded, linksBetween, linksOf, liveThings, memoDoc, resolveWho, type Link } from './ops'
 import { periodRange } from './period'
@@ -93,7 +93,13 @@ export function relevantPeople(doc: Y.Doc, id: string): { id: string; together: 
   return ids.sort((a, b) => order(a, b) || collator.compare(name(a), name(b))).map((x) => ({ id: x, together: all.get(x)! }))
 }
 
+/** A list that comes most relevant first, the way it was asked for. */
+export function sortPeople<T>(list: T[], { by, desc }: { by: 'relevant' | 'name'; desc: boolean }, name: (x: T) => string): T[] {
+  const sorted = by === 'name' ? list.map((x) => ({ x, name: name(x) })).sort((a, b) => collator.compare(a.name, b.name)).map(({ x }) => x) : [...list]
+  return desc === (by === 'relevant') ? sorted : sorted.reverse()
+}
+
 const count = (n: number, one: string, many: string) => (n ? `${n.toLocaleString('de')} ${n === 1 ? one : many}` : '')
-/** "Volt Berlin · 3 Fotos · 1 Termin"; several organisations are only counted. */
-export const togetherText = (doc: Y.Doc, { orgs, photos, events }: Together) =>
-  [orgs.length === 1 ? displayName(getThing(doc, orgs[0])) : count(orgs.length, '', 'Organisationen'), count(photos, 'Foto', 'Fotos'), count(events, 'Termin', 'Termine')].filter(Boolean).join(' · ')
+/** Why somebody is listed: "Onkel/Tante · Volt Berlin · 3 Fotos · 1 Termin"; several organisations are only counted. */
+export const togetherText = (doc: Y.Doc, id: string, other: string, { orgs, photos, events }: Together) =>
+  [kinName(doc, other, id), orgs.length === 1 ? displayName(getThing(doc, orgs[0])) : count(orgs.length, '', 'Organisationen'), count(photos, 'Foto', 'Fotos'), count(events, 'Termin', 'Termine')].filter(Boolean).join(' · ')
