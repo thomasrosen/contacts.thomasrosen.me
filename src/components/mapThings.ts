@@ -5,7 +5,7 @@ import type * as Y from 'yjs'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { LngLat } from '@/model/geoData'
 import type { MapPlace } from '@/model/geoPeople'
-import type { Media } from '@/model/media'
+import { isVideo, type Media } from '@/model/media'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaStore'
 import { currentPhoto, displayName, getThing, initials, kindOf, linksOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
@@ -74,7 +74,7 @@ function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
   const out = new Map<string, One>()
   const thing = (id: string) => out.has(id) || out.set(id, { id, k: 'thing', name: displayName(getThing(doc, id)) })
   for (const it of items)
-    if (it.k === 'photo') out.set(it.m.id, { id: it.m.id, k: 'photo', m: it.m, name: it.m.props.title || 'Foto' })
+    if (it.k === 'photo') out.set(it.m.id, { id: it.m.id, k: 'photo', m: it.m, name: it.m.props.title || (isVideo(it.m) ? 'Video' : 'Foto') })
     else if (it.k === 'people') it.p.ids.forEach(thing)
     else if (it.s.ids.length) it.s.ids.forEach(thing)
     else if (it.s.place) out.set(it.s.place, { id: it.s.place, k: 'place', name: it.s.name })

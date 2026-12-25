@@ -8,7 +8,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { facetLabel } from '@/model/address'
 import { languageLabel } from '@/model/languages'
-import { isPicture } from '@/model/media'
+import { isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { displayName, getThing } from '@/model/ops'
 import { SelectionEmoji } from './PlaceParts'
@@ -22,7 +22,7 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
     case 'none':
       return ''
     case 'photo':
-      return mediaOf(s.id)?.props.title || (mediaOf(s.id) && !isPicture(mediaOf(s.id)!) ? 'Datei' : 'Foto')
+      return mediaOf(s.id)?.props.title || (mediaOf(s.id) && !isPicture(mediaOf(s.id)!) ? (isVideo(mediaOf(s.id)!) ? 'Video' : 'Datei') : 'Foto')
     case 'things':
       return s.ids.length === 1 ? displayName(getThing(doc, s.ids[0])) : `${s.ids.length} ausgewählt`
     case 'event':

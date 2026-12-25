@@ -18,3 +18,14 @@ export function clock(value: string) {
   if (time?.h === undefined) return ''
   return time.min === undefined ? `${time.h} Uhr` : `${String(time.h).padStart(2, '0')}:${String(time.min).padStart(2, '0')}`
 }
+/** "1:05", '' when it is not known. */
+export function length(seconds = 0) {
+  if (!seconds) return ''
+  const s = Math.max(1, Math.round(seconds))
+  return time(s)
+}
+/** Where in a video: "0:00", "1:02:07" */
+export function time(seconds: number) {
+  const s = Math.floor(seconds), h = Math.floor(s / 3600), two = (n: number) => String(n).padStart(2, '0')
+  return h ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`
+}

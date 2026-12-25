@@ -2,8 +2,8 @@ import type * as Y from 'yjs'
 import { create } from 'zustand'
 import { facesOpen, lookForFaces, lookOf, rateFaces } from './faces'
 import { canMatch, describeFaces, loadPrints, namedFaces, unseen } from './faceMatch'
-import { isPicture, type Media } from './media'
-import { library, loadMedia, mediaOf, onMediaChange } from './mediaStore'
+import { hasPicture, isPicture, type Media } from './media'
+import { library, loadMedia, mediaOf, onMediaChange, strong } from './mediaStore'
 import { liveThings } from './ops'
 import { photoTodo, updatePhoto } from './profilePhoto'
 import { KIND } from './schema'
@@ -43,13 +43,10 @@ let active = 0
 let working = false
 let timer: ReturnType<typeof setTimeout> | undefined
 
-const usable = (m: Media) => m.ready && isPicture(m) && (m.preview === 'ok' || m.preview === 'self')
+const usable = (m: Media) => m.ready && hasPicture(m) && (m.preview === 'ok' || m.preview === 'self')
 const resting = (m: { id: string }) => Date.now() - (failed.get(m.id) ?? 0) < AGAIN
 const lookedAt = (m: Media) => m.props.facesAt ?? 0
 const byNeed = (a: Media, b: Media) => Number(!!a.props.faces) - Number(!!b.props.faces) || (a.props.facesBy ?? 1) - (b.props.facesBy ?? 1) || lookedAt(a) - lookedAt(b)
-
-/** A computer, not a phone on its battery and somebody's data plan. */
-const strong = () => matchMedia('(pointer: fine)').matches && (navigator.hardwareConcurrency ?? 2) >= 4 && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData
 
 /** Pictures with a face this device has not compared yet: with a name first, they are what the others are compared with. */
 function toCompare(all: Media[]): Media | undefined {
@@ -96,7 +93,7 @@ function toRate(all: Media[]): { m: Media; idle: boolean } | undefined {
   if (!doc) return
   let later: { m: Media; idle: boolean } | undefined
   for (const m of all) {
-    if (!m.links.length || resting({ id: `look:${m.id}` })) continue
+    if (!m.links.length || !isPicture(m) || resting({ id: `look:${m.id}` })) continue
     const when = whose(m.updatedBy, m.updatedAt)
     if (!when || (later && when === 'idle') || !namedFaces(doc, m).some(({ at }) => lookOf(m, at) === undefined)) continue
     if (when === 'now') return { m, idle: false }

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
-import { applyPatch, isHeic, isPicture, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type PreviewSize } from './media'
+import { applyPatch, hasPicture, isHeic, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type PreviewSize } from './media'
 import { drawable, fileHash, readFileInfo, shrink } from './mediaFile'
 import { resolveWho, uid } from './ops'
 import { hasPendingPhotos } from './photos'
@@ -204,16 +204,16 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
     }
     return same.id
   }
-  const bitmap = isPicture({ name: file.name, mime: file.type }) ? await drawable(file, file.name) : null
+  const bitmap = hasPicture({ name: file.name, mime: file.type }) ? await drawable(file, file.name) : null
   if (bitmap) {
     for (const px of [400, 64] as const) await cachePut(id, px, await shrink(bitmap, px))
-    if (mediaKind({ name: file.name, mime: file.type }) === 'raw') await cachePut(id, 1600, await shrink(bitmap, 1600))
+    if (mediaKind({ name: file.name, mime: file.type }) !== 'image') await cachePut(id, 1600, await shrink(bitmap, 1600))
   }
   const now = Date.now()
-  const body: MediaCreate = { by, at: now, name: file.name || 'Foto.jpg', mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : {}), props: { ...info.props, ...extra }, links, exif: info.exif }
+  const body: MediaCreate = { by, at: now, name: file.name || 'Foto.jpg', mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...extra }, links, exif: info.exif }
   bitmap?.close()
   const { exif: _exif, by: _by, at: _at, ...shown } = body
-  const entry: Media = { ...shown, id, seq: 0, ready: false, preview: isPicture(body) ? 'wait' : 'none', createdAt: now, createdBy: by, updatedAt: now, updatedBy: by }
+  const entry: Media = { ...shown, id, seq: 0, ready: false, preview: hasPicture(body) ? 'wait' : 'none', createdAt: now, createdBy: by, updatedAt: now, updatedBy: by }
   const op: Op = { n: nextOp(), id, kind: 'create', body }
   ops = [...ops, op]
   entries.set(id, entry)
@@ -332,14 +332,16 @@ const putBody = (path: string, body: Blob, type: string, onProgress: (sent: numb
 /** Previews made here and sent to the server; null: this browser can't read the file either. */
 async function makePreviews(id: string, file: Blob, name: string): Promise<Media | null> {
   const bitmap = await drawable(file, name)
-  if (!bitmap) return null
-  let entry: Media | null = null
+  return bitmap && sendPreviews(id, bitmap)
+}
+async function sendPreviews(id: string, bitmap: ImageBitmap): Promise<Media> {
+  let entry: Media
   for (const px of PREVIEW_SIZES) {
     const blob = await shrink(bitmap, px)
     entry = (JSON.parse(await putBody(`/media/${id}/preview/${px}?w=${bitmap.width}&h=${bitmap.height}`, blob, blob.type, () => {})) as { entry: Media }).entry
   }
   bitmap.close()
-  return entry
+  return entry!
 }
 
 // ---- pictures the server could not read (no previews, or no width and height)
@@ -366,7 +368,7 @@ async function mend() {
       const m = all.find((x) => Date.now() - x.updatedAt > MEND_AFTER)
       if (!m) {
         if (all.length) mendSoon(MEND_AFTER)
-        return
+        return await mendVideos()
       }
       // never the same one twice
       unreadable.add(m.id)
@@ -385,6 +387,71 @@ async function mend() {
     mendSoon(120_000)
   } finally {
     mending = false
+  }
+}
+
+// ---- videos: one picture, and a small version to watch (video.ts)
+
+/** A computer, not a phone on its battery and somebody's data plan. */
+export const strong = () => matchMedia('(pointer: fine)').matches && (navigator.hardwareConcurrency ?? 2) >= 4 && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+/** longer ones are left to a computer, */
+const PHONE_SECONDS = 5 * 60
+/** and these play from the file itself: the small version is made in memory */
+const MAX_SECONDS = 40 * 60
+/** whoever added it may still be making it */
+const VIDEO_AFTER = 20 * 60_000
+const making = new Set<string>()
+const needsStream = (m: Media) => m.ready && !m.purged && !m.deletedAt && isVideo(m) && !making.has(m.id) && !unreadable.has(m.id) && !waiting.has(m.id) && (m.preview !== 'ok' || (m.props.video?.stream === undefined && (m.props.video?.seconds ?? 0) <= MAX_SECONDS))
+
+let line: Promise<unknown> = Promise.resolve()
+/** One after the other: each needs the video hardware for itself. */
+function makeStream(m: Media, file?: File): Promise<void> {
+  making.add(m.id)
+  const run = async () => {
+    const { smallVideo } = await import('./video')
+    const now = entries.get(m.id) ?? m
+    if (now.deletedAt || now.props.video?.stream !== undefined || (now.props.video?.seconds ?? 0) > MAX_SECONDS) return
+    const small = await smallVideo(file ?? fileUrl(m.id), m.size)
+    // another device may be able to
+    if (!small) return void unreadable.add(m.id)
+    if (small === 'same') return patchMedia(m.id, { by: m.createdBy, props: { video: { seconds: 0, ...entries.get(m.id)?.props.video, stream: 0 } } })
+    const run = `of=stream&run=${uid()}`
+    for (let n = 1; (n - 1) * PART_BYTES < small.size; n++) await putBody(`/media/${m.id}/parts/${n}?${run}`, small.slice((n - 1) * PART_BYTES, n * PART_BYTES), 'application/octet-stream', () => {})
+    put([await answer(await send(`/media/${m.id}/parts?${run}`, { method: 'POST' }))])
+  }
+  const done = line.then(run).finally(() => making.delete(m.id))
+  line = done.catch((err) => {
+    console.error('video', m.id, err)
+    unreadable.add(m.id)
+  })
+  return line as Promise<void>
+}
+
+/** Videos from before they were understood, or whose device could not do it: what they say, a picture, the small version. */
+async function mendVideos() {
+  if (!strong()) return
+  for (;;) {
+    const all = [...entries.values()].filter(needsStream)
+    const m = all.find((x) => x.preview === 'none' || Date.now() - x.updatedAt > VIDEO_AFTER)
+    if (!m) return all.length ? mendSoon(VIDEO_AFTER) : undefined
+    if (!m.props.video) {
+      const info = await (await import('./video')).readVideo(fileUrl(m.id))
+      if (!info) {
+        unreadable.add(m.id)
+        continue
+      }
+      // what somebody wrote stays
+      patchMedia(m.id, { by: m.createdBy, props: { ...info.props, ...(m.props.dates ? { dates: m.props.dates } : {}), ...(m.props.geo ? { geo: m.props.geo } : {}) } })
+    }
+    if (m.preview !== 'ok') {
+      const bitmap = await (await import('./video')).videoPicture(fileUrl(m.id))
+      if (bitmap) put([await sendPreviews(m.id, bitmap)])
+      else {
+        unreadable.add(m.id)
+        continue
+      }
+    }
+    await makeStream(entries.get(m.id) ?? m)
   }
 }
 
@@ -410,6 +477,7 @@ async function upload(id: string, file: File) {
   }
   // the server can't make previews of it (RAW, very big): this browser does, if it can
   if (entry.preview === 'client') entry = (await makePreviews(id, file, file.name)) ?? entry
+  if (isVideo(entry) && (strong() || (entry.props.video?.seconds ?? 0) <= PHONE_SECONDS)) void makeStream(entry, file)
   waiting.delete(id)
   progress.delete(id)
   await write(['files'], (tx) => tx.objectStore('files').delete(id))
@@ -439,7 +507,7 @@ export function onMediaMessage(text: string) {
   const { media } = JSON.parse(text) as { media?: Media[] }
   if (!media) return
   put(media)
-  if (media.some(needsMending)) mendSoon()
+  if (media.some((m) => needsMending(m) || needsStream(m))) mendSoon()
   const since = Number(localStorage.getItem(SINCE_KEY)) || 0
   for (const m of media) {
     if (m.seq === since + 1) localStorage.setItem(SINCE_KEY, String(m.seq))
@@ -513,7 +581,7 @@ export function mediaSrc(m: Media, size: Source): Promise<string | null> {
       if (res) return remember(key, await res.blob())
       const file = waiting.get(m.id)
       // not sent yet: the file itself, if the browser can show it
-      if (file && size !== 64 && size !== 400) return mediaKind(m) === 'raw' || (isHeic(m) && !showsHeic()) ? null : remember(key, file)
+      if (file && size !== 64 && size !== 400) return mediaKind(m) === 'raw' || (isHeic(m) && !showsHeic()) || (size === 1600 && isVideo(m)) ? null : remember(key, file)
       if (file && !m.ready) return null
       // no preview yet: big, it is shown from the file itself if the browser can
       if (size === 1600 && m.preview === 'client' && mediaKind(m) === 'image' && m.size <= MEND_MAX && (!isHeic(m) || showsHeic())) return mediaSrc(m, 'original')
@@ -553,6 +621,11 @@ export async function fullSrc(m: Media): Promise<string | null> {
 
 export const downloadUrl = (id: string) => api(`/media/${id}/original?download=1`)
 export const fileUrl = (id: string) => api(`/media/${id}/original`)
+/** Where a video plays from, best first: the file on this device, else its small version or the file on the server, of which the player only loads what is watched. */
+export async function videoSources(m: Media): Promise<string[]> {
+  const own = waiting.has(m.id) ? await mediaSrc(m, 'original') : null
+  return [...(own ? [own] : []), ...(m.props.video?.stream ? [api(`/media/${m.id}/stream`)] : []), ...(m.ready ? [fileUrl(m.id)] : [])]
+}
 
 export async function loadExif(id: string): Promise<ExifTag[]> {
   const waitingOp = ops.find((op) => op.id === id && op.kind === 'create')

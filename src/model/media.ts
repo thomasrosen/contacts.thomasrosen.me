@@ -40,6 +40,8 @@ export type MediaProps = {
   looks?: Look[]
   /** which version said so (`LOOKS_VERSION`) */
   looksBy?: number
+  /** how long a video is, and how big its small version is (0: the file itself is good enough; missing: there is none yet) */
+  video?: { seconds: number; stream?: number }
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
 }
@@ -105,16 +107,20 @@ export const MAX_SERVER_PREVIEW = 20_000_000
 
 const RAW = /\.(dng|cr2|cr3|crw|nef|nrw|arw|srf|sr2|raf|orf|rw2|pef|srw|3fr|iiq|x3f|rwl|gpr)$/i
 const HEIC = /\.(heic|heif)$/i
+const VIDEO = /\.(mov|mp4|m4v|webm|mkv|3gp)$/i
 export type MediaKind = 'image' | 'raw' | 'video' | 'audio' | 'file'
 export function mediaKind({ name, mime }: { name: string; mime: string }): MediaKind {
   if (RAW.test(name) || /^image\/x-/.test(mime)) return 'raw'
   if (mime.startsWith('image/') || HEIC.test(name)) return 'image'
-  if (mime.startsWith('video/')) return 'video'
+  if (mime.startsWith('video/') || (VIDEO.test(name) && !mime.startsWith('audio/'))) return 'video'
   if (mime.startsWith('audio/')) return 'audio'
   return 'file'
 }
 export const isHeic = ({ name, mime }: { name: string; mime: string }) => /^image\/hei[cf]/.test(mime) || HEIC.test(name)
 export const isPicture = (m: Pick<Media, 'name' | 'mime'>) => ['image', 'raw'].includes(mediaKind(m))
+export const isVideo = (m: Pick<Media, 'name' | 'mime'>) => mediaKind(m) === 'video'
+/** Shown by a picture: photos, and videos by one out of them. */
+export const hasPicture = (m: Pick<Media, 'name' | 'mime'>) => isPicture(m) || isVideo(m)
 
 const round = (n: number) => Math.round(n * 100) / 100
 /** Stored with two decimals: finer than a pixel of any picture. */
@@ -124,7 +130,7 @@ export function roundShape<T extends Shape>(s: T): T {
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => ['faces', 'facesBy', 'facesAt', 'looks', 'looksBy'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => ['faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'video'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>
