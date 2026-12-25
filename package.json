@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
     "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:app": "playwright test",
     "registry": "node scripts/registry.mjs"
   },
   "dependencies": {
@@ -60,6 +62,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
+    "@playwright/test": "1.63.0",
     "@types/d3-force": "^3.0.10",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
@@ -71,6 +74,7 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
     "wrangler": "^4.173.1"
   }
 }
