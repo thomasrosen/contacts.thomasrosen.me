@@ -5,7 +5,7 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { facesOpen, lookForFaces, openFaces } from '@/model/faces'
 import { canMatch, describeFaces, unseen, usePrintsVersion } from '@/model/faceMatch'
-import { hasPicture, roundShape, type Circle, type Media, type MediaLink, type Shape } from '@/model/media'
+import { hasPicture, roundShape, turnOf, type Circle, type Media, type MediaLink, type Shape } from '@/model/media'
 import { linkMedia, mediaOf } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -88,7 +88,7 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
     }, 700)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted, m.id])
+  }, [wanted, m.id, turnOf(m)])
   /** a person whose circle is being moved */
   const edited = m.links.find((l) => l.id === edit && l.shape?.t === 'circle')
   return (

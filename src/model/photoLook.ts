@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import { isPicture, takenAt, type Media, type MediaText, type Seen } from './media'
+import { isPicture, takenAt, turnOf, type Media, type MediaText, type Seen } from './media'
 import { library, mediaBlob, mediaOf, patchMedia } from './mediaStore'
 import { hasText, setMediaText, textNow } from './mediaText'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
@@ -18,18 +18,22 @@ import { fold } from './text'
 export const LOOK_VERSION = 1
 
 export const lookOpen = (m: Media) => (m.props.seenBy ?? 0) < LOOK_VERSION
-export const textOpen = (m: Media) => hasText(m.id) !== OCR_VERSION
+/** Text is read once more when the picture is turned: lying on its side it can't be. */
+const textBy = (m: Media) => OCR_VERSION + (turnOf(m) ? ` ${turnOf(m)}°` : '')
+export const textOpen = (m: Media) => hasText(m.id) !== textBy(m)
 
 /** Does what nobody did yet; false when it can't be done now. `things`: also what is in it (22 MB to load). */
 export async function lookAtPhoto(m: Media, by: string, things: boolean): Promise<boolean> {
   try {
     const blob = await mediaBlob(m, 1600)
     if (!blob) return false
-    if (textOpen(m)) await setMediaText(m.id, { by: OCR_VERSION, parts: await readPicture(blob) })
+    if (textOpen(m)) await setMediaText(m.id, { by: textBy(m), parts: await readPicture(blob) })
     if (things && lookOpen(m)) {
       const { seen } = await askSeeing(blob, 'things')
       if (!seen) return false
-      const off = mediaOf(m.id)?.props.seen?.off
+      const now = mediaOf(m.id) ?? m, off = now.props.seen?.off
+      // turned in the meantime: it is looked at the way it is now
+      if (turnOf(now) !== turnOf(m)) return false
       patchMedia(m.id, { by, props: { seen: { ...seen, ...(off ? { off } : {}) }, seenBy: LOOK_VERSION } })
     }
     return true

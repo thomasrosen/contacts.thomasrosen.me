@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
-import { applyPatch, hasPreview, isHeic, isPdf, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize } from './media'
-import { drawable, fileHash, readFileInfo, shrink } from './mediaFile'
+import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
+import { drawable, fileHash, readFileInfo, shrink, turned } from './mediaFile'
 import { resolveWho, uid } from './ops'
 import { hasPendingPhotos } from './photos'
 import { ROOM } from './room'
@@ -27,6 +27,7 @@ const SINCE_KEY = 'mediaSince'
 
 type Op = { n: number; id: string } & ({ kind: 'create'; body: MediaCreate } | { kind: 'patch'; body: MediaPatch })
 
+/** as the server has them; everybody outside of this file gets them as they are shown (`shown`) */
 const entries = new Map<string, Media>()
 let ops: Op[] = []
 /** files on this device that are not on the server yet */
@@ -117,7 +118,18 @@ export function loadMedia(key: string) {
 
 // ---------------------------------------------------------------- reading
 
-export const mediaOf = (id: string) => entries.get(id)
+const views = new WeakMap<Media, Media>()
+/** A turned picture with everything in it where it is seen; the same object as long as nothing changes. */
+function shown(m: Media): Media {
+  if (!turnOf(m)) return m
+  let view = views.get(m)
+  if (!view) views.set(m, (view = asShown(m)))
+  return view
+}
+export const mediaOf = (id: string) => {
+  const m = entries.get(id)
+  return m && shown(m)
+}
 /** Doesn't re-render anything: `useUpload` does. */
 export const uploadOf = (id: string) => (waiting.has(id) ? (progress.get(id) ?? 0) : undefined)
 /** Photos, files or changes to them that the server does not have yet. */
@@ -129,7 +141,7 @@ let sorted: { version: number; live: Media[]; trash: Media[] } | null = null
 export function library() {
   if (sorted?.version !== version) {
     const at = new Map<string, number>()
-    const all = [...entries.values()].filter((m) => !m.purged)
+    const all = [...entries.values()].filter((m) => !m.purged).map(shown)
     for (const m of all) at.set(m.id, sortTime(m))
     all.sort((a, b) => at.get(b.id)! - at.get(a.id)! || b.createdAt - a.createdAt)
     sorted = { version, live: all.filter((m) => !m.deletedAt), trash: all.filter((m) => m.deletedAt) }
@@ -222,9 +234,11 @@ function put(list: Media[]) {
   notify()
 }
 
-export function patchMedia(id: string, patch: MediaPatch) {
+/** Changes an entry; positions are those in the picture as it is shown. */
+export function patchMedia(id: string, change: MediaPatch) {
   const m = entries.get(id)
   if (!m) return
+  const patch = asStored(change, m)
   const now = Date.now()
   // typing: the last change of the same fields that was not sent yet is replaced
   const last = ops[ops.length - 1]
@@ -241,6 +255,16 @@ export function patchMedia(id: string, patch: MediaPatch) {
   flushSoon()
 }
 
+/** Shows a picture turned by so many degrees more (clockwise); its file stays as it is. */
+export function turnMedia(id: string, by: string, degrees: number) {
+  const m = entries.get(id)
+  if (m) patchMedia(id, turnPatch(m, by, degrees))
+}
+/** How it will look then. */
+export const turnedMedia = (m: Media, degrees: number) => {
+  const now = entries.get(m.id) ?? m
+  return asShown(applyPatch(now, turnPatch(now, '', degrees), 0))
+}
 export const linkMedia = (id: string, by: string, link: MediaLink) => patchMedia(id, { by, links: [link] })
 export const unlinkMedia = (id: string, by: string, linkId: string) => patchMedia(id, { by, links: [{ id: linkId, gone: true }] })
 
@@ -582,7 +606,7 @@ export function onMediaMessage(text: string) {
 // ---------------------------------------------------------------- pictures
 
 type Source = PreviewSize | 'original' | 'full' | 'file'
-const cacheKey = (id: string, size: Source) => `/media-cache/${size}/${id}`
+const cacheKey = (id: string, size: Source, turn: Turn = 0) => `/media-cache/${size}/${id}${turn ? `/${turn}` : ''}`
 const isBig = (size: Source) => size !== 64 && size !== 400
 const urls = new Map<string, string>()
 /** so many pictures stay ready to show in memory; the least used go first */
@@ -600,8 +624,8 @@ function remember(key: string, blob: Blob) {
   return url
 }
 
-async function cachePut(id: string, size: Source, blob: Blob) {
-  const key = cacheKey(id, size)
+async function cachePut(id: string, size: Source, blob: Blob, turn: Turn = 0) {
+  const key = cacheKey(id, size, turn)
   try {
     const cache = await caches.open(isBig(size) ? BIG_CACHE : CACHE)
     await cache.put(key, new Response(blob, { headers: { 'content-type': blob.type, 'content-length': String(blob.size) } }))
@@ -625,12 +649,16 @@ export async function mediaBytes() {
   return bytes
 }
 
-export const cachedMediaSrc = (id: string, size: Source) => urls.get(cacheKey(id, size))
+export const cachedMediaSrc = (m: Media, size: Source) => urls.get(cacheKey(m.id, size, turnOf(m)))
+
+const unturned = (m: Media): Media => ({ ...m, props: { ...m.props, edits: undefined } })
+/** Safari can't draw more at once. */
+const mostPixels = () => (showsHeic() ? 16_777_216 : 100_000_000)
 
 const inflight = new Map<string, Promise<string | null>>()
 /** Object URL of a picture: from this device, else loaded once and kept. */
 export function mediaSrc(m: Media, size: Source): Promise<string | null> {
-  const key = cacheKey(m.id, size)
+  const turn = turnOf(m), key = cacheKey(m.id, size, turn)
   const known = urls.get(key)
   if (known) {
     // used again: last in line
@@ -643,6 +671,11 @@ export function mediaSrc(m: Media, size: Source): Promise<string | null> {
     p = (async () => {
       const res = await caches.match(key).catch(() => undefined)
       if (res) return remember(key, await res.blob())
+      if (turn) {
+        const src = await mediaSrc(unturned(m), size)
+        const blob = src && (await turned(await (await fetch(src)).blob(), turn, mostPixels()))
+        return blob ? cachePut(m.id, size, blob, turn) : null
+      }
       const file = waiting.get(m.id)
       // not sent yet: the file itself, if the browser can show it
       if (file && size !== 64 && size !== 400) return mediaKind(m) === 'raw' || (isHeic(m) && !showsHeic()) || (size === 1600 && isVideo(m)) ? null : remember(key, file)
@@ -664,8 +697,13 @@ export function mediaSrc(m: Media, size: Source): Promise<string | null> {
 
 /** The picture itself, for looking at it closely; doesn't push out what somebody looked at. */
 export async function mediaBlob(m: Media, size: PreviewSize): Promise<Blob | null> {
-  const kept = await caches.match(cacheKey(m.id, size)).catch(() => undefined)
+  const turn = turnOf(m)
+  const kept = await caches.match(cacheKey(m.id, size, turn)).catch(() => undefined)
   if (kept) return kept.blob()
+  if (turn) {
+    const blob = await mediaBlob(unturned(m), size)
+    return blob && turned(blob, turn, mostPixels())
+  }
   if (waiting.has(m.id) || (m.preview !== 'ok' && m.preview !== 'self')) {
     const src = await mediaSrc(m, size)
     return src ? (await fetch(src)).blob() : null
