@@ -18,6 +18,7 @@ const KEEP: Record<string, string[]> = {
   transportation_name: ['class', 'subclass', 'name', 'name:de', 'ref'],
   building: ['render_height', 'render_min_height', 'hide_3d'],
   housenumber: ['housenumber'],
+  mountain_peak: ['class', 'name', 'name:de'],
   place: ['class', 'name', 'name:de', 'rank', 'capital', 'iso_a2'],
 }
 

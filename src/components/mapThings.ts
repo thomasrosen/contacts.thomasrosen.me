@@ -40,6 +40,8 @@ const LAST_ZOOM = 18
 /** A group in a circle this small (metres) is listed: going closer would only show the same street. */
 const CLOSE = 100
 const LAYER = 'place-spots'
+/** The lowest layer of all this: pictures of maps lie below it. */
+export const ICONS = LAYER
 
 // ---------------------------------------------------------------- how each looks
 

@@ -6,11 +6,13 @@ import { loadGeo, setGeoKey, syncGeo, useGeoVersion } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
 import { loadPlaces, setGeoFetchKey } from '@/model/geoFetch'
 import { addressPlaceKeys, peoplePlaces } from '@/model/geoPeople'
-import { library, useMediaVersion } from '@/model/mediaStore'
+import { keepSheets, library, useMediaVersion } from '@/model/mediaStore'
 import { kindOf, liveThings } from '@/model/ops'
 import { runPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
 import { livePlaces, parseGeo } from '@/model/places'
 import { KIND } from '@/model/schema'
+import { fromWorld, onSheet } from '@/model/sheetFit'
+import { fitOfMedia } from '@/model/sheetLaid'
 import { setTileThings } from '@/model/tiles'
 import { useSyncStatus } from './Settings'
 
@@ -24,6 +26,11 @@ function allSpots(doc: Y.Doc): LngLat[] {
     ...library().live.flatMap((m) => {
       const at = parseGeo(m.props.geo ?? '')
       return at ? [at] : []
+    }),
+    // the ground around and under pictures of maps
+    ...library().live.flatMap((m) => {
+      const fit = fitOfMedia(m)
+      return fit ? [0, 25, 50, 75, 100].flatMap((x) => [0, 25, 50, 75, 100].flatMap((y) => (onSheet(fit.area, [x, y]) ? [fromWorld(fit.to([x, y]))] : []))) : []
     }),
   ]
 }
@@ -56,7 +63,10 @@ export function GeoSync() {
   const version = useDocVersion(doc, { debounceMs: 5000 })
   useEffect(() => {
     // after the start has settled
-    const t = setTimeout(() => void setTileThings(allSpots(doc)), 6000)
+    const t = setTimeout(() => {
+      void setTileThings(allSpots(doc))
+      void keepSheets()
+    }, 6000)
     return () => clearTimeout(t)
   }, [doc, version, mediaVersion, geoVersion, online])
 

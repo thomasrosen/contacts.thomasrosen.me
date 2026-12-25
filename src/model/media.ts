@@ -34,6 +34,17 @@ export type Turn = 0 | 90 | 180 | 270
  */
 export type Edits = { /** degrees clockwise */ turn?: Turn }
 
+/** A spot of a picture of a map (percent) and where it is in the world. */
+export type SheetPoint = { x: number; y: number; at: [lng: number, lat: number] }
+/** A picture of a map lies on the map like this (sheetFit.ts). */
+export type Sheet = {
+  points: SheetPoint[]
+  /** corners of the part of the picture that is the map, in percent; missing: all of it */
+  area?: [x: number, y: number][]
+  /** a device found it out, nobody changed it */
+  auto?: boolean
+}
+
 export type MediaProps = {
   edits?: Edits
   title?: string
@@ -59,6 +70,9 @@ export type MediaProps = {
   notAt?: string[]
   /** how long a video is, and how big its small version is (0: the file itself is good enough; missing: there is none yet) */
   video?: { seconds: number; stream?: number; /** pictures per second */ fps?: number }
+  sheet?: Sheet
+  /** which version of the search looked whether it is a map (`SHEET_VERSION`, sheetFind.ts) */
+  sheetBy?: number
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
   /** a picture that belongs to the documents (a photographed certificate), not to the photos */
@@ -220,27 +234,33 @@ function turnSpot<T extends { x: number; y: number; r: number } | Rect>(s: T, tu
   return s
 }
 
+/** The same for the spots and corners of a map. */
+function turnSheet(s: Sheet, turn: Turn): Sheet {
+  const at = (x: number, y: number) => turnSpot({ x, y, r: 0 }, turn)
+  return { ...s, points: s.points.map((p) => ({ ...p, ...roundNumbers({ x: at(p.x, p.y).x, y: at(p.x, p.y).y }) })), ...(s.area && { area: s.area.map(([x, y]): [number, number] => [round(at(x, y).x), round(at(x, y).y)]) }) }
+}
+
 /** An entry as people see it: its size and every position in the turned picture. */
 export function asShown(m: Media): Media {
-  const turn = turnOf(m), { w, h } = m, { faces, looks } = m.props
+  const turn = turnOf(m), { w, h } = m, { faces, looks, sheet } = m.props
   if (!turn) return m
   return {
     ...m,
     ...(turn === 180 || !w || !h ? {} : { w: h, h: w }),
-    props: { ...m.props, ...(faces && { faces: faces.map((f) => turnSpot(f, turn, w, h)) }), ...(looks && { looks: looks.map((l) => turnSpot(l, turn, w, h)) }) },
+    props: { ...m.props, ...(faces && { faces: faces.map((f) => turnSpot(f, turn, w, h)) }), ...(looks && { looks: looks.map((l) => turnSpot(l, turn, w, h)) }), ...(sheet && { sheet: turnSheet(sheet, turn) }) },
     links: m.links.map((l) => (l.shape ? { ...l, shape: turnSpot(l.shape, turn, w, h) } : l)),
   }
 }
 
 /** The way back: a change with positions in the picture as it is shown, for the entry as it is stored. */
 export function asStored(p: MediaPatch, m: Media): MediaPatch {
-  const turn = turnOf(m), { faces, looks } = p.props ?? {}
+  const turn = turnOf(m), { faces, looks, sheet } = p.props ?? {}
   if (!turn) return p
   const [w, h] = turn === 180 ? [m.w, m.h] : [m.h, m.w]
   const back = <T extends { x: number; y: number; r: number } | Rect>(s: T) => roundNumbers(turnSpot(s, turnBy(-turn), w, h))
   return {
     ...p,
-    ...(p.props && { props: { ...p.props, ...(faces && { faces: faces.map(back) }), ...(looks && { looks: looks.map(back) }) } }),
+    ...(p.props && { props: { ...p.props, ...(faces && { faces: faces.map(back) }), ...(looks && { looks: looks.map(back) }), ...(sheet && { sheet: turnSheet(sheet, turnBy(-turn)) }) } }),
     ...(p.links && { links: p.links.map((l) => ('shape' in l && l.shape ? { ...l, shape: back(l.shape) } : l)) }),
   }
 }
@@ -254,7 +274,7 @@ export function turnPatch(m: Media, by: string, degrees: number): MediaPatch {
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => ['faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seen', 'video'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seen', 'video'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

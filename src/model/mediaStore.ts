@@ -23,6 +23,9 @@ const BIG_KEEP = 200
 /** documents that were opened, for offline */
 const FILE_CACHE = 'media-files-v1'
 const KEEP_FILE = 50_000_000
+/** pictures of maps that lie on the big map, whole: for a walk without a net */
+const SHEET_CACHE = 'media-sheets-v1'
+const KEEP_SHEETS = 400_000_000
 const SINCE_KEY = 'mediaSince'
 
 type Op = { n: number; id: string } & ({ kind: 'create'; body: MediaCreate } | { kind: 'patch'; body: MediaPatch })
@@ -642,7 +645,7 @@ async function cachePut(id: string, size: Source, blob: Blob, turn: Turn = 0) {
 /** How much the pictures take on this device: previews, whole pictures looked at, files still to be sent. */
 export async function mediaBytes() {
   let bytes = [...waiting.values()].reduce((n, f) => n + f.size, 0)
-  for (const name of [CACHE, BIG_CACHE, FILE_CACHE]) {
+  for (const name of [CACHE, BIG_CACHE, FILE_CACHE, SHEET_CACHE]) {
     if (!(await caches.has(name))) continue
     for (const res of await (await caches.open(name)).matchAll()) bytes += Number(res.headers.get('content-length')) || (await res.blob()).size
   }
@@ -748,6 +751,31 @@ const showsHeic = () => /iphone|ipad/i.test(navigator.userAgent) || /^((?!chrome
 export async function fullSrc(m: Media): Promise<string | null> {
   if (mediaKind(m) !== 'image') return null
   return mediaSrc(m, isHeic(m) && !showsHeic() ? 'full' : 'original')
+}
+
+let keeping: Promise<void> | null = null
+/** Has the pictures of all laid maps on this device before they are needed, the newest first; those no longer laid go. */
+export function keepSheets(): Promise<void> {
+  return (keeping ??= (async () => {
+    const wanted = new Set<string>(), cache = await caches.open(SHEET_CACHE)
+    let bytes = 0
+    for (const m of library().live) {
+      if (!m.props.sheet || !m.ready || mediaKind(m) !== 'image' || (bytes += m.size) > KEEP_SHEETS) continue
+      for (const size of [1600, isHeic(m) && !showsHeic() ? 'full' : 'original'] as const) {
+        const key = cacheKey(m.id, size)
+        wanted.add(new URL(key, location.origin).href)
+        if (!navigator.onLine || (await cache.match(key))) continue
+        const res = (await caches.match(key)) ?? (await fetch(api(`/media/${m.id}/${size}`)))
+        if (!res.ok) continue
+        const blob = await res.blob()
+        await cache.put(key, new Response(blob, { headers: { 'content-type': blob.type, 'content-length': String(blob.size) } }))
+      }
+    }
+    for (const k of await cache.keys()) if (!wanted.has(k.url)) await cache.delete(k)
+  })()
+    // offline or no room: next time
+    .catch(() => {})
+    .finally(() => (keeping = null)))
 }
 
 /** The file itself: what is still waiting here, else from the server. Documents stay on the device (`keep`). */

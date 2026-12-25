@@ -237,6 +237,17 @@ async function tile(key: string, signal: AbortSignal): Promise<Uint8Array> {
   }
 }
 
+/** A tile with everything the net has in it (names the map does not draw); what this device has when there is no net. */
+export async function wholeTile(key: string, signal: AbortSignal): Promise<Uint8Array | null> {
+  try {
+    const got = navigator.onLine ? await download(key, signal) : null
+    if (got) return got
+  } catch (e) {
+    if (signal.aborted) throw e
+  }
+  return tile(key, signal).catch(() => null)
+}
+
 /** What the map gets for `tiles://z/x/y`. */
 export const loadTile = async (url: string, signal: AbortSignal) => withGround(await tile(url.replace('tiles://', ''), signal))
 

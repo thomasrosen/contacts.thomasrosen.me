@@ -1,7 +1,7 @@
 import { useApp } from '@/context'
 import { liveThings } from '@/model/ops'
 import { photos as allPhotos } from '@/model/documents'
-import { useMediaVersion } from '@/model/mediaStore'
+import { library, useMediaVersion } from '@/model/mediaStore'
 import { livePlaces, orgCategories, orgsByCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
@@ -23,6 +23,7 @@ export function MapOptions() {
     const next = categories.length ? (categories.includes(id) ? categories.filter((c) => c !== id) : [...categories, id]) : used.map((c) => c.id).filter((c) => c !== id)
     set(next.length ? { categories: next.length === used.length ? [] : next } : { orgs: false, categories: [] })
   }
+  const sheets = library().live.filter((m) => m.props.sheet).length
   const count = (n: number) => <span className="text-xs text-muted-foreground tabular-nums">{n.toLocaleString('de')}</span>
   return (
     <FilterOptions>
@@ -35,6 +36,7 @@ export function MapOptions() {
           ))}
         <SwitchRow label="Orte" extra={count(livePlaces(doc).length)} checked={shown.places} onChange={(places) => set({ places })} />
         <SwitchRow label="Fotos" extra={count(allPhotos().filter((m) => m.props.geo).length)} checked={shown.photos} onChange={(photos) => set({ photos })} />
+        {sheets > 0 && <SwitchRow label="Kartenbilder" extra={count(sheets)} checked={shown.sheets} onChange={(sheets) => set({ sheets })} />}
       </FilterGroup>
       <FilterGroup>
         <SwitchRow label="Satellit" checked={shown.satellite} onChange={(satellite) => set({ satellite })} />

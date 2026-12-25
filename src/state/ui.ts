@@ -121,7 +121,7 @@ type Persisted = {
 }
 /** `desc`: the most relevant first, or Z before A */
 export type PeopleSort = { by: 'relevant' | 'name'; desc: boolean }
-export type MapShow = { people: boolean; orgs: boolean; categories: string[]; photos: boolean; places: boolean; satellite: boolean }
+export type MapShow = { people: boolean; orgs: boolean; categories: string[]; photos: boolean; places: boolean; /** pictures of maps, where they belong */ sheets: boolean; satellite: boolean }
 /** Something found with the search and opened, a filter that was set, or a text. */
 export type Recent = { open: string } | { token: Token }
 
@@ -249,7 +249,7 @@ const defaults: Persisted = {
   eventsHidden: [],
   holidays: DEFAULT_HOLIDAYS,
   calendar: { mode: 'month', day: '', span: 'year' },
-  mapShow: { people: true, orgs: true, categories: [], photos: true, places: true, satellite: false },
+  mapShow: { people: true, orgs: true, categories: [], photos: true, places: true, sheets: true, satellite: false },
   photoSquares: false,
   photoPage: 'albums',
   albumSort: 'name',

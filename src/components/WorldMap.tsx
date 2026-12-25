@@ -1,13 +1,14 @@
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
-import { Download, Images, List, Loader2, LocateFixed, MapPinned, Users, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Download, Images, List, Loader2, LocateFixed, Map as MapIcon, MapPinned, Users, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ContextMenuGroup, ContextMenuItem } from '@/components/ui/context-menu'
 import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { areaAround, areaId } from '@/model/area'
-import { mapPeople, mapPhotos, mapSpots } from '@/model/onMap'
+import { mapPeople, mapPhotos, mapSheets, mapSpots } from '@/model/onMap'
 import { useMediaVersion } from '@/model/mediaStore'
+import { laid, sheetsAt } from '@/model/sheetLaid'
 import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
 import { stopPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
@@ -27,7 +28,9 @@ import { MapOptions } from './MapOptions'
 import { globeLight } from './globeLight'
 import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData, setLook } from './mapStyle'
-import { mapThings, type MapItem, type Spot } from './mapThings'
+import { mapThings, ICONS, type MapItem, type Spot } from './mapThings'
+import { showPhoto } from './photo/open'
+import { showSheets } from './sheetTiles'
 
 /** The page of the place where an organisation has its address. */
 function spotPlace(doc: ReturnType<typeof useApp>['doc'], org: string, key: string): Selection | undefined {
@@ -66,6 +69,10 @@ export default function WorldMap() {
   const mediaVersion = useMediaVersion()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const photos = useMemo(() => mapPhotos(doc, filter, mapShow), [doc, version, mediaVersion, filter, mapShow])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const sheets = useMemo(() => mapSheets(doc, filter, mapShow).flatMap((m) => laid(m) ?? []), [doc, version, mediaVersion, filter, mapShow])
+  const sheetsRef = useRef(sheets)
+  sheetsRef.current = sheets
 
   // organisations by their icon, those at the same spot together; and the place that is open, when nobody is there
   const openPlace = selection.kind === 'place' ? selection.id : selection.kind === 'adr' && selection.facet === 'streetAddress' ? (placesAt(doc, selection.parts)[0]?.id ?? '') : ''
@@ -186,7 +193,13 @@ export default function WorldMap() {
       setReady(true)
     })
     map.on('click', (e) => {
-      if (!placingRef.current) return
+      if (!placingRef.current) {
+        const { x, y } = e.point, on = (e.originalEvent.target as Element).classList.contains('maplibregl-canvas') && !thingsRef.current?.iconAt(x, y)
+        const [sheet] = on ? sheetsAt(sheetsRef.current, [e.lngLat.lng, e.lngLat.lat]) : []
+        // bigger than the screen it is the ground one walks on
+        if (sheet && (sheet.fit.box[2] - sheet.fit.box[0]) * 512 * 2 ** map.getZoom() < map.getContainer().clientWidth) showPhoto(sheet.m.id)
+        return
+      }
       setPlacing(false)
       selectRef.current({ kind: 'place', id: createPlace(doc, user, { geo: [e.lngLat.lng, e.lngLat.lat] }) })
     })
@@ -249,6 +262,9 @@ export default function WorldMap() {
       ...photos.map(({ m, at }): MapItem => ({ k: 'photo', at, m })),
     ])
   }, [places, spots, photos, ready])
+  useEffect(() => {
+    if (ready && mapRef.current) showSheets(mapRef.current, sheets, { before: ICONS })
+  }, [sheets, ready])
   const marked = `${selectedKey}|${markedIds.join()}`
   useEffect(() => thingsRef.current?.refresh(), [marked])
 
@@ -299,8 +315,17 @@ export default function WorldMap() {
     if (!el.classList.contains('maplibregl-canvas')) return null
     // organisations and places are drawn by the map
     const box = el.getBoundingClientRect(), spot = thingsRef.current?.iconAt(point.x - box.left, point.y - box.top)
-    return spot ? { ids: spot.ids, top: spot.ids.length > 1 && stackMenu(areaId(areaAround([spot.at])), 0) } : null
+    if (spot) return { ids: spot.ids, top: spot.ids.length > 1 && stackMenu(areaId(areaAround([spot.at])), 0) }
+    const at = mapRef.current?.unproject([point.x - box.left, point.y - box.top]), [sheet] = at ? sheetsAt(sheets, [at.lng, at.lat]) : []
+    return sheet ? { ids: [], top: sheetMenu(sheet.m.id) } : null
   }
+  const sheetMenu = (id: string) => (
+    <ContextMenuGroup>
+      <ContextMenuItem onClick={() => showPhoto(id)}>
+        <MapIcon /> Kartenbild öffnen
+      </ContextMenuItem>
+    </ContextMenuGroup>
+  )
   const stackMenu = (area: string, count: number) => (
     <ContextMenuGroup>
       <ContextMenuItem onClick={() => select({ kind: 'area', id: area })}>

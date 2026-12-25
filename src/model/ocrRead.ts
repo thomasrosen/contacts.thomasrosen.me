@@ -168,7 +168,7 @@ async function read(model: ort.InferenceSession, bitmap: ImageBitmap, box: Box):
   return { text: text.trim(), sure: count ? sum / count : 0 }
 }
 
-export async function readLines(bitmap: ImageBitmap): Promise<Line[]> {
+export async function readLines(bitmap: ImageBitmap, enough = SURE): Promise<Line[]> {
   const [finder, reader] = await start()
   const k = Math.min(1, LOOK / Math.max(bitmap.width, bitmap.height)), round = (n: number) => Math.max(32, Math.round((n * k) / 32) * 32)
   const W = round(bitmap.width), H = round(bitmap.height)
@@ -181,7 +181,7 @@ export async function readLines(bitmap: ImageBitmap): Promise<Line[]> {
     // back to the pixels of the picture, where the letters are sharper
     const box: Box = { x: b.x * kx, y: b.y * ky, w: b.w * kx, h: b.h * ky, angle: b.angle }
     const { text, sure } = await read(reader, bitmap, box)
-    if (sure < SURE || !/[\p{L}\p{N}]/u.test(text)) continue
+    if (sure < enough || !/[\p{L}\p{N}]/u.test(text)) continue
     const cos = Math.abs(Math.cos(box.angle)), sin = Math.abs(Math.sin(box.angle)), w = box.w * cos + box.h * sin, h = box.w * sin + box.h * cos
     const part = (v: number, of: number) => Math.round(Math.min(100, Math.max(0, (v / of) * 100)) * 10) / 10
     const left = part(box.x - w / 2, bitmap.width), top = part(box.y - h / 2, bitmap.height)
