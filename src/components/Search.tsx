@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link2, ListFilter, Search, Users, X } from 'lucide-react'
+import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link2, Image, ListFilter, Search, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -82,6 +82,7 @@ function TokenIcon({ token, size = 36 }: { token: Token; size?: number }) {
     </span>
   )
   if (token.k === 'text') return icon(<Search />)
+  if (token.k === 'seen') return icon(<Image />)
   if (token.k === 'kind' && token.id === LOOSE) return icon(<Images />)
   if (token.k === 'kind') return icon(token.id === KIND.org ? <Contact /> : <Users />)
   if (token.k === 'family') return icon(<Users />)
@@ -141,7 +142,7 @@ function Finds({ onDone }: { onDone: () => void }) {
   const found = useMemo(() => (q ? searchAll(doc, q) : null), [doc, q, version, media])
   if (!found) {
     const kinds = ([{ k: 'kind', id: KIND.person }, { k: 'kind', id: KIND.org }] as Token[]).filter((t) => fits.includes(t.id as ViewFilter))
-    const known = recent.filter((r) => ('open' in r ? !isDeleted(getThing(doc, r.open)) : r.token.k === 'text' || r.token.k === 'kind' || !isDeleted(getThing(doc, r.token.id))))
+    const known = recent.filter((r) => ('open' in r ? !isDeleted(getThing(doc, r.open)) : ['text', 'kind', 'seen'].includes(r.token.k) || !isDeleted(getThing(doc, r.token.id))))
     return (
       <>
         {known.length > 0 && (
@@ -160,6 +161,12 @@ function Finds({ onDone }: { onDone: () => void }) {
     )
   }
   const { filters, people, orgs, places, events, photos } = found
+  const photosWith = (token: Token) => {
+    useUi.getState().set({ photoPage: 'all', photoScroll: 0, openPhoto: '' })
+    setMainView('photos')
+    if (compact) setListOpen(false)
+    narrow(token)
+  }
   return (
     <>
       <div className="px-1.5 pt-1.5">
@@ -169,7 +176,7 @@ function Finds({ onDone }: { onDone: () => void }) {
         <Section title="Filter">
           {filters.map((f) =>
             'token' in f ? (
-              <Row key={f.token.k + f.token.id} icon={<TokenIcon token={f.token} />} title={f.token.k === 'thing' ? `Nur ${tokenLabel(doc, f.token)}` : tokenLabel(doc, f.token)} onClick={() => narrow(f.token)} />
+              <Row key={f.token.k + f.token.id} icon={<TokenIcon token={f.token} />} title={f.token.k === 'thing' ? `Nur ${tokenLabel(doc, f.token)}` : tokenLabel(doc, f.token)} sub={f.token.k === 'seen' ? 'Auf Fotos' : undefined} onClick={() => (f.token.k === 'seen' ? photosWith(f.token) : narrow(f.token))} />
             ) : (
               <Row
                 key={f.category.id}
@@ -220,12 +227,7 @@ function Finds({ onDone }: { onDone: () => void }) {
               className="flex aspect-square w-full items-center justify-center rounded-lg bg-foreground/[0.07] text-foreground transition hover:bg-foreground/[0.12]"
               title="Alle in der Fotobibliothek"
               aria-label="Alle in der Fotobibliothek"
-              onClick={() => {
-                useUi.getState().set({ photoPage: 'all', photoScroll: 0, openPhoto: '' })
-                setMainView('photos')
-                if (compact) setListOpen(false)
-                narrow({ k: 'text', id: q })
-              }}
+              onClick={() => photosWith({ k: 'text', id: q })}
             >
               <Ellipsis className="size-5" />
             </button>
@@ -267,7 +269,7 @@ function Chips({ className }: { className?: string }) {
       const c = categoryOf(doc, id)
       return chip(id, <Dot color={c.color} className="ml-1 size-2.5" />, c.label, () => setFilter({ ...filter, categories: filter.categories.filter((x) => x !== id) }))
     }),
-    ...filter.tokens.map((t) => chip(t.k + t.id, t.k === 'text' || t.k === 'kind' ? null : <TokenIcon token={t} size={22} />, tokenLabel(doc, t), () => setFilter(dropToken(filter, t)))),
+    ...filter.tokens.map((t) => chip(t.k + t.id, t.k === 'text' || t.k === 'kind' || t.k === 'seen' ? null : <TokenIcon token={t} size={22} />, tokenLabel(doc, t), () => setFilter(dropToken(filter, t)))),
   ]
   if (!all.length) return null
   return <span className={cn('flex min-w-0 items-center gap-1 overflow-x-auto rounded-full [scrollbar-width:none]', className)}>{all}</span>

@@ -21,6 +21,8 @@ export type MediaDate = { id: string; label?: string; value: string; approx?: st
 /** A face found in the picture. `off`: it is none, or nobody one wants to name; never shown again. */
 export type Face = Circle & { off?: boolean }
 export type Look = { x: number; y: number; r: number; q: number }
+/** What a device found in a picture (photoLook.ts). `print`: 384 bits, alike for photos that look alike. `off`: said to be wrong. */
+export type Seen = { words: string[]; inside: boolean; print: string; off?: string[] }
 export type Camera = { make?: string; model?: string; lens?: string; focal?: number; focal35?: number; aperture?: number; exposure?: string; iso?: number; flash?: boolean }
 
 export type MediaProps = {
@@ -40,6 +42,11 @@ export type MediaProps = {
   looks?: Look[]
   /** which version said so (`LOOKS_VERSION`) */
   looksBy?: number
+  seen?: Seen
+  /** which version found it (`LOOK_VERSION`) */
+  seenBy?: number
+  /** photos that were taken somewhere else, though it looks the same */
+  notAt?: string[]
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
   /** a picture that belongs to the documents (a photographed certificate), not to the photos */
@@ -180,7 +187,7 @@ export function roundShape<T extends Shape>(s: T): T {
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => ['faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => ['faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seen'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

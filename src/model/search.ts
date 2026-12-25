@@ -6,6 +6,7 @@ import type { Media } from './media'
 import { searchMedia } from './mediaFilter'
 import { library } from './mediaStore'
 import { collator, displayName, liveCategories, liveThings, type CategoryInfo } from './ops'
+import { wordsFor } from './photoLook'
 import { livePlaces, orgCategories, orgsByCategory, partsText, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
 import { fold } from './text'
@@ -48,12 +49,13 @@ export function searchAll(doc: Y.Doc, query: string, max = 5): Found {
     const used = orgsByCategory(doc)
     for (const c of orgCategories(doc)) if (used.has(c.id) && has([c.label])) filters.push({ token: { k: 'orgCategory', id: c.id } })
     for (const c of liveCategories(doc)) if (has([c.label, c.labelPast])) filters.push({ category: c })
+    for (const id of wordsFor(query, library().live).slice(0, 3)) filters.push({ token: { k: 'seen', id } })
     // about whoever is meant most likely
     for (const id of people.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'family', id } }, { token: { k: 'links', id } })
     if (!people.length) for (const id of orgs.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'links', id } })
   }
   return {
-    filters: filters.slice(0, 6),
+    filters: filters.slice(0, 7),
     people: people.slice(0, max),
     orgs: orgs.slice(0, max),
     places: livePlaces(doc)
