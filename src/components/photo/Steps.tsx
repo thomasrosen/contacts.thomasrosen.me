@@ -1,0 +1,132 @@
+import { Check, CloudUpload, Loader2, Scan, ScanFace, type LucideIcon } from 'lucide-react'
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useApp } from '@/context'
+import { cn } from '@/lib/utils'
+import { usePrintsVersion } from '@/model/faceMatch'
+import { stepsLeft, useFaceScan, type StepKey } from '@/model/faceScan'
+import { isPicture, type Media } from '@/model/media'
+import { library, useMediaVersion, useUpload, useUploads } from '@/model/mediaStore'
+import { floatSurface, roundButton } from '../MainViewSwitch'
+
+/*
+ * What happens to new photos by itself: they are uploaded, then the app looks for people on them
+ * and compares their faces. A small button shows that something is left to do, a tap what it is;
+ * it goes away when everything is done.
+ */
+
+const STEPS: Record<StepKey, { label: string; icon: LucideIcon }> = {
+  faces: { label: 'Personen finden', icon: Scan },
+  compare: { label: 'Gesichter vergleichen', icon: ScanFace },
+}
+
+/** A ring that fills up, in the color of the text around it. */
+export function Circle({ part, className }: { part: number; className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" className={cn('-rotate-90', className)} fill="none" stroke="currentColor" strokeWidth="3">
+      <circle cx="10" cy="10" r="8" opacity="0.3" />
+      <circle cx="10" cy="10" r="8" strokeLinecap="round" strokeDasharray={`${Math.max(0.04, part) * 50.3} 50.3`} className="transition-[stroke-dasharray]" />
+    </svg>
+  )
+}
+
+const listenOnline = (f: () => void) => {
+  addEventListener('online', f)
+  addEventListener('offline', f)
+  return () => {
+    removeEventListener('online', f)
+    removeEventListener('offline', f)
+  }
+}
+const useOnline = () => useSyncExternalStore(listenOnline, () => navigator.onLine)
+
+const Row = ({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) => (
+  <li className="flex h-9 items-center gap-3 px-1.5">
+    <Icon className="size-4.5 shrink-0 text-muted-foreground" />
+    <span className="min-w-0 flex-1 truncate">{label}</span>
+    <span className="flex shrink-0 items-center gap-2 text-muted-foreground tabular-nums">{children}</span>
+  </li>
+)
+const Done = () => <Check className="size-4.5 text-[#34C759]" strokeWidth={2.5} aria-label="Fertig" />
+const count = (n: number) => n.toLocaleString('de')
+
+/** Next to "Hinzufügen": how far all uploads are, and in how many photos people are still looked for. */
+export function StepsButton({ className }: { className?: string }) {
+  const { mainView } = useApp()
+  const { left, total, part } = useUploads(), online = useOnline()
+  const media = useMediaVersion(), prints = usePrintsVersion()
+  const busy = useFaceScan((s) => !!s.now)
+  const photos = mainView === 'photos'
+  const open = useMemo(() => {
+    const n: Record<StepKey, number> = { faces: 0, compare: 0 }
+    if (photos || left) for (const m of library().live) for (const s of stepsLeft(m)) if (s.here) n[s.key]++
+    return n
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [media, prints, photos, !!left])
+  const steps = (Object.keys(STEPS) as StepKey[]).filter((k) => open[k])
+  if (!left && !(photos && steps.length)) return null
+  const title = left ? `${count(left)} ${left === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen` : 'Fotos werden durchsucht'
+  return (
+    <Popover>
+      <PopoverTrigger className={cn(roundButton, floatSurface, 'size-(--ctl) hover:bg-sidebar-accent', className)} title={title} aria-label={title}>
+        {left ? <Circle part={part} className="size-5.5 text-blue-600" /> : <ScanFace className={cn('size-5.5', busy && 'animate-pulse')} />}
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-76">
+        <ul>
+          <Row icon={CloudUpload} label="Hochladen">
+            {left ? (
+              <>
+                {!online && 'Offline ·'} {count(total - left)} / {count(total)}
+              </>
+            ) : (
+              <Done />
+            )}
+          </Row>
+          {steps.map((k) => (
+            <Row key={k} icon={STEPS[k].icon} label={STEPS[k].label}>
+              noch {count(open[k])}
+            </Row>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** The same for the open photo, among its other buttons. */
+export function PhotoStepsButton({ m }: { m: Media }) {
+  const sent = useUpload(m.id), online = useOnline()
+  usePrintsVersion()
+  const now = useFaceScan((s) => s.now === m.id)
+  // on its way from another device
+  const away = sent === undefined && !m.ready
+  const steps = stepsLeft(m)
+  if (sent === undefined && !away && !steps.length) return null
+  const up = sent !== undefined || away
+  const title = up ? 'Wird hochgeladen' : 'Wird durchsucht'
+  return (
+    <Popover>
+      <PopoverTrigger title={title} aria-label={title}>
+        {up ? <Circle part={sent ?? 0} className="text-blue-600" /> : <ScanFace className={cn(now && 'animate-pulse')} />}
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-76">
+        <ul>
+          <Row icon={CloudUpload} label="Hochladen">
+            {away ? 'Anderes Gerät' : sent === undefined ? <Done /> : !online ? 'Offline' : sent ? `${Math.round(sent * 100)} %` : 'Kommt noch'}
+          </Row>
+          {isPicture(m) &&
+            (Object.keys(STEPS) as StepKey[]).map((k) => {
+              const step = steps.find((s) => s.key === k)
+              // compared only once people are found; not every device does it
+              if (!step && k === 'compare') return null
+              return (
+                <Row key={k} icon={STEPS[k].icon} label={STEPS[k].label}>
+                  {!step ? <Done /> : now ? <Loader2 className="size-4.5 animate-spin" aria-label="Läuft" /> : step.here ? 'Kommt noch' : 'Am Computer'}
+                </Row>
+              )
+            })}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  )
+}

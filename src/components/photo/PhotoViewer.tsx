@@ -23,6 +23,7 @@ import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, 
 import { FileIcon, fileType } from './MediaView'
 import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
 import { usePhotos } from './Photos'
+import { PhotoStepsButton } from './Steps'
 import { TAG_KINDS, thingTitle } from './things'
 
 /*
@@ -601,6 +602,7 @@ function Viewer({ id }: { id: string }) {
           </span>
         )}
         <div className={cn('flex h-(--ctl) items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
+          <PhotoStepsButton m={m} />
           <a href={downloadUrl(id)} download={m.name} title="Laden" aria-label="Laden">
             <Download />
           </a>

@@ -37,6 +37,8 @@ let queued = false
 /** Many entries can arrive at once: listeners hear of it once per frame. */
 const notify = () => {
   version++
+  // files may have come or gone
+  notifySending()
   if (queued) return
   queued = true
   setTimeout(() => {
@@ -50,7 +52,7 @@ const subscribe = (f: () => void) => {
 }
 /** Calls `f` whenever anything in the library changed. */
 export const onMediaChange = subscribe
-/** Re-renders when anything in the library changes. */
+/** Re-renders when anything in the library changes (not with every bit that is sent: `useUpload`). */
 export const useMediaVersion = () => useSyncExternalStore(subscribe, () => version)
 
 let accessKey = ''
@@ -112,7 +114,7 @@ export function loadMedia(key: string) {
 // ---------------------------------------------------------------- reading
 
 export const mediaOf = (id: string) => entries.get(id)
-export const uploadOf = (id: string) => (waiting.has(id) ? (progress.get(id) ?? 0) : undefined)
+const uploadOf = (id: string) => (waiting.has(id) ? (progress.get(id) ?? 0) : undefined)
 /** Photos, files or changes to them that the server does not have yet. */
 export const hasPendingFiles = () => ops.length > 0 || waiting.size > 0 || hasPendingPhotos()
 export const pendingFiles = () => waiting.size
@@ -143,6 +145,56 @@ export function mediaWith(doc: Y.Doc, thing: string): Media[] {
     index = { version, map }
   }
   return index.map.get(thing) ?? []
+}
+
+// ---------------------------------------------------------------- how far the uploads are
+
+/*
+ * Not part of the library's version: it changes many times a second while files are sent, and
+ * everything that shows photos would be worked out and drawn anew each time.
+ */
+const sendingListeners = new Set<() => void>()
+let sendingTimer: ReturnType<typeof setTimeout> | undefined
+const notifySending = () => {
+  sendingTimer ??= setTimeout(() => {
+    sendingTimer = undefined
+    uploads = readUploads()
+    sendingListeners.forEach((f) => f())
+  }, 200)
+}
+const subscribeSending = (f: () => void) => {
+  sendingListeners.add(f)
+  const off = subscribe(f)
+  return () => {
+    sendingListeners.delete(f)
+    off()
+  }
+}
+/** How far the upload of one file is, 0 to 1; undefined: it is not waiting for one. */
+export const useUpload = (id: string) => useSyncExternalStore(subscribeSending, () => uploadOf(id))
+
+/** `left` of `total` files are still to be sent, `part` of the work is done (0 to 1). */
+export type Uploads = { left: number; total: number; part: number }
+/** files sent since nothing was waiting */
+let arrived = 0
+/** chosen, but not looked at yet */
+let reading = 0
+function readUploads(): Uploads {
+  const left = waiting.size + reading
+  if (!left) arrived = 0
+  let done = arrived
+  for (const id of waiting.keys()) done += progress.get(id) ?? 0
+  const total = arrived + left
+  return { left, total, part: total ? done / total : 1 }
+}
+let uploads = readUploads()
+/** All uploads of this device together. */
+export const useUploads = () => useSyncExternalStore(subscribeSending, () => uploads)
+
+/** So many files were chosen (or, below zero, were looked at) that `addFile` gets one after the other. */
+export function expectFiles(n: number) {
+  reading += n
+  notifySending()
 }
 
 // ---------------------------------------------------------------- changing
@@ -391,7 +443,7 @@ async function mend() {
 async function upload(id: string, file: File) {
   const at = (sent: number) => {
     progress.set(id, Math.min(0.99, sent / Math.max(1, file.size)))
-    notify()
+    notifySending()
   }
   let entry: Media
   if (file.size <= PART_BYTES * 2) entry = (JSON.parse(await putBody(`/media/${id}/file`, file, file.type, at)) as { entry: Media }).entry
@@ -412,6 +464,7 @@ async function upload(id: string, file: File) {
   if (entry.preview === 'client') entry = (await makePreviews(id, file, file.name)) ?? entry
   waiting.delete(id)
   progress.delete(id)
+  arrived++
   await write(['files'], (tx) => tx.objectStore('files').delete(id))
   put([entry])
 }

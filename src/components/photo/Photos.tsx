@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { LOOSE, type Token } from '@/model/filter'
 import { isPicture, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
 import { filteredMedia, isLoose, monthTitle } from '@/model/mediaFilter'
-import { library, uploadOf, useMediaVersion } from '@/model/mediaStore'
+import { library, useMediaVersion, useUpload } from '@/model/mediaStore'
 import { collator, displayName, getThing, isDeleted, kindOf, resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { spotOn } from '@/model/faceOf'
@@ -27,9 +27,10 @@ import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
 import { FilterGroup, FilterOptions } from '../Search'
 import { useOpenAlbum, usePhotoPage } from './albums'
-import { fits, photoRows } from './layout'
+import { fits, photoRows, type PhotoRow } from './layout'
 import { FileIcon, fileType, MediaCrop } from './MediaView'
 import { setReveal, showPhoto } from './open'
+import { Circle, StepsButton } from './Steps'
 import { createNamed } from './things'
 
 /** The photos the view shows now, also what the open one is paged through with. */
@@ -114,22 +115,25 @@ function Grid({ things }: { things: string[] }) {
   const first = rows[at]?.tiles[0].m
 
   // what was on top stays on top when the rows change (other width, squares, new photos), and when the view comes back
-  const top = useRef<{ id: string; off: number } | null>(null)
-  const ready = useRef(false)
+  const before = useRef<PhotoRow[]>([]), top = useRef(0)
   useLayoutEffect(() => {
-    const el = box.current!
+    const el = box.current!, was = before.current
     if (!rows.length) return
-    if (!ready.current) {
-      ready.current = true
+    before.current = rows
+    if (!was.length) {
       el.scrollTop = useUi.getState().photoScroll
       return
     }
-    const was = top.current, row = was && rows.find((r) => r.tiles.some((t) => t.m.id === was.id))
-    if (row && el.scrollTop > 4) el.scrollTop = row.top + Math.min(was.off, row.h)
+    // fewer rows: the browser has already moved up to the new end
+    const y = top.current > el.scrollHeight - el.clientHeight ? top.current : el.scrollTop
+    const old = was.find((r) => r.top + r.h > y), id = old?.tiles[0].m.id
+    const row = old && y > 4 ? rows.find((r) => r.tiles.some((t) => t.m.id === id)) : undefined
+    // only when it really stands somewhere else: setting the position stops a scroll that is going on
+    if (row && old && (row.top !== old.top || row.h !== old.h)) el.scrollTop = row.top + Math.min(y - old.top, row.h)
   }, [rows])
   useEffect(() => {
-    if (rows[at]) top.current = { id: rows[at].tiles[0].m.id, off: size.top - rows[at].top }
-  }, [rows, at, size.top])
+    top.current = size.top
+  }, [size.top])
 
   const state = useRef(rows)
   useEffect(() => {
@@ -176,6 +180,7 @@ function Grid({ things }: { things: string[] }) {
       <div className={bar}>
         {compact && <AlbumsButton />}
         {first && <span className={cn('flex h-(--ctl) items-center rounded-full px-4 text-sm font-medium', floatSurface)}>{monthTitle(first)}</span>}
+        {compact && <StepsButton className="ml-auto" />}
       </div>
       <FilterOptions>
         <FilterGroup title="Fotos">
@@ -196,7 +201,7 @@ function LooseRow() {
 /** One photo: whole, in a tile of its own shape, or cut to a square. */
 function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.CSSProperties }) {
   const src = useMediaSrc(m, 400, isPicture(m))
-  const sent = uploadOf(m.id)
+  const sent = useUpload(m.id)
   const [broken, setBroken] = useState(false)
   return (
     <button
@@ -230,14 +235,11 @@ function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.
   )
 }
 
-/** How far an upload is. */
-export function Ring({ part, className }: { part: number; className?: string }) {
+/** How far an upload is, on a photo. */
+function Ring({ part, className }: { part: number; className?: string }) {
   return (
-    <span className={cn('flex size-6 items-center justify-center rounded-full bg-black/55', className)} title={`${Math.round(part * 100)} % hochgeladen`}>
-      <svg viewBox="0 0 20 20" className="size-4 -rotate-90">
-        <circle cx="10" cy="10" r="8" fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="3" />
-        <circle cx="10" cy="10" r="8" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${Math.max(0.04, part) * 50.3} 50.3`} className="transition-[stroke-dasharray]" />
-      </svg>
+    <span className={cn('flex size-6 items-center justify-center rounded-full bg-black/55 text-white', className)} title={`${Math.round(part * 100)} % hochgeladen`}>
+      <Circle part={part} className="size-4" />
     </span>
   )
 }
@@ -253,7 +255,7 @@ const ALBUM_SORTS = [
 
 /** All, those nobody is on, spots without a name, and one album for each person and organisation. */
 function Albums() {
-  const { doc, user, filter } = useApp()
+  const { doc, user, filter, compact } = useApp()
   const open = useOpenAlbum()
   const sort = useUi((u) => u.albumSort), counted = useUsageLoaded()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
@@ -307,6 +309,7 @@ function Albums() {
       </div>
       <div className={bar}>
         <span className="pointer-events-none! flex-1" />
+        {compact && <StepsButton />}
         <DropdownMenu>
           <DropdownMenuTrigger className={cn('flex h-(--ctl) items-center gap-2 rounded-full pr-4 pl-3.5 text-sm font-medium hover:bg-sidebar-accent', floatSurface)} title="Sortieren">
             <ArrowUpDown className="size-4.5" /> {ALBUM_SORTS.find((x) => x.key === sort)!.label}
@@ -402,6 +405,7 @@ function UnnamedSpots() {
         <span className={cn('flex h-(--ctl) items-center gap-2 rounded-full px-4 text-sm font-medium', floatSurface)}>
           Unbenannt <span className="text-muted-foreground tabular-nums">{spots.length.toLocaleString('de')}</span>
         </span>
+        {compact && <StepsButton className="ml-auto" />}
       </div>
     </>
   )

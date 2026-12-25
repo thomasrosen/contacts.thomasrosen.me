@@ -32,8 +32,8 @@ const AGAIN = 10 * 60_000
 /** pictures of a person to compare with, before others get their turn */
 const FEW = 3
 
-/** How far the look at all photos is; null: not running. */
-export const useFaceScan = create<{ run: { done: number; total: number } | null }>(() => ({ run: null }))
+/** How far the look at all photos is; null: not running. `now`: the photo that is looked at this moment. */
+export const useFaceScan = create<{ run: { done: number; total: number } | null; now: string }>(() => ({ run: null, now: '' }))
 
 const since = () => Number(localStorage.getItem(SINCE_KEY)) || 0
 const failed = new Map<string, number>()
@@ -105,6 +105,21 @@ function toRate(all: Media[]): { m: Media; idle: boolean } | undefined {
   return later
 }
 
+/** Just added by whoever uses this device. */
+const isOwn = (m: Media) => m.createdBy === me && Date.now() - m.createdAt < DAY
+
+export type StepKey = 'faces' | 'compare'
+/** What still happens to a photo by itself once it is uploaded. `here`: this device does it, else a computer does. */
+export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
+  if (!isPicture(m) || m.deletedAt || (m.ready && !usable(m) && m.preview !== 'wait')) return []
+  const faces = facesOpen(m), here = strong() || isOwn(m)
+  const steps: { key: StepKey; here: boolean }[] = []
+  if (faces) steps.push({ key: 'faces', here })
+  // every device compares for itself, a phone only a few: nobody waits for those there
+  if (canMatch() && here && (faces || (strong() && unseen(m).length > 0))) steps.push({ key: 'compare', here })
+  return steps
+}
+
 type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { rate: Media } | { cut: string })
 function next(): Job | null {
   const all = library().live.filter(usable)
@@ -122,7 +137,7 @@ function next(): Job | null {
   }
   if (useFaceScan.getState().run) useFaceScan.setState({ run: null })
   const open = all.filter((m) => facesOpen(m) && !resting(m))
-  const own = open.find((m) => m.createdBy === me && Date.now() - m.createdAt < DAY)
+  const own = open.find(isOwn)
   if (own) return { m: own, pause: 300 }
   if (rate) return { rate: rate.m, pause: 300, idle: true }
   if (cut) return { cut: cut.who, pause: 300, idle: true }
@@ -146,6 +161,7 @@ async function work() {
     if (wait > 0) return soon(wait)
   }
   working = true
+  useFaceScan.setState({ now: 'm' in job ? job.m.id : '' })
   try {
     const look = async () => {
       if ('cut' in job) {
@@ -165,6 +181,7 @@ async function work() {
     else await look()
   } finally {
     working = false
+    useFaceScan.setState({ now: '' })
     soon(job.pause)
   }
 }
