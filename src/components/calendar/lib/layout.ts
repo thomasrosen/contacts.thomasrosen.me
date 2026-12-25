@@ -112,7 +112,7 @@ export function layoutBars(list: Occurrence[], first: number, last: number): Bar
   const span = (o: Occurrence) => (isBar(o) ? lastDayOf(o) - dayOf(o.start) : 0)
   return [...list]
     .filter((o) => dayOf(o.start) <= last && (isBar(o) ? lastDayOf(o) : dayOf(o.start)) >= first)
-    .sort((a, b) => Number(isBar(b)) - Number(isBar(a)) || Number(span(b) > 0) - Number(span(a) > 0) || dayOf(a.start) - dayOf(b.start) || span(b) - span(a) || a.start - b.start)
+    .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || Number(isBar(b)) - Number(isBar(a)) || Number(span(b) > 0) - Number(span(a) > 0) || dayOf(a.start) - dayOf(b.start) || span(b) - span(a) || a.start - b.start)
     .map((o) => {
       const from = dayOf(o.start), to = isBar(o) ? lastDayOf(o) : from
       const a = Math.max(first, from), b = Math.min(last, to)

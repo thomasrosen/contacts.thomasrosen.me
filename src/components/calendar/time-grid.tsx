@@ -62,7 +62,7 @@ export function TimeGrid({ className, ...props }: TimeGridProps & { className?: 
 export type TimeGridProps = { days: number; day: number; onDay?: (day: number) => void; headings?: boolean; /** Where zooming starts; `onHourHeight` tells what it became. */ hourHeight?: number; onHourHeight?: (px: number) => void; bottom?: number; ref?: Ref<TimeGridHandle> }
 
 function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = HOUR_HEIGHT, onHourHeight, bottom = 0, ref }: TimeGridProps & { width: number }) {
-  const { index, now, selected, open, move, create, openDay } = useCalendar()
+  const { index, now, selected, open, move, movable, create, openDay } = useCalendar()
   const { t } = useI18n()
   const scroller = useRef<HTMLDivElement>(null), header = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null)
   useStill(scroller)
@@ -280,7 +280,7 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
   const slot = useRef<HTMLDivElement>(null)
   // it is there with the first frame, exactly over the event that was picked up
   useLayoutEffect(follow)
-  const grip = useMemo(() => (move ? (o: Occurrence, mode: GripMode) => drag({ o, mode }) : undefined), [move]) // eslint-disable-line react-hooks/exhaustive-deps
+  const grip = useMemo(() => (move ? (o: Occurrence, mode: GripMode) => (movable?.(o) ?? true ? drag({ o, mode }) : {}) : undefined), [move, movable]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------- drawing a new event
   const [draft, setDraft] = useState<{ start: number; end: number } | null>(null)
@@ -320,7 +320,7 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
                 disabled={rows <= FOLDED}
                 aria-expanded={rows > FOLDED ? unfolded : undefined}
                 onClick={() => setUnfolded(!unfolded)}
-                className="flex h-[21px] items-center justify-end gap-0.5 self-end pr-2 text-[11px] text-muted-foreground transition-colors enabled:hover:text-foreground"
+                className="flex h-[21px] items-center justify-end gap-0.5 self-end pr-1.5 text-[10px] tracking-tight whitespace-nowrap text-muted-foreground transition-colors enabled:hover:text-foreground"
                 style={{ marginBottom: laneHeight - LANE + 5 }}
               >
                 {rows > FOLDED ? <ChevronDown aria-label={t.allDay} className={cn('size-3.5 transition-transform duration-300 ease-(--cal-ease)', unfolded && 'rotate-180')} /> : t.allDay}
@@ -348,7 +348,7 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
             {items.map((v) => {
               const d = base + v.index
               return (
-                <div key={v.key} className={cn('absolute top-0 border-l border-foreground/8', (!week || weekdayOf(d) === 0) && 'snap-start', (week || days === 1) && 'snap-always')} style={{ left: v.start, width }} {...(create ? draw(null) : {})} onClick={(e) => (e.nativeEvent as PointerEvent).pointerType !== 'touch' && (e.target as HTMLElement).dataset.slot === 'day-column' && create?.(timeAt(e), timeAt(e) + HOUR)}>
+                <div key={v.key} className={cn('absolute top-0 border-l border-foreground/8', (!week || weekdayOf(d) === 0) && 'snap-start', (week || days === 1) && 'snap-always')} style={{ left: v.start, width }} {...(create ? draw(null) : {})} onDoubleClick={(e) => (e.target as HTMLElement).dataset.slot === 'day-column' && create?.(timeAt(e), timeAt(e) + HOUR)}>
                   <Column day={d} hourHeight={hourHeight} carried={carry?.o.key} landed={landed} grip={grip} />
                 </div>
               )

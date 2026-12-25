@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
@@ -27,12 +27,16 @@ export function DateNav({ onStep, onToday, here, className }: { onStep: (by: -1 
   )
 }
 
-/** The month that is shown; it rolls on with the days. A tap opens a small month to jump from. */
-export function DateTitle({ day, range = 1, onDay, className }: { day: number; range?: number; onDay: (day: number) => void; className?: string }) {
+/** The month that is shown; it rolls on with the days. A tap opens a small month to jump from, or what `picker` makes of it. */
+export function DateTitle({ day, range = 1, onDay, picker, className }: { day: number; range?: number; onDay: (day: number) => void; picker?: (pick: (day: number) => void) => ReactNode; className?: string }) {
   const { month, day: format } = useI18n()
   const [open, setOpen] = useState(false)
   const name = month(day), year = format(day, { year: 'numeric' })
   const [shown, setShown] = useState({ day, name, way: 1 })
+  const pick = (d: number) => {
+    setOpen(false)
+    onDay(d)
+  }
   if (shown.name !== name) setShown({ day, name, way: day > shown.day ? 1 : -1 })
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -57,14 +61,7 @@ export function DateTitle({ day, range = 1, onDay, className }: { day: number; r
         <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-(--cal-ease)', open && 'rotate-180')} />
       </PopoverTrigger>
       <PopoverContent className="w-80 rounded-2xl p-2">
-        <MiniMonth
-          day={day}
-          range={range}
-          onDay={(d) => {
-            setOpen(false)
-            onDay(d)
-          }}
-        />
+        {picker ? picker(pick) : <MiniMonth day={day} range={range} onDay={pick} />}
       </PopoverContent>
     </Popover>
   )

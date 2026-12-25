@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import type { MainView, Selection, View } from '@/context'
 import { EMPTY_FILTER, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
+import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
 import type { ListKind } from '@/model/specialDays'
 import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
 
@@ -37,11 +38,17 @@ export type Step = {
   panel: Selection[]
   photoPage: PhotoPage
   photoScroll: number
+  calendar: CalendarPlace
   filter: Filter
   /** getting here set the filter (an album is one): only then going back or on changes it, else it stays as it is */
   narrowed: boolean
 }
 export type PhotoPage = 'all' | 'albums' | 'unnamed'
+export type CalendarMode = 'month' | 'week' | 'day' | 'list' | 'past'
+/** How long a time one looks back at. */
+export type CalendarSpan = 'year' | 'month' | 'week' | 'day'
+/** What the calendar shows. `day`: a date in it ("2026-12-24"), '' for today, whichever day that is; `span`: of the look back. */
+export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpan }
 
 /** Views where something is drawn: what is opened there stands next to it. */
 const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
@@ -86,6 +93,8 @@ type Persisted = {
   orgCamera: OrgCam | null
   /** list of events: what is switched off */
   eventsHidden: ListKind[]
+  holidays: HolidayChoice
+  calendar: CalendarPlace
   /** map: what is shown; organisations only of these categories (empty: all) */
   mapShow: MapShow
   /** photos: cut to squares instead of whole */
@@ -127,7 +136,7 @@ export type UiState = Persisted & Session & {
   pageDir: 1 | -1
   set: (p: Partial<Persisted & Session> & { dir?: 1 | -1 }) => void
   /** a step in the big area: another view (what is open comes along where it fits) or a page in it */
-  go: (to: { view?: MainView; page?: Selection | null; panel?: Selection[]; photoPage?: PhotoPage; filter?: Filter }) => void
+  go: (to: { view?: MainView; page?: Selection | null; panel?: Selection[]; photoPage?: PhotoPage; calendar?: CalendarPlace; filter?: Filter }) => void
   /** back to `past[index]` (default: one step) */
   goBack: (index?: number) => void
   /** on to `future[index]` (default: one step) */
@@ -224,6 +233,8 @@ const defaults: Persisted = {
   orgOptions: DEFAULT_ORG_CHART_OPTIONS,
   orgCamera: null,
   eventsHidden: [],
+  holidays: DEFAULT_HOLIDAYS,
+  calendar: { mode: 'month', day: '', span: 'year' },
   mapShow: { people: true, orgs: true, categories: [], photos: true, places: true, satellite: false },
   photoSquares: false,
   photoPage: 'albums',
@@ -236,7 +247,7 @@ const defaults: Persisted = {
   recent: [],
 }
 
-const stepOf = (u: Persisted): Step => ({ view: u.mainView, page: u.page, panel: u.history.filter((s) => s.kind !== 'photo'), photoPage: u.photoPage, photoScroll: u.photoScroll, filter: u.filter, narrowed: u.narrowed })
+const stepOf = (u: Persisted): Step => ({ view: u.mainView, page: u.page, panel: u.history.filter((s) => s.kind !== 'photo'), photoPage: u.photoPage, photoScroll: u.photoScroll, calendar: u.calendar, filter: u.filter, narrowed: u.narrowed })
 /** Being at a step again. A photo that lay over the view is closed. */
 const at = (s: Step, pageDir: 1 | -1, withFilter: boolean) => ({
   mainView: s.view,
@@ -245,6 +256,8 @@ const at = (s: Step, pageDir: 1 | -1, withFilter: boolean) => ({
   ahead: [],
   photoPage: s.photoPage,
   photoScroll: s.photoScroll,
+  // steps kept from before there was a calendar have none
+  ...(s.calendar ? { calendar: s.calendar } : {}),
   ...(withFilter ? { filter: s.filter } : {}),
   narrowed: s.narrowed,
   openPhoto: '',
@@ -253,6 +266,7 @@ const at = (s: Step, pageDir: 1 | -1, withFilter: boolean) => ({
   sheetSnap: 'half' as const,
   pageDir,
 })
+const sameCalendar = (a: CalendarPlace, b: CalendarPlace) => a.mode === b.mode && a.day === b.day && a.span === b.span
 const samePage = (a: Selection | null, b: Selection | null) => (a && selectionKey(a)) === (b && selectionKey(b))
 
 export const useUi = create<UiState>()(
@@ -269,13 +283,13 @@ export const useUi = create<UiState>()(
       go: (to) => {
         const u = get(), view = to.view ?? u.mainView
         const panel = u.history.filter((s) => s.kind !== 'photo'), top = panel[panel.length - 1]
-        const next: Step = { view, page: to.page ?? null, panel: to.panel ?? [], photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, filter: to.filter ?? u.filter, narrowed: !!to.filter }
+        const next: Step = { view, page: to.page ?? null, panel: to.panel ?? [], photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, narrowed: !!to.filter }
         if (to.page === undefined && !to.panel) {
           const one = [top, u.page].find((s) => s && s.kind !== 'places' && isPage(s))
           if (isDrawing(view)) next.panel = panel.length ? panel : one ? [one] : []
           else if (view === 'contacts' && one?.kind === 'things') next.page = one
         }
-        const same = view === u.mainView && samePage(next.page, u.page) && next.photoPage === u.photoPage && !to.filter
+        const same = view === u.mainView && samePage(next.page, u.page) && next.photoPage === u.photoPage && sameCalendar(next.calendar, u.calendar) && !to.filter
         // staying where one is does not forget what that was narrowed down by
         if (same) next.narrowed = u.narrowed
         set({
@@ -351,7 +365,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, mapShow, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, openPhoto, photoInfo, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, openPhoto, photoInfo, recent }) => ({
         mainView,
         page,
         past,
@@ -377,6 +391,8 @@ export const useUi = create<UiState>()(
         orgOptions,
         orgCamera,
         eventsHidden,
+        holidays,
+        calendar,
         mapShow,
         photoSquares,
         photoPage,

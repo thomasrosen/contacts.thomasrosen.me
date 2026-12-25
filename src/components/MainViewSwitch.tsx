@@ -19,7 +19,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; g
   { key: 'contacts', title: 'Adressbuch', icon: BookUser },
   { key: 'map', title: 'Karte', icon: Globe2 },
   { key: 'photos', title: 'Fotos', icon: Images },
-  { key: 'events', title: 'Termine', icon: CalendarDays },
+  { key: 'events', title: 'Kalender', icon: CalendarDays },
   { key: 'graph', title: 'Graph', icon: Network, group: 'Verbindungen' },
   { key: 'tree', title: 'Stammbäume', icon: TreeDeciduous, group: 'Verbindungen' },
   { key: 'orgs', title: 'Organigramme', icon: Building2, group: 'Verbindungen' },
