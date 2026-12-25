@@ -393,7 +393,6 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 }
 .map-photo-lift > .map-count {
   transform: rotate(calc(-1 * var(--turn)));
-  background: #0a84ff;
   transition: transform 0.3s cubic-bezier(0.4, 1, 0.4, 1);
 }
 .map-photo-lift:hover,
