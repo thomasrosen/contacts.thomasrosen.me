@@ -18,7 +18,7 @@ import { takeSecond } from './open'
 import { thingTitle } from './things'
 
 /** One video in the row: its picture with who is on it, until it plays. Nothing of it is loaded before, and then only what is watched. */
-export function VideoSlide({ m, now, w, h, left, show, bare, low, compact }: { m: Media; now: boolean; w: number; h: number; left: number; show: boolean; /** nothing over it */ bare: boolean; /** no row of small pictures over its end */ low: boolean; compact: boolean }) {
+export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compact }: { m: Media; now: boolean; w: number; h: number; left: number; show: boolean; /** nothing over it */ bare: boolean; /** how far above the end the controls are */ foot: string; compact: boolean }) {
   const big = useMediaSrc(m, 1600), small = useMediaSrc(m, 400, !big), src = big || small
   const video = useRef<HTMLVideoElement>(null)
   const [sources, setSources] = useState<string[]>([])
@@ -124,7 +124,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, low, compact }: { m
   const fw = Math.min(w, (h - foot) * ratio)
   const round = 'flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-sidebar-accent [&_svg]:size-4.5'
   return (
-    <div className="absolute inset-y-0 flex items-center justify-center" style={{ left, width: w, paddingBottom: foot }}>
+    <div className="absolute inset-y-0 flex items-center justify-center max-lg:overflow-x-clip" style={{ left, width: w, paddingBottom: foot }}>
       <div data-frame data-now={now || undefined} className="relative shrink-0 bg-foreground/5 will-change-transform" style={{ width: fw, height: fw / ratio }}>
         {src ? (
           <img src={src} alt={m.props.title ?? ''} draggable={false} className="pointer-events-none size-full object-contain" />
@@ -176,7 +176,8 @@ export function VideoSlide({ m, now, w, h, left, show, bare, low, compact }: { m
       {now && !failed && sources.length > 0 && (
         <div
           data-controls
-          className={cn('absolute left-1/2 z-1 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col items-center gap-2 transition-opacity duration-200', !compact ? 'bottom-0' : low ? 'bottom-3' : 'bottom-[calc(var(--safe-b)+4.25rem)]', bare && 'pointer-events-none opacity-0')}
+          className={cn('absolute left-1/2 z-1 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col items-center gap-2 transition-opacity duration-200', bare && 'pointer-events-none opacity-0')}
+          style={{ bottom: under }}
           onClick={(e) => e.stopPropagation()}
         >
         <WhoIsIn m={m} at={stopped} jump={jump} />

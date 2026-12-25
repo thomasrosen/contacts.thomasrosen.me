@@ -1,4 +1,4 @@
-import { ArchiveRestore, Check, Download, Ellipsis, FileText, Images, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
+import { ArchiveRestore, Check, CloudCheck, CloudUpload, Download, Ellipsis, FileText, Images, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -16,7 +16,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
-import { parseApprox, parseDateParts } from '@/model/period'
+import { parseApprox } from '@/model/period'
 import { dropWord, placeHint, wordsOn } from '@/model/photoLook'
 import { livePlaces, parseGeo, placeInfo, placeTitle } from '@/model/places'
 import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
@@ -32,7 +32,7 @@ import { NicknameField, subWithout } from '../NicknameField'
 import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
 import { GeoRow, PlaceSpot } from '../PlacePage'
-import { bytes, clock, length, number } from './format'
+import { bytes, clock, dayWords, length, number } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
@@ -49,12 +49,14 @@ export function PhotoPanel({ id }: { id: string }) {
     <div className="pb-8">
       {m.deletedAt && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Im Papierkorb</p>}
       <Words m={m} />
+      <Group>
+        <Dates m={m} />
+        <Camera m={m} />
+      </Group>
       <OnIt m={m} />
       <Named m={m} />
-      <Dates m={m} />
-      <Seen m={m} />
       <Where key={`where-${id}`} m={m} />
-      <CameraCard m={m} />
+      <Seen m={m} />
       <Actions m={m} />
       <Everything m={m} />
       <UsageFooter id={id} added="Hinzugefügt" stamps={{ get: (key) => m[key as 'createdAt'] }} />
@@ -240,25 +242,59 @@ function OnIt({ m }: { m: Media }) {
 const round = 'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors'
 
 const DATE: FieldDef = { key: 'mediaDate', label: 'Datum', input: 'date', labels: [TAKEN, 'Digitalisiert', 'Abgedruckt'], ownLabelsOnly: true }
-const WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'long' })
-/** "Sonntag, 6. Dezember 2026 · 15:42" */
+/** "Sonntag · 6. Dezember 2026 · 15:42" */
 function whenWords(d: MediaDate, all: OwnDate[]) {
-  const { date } = splitWhen(d.value), p = parseDateParts(date)
+  if (d.approx) return approxWords(d, all)
+  return [dayWords(d.value), clock(d.value)].filter(Boolean).join(' · ') || 'noch kein Datum'
+}
+function approxWords(d: MediaDate, all: OwnDate[]) {
+  const { date } = splitWhen(d.value)
   const words = dateInWords({ id: d.id, label: d.label ?? '', value: date, approx: parseApprox(d.approx ?? '', 1) }, all)
-  const day = p.y && p.m && p.d && !d.approx ? `${WEEKDAY.format(new Date(p.y, p.m - 1, p.d))}, ` : ''
-  return [words.date && day + words.date, clock(d.value), words.note].filter(Boolean).join(' · ') || 'noch kein Datum'
+  return [words.date, clock(d.value), words.note].filter(Boolean).join(' · ') || 'noch kein Datum'
 }
 
+/** When, and the name of the file. „Anpassen“ opens all dates for changing. */
 function Dates({ m }: { m: Media }) {
   const { user } = useApp()
+  const [adjust, setAdjust] = useState(false)
   const [editing, setEditing] = useState('')
   const dates = m.props.dates ?? []
   const save = (next: MediaDate[]) => patchMedia(m.id, { by: user, props: { dates: next } })
   const set = (id: string, p: Partial<MediaDate>) => save(dates.map((d) => (d.id === id ? { ...d, ...p } : d)))
   const own: OwnDate[] = dates.map((d) => ({ id: d.id, label: d.label ?? '', value: splitWhen(d.value).date, approx: parseApprox(d.approx ?? '', 1) }))
   const order = editing ? own : sortDates(own)
+  const word = 'shrink-0 text-sm font-medium text-blue-600 dark:text-[#4c9dff]'
+  if (!adjust) {
+    // the one everybody means needs no name
+    const [first, ...others] = sortDates(own).map(({ id }) => dates.find((d) => d.id === id)!).sort((a, b) => Number(b.label === TAKEN) - Number(a.label === TAKEN))
+    return (
+      <div className="px-3 py-2.5 text-sm leading-snug">
+        <div className="flex items-start gap-3">
+          <p className="min-w-0 flex-1 font-medium">{first ? whenWords(first, own) : 'Kein Datum'}</p>
+          <button className={word} onClick={() => setAdjust(true)}>
+            Anpassen
+          </button>
+        </div>
+        {others.map((d) => (
+          <p key={d.id} className="text-muted-foreground">
+            {d.label || DATE.label} · {whenWords(d, own)}
+          </p>
+        ))}
+        <p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
+          {m.ready ? <CloudCheck className="size-4 shrink-0" aria-label="Gesichert" /> : <CloudUpload className="size-4 shrink-0" aria-label="Wird hochgeladen" />}
+          <span className="truncate">{m.name}</span>
+        </p>
+      </div>
+    )
+  }
   return (
-    <Group title="Datum">
+    <>
+      <div className="flex items-center justify-between px-3 py-2.5 text-sm font-medium">
+        Datum
+        <button className={word} onClick={() => (setEditing(''), setAdjust(false))}>
+          Fertig
+        </button>
+      </div>
       {order.map(({ id }) => {
         const d = dates.find((x) => x.id === id)!, { date, time } = splitWhen(d.value)
         return (
@@ -294,7 +330,7 @@ function Dates({ m }: { m: Media }) {
           setEditing(id)
         }}
       />
-    </Group>
+    </>
   )
 }
 
@@ -411,32 +447,32 @@ function Where({ m }: { m: Media }) {
 }
 
 /** Camera and file at a glance, like Apple's. */
-function CameraCard({ m }: { m: Media }) {
+function Camera({ m }: { m: Media }) {
   const c = m.props.camera ?? {}
   const name = [c.make && !c.model?.toLowerCase().startsWith(c.make.toLowerCase()) ? c.make : '', c.model].filter(Boolean).join(' ')
   const lens = c.lens?.replace(c.model ?? ' ', '').trim()
   const values = [c.iso && `ISO ${c.iso}`, (c.focal35 ?? c.focal) && `${number(Math.round(c.focal35 ?? c.focal!))} mm`, c.aperture && `ƒ${number(c.aperture)}`, c.exposure && `${c.exposure.replace(/\s*s(ec)?$/, '')} s`, c.flash && 'Blitz'].filter(Boolean) as string[]
   const size = m.w && m.h ? [isVideo(m) ? length(m.props.video?.seconds) : `${number((m.w * m.h) / 1e6)} MP`, `${m.w} × ${m.h}`] : []
   return (
-    <Group>
-      <div className="flex items-center gap-2 bg-muted/40 px-3 py-2">
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{name || (isPicture(m) ? 'Keine Kamera' : m.name)}</span>
-        <span className="shrink-0 rounded-md bg-foreground/10 px-1.5 py-0.5 text-[11px] leading-4 font-semibold">{fileType(m)}</span>
+    <>
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{name || (isPicture(m) ? 'Keine Kamera' : isVideo(m) ? 'Video' : 'Datei')}</span>
+        <span className="shrink-0 rounded-full bg-foreground/10 px-2.5 py-0.5 text-[11px] leading-4 font-medium">{fileType(m)}</span>
       </div>
       <div className="px-3 py-2 text-sm text-muted-foreground">
         {lens && <p className="truncate">{lens}</p>}
         <p>{[...size, bytes(m.size)].filter(Boolean).join(' · ')}</p>
       </div>
       {values.length > 0 && (
-        <div className="flex divide-x text-center text-xs text-muted-foreground tabular-nums">
+        <div className="flex divide-x py-2.5 text-center text-xs text-muted-foreground tabular-nums">
           {values.map((v) => (
-            <span key={v} className="min-w-0 flex-1 px-1 py-2 whitespace-nowrap">
+            <span key={v} className="min-w-0 flex-1 px-1 py-0.5 whitespace-nowrap">
               {v}
             </span>
           ))}
         </div>
       )}
-    </Group>
+    </>
   )
 }
 

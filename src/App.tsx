@@ -40,7 +40,8 @@ import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
 import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
-import { flushMedia, loadMedia, onMediaMessage, pullMedia } from '@/model/mediaStore'
+import { isDocument, isPicture } from '@/model/media'
+import { flushMedia, loadMedia, mediaOf, onMediaMessage, pullMedia } from '@/model/mediaStore'
 import { flushTexts, pullTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
@@ -206,7 +207,9 @@ function EditorSheet() {
   const { selection, history, sheetSnap, setSheetSnap } = useApp()
   const photo = useUi((s) => s.openPhoto)
   // a photo opened from somebody's page is seen whole: that page waits until the photo is closed again
-  const open = selection.kind !== 'none' && (!photo || history.some((s) => s.kind === 'photo'))
+  // and what is known about it stands below it, not in here (a document has it in here)
+  const m = photo ? mediaOf(photo) : undefined, below = selection.kind === 'photo' && !!m && !(isDocument(m) && !isPicture(m))
+  const open = selection.kind !== 'none' && !below && (!photo || history.some((s) => s.kind === 'photo'))
   // header: 12 + 44 + 12, and the home indicator
   const peek = Math.round(68 + useSafeBottom())
   // „Neue Person“ sits just above the pulled-down sheet

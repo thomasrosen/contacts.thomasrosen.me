@@ -60,6 +60,8 @@ test('Der Standort steht auch ohne Netz auf dem Bild', async ({ page, context })
 })
 
 test('Auf der großen Karte liegt es gefaltet: ausklappen, einklappen, als Foto öffnen, ausblenden', async ({ page, isMobile }) => {
+  // the longest way of all, over a map drawn without a graphics card: up to 29 s on GitHub already
+  test.setTimeout(60_000)
   const { id, title, x, y } = await newSheet()
   await openApp(page, (await newPerson('Otto')).id, { view: 'map', ui: { mapCamera: { center: [x, y], zoom: 11, bearing: 0, pitch: 0 } } })
   const fold = page.locator(`.map-sheet[data-sheet="${id}"] .map-fold`), menu = page.getByRole('menu', { name: title }), pick = (name: string) => menu.getByRole('menuitem', { name }).click()
@@ -87,6 +89,8 @@ test('Auf der großen Karte liegt es gefaltet: ausklappen, einklappen, als Foto 
   const on = page.getByRole('switch', { name: 'Auf der großen Karte' })
   await on.click()
   await expect(on).not.toBeChecked()
+  // phone: only the whole photo has the button back
+  if (isMobile) await page.getByRole('button', { name: 'Angaben' }).click()
   await page.getByRole('group', { name: 'Foto', exact: true }).getByRole('button', { name: /^Zurück/ }).click()
   await expect(fold).toHaveCount(0)
   await expect(page.locator(`.map-photo [data-media="${id}"]`)).toBeVisible()

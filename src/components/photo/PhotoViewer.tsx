@@ -1,6 +1,6 @@
 import { animate } from 'motion'
-import { ArchiveRestore, ChevronLeft, CircleDashed, Download, Ellipsis, ExternalLink, Info, Loader2, Pencil, RotateCcw, RotateCw, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ArchiveRestore, ChevronLeft, CircleDashed, Download, Ellipsis, ExternalLink, Info, Loader2, Pencil, RotateCcw, RotateCw, Share, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
@@ -9,8 +9,6 @@ import { cn } from '@/lib/utils'
 import { circleOf, hasPicture, isDocument, isPicture, isVideo, sameMoment, takenAt, turnOf, type Media } from '@/model/media'
 import { downloadUrl, fileUrl, fullSrc, mediaOf, mediaSrc, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { resolveWho } from '@/model/ops'
-import { formatPartialDate, parseDateParts } from '@/model/period'
-import { splitWhen } from '@/model/events'
 import { KIND } from '@/model/schema'
 import { openFaces } from '@/model/faces'
 import { dropSpot, isUnnamed } from '@/model/unnamed'
@@ -20,11 +18,13 @@ import { BackTo, floatSurface, roundButton } from '../MainViewSwitch'
 import { useViewName } from '../Search'
 import { usePhotoPage } from './albums'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
-import { bytes, clock } from './format'
+import { bytes, clock, dayWords } from './format'
 import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
 import { AwayPill, HereButton, HereDot, useHere } from './Here'
 import { FileIcon, fileType } from './MediaView'
 import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
+import { PhotoPanel } from './PhotoPanel'
+import { sharePhoto } from './share'
 import { VideoSlide } from './VideoSlide'
 import { usePhotos } from './Photos'
 import { PhotoStepsButton } from './Steps'
@@ -35,6 +35,9 @@ import { useDelete } from './useDelete'
  * One photo, big, over whatever view it was opened from: it grows out of where it was small and
  * goes back there. Swipe to page, pinch (fingers or trackpad), double tap or Ctrl + wheel to zoom,
  * scroll or drag to move what is zoomed in, pull down to close.
+ * On a phone it is Apple's: swiping up on it moves it to the top, where it fills the width, and what
+ * is known about it comes up from below. Both are one page then that scrolls; pulling it down, a tap
+ * on the photo or the button brings the whole photo back.
  * Everything that follows the finger is written straight to the elements, React only knows which
  * photo it is.
  */
@@ -43,6 +46,12 @@ const GAP = 24
 /** from one picture to the next: past the whole window, or its neighbour looks out from under the list and the panel */
 const stride = (w: number) => Math.max(w, window.innerWidth) + GAP
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+/** phone, what is known about it is open: how much of the height the photo has */
+const HERO = 0.46
+/** how far something this fast (px/ms) would still glide: 0.998 a millisecond, like scrolling on iOS */
+const GLIDE = 499
+/** what floats over the photo on a phone */
+const glass = 'bg-white/80 text-foreground shadow-md ring-1 ring-black/5 backdrop-blur-xl dark:bg-[#1c1c1e]/80 dark:ring-white/10'
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Only while a photo is open; also follows the panel when that goes back to another photo. */
@@ -86,7 +95,7 @@ const REST: Pose = { off: 0, x: 0, y: 0, s: 1, gone: 0 }
 type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number }
 
 function Viewer({ id }: { id: string }) {
-  const { doc, user, compact, selection, select, sheetSnap, setSheetSnap, mainView } = useApp()
+  const { doc, user, compact, selection, history, select, mainView } = useApp()
   const view = useViewName(), page = usePhotoPage()
   const under = mainView === 'photos' && page === 'unnamed' ? 'Unbenannt' : view
   const photos = usePhotos()
@@ -97,16 +106,27 @@ function Viewer({ id }: { id: string }) {
   }, [own, photos, id])
   const idx = list.indexOf(id)
   const m = mediaOf(id)!
-  const info = selection.kind === 'photo'
+  // phone: stays open below what is opened from it
+  const info = compact ? history.some((s) => s.kind === 'photo') : selection.kind === 'photo'
   const { edit, adding } = useMarks()
+  /** phone: what is known about it is up. While a spot is moved the whole photo is needed. */
+  const open = compact && info && !edit
 
   const root = useRef<HTMLDivElement>(null), ground = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null), notch = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [phase, setPhase] = useState<'coming' | 'here' | 'leaving'>('coming')
   /** phone: only the picture, nothing over it */
   const [bare, setBare] = useState(false)
   const [zoomed, setZoomed] = useState(false)
+  /** phone: what is known about it is being pulled up */
+  const [rising, setRising] = useState(false)
 
+  // the same for everything that is not drawn by React
+  const room = useRef({ ...size, compact })
+  useLayoutEffect(() => {
+    room.current = { ...size, compact }
+  })
   useLayoutEffect(() => {
     const el = stage.current!
     const read = () => setSize((s) => (s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight }))
@@ -121,19 +141,79 @@ function Viewer({ id }: { id: string }) {
   const pose = useRef<Pose>({ ...REST })
   const running = useRef<{ stop: () => void } | null>(null)
   const frame = () => track.current?.querySelector<HTMLElement>('[data-frame][data-now]') ?? null
+  /** phone: 0 the whole photo … 1 what is known about it is up. Follows the finger, on its own, also while the photo is paged. */
+  const up = useRef({ at: open ? 1 : 0, to: open ? 1 : 0, scrolled: 0 })
+  const lifting = useRef<{ stop: () => void } | null>(null)
+  /** Where a picture is when that is up: it fills the room at the top. */
+  const lifted = (el: HTMLElement) => {
+    const { w, h } = room.current, top = notch.current?.offsetHeight ?? 0, high = h * HERO - top
+    const fw = el.offsetWidth || 1, fh = el.offsetHeight || 1
+    // a long panorama is not blown up without end; a file without a picture is seen whole
+    const s = el.querySelector('img,video') ? Math.min(Math.max(w / fw, high / fh), Math.max(2.4, w / fw)) : Math.min(1, (high * 0.8) / fh)
+    // of a high picture rather the upper part: that is where faces are
+    const more = Math.max(0, fh * s - high)
+    return { s, y: top + high / 2 + more * 0.12 - (el.offsetTop + fh / 2) }
+  }
+  /** how far a finger on the photo goes for all of it: the photo stays under it */
+  const way = () => Math.max(120, (room.current.h * (1 - HERO)) / 2)
   const apply = () => {
-    const { off, x, y, s, gone } = pose.current, el = frame()
-    if (track.current) {
-      track.current.style.transform = off ? `translate3d(${off}px,0,0)` : ''
+    const { off, x, y, s, gone } = pose.current, p = room.current.compact ? up.current.at : 0
+    if (track.current) track.current.style.transform = off ? `translate3d(${off}px,0,0)` : ''
+    for (const el of track.current?.querySelectorAll<HTMLElement>('[data-frame]') ?? []) {
+      const now = el.dataset.now !== undefined, high = p ? lifted(el) : { s: 1, y: 0 }
+      const at = { x: now ? x : 0, y: (now ? y : 0) + high.y * p, s: (now ? s : 1) * (1 + (high.s - 1) * p) }
+      el.style.transform = at.x || at.y || at.s !== 1 ? `translate3d(${at.x}px,${at.y}px,0) scale(${at.s})` : ''
       // for the marks over the picture (`data-over`)
-      for (const [name, value] of [['--x', `${x}px`], ['--y', `${y}px`], ['--z', String(s)]]) track.current.style.setProperty(name, value)
+      if (now) for (const [name, value] of [['--x', `${at.x}px`], ['--y', `${at.y}px`], ['--z', String(at.s)]]) track.current!.style.setProperty(name, value)
     }
-    if (el) el.style.transform = x || y || s !== 1 ? `translate3d(${x}px,${y}px,0) scale(${s})` : ''
     if (ground.current) ground.current.style.opacity = String(1 - gone * 0.85)
+    if (sheet.current) {
+      sheet.current.style.transform = p === 1 ? '' : `translate3d(0,${(1 - p) * room.current.h * (1 - HERO)}px,0)`
+      sheet.current.style.visibility = p ? '' : 'hidden'
+    }
+    // it was scrolled when it closed: the way back starts there
+    const page = scroller.current?.firstElementChild as HTMLElement | null
+    if (page) page.style.transform = up.current.scrolled && p ? `translate3d(0,${-up.current.scrolled * p}px,0)` : ''
+    for (const el of root.current?.querySelectorAll<HTMLElement>('[data-fades]') ?? []) {
+      el.style.opacity = p || gone ? String(Math.max(0, 1 - Math.max(p, gone) * 3.5)) : ''
+      el.style.visibility = p > 0.4 ? 'hidden' : ''
+    }
   }
   const stop = () => {
     running.current?.stop()
     running.current = null
+  }
+  /** Up or down to its end, as fast as the finger was (parts per ms). A spring that does not swing over. */
+  const lift = (to: 0 | 1, speed = 0) => {
+    lifting.current?.stop()
+    up.current.to = to
+    const box = scroller.current
+    if (to) up.current.scrolled = 0
+    else if (box?.scrollTop) {
+      up.current.scrolled = box.scrollTop
+      box.scrollTop = 0
+    }
+    const done = () => {
+      up.current.at = to
+      if (!to) {
+        up.current.scrolled = 0
+        setRising(false)
+      }
+      apply()
+    }
+    if (calm() || up.current.at === to) return done()
+    lifting.current = animate(up.current.at, to, {
+      type: 'spring',
+      stiffness: 260,
+      damping: 32,
+      velocity: speed * 1000,
+      restDelta: 0.0005,
+      onUpdate: (at) => {
+        up.current.at = Math.min(1, Math.max(0, at))
+        apply()
+      },
+      onComplete: done,
+    })
   }
   const settle = (to: Partial<Pose>, ms = 0.36) => {
     stop()
@@ -163,13 +243,27 @@ function Viewer({ id }: { id: string }) {
     if (before.current === id) return
     before.current = id
     stop()
-    for (const el of track.current?.querySelectorAll<HTMLElement>('[data-frame]') ?? []) el.style.transform = ''
     pose.current = { ...REST, off: Math.abs(step) === 1 ? pose.current.off + step * stride(size.w) : 0 }
     setZoomed(false)
     apply()
     if (pose.current.off) settle({ off: 0 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  // opened or closed, by whatever: a finger, the button, somebody's page on top of it
+  useLayoutEffect(() => {
+    if (up.current.to === (open ? 1 : 0)) return
+    if (open) settle(REST)
+    lift(open ? 1 : 0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+  // who is asked about a spot sees it
+  useEffect(() => {
+    if (open && adding) scroller.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [open, adding])
+  // new elements stand where the others are
+  useLayoutEffect(apply)
+  useEffect(() => () => lifting.current?.stop(), [])
 
   // ---- coming and going
 
@@ -258,28 +352,41 @@ function Viewer({ id }: { id: string }) {
     return { s, x: px - (px - from.x) * (s / from.s), y: py - (py - from.y) * (s / from.s) }
   }
 
+  const showInfo = (on: boolean) => {
+    if (on === info) return
+    const ui = useUi.getState()
+    clearMarks()
+    if (!on) return ui.set({ photoInfo: false, history: ui.history.filter((s) => s.kind !== 'photo'), dir: -1 })
+    if (!compact) ui.set({ photoInfo: true })
+    setBare(false)
+    select({ kind: 'photo', id })
+  }
+
   /** a picture of a map: brings a spot of it (percent) to the middle, close enough to read it */
   const here = useHere(m, ([x, y]) => {
+    if (open) showInfo(false)
     const { w, h } = fit(), s = Math.max(pose.current.s, Math.min(3, maxZoom()))
     settle(inside({ s, x: -(x / 100 - 0.5) * w * s, y: -(y / 100 - 0.5) * h * s }), 0.5)
   })
 
-  const live = useRef({ go, close, list, idx, size, m, compact })
+  const live = useRef({ go, close, list, idx, size, m, compact, open, info, showInfo })
   useEffect(() => {
-    live.current = { go, close, list, idx, size, m, compact }
+    live.current = { go, close, list, idx, size, m, compact, open, info, showInfo }
   })
+  /** when the photo was last dragged: the click after it means nothing */
+  const dragged = useRef(0)
   const lastTap = useRef({ at: 0, x: 0, y: 0 })
   const tapTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   useEffect(() => {
     const el = stage.current!
     const fingers = new Map<number, { x: number; y: number }>()
-    let mode: '' | 'page' | 'pull' | 'pan' | 'pinch' = ''
-    let from = { x: 0, y: 0, pose: { ...REST }, dist: 1 }
+    let mode: '' | 'page' | 'pull' | 'pan' | 'pinch' | 'lift' = ''
+    let from = { x: 0, y: 0, pose: { ...REST }, dist: 1, up: 0 }
     let last = { x: 0, y: 0, t: 0 }, speed = { x: 0, y: 0 }
     const begin = () => {
       const [a, b] = [...fingers.values()]
-      from = { x: b ? (a.x + b.x) / 2 : a.x, y: b ? (a.y + b.y) / 2 : a.y, pose: { ...pose.current }, dist: b ? Math.hypot(a.x - b.x, a.y - b.y) : 1 }
+      from = { x: b ? (a.x + b.x) / 2 : a.x, y: b ? (a.y + b.y) / 2 : a.y, pose: { ...pose.current }, dist: b ? Math.hypot(a.x - b.x, a.y - b.y) : 1, up: up.current.at }
     }
     const down = (e: PointerEvent) => {
       if (e.button !== 0 || (e.target as Element).closest('[data-editing],[data-controls],a')) return
@@ -288,6 +395,13 @@ function Viewer({ id }: { id: string }) {
       last = { x: e.clientX, y: e.clientY, t: e.timeStamp }
       speed = { x: 0, y: 0 }
       mode = fingers.size === 2 ? 'pinch' : ''
+      // the whole photo is what one zooms
+      if (mode && up.current.at) {
+        mode = ''
+        fingers.clear()
+        if (live.current.open) live.current.showInfo(false)
+        return
+      }
       begin()
     }
     const move = (e: PointerEvent) => {
@@ -297,7 +411,7 @@ function Viewer({ id }: { id: string }) {
       const dt = Math.max(1, e.timeStamp - last.t)
       speed = { x: 0.7 * speed.x + (0.3 * (e.clientX - last.x)) / dt, y: 0.7 * speed.y + (0.3 * (e.clientY - last.y)) / dt }
       last = { x: e.clientX, y: e.clientY, t: e.timeStamp }
-      const { size, list, idx, compact } = live.current
+      const { size, list, idx, compact, open } = live.current
       if (mode === 'pinch' && fingers.size === 2) {
         const [a, b] = [...fingers.values()]
         const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2
@@ -312,8 +426,19 @@ function Viewer({ id }: { id: string }) {
         if (from.pose.s > 1.01) mode = 'pan'
         // with the mouse only what is zoomed in is moved; pages have keys
         else if (e.pointerType === 'mouse' && !compact) return
-        else mode = Math.abs(dx) > Math.abs(dy) ? 'page' : dy > 0 ? 'pull' : ''
+        else if (Math.abs(dx) > Math.abs(dy)) mode = 'page'
+        // up and down is scrolling then (and `pulled` below)
+        else if (open) mode = ''
+        else if (compact) mode = dy > 0 && !up.current.at ? 'pull' : 'lift'
+        else if (dy > 0) mode = 'pull'
+        else live.current.showInfo(true)
         if (!mode) return void fingers.clear()
+        if (mode === 'lift') {
+          lifting.current?.stop()
+          from.up = up.current.at
+          setBare(false)
+          startTransition(() => setRising(true))
+        }
         try {
           el.setPointerCapture(e.pointerId)
         } catch {
@@ -326,14 +451,21 @@ function Viewer({ id }: { id: string }) {
       } else if (mode === 'pull') {
         const gone = Math.min(1, Math.max(0, dy) / (size.h * 0.6))
         Object.assign(pose.current, { x: dx, y: dy, s: 1 - gone * 0.4, gone })
+      } else if (mode === 'lift') {
+        const at = from.up - dy / way()
+        up.current.at = Math.min(1, Math.max(0, at))
+        // further than up: it scrolls already
+        if (scroller.current) scroller.current.scrollTop = Math.max(0, at - 1) * way()
       } else if (mode === 'pan') Object.assign(pose.current, { x: from.pose.x + dx, y: from.pose.y + dy })
       apply()
     }
-    const up = (e: PointerEvent) => {
+    const lifted = (e: PointerEvent) => {
       if (!fingers.delete(e.pointerId)) return
       const { size, list, idx, go, close } = live.current
       const was = mode
-      if (was === 'pinch') {
+      if (was) dragged.current = e.timeStamp
+      if (was === 'lift') letGo(-speed.y / way(), e.timeStamp - last.t)
+      else if (was === 'pinch') {
         if (fingers.size) {
           // the other finger goes on moving it; how fast the two were says nothing about that one
           mode = 'pan'
@@ -360,11 +492,64 @@ function Viewer({ id }: { id: string }) {
       mode = ''
     }
 
+    // ---- phone: up and down between the photo and what is known about it
+    /** the finger is gone: on to where it was heading */
+    const letGo = (v: number, rested: number) => {
+      const fast = rested < 80 ? v : 0, to = up.current.at + fast * GLIDE > 0.5 ? 1 : 0
+      const { info, showInfo } = live.current
+      lift(to, fast)
+      if (info !== !!to) showInfo(!!to)
+    }
+    /** pulling the page down when it is at its top; anything else in it scrolls by itself */
+    let pull: { x: number; y: number; way: number; mode: '' | 'yes' | 'no' } | null = null
+    let pulledAt = { y: 0, t: 0, v: 0 }
+    const box = scroller.current!
+    const pullStart = (e: TouchEvent) => {
+      const { open } = live.current, at = e.target as Element
+      const own = e.touches.length > 1 || at.closest('[data-editing],[data-controls],[data-row],input[type=range],.maplibregl-map')
+      pull = null
+      if (!open || own || box.scrollTop > 0) return
+      const { clientX: x, clientY: y } = e.touches[0]
+      pull = { x, y, way: at.closest('[data-known]') ? room.current.h * (1 - HERO) : way(), mode: '' }
+      pulledAt = { y, t: e.timeStamp, v: 0 }
+    }
+    const pulling = (e: TouchEvent) => {
+      if (!pull || pull.mode === 'no') return
+      const { clientX: x, clientY: y } = e.touches[0], dy = y - pull.y
+      if (!pull.mode) {
+        // one that already scrolls cannot be stopped any more
+        if (dy <= Math.abs(x - pull.x) || !e.cancelable || e.touches.length > 1 || personMenuBusy()) {
+          if (dy || x !== pull.x) pull.mode = 'no'
+          return
+        }
+        pull.mode = 'yes'
+        lifting.current?.stop()
+        ;(document.activeElement as HTMLElement | null)?.blur()
+      }
+      e.preventDefault()
+      const dt = Math.max(1, e.timeStamp - pulledAt.t)
+      pulledAt = { y, t: e.timeStamp, v: 0.7 * pulledAt.v + (0.3 * (y - pulledAt.y)) / dt }
+      up.current.at = Math.min(1, Math.max(0, 1 - dy / pull.way))
+      apply()
+    }
+    const pulled = (e: TouchEvent) => {
+      if (pull?.mode === 'yes') {
+        dragged.current = e.timeStamp
+        letGo(-pulledAt.v / pull.way, e.timeStamp - pulledAt.t)
+      }
+      pull = null
+    }
+    box.addEventListener('touchstart', pullStart, { passive: true })
+    box.addEventListener('touchmove', pulling, { passive: false })
+    box.addEventListener('touchend', pulled)
+    box.addEventListener('touchcancel', pulled)
+
     // ---- trackpad: a pinch zooms, two fingers move what is zoomed in, or page
     /** how far the fingers have zoomed, also beyond where the picture follows; 0: no pinch */
     let wants = 0
     let quiet: ReturnType<typeof setTimeout> | undefined
     const pinch = (by: number, x: number, y: number) => {
+      if (live.current.open) return live.current.showInfo(false)
       if (!wants) {
         stop()
         pose.current.off = 0
@@ -396,6 +581,22 @@ function Viewer({ id }: { id: string }) {
         clearTimeout(quiet)
         quiet = setTimeout(() => pinchEnd(e.clientX, e.clientY), 160)
         return
+      }
+      const { compact, open, showInfo } = live.current
+      if (compact && !wants && pose.current.s <= 1.01 && Math.abs(dy) > Math.abs(dx)) {
+        const goes = now - swipe.at < 160
+        swipe.at = now
+        // what is left of the swipe that opened or closed it
+        if (goes && swipe.done) return
+        if (!goes) Object.assign(swipe, { done: false, sum: 0 })
+        if (open && (dy > 0 || box.scrollTop > 0)) {
+          box.scrollTop += dy
+          return
+        }
+        swipe.sum += dy
+        if (open ? swipe.sum > -40 : swipe.sum < 40) return
+        swipe.done = true
+        return showInfo(!open)
       }
       if (wants || pose.current.s > 1.01) {
         Object.assign(swipe, { at: now, done: true })
@@ -433,24 +634,29 @@ function Viewer({ id }: { id: string }) {
     all.addEventListener('wheel', wheel, { passive: false })
     el.addEventListener('pointerdown', down)
     el.addEventListener('pointermove', move)
-    el.addEventListener('pointerup', up)
-    el.addEventListener('pointercancel', up)
+    el.addEventListener('pointerup', lifted)
+    el.addEventListener('pointercancel', lifted)
     return () => {
       clearTimeout(quiet)
+      box.removeEventListener('touchstart', pullStart)
+      box.removeEventListener('touchmove', pulling)
+      box.removeEventListener('touchend', pulled)
+      box.removeEventListener('touchcancel', pulled)
       for (const t of touches) all.removeEventListener(t, touch)
       for (const t of gestures) all.removeEventListener(t, gesture)
       all.removeEventListener('wheel', wheel)
       el.removeEventListener('pointerdown', down)
       el.removeEventListener('pointermove', move)
-      el.removeEventListener('pointerup', up)
-      el.removeEventListener('pointercancel', up)
+      el.removeEventListener('pointerup', lifted)
+      el.removeEventListener('pointercancel', lifted)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const tap = (e: React.MouseEvent) => {
-    if (personMenuBusy()) return
+    if (personMenuBusy() || e.timeStamp - dragged.current < 60) return
     if (useMarks.getState().edit) return setMarks({ edit: '' })
+    if (open) return showInfo(false)
     const twice = e.timeStamp - lastTap.current.at < 320 && Math.hypot(e.clientX - lastTap.current.x, e.clientY - lastTap.current.y) < 30
     lastTap.current = { at: twice ? 0 : e.timeStamp, x: e.clientX, y: e.clientY }
     clearTimeout(tapTimer.current)
@@ -470,6 +676,7 @@ function Viewer({ id }: { id: string }) {
         e.preventDefault()
         if (typing) typing.blur()
         else if (useMarks.getState().edit) setMarks({ edit: '' })
+        else if (live.current.open) live.current.showInfo(false)
         else void live.current.close()
       }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return
@@ -487,15 +694,6 @@ function Viewer({ id }: { id: string }) {
 
   // ---- what is around it
 
-  const toggleInfo = () => {
-    const ui = useUi.getState()
-    clearMarks()
-    if (info) return ui.set({ photoInfo: false, history: ui.history.filter((s) => s.kind !== 'photo'), dir: -1 })
-    if (!compact) ui.set({ photoInfo: true })
-    select({ kind: 'photo', id })
-    if (compact) setSheetSnap('half')
-    setBare(false)
-  }
   // closed with its X: stays closed for the next ones
   const wasInfo = useRef(info)
   useEffect(() => {
@@ -562,14 +760,39 @@ function Viewer({ id }: { id: string }) {
   const marked = menuAt?.mark ? m.links.find((l) => l.id === menuAt.mark) : undefined
   const menuFace = menuAt && openFaces(m).find(({ face }) => sameMoment(face, spotAt(m, KIND.org, 0, 0)) && Math.hypot(face.x - menuAt.x, (face.y - menuAt.y) * ((m.h ?? 1) / (m.w ?? 1))) < face.r)
 
-  // phone with the panel half up: the picture has the room above it
-  const above = compact && info && sheetSnap !== 'peek'
-  const chrome = cn('transition-opacity duration-200', (phase !== 'here' || bare || !!edit) && 'pointer-events-none opacity-0')
+  const hidden = phase !== 'here' || bare || !!edit
+  const chrome = cn('transition-opacity duration-200', hidden && 'pointer-events-none opacity-0')
+  const menu = (
+    <DropdownMenuContent align="end" sideOffset={8} className="w-52 pointer-coarse:w-64">
+      <DropdownMenuItem render={<a href={downloadUrl(id)} download={m.name} />}>
+        <Download /> Laden
+      </DropdownMenuItem>
+      {isPicture(m) && !m.deletedAt && (
+        <>
+          <DropdownMenuItem closeOnClick={false} onClick={() => turn(-90)}>
+            <RotateCcw /> Nach links drehen
+          </DropdownMenuItem>
+          <DropdownMenuItem closeOnClick={false} onClick={() => turn(90)}>
+            <RotateCw /> Nach rechts drehen
+          </DropdownMenuItem>
+        </>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem variant={m.deletedAt ? 'default' : 'destructive'} onClick={remove}>
+        {m.deletedAt ? <ArchiveRestore /> : <Trash2 />} {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  )
   return (
-    <div ref={root} role="group" aria-label="Foto" data-photo-viewer className={cn('absolute inset-0 overflow-hidden select-none', compact ? 'z-30' : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
+    <div ref={root} role="group" aria-label="Foto" data-photo-viewer style={{ '--bar-b': 'max(0.75rem, calc(var(--safe-b) - 0.4rem))' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? 'z-30' : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
       <div className={cn('absolute inset-0 transition-opacity duration-300', phase === 'here' ? 'opacity-100' : 'opacity-0')}>
-        <div ref={ground} className={cn('absolute inset-0 transition-colors duration-300', bare ? 'bg-black' : 'bg-background')} />
+        <div ref={ground} className={cn('absolute inset-0 transition-colors duration-300', bare ? 'bg-black' : compact ? 'bg-white dark:bg-black' : 'bg-background')} />
+        {/* under it: what is known about the photo stands on this */}
       </div>
+      <div ref={notch} aria-hidden className="absolute top-0 h-(--safe-t)" />
+      {/* phone: photo and what is known about it are one page */}
+      <div ref={scroller} className={cn(compact ? '[container-type:size] absolute inset-0 overflow-x-hidden overscroll-contain [scrollbar-width:none]' : 'contents', compact && (open ? 'overflow-y-auto' : 'overflow-y-hidden'))}>
+      <div className={compact ? 'relative flow-root min-h-full' : 'contents'}>
       <ContextMenu
         onOpenChange={(open, d) => {
           if (!open) {
@@ -590,8 +813,7 @@ function Viewer({ id }: { id: string }) {
           render={
             <div
               ref={stage}
-              className={cn('absolute touch-none', noCallout, compact ? 'inset-x-0 top-0' : 'top-[calc(var(--edge-t)+3.75rem)] right-[calc(var(--pane-r,0px)+1.5rem)] bottom-[calc(var(--edge-b)+4rem)] left-[calc(var(--pane-l,0px)+1.5rem)]')}
-              style={compact ? { bottom: above ? '50dvh' : 0 } : undefined}
+              className={cn('absolute', open ? 'touch-pan-y' : 'touch-none', noCallout, compact ? 'inset-x-0 top-0 h-[100cqh]' : 'top-[calc(var(--edge-t)+3.75rem)] right-[calc(var(--pane-r,0px)+1.5rem)] bottom-[calc(var(--edge-b)+4rem)] left-[calc(var(--pane-l,0px)+1.5rem)]')}
               onClick={tap}
             />
           }
@@ -600,7 +822,7 @@ function Viewer({ id }: { id: string }) {
             {size.w > 0 &&
               [idx - 1, idx, idx + 1].map((i) => {
                 const one = list[i] ? mediaOf(list[i]) : undefined
-                if (one && isVideo(one)) return <VideoSlide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} show={i === idx && phase === 'here' && info} bare={bare || !!edit || phase !== 'here'} low={!compact || above || list.length < 2} compact={compact} />
+                if (one && isVideo(one)) return <VideoSlide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} show={i === idx && phase === 'here' && info} bare={bare || !!edit || phase !== 'here'} foot={!compact ? '0px' : open ? `calc(${(1 - HERO) * 100}% + 0.75rem)` : `calc(var(--bar-b) + ${list.length > 1 ? 6.75 : 3.75}rem)`} compact={compact} />
                 return one && <Slide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} zoomed={i === idx && zoomed} show={i === idx && phase === 'here' && info} />
               })}
           </div>
@@ -649,60 +871,104 @@ function Viewer({ id }: { id: string }) {
           </ContextMenuGroup>
         </ContextMenuContent>
       </ContextMenu>
-
-      <div className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', '[&>*]:pointer-events-auto', chrome, (bare || !!edit || phase !== 'here') && '[&>*]:pointer-events-none')}>
-        {compact ? (
-          <button className={cn(roundButton, floatSurface, 'size-(--ctl) hover:bg-sidebar-accent')} title="Zurück" aria-label="Zurück" onClick={() => void close()}>
-            <ChevronLeft className="size-6" />
-          </button>
-        ) : (
-          <BackTo to={under} title={`Zurück zu ${under} (Esc)`} onClick={() => void close()} />
-        )}
-        {!above && takenAt(m) && (
-          <span className={cn('flex h-(--ctl) min-w-0 flex-col items-center justify-center rounded-full px-4 text-center text-sm leading-tight font-medium whitespace-nowrap max-[340px]:hidden', floatSurface)}>
-            {formatPartialDate(parseDateParts(splitWhen(takenAt(m)).date))}
-            {clock(takenAt(m)) && <span className="text-[11px] leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
-          </span>
-        )}
-        <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
-          <PhotoStepsButton m={m} />
-          {here.fit && !m.deletedAt && <HereButton {...here} />}
-          <button title="Angaben" aria-label="Angaben" aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={toggleInfo}>
-            <Info />
-          </button>
-          <DropdownMenu>
-            <DropdownMenuTrigger title="Mehr" aria-label="Mehr">
-              <Ellipsis />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={8} className="w-52 pointer-coarse:w-64">
-              <DropdownMenuItem render={<a href={downloadUrl(id)} download={m.name} />}>
-                <Download /> Laden
-              </DropdownMenuItem>
-              {isPicture(m) && !m.deletedAt && (
-                <>
-                  <DropdownMenuItem closeOnClick={false} onClick={() => turn(-90)}>
-                    <RotateCcw /> Nach links drehen
-                  </DropdownMenuItem>
-                  <DropdownMenuItem closeOnClick={false} onClick={() => turn(90)}>
-                    <RotateCw /> Nach rechts drehen
-                  </DropdownMenuItem>
-                </>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant={m.deletedAt ? 'default' : 'destructive'} onClick={remove}>
-                {m.deletedAt ? <ArchiveRestore /> : <Trash2 />} {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+      {compact && (info || rising) && (
+        <div
+          ref={sheet}
+          data-known
+          inert={!open}
+          className={cn('relative z-1 bg-[#f2f2f7] pt-4 pb-[calc(var(--bar-b)+3.5rem)] transition-opacity duration-200 dark:bg-black dark:[--background:#1c1c1e] [&_.rounded-2xl]:rounded-[1.6rem]', phase !== 'here' && 'opacity-0')}
+          style={{ marginTop: `${HERO * 100}cqh`, minHeight: `${(1 - HERO) * 100}cqh` }}
+        >
+          <div className="mx-auto max-w-2xl px-1">
+            <PhotoPanel key={id} id={id} />
+          </div>
         </div>
+      )}
       </div>
+      </div>
+
+      {compact ? (
+        <>
+          <div data-fades className="pointer-events-none absolute inset-x-0 top-[calc(var(--safe-t)+0.5rem)] z-10">
+            <div className={cn('grid grid-cols-[1fr_auto_1fr] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
+              <button className={cn(roundButton, glass, 'size-(--ctl)')} title="Zurück" aria-label="Zurück" onClick={() => void close()}>
+                <ChevronLeft className="size-6" />
+              </button>
+              {takenAt(m) ? (
+                <span className={cn('flex h-(--ctl) min-w-38 flex-col items-center justify-center rounded-full px-5 text-center text-[15px] leading-tight font-semibold whitespace-nowrap', glass)}>
+                  {dayWords(takenAt(m), true)}
+                  {clock(takenAt(m)) && <span className="text-xs leading-tight font-normal">{clock(takenAt(m))}</span>}
+                </span>
+              ) : (
+                <span />
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger className={cn(roundButton, glass, 'size-(--ctl) justify-self-end')} title="Mehr" aria-label="Mehr">
+                  <Ellipsis className="size-6" />
+                </DropdownMenuTrigger>
+                {menu}
+              </DropdownMenu>
+            </div>
+          </div>
+          {/* stays when what is known about the photo is up */}
+          <div className={cn('pointer-events-none absolute inset-x-0 bottom-(--bar-b) z-10 mx-auto flex max-w-lg items-center justify-between pr-[max(1.75rem,var(--safe-r))] pl-[max(1.75rem,var(--safe-l))] [&_svg]:size-6', chrome, !hidden && '[&>*]:pointer-events-auto')}>
+            <button className={cn(roundButton, glass, 'size-12')} title="Teilen" aria-label="Teilen" disabled={!m.ready} onClick={() => void sharePhoto(m)}>
+              <Share />
+            </button>
+            <div className={cn('flex h-12 items-center rounded-full px-1.5 [&>*]:flex [&>*]:h-full [&>*]:w-13 [&>*]:items-center [&>*]:justify-center', glass)}>
+              <PhotoStepsButton m={m} />
+              {here.fit && !m.deletedAt && <HereButton {...here} />}
+              <button title="Angaben" aria-label="Angaben" aria-pressed={info} onClick={() => showInfo(!info)}>
+                <Info className={cn(info && 'fill-current [&>path]:stroke-background')} />
+              </button>
+              {isPicture(m) && !m.deletedAt && (
+                <button title="Nach links drehen" aria-label="Nach links drehen" onClick={() => (open && showInfo(false), turn(-90))}>
+                  <RotateCcw />
+                </button>
+              )}
+            </div>
+            <button className={cn(roundButton, glass, 'size-12')} title={m.deletedAt ? 'Wiederherstellen' : 'Löschen'} aria-label={m.deletedAt ? 'Wiederherstellen' : 'Löschen'} onClick={remove}>
+              {m.deletedAt ? <ArchiveRestore /> : <Trash2 />}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className={cn('pointer-events-none absolute inset-x-0 top-(--edge-t) z-10 flex items-center justify-between gap-2 pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
+          <BackTo to={under} title={`Zurück zu ${under} (Esc)`} onClick={() => void close()} />
+          {takenAt(m) && (
+            <span className={cn('flex h-(--ctl) min-w-0 flex-col items-center justify-center rounded-full px-4 text-center text-sm leading-tight font-medium whitespace-nowrap', floatSurface)}>
+              {dayWords(takenAt(m), true)}
+              {clock(takenAt(m)) && <span className="text-[11px] leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
+            </span>
+          )}
+          <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
+            <PhotoStepsButton m={m} />
+            {here.fit && !m.deletedAt && <HereButton {...here} />}
+            <button title="Angaben" aria-label="Angaben" aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={() => showInfo(!info)}>
+              <Info />
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger title="Mehr" aria-label="Mehr">
+                <Ellipsis />
+              </DropdownMenuTrigger>
+              {menu}
+            </DropdownMenu>
+          </div>
+        </div>
+      )}
       {asking}
 
-      {here.fit && <AwayPill away={here.away} className={cn('pointer-events-none absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.25rem)]', chrome)} />}
+      {here.fit && (
+        <div data-fades className={cn('pointer-events-none absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.25rem)]')}>
+          <AwayPill away={here.away} className={cn(compact && glass, chrome)} />
+        </div>
+      )}
 
-      {list.length > 1 && !above && (
-        <div className={cn('absolute z-10 h-11', compact ? 'inset-x-0 bottom-[calc(var(--safe-b)+0.75rem)]' : 'right-(--pane-r) bottom-(--edge-b) left-(--pane-l)', chrome, (adding || !!edit) && 'pointer-events-none')}>
-          <Strip list={list} idx={idx} go={go} />
+      {list.length > 1 && (
+        <div data-fades={compact || undefined} className={cn('absolute z-10', compact ? 'inset-x-0 bottom-[calc(var(--bar-b)+3.9rem)] h-9' : 'right-(--pane-r) bottom-(--edge-b) left-(--pane-l) h-11')}>
+          <div className={cn('absolute inset-0', chrome, (adding || !!edit) && 'pointer-events-none')}>
+            <Strip list={list} idx={idx} go={go} {...(compact ? SMALL : LARGE)} />
+          </div>
         </div>
       )}
     </div>
@@ -741,7 +1007,8 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
   const ratio = m.w && m.h ? m.w / m.h : natural || 1.5
   const fw = fitWidth(m, w, h, ratio)
   return (
-    <div className="absolute inset-y-0 flex items-center justify-center" style={{ left, width: w }}>
+    // clipped at the sides: what fills the room at the top does not reach into the next one
+    <div className="absolute inset-y-0 flex items-center justify-center max-lg:overflow-x-clip" style={{ left, width: w }}>
       {picture && (src || m.preview !== 'client') ? (
         <div data-frame data-now={now || undefined} className="relative shrink-0 will-change-transform" style={{ width: fw, height: fw / ratio }}>
           {src ? (
@@ -779,13 +1046,14 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
   )
 }
 
-const THUMB = 28, HIGH = 40
+type Sizes = { /** of all but the open one */ thumb: number; high: number; gap: number; /** around the open one */ air: number }
+const LARGE: Sizes = { thumb: 28, high: 40, gap: 2, air: 6 }, SMALL: Sizes = { thumb: 20, high: 30, gap: 3, air: 11 }
 
 /** The ones before and after, small; the row moves under the middle. A finger can pull it along. */
-function Strip({ list, idx, go }: { list: string[]; idx: number; go: (id: string | undefined) => void }) {
+function Strip({ list, idx, go, thumb, high, gap, air }: { list: string[]; idx: number; go: (id: string | undefined) => void } & Sizes) {
   const pull = useRef<{ x: number; idx: number; moved: boolean } | null>(null)
   const now = mediaOf(list[idx])
-  const wide = Math.min(72, Math.max(THUMB, HIGH * (now?.w && now.h ? now.w / now.h : 1))), extra = (wide - THUMB) / 2 + 6
+  const wide = Math.min(high * 1.8, Math.max(thumb, high * (now?.w && now.h ? now.w / now.h : 1))), extra = (wide - thumb) / 2 + air
   return (
     <div
       className="absolute inset-0 touch-none overflow-hidden"
@@ -794,7 +1062,7 @@ function Strip({ list, idx, go }: { list: string[]; idx: number; go: (id: string
       onPointerMove={(e) => {
         const p = pull.current
         if (!p || !e.buttons) return
-        const by = Math.round((p.x - e.clientX) / (THUMB + 2))
+        const by = Math.round((p.x - e.clientX) / (thumb + gap))
         if (Math.abs(p.x - e.clientX) > 6) p.moved = true
         if (p.moved) go(list[Math.min(list.length - 1, Math.max(0, p.idx + by))])
       }}
@@ -802,12 +1070,12 @@ function Strip({ list, idx, go }: { list: string[]; idx: number; go: (id: string
     >
       {list.slice(Math.max(0, idx - 30), idx + 31).map((id, n) => {
         const d = Math.max(0, idx - 30) + n - idx
-        return <Thumb key={id} id={id} now={!d} width={d ? THUMB : wide} x={d * (THUMB + 2) + Math.sign(d) * extra} onClick={() => !pull.current?.moved && go(id)} />
+        return <Thumb key={id} id={id} now={!d} width={d ? thumb : wide} height={high} x={d * (thumb + gap) + Math.sign(d) * extra} onClick={() => !pull.current?.moved && go(id)} />
       })}
     </div>
   )
 }
-function Thumb({ id, now, width, x, onClick }: { id: string; now: boolean; width: number; x: number; onClick: () => void }) {
+function Thumb({ id, now, width, height, x, onClick }: { id: string; now: boolean; width: number; height: number; x: number; onClick: () => void }) {
   const m = mediaOf(id)
   const src = useMediaSrc(m, 64, !!m && hasPicture(m) && !now), sharp = useMediaSrc(m, 400, !!m && hasPicture(m) && now)
   if (!m) return null
@@ -816,7 +1084,7 @@ function Thumb({ id, now, width, x, onClick }: { id: string; now: boolean; width
       tabIndex={-1}
       aria-label={m.props.title || m.name}
       className={cn('absolute top-0.5 left-1/2 flex items-center justify-center overflow-hidden bg-foreground/10 text-muted-foreground transition-[transform,width,border-radius] duration-250 ease-out', now ? 'rounded-md' : 'rounded-sm')}
-      style={{ width, height: HIGH, transform: `translateX(calc(-50% + ${x}px))` }}
+      style={{ width, height, transform: `translateX(calc(-50% + ${x}px))` }}
       onClick={onClick}
     >
       {(sharp ?? src) ? <img src={sharp ?? src} alt="" draggable={false} className="size-full object-cover" /> : !isPicture(m) && <FileIcon m={m} className="size-4" />}
