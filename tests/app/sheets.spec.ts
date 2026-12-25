@@ -87,6 +87,8 @@ test('Auf der großen Karte liegt es gefaltet: ausklappen, einklappen, als Foto 
   const on = page.getByRole('switch', { name: 'Auf der großen Karte' })
   await on.click()
   await expect(on).not.toBeChecked()
+  // phone: only the whole photo has the button back
+  if (isMobile) await page.getByRole('button', { name: 'Angaben' }).click()
   await page.getByRole('group', { name: 'Foto', exact: true }).getByRole('button', { name: /^Zurück/ }).click()
   await expect(fold).toHaveCount(0)
   await expect(page.locator(`.map-photo [data-media="${id}"]`)).toBeVisible()

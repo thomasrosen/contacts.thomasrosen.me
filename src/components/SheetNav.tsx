@@ -214,7 +214,12 @@ export function SheetHeader({ className }: { className?: string }) {
   const editable = !!one && (selection.kind === 'things' || mirrors) && !getThing(doc, one)?.get('deletedAt')
   const entry = (s: Selection): Entry => ({ icon: <EntryIcon s={s} />, title: selectionTitle(doc, s) })
   const earlier = history.slice(0, -1).map(entry).reverse(), later = ahead.map(entry)
-  const close = () => select({ kind: 'none' })
+  const close = () => {
+    // phone: opened from a photo that is still there: back to what is known about it
+    const photo = compact && useUi.getState().openPhoto && selection.kind !== 'photo' ? history.findLastIndex((s) => s.kind === 'photo') : -1
+    if (photo < 0) select({ kind: 'none' })
+    else useUi.getState().set({ history: history.slice(0, photo + 1), ahead: [], dir: -1 })
+  }
   return (
     <div className={cn('grid shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2', className)}>
       <span className="flex">

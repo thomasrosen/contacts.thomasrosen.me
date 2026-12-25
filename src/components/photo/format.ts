@@ -1,4 +1,5 @@
 import { splitWhen } from '@/model/events'
+import { formatPartialDate, parseDateParts } from '@/model/period'
 
 const NUMBER = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
 /** "3,4 MB" */
@@ -28,4 +29,14 @@ export function length(seconds = 0) {
 export function time(seconds: number) {
   const s = Math.floor(seconds), h = Math.floor(s / 3600), two = (n: number) => String(n).padStart(2, '0')
   return h ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`
+}
+const WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'long' })
+/** "Freitag · 25. Dez. 2026"; `near`: "Heute" and "Gestern", else without the weekday. */
+export function dayWords(value: string, near = false) {
+  const p = parseDateParts(splitWhen(value).date), words = formatPartialDate(p)
+  if (!p.y || !p.m || !p.d) return words
+  const day = new Date(p.y, p.m - 1, p.d)
+  if (!near) return `${WEEKDAY.format(day)} · ${words}`
+  const ago = Math.round((new Date().setHours(0, 0, 0, 0) - day.getTime()) / 86_400_000)
+  return ago === 0 ? 'Heute' : ago === 1 ? 'Gestern' : words
 }
