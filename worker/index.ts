@@ -192,7 +192,7 @@ export class AddressBook extends Server<Env> {
     try {
       const old = this.env.AddressBook.get(this.env.AddressBook.idFromName(ROOM))
       await moveIn(this.ctx.storage, old as unknown as MoveSource, REGION, true)
-      return `ok: ${movedIn(this.ctx.storage)?.rows} rows, ${Date.now() - start} ms, region ${this.region()}`
+      return `ok 2: ${movedIn(this.ctx.storage)?.rows} rows, ${Date.now() - start} ms, region ${this.region()}`
     } catch (err) {
       return `failed after ${Date.now() - start} ms: ${err instanceof Error ? err.message : err}`
     } finally {
@@ -201,11 +201,6 @@ export class AddressBook extends Server<Env> {
   }
 
   async onStart() {
-    // in use here again (or still)
-    if (!MOVED && !this.region()) {
-      this.ctx.storage.kv.delete('movedTo')
-      this.ctx.storage.kv.delete('closedAt')
-    }
     if (this.ctx.storage.kv.get('movedTo')) {
       this.closed = true
       return
