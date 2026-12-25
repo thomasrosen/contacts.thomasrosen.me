@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { spotOn } from './faceOf'
-import { FACE_AIR, type Circle, type Media, type MediaProps, type Shape } from './media'
-import { addFile, fullSrc, mediaBlob, mediaOf, mediaSrc, patchMedia } from './mediaStore'
+import { FACE_AIR, isPicture, type Circle, type Media, type MediaProps, type Shape } from './media'
+import { addFile, fullSrc, mediaBlob, mediaOf, mediaSrc, mediaWith, patchMedia } from './mediaStore'
 import { addPhoto, currentPhoto, getThing, isDeleted, kindOf, photosOf, recutPhoto, resolveWho, uid } from './ops'
 import { resizePhoto, storePhoto } from './photos'
 import { KIND, type YThing } from './schema'
@@ -38,10 +38,29 @@ export async function setProfilePhoto(doc: Y.Doc, user: string, thing: string, m
   if (!m.links.some((l) => resolveWho(doc, l.thing) === thing)) patchMedia(mediaId, { by: user, links: [{ id: uid(), thing }] })
 }
 
-/** The face a profile picture should be cut around but is not yet (found or moved since). */
+/** A face this many pixels wide is good enough: then the newer picture counts, not the bigger face. */
+const CLEAR = 250
+
+/** The best picture of somebody who has no profile picture: marked by hand first, then a clear face, then the newest. */
+function firstFace(doc: Y.Doc, thing: string, t: YThing): { m: Media; at: Circle } | undefined {
+  // had one, and it was taken away on purpose: only what was marked after that
+  const since = (t.get('photoOff') as number | undefined) ?? (photosOf(t).length ? ((t.get('updatedAt') as number | undefined) ?? 0) : 0)
+  let best: { m: Media; at: Circle; marked: boolean; px: number } | undefined
+  for (const m of mediaWith(doc, thing)) {
+    if (!m.ready || !isPicture(m) || (m.preview !== 'ok' && m.preview !== 'self') || m.updatedAt < since) continue
+    const at = spotOn(doc, m, thing)
+    if (at?.t !== 'circle') continue
+    const marked = m.links.some((l) => l.shape && resolveWho(doc, l.thing) === thing), px = Math.min(CLEAR, (at.r / 50) * (m.w ?? 0))
+    if (!best || marked > best.marked || (marked === best.marked && px > best.px)) best = { m, at, marked, px }
+  }
+  return best
+}
+
+/** The face a profile picture should be cut around but is not yet (found or moved since, or there is no profile picture). */
 export function faceToCut(doc: Y.Doc, thing: string): { m: Media; at: Circle } | undefined {
   const t = getThing(doc, thing)
-  if (isDeleted(t) || kindOf(t) !== KIND.person) return
+  if (!t || isDeleted(t) || kindOf(t) !== KIND.person) return
+  if (!currentPhoto(t)) return firstFace(doc, thing, t)
   const info = photosOf(t).find((p) => p.current), m = info?.media ? mediaOf(info.media) : undefined
   const at = m && !m.deletedAt ? spotOn(doc, m, thing) : undefined
   if (!m || at?.t !== 'circle') return
@@ -49,7 +68,7 @@ export function faceToCut(doc: Y.Doc, thing: string): { m: Media; at: Circle } |
   // a little off is not worth another picture
   return r && Math.hypot(x - at.x, ((y - at.y) * (m.h ?? 1)) / (m.w ?? 1)) < at.r * 0.2 && Math.abs(r / at.r - 1) < 0.2 ? undefined : { m, at }
 }
-/** Cuts the profile picture out again around the face; false when the picture can't be loaded now. */
+/** Cuts the profile picture out (again) around the face; false when the picture can't be loaded now. */
 export async function cutToFace(doc: Y.Doc, thing: string): Promise<boolean> {
   const todo = faceToCut(doc, thing)
   if (!todo) return true
@@ -60,7 +79,9 @@ export async function cutToFace(doc: Y.Doc, thing: string): Promise<boolean> {
   if (!t || currentPhoto(t) !== before) return true
   const id = uid()
   await storePhoto(id, small)
-  recutPhoto(doc, t, id, spotText(todo.at)!)
+  const spot = spotText(todo.at)!
+  if (before) recutPhoto(doc, t, id, spot)
+  else addPhoto(doc, todo.m.updatedBy, t, id, { media: todo.m.id, spot, quiet: true })
   return true
 }
 

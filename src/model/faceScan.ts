@@ -7,6 +7,7 @@ import { library, loadMedia, mediaOf, onMediaChange } from './mediaStore'
 import { liveThings } from './ops'
 import { cutToFace, faceToCut } from './profilePhoto'
 import { KIND } from './schema'
+import { currentSync, getSync } from './sync'
 
 /*
  * Makes sure that sooner or later somebody looked for faces in every photo, one after the other:
@@ -15,7 +16,8 @@ import { KIND } from './schema'
  * - all of them once more when asked for in the settings: the ones never looked at first, then
  *   those looked at by an older version, then those not looked at for the longest time. What is
  *   done is known from the photos themselves, so it goes on after the app was closed.
- * - profile pictures are cut out again when the face in them was found or marked (profilePhoto.ts)
+ * - profile pictures are cut out again when the face in them was found or marked, and whoever has
+ *   none gets one from a photo they are on (profilePhoto.ts)
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
  *   only those with a name, and only a few of each person
  */
@@ -62,22 +64,33 @@ function toCompare(all: Media[]): Media | undefined {
   return open.find((m) => names(m).some((id) => (have.get(id) ?? 0) < FEW)) ?? (phone ? undefined : open[0])
 }
 
-/** Somebody whose profile picture is not cut around their face yet. */
+const inSync = () => {
+  const p = currentSync()?.provider
+  return !!p?.wsconnected && p.synced
+}
+
+/** Somebody whose profile picture is not cut around their face yet, or who has none but is on a photo. */
 function toCut(): { who: string; idle: boolean } | undefined {
-  if (!doc) return
+  // not before the newest is here: somebody may have chosen a picture on another device
+  if (!doc || !inSync()) return
   const here = Date.now() - active < 30_000
+  let later: { who: string; idle: boolean } | undefined
   for (const [who] of liveThings(doc, KIND.person)) {
     const todo = faceToCut(doc, who)
     if (!todo || resting({ id: who })) continue
     // whoever marked it does it at once; other devices only when nobody did
     if (todo.m.updatedBy === me && here && Date.now() - todo.m.updatedAt < DAY) return { who, idle: false }
-    if (strong() && Date.now() - todo.m.updatedAt > 60_000) return { who, idle: true }
+    if (strong() && Date.now() - todo.m.updatedAt > 60_000) later ??= { who, idle: true }
   }
+  return later
 }
 
 type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { cut: string })
 function next(): Job | null {
   const all = library().live.filter(usable)
+  // just marked by somebody who wants to see it
+  const cut = toCut()
+  if (cut && !cut.idle) return { cut: cut.who, pause: 0 }
   const from = since()
   if (from) {
     const left = all.filter((m) => lookedAt(m) < from && !resting(m))
@@ -89,8 +102,7 @@ function next(): Job | null {
   const open = all.filter((m) => facesOpen(m) && !resting(m))
   const own = open.find((m) => m.createdBy === me && Date.now() - m.createdAt < DAY)
   if (own) return { m: own, pause: 300 }
-  const cut = toCut()
-  if (cut) return { cut: cut.who, pause: 300, idle: cut.idle }
+  if (cut) return { cut: cut.who, pause: 300, idle: true }
   if (open.length && strong()) return { m: open.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 1500, idle: true }
   const m = toCompare(all)
   return m ? { m, pause: 2000, idle: true, compare: true } : null
@@ -155,11 +167,14 @@ export function watchFaces(book: Y.Doc, user: string, accessKey: string) {
   const off = onMediaChange(() => {
     if (!working) soon(2000)
   })
+  const { provider } = getSync(accessKey)
+  provider.on('sync', wake)
   void Promise.all([loadMedia(accessKey), loadPrints()]).then(wake)
   return () => {
     me = ''
     clearTimeout(timer)
     off()
+    provider.off('sync', wake)
     for (const e of events) removeEventListener(e, seen)
     removeEventListener('online', wake)
     document.removeEventListener('visibilitychange', wake)
