@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -63,12 +63,18 @@ export function GeoSync() {
   const version = useDocVersion(doc, { debounceMs: 5000 })
   useEffect(() => {
     // after the start has settled
-    const t = setTimeout(() => {
-      void setTileThings(allSpots(doc))
-      void keepSheets()
-    }, 6000)
+    const t = setTimeout(() => void setTileThings(allSpots(doc)), 6000)
     return () => clearTimeout(t)
   }, [doc, version, mediaVersion, geoVersion, online])
+
+  // the pictures of maps, whole: only when it is others than before, however much else changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const sheets = useMemo(() => library().live.filter((m) => m.props.sheet && m.ready).map((m) => m.id).join(), [mediaVersion])
+  useEffect(() => {
+    if (!online) return
+    const t = setTimeout(() => void keepSheets(), 3000)
+    return () => clearTimeout(t)
+  }, [sheets, online])
 
   // the exact spots of imported places
   const searching = usePlaceQueue((s) => s.total > 0)

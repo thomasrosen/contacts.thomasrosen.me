@@ -753,10 +753,10 @@ export async function fullSrc(m: Media): Promise<string | null> {
   return mediaSrc(m, isHeic(m) && !showsHeic() ? 'full' : 'original')
 }
 
-let keeping: Promise<void> | null = null
+let keeping: Promise<void> = Promise.resolve()
 /** Has the pictures of all laid maps on this device before they are needed, the newest first; those no longer laid go. */
 export function keepSheets(): Promise<void> {
-  return (keeping ??= (async () => {
+  return (keeping = keeping.then(async () => {
     const wanted = new Set<string>(), cache = await caches.open(SHEET_CACHE)
     let bytes = 0
     for (const m of library().live) {
@@ -772,10 +772,8 @@ export function keepSheets(): Promise<void> {
       }
     }
     for (const k of await cache.keys()) if (!wanted.has(k.url)) await cache.delete(k)
-  })()
     // offline or no room: next time
-    .catch(() => {})
-    .finally(() => (keeping = null)))
+  }).catch(() => {}))
 }
 
 /** The file itself: what is still waiting here, else from the server. Documents stay on the device (`keep`). */
