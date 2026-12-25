@@ -9,13 +9,13 @@ import { createHash } from 'node:crypto'
 type Row = SqlStorageValue[]
 /** where the copy goes on: rows after this one in the table with this index */
 export type MoveCursor = { table: number; after: number }
-/** closedAt: since when the old object has not changed (0: it still does, for a trial) */
+/** closedAt: since when the old object has not changed */
 export type MovePlan = { create: string[]; tables: string[]; closedAt: number }
 export type MoveBatch = { table: string; rows: Row[]; next: MoveCursor | null }
 
 /** what the old object offers, called as RPC */
 export interface MoveSource {
-  moveStart(to: string, trial: boolean): Promise<MovePlan>
+  moveStart(to: string): Promise<MovePlan>
   moveBatch(tables: string[], cursor: MoveCursor): Promise<MoveBatch>
   moveFingerprint(tables: string[]): Promise<string>
 }
@@ -65,7 +65,7 @@ export function fingerprint(sql: SqlStorage, tables: string[]) {
 export const movedIn = (storage: DurableObjectStorage) => storage.kv.get<{ at: number; rows: number }>(DONE)
 
 /** Everything copied so far away again. */
-export function clear(storage: DurableObjectStorage) {
+function clear(storage: DurableObjectStorage) {
   storage.transactionSync(() => {
     for (const name of plan(storage.sql).tables) storage.sql.exec(`DROP TABLE ${quote(name)}`)
     storage.kv.delete(CURSOR)
@@ -77,10 +77,10 @@ export function clear(storage: DurableObjectStorage) {
  * Copies everything from `source` into this (new) object, once. Goes on where it was if it was
  * interrupted, and counts as done only when both sides hold the same.
  */
-export async function moveIn(storage: DurableObjectStorage, source: MoveSource, to: string, trial = false) {
+export async function moveIn(storage: DurableObjectStorage, source: MoveSource, to: string) {
   if (movedIn(storage)) return
   const { sql, kv } = storage
-  const { create, tables, closedAt } = await source.moveStart(to, trial)
+  const { create, tables, closedAt } = await source.moveStart(to)
   type State = { cursor: MoveCursor | null; rows: number; closedAt: number }
   let state = kv.get<State>(CURSOR)
   // begun before the old object was in use again: from the start
