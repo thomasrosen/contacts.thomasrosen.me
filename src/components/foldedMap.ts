@@ -1,6 +1,6 @@
 import { straight } from '@/model/sheetDraw'
 import type { Laid } from '@/model/sheetLaid'
-import { knownStraight, straightSrc } from './sheetPicture'
+import { ICON, knownStraight, straightSrc } from './sheetPicture'
 
 /*
  * A picture of a map as a small folded paper map: straight, with its folds, only the middle to be
@@ -14,17 +14,17 @@ export function openSize(l: Laid) {
   const { w, h } = straight(l.fit), r = Math.sqrt(Math.min(1.8, Math.max(0.56, w / h)))
   return { w: Math.round(SPREAD * r), h: Math.round(SPREAD / r) }
 }
-const show = (img: HTMLImageElement, l: Laid) => {
-  const known = knownStraight(l)
+const show = (img: HTMLImageElement, l: Laid, size: number) => {
+  const known = knownStraight(l, size)
   if (known) img.src = known
-  else void straightSrc(l).then((src) => src && (img.src = src))
+  else void straightSrc(l, size).then((src) => src && (img.src = src))
 }
 /** The map and the folds over it. */
-export function paper(l: Laid) {
+export function paper(l: Laid, size = ICON) {
   const img = document.createElement('img'), folds = document.createElement('span')
   img.alt = ''
   img.draggable = false
-  show(img, l)
+  show(img, l, size)
   folds.className = 'map-folds'
   return [img, folds]
 }

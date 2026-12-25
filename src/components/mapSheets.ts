@@ -4,7 +4,7 @@ import { straight } from '@/model/sheetDraw'
 import { fromWorld, type XY } from '@/model/sheetFit'
 import type { Laid } from '@/model/sheetLaid'
 import { CLOSER, FOLDED, openSize, paper } from './foldedMap'
-import { straightSrc } from './sheetPicture'
+import { OPEN, straightSrc } from './sheetPicture'
 import { sheetReady } from './sheetTiles'
 
 /*
@@ -35,9 +35,9 @@ export function wellSeen(map: MLMap, l: Laid, room: { top: number; bottom: numbe
  * softly once the real one is drawn (`swap` shows that).
  */
 export async function unfold(map: MLMap, l: Laid, open: boolean, from?: HTMLElement) {
-  const src = calm() ? undefined : await straightSrc(l)
+  const src = calm() ? undefined : await straightSrc(l, OPEN)
   if (!src) return { done: async (swap?: () => void) => swap?.() }
-  const el = document.createElement('div'), [img, folds] = paper(l) as [HTMLImageElement, HTMLElement]
+  const el = document.createElement('div'), [img, folds] = paper(l, OPEN) as [HTMLImageElement, HTMLElement]
   el.className = 'map-unfold'
   el.append(img, folds)
   await img.decode().catch(() => {})
