@@ -10,6 +10,7 @@ import { placeLink } from './placeLink'
 import { appleProfile, PROFILES } from './profiles'
 import { snapchatPhoto } from './snapchat'
 import { MediaLibrary } from './media'
+import { clear, fingerprint, movedIn, moveIn, plan, readBatch, type MoveCursor, type MoveSource } from './move'
 import { Usage } from './usage'
 import { runMigrations } from '../src/model/migrations'
 import { currentPhoto, displayName, propsOf, propValue, softDeleteThing } from '../src/model/ops'
@@ -30,6 +31,26 @@ interface Env {
   MEDIA: R2Bucket
   /** Makes their previews. */
   IMAGES: ImagesBinding
+}
+
+/**
+ * The address books are stored and run in the EU only. Before 2026-12-25 they were in an object
+ * without a fixed region; it is still there, unchanged, as the old version (see move.ts).
+ */
+const REGION = 'eu'
+/** Off: the address book is still used where it was, the copy is only tried out (/api/move-check). */
+const MOVED: boolean = false
+
+/** Options for partyserver. Local development has no regions, everything is in one place there. */
+function region(env: Env, moved = MOVED): { jurisdiction?: typeof REGION } {
+  if (!moved) return {}
+  try {
+    env.AddressBook.jurisdiction(REGION)
+    return { jurisdiction: REGION }
+  } catch (err) {
+    if (String(err).includes('not implemented in workerd')) return {}
+    throw err
+  }
 }
 
 const MAX_PHOTO_BYTES = 300_000
@@ -129,12 +150,70 @@ export class AddressBook extends Server<Env> {
   private media!: MediaLibrary
   private usage!: Usage
   private adopting?: Promise<void>
+  /** this is the old version: its data was moved, nothing may change here anymore */
+  private closed = false
 
   private db() {
     return this.ctx.storage.sql
   }
 
+  /** the region this object is bound to */
+  protected region(): string | undefined {
+    return this.ctx.id.jurisdiction
+  }
+
+  /** The old version: only read from now on, by the new one. Open connections are sent there. */
+  moveStart(to: string, trial = false) {
+    if (trial) return Promise.resolve({ ...plan(this.db()), closedAt: 0 })
+    const { kv } = this.ctx.storage
+    const closedAt = kv.get<number>('closedAt') ?? Date.now()
+    const all = { ...plan(this.db()), closedAt }
+    this.closed = true
+    kv.put('movedTo', to)
+    kv.put('closedAt', closedAt)
+    if (this.compactTimer) clearTimeout(this.compactTimer)
+    for (const ws of this.ctx.getWebSockets()) ws.close(1012, 'moved')
+    return Promise.resolve(all)
+  }
+  moveBatch(tables: string[], cursor: MoveCursor) {
+    return Promise.resolve(readBatch(this.db(), tables, cursor))
+  }
+  moveFingerprint(tables: string[]) {
+    return Promise.resolve(fingerprint(this.db(), tables))
+  }
+
+  /** Copies the address book into this object as a trial and removes it again. A few times at most. */
+  async moveCheck() {
+    const { kv } = this.ctx.storage
+    const runs = kv.get<number>('checks') ?? 0
+    if (runs >= 4) return 'no more tries'
+    kv.put('checks', runs + 1)
+    const start = Date.now()
+    try {
+      const old = this.env.AddressBook.get(this.env.AddressBook.idFromName(ROOM))
+      await moveIn(this.ctx.storage, old as unknown as MoveSource, REGION, true)
+      return `ok: ${movedIn(this.ctx.storage)?.rows} rows, ${Date.now() - start} ms, region ${this.region()}`
+    } catch (err) {
+      return `failed after ${Date.now() - start} ms: ${err instanceof Error ? err.message : err}`
+    } finally {
+      clear(this.ctx.storage)
+    }
+  }
+
   async onStart() {
+    // in use here again (or still)
+    if (!MOVED && !this.region()) {
+      this.ctx.storage.kv.delete('movedTo')
+      this.ctx.storage.kv.delete('closedAt')
+    }
+    if (this.ctx.storage.kv.get('movedTo')) {
+      this.closed = true
+      return
+    }
+    if (this.region() === REGION && this.name === ROOM) {
+      const old = this.env.AddressBook.get(this.env.AddressBook.idFromName(ROOM))
+      await moveIn(this.ctx.storage, old as unknown as MoveSource, REGION)
+    }
     const sql = this.db()
     sql.exec(`CREATE TABLE IF NOT EXISTS chunks (seq INTEGER PRIMARY KEY AUTOINCREMENT, data BLOB NOT NULL, size INTEGER NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS pending (seq INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, data BLOB NOT NULL)`)
@@ -251,6 +330,7 @@ export class AddressBook extends Server<Env> {
 
   /** Store an incoming update and pass it on to the other devices. */
   private append(update: Uint8Array, from?: Connection) {
+    if (this.closed) throw new Error('This address book has moved')
     if (bytesEqual(update, EMPTY_UPDATE)) return
     this.db().exec('INSERT INTO pending (created_at, data) VALUES (?, ?)', Date.now(), update)
     this.absorb(update)
@@ -386,6 +466,7 @@ export class AddressBook extends Server<Env> {
   }
 
   onConnect(conn: Connection) {
+    if (this.closed) return conn.close(1012, 'moved')
     // ask the device what it has that the server is missing
     this.send(conn, syncMessage(SYNC_STEP1, this.stateVector()))
     const states = this.getAwareness().getStates()
@@ -393,7 +474,7 @@ export class AddressBook extends Server<Env> {
   }
 
   onMessage(conn: Connection, message: string | ArrayBuffer | ArrayBufferView) {
-    if (typeof message === 'string') return // custom messages are not used
+    if (this.closed || typeof message === 'string') return // custom messages are not used
     const data = message instanceof ArrayBuffer ? new Uint8Array(message) : new Uint8Array(message.buffer, message.byteOffset, message.byteLength)
     try {
       const d = decoding.createDecoder(data)
@@ -450,6 +531,7 @@ export class AddressBook extends Server<Env> {
   }
 
   async onAlarm() {
+    if (this.closed) return
     try {
       this.compact()
       await this.takeBackup()
@@ -841,6 +923,14 @@ export class AddressBook extends Server<Env> {
   }
 
   async onRequest(request: Request) {
+    if (this.closed) return new Response('Moved', { status: 503, headers: { 'retry-after': '5' } })
+    const res = await this.answer(request)
+    const headers = new Headers(res.headers)
+    headers.set('x-data-region', `${this.region() ?? 'none'}${movedIn(this.ctx.storage)?.rows ? ' moved' : ''}`)
+    return new Response(res.body, { status: res.status, headers })
+  }
+
+  private async answer(request: Request) {
     const url = new URL(request.url)
     if (url.pathname.startsWith(CAL_ROOT)) return this.caldav(request)
     if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.dav(request)
@@ -953,11 +1043,11 @@ export default {
 
     // contacts on the iPhone (CardDAV): signs in itself (HTTP Basic), see AddressBook.dav
     if (url.pathname === '/.well-known/carddav') return Response.redirect(new URL(DAV_ROOT, url).toString(), 301)
-    if (url.pathname === '/dav' || url.pathname.startsWith(DAV_ROOT)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
+    if (url.pathname === '/dav' || url.pathname.startsWith(DAV_ROOT)) return (await getServerByName(env.AddressBook, ROOM, region(env))).fetch(request)
 
     // events in the iPhone's calendar (CalDAV): signs in itself, see AddressBook.caldav
     if (CAL_FIND.test(url.pathname) || url.pathname === '/caldav') return Response.redirect(new URL(CAL_PRINCIPAL, url).toString(), 301)
-    if (url.pathname.startsWith(CAL_ROOT)) return (await getServerByName(env.AddressBook, ROOM)).fetch(request)
+    if (url.pathname.startsWith(CAL_ROOT)) return (await getServerByName(env.AddressBook, ROOM, region(env))).fetch(request)
 
     // the profiles that add both to an iPhone or a Mac
     if (url.pathname.startsWith(PROFILES)) return appleProfile(url)
@@ -971,12 +1061,17 @@ export default {
     // public Snapchat profile picture (no CORS on Snapchat's CDN, see snapchat.ts)
     if (url.pathname === '/api/snapchat-photo') return authorized(request, env) ? snapchatPhoto(url) : new Response('Unauthorized', { status: 401 })
 
+    if (url.pathname === '/api/move-check') {
+      const books = region(env, true).jurisdiction ? env.AddressBook.jurisdiction(REGION) : env.AddressBook
+      return new Response(await books.get(books.idFromName('move-check')).moveCheck())
+    }
+
     if (url.pathname === '/api/check') {
       return new Response(null, { status: authorized(request, env) ? 204 : 401 })
     }
 
     const guard = (req: Request) => (authorized(req, env) ? undefined : new Response('Unauthorized', { status: 401 }))
-    const res = await routePartykitRequest(request, env, { onBeforeConnect: guard, onBeforeRequest: guard })
+    const res = await routePartykitRequest(request, env, { ...region(env), onBeforeConnect: guard, onBeforeRequest: guard })
     return res ?? new Response('Not found', { status: 404 })
   },
 } satisfies ExportedHandler<Env>
