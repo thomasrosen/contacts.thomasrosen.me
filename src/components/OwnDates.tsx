@@ -35,7 +35,7 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
         <FieldPeople field={date.id} />
         {editing ? (
           <div className="grid gap-1.5">
-            <LabelInput def={def} value={date.label} onChange={(v) => set('label', v)} placeholder="Was war da?" className={cn(fieldBox, 'h-8 w-full px-2 focus-within:ring-2 focus-within:ring-ring/40 [&>button]:right-1.5 [&>button]:opacity-100')} inputClassName="font-medium text-foreground placeholder:text-muted-foreground/60" />
+            <LabelInput def={def} value={String(prop.get('label') ?? '')} onChange={(v) => set('label', v)} placeholder="Was war da?" className={cn(fieldBox, 'h-8 w-full px-2 focus-within:ring-2 focus-within:ring-ring/40 [&>button]:right-1.5 [&>button]:opacity-100')} inputClassName="font-medium text-foreground placeholder:text-muted-foreground/60" />
             <DateInput value={date.value} onChange={(v) => set('value', v)} approx={String(prop.get('approx') ?? '')} onApprox={(v) => set('approx', v)} approxUnsigned={ENDS.test(date.label) ? -1 : 1} autoFocus={!date.value} />
             <div className="flex items-center gap-2">
               <input
