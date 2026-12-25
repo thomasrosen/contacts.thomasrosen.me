@@ -260,7 +260,9 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 
 - `src/scene3d/reconstruct.ts` – der Ablauf mit [splat.js](https://github.com/arrival-space/splat.js) (MIT, auf einen Commit festgelegt): Kamerapositionen aus den Fotos, dann die Szene. Hier stehen auch die Stufen „Schnell“, „Normal“, „Fein“ und wie viele Fotos sinnvoll sind.
 - `src/scene3d/orbit.ts`, `viewer.tsx` – die Ansicht zum Drehen; oben ist, was auf den meisten Fotos oben ist.
-- Der Service Worker der App lässt die Seite aus (`ownPage` und `globIgnores` in `vite.config.ts`).
+- `/3d/zeit/` ist dieselbe Seite mit Zeitregler (`main-timed.tsx`). Aus den Fotos aller Jahre entsteht eine Szene; danach lernt `timeline.ts` für jeden Zeitpunkt nur Deckkraft und Farbe der Punkte, vor allem aus den Fotos dieser Zeit. Was damals niemand fotografiert hat, bleibt wie in der ganzen Szene. Das Datum kommt aus EXIF oder von Hand, `time.ts` macht daraus Jahre, Monate, Tage oder Stunden. `timeline.ts` greift in das Innere von splat.js: beim Wechsel auf einen anderen Commit prüfen.
+- `src/scene3d/frame.ts` – splat.js erwartet Fotos einer einzigen Kamera. Hoch- und Querformat und verschiedene Objektive werden deshalb vorher auf ein gemeinsames Bildfeld gebracht, der Rand zählt nicht mit.
+- Der Service Worker der App lässt die Seiten aus (`ownPage` und `globIgnores` in `vite.config.ts`).
 
 ## Termine im Kalender auf dem iPhone (CalDAV)
 
