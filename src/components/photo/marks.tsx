@@ -70,9 +70,9 @@ export function markUnnamed(m: Media, by: string, person: boolean, x: number, y:
 const place = (s: Shape): React.CSSProperties =>
   s.t === 'circle'
     ? { left: `${s.x}%`, top: `${s.y}%`, width: `${s.r * 2}%`, aspectRatio: '1', borderRadius: '50%', transform: 'translate(-50%,-50%)' }
-    : { left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, borderRadius: 'calc(8px / var(--z, 1))' }
+    : { left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, borderRadius: '8px' }
 
-/** Over the photo, moves and grows with it (`--z`: how far it is zoomed in; lines and names keep their size). */
+/** Over the photo, moves and grows with it; lines and names keep their size. */
 export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
   const { doc, user, clickThing, select } = useApp()
   const { hot, edit, adding } = useMarks()
@@ -111,8 +111,8 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
             }}
           >
             <svg className="absolute inset-0 size-full overflow-visible" aria-hidden>
-              <circle cx="50%" cy="50%" r="50%" fill="none" stroke="rgb(0 0 0 / 0.25)" style={{ strokeWidth: 'calc(3.5px / var(--z, 1))' }} />
-              <circle cx="50%" cy="50%" r="50%" fill="none" className="stroke-white" strokeLinecap="round" style={{ strokeWidth: 'calc(2px / var(--z, 1))', strokeDasharray: 'calc(5px / var(--z, 1)) calc(5px / var(--z, 1))' }} />
+              <circle cx="50%" cy="50%" r="50%" fill="none" stroke="rgb(0 0 0 / 0.25)" style={{ strokeWidth: '3.5px' }} />
+              <circle cx="50%" cy="50%" r="50%" fill="none" className="stroke-white" strokeLinecap="round" style={{ strokeWidth: '2px', strokeDasharray: '5px 5px' }} />
             </svg>
           </button>
         )
@@ -129,7 +129,7 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
             key={l.id}
             data-mark={l.id}
             className={cn('pointer-events-auto absolute transition-[opacity,box-shadow] duration-200', show || lit ? 'opacity-100' : 'opacity-0')}
-            style={{ ...place(l.shape), boxShadow: `0 0 0 calc(${lit ? 4 : 2}px / var(--z, 1)) ${lit ? '#3b82f6' : '#fff'}, 0 0 calc(10px / var(--z, 1)) calc(2px / var(--z, 1)) rgb(0 0 0 / 0.35)` }}
+            style={{ ...place(l.shape), boxShadow: `0 0 0 ${lit ? 4 : 2}px ${lit ? '#3b82f6' : '#fff'}, 0 0 10px 2px rgb(0 0 0 / 0.35)` }}
             aria-label={name}
             onPointerEnter={(e) => e.pointerType === 'mouse' && setMarks({ hot: l.id })}
             onPointerLeave={() => setMarks({ hot: '' })}
@@ -152,7 +152,7 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
 }
 
 const Name = ({ className, children }: { className?: string; children: React.ReactNode }) => (
-  <span className="pointer-events-none absolute top-full left-1/2 flex w-0 justify-center" style={{ transform: 'scale(calc(1 / var(--z, 1)))', transformOrigin: 'top center' }}>
+  <span className="pointer-events-none absolute top-full left-1/2 flex w-0 justify-center">
     <span className={cn('mt-1.5 max-w-48 shrink-0 truncate rounded-full px-2.5 py-1 text-xs leading-4 font-medium shadow-md', className)}>{children}</span>
   </span>
 )
@@ -169,7 +169,7 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
     setMarks({ adding: null, edit: exact ? '' : id })
   }
   return (
-    <div className="absolute" style={{ ...place(shape), boxShadow: '0 0 0 calc(2px / var(--z, 1)) #3b82f6, 0 0 0 calc(4px / var(--z, 1)) rgb(255 255 255 / 0.7)' }}>
+    <div className="absolute" style={{ ...place(shape), boxShadow: '0 0 0 2px #3b82f6, 0 0 0 4px rgb(255 255 255 / 0.7)' }}>
       <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-0 [&>button]:size-full">
         <PersonPicker
           label={TAG_KINDS.find((k) => k.kind === kind)!.add}
@@ -235,13 +235,13 @@ function Editing({ m, l, name, layer }: { m: Media; l: MediaLink; name: string; 
     <div
       data-editing
       className="pointer-events-auto absolute z-2 cursor-move touch-none"
-      style={{ ...place(draft), boxShadow: '0 0 0 calc(3px / var(--z, 1)) #3b82f6, 0 0 0 200vmax rgb(0 0 0 / 0.35)' }}
+      style={{ ...place(draft), boxShadow: '0 0 0 3px #3b82f6, 0 0 0 200vmax rgb(0 0 0 / 0.35)' }}
       onPointerDown={(e) => start(e, false)}
       onClick={(e) => e.stopPropagation()}
     >
       <span
         className="absolute flex size-0 cursor-nwse-resize items-center justify-center"
-        style={{ ...(draft.t === 'circle' ? { left: '85.4%', top: '85.4%' } : { left: '100%', top: '100%' }), transform: 'scale(calc(1 / var(--z, 1)))' }}
+        style={draft.t === 'circle' ? { left: '85.4%', top: '85.4%' } : { left: '100%', top: '100%' }}
         onPointerDown={(e) => start(e, true)}
       >
         {/* easy to hit with a finger */}
@@ -249,7 +249,7 @@ function Editing({ m, l, name, layer }: { m: Media; l: MediaLink; name: string; 
           <span className="size-4 rounded-full border-2 border-white bg-blue-600 shadow" />
         </span>
       </span>
-      <span className="absolute bottom-full left-1/2 flex w-0 justify-center" style={{ transform: 'scale(calc(1 / var(--z, 1)))', transformOrigin: 'bottom center' }}>
+      <span className="absolute bottom-full left-1/2 flex w-0 justify-center">
         <button className="mb-2 flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 pr-3 pl-3.5 text-sm font-medium whitespace-nowrap text-white shadow-lg" onPointerDown={(e) => e.stopPropagation()} onClick={() => setMarks({ edit: '' })}>
           {name} <Check className="size-4" />
         </button>

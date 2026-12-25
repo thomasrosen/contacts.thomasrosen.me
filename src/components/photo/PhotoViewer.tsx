@@ -116,11 +116,12 @@ function Viewer({ id }: { id: string }) {
   const frame = () => track.current?.querySelector<HTMLElement>('[data-frame][data-now]') ?? null
   const apply = () => {
     const { off, x, y, s, gone } = pose.current, el = frame()
-    if (track.current) track.current.style.transform = off ? `translate3d(${off}px,0,0)` : ''
-    if (el) {
-      el.style.transform = x || y || s !== 1 ? `translate3d(${x}px,${y}px,0) scale(${s})` : ''
-      el.style.setProperty('--z', String(s))
+    if (track.current) {
+      track.current.style.transform = off ? `translate3d(${off}px,0,0)` : ''
+      // for the marks over the picture (`data-over`)
+      for (const [name, value] of [['--x', `${x}px`], ['--y', `${y}px`], ['--z', String(s)]]) track.current.style.setProperty(name, value)
     }
+    if (el) el.style.transform = x || y || s !== 1 ? `translate3d(${x}px,${y}px,0) scale(${s})` : ''
     if (ground.current) ground.current.style.opacity = String(1 - gone * 0.85)
   }
   const stop = () => {
@@ -155,10 +156,7 @@ function Viewer({ id }: { id: string }) {
     if (before.current === id) return
     before.current = id
     stop()
-    for (const el of track.current?.querySelectorAll<HTMLElement>('[data-frame]') ?? []) {
-      el.style.transform = ''
-      el.style.setProperty('--z', '1')
-    }
+    for (const el of track.current?.querySelectorAll<HTMLElement>('[data-frame]') ?? []) el.style.transform = ''
     pose.current = { ...REST, off: Math.abs(step) === 1 ? pose.current.off + step * stride(size.w) : 0 }
     setZoomed(false)
     apply()
@@ -175,10 +173,12 @@ function Viewer({ id }: { id: string }) {
     const from = takeOrigin(id), el = frame(), src = el?.querySelector('img')?.src
     if (!from || !el || !src) return setPhase('here')
     const tile = tileOf(id)
-    el.style.visibility = 'hidden'
+    // with the marks over it
+    const slide = el.parentElement!
+    slide.style.visibility = 'hidden'
     if (tile) tile.style.visibility = 'hidden'
     void fly(root.current!, src, from, rectOf(el)).then((flying) => {
-      el.style.visibility = ''
+      slide.style.visibility = ''
       if (tile) tile.style.visibility = ''
       requestAnimationFrame(() => flying.remove())
     })
@@ -659,7 +659,6 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
               <Loader2 className="size-6 animate-spin text-muted-foreground" />
             </span>
           )}
-          {now && src && <MarksLayer m={m} show={show} />}
         </div>
       ) : (
         <div data-frame data-now={now || undefined} className="flex max-w-80 flex-col items-center gap-3 px-6 text-center">
@@ -671,6 +670,16 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
               <ExternalLink className="size-4" /> Öffnen
             </a>
           )}
+        </div>
+      )}
+      {picture && now && src && (
+        // not inside the picture: that is one bitmap to the browser, blown up when zoomed in. This one really gets bigger, so lines and names are drawn sharp
+        <div
+          data-over
+          className="pointer-events-none absolute top-1/2 left-1/2"
+          style={{ width: `calc(${fw}px * var(--z, 1))`, height: `calc(${fw / ratio}px * var(--z, 1))`, transform: 'translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px)))' }}
+        >
+          <MarksLayer m={m} show={show} />
         </div>
       )}
     </div>
