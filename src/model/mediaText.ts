@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import * as Y from 'yjs'
 import type { MediaText, MediaTextRow, TextPart } from './media'
-import { onMediaText, send } from './mediaStore'
+import { hasPendingFiles, onMediaText, send } from './mediaStore'
 import { fold } from './text'
 
 /*
@@ -317,5 +317,7 @@ export const flushTexts = (): Promise<void> =>
     if (again) flushSoon(retry)
   })().finally(() => (flushing = null)))
 
-export const hasPendingTexts = () => [...rows.values()].some((r) => r.unsent || r.partsUnsent)
+const hasPendingTexts = () => [...rows.values()].some((r) => r.unsent || r.partsUnsent)
 
+/** Files or their texts that are only on this device yet. */
+export const unsentFiles = () => hasPendingFiles() || hasPendingTexts()

@@ -80,11 +80,18 @@ export function withNames(doc: Y.Doc, info: TableInfo, values: string[][]): Tabl
   }
 }
 
+/** Read again with or without names in its first line. */
+export async function rereadTable(doc: Y.Doc, user: string, m: Media, header: boolean) {
+  const t = await openTable(await mediaFile(m), m.name, header)
+  t.close()
+  patchMedia(m.id, { by: user, props: { table: withNames(doc, t.info, t.values) } })
+}
+
 /** Few enough to say that a table is about them. */
 const ABOUT = 12
 /** Reads a new table once: what its columns are, and who it is about. */
 export async function studyTable(doc: Y.Doc, user: string, m: Media, file?: Blob): Promise<OpenTable> {
-  const t = await openTable(file ?? (await mediaFile(m)), m.name)
+  const t = await openTable(file ?? (await mediaFile(m)), m.name, m.props.table?.header)
   const info = withNames(doc, t.info, t.values)
   if (!mediaOf(m.id)?.props.table) {
     patchMedia(m.id, { by: user, props: { table: info } })

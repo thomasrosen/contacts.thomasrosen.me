@@ -20,6 +20,7 @@ import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { ListPanel } from '@/components/ListPanel'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
 import { SearchScreen } from '@/components/Search'
+import { Documents } from '@/components/doc/Documents'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoPanel } from '@/components/photo/PhotoPanel'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
@@ -45,6 +46,7 @@ import type { Filter } from '@/model/filter'
 import { currentPhoto, getThing, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
+import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
 import { flushMedia, loadMedia, onMediaMessage, pullMedia } from '@/model/mediaStore'
 import { flushTexts, pullTexts } from '@/model/mediaText'
@@ -304,6 +306,7 @@ function EditorSheet() {
 function PhotoSync() {
   const { doc, provider, accessKey, user } = useApp()
   const { online } = useSyncStatus()
+  useEffect(() => watchDocuments(doc, user), [doc, user])
   useEffect(() => watchFaces(doc, user, accessKey), [doc, user, accessKey])
   useEffect(() => {
     if (!online) return
@@ -670,6 +673,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               </Suspense>
             ) : mainView === 'photos' ? (
               <Photos />
+            ) : mainView === 'documents' ? (
+              <Documents />
             ) : mainView === 'stats' ? (
               <Dashboard />
             ) : mainView === 'events' ? (

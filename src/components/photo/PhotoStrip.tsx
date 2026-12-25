@@ -1,7 +1,7 @@
 import { Ellipsis } from 'lucide-react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { isPicture } from '@/model/media'
+import { isDocument, isPicture } from '@/model/media'
 import { identityOn } from '@/model/identities'
 import { mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { getThing } from '@/model/ops'
@@ -33,7 +33,7 @@ export function PhotoStrip({ id, as, className }: { id: string; /** only in this
   const { doc } = useApp()
   useMediaVersion()
   const open = useThingPhotos(id)
-  const all = mediaWith(doc, id).filter((m) => as === undefined || identityOn(doc, m, id) === as)
+  const all = mediaWith(doc, id).filter((m) => !isDocument(m)).filter((m) => as === undefined || identityOn(doc, m, id) === as)
   if (!all.length) return null
   const profile = as ? identityPhoto(doc, id, as)?.m.id : profileMedia(getThing(doc, id))
   const shown = all.filter((m) => m.id !== profile && isPicture(m)).slice(0, 3)

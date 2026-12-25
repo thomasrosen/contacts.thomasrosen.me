@@ -36,6 +36,7 @@ export const VIEW_FILTERS: Record<MainView | 'list', ViewFilter[]> = {
   // people and organisations have switches of their own there
   map: ['core', 'links'],
   photos: ['person', 'org', 'core', 'trash'],
+  documents: ['person', 'org', 'core', 'trash'],
   events: [],
   timeline: ['person', 'org', 'core', 'links'],
   tree: ['core'],

@@ -1,5 +1,5 @@
-import { ArchiveRestore, Check, Download, Ellipsis, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArchiveRestore, Check, Download, Ellipsis, FileText, Images, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
@@ -8,7 +8,10 @@ import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
 import { setIdentity } from '@/model/identities'
-import { isPicture, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { docTitle, namedIn, notOn, setDocument, similarTo } from '@/model/documents'
+import { useMediaTexts } from '@/model/mediaText'
+import { useDocVersion } from '@/hooks/useY'
+import { isDocument, isPicture, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox, parseDateParts } from '@/model/period'
@@ -18,7 +21,9 @@ import { KIND } from '@/model/schema'
 import { isUnnamed } from '@/model/unnamed'
 import { DateInput, TimeInput } from '../DateInput'
 import { LabelInput } from '../Fields'
-import { AddRow, fieldBox, Group, RemoveButton } from '../Grouped'
+import { openDocument } from '../doc/Documents'
+import { DocThumb } from '../doc/DocThumb'
+import { AddRow, appleGreen, fieldBox, Group, RemoveButton } from '../Grouped'
 import { NicknameField, subWithout } from '../NicknameField'
 import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
@@ -39,6 +44,7 @@ export function PhotoPanel({ id }: { id: string }) {
       {m.deletedAt && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Im Papierkorb</p>}
       <Words m={m} />
       <OnIt m={m} />
+      <Named m={m} />
       <Dates m={m} />
       <Where m={m} />
       <CameraCard m={m} />
@@ -46,6 +52,11 @@ export function PhotoPanel({ id }: { id: string }) {
         <a href={downloadUrl(id)} download={m.name} className={action}>
           <Download className="size-4" /> Laden
         </a>
+        {isPicture(m) && (
+          <button className={action} onClick={() => setDocument(m, user, !m.props.doc)}>
+            {m.props.doc ? <Images className="size-4" /> : <FileText className="size-4" />} {m.props.doc ? 'Zu den Fotos' : 'Zu den Dokumenten'}
+          </button>
+        )}
         <button className={cn(action, !m.deletedAt && 'text-destructive')} onClick={() => patchMedia(id, { by: user, deleted: !m.deletedAt })}>
           {m.deletedAt ? <ArchiveRestore className="size-4" /> : <Trash2 className="size-4" />}
           {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
@@ -58,8 +69,46 @@ export function PhotoPanel({ id }: { id: string }) {
 }
 const action = 'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50'
 
+/** Who is named in a document and may belong to it, and documents that are like it. */
+function Named({ m }: { m: Media }) {
+  const { doc, user } = useApp()
+  const texts = useMediaTexts(), version = useDocVersion(doc, { throttleMs: 1000 })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const [names, alike] = useMemo(() => (isDocument(m) ? [namedIn(doc, m), similarTo(m.id)] : [[], []]), [doc, m, texts, version])
+  return (
+    <>
+      {names.length > 0 && (
+        <Group title="Im Text genannt">
+          {names.map((id) => (
+            <div key={id} className="flex items-center gap-3 px-3 py-2">
+              <ThingIcon id={id} size={32} />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{thingTitle(doc, id)}</span>
+              <button className={cn(round, 'bg-muted text-muted-foreground hover:bg-foreground/10')} title="Gehört nicht dazu" aria-label="Gehört nicht dazu" onClick={() => notOn(m, user, id)}>
+                <X className="size-4" />
+              </button>
+              <button className={cn(round, appleGreen)} title="Gehört dazu" aria-label="Gehört dazu" onClick={() => linkMedia(m.id, user, { id: uid(), thing: id })}>
+                <Check className="size-4" />
+              </button>
+            </div>
+          ))}
+        </Group>
+      )}
+      {alike.length > 0 && (
+        <Group title="Ähnlich">
+          {alike.map((x) => (
+            <button key={x.id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => openDocument(x)}>
+              <DocThumb m={x} icon className="size-8 shrink-0 rounded-md" />
+              <span className="min-w-0 truncate text-sm font-medium">{docTitle(x)}</span>
+            </button>
+          ))}
+        </Group>
+      )}
+    </>
+  )
+}
+
 /** Keeps what is typed here until the server's answer came round, so the cursor never jumps. */
-function useTyped(value: string, save: (v: string) => void) {
+export function useTyped(value: string, save: (v: string) => void) {
   const [text, setText] = useState(value)
   const [known, setKnown] = useState(value)
   if (known !== value) {

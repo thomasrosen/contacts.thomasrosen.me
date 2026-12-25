@@ -19,6 +19,9 @@ import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { Dot } from './Categories'
 import { floatSurface, MAIN_VIEWS } from './MainViewSwitch'
 import { MediaCrop } from './photo/MediaView'
+import { docTitle } from '@/model/documents'
+import { openDocument } from './doc/Documents'
+import { docSub, DocThumb } from './doc/DocThumb'
 import { showPhoto } from './photo/open'
 import { SelectionEmoji } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
@@ -159,7 +162,7 @@ function Finds({ onDone }: { onDone: () => void }) {
       </>
     )
   }
-  const { filters, people, orgs, places, events, photos } = found
+  const { filters, people, orgs, places, events, photos, documents } = found
   return (
     <>
       <div className="px-1.5 pt-1.5">
@@ -232,7 +235,23 @@ function Finds({ onDone }: { onDone: () => void }) {
           </div>
         </Section>
       )}
-      {![filters, people, orgs, places, events, photos].some((x) => x.length) && <p className="px-4 pt-3 pb-5 text-center text-sm text-muted-foreground">Keine Treffer</p>}
+      {documents.length > 0 && (
+        <Section title="Dokumente">
+          {documents.map((m) => (
+            <Row
+              key={m.id}
+              icon={<DocThumb m={m} icon className="size-9 rounded-md" />}
+              title={docTitle(m)}
+              sub={docSub(m)}
+              onClick={() => {
+                openDocument(m, q)
+                onDone()
+              }}
+            />
+          ))}
+        </Section>
+      )}
+      {![filters, people, orgs, places, events, photos, documents].some((x) => x.length) && <p className="px-4 pt-3 pb-5 text-center text-sm text-muted-foreground">Keine Treffer</p>}
     </>
   )
 }

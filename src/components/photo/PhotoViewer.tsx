@@ -5,7 +5,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, Con
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { isPicture, takenAt, type Media } from '@/model/media'
+import { isDocument, isPicture, takenAt, type Media } from '@/model/media'
 import { downloadUrl, fileUrl, fullSrc, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { resolveWho } from '@/model/ops'
 import { formatPartialDate, parseDateParts } from '@/model/period'
@@ -14,6 +14,7 @@ import { KIND } from '@/model/schema'
 import { openFaces } from '@/model/faces'
 import { dropSpot, isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
+import { DocumentPage } from '../doc/DocumentPage'
 import { BackTo, floatSurface, roundButton } from '../MainViewSwitch'
 import { useViewName } from '../Search'
 import { usePhotoPage } from './albums'
@@ -47,7 +48,8 @@ export function PhotoViewer() {
   useEffect(() => {
     if (shown && shown !== useUi.getState().openPhoto && mediaOf(shown)) useUi.getState().set({ openPhoto: shown })
   }, [shown])
-  return id && mediaOf(id) ? <Viewer id={id} /> : null
+  const m = id ? mediaOf(id) : undefined
+  return !m ? null : isDocument(m) && !isPicture(m) ? <DocumentPage key={id} m={m} /> : <Viewer id={id} />
 }
 
 /** Flies a picture from one place to another, over everything in `root`. */

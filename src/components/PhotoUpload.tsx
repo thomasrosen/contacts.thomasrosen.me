@@ -10,6 +10,7 @@ import { KIND, type YThing } from '@/model/schema'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { DropFrame, DropNote } from './DropFrame'
 import { dragEnd, dragKind, dragOver, hasFiles, isImage, isVCard, useDragOver } from './fileDrag'
+import { askWhere } from './ScreenDrop'
 import { ContactImport } from './VCardImport'
 
 const firstImage = (files: FileList | null | undefined) => [...(files ?? [])].find(isImage)
@@ -106,11 +107,12 @@ export function PhotoDropArea({
     if (cards.length) {
       const request = await readVCards(doc, cards)
       setDrop(typeof request === 'string' ? { thing, kind: 'note', text: request, error: true } : { thing, kind: 'vcard', request })
-    } else if (image) setDrop({ thing, kind: 'image', file: image })
-    else setDrop({ thing, kind: 'note', text: contactId ? 'Das ist weder ein Bild noch eine vCard.' : 'Das ist kein Bild.', error: true })
+    } else if (contactId) askWhere(files, [contactId])
+    else if (image) setDrop({ thing, kind: 'image', file: image })
+    else setDrop({ thing, kind: 'note', text: 'Das ist kein Bild.', error: true })
   }
 
-  const label = !over ? '' : !contactId || over === 'image' ? 'Bild hier fallen lassen' : over === 'vcard' ? `vCard zu ${displayName(thing)} importieren` : 'Bild oder vCard hier fallen lassen'
+  const label = !over ? '' : !contactId ? 'Bild hier fallen lassen' : over === 'vcard' ? `vCard zu ${displayName(thing)} importieren` : 'Hier fallen lassen'
 
   return (
     <div className={cn('relative', className)} onDragEnter={onDrag} onDragOver={onDrag} onDrop={onDrop}>
