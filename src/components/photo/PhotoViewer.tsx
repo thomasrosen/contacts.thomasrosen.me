@@ -5,7 +5,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, Con
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { isPicture, takenAt, turnOf, type Media } from '@/model/media'
+import { hasPicture, isDocument, isPicture, isVideo, takenAt, turnOf, type Media } from '@/model/media'
 import { downloadUrl, fileUrl, fullSrc, mediaOf, mediaSrc, patchMedia, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { resolveWho } from '@/model/ops'
 import { formatPartialDate, parseDateParts } from '@/model/period'
@@ -14,6 +14,7 @@ import { KIND } from '@/model/schema'
 import { openFaces } from '@/model/faces'
 import { dropSpot, isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
+import { DocumentPage } from '../doc/DocumentPage'
 import { BackTo, floatSurface, roundButton } from '../MainViewSwitch'
 import { useViewName } from '../Search'
 import { usePhotoPage } from './albums'
@@ -22,6 +23,7 @@ import { bytes, clock } from './format'
 import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
 import { FileIcon, fileType } from './MediaView'
 import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
+import { VideoSlide } from './VideoSlide'
 import { usePhotos } from './Photos'
 import { TAG_KINDS, thingTitle } from './things'
 
@@ -48,7 +50,8 @@ export function PhotoViewer() {
   useEffect(() => {
     if (shown && shown !== useUi.getState().openPhoto && mediaOf(shown)) useUi.getState().set({ openPhoto: shown })
   }, [shown])
-  return id && mediaOf(id) ? <Viewer id={id} /> : null
+  const m = id ? mediaOf(id) : undefined
+  return !m ? null : isDocument(m) && !isPicture(m) ? <DocumentPage key={id} m={m} /> : <Viewer id={id} />
 }
 
 /** Flies a picture from one place to another, over everything in `root`. */
@@ -267,7 +270,7 @@ function Viewer({ id }: { id: string }) {
       from = { x: b ? (a.x + b.x) / 2 : a.x, y: b ? (a.y + b.y) / 2 : a.y, pose: { ...pose.current }, dist: b ? Math.hypot(a.x - b.x, a.y - b.y) : 1 }
     }
     const down = (e: PointerEvent) => {
-      if (e.button !== 0 || (e.target as Element).closest('[data-editing],a')) return
+      if (e.button !== 0 || (e.target as Element).closest('[data-editing],[data-controls],a')) return
       stop()
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       last = { x: e.clientX, y: e.clientY, t: e.timeStamp }
@@ -439,7 +442,7 @@ function Viewer({ id }: { id: string }) {
     lastTap.current = { at: twice ? 0 : e.timeStamp, x: e.clientX, y: e.clientY }
     clearTimeout(tapTimer.current)
     if (twice) {
-      if (!isPicture(m)) return
+      if (!hasPicture(m)) return
       if (pose.current.s > 1.01) settle({ x: 0, y: 0, s: 1 })
       else settle(inside(zoomTo(2.5, e.clientX, e.clientY)))
     } else if (compact && !info) tapTimer.current = setTimeout(() => setBare((b) => !b), 260)
@@ -563,7 +566,7 @@ function Viewer({ id }: { id: string }) {
             return
           }
           const p = pointOf(d.event as Event | undefined), el = frame()
-          if (!p || !el || !isPicture(m) || edit || m.deletedAt) return d.cancel()
+          if (!p || !el || !hasPicture(m) || edit || m.deletedAt || el.querySelector('video[data-started]')) return d.cancel()
           const r = el.getBoundingClientRect()
           const x = ((p.x - r.left) / r.width) * 100, y = ((p.y - r.top) / r.height) * 100
           if (x < 0 || x > 100 || y < 0 || y > 100) return d.cancel()
@@ -585,6 +588,7 @@ function Viewer({ id }: { id: string }) {
             {size.w > 0 &&
               [idx - 1, idx, idx + 1].map((i) => {
                 const one = list[i] ? mediaOf(list[i]) : undefined
+                if (one && isVideo(one)) return <VideoSlide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} show={i === idx && phase === 'here' && info} bare={bare || !!edit || phase !== 'here'} low={!compact || above || list.length < 2} />
                 return one && <Slide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} zoomed={i === idx && zoomed} show={i === idx && phase === 'here' && info} />
               })}
           </div>
@@ -774,7 +778,7 @@ function Strip({ list, idx, go }: { list: string[]; idx: number; go: (id: string
 }
 function Thumb({ id, now, width, x, onClick }: { id: string; now: boolean; width: number; x: number; onClick: () => void }) {
   const m = mediaOf(id)
-  const src = useMediaSrc(m, 64, !!m && isPicture(m) && !now), sharp = useMediaSrc(m, 400, !!m && isPicture(m) && now)
+  const src = useMediaSrc(m, 64, !!m && hasPicture(m) && !now), sharp = useMediaSrc(m, 400, !!m && hasPicture(m) && now)
   if (!m) return null
   return (
     <button

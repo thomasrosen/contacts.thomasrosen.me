@@ -16,7 +16,7 @@ const orgsText = (n: number) => (n === 1 ? '1 Organisation' : `${n} Organisation
 
 /** Every organisation of one category, or only those somebody has among their addresses. */
 export function OrgCategoryPage({ id }: { id: string }) {
-  const { doc, clickThing, openPlaceCategories, setMainView, setListOpen, setSheetSnap, compact } = useApp()
+  const { doc, clickThing, openPlaceCategories, setMainView } = useApp()
   const [who, setWho] = useState('')
   const t = getThing(doc, id)
   if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
@@ -43,9 +43,6 @@ export function OrgCategoryPage({ id }: { id: string }) {
     const { mapShow, set } = useUi.getState()
     set({ mapShow: { ...mapShow, orgs: true, categories: [id] } })
     setMainView('map')
-    if (!compact) return
-    setListOpen(false)
-    setSheetSnap('peek')
   }
   const name = who && displayName(getThing(doc, who))
   return (

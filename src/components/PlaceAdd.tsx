@@ -14,7 +14,7 @@ import { requestMapCamera, requestPlacing } from './mapCamera'
 
 /** A new place that belongs to nobody yet: from a link of Google Maps or Apple Karten (what has a name there is an organisation), from a tap on the map, or empty. Its page opens. */
 export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
-  const { doc, user, accessKey, select, setMainView, setListOpen, setSheetSnap, compact } = useApp()
+  const { doc, user, accessKey, select, setMainView } = useApp()
   const [text, setText] = useState('')
   const [state, setState] = useState<'' | 'loading' | string>('')
   const latest = useRef(0)
@@ -52,10 +52,6 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
   const onMap = () => {
     onClose()
     setMainView('map')
-    if (compact) {
-      setListOpen(false)
-      setSheetSnap('peek')
-    }
     requestPlacing()
   }
   const empty = () => {

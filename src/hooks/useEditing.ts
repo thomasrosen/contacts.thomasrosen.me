@@ -1,11 +1,16 @@
+import { createContext, useContext } from 'react'
 import type * as Y from 'yjs'
-import { useApp } from '@/context'
+import { useApp, type Selection } from '@/context'
 import { getThing } from '@/model/ops'
 import { useUi } from '@/state/ui'
 
+/** Inside a page of the big area: more room, and only looked at. What edits it stands in the panel. */
+export const Wide = createContext(false)
+export const useWide = () => useContext(Wide)
+
 const fresh = new Map<string, boolean>()
 /** Made by this user just now (asked once per thing, so it stays that way while it is filled in). */
-function isFresh(doc: Y.Doc, user: string, id: string) {
+export function isFresh(doc: Y.Doc, user: string, id: string) {
   const known = fresh.get(id)
   if (known !== undefined) return known
   const t = getThing(doc, id)
@@ -14,14 +19,33 @@ function isFresh(doc: Y.Doc, user: string, id: string) {
   return is
 }
 
-/** Is the page of this person or organisation open for editing? Freshly made ones are, everything else is looked at first. */
+/** What of a page is looked at first and only edited when asked for: a person, an organisation, an event. */
+export const editedId = (s: Selection | null | undefined) => (s?.kind === 'things' && s.ids.length === 1 ? s.ids[0] : s?.kind === 'event' ? s.id : '')
+
+/** Is this the page in the big area? Then the panel is only there to edit it (next to a photo it is not). */
+export const usePageIs = (id: string) => useUi((u) => pageIs(id, u))
+export const pageIs = (id: string, u = useUi.getState()) => !!id && !u.openPhoto && editedId(u.page) === id
+
+/** Is this person or organisation open for editing here? Freshly made ones are, everything else is looked at first. */
 export function useEditing(id: string) {
   const { doc, user } = useApp()
-  const edit = useUi((u) => u.editThing)
-  return edit === id || isFresh(doc, user, id)
+  const edit = useUi((u) => u.editThing), wide = useWide(), big = usePageIs(id)
+  return !wide && (big || edit === id || isFresh(doc, user, id))
 }
 
-export function setEditing(id: string, on: boolean) {
+/** Opens it for editing: in place, or in the panel next to its page. */
+export function startEditing(id: string, wide: boolean) {
   fresh.set(id, false)
-  useUi.getState().set({ editThing: on ? id : '' })
+  const ui = useUi.getState()
+  if (!wide) return ui.set({ editThing: id })
+  const page = pageIs(id) ? ui.page! : { kind: 'things' as const, ids: [id] }
+  ui.set({ page, history: [], ahead: [], editThing: id })
+  ui.navigate(page)
+}
+
+/** Done: it is only looked at again, and the panel that came for it goes. */
+export function stopEditing(id: string) {
+  fresh.set(id, false)
+  if (pageIs(id)) useUi.getState().navigate({ kind: 'none' })
+  else useUi.getState().set({ editThing: '' })
 }

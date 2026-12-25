@@ -1,17 +1,22 @@
-import { Mail, Search, Trash2, Undo2 } from 'lucide-react'
+import { ChevronDown, Mail, Search, Trash2, Undo2 } from 'lucide-react'
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endDate, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isFullDate, isUpcoming, isWithin, joinWhen, momentOf, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
+import { RADII } from '@/model/eventArea'
 import type { FieldDef } from '@/model/fields'
 import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, propValue, removeProp, setProp, setVal, val, whoName, setDate } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
+import { isYearly } from '@/model/ownHolidays'
 import { KIND, type YThing } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
 import { useUi } from '@/state/ui'
+import { pageIs } from '@/hooks/useEditing'
 import { cn } from '@/lib/utils'
 import { MainEventGroup, SubEventsGroup } from './SubEvents'
 import { AddressRow } from './AddressRow'
 import { DateInput, HoursApproxSelect, TimeInput } from './DateInput'
+import { EventTypeGroup } from './EventTypeGroup'
 import { DateTile } from './EventRow'
 import { AddRow, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
 import { NicknameField, subWithout } from './NicknameField'
@@ -19,6 +24,7 @@ import { NoteDialog, NotePreview } from './Notes'
 import { PersonPicker } from './PersonPicker'
 import { TextSuggest } from './TextSuggest'
 import { ThingAvatar } from './ThingAvatar'
+import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
 
 // brings parts of the calendar along, so it is only loaded with the first event that has a time
@@ -109,7 +115,7 @@ function WhenGroup({ event }: { event: EventInfo }) {
         <WhenInput value={event.end} approx={event.endApprox} onValue={setEnd} onApprox={(v) => setApprox('end', v)} dayFor={(t) => endDate(start, t)} end />
       </FixedDate>
       {endsBeforeStart(event) && <p className="px-3 py-2 text-sm text-amber-700 dark:text-amber-400">Das Ende liegt vor dem Beginn.</p>}
-      {val(t, 'rrule') && <p className="px-3 py-2 text-sm text-muted-foreground">Wiederholt sich im Kalender auf dem iPhone. Hier steht nur das erste Datum.</p>}
+      {val(t, 'rrule') && !isYearly(t) && <p className="px-3 py-2 text-sm text-muted-foreground">Wiederholt sich. Hier steht nur das erste Datum.</p>}
       <MovePartsRow event={event} />
     </Group>
   )
@@ -199,6 +205,7 @@ function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) 
   const { doc, user } = useApp()
   const [added, setAdded] = useState('')
   const place = propsOf(event.t, 'adr')[0]
+  const radius = String(place?.[1].get('radius') ?? '')
   const main = place ? undefined : above.find((e) => eventPlace(e.t))
   return (
     <Group title="Wo">
@@ -208,6 +215,25 @@ function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) 
       ) : (
         <AddRow label={main ? 'Anderer Ort' : 'Ort'} onClick={() => setAdded(addProp(doc, user, event.t, 'adr'))} />
       )}
+      {place && (
+        <DropdownMenu>
+          <DropdownMenuTrigger className={cn(addRowClass, 'text-muted-foreground')}>
+            <span className="min-w-0 flex-1">Umkreis</span>
+            <span className="text-foreground">{radius ? `${radius} km` : 'Automatisch'}</span>
+            <ChevronDown className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuRadioGroup value={radius} onValueChange={(km) => setProp(doc, user, event.t, place[0], 'radius', String(km))}>
+              <DropdownMenuRadioItem value="">Automatisch</DropdownMenuRadioItem>
+              {RADII.map((km) => (
+                <DropdownMenuRadioItem key={km} value={String(km)}>
+                  {km} km
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </Group>
   )
 }
@@ -216,7 +242,8 @@ function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) 
 export function NotesGroup({ thing, make, placeholder = 'Was war los? …' }: { thing: YThing | undefined; make?: () => YThing; placeholder?: string }) {
   const { doc, user } = useApp()
   const [open, setOpen] = useState<string | null>(null)
-  const notes = propsOf(thing, 'note')
+  // those of a single day stand there (EventPage)
+  const notes = propsOf(thing, 'note').filter(([, p]) => !p.get('day'))
   const close = () => {
     // a note left empty is not kept
     const p = notes.find(([id]) => id === open)?.[1]
@@ -240,7 +267,7 @@ export function NotesGroup({ thing, make, placeholder = 'Was war los? …' }: { 
 
 /** An event in the sheet: its name, when and where, who organised it and who was there. */
 export function EventEditor({ id }: { id: string }) {
-  const { doc, user, select, compact, setListOpen, setMainView } = useApp()
+  const { doc, user, select } = useApp()
   const t = getThing(doc, id)
   if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
   const event = eventOf(id, t)
@@ -250,15 +277,11 @@ export function EventEditor({ id }: { id: string }) {
   const place = [event, ...above].map((e) => eventPlace(e.t)).find(Boolean)
   const title = val(t, 'title')
   // after deleting: a part leads back to its main event
-  const leave = () => select(main ? { kind: 'event', id: main.id } : { kind: 'none' })
+  const leave = () => (pageIs(id) ? useUi.getState().leave() : select(main ? { kind: 'event', id: main.id } : { kind: 'none' }))
   const searchTitle = () => {
-    const { eventsHidden, filter, set } = useUi.getState()
-    set({ filter: { ...filter, query: '', tokens: [{ k: 'text', id: title.trim() }] }, eventsHidden: eventsHidden.filter((k) => k !== 'event') })
-    setMainView('events')
-    // on the phone the list lies under the sheet
-    if (!compact) return
-    setListOpen(false)
-    select({ kind: 'none' })
+    const { eventsHidden, filter, set, go } = useUi.getState()
+    set({ eventsHidden: eventsHidden.filter((k) => k !== 'event') })
+    go({ view: 'events', filter: { ...filter, query: '', tokens: [{ k: 'text', id: title.trim() }] } })
   }
   return (
     <div className="pb-8">
@@ -291,6 +314,7 @@ export function EventEditor({ id }: { id: string }) {
           </button>
         )}
       </Group>
+      <EventTypeGroup event={event} />
       {main && <MainEventGroup event={event} main={main} />}
       <WhenGroup key={id} event={event} />
       {momentOf(event.start) && (
@@ -328,6 +352,7 @@ export function EventEditor({ id }: { id: string }) {
           </button>
         )}
       </Group>
+      <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
     </div>
   )

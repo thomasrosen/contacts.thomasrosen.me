@@ -1,16 +1,19 @@
 import type * as Y from 'yjs'
-import { applyPatch, isPicture, MAX_SERVER_PREVIEW, mediaKind, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
+import { applyPatch, hasPreview, isVideo, MAX_SERVER_PREVIEW, mediaKind, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
 import { displayName } from '../src/model/ops'
 import { getRoots, type YThing } from '../src/model/schema'
 import { backupsToKeep, DAY } from './backups'
+import { MediaTexts } from './mediaText'
 
 /*
  * The library of photos and files (see src/model/media.ts): entries in tables of the Durable
- * Object, files in the R2 bucket: the original as `<id>`, its previews as `preview/<px>/<id>`.
+ * Object, files in the R2 bucket: the original as `<id>`, its previews as `preview/<px>/<id>`, the
+ * small version of a video as `stream/<id>`.
  *
  * - media:         one row per file, free props as JSON
  * - media_links:   who or what is in it, optionally where
  * - media_exif:    every tag of the file, sent only when somebody opens the list
+ * - media_text:    what is written, read or said in a file, see mediaText.ts
  * - media_uploads: files that arrive in parts and are not complete yet
  * Every change gives the entry the next `seq`; a device asks for everything after the last one it
  * knows, and gets changes made meanwhile over its open connection.
@@ -54,6 +57,7 @@ const IMMUTABLE = 'private, max-age=31536000, immutable'
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } })
 const fail = (status: number, text: string) => new Response(text, { status })
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
+const streamKey = (id: string) => `stream/${id}`
 const previewKey = (id: string, size: PreviewSize) => `preview/${size}/${id}`
 
 export type MediaHost = {
@@ -69,8 +73,10 @@ export type MediaHost = {
 
 export class MediaLibrary {
   private host: MediaHost
+  private texts: MediaTexts
   constructor(host: MediaHost) {
     this.host = host
+    this.texts = new MediaTexts(host)
     const { sql } = host
     sql.exec(`CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, hash TEXT NOT NULL,
       w INTEGER, h INTEGER, ready INTEGER NOT NULL DEFAULT 0, preview TEXT NOT NULL DEFAULT 'wait', props TEXT NOT NULL DEFAULT '{}',
@@ -167,7 +173,7 @@ export class MediaLibrary {
       w: c.w,
       h: c.h,
       ready: false,
-      preview: isPicture(c) ? 'wait' : 'none',
+      preview: hasPreview(c) ? 'wait' : 'none',
       props: c.props ?? {},
       links: c.links ?? [],
       createdAt: Number(c.at) || Date.now(),
@@ -220,7 +226,8 @@ export class MediaLibrary {
     }
   }
 
-  private previewStored(id: string, px: PreviewSize, size: number) {
+  /** `px` 0: the small version of a video. */
+  private previewStored(id: string, px: PreviewSize | 0, size: number) {
     this.host.sql.exec('INSERT OR REPLACE INTO media_previews (media, px, size) VALUES (?, ?, ?)', id, px, size)
   }
 
@@ -230,14 +237,15 @@ export class MediaLibrary {
     if (!m || m.purged) return fail(404, 'Not found')
     const size = Number(what) as PreviewSize
     const preview = PREVIEW_SIZES.includes(size) && m.preview !== 'self'
-    if (what !== 'original' && !PREVIEW_SIZES.includes(size)) return fail(404, 'Not found')
-    const file = await bucket.get(preview ? previewKey(id, size) : id, preview ? undefined : { range: request.headers })
+    const stream = what === 'stream'
+    if (what !== 'original' && !stream && !PREVIEW_SIZES.includes(size)) return fail(404, 'Not found')
+    const file = await bucket.get(preview ? previewKey(id, size) : stream ? streamKey(id) : id, preview ? undefined : { range: request.headers })
     if (!file) return fail(404, 'Not found')
     // previews made in a browser can be JPEG
-    const mime = preview ? (file.httpMetadata?.contentType ?? 'image/webp') : m.mime
+    const mime = preview ? (file.httpMetadata?.contentType ?? 'image/webp') : stream ? 'video/mp4' : m.mime
     const headers = new Headers({ 'content-type': mime, 'cache-control': IMMUTABLE, etag: file.httpEtag, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff', 'content-security-policy': "sandbox; default-src 'none'" })
     if (!preview) {
-      const inline = INLINE.test(m.mime) && !new URL(request.url).searchParams.has('download')
+      const inline = INLINE.test(mime) && !new URL(request.url).searchParams.has('download')
       headers.set('content-disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(m.name)}`)
       const r = file.range as { offset?: number; length?: number } | undefined
       if (request.headers.has('range') && r) {
@@ -264,6 +272,7 @@ export class MediaLibrary {
       const more = entries.length === PAGE
       return json({ entries, until: more ? entries[entries.length - 1].seq : last, more })
     }
+    if (path === '/media/texts' && method === 'GET') return json(this.texts.since(Number(url.searchParams.get('since') ?? 0) || 0))
     const [, id, what, n] = path.match(/^\/media\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? []
     if (!id || !ID.test(id)) return fail(400, 'Bad id')
 
@@ -302,10 +311,11 @@ export class MediaLibrary {
         return fail(415, 'Not a picture')
       }
     }
-    if (what && !n && method === 'GET' && what !== 'parts') return this.serve(request, id, what)
+    if (what && !n && method === 'GET' && what !== 'parts' && what !== 'text') return this.serve(request, id, what)
 
     const m = this.get(id)
     if (!m || m.purged) return fail(404, 'Not found')
+    if (what === 'text' && !n) return this.texts.request(request, id)
     const meta = { httpMetadata: { contentType: m.mime } }
     // the whole file in one go
     if (what === 'file' && method === 'PUT') {
@@ -316,37 +326,44 @@ export class MediaLibrary {
       const [file] = await Promise.all([bucket.put(id, fixed.readable, meta), request.body.pipeTo(fixed.writable)])
       return json({ entry: await this.arrived(id, file.size) })
     }
-    // a big file in parts: what is there already, one part, the end
+    // a big file in parts: what is there already, one part, the end; `of=stream`: the small version of a video, made in a browser
     if (what === 'parts') {
-      if (m.ready) return json({ entry: m, parts: [] })
-      let up = sql.exec<{ upload: string; parts: string }>('SELECT upload, parts FROM media_uploads WHERE media = ?', id).toArray()[0]
+      const small = url.searchParams.get('of') === 'stream'
+      if (small && !isVideo(m)) return fail(400, 'Not a video')
+      if (small ? m.props.video?.stream !== undefined : m.ready) return json({ entry: m, parts: [] })
+      const key = small ? streamKey(id) : id
+      // two devices may make it at once, and their parts don't go together
+      const row = small ? `${key}#${url.searchParams.get('run')}` : id
+      let up = sql.exec<{ upload: string; parts: string }>('SELECT upload, parts FROM media_uploads WHERE media = ?', row).toArray()[0]
       if (!up) {
-        const { uploadId } = await bucket.createMultipartUpload(id, meta)
-        sql.exec('INSERT OR IGNORE INTO media_uploads (media, upload) VALUES (?, ?)', id, uploadId)
+        const { uploadId } = await bucket.createMultipartUpload(key, small ? { httpMetadata: { contentType: 'video/mp4' } } : meta)
+        sql.exec('INSERT OR IGNORE INTO media_uploads (media, upload) VALUES (?, ?)', row, uploadId)
         up = { upload: uploadId, parts: '[]' }
       }
-      const parts = () => JSON.parse(sql.exec<{ parts: string }>('SELECT parts FROM media_uploads WHERE media = ?', id).toArray()[0]?.parts ?? '[]') as Part[]
+      const parts = () => JSON.parse(sql.exec<{ parts: string }>('SELECT parts FROM media_uploads WHERE media = ?', row).toArray()[0]?.parts ?? '[]') as Part[]
       if (!n && method === 'GET') return json({ parts: parts().map((p) => p.partNumber) })
-      const upload = bucket.resumeMultipartUpload(id, up.upload)
+      const upload = bucket.resumeMultipartUpload(key, up.upload)
       if (n && method === 'PUT') {
         const length = Number(request.headers.get('content-length'))
         if (!request.body || !length) return fail(411, 'Length required')
         const fixed = new FixedLengthStream(length)
         try {
           const [part] = await Promise.all([upload.uploadPart(Number(n), fixed.readable), request.body.pipeTo(fixed.writable)])
-          sql.exec('UPDATE media_uploads SET parts = ? WHERE media = ?', JSON.stringify([...parts().filter((p) => p.partNumber !== part.partNumber), part]), id)
+          sql.exec('UPDATE media_uploads SET parts = ? WHERE media = ?', JSON.stringify([...parts().filter((p) => p.partNumber !== part.partNumber), part]), row)
           return new Response(null, { status: 204 })
         } catch (err) {
           // R2 gives up unfinished uploads after a week: start again
           console.error('part', id, err)
-          sql.exec('DELETE FROM media_uploads WHERE media = ?', id)
+          sql.exec('DELETE FROM media_uploads WHERE media = ?', row)
           return fail(409, 'Start again')
         }
       }
       if (!n && method === 'POST') {
         const file = await upload.complete(parts().sort((a, b) => a.partNumber - b.partNumber))
-        sql.exec('DELETE FROM media_uploads WHERE media = ?', id)
-        return json({ entry: await this.arrived(id, file.size) })
+        sql.exec('DELETE FROM media_uploads WHERE media = ?', row)
+        if (!small) return json({ entry: await this.arrived(id, file.size) })
+        this.previewStored(id, 0, file.size)
+        return json({ entry: this.change(id, (x) => ({ ...x, props: { ...x.props, video: { seconds: 0, ...x.props.video, stream: file.size } } })) })
       }
     }
     // a preview made in the browser (RAW, very big files)
@@ -444,9 +461,10 @@ export class MediaLibrary {
   async daily(gzip: (data: Uint8Array) => Promise<Uint8Array>) {
     const { sql, bucket } = this.host
     for (const m of this.rows('WHERE purged = 0 AND deleted_at < ?', Date.now() - TRASH_DAYS * DAY)) {
-      await bucket.delete([m.id, ...PREVIEW_SIZES.map((s) => previewKey(m.id, s))])
+      await bucket.delete([m.id, streamKey(m.id), ...PREVIEW_SIZES.map((s) => previewKey(m.id, s))])
       sql.exec('DELETE FROM media_exif WHERE media = ?', m.id)
       sql.exec('DELETE FROM media_previews WHERE media = ?', m.id)
+      this.texts.drop(m.id)
       this.save({ ...m, purged: true, props: {}, links: [], name: '', hash: '' })
     }
     // previews that were interrupted
@@ -457,7 +475,8 @@ export class MediaLibrary {
   /** All entries as one gzip'd JSON in the bucket, thinned out like the copies of the document. */
   private async backup(gzip: (data: Uint8Array) => Promise<Uint8Array>) {
     const { sql, bucket } = this.host
-    const last = sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) AS n FROM media').toArray()[0].n
+    // both only count up: the sum tells whether anything changed
+    const last = sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) AS n FROM media').toArray()[0].n + this.texts.last()
     if (!last) return
     const known: { id: number; created_at: number; key: string; seq: number }[] = []
     let cursor: string | undefined
@@ -476,7 +495,8 @@ export class MediaLibrary {
         if (!entries.length) break
         for (const e of entries) {
           const exif = sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', e.id).toArray()[0]?.data
-          lines.push(exif ? `${JSON.stringify(e).slice(0, -1)},"exif":${exif}}` : JSON.stringify(e))
+          const text = this.texts.of(e.id)
+          lines.push(`${JSON.stringify(e).slice(0, -1)}${exif ? `,"exif":${exif}` : ''}${text ? `,"text":${JSON.stringify(text)}` : ''}}`)
         }
         since = entries[entries.length - 1].seq
       }

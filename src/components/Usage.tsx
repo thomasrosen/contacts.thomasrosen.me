@@ -93,7 +93,10 @@ const LOOKED_AT = 1000
 export function CountViews() {
   const { doc, user } = useApp()
   const me = resolveWho(doc, user)
-  useCounted(subject(useSelection()), me)
+  // what is only edited in the panel is looked at on its page
+  const page = subject(useUi((u) => u.page) ?? { kind: 'none' }), panel = subject(useSelection())
+  useCounted(page, me)
+  useCounted(panel === page ? '' : panel, me)
   useCounted(useUi((u) => u.openPhoto), me)
   return null
 }

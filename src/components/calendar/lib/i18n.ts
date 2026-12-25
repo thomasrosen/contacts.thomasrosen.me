@@ -25,7 +25,7 @@ export type Messages = {
   delete: string
   previous: string
   next: string
-  views: { month: string; week: string; days: string; day: string; list: string; timeline: string }
+  views: { month: string; week: string; days: string; day: string; list: string; timeline: string; past: string }
   view: string
   calendars: string
   showAll: string
@@ -114,7 +114,7 @@ export const en: Messages = {
   delete: 'Delete event',
   previous: 'Previous',
   next: 'Next',
-  views: { month: 'Month', week: 'Week', days: 'Days', day: 'Day', list: 'List', timeline: 'Timeline' },
+  views: { month: 'Month', week: 'Week', days: 'Days', day: 'Day', list: 'List', timeline: 'Timeline', past: 'Look back' },
   view: 'View',
   calendars: 'Calendars',
   showAll: 'Show all',

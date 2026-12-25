@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { eventOf, eventPeople, eventsAbove } from './events'
 import { isFamily, kinName } from './kinship'
+import { isDocument } from './media'
 import { mediaWith } from './mediaStore'
 import { categoryOf, collator, dateVal, displayName, getThing, isDeleted, kindOf, linkApprox, linkEnded, linksBetween, linksOf, liveThings, memoDoc, resolveWho, type Link } from './ops'
 import { periodRange } from './period'
@@ -61,7 +62,7 @@ export function togetherWith(doc: Y.Doc, id: string): Map<string, Together> {
   }
   for (const [other, ids] of orgs) of(other).orgs = [...ids]
   for (const [other, ids] of events) of(other).events = ids.size
-  for (const m of mediaWith(doc, id))
+  for (const m of mediaWith(doc, id).filter((m) => !isDocument(m)))
     for (const other of new Set(m.links.map((l) => resolveWho(doc, l.thing)))) {
       const t = getThing(doc, other)
       if (other !== id && kindOf(t) === KIND.person && !isDeleted(t)) of(other).photos++

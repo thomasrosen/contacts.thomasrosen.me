@@ -32,13 +32,19 @@ import * as Y from 'yjs'
  * Events (a party, a concert) are things of kind 'event' with props title, date (as above,
  * a full one may carry a time: "2026-12-22T21:00"), adr (the place, like a person's address), note, and
  * one prop per person or organisation: `host` (who organises it), `guest` (who was there); `partOf`: the
- * event it is a part of; see events.ts.
+ * event it is a part of; `eventType`: '' (just an event), 'holiday' or 'trip'; see events.ts.
+ *
+ * Holidays are calculated (holidays.ts). What was changed about one is a thing of kind 'holiday' with only
+ * the difference, for all years: title, shift (days), note, hidden; see ownHolidays.ts.
  *
  * Places are things of kind 'place' with props adr (its value is the name), geo and note: only where
  * something is. What is there are the people, organisations and events with that address (`adr` with
  * `place`, on people and events also `org`). What an organisation is: one prop `orgCategory` per
  * category, with its period; the categories are things too (kind 'orgCategory'), and so are the
  * labels of people's addresses (kind 'addressLabel'); see places.ts.
+ *
+ * Facts are sentences (kind 'fact': "Thomas mag Marmelade") with one prop `mention` per person,
+ * organisation, place, event or thing they name; a thing is of kind 'topic' (Marmelade); see facts.ts.
  */
 
 export const SCHEMA_VERSION = 13
@@ -61,7 +67,7 @@ export type HistoryItem = {
   field?: string
 }
 
-export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation', place: 'place', orgCategory: 'orgCategory', addressLabel: 'addressLabel' } as const
+export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation', place: 'place', orgCategory: 'orgCategory', addressLabel: 'addressLabel', holiday: 'holiday', fact: 'fact', topic: 'topic' } as const
 
 /**
  * Default relation categories. Labels read "A <label> B". Directed ones say what may stand at the

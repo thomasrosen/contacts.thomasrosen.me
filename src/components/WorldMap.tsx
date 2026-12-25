@@ -1,12 +1,13 @@
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
-import { Download, Loader2, LocateFixed, Users, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Download, Loader2, LocateFixed, MapPinned, Users, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { filterActive, filteredIds } from '@/model/filter'
 import { filteredMedia } from '@/model/mediaFilter'
-import { library, useMediaVersion } from '@/model/mediaStore'
+import { photos as allPhotos } from '@/model/documents'
+import { useMediaVersion } from '@/model/mediaStore'
 import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
 import { stopPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
@@ -17,7 +18,7 @@ import { targetOf, type LngLat } from '@/model/geoData'
 import { LoadAllDialog } from './GeoDialogs'
 import { onMapCamera, onPlacing, takeMapCamera } from './mapCamera'
 import { useUi } from '@/state/ui'
-import { controlColumn, floatPill, toolbarRight } from './MainViewSwitch'
+import { controlColumn, floatPill, floatSurface, toolbarRight } from './MainViewSwitch'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
@@ -71,7 +72,7 @@ export default function WorldMap() {
   const { places, spots: orgSpots, unplaced } = useMemo(() => peoplePlaces(doc, ids), [doc, ids, version, geoVersion])
   const mediaVersion = useMediaVersion()
   const photos = useMemo(
-    () => (mapShow.photos ? filteredMedia(doc, filter, library().live).flatMap((m) => {
+    () => (mapShow.photos ? filteredMedia(doc, filter, allPhotos()).flatMap((m) => {
       const at = m.props.geo && parseGeo(m.props.geo)
       return at ? [{ m, at }] : []
     }) : []),
@@ -321,6 +322,12 @@ export default function WorldMap() {
         <div ref={containerRef} className="h-full w-full" />
       </div>
       <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
+        {/* phone: all places, one level above the map; on desktop the button in the top bar shows them next to it */}
+        {compact && (
+          <button className={cn('flex h-(--ctl) items-center gap-2 rounded-full px-4 text-base font-medium', floatSurface)} onClick={() => useUi.getState().go({ page: { kind: 'places' } })}>
+            <MapPinned className="size-5" /> Orte
+          </button>
+        )}
         {placing ? (
           <button className={cn('flex items-center gap-2', floatPill)} onClick={() => setPlacing(false)} title="Abbrechen">
             Auf die Stelle tippen <X />

@@ -46,7 +46,7 @@ function sortItems(doc: Y.Doc, items: Item[], sort: Sort, me: string): Item[] {
 }
 
 export const ListPanel = memo(function ListPanel({ presence }: { presence: PresenceState[] }) {
-  const { doc, user, view, filter, selection, picked, compact } = useApp()
+  const { doc, user, view, filter, selection, picked, compact, side } = useApp()
   // changes show up a moment later, never in the way of typing
   const version = useDocVersion(doc, { throttleMs: 150 })
   // the rows only change when something they show changed (not e.g. a typed note)
@@ -87,7 +87,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   return (
     <div className="relative flex h-full flex-col bg-sidebar pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground">
       <div className="grid gap-2.5 border-b px-3 pt-[calc(var(--safe-t)+0.5rem)] pb-3">
-        {compact ? <AppHeader presence={presence} onMessage={setMessage} /> : <ListHeader presence={presence} count={items.length} onMessage={setMessage} />}
+        {compact ? <AppHeader presence={presence} onMessage={setMessage} /> : <ListHeader presence={presence} title={`${items.length.toLocaleString('de')} ${trash ? 'im Papierkorb' : items.length === 1 ? 'Kontakt' : 'Kontakte'}`} onMessage={setMessage} />}
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </div>
 
@@ -121,7 +121,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
           />
         )}
       />
-      {!compact && <ListSearch />}
+      {side === 'list' && <ListSearch />}
     </div>
   )
 })

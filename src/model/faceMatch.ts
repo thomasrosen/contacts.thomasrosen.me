@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { spotOn } from './faceOf'
 import { facePrints, sameSpot } from './faces'
-import { isPicture, spotsOf, turnOf, type Circle, type Media, type Shape, type Turn } from './media'
+import { hasPicture, spotsOf, turnOf, type Circle, type Media, type Shape, type Turn } from './media'
 import { library, mediaBlob } from './mediaStore'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { KIND } from './schema'
@@ -82,7 +82,7 @@ const seenIn = (m: Media) => {
 }
 const seenAt = (m: Media, s: Shape) => (s.t === 'circle' ? seenIn(m).find((x) => sameSpot(x, s, m)) : undefined)
 /** Faces of a picture this device has no print of yet. */
-export const unseen = (m: Media) => (isPicture(m) ? circles(m).filter((s) => !seenAt(m, s)) : [])
+export const unseen = (m: Media) => (hasPicture(m) ? circles(m).filter((s) => !seenAt(m, s)) : [])
 
 const busy = new Map<string, Promise<boolean>>()
 /** Makes the prints of all faces in a picture; false when it can't be done now. */

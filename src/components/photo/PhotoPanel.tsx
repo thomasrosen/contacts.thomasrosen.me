@@ -1,31 +1,40 @@
-import { ArchiveRestore, Check, Download, Ellipsis, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArchiveRestore, Check, Download, Ellipsis, FileText, Images, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
+import { useUi } from '@/state/ui'
+import { addToken } from '@/model/filter'
 import { cn } from '@/lib/utils'
 import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
 import { setIdentity } from '@/model/identities'
-import { isPicture, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { docTitle, namedIn, notOn, setDocument, similarTo } from '@/model/documents'
+import { useMediaTexts, textNow } from '@/model/mediaText'
+import { useDocVersion } from '@/hooks/useY'
+import { hasPicture, isDocument, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox, parseDateParts } from '@/model/period'
-import { parseGeo, placeInfo } from '@/model/places'
+import { dropWord, placeHint, wordsOn } from '@/model/photoLook'
+import { livePlaces, parseGeo, placeInfo, placeTitle } from '@/model/places'
 import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
 import { isUnnamed } from '@/model/unnamed'
 import { DateInput, TimeInput } from '../DateInput'
 import { LabelInput } from '../Fields'
-import { AddRow, fieldBox, Group, RemoveButton } from '../Grouped'
+import { openDocument } from '../doc/Documents'
+import { DocThumb } from '../doc/DocThumb'
+import { AddRow, appleGreen, fieldBox, Group, RemoveButton } from '../Grouped'
 import { NicknameField, subWithout } from '../NicknameField'
 import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
 import { GeoRow, PlaceSpot } from '../PlacePage'
-import { bytes, clock, number } from './format'
+import { bytes, clock, length, number } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
+import { showPhoto } from './open'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
 
 /** What is known about a photo or file, next to it: everything can be changed right here. */
@@ -39,13 +48,20 @@ export function PhotoPanel({ id }: { id: string }) {
       {m.deletedAt && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Im Papierkorb</p>}
       <Words m={m} />
       <OnIt m={m} />
+      <Named m={m} />
       <Dates m={m} />
+      <Seen m={m} />
       <Where m={m} />
       <CameraCard m={m} />
       <Group>
         <a href={downloadUrl(id)} download={m.name} className={action}>
           <Download className="size-4" /> Laden
         </a>
+        {isPicture(m) && (
+          <button className={action} onClick={() => setDocument(m, user, !m.props.doc)}>
+            {m.props.doc ? <Images className="size-4" /> : <FileText className="size-4" />} {m.props.doc ? 'Zu den Fotos' : 'Zu den Dokumenten'}
+          </button>
+        )}
         <button className={cn(action, !m.deletedAt && 'text-destructive')} onClick={() => patchMedia(id, { by: user, deleted: !m.deletedAt })}>
           {m.deletedAt ? <ArchiveRestore className="size-4" /> : <Trash2 className="size-4" />}
           {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
@@ -58,8 +74,46 @@ export function PhotoPanel({ id }: { id: string }) {
 }
 const action = 'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50'
 
+/** Who is named in a document and may belong to it, and documents that are like it. */
+function Named({ m }: { m: Media }) {
+  const { doc, user } = useApp()
+  const texts = useMediaTexts(), version = useDocVersion(doc, { throttleMs: 1000 })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const [names, alike] = useMemo(() => (isDocument(m) ? [namedIn(doc, m), similarTo(m.id)] : [[], []]), [doc, m, texts, version])
+  return (
+    <>
+      {names.length > 0 && (
+        <Group title="Im Text genannt">
+          {names.map((id) => (
+            <div key={id} className="flex items-center gap-3 px-3 py-2">
+              <ThingIcon id={id} size={32} />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{thingTitle(doc, id)}</span>
+              <button className={cn(round, 'bg-muted text-muted-foreground hover:bg-foreground/10')} title="Gehört nicht dazu" aria-label="Gehört nicht dazu" onClick={() => notOn(m, user, id)}>
+                <X className="size-4" />
+              </button>
+              <button className={cn(round, appleGreen)} title="Gehört dazu" aria-label="Gehört dazu" onClick={() => linkMedia(m.id, user, { id: uid(), thing: id })}>
+                <Check className="size-4" />
+              </button>
+            </div>
+          ))}
+        </Group>
+      )}
+      {alike.length > 0 && (
+        <Group title="Ähnlich">
+          {alike.map((x) => (
+            <button key={x.id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => openDocument(x)}>
+              <DocThumb m={x} icon className="size-8 shrink-0 rounded-md" />
+              <span className="min-w-0 truncate text-sm font-medium">{docTitle(x)}</span>
+            </button>
+          ))}
+        </Group>
+      )}
+    </>
+  )
+}
+
 /** Keeps what is typed here until the server's answer came round, so the cursor never jumps. */
-function useTyped(value: string, save: (v: string) => void) {
+export function useTyped(value: string, save: (v: string) => void) {
   const [text, setText] = useState(value)
   const [known, setKnown] = useState(value)
   if (known !== value) {
@@ -92,14 +146,14 @@ function Words({ m }: { m: Media }) {
 function OnIt({ m }: { m: Media }) {
   const { doc, user, clickThing, select } = useApp()
   const hot = useMarks((s) => s.hot), edit = useMarks((s) => s.edit)
-  const picture = isPicture(m)
+  const picture = hasPicture(m)
   const rank = (id: string) => TAG_KINDS.findIndex((k) => k.kind === kindOf(getThing(doc, id)))
   const unnamed = m.links.filter(isUnnamed)
   const links = m.links.filter((l) => !isUnnamed(l)).map((l) => ({ l, id: resolveWho(doc, l.thing) })).sort((a, b) => rank(a.id) - rank(b.id))
   const add = (thing: string) => linkMedia(m.id, user, { id: uid(), thing })
   const [failed, setFailed] = useState('')
   return (
-    <Group title={picture ? 'Auf dem Foto' : 'Gehört zu'}>
+    <Group title={picture ? isVideo(m) ? 'Im Video' : 'Auf dem Foto' : 'Gehört zu'}>
       {links.map(({ l, id }) => {
         const person = isPersonLink(doc, l), nick = nickOf(doc, l.thing, l.as), sub = subWithout(thingSub(doc, id), nick)
         const kind = kindOf(getThing(doc, id))
@@ -233,6 +287,81 @@ function Dates({ m }: { m: Media }) {
   )
 }
 
+/** What a device found on it, for the search: a click shows all photos with it, the cross takes away what is wrong. */
+function Seen({ m }: { m: Media }) {
+  const { user, setFilter, filter } = useApp()
+  useMediaTexts()
+  const [whole, setWhole] = useState(false)
+  if (!isPicture(m)) return null
+  const words = wordsOn(m), text = (textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n')
+  if (!words.length && !text) return null
+  return (
+    <Group title="Zu sehen">
+      {words.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 px-3 py-2.5">
+          {words.map((w) => (
+            <span key={w} className="group/word flex h-7 items-center rounded-full bg-foreground/[0.07] text-sm">
+              <button
+                className="h-full rounded-l-full pl-2.5 hover:text-blue-600"
+                onClick={() => {
+                  setFilter(addToken(filter, { k: 'seen', id: w }))
+                  useUi.getState().set({ photoPage: 'all', openPhoto: '', photoScroll: 0 })
+                }}
+              >
+                {w}
+              </button>
+              <button className="flex h-full w-6 items-center justify-center rounded-r-full text-muted-foreground opacity-40 group-hover/word:opacity-100 hover:text-foreground" title={`${w} entfernen`} aria-label={`${w} entfernen`} onClick={() => dropWord(m, user, w)}>
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      {text && (
+        <div className="px-3 py-2.5 text-sm">
+          <p className={cn('leading-snug break-words whitespace-pre-line select-text', !whole && 'line-clamp-3')}>{text}</p>
+          {text.split('\n').length > 3 && (
+            <button className="mt-1 font-medium text-blue-600" onClick={() => setWhole(!whole)}>
+              {whole ? 'Weniger' : 'Mehr'}
+            </button>
+          )}
+        </div>
+      )}
+    </Group>
+  )
+}
+
+/** Another photo that was probably taken at the same place: one click takes its place over. */
+function SamePlace({ m }: { m: Media }) {
+  const { doc, user } = useApp()
+  const media = useMediaVersion()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const hint = useMemo(() => placeHint(doc, m), [doc, m, media])
+  if (!hint) return null
+  const { photo, geo, place, minutes } = hint, at = parseGeo(geo ?? '')
+  // the known place next to it, at most some 100 m away
+  const near = place ?? (at && livePlaces(doc).map((p) => ({ id: p.id, off: p.geo ? Math.hypot(p.geo[1] - at[1], (p.geo[0] - at[0]) * Math.cos((at[1] * Math.PI) / 180)) : 1 })).sort((a, b) => a.off - b.off).find((p) => p.off < 0.001)?.id)
+  return (
+    <Group>
+      <div className="flex items-center gap-3 px-3 py-2">
+        <button className="shrink-0" title="Foto zeigen" onClick={(e) => showPhoto(photo.id, { from: e.currentTarget })}>
+          <MediaCrop m={photo} size={44} className="size-11 rounded-lg" />
+        </button>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{near ? placeTitle(placeInfo(doc, near)) : 'Selber Ort?'}</span>
+          <span className="block truncate text-xs text-muted-foreground">{minutes === undefined ? 'Ähnliches Foto' : minutes ? `${minutes} Min. auseinander` : 'Gleichzeitig'}</span>
+        </span>
+        <button className={cn(round, 'text-muted-foreground hover:bg-muted')} title="Anderer Ort" aria-label="Anderer Ort" onClick={() => patchMedia(m.id, { by: user, props: { notAt: [...(m.props.notAt ?? []), photo.id] } })}>
+          <X className="size-4.5" />
+        </button>
+        <button className={cn(round, 'bg-blue-600 text-white')} title="Ort übernehmen" aria-label="Ort übernehmen" onClick={() => patchMedia(m.id, { by: user, props: geo ? { geo } : {}, links: place ? [{ id: uid(), thing: place }] : [] })}>
+          <Check className="size-4.5" />
+        </button>
+      </div>
+    </Group>
+  )
+}
+
 /** Where it was taken; without a spot of its own that of the place it shows. */
 function Where({ m }: { m: Media }) {
   const { doc, user } = useApp()
@@ -240,11 +369,12 @@ function Where({ m }: { m: Media }) {
   const linked = geo ? undefined : m.links.map((l) => resolveWho(doc, l.thing)).find((id) => kindOf(getThing(doc, id)) === KIND.place)
   const info = linked ? placeInfo(doc, linked) : undefined
   const setGeo = (geo: string) => patchMedia(m.id, { by: user, props: { geo: geo || null } })
-  if (!isPicture(m) && !geo) return null
+  if (!hasPicture(m) && !geo) return null
   return (
     <>
       <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Aufnahmeort</h3>
       <PlaceSpot place={info ?? { name: '', parts: {}, geo }} emoji="" onGeo={setGeo} />
+      {!geo && !info && <SamePlace m={m} />}
       {geo && (
         <Group>
           <div className="flex items-center">
@@ -267,7 +397,7 @@ function CameraCard({ m }: { m: Media }) {
   const name = [c.make && !c.model?.toLowerCase().startsWith(c.make.toLowerCase()) ? c.make : '', c.model].filter(Boolean).join(' ')
   const lens = c.lens?.replace(c.model ?? ' ', '').trim()
   const values = [c.iso && `ISO ${c.iso}`, (c.focal35 ?? c.focal) && `${number(Math.round(c.focal35 ?? c.focal!))} mm`, c.aperture && `ƒ${number(c.aperture)}`, c.exposure && `${c.exposure.replace(/\s*s(ec)?$/, '')} s`, c.flash && 'Blitz'].filter(Boolean) as string[]
-  const size = m.w && m.h ? [`${number((m.w * m.h) / 1e6)} MP`, `${m.w} × ${m.h}`] : []
+  const size = m.w && m.h ? [isVideo(m) ? length(m.props.video?.seconds) : `${number((m.w * m.h) / 1e6)} MP`, `${m.w} × ${m.h}`] : []
   return (
     <Group>
       <div className="flex items-center gap-2 bg-muted/40 px-3 py-2">
@@ -276,7 +406,7 @@ function CameraCard({ m }: { m: Media }) {
       </div>
       <div className="px-3 py-2 text-sm text-muted-foreground">
         {lens && <p className="truncate">{lens}</p>}
-        <p>{[...size, bytes(m.size)].join(' · ')}</p>
+        <p>{[...size, bytes(m.size)].filter(Boolean).join(' · ')}</p>
       </div>
       {values.length > 0 && (
         <div className="flex divide-x text-center text-xs text-muted-foreground tabular-nums">

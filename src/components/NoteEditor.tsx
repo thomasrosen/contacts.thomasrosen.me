@@ -132,7 +132,7 @@ const runAfter = (s: EditorState, pos: number, c: string) => {
 }
 
 /** ⌘B / ⌘I: wrap the selection in `**` (bold) / `_` (italic), or unwrap it if it already is */
-function toggleMark(m: '**' | '_') {
+export function toggleMark(m: '**' | '_') {
   const len = m.length
   const c = m[0]
   return (view: EditorView) => {

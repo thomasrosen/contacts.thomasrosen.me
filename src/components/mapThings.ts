@@ -5,7 +5,7 @@ import type * as Y from 'yjs'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { LngLat } from '@/model/geoData'
 import type { MapPlace } from '@/model/geoPeople'
-import { turnOf, type Media } from '@/model/media'
+import { isVideo, turnOf, type Media } from '@/model/media'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaStore'
 import { currentPhoto, displayName, getThing, initials, kindOf, linksOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
@@ -74,7 +74,7 @@ function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
   const out = new Map<string, One>()
   const thing = (id: string) => out.has(id) || out.set(id, { id, k: 'thing', name: displayName(getThing(doc, id)) })
   for (const it of items)
-    if (it.k === 'photo') out.set(it.m.id, { id: it.m.id, k: 'photo', m: it.m, name: it.m.props.title || 'Foto' })
+    if (it.k === 'photo') out.set(it.m.id, { id: it.m.id, k: 'photo', m: it.m, name: it.m.props.title || (isVideo(it.m) ? 'Video' : 'Foto') })
     else if (it.k === 'people') it.p.ids.forEach(thing)
     else if (it.s.ids.length) it.s.ids.forEach(thing)
     else if (it.s.place) out.set(it.s.place, { id: it.s.place, k: 'place', name: it.s.name })
@@ -247,7 +247,7 @@ const names = (n: number): ExpressionSpecification => {
 }
 
 /** Organisations and places that stand alone. */
-function iconLayer(map: MLMap, onOpen: (key: string) => void) {
+function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number) {
   map.addSource(LAYER, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
   const colors = () => (isDark() ? DARK_COLORS : COLORS)
   map.addLayer({
@@ -261,7 +261,7 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void) {
       // what would overlap is in a group already
       'icon-overlap': 'always',
       'symbol-sort-key': ['case', ['get', 'selected'], 0, ['get', 'past'], 2, 1],
-      'text-field': ['step', ['zoom'], '', 14, ['get', 'name']],
+      'text-field': ['step', ['zoom'], '', namesFrom, ['get', 'name']],
       'text-font': FONT,
       'text-size': 12,
       'text-max-width': 9,
@@ -323,6 +323,10 @@ type Handlers = {
   list: (el: HTMLElement, items: MapItem[]) => void
   /** the open and the chosen ones are marked */
   marked: () => { key: string | null; ids: string[] }
+  /** photos at one spot (default: these to page through) */
+  photos?: (list: Media[], el: HTMLElement) => void
+  /** the zoom from which icons have their name next to them */
+  namesFrom?: number
 }
 type Leaf = { i: number }
 
@@ -337,7 +341,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
   const icons = iconLayer(map, (key) => {
     const it = items.find((x) => x.k === 'spot' && x.s.key === key)
     if (it?.k === 'spot') on.open(it)
-  })
+  }, on.namesFrom ?? 14)
   const markers = new Map<string, { m: maplibregl.Marker; sig: string }>()
 
   const weigh = (x: One) => {
@@ -382,8 +386,8 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         const z = g.cluster === undefined ? Infinity : index!.getClusterExpansionZoom(g.cluster)
         if (z <= LAST_ZOOM) return map.easeTo({ center: g.at, zoom: Math.min(z + 0.3, map.getMaxZoom()), duration: 700 })
         // at the same spot
-        if (photos) showPhoto(photos[0].id, { from: el, list: photos.map((m) => m.id) })
-        else on.list(el, g.items)
+        if (photos) return on.photos ? on.photos(photos, el) : showPhoto(photos[0].id, { from: el, list: photos.map((m) => m.id) })
+        on.list(el, g.items)
       }
       let sig: string, make: () => HTMLElement
       if (photos) {
