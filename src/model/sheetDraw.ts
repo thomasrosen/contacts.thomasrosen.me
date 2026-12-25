@@ -1,19 +1,23 @@
-import { edge, type Fit, type XY } from './sheetFit'
+import { edge, onSheet, type Fit, type XY } from './sheetFit'
 
 /** Draws a picture of a map the way it lies on the world, tile by tile, so it is sharp at every zoom. */
 
 /** A picture in halves of its size: small ones are drawn from small ones. */
 export type Levels = ImageBitmap[]
-/** Safari's canvas can't be bigger. */
+/** Safari's canvas can't be bigger; phones close the page when it needs too much memory. */
 const MOST = 16_000_000
-export async function levelsOf(blob: Blob): Promise<Levels> {
-  let one = await createImageBitmap(blob, { imageOrientation: 'from-image' })
+export const small = () => matchMedia('(pointer: coarse)').matches
+/** `size`: of the picture, as far as it is known; then it never is in memory bigger than needed. */
+export async function levelsOf(blob: Blob, size?: { w: number; h: number }): Promise<Levels> {
+  const most = small() ? MOST / 2 : MOST, less = size && size.w * size.h > most ? Math.sqrt(most / (size.w * size.h)) : 1
+  let one = await createImageBitmap(blob, { imageOrientation: 'from-image', ...(size && less < 1 && { resizeWidth: Math.round(size.w * less), resizeQuality: 'high' as const }) })
   const smaller = async (k: number) => {
     const next = await createImageBitmap(one, { resizeWidth: Math.max(1, Math.round(one.width * k)), resizeHeight: Math.max(1, Math.round(one.height * k)), resizeQuality: 'high' })
     return next
   }
-  const k = Math.sqrt(MOST / (one.width * one.height))
-  if (k < 1) {
+  const k = Math.sqrt(most / (one.width * one.height))
+  // rounded, or its size was not known
+  if (k < 0.99) {
     const next = await smaller(k)
     one.close()
     one = next
@@ -30,14 +34,17 @@ export const sharpZoom = (fit: Fit, w: number) => {
 }
 
 /** A part of the world that is drawn: how many pixels it has, and where they and the world are. */
-type View = { w: number; h: number; world: (x: number, y: number) => XY; at: (p: XY) => XY; /** how many pieces it is put together of when it is bent */ cells: number; /** pixels over which the edge fades */ soft: number }
+type View = { w: number; h: number; world: (x: number, y: number) => XY; at: (p: XY) => XY; /** how many pieces it is put together of when it is bent */ cells: number; /** pixels over which the edge fades */ soft: number; /** what is drawn on instead of a new canvas */ on?: [OffscreenCanvas, OffscreenCanvas]; /** its colours get darker with the edge themselves */ dark?: boolean }
 
-/** One tile; null: the picture does not reach into it. */
-export function drawTile(levels: Levels, fit: Fit, z: number, x: number, y: number, size = 512): OffscreenCanvas | null {
+/** The same two for all tiles: Safari keeps every canvas for a long time, and a phone is soon out of memory. */
+let paper: [OffscreenCanvas, OffscreenCanvas] | undefined
+/** One tile; null: the picture does not reach into it. `dark`: see `View`. */
+export function drawTile(levels: Levels, fit: Fit, z: number, x: number, y: number, size = 512, dark = false): ImageBitmap | null {
   const n = 2 ** z, [west, north, east, south] = fit.box
   if (east * n <= x || west * n >= x + 1 || south * n <= y || north * n >= y + 1) return null
   const cells = Math.round(Math.min(24, Math.max(8, 24 / (Math.max(east - west, south - north) * n))))
-  return draw(levels, fit, { w: size, h: size, cells, soft: (SOFT * size) / 512, world: (u, v) => [(x + u / size) / n, (y + v / size) / n], at: ([u, v]) => [(u * n - x) * size, (v * n - y) * size] })
+  if (paper?.[0].width !== size) paper = [new OffscreenCanvas(size, size), new OffscreenCanvas(size, size)]
+  return draw(levels, fit, { on: paper, dark, w: size, h: size, cells, soft: (SOFT * size) / 256, world: (u, v) => [(x + u / size) / n, (y + v / size) / n], at: ([u, v]) => [(u * n - x) * size, (v * n - y) * size] }).transferToImageBitmap()
 }
 /** The edge is not cut hard (pixels of the screen). */
 const SOFT = 0.7
@@ -78,8 +85,10 @@ export function drawStraight(levels: Levels, fit: Fit, most: number): OffscreenC
   })
 }
 
-function draw(levels: Levels, fit: Fit, { w, h, world, at, cells: most, soft }: View): OffscreenCanvas {
-  const canvas = new OffscreenCanvas(w, h), ctx = canvas.getContext('2d')!
+function draw(levels: Levels, fit: Fit, { w, h, world, at, cells: most, soft, on, dark }: View): OffscreenCanvas {
+  const canvas = on?.[0] ?? new OffscreenCanvas(w, h), ctx = canvas.getContext('2d')!
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.clearRect(0, 0, w, h)
   ctx.imageSmoothingQuality = 'high'
   const cells = fit.flat ? 1 : most, stepX = w / cells, stepY = h / cells
   const from = (px: number, py: number) => fit.from(world(px, py))
@@ -124,18 +133,43 @@ function draw(levels: Levels, fit: Fit, { w, h, world, at, cells: most, soft }: 
       if (!fit.flat) piece([s[0], s[2], s[3]], [p[0], p[2], p[3]], false)
     }
   // only the map itself, not what is around the board: a shadow of its outline is the one blur every browser can draw
-  const mask = new OffscreenCanvas(w, h), m = mask.getContext('2d')!, aside = soft ? w * 4 : 0
+  const rim = edge(fit.area, 6).map((p) => at(fit.to(p))), near = 4 + soft * 3
+  if (!rim.some(([x, y], i) => crosses([x, y], rim[(i + 1) % rim.length], near, w, h)) && onSheet(fit.area, grid[mid][mid])) return canvas
+  const mask = on?.[1] ?? new OffscreenCanvas(w, h), m = mask.getContext('2d')!, aside = soft ? w * 4 : 0
+  m.clearRect(0, 0, w, h)
   m.beginPath()
-  edge(fit.area, 6).forEach((p, i) => {
-    const [x, y] = at(fit.to(p))
-    m[i ? 'lineTo' : 'moveTo'](x - aside, y)
-  })
-  m.shadowColor = '#000'
+  rim.forEach(([x, y], i) => m[i ? 'lineTo' : 'moveTo'](x - aside, y))
+  m.shadowColor = soft ? '#000' : 'transparent'
   m.shadowBlur = soft * 2
   m.shadowOffsetX = aside
-  if (!soft) m.shadowColor = 'transparent'
   m.fill()
-  ctx.globalCompositeOperation = 'destination-in'
-  ctx.drawImage(mask, 0, 0)
+  const cut = () => {
+    ctx.globalCompositeOperation = 'destination-in'
+    ctx.drawImage(mask, 0, 0)
+  }
+  cut()
+  if (dark) {
+    ctx.globalCompositeOperation = 'destination-over'
+    ctx.fillStyle = '#000'
+    ctx.fillRect(0, 0, w, h)
+    cut()
+  }
+  if (!on) free(mask)
   return canvas
+}
+/** Gives its memory back at once. */
+export const free = (c: OffscreenCanvas | HTMLCanvasElement) => void (c.width = c.height = 0)
+/** Whether a line comes near a tile of w × h. */
+function crosses([x0, y0]: XY, [x1, y1]: XY, near: number, w: number, h: number) {
+  let from = 0, to = 1
+  for (const [a, d, most] of [[x0, x1 - x0, w], [y0, y1 - y0, h]]) {
+    if (!d) {
+      if (a < -near || a > most + near) return false
+      continue
+    }
+    const s = (-near - a) / d, e = (most + near - a) / d
+    from = Math.max(from, Math.min(s, e))
+    to = Math.min(to, Math.max(s, e))
+  }
+  return from <= to
 }

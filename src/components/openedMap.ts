@@ -1,7 +1,7 @@
-import { drawStraight, straight } from '@/model/sheetDraw'
+import { drawStraight, free, straight } from '@/model/sheetDraw'
 import { edge, type XY } from '@/model/sheetFit'
 import type { Laid } from '@/model/sheetLaid'
-import { SMALL, withPicture } from './sheetPicture'
+import { SMALL, srcOf, withPicture } from './sheetPicture'
 
 /*
  * A picture of a map as a big paper map that was folded for a long time and lies open now: its
@@ -40,7 +40,12 @@ export function openedSrc(l: Laid): Promise<string | undefined> {
   const sharp = (SMALL * Math.max(((Math.max(...xs) - Math.min(...xs)) / 100) * (w || 1), ((Math.max(...ys) - Math.min(...ys)) / 100) * (h || 1))) / long > 1100
   const one: { src?: string; coming: Promise<string | undefined> } = {
     coming: withPicture(l.m, sharp ? 'small' : 'whole', (levels) => drawStraight(levels, l.fit, LONG))
-      .then(async (map) => (map ? (one.src = URL.createObjectURL(await drawOpened(map, l).convertToBlob())) : undefined))
+      .then(async (map) => {
+        if (!map) return undefined
+        const paper = drawOpened(map, l)
+        free(map)
+        return (one.src = await srcOf(paper))
+      })
       .catch(() => undefined)
       .then((src) => (src || drawn.delete(l.key), src)),
   }

@@ -1,6 +1,6 @@
 import type { Media } from '@/model/media'
 import { fullSrc, mediaOf, mediaSrc } from '@/model/mediaStore'
-import { drawStraight, levelsOf, type Levels } from '@/model/sheetDraw'
+import { drawStraight, free, levelsOf, type Levels } from '@/model/sheetDraw'
 import type { Laid } from '@/model/sheetLaid'
 
 /* The pictures of maps that are drawn from, and only the map in them as a picture of its own. Without MapLibre, so everything can use it. */
@@ -8,9 +8,11 @@ import type { Laid } from '@/model/sheetLaid'
 // ---------------------------------------------------------------- the pictures in memory
 
 export const SMALL = 1600
-/** whole pictures are big (12 megapixels: 48 MB), small ones are not */
-const KEEP = { small: 16, whole: 2 }
-type Open = { levels: Promise<Levels | null>; uses: number }
+/** Whole pictures are big (12 megapixels: 48 MB), small ones have 8 MB. */
+const KEEP = { small: 8, whole: 2 }
+/** Nobody needed it for this long: its memory is given back. */
+const IDLE = 15_000
+type Open = { levels: Promise<Levels | null>; uses: number; idle?: ReturnType<typeof setTimeout> }
 const pictures = { small: new Map<string, Open>(), whole: new Map<string, Open>() }
 
 export async function withPicture<T>(m: Media, size: 'small' | 'whole', draw: (levels: Levels) => T): Promise<T | null> {
@@ -18,13 +20,14 @@ export async function withPicture<T>(m: Media, size: 'small' | 'whole', draw: (l
   const load = async () => {
     const now = mediaOf(m.id) ?? m
     const src = (size === 'whole' ? await fullSrc(now) : null) ?? (await mediaSrc(now, SMALL)) ?? (await fullSrc(now))
-    return src ? levelsOf(await (await fetch(src)).blob()) : null
+    return src ? levelsOf(await (await fetch(src)).blob(), size === 'whole' && now.w && now.h ? { w: now.w, h: now.h } : undefined) : null
   }
   const open = all.get(key) ?? { levels: load().catch(() => null), uses: 0 }
   // used again: last in line
   all.delete(key)
   all.set(key, open)
   open.uses++
+  clearTimeout(open.idle)
   try {
     const levels = await open.levels
     // not there yet, or offline: asked again next time
@@ -32,11 +35,16 @@ export async function withPicture<T>(m: Media, size: 'small' | 'whole', draw: (l
     return levels && draw(levels)
   } finally {
     open.uses--
+    const drop = (k: string, o: Open) => {
+      if (o.uses || all.get(k) !== o) return
+      all.delete(k)
+      clearTimeout(o.idle)
+      void o.levels.then((l) => l?.forEach((b) => b.close()))
+    }
+    if (!open.uses) open.idle = setTimeout(drop, IDLE, key, open)
     for (const [k, o] of all) {
       if (all.size <= KEEP[size]) break
-      if (o.uses || k === key) continue
-      all.delete(k)
-      void o.levels.then((l) => l?.forEach((b) => b.close()))
+      if (k !== key) drop(k, o)
     }
   }
 }
@@ -44,23 +52,25 @@ export async function withPicture<T>(m: Media, size: 'small' | 'whole', draw: (l
 // ---------------------------------------------------------------- as a picture
 
 /** Longer side of the pictures of only the map, straight: as an icon, and while it unfolds. */
-const STRAIGHT = 1000, KEEP_STRAIGHT = 40
+export const ICON = 420, OPEN = 1000
+const KEEP_STRAIGHT = 60
 const flat = new Map<string, { src?: string; coming: Promise<string | undefined> }>()
+const nameOf = (l: Laid, size: number) => `${l.key}/${size}`
 /** Only the map in a photo, seen straight from above. */
-export function straightSrc(l: Laid): Promise<string | undefined> {
-  const had = flat.get(l.key)
+export function straightSrc(l: Laid, size: number): Promise<string | undefined> {
+  const name = nameOf(l, size), had = flat.get(name)
   if (had) {
-    flat.delete(l.key)
-    flat.set(l.key, had)
+    flat.delete(name)
+    flat.set(name, had)
     return had.coming
   }
   const one: { src?: string; coming: Promise<string | undefined> } = {
-    coming: withPicture(l.m, 'small', (levels) => drawStraight(levels, l.fit, STRAIGHT))
-      .then(async (canvas) => (canvas ? (one.src = URL.createObjectURL(await canvas.convertToBlob())) : undefined))
+    coming: withPicture(l.m, 'small', (levels) => drawStraight(levels, l.fit, size))
+      .then(async (canvas) => (canvas ? (one.src = await srcOf(canvas)) : undefined))
       .catch(() => undefined)
-      .then((src) => (src || flat.delete(l.key), src)),
+      .then((src) => (src || flat.delete(name), src)),
   }
-  flat.set(l.key, one)
+  flat.set(name, one)
   for (const [key, old] of flat) {
     if (flat.size <= KEEP_STRAIGHT) break
     flat.delete(key)
@@ -69,4 +79,10 @@ export function straightSrc(l: Laid): Promise<string | undefined> {
   }
   return one.coming
 }
-export const knownStraight = (l: Laid) => flat.get(l.key)?.src
+export const knownStraight = (l: Laid, size: number) => flat.get(nameOf(l, size))?.src
+/** As a file; the canvas is empty after that. */
+export async function srcOf(canvas: OffscreenCanvas) {
+  const src = URL.createObjectURL(await canvas.convertToBlob())
+  free(canvas)
+  return src
+}
