@@ -254,6 +254,14 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 - `src/calendar-demo/` – die beiden Seiten und ihre Daten (`data.json`).
 - `npm run registry` schreibt `registry.json` (Format der shadcn-Registry); `npx shadcn build` würde daraus die Dateien zum Veröffentlichen machen.
 
+## 3D-Szenen zum Ausprobieren
+
+`/3d/` ist eine öffentliche Testseite ohne Server und ohne Verbindung zum Adressbuch: Fotos eines Ortes auswählen, starten, die berechnete Szene (Gaussian Splats) drehen und als `.ply` sichern. Alles bleibt im Browser, gerechnet wird mit WebGPU (Chrome, Edge, Safari ab 26).
+
+- `src/scene3d/reconstruct.ts` – der Ablauf mit [splat.js](https://github.com/arrival-space/splat.js) (MIT, auf einen Commit festgelegt): Kamerapositionen aus den Fotos, dann die Szene. Hier stehen auch die Stufen „Schnell“, „Normal“, „Fein“ und wie viele Fotos sinnvoll sind.
+- `src/scene3d/orbit.ts`, `viewer.tsx` – die Ansicht zum Drehen; oben ist, was auf den meisten Fotos oben ist.
+- Der Service Worker der App lässt die Seite aus (`ownPage` und `globIgnores` in `vite.config.ts`).
+
 ## Termine im Kalender auf dem iPhone (CalDAV)
 
 Termine mit einem genauen Tag erscheinen als Kalender „Termine“ in Apples Kalender-App und lassen sich dort bearbeiten, verschieben und anlegen.

@@ -89,21 +89,22 @@ function Page() {
     setShown(undefined)
   }
 
+  const fail = (e: unknown) => {
+    console.error('[3d]', e)
+    stop()
+    setNote(reason(e))
+  }
+
   const start = async () => {
     const ac = new AbortController()
     run.current = ac
     setNote(undefined)
     setProgress({ label: 'Fotos lesen', part: 0 })
-    const fail = (e: unknown) => {
-      if (run.current !== ac) return
-      console.error('[3d]', e)
-      stop()
-      setNote(reason(e))
-    }
+    const failed = (e: unknown) => run.current === ac && fail(e)
     try {
-      await reconstruct(photos, quality, { signal: ac.signal, onProgress: setProgress, onReady: setSession, onDone: () => setDone(true), onLost: () => fail(new Error('device lost')) })
+      await reconstruct(photos, quality, { signal: ac.signal, onProgress: setProgress, onReady: setSession, onDone: () => setDone(true), onLost: () => failed(new Error('device lost')) })
     } catch (e) {
-      fail(e)
+      failed(e)
     }
   }
 
@@ -138,7 +139,7 @@ function Page() {
                   <p className="h-5 truncate text-sm text-white/70 tabular-nums">{progress.detail}</p>
                 </div>
                 {session && (
-                  <Button size="lg" variant="secondary" className="rounded-full px-4" onClick={() => void session.finish()}>
+                  <Button size="lg" variant="secondary" className="rounded-full px-4" onClick={() => void session.finish().catch(fail)}>
                     Reicht so
                   </Button>
                 )}

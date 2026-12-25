@@ -65,7 +65,11 @@ export async function reconstruct(photos: Photo[], quality: Quality, { signal, o
   }
   session.on('stage', (e) => report(e.stage, e.done, e.total))
   session.on('metrics', (m) => report('train', m.iter, rounds, m))
-  session.on('log', (m) => console.info('[3d]', m))
+  session.on('log', (m) => {
+    console.info('[3d]', m)
+    // a graphics card that is gone without saying so ends the loop with nothing but this line
+    if (m.startsWith('frame loop:') && !signal.aborted) onLost()
+  })
   session.on('event', (e) => {
     if (signal.aborted) return
     if (e.kind === 'train-complete') onDone()
