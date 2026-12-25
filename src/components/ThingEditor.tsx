@@ -50,6 +50,7 @@ import {
 import { addAddress, addressesByOrg, labelChoices, linkToOrg } from '@/model/places'
 import { addToOrg, isLead, orgSubInfo } from '@/model/orgTree'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
+import { byTogether, sortPeople, togetherWith } from '@/model/together'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
@@ -78,7 +79,9 @@ import { OrgCategoriesRow } from './OrgCategories'
 import { OrgDetails } from './OrgDetails'
 import { DissolvedRoles, OrgLinksGroup, ParentMemberships } from './OrgStructure'
 import { OwnDates } from './OwnDates'
+import { PeopleSortButton } from './PeopleSortButton'
 import { PersonPicker } from './PersonPicker'
+import { RelevantPeople } from './RelevantPeople'
 import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
 import { readVCards, splitFullName, type ImportRequest } from '@/model/vcardImport'
 import { ContactImport } from './VCardImport'
@@ -211,19 +214,23 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
     if (kindOf(getThing(doc, other)) !== KIND.person) continue
     byOther.set(other, [...(byOther.get(other) ?? []), l])
   }
-  // newest connection first (ongoing on top), undated ones after, then by name
-  const others = [...byOther.entries()]
+  // whom a person has most to do with first; the same much, and in an organisation: newest
+  // connection first (ongoing on top), undated ones after, then by name
+  const isOrg = kindOf(thing) === KIND.org
+  const closer = isOrg ? () => 0 : byTogether(doc, id, togetherWith(doc, id), [...byOther.keys()])
+  const sort = useUi((u) => u.connectionSort)
+  const byCloseness = [...byOther.entries()]
     .map(([other, links]) => ({ other, links: sortByPeriod(links), name: displayName(getThing(doc, other)) }))
     // in an organisation, who leads it comes first
-    .sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
-  const isOrg = kindOf(thing) === KIND.org
+    .sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || closer(a.other, b.other) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
+  const others = isOrg ? byCloseness : sortPeople(byCloseness, sort, (o) => o.name)
   // who has the organisation among their addresses: was there, lived there, would like to go
   const visitors = isOrg ? byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => kindOf(e.t) === KIND.person)) : []
   const count = new Set([...others.map((o) => o.other), ...visitors.map((ms) => ms[0].id)]).size
   if (useReadOnly() && !count && !personInTree(doc, id, useUi.getState().treeOptions)) return null
   const connect = (other: string) => (isOrg ? addToOrg(doc, user, other, id) : addDefaultLink(doc, user, id, other))
   return (
-    <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${count})`}>
+    <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${count})`} action={!isOrg && others.length > 1 && <PeopleSortButton list="connectionSort" />}>
       {!isOrg && <TreeRow id={id} />}
       {others.map(({ other, links, name }) => {
         const ot = getThing(doc, other)
@@ -593,6 +600,7 @@ export function ThingEditor({ id }: { id: string }) {
       {isOrg && <OrgLinksGroup id={id} adding={addingLoose === id} onAdded={() => setAddingLoose(null)} />}
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       <ConnectionsGroup id={id} thing={t} />
+      {!isOrg && <RelevantPeople key={`relevant-${id}`} id={id} />}
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />
 
       <UsageFooter id={id} stamps={t} />

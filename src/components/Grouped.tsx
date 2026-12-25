@@ -15,10 +15,15 @@ export const ReadOnly = createContext(false)
 export const useReadOnly = () => useContext(ReadOnly)
 
 /** Inset grouped card, like iOS Settings/Contacts. */
-export function Group({ title, children }: { title?: ReactNode; children: ReactNode }) {
+export function Group({ title, action, children }: { title?: ReactNode; /** small, at the right of the title */ action?: ReactNode; children: ReactNode }) {
   return (
     <section className="mx-3 mb-4">
-      {title && <h3 className="mb-1 px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>}
+      {title && (
+        <div className="mb-1 flex items-center justify-between gap-3 px-3">
+          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>
+          {action}
+        </div>
+      )}
       <div className="divide-y overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10 [&>*]:border-border/70">{children}</div>
     </section>
   )

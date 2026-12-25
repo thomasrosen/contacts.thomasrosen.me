@@ -222,6 +222,15 @@ export function periodSortKey(startIso: string, endIso: string): [number, number
   return [end ? monthIndex(end) : knownParts(endIso) ? s : Infinity, s]
 }
 
+/** The first and last month a period can cover (see monthIndex); an unknown side is open. */
+export function periodRange(startIso: string, endIso: string, approx: PeriodApprox = {}): [number, number] {
+  const start = parsePartialDate(startIso), end = parsePartialDate(endIso)
+  return [
+    start ? monthIndex(shift(start, -approxOf(approx.start ?? EXACT, start).earlier)) : -Infinity,
+    end ? lastMonth(shift(end, approxOf(approx.end ?? EXACT, end).later)) : Infinity,
+  ]
+}
+
 export const comparePeriods = (a: [number, number], b: [number, number]) => b[0] - a[0] || b[1] - a[1] || 0
 
 /** Total time covered by several periods (earliest start to latest end), e.g. for one organisation; '' when a year is missing. */
