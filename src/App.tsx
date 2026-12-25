@@ -20,6 +20,7 @@ import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { ListPanel } from '@/components/ListPanel'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
 import { SearchScreen } from '@/components/Search'
+import { Documents } from '@/components/doc/Documents'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoPanel } from '@/components/photo/PhotoPanel'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
@@ -45,6 +46,7 @@ import type { Filter } from '@/model/filter'
 import { currentPhoto, getThing, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
+import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
 import { flushMedia, loadMedia, onMediaMessage, pullMedia } from '@/model/mediaStore'
 import { flushTexts, pullTexts } from '@/model/mediaText'
@@ -53,6 +55,8 @@ import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
+import { AiOffer } from '@/components/Ai'
+import { setAiKey } from '@/model/ai'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
 import { SheetHeader } from '@/components/SheetNav'
@@ -304,6 +308,7 @@ function EditorSheet() {
 function PhotoSync() {
   const { doc, provider, accessKey, user } = useApp()
   const { online } = useSyncStatus()
+  useEffect(() => watchDocuments(doc, user), [doc, user])
   useEffect(() => watchFaces(doc, user, accessKey), [doc, user, accessKey])
   useEffect(() => {
     if (!online) return
@@ -484,6 +489,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const presenceStates = usePresence(provider)
   const presence: PresenceState[] = useMemo(() => presenceStates.map(([, s]) => s), [presenceStates])
   useMemo(() => setPhotoKey(accessKey), [accessKey])
+  useMemo(() => setAiKey(accessKey), [accessKey])
   const [localReady, setLocalReady] = useState(sync.local.synced)
   useEffect(() => void sync.local.whenSynced.then(() => setLocalReady(true)), [sync])
 
@@ -670,6 +676,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               </Suspense>
             ) : mainView === 'photos' ? (
               <Photos />
+            ) : mainView === 'documents' ? (
+              <Documents />
             ) : mainView === 'stats' ? (
               <Dashboard />
             ) : mainView === 'events' ? (
@@ -716,6 +724,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       <PlaceCategoriesDialog {...placeCategories} onOpenChange={(open) => setPlaceCategories((s) => ({ ...s, open }))} />
       <PhotoSync />
       {!oldFormat && !choosing && <GeoSync />}
+      {!oldFormat && !choosing && <AiOffer />}
     </Ctx.Provider>
   )
 }

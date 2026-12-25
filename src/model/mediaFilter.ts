@@ -3,6 +3,7 @@ import { splitWhen } from './events'
 import { aboutToken, EMPTY_FILTER, filteredIds, LOOSE, type Filter } from './filter'
 import { identityOn } from './identities'
 import { sortTime, takenAt, type Media } from './media'
+import { searchTexts } from './mediaText'
 import { dateVal, displayName, getThing, kindOf, resolveWho } from './ops'
 import { MONTH_NAMES } from './period'
 import { categoriesOf } from './places'
@@ -21,25 +22,23 @@ function textOf(doc: Y.Doc, m: Media) {
   const [y, mo] = takenAt(m).split('-')
   return [m.props.title ?? '', m.props.note ?? '', m.name, m.props.camera?.model ?? '', m.props.camera?.make ?? '', y ?? '', mo ? (MONTH_NAMES[Number(mo) - 1] ?? '') : '', ...shownOn(doc, m).map((id) => displayName(getThing(doc, id)))]
 }
-/** Every typed word is in what is known about it, on it to be seen, or written there. */
-function mediaSearch(doc: Y.Doc, query: string) {
-  const words = fold(query).split(/\s+/).filter(Boolean)
+/** Whether every word is in what is known about it, on it to be seen, or in what is written or said in it. */
+function finder(doc: Y.Doc, query: string) {
+  const words = fold(query).split(/\s+/).filter(Boolean), inside = searchTexts(query)
   return (m: Media) => {
+    if (inside.has(m.id)) return true
     const text = fold(textOf(doc, m).join(' \n'))
     return words.every((w) => text.includes(w) || shows(m, w))
   }
 }
-export function searchMedia(doc: Y.Doc, list: Media[], query: string) {
-  if (!query.trim()) return list
-  return list.filter(mediaSearch(doc, query))
-}
+export const searchMedia = (doc: Y.Doc, list: Media[], query: string) => (query.trim() ? list.filter(finder(doc, query)) : list)
 
 /** The pictures the filter leaves: everyone chosen is on them (of a family: at least one). */
 export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[] {
   const tests: ((m: Media, on: string[]) => boolean)[] = []
   const kinds: string[] = [], orgCategories: string[] = []
   for (const t of filter.tokens) {
-    if (t.k === 'text') tests.push(mediaSearch(doc, t.id))
+    if (t.k === 'text') tests.push(finder(doc, t.id))
     else if (t.k === 'seen') tests.push((m) => hasWord(m, t.id))
     else if (t.k === 'kind') kinds.push(t.id)
     else if (t.k === 'orgCategory') orgCategories.push(t.id)

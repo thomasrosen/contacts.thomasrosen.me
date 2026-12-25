@@ -32,12 +32,22 @@ function pdfFiles(): Plugin {
   }
 }
 
-export default defineConfig({
+/** Workers AI only runs at Cloudflare: locally only after `wrangler login`, with CLOUDFLARE_AI=1 (it uses up the real daily amount). */
+const withAi = !!process.env.CLOUDFLARE_AI
+
+/** What runs the model on this device is downloaded with it (src/model/aiLocalFiles.ts): Cloudflare takes no files over 25 MB. */
+const withoutRuntime: Plugin = {
+  name: 'without-webgpu-runtime',
+  enforce: 'pre',
+  transform: (code, id) => (id.includes('ort.webgpu.bundle') ? code.replace(/new URL\("ort-wasm-simd-threaded\.asyncify\.wasm",\s*import\.meta\.url\)/g, 'new URL("about:blank")') : undefined),
+}
+
+export default defineConfig(({ command }) => ({
   plugins: [
     pdfFiles(),
     react(),
     tailwindcss(),
-    cloudflare(),
+    cloudflare({ config: (config) => void (command === 'serve' && !withAi && delete config.ai) }),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -75,10 +85,10 @@ export default defineConfig({
       },
     },
   },
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: () => [withoutRuntime] },
   // finds its workers next to its own files, which bundling it for development would move
   optimizeDeps: { exclude: ['splat.js'] },
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
-})
+}))

@@ -1,6 +1,7 @@
 import {
   AtSign,
   Baby,
+  BrainCircuit,
   Briefcase,
   MapPinned,
   BookUser,
@@ -56,6 +57,7 @@ import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { PlacesImportDialog } from './PlacesImport'
 import { VCardImportDialog } from './VCardImport'
 import { fmtTime } from './Fields'
+import { AiDialog } from './Ai'
 import { AppleSyncDialog, type AppleSync } from './AppleSync'
 import { ResetDialog, type ResetMode } from './Recovery'
 import { LoadAllDialog } from './GeoDialogs'
@@ -217,6 +219,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
   const [serverOpen, setServerOpen] = useState(false)
   const [placesOpen, setPlacesOpen] = useState(false)
   const [mapsOpen, setMapsOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
   const [appleSync, setAppleSync] = useState<AppleSync | null>(null)
   const [kinOpen, setKinOpen] = useState(false)
   const [orgCleanupOpen, setOrgCleanupOpen] = useState(false)
@@ -354,6 +357,9 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+          <DropdownMenuItem onClick={() => setAiOpen(true)}>
+            <BrainCircuit /> KI…
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuLabel>Aufräumen</DropdownMenuLabel>
@@ -403,6 +409,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
       />
       {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={onMessage} />}
       {placesOpen && <PlacesImportDialog onClose={() => setPlacesOpen(false)} onDone={onMessage} />}
+      <AiDialog open={aiOpen} onOpenChange={setAiOpen} />
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
       <OrgCleanupDialog open={orgCleanupOpen} onOpenChange={setOrgCleanupOpen} />

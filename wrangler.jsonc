@@ -15,6 +15,8 @@
   // photos and files of the library, see worker/media.ts
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "contacts-media", "jurisdiction": "eu" }],
   "images": { "binding": "IMAGES" },
+  // reads sentences, pictures and sound, see worker/ai.ts
+  "ai": { "binding": "AI" },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AddressBook"] }],
   "routes": [{ "pattern": "contacts.thomasrosen.me", "custom_domain": true }],
   "workers_dev": false,

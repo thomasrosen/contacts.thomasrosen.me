@@ -57,6 +57,8 @@ export type MediaProps = {
   seconds?: number
   /** what the columns of a table are (table.ts) */
   table?: TableInfo
+  /** whose name is in it, but who it has nothing to do with */
+  notOn?: string[]
 }
 
 export type ColumnType = 'text' | 'number' | 'date' | 'duration' | 'person' | 'org' | 'place' | 'yesno' | 'link' | 'skip'
@@ -161,7 +163,7 @@ export function mediaKind({ name, mime }: { name: string; mime: string }): Media
 }
 export const isHeic = ({ name, mime }: { name: string; mime: string }) => /^image\/hei[cf]/.test(mime) || HEIC.test(name)
 export const isPdf = ({ name, mime }: { name: string; mime: string }) => mime === 'application/pdf' || /\.pdf$/i.test(name)
-const TABLE = /\.(csv|tsv|tab|xlsx)$/i, TABLE_MIME = /^text\/(csv|tab-separated-values)|spreadsheetml/
+const TABLE = /\.(csv|tsv|tab|xlsx|json)$/i, TABLE_MIME = /^text\/(csv|tab-separated-values)|spreadsheetml|^application\/json$/
 const TEXT = /\.(md|markdown|txt)$/i
 export type DocKind = 'pdf' | 'table' | 'text' | 'audio' | 'image' | 'file'
 export function docKind(m: { name: string; mime: string }): DocKind {

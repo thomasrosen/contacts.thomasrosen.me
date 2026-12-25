@@ -1,4 +1,4 @@
-import { BarChart3, Building2, CalendarDays, CalendarPlus, ChartGantt, Check, ChevronDown, ChevronLeft, Globe2, ImagePlus, Images, List, MapPinPlus, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, CalendarPlus, ChartGantt, Check, ChevronDown, ChevronLeft, FilePlus, FileText, FileUp, Globe2, ImagePlus, Images, List, MapPinPlus, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp, type MainView } from '@/context'
@@ -9,6 +9,7 @@ import { createThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
 import { useToAlbums } from './photo/albums'
+import { newRecording, newText, pickDocuments } from './doc/add'
 import { pickPhotos } from './pickPhotos'
 import { PlaceAddDialog } from './PlaceAdd'
 import { SearchField } from './Search'
@@ -18,6 +19,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; hint: string; icon: typ
   { key: 'graph', title: 'Graph', hint: 'Wer mit wem verbunden ist', icon: Network },
   { key: 'map', title: 'Karte', hint: 'Wer wo wohnt und arbeitet', icon: Globe2 },
   { key: 'photos', title: 'Fotos', hint: 'Bilder und Alben', icon: Images },
+  { key: 'documents', title: 'Dokumente', hint: 'PDFs, Tabellen, Texte, Aufnahmen', icon: FileText },
   { key: 'events', title: 'Termine', hint: 'Was war, was kommt, wer dabei war', icon: CalendarDays },
   { key: 'timeline', title: 'Zeitleiste', hint: 'Verbindungen und Geburten im Lauf der Zeit', icon: ChartGantt },
   { key: 'tree', title: 'Stammbäume', hint: 'Familien über die Generationen', icon: TreeDeciduous },
@@ -100,6 +102,9 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
     { key: '', label: 'Person', icon: UserPlus, add: thing(KIND.person) },
     { key: 'orgs', label: 'Organisation', icon: Building2, add: thing(KIND.org) },
     { key: 'photos', label: 'Fotos', icon: ImagePlus, add: () => pickPhotos(user) },
+    { key: 'documents', label: 'Dokument', icon: FileUp, add: () => pickDocuments(user) },
+    { key: 'documents', label: 'Text', icon: FilePlus, add: () => void newText(user) },
+    { key: 'documents', label: 'Aufnahme', icon: Mic, add: () => void newRecording(user) },
     { key: 'events', label: 'Termin', icon: CalendarPlus, add: () => select({ kind: 'event', id: createEvent(doc, user) }) },
     { key: 'places', label: 'Ort', icon: MapPinPlus, add: () => setPlaceOpen(true) },
   ]

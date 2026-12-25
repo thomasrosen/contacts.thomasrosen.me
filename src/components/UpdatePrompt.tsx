@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog'
-import { hasPendingFiles } from '@/model/mediaStore'
+import { unsentFiles } from '@/model/mediaText'
 import { currentSync, waitForSync } from '@/model/sync'
 import { BackupButtons } from './Recovery'
 
@@ -43,7 +43,7 @@ export function UpdatePrompt() {
 
   const update = async (force = false) => {
     setUpdating(true)
-    if (!force && !((await waitForSync()) && !hasPendingFiles())) {
+    if (!force && !((await waitForSync()) && !unsentFiles())) {
       setUpdating(false)
       setUnsynced(true)
       return
@@ -74,7 +74,7 @@ export function UpdatePrompt() {
               <div className="flex flex-col gap-2">
                 <DialogTitle className="text-2xl font-semibold">Erst synchronisieren</DialogTitle>
                 <DialogDescription className="text-base">
-                  Der Server ist gerade nicht erreichbar{hasPendingFiles() ? ' und es warten noch Fotos' : ''}. Damit beim Aktualisieren nichts verloren geht,
+                  Der Server ist gerade nicht erreichbar{unsentFiles() ? ' und es warten noch Fotos' : ''}. Damit beim Aktualisieren nichts verloren geht,
                   lade am besten vorher ein Backup herunter – oder warte, bis du wieder online bist.
                 </DialogDescription>
               </div>

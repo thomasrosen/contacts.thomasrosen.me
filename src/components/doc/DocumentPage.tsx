@@ -1,0 +1,113 @@
+import { ArchiveRestore, Download, ExternalLink, Info, Loader2, Trash2 } from 'lucide-react'
+import { lazy, Suspense, useEffect } from 'react'
+import { useApp } from '@/context'
+import { cn } from '@/lib/utils'
+import { docTitle } from '@/model/documents'
+import { docKind, type Media } from '@/model/media'
+import { downloadUrl, fileUrl, patchMedia } from '@/model/mediaStore'
+import { textNow, useMediaTexts, writtenText } from '@/model/mediaText'
+import { useUi } from '@/state/ui'
+import { BackTo, floatSurface } from '../MainViewSwitch'
+import { useViewName } from '../Search'
+import { useTyped } from '../photo/PhotoPanel'
+import { AudioView } from './AudioView'
+import { DocIcon, docSub } from './DocThumb'
+import { PickSpot } from './PickSpot'
+import { TableView } from './TableView'
+
+const PdfView = lazy(() => import('./PdfView').then((m) => ({ default: m.PdfView })))
+const TextView = lazy(() => import('./TextEditor').then((m) => ({ default: m.TextView })))
+export const Loading = () => (
+  <div className="flex justify-center py-24">
+    <Loader2 className="size-6 animate-spin text-muted-foreground" />
+  </div>
+)
+
+/** One document, over whatever view it was opened from. */
+export function DocumentPage({ m }: { m: Media }) {
+  const { user, compact, selection, select, setSheetSnap } = useApp()
+  const view = useViewName(), kind = docKind(m), info = selection.kind === 'photo'
+  const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
+  const close = () => {
+    const ui = useUi.getState()
+    ui.set({ openPhoto: '', photoList: null, docSpot: null, docPick: null, history: ui.history.filter((s) => s.kind !== 'photo'), dir: -1 })
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const at = e.target as HTMLElement
+      if (e.key !== 'Escape' || e.defaultPrevented || at.closest?.('[role=dialog],[role=menu],[role=combobox],[data-slot=popover-content]')) return
+      e.preventDefault()
+      const typing = at.closest?.('input,textarea,[contenteditable=true]') as HTMLElement | null
+      if (typing) typing.blur()
+      else close()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+  const toggleInfo = () => {
+    const ui = useUi.getState()
+    if (info) return ui.set({ photoInfo: false, history: ui.history.filter((s) => s.kind !== 'photo'), dir: -1 })
+    if (!compact) ui.set({ photoInfo: true })
+    select({ kind: 'photo', id: m.id })
+    if (compact) setSheetSnap('half')
+  }
+  const download = (e: React.MouseEvent) => {
+    // a text as it is now, not as it was uploaded
+    const text = kind === 'text' ? writtenText(m.id) : undefined
+    if (text === undefined) return
+    e.preventDefault()
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([text], { type: m.mime }))
+    a.download = `${docTitle(m)}.${m.name.split('.').at(-1)}`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  return (
+    <div role="group" aria-label="Dokument" data-document className={cn('absolute inset-0 animate-in overflow-hidden bg-muted duration-200 fade-in-0 dark:bg-background', compact ? 'z-30' : 'z-16')}>
+      <div data-doc-scroll className={cn('absolute inset-0 overflow-auto overscroll-contain pb-[calc(var(--edge-b)+5rem)]', compact ? 'pt-[calc(var(--safe-t)+4rem)] pr-(--edge-r) pl-(--edge-l)' : 'pt-[calc(var(--edge-t)+4rem)] pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
+        <Suspense fallback={<Loading />}>{kind === 'pdf' ? <PdfView key={m.id} m={m} /> : kind === 'table' ? <TableView key={m.id} m={m} /> : kind === 'text' ? <TextView key={m.id} m={m} /> : kind === 'audio' ? <AudioView key={m.id} m={m} /> : <OtherFile m={m} />}</Suspense>
+      </div>
+      <div className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
+        <BackTo to={view} title={`Zurück zu ${view} (Esc)`} className={cn(compact && 'w-(--ctl) justify-center p-0 [&>span]:hidden')} onClick={close} />
+        <input aria-label="Titel" className={cn('field-sizing-content h-(--ctl) max-w-[28rem] min-w-16 shrink rounded-full px-4 text-center text-[15px] font-semibold text-ellipsis outline-none placeholder:text-sidebar-foreground', floatSurface)} placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*:hover]:bg-sidebar-accent [&_svg]:size-5')}>
+          <a href={downloadUrl(m.id)} download={m.name} title="Laden" aria-label="Laden" onClick={download}>
+            <Download />
+          </a>
+          <button
+            title={m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
+            aria-label={m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
+            onClick={() => {
+              patchMedia(m.id, { by: user, deleted: !m.deletedAt })
+              if (!m.deletedAt) close()
+            }}
+          >
+            {m.deletedAt ? <ArchiveRestore /> : <Trash2 />}
+          </button>
+          <button title="Angaben" aria-label="Angaben" aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={toggleInfo}>
+            <Info />
+          </button>
+        </div>
+      </div>
+      <PickSpot m={m} />
+    </div>
+  )
+}
+
+/** A file nothing here can show: its text if it could be read, and the way to open it. */
+function OtherFile({ m }: { m: Media }) {
+  useMediaTexts()
+  const text = textNow(m.id)?.parts.map((p) => p.text).join('\n')
+  if (text) return <article data-doc-text className="mx-auto max-w-3xl rounded-2xl bg-background p-6 text-[15px] leading-relaxed whitespace-pre-wrap shadow-xs select-text sm:p-10">{text}</article>
+  return (
+    <div className="flex flex-col items-center gap-3 pt-24 text-center">
+      <DocIcon m={m} className="size-20 text-muted-foreground" />
+      <p className="text-sm text-muted-foreground">{docSub(m)}</p>
+      {m.ready && (
+        <a href={fileUrl(m.id)} target="_blank" rel="noreferrer" className={cn('flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium', floatSurface)}>
+          <ExternalLink className="size-4" /> Öffnen
+        </a>
+      )}
+    </div>
+  )
+}
