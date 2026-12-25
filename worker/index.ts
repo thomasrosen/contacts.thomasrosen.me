@@ -11,7 +11,7 @@ import { placeLink } from './placeLink'
 import { appleProfile, PROFILES } from './profiles'
 import { snapchatPhoto } from './snapchat'
 import { MediaLibrary } from './media'
-import { clear, fingerprint, movedIn, moveIn, plan, readBatch, type MoveCursor, type MoveSource } from './move'
+import { fingerprint, movedIn, moveIn, plan, readBatch, type MoveCursor, type MoveSource } from './move'
 import { Usage } from './usage'
 import { runMigrations } from '../src/model/migrations'
 import { currentPhoto, displayName, propsOf, propValue, softDeleteThing } from '../src/model/ops'
@@ -43,12 +43,9 @@ interface Env {
  * without a fixed region; it is still there, unchanged, as the old version (see move.ts).
  */
 const REGION = 'eu'
-/** Off: the address book is still used where it was, the copy is only tried out (/api/move-check). */
-const MOVED: boolean = false
 
 /** Options for partyserver. Local development has no regions, everything is in one place there. */
-function region(env: Env, moved = MOVED): { jurisdiction?: typeof REGION } {
-  if (!moved) return {}
+function region(env: Env): { jurisdiction?: typeof REGION } {
   try {
     env.AddressBook.jurisdiction(REGION)
     return { jurisdiction: REGION }
@@ -168,8 +165,7 @@ export class AddressBook extends Server<Env> {
   }
 
   /** The old version: only read from now on, by the new one. Open connections are sent there. */
-  moveStart(to: string, trial = false) {
-    if (trial) return Promise.resolve({ ...plan(this.db()), closedAt: 0 })
+  moveStart(to: string) {
     const { kv } = this.ctx.storage
     const closedAt = kv.get<number>('closedAt') ?? Date.now()
     const all = { ...plan(this.db()), closedAt }
@@ -177,7 +173,13 @@ export class AddressBook extends Server<Env> {
     kv.put('movedTo', to)
     kv.put('closedAt', closedAt)
     if (this.compactTimer) clearTimeout(this.compactTimer)
-    for (const ws of this.ctx.getWebSockets()) ws.close(1012, 'moved')
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.close(1012, 'moved')
+      } catch {
+        /* closed already */
+      }
+    }
     return Promise.resolve(all)
   }
   moveBatch(tables: string[], cursor: MoveCursor) {
@@ -187,30 +189,7 @@ export class AddressBook extends Server<Env> {
     return Promise.resolve(fingerprint(this.db(), tables))
   }
 
-  /** Copies the address book into this object as a trial and removes it again. A few times at most. */
-  async moveCheck() {
-    const { kv } = this.ctx.storage
-    const runs = kv.get<number>('checks') ?? 0
-    if (runs >= 4) return 'no more tries'
-    kv.put('checks', runs + 1)
-    const start = Date.now()
-    try {
-      const old = this.env.AddressBook.get(this.env.AddressBook.idFromName(ROOM))
-      await moveIn(this.ctx.storage, old as unknown as MoveSource, REGION, true)
-      return `ok: ${movedIn(this.ctx.storage)?.rows} rows, ${Date.now() - start} ms, region ${this.region()}`
-    } catch (err) {
-      return `failed after ${Date.now() - start} ms: ${err instanceof Error ? err.message : err}`
-    } finally {
-      clear(this.ctx.storage)
-    }
-  }
-
   async onStart() {
-    // in use here again (or still)
-    if (!MOVED && !this.region()) {
-      this.ctx.storage.kv.delete('movedTo')
-      this.ctx.storage.kv.delete('closedAt')
-    }
     if (this.ctx.storage.kv.get('movedTo')) {
       this.closed = true
       return
@@ -1068,11 +1047,6 @@ export default {
 
     // public Snapchat profile picture (no CORS on Snapchat's CDN, see snapchat.ts)
     if (url.pathname === '/api/snapchat-photo') return authorized(request, env) ? snapchatPhoto(url) : new Response('Unauthorized', { status: 401 })
-
-    if (url.pathname === '/api/move-check') {
-      const books = region(env, true).jurisdiction ? env.AddressBook.jurisdiction(REGION) : env.AddressBook
-      return new Response(await books.get(books.idFromName('move-check')).moveCheck())
-    }
 
     if (url.pathname === '/api/check') {
       return new Response(null, { status: authorized(request, env) ? 204 : 401 })
