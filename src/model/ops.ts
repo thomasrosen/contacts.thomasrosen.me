@@ -538,8 +538,9 @@ export const currentPhoto = (t: YThing | undefined) => {
 /**
  * Adds a profile picture and makes it the current one. With `media` it was cut out of a picture of
  * the library: the ones before it are not needed any more then, they can be cut out again.
+ * `quiet`: nobody chose it, so it does not count as a change to the person.
  */
-export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { media?: string; spot?: string } = {}) {
+export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { media?: string; spot?: string; quiet?: boolean } = {}) {
   doc.transact(() => {
     const info = new Y.Map<unknown>()
     photosMap(t).set(photoId, info)
@@ -555,7 +556,7 @@ export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, o
       if (opts.spot) info.set('spot', opts.spot)
     }
     t.set('photo', photoId)
-    stamp(t, user)
+    if (!opts.quiet) stamp(t, user)
   })
 }
 
@@ -574,10 +575,15 @@ export function recutPhoto(doc: Y.Doc, t: YThing, photoId: string, spot: string)
   })
 }
 
+/** `photoOff`: when it was taken away, so that no photo from before comes back by itself (profilePhoto.ts). */
+function dropPhoto(t: YThing) {
+  t.delete('photo')
+  t.set('photoOff', Date.now())
+}
 export function selectPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string | null) {
   doc.transact(() => {
     if (photoId) t.set('photo', photoId)
-    else t.delete('photo')
+    else dropPhoto(t)
     stamp(t, user)
   })
 }
@@ -1354,7 +1360,7 @@ export function restoreThing(doc: Y.Doc, user: string, id: string, snapshot: YTh
       }
       info.delete('deletedAt')
       t.set('photo', photoId)
-    } else t.delete('photo')
+    } else if (currentPhoto(t)) dropPhoto(t)
     t.delete('deletedAt')
     t.delete('deletedBy')
     t.delete('mergedInto')
