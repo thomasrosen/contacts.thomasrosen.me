@@ -206,7 +206,7 @@ function Lines({ paths, width, height }: { paths: OrgPath[]; width: number; heig
       {/* wide invisible copies that open the connection */}
       {paths.map((p, i) =>
         p.pair ? (
-          <path key={'hit' + i} d={p.d} fill="none" stroke="transparent" strokeWidth={14} className="pointer-events-auto cursor-pointer hover:stroke-foreground/10" onClick={() => select({ kind: 'pair', a: p.pair![0], b: p.pair![1] })}>
+          <path key={'hit' + i} data-line d={p.d} fill="none" stroke="transparent" strokeWidth={14} className="pointer-events-auto cursor-pointer hover:stroke-foreground/10" onClick={() => select({ kind: 'pair', a: p.pair![0], b: p.pair![1] })}>
             <title>{p.title ? `${p.title}: Verbindung anschauen` : 'Verbindung anschauen'}</title>
           </path>
         ) : null,
