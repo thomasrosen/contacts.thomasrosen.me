@@ -9,6 +9,7 @@ import { createThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
 import { useToAlbums } from './photo/albums'
+import { StepsButton } from './photo/Steps'
 import { newRecording, newText, pickDocuments } from './doc/add'
 import { pickPhotos } from './pickPhotos'
 import { PlaceAddDialog } from './PlaceAdd'
@@ -218,6 +219,7 @@ export function TopBar({ presence, onMessage, page }: { presence: PresenceState[
       </div>
       <ViewSwitch className={cn('pointer-events-auto h-12 text-base', surface(true))} />
       <div className="flex justify-end gap-2 [&>*]:pointer-events-auto">
+      <StepsButton />
       <EditPageButton page={page} className={cn('h-12 text-base', surface(true))} />
       <AddMenu className={cn('h-12 w-auto pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0', surface(true))} label />
       </div>

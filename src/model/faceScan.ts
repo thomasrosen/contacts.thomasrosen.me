@@ -37,8 +37,8 @@ const AGAIN = 10 * 60_000
 const FEW = 3
 
 type Run = { done: number; total: number }
-/** How far the look at all photos is (`see`: for what is on them); null: not running. */
-export const useFaceScan = create<{ run: Run | null; see: Run | null }>(() => ({ run: null, see: null }))
+/** How far the look at all photos is (`see`: for what is on them); null: not running. `now`: what is done this moment, and with which photo. */
+export const useFaceScan = create<{ run: Run | null; see: Run | null; now: { id: string; step: 'faces' | 'see' } | null }>(() => ({ run: null, see: null, now: null }))
 
 const since = () => Number(localStorage.getItem(SINCE_KEY)) || 0
 const failed = new Map<string, number>()
@@ -107,6 +107,23 @@ function toRate(all: Media[]): { m: Media; idle: boolean } | undefined {
   return later
 }
 
+/** Just added by whoever uses this device. */
+const isOwn = (m: Media) => m.createdBy === me && Date.now() - m.createdAt < DAY
+
+export type StepKey = 'faces' | 'compare' | 'see'
+/** What still happens to a photo by itself once it is uploaded. `here`: this device does it, else a computer does. */
+export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
+  if (!hasPicture(m) || m.deletedAt || (m.ready && !usable(m) && m.preview !== 'wait')) return []
+  const computer = strong(), here = computer || isOwn(m), faces = facesOpen(m), text = textOpen(m)
+  const steps: { key: StepKey; here: boolean }[] = []
+  if (faces) steps.push({ key: 'faces', here })
+  // every device compares for itself, a phone only a few: nobody waits for those there
+  if (canMatch() && here && (faces || (computer && unseen(m).length > 0))) steps.push({ key: 'compare', here })
+  // a phone only reads the text of its own
+  if (text || lookOpen(m)) steps.push({ key: 'see', here: computer || (here && text) })
+  return steps
+}
+
 type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean } | { rate: Media } | { cut: string })
 function next(): Job | null {
   const all = library().live.filter(usable)
@@ -124,7 +141,7 @@ function next(): Job | null {
   }
   if (useFaceScan.getState().run) useFaceScan.setState({ run: null })
   const open = all.filter((m) => facesOpen(m) && !resting(m))
-  const own = open.find((m) => m.createdBy === me && Date.now() - m.createdAt < DAY)
+  const own = open.find(isOwn)
   if (own) return { m: own, pause: 300 }
   // a phone does not load the big model by itself, only the one for text; computers do the rest
   const asked = localStorage.getItem(SEE_KEY) !== null, big = asked || strong()
@@ -134,7 +151,7 @@ function next(): Job | null {
     if (unread.length) return { see: unread[0], things: true, pause: 0 }
     localStorage.removeItem(SEE_KEY)
   }
-  const added = unread.find((m) => m.createdBy === me && Date.now() - m.createdAt < DAY)
+  const added = unread.find(isOwn)
   if (added) return { see: added, things: big, pause: 300 }
   if (rate) return { rate: rate.m, pause: 300, idle: true }
   if (cut) return { cut: cut.who, pause: 300, idle: true }
@@ -159,6 +176,7 @@ async function work() {
     if (wait > 0) return soon(wait)
   }
   working = true
+  useFaceScan.setState({ now: 'm' in job ? { id: job.m.id, step: 'faces' } : 'see' in job ? { id: job.see.id, step: 'see' } : null })
   try {
     const look = async () => {
       if ('cut' in job) {
@@ -182,6 +200,7 @@ async function work() {
     else await look()
   } finally {
     working = false
+    useFaceScan.setState({ now: null })
     soon(job.pause)
   }
 }

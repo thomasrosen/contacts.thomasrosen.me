@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { addFile } from '@/model/mediaStore'
+import { addFile, expectFiles } from '@/model/mediaStore'
 import { uid } from '@/model/ops'
 import { useUi } from '@/state/ui'
 import { showPhoto } from '../photo/open'
@@ -12,12 +12,15 @@ export const openNew = (id: string) => showPhoto(id, { list: [id] })
 
 export async function addDocuments(files: File[], user: string, things: string[] = []): Promise<string[]> {
   const ids: string[] = []
-  for (const f of files)
+  expectFiles(files.length)
+  for (const f of files) {
     try {
       ids.push(await addFile(f, user, links(things), f.type.startsWith('image/') ? { doc: true } : {}))
     } catch (err) {
       console.error(f.name, err)
     }
+    expectFiles(-1)
+  }
   return ids
 }
 export function pickFiles(accept = ''): Promise<File[]> {
