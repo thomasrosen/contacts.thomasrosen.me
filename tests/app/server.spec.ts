@@ -1,0 +1,112 @@
+import { expect, test } from '@playwright/test'
+import * as Y from 'yjs'
+import { addProp, createThing, displayName, getThing, setVal, val } from '@/model/ops'
+import { KIND } from '@/model/schema'
+import { runMigrations } from '@/model/migrations'
+import { decodeUpdates } from '@/model/updates'
+import { newName } from './app'
+import { api, CARDDAV_PASSWORD, device, PASSWORD } from './server'
+
+const newId = () => crypto.randomUUID()
+const basic = (user: string, password: string) => ({ authorization: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}` })
+
+test.describe('Ohne Passwort', () => {
+  for (const key of ['', 'falsch'])
+    for (const path of ['/backup', '/backups', '/backups/1', '/storage', '/usage', '/geo', '/media', '/photos/11111111-2222-4333-8444-555555555555'])
+      test(`gibt es nichts: ${path} (${key || 'leer'})`, async ({ request }) => {
+        expect((await request.get(api(path, key))).status()).toBe(401)
+        expect((await request.put(api(path, key), { data: 'x' })).status()).toBe(401)
+      })
+
+  test('gibt es auch die anderen Wege nicht', async ({ request }) => {
+    for (const path of ['/api/check', '/api/geo/search?q=Bonn', '/api/place-link', '/api/snapchat-photo?user=x']) expect((await request.get(path)).status(), path).toBe(401)
+    expect((await request.get(`/api/check?key=${PASSWORD}`)).status()).toBe(204)
+  })
+
+  test('kommt kein Gerät an das Adressbuch', async () => {
+    const answer = await fetch(new URL(api('', 'falsch'), 'http://localhost:4747'), { headers: { upgrade: 'websocket' } }).catch(() => null)
+    expect(answer?.status ?? 401).toBe(401)
+    const socket = new WebSocket(`ws://localhost:4747${api('', 'falsch')}`)
+    expect(await new Promise((done) => ((socket.onopen = () => done('offen')), (socket.onerror = () => done('abgelehnt'))))).toBe('abgelehnt')
+  })
+})
+
+test.describe('Das Adressbuch auf dem Server', () => {
+  test('behält, was ein Gerät geschrieben hat, auch in der Sicherung', async ({ request }) => {
+    const family = newName()
+    const a = await device()
+    const id = createThing(a.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Anna' }, { key: 'familyName', value: family }])
+    await a.close()
+
+    const b = await device()
+    expect(displayName(getThing(b.doc, id))).toBe(`Anna ${family}`)
+    await b.close()
+
+    const file = await request.get(api('/backup'))
+    const copy = new Y.Doc()
+    for (const u of decodeUpdates(new Uint8Array(await file.body()))) Y.applyUpdate(copy, u)
+    await runMigrations(copy)
+    expect(displayName(getThing(copy, id))).toBe(`Anna ${family}`)
+  })
+
+  test('hebt Bilder auf und nimmt keine anderen Dateien', async ({ request }) => {
+    const id = newId()
+    const data = Buffer.from('kein echtes Bild')
+    expect((await request.put(api(`/photos/${id}`), { data, headers: { 'content-type': 'text/html' } })).status()).toBe(415)
+    expect((await request.get(api(`/photos/${id}`))).status()).toBe(404)
+    expect((await request.put(api(`/photos/${id}`), { data, headers: { 'content-type': 'image/webp' } })).status()).toBe(204)
+    expect(await (await request.get(api(`/photos/${id}`))).body()).toEqual(data)
+  })
+})
+
+test.describe('Das iPhone', () => {
+  /** Someone with an e-mail address, which is what they sign in with. */
+  async function someone() {
+    const d = await device()
+    const family = newName(), mail = `${family.toLowerCase()}@example.org`
+    const id = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Anna' }, { key: 'familyName', value: family }])
+    addProp(d.doc, 'test', getThing(d.doc, id)!, 'email', { value: mail })
+    await d.close()
+    return { id, family, auth: basic(mail, CARDDAV_PASSWORD), mail }
+  }
+
+  test('braucht E-Mail und Passwort', async ({ request }) => {
+    const { mail, auth } = await someone()
+    for (const path of ['/dav/', '/caldav/principal/']) {
+      const ask = (headers = {}) => request.fetch(path, { method: 'PROPFIND', headers: { depth: '0', ...headers } })
+      expect((await ask()).status(), path).toBe(401)
+      expect((await ask(basic(mail, 'falsch'))).status(), path).toBe(401)
+      expect((await ask(basic('fremd@example.org', CARDDAV_PASSWORD))).status(), path).toBe(401)
+      expect((await ask(auth)).status(), path).toBe(207)
+    }
+  })
+
+  test('findet den Weg zu Kontakten und Kalender', async ({ request }) => {
+    for (const [from, to] of [['/.well-known/carddav', '/dav/'], ['/.well-known/caldav', '/caldav/principal/']]) {
+      const answer = await request.get(from, { maxRedirects: 0 })
+      expect(answer.status()).toBe(301)
+      expect(new URL(answer.headers().location).pathname).toBe(to)
+    }
+  })
+
+  test('bekommt einen Kontakt und schickt eine Änderung zurück', async ({ request }) => {
+    const { id, family, auth } = await someone()
+    const url = `/dav/books/kontakte/${id}.vcf`
+    const got = await request.get(url, { headers: auth })
+    expect(got.status()).toBe(200)
+    const card = await got.text()
+    expect(card).toContain(`N:${family};Anna;`)
+
+    // meanwhile something else is changed in the app
+    const d = await device()
+    setVal(d.doc, 'test', getThing(d.doc, id)!, 'familyName', `${family}-Neu`)
+    await d.close()
+    const sent = await request.put(url, { headers: { ...auth, 'if-match': got.headers().etag, 'content-type': 'text/vcard' }, data: card.replace(/END:VCARD/, 'TEL;type=CELL:+49 151 1234\r\nEND:VCARD') })
+    expect(sent.ok()).toBe(true)
+
+    const after = await device()
+    expect(val(getThing(after.doc, id), 'tel')).toBe('+49 151 1234')
+    expect(val(getThing(after.doc, id), 'familyName')).toBe(`${family}-Neu`)
+    await after.close()
+  })
+})

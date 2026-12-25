@@ -161,11 +161,20 @@ export class AddressBook extends Server<Env> {
 
   /** The old version: only read from now on, by the new one. Open connections are sent there. */
   moveStart(to: string) {
-    const all = plan(this.db())
+    const { kv } = this.ctx.storage
+    const closedAt = kv.get<number>('closedAt') ?? Date.now()
+    const all = { ...plan(this.db()), closedAt }
     this.closed = true
-    this.ctx.storage.kv.put('movedTo', to)
+    kv.put('movedTo', to)
+    kv.put('closedAt', closedAt)
     if (this.compactTimer) clearTimeout(this.compactTimer)
-    for (const ws of this.ctx.getWebSockets()) ws.close(1012, 'moved')
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.close(1012, 'moved')
+      } catch {
+        /* closed already */
+      }
+    }
     return Promise.resolve(all)
   }
   moveBatch(tables: string[], cursor: MoveCursor) {

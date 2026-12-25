@@ -5,7 +5,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 ## Struktur
 
 - `worker/index.ts` – Cloudflare Worker + Durable Object `AddressBook` (Yjs-Relay ohne Dokument im Speicher, SQLite: `chunks` + `pending`)
-- `worker/move.ts` – Umzug des Durable Objects in die EU (2026-12-25): Das neue Objekt (`jurisdiction` `eu`) kopiert beim ersten Start alle Tabellen aus dem alten, macht nach einem Abbruch dort weiter und zählt erst als fertig, wenn beide Seiten dasselbe enthalten. Das alte Objekt bleibt unverändert und nimmt nichts mehr an. Jede Antwort nennt im Kopf `x-data-region`, wo die Daten liegen
+- `worker/move.ts` – Umzug des Durable Objects in die EU: Das neue Objekt (`jurisdiction` `eu`) kopiert alle Tabellen aus dem alten, macht nach einem Abbruch dort weiter und zählt erst als fertig, wenn beide Seiten dasselbe enthalten. Das alte Objekt bleibt unverändert und nimmt dann nichts mehr an. `x-data-region` im Kopf jeder Antwort nennt, wo die Daten liegen
 - `src/model/schema.ts` – Datenmodell (Feldnamen nach vCard 4.0), Merge-Regeln
 - `src/model/ops.ts` – alle Änderungen am Dokument (anlegen, verbinden, Soft-Delete …)
 - `src/model/vcard.ts` – vCard-4.0-Export, `src/model/vcardImport.ts` – Import mit Best-Match
@@ -225,6 +225,19 @@ npm run dev        # http://localhost:5173 – Worker + DO laufen lokal in worke
 
 Zweites „Gerät“ simulieren: http://b.localhost:5173 (eigener Speicher).
 Offline/PWA testen: `npm run build && npm run preview`, Seite laden, Server stoppen, neu laden.
+
+## Tests
+
+```bash
+npm test           # Logik, wenige Sekunden (Vitest)
+npm run test:app   # fertige App im Browser und der Server, unter einer Minute (Playwright)
+```
+
+- `tests/model/<thema>.test.ts` – Logik aus `src/model` und `worker`, ohne Browser; Helfer in `tests/model/book.ts` (`newBook`, `person`, `org`, `twoDevices` …)
+- `tests/app/*.spec.ts` – echter Browser (Computer- und iPhone-Größe) gegen den echten Worker, der dafür lokal mit leerem Adressbuch startet; Helfer in `tests/app/app.ts` und `tests/app/server.ts`. Nichts davon geht ins Internet
+- Tests hängen möglichst nicht am Layout: Daten kommen über ein zweites „Gerät“ (`device()`), Ansichten öffnet `openApp()`
+- Nur erfundene Namen, keine echten KI- oder Kartendienste
+- GitHub prüft bei jedem Pull Request Typen, Lint und beide Arten von Tests (`.github/workflows/checks.yml`)
 
 ## Deploy (Cloudflare Workers Free)
 
