@@ -5,6 +5,10 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** Folder for what only the pages next to the app need; the service worker leaves it out. */
+const ownPage = (ids: string[]) =>
+  ids.some((id) => /\/kalender\/|\/src\/calendar-demo\//.test(id)) ? 'kalender/' : ids.some((id) => /\/3d\/index|\/src\/scene3d\/|\/splat\.js\//.test(id)) ? '3d/' : ''
+
 export default defineConfig({
   plugins: [
     react(),
@@ -26,9 +30,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         navigateFallback: '/index.html',
         importScripts: ['/sw-transition.js'],
-        // the calendar playground is a page of its own; what finds faces is big and loaded when needed
-        globIgnores: ['kalender/**', 'assets/kalender/**', '**/vision_*'],
-        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/kalender(\/|$)/],
+        // the calendar playground and the 3D test are pages of their own; what finds faces is big and loaded when needed
+        globIgnores: ['kalender/**', 'assets/kalender/**', '3d/**', 'assets/3d/**', '**/{featworker,pairworker,picworker,track_worker}-*', '**/vision_*'],
+        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/kalender(\/|$)/, /^\/3d(\/|$)/],
       },
     }),
   ],
@@ -36,16 +40,18 @@ export default defineConfig({
     client: {
       build: {
         rolldownOptions: {
-          input: { index: 'index.html', kalender: 'kalender/index.html', komponenten: 'kalender/komponenten/index.html' },
+          input: { index: 'index.html', kalender: 'kalender/index.html', komponenten: 'kalender/komponenten/index.html', scene3d: '3d/index.html' },
           output: {
-            entryFileNames: ({ facadeModuleId }) => `assets/${facadeModuleId?.includes('/kalender/') ? 'kalender/' : ''}[name]-[hash].js`,
-            chunkFileNames: ({ moduleIds }) => `assets/${moduleIds.some((id) => id.includes('/src/calendar-demo/')) ? 'kalender/' : ''}[name]-[hash].js`,
+            entryFileNames: ({ facadeModuleId }) => `assets/${ownPage([facadeModuleId ?? ''])}[name]-[hash].js`,
+            chunkFileNames: ({ moduleIds }) => `assets/${ownPage(moduleIds)}[name]-[hash].js`,
           },
         },
       },
     },
   },
   worker: { format: 'es' },
+  // finds its workers next to its own files, which bundling it for development would move
+  optimizeDeps: { exclude: ['splat.js'] },
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
