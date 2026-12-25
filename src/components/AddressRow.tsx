@@ -115,7 +115,11 @@ function FieldComment({ value, open, onChange, onClose }: { value: string; open:
       placeholder="Kommentar, z. B. „ungefähr“"
       autoFocus={open && !value}
       onChange={(e) => onChange(e.target.value)}
-      onBlur={onClose}
+      onBlur={() => {
+        // only once it is finished: while typing, the space after a word has to stay
+        if (value !== value.trim()) onChange(value.trim())
+        onClose()
+      }}
     />
   )
 }
@@ -346,7 +350,9 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   // the menu on a phone is for editing; what can be looked up is a link then, as on the desktop
   const compact = useCompact() && !read
   const set = (field: string, v: string) => setProp(doc, user, thing, propId, field, v)
-  const get = (field: string) => ((prop.get(field) as string | undefined) ?? '').trim()
+  /** as it was typed: for the fields, or the space after a word would be gone before the next one */
+  const raw = (field: string) => (prop.get(field) as string | undefined) ?? ''
+  const get = (field: string) => raw(field).trim()
   const isPlace = kindOf(thing) === KIND.place
   const linked = isPlace ? undefined : linkedPlace(doc, prop)
   // what is meant at that address: somebody was at the café, not only in the house
@@ -620,11 +626,11 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       key={field}
       field={field}
       label={labelOf(field)}
-      value={(prop.get(field) as string) ?? ''}
+      value={raw(field)}
       onChange={(v) => set(field, v)}
       onPick={field === 'houseNumber' || field === 'extended' ? undefined : (h) => pick(field, h)}
       context={context}
-      comment={get(commentKey(field))}
+      comment={raw(commentKey(field))}
       onComment={(v) => set(commentKey(field), v)}
       className={className}
       autoFocus={focusField === field}
@@ -694,8 +700,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       )}
       {!placeOnly && (
         <div className="mt-1 grid gap-1">
-          <DateRow label="Von" value={start} placeholder="JJJJ" onChange={(v) => set('start', v)} comment={get(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} approx={get(approxKey('start'))} onApprox={(v) => set(approxKey('start'), v)} />
-          <DateRow label="Bis" value={end} placeholder={start ? 'heute' : 'JJJJ'} onChange={(v) => set('end', v)} comment={get(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} approx={get(approxKey('end'))} onApprox={(v) => set(approxKey('end'), v)} />
+          <DateRow label="Von" value={start} placeholder="JJJJ" onChange={(v) => set('start', v)} comment={raw(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} approx={get(approxKey('start'))} onApprox={(v) => set(approxKey('start'), v)} />
+          <DateRow label="Bis" value={end} placeholder={start ? 'heute' : 'JJJJ'} onChange={(v) => set('end', v)} comment={raw(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} approx={get(approxKey('end'))} onApprox={(v) => set(approxKey('end'), v)} />
           {period && <p className="pl-10 text-xs text-muted-foreground">{period}</p>}
         </div>
       )}
