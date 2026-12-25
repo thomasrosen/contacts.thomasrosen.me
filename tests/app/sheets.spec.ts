@@ -14,12 +14,10 @@ async function newSheet() {
   return { id, title, x, y, wide, high }
 }
 const openPhoto = async (page: Page, id: string) => openApp(page, (await newPerson('Otto')).id, { view: 'photos', ui: { openPhoto: id } })
-const panel = async (page: Page, isMobile: boolean) => {
+const panel = async (page: Page) => {
   const info = page.getByRole('button', { name: 'Angaben' })
   // it may be open from the start on a computer
   if ((await info.getAttribute('aria-pressed')) !== 'true') await info.click()
-  // phone: pulled up all the way
-  if (isMobile) await page.getByRole('button', { name: 'Löschen' }).last().scrollIntoViewIfNeeded()
 }
 
 test('Auf dem Bild einer Karte steht der eigene Standort', async ({ page, context }) => {
@@ -85,7 +83,7 @@ test('Auf der großen Karte liegt es gefaltet: ausklappen, einklappen, als Foto 
   await fold.click()
   await pick('Foto anzeigen')
   await expect(page.getByRole('group', { name: 'Foto', exact: true })).toBeVisible()
-  await panel(page, isMobile)
+  await panel(page)
   const on = page.getByRole('switch', { name: 'Auf der großen Karte' })
   await on.click()
   await expect(on).not.toBeChecked()
@@ -96,13 +94,13 @@ test('Auf der großen Karte liegt es gefaltet: ausklappen, einklappen, als Foto 
   await expect(page.locator(`.map-photo [data-media="${id}"]`)).toBeVisible()
 })
 
-test('Schritt für Schritt auf die Karte legen: Umriss, dann Marker', async ({ page, context, isMobile }) => {
+test('Schritt für Schritt auf die Karte legen: Umriss, dann Marker', async ({ page, context }) => {
   const at = { x: -50 + Math.random() * 5, y: 20 + Math.random() * 5 }, title = newName()
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ longitude: at.x + 0.01, latitude: at.y, accuracy: 10 })
   const id = await newPhoto(title, [at.x, at.y], picture(title, 600, 400).buffer, { w: 600, h: 400 })
   await openPhoto(page, id)
-  await panel(page, isMobile)
+  await panel(page)
   await page.getByRole('button', { name: 'Auf die Karte legen' }).click()
   const dialog = page.getByRole('dialog', { name: 'Karte ausrichten' }), button = (name: string) => dialog.getByRole('button', { name, exact: true })
   const pane = (name: string) => dialog.getByRole('group', { name, exact: true })
@@ -215,11 +213,11 @@ test('Eine PDF als Karte bleibt, wie sie gezeichnet ist: nur der eigene Standort
   await expect(dot).toBeVisible()
 })
 
-test('Eine Seite einer PDF auf die Karte legen', async ({ page, isMobile }) => {
+test('Eine Seite einer PDF auf die Karte legen', async ({ page }) => {
   const title = newName(), x = -50 + Math.random() * 5, y = 5 + Math.random() * 5
   const id = await newPhoto(title, [x, y], plan(), { w: 300, h: 400 }, {}, 'application/pdf')
   await openPhoto(page, id)
-  await panel(page, isMobile)
+  await panel(page)
   await page.getByRole('button', { name: 'Auf die Karte legen' }).click()
   const dialog = page.getByRole('dialog', { name: 'Karte ausrichten' }), button = (name: string) => dialog.getByRole('button', { name, exact: true })
   const tap = async (name: string, u: number, v: number) => {

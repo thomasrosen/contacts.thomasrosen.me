@@ -1,5 +1,5 @@
 import { animate } from 'motion'
-import { ArchiveRestore, ChevronLeft, CircleDashed, Download, Ellipsis, ExternalLink, Info, Loader2, Pencil, RotateCcw, RotateCw, Share, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
+import { ArchiveRestore, ChevronLeft, CircleDashed, Download, Ellipsis, ExternalLink, Info, Loader2, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -20,11 +20,11 @@ import { usePhotoPage } from './albums'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
 import { bytes, clock, dayWords } from './format'
 import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
-import { AwayPill, HereButton, HereDot, useHere } from './Here'
+import { HereDot, HerePill, useHere } from './Here'
 import { FileIcon, fileType } from './MediaView'
 import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
 import { PhotoPanel } from './PhotoPanel'
-import { sharePhoto } from './share'
+import { prepareShare, sendWay, useShare } from './share'
 import { VideoSlide } from './VideoSlide'
 import { usePhotos } from './Photos'
 import { PhotoStepsButton } from './Steps'
@@ -754,6 +754,12 @@ function Viewer({ id }: { id: string }) {
     turning.current = turning.current.then(swing, swing)
   }
 
+  const { busy, share } = useShare(m)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const openMenu = (on: boolean) => {
+    setMenuOpen(on)
+    if (on) prepareShare(m)
+  }
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; mark: string } | null>(null)
   const release = useRef<(() => void) | null>(null)
   useEffect(() => () => release.current?.(), [])
@@ -762,22 +768,31 @@ function Viewer({ id }: { id: string }) {
 
   const hidden = phase !== 'here' || bare || !!edit
   const chrome = cn('transition-opacity duration-200', hidden && 'pointer-events-none opacity-0')
+  const sends = sendWay(m), turns = !compact && isPicture(m) && !m.deletedAt
   const menu = (
     <DropdownMenuContent align="end" sideOffset={8} className="w-52 pointer-coarse:w-64">
-      <DropdownMenuItem render={<a href={downloadUrl(id)} download={m.name} />}>
-        <Download /> Laden
-      </DropdownMenuItem>
-      {isPicture(m) && !m.deletedAt && (
+      {sends === 'share' && (
+        <DropdownMenuItem closeOnClick={false} disabled={busy} onClick={() => void share().then((done) => done && setMenuOpen(false))}>
+          {busy ? <Loader2 className="animate-spin" /> : <Share />} Teilen
+        </DropdownMenuItem>
+      )}
+      {sends === 'save' && (
+        <DropdownMenuItem render={<a href={downloadUrl(id)} download={m.name} target="_blank" rel="noreferrer" />}>
+          <Download /> Laden
+        </DropdownMenuItem>
+      )}
+      {/* phone: at the bottom */}
+      {turns && (
         <>
           <DropdownMenuItem closeOnClick={false} onClick={() => turn(-90)}>
-            <RotateCcw /> Nach links drehen
+            <RotateCcwSquare /> Nach links drehen
           </DropdownMenuItem>
           <DropdownMenuItem closeOnClick={false} onClick={() => turn(90)}>
-            <RotateCw /> Nach rechts drehen
+            <RotateCwSquare /> Nach rechts drehen
           </DropdownMenuItem>
         </>
       )}
-      <DropdownMenuSeparator />
+      {(sends || turns) && <DropdownMenuSeparator />}
       <DropdownMenuItem variant={m.deletedAt ? 'default' : 'destructive'} onClick={remove}>
         {m.deletedAt ? <ArchiveRestore /> : <Trash2 />} {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
       </DropdownMenuItem>
@@ -902,7 +917,7 @@ function Viewer({ id }: { id: string }) {
               ) : (
                 <span />
               )}
-              <DropdownMenu>
+              <DropdownMenu open={menuOpen} onOpenChange={openMenu}>
                 <DropdownMenuTrigger className={cn(roundButton, glass, 'size-(--ctl) justify-self-end')} title="Mehr" aria-label="Mehr">
                   <Ellipsis className="size-6" />
                 </DropdownMenuTrigger>
@@ -911,25 +926,18 @@ function Viewer({ id }: { id: string }) {
             </div>
           </div>
           {/* stays when what is known about the photo is up */}
-          <div className={cn('pointer-events-none absolute inset-x-0 bottom-(--bar-b) z-10 mx-auto flex max-w-lg items-center justify-between pr-[max(1.75rem,var(--safe-r))] pl-[max(1.75rem,var(--safe-l))] [&_svg]:size-6', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-            <button className={cn(roundButton, glass, 'size-12')} title="Teilen" aria-label="Teilen" disabled={!m.ready} onClick={() => void sharePhoto(m)}>
-              <Share />
-            </button>
-            <div className={cn('flex h-12 items-center rounded-full px-1.5 [&>*]:flex [&>*]:h-full [&>*]:w-13 [&>*]:items-center [&>*]:justify-center', glass)}>
+          <div className={cn('pointer-events-none absolute inset-x-0 bottom-(--bar-b) z-10 flex justify-center [&_svg]:size-6', chrome, !hidden && '[&>*]:pointer-events-auto')}>
+            <div className={cn('flex h-12 items-center rounded-full px-1.5 [&>*]:flex [&>*]:h-full [&>*]:w-14 [&>*]:items-center [&>*]:justify-center', glass)}>
               <PhotoStepsButton m={m} />
-              {here.fit && !m.deletedAt && <HereButton {...here} />}
               <button title="Angaben" aria-label="Angaben" aria-pressed={info} onClick={() => showInfo(!info)}>
                 <Info className={cn(info && 'fill-current [&>path]:stroke-background')} />
               </button>
               {isPicture(m) && !m.deletedAt && (
                 <button title="Nach links drehen" aria-label="Nach links drehen" onClick={() => (open && showInfo(false), turn(-90))}>
-                  <RotateCcw />
+                  <RotateCcwSquare />
                 </button>
               )}
             </div>
-            <button className={cn(roundButton, glass, 'size-12')} title={m.deletedAt ? 'Wiederherstellen' : 'Löschen'} aria-label={m.deletedAt ? 'Wiederherstellen' : 'Löschen'} onClick={remove}>
-              {m.deletedAt ? <ArchiveRestore /> : <Trash2 />}
-            </button>
           </div>
         </>
       ) : (
@@ -943,11 +951,10 @@ function Viewer({ id }: { id: string }) {
           )}
           <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
             <PhotoStepsButton m={m} />
-            {here.fit && !m.deletedAt && <HereButton {...here} />}
             <button title="Angaben" aria-label="Angaben" aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={() => showInfo(!info)}>
               <Info />
             </button>
-            <DropdownMenu>
+            <DropdownMenu open={menuOpen} onOpenChange={openMenu}>
               <DropdownMenuTrigger title="Mehr" aria-label="Mehr">
                 <Ellipsis />
               </DropdownMenuTrigger>
@@ -958,9 +965,9 @@ function Viewer({ id }: { id: string }) {
       )}
       {asking}
 
-      {here.fit && (
+      {here.fit && !m.deletedAt && (
         <div data-fades className={cn('pointer-events-none absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.25rem)]')}>
-          <AwayPill away={here.away} className={cn(compact && glass, chrome)} />
+          <HerePill {...here} className={cn(!hidden && 'pointer-events-auto', compact && glass, chrome)} />
         </div>
       )}
 
