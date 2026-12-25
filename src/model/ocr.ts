@@ -1,0 +1,15 @@
+import { askSeeing } from './seeing'
+
+/*
+ * Text in a picture, read on this device: PP-OCRv6 tiny (PaddleOCR, Apache 2.0, 6 MB), Latin
+ * letters with umlauts, Greek and Chinese. How: ocrRead.ts.
+ */
+
+/** Which model read it, and how; counts up when pictures should be read once more. */
+export const OCR_VERSION = 'ocr-1'
+
+/** One line of text; `at`: left, top, width and height in percent of the picture. */
+export type Line = { text: string; at: [x: number, y: number, w: number, h: number] }
+
+/** All text in a picture, line by line as one would read it. */
+export const readPicture = async (picture: Blob | ImageBitmap): Promise<Line[]> => (await askSeeing(picture, 'text')).lines ?? []
