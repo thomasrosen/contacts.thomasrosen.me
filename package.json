@@ -44,6 +44,7 @@
     "rrule-temporal": "^2.3.2",
     "shadcn": "^4.24.1",
     "sonner": "^2.0.8",
+    "splat.js": "github:arrival-space/splat.js#f33220037413befad2067de5a790286180c7eaba",
     "supercluster": "^9.1.0",
     "tailwindcss": "^4.3.5",
     "temporal-polyfill": "^1.0.9",
