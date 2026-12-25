@@ -6,14 +6,18 @@
 
 const NO_TEXT = ['checkbox', 'radio', 'file', 'color', 'range', 'button', 'submit', 'hidden', 'date', 'time']
 
-function quiet(el: HTMLInputElement | HTMLTextAreaElement) {
+type Field = HTMLInputElement | HTMLTextAreaElement
+const isField = (n: unknown): n is Field => n instanceof HTMLInputElement || n instanceof HTMLTextAreaElement
+
+function quiet(el: Field) {
   if (el.hasAttribute('autocomplete') && el.autocomplete !== 'off') return
   if (el instanceof HTMLInputElement && NO_TEXT.includes(el.type)) return
   const set = (name: string, value: string) => el.setAttribute(name, value)
   set('autocomplete', 'off')
   set('writingsuggestions', 'false')
-  // Safari guesses by the words around a field and doesn't care about autocomplete, except in searches
-  if (!el.name && !el.id) set('name', 'search')
+  // Safari offers the contacts of the device by the words in and around a field ("Name", "Ort") and
+  // doesn't care about autocomplete; it only leaves fields alone that are called a search
+  if (!el.name) set('name', 'search')
   // managers of passwords
   set('data-1p-ignore', '')
   set('data-lpignore', 'true')
@@ -27,13 +31,21 @@ function quiet(el: HTMLInputElement | HTMLTextAreaElement) {
 }
 
 export function noAutofill() {
-  const all = (root: ParentNode) => root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input,textarea').forEach(quiet)
+  const all = (root: ParentNode) => root.querySelectorAll<Field>('input,textarea').forEach(quiet)
   all(document)
   new MutationObserver((changes) => {
-    for (const { addedNodes } of changes)
+    for (const { type, target, addedNodes } of changes) {
+      // React takes away a name it doesn't know of whenever a field changes, so with the first letter typed
+      if (type === 'attributes') {
+        if (isField(target) && !target.name) quiet(target)
+        continue
+      }
       for (const node of addedNodes) {
-        if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) quiet(node)
+        if (isField(node)) quiet(node)
         else if (node instanceof HTMLElement && node.firstElementChild) all(node)
       }
-  }).observe(document.documentElement, { childList: true, subtree: true })
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true, attributeFilter: ['name'] })
+  // a field that has the focus from the start gets it before the observer is told
+  addEventListener('focus', (e) => isField(e.target) && quiet(e.target), true)
 }
