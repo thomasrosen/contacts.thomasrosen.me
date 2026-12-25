@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
@@ -8,6 +9,28 @@ import { VitePWA } from 'vite-plugin-pwa'
 /** Folder for what only the pages next to the app need; the service worker leaves it out. */
 const ownPage = (ids: string[]) =>
   ids.some((id) => /\/kalender\/|\/src\/calendar-demo\//.test(id)) ? 'kalender/' : ids.some((id) => /\/3d\/((zeit|gruppen|video|ki)\/)?index|\/src\/scene3d\/|\/splat\.js\//.test(id)) ? '3d/' : ''
+
+/** What pdf.js loads by name when a PDF needs it: decoders of scanned pages, fonts, character maps. Under /pdf/. */
+function pdfFiles(): Plugin {
+  const root = path.resolve(import.meta.dirname, 'node_modules/pdfjs-dist')
+  const files = ['wasm', 'standard_fonts', 'cmaps', 'iccs'].flatMap((dir) => readdirSync(path.join(root, dir)).filter((f) => !/LICENSE|quickjs/.test(f)).map((f) => `${dir}/${f}`))
+  return {
+    name: 'pdf-files',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const file = files.find((f) => req.url?.split('?')[0] === `/pdf/${f}`)
+        if (!file) return next()
+        if (file.endsWith('.wasm')) res.setHeader('content-type', 'application/wasm')
+        else if (file.endsWith('.js')) res.setHeader('content-type', 'text/javascript')
+        res.end(readFileSync(path.join(root, file)))
+      })
+    },
+    generateBundle() {
+      if (this.environment.name !== 'client') return
+      for (const f of files) this.emitFile({ type: 'asset', fileName: `pdf/${f}`, source: readFileSync(path.join(root, f)) })
+    },
+  }
+}
 
 /** Workers AI only runs at Cloudflare: locally only after `wrangler login`, with CLOUDFLARE_AI=1 (it uses up the real daily amount). */
 const withAi = !!process.env.CLOUDFLARE_AI
@@ -21,6 +44,7 @@ const withoutRuntime: Plugin = {
 
 export default defineConfig(({ command }) => ({
   plugins: [
+    pdfFiles(),
     react(),
     tailwindcss(),
     cloudflare({ config: (config) => void (command === 'serve' && !withAi && delete config.ai) }),
@@ -41,7 +65,9 @@ export default defineConfig(({ command }) => ({
         navigateFallback: '/index.html',
         importScripts: ['/sw-transition.js'],
         // the calendar playground and the 3D test are pages of their own; what finds faces is big and loaded when needed
-        globIgnores: ['kalender/**', 'assets/kalender/**', '3d/**', 'assets/3d/**', '**/{featworker,pairworker,picworker,track_worker}-*', '**/vision_*'],
+        globIgnores: ['pdf/**', 'kalender/**', 'assets/kalender/**', '3d/**', 'assets/3d/**', '**/{featworker,pairworker,picworker,track_worker}-*', '**/vision_*'],
+        // reading PDFs: kept once it was needed, so documents open offline too
+        runtimeCaching: [{ urlPattern: /\/(pdf\/.+|assets\/pdf\.worker.+\.mjs)$/, handler: 'CacheFirst', options: { cacheName: 'pdf-reader', cacheableResponse: { statuses: [200] } } }],
         navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/kalender(\/|$)/, /^\/3d(\/|$)/],
       },
     }),

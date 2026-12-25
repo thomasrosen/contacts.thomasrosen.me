@@ -359,6 +359,24 @@ export function addressesAt(doc: Y.Doc, p: { id?: string; parts: AddressParts })
   return [...new Map(found.map((e) => [e.propId, e])).values()]
 }
 
+export type KnownPlace = { key: string; /** with an id: somebody set something about it */ place?: PlaceInfo; parts: AddressParts; name: string; here: AddressEntry[] }
+/** Every place there is, once: those somebody set, also where nothing is, and every house somebody has the address of. */
+export const allPlaces = (doc: Y.Doc) =>
+  memoDoc(doc, 'allPlaces', { keys: ['name', ...PLACE_KEYS] }, () => {
+    const out: KnownPlace[] = [], houses = new Set<string>()
+    for (const p of livePlaces(doc)) {
+      const house = houseOf(p.parts)
+      if (house) houses.add(house)
+      out.push({ key: p.id, place: p, parts: p.parts, name: p.name, here: addressesAt(doc, p) })
+    }
+    for (const [key, here] of addressesByPlace(doc)) {
+      const parts = whereIs(doc, here[0].prop).parts
+      if (houseOf(parts) !== key || houses.has(key)) continue
+      out.push({ key, parts, name: '', here: addressesAt(doc, { parts }) })
+    }
+    return out
+  })
+
 /** Addresses of people and events that mean an organisation, by organisation. */
 export const addressesByOrg = (doc: Y.Doc) =>
   memoDoc(doc, 'addressesByOrg', { keys: ['name', ...PLACE_KEYS] }, () => {

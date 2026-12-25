@@ -1,0 +1,101 @@
+import type * as Y from 'yjs'
+import { calendarFilter } from '@/model/calendarFilter'
+import { wordSearch } from '@/model/events'
+import type { Filter } from '@/model/filter'
+import type { HolidayChoice } from '@/model/holidays'
+import { val } from '@/model/ops'
+import { changedHolidays, type AnyHoliday } from '@/model/ownHolidays'
+import { specialDaysOf, type ListKind, type SpecialDay } from '@/model/specialDays'
+import { byStart, expand } from './calendar/lib/recurrence'
+import { addMonths, DAY, dayOf, isoDay, monthStart } from './calendar/lib/time'
+import type { Occurrence } from './calendar/lib/types'
+import { COLORS, occurrenceOf, wholeDays } from './eventOccurrence'
+
+/** Whose or what an entry is, to open it. */
+export type Item = { kind: 'event'; id: string; /** its own date can be changed by carrying it */ movable: boolean } | { kind: 'day'; day: SpecialDay } | { kind: 'holiday'; holiday: AnyHoliday }
+
+/**
+ * Everything the calendar shows, asked for by days and worked out month by month: events of which the day
+ * is known, special days in any year and holidays. An event that is repeated appears on all its dates.
+ */
+export class CalendarItems {
+  private months = new Map<number, Occurrence[]>()
+  private single = new Map<number, Occurrence[]>()
+  private series: Occurrence[] = []
+  private items = new Map<string, Item>()
+  private doc: Y.Doc
+  private keep: ReturnType<typeof calendarFilter>
+  private query: string
+  private holidays: HolidayChoice
+
+  constructor(doc: Y.Doc, filter: Filter, hidden: ListKind[], holidays: HolidayChoice) {
+    this.doc = doc
+    this.keep = calendarFilter(doc, filter, hidden)
+    this.query = filter.query
+    this.holidays = holidays
+    for (const e of this.keep.events()) {
+      const o = occurrenceOf(e), rrule = val(e.t, 'rrule').trim()
+      if (!o) continue
+      if (rrule) this.series.push({ ...o, event: { ...o.event, rrule } })
+      else {
+        this.items.set(o.key, { kind: 'event', id: e.id, movable: true })
+        for (let m = monthStart(dayOf(o.start - o.fuzzyStart.before)); m <= dayOf(o.end + o.fuzzyEnd.after - 1); m = addMonths(m, 1)) {
+          const list = this.single.get(m)
+          if (list) list.push(o)
+          else this.single.set(m, [o])
+        }
+      }
+    }
+  }
+
+  /** What is behind an entry. */
+  item(o: Occurrence) {
+    return this.items.get(o.key)
+  }
+
+  private repeated(from: number, to: number): Occurrence[] {
+    return this.series.flatMap((s) => {
+      let dates: Occurrence[]
+      try {
+        dates = expand([s.event], [], from, to)
+      } catch {
+        // a rule from another calendar that can't be read: its first date
+        dates = s.start < to && s.end > from ? [s] : []
+      }
+      return dates.map((o) => {
+        this.items.set(o.key, { kind: 'event', id: s.event.id, movable: false })
+        return { ...o, color: s.color, recurring: true }
+      })
+    })
+  }
+
+  private month(m: number) {
+    let list = this.months.get(m)
+    if (list) return list
+    const next = addMonths(m, 1), from = isoDay(m), to = isoDay(next - 1)
+    list = [...(this.single.get(m) ?? []), ...this.repeated(m * DAY, next * DAY)]
+    for (const d of this.keep.days(specialDaysOf(this.doc, Number(from.slice(0, 4))))) {
+      if (d.start.length < 10 || d.start < from || d.start > to) continue
+      const title = d.what === 'Datum' ? d.title : `${d.title} · ${d.what}`
+      this.items.set(d.id, { kind: 'day', day: d })
+      list.push(wholeDays(d.id, title, COLORS[d.kind], d.start))
+    }
+    if (!this.keep.narrowed) {
+      const found = wordSearch(this.query)
+      for (const h of changedHolidays(this.doc, from, to, this.holidays)) {
+        if (!found([h.name])) continue
+        this.items.set(h.id, { kind: 'holiday', holiday: h })
+        list.push({ ...wholeDays(h.id, h.name, COLORS.holiday, h.date), rank: 1 })
+      }
+    }
+    this.months.set(m, list)
+    return list
+  }
+
+  days(first: number, last = first): Occurrence[] {
+    const found = new Map<string, Occurrence>()
+    for (let m = monthStart(first); m <= last; m = addMonths(m, 1))
+      for (const o of this.month(m)) if (o.start - o.fuzzyStart.before < (last + 1) * DAY && o.end + o.fuzzyEnd.after > first * DAY) found.set(o.key, o)
+    return [...found.values()].sort(byStart)
+  }
+}

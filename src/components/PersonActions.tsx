@@ -1,4 +1,4 @@
-import { CircleCheck, Circle, Eye, Mail, MessageCircle, Phone, X } from 'lucide-react'
+import { CircleCheck, Circle, Eye, Mail, Maximize2, MessageCircle, PanelRight, Phone, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
   ContextMenu,
@@ -17,6 +17,7 @@ import { useApp } from '@/context'
 import { countByKind, displayName, getThing, kindOf, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
+import { isDrawing, useUi } from '@/state/ui'
 import { SearchPill } from './Search'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -99,7 +100,8 @@ function ReachItem({ icon: Icon, title, entries }: { icon: typeof Phone; title: 
 
 /** What the menu offers for one person (or organisation), or for the several people of a map pin. */
 function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) => React.ReactNode }) {
-  const { doc, picked, togglePick, clickThing } = useApp()
+  const { doc, picked, togglePick, clickThing, compact, mainView } = useApp()
+  const { page, openPhoto } = useUi()
   const live = ids.filter((id) => getThing(doc, id))
   if (!live.length) return null
   const allPicked = live.every((id) => picked.includes(id))
@@ -136,6 +138,19 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
         <ContextMenuItem onClick={() => clickThing(id, false)}>
           <Eye /> Öffnen
         </ContextMenuItem>
+        {/* desktop: the other way round than a click does it */}
+        {!compact &&
+          (isDrawing(mainView) || openPhoto ? (
+            <ContextMenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'page')}>
+              <Maximize2 /> Groß öffnen
+            </ContextMenuItem>
+          ) : (
+            !(page?.kind === 'things' && page.ids[0] === id) && (
+              <ContextMenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'panel')}>
+                <PanelRight /> Daneben öffnen
+              </ContextMenuItem>
+            )
+          ))}
       </ContextMenuGroup>
       {extra?.(id)}
       {(sms.length > 0 || tel.length > 0 || mail.length > 0) && <ContextMenuSeparator />}
@@ -279,8 +294,8 @@ export const noCallout = 'select-none [-webkit-touch-callout:none]'
  * merge them), and on the phone the search with the filter.
  */
 export function BottomBar() {
-  const { doc, picked, clearPicked, compact, listOpen, select, selection } = useApp()
-  const overList = compact && listOpen
+  const { doc, picked, clearPicked, compact, select, selection } = useApp()
+  const page = useUi((u) => u.page)
   // phone: sits just above the pulled-down sheet, which covers it when pulled up
   const aboveSheet = compact && selection.kind !== 'none'
   if (!compact && !picked.length) return null
@@ -289,7 +304,7 @@ export function BottomBar() {
       className={cn(
         'pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] flex flex-col items-start gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto',
         aboveSheet ? 'bottom-[calc(var(--sheet-peek)+0.75rem)]' : 'bottom-(--edge-b)',
-        overList ? 'left-(--edge-l) z-25' : 'left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10',
+        'left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10',
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >
@@ -319,7 +334,7 @@ export function BottomBar() {
           </button>
         </div>
       )}
-      {compact && <SearchPill />}
+      {compact && !page && <SearchPill />}
     </div>
   )
 }

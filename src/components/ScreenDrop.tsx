@@ -1,25 +1,44 @@
-import { IdCard } from 'lucide-react'
+import { CircleUserRound, FileText, IdCard, ImageDown, Images, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { create } from 'zustand'
 import { useApp } from '@/context'
+import { cn } from '@/lib/utils'
+import { getThing, kindOf, resolveWho } from '@/model/ops'
+import { addProfilePhoto } from '@/model/profilePhoto'
+import { KIND } from '@/model/schema'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
+import { useUi } from '@/state/ui'
+import { addDocuments, openNew } from './doc/add'
+import { Recorder } from './doc/Recorder'
 import { DropFrame, DropNote } from './DropFrame'
 import { dragEnd, dragKind, dragLeft, dragOver, hasFiles, isVCard, useDragOver } from './fileDrag'
+import { Group } from './Grouped'
+import { PersonPicker } from './PersonPicker'
+import { showPhoto } from './photo/open'
+import { createNamed, ThingIcon, thingTitle, type TagKind } from './photo/things'
+import { addFiles } from './pickPhotos'
+import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { VCardImportDialog } from './VCardImport'
 
 const ZONE = 'screen'
 /** a dialog is open: it has to be finished first */
 const inDialog = () => !!document.querySelector('[data-slot=dialog-overlay]')
 
+/** Files that were dropped and wait for an answer where they belong; `things`: over whose page. */
+const useDropped = create<{ files: File[]; things: string[] }>(() => ({ files: [], things: [] }))
+export const askWhere = (files: File[], things: string[] = []) => useDropped.setState({ files, things })
+
 /**
- * A vCard dropped anywhere but on an open contact (that one takes it itself, see PhotoDropArea):
- * imported as a new contact, or into the one it matches. Listens on the window, so a dropped file
- * never replaces the app either.
+ * A file dropped anywhere but on a view or page that takes it itself: vCards are imported, for
+ * everything else it asks where it belongs. Listens on the window, so a dropped file never
+ * replaces the app either.
  */
 export function ScreenDrop() {
   const { doc } = useApp()
   const over = useDragOver(ZONE)
   const [request, setRequest] = useState<ImportRequest | null>(null)
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null)
+  const files = useDropped((s) => s.files)
 
   useEffect(() => {
     // text editors take files themselves
@@ -27,10 +46,9 @@ export function ScreenDrop() {
     const onDrag = (e: DragEvent) => {
       if (!ours(e) || !e.dataTransfer) return
       e.preventDefault()
-      const kind = dragKind(e.dataTransfer)
-      const takes = (kind === 'vcard' || kind === 'unknown') && !inDialog()
+      const takes = !inDialog()
       e.dataTransfer.dropEffect = takes ? 'copy' : 'none'
-      if (takes) dragOver(ZONE, kind)
+      if (takes) dragOver(ZONE, dragKind(e.dataTransfer))
       else dragEnd()
     }
     const onLeave = (e: DragEvent) => {
@@ -41,8 +59,8 @@ export function ScreenDrop() {
       if (!ours(e) || !e.dataTransfer) return
       e.preventDefault()
       if (inDialog()) return
-      const cards = [...e.dataTransfer.files].filter(isVCard)
-      if (!cards.length) return setNote({ text: 'Das ist keine vCard.', error: true })
+      const all = [...e.dataTransfer.files], cards = all.filter(isVCard)
+      if (!cards.length) return askWhere(all)
       const req = await readVCards(doc, cards)
       if (typeof req === 'string') setNote({ text: req, error: true })
       else {
@@ -67,9 +85,94 @@ export function ScreenDrop() {
 
   return (
     <>
-      <DropFrame className="fixed" icon={<IdCard />} label={over ? 'vCard importieren' : ''} />
+      <DropFrame className="fixed" icon={over === 'vcard' ? <IdCard /> : <ImageDown />} label={over === 'vcard' ? 'vCard importieren' : over ? 'Hier fallen lassen' : ''} />
       {note && <DropNote {...note} className="fixed bottom-[calc(1rem+var(--safe-b,0px))] left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2" onClose={() => setNote(null)} />}
       {request && <VCardImportDialog request={request} onClose={() => setRequest(null)} onDone={(text) => setNote({ text })} />}
+      {files.length > 0 && <WhereDialog key={files[0].name + files.length} files={files} onError={(text) => setNote({ text, error: true })} />}
+      <Recorder />
     </>
+  )
+}
+
+const KINDS: { kind: TagKind; add: string }[] = [
+  { kind: KIND.person, add: 'Person hinzufügen' },
+  { kind: KIND.org, add: 'Organisation hinzufügen' },
+  { kind: KIND.place, add: 'Ort hinzufügen' },
+]
+
+function WhereDialog({ files, onError }: { files: File[]; onError: (text: string) => void }) {
+  const { doc, user } = useApp()
+  const [things, setThings] = useState(useDropped.getState().things)
+  const pictures = files.every((f) => /^(image|video)\//.test(f.type)), one = files.length === 1
+  const only = things.length === 1 ? things[0] : ''
+  const faces = pictures && one && files[0].type.startsWith('image/') && !!only && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, only)))
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    if (!files[0].type.startsWith('image/')) return
+    const url = URL.createObjectURL(files[0])
+    // eslint-disable-next-line react/set-state-in-effect
+    setSrc(url)
+    return () => URL.revokeObjectURL(url)
+  }, [files])
+  const close = () => useDropped.setState({ files: [], things: [] })
+  const put = (what: () => Promise<unknown>) => {
+    close()
+    void what().catch((err: Error) => onError(`Datei konnte nicht gelesen werden (${err.message})`))
+  }
+  const targets = [
+    ...(faces ? [{ label: kindOf(getThing(doc, only)) === KIND.org ? 'Logo' : 'Profilbild', icon: CircleUserRound, run: () => addProfilePhoto(doc, user, only, files[0]) }] : []),
+    ...(pictures
+      ? [{
+          label: 'Fotos',
+          icon: Images,
+          run: async () => {
+            const ids = await addFiles(files, user, things)
+            if (one && ids[0]) showPhoto(ids[0], { list: ids })
+            else if (!things.length) useUi.getState().set({ mainView: 'photos', photoPage: 'all', photoScroll: 0 })
+          },
+        }]
+      : []),
+    {
+      label: 'Dokumente',
+      icon: FileText,
+      run: async () => {
+        const ids = await addDocuments(files, user, things)
+        if (ids.length === 1) openNew(ids[0])
+        else if (!things.length) useUi.getState().set({ mainView: 'documents', docKind: '', docScroll: 0 })
+      },
+    },
+  ]
+  return (
+    <SheetDialog open onOpenChange={(open) => !open && close()} label="Wohin damit?" className="h-auto max-h-[90dvh] sm:max-w-sm">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <SheetHeader
+          left={
+            <RoundButton title="Abbrechen" onClick={close}>
+              <X className="size-5" />
+            </RoundButton>
+          }
+          title="Wohin damit?"
+          subtitle={one ? files[0].name : `${files.length} Dateien`}
+        />
+        {src && one && <img src={src} alt="" className="mx-auto mb-4 max-h-40 max-w-[70%] rounded-xl object-contain" />}
+        <Group>
+          {things.map((id) => (
+            <button key={id} className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm font-medium" title="Entfernen" onClick={() => setThings(things.filter((x) => x !== id))}>
+              <ThingIcon id={id} size={28} /> <span className="min-w-0 flex-1 truncate">{thingTitle(doc, id)}</span> <X className="size-4 text-muted-foreground" />
+            </button>
+          ))}
+          {KINDS.map(({ kind, add }) => (
+            <PersonPicker key={kind} label={add} kinds={[kind]} exclude={things.map((id) => resolveWho(doc, id))} onPick={(id) => setThings([...things, id])} onCreate={(name) => setThings([...things, createNamed(doc, user, kind, name)])} />
+          ))}
+        </Group>
+        <div className={cn('grid gap-2 px-3 pb-4', targets.length === 3 ? 'grid-cols-3' : targets.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
+          {targets.map((t) => (
+            <button key={t.label} className="flex flex-col items-center gap-1.5 rounded-2xl bg-primary px-3 py-3.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 active:scale-95" onClick={() => put(t.run)}>
+              <t.icon className="size-6" strokeWidth={1.75} /> {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </SheetDialog>
   )
 }

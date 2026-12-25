@@ -1,0 +1,228 @@
+import type * as Y from 'yjs'
+import { unzipText } from './unzip'
+import { docKind, isDocument, isPicture, type Media, type TextPart } from './media'
+import { library, linkMedia, mediaFile, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
+import { hasText, loadTexts, pullTexts, setMediaText, textNow } from './mediaText'
+import { OCR_VERSION, readPicture } from './ocr'
+import { displayName, getThing, isDeleted, liveThings, resolveWho, uid, val } from './ops'
+import { parseDateParts, MONTH_NAMES } from './period'
+import { readPdf } from './pdf'
+import { KIND } from './schema'
+import type { SourceSpot } from './sources'
+import { decode } from './table'
+import { studyTable } from './tableFile'
+import { fold } from './text'
+
+/*
+ * The documents among the files: PDFs, tables, texts and recordings. They are entries of the
+ * library like photos (media.ts); here is what is read in them, on the device and by itself:
+ * their text (searched, and the spot of a statement is found in it), the people named there, and
+ * which of them are alike.
+ */
+
+/** What is not a document: pictures and films. */
+export const photos = (trash = false): Media[] => (trash ? library().trash : library().live).filter((m) => !isDocument(m))
+export const documents = (trash = false): Media[] => (trash ? library().trash : library().live).filter(isDocument)
+export const documentsWith = (doc: Y.Doc, thing: string) => mediaWith(doc, thing).filter(isDocument)
+export const docTitle = (m: Media) => m.props.title || m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name
+
+// ---------------------------------------------------------------- names in a text
+
+const flat = (s: string) => ` ${fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ')} `
+
+/** People and organisations whose name is written in a text. One word alone says nothing about who is meant, except of organisations. */
+export function namesIn(doc: Y.Doc, text: string): { people: string[]; orgs: string[] } {
+  const all = flat(text), people: string[] = [], orgs: string[] = []
+  if (all.length < 5) return { people, orgs }
+  for (const [id, t] of liveThings(doc, KIND.person)) {
+    const given = flat(val(t, 'givenName')), family = flat(val(t, 'familyName')), full = flat(displayName(t))
+    if (full.trim().includes(' ') && all.includes(full)) people.push(id)
+    else if (given.trim() && family.trim() && all.includes(given) && all.includes(family)) {
+      // "Thomas Maria Rosen", "Rosen Thomas"
+      const between = (a: string, b: string) => {
+        for (let i = all.indexOf(a); i >= 0; i = all.indexOf(a, i + 1)) {
+          const rest = all.slice(i + a.length - 1), j = rest.indexOf(b)
+          if (j >= 0 && rest.slice(0, j).trim().split(' ').filter(Boolean).length <= 2) return true
+        }
+        return false
+      }
+      if (between(given, family) || all.includes(family + given.trimStart())) people.push(id)
+    }
+  }
+  for (const [id, t] of liveThings(doc, KIND.org)) {
+    const name = flat(displayName(t))
+    if (name.trim().length >= 4 && all.includes(name)) orgs.push(id)
+  }
+  return { people, orgs }
+}
+export const wholeText = (id: string) => (textNow(id)?.parts ?? []).map((p) => p.text).join('\n')
+/** Who is named in a file and not linked with it. */
+export function namedIn(doc: Y.Doc, m: Media): string[] {
+  const { people, orgs } = namesIn(doc, wholeText(m.id))
+  const known = new Set([...m.links.map((l) => resolveWho(doc, l.thing)), ...(m.props.notOn ?? [])])
+  return [...people, ...orgs].filter((id) => !known.has(id)).slice(0, 12)
+}
+/** More names than this: a list, which is about nobody in particular. */
+const MANY = 8
+function linkNamed(doc: Y.Doc, user: string, id: string, text: string) {
+  const m = mediaOf(id), { people } = namesIn(doc, text)
+  if (!m || people.length > MANY) return
+  for (const thing of people) if (!m.links.some((l) => resolveWho(doc, l.thing) === thing) && !m.props.notOn?.includes(thing)) linkMedia(id, user, { id: uid(), thing })
+}
+/** It has nothing to do with somebody named in it. */
+export const notOn = (m: Media, user: string, thing: string) => patchMedia(m.id, { by: user, props: { notOn: [...new Set([...(m.props.notOn ?? []), thing])] } })
+
+// ---------------------------------------------------------------- reading
+
+/** Longer texts are cut: no device should have to keep whole books. */
+const MAX_TEXT = 1_500_000
+const xml = (s: string) => new DOMParser().parseFromString(s, 'application/xml')
+/** Word and OpenOffice files are packed XML. */
+async function officeText(m: Media, file: Blob): Promise<string | null> {
+  const [name, part, block] = /\.docx$/i.test(m.name) ? ['word/document.xml', 't', 'p'] : /\.odt$/i.test(m.name) ? ['content.xml', '', 'p'] : []
+  if (!name) return null
+  const inside = (await unzipText(file, name)).find((f) => f.name === name)
+  if (!inside) return null
+  return [...xml(inside.text).getElementsByTagNameNS('*', block!)].map((p) => (part ? [...p.getElementsByTagNameNS('*', part)].map((t) => t.textContent).join('') : p.textContent)).join('\n')
+}
+
+/** What a file says; null: nothing that can be read here. */
+async function readText(m: Media): Promise<{ by: string; parts: TextPart[]; pages?: number } | null> {
+  const kind = docKind(m)
+  if (kind === 'pdf') {
+    const { pages, parts, scanned } = await readPdf(await mediaFile(m), readPicture)
+    return scanned ? null : { by: parts.some((p) => p.at) ? `pdf ${OCR_VERSION}` : 'pdf', parts, pages }
+  }
+  if (kind === 'text') return m.size > MAX_TEXT ? null : { by: 'file', parts: [{ text: decode(new Uint8Array(await (await mediaFile(m)).arrayBuffer())) }] }
+  if (kind === 'file') {
+    const text = await officeText(m, await mediaFile(m))
+    return text === null ? null : { by: 'file', parts: text.trim() ? [{ text: text.slice(0, MAX_TEXT) }] : [] }
+  }
+  return null
+}
+
+const kinds = ['pdf', 'text', 'file']
+const toRead = (m: Media) => isDocument(m) && !m.deletedAt && !hasText(m.id) && kinds.includes(docKind(m)) && (docKind(m) !== 'file' || /\.(docx|odt)$/i.test(m.name))
+const toStudy = (m: Media) => docKind(m) === 'table' && !m.deletedAt && !m.props.table
+/** Tried here since the app was opened: not again and again. */
+const tried = new Set<string>()
+const here = (m: Media) => m.ready || uploadOf(m.id) !== undefined
+let busy = false
+
+/** Reads whatever nobody read yet, one after the other, whenever something came. */
+export function watchDocuments(doc: Y.Doc, user: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined, on = true
+  const next = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => void run(), 1500)
+  }
+  async function run() {
+    if (busy || !on) return
+    const find = () => library().live.find((m) => !tried.has(m.id) && here(m) && (toRead(m) || toStudy(m)))
+    if (!find()) return
+    busy = true
+    try {
+      await loadTexts()
+      // somebody else may have read it already
+      if (navigator.onLine) await pullTexts()
+      for (let m = find(); m && on; m = find()) {
+        tried.add(m.id)
+        try {
+          if (toStudy(m)) (await studyTable(doc, user, m)).close()
+          else {
+            const read = await readText(m)
+            if (!read) continue
+            await setMediaText(m.id, { by: read.by, parts: read.parts })
+            if (read.pages) patchMedia(m.id, { by: user, props: { pages: read.pages } })
+            linkNamed(doc, user, m.id, read.parts.map((p) => p.text).join('\n'))
+          }
+        } catch (err) {
+          console.warn(m.name, err)
+        }
+      }
+    } finally {
+      busy = false
+    }
+  }
+  next()
+  const off = onMediaChange(next)
+  return () => {
+    on = false
+    clearTimeout(timer)
+    off()
+  }
+}
+
+// ---------------------------------------------------------------- where something is said
+
+/** How a value can be written in a document; dates in every usual way. */
+export function writings(value: string): string[] {
+  const v = value.trim()
+  if (/^(\d{4}|-)-\d\d(-\d\d)?$|^\d{4}-\d\d-\d\d$/.test(v)) {
+    const { y, m, d } = parseDateParts(v)
+    if (y && m && d) {
+      const p = (n: number) => String(n).padStart(2, '0'), month = MONTH_NAMES[m - 1]
+      return [`${p(d)}.${p(m)}.${y}`, `${d}.${m}.${y}`, `${p(d)}. ${p(m)}. ${y}`, `${d}. ${month} ${y}`, `${p(d)}. ${month} ${y}`, `${d}.${month} ${y}`, v, `${p(d)}/${p(m)}/${y}`, `${p(d)}.${p(m)}.${String(y).slice(2)}`]
+    }
+    if (y && m) return [`${MONTH_NAMES[m - 1]} ${y}`, `${String(m).padStart(2, '0')}/${y}`, `${String(m).padStart(2, '0')}.${y}`]
+  }
+  const lines = v.split('\n').map((l) => l.trim()).filter((l) => l.length > 2)
+  return [v, ...(lines.length > 1 ? lines : [])]
+}
+/** Letters and digits of a text with where each of them stands in it, so that breaks and dots do not matter. */
+function bare(text: string) {
+  let out = ''
+  const at: number[] = []
+  for (let i = 0; i < text.length; i++) for (const c of fold(text[i])) if (/[\p{L}\p{N}]/u.test(c)) (out += c), at.push(i)
+  return { out, at }
+}
+export function findWords(text: string, words: string): { from: number; to: number } | null {
+  const t = bare(text), w = bare(words).out
+  if (!w) return null
+  for (let i = t.out.indexOf(w); i >= 0; i = t.out.indexOf(w, i + 1)) {
+    const from = t.at[i], to = t.at[i + w.length - 1] + 1
+    // not in the middle of a longer number or word
+    if (!/[\p{L}\p{N}]/u.test(text[from - 1] ?? '') && !/[\p{L}\p{N}]/u.test(text[to] ?? '')) return { from, to }
+  }
+  return null
+}
+/** Where a file says a value: the words there, with page, place or second. */
+export function findValue(id: string, value: string): { words: string; at?: SourceSpot } | null {
+  const parts = textNow(id)?.parts ?? []
+  for (const w of writings(value))
+    if (w.length > 1)
+      for (const p of parts) {
+        const hit = findWords(p.text, w)
+        if (hit) return { words: p.text.slice(hit.from, hit.to), ...(p.page || p.start !== undefined ? { at: { ...(p.page ? { page: p.page } : {}), ...(p.at ? { rects: [p.at] } : {}), ...(p.start !== undefined ? { start: p.start } : {}) } } : {}) }
+      }
+  return null
+}
+
+// ---------------------------------------------------------------- alike
+
+/** Documents with most of the rarer words in common, the closest first. */
+export function similarTo(id: string, max = 4): Media[] {
+  const list = documents().filter((m) => hasText(m.id) || m.id === id)
+  const words = new Map(list.map((m) => [m.id, new Set(flat(wholeText(m.id).slice(0, 60_000)).split(' ').filter((w) => w.length > 3))]))
+  const mine = words.get(id)
+  if (!mine || mine.size < 8) return []
+  const seen = new Map<string, number>()
+  for (const w of words.values()) for (const x of w) seen.set(x, (seen.get(x) ?? 0) + 1)
+  const weight = (w: string) => Math.log((list.length + 1) / seen.get(w)!)
+  const sum = (s: Iterable<string>) => [...s].reduce((n, w) => n + weight(w), 0)
+  const own = sum(mine)
+  return list
+    .filter((m) => m.id !== id)
+    .map((m) => {
+      const other = words.get(m.id)!
+      return { m, score: sum([...other].filter((w) => mine.has(w))) / (Math.sqrt(own * sum(other)) || 1) }
+    })
+    .filter((x) => x.score > 0.2)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, max)
+    .map((x) => x.m)
+}
+
+/** Moves a picture between photos and documents. */
+export const setDocument = (m: Media, user: string, doc: boolean) => isPicture(m) && patchMedia(m.id, { by: user, props: { doc: doc || null } })
+export const isGone = (doc: Y.Doc, id: string) => isDeleted(getThing(doc, id))
