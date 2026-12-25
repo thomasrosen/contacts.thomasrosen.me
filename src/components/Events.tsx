@@ -1,19 +1,17 @@
 import { CalendarDays, ChevronRight } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { eventOf, isAfterToday, liveEvents, monthOf, newestFirst, ownEvents, searchEvents, type EventInfo } from '@/model/events'
-import { filterActive, filteredEvents, filteredIds } from '@/model/filter'
+import { calendarFilter } from '@/model/calendarFilter'
+import { eventOf, isAfterToday, monthOf, newestFirst, ownEvents, searchEvents, type EventInfo } from '@/model/events'
 import { kindOf } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
-import { LIST_KINDS, searchDays, specialDays, type ListKind, type SpecialDay } from '@/model/specialDays'
+import { LIST_KINDS, specialDays, type ListKind, type SpecialDay } from '@/model/specialDays'
 import { useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
-import { SwitchRow } from './calendar/setting-row'
 import { EventRow, SpecialDayRow } from './EventRow'
 import { Group } from './Grouped'
 import { floatSurface } from './MainViewSwitch'
-import { FilterGroup, FilterOptions } from './Search'
 import { Button } from './ui/button'
 
 type Entry = EventInfo | SpecialDay
@@ -45,8 +43,8 @@ function TodayMark({ ref }: { ref: Ref<HTMLDivElement> }) {
 /** What of the next event above today stays visible after jumping there. */
 const PEEK = 96
 
-/** All events and special days in one list, the newest on top; it opens where today is. */
-export function Events() {
+/** All events and special days in one list, the newest on top; it opens where today is. `views`: the switch to the other views of the calendar. */
+export function Events({ views }: { views: ReactNode }) {
   const { doc, selection, compact, filter } = useApp()
   useDocVersion(doc, { throttleMs: 300 })
   const [trashOpen, setTrashOpen] = useState(false)
@@ -55,11 +53,10 @@ export function Events() {
   const hidden = useUi((u) => u.eventsHidden)
   const setHidden = (eventsHidden: ListKind[]) => useUi.getState().set({ eventsHidden })
   const withEvents = !hidden.includes('event')
-  const only = filterActive(filter) ? new Set(filteredIds(doc, filter, { map: true })) : null
-  const events = withEvents ? filteredEvents(doc, filter, liveEvents(doc)) : [], days = specialDays(doc).filter((d) => !hidden.includes(d.kind) && (!only || d.who.some((id) => only.has(id))))
+  const keep = calendarFilter(doc, filter, hidden), events = keep.events(), days = keep.days(specialDays(doc))
   // a search finds the parts of events too, each on its own
-  const searching = !!query.trim() || !!filter.tokens.length, any = !!only || events.length + days.length > 0
-  const found: Entry[] = [...(searching ? searchEvents(doc, events, query) : ownEvents(doc, events)), ...(searching ? searchDays(doc, days, query) : days)].sort(newestFirst)
+  const searching = !!query.trim() || !!filter.tokens.length, any = searching || keep.narrowed || events.length + days.length > 0
+  const found: Entry[] = [...(searching ? events : ownEvents(doc, events)), ...days].sort(newestFirst)
   const ahead = found.filter((e) => isAfterToday(e))
   const months = byMonth(ahead), past = byMonth(found.slice(ahead.length))
   // the month goes on below today: its name is not repeated
@@ -134,13 +131,6 @@ export function Events() {
           )}
         </div>
       </div>
-      <FilterOptions>
-        <FilterGroup title="Termine">
-          {LIST_KINDS.map((k) => (
-            <SwitchRow key={k.id} label={k.label} checked={!hidden.includes(k.id)} onChange={(on) => setHidden(on ? hidden.filter((x) => x !== k.id) : [...hidden, k.id])} />
-          ))}
-        </FilterGroup>
-      </FilterOptions>
       {/* phone: the page scrolls under the floating header; a soft fade keeps the header readable */}
       {compact && <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(var(--toolbar-top)-0.5rem)] bg-gradient-to-b from-[#fafafa] via-[#fafafa]/85 to-transparent dark:from-background dark:via-background/85" />}
       <div
@@ -149,9 +139,10 @@ export function Events() {
         style={{ top: 'var(--toolbar-top)' }}
       >
         <span className="flex-1" />
-        <button className={cn('flex h-12 shrink-0 items-center rounded-full px-5 text-base font-medium hover:bg-sidebar-accent disabled:text-muted-foreground', floatSurface)} title="Zu heute springen" disabled={!found.length} onClick={() => toToday('smooth')}>
+        <button className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-5 text-base font-medium hover:bg-sidebar-accent disabled:text-muted-foreground', floatSurface)} title="Zu heute springen" disabled={!found.length} onClick={() => toToday('smooth')}>
           Heute
         </button>
+        {views}
       </div>
     </div>
   )

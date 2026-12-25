@@ -1,33 +1,41 @@
-import { CalendarDays, ChevronLeft, Image, Languages, MapPin, Users, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, Image, Languages, Lightbulb, MapPin, MapPinned, Maximize2, Users, X } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { useApp, type Selection } from '@/context'
-import { setEditing, useEditing } from '@/hooks/useEditing'
+import { useApp, type AppCtx, type Selection } from '@/context'
+import { editedId, startEditing, stopEditing, useEditing, usePageIs } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { facetLabel } from '@/model/address'
 import { languageLabel } from '@/model/languages'
-import { isPicture } from '@/model/media'
+import { isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
-import { displayName, getThing } from '@/model/ops'
+import { displayName, getThing, kindOf, resolveWho } from '@/model/ops'
+import { placeInfo, placeTitle } from '@/model/places'
+import { KIND } from '@/model/schema'
+import { isPage, useUi, type Step } from '@/state/ui'
+import { calendarTitle } from './calendarPlace'
 import { SelectionEmoji } from './PlaceParts'
-import { roundButton } from './MainViewSwitch'
+import { MAIN_VIEWS, roundButton } from './MainViewSwitch'
 import { noCallout } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
 
-/** The name of what the sheet shows: in its header and in the list of the back button. */
+/** The name of what the sheet or a page shows: in its header and in the lists of the back and forward buttons. */
 export function selectionTitle(doc: Y.Doc, s: Selection): string {
   switch (s.kind) {
     case 'none':
       return ''
     case 'photo':
-      return mediaOf(s.id)?.props.title || (mediaOf(s.id) && !isPicture(mediaOf(s.id)!) ? 'Datei' : 'Foto')
+      return mediaOf(s.id)?.props.title || (mediaOf(s.id) && !isPicture(mediaOf(s.id)!) ? (isVideo(mediaOf(s.id)!) ? 'Video' : 'Datei') : 'Foto')
     case 'things':
       return s.ids.length === 1 ? displayName(getThing(doc, s.ids[0])) : `${s.ids.length} ausgewählt`
+    case 'place': {
+      const t = getThing(doc, s.id)
+      return t && kindOf(t) === KIND.place ? placeTitle(placeInfo(doc, s.id, t)) : displayName(t)
+    }
     case 'event':
-    case 'place':
     case 'orgCategory':
+    case 'topic':
       return displayName(getThing(doc, s.id))
     case 'pair':
       return `${displayName(getThing(doc, s.a))} & ${displayName(getThing(doc, s.b))}`
@@ -35,6 +43,8 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
       return facetLabel(s.facet, s.parts)
     case 'lang':
       return languageLabel(s.tag, s.custom)
+    case 'places':
+      return 'Orte'
   }
 }
 
@@ -42,22 +52,23 @@ function EntryIcon({ s }: { s: Selection }) {
   const { doc } = useApp()
   if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
   if (s.kind === 'place' || s.kind === 'orgCategory') return <SelectionEmoji id={s.id} />
-  const Icon = s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' ? MapPin : s.kind === 'lang' ? Languages : Users
-  return (
-    <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
-      <Icon className="size-3.5" />
-    </span>
-  )
+  return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : Users} />
 }
+const RoundIcon = ({ icon: Icon }: { icon: typeof Users }) => (
+  <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
+    <Icon className="size-3.5" />
+  </span>
+)
 
 const LONG_PRESS_MS = 450
 
+type Entry = { icon: ReactNode; title: string }
+
 /**
- * Back, like in iOS: a tap goes one step back (animated), a long press (finger or mouse) or a
- * right click lists every step of the way, newest first, to jump back to.
+ * Back or forward, like in Safari: a tap goes one step (animated), a long press (finger or mouse)
+ * or a right click lists every step in that direction, nearest first, to jump to.
  */
-function BackButton({ className }: { className?: string }) {
-  const { doc, history, back, select } = useApp()
+function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 'forward'; entries: Entry[]; onGo: (steps: number) => void; onClose?: () => void; className?: string }) {
   const [open, setOpen] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressed = useRef(false)
@@ -65,21 +76,22 @@ function BackButton({ className }: { className?: string }) {
     if (timer.current) clearTimeout(timer.current)
     timer.current = null
   }
-  const earlier = history.slice(0, -1).map((s, i) => ({ s, i })).reverse()
-  const previous = earlier[0]
+  const next = entries[0], back = dir === 'back', word = back ? 'Zurück zu' : 'Vor zu'
+  const label = next ? `${word} ${next.title}` : back ? 'Zurück' : 'Vor'
   return (
     <DropdownMenu
       open={open}
-      onOpenChange={(next, d) => {
-        // the button itself does not toggle the list: a tap goes back, a long press opens it
+      onOpenChange={(o, d) => {
+        // the button itself does not toggle the list: a tap goes a step, a long press opens it
         if (d.reason === 'trigger-press') return
-        setOpen(next)
+        setOpen(o)
       }}
     >
       <DropdownMenuTrigger
-        className={cn(className, noCallout)}
-        title={`Zurück zu ${selectionTitle(doc, previous.s)} (gedrückt halten: alle)`}
-        aria-label={`Zurück zu ${selectionTitle(doc, previous.s)}`}
+        className={cn('flex shrink-0 items-center justify-center rounded-full transition-colors disabled:text-muted-foreground/40', className, noCallout)}
+        disabled={!next}
+        title={label}
+        aria-label={label}
         onPointerDown={(e) => {
           if (e.button !== 0) return
           longPressed.current = false
@@ -101,63 +113,158 @@ function BackButton({ className }: { className?: string }) {
         onClick={() => {
           if (longPressed.current) return void (longPressed.current = false)
           if (open) setOpen(false)
-          else back()
+          else onGo(1)
         }}
       >
-        <ChevronLeft className="size-6 shrink-0" />
-        <span className="min-w-0 truncate text-[15px] font-medium">{selectionTitle(doc, previous.s)}</span>
+        {back ? <ChevronLeft className="size-6 shrink-0" /> : <ChevronRight className="size-6 shrink-0" />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Zurück zu</DropdownMenuLabel>
-          {earlier.map(({ s, i }) => (
-            <DropdownMenuItem key={i} className="py-2" onClick={() => back(i)}>
-              <EntryIcon s={s} />
-              <span className="min-w-0 flex-1 truncate">{selectionTitle(doc, s)}</span>
+          <DropdownMenuLabel>{word}</DropdownMenuLabel>
+          {entries.map((e, i) => (
+            <DropdownMenuItem key={i} className="py-2" onClick={() => onGo(i + 1)}>
+              {e.icon}
+              <span className="min-w-0 flex-1 truncate">{e.title}</span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className="py-2" onClick={() => select({ kind: 'none' })}>
-          <span className="flex size-6 items-center justify-center">
-            <X className="size-4.5" />
-          </span>
-          Schließen
-        </DropdownMenuItem>
+        {onClose && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="py-2" onClick={onClose}>
+              <span className="flex size-6 items-center justify-center">
+                <X className="size-4.5" />
+              </span>
+              Schließen
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
 }
 
-/** Top of the sheet: close, or back while there is a way back (left), the title of what is open, edit (right). Sized like the list's header. */
+const PHOTO_PAGES = { all: 'Fotos', albums: 'Alben', unnamed: 'Unbenannt' }
+
+/** The way of the big area, through views and pages. `forward`: also when there is nothing to go on to. */
+export function MainNav({ className, forward }: { className?: string; forward?: boolean }) {
+  const { doc, compact } = useApp()
+  const { past, future, page } = useUi()
+  const { goBack, goForward } = useUi.getState()
+  const entry = ({ view, page, photoPage, calendar }: Step): Entry => {
+    const v = MAIN_VIEWS.find((x) => x.key === view) ?? MAIN_VIEWS[0]
+    return page ? { icon: <EntryIcon s={page} />, title: selectionTitle(doc, page) } : { icon: <RoundIcon icon={v.icon} />, title: view === 'photos' ? PHOTO_PAGES[photoPage] : view === 'events' && calendar ? calendarTitle(calendar) : v.title }
+  }
+  // a page without a way to it (kept from an older version): back to its view
+  const under = !past.length && page && compact ? [entry({ view: useUi.getState().mainView, page: null, photoPage: 'albums' } as Step)] : []
+  const back = [...past.map(entry).reverse(), ...under], ahead = future.map(entry)
+  if (!forward && !back.length && !ahead.length) return null
+  return (
+    <div className={cn('flex shrink-0 items-center rounded-full', className)}>
+      <StepButton dir="back" entries={back} onGo={(n) => goBack(past.length - n)} className="h-full w-11 hover:bg-foreground/5" />
+      {(forward || ahead.length > 0) && <StepButton dir="forward" entries={ahead} onGo={(n) => goForward(n - 1)} className="h-full w-11 hover:bg-foreground/5" />}
+    </div>
+  )
+}
+
+const softButton = 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15'
+const wordButton = 'h-11 shrink-0 rounded-full px-4 text-[15px] font-medium transition active:scale-95'
+
+/** „Bearbeiten“ of the page in the big area: the panel comes for it. */
+export function EditPageButton({ page, className }: { page: Selection | null; className?: string }) {
+  const { doc } = useApp()
+  const id = page ? editedId(page) : ''
+  const open = useUi((u) => !!id && u.history.some((s) => editedId(s) === id))
+  if (!id || open || getThing(doc, id)?.get('deletedAt')) return null
+  return (
+    <button className={cn(wordButton, className ?? softButton)} onClick={() => startEditing(id, true)}>
+      Bearbeiten
+    </button>
+  )
+}
+
+/** Phone, on top of a page: the way back, its title, edit. Stays while the page scrolls. */
+export function PageHeader({ page, className }: { page: Selection; className?: string }) {
+  const { doc } = useApp()
+  useDocVersion(doc, { throttleMs: 200 })
+  return (
+    <div className={cn('grid shrink-0 grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3', className)}>
+      <MainNav className={cn('h-11 w-fit', softButton, 'hover:bg-black/5 dark:hover:bg-white/10')} />
+      <span className="min-w-0 truncate px-1 text-center text-[17px] font-semibold">{selectionTitle(doc, page)}</span>
+      <span className="flex justify-end">
+        <EditPageButton page={page} />
+      </span>
+    </div>
+  )
+}
+
+/** Top of the panel: close, or back and forward while there is a way (left), the title of what is open, big and edit (right). Sized like the list's header. */
 export function SheetHeader({ className }: { className?: string }) {
-  const { doc, selection, history, select } = useApp()
+  const { doc, selection, history, select, compact } = useApp()
+  const ahead = useUi((u) => u.ahead)
+  const { back, forward, open } = useUi.getState()
   // the title follows while the name is typed
   useDocVersion(doc, { throttleMs: 200 })
-  const button = cn(roundButton, 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15')
-  const one = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : ''
-  const editing = useEditing(one)
-  const editable = !!one && !getThing(doc, one)?.get('deletedAt')
+  const one = editedId(selection)
+  const editing = useEditing(one), mirrors = usePageIs(one)
+  // an event in the panel is always open for editing
+  const editable = !!one && (selection.kind === 'things' || mirrors) && !getThing(doc, one)?.get('deletedAt')
+  const entry = (s: Selection): Entry => ({ icon: <EntryIcon s={s} />, title: selectionTitle(doc, s) })
+  const earlier = history.slice(0, -1).map(entry).reverse(), later = ahead.map(entry)
+  const close = () => select({ kind: 'none' })
   return (
-    <div className={cn('grid shrink-0 items-center gap-3', history.length > 1 ? 'grid-cols-[minmax(6.5rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)]' : 'grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)]', className)}>
-      {history.length > 1 ? (
-        <BackButton className={cn(button, 'w-fit max-w-full justify-start gap-0.5 pr-3.5 pl-2')} />
-      ) : (
-        <button className={button} title="Schließen (Esc)" aria-label="Schließen" onClick={() => select({ kind: 'none' })}>
-          <X className="size-5" />
-        </button>
-      )}
+    <div className={cn('grid shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2', className)}>
+      <span className="flex">
+        {earlier.length + later.length > 0 ? (
+          <span className={cn('flex h-11 items-center rounded-full', softButton, 'hover:bg-black/5 dark:hover:bg-white/10')}>
+            {earlier.length > 0 ? (
+              <StepButton dir="back" entries={earlier} onGo={(n) => back(history.length - 1 - n)} onClose={close} className="h-full w-11 hover:bg-foreground/5" />
+            ) : (
+              <button className="flex h-full w-11 items-center justify-center rounded-full hover:bg-foreground/5" title="Schließen (Esc)" aria-label="Schließen" onClick={close}>
+                <X className="size-5" />
+              </button>
+            )}
+            {later.length > 0 && <StepButton dir="forward" entries={later} onGo={(n) => forward(n - 1)} className="h-full w-11 hover:bg-foreground/5" />}
+          </span>
+        ) : (
+          <button className={cn(roundButton, softButton)} title="Schließen (Esc)" aria-label="Schließen" onClick={close}>
+            <X className="size-5" />
+          </button>
+        )}
+      </span>
       <span className="min-w-0 truncate px-1 text-center text-[17px] font-semibold">{selectionTitle(doc, selection)}</span>
       <span className="flex justify-end gap-2">
+        {!compact && !mirrors && isPage(selection) && (
+          <button className={cn(roundButton, softButton)} title="Groß öffnen" aria-label="Groß öffnen" onClick={() => open(selection, 'page')}>
+            <Maximize2 className="size-4.5" />
+          </button>
+        )}
+        {/* a connection is only ever edited */}
+        {selection.kind === 'pair' && (
+          <button className={cn(wordButton, 'bg-primary text-primary-foreground hover:opacity-90')} onClick={() => (history.length > 1 ? back() : close())}>
+            Fertig
+          </button>
+        )}
         {editable && (
-          <button
-            className={cn('h-11 rounded-full px-4 text-[15px] font-medium transition active:scale-95', editing ? 'bg-primary text-primary-foreground hover:opacity-90' : 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15')}
-            onClick={() => setEditing(one, !editing)}
-          >
+          <button className={cn(wordButton, editing ? 'bg-primary text-primary-foreground hover:opacity-90' : softButton)} onClick={() => (editing ? stopEditing(one) : startEditing(one, false))}>
             {editing ? 'Fertig' : 'Bearbeiten'}
           </button>
         )}
       </span>
     </div>
   )
+}
+
+/** What the big area shows as a page. Desktop: the address book opens at one's own card, and the places stand next to the map. */
+export function useShownPage({ doc, user, compact, mainView }: Pick<AppCtx, 'doc' | 'user' | 'compact' | 'mainView'>): Selection | null {
+  const page = useUi((u) => u.page), id = resolveWho(doc, user)
+  if (compact) return page
+  if (page?.kind === 'places') return null
+  return page ?? (mainView === 'contacts' && id ? own(id) : null)
+}
+const owns = new Map<string, Selection>()
+/** the same object each time */
+function own(id: string): Selection {
+  if (!owns.has(id)) owns.set(id, { kind: 'things', ids: [id] })
+  return owns.get(id)!
 }

@@ -13,12 +13,14 @@ export function pickPhotos(user: string, things: string[] = []) {
 /** One after the other: many at once would fill the memory of a phone. */
 export async function addFiles(files: File[], user: string, things: string[] = []) {
   expectFiles(files.length)
+  const ids: string[] = []
   for (const f of files) {
     try {
-      await addFile(f, user, things.map((thing) => ({ id: uid(), thing })))
+      ids.push(await addFile(f, user, things.map((thing) => ({ id: uid(), thing }))))
     } catch (err) {
       console.error(f.name, err)
     }
     expectFiles(-1)
   }
+  return ids
 }

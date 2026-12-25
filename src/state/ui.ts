@@ -4,12 +4,20 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import type { MainView, Selection, View } from '@/context'
 import { EMPTY_FILTER, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
+import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
+import type { DocKind } from '@/model/media'
+import type { SourceSpot } from '@/model/sources'
 import type { ListKind } from '@/model/specialDays'
 import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
 
 /*
- * Where the app is (not what is in it): which view is open, the way the sheet took (its history),
- * what is chosen, where map, graph, statistics and list were scrolled to.
+ * Where the app is (not what is in it): which view is open and the page in it, the way there and
+ * back, the panel next to it with a way of its own, what is chosen, where everything was scrolled to.
+ *
+ * The big area has two sorts of views. In a drawing (map, graph, trees) what is opened stands in the
+ * panel, so both are seen. In all others it is opened big, as a page over the view; the panel only
+ * comes for a moment there, to edit something. `open` decides, `go`/`goBack`/`goForward` are the
+ * steps of the big area, `navigate`/`back`/`forward` those of the panel.
  *
  * Kept on this device only (localStorage `ui`), apart from the address book (Yjs) and never
  * synced, so a reload or an update brings back exactly the same screen.
@@ -24,17 +32,51 @@ export type OrgCam = { x: number; y: number; k: number; chart: string }
 /** Phone: how far the sheet is pulled up. It never leaves by dragging, only by its X. */
 export type SheetSnap = 'peek' | 'half' | 'full'
 
+/** One step of the big area, with everything needed to be there again. */
+export type Step = {
+  view: MainView
+  page: Selection | null
+  /** the panel next to it */
+  panel: Selection[]
+  photoPage: PhotoPage
+  photoScroll: number
+  calendar: CalendarPlace
+  filter: Filter
+  /** getting here set the filter (an album is one): only then going back or on changes it, else it stays as it is */
+  narrowed: boolean
+}
+export type PhotoPage = 'all' | 'albums' | 'unnamed'
+export type CalendarMode = 'month' | 'week' | 'day' | 'list' | 'past'
+/** How long a time one looks back at. */
+export type CalendarSpan = 'year' | 'month' | 'week' | 'day'
+/** What the calendar shows. `day`: a date in it ("2026-12-24"), '' for today, whichever day that is; `span`: of the look back. */
+export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpan }
+
+/** Views where something is drawn: what is opened there stands next to it. */
+const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
+export const isDrawing = (v: MainView) => DRAWINGS.includes(v)
+/** What can be a page of its own; everything else is only edited in the panel. */
+export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'orgCategory', 'adr', 'lang'].includes(s.kind))
+
 type Persisted = {
   mainView: MainView
-  /** phone: the list covers graph/map; desktop: the list next to them */
-  listOpen: boolean
+  /** what is open big over the view */
+  page: Selection | null
+  /** the steps of the big area before this one, oldest first, and those one came back from, nearest first */
+  past: Step[]
+  future: Step[]
+  narrowed: boolean
+  /** desktop: the list next to the view, where it differs from LIST_OPEN */
+  lists: Partial<Record<MainView, boolean>>
   view: View
   filter: Filter
   /** desktop: the list next to the view has a search and filter of its own */
   listView: View
   listFilter: Filter
-  /** the sheet's way here, oldest first; the last entry is what it shows. Empty: closed. */
+  /** the panel's way here, oldest first; the last entry is what it shows. Empty: closed. */
   history: Selection[]
+  /** where the panel came back from, nearest first */
+  ahead: Selection[]
   sheetSnap: SheetSnap
   picked: string[]
   mapCamera: MapCam | null
@@ -51,25 +93,25 @@ type Persisted = {
   /** organisation chart: people, former ones */
   orgOptions: OrgChartOptions
   orgCamera: OrgCam | null
-  /** timeline: the stretch of time that was looked at (in minutes), and the kinds that are hidden */
-  timelineRange: [number, number] | null
-  /** timeline: how high a row is, in px */
-  timelineRow: number
-  timelineHidden: string[]
   /** list of events: what is switched off */
   eventsHidden: ListKind[]
+  holidays: HolidayChoice
+  calendar: CalendarPlace
   /** map: what is shown; organisations only of these categories (empty: all) */
   mapShow: MapShow
   /** photos: cut to squares instead of whole */
   photoSquares: boolean
   /** photos: all of them, the albums, or the spots without a name */
-  photoPage: 'all' | 'albums' | 'unnamed'
+  photoPage: PhotoPage
   /** albums: by name, or what one has most to do with first */
   albumSort: 'name' | 'relevant'
   /** a person's connections, and the relevant people below them */
   connectionSort: PeopleSort
   relevantSort: PeopleSort
   photoScroll: number
+  /** documents: only this kind */
+  docKind: '' | DocKind
+  docScroll: number
   /** the photo that is open (over whatever view it was opened from) */
   openPhoto: string
   /** what is known about it stands next to it */
@@ -83,10 +125,17 @@ export type MapShow = { people: boolean; orgs: boolean; categories: string[]; ph
 /** Something found with the search and opened, a filter that was set, or a text. */
 export type Recent = { open: string } | { token: Token }
 
+/** Where in a document or recording, and the words there. */
+export type DocSpot = { media: string; words?: string } & SourceSpot
+
 /** only until the app is closed */
 type Session = {
   /** the photos to page through while one is open; null: those of the photos view */
   photoList: string[] | null
+  /** the spot a document opens at */
+  docSpot: DocSpot | null
+  /** a source that waits for its spot: the words marked next */
+  docPick: { done: (spot: { words: string; at: SourceSpot }) => void } | null
   /** phone: the search covers the screen */
   searching: boolean
   /** the person or organisation whose page is open for editing */
@@ -94,22 +143,38 @@ type Session = {
 }
 
 export type UiState = Persisted & Session & {
-  /** the last move in the sheet: 1 forward, -1 back (only for its animation) */
+  /** the last move in the panel, and in the big area: 1 forward, -1 back (only for the animation) */
   dir: 1 | -1
+  pageDir: 1 | -1
   set: (p: Partial<Persisted & Session> & { dir?: 1 | -1 }) => void
-  /** opens `s` in the sheet (a step forward); `none` closes it and forgets the way */
+  /** a step in the big area: another view (what is open comes along where it fits) or a page in it */
+  go: (to: { view?: MainView; page?: Selection | null; panel?: Selection[]; photoPage?: PhotoPage; calendar?: CalendarPlace; filter?: Filter }) => void
+  /** back to `past[index]` (default: one step) */
+  goBack: (index?: number) => void
+  /** on to `future[index]` (default: one step) */
+  goForward: (index?: number) => void
+  /** away from a page that is gone, without a way on to it */
+  leave: () => void
+  /** opens `s` where it belongs: big, or in the panel next to a drawing or a photo; `where` asks for one of them */
+  open: (s: Selection, where?: 'page' | 'panel') => void
+  /** forgets all steps to something that is gone */
+  prune: (ok: (s: Selection) => boolean) => void
+  /** opens `s` in the panel (a step forward); `none` closes it and forgets the way */
   navigate: (s: Selection) => void
   /** shows `s` in place of what is open, without a new step */
   replace: (s: Selection) => void
   /** back to entry `index` of the history (default: one step) */
   back: (index?: number) => void
+  /** on to entry `index` of `ahead` (default: one step) */
+  forward: (index?: number) => void
 }
 
 /** Identity of an entry: the same thing twice in a row is one step. */
 export function selectionKey(s: Selection): string {
   switch (s.kind) {
     case 'none':
-      return 'none'
+    case 'places':
+      return s.kind
     case 'things':
       return 'things|' + s.ids.join('|')
     case 'pair':
@@ -120,6 +185,7 @@ export function selectionKey(s: Selection): string {
     case 'place':
     case 'orgCategory':
     case 'photo':
+    case 'topic':
       return `${s.kind}|${s.id}`
     case 'lang':
       return `lang|${s.tag}|${s.custom ?? ''}`
@@ -150,14 +216,23 @@ function legacy(): Partial<Persisted> {
   return out
 }
 
+/** Desktop: the list stands next to these views from the start, elsewhere when it is asked for. */
+const LIST_OPEN: MainView[] = ['contacts', 'graph']
+export const listShown = (u: Pick<Persisted, 'lists' | 'mainView'>) => u.lists[u.mainView] ?? LIST_OPEN.includes(u.mainView)
+
 const defaults: Persisted = {
-  mainView: 'graph',
-  listOpen: true,
+  mainView: 'contacts',
+  page: null,
+  past: [],
+  future: [],
+  narrowed: false,
+  lists: {},
   view: 'all',
   filter: EMPTY_FILTER,
   listView: 'all',
   listFilter: EMPTY_FILTER,
   history: [],
+  ahead: [],
   sheetSnap: 'full',
   picked: [],
   mapCamera: null,
@@ -170,10 +245,9 @@ const defaults: Persisted = {
   orgAnchor: '',
   orgOptions: DEFAULT_ORG_CHART_OPTIONS,
   orgCamera: null,
-  timelineRange: null,
-  timelineRow: 24,
-  timelineHidden: [],
   eventsHidden: [],
+  holidays: DEFAULT_HOLIDAYS,
+  calendar: { mode: 'month', day: '', span: 'year' },
   mapShow: { people: true, orgs: true, categories: [], photos: true, places: true, satellite: false },
   photoSquares: false,
   photoPage: 'albums',
@@ -181,10 +255,34 @@ const defaults: Persisted = {
   connectionSort: { by: 'relevant', desc: true },
   relevantSort: { by: 'relevant', desc: true },
   photoScroll: 0,
+  docKind: '',
+  docScroll: 0,
   openPhoto: '',
   photoInfo: true,
   recent: [],
 }
+
+const stepOf = (u: Persisted): Step => ({ view: u.mainView, page: u.page, panel: u.history.filter((s) => s.kind !== 'photo'), photoPage: u.photoPage, photoScroll: u.photoScroll, calendar: u.calendar, filter: u.filter, narrowed: u.narrowed })
+/** Being at a step again. A photo that lay over the view is closed. */
+const at = (s: Step, pageDir: 1 | -1, withFilter: boolean) => ({
+  mainView: s.view,
+  page: s.page,
+  history: s.panel,
+  ahead: [],
+  photoPage: s.photoPage,
+  photoScroll: s.photoScroll,
+  // steps kept from before there was a calendar have none
+  ...(s.calendar ? { calendar: s.calendar } : {}),
+  ...(withFilter ? { filter: s.filter } : {}),
+  narrowed: s.narrowed,
+  openPhoto: '',
+  photoList: null,
+  editThing: '',
+  sheetSnap: 'half' as const,
+  pageDir,
+})
+const sameCalendar = (a: CalendarPlace, b: CalendarPlace) => a.mode === b.mode && a.day === b.day && a.span === b.span
+const samePage = (a: Selection | null, b: Selection | null) => (a && selectionKey(a)) === (b && selectionKey(b))
 
 export const useUi = create<UiState>()(
   persist(
@@ -192,21 +290,73 @@ export const useUi = create<UiState>()(
       ...defaults,
       ...legacy(),
       photoList: null,
+      docSpot: null,
+      docPick: null,
       searching: false,
       editThing: '',
       dir: 1,
+      pageDir: 1,
       set: (p) => set(p),
+      go: (to) => {
+        const u = get(), view = to.view ?? u.mainView
+        const panel = u.history.filter((s) => s.kind !== 'photo'), top = panel[panel.length - 1]
+        const next: Step = { view, page: to.page ?? null, panel: to.panel ?? [], photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, narrowed: !!to.filter }
+        if (to.page === undefined && !to.panel) {
+          const one = [top, u.page].find((s) => s && s.kind !== 'places' && isPage(s))
+          if (isDrawing(view)) next.panel = panel.length ? panel : one ? [one] : []
+          else if (view === 'contacts' && one?.kind === 'things') next.page = one
+        }
+        const same = view === u.mainView && samePage(next.page, u.page) && next.photoPage === u.photoPage && sameCalendar(next.calendar, u.calendar) && !to.filter
+        // staying where one is does not forget what that was narrowed down by
+        if (same) next.narrowed = u.narrowed
+        set({
+          ...at(next, 1, true),
+          ...(same ? {} : { past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [] }),
+          // a drawing was asked for: the sheet does not cover it
+          sheetSnap: 'peek',
+        })
+      },
+      goBack: (index) => {
+        const u = get(), i = index ?? u.past.length - 1, to = u.past[i]
+        if (!to) return u.page ? set({ page: null, history: [], ahead: [], pageDir: -1 }) : undefined
+        const between = u.past.slice(i + 1)
+        set({ ...at(to, -1, u.narrowed || between.some((s) => s.narrowed)), past: u.past.slice(0, i), future: [...between, stepOf(u), ...u.future] })
+      },
+      goForward: (index = 0) => {
+        const u = get(), to = u.future[index]
+        if (!to) return
+        const between = u.future.slice(0, index)
+        set({ ...at(to, 1, to.narrowed || between.some((s) => s.narrowed)), past: [...u.past, stepOf(u), ...between], future: u.future.slice(index + 1) })
+      },
+      leave: () => {
+        const u = get(), to = u.past[u.past.length - 1]
+        if (!to) return set({ page: null, history: [], ahead: [], pageDir: -1 })
+        set({ ...at(to, -1, u.narrowed), past: u.past.slice(0, -1) })
+      },
+      open: (s, where) => {
+        const u = get()
+        const big = isPage(s) && (where === 'page' || (!where && !isDrawing(u.mainView) && !u.openPhoto))
+        if (!big) return u.navigate(s)
+        if (u.page && samePage(u.page, s) && !u.openPhoto) return set({ page: s, history: [], ahead: [], editThing: '' })
+        u.go({ view: isDrawing(u.mainView) ? (s.kind === 'event' ? 'events' : 'contacts') : u.mainView, page: s })
+      },
+      prune: (ok) => {
+        const u = get()
+        const steps = (list: Step[]) => list.filter((s) => !s.page || ok(s.page)).map((s) => (s.panel.every(ok) ? s : { ...s, panel: s.panel.filter(ok) }))
+        set({ past: steps(u.past), future: steps(u.future), history: u.history.filter(ok), ahead: u.ahead.filter(ok), page: u.page && ok(u.page) ? u.page : null })
+      },
       navigate: (s) => {
-        const { history, sheetSnap } = get()
-        if (s.kind === 'none') return set({ history: [], dir: -1, editThing: '' })
+        const { history, ahead, sheetSnap } = get()
+        if (s.kind === 'none') return set({ history: [], ahead: [], dir: -1, editThing: '' })
         const key = selectionKey(s)
         const cur = history[history.length - 1]
         if (cur && selectionKey(cur) === key) return set({ history: [...history.slice(0, -1), s] })
         // going to where we just came from is a step back, not a new one (like iOS)
         const prev = history[history.length - 2]
-        if (prev && selectionKey(prev) === key) return set({ history: history.slice(0, -1), dir: -1 })
+        if (prev && selectionKey(prev) === key) return set({ history: history.slice(0, -1), ahead: [cur, ...ahead], dir: -1 })
         set({
           history: [...history, s].slice(-MAX_HISTORY),
+          ahead: [],
           dir: 1,
           // a closed sheet opens fully; a pulled-down one comes half up to show what was tapped
           sheetSnap: !history.length ? 'full' : sheetSnap === 'peek' ? 'half' : sheetSnap,
@@ -214,28 +364,37 @@ export const useUi = create<UiState>()(
       },
       replace: (s) => {
         const { history } = get()
-        if (s.kind === 'none') return set({ history: [], dir: -1 })
+        if (s.kind === 'none') return set({ history: [], ahead: [], dir: -1 })
         set({ history: history.length ? [...history.slice(0, -1), s] : [s] })
       },
       back: (index) => {
-        const { history } = get()
+        const { history, ahead } = get()
         const i = index ?? history.length - 2
-        if (i < 0) return set({ history: [], dir: -1 })
-        set({ history: history.slice(0, i + 1), dir: -1 })
+        if (i < 0) return set({ history: [], ahead: [], dir: -1 })
+        set({ history: history.slice(0, i + 1), ahead: [...history.slice(i + 1), ...ahead], dir: -1 })
+      },
+      forward: (index = 0) => {
+        const { history, ahead } = get()
+        set({ history: [...history, ...ahead.slice(0, index + 1)], ahead: ahead.slice(index + 1), dir: 1 })
       },
     }),
     {
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, listView, listFilter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, eventsHidden, mapShow, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, openPhoto, photoInfo, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docKind, docScroll, openPhoto, photoInfo, recent }) => ({
         mainView,
-        listOpen,
+        page,
+        past,
+        future,
+        narrowed,
+        lists,
         view,
         filter,
         listView,
         listFilter,
         history,
+        ahead,
         sheetSnap,
         picked,
         mapCamera,
@@ -248,10 +407,9 @@ export const useUi = create<UiState>()(
         orgAnchor,
         orgOptions,
         orgCamera,
-        timelineRange,
-        timelineRow,
-        timelineHidden,
         eventsHidden,
+        holidays,
+        calendar,
         mapShow,
         photoSquares,
         photoPage,
@@ -259,13 +417,25 @@ export const useUi = create<UiState>()(
         connectionSort,
         relevantSort,
         photoScroll,
+        docKind,
+        docScroll,
         openPhoto,
         photoInfo,
         recent,
       }),
       // switches that came later are on, also for whoever saved the others before
       merge: (saved, now) => {
-        const s = (saved ?? {}) as Partial<Persisted>
+        const s = { ...(saved as Partial<Persisted> | undefined) }
+        // the timeline is gone: whoever had it open sees the events instead
+        if ((s.mainView as string) === 'timeline') s.mainView = 'events'
+        // from before there were pages: what was open is one now, and the phone's list is a view
+        const old = s as { listOpen?: boolean }
+        if (old.listOpen !== undefined) {
+          if (old.listOpen && !matchMedia('(min-width: 1024px)').matches) s.mainView = 'contacts'
+          const last = s.history?.[s.history.length - 1]
+          if (!isDrawing(s.mainView ?? now.mainView) && !s.openPhoto) Object.assign(s, { history: [], page: last && isPage(last) ? last : null })
+          delete old.listOpen
+        }
         return { ...now, ...s, mapShow: { ...now.mapShow, ...s.mapShow }, filter: { ...now.filter, ...s.filter }, listFilter: { ...now.listFilter, sort: s.filter?.sort ?? 'name', ...s.listFilter } }
       },
     },
@@ -295,7 +465,7 @@ export function throttledSave<K extends keyof Persisted>(key: K, ms = 250) {
  * Keeps the scroll position of `ref` under `key`: back where it was when the view comes back
  * (switching views, reload). Content that is still growing is waited for a few frames.
  */
-export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'listScroll') {
+export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'listScroll' | 'docScroll') {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return

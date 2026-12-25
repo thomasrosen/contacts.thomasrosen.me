@@ -427,6 +427,31 @@ export function moveEvents(doc: Y.Doc, user: string, events: EventInfo[], days: 
   })
 }
 
+/**
+ * Move an event by some minutes, and make it so much longer. What it consists of moves along as far as it
+ * lies within it; an end that isn't known stays so, unless it is made longer.
+ */
+export function shiftEvent(doc: Y.Doc, user: string, e: EventInfo, by: number, longer: number) {
+  const parts = by ? allSubEvents(doc, e.id).filter((p) => isWithin(p, e)) : []
+  const later = (s: string, min: number) => {
+    const moment = momentOf(s)
+    // without a time of day only whole days count
+    if (!moment) {
+      const { date, time } = splitWhen(s)
+      return date ? joinWhen(addDays(date, Math.round((min * 60_000) / DAY)), time) : s
+    }
+    const at = new Date(Date.parse(`${moment}Z`) + min * 60_000).toISOString(), min2 = Number(at.slice(14, 16))
+    return joinWhen(at.slice(0, 10), { h: Number(at.slice(11, 13)), min: splitWhen(s).time?.min === undefined && !min2 ? undefined : min2 })
+  }
+  doc.transact(() => {
+    for (const x of [e, ...parts]) if (by && x.start) setDate(doc, user, x.t, 'start', later(x.start, by))
+    for (const x of parts) if (by && x.end) setDate(doc, user, x.t, 'end', later(endOf(x), by))
+    // an hour is what is shown without an end
+    const end = endOf(e) || (longer ? later(e.start, 60) : '')
+    if (end) setDate(doc, user, e.t, 'end', later(end, by + longer))
+  })
+}
+
 export function deleteEvent(doc: Y.Doc, user: string, id: string, withParts: boolean) {
   const parts = withParts ? allSubEvents(doc, id) : []
   doc.transact(() => {
@@ -471,12 +496,18 @@ export function eventsOf(doc: Y.Doc, id: string): { event: EventInfo; roles: Eve
 export const eventTitles = (doc: Y.Doc) =>
   memoDoc(doc, 'eventTitles', { keys: ['title', 'date'] }, () => [...new Set(liveEvents(doc).sort(newestFirst).map((e) => val(e.t, 'title').trim()).filter(Boolean))])
 
-/** A new event, today until another day is entered. */
-export function createEvent(doc: Y.Doc, user: string, who?: { id: string; role: EventRole }) {
+/** A new event, today until another day is entered; or `at` that time. */
+export function createEvent(doc: Y.Doc, user: string, who?: { id: string; role: EventRole }, at?: { start: string; end: string }) {
   const now = new Date()
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-  return createThing(doc, user, KIND.event, [{ key: 'date', label: DATE_LABELS.start, value: today }, ...(who ? [{ key: who.role, value: who.id }] : [])])
+  return createThing(doc, user, KIND.event, [
+    { key: 'date', label: DATE_LABELS.start, value: at?.start ?? today },
+    ...(at?.end ? [{ key: 'date', label: DATE_LABELS.end, value: at.end }] : []),
+    ...(who ? [{ key: who.role, value: who.id }] : []),
+  ])
 }
+/** Nothing was entered but when it is. */
+export const isEmptyEvent = (t: YThing | undefined) => !!t && kindOf(t) === KIND.event && !isDeleted(t) && !['title', 'host', 'guest', 'adr', 'note', 'partOf', 'guestEmail'].some((k) => propsOf(t, k).some(([, p]) => propValue(p).trim() || hasParts(partsOf(p))))
 
 export function addToEvent(doc: Y.Doc, user: string, t: YThing, role: EventRole, id: string) {
   if (!eventPeople(doc, t, role).some((p) => p.id === id)) addProp(doc, user, t, role, { value: id })

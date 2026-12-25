@@ -1,4 +1,4 @@
-import { isPicture, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize } from './media'
+import { isPdf, isPicture, isVideo, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize } from './media'
 import { uid } from './ops'
 
 /*
@@ -32,11 +32,12 @@ const num = (t: Tag | undefined) => {
   return Number.isFinite(n) ? n : undefined
 }
 
-export type FileInfo = { props: MediaProps; exif: ExifTag[] }
+export type FileInfo = { props: MediaProps; exif: ExifTag[]; w?: number; h?: number }
 
 /** Date, place, camera and all tags. Never fails: a file without them has none. */
 export async function readFileInfo(file: File): Promise<FileInfo> {
   const none: FileInfo = { props: {}, exif: [] }
+  if (isVideo({ name: file.name, mime: file.type })) return { ...none, ...(await (await import('./video')).readVideo(file)) }
   if (!isPicture({ name: file.name, mime: file.type })) return none
   try {
     const { default: ExifReader } = await import('exifreader')
@@ -102,10 +103,12 @@ async function jpegInRaw(file: Blob): Promise<Blob | null> {
   return best && best.w >= 400 ? new Blob([bytes.slice(best.at, best.end)], { type: 'image/jpeg' }) : null
 }
 
-/** The file as something this browser can draw, or null. */
+/** The file as something this browser can draw (of a video one picture), or null. */
 export async function drawable(file: Blob, name: string): Promise<ImageBitmap | null> {
+  if (isVideo({ name, mime: file.type })) return (await import('./video')).videoPicture(file)
   const raw = mediaKind({ name, mime: file.type }) === 'raw'
   try {
+    if (isPdf({ name, mime: file.type })) return await (await import('./pdf')).firstPage(file)
     const source = raw ? await jpegInRaw(file) : file
     return source && (await createImageBitmap(source, { imageOrientation: 'from-image' }))
   } catch {

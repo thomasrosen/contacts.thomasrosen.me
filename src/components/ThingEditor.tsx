@@ -54,6 +54,7 @@ import { byTogether, sortPeople, togetherWith } from '@/model/together'
 import { download, exportVCards, fileSafe } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
+import { Column, Columns, Hero, titleClass, wideTitleClass } from './Columns'
 import { AddressRow } from './AddressRow'
 import { EmojiTile } from './PlaceParts'
 import { labelKey, personLabels } from '@/model/places'
@@ -63,11 +64,12 @@ import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { EditThing, PropRow } from './Fields'
 import { NoteDialog, NotePreview } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group, ReadOnly, useReadOnly } from './Grouped'
-import { useEditing } from '@/hooks/useEditing'
+import { pageIs, startEditing, useEditing, useWide } from '@/hooks/useEditing'
 import { HistoryDialog } from './PersonDialogs'
 import { usePhotoUpload } from './PhotoUpload'
 import { IdentitySwitch, identityPhoto, useIdentity } from './Identities'
 import { MediaCrop } from './photo/MediaView'
+import { FactsGroup } from './facts/FactsGroup'
 import { PhotoStrip, useThingPhotos } from './photo/PhotoStrip'
 import { entriesOf, type Entry } from './PersonActions'
 import { choosePhotoAlone, isPinned, profileMedia } from '@/model/profilePhoto'
@@ -87,6 +89,7 @@ import { RelevantPeople } from './RelevantPeople'
 import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
 import { readVCards, splitFullName, type ImportRequest } from '@/model/vcardImport'
 import { ContactImport } from './VCardImport'
+import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
 
 type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[][]; quickAdd: string[] }
@@ -395,8 +398,8 @@ function OriginBanner({ id, origin }: { id: string; origin: { id: string; link: 
 
 export function ThingEditor({ id }: { id: string }) {
   const { doc, user, select, clickThing, selection } = useApp()
-  const picked = usePicked(id)
-  const origin = selection.kind === 'things' && selection.ids.length === 1 && selection.ids[0] === id ? selection.origin : undefined
+  const picked = usePicked(id), wide = useWide()
+  const origin = !wide && selection.kind === 'things' && selection.ids.length === 1 && selection.ids[0] === id ? selection.origin : undefined
   const { core } = getRoots(doc)
   const t = getThing(doc, id)
   const [lastAdded, setLastAdded] = useState<string | null>(null)
@@ -426,6 +429,7 @@ export function ThingEditor({ id }: { id: string }) {
   const deleted = !!t.get('deletedAt')
   const mergedInto = t.get('mergedInto') as string | undefined
   const name = displayName(t)
+  const face = wide ? 128 : 96
   // before the old pictures have moved into the library there is nothing to open yet
   const other = identity.as ? identityPhoto(doc, id, identity.as) : undefined
   const hero = other?.m.id ?? mediaOf(profileMedia(t) ?? '')?.id
@@ -454,9 +458,12 @@ export function ThingEditor({ id }: { id: string }) {
 
   return (
     <ReadOnly value={!editing}>
-    <EditThing value={deleted ? null : () => useUi.getState().set({ editThing: id })}>
+    <EditThing value={deleted ? null : () => startEditing(id, wide)}>
     <div className="pb-8">
-      <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
+      <Hero
+        below={<PhotoStrip id={id} as={identity.as} className={wide ? 'mt-5' : 'mt-3'} />}
+        picture={
+          <>
         <button
           className={cn('transition hover:scale-105 hover:brightness-95 active:scale-95', isOrg ? 'rounded-[22%]' : 'rounded-full', picked && cn(pickedRing, 'outline-offset-4'))}
           data-person-menu={id}
@@ -464,7 +471,7 @@ export function ThingEditor({ id }: { id: string }) {
           onClick={(e) => (hero ? openPhotos(hero, e.currentTarget, identity.as) : photoUpload.pick())}
           title={hero ? 'Foto öffnen' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
         >
-          {other ? <MediaCrop m={other.m} shape={other.at} size={96} className="size-24 rounded-full shadow-sm" /> : <ThingAvatar thing={t} size={96} className={cn(!isOrg && 'shadow-sm')} mark={false} />}
+          {other ? <MediaCrop m={other.m} shape={other.at} size={face} className={cn('rounded-full shadow-sm', wide ? 'size-32' : 'size-24')} /> : <ThingAvatar thing={t} size={face} className={cn(!isOrg && 'shadow-sm')} mark={false} />}
         </button>
         {editing && (
           <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 disabled:opacity-60 dark:hover:bg-white/10" onClick={photoUpload.pick} disabled={photoUpload.busy}>
@@ -478,13 +485,15 @@ export function ThingEditor({ id }: { id: string }) {
         )}
         {photoUpload.fileInput}
         {photoUpload.error && <p className="text-xs text-destructive">{photoUpload.error}</p>}
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight">{name}</h2>
+          </>
+        }
+      >
+        <h2 className={wide ? wideTitleClass : titleClass}>{name}</h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
         {isOrg && <OrgCategoriesRow thing={t} />}
         {identity.as !== undefined && <IdentitySwitch id={id} names={identity.names} as={identity.as} onChange={identity.setAs} />}
-        <PhotoStrip id={id} as={identity.as} className="mt-3" />
         {(editing || deleted || reach.length > 0) && (
-          <div className="mt-3 flex gap-1 sm:gap-2">
+          <div className={cn('mt-3 flex gap-1 sm:gap-2', wide && '@2xl/page:-ml-3')}>
             {!editing && !deleted && reach.map((r) => <Reach key={r.label} {...r} />)}
             {editing && (
               <>
@@ -505,7 +514,8 @@ export function ThingEditor({ id }: { id: string }) {
                   label="Löschen"
                   onClick={() => {
                     softDeleteThing(doc, user, id)
-                    select({ kind: 'none' })
+                    if (pageIs(id)) useUi.getState().leave()
+                    else select({ kind: 'none' })
                   }}
                 />
               )
@@ -527,7 +537,7 @@ export function ThingEditor({ id }: { id: string }) {
             else setImportReq(req)
           }}
         />
-      </div>
+      </Hero>
 
       {deleted && (
         <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
@@ -547,6 +557,9 @@ export function ThingEditor({ id }: { id: string }) {
 
       {origin && <OriginBanner id={id} origin={origin} />}
       {origin && !isOrg && <ParentMemberships person={id} org={origin.id} />}
+      {!deleted && !editing && <FactsGroup id={id} />}
+      <Columns>
+      <Column>
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
       {isOrg && <OrgDetails thing={t} />}
       {layout.listKeys.map((key) =>
@@ -607,12 +620,17 @@ export function ThingEditor({ id }: { id: string }) {
         </DropdownMenu>
       </Group>}
 
+      </Column>
+      <Column>
       {isOrg && <OrgLinksGroup id={id} adding={addingLoose === id} onAdded={() => setAddingLoose(null)} />}
       {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       <ConnectionsGroup id={id} thing={t} />
       {!isOrg && <RelevantPeople key={`relevant-${id}`} id={id} />}
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />
+      </Column>
+      </Columns>
 
+      <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
 
       <NoteDialog thing={t} propId={noteOpen} placeholder={notePlaceholder} onClose={closeNote} />

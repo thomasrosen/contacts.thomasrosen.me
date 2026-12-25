@@ -17,6 +17,7 @@ import { RemoveButton, useReadOnly } from './Grouped'
 import { noCallout } from './PersonActions'
 import { Markdown } from './Markdown'
 import { ProfileValue } from './ProfileValue'
+import { SourceMark } from './Sources'
 import { SocialPhotoImport } from './SocialPhotoImport'
 import { SocialServicePicker } from './SocialServices'
 import { TextSuggest } from './TextSuggest'
@@ -47,10 +48,13 @@ const shownText = (key: unknown, value: string, parts: Record<string, string> = 
 export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp; thing?: YThing; fieldKey?: string; className?: string }) {
   const { doc } = useApp()
   const read = useReadOnly()
-  if (read) return null
+  const source = <SourceMark of={prop} value={prop ? propValue(prop) : ''} className="mt-1.5" />
+  if (read) return source
   const history = prop ? historyOf(prop) : []
   const removed = thing && fieldKey ? deletedPropsOf(thing, fieldKey).slice(0, 10) : []
   return (
+    <>
+    {source}
     <Popover>
       <PopoverTrigger
         className={cn('mt-1.5 shrink-0 text-muted-foreground/40 hover:text-muted-foreground', className)}
@@ -118,6 +122,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
         )}
       </PopoverContent>
     </Popover>
+    </>
   )
 }
 
@@ -185,7 +190,7 @@ export function RowMenu({ copy, children }: { copy: string; children: ReactNode 
   const editThing = useEditThing()
   return (
     <ContextMenu>
-      <ContextMenuTrigger render={<div className={noCallout} />}>{children}</ContextMenuTrigger>
+      <ContextMenuTrigger render={<div className={cn('relative', noCallout)} />}>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-52">
         {copy && (
           <ContextMenuItem onClick={() => void navigator.clipboard?.writeText(copy)}>
@@ -229,6 +234,7 @@ function ShownProp({ def, prop, label }: { def: FieldDef; prop: YProp; label: st
       ) : (
         <div className="px-3 py-2">{body}</div>
       )}
+      <SourceMark of={prop} className="absolute top-2 right-3" />
     </RowMenu>
   )
 }

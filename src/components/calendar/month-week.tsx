@@ -96,7 +96,7 @@ export const MonthWeek = memo(function MonthWeek({ start, first = start, last = 
       </div>
       {/* the week's number stands on the line, out of the way of what is in the day */}
       <span className="pointer-events-none absolute -top-px h-px" style={{ left: left(first) }}>
-        <span className="absolute -translate-y-1/2 bg-background pr-1 text-[10px] leading-none text-muted-foreground/70 tabular-nums">{t.week(weekNumber(start))}</span>
+        <span className="absolute -translate-y-1/2 bg-background pr-1 text-[10px] leading-none whitespace-nowrap text-muted-foreground/70 tabular-nums">{t.week(weekNumber(start))}</span>
       </span>
     </div>
   )

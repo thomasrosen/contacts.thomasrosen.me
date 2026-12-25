@@ -1,0 +1,189 @@
+import { FileUp, Quote, Search, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import type * as Y from 'yjs'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useApp } from '@/context'
+import { useDocVersion } from '@/hooks/useY'
+import { cn } from '@/lib/utils'
+import { docTitle, findValue } from '@/model/documents'
+import { docKind, isDocument, isPicture, type Media } from '@/model/media'
+import { searchMedia } from '@/model/mediaFilter'
+import { library, mediaOf, useMediaVersion } from '@/model/mediaStore'
+import { addSource, changeSource, removeSource, sourcesOf, type Source } from '@/model/sources'
+import { useUi } from '@/state/ui'
+import { addDocuments, pickFiles } from './doc/add'
+import { DocThumb } from './doc/DocThumb'
+import { timeText } from './doc/format'
+import { useReadOnly } from './Grouped'
+import { showPhoto } from './photo/open'
+
+/*
+ * Where a statement comes from. `of` is its entry (a prop, or a whole thing), `value` what it says:
+ * the spot in a document is found with it. Chips for a page of its own (`Sources`), and a small
+ * mark at the end of a row (`SourceMark`, part of the info button of every field).
+ */
+
+type Entry = Y.Map<unknown>
+export function openSource(s: Source) {
+  const m = s.media ? mediaOf(s.media) : undefined
+  if (!m) return
+  useUi.getState().set({ docSpot: { media: m.id, words: s.words, ...s.at }, docPick: null })
+  showPhoto(m.id, { list: [m.id] })
+}
+const spotText = (s: Source) => [s.at?.page && `Seite ${s.at.page}`, s.at?.start !== undefined && timeText(s.at.start), s.words && `„${s.words}“`].filter(Boolean).join(' · ')
+
+function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
+  const { doc } = useApp()
+  const read = useReadOnly()
+  const m = s.media ? mediaOf(s.media) : undefined
+  const canMark = m && !read && ['pdf', 'text', 'file', 'audio'].includes(docKind(m))
+  return (
+    <div className="group/source flex items-center gap-1 rounded-lg hover:bg-muted/60">
+      <button
+        className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left"
+        disabled={!m}
+        onClick={() => {
+          openSource(s)
+          onDone()
+        }}
+      >
+        {m ? <DocThumb m={m} icon className="size-8 shrink-0 rounded-md" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />}
+        <span className="min-w-0">
+          <span className={cn('block text-sm', m ? 'truncate' : 'break-words whitespace-pre-wrap')}>{m ? docTitle(m) : (s.text ?? 'Gelöschtes Dokument')}</span>
+          {m && spotText(s) && <span className="block truncate text-xs text-muted-foreground">{spotText(s)}</span>}
+        </span>
+      </button>
+      {canMark && (
+        <button
+          className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10"
+          title="Stelle markieren"
+          aria-label="Stelle markieren"
+          onClick={() => {
+            openSource(s)
+            useUi.getState().set({ docPick: { done: (spot) => changeSource(doc, y, s.id, spot) } })
+            onDone()
+          }}
+        >
+          <Quote className="size-4" />
+        </button>
+      )}
+      {!read && (
+        <button className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-destructive" title="Quelle entfernen" aria-label="Quelle entfernen" onClick={() => removeSource(doc, y, s.id)}>
+          <Trash2 className="size-4" />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** The sources there are, and adding one: a file that is there, a new one, or own words. */
+function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => void }) {
+  const { doc, user } = useApp()
+  const read = useReadOnly()
+  const [q, setQ] = useState('')
+  const version = useMediaVersion()
+  const list = sourcesOf(y)
+  const found = useMemo(() => {
+    if (read) return []
+    const all = q.trim() ? searchMedia(doc, library().live, q) : library().live.filter(isDocument)
+    // those that say it come first
+    const says = new Map(all.slice(0, 60).map((m) => [m.id, value && !isPicture(m) ? !!findValue(m.id, value) : false]))
+    return all.toSorted((a, b) => Number(says.get(b.id) ?? false) - Number(says.get(a.id) ?? false)).slice(0, 5).map((m) => ({ m, says: says.get(m.id) }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, q, version, value, read])
+  const add = (m: Pick<Media, 'id'>) => addSource(doc, user, y, { media: m.id, ...(value ? findValue(m.id, value) : null) })
+  const row = 'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted/60'
+  return (
+    <div className="grid gap-0.5">
+      {list.map((s) => (
+        <Row key={s.id} s={s} y={y} onDone={onDone} />
+      ))}
+      {!read && (
+        <>
+          <label className={cn('flex h-9 items-center gap-2 rounded-lg bg-muted/60 px-2.5', list.length > 0 && 'mt-1.5')}>
+            <Search className="size-4 text-muted-foreground" />
+            <input className="min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="Quelle hinzufügen" value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
+          {found.filter(({ m }) => !list.some((s) => s.media === m.id)).map(({ m, says }) => (
+            <button key={m.id} className={row} onClick={() => add(m)}>
+              <DocThumb m={m} icon className="size-8 shrink-0 rounded-md" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{docTitle(m)}</span>
+                {says && <span className="block truncate text-xs text-muted-foreground">„{findValue(m.id, value)?.words}“</span>}
+              </span>
+            </button>
+          ))}
+          {q.trim() && (
+            <button
+              className={row}
+              onClick={() => {
+                addSource(doc, user, y, { text: q.trim() })
+                setQ('')
+              }}
+            >
+              <Quote className="mx-1.5 size-5 text-muted-foreground" /> <span className="min-w-0 truncate">„{q.trim()}“</span>
+            </button>
+          )}
+          <button className={row} onClick={() => void pickFiles().then((files) => addDocuments(files, user)).then((ids) => ids.forEach((id) => add({ id })))}>
+            <FileUp className="mx-1.5 size-5 text-muted-foreground" /> Datei hochladen
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+function SourcePopover({ y, value, className, children }: { y: Entry; value: string; className: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className={className} title="Quellen" aria-label="Quellen" onClick={(e) => e.stopPropagation()}>
+        {children}
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-2" align="end">
+        <Panel y={y} value={value} onDone={() => setOpen(false)} />
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** At the end of a row: how many sources it has; nothing when it is only looked at and has none. */
+export function SourceMark({ of, value = '', className }: { of: Entry | undefined; value?: string; className?: string }) {
+  const read = useReadOnly()
+  const n = sourcesOf(of).length
+  if (!of || (read && !n)) return null
+  return (
+    <SourcePopover y={of} value={value} className={cn('flex h-5 shrink-0 items-center gap-0.5 rounded-full text-[11px] font-medium tabular-nums', n ? 'bg-primary/10 px-1.5 text-primary' : 'text-muted-foreground/40 hover:text-muted-foreground', className)}>
+      <Quote className="size-3" />
+      {n > 0 && n}
+    </SourcePopover>
+  )
+}
+
+/** All sources as chips, for a page that has room for them. */
+export function Sources({ of, value = '', className }: { of: Entry | undefined; value?: string; className?: string }) {
+  const { doc } = useApp()
+  const read = useReadOnly()
+  useDocVersion(doc, { throttleMs: 300 })
+  useMediaVersion()
+  const list = sourcesOf(of)
+  if (!of || (read && !list.length)) return null
+  return (
+    <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
+      {list.map((s) => {
+        const m = s.media ? mediaOf(s.media) : undefined
+        return (
+          <button key={s.id} disabled={!m} className="flex h-7 max-w-56 items-center gap-1.5 rounded-full bg-foreground/[0.06] pr-2.5 pl-1.5 text-xs font-medium enabled:hover:bg-foreground/10" title={spotText(s) || undefined} onClick={() => openSource(s)}>
+            {m ? <DocThumb m={m} icon className="size-4.5 shrink-0 rounded" /> : <Quote className="size-3.5 shrink-0" />}
+            <span className="truncate">{m ? docTitle(m) : s.text}</span>
+          </button>
+        )
+      })}
+      {!read && (
+        <SourcePopover y={of} value={value} className="flex h-7 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-foreground/[0.06]">
+          <Quote className="size-3.5" /> {list.length ? '' : 'Quelle hinzufügen'}
+        </SourcePopover>
+      )}
+    </div>
+  )
+}

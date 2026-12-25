@@ -15,21 +15,19 @@ export function usePhotoPage(): 'all' | 'albums' | 'unnamed' {
 
 /** The way back to the albums; null when they are open. */
 export function useToAlbums() {
-  const { filter, setFilter, setView } = useApp()
+  const { filter, setView } = useApp()
   if (usePhotoPage() === 'albums') return null
   return () => {
     setView('all')
-    setFilter({ ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs })
-    useUi.getState().set({ photoPage: 'albums' })
+    useUi.getState().go({ photoPage: 'albums', filter: { ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs } })
   }
 }
 
 /** Opens an album: the photos with this on them. */
 export function useOpenAlbum() {
-  const { filter, setFilter, setView } = useApp()
+  const { filter, setView } = useApp()
   return (token: Token | null) => {
     setView('all')
-    setFilter({ ...filter, query: '', tokens: token ? [token] : [] })
-    useUi.getState().set({ photoPage: 'all', photoScroll: 0 })
+    useUi.getState().go({ photoPage: 'all', filter: { ...filter, query: '', tokens: token ? [token] : [] } })
   }
 }

@@ -58,7 +58,7 @@ export function MonthView({ className, ...props }: MonthViewProps & { className?
 }
 
 function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, ref }: MonthViewProps & { width: number; height: number }) {
-  const { index, now, selected, open, openDay, create, move } = useCalendar()
+  const { index, now, selected, open, openDay, create, move, movable } = useCalendar()
   const { month: monthName } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
   useStill(scroller)
@@ -189,7 +189,7 @@ function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, 
   useLayoutEffect(() => {
     if (carry && chip.current) chip.current.style.transform = `translate(${pointer.current.x - 28}px, ${pointer.current.y - 14}px)`
   }, [carry])
-  const grip = useMemo(() => (move ? (o: Occurrence) => drag(o) : undefined), [move]) // eslint-disable-line react-hooks/exhaustive-deps
+  const grip = useMemo(() => (move ? (o: Occurrence) => (movable?.(o) ?? true ? drag(o) : {}) : undefined), [move, movable]) // eslint-disable-line react-hooks/exhaustive-deps
   const onCreate = useMemo(() => create && ((d: number) => create(d * DAY + 12 * 60, d * DAY + 13 * 60)), [create])
 
   useInSight(scroller, selected, 0, bottom)

@@ -17,8 +17,10 @@ async function addYourself(page: Page, given: string, family: string) {
   await page.getByRole('button', { name: /mich anlegen/ }).click()
   await page.getByPlaceholder('Vorname').fill(given)
   await page.getByPlaceholder('Nachname').fill(family)
-  await page.getByRole('button', { name: /Anlegen/ }).click()
-  await expect(page.getByPlaceholder('Vorname')).toBeHidden()
+  const add = page.getByRole('button', { name: /Anlegen/ })
+  await add.click()
+  // one's own card is open for editing now, with the same fields
+  await expect(add).toBeHidden()
 }
 
 test('Ein falsches Passwort kommt nicht hinein, mit dem richtigen legt man sich an', async ({ page }) => {
@@ -34,7 +36,7 @@ test('Ein falsches Passwort kommt nicht hinein, mit dem richtigen legt man sich 
   await expect.poll(everybody).toContain(`Clara ${family}`)
 })
 
-const VIEWS: MainView[] = ['graph', 'map', 'stats', 'tree', 'orgs', 'events', 'photos']
+const VIEWS: MainView[] = ['contacts', 'graph', 'map', 'stats', 'tree', 'orgs', 'events', 'photos', 'documents', 'facts']
 for (const view of VIEWS)
   test(`Die Ansicht „${view}“ geht auf`, async ({ page }) => {
     const { id } = await newFamily()
@@ -120,7 +122,8 @@ test('Beim Tippen bleiben die Leerzeichen zwischen den Wörtern', async ({ page 
   await comment.blur()
   await expect(comment).toHaveValue('In der Nähe vom Platz')
 
-  await page.getByRole('button', { name: /1\. Mai 2020/ }).click()
+  // the page next to it shows the date too, only the panel can change it
+  await page.getByRole('button', { name: /1\. Mai 2020/, disabled: false }).click()
   await page.getByPlaceholder('Was war da?').pressSequentially('Umzug nach Berlin')
 
   await expect.poll(() => saved(adr, 'street')).toBe('Am Alten Markt')

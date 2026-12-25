@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, Check, ChevronDown, Columns3, GanttChart, List, Square, type LucideIcon } from 'lucide-react'
+import { CalendarDays, CalendarRange, Check, ChevronDown, Columns3, GanttChart, History, List, Square, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils'
 import { useI18n } from './lib/i18n'
 import { spring } from './lib/motion'
 
-export type CalendarView = 'month' | 'week' | 'days' | 'day' | 'list' | 'timeline'
+export type CalendarView = 'month' | 'week' | 'days' | 'day' | 'list' | 'timeline' | 'past'
 
-const ICONS: Record<CalendarView, LucideIcon> = { month: CalendarDays, week: CalendarRange, days: Columns3, day: Square, list: List, timeline: GanttChart }
+const ICONS: Record<CalendarView, LucideIcon> = { month: CalendarDays, week: CalendarRange, days: Columns3, day: Square, list: List, timeline: GanttChart, past: History }
 
 /**
  * Which view of the calendar is shown. `menu`: one button with a menu, for narrow windows; else all

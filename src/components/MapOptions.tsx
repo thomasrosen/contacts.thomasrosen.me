@@ -1,6 +1,7 @@
 import { useApp } from '@/context'
 import { liveThings } from '@/model/ops'
-import { library, useMediaVersion } from '@/model/mediaStore'
+import { photos as allPhotos } from '@/model/documents'
+import { useMediaVersion } from '@/model/mediaStore'
 import { livePlaces, orgCategories, orgsByCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
@@ -33,7 +34,7 @@ export function MapOptions() {
             <SwitchRow key={c.id} indent icon={<span className="flex w-5 justify-center text-base leading-none">{c.emoji}</span>} label={c.label} extra={count(by.get(c.id)!.length)} checked={isOn(c.id)} onChange={() => toggle(c.id)} />
           ))}
         <SwitchRow label="Orte" extra={count(livePlaces(doc).length)} checked={shown.places} onChange={(places) => set({ places })} />
-        <SwitchRow label="Fotos" extra={count(library().live.filter((m) => m.props.geo).length)} checked={shown.photos} onChange={(photos) => set({ photos })} />
+        <SwitchRow label="Fotos" extra={count(allPhotos().filter((m) => m.props.geo).length)} checked={shown.photos} onChange={(photos) => set({ photos })} />
       </FilterGroup>
       <FilterGroup>
         <SwitchRow label="Satellit" checked={shown.satellite} onChange={(satellite) => set({ satellite })} />

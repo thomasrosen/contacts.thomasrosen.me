@@ -1,11 +1,12 @@
 import type * as Y from 'yjs'
+import { documents, photos } from './documents'
 import { liveEvents, newestFirst, searchEvents, wordSearch, type EventInfo } from './events'
 import type { Token } from './filter'
 import { thingRank } from './fuzzy'
 import type { Media } from './media'
 import { searchMedia } from './mediaFilter'
-import { library } from './mediaStore'
 import { collator, displayName, liveCategories, liveThings, type CategoryInfo } from './ops'
+import { wordsFor } from './photoLook'
 import { livePlaces, orgCategories, orgsByCategory, partsText, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
 import { fold } from './text'
@@ -23,6 +24,7 @@ export type Found = {
   places: PlaceInfo[]
   events: EventInfo[]
   photos: Media[]
+  documents: Media[]
 }
 
 /** 0: begins with it, 1: a word in it does, 2: somewhere in it. */
@@ -48,12 +50,13 @@ export function searchAll(doc: Y.Doc, query: string, max = 5): Found {
     const used = orgsByCategory(doc)
     for (const c of orgCategories(doc)) if (used.has(c.id) && has([c.label])) filters.push({ token: { k: 'orgCategory', id: c.id } })
     for (const c of liveCategories(doc)) if (has([c.label, c.labelPast])) filters.push({ category: c })
+    for (const id of wordsFor(query, photos()).slice(0, 3)) filters.push({ token: { k: 'seen', id } })
     // about whoever is meant most likely
     for (const id of people.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'family', id } }, { token: { k: 'links', id } })
     if (!people.length) for (const id of orgs.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'links', id } })
   }
   return {
-    filters: filters.slice(0, 6),
+    filters: filters.slice(0, 7),
     people: people.slice(0, max),
     orgs: orgs.slice(0, max),
     places: livePlaces(doc)
@@ -61,6 +64,7 @@ export function searchAll(doc: Y.Doc, query: string, max = 5): Found {
       .sort((a, b) => rank(a.name, q) - rank(b.name, q) || collator.compare(placeTitle(a), placeTitle(b)))
       .slice(0, max),
     events: searchEvents(doc, liveEvents(doc), query).sort(newestFirst).slice(0, max),
-    photos: searchMedia(doc, library().live, query).slice(0, 16),
+    photos: searchMedia(doc, photos(), query).slice(0, 16),
+    documents: searchMedia(doc, documents(), query).slice(0, max),
   }
 }

@@ -1,4 +1,4 @@
-import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader2, ScanFace, TriangleAlert, X } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader2, Play, ScanFace, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -7,7 +7,8 @@ import { useMediaSrc } from '@/hooks/useMedia'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { LOOSE, type Token } from '@/model/filter'
-import { isPicture, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
+import { photos } from '@/model/documents'
+import { hasPicture, isPicture, isVideo, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
 import { filteredMedia, isLoose, monthTitle } from '@/model/mediaFilter'
 import { library, useMediaVersion, useUpload } from '@/model/mediaStore'
 import { collator, displayName, getThing, isDeleted, kindOf, resolveWho } from '@/model/ops'
@@ -27,10 +28,11 @@ import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
 import { FilterGroup, FilterOptions } from '../Search'
 import { useOpenAlbum, usePhotoPage } from './albums'
+import { length } from './format'
 import { fits, photoRows, type PhotoRow } from './layout'
 import { FileIcon, fileType, MediaCrop } from './MediaView'
 import { setReveal, showPhoto } from './open'
-import { Circle, StepsButton } from './Steps'
+import { StepsButton, UploadRing } from './Steps'
 import { createNamed } from './things'
 
 /** The photos the view shows now, also what the open one is paged through with. */
@@ -38,7 +40,7 @@ export function usePhotos(): Media[] {
   const { doc, filter, view } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => filteredMedia(doc, filter, view === 'trash' ? library().trash : library().live), [doc, filter, view, version, media])
+  return useMemo(() => filteredMedia(doc, filter, photos(view === 'trash')), [doc, filter, view, version, media])
 }
 
 /** Who is chosen in the search: new photos show them. */
@@ -200,7 +202,7 @@ function LooseRow() {
 
 /** One photo: whole, in a tile of its own shape, or cut to a square. */
 function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.CSSProperties }) {
-  const src = useMediaSrc(m, 400, isPicture(m))
+  const src = useMediaSrc(m, 400, hasPicture(m))
   const sent = useUpload(m.id)
   const [broken, setBroken] = useState(false)
   return (
@@ -228,19 +230,10 @@ function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.
           </span>
         )}
       </span>
-      {mediaKind(m) !== 'image' && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-white">{fileType(m)}</span>}
+      {mediaKind(m) !== 'image' && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-white">{isVideo(m) ? <span className="flex items-center gap-1 tabular-nums"><Play className="size-2.5 fill-current" />{length(m.props.video?.seconds) || fileType(m)}</span> : fileType(m)}</span>}
       {m.deletedAt && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/55 px-1.5 py-1 text-[10px] leading-none font-semibold text-white">{Math.max(1, TRASH_DAYS - Math.floor((Date.now() - m.deletedAt) / 864e5))} Tage</span>}
-      {sent !== undefined && <Ring part={sent} className="absolute top-1.5 right-1.5" />}
+      <UploadRing id={m.id} className="absolute top-1.5 right-1.5" />
     </button>
-  )
-}
-
-/** How far an upload is, on a photo. */
-function Ring({ part, className }: { part: number; className?: string }) {
-  return (
-    <span className={cn('flex size-6 items-center justify-center rounded-full bg-black/55 text-white', className)} title={`${Math.round(part * 100)} % hochgeladen`}>
-      <Circle part={part} className="size-4" />
-    </span>
   )
 }
 
@@ -264,7 +257,7 @@ function Albums() {
     const loose: Media[] = [], unnamed: Unnamed[] = []
     const me = resolveWho(doc, user)
     // newest first: the first picture of somebody is the cover
-    for (const m of library().live) {
+    for (const m of photos()) {
       if (isLoose(doc, m)) loose.push(m)
       unnamed.push(...unnamedIn(m))
       for (const l of new Map(m.links.map((l) => [resolveWho(doc, l.thing), l])).entries()) {
@@ -283,7 +276,7 @@ function Albums() {
     return { loose, unnamed, groups: [['Personen', of(KIND.person)], ['Organisationen', of(KIND.org)]] as [string, Album[]][] }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version, media, filter.query, sort, sort === 'relevant' && counted])
-  const all = library().live
+  const all = photos()
   return (
     <>
       <div className="h-full overflow-y-auto overscroll-contain pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 1.25rem)' }}>

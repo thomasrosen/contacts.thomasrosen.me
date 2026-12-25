@@ -4,6 +4,7 @@ import { mutedOf } from './colors'
 import { comparePeriods, formatApproxDate, knownParts, parseApprox, parsePartialDate, periodSortKey, type PeriodApprox } from './period'
 import { looksLikeUrl, parseTemplate, readProfile, readUrl } from './profileTemplate'
 import { getRoots, KIND, PALETTE, type Direction, type HistoryItem, type YProp, type YThing } from './schema'
+import { copySources } from './sources'
 
 /*
  * All writes go through these functions so that stamps (who/when) and per-field history are
@@ -341,6 +342,8 @@ function computeDisplayName(t: YThing): string {
     return (adr && propValue(adr).trim()) || linesToText(addressLines(partsOf(adr)).slice(0, 1)) || 'Ort ohne Namen'
   }
   if (kind === KIND.event) return val(t, 'title').trim() || 'Termin ohne Namen'
+  if (kind === KIND.topic) return val(t, 'label').trim() || 'Ding ohne Namen'
+  if (kind === KIND.fact) return val(t, 'text') || 'Fakt ohne Text'
   if (kind === KIND.socialService) return val(t, 'label') || 'Online-Profil'
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
   if (full) return full
@@ -1215,6 +1218,7 @@ export function copyLinkDetails(doc: Y.Doc, user: string, from: YThing, to: YThi
     const p = detailOf(from, key)?.[1]
     if (!p || (!propValue(p) && !p.get('comment'))) continue
     setDetail(doc, user, to, key, propValue(p))
+    copySources(p, detailOf(to, key)![1])
     for (const attr of ['approx', 'comment']) if (p.get(attr)) setProp(doc, user, to, detailOf(to, key)![0], attr, p.get(attr) as string)
   }
 }
@@ -1302,17 +1306,24 @@ export function findOrCreateOrg(doc: Y.Doc, user: string, name: string) {
 
 function copyProps(from: YThing, to: YThing, user: string) {
   const sig = (p: YProp) => `${p.get('key')}|${p.get('label') ?? ''}|${propValue(p).trim().toLowerCase()}|${JSON.stringify(extraOf(p))}`
-  const have = new Set(propsOf(to).map(([, p]) => sig(p)))
+  const have = new Map(propsOf(to).map(([, p]) => [sig(p), p]))
   for (const [, p] of propsOf(from)) {
-    if ((!propValue(p).trim() && !Object.keys(extraOf(p)).length) || have.has(sig(p))) continue
-    have.add(sig(p))
-    addPropRaw(to, user, p.get('key') as string, {
+    if (!propValue(p).trim() && !Object.keys(extraOf(p)).length) continue
+    const same = have.get(sig(p))
+    if (same) {
+      copySources(p, same)
+      continue
+    }
+    const id = addPropRaw(to, user, p.get('key') as string, {
       value: propValue(p),
       label: p.get('label') as string,
       comment: p.get('comment') as string,
       text: p.get('value') instanceof Y.Text,
       extra: extraOf(p),
     })
+    const made = propById(to, id)!
+    copySources(p, made)
+    have.set(sig(p), made)
   }
 }
 
@@ -1359,10 +1370,12 @@ export function mergeThings(doc: Y.Doc, user: string, ids: string[]) {
         const dup = linksBetween(doc, from, to).find((x) => x.category === l.category && LINK_DETAIL_KEYS.every((k) => !detailVal(l.t, k) || detailVal(l.t, k) === detailVal(x.t, k)) && (!asFrom || asFrom === linkNick(doc, x, from)?.id) && (!asTo || asTo === linkNick(doc, x, to)?.id))
         if (dup) {
           if (dirRelative(dup, from) !== dirRelative(l, l.from)) setVal(doc, user, dup.t, 'dir', 'both')
+          copySources(l.t, dup.t)
           continue
         }
         const nid = addLink(doc, user, from, to, l.category, l.dir)
         copyLinkDetails(doc, user, l.t, things.get(nid)!)
+        copySources(l.t, things.get(nid)!)
         if (asFrom) setVal(doc, user, things.get(nid)!, 'asFrom', asFrom)
         if (asTo) setVal(doc, user, things.get(nid)!, 'asTo', asTo)
       }
@@ -1386,14 +1399,16 @@ export function restoreThing(doc: Y.Doc, user: string, id: string, snapshot: YTh
       p.set('deletedAt', Date.now())
       p.set('deletedBy', user)
     }
-    for (const [, p] of propsOf(snapshot))
-      addPropRaw(t, user, p.get('key') as string, {
+    for (const [, p] of propsOf(snapshot)) {
+      const id = addPropRaw(t, user, p.get('key') as string, {
         value: propValue(p),
         label: p.get('label') as string,
         comment: p.get('comment') as string,
         text: p.get('value') instanceof Y.Text,
         extra: extraOf(p),
       })
+      copySources(p, propById(t, id)!)
+    }
     const photoId = currentPhoto(snapshot)
     if (photoId) {
       const m = photosMap(t)

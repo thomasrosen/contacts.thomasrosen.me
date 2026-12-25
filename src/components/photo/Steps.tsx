@@ -1,32 +1,45 @@
-import { Check, CloudUpload, Loader2, Scan, ScanFace, type LucideIcon } from 'lucide-react'
+import { Check, CloudUpload, Loader2, Scan, ScanFace, ScanText, type LucideIcon } from 'lucide-react'
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { usePrintsVersion } from '@/model/faceMatch'
 import { stepsLeft, useFaceScan, type StepKey } from '@/model/faceScan'
-import { isPicture, type Media } from '@/model/media'
+import { hasPicture, type Media } from '@/model/media'
 import { library, useMediaVersion, useUpload, useUploads } from '@/model/mediaStore'
+import { useMediaTexts } from '@/model/mediaText'
 import { floatSurface, roundButton } from '../MainViewSwitch'
 
 /*
- * What happens to new photos by itself: they are uploaded, then the app looks for people on them
- * and compares their faces. A small button shows that something is left to do, a tap what it is;
+ * What happens to new photos by itself: they are uploaded, then the app looks for people on them,
+ * compares their faces and finds out what else is on them. A small button shows that something is left to do, a tap what it is;
  * it goes away when everything is done.
  */
 
 const STEPS: Record<StepKey, { label: string; icon: LucideIcon }> = {
   faces: { label: 'Personen finden', icon: Scan },
   compare: { label: 'Gesichter vergleichen', icon: ScanFace },
+  see: { label: 'Inhalt und Text erkennen', icon: ScanText },
 }
 
 /** A ring that fills up, in the color of the text around it. */
-export function Circle({ part, className }: { part: number; className?: string }) {
+function Circle({ part, className }: { part: number; className?: string }) {
   return (
     <svg viewBox="0 0 20 20" className={cn('-rotate-90', className)} fill="none" stroke="currentColor" strokeWidth="3">
       <circle cx="10" cy="10" r="8" opacity="0.3" />
       <circle cx="10" cy="10" r="8" strokeLinecap="round" strokeDasharray={`${Math.max(0.04, part) * 50.3} 50.3`} className="transition-[stroke-dasharray]" />
     </svg>
+  )
+}
+
+/** How far the upload of a file is, on its picture; nothing when it is done. */
+export function UploadRing({ id, className }: { id: string; className?: string }) {
+  const part = useUpload(id)
+  if (part === undefined) return null
+  return (
+    <span className={cn('flex size-6 items-center justify-center rounded-full bg-black/55 text-white', className)} title={`${Math.round(part * 100)} % hochgeladen`}>
+      <Circle part={part} className="size-4" />
+    </span>
   )
 }
 
@@ -53,16 +66,16 @@ const count = (n: number) => n.toLocaleString('de')
 /** Next to "Hinzufügen": how far all uploads are, and in how many photos people are still looked for. */
 export function StepsButton({ className }: { className?: string }) {
   const { mainView } = useApp()
-  const { left, total, part } = useUploads(), online = useOnline()
-  const media = useMediaVersion(), prints = usePrintsVersion()
+  const { left, total, part } = useUploads(), online = useOnline(), sending = left > 0
+  const media = useMediaVersion(), prints = usePrintsVersion(), texts = useMediaTexts()
   const busy = useFaceScan((s) => !!s.now)
   const photos = mainView === 'photos'
   const open = useMemo(() => {
-    const n: Record<StepKey, number> = { faces: 0, compare: 0 }
-    if (photos || left) for (const m of library().live) for (const s of stepsLeft(m)) if (s.here) n[s.key]++
+    const n: Record<StepKey, number> = { faces: 0, compare: 0, see: 0 }
+    if (photos || sending) for (const m of library().live) for (const s of stepsLeft(m)) if (s.here) n[s.key]++
     return n
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [media, prints, photos, !!left])
+  }, [media, prints, texts, photos, sending])
   const steps = (Object.keys(STEPS) as StepKey[]).filter((k) => open[k])
   if (!left && !(photos && steps.length)) return null
   const title = left ? `${count(left)} ${left === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen` : 'Fotos werden durchsucht'
@@ -97,7 +110,8 @@ export function StepsButton({ className }: { className?: string }) {
 export function PhotoStepsButton({ m }: { m: Media }) {
   const sent = useUpload(m.id), online = useOnline()
   usePrintsVersion()
-  const now = useFaceScan((s) => s.now === m.id)
+  useMediaTexts()
+  const now = useFaceScan((s) => (s.now?.id === m.id ? s.now.step : ''))
   // on its way from another device
   const away = sent === undefined && !m.ready
   const steps = stepsLeft(m)
@@ -114,14 +128,14 @@ export function PhotoStepsButton({ m }: { m: Media }) {
           <Row icon={CloudUpload} label="Hochladen">
             {away ? 'Anderes Gerät' : sent === undefined ? <Done /> : !online ? 'Offline' : sent ? `${Math.round(sent * 100)} %` : 'Kommt noch'}
           </Row>
-          {isPicture(m) &&
+          {hasPicture(m) &&
             (Object.keys(STEPS) as StepKey[]).map((k) => {
               const step = steps.find((s) => s.key === k)
               // compared only once people are found; not every device does it
               if (!step && k === 'compare') return null
               return (
                 <Row key={k} icon={STEPS[k].icon} label={STEPS[k].label}>
-                  {!step ? <Done /> : now ? <Loader2 className="size-4.5 animate-spin" aria-label="Läuft" /> : step.here ? 'Kommt noch' : 'Am Computer'}
+                  {!step ? <Done /> : now && (now === 'see') === (k === 'see') ? <Loader2 className="size-4.5 animate-spin" aria-label="Läuft" /> : step.here ? 'Kommt noch' : 'Am Computer'}
                 </Row>
               )
             })}

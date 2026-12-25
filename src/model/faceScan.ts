@@ -2,9 +2,11 @@ import type * as Y from 'yjs'
 import { create } from 'zustand'
 import { facesOpen, lookForFaces, lookOf, rateFaces } from './faces'
 import { canMatch, describeFaces, loadPrints, namedFaces, unseen } from './faceMatch'
-import { isPicture, type Media } from './media'
-import { library, loadMedia, mediaOf, onMediaChange } from './mediaStore'
+import { hasPicture, isPicture, type Media } from './media'
+import { library, loadMedia, mediaOf, onMediaChange, strong } from './mediaStore'
+import { loadTexts, pullTexts } from './mediaText'
 import { liveThings } from './ops'
+import { lookAtPhoto, lookOpen, textOpen } from './photoLook'
 import { photoTodo, updatePhoto } from './profilePhoto'
 import { KIND } from './schema'
 import { currentSync, getSync } from './sync'
@@ -19,11 +21,14 @@ import { currentSync, getSync } from './sync'
  * - how good the faces of named people look (faceLook.ts), to find the best profile picture
  * - profile pictures: the best one, unless somebody chose one, and cut out again when the face in
  *   them was found or marked (profilePhoto.ts)
+ * - what is on each photo and written there (photoLook.ts), for the search
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
  *   only those with a name, and only a few of each person
  */
 
 const SINCE_KEY = 'facesSince'
+/** somebody asked for the contents of all photos on this device */
+const SEE_KEY = 'seeAll'
 const DAY = 86_400_000
 /** after somebody did something */
 const QUIET = 15_000
@@ -32,8 +37,9 @@ const AGAIN = 10 * 60_000
 /** pictures of a person to compare with, before others get their turn */
 const FEW = 3
 
-/** How far the look at all photos is; null: not running. `now`: the photo that is looked at this moment. */
-export const useFaceScan = create<{ run: { done: number; total: number } | null; now: string }>(() => ({ run: null, now: '' }))
+type Run = { done: number; total: number }
+/** How far the look at all photos is (`see`: for what is on them); null: not running. `now`: what is done this moment, and with which photo. */
+export const useFaceScan = create<{ run: Run | null; see: Run | null; now: { id: string; step: 'faces' | 'see' } | null }>(() => ({ run: null, see: null, now: null }))
 
 const since = () => Number(localStorage.getItem(SINCE_KEY)) || 0
 const failed = new Map<string, number>()
@@ -43,13 +49,10 @@ let active = 0
 let working = false
 let timer: ReturnType<typeof setTimeout> | undefined
 
-const usable = (m: Media) => m.ready && isPicture(m) && (m.preview === 'ok' || m.preview === 'self')
+const usable = (m: Media) => m.ready && hasPicture(m) && (m.preview === 'ok' || m.preview === 'self')
 const resting = (m: { id: string }) => Date.now() - (failed.get(m.id) ?? 0) < AGAIN
 const lookedAt = (m: Media) => m.props.facesAt ?? 0
 const byNeed = (a: Media, b: Media) => Number(!!a.props.faces) - Number(!!b.props.faces) || (a.props.facesBy ?? 1) - (b.props.facesBy ?? 1) || lookedAt(a) - lookedAt(b)
-
-/** A computer, not a phone on its battery and somebody's data plan. */
-const strong = () => matchMedia('(pointer: fine)').matches && (navigator.hardwareConcurrency ?? 2) >= 4 && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData
 
 /** Pictures with a face this device has not compared yet: with a name first, they are what the others are compared with. */
 function toCompare(all: Media[]): Media | undefined {
@@ -96,7 +99,7 @@ function toRate(all: Media[]): { m: Media; idle: boolean } | undefined {
   if (!doc) return
   let later: { m: Media; idle: boolean } | undefined
   for (const m of all) {
-    if (!m.links.length || resting({ id: `look:${m.id}` })) continue
+    if (!m.links.length || !isPicture(m) || resting({ id: `look:${m.id}` })) continue
     const when = whose(m.updatedBy, m.updatedAt)
     if (!when || (later && when === 'idle') || !namedFaces(doc, m).some(({ at }) => lookOf(m, at) === undefined)) continue
     if (when === 'now') return { m, idle: false }
@@ -108,19 +111,21 @@ function toRate(all: Media[]): { m: Media; idle: boolean } | undefined {
 /** Just added by whoever uses this device. */
 const isOwn = (m: Media) => m.createdBy === me && Date.now() - m.createdAt < DAY
 
-export type StepKey = 'faces' | 'compare'
+export type StepKey = 'faces' | 'compare' | 'see'
 /** What still happens to a photo by itself once it is uploaded. `here`: this device does it, else a computer does. */
 export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
-  if (!isPicture(m) || m.deletedAt || (m.ready && !usable(m) && m.preview !== 'wait')) return []
-  const faces = facesOpen(m), here = strong() || isOwn(m)
+  if (!hasPicture(m) || m.deletedAt || (m.ready && !usable(m) && m.preview !== 'wait')) return []
+  const computer = strong(), here = computer || isOwn(m), faces = facesOpen(m), text = textOpen(m)
   const steps: { key: StepKey; here: boolean }[] = []
   if (faces) steps.push({ key: 'faces', here })
   // every device compares for itself, a phone only a few: nobody waits for those there
-  if (canMatch() && here && (faces || (strong() && unseen(m).length > 0))) steps.push({ key: 'compare', here })
+  if (canMatch() && here && (faces || (computer && unseen(m).length > 0))) steps.push({ key: 'compare', here })
+  // a phone only reads the text of its own
+  if (text || lookOpen(m)) steps.push({ key: 'see', here: computer || (here && text) })
   return steps
 }
 
-type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { rate: Media } | { cut: string })
+type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean } | { rate: Media } | { cut: string })
 function next(): Job | null {
   const all = library().live.filter(usable)
   // just marked by somebody who wants to see it
@@ -139,9 +144,20 @@ function next(): Job | null {
   const open = all.filter((m) => facesOpen(m) && !resting(m))
   const own = open.find(isOwn)
   if (own) return { m: own, pause: 300 }
+  // a phone does not load the big model by itself, only the one for text; computers do the rest
+  const asked = localStorage.getItem(SEE_KEY) !== null, big = asked || strong()
+  const unread = all.filter((m) => (textOpen(m) || (big && lookOpen(m))) && !resting({ id: `see:${m.id}` }))
+  if (asked) {
+    useFaceScan.setState({ see: unread.length ? { done: all.length - unread.length, total: all.length } : null })
+    if (unread.length) return { see: unread[0], things: true, pause: 0 }
+    localStorage.removeItem(SEE_KEY)
+  }
+  const added = unread.find(isOwn)
+  if (added) return { see: added, things: big, pause: 300 }
   if (rate) return { rate: rate.m, pause: 300, idle: true }
   if (cut) return { cut: cut.who, pause: 300, idle: true }
   if (open.length && strong()) return { m: open.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 1500, idle: true }
+  if (unread.length && strong()) return { see: unread[0], things: true, pause: 1000, idle: true }
   const m = toCompare(all)
   return m ? { m, pause: 2000, idle: true, compare: true } : null
 }
@@ -161,11 +177,15 @@ async function work() {
     if (wait > 0) return soon(wait)
   }
   working = true
-  useFaceScan.setState({ now: 'm' in job ? job.m.id : '' })
+  useFaceScan.setState({ now: 'm' in job ? { id: job.m.id, step: 'faces' } : 'see' in job ? { id: job.see.id, step: 'see' } : null })
   try {
     const look = async () => {
       if ('cut' in job) {
         if (!(await updatePhoto(doc!, job.cut).catch(() => false))) failed.set(job.cut, Date.now())
+        return
+      }
+      if ('see' in job) {
+        if (!(await lookAtPhoto(mediaOf(job.see.id) ?? job.see, me, job.things))) failed.set(`see:${job.see.id}`, Date.now())
         return
       }
       if ('rate' in job) {
@@ -181,7 +201,7 @@ async function work() {
     else await look()
   } finally {
     working = false
-    useFaceScan.setState({ now: '' })
+    useFaceScan.setState({ now: null })
     soon(job.pause)
   }
 }
@@ -202,6 +222,17 @@ export function stopFaceScan() {
   useFaceScan.setState({ run: null })
 }
 
+/** Finds out what is on every photo nobody looked at yet, right away. */
+export function seeAll() {
+  localStorage.setItem(SEE_KEY, '1')
+  failed.clear()
+  soon(0)
+}
+export function stopSeeing() {
+  localStorage.removeItem(SEE_KEY)
+  useFaceScan.setState({ see: null })
+}
+
 /** Starts looking, for as long as the app is open. */
 export function watchFaces(book: Y.Doc, user: string, accessKey: string) {
   me = user
@@ -219,7 +250,7 @@ export function watchFaces(book: Y.Doc, user: string, accessKey: string) {
   })
   const { provider } = getSync(accessKey)
   provider.on('sync', wake)
-  void Promise.all([loadMedia(accessKey), loadPrints()]).then(wake)
+  void Promise.all([loadMedia(accessKey), loadPrints(), loadTexts().then(pullTexts)]).then(wake)
   return () => {
     me = ''
     clearTimeout(timer)

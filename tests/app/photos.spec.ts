@@ -45,4 +45,5 @@ test('Man sieht, wie weit das Hochladen ist und was danach noch kommt', async ({
   await page.getByRole('button', { name: 'Wird hochgeladen' }).click()
   await expect(steps).toContainText(/Hochladen\s*(Kommt noch|\d+ %)/)
   await expect(steps).toContainText(/Personen finden\s*Kommt noch/)
+  await expect(steps).toContainText(/Inhalt und Text erkennen\s*(Kommt noch|Am Computer)/)
 })
