@@ -31,7 +31,7 @@ export default defineConfig({
     { name: 'phone', testIgnore: 'server.spec.ts', use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium' } },
   ],
   webServer: {
-    command: `rm -rf ${STATE} && npx vite build && npx wrangler dev -c dist/contacts/wrangler.json --port ${PORT} --persist-to ${STATE} --show-interactive-dev-session=false ${vars}`,
+    command: `rm -rf ${STATE} && npx vite build && npx wrangler dev --local -c dist/contacts/wrangler.json --port ${PORT} --persist-to ${STATE} --show-interactive-dev-session=false ${vars}`,
     url: URL,
     timeout: 180_000,
     env: { WRANGLER_SEND_METRICS: 'false' },

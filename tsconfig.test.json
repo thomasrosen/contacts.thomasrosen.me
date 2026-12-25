@@ -5,5 +5,6 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "vite-plugin-pwa/react", "node"]
   },
-  "include": ["tests", "vitest.config.ts", "playwright.config.ts"]
+  "exclude": ["tests/model/ai.*"],
+  "include": ["tests", "src/pdfjs.d.ts", "vitest.config.ts", "playwright.config.ts"]
 }
