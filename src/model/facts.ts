@@ -14,7 +14,8 @@ import { fold } from './text'
  * - `mention`: who or what is named (value: the id, label: the words). Without an id several people
  *   go by that name; without words it is the page it was written on. `stance` on it where it differs from the fact's own.
  * - `stance`: what they think of it, see factRead.ts; dates "Beginn" and "Ende" like everywhere else.
- * - `read`: by what it was read: 'rules' on the device, 'ai', or 'hand' once somebody corrected it.
+ * - `read`: by what it was read: 'rules' on the device, 'ai' (see factAi.ts), 'asked' when that had
+ *   no answer, or 'hand' once somebody corrected it.
  * - `dismissed`: suggestions made from it that were turned down.
  * "Ich" is whoever wrote it (createdBy). Things (kind `topic`) come into being by being named.
  */
@@ -119,6 +120,8 @@ function read(doc: Y.Doc, writer: string, text: string, on: string[], picked: Ne
 }
 /** The pages a fact belongs to without naming them. */
 const writtenOn = (f: Fact) => [...f.about.filter((a) => !f.mentions.some((m) => m.id === a)), ...f.mentions.flatMap((m) => (m.words ? [] : [m.id]))].filter(Boolean)
+/** What the rules say about a fact as it stands. */
+export const readByRules = (doc: Y.Doc, f: Fact): Reading => read(doc, f.by, f.text, writtenOn(f), f.mentions.flatMap((m) => (m.words && m.id ? [{ words: m.words, id: m.id }] : [])))
 
 /** Adds a fact and reads it on the device; gives its id (sources are added to the thing itself, see sources.ts). */
 export function createFact(doc: Y.Doc, user: string, { text, about = [], picked }: NewFact): string {
