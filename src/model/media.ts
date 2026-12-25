@@ -43,6 +43,9 @@ export type Sheet = {
   area?: [x: number, y: number][]
   /** a device found it out, nobody changed it */
   auto?: boolean
+  /** of a PDF: which page (missing: the first), and its width by its height */
+  page?: number
+  ratio?: number
 }
 
 export type MediaProps = {

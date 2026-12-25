@@ -47,7 +47,7 @@ type Spot = Pick<PlaceInfo, 'parts' | 'geo' | 'name' | 'rough'> & { id?: string 
 type SetGeo = (geo: string) => void
 
 /** The map of the place; its pin can be moved to the exact spot. */
-export function PlaceSpot({ place, emoji, onGeo, sheet, onSheet }: { place: Spot; emoji: string; onGeo: SetGeo; /** a picture of a map, to be seen on it as well */ sheet?: Laid; onSheet?: (l: Laid) => void }) {
+export function PlaceSpot({ place, emoji, onGeo, fixed, sheet, onSheet }: { place: Spot; emoji: string; onGeo: SetGeo; /** only to be looked at */ fixed?: boolean; /** a picture of a map, to be seen on it as well */ sheet?: Laid; onSheet?: (l: Laid) => void }) {
   const { openMap } = useApp(), wide = useWide()
   const [moving, setMoving] = useState(false)
   const [moved, setMoved] = useState<LngLat | null>(null)
@@ -104,7 +104,7 @@ export function PlaceSpot({ place, emoji, onGeo, sheet, onSheet }: { place: Spot
             <Loader2 className="size-3.5 animate-spin" /> Wird geladen …
           </span>
         )}
-        {!moving && (
+        {!moving && !fixed && (
           <div className="absolute top-2 right-2 flex gap-2">
             <Button size="sm" variant="secondary" className="shadow-sm" onClick={() => setMoving(true)}>
               {center ? <Move /> : <MapPin />} {center ? 'Verschieben' : 'Standort wählen'}

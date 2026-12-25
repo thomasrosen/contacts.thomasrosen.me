@@ -3,7 +3,7 @@ import { drawTile, sharpZoom } from '@/model/sheetDraw'
 import { edge, fromWorld } from '@/model/sheetFit'
 import { sizeOf, type Laid } from '@/model/sheetLaid'
 import { maplibregl } from './mapEngine'
-import { SMALL, withPicture } from './sheetPicture'
+import { SMALL, widthOf, withPicture } from './sheetPicture'
 
 /*
  * Pictures of maps on a map: each is a source of its own whose tiles are drawn from the picture
@@ -21,7 +21,7 @@ const USED = 5000
 maplibregl.addProtocol('sheet', async ({ url }, abort) => {
   const [, key, z, x, y] = /^sheet:\/\/([^/]+)\/(\d+)\/(\d+)\/(\d+)$/.exec(url)!.map(decodeURIComponent)
   const one = known.get(key)
-  const data = one && (await withPicture(one.m, Number(z) + FINER > sharpZoom(one.fit, SMALL) + 0.3 ? 'whole' : 'small', (levels) => (abort.signal.aborted ? null : drawTile(levels, one.fit, Number(z), Number(x), Number(y), TILE, bright()))))
+  const data = one && (await withPicture(one, Number(z) + FINER > sharpZoom(one.fit, SMALL) + 0.3 ? 'whole' : 'small', (picture) => (abort.signal.aborted ? null : drawTile(picture, one.fit, Number(z), Number(x), Number(y), TILE, bright()))))
   if (data) setTimeout(() => data.close(), USED)
   nothing ??= createImageBitmap(new ImageData(1, 1))
   return { data: data ?? (await createImageBitmap(await nothing)) }
@@ -49,9 +49,9 @@ function bright() {
 
 const PREFIX = 'sheet:', SHADE = 'shade:'
 const west = (v: number) => Math.max(-85, Math.min(85, v))
-function source({ m, fit, key }: Laid): RasterSourceSpecification {
-  const [w, s] = fromWorld([fit.box[0], fit.box[3]]), [e, n] = fromWorld([fit.box[2], fit.box[1]])
-  const sharp = sharpZoom(fit, Math.max(m.w ?? SMALL, 1)) - FINER
+function source(l: Laid): RasterSourceSpecification {
+  const { fit, key } = l, [w, s] = fromWorld([fit.box[0], fit.box[3]]), [e, n] = fromWorld([fit.box[2], fit.box[1]])
+  const sharp = sharpZoom(fit, widthOf(l)) - FINER
   return { type: 'raster', tiles: [`sheet://${encodeURIComponent(key)}/{z}/{x}/{y}`], tileSize: SIZE, bounds: [Math.max(-180, w), west(s), Math.min(180, e), west(n)], minzoom: 0, maxzoom: Math.max(1, Math.min(22, Math.ceil(sharp))) }
 }
 

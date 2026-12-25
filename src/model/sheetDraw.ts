@@ -4,6 +4,28 @@ import { edge, onSheet, type Fit, type XY } from './sheetFit'
 
 /** A picture in halves of its size: small ones are drawn from small ones. */
 export type Levels = ImageBitmap[]
+/** From left to right and from top to bottom, in percent. */
+export type Box = [left: number, top: number, right: number, bottom: number]
+/** A picture in one of its sizes, or those parts of it that are needed. */
+export type Piece = { w: number; h: number; parts: { b: ImageBitmap; x: number; y: number }[] }
+/** What a map is drawn from: a photo, or a page of a PDF (pdfPicture.ts). */
+export type Picture = {
+  /** in pixels, as big as it gets */
+  w: number
+  h: number
+  /** `dense`: so many of its pixels go into one that is drawn */
+  use: <T>(dense: number, box: Box, draw: (piece: Piece) => T) => Promise<T>
+  close: () => void
+}
+export const pictureOf = (levels: Levels): Picture => ({
+  w: levels[0].width,
+  h: levels[0].height,
+  use: async (dense, _, draw) => {
+    const b = levels[Math.min(levels.length - 1, Math.max(0, Math.floor(Math.log2(Math.max(1, dense)) + 0.25)))]
+    return draw({ w: b.width, h: b.height, parts: [{ b, x: 0, y: 0 }] })
+  },
+  close: () => levels.forEach((b) => b.close()),
+})
 /** Safari's canvas can't be bigger; phones close the page when it needs too much memory. */
 const MOST = 16_000_000
 export const small = () => matchMedia('(pointer: coarse)').matches
@@ -39,12 +61,12 @@ type View = { w: number; h: number; world: (x: number, y: number) => XY; at: (p:
 /** The same two for all tiles: Safari keeps every canvas for a long time, and a phone is soon out of memory. */
 let paper: [OffscreenCanvas, OffscreenCanvas] | undefined
 /** One tile; null: the picture does not reach into it. `dark`: see `View`. */
-export function drawTile(levels: Levels, fit: Fit, z: number, x: number, y: number, size = 512, dark = false): ImageBitmap | null {
+export async function drawTile(picture: Picture, fit: Fit, z: number, x: number, y: number, size = 512, dark = false): Promise<ImageBitmap | null> {
   const n = 2 ** z, [west, north, east, south] = fit.box
   if (east * n <= x || west * n >= x + 1 || south * n <= y || north * n >= y + 1) return null
   const cells = Math.round(Math.min(24, Math.max(8, 24 / (Math.max(east - west, south - north) * n))))
   if (paper?.[0].width !== size) paper = [new OffscreenCanvas(size, size), new OffscreenCanvas(size, size)]
-  return draw(levels, fit, { on: paper, dark, w: size, h: size, cells, soft: (SOFT * size) / 256, world: (u, v) => [(x + u / size) / n, (y + v / size) / n], at: ([u, v]) => [(u * n - x) * size, (v * n - y) * size] }).transferToImageBitmap()
+  return draw(picture, fit, { on: paper, dark, w: size, h: size, cells, soft: (SOFT * size) / 256, world: (u, v) => [(x + u / size) / n, (y + v / size) / n], at: ([u, v]) => [(u * n - x) * size, (v * n - y) * size] }, (canvas) => canvas.transferToImageBitmap())
 }
 /** The edge is not cut hard (pixels of the screen). */
 const SOFT = 0.7
@@ -70,9 +92,9 @@ export function onStraight(fit: Fit): (at: XY) => XY {
   }
 }
 /** Only the map, straightened, its longer side `most` px. */
-export function drawStraight(levels: Levels, fit: Fit, most: number): OffscreenCanvas | null {
+export async function drawStraight(picture: Picture, fit: Fit, most: number): Promise<OffscreenCanvas> {
   const s = straight(fit), k = most / Math.max(s.w, s.h), w = Math.max(1, Math.round(s.w * k)), h = Math.max(1, Math.round(s.h * k)), cos = Math.cos(s.turn), sin = Math.sin(s.turn)
-  return draw(levels, fit, {
+  return draw(picture, fit, {
     w, h, cells: 16, soft: 0,
     world: (x, y) => {
       const u = (x - w / 2) / k, v = (y - h / 2) / k
@@ -82,22 +104,29 @@ export function drawStraight(levels: Levels, fit: Fit, most: number): OffscreenC
       const u = x - s.middle[0], v = y - s.middle[1]
       return [(u * cos + v * sin) * k + w / 2, (v * cos - u * sin) * k + h / 2]
     },
-  })
+  }, (canvas) => canvas)
 }
 
-function draw(levels: Levels, fit: Fit, { w, h, world, at, cells: most, soft, on, dark }: View): OffscreenCanvas {
-  const canvas = on?.[0] ?? new OffscreenCanvas(w, h), ctx = canvas.getContext('2d')!
-  ctx.globalCompositeOperation = 'source-over'
-  ctx.clearRect(0, 0, w, h)
-  ctx.imageSmoothingQuality = 'high'
+/** `done` gets the canvas at once: the next one may be drawn on it right after. */
+async function draw<T>(picture: Picture, fit: Fit, view: View, done: (canvas: OffscreenCanvas) => T): Promise<T> {
+  const { w, h, world, cells: most } = view
   const cells = fit.flat ? 1 : most, stepX = w / cells, stepY = h / cells
   const from = (px: number, py: number) => fit.from(world(px, py))
   const grid = Array.from({ length: cells + 1 }, (_, j) => Array.from({ length: cells + 1 }, (_, i) => from(i * stepX, j * stepY)))
   // how many pixels of the picture go into one of the tile
   const mid = Math.floor(cells / 2), a = grid[mid][mid], b = grid[mid][mid + 1] ?? grid[mid][mid - 1]
-  const dense = Math.hypot(((b[0] - a[0]) / 100) * levels[0].width, ((b[1] - a[1]) / 100) * levels[0].height) / stepX
-  const picture = levels[Math.min(levels.length - 1, Math.max(0, Math.floor(Math.log2(Math.max(1, dense)) + 0.25)))]
-  const W = picture.width, H = picture.height
+  const dense = Math.hypot(((b[0] - a[0]) / 100) * picture.w, ((b[1] - a[1]) / 100) * picture.h) / stepX
+  // of the picture only what is seen here, and only the map in it
+  const spots = grid.flat(), side = (c: 0 | 1, pick: (...v: number[]) => number, within: (...v: number[]) => number) => within(pick(...spots.map((p) => p[c])), pick(...fit.area.map((p) => p[c])))
+  const box: Box = [side(0, Math.min, Math.max), side(1, Math.min, Math.max), side(0, Math.max, Math.min), side(1, Math.max, Math.min)]
+  return picture.use(dense, box, (piece) => done(paint(piece, fit, view, grid)))
+}
+function paint({ w: W, h: H, parts }: Piece, fit: Fit, { w, h, at, soft, on, dark }: View, grid: XY[][]): OffscreenCanvas {
+  const canvas = on?.[0] ?? new OffscreenCanvas(w, h), ctx = canvas.getContext('2d')!
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.clearRect(0, 0, w, h)
+  ctx.imageSmoothingQuality = 'high'
+  const cells = grid.length - 1, stepX = w / cells, stepY = h / cells, mid = Math.floor(cells / 2)
   const pixel = ([u, v]: XY): XY => [(u / 100) * W, (v / 100) * H]
   /** `s`: three corners in the tile, `p`: the same in the picture */
   const piece = (s: XY[], p: XY[], whole: boolean) => {
@@ -121,8 +150,14 @@ function draw(levels: Levels, fit: Fit, { w, h, world, at, cells: most, soft, on
       ctx.clip()
     }
     ctx.transform(A, B, C, D, u0 - A * x0 - C * y0, v0 - B * x0 - D * y0)
-    if (whole) ctx.drawImage(picture, 0, 0)
-    else ctx.drawImage(picture, left, top, right - left, bottom - top, left, top, right - left, bottom - top)
+    for (const { b, x, y } of parts) {
+      if (whole) {
+        ctx.drawImage(b, x, y)
+        continue
+      }
+      const l = Math.max(left, x), t = Math.max(top, y), r = Math.min(right, x + b.width), d = Math.min(bottom, y + b.height)
+      if (r > l && d > t) ctx.drawImage(b, l - x, t - y, r - l, d - t, l, t, r - l, d - t)
+    }
     ctx.restore()
   }
   for (let j = 0; j < cells; j++)

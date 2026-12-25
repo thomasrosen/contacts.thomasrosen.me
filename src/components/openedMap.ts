@@ -39,7 +39,7 @@ export function openedSrc(l: Laid): Promise<string | undefined> {
   // most pictures are big enough small; not when the map is only a part of it
   const sharp = (SMALL * Math.max(((Math.max(...xs) - Math.min(...xs)) / 100) * (w || 1), ((Math.max(...ys) - Math.min(...ys)) / 100) * (h || 1))) / long > 1100
   const one: { src?: string; coming: Promise<string | undefined> } = {
-    coming: withPicture(l.m, sharp ? 'small' : 'whole', (levels) => drawStraight(levels, l.fit, LONG))
+    coming: withPicture(l, sharp ? 'small' : 'whole', (picture) => drawStraight(picture, l.fit, LONG))
       .then(async (map) => {
         if (!map) return undefined
         const paper = drawOpened(map, l)
