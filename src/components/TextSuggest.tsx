@@ -22,6 +22,7 @@ export function TextSuggest({
   autoFocus,
   showTrigger = true,
   onBlur,
+  onPick,
   mark,
 }: {
   value: string
@@ -35,6 +36,8 @@ export function TextSuggest({
   autoFocus?: boolean
   showTrigger?: boolean
   onBlur?: (v: string) => void
+  /** a suggestion was chosen */
+  onPick?: (v: string) => void
   /** a short word shown next to a suggestion */
   mark?: (item: string) => string | undefined
 }) {
@@ -56,6 +59,7 @@ export function TextSuggest({
       onValueChange={(v, e) => {
         setTyped(e.reason === 'input-change')
         onChange(v)
+        if (e.reason === 'item-press') onPick?.(v)
       }}
       onOpenChange={(open) => !open && setTyped(false)}
       items={suggestions as string[]}

@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { addressText, hasParts, partsOf } from './address'
-import { addProp, createThing, DATE_LABELS, dateOf, displayName, getThing, isDeleted, kindOf, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setVal, softDeleteThing, val } from './ops'
+import { addProp, createThing, DATE_LABELS, dateOf, displayName, getThing, isDeleted, kindOf, liveThings, memoDoc, nickOf, propsOf, propValue, removeProp, resolveWho, setDate, setVal, softDeleteThing, val, type Nick } from './ops'
 import { EXACT, formatApproxDate, isApprox, knownParts, MONTH_NAMES, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
 import { fold } from './text'
@@ -217,16 +217,16 @@ export function eventOf(id: string, t: YThing): EventInfo {
 
 /**
  * Who organised it or was there, each once. Someone merged into another contact counts as that
- * one; deleted contacts are left out (they are back once restored).
+ * one; deleted contacts are left out (they are back once restored). `nick`: the nickname they went by.
  */
-export function eventPeople(doc: Y.Doc, t: YThing, role: EventRole): { propId: string; id: string }[] {
+export function eventPeople(doc: Y.Doc, t: YThing, role: EventRole): { propId: string; id: string; nick?: Nick }[] {
   const seen = new Set<string>()
-  const out: { propId: string; id: string }[] = []
+  const out: { propId: string; id: string; nick?: Nick }[] = []
   for (const [propId, p] of propsOf(t, role)) {
     const id = resolveWho(doc, propValue(p))
     if (seen.has(id) || isDeleted(getThing(doc, id))) continue
     seen.add(id)
-    out.push({ propId, id })
+    out.push({ propId, id, nick: nickOf(doc, propValue(p), p.get('as') as string | undefined) })
   }
   return out
 }
