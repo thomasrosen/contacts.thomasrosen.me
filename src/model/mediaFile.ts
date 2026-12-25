@@ -1,4 +1,4 @@
-import { isPicture, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize } from './media'
+import { isPdf, isPicture, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize } from './media'
 import { uid } from './ops'
 
 /*
@@ -106,6 +106,7 @@ async function jpegInRaw(file: Blob): Promise<Blob | null> {
 export async function drawable(file: Blob, name: string): Promise<ImageBitmap | null> {
   const raw = mediaKind({ name, mime: file.type }) === 'raw'
   try {
+    if (isPdf({ name, mime: file.type })) return await (await import('./pdf')).firstPage(file)
     const source = raw ? await jpegInRaw(file) : file
     return source && (await createImageBitmap(source, { imageOrientation: 'from-image' }))
   } catch {

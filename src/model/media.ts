@@ -42,7 +42,46 @@ export type MediaProps = {
   looksBy?: number
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
+  /** a picture that belongs to the documents (a photographed certificate), not to the photos */
+  doc?: boolean
+  /** PDF: how many pages */
+  pages?: number
+  /** audio: how long, in seconds */
+  seconds?: number
+  /** what the columns of a table are (table.ts) */
+  table?: TableInfo
 }
+
+export type ColumnType = 'text' | 'number' | 'date' | 'duration' | 'person' | 'org' | 'place' | 'yesno' | 'link' | 'skip'
+export type Column = {
+  name: string
+  type: ColumnType
+  /** "kWh", "€" */
+  unit?: string
+  /** number: a meter that only goes up; what counts is by how much */
+  meter?: boolean
+  /** number: written "1.234,5" */
+  comma?: boolean
+  /** date: which part comes first where that can't be seen from the value */
+  order?: 'dmy' | 'mdy'
+}
+/** How a table is read. The rows themselves are only in the file. */
+export type TableInfo = {
+  /** the first line has the names */
+  header: boolean
+  columns: Column[]
+  rows: number
+  /** the first rows, to show it small */
+  sample: string[][]
+  /** who or what a name in a person, organisation or place column is, where it was said by hand: "column|name" → id */
+  who?: Record<string, string>
+}
+
+/** Text that belongs to an entry: what was read in it or said in it. Not in its props: it can be long (mediaText.ts). */
+export type TextPart = { text: string; page?: number; /** x, y, width, height in percent */ at?: [number, number, number, number]; start?: number; end?: number; speaker?: string }
+export type MediaText = { /** who or what read it, with its version; '' when it is written by hand */ by: string; parts: TextPart[] }
+/** As the server sends it. `state`: the whole text as Yjs update, `update`: only a change of it (both base64). */
+export type MediaTextRow = { media: string; seq: number; by: string; parts?: TextPart[]; state?: string; update?: string; /** too long to send around: ask for it */ more?: boolean }
 
 /** ok: 64, 400 and 1600 px exist. self: the file is small enough to be its own preview. client: the server can't, a browser that has the file makes them. none: no picture. */
 export type PreviewState = 'wait' | 'ok' | 'self' | 'client' | 'none'
@@ -114,6 +153,23 @@ export function mediaKind({ name, mime }: { name: string; mime: string }): Media
   return 'file'
 }
 export const isHeic = ({ name, mime }: { name: string; mime: string }) => /^image\/hei[cf]/.test(mime) || HEIC.test(name)
+export const isPdf = ({ name, mime }: { name: string; mime: string }) => mime === 'application/pdf' || /\.pdf$/i.test(name)
+const TABLE = /\.(csv|tsv|tab|xlsx)$/i, TABLE_MIME = /^text\/(csv|tab-separated-values)|spreadsheetml/
+const TEXT = /\.(md|markdown|txt)$/i
+export type DocKind = 'pdf' | 'table' | 'text' | 'audio' | 'image' | 'file'
+export function docKind(m: { name: string; mime: string }): DocKind {
+  const kind = mediaKind(m)
+  if (kind === 'audio') return 'audio'
+  if (kind !== 'file') return 'image'
+  if (isPdf(m)) return 'pdf'
+  if (TABLE.test(m.name) || TABLE_MIME.test(m.mime)) return 'table'
+  if (TEXT.test(m.name) || /^text\/(plain|markdown)/.test(m.mime)) return 'text'
+  return 'file'
+}
+/** Stands with the documents instead of the photos. */
+export const isDocument = (m: Pick<Media, 'name' | 'mime'> & { props?: MediaProps }) => ['file', 'audio'].includes(mediaKind(m)) || !!m.props?.doc
+/** A small picture of it can be made: pictures, and the first page of a PDF. */
+export const hasPreview = (m: Pick<Media, 'name' | 'mime'>) => isPicture(m) || isPdf(m)
 export const isPicture = (m: Pick<Media, 'name' | 'mime'>) => ['image', 'raw'].includes(mediaKind(m))
 
 const round = (n: number) => Math.round(n * 100) / 100
@@ -124,7 +180,7 @@ export function roundShape<T extends Shape>(s: T): T {
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => ['faces', 'facesBy', 'facesAt', 'looks', 'looksBy'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => ['faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>
