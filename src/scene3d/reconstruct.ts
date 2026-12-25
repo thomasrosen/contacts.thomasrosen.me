@@ -15,7 +15,7 @@ const ROUNDS: Record<Quality, number> = { quick: 7_000, normal: 30_000, fine: 60
 const STOP_ROUNDS: Record<Quality, number> = { quick: 500, normal: 1_000, fine: 1_500 }
 
 /** Where each step begins and ends on the progress bar. */
-const STEPS: Record<string, { label: string; from: number; to: number; unit?: string }> = {
+export const STEPS: Record<string, { label: string; from: number; to: number; unit?: string }> = {
   frame: { label: 'Fotos angleichen', from: 0, to: 0.02, unit: 'Fotos' },
   decode: { label: 'Fotos lesen', from: 0.02, to: 0.04, unit: 'Fotos' },
   features: { label: 'Markante Punkte suchen', from: 0.04, to: 0.15, unit: 'Fotos' },
@@ -27,10 +27,10 @@ const STEPS: Record<string, { label: string; from: number; to: number; unit?: st
   train: { label: '3D-Szene berechnen', from: 0.5, to: 1 },
 }
 
-const number = new Intl.NumberFormat('de-DE')
+export const number = new Intl.NumberFormat('de-DE')
 
 /** Phones and tablets have less memory for one page than the graphics card could use. */
-const small = () => matchMedia('(any-pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 820
+export const small = () => matchMedia('(any-pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 820
 
 export async function hasWebGpu() {
   try {

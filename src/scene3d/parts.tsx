@@ -1,0 +1,92 @@
+import { ImagePlus, X } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+import type { Photo } from './photos'
+
+const Thumb = ({ photo }: { photo: Photo }) => <img src={photo.url} alt="" loading="lazy" className="aspect-square size-full rounded-lg object-cover" />
+
+const PAGES = [
+  { href: '/3d/', title: '3D aus Fotos', link: 'Einfach' },
+  { href: '/3d/gruppen/', title: '3D in Gruppen', link: 'In Gruppen' },
+  { href: '/3d/zeit/', title: '3D mit Zeitregler', link: 'Mit Zeitregler' },
+]
+
+/** The page before anything is computed; photos can be dropped anywhere on it. */
+export function PickPage({ href, supported, reading, onAdd, children }: { href: string; supported: boolean; reading: boolean; onAdd: (files: File[]) => void; children: ReactNode }) {
+  const [over, setOver] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
+  return (
+    <main
+      className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-40"
+      onDragOver={(e) => {
+        e.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        onAdd([...e.dataTransfer.files])
+      }}
+    >
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="text-3xl font-semibold tracking-tight">{PAGES.find((p) => p.href === href)!.title}</h1>
+        <nav className="flex gap-4 text-sm">
+          {PAGES.filter((p) => p.href !== href).map((p) => (
+            <a key={p.href} href={p.href} className="underline-offset-4 hover:underline">{p.link}</a>
+          ))}
+        </nav>
+      </header>
+      {!supported && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 text-destructive">Dieser Browser hat kein WebGPU. Chrome, Edge oder Safari ab Version 26 können es.</p>}
+      <button type="button" onClick={() => picker.current?.click()} className={cn('flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed px-6 py-10 text-center transition-colors hover:bg-muted/60', over && 'border-primary bg-muted')}>
+        <ImagePlus className="size-8 text-muted-foreground" />
+        <span className="font-medium">{reading ? 'Fotos lesen …' : 'Fotos hinzufügen'}</span>
+        <span className="text-sm text-muted-foreground">Bleiben auf diesem Gerät</span>
+      </button>
+      <input ref={picker} type="file" accept="image/*" multiple hidden onChange={(e) => {
+        onAdd([...(e.target.files ?? [])])
+        e.target.value = ''
+      }} />
+      {children}
+    </main>
+  )
+}
+
+/** Photos side by side; with `onRemove`, each can be taken out. */
+export function PhotoGrid({ photos, onRemove, wrap }: { photos: Photo[]; onRemove?: (photo: Photo) => void; wrap?: (photo: Photo, index: number, thumb: ReactNode) => ReactNode }) {
+  return (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-1.5">
+      {photos.map((p, i) => (
+        <li key={p.id} className="group relative">
+          {wrap ? wrap(p, i, <Thumb photo={p} />) : <Thumb photo={p} />}
+          {onRemove && (
+            <button type="button" aria-label={`Foto ${i + 1} entfernen`} className="absolute top-1 right-1 rounded-full bg-black/60 p-1 text-white opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" onClick={() => onRemove(p)}>
+              <X className="size-3.5" />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function Bar({ label, part, className }: { label: string; part: number; className?: string }) {
+  return (
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)} className={cn('h-1.5 w-full overflow-hidden rounded-full bg-foreground/10', className)}>
+      <div className="h-full rounded-full bg-current transition-[width] duration-500" style={{ width: `${part * 100}%` }} />
+    </div>
+  )
+}
+
+/** The photos below the scene: a click goes to where one was taken. */
+export function PhotoStrip({ photos, placed, shown, onShow }: { photos: Photo[]; placed: Set<string>; shown?: string; onShow: (photo: Photo) => void }) {
+  return (
+    <div className="flex gap-1.5 overflow-x-auto py-1">
+      {photos.map((p, i) => (
+        <button key={p.id} type="button" disabled={!placed.has(p.id)} aria-label={`Foto ${i + 1}`} aria-pressed={shown === p.id} title={placed.has(p.id) ? undefined : 'Passt nicht zu den anderen'} onClick={() => onShow(p)} className="shrink-0 rounded-md ring-white transition disabled:opacity-25 disabled:grayscale aria-pressed:ring-2">
+          <img src={p.url} alt="" className="size-12 rounded-md object-cover" />
+        </button>
+      ))}
+    </div>
+  )
+}
