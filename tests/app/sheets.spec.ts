@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { Sheet } from '@/model/media'
-import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
+import { expect, newName, newPerson, newPhoto, openApp, reopenApp, test } from './app'
 import { picture } from './photos'
 
 /** A picture of a map, 3 : 2, about 4 km wide, somewhere at sea where no other test puts anything. */
@@ -51,11 +51,7 @@ test('Der Standort steht auch ohne Netz auf dem Bild', async ({ page, context })
   await expect.poll(() => page.evaluate(async (id) => (await (await caches.open('media-sheets-v1')).keys()).filter((k) => k.url.includes(id)).length, id), { timeout: 20_000 }).toBe(2)
   await page.evaluate(() => navigator.serviceWorker.ready)
   await context.setOffline(true)
-  await page.evaluate((id) => {
-    const ui = JSON.parse(localStorage.getItem('ui')!)
-    localStorage.setItem('ui', JSON.stringify({ ...ui, state: { ...ui.state, mainView: 'photos', openPhoto: id } }))
-  }, id)
-  await page.reload()
+  await reopenApp(page, { mainView: 'photos', openPhoto: id })
   await expect(page.locator('[data-over] .my-location-dot')).toBeVisible()
   await expect.poll(() => page.locator('[data-frame][data-now] img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(300)
 })
