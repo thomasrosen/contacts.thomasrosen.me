@@ -240,7 +240,7 @@ export function NotesGroup({ thing, make, placeholder = 'Was war los? …' }: { 
 
 /** An event in the sheet: its name, when and where, who organised it and who was there. */
 export function EventEditor({ id }: { id: string }) {
-  const { doc, user, select, compact, setListOpen, setMainView } = useApp()
+  const { doc, user, select } = useApp()
   const t = getThing(doc, id)
   if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
   const event = eventOf(id, t)
@@ -252,13 +252,9 @@ export function EventEditor({ id }: { id: string }) {
   // after deleting: a part leads back to its main event
   const leave = () => select(main ? { kind: 'event', id: main.id } : { kind: 'none' })
   const searchTitle = () => {
-    const { eventsHidden, filter, set } = useUi.getState()
-    set({ filter: { ...filter, query: '', tokens: [{ k: 'text', id: title.trim() }] }, eventsHidden: eventsHidden.filter((k) => k !== 'event') })
-    setMainView('events')
-    // on the phone the list lies under the sheet
-    if (!compact) return
-    setListOpen(false)
-    select({ kind: 'none' })
+    const { eventsHidden, filter, set, go } = useUi.getState()
+    set({ eventsHidden: eventsHidden.filter((k) => k !== 'event') })
+    go({ view: 'events', filter: { ...filter, query: '', tokens: [{ k: 'text', id: title.trim() }] } })
   }
   return (
     <div className="pb-8">

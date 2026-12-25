@@ -1,7 +1,7 @@
-import { BarChart3, Building2, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, Globe2, ImagePlus, Images, List, MapPinPlus, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
-import { useState } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { useApp, type MainView } from '@/context'
+import { BarChart3, BookUser, Building2, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, Globe2, ImagePlus, Images, MapPinned, MapPinPlus, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useApp, type MainView, type Selection } from '@/context'
 import type { PresenceState } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { createEvent } from '@/model/events'
@@ -13,15 +13,17 @@ import { pickPhotos } from './pickPhotos'
 import { PlaceAddDialog } from './PlaceAdd'
 import { SearchField } from './Search'
 import { UserMenu } from './Settings'
+import { EditPageButton, MainNav } from './SheetNav'
 
-export const MAIN_VIEWS: { key: MainView; title: string; hint: string; icon: typeof Network }[] = [
-  { key: 'graph', title: 'Graph', hint: 'Wer mit wem verbunden ist', icon: Network },
-  { key: 'map', title: 'Karte', hint: 'Wer wo wohnt und arbeitet', icon: Globe2 },
-  { key: 'photos', title: 'Fotos', hint: 'Bilder und Alben', icon: Images },
-  { key: 'events', title: 'Termine', hint: 'Was war, was kommt, wer dabei war', icon: CalendarDays },
-  { key: 'tree', title: 'Stammbäume', hint: 'Familien über die Generationen', icon: TreeDeciduous },
-  { key: 'orgs', title: 'Organigramme', hint: 'Organisationen, Abteilungen, Rollen', icon: Building2 },
-  { key: 'stats', title: 'Statistik', hint: 'Zahlen und Diagramme zu allen', icon: BarChart3 },
+export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; group?: string }[] = [
+  { key: 'contacts', title: 'Adressbuch', icon: BookUser },
+  { key: 'map', title: 'Karte', icon: Globe2 },
+  { key: 'photos', title: 'Fotos', icon: Images },
+  { key: 'events', title: 'Termine', icon: CalendarDays },
+  { key: 'graph', title: 'Graph', icon: Network, group: 'Verbindungen' },
+  { key: 'tree', title: 'Stammbäume', icon: TreeDeciduous, group: 'Verbindungen' },
+  { key: 'orgs', title: 'Organigramme', icon: Building2, group: 'Verbindungen' },
+  { key: 'stats', title: 'Statistik', icon: BarChart3 },
 ]
 
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
@@ -44,40 +46,39 @@ export const toolbarRight = 'right-[calc(var(--pane-r,0px)+var(--edge-r)+var(--c
 /** On the list's background, and floating above graph or map. */
 const surface = (floating?: boolean) => (floating ? cn(floatSurface, 'hover:bg-sidebar-accent') : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15')
 
-type ViewItem = { key: MainView | 'list'; title: string; hint: string; icon: typeof Network }
-const LIST_ITEM: ViewItem = { key: 'list', title: 'Liste', hint: 'Alle Kontakte von A bis Z', icon: List }
-
-/** The name of the view that is open; a tap switches to another. Phone: the list is one of them. */
+/** The name of the view that is open; a tap switches to another. */
 function ViewSwitch({ className }: { className?: string }) {
-  const { compact, mainView, setMainView, listOpen, setListOpen } = useApp()
-  const items = compact ? [LIST_ITEM, ...MAIN_VIEWS] : MAIN_VIEWS
-  const current = compact && listOpen ? 'list' : mainView
-  const active = items.find((v) => v.key === current) ?? items[0]
+  const { mainView, setMainView } = useApp()
+  const active = MAIN_VIEWS.find((v) => v.key === mainView) ?? MAIN_VIEWS[0]
+  // those that draw connections stand together
+  const groups: (typeof MAIN_VIEWS)[] = []
+  for (const v of MAIN_VIEWS) {
+    const last = groups[groups.length - 1]
+    if (last && last[0].group === v.group) last.push(v)
+    else groups.push([v])
+  }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn('flex shrink-0 items-center justify-center gap-2 rounded-full pr-4 pl-5 font-semibold', className)} title="Ansicht wechseln" aria-label={`Ansicht wechseln (gerade: ${active.title})`}>
-        <active.icon className="size-5" />
-        <span className="@max-md/bar:hidden">{active.title}</span>
-        <ChevronDown className="size-4 text-muted-foreground" />
+      <DropdownMenuTrigger className={cn('flex min-w-0 items-center justify-center gap-2 rounded-full pr-4 pl-5 font-semibold', className)} title="Ansicht wechseln" aria-label={`Ansicht wechseln (gerade: ${active.title})`}>
+        <active.icon className="size-5 shrink-0 @max-[14rem]/switch:hidden" />
+        <span className="truncate @max-md/bar:hidden">{active.title}</span>
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="center" className="w-68">
-        {items.map((v) => (
-          <DropdownMenuItem
-            key={v.key}
-            className="py-2"
-            onClick={() => {
-              if (v.key === 'list') return setListOpen(true)
-              setMainView(v.key)
-              if (compact) setListOpen(false)
-            }}
-          >
-            <span className="flex w-4 justify-center">{current === v.key && <Check />}</span>
-            <v.icon />
-            <span className="flex-1">
-              <span className="block">{v.title}</span>
-              <span className="block text-xs text-muted-foreground">{v.hint}</span>
-            </span>
-          </DropdownMenuItem>
+      <DropdownMenuContent align="center" className="w-60">
+        {groups.map((g, i) => (
+          <Fragment key={g[0].key}>
+            {i > 0 && <DropdownMenuSeparator />}
+            <DropdownMenuGroup>
+              {g[0].group && <DropdownMenuLabel>{g[0].group}</DropdownMenuLabel>}
+              {g.map((v) => (
+                <DropdownMenuItem key={v.key} className="py-2" onClick={() => setMainView(v.key)}>
+                  <v.icon />
+                  <span className="flex-1">{v.title}</span>
+                  {mainView === v.key && <Check />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          </Fragment>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -86,7 +87,7 @@ function ViewSwitch({ className }: { className?: string }) {
 
 /** Something new: what the open view is about comes first. */
 function AddMenu({ className, label }: { className?: string; /** says what it does, where there is room */ label?: boolean }) {
-  const { doc, user, select, mainView, compact, listOpen } = useApp()
+  const { doc, user, select, mainView } = useApp()
   const [placeOpen, setPlaceOpen] = useState(false)
   const thing = (kind: string) => () => {
     // a filtered list would not show it
@@ -102,7 +103,7 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
     { key: 'events', label: 'Termin', icon: CalendarPlus, add: () => select({ kind: 'event', id: createEvent(doc, user) }) },
     { key: 'places', label: 'Ort', icon: MapPinPlus, add: () => setPlaceOpen(true) },
   ]
-  const here = compact && listOpen ? '' : mainView
+  const here = mainView === 'map' ? 'places' : mainView
   items.sort((a, b) => Number(b.key === here) - Number(a.key === here))
   return (
     <>
@@ -130,22 +131,26 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
  */
 export function AppHeader({ presence, floating, onMessage }: { presence: PresenceState[]; floating?: boolean; onMessage: (m: string) => void }) {
   return (
-    <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
-      <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'hover:opacity-85', floating && 'shadow-sm ring-2 ring-background/80')} />
-      <ViewSwitch className={cn('mx-auto h-11 text-[17px]', surface(floating))} />
-      <AddMenu className={surface(floating)} />
+    // the view stands in the middle as long as there is room for it
+    <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2">
+      <span className="flex gap-2">
+        <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'hover:opacity-85', floating && 'shadow-sm ring-2 ring-background/80')} />
+        <MainNav className={cn('h-11', surface(floating))} />
+      </span>
+      <ViewSwitch className={cn('h-11 text-[17px]', surface(floating))} />
+      <AddMenu className={cn('justify-self-end', surface(floating))} />
     </div>
   )
 }
 
 /** Desktop: the top of the list card. */
-export function ListHeader({ presence, count, onMessage }: { presence: PresenceState[]; count: number; onMessage: (m: string) => void }) {
-  const { setListOpen, view } = useApp()
+export function ListHeader({ presence, title, onMessage }: { presence: PresenceState[]; title: string; onMessage: (m: string) => void }) {
+  const { setListOpen } = useApp()
   return (
     <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
       <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'hover:opacity-85')} />
       <span className="truncate text-center text-sm text-muted-foreground tabular-nums">
-        {count.toLocaleString('de')} {view === 'trash' ? 'im Papierkorb' : count === 1 ? 'Kontakt' : 'Kontakte'}
+        {title}
       </span>
       <button className={cn(roundButton, surface())} title="Seitenleiste ausblenden" onClick={() => setListOpen(false)}>
         <PanelLeftClose className="size-5" />
@@ -157,7 +162,9 @@ export function ListHeader({ presence, count, onMessage }: { presence: PresenceS
 /** Back to the albums from the photos in one of them, or from all photos. */
 export function AlbumsButton({ className }: { className?: string }) {
   const back = useToAlbums()
-  if (!back) return null
+  const before = useUi((u) => u.past[u.past.length - 1])
+  // the way back leads there already
+  if (!back || (before?.view === 'photos' && !before.page && before.photoPage === 'albums')) return null
   return (
     <BackTo className={className} to="Alben" onClick={back} />
   )
@@ -174,7 +181,7 @@ export function BackTo({ to, title = `Zurück zu ${to}`, className, onClick }: {
 }
 
 /** Desktop, on top of every view: the search on the left, the view in the middle, something new on the right. With the list hidden also your picture. */
-export function TopBar({ presence, onMessage }: { presence: PresenceState[]; onMessage: (m: string) => void }) {
+export function TopBar({ presence, onMessage, page }: { presence: PresenceState[]; onMessage: (m: string) => void; /** what is open over the view */ page: Selection | null }) {
   const { listOpen, setListOpen, mainView } = useApp()
   return (
     <div
@@ -187,16 +194,27 @@ export function TopBar({ presence, onMessage }: { presence: PresenceState[]; onM
       {!listOpen && (
         <>
           <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'size-12 shadow-lg hover:opacity-85')} />
-          <button className={cn(roundButton, 'size-12', surface(true))} title="Seitenleiste einblenden" onClick={() => setListOpen(true)}>
-            <PanelLeftOpen className="size-5" />
-          </button>
+          {mainView === 'map' ? (
+            <button className={cn('flex h-12 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium', surface(true))} title="Alle Orte" onClick={() => setListOpen(true)}>
+              <MapPinned className="size-5" />
+              <span className="@max-3xl/bar:hidden">Orte</span>
+            </button>
+          ) : (
+            <button className={cn(roundButton, 'size-12', surface(true))} title="Kontakte einblenden" onClick={() => setListOpen(true)}>
+              <PanelLeftOpen className="size-5" />
+            </button>
+          )}
         </>
       )}
-      {mainView === 'photos' && <AlbumsButton className="@max-3xl/bar:w-12 @max-3xl/bar:justify-center @max-3xl/bar:px-0" />}
+      <MainNav forward className={cn('h-12', floatSurface)} />
+      {mainView === 'photos' && !page && <AlbumsButton className="@max-3xl/bar:w-12 @max-3xl/bar:justify-center @max-3xl/bar:px-0" />}
       <SearchField />
       </div>
       <ViewSwitch className={cn('pointer-events-auto h-12 text-base', surface(true))} />
-      <AddMenu className={cn('pointer-events-auto h-12 w-auto justify-self-end pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0', surface(true))} label />
+      <div className="flex justify-end gap-2 [&>*]:pointer-events-auto">
+      <EditPageButton page={page} className={cn('h-12 text-base', surface(true))} />
+      <AddMenu className={cn('h-12 w-auto pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0', surface(true))} label />
+      </div>
       </div>
     </div>
   )

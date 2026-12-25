@@ -22,10 +22,12 @@ export type Selection =
   | { kind: 'orgCategory'; id: string }
   /** what is known about a photo or file of the library (the picture itself: `openPhoto` in state/ui.ts) */
   | { kind: 'photo'; id: string }
+  /** phone: the list of all places, one level above the map (desktop: it stands next to the map) */
+  | { kind: 'places' }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos'
+export type MainView = 'contacts' | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos'
 
 export type Side = 'main' | 'list'
 
@@ -36,14 +38,12 @@ export type AppCtx = {
   /** person id of whoever uses the app (stamps store this) */
   user: string
   accessKey: string
-  /** what the sheet (editor panel) shows; none: closed */
+  /** what is open where this is asked: on a page the page, everywhere else the panel; none: closed */
   selection: Selection
-  /** opens something in the sheet, as a new step of its history (none closes it) */
+  /** opens something where it belongs (see `open` in state/ui.ts); none closes it */
   select: (s: Selection) => void
-  /** the sheet's way here, oldest first (the last one is `selection`) */
+  /** the way here, oldest first (the last one is `selection`) */
   history: Selection[]
-  /** back to history entry `index` (default: one step back) */
-  back: (index?: number) => void
   /** phone: how far the sheet is pulled up */
   sheetSnap: SheetSnap
   setSheetSnap: (s: SheetSnap) => void
@@ -65,6 +65,7 @@ export type AppCtx = {
   switchUser: () => void
   /** narrow screens: panels cover the whole window */
   compact: boolean
+  /** desktop: the list next to the view */
   listOpen: boolean
   setListOpen: (open: boolean) => void
   mainView: MainView

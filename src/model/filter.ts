@@ -32,6 +32,7 @@ export const filterActive = (f: Filter) => !!f.categories.length || f.coreOnly |
 export type ViewFilter = 'person' | 'org' | 'core' | 'links' | 'trash' | 'sort'
 export const VIEW_FILTERS: Record<MainView | 'list', ViewFilter[]> = {
   list: ['person', 'org', 'core', 'links', 'trash', 'sort'],
+  contacts: ['person', 'org', 'core', 'links', 'trash', 'sort'],
   graph: ['person', 'org', 'core', 'links'],
   // people and organisations have switches of their own there
   map: ['core', 'links'],
