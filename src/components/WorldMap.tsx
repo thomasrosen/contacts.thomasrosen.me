@@ -7,6 +7,7 @@ import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { areaAround, areaId } from '@/model/area'
 import { mapPeople, mapPhotos, mapSheets, mapSpots } from '@/model/onMap'
+import { isPdf } from '@/model/media'
 import { useMediaVersion } from '@/model/mediaStore'
 import { straight } from '@/model/sheetDraw'
 import { fromWorld } from '@/model/sheetFit'
@@ -370,7 +371,7 @@ export default function WorldMap() {
     const at = mapRef.current?.unproject([point.x - box.left, point.y - box.top]), [l] = at ? sheetsAt(unfolded, [at.lng, at.lat]) : []
     return l ? { ids: [], top: sheetMenu(l) } : null
   }
-  const sheetActions = (l: Laid, el?: HTMLElement) => ({ lies: openSheets[l.m.id] ?? null, onPhoto: () => (setAsked(null), showPhoto(l.m.id, { from: el, list: [l.m.id] })), onLay: (lies: SheetLies | null) => void turnSheet(l, lies, el) })
+  const sheetActions = (l: Laid, el?: HTMLElement) => ({ pdf: isPdf(l.m), lies: openSheets[l.m.id] ?? null, onPhoto: () => (setAsked(null), showPhoto(l.m.id, { from: el, list: [l.m.id] })), onLay: (lies: SheetLies | null) => void turnSheet(l, lies, el) })
   const sheetMenu = (l: Laid, el?: HTMLElement) => (
     <ContextMenuGroup>
       <SheetActions {...sheetActions(l, el)} item={(icon, label, onClick) => (

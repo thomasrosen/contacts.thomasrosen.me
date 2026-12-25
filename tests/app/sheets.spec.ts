@@ -3,7 +3,7 @@ import { createEvent } from '@/model/events'
 import type { Sheet } from '@/model/media'
 import { getThing, setVal } from '@/model/ops'
 import { expect, newName, newPerson, newPhoto, openApp, reopenApp, test } from './app'
-import { picture } from './photos'
+import { pdf, picture } from './photos'
 import { device } from './server'
 
 /** A picture of a map, 3 : 2, about 4 km wide, somewhere at sea where no other test puts anything. */
@@ -166,4 +166,78 @@ test('Im Reisebericht liegt die Karte groß und gefaltet da, mit den Fotos des T
   await expect(map.locator('.map-photo-lift')).toHaveCount(2)
   await map.locator(`[data-media="${first}"]`).click()
   await expect(page.locator('[data-photo-viewer]')).toBeVisible()
+})
+
+/** Two pages, the second is a map: red on the left, blue on the right. */
+const plan = () => pdf([{ w: 300, h: 400, boxes: [] }, { w: 600, h: 400, boxes: [{ colour: '1 0 0', at: [0, 0, 300, 400] }, { colour: '0 0 1', at: [300, 0, 300, 400] }] }])
+const colourAt = async (page: Page, x: number, y: number) => {
+  const shot = (await page.screenshot({ clip: { x, y, width: 1, height: 1 } })).toString('base64')
+  return page.evaluate(async (shot) => {
+    const c = new OffscreenCanvas(1, 1).getContext('2d')!
+    c.drawImage(await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob()), 0, 0)
+    return [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((v) => Math.round(v / 255))
+  }, shot)
+}
+
+test('Eine PDF als Karte bleibt, wie sie gezeichnet ist: nur der eigene Standort geht andere Wege', async ({ page, context }) => {
+  // the north is on the left, and drawn more than twice as big as the south
+  const x = -60 + Math.random() * 15, y = 5 + Math.random() * 10, d = 0.01
+  const sheet: Sheet = { page: 2, ratio: 1.5, points: [[10, 4], [70, 0], [95, -4]].flatMap(([left, north]) => [[10, 4], [90, 0]].map(([top, east]) => ({ x: left, y: top, at: [x + east * d, y + north * d] as [number, number] }))) }
+  const id = await newPhoto(newName(), [0, 0], plan(), { w: 300, h: 400 }, { sheet, geo: undefined }, 'application/pdf')
+  await context.grantPermissions(['geolocation'])
+  const dot = page.getByRole('img', { name: 'Mein Standort' }).locator('.my-location-dot')
+  const go = async (north: number) => {
+    const before = await dot.boundingBox().catch(() => null)
+    await context.setGeolocation({ longitude: x + 4 * d, latitude: y + north * d, accuracy: 20 })
+    await expect.poll(async () => (await dot.boundingBox())?.x).not.toBe(before?.x)
+    const b = (await dot.boundingBox())!
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }
+  await context.setGeolocation({ longitude: x + 2 * d, latitude: y + d, accuracy: 20 })
+  await openPhoto(page, id)
+  await expect(dot).toBeVisible()
+  const middle = await go(0), north = await go(4), south = await go(-4), wide = (middle.x - north.x) / 0.6
+  expect((south.x - middle.x) / wide).toBeCloseTo(0.25, 1)
+  expect(Math.abs(north.y - middle.y) + Math.abs(south.y - middle.y)).toBeLessThan(4)
+  // the colours change in the middle of the page, straight from top to bottom
+  for (const down of [0.05, 0.4]) {
+    await expect.poll(() => colourAt(page, middle.x - 0.15 * wide, middle.y + down * wide)).toEqual([0, 0, 1])
+    await expect.poll(() => colourAt(page, middle.x - 0.25 * wide, middle.y + down * wide)).toEqual([1, 0, 0])
+  }
+  // and it can be read like every document
+  await page.getByRole('button', { name: 'Als Dokument ansehen' }).click()
+  await expect(page.locator('[data-page]')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Als Karte ansehen' }).click()
+  await expect(dot).toBeVisible()
+})
+
+test('Eine Seite einer PDF auf die Karte legen', async ({ page, isMobile }) => {
+  const title = newName(), x = -50 + Math.random() * 5, y = 5 + Math.random() * 5
+  const id = await newPhoto(title, [x, y], plan(), { w: 300, h: 400 }, {}, 'application/pdf')
+  await openPhoto(page, id)
+  await panel(page, isMobile)
+  await page.getByRole('button', { name: 'Auf die Karte legen' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Karte ausrichten' }), button = (name: string) => dialog.getByRole('button', { name, exact: true })
+  const tap = async (name: string, u: number, v: number) => {
+    const b = (await dialog.getByRole('group', { name, exact: true }).boundingBox())!
+    await page.mouse.click(b.x + b.width * u, b.y + b.height * v)
+  }
+  await expect(dialog.getByText('Seite 1 von 2')).toBeVisible()
+  await button('Nächste Seite').click()
+  await expect(dialog.getByText('Seite 2 von 2')).toBeVisible()
+  await expect(button('Nächste Seite')).toBeDisabled()
+  await button('Weiter').click()
+  for (const [n, u] of [[1, 0.35], [2, 0.65]]) {
+    await expect(dialog.getByText(`Marker ${n}`, { exact: true })).toBeVisible()
+    await expect(async () => {
+      await tap('Bild', u, 0.5)
+      await tap('Karte', u, 0.4)
+      await expect(button(n === 1 ? 'Weiter' : 'Fertig')).toBeEnabled({ timeout: 500 })
+    }).toPass()
+    if (n === 1) await button('Weiter').click()
+  }
+  await button('Fertig').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Als Dokument ansehen' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Auf der großen Karte' })).toBeChecked()
 })

@@ -1,6 +1,7 @@
-import type { Media } from '@/model/media'
-import { fullSrc, mediaOf, mediaSrc } from '@/model/mediaStore'
-import { drawStraight, free, levelsOf, type Levels } from '@/model/sheetDraw'
+import { isPdf } from '@/model/media'
+import { fullSrc, mediaFile, mediaOf, mediaSrc } from '@/model/mediaStore'
+import { LONGEST, pdfPicture } from '@/model/pdfPicture'
+import { drawStraight, free, levelsOf, pictureOf, type Picture } from '@/model/sheetDraw'
 import type { Laid } from '@/model/sheetLaid'
 
 /* The pictures of maps that are drawn from, and only the map in them as a picture of its own. Without MapLibre, so everything can use it. */
@@ -12,34 +13,40 @@ export const SMALL = 1600
 const KEEP = { small: 8, whole: 2 }
 /** Nobody needed it for this long: its memory is given back. */
 const IDLE = 15_000
-type Open = { levels: Promise<Levels | null>; uses: number; idle?: ReturnType<typeof setTimeout> }
+type Open = { picture: Promise<Picture | null>; uses: number; idle?: ReturnType<typeof setTimeout> }
 const pictures = { small: new Map<string, Open>(), whole: new Map<string, Open>() }
 
-export async function withPicture<T>(m: Media, size: 'small' | 'whole', draw: (levels: Levels) => T): Promise<T | null> {
-  const all = pictures[size], key = `${m.id}/${m.props.edits?.turn ?? 0}`
+/** How many pixels a map has from left to right: a PDF is drawn as finely as anybody wants to see it. */
+export const widthOf = ({ m, ratio }: Pick<Laid, 'm' | 'ratio'>) => (isPdf(m) ? LONGEST * Math.min(1, ratio) : Math.max(m.w ?? SMALL, 1))
+
+export async function withPicture<T>({ m, page }: Laid, wanted: 'small' | 'whole', draw: (picture: Picture) => T | Promise<T>): Promise<T | null> {
+  // the small picture of a PDF is its first page, once there is one: that is quickly there
+  const size = isPdf(m) && (page > 1 || (mediaOf(m.id) ?? m).preview !== 'ok') ? 'whole' : wanted
+  const all = pictures[size], key = `${m.id}/${m.props.edits?.turn ?? 0}/${page}`
   const load = async () => {
     const now = mediaOf(m.id) ?? m
+    if (size === 'whole' && isPdf(now)) return pdfPicture(await mediaFile(now), page)
     const src = (size === 'whole' ? await fullSrc(now) : null) ?? (await mediaSrc(now, SMALL)) ?? (await fullSrc(now))
-    return src ? levelsOf(await (await fetch(src)).blob(), size === 'whole' && now.w && now.h ? { w: now.w, h: now.h } : undefined) : null
+    return src ? pictureOf(await levelsOf(await (await fetch(src)).blob(), size === 'whole' && now.w && now.h ? { w: now.w, h: now.h } : undefined)) : null
   }
-  const open = all.get(key) ?? { levels: load().catch(() => null), uses: 0 }
+  const open = all.get(key) ?? { picture: load().catch(() => null), uses: 0 }
   // used again: last in line
   all.delete(key)
   all.set(key, open)
   open.uses++
   clearTimeout(open.idle)
   try {
-    const levels = await open.levels
+    const picture = await open.picture
     // not there yet, or offline: asked again next time
-    if (!levels) all.delete(key)
-    return levels && draw(levels)
+    if (!picture) all.delete(key)
+    return picture && (await draw(picture))
   } finally {
     open.uses--
     const drop = (k: string, o: Open) => {
       if (o.uses || all.get(k) !== o) return
       all.delete(k)
       clearTimeout(o.idle)
-      void o.levels.then((l) => l?.forEach((b) => b.close()))
+      void o.picture.then((p) => p?.close())
     }
     if (!open.uses) open.idle = setTimeout(drop, IDLE, key, open)
     for (const [k, o] of all) {
@@ -65,7 +72,7 @@ export function straightSrc(l: Laid, size: number): Promise<string | undefined> 
     return had.coming
   }
   const one: { src?: string; coming: Promise<string | undefined> } = {
-    coming: withPicture(l.m, 'small', (levels) => drawStraight(levels, l.fit, size))
+    coming: withPicture(l, 'small', (picture) => drawStraight(picture, l.fit, size))
       .then(async (canvas) => (canvas ? (one.src = await srcOf(canvas)) : undefined))
       .catch(() => undefined)
       .then((src) => (src || flat.delete(name), src)),

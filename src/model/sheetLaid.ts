@@ -4,13 +4,13 @@ import { fitOf, onSheet, toWorld, type Fit, type LngLat } from './sheetFit'
 /* Entries of the library that are maps, and how they lie on the world. */
 
 /** Width by height of a picture as it is shown. */
-export const ratioOf = (m: Pick<Media, 'w' | 'h'>) => (m.w && m.h ? m.w / m.h : 1.5)
-export const fitOfMedia = (m: Media | undefined) => m && fitOf(m.props.sheet, ratioOf(m))
+export const ratioOf = (m: Pick<Media, 'w' | 'h'>, sheet?: Sheet) => sheet?.ratio ?? (m.w && m.h ? m.w / m.h : 1.5)
+export const fitOfMedia = (m: Media | undefined) => m && fitOf(m.props.sheet, ratioOf(m, m.props.sheet))
 
-export type Laid = { m: Media; fit: Fit; /** changes when it lies differently */ key: string }
+export type Laid = { m: Media; /** of a PDF */ page: number; ratio: number; fit: Fit; /** changes when it lies differently */ key: string }
 export const laid = (m: Media, sheet: Sheet | undefined = m.props.sheet): Laid | undefined => {
-  const fit = fitOf(sheet, ratioOf(m))
-  return fit && { m, fit, key: `${m.id}:${hash(JSON.stringify([sheet, m.w, m.h, m.props.edits]))}` }
+  const ratio = ratioOf(m, sheet), fit = fitOf(sheet, ratio)
+  return fit && { m, page: sheet?.page ?? 1, ratio, fit, key: `${m.id}:${hash(JSON.stringify([sheet, m.w, m.h, m.props.edits]))}` }
 }
 const hash = (s: string) => {
   let n = 5381

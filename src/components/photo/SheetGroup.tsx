@@ -1,7 +1,7 @@
 import { Map as MapIcon, Move, X } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useApp } from '@/context'
-import { isPicture, type Media } from '@/model/media'
+import { isPdf, isPicture, type Media } from '@/model/media'
 import { patchMedia } from '@/model/mediaStore'
 import { straight } from '@/model/sheetDraw'
 import { SHEET_VERSION } from '@/model/sheetFind'
@@ -39,7 +39,7 @@ export function SheetRows({ m }: { m: Media }) {
   const show = useShowSheet()
   const [editing, setEditing] = useState(false)
   const l = laid(m)
-  if (!l && (!isPicture(m) || m.deletedAt)) return null
+  if (!l && (!(isPicture(m) || isPdf(m)) || m.deletedAt)) return null
   return (
     <>
       {l ? (

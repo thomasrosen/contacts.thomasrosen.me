@@ -760,8 +760,10 @@ export function keepSheets(): Promise<void> {
     const wanted = new Set<string>(), cache = await caches.open(SHEET_CACHE)
     let bytes = 0
     for (const m of library().live) {
-      if (!m.props.sheet || !m.ready || mediaKind(m) !== 'image' || (bytes += m.size) > KEEP_SHEETS) continue
-      for (const size of [1600, isHeic(m) && !showsHeic() ? 'full' : 'original'] as const) {
+      const pdf = isPdf(m)
+      if (!m.props.sheet || !m.ready || (!pdf && mediaKind(m) !== 'image') || (bytes += m.size) > KEEP_SHEETS) continue
+      if (pdf && navigator.onLine) await mediaFile(m, true)
+      for (const size of pdf ? ([1600] as const) : ([1600, isHeic(m) && !showsHeic() ? 'full' : 'original'] as const)) {
         const key = cacheKey(m.id, size)
         wanted.add(new URL(key, location.origin).href)
         if (!navigator.onLine || (await cache.match(key))) continue

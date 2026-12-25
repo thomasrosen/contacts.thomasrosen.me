@@ -13,7 +13,7 @@ import { setIdentity } from '@/model/identities'
 import { docTitle, namedIn, notOn, setDocument, similarTo } from '@/model/documents'
 import { useMediaTexts, textNow } from '@/model/mediaText'
 import { useDocVersion } from '@/hooks/useY'
-import { hasPicture, isDocument, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox, parseDateParts } from '@/model/period'
@@ -381,12 +381,18 @@ function Where({ m }: { m: Media }) {
   const info = linked ? placeInfo(doc, linked) : undefined
   const setGeo = (geo: string) => patchMedia(m.id, { by: user, props: { geo: geo || null } })
   const sheet = laid(m), show = useShowSheet()
-  if (!hasPicture(m) && !geo) return null
+  if (isPdf(m) && !geo && !sheet)
+    return m.deletedAt ? null : (
+      <Group title="Karte">
+        <SheetRows m={m} />
+      </Group>
+    )
+  if (!hasPicture(m) && !geo && !sheet) return null
   return (
     <>
-      <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Aufnahmeort</h3>
-      <PlaceSpot place={info ?? { name: '', parts: {}, geo }} emoji="" onGeo={setGeo} sheet={sheet} onSheet={show} />
-      {!geo && !info && <SamePlace m={m} />}
+      <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{isPdf(m) ? 'Karte' : 'Aufnahmeort'}</h3>
+      <PlaceSpot place={info ?? { name: '', parts: {}, geo }} emoji="" onGeo={setGeo} fixed={isPdf(m)} sheet={sheet} onSheet={show} />
+      {!geo && !info && !isPdf(m) && <SamePlace m={m} />}
       <Group>
         {geo && (
           <div className="flex items-center">
