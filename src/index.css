@@ -493,6 +493,35 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   pointer-events: none;
   box-shadow: 0 4px 16px rgb(0 0 0 / var(--shade));
 }
+/* one that lies open in the report of a journey (JourneySheet.tsx): it opens, then the photos are put on it */
+.journey-sheet > button {
+  animation: map-opens 0.7s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.journey-things {
+  animation: map-things 0.35s 0.45s ease-out backwards;
+}
+.journey-things .map-print {
+  border-color: #fff;
+  background: #fff;
+}
+.map-label.is-on-paper {
+  color: #1d1d1f;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff;
+}
+@keyframes map-opens {
+  from {
+    clip-path: inset(0 37%);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes map-things {
+  from {
+    opacity: 0;
+  }
+}
 /* what to do with one (WorldMap.tsx) */
 .sheet-popup { z-index: 8; }
 .sheet-popup .maplibregl-popup-content { padding: 0; background: none; box-shadow: none; }
@@ -506,6 +535,10 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   .map-print,
   .map-snap {
     transition: none;
+  }
+  .journey-sheet > button,
+  .journey-things {
+    animation: none;
   }
 }
 

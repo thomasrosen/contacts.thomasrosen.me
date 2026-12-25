@@ -17,6 +17,7 @@ import { maplibregl } from './mapEngine'
 import { foldEl, foldSnap } from './foldedMap'
 import { COLORS, DARK_COLORS, FONT } from './mapStyle'
 import { showPhoto } from './photo/open'
+import { countEl, pick, printsEl } from './prints'
 
 /*
  * Everything that stands on the big map: people at their addresses, organisations by their icon,
@@ -139,74 +140,6 @@ function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, selected:
     l.textContent = label
     el.appendChild(l)
   }
-  return el
-}
-
-function countEl(n: number) {
-  const el = document.createElement('span')
-  el.className = 'map-count'
-  el.textContent = n.toLocaleString('de')
-  return el
-}
-
-// ---- prints
-
-const SIDE = 64
-const LONGEST = 112
-
-/** Always the same choice for the same photo. */
-function pick<T>(options: T[], id: string, salt: number): T {
-  let n = salt
-  for (let i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) >>> 0
-  return options[(Math.imul(n, 2654435761) >>> 0) % options.length]
-}
-
-/** Photos that show their long side differ little in size: the short side is always the same. */
-function sizeOf(m: Media) {
-  const w = m.w || 4, h = m.h || 3
-  return h > w ? { w: SIDE, h: Math.min(LONGEST, Math.round((SIDE * h) / w)) } : { w: Math.min(LONGEST, Math.round((SIDE * w) / h)), h: SIDE }
-}
-
-function print(m: Media, below: boolean) {
-  const img = document.createElement('img')
-  const { w, h } = sizeOf(m)
-  img.className = 'map-print'
-  img.alt = ''
-  img.draggable = false
-  if (!below) img.dataset.media = m.id
-  img.style.cssText = `width:${w}px;height:${h}px;--turn:${pick([-12, -6, -3], m.id, 7)}deg;--size:${pick([0.9, 1], m.id, 11)}`
-  const known = cachedMediaSrc(m, 400)
-  if (known) img.src = known
-  else void mediaSrc(m, 400).then((src) => src && (img.src = src))
-  return img
-}
-
-/** One photo, or a stack of them (newest first). */
-function printsEl(list: Media[], count: number, onClick: (img: HTMLElement) => void) {
-  const top = list[0]
-  const el = document.createElement('div')
-  el.className = 'map-photo'
-  el.dataset.mediaRoot = ''
-  const lift = document.createElement('button')
-  lift.className = 'map-photo-lift'
-  lift.title = count > 1 ? `${count.toLocaleString('de')} Fotos` : top.props.title || 'Foto öffnen'
-  lift.style.setProperty('--turn', `${pick([-12, -6, -3, 3, 6, 12], top.id, 3)}deg`)
-  lift.style.setProperty('--size', String(pick([0.9, 1, 1.1], top.id, 5)))
-  // two more look out from under the newest
-  list.slice(1, 3).forEach((m, i) => {
-    const under = print(m, true)
-    under.classList.add('is-under')
-    under.style.setProperty('--fan', `${i ? 10 : -9}deg`)
-    lift.appendChild(under)
-  })
-  const img = print(top, false)
-  lift.appendChild(img)
-  if (count > 1) lift.appendChild(countEl(count))
-  lift.addEventListener('click', (e) => {
-    e.stopPropagation()
-    onClick(img)
-  })
-  el.appendChild(lift)
   return el
 }
 
