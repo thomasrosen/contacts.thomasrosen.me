@@ -89,7 +89,7 @@ function Named({ m }: { m: Media }) {
         <Group title="Ähnlich">
           {alike.map((x) => (
             <button key={x.id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => openDocument(x)}>
-              <DocThumb m={x} icon className="size-8 shrink-0 rounded-md" />
+              <DocThumb m={x} className="size-8 shrink-0 rounded-md" />
               <span className="min-w-0 truncate text-sm font-medium">{docTitle(x)}</span>
             </button>
           ))}

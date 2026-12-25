@@ -242,7 +242,7 @@ function Finds({ onDone }: { onDone: () => void }) {
           {documents.map((m) => (
             <Row
               key={m.id}
-              icon={<DocThumb m={m} icon className="size-9 rounded-md" />}
+              icon={<DocThumb m={m} className="size-9 rounded-md" />}
               title={docTitle(m)}
               sub={docSub(m)}
               onClick={() => {

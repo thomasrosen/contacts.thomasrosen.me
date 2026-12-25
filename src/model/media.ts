@@ -84,6 +84,8 @@ export type MediaProps = {
   pages?: number
   /** audio: how long, in seconds */
   seconds?: number
+  /** audio: how loud it is, a few bars from 0 to 100 (wave.ts) */
+  wave?: number[]
   /** what the columns of a table are (table.ts) */
   table?: TableInfo
   /** whose name is in it, but who it has nothing to do with */
@@ -277,7 +279,7 @@ export function turnPatch(m: Media, by: string, degrees: number): MediaPatch {
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seen', 'video'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seen', 'video', 'wave'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

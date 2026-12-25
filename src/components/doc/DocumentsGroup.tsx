@@ -19,7 +19,7 @@ export function DocumentsGroup({ id }: { id: string }) {
     <Group title="Dokumente">
       {list.slice(0, all ? undefined : 5).map((m) => (
         <button key={m.id} className={addRowClass} onClick={() => openDocument(m)}>
-          <DocThumb m={m} icon className="size-9 shrink-0 rounded-md" />
+          <DocThumb m={m} className="size-9 shrink-0 rounded-md" />
           <span className="min-w-0">
             <span className="block truncate font-medium">{docTitle(m)}</span>
             <span className="block truncate text-xs text-muted-foreground">{docSub(m)}</span>

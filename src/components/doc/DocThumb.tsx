@@ -2,7 +2,6 @@ import { FileText, Film, Image, Mic, Table2, Type } from 'lucide-react'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { docKind, takenAt, type DocKind, type Media } from '@/model/media'
-import { textNow } from '@/model/mediaText'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 import { splitWhen } from '@/model/events'
 import { fileType } from '../photo/MediaView'
@@ -14,11 +13,12 @@ export const DocIcon = ({ m, className }: { m: Media; className?: string }) => {
   return <Icon className={className} strokeWidth={1.5} />
 }
 
+const WORDS: Partial<Record<DocKind, string>> = { image: 'Foto', video: 'Video', audio: 'Audio', text: 'Text', table: 'Tabelle', pdf: 'PDF' }
 /** "PDF · 3 Seiten · 4. März 1990" */
 export function docSub(m: Media) {
   const { pages, table, seconds = m.props.video?.seconds } = m.props, kind = docKind(m)
   return [
-    kind === 'text' ? 'Text' : kind === 'audio' ? 'Aufnahme' : fileType(m),
+    WORDS[kind] ?? fileType(m),
     pages && pages > 1 && `${pages} Seiten`,
     table && `${table.rows.toLocaleString('de')} Zeilen`,
     seconds && timeText(seconds),
@@ -26,30 +26,12 @@ export function docSub(m: Media) {
   ].filter(Boolean).join(' · ')
 }
 
-/** A document small: its first page, its first rows or words. `icon`: too small for words. */
-export function DocThumb({ m, icon, className }: { m: Media; icon?: boolean; className?: string }) {
-  const kind = docKind(m), drawn = kind === 'pdf' || kind === 'image' || kind === 'video'
-  const src = useMediaSrc(m, 400, drawn)
-  const table = m.props.table, text = !icon && (kind === 'text' || kind === 'file') ? textNow(m.id)?.parts.map((p) => p.text).join('\n').slice(0, 900) : ''
+/** A file very small, in a line of a list: its picture or first page, else a sign for its kind. */
+export function DocThumb({ m, className }: { m: Media; className?: string }) {
+  const src = useMediaSrc(m, 400, ['pdf', 'image', 'video'].includes(docKind(m)))
   return (
-    <span className={cn('relative flex items-center justify-center overflow-hidden bg-white text-neutral-500 ring-1 ring-black/10 dark:ring-white/10', !src && (kind === 'audio' || icon || (!table && !text)) && 'bg-foreground/5 text-muted-foreground ring-0', className)}>
-      {src ? (
-        <img src={src} alt="" draggable={false} className="size-full object-cover object-top" />
-      ) : !icon && kind === 'table' && table ? (
-        <span className="absolute inset-0 text-[8px] leading-none text-neutral-700">
-          {[table.columns.map((c) => c.name), ...table.sample].map((row, i) => (
-            <span key={i} className={cn('flex border-b border-neutral-200', !i && 'bg-neutral-100 font-semibold')}>
-              {row.slice(0, 4).map((v, j) => (
-                <span key={j} className="min-w-0 flex-1 truncate border-r border-neutral-200 px-1 py-1.5">{v || '\u00a0'}</span>
-              ))}
-            </span>
-          ))}
-        </span>
-      ) : text ? (
-        <span className="absolute inset-0 p-3 text-[8px] leading-[1.5] break-words whitespace-pre-wrap text-neutral-700">{text.replace(/[*_#]+/g, '')}</span>
-      ) : (
-        <DocIcon m={m} className={icon ? 'size-1/2' : 'size-10'} />
-      )}
+    <span className={cn('relative flex items-center justify-center overflow-hidden', src ? 'bg-white ring-1 ring-black/10 dark:ring-white/10' : 'bg-foreground/5 text-muted-foreground', className)}>
+      {src ? <img src={src} alt="" draggable={false} className="size-full object-cover object-top" /> : <DocIcon m={m} className="size-1/2" />}
     </span>
   )
 }
