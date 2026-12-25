@@ -9,7 +9,8 @@ import { createHash } from 'node:crypto'
 type Row = SqlStorageValue[]
 /** where the copy goes on: rows after this one in the table with this index */
 export type MoveCursor = { table: number; after: number }
-export type MovePlan = { create: string[]; tables: string[] }
+/** closedAt: since when the old object has not changed */
+export type MovePlan = { create: string[]; tables: string[]; closedAt: number }
 export type MoveBatch = { table: string; rows: Row[]; next: MoveCursor | null }
 
 /** what the old object offers, called as RPC */
@@ -28,7 +29,7 @@ const quote = (name: string) => `"${name.replaceAll('"', '""')}"`
 const sizeOf = (v: SqlStorageValue) => (typeof v === 'string' ? v.length : v instanceof ArrayBuffer ? v.byteLength : 8)
 
 /** Tables and indexes as they were made (not those SQLite and the platform keep for themselves). */
-export function plan(sql: SqlStorage): MovePlan {
+export function plan(sql: SqlStorage): Omit<MovePlan, 'closedAt'> {
   const all = sql
     .exec<{ type: string; name: string; sql: string }>(`SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND type IN ('table', 'index') ORDER BY type = 'index', name`)
     .toArray()
@@ -63,6 +64,15 @@ export function fingerprint(sql: SqlStorage, tables: string[]) {
 /** When and how much was copied into this object; undefined if it has not been yet. */
 export const movedIn = (storage: DurableObjectStorage) => storage.kv.get<{ at: number; rows: number }>(DONE)
 
+/** Everything copied so far away again. */
+function clear(storage: DurableObjectStorage) {
+  storage.transactionSync(() => {
+    for (const name of plan(storage.sql).tables) storage.sql.exec(`DROP TABLE ${quote(name)}`)
+    storage.kv.delete(CURSOR)
+    storage.kv.delete(DONE)
+  })
+}
+
 /**
  * Copies everything from `source` into this (new) object, once. Goes on where it was if it was
  * interrupted, and counts as done only when both sides hold the same.
@@ -70,10 +80,15 @@ export const movedIn = (storage: DurableObjectStorage) => storage.kv.get<{ at: n
 export async function moveIn(storage: DurableObjectStorage, source: MoveSource, to: string) {
   if (movedIn(storage)) return
   const { sql, kv } = storage
-  const { create, tables } = await source.moveStart(to)
-  let state = kv.get<{ cursor: MoveCursor | null; rows: number }>(CURSOR)
+  const { create, tables, closedAt } = await source.moveStart(to)
+  type State = { cursor: MoveCursor | null; rows: number; closedAt: number }
+  let state = kv.get<State>(CURSOR)
+  // begun before the old object was in use again: from the start
+  if (state?.closedAt !== closedAt) state = undefined
   if (!state) {
-    state = { cursor: tables.length ? { table: 0, after: 0 } : null, rows: 0 }
+    state = { cursor: tables.length ? { table: 0, after: 0 } : null, rows: 0, closedAt }
+    // while a new version is being rolled out, this object may have been started empty by the one before
+    clear(storage)
     storage.transactionSync(() => {
       for (const statement of create) sql.exec(statement)
       kv.put(CURSOR, state)
@@ -81,7 +96,7 @@ export async function moveIn(storage: DurableObjectStorage, source: MoveSource, 
   }
   while (state.cursor) {
     const batch: MoveBatch = await source.moveBatch(tables, state.cursor)
-    const next: { cursor: MoveCursor | null; rows: number } = { cursor: batch.next, rows: state.rows + batch.rows.length }
+    const next: State = { cursor: batch.next, rows: state.rows + batch.rows.length, closedAt }
     storage.transactionSync(() => {
       for (const row of batch.rows) sql.exec(`INSERT INTO ${quote(batch.table)} VALUES (${row.map(() => '?').join(', ')})`, ...row)
       kv.put(CURSOR, next)
@@ -90,10 +105,7 @@ export async function moveIn(storage: DurableObjectStorage, source: MoveSource, 
   }
   if (fingerprint(sql, tables) !== (await source.moveFingerprint(tables))) {
     // should not happen: start again from nothing with the next try
-    storage.transactionSync(() => {
-      for (const name of tables) sql.exec(`DROP TABLE ${quote(name)}`)
-      kv.delete(CURSOR)
-    })
+    clear(storage)
     throw new Error('Moving the address book: the copy differs')
   }
   const { rows } = state
