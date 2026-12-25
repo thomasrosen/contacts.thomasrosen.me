@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type * as Y from 'yjs'
-import { useApp } from '@/context'
+import { useApp, type Selection } from '@/context'
 import { getThing } from '@/model/ops'
 import { useUi } from '@/state/ui'
 
@@ -19,9 +19,12 @@ export function isFresh(doc: Y.Doc, user: string, id: string) {
   return is
 }
 
-/** Is this person or organisation the page in the big area? Then the panel is only there to edit it (next to a photo it is not). */
+/** What of a page is looked at first and only edited when asked for: a person, an organisation, an event. */
+export const editedId = (s: Selection | null | undefined) => (s?.kind === 'things' && s.ids.length === 1 ? s.ids[0] : s?.kind === 'event' ? s.id : '')
+
+/** Is this the page in the big area? Then the panel is only there to edit it (next to a photo it is not). */
 export const usePageIs = (id: string) => useUi((u) => pageIs(id, u))
-export const pageIs = (id: string, u = useUi.getState()) => !!id && !u.openPhoto && u.page?.kind === 'things' && u.page.ids.length === 1 && u.page.ids[0] === id
+export const pageIs = (id: string, u = useUi.getState()) => !!id && !u.openPhoto && editedId(u.page) === id
 
 /** Is this person or organisation open for editing here? Freshly made ones are, everything else is looked at first. */
 export function useEditing(id: string) {

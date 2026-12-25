@@ -166,7 +166,7 @@ export function eventData(doc: Y.Doc, id: string, t: YThing, mails: Mails, extra
     main: above[0] ? val(above[0].t, 'title').trim() : '',
     ...times,
     location: picked?.location ?? place,
-    note: propsOf(t, 'note').map(([, p]) => propValue(p))[0] ?? '',
+    note: propsOf(t, 'note').filter(([, p]) => !p.get('day')).map(([, p]) => propValue(p))[0] ?? '',
     rrule: val(t, 'rrule').trim(),
     guests,
     guestsFromMain: from !== t,
@@ -522,7 +522,7 @@ function applyChanges(doc: Y.Doc, user: string, id: string, mails: Mails, base: 
       else for (const [propId] of propsOf(t, 'rrule')) removeProp(doc, user, t, propId)
     }
     if (now.note.trim() !== (was?.note ?? '').trim()) {
-      const first = propsOf(t, 'note')[0]
+      const first = propsOf(t, 'note').find(([, p]) => !p.get('day'))
       if (first) setProp(doc, user, t, first[0], 'value', now.note)
       else if (now.note.trim()) addProp(doc, user, t, 'note', { value: now.note, text: true })
     }

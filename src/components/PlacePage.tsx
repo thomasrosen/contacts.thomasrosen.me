@@ -2,13 +2,17 @@ import { Loader2, MapPin, Move, Trash2, Undo2, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
+import { useWide } from '@/hooks/useEditing'
 import { addressLines, FACET_TITLE, hasParts, linesToText, partsOf, type AddressParts } from '@/model/address'
+import { kmBetween } from '@/model/eventArea'
 import { createEvent, eventOf, newestFirst } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
+import { isPicture } from '@/model/media'
+import { library, mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { placeQuery } from '@/model/mapLinks'
 import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName } from '@/model/ops'
 import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgEmoji, parseGeo, partsText, labelChoices, placeInfo, placesAt, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
@@ -18,12 +22,14 @@ import { useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
 import { BackTo, byPerson, PersonRow } from './AddressPeople'
 import { AddressRow } from './AddressRow'
+import { Column, Columns, Hero, wideTitleClass } from './Columns'
 import { NotesGroup } from './EventEditor'
 import { EventRow } from './EventRow'
 import { AddRow, addRowClass, fieldBox, Group } from './Grouped'
 import { MapButtons } from './MapLinks'
 import { SearchAgain, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
+import { PhotoRows } from './photo/PhotoRows'
 import { PhotoStrip } from './photo/PhotoStrip'
 import { UsageFooter } from './Usage'
 
@@ -37,7 +43,7 @@ type SetGeo = (geo: string) => void
 
 /** The map of the place; its pin can be moved to the exact spot. */
 export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo: SetGeo }) {
-  const { openMap } = useApp()
+  const { openMap } = useApp(), wide = useWide()
   const [moving, setMoving] = useState(false)
   const [moved, setMoved] = useState<LngLat | null>(null)
   const version = useGeoVersion()
@@ -83,7 +89,7 @@ export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string;
   const focus = !place.geo && target && geoEntry(target.key) && version >= 0 ? target.key : undefined
   return (
     <div className="mx-3 mb-4">
-      <div className={cn('relative overflow-hidden rounded-2xl bg-[#f3f1ec] shadow-xs ring-1 ring-black/5 transition-[height] duration-300 dark:bg-[#2b2c30] dark:ring-white/10', moving ? 'h-80' : 'h-44')}>
+      <div className={cn('relative overflow-hidden rounded-2xl bg-[#f3f1ec] shadow-xs ring-1 ring-black/5 transition-[height] duration-300 dark:bg-[#2b2c30] dark:ring-white/10', wide ? 'h-[clamp(16rem,55dvh,36rem)]' : moving ? 'h-80' : 'h-44')}>
         <Suspense>
           <SpotMap center={at} kind={center ? kind : lastSeen && lastSeen.zoom > 9 ? 'area' : 'country'} focus={focus} emoji={emoji} moving={moving} onMove={setMoved} />
         </Suspense>
@@ -163,6 +169,8 @@ export function GeoRow({ place, onGeo }: { place: Spot; onGeo: SetGeo }) {
   )
 }
 
+/** Kilometres around a spot in which a photo was taken there. */
+const NEAR = 0.12
 /** How many events are listed until all are asked for. */
 const FIRST_EVENTS = 5
 
@@ -189,7 +197,8 @@ function InheritedCategories({ orgs }: { orgs: AddressEntry[] }) {
  * address of a house, which becomes a thing only when something is set about it.
  */
 export function PlacePage({ id, parts: house, from }: { id?: string; parts?: AddressParts; from?: string }) {
-  const { doc, user, select, clickThing } = useApp()
+  const { doc, user, select, clickThing } = useApp(), wide = useWide()
+  useMediaVersion()
   const [editName, setEditName] = useState(false)
   const [allEvents, setAllEvents] = useState(false)
   const known = id ? getThing(doc, id) : undefined
@@ -209,6 +218,13 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
   const of = (kind: string) => here.filter((v) => kindOf(v.t) === kind)
   const people = byPerson(of(KIND.person)), orgs = byPerson(of(KIND.org))
   const events = [...new Set(of(KIND.event).map((v) => v.id))].map((e) => eventOf(e, getThing(doc, e)!)).sort(newestFirst)
+  // big: also what was only taken there
+  const spot = placeSpot(place), near = wide && spot.kind === 'house' ? spot.center : undefined
+  const linked = new Set(wide && info ? mediaWith(doc, info.id) : [])
+  const photos = wide ? library().live.filter((m) => {
+    const at = near && m.props.geo ? parseGeo(m.props.geo) : undefined
+    return isPicture(m) && (linked.has(m) || (!!at && kmBetween(near!, at) < NEAR))
+  }) : []
   const query = placeQuery(place)
   // named: the whole address below; else street and number large, the rest below
   const [first, ...rest] = addressLines(place.parts)
@@ -219,22 +235,36 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
   const icons = [...new Set(orgs.map((ms) => orgEmoji(ms[0].t)).filter(Boolean))]
   return (
     <div className="pb-8">
-      <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
-        <span className="flex size-16 items-center justify-center rounded-full bg-background text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
-          <MapPin className="size-7" />
-        </span>
+      <Hero
+        picture={
+          <span className={cn('flex items-center justify-center rounded-full bg-background text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10', wide ? 'size-24' : 'size-16')}>
+            <MapPin className={wide ? 'size-10' : 'size-7'} />
+          </span>
+        }
+        below={
+          <>
+            {!wide && info && <PhotoStrip id={info.id} className="mt-3" />}
+            <BackTo from={from} />
+          </>
+        }
+      >
         <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{hasParts(place.parts) ? FACET_TITLE.streetAddress : 'Ort'}</p>
-        <h2 className="text-2xl font-semibold tracking-tight">{place.name || (first ? linesToText([first]) : 'Ort ohne Namen')}</h2>
+        <h2 className={wide ? wideTitleClass : 'text-2xl font-semibold tracking-tight'}>{place.name || (first ? linesToText([first]) : 'Ort ohne Namen')}</h2>
         {below && <p className="text-sm text-muted-foreground">{below}</p>}
-        {query && (
-          <MapButtons query={query} className="mt-2" />
-        )}
+        {query && <MapButtons query={query} className="mt-2" />}
         <InheritedCategories orgs={of(KIND.org)} />
-        {info && <PhotoStrip id={info.id} className="mt-3" />}
-        <BackTo from={from} />
-      </div>
+      </Hero>
       {deleted && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Gelöscht (von {whoName(doc, t?.get('deletedBy'))}).</p>}
+      <Columns>
+      <Column>
       <PlaceSpot place={place} emoji={icons.length === 1 ? icons[0] : ''} onGeo={setGeo} />
+      {wide && photos.length > 0 && (
+        <div className="mx-3 mb-4">
+          <PhotoRows photos={photos} all={photos} />
+        </div>
+      )}
+      </Column>
+      <Column>
       <Group title="Wo">
         {t && adr ? (
           <AddressRow key={`${adr[0]}${editName}`} thingId={info!.id} thing={t} def={ADDRESS} propId={adr[0]} prop={adr[1]} removable={!!place.geo} autoFocus={editName} place />
@@ -281,6 +311,8 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
           }}
         />
       </Group>
+      </Column>
+      </Columns>
       {t && (
         <>
           {/* a house stays as long as somebody has the address: deleting only takes away what was set about it */}

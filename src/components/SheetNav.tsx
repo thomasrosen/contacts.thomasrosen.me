@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp, type AppCtx, type Selection } from '@/context'
-import { startEditing, stopEditing, useEditing, usePageIs } from '@/hooks/useEditing'
+import { editedId, startEditing, stopEditing, useEditing, usePageIs } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { facetLabel } from '@/model/address'
@@ -169,13 +169,11 @@ export function MainNav({ className, forward }: { className?: string; forward?: 
 const softButton = 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15'
 const wordButton = 'h-11 shrink-0 rounded-full px-4 text-[15px] font-medium transition active:scale-95'
 
-const thingOf = (s: Selection) => (s.kind === 'things' && s.ids.length === 1 ? s.ids[0] : '')
-
 /** „Bearbeiten“ of the page in the big area: the panel comes for it. */
 export function EditPageButton({ page, className }: { page: Selection | null; className?: string }) {
   const { doc } = useApp()
-  const id = page ? thingOf(page) : ''
-  const open = useUi((u) => !!id && u.history.some((s) => thingOf(s) === id))
+  const id = page ? editedId(page) : ''
+  const open = useUi((u) => !!id && u.history.some((s) => editedId(s) === id))
   if (!id || open || getThing(doc, id)?.get('deletedAt')) return null
   return (
     <button className={cn(wordButton, className ?? softButton)} onClick={() => startEditing(id, true)}>
@@ -206,9 +204,10 @@ export function SheetHeader({ className }: { className?: string }) {
   const { back, forward, open } = useUi.getState()
   // the title follows while the name is typed
   useDocVersion(doc, { throttleMs: 200 })
-  const one = thingOf(selection)
+  const one = editedId(selection)
   const editing = useEditing(one), mirrors = usePageIs(one)
-  const editable = !!one && !getThing(doc, one)?.get('deletedAt')
+  // an event in the panel is always open for editing
+  const editable = !!one && (selection.kind === 'things' || mirrors) && !getThing(doc, one)?.get('deletedAt')
   const entry = (s: Selection): Entry => ({ icon: <EntryIcon s={s} />, title: selectionTitle(doc, s) })
   const earlier = history.slice(0, -1).map(entry).reverse(), later = ahead.map(entry)
   const close = () => select({ kind: 'none' })
