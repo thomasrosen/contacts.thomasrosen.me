@@ -120,7 +120,7 @@ export function PersonPicker({
           </>
         ) : (
           <>
-            <Input autoFocus placeholder="Name suchen…" value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
+            <Input autoFocus placeholder="Suchen…" value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
             <div className="max-h-64 overflow-y-auto">
               {items.map(({ id, name, sub, likely }, i) => (
                 <button
