@@ -464,6 +464,13 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   cursor: grabbing;
 }
 
+/* laying a picture of a map on the map (SheetEditor.tsx): numbered pins on both, corners of the map in the picture */
+.sheet-pin { width: 30px; height: 30px; font-size: 15px; font-weight: 600; color: #000; }
+.sheet-pin.is-chosen { background: #0a84ff; color: #fff; z-index: 2; }
+.sheet-pin.is-chosen::after { border-top-color: #0a84ff; }
+.sheet-corner { width: 16px; height: 16px; border-radius: 4px; background: #fff; border: 3px solid #0a84ff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); cursor: grab; }
+.sheet-corner::before { content: ''; position: absolute; inset: -14px; }
+
 /* my location on the map (myLocation.ts): a blue dot with a white ring, the accuracy around it */
 .my-location { position: relative; width: 0; height: 0; pointer-events: none; }
 .my-location-dot {

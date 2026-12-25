@@ -35,6 +35,7 @@ import { bytes, clock, length, number } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
+import { LayOnMap, SheetGroup } from './SheetGroup'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
 
 /** What is known about a photo or file, next to it: everything can be changed right here. */
@@ -51,6 +52,7 @@ export function PhotoPanel({ id }: { id: string }) {
       <Named m={m} />
       <Dates m={m} />
       <Seen m={m} />
+      <SheetGroup key={`sheet-${id}`} m={m} />
       <Where m={m} />
       <CameraCard m={m} />
       <Group>
@@ -62,6 +64,7 @@ export function PhotoPanel({ id }: { id: string }) {
             {m.props.doc ? <Images className="size-4" /> : <FileText className="size-4" />} {m.props.doc ? 'Zu den Fotos' : 'Zu den Dokumenten'}
           </button>
         )}
+        <LayOnMap key={id} m={m} />
         <button className={cn(action, !m.deletedAt && 'text-destructive')} onClick={() => patchMedia(id, { by: user, deleted: !m.deletedAt })}>
           {m.deletedAt ? <ArchiveRestore className="size-4" /> : <Trash2 className="size-4" />}
           {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}

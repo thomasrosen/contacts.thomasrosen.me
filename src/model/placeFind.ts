@@ -13,7 +13,7 @@ import { fold } from './text'
 
 export type Found = { geo: LngLat; parts: AddressParts; /** the hit is the place itself, not only its house */ named: boolean }
 
-type Hit = { lat: string; lon: string; name?: string; category?: string; address?: Record<string, string>; /** in every language, old and short ones too */ namedetails?: Record<string, string> | null }
+export type Hit = { lat: string; lon: string; name?: string; category?: string; address?: Record<string, string>; /** in every language, old and short ones too */ namedetails?: Record<string, string> | null }
 
 export class Busy extends Error {
   wait: number
@@ -23,7 +23,7 @@ export class Busy extends Error {
   }
 }
 
-async function ask<T>(path: string, params: Record<string, string>, key: string): Promise<T> {
+export async function ask<T>(path: string, params: Record<string, string>, key: string): Promise<T> {
   const res = await fetch(`${path}?${new URLSearchParams({ ...params, key })}`)
   if (res.status === 503 || res.status === 429) throw new Busy(Number(res.headers.get('retry-after')))
   if (!res.ok) throw new Error(String(res.status))

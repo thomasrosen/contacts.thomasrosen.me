@@ -1,4 +1,4 @@
-import { Check, CloudUpload, Loader2, Scan, ScanFace, ScanText, type LucideIcon } from 'lucide-react'
+import { Check, CloudUpload, Loader2, Map as MapIcon, Scan, ScanFace, ScanText, type LucideIcon } from 'lucide-react'
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
@@ -12,7 +12,7 @@ import { floatSurface, roundButton } from '../MainViewSwitch'
 
 /*
  * What happens to new photos by itself: they are uploaded, then the app looks for people on them,
- * compares their faces and finds out what else is on them. A small button shows that something is left to do, a tap what it is;
+ * compares their faces, finds out what else is on them and where maps belong. A small button shows that something is left to do, a tap what it is;
  * it goes away when everything is done.
  */
 
@@ -20,6 +20,7 @@ const STEPS: Record<StepKey, { label: string; icon: LucideIcon }> = {
   faces: { label: 'Personen finden', icon: Scan },
   compare: { label: 'Gesichter vergleichen', icon: ScanFace },
   see: { label: 'Inhalt und Text erkennen', icon: ScanText },
+  map: { label: 'Karte positionieren', icon: MapIcon },
 }
 
 /** A ring that fills up, in the color of the text around it. */
@@ -71,7 +72,7 @@ export function StepsButton({ className }: { className?: string }) {
   const busy = useFaceScan((s) => !!s.now)
   const photos = mainView === 'photos'
   const open = useMemo(() => {
-    const n: Record<StepKey, number> = { faces: 0, compare: 0, see: 0 }
+    const n: Record<StepKey, number> = { faces: 0, compare: 0, see: 0, map: 0 }
     if (photos || sending) for (const m of library().live) for (const s of stepsLeft(m)) if (s.here) n[s.key]++
     return n
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,11 +132,11 @@ export function PhotoStepsButton({ m }: { m: Media }) {
           {hasPicture(m) &&
             (Object.keys(STEPS) as StepKey[]).map((k) => {
               const step = steps.find((s) => s.key === k)
-              // compared only once people are found; not every device does it
-              if (!step && k === 'compare') return null
+              // compared only once people are found; not every device does it. And few pictures are maps
+              if (!step && (k === 'compare' || k === 'map')) return null
               return (
                 <Row key={k} icon={STEPS[k].icon} label={STEPS[k].label}>
-                  {!step ? <Done /> : now && (now === 'see') === (k === 'see') ? <Loader2 className="size-4.5 animate-spin" aria-label="Läuft" /> : step.here ? 'Kommt noch' : 'Am Computer'}
+                  {!step ? <Done /> : now === (k === 'compare' ? 'faces' : k) ? <Loader2 className="size-4.5 animate-spin" aria-label="Läuft" /> : step.here ? 'Kommt noch' : 'Am Computer'}
                 </Row>
               )
             })}

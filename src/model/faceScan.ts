@@ -7,6 +7,7 @@ import { library, loadMedia, mediaOf, onMediaChange, strong } from './mediaStore
 import { loadTexts, pullTexts } from './mediaText'
 import { liveThings } from './ops'
 import { lookAtPhoto, lookOpen, textOpen } from './photoLook'
+import { placeSheet, sheetOpen } from './sheetFind'
 import { photoTodo, updatePhoto } from './profilePhoto'
 import { currentSync, getSync } from './sync'
 
@@ -21,6 +22,7 @@ import { currentSync, getSync } from './sync'
  * - profile pictures: the best one, unless somebody chose one, and cut out again when the face in
  *   them was found or marked (profilePhoto.ts)
  * - what is on each photo and written there (photoLook.ts), for the search
+ * - when it looks like a map: where on the big map it belongs (sheetFind.ts)
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
  *   only those with a name, and only a few of each person
  */
@@ -38,11 +40,12 @@ const FEW = 3
 
 type Run = { done: number; total: number }
 /** How far the look at all photos is (`see`: for what is on them); null: not running. `now`: what is done this moment, and with which photo. */
-export const useFaceScan = create<{ run: Run | null; see: Run | null; now: { id: string; step: 'faces' | 'see' } | null }>(() => ({ run: null, see: null, now: null }))
+export const useFaceScan = create<{ run: Run | null; see: Run | null; now: { id: string; step: 'faces' | 'see' | 'map' } | null }>(() => ({ run: null, see: null, now: null }))
 
 const since = () => Number(localStorage.getItem(SINCE_KEY)) || 0
 const failed = new Map<string, number>()
 let me = ''
+let key = ''
 let doc: Y.Doc | null = null
 let active = 0
 let working = false
@@ -112,7 +115,7 @@ function toRate(all: Media[]): { m: Media; idle: boolean } | undefined {
 /** Just added by whoever uses this device. */
 const isOwn = (m: Media) => m.createdBy === me && Date.now() - m.createdAt < DAY
 
-export type StepKey = 'faces' | 'compare' | 'see'
+export type StepKey = 'faces' | 'compare' | 'see' | 'map'
 /** What still happens to a photo by itself once it is uploaded. `here`: this device does it, else a computer does. */
 export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
   if (!hasPicture(m) || m.deletedAt || (m.ready && !usable(m) && m.preview !== 'wait')) return []
@@ -123,10 +126,11 @@ export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
   if (canMatch() && here && (faces || (computer && unseen(m).length > 0))) steps.push({ key: 'compare', here })
   // a phone only reads the text of its own
   if (text || lookOpen(m)) steps.push({ key: 'see', here: computer || (here && text) })
+  if (sheetOpen(m)) steps.push({ key: 'map', here: computer || isOwn(m) })
   return steps
 }
 
-type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean } | { rate: Media } | { cut: string })
+type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean } | { map: Media } | { rate: Media } | { cut: string })
 function next(): Job | null {
   const all = library().live.filter(usable)
   // just marked by somebody who wants to see it
@@ -155,10 +159,13 @@ function next(): Job | null {
   }
   const added = unread.find(isOwn)
   if (added) return { see: added, things: big, pause: 300 }
+  const maps = all.filter((m) => sheetOpen(m) && !resting({ id: `map:${m.id}` })), map = maps.find(isOwn)
+  if (map) return { map, pause: 300 }
   if (rate) return { rate: rate.m, pause: 300, idle: true }
   if (cut) return { cut: cut.who, pause: 300, idle: true }
   if (open.length && strong()) return { m: open.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 1500, idle: true }
   if (unread.length && strong()) return { see: unread[0], things: true, pause: 1000, idle: true }
+  if (maps.length && strong()) return { map: maps[0], pause: 1000, idle: true }
   const m = toCompare(all)
   return m ? { m, pause: 2000, idle: true, compare: true } : null
 }
@@ -178,7 +185,7 @@ async function work() {
     if (wait > 0) return soon(wait)
   }
   working = true
-  useFaceScan.setState({ now: 'm' in job ? { id: job.m.id, step: 'faces' } : 'see' in job ? { id: job.see.id, step: 'see' } : null })
+  useFaceScan.setState({ now: 'm' in job ? { id: job.m.id, step: 'faces' } : 'see' in job ? { id: job.see.id, step: 'see' } : 'map' in job ? { id: job.map.id, step: 'map' } : null })
   try {
     const look = async () => {
       if ('cut' in job) {
@@ -187,6 +194,10 @@ async function work() {
       }
       if ('see' in job) {
         if (!(await lookAtPhoto(mediaOf(job.see.id) ?? job.see, me, job.things))) failed.set(`see:${job.see.id}`, Date.now())
+        return
+      }
+      if ('map' in job) {
+        if (!(await placeSheet(mediaOf(job.map.id) ?? job.map, me, key)).done) failed.set(`map:${job.map.id}`, Date.now())
         return
       }
       if ('rate' in job) {
@@ -237,6 +248,7 @@ export function stopSeeing() {
 /** Starts looking, for as long as the app is open. */
 export function watchFaces(book: Y.Doc, user: string, accessKey: string) {
   me = user
+  key = accessKey
   doc = book
   const seen = () => {
     active = Date.now()

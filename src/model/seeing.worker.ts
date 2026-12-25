@@ -12,15 +12,15 @@ ort.env.wasm.numThreads = 1
 ort.env.wasm.wasmPaths = { wasm }
 ort.env.logLevel = 'error'
 
-export type SeeingJob = { n: number; picture: Blob | ImageBitmap; /** what is written in it, or what is in it */ want: 'text' | 'things' }
+export type SeeingJob = { n: number; picture: Blob | ImageBitmap; /** what is written in it, or what is in it */ want: 'text' | 'things'; /** text: how sure a line has to be (0 to 1) */ sure?: number }
 export type SeeingAnswer = { n: number; lines?: Line[]; seen?: Seen; error?: string }
 
-self.onmessage = async ({ data: { n, picture, want } }: MessageEvent<SeeingJob>) => {
+self.onmessage = async ({ data: { n, picture, want, sure } }: MessageEvent<SeeingJob>) => {
   let answer: SeeingAnswer
   try {
     const bitmap = picture instanceof Blob ? await createImageBitmap(picture) : picture
     try {
-      answer = want === 'text' ? { n, lines: await (await import('./ocrRead')).readLines(bitmap) } : { n, seen: await (await import('./photoLookRun')).lookAt(bitmap) }
+      answer = want === 'text' ? { n, lines: await (await import('./ocrRead')).readLines(bitmap, sure) } : { n, seen: await (await import('./photoLookRun')).lookAt(bitmap) }
     } finally {
       bitmap.close()
     }

@@ -11,5 +11,5 @@ export const OCR_VERSION = 'ocr-1'
 /** One line of text; `at`: left, top, width and height in percent of the picture. */
 export type Line = { text: string; at: [x: number, y: number, w: number, h: number] }
 
-/** All text in a picture, line by line as one would read it. */
-export const readPicture = async (picture: Blob | ImageBitmap): Promise<Line[]> => (await askSeeing(picture, 'text')).lines ?? []
+/** All text in a picture, line by line as one would read it. `sure`: below the usual, more is read, and more of it wrong. */
+export const readPicture = async (picture: Blob | ImageBitmap, sure?: number): Promise<Line[]> => (await askSeeing(picture, 'text', sure)).lines ?? []

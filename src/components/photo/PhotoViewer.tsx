@@ -21,6 +21,7 @@ import { usePhotoPage } from './albums'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
 import { bytes, clock } from './format'
 import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
+import { AwayPill, HereButton, HereDot, useHere } from './Here'
 import { FileIcon, fileType } from './MediaView'
 import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
 import { VideoSlide } from './VideoSlide'
@@ -254,6 +255,12 @@ function Viewer({ id }: { id: string }) {
     const px = cx - r.left - r.width / 2, py = cy - r.top - (el ? el.offsetTop + el.offsetHeight / 2 : r.height / 2)
     return { s, x: px - (px - from.x) * (s / from.s), y: py - (py - from.y) * (s / from.s) }
   }
+
+  /** a picture of a map: brings a spot of it (percent) to the middle, close enough to read it */
+  const here = useHere(m, ([x, y]) => {
+    const { w, h } = fit(), s = Math.max(pose.current.s, Math.min(3, maxZoom()))
+    settle(inside({ s, x: -(x / 100 - 0.5) * w * s, y: -(y / 100 - 0.5) * h * s }), 0.5)
+  })
 
   const live = useRef({ go, close, list, idx, size, m, compact })
   useEffect(() => {
@@ -658,6 +665,7 @@ function Viewer({ id }: { id: string }) {
         )}
         <div className={cn('flex h-(--ctl) items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
           <PhotoStepsButton m={m} />
+          {here.fit && !m.deletedAt && <HereButton {...here} />}
           <a href={downloadUrl(id)} download={m.name} title="Laden" aria-label="Laden">
             <Download />
           </a>
@@ -674,6 +682,8 @@ function Viewer({ id }: { id: string }) {
           </button>
         </div>
       </div>
+
+      {here.fit && <AwayPill away={here.away} className={cn('pointer-events-none absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.25rem)]', chrome)} />}
 
       {list.length > 1 && !above && (
         <div className={cn('absolute z-10 h-11', compact ? 'inset-x-0 bottom-[calc(var(--safe-b)+0.75rem)]' : 'right-(--pane-r) bottom-(--edge-b) left-(--pane-l)', chrome, (adding || !!edit) && 'pointer-events-none')}>
@@ -747,6 +757,7 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
           style={{ width: `calc(${fw}px * var(--z, 1))`, height: `calc(${fw / ratio}px * var(--z, 1))`, transform: 'translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px)))' }}
         >
           <MarksLayer m={m} show={show} />
+          <HereDot m={m} />
         </div>
       )}
     </div>

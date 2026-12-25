@@ -40,6 +40,8 @@ const LAST_ZOOM = 18
 /** A group in a circle this small (metres) is listed: going closer would only show the same street. */
 const CLOSE = 100
 const LAYER = 'place-spots'
+/** The lowest layer of all this: pictures of maps lie below it. */
+export const ICONS = LAYER
 
 // ---------------------------------------------------------------- how each looks
 
@@ -401,6 +403,8 @@ type Handlers = {
   namesFrom?: number
 }
 type Leaf = { i: number }
+/** By what it is, not by its place in the list: else every new photo would build all markers anew. */
+const keyOf = (x: MapItem) => `${x.k}:${x.k === 'photo' ? x.m.id : x.k === 'people' ? x.p.key : x.s.key}`
 
 /** Marks a stack for the context menu: the circle it is in, and how much is there. */
 function stack(el: HTMLElement, items: MapItem[]) {
@@ -435,11 +439,11 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
     const groups = (index?.getClusters([-180, -90, 180, 90], zoom) ?? []).map((f) => {
       const p = f.properties as { cluster?: boolean; cluster_id?: number } & Leaf
       const at = (f.geometry as Point).coordinates as LngLat
-      if (!p.cluster) return { at, items: [items[p.i]], key: String(p.i) }
+      if (!p.cluster) return { at, items: [items[p.i]], key: keyOf(items[p.i]) }
       const inside = index!.getLeaves(p.cluster_id!, Infinity).map((l) => (l.properties as Leaf).i)
       // the same marker stays while the one that matters most is in it
       const lead = inside.reduce((a, b) => (weights[b] > weights[a] ? b : a))
-      return { at, cluster: p.cluster_id!, items: inside.map((i) => items[i]), key: String(lead) }
+      return { at, cluster: p.cluster_id!, items: inside.map((i) => items[i]), key: keyOf(items[lead]) }
     })
     cached = { zoom, groups }
     return groups

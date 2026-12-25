@@ -3,7 +3,7 @@ import { crc32, deflateSync } from 'node:zlib'
 import type { Page } from '@playwright/test'
 
 /** A picture of noise nobody else has, some 100 KB big. */
-function picture(name: string, w = 240, h = 160) {
+export function picture(name: string, w = 240, h = 160) {
   const part = (type: string, data: Buffer) => {
     const body = Buffer.concat([Buffer.from(type), data]), size = Buffer.alloc(4), sum = Buffer.alloc(4)
     size.writeUInt32BE(data.length)

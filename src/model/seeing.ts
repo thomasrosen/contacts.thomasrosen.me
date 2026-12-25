@@ -29,11 +29,11 @@ function start() {
 }
 
 /** A bitmap stays usable for the caller. */
-export function askSeeing(picture: Blob | ImageBitmap, want: SeeingJob['want']) {
+export function askSeeing(picture: Blob | ImageBitmap, want: SeeingJob['want'], sure?: number) {
   clearTimeout(idle)
   worker ??= start()
   return new Promise<SeeingAnswer>((resolve, reject) => {
-    const job: SeeingJob = { n: ++count, picture, want }
+    const job: SeeingJob = { n: ++count, picture, want, sure }
     asked.set(job.n, { resolve, reject })
     worker!.postMessage(job)
   })

@@ -1,7 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test'
 import type { MainView, Selection } from '@/context'
 import { KIND } from '@/model/schema'
-import type { MediaCreate } from '@/model/media'
+import type { MediaCreate, MediaProps } from '@/model/media'
 import type { UiState } from '@/state/ui'
 import { createEvent } from '@/model/events'
 import { addLink, addProp, createThing, getThing, setDate, setVal } from '@/model/ops'
@@ -69,9 +69,9 @@ export async function newFamily() {
 /** The smallest picture there is. */
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
 /** A photo in the library that was taken at a spot. */
-export async function newPhoto(title: string, [lng, lat]: [number, number], file: Buffer<ArrayBuffer> = PIXEL, size: { w: number; h: number } = { w: 1, h: 1 }) {
+export async function newPhoto(title: string, [lng, lat]: [number, number], file: Buffer<ArrayBuffer> = PIXEL, size: { w: number; h: number } = { w: 1, h: 1 }, more: MediaProps = {}) {
   const id = crypto.randomUUID()
-  const entry: MediaCreate = { by: 'test', at: Date.now(), name: `${title}.png`, mime: 'image/png', size: file.length, hash: id, ...size, props: { title, geo: `${lat},${lng}` }, links: [] }
+  const entry: MediaCreate = { by: 'test', at: Date.now(), name: `${title}.png`, mime: 'image/png', size: file.length, hash: id, ...size, props: { title, geo: `${lat},${lng}`, ...more }, links: [] }
   const made = await fetch(SERVER + api(`/media/${id}`), { method: 'POST', body: JSON.stringify(entry) })
   const sent = await fetch(SERVER + api(`/media/${id}/file`), { method: 'PUT', body: file })
   if (!made.ok || !sent.ok) throw new Error(`Photo: ${made.status}, ${sent.status}`)

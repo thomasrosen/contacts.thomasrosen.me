@@ -7,6 +7,7 @@ import { peoplePlaces, placeSpot } from './geoPeople'
 import type { Media } from './media'
 import { filteredMedia } from './mediaFilter'
 import { photos } from './documents'
+import { library } from './mediaStore'
 import { getThing, kindOf } from './ops'
 import { categoriesOf, livePlaces, parseGeo, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
@@ -35,6 +36,9 @@ export const mapPhotos = (doc: Y.Doc, filter: Filter, show: MapShow): { m: Media
     const at = m.props.geo && parseGeo(m.props.geo)
     return at ? [{ m, at }] : []
   }) : []
+
+/** Pictures of maps that lie on this one (also those among the documents). */
+export const mapSheets = (doc: Y.Doc, filter: Filter, show: MapShow): Media[] => (show.sheets ? filteredMedia(doc, filter, library().live.filter((m) => m.props.sheet)) : [])
 
 /** Places that are known exactly, whether somebody is there or not. */
 export function mapSpots(doc: Y.Doc, filter: Filter, show: MapShow): { p: PlaceInfo; at: LngLat; title: string }[] {
