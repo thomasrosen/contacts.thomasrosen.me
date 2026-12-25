@@ -19,7 +19,7 @@ import { follow, mayFollow, useWhere } from '../whereAmI'
 function spotOn(fit: Fit, at: LngLat): { spot: XY; away: number } {
   const spot = fit.from(toWorld(at))
   if (onSheet(fit.area, spot)) return { spot, away: 0 }
-  return { spot, away: Math.min(...edge(fit.area, 24).map((p) => distance(fromWorld(fit.to(p)), at))) }
+  return { spot, away: Math.min(...edge(fit.area, 4).map((p) => distance(fromWorld(fit.to(p)), at))) }
 }
 
 /** For the open photo: follows the device when that is allowed already, else once `locate` is asked. */

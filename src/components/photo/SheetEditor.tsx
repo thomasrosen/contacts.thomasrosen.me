@@ -1,29 +1,37 @@
-import { Check, Eye, EyeOff, Trash2, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Crop, Eye, EyeOff, Loader2, LocateFixed, MapPin, Maximize, Plus, Trash2, X } from 'lucide-react'
+import type { Polygon } from 'geojson'
 import type { GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import type { Media, Sheet } from '@/model/media'
 import { patchMedia } from '@/model/mediaStore'
 import { parseGeo } from '@/model/places'
 import { cutSheet, SHEET_VERSION } from '@/model/sheetFind'
-import { fitOf, fromWorld, toWorld, WHOLE, type LngLat, type XY } from '@/model/sheetFit'
+import { fitOf, fromWorld, outlineOf, toWorld, WHOLE, type LngLat, type XY } from '@/model/sheetFit'
 import { laid, ratioOf } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
-import { floatPill, floatSurface } from '../MainViewSwitch'
+import { floatSurface } from '../MainViewSwitch'
 import { followTiles, maplibregl } from '../mapEngine'
 import { followDark, mapStyle } from '../mapStyle'
-import { RoundButton, SheetDialog, SheetHeader } from '../SheetDialog'
+import { appleGreen } from '../Grouped'
+import { RoundButton, SheetDialog } from '../SheetDialog'
 import { showSheets } from '../sheetTiles'
+import { follow, useWhere } from '../whereAmI'
 
 /*
- * Laying a picture of a map on the real one by hand: the picture and the map next to each other,
- * the same spots marked on both. From the second one on the other side is guessed and only has to
- * be corrected. The picture is a small flat map of its own, so both are moved and zoomed alike.
+ * Laying a picture of a map on the real one by hand, step by step: first the outline of the map in
+ * the picture, then marker by marker the same spot on the picture and on the map next to it. From
+ * the second marker on the other side is guessed and only has to be corrected.
+ * The picture is a small flat map of its own, so both are moved and zoomed alike.
  */
 
-/** A spot on both sides; one of them may still be missing. */
-type Pin = { id: number; pic?: XY; at?: LngLat }
+/** A marker on both sides; one of them may still be missing, or only be guessed so far. */
+type Pin = { id: number; pic?: XY; at?: LngLat; guess?: 'pic' | 'at' }
+/** More of them don't make it better. */
+const MOST = 12
+const SHAPE = -1
 const round = (v: number, digits: number) => Math.round(v * 10 ** digits) / 10 ** digits
 
 /** The picture lies in the middle of a world of its own, this wide. */
@@ -38,7 +46,7 @@ type Bounds = [number, number, number, number]
 const boundsOf = ([w, n, e, s]: Bounds): maplibregl.LngLatBoundsLike => [fromWorld([w, s]), fromWorld([e, n])]
 
 /** A map with numbered pins that can be dragged. */
-function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, label, children }: { start: { bounds?: maplibregl.LngLatBoundsLike; center?: LngLat; zoom?: number }; style: () => maplibregl.StyleSpecification; pins: { id: number; n: number; at: LngLat }[]; chosen: number; onTap: (at: LngLat) => void; onMove: (id: number, at: LngLat) => void; onChoose: (id: number) => void; onMap: (map: maplibregl.Map) => (() => void) | void; label: string; children?: React.ReactNode }) {
+function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, label, hidden, children }: { start: { bounds?: maplibregl.LngLatBoundsLike; center?: LngLat; zoom?: number }; style: () => maplibregl.StyleSpecification; pins: { id: number; n: number; at: LngLat; guess?: boolean }[]; chosen: number; onTap: (at: LngLat) => void; onMove: (id: number, at: LngLat) => void; onChoose: (id: number) => void; onMap: (map: maplibregl.Map) => (() => void) | void; label: string; hidden?: boolean; children?: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null), [map, setMap] = useState<maplibregl.Map | null>(null)
   const live = useRef({ onTap, onMove, onChoose, onMap })
   useEffect(() => {
@@ -83,7 +91,7 @@ function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, labe
         marker.remove()
         all.delete(id)
       }
-    for (const { id, n, at } of pins) {
+    for (const { id, n, at, guess } of pins) {
       let marker = all.get(id)
       if (!marker) {
         const el = document.createElement('div')
@@ -102,8 +110,9 @@ function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, labe
       marker.setLngLat(at)
       const el = marker.getElement()
       el.firstElementChild!.textContent = String(n)
-      el.setAttribute('aria-label', `Punkt ${n}`)
+      el.setAttribute('aria-label', `Marker ${n}`)
       el.classList.toggle('is-chosen', id === chosen)
+      el.classList.toggle('is-guess', !!guess)
     }
   }, [map, pins, chosen])
   useEffect(() => {
@@ -112,7 +121,7 @@ function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, labe
   }, [map])
 
   return (
-    <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-background ring-1 ring-black/10 dark:ring-white/10" role="group" aria-label={label}>
+    <div className={cn('relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl bg-background ring-1 ring-black/10 dark:ring-white/10', hidden && 'hidden')} role="group" aria-label={label}>
       <div className="absolute inset-0">
         <div ref={box} className="size-full" />
       </div>
@@ -121,34 +130,79 @@ function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, labe
   )
 }
 
+/** What a marker is for. */
+const HINTS = [
+  'Tippe eine Stelle, die du wiedererkennst, auf dem Bild und auf der Karte an.',
+  'Jetzt eine zweite Stelle, möglichst weit weg von der ersten.',
+  'Liegt das Bild richtig? Dann fertig. Marker 3 gleicht aus, wenn es gestaucht ist.',
+  'Marker 4 gleicht aus, wenn das Foto schräg aufgenommen ist.',
+  'Weitere Marker gleichen Wölbung aus und Karten, die anders gezeichnet sind.',
+]
+
+const seen = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+
 export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => void }) {
   const { user } = useApp()
   const ratio = ratioOf(m), before = m.props.sheet
   const [pins, setPins] = useState<Pin[]>(() => (before?.points ?? []).map((p, id) => ({ id, pic: [p.x, p.y], at: p.at })))
   const [area, setArea] = useState<XY[]>(() => before?.area ?? WHOLE)
-  const [touched, setTouched] = useState(false)
-  const [chosen, setChosen] = useState(-1)
+  /** the outline, or which marker */
+  const [step, setStep] = useState(SHAPE)
+  const [corner, setCorner] = useState(-1)
   const [preview, setPreview] = useState(true)
   const next = useRef(pins.length)
   const [first] = useState({ pins, area })
+  /** how much of the world one percent of the picture is, as long as only one marker says anything */
+  const [rough, setRough] = useState(0)
 
-  const sheet = useMemo((): Sheet => ({ points: pins.flatMap(({ pic, at }) => (pic && at ? [{ x: round(pic[0], 2), y: round(pic[1], 2), at: [round(at[0], 6), round(at[1], 6)] as LngLat }] : [])), area: area.map(([x, y]) => [round(x, 2), round(y, 2)]) }), [pins, area])
+  const sheetOf = (some: Pin[]): Sheet => ({ points: some.flatMap(({ pic, at, guess }) => (pic && at && !guess ? [{ x: round(pic[0], 2), y: round(pic[1], 2), at: [round(at[0], 6), round(at[1], 6)] as LngLat }] : [])), area: area.map(([x, y]) => [round(x, 2), round(y, 2)]) })
+  /** With one marker only: north is up, and it is about as big as the map shows. */
+  const guessed = (s: Sheet): Sheet => {
+    if (s.points.length !== 1 || !rough) return s
+    const [p] = s.points, [x, y] = toWorld(p.at)
+    return { ...s, points: [p, { x: p.x + 30, y: p.y, at: fromWorld([x + 30 * rough, y]) }] }
+  }
+  const sheet = useMemo(() => sheetOf(pins), [pins, area]) // eslint-disable-line react-hooks/exhaustive-deps
   const fit = fitOf(sheet, ratio)
-  /** what the other side has to answer */
-  const open = pins.find((p) => !p.pic || !p.at)
+  const lies = useMemo(() => guessed(sheet), [sheet, rough]) // eslint-disable-line react-hooks/exhaustive-deps
+  const pin = pins[step] as Pin | undefined, full = !!pin?.pic && !!pin.at && !pin.guess
 
-  const move = (id: number, p: Partial<Pin>) => setPins((all) => all.map((x) => (x.id === id ? { ...x, ...p } : x)))
-  const tap = (p: { pic: XY } | { at: LngLat }) => {
-    // the missing side of the last one, or that side once more
-    if (open) return move(open.id, p)
-    const id = next.current++
-    const other = !fit ? {} : 'pic' in p ? { at: fromWorld(fit.to(p.pic)) } : { pic: fit.from(toWorld(p.at)).map((v) => Math.min(100, Math.max(0, v))) as XY }
-    setPins((all) => [...all, { id, ...other, ...p }])
-    setChosen(id)
+  const go = (to: number) => {
+    setCorner(-1)
+    // half a marker says nothing
+    const kept = pins.filter((p, i) => i === to || (p.pic && p.at && !p.guess)), chosen = pins[to]
+    const all = to === SHAPE || chosen ? kept : [...kept, { id: next.current++ }]
+    if (to === 1 && world && sheetOf(kept).points.length === 1) {
+      const b = world.getBounds()
+      setRough(((toWorld([b.getEast(), 0])[0] - toWorld([b.getWest(), 0])[0]) * 0.7) / 100)
+    }
+    if (all.length !== pins.length || chosen === undefined) setPins(all)
+    setStep(to === SHAPE ? SHAPE : chosen ? all.indexOf(chosen) : all.length - 1)
+  }
+  /** One side of the marker of this step; the other one is guessed from the markers before. */
+  const put = (id: number, p: { pic: XY } | { at: LngLat }) =>
+    setPins((all) => {
+      const old = all.find((x) => x.id === id)
+      if (!old) return all
+      const side = 'pic' in p ? 'pic' : 'at', other = side === 'pic' ? 'at' : 'pic'
+      const now: Pin = { ...old, ...p, guess: old.guess === side ? undefined : old.guess }
+      if (!now[other] || now.guess === other) {
+        const known = fitOf(guessed(sheetOf(all.filter((x) => x.id !== id))), ratio)
+        if (known && 'pic' in p) now.at = fromWorld(known.to(p.pic))
+        else if (known && 'at' in p) now.pic = known.from(toWorld(p.at)).map((v) => Math.min(100, Math.max(0, v))) as XY
+        if (known) now.guess = other
+      }
+      return all.map((x) => (x.id === id ? now : x))
+    })
+  const tap = (p: { pic: XY } | { at: LngLat }) => pin && put(pin.id, p)
+  const choose = (id: number) => {
+    const i = pins.findIndex((p) => p.id === id)
+    if (i !== step) go(i)
   }
   const remove = () => {
-    setPins((all) => all.filter((p) => p.id !== chosen))
-    setChosen(-1)
+    const all = pins.filter((_, i) => i !== step)
+    setPins(all.length ? all : [{ id: next.current++ }])
+    setStep(Math.max(0, Math.min(step, all.length - 1)))
   }
   const save = () => {
     // only looked at: it stays one that a device found
@@ -156,98 +210,174 @@ export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => v
     onClose()
   }
 
-  // only the map without the board around it, as long as nobody moved a corner
-  const cutting = useRef(0), uncut = !before?.area && !touched, ready = !!fit && !open
+  // a first outline, as long as nobody made one
+  const touched = useRef(!!before), [cutting, setCutting] = useState(!before)
+  const shape = (next: XY[]) => {
+    touched.current = true
+    setArea(next)
+  }
   useEffect(() => {
-    const mine = ++cutting.current
-    if (!uncut || !ready) return
-    void cutSheet(m, sheet.points)
+    if (touched.current) return
+    let alive = true
+    void cutSheet(m)
       .catch(() => undefined)
-      .then((found) => mine === cutting.current && setArea(found ?? WHOLE))
+      .then((found) => {
+        if (!alive) return
+        setCutting(false)
+        if (found && !touched.current) setArea(found)
+      })
+    return () => void (alive = false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pins, uncut, ready])
+  }, [])
 
-  // ---- the picture, with the corners of what is the map
+  // ---- the picture, with the outline of what is the map
   const [table, setTable] = useState<maplibregl.Map | null>(null), [world, setWorld] = useState<maplibregl.Map | null>(null)
+  const shaping = step === SHAPE
   useEffect(() => {
     if (!table) return
-    const corners = area.map((p, i) => {
+    const ring = (ps: XY[]) => [...ps, ps[0]].map((p) => onTable(p, ratio))
+    const rim = (ps: XY[]) => {
+      const line = ring(outlineOf(ps, ratio)), data = (type: string, coordinates: LngLat[][]) => (table.getSource(type) as GeoJSONSource | undefined)?.setData({ type: 'Polygon', coordinates } as Polygon)
+      data('rim', [line])
+      data('rest', [ring([[-900, -900], [1000, -900], [1000, 1000], [-900, 1000]]), line])
+    }
+    rim(area)
+    if (!shaping) return
+    const handle = (at: XY, label: string, className: string, moved: (at: XY) => XY[], onTap?: () => void) => {
       const el = document.createElement('div')
-      el.className = 'sheet-corner'
-      el.setAttribute('aria-label', 'Ecke der Karte')
-      el.addEventListener('click', (e) => e.stopPropagation())
-      const marker = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(onTable(p, ratio)).addTo(table)
-      const at = () => offTable([marker.getLngLat().lng, marker.getLngLat().lat], ratio)
-      marker.on('drag', () => rim(area.map((q, j) => (j === i ? at() : q))))
+      el.className = className
+      el.setAttribute('aria-label', label)
+      el.addEventListener('click', (e) => {
+        e.stopPropagation()
+        onTap?.()
+      })
+      const marker = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(onTable(at, ratio)).addTo(table)
+      const here = () => offTable([marker.getLngLat().lng, marker.getLngLat().lat], ratio)
+      marker.on('drag', () => rim(moved(here())))
       marker.on('dragend', () => {
-        setTouched(true)
-        setArea(area.map((q, j) => (j === i ? at() : q)))
+        // only one was taken away or moved: that stays chosen
+        setCorner(-1)
+        shape(moved(here()))
       })
       return marker
-    })
-    const rim = (ps: XY[]) => (table.getSource('rim') as GeoJSONSource | undefined)?.setData({ type: 'Polygon', coordinates: [[...ps, ps[0]].map((p) => onTable(p, ratio))] })
-    rim(area)
-    return () => corners.forEach((c) => c.remove())
-  }, [table, area, ratio])
+    }
+    const all = [
+      ...area.map((p, i) => handle(p, 'Punkt am Umriss', cn('sheet-corner', i === corner && 'is-chosen'), (at) => area.map((q, j) => (j === i ? at : q)), () => setCorner(i === corner ? -1 : i))),
+      // between two of them: becomes one of its own when it is pulled
+      ...area.map((p, i) => {
+        const q = area[(i + 1) % area.length], mid: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], more = (at: XY) => [...area.slice(0, i + 1), at, ...area.slice(i + 1)]
+        return handle(mid, 'Punkt hinzufügen', 'sheet-corner is-between', more, () => shape(more(mid)))
+      }),
+    ]
+    return () => all.forEach((c) => c.remove())
+  }, [table, area, ratio, shaping, corner])
 
   // ---- the map, with the picture on it as it would lie
   useEffect(() => {
     if (!world) return
-    const one = preview && fit && laid(m, sheet)
+    const one = preview && laid(m, lies)
     showSheets(world, one ? [one] : [], { opacity: 0.65 })
-  }, [world, preview, fit, sheet, m])
+  }, [world, preview, lies, m])
 
-  const geo = parseGeo(m.props.geo ?? ''), camera = useUi.getState().mapCamera
-  const n = (id: number) => pins.findIndex((p) => p.id === id) + 1
-  const wanting = open ? n(open.id) : 0
-  const half = (side: 'pic' | 'at') => open && !open[side]
-  const pill = cn(floatPill, 'pointer-events-none absolute top-2 left-1/2 z-10 flex -translate-x-1/2 items-center whitespace-nowrap')
-  const tool = cn(floatSurface, 'absolute right-2 bottom-2 z-10 flex size-10 items-center justify-center rounded-full [&_svg]:size-5')
+  // ---- the first marker at one's own place
+  const where = useWhere(), [wantsHere, setWantsHere] = useState(false), pinId = pin?.id
+  useEffect(() => (wantsHere ? follow() : undefined), [wantsHere])
+  const setAt = (at: LngLat) => {
+    if (pinId === undefined) return
+    put(pinId, { at })
+    world?.easeTo({ center: at, zoom: Math.max(world.getZoom(), 13), duration: 600 })
+  }
+  useEffect(() => {
+    if (!wantsHere || !where.at) return
+    setAt(where.at)
+    setWantsHere(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsHere, where.at])
+
+  const geo = parseGeo(m.props.geo ?? ''), camera = useUi.getState().mapCamera, one = pins.find((p) => p.at)?.at
+  const pill = cn(floatSurface, 'pointer-events-none absolute top-2 left-1/2 z-10 flex h-9 max-w-[calc(100%-1rem)] -translate-x-1/2 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap')
+  const tool = cn(floatSurface, 'flex h-10 min-w-10 items-center justify-center gap-2 rounded-full text-sm font-medium [&_svg]:size-5')
+  const chip = 'flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-colors [&_svg]:size-4.5'
+  const chosen = 'bg-blue-600 text-white', quiet = 'bg-foreground/[0.07] hover:bg-foreground/[0.12]'
+  const many = pins.filter((p) => p.pic && p.at && !p.guess).length
   return (
     <SheetDialog onOpenChange={(o) => !o && onClose()} label="Karte ausrichten" className="sm:max-w-[min(80rem,94vw)]">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <SheetHeader
-          left={
-            <RoundButton title="Abbrechen" onClick={onClose}>
-              <X className="size-5" />
-            </RoundButton>
-          }
-          title="Karte ausrichten"
-          subtitle="Gleiche Stellen auf Bild und Karte antippen"
-          right={
-            <RoundButton green title="Fertig" disabled={!fit} onClick={save}>
-              <Check className="size-5" strokeWidth={2.5} />
-            </RoundButton>
-          }
-        />
-        <div className="flex min-h-0 flex-1 flex-col gap-2 p-2 pt-0 sm:flex-row">
+        <div className="flex h-16 shrink-0 items-center gap-2 px-3">
+          <RoundButton title="Abbrechen" onClick={onClose}>
+            <X className="size-5" />
+          </RoundButton>
+          <nav aria-label="Schritte" className="flex min-w-0 flex-1 items-center justify-center-safe gap-1.5 overflow-x-auto p-0.5 [scrollbar-width:none]">
+            <button className={cn(chip, shaping ? chosen : quiet)} title="Umriss" aria-label="Umriss" aria-current={shaping ? 'step' : undefined} onClick={() => go(SHAPE)}>
+              <Crop />
+            </button>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            {(pins.length ? pins : [undefined]).map((p, i) => (
+              <button key={p?.id ?? 'first'} className={cn(chip, i === step ? chosen : quiet)} title={`Marker ${i + 1}`} aria-label={`Schritt Marker ${i + 1}`} aria-current={i === step ? 'step' : undefined} ref={i === step ? seen : undefined} onClick={() => go(i)}>
+                {i + 1}
+              </button>
+            ))}
+          </nav>
+          <span className="w-10 shrink-0" />
+        </div>
+        <p className="min-h-13 px-6 pb-2 text-center text-sm text-balance text-muted-foreground">
+          <b className="block text-base font-semibold text-foreground">{shaping ? 'Umriss der Karte' : `Marker ${step + 1}`}</b>
+          {shaping ? 'Zieh die Punkte an den Rand der Karte. Pfosten, Schrift und Knöpfe bleiben draußen.' : HINTS[Math.min(step, HINTS.length - 1)]}
+        </p>
+        <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 sm:flex-row">
           <Pane
             label="Bild"
             start={{ bounds: boundsOf([0.5 - WIDE / 2, 0.5 - WIDE / 2 / ratio, 0.5 + WIDE / 2, 0.5 + WIDE / 2 / ratio]) }}
-            style={() => ({ version: 8, sources: { rim: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } }, layers: [{ id: 'rim', type: 'line', source: 'rim', paint: { 'line-color': '#0a84ff', 'line-width': 2 } }] })}
+            style={() => ({
+              version: 8,
+              sources: Object.fromEntries(['rim', 'rest'].map((id) => [id, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }])),
+              layers: [
+                { id: 'rest', type: 'fill', source: 'rest', paint: { 'fill-color': '#000', 'fill-opacity': 0.45, 'fill-antialias': false } },
+                { id: 'rim', type: 'line', source: 'rim', layout: { 'line-join': 'round' }, paint: { 'line-color': '#0a84ff', 'line-width': 2 } },
+              ],
+            })}
             onMap={(map) => {
               const corners: XY[] = [[0, 0], [100, 0], [0, 100]]
               const flat = laid(m, { points: corners.map(([x, y]) => ({ x, y, at: onTable([x, y], ratio) })) })
-              if (flat) showSheets(map, [flat], { before: 'rim' })
+              if (flat) showSheets(map, [flat], { before: 'rest' })
               setTable(map)
               return () => setTable(null)
             }}
-            pins={pins.flatMap((p) => (p.pic ? [{ id: p.id, n: n(p.id), at: onTable(p.pic, ratio) }] : []))}
-            chosen={chosen}
-            onChoose={setChosen}
-            onTap={(at) => tap({ pic: offTable(at, ratio) })}
-            onMove={(id, at) => move(id, { pic: offTable(at, ratio) })}
+            pins={shaping ? [] : pins.flatMap((p, i) => (p.pic ? [{ id: p.id, n: i + 1, at: onTable(p.pic, ratio), guess: p.guess === 'pic' }] : []))}
+            chosen={pin?.id ?? -1}
+            onChoose={choose}
+            onTap={(at) => (shaping ? setCorner(-1) : tap({ pic: offTable(at, ratio) }))}
+            onMove={(id, at) => put(id, { pic: offTable(at, ratio) })}
           >
-            {half('pic') && <span className={pill}>Punkt {wanting} hier antippen</span>}
-            {chosen >= 0 && (
-              <button className={cn(tool, 'text-destructive')} title={`Punkt ${n(chosen)} entfernen`} aria-label={`Punkt ${n(chosen)} entfernen`} onClick={remove}>
-                <Trash2 />
-              </button>
+            {!shaping && !pin?.pic && <span className={pill}>Marker {step + 1} hier antippen</span>}
+            {!shaping && pin?.guess === 'pic' && <span className={pill}>Marker {step + 1} richtig hinziehen</span>}
+            {shaping && cutting && (
+              <span className={cn(pill, 'gap-2')}>
+                <Loader2 className="size-4 animate-spin" /> Rand wird gesucht …
+              </span>
             )}
+            <div className="absolute right-2 bottom-2 z-10 flex gap-2">
+              {shaping && corner >= 0 && area.length > 3 && (
+                <button className={cn(tool, 'px-4 text-destructive')} onClick={() => (setCorner(-1), shape(area.filter((_, i) => i !== corner)))}>
+                  <Trash2 /> Punkt entfernen
+                </button>
+              )}
+              {shaping && area !== WHOLE && (
+                <button className={tool} title="Ganzes Bild" aria-label="Ganzes Bild" onClick={() => (setCorner(-1), shape(WHOLE))}>
+                  <Maximize />
+                </button>
+              )}
+              {!shaping && (pins.length > 1 || pin?.pic || pin?.at) && (
+                <button className={cn(tool, 'text-destructive')} title={`Marker ${step + 1} entfernen`} aria-label={`Marker ${step + 1} entfernen`} onClick={remove}>
+                  <Trash2 />
+                </button>
+              )}
+            </div>
           </Pane>
           <Pane
             label="Karte"
-            start={fit ? { bounds: boundsOf(fit.box) } : geo ? { center: geo, zoom: 13 } : { center: camera?.center ?? [10, 51], zoom: camera?.zoom ?? 5 }}
+            hidden={shaping}
+            start={fit ? { bounds: boundsOf(fit.box) } : geo || one ? { center: one ?? geo, zoom: 13 } : { center: camera?.center ?? [10, 51], zoom: camera?.zoom ?? 5 }}
             style={() => mapStyle({ globe: false })}
             onMap={(map) => {
               if (import.meta.env.DEV) (window as unknown as { __sheet: maplibregl.Map }).__sheet = map
@@ -259,19 +389,56 @@ export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => v
                 setWorld(null)
               }
             }}
-            pins={pins.flatMap((p) => (p.at ? [{ id: p.id, n: n(p.id), at: p.at }] : []))}
-            chosen={chosen}
-            onChoose={setChosen}
+            pins={pins.flatMap((p, i) => (p.at ? [{ id: p.id, n: i + 1, at: p.at, guess: p.guess === 'at' }] : []))}
+            chosen={pin?.id ?? -1}
+            onChoose={choose}
             onTap={(at) => tap({ at })}
-            onMove={(id, at) => move(id, { at })}
+            onMove={(id, at) => put(id, { at })}
           >
-            {half('at') && <span className={pill}>Punkt {wanting} hier antippen</span>}
-            {fit && (
-              <button className={tool} title={preview ? 'Bild ausblenden' : 'Bild einblenden'} aria-label={preview ? 'Bild ausblenden' : 'Bild einblenden'} onClick={() => setPreview(!preview)}>
+            {!shaping && !pin?.at && <span className={pill}>Marker {step + 1} hier antippen</span>}
+            {!shaping && pin?.guess === 'at' && <span className={pill}>Marker {step + 1} richtig hinziehen</span>}
+            {step === 0 && !pin?.at && (
+              <div className="absolute inset-x-2 bottom-2 z-10 flex flex-wrap justify-center gap-2">
+                {geo && (
+                  <button className={cn(tool, 'px-4')} onClick={() => setAt(geo)}>
+                    <MapPin /> Am Aufnahmeort
+                  </button>
+                )}
+                <button className={cn(tool, 'px-4')} disabled={where.state === 'denied'} onClick={() => setWantsHere(true)}>
+                  {wantsHere && where.state === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />} {where.state === 'denied' ? 'Standort nicht erlaubt' : 'An meinem Standort'}
+                </button>
+              </div>
+            )}
+            {lies.points.length > 1 && (
+              <button className={cn(tool, 'absolute right-2 bottom-2 z-10')} title={preview ? 'Bild ausblenden' : 'Bild einblenden'} aria-label={preview ? 'Bild ausblenden' : 'Bild einblenden'} onClick={() => setPreview(!preview)}>
                 {preview ? <Eye /> : <EyeOff />}
               </button>
             )}
           </Pane>
+        </div>
+        <div className="flex h-15 shrink-0 items-center gap-2 px-3">
+          <span className="flex-1" />
+          {step > SHAPE && (
+            <RoundButton title="Zurück" onClick={() => go(step - 1)}>
+              <ChevronLeft className="size-5" />
+            </RoundButton>
+          )}
+          {step < pins.length - 1 || step < 1 ? (
+            <Button className={cn('h-10 rounded-full px-5', !fit && 'bg-blue-600 text-white hover:bg-blue-600/90')} variant={fit ? 'secondary' : 'default'} disabled={step === 0 && !full} onClick={() => go(step + 1)}>
+              Weiter
+            </Button>
+          ) : (
+            pins.length < MOST && (
+              <Button variant="secondary" className="h-10 rounded-full bg-background px-4 shadow-xs" disabled={!full} onClick={() => go(pins.length)}>
+                <Plus /> Marker
+              </Button>
+            )
+          )}
+          {(many > 1 || step > 0) && (
+            <Button className={cn('h-10 rounded-full px-5', appleGreen)} title="Fertig" disabled={!fit} onClick={save}>
+              <Check strokeWidth={2.5} /> Fertig
+            </Button>
+          )}
         </div>
       </div>
     </SheetDialog>

@@ -11,6 +11,9 @@ import { library } from './mediaStore'
 import { getThing, kindOf } from './ops'
 import { categoriesOf, livePlaces, parseGeo, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
+import { straight } from './sheetDraw'
+import { fromWorld } from './sheetFit'
+import { fitOfMedia, laid, type Laid } from './sheetLaid'
 
 /*
  * What stands on the big map: what the filter leaves and the switches of the map show. The page of
@@ -33,12 +36,22 @@ export function mapPeople(doc: Y.Doc, filter: Filter, show: MapShow) {
 
 export const mapPhotos = (doc: Y.Doc, filter: Filter, show: MapShow): { m: Media; at: LngLat }[] =>
   show.photos ? filteredMedia(doc, filter, photos()).flatMap((m) => {
+    // that one stands there as a map
+    if (sheetOn(m)) return []
     const at = m.props.geo && parseGeo(m.props.geo)
     return at ? [{ m, at }] : []
   }) : []
 
-/** Pictures of maps that lie on this one (also those among the documents). */
-export const mapSheets = (doc: Y.Doc, filter: Filter, show: MapShow): Media[] => (show.sheets ? filteredMedia(doc, filter, library().live.filter((m) => m.props.sheet)) : [])
+const sheetOn = (m: Media) => !m.props.sheetOff && !!fitOfMedia(m)
+/** Pictures of maps, in the middle of what they show (also those among the documents). */
+export function mapSheets(doc: Y.Doc, filter: Filter, show: MapShow): { l: Laid; at: LngLat }[] {
+  if (!show.sheets) return []
+  const areas = areasOf(filter), others = { ...filter, tokens: filter.tokens.filter((t) => t.k !== 'area') }
+  return filteredMedia(doc, others, library().live.filter(sheetOn)).flatMap((m) => {
+    const l = laid(m), at = l && fromWorld(straight(l.fit).middle)
+    return at && areas.every((a) => inArea(a, at)) ? [{ l, at }] : []
+  })
+}
 
 /** Places that are known exactly, whether somebody is there or not. */
 export function mapSpots(doc: Y.Doc, filter: Filter, show: MapShow): { p: PlaceInfo; at: LngLat; title: string }[] {

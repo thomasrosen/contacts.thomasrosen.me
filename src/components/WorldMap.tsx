@@ -1,5 +1,5 @@
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
-import { Download, Images, List, Loader2, LocateFixed, Map as MapIcon, MapPinned, Users, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Download, Images, List, Loader2, LocateFixed, MapPinned, Users, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ContextMenuGroup, ContextMenuItem } from '@/components/ui/context-menu'
@@ -8,7 +8,9 @@ import { useDocVersion } from '@/hooks/useY'
 import { areaAround, areaId } from '@/model/area'
 import { mapPeople, mapPhotos, mapSheets, mapSpots } from '@/model/onMap'
 import { useMediaVersion } from '@/model/mediaStore'
-import { laid, sheetsAt } from '@/model/sheetLaid'
+import { straight } from '@/model/sheetDraw'
+import { fromWorld } from '@/model/sheetFit'
+import { sheetsAt, type Laid } from '@/model/sheetLaid'
 import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
 import { stopPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
@@ -19,7 +21,7 @@ import { targetOf, type LngLat } from '@/model/geoData'
 import { useAreaPhotos } from './AreaPage'
 import { LoadAllDialog } from './GeoDialogs'
 import { onMapCamera, onPlacing, takeMapCamera } from './mapCamera'
-import { useUi } from '@/state/ui'
+import { useUi, type SheetLies } from '@/state/ui'
 import { controlColumn, floatPill, floatSurface, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
@@ -28,8 +30,10 @@ import { MapOptions } from './MapOptions'
 import { globeLight } from './globeLight'
 import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData, setLook } from './mapStyle'
-import { mapThings, ICONS, type MapItem, type Spot } from './mapThings'
+import { unfold, wellSeen } from './mapSheets'
+import { mapThings, type MapItem, type Spot } from './mapThings'
 import { showPhoto } from './photo/open'
+import { SheetActions, SheetPopup } from './SheetPopup'
 import { showSheets } from './sheetTiles'
 
 /** The page of the place where an organisation has its address. */
@@ -41,6 +45,9 @@ function spotPlace(doc: ReturnType<typeof useApp>['doc'], org: string, key: stri
     if (geo ? near(geo) : at && near(at.entry.center)) return place ? { kind: 'place', id: place.id } : { kind: 'adr', facet: at!.target.facet, parts: at!.target.parts }
   }
 }
+
+/** Unfolded maps lie under the ways, houses and names (a satellite picture lies over the ways). */
+const underLayer = (satellite: boolean) => (satellite ? 'region-border' : 'tunnel')
 
 // ---------------------------------------------------------------- component
 
@@ -70,9 +77,18 @@ export default function WorldMap() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const photos = useMemo(() => mapPhotos(doc, filter, mapShow), [doc, version, mediaVersion, filter, mapShow])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sheets = useMemo(() => mapSheets(doc, filter, mapShow).flatMap((m) => laid(m) ?? []), [doc, version, mediaVersion, filter, mapShow])
-  const sheetsRef = useRef(sheets)
-  sheetsRef.current = sheets
+  const sheets = useMemo(() => mapSheets(doc, filter, mapShow), [doc, version, mediaVersion, filter, mapShow])
+  const openSheets = useUi((x) => x.openSheets)
+  // folded they are icons like all the others
+  const [folded, unfolded] = useMemo(() => [sheets.filter(({ l }) => !openSheets[l.m.id]), sheets.flatMap(({ l }) => (openSheets[l.m.id] ? [l] : []))], [sheets, openSheets])
+  const unfoldedRef = useRef(unfolded)
+  unfoldedRef.current = unfolded
+  /** the one that was tapped, and where */
+  const [asked, setAsked] = useState<{ l: Laid; at: LngLat; el?: HTMLElement } | null>(null)
+  const askedRef = useRef(asked)
+  askedRef.current = asked
+  /** on their way to their place: not to be seen there yet */
+  const [coming, setComing] = useState<string[]>([])
 
   // organisations by their icon, those at the same spot together; and the place that is open, when nobody is there
   const openPlace = selection.kind === 'place' ? selection.id : selection.kind === 'adr' && selection.facet === 'streetAddress' ? (placesAt(doc, selection.parts)[0]?.id ?? '') : ''
@@ -110,7 +126,7 @@ export default function WorldMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version, geoVersion, openPlace, openThings, places, orgSpots, filter, mapShow])
   // one organisation opens itself, several the place they share
-  const open = (it: Exclude<MapItem, { k: 'photo' }>) => {
+  const open = (it: Exclude<MapItem, { k: 'photo' | 'sheet' }>) => {
     if (it.k === 'people') return it.p.place ? select({ kind: 'place', id: it.p.place }) : it.p.target && select({ kind: 'adr', facet: it.p.target.facet, parts: it.p.target.parts })
     const { place, ids, key } = it.s
     if (place) return select({ kind: 'place', id: place })
@@ -189,15 +205,15 @@ export default function WorldMap() {
         open: (it) => !placingRef.current && openRef.current(it),
         list: (_, area) => !placingRef.current && selectRef.current({ kind: 'area', id: areaId(area) }),
         marked: () => selRef.current,
+        sheet: (l, el) => !placingRef.current && setAsked((a) => (a?.el === el ? null : { l, at: fromWorld(straight(l.fit).middle), el })),
       })
       setReady(true)
     })
     map.on('click', (e) => {
       if (!placingRef.current) {
         const { x, y } = e.point, on = (e.originalEvent.target as Element).classList.contains('maplibregl-canvas') && !thingsRef.current?.iconAt(x, y)
-        const [sheet] = on ? sheetsAt(sheetsRef.current, [e.lngLat.lng, e.lngLat.lat]) : []
-        // bigger than the screen it is the ground one walks on
-        if (sheet && (sheet.fit.box[2] - sheet.fit.box[0]) * 512 * 2 ** map.getZoom() < map.getContainer().clientWidth) showPhoto(sheet.m.id)
+        const at: LngLat = [e.lngLat.lng, e.lngLat.lat], [l] = on && !askedRef.current ? sheetsAt(unfoldedRef.current, at) : []
+        setAsked(l ? { l, at } : null)
         return
       }
       setPlacing(false)
@@ -254,17 +270,50 @@ export default function WorldMap() {
   }, [ready])
 
   // who and what stands on it
+  const covers = useMemo(() => unfolded.filter((l) => openSheets[l.m.id] === 'over' && !coming.includes(l.m.id)), [unfolded, openSheets, coming])
   useEffect(() => {
     if (!ready) return
-    thingsRef.current?.set([
+    const items = [
       ...places.map((p): MapItem => ({ k: 'people', at: p.at, p })),
       ...spots.map((s): MapItem => ({ k: 'spot', at: s.at, s })),
       ...photos.map(({ m, at }): MapItem => ({ k: 'photo', at, m })),
-    ])
-  }, [places, spots, photos, ready])
+      ...folded.map(({ l, at }): MapItem => ({ k: 'sheet', at, l })),
+    ]
+    // a map over everything covers it
+    thingsRef.current?.set(covers.length ? items.filter(({ at }) => !sheetsAt(covers, at).length) : items)
+  }, [places, spots, photos, folded, covers, ready])
   useEffect(() => {
-    if (ready && mapRef.current) showSheets(mapRef.current, sheets, { before: ICONS })
-  }, [sheets, ready])
+    if (!ready || !mapRef.current) return
+    showSheets(mapRef.current, unfolded, ({ m }) => ({ before: openSheets[m.id] === 'under' ? underLayer(satellite) : undefined, opacity: coming.includes(m.id) ? 0 : 1 }))
+  }, [unfolded, openSheets, coming, satellite, ready])
+
+  const lay = (id: string, lies: SheetLies | null) => {
+    const { [id]: _, ...rest } = useUi.getState().openSheets
+    useUi.getState().set({ openSheets: lies ? { ...rest, [id]: lies } : rest })
+  }
+  /** Unfolds one, changes how it lies, or folds it up again. */
+  const turnSheet = async (l: Laid, lies: SheetLies | null, from?: HTMLElement) => {
+    const map = mapRef.current, { id } = l.m, was = openSheets[id]
+    setAsked(null)
+    if (!map || (was && lies)) return lay(id, lies)
+    const { done } = await unfold(map, l, !!lies, from)
+    if (!lies) {
+      lay(id, null)
+      return done()
+    }
+    setComing((all) => [...all, id])
+    lay(id, lies)
+    if (!wellSeen(map, l, room())) {
+      const [w, n, e, s] = l.fit.box
+      map.fitBounds([fromWorld([w, s]), fromWorld([e, n])], { padding: room(), duration: 900, maxZoom: 17 })
+    }
+    await done(() => setComing((all) => all.filter((x) => x !== id)))
+  }
+  /** What is not covered by lists, panels and buttons. */
+  const room = () => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, panel = selection.kind !== 'none'
+    return { top: 5 * rem, bottom: compact && panel ? 9 * rem : 3 * rem, left: rem, right: !compact && panel ? 27 * rem : compact ? rem : 5 * rem }
+  }
   const marked = `${selectedKey}|${markedIds.join()}`
   useEffect(() => thingsRef.current?.refresh(), [marked])
 
@@ -299,7 +348,7 @@ export default function WorldMap() {
   }
   const showAll = () => {
     const map = mapRef.current
-    const all = [...places.map((p) => p.at), ...spots.map((s) => s.at), ...photos.map((p) => p.at)]
+    const all = [...places.map((p) => p.at), ...spots.map((s) => s.at), ...photos.map((p) => p.at), ...sheets.map((p) => p.at)]
     if (!map || !all.length) return map?.easeTo({ zoom: 1.6, bearing: 0 })
     const b = new maplibregl.LngLatBounds(all[0], all[0])
     for (const at of all) b.extend(at)
@@ -310,20 +359,25 @@ export default function WorldMap() {
   const menuAt = (e: Event | undefined) => {
     const point = pointOf(e), el = point?.target
     if (!point || !el || placing) return null
+    const fold = el.closest<HTMLElement>('.map-sheet'), own = fold && sheets.find(({ l }) => l.m.id === fold.dataset.sheet)
+    if (own) return { ids: [], top: sheetMenu(own.l, fold.querySelector<HTMLElement>('.map-fold') ?? undefined) }
     const pin = el.closest<HTMLElement>('.map-pin, .map-photo')
     if (pin) return { ids: pin.dataset.people?.split(',').filter(Boolean) ?? [], top: pin.dataset.area && stackMenu(pin.dataset.area, Number(pin.dataset.photos)) }
     if (!el.classList.contains('maplibregl-canvas')) return null
     // organisations and places are drawn by the map
     const box = el.getBoundingClientRect(), spot = thingsRef.current?.iconAt(point.x - box.left, point.y - box.top)
     if (spot) return { ids: spot.ids, top: spot.ids.length > 1 && stackMenu(areaId(areaAround([spot.at])), 0) }
-    const at = mapRef.current?.unproject([point.x - box.left, point.y - box.top]), [sheet] = at ? sheetsAt(sheets, [at.lng, at.lat]) : []
-    return sheet ? { ids: [], top: sheetMenu(sheet.m.id) } : null
+    const at = mapRef.current?.unproject([point.x - box.left, point.y - box.top]), [l] = at ? sheetsAt(unfolded, [at.lng, at.lat]) : []
+    return l ? { ids: [], top: sheetMenu(l) } : null
   }
-  const sheetMenu = (id: string) => (
+  const sheetActions = (l: Laid, el?: HTMLElement) => ({ lies: openSheets[l.m.id] ?? null, onPhoto: () => (setAsked(null), showPhoto(l.m.id, { from: el, list: [l.m.id] })), onLay: (lies: SheetLies | null) => void turnSheet(l, lies, el) })
+  const sheetMenu = (l: Laid, el?: HTMLElement) => (
     <ContextMenuGroup>
-      <ContextMenuItem onClick={() => showPhoto(id)}>
-        <MapIcon /> Kartenbild öffnen
-      </ContextMenuItem>
+      <SheetActions {...sheetActions(l, el)} item={(icon, label, onClick) => (
+        <ContextMenuItem key={label} onClick={onClick}>
+          {icon} {label}
+        </ContextMenuItem>
+      )} />
     </ContextMenuGroup>
   )
   const stackMenu = (area: string, count: number) => (
@@ -404,6 +458,7 @@ export default function WorldMap() {
         © OpenStreetMap · OpenMapTiles · OpenFreeMap · {satellite ? 'MapTiler' : 'Mapterhorn'}
       </span>
       <MapOptions />
+      {asked && mapRef.current && sheets.some(({ l }) => l.key === asked.l.key) && <SheetPopup key={`${asked.l.key}${asked.at}`} map={mapRef.current} at={asked.at} icon={asked.el} title={asked.l.m.props.title} {...sheetActions(asked.l, asked.el)} onClose={() => setAsked(null)} />}
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
     </div>
     </PersonContextMenu>

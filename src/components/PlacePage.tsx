@@ -19,6 +19,9 @@ import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, props
 import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgEmoji, parseGeo, partsText, labelChoices, placeInfo, placesAt, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
+import { straight } from '@/model/sheetDraw'
+import { fromWorld } from '@/model/sheetFit'
+import type { Laid } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
 import { BackTo, byPerson, PersonRow } from './AddressPeople'
@@ -44,7 +47,7 @@ type Spot = Pick<PlaceInfo, 'parts' | 'geo' | 'name' | 'rough'> & { id?: string 
 type SetGeo = (geo: string) => void
 
 /** The map of the place; its pin can be moved to the exact spot. */
-export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string; onGeo: SetGeo }) {
+export function PlaceSpot({ place, emoji, onGeo, sheet, onSheet }: { place: Spot; emoji: string; onGeo: SetGeo; /** a picture of a map, to be seen on it as well */ sheet?: Laid; onSheet?: (l: Laid) => void }) {
   const { openMap } = useApp(), wide = useWide()
   const [moving, setMoving] = useState(false)
   const [moved, setMoved] = useState<LngLat | null>(null)
@@ -58,7 +61,7 @@ export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string;
     if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
-  if (!center && !moving)
+  if (!center && !moving && !sheet)
     return (
       <div className="mx-3 mb-4 flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-background p-3 text-sm text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
         {loading ? (
@@ -79,7 +82,7 @@ export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string;
       </div>
     )
   // nothing known yet: start where the big map was
-  const at: LngLat = moved ?? center ?? lastSeen?.center ?? [10, 51]
+  const at: LngLat = moved ?? center ?? (sheet ? fromWorld(straight(sheet.fit).middle) : (lastSeen?.center ?? [10, 51]))
   const stop = () => {
     setMoving(false)
     setMoved(null)
@@ -93,9 +96,9 @@ export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string;
     <div className="mx-3 mb-4">
       <div className={cn('relative overflow-hidden rounded-2xl bg-[#f3f1ec] shadow-xs ring-1 ring-black/5 transition-[height] duration-300 dark:bg-[#2b2c30] dark:ring-white/10', wide ? 'h-[clamp(16rem,55dvh,36rem)]' : moving ? 'h-80' : 'h-44')}>
         <Suspense>
-          <SpotMap center={at} kind={center ? kind : lastSeen && lastSeen.zoom > 9 ? 'area' : 'country'} focus={focus} emoji={emoji} moving={moving} onMove={setMoved} />
+          <SpotMap center={at} kind={center ? kind : sheet || (lastSeen && lastSeen.zoom > 9) ? 'area' : 'country'} focus={focus} emoji={emoji} moving={moving} onMove={setMoved} sheet={sheet} pin={moving || !!center} />
         </Suspense>
-        {!moving && <button className="absolute inset-0 cursor-pointer" title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen" onClick={() => openMap({ center: at, zoom: 16.5 })} />}
+        {!moving && <button className="absolute inset-0 cursor-pointer" title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen" onClick={() => (sheet && onSheet ? onSheet(sheet) : openMap({ center: at, zoom: 16.5 }))} />}
         {loading && (
           <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-background/85 py-1.5 text-xs backdrop-blur">
             <Loader2 className="size-3.5 animate-spin" /> Wird geladen …
@@ -104,7 +107,7 @@ export function PlaceSpot({ place, emoji, onGeo }: { place: Spot; emoji: string;
         {!moving && (
           <div className="absolute top-2 right-2 flex gap-2">
             <Button size="sm" variant="secondary" className="shadow-sm" onClick={() => setMoving(true)}>
-              <Move /> Verschieben
+              {center ? <Move /> : <MapPin />} {center ? 'Verschieben' : 'Standort wählen'}
             </Button>
           </div>
         )}

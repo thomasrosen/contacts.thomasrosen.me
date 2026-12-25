@@ -39,7 +39,7 @@ export type SheetPoint = { x: number; y: number; at: [lng: number, lat: number] 
 /** A picture of a map lies on the map like this (sheetFit.ts). */
 export type Sheet = {
   points: SheetPoint[]
-  /** corners of the part of the picture that is the map, in percent; missing: all of it */
+  /** corners of the part of the picture that is the map, in percent, any number of them (rounded by `outlineOf`, sheetFit.ts); missing: all of it */
   area?: [x: number, y: number][]
   /** a device found it out, nobody changed it */
   auto?: boolean
@@ -73,6 +73,8 @@ export type MediaProps = {
   sheet?: Sheet
   /** which version of the search looked whether it is a map (`SHEET_VERSION`, sheetFind.ts) */
   sheetBy?: number
+  /** a map that is not to be seen on the big one */
+  sheetOff?: boolean
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
   /** a picture that belongs to the documents (a photographed certificate), not to the photos */

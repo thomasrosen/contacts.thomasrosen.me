@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { asShown, asStored, onlyFound, type Media, type Sheet } from '@/model/media'
 import { align } from '@/model/sheetAlign'
 import { mapArea } from '@/model/sheetCut'
-import { apply, fitOf, matrixFor, onSheet, toWorld, type LngLat, type XY } from '@/model/sheetFit'
+import { apply, fitOf, fromWorld, matrixFor, onSheet, outlineOf, toWorld, type LngLat, type XY } from '@/model/sheetFit'
 import { sheetsAt, laid } from '@/model/sheetLaid'
 import { matchNames, SURE, type Named } from '@/model/sheetMatch'
 
@@ -114,6 +114,58 @@ describe('Die Farben eines Kartenbilds', () => {
       const [a, b] = [apply(matrix, c), apply(truth, c)]
       expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(0.012)
     }
+  })
+})
+
+describe('Mehr Marker gleichen mehr aus', () => {
+  const spots: XY[] = [[15, 15], [85, 85], [85, 15], [15, 85], [50, 50], [50, 12], [50, 88], [12, 50], [88, 50], [30, 30], [70, 70], [70, 30], [30, 70]]
+  const [X, Y] = toWorld([8.3, 50.1]), WIDE = 2e-4
+  const world = ([x, y]: XY): LngLat => fromWorld([X + (x / 100) * WIDE, Y + (y / 100) * WIDE * 0.7])
+  /** Seen a little from below and from the side, and bent by the lens. */
+  const photo = (aslant: number, lens: number) => ([x, y]: XY): XY => {
+    const u = x / 100 - 0.5, v = y / 100 - 0.5, w = 1 + aslant * (v + u / 2), r = 1 - (lens * (u * u + v * v)) / w ** 2
+    return [50 + (u / w) * r * 90, 50 + (v / w) * r * 90]
+  }
+  /** How far off the worst spot between the markers is, in percent of the map; tapped not quite exactly. */
+  const off = (n: number, seen: (p: XY) => XY) => {
+    const random = dice(5), tapped = (v: number) => v + (random() - 0.5) * 0.4
+    const fit = fitOf({ points: spots.slice(0, n).map((p) => ({ x: tapped(seen(p)[0]), y: tapped(seen(p)[1]), at: world(p) })) }, 1 / 0.7)!
+    return Math.max(...[20, 35, 50, 65, 80].flatMap((x) => [20, 35, 50, 65, 80].map((y) => {
+      const a = fit.to(seen([x, y])), b = toWorld(world([x, y]))
+      return (Math.hypot(a[0] - b[0], a[1] - b[1]) / WIDE) * 100
+    })))
+  }
+
+  it('von vorn reichen zwei', () => expect(off(2, photo(0, 0))).toBeLessThan(0.6))
+  it('schräg fotografiert sind es vier, und jeder weitere schadet nicht', () => {
+    expect(off(2, photo(0.35, 0))).toBeGreaterThan(5)
+    for (const n of [4, 5, 6, 8, 13]) expect(off(n, photo(0.35, 0))).toBeLessThan(0.8)
+  })
+  it('von der Linse gewölbt hilft jeder', () => expect(off(13, photo(0.35, 0.15))).toBeLessThan(off(4, photo(0.35, 0.15)) / 1.5))
+
+  const cities: LngLat[] = [[-74, 40.7], [151.2, -33.9], [18.4, -33.9], [-0.1, 51.5], [139.7, 35.7]]
+  const R = Math.PI / 180
+  it.each<[string, (p: LngLat) => XY]>([
+    ['wie die große Karte', (p) => [toWorld(p)[0] * 100, toWorld(p)[1] * 100]],
+    ['flach', ([l, b]) => [(l + 180) / 3.6, (90 - b) / 1.8]],
+    ['nach Winkel', ([l, b]) => {
+      const h = (l * R) / 2, f = b * R, a = Math.acos(Math.cos(f) * Math.cos(h)), s = a ? Math.sin(a) / a : 1
+      return [50 + ((((l * R * 2) / Math.PI + (2 * Math.cos(f) * Math.sin(h)) / s) / 2) / (2 + Math.PI)) * 100, 50 - ((f + Math.sin(f) / s) / 2 / Math.PI) * 100]
+    }],
+  ])('eine Weltkarte liegt mit vier Markern richtig: %s', (_, drawn) => {
+    const fit = fitOf({ points: cities.slice(0, 4).map((at) => ({ x: drawn(at)[0], y: drawn(at)[1], at })) }, 2)!
+    for (const at of [cities[4], [-58, -34], [77, 28], [18, 69]] as LngLat[]) {
+      near(fit.to(drawn(at)), toWorld(at), 4)
+      near(fit.from(toWorld(at)), drawn(at), 1)
+    }
+  })
+})
+
+describe('Der Umriss einer Karte', () => {
+  it('bleibt an rechten Winkeln eckig', () => expect(outlineOf([[0, 0], [100, 4], [96, 100], [2, 97]], 1.5)).toEqual([[0, 0], [100, 4], [96, 100], [2, 97]]))
+  it('wird aus sechs Punkten ein Kreis', () => {
+    const round = outlineOf([0, 1, 2, 3, 4, 5].map((i): XY => [50 + 40 * Math.cos((i * Math.PI) / 3), 50 + 40 * Math.sin((i * Math.PI) / 3)]))
+    for (const [x, y] of round) expect(Math.hypot(x - 50, y - 50)).toBeCloseTo(40, 1)
   })
 })
 

@@ -11,8 +11,10 @@ import { currentPhoto, displayName, getThing, initials, kindOf, linksOf } from '
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { areaAround, areaId, type Area } from '@/model/area'
 import { orgEmoji } from '@/model/places'
+import type { Laid } from '@/model/sheetLaid'
 import { viewsTotal } from '@/model/usage'
 import { maplibregl } from './mapEngine'
+import { foldEl, foldSnap } from './foldedMap'
 import { COLORS, DARK_COLORS, FONT } from './mapStyle'
 import { showPhoto } from './photo/open'
 
@@ -28,11 +30,12 @@ import { showPhoto } from './photo/open'
  * - photos: little prints as on Thomas's own map (thomasrosen.me/map), each a bit turned and of a
  *   slightly different size; under the mouse one straightens and grows. Only photos together lie
  *   on a stack, the newest on top.
+ * - pictures of maps: folded paper maps (foldedMap.ts)
  */
 
 /** Organisations at one spot, or a place nobody has an address at (`place`). */
 export type Spot = { key: string; at: LngLat; ids: string[]; place?: string; /** the icons of the first ones, side by side */ emojis: string[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean }
-export type MapItem = { k: 'people'; at: LngLat; p: MapPlace } | { k: 'spot'; at: LngLat; s: Spot } | { k: 'photo'; at: LngLat; m: Media }
+export type MapItem = { k: 'people'; at: LngLat; p: MapPlace } | { k: 'spot'; at: LngLat; s: Spot } | { k: 'photo'; at: LngLat; m: Media } | { k: 'sheet'; at: LngLat; l: Laid }
 
 const RADIUS = 66
 /** Beyond this they are not parted any more: about 10 m. */
@@ -73,13 +76,14 @@ function avatar(doc: Y.Doc, id: string, size: number) {
 }
 
 /** One thing on the map: a person, an organisation, a place or a photo. */
-type One = { id: string; k: 'thing' | 'place' | 'photo'; m?: Media; name: string }
+type One = { id: string; k: 'thing' | 'place' | 'photo'; m?: Media; l?: Laid; name: string }
 
 function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
   const out = new Map<string, One>()
   const thing = (id: string) => out.has(id) || out.set(id, { id, k: 'thing', name: displayName(getThing(doc, id)) })
   for (const it of items)
     if (it.k === 'photo') out.set(it.m.id, { id: it.m.id, k: 'photo', m: it.m, name: it.m.props.title || (isVideo(it.m) ? 'Video' : 'Foto') })
+    else if (it.k === 'sheet') out.set(it.l.m.id, { id: it.l.m.id, k: 'photo', m: it.l.m, l: it.l, name: it.l.m.props.title || 'Karte' })
     else if (it.k === 'people') it.p.ids.forEach(thing)
     else if (it.s.ids.length) it.s.ids.forEach(thing)
     else if (it.s.place) out.set(it.s.place, { id: it.s.place, k: 'place', name: it.s.name })
@@ -88,6 +92,7 @@ function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
 
 function face(doc: Y.Doc, x: One, size: number) {
   if (x.k === 'thing') return avatar(doc, x.id, size)
+  if (x.l) return foldSnap(x.l, size)
   if (x.k === 'photo') return snap(x.m!, size)
   const el = document.createElement('span')
   el.className = 'map-avatar'
@@ -122,7 +127,7 @@ function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, selected:
   shown.forEach((x, i) => {
     const a = face(doc, x, count === 1 ? 38 : 32)
     a.style.zIndex = String(10 - i)
-    a.style.boxShadow = '0 0 0 2.5px #fff, 0 2px 6px rgba(0,0,0,.35)'
+    if (!x.l) a.style.boxShadow = '0 0 0 2.5px #fff, 0 2px 6px rgba(0,0,0,.35)'
     faces.appendChild(a)
   })
   grow.appendChild(faces)
@@ -392,7 +397,9 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
 
 type Handlers = {
   /** alone and clicked */
-  open: (item: Exclude<MapItem, { k: 'photo' }>) => void
+  open: (item: Exclude<MapItem, { k: 'photo' | 'sheet' }>) => void
+  /** a folded map was clicked */
+  sheet?: (l: Laid, el: HTMLElement) => void
   /** a group that is close together was clicked */
   list: (items: MapItem[], area: Area) => void
   /** the open and the chosen ones are marked */
@@ -404,12 +411,12 @@ type Handlers = {
 }
 type Leaf = { i: number }
 /** By what it is, not by its place in the list: else every new photo would build all markers anew. */
-const keyOf = (x: MapItem) => `${x.k}:${x.k === 'photo' ? x.m.id : x.k === 'people' ? x.p.key : x.s.key}`
+const keyOf = (x: MapItem) => `${x.k}:${x.k === 'photo' ? x.m.id : x.k === 'sheet' ? x.l.m.id : x.k === 'people' ? x.p.key : x.s.key}`
 
 /** Marks a stack for the context menu: the circle it is in, and how much is there. */
 function stack(el: HTMLElement, items: MapItem[]) {
   el.dataset.area = areaId(areaAround(items.map((x) => x.at)))
-  el.dataset.photos = String(items.filter((x) => x.k === 'photo').length)
+  el.dataset.photos = String(items.filter((x) => x.k === 'photo' || x.k === 'sheet').length)
 }
 
 export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
@@ -475,7 +482,11 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         on.list(g.items, area)
       }
       let sig: string, make: () => HTMLElement
-      if (photos) {
+      if (alone && first.k === 'sheet') {
+        const { l } = first
+        sig = l.key
+        make = () => foldEl(l, (el) => on.sheet?.(l, el))
+      } else if (photos) {
         photos.sort((a, b) => order.get(a.id)! - order.get(b.id)!)
         sig = `${g.cluster ?? ''}|${photos.length}|${photos.slice(0, 3).map((m) => `${m.id}${m.preview}${turnOf(m)}`).join()}`
         make = () => {
@@ -489,7 +500,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         const places = g.items.flatMap((x) => (x.k === 'people' ? [x.p] : []))
         const selected = places.some((p) => p.key === openKey) || g.items.some((x) => x.k === 'spot' && x.s.selected) || ones.some((x) => x.k === 'thing' && chosen.includes(x.id))
         const label = zoom < 9 ? '' : ones.length === 1 ? ones[0].name : places.length === 1 && (alone || zoom === LAST_ZOOM) ? places[0].name : ''
-        sig = `${g.cluster ?? ''}|${ones.length}|${shown.map((x) => `${x.id}${x.name}${x.k === 'photo' ? turnOf(x.m!) : ''}`).join()}|${label}|${selected}`
+        sig = `${g.cluster ?? ''}|${ones.length}|${shown.map((x) => `${x.id}${x.name}${x.l ? x.l.key : x.k === 'photo' ? turnOf(x.m!) : ''}`).join()}|${label}|${selected}`
         make = () => {
           const el = rowEl(doc, shown, ones.length, label, selected)
           el.title = ones.slice(0, 12).map((x) => x.name).join(', ') + (ones.length > 12 ? ' …' : '') + (alone && places[0] ? ` – ${places[0].name}` : '')
@@ -498,7 +509,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
           el.dataset.people = ones.filter((x) => x.k === 'thing').map((x) => x.id).join(',')
           el.addEventListener('click', (e) => {
             e.stopPropagation()
-            if (alone) on.open(first as Exclude<MapItem, { k: 'photo' }>)
+            if (alone) on.open(first as Exclude<MapItem, { k: 'photo' | 'sheet' }>)
             else go(el)
           })
           return el

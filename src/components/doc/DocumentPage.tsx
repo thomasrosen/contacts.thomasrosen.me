@@ -10,6 +10,7 @@ import { useUi } from '@/state/ui'
 import { BackTo, floatSurface } from '../MainViewSwitch'
 import { useViewName } from '../Search'
 import { useTyped } from '../photo/PhotoPanel'
+import { useDelete } from '../photo/useDelete'
 import { AudioView } from './AudioView'
 import { DocIcon, docSub } from './DocThumb'
 import { PickSpot } from './PickSpot'
@@ -44,6 +45,7 @@ export function DocumentPage({ m }: { m: Media }) {
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
+  const { remove, asking } = useDelete(m, () => !m.deletedAt && close())
   const toggleInfo = () => {
     const ui = useUi.getState()
     if (info) return ui.set({ photoInfo: false, history: ui.history.filter((s) => s.kind !== 'photo'), dir: -1 })
@@ -77,10 +79,7 @@ export function DocumentPage({ m }: { m: Media }) {
           <button
             title={m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
             aria-label={m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
-            onClick={() => {
-              patchMedia(m.id, { by: user, deleted: !m.deletedAt })
-              if (!m.deletedAt) close()
-            }}
+            onClick={remove}
           >
             {m.deletedAt ? <ArchiveRestore /> : <Trash2 />}
           </button>
@@ -90,6 +89,7 @@ export function DocumentPage({ m }: { m: Media }) {
         </div>
       </div>
       <PickSpot m={m} />
+      {asking}
     </div>
   )
 }
