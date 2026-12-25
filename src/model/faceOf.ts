@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { openFaces } from './faces'
-import type { Media, Shape } from './media'
+import { circleOf, type Media, type Shape } from './media'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { KIND } from './schema'
 
@@ -23,5 +23,5 @@ export function spotOn(doc: Y.Doc, m: Media, thing: string): Shape | undefined {
   }
   if (loose.size !== 1 || !loose.has(thing)) return
   const [first, second] = openFaces(m).map((f) => f.face).sort((a, b) => b.r - a.r)
-  if (first && (!second || first.r > second.r * BIGGER)) return { t: 'circle', x: first.x, y: first.y, r: first.r }
+  if (first && (!second || first.r > second.r * BIGGER)) return circleOf(first)
 }

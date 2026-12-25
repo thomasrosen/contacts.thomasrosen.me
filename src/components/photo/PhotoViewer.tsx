@@ -5,7 +5,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, Con
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { hasPicture, isDocument, isPicture, isVideo, takenAt, turnOf, type Media } from '@/model/media'
+import { circleOf, hasPicture, isDocument, isPicture, isVideo, sameMoment, takenAt, turnOf, type Media } from '@/model/media'
 import { downloadUrl, fileUrl, fullSrc, mediaOf, mediaSrc, patchMedia, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { resolveWho } from '@/model/ops'
 import { formatPartialDate, parseDateParts } from '@/model/period'
@@ -249,7 +249,9 @@ function Viewer({ id }: { id: string }) {
   }
   /** the point under the finger stays there */
   const zoomTo = (s: number, cx: number, cy: number, from: Pick<Pose, 'x' | 'y' | 's'> = pose.current) => {
-    const r = stage.current!.getBoundingClientRect(), px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2
+    const r = stage.current!.getBoundingClientRect(), el = frame()
+    // a video stands a little above the middle
+    const px = cx - r.left - r.width / 2, py = cy - r.top - (el ? el.offsetTop + el.offsetHeight / 2 : r.height / 2)
     return { s, x: px - (px - from.x) * (s / from.s), y: py - (py - from.y) * (s / from.s) }
   }
 
@@ -373,6 +375,7 @@ function Viewer({ id }: { id: string }) {
       pinched(x, y)
     }
     const wheel = (e: WheelEvent) => {
+      if ((e.target as Element).closest('[data-row]')) return
       e.preventDefault()
       const { size, list, idx, go } = live.current
       const line = e.deltaMode ? 16 : 1, dx = e.deltaX * line, dy = e.deltaY * line
@@ -549,7 +552,7 @@ function Viewer({ id }: { id: string }) {
   const release = useRef<(() => void) | null>(null)
   useEffect(() => () => release.current?.(), [])
   const marked = menuAt?.mark ? m.links.find((l) => l.id === menuAt.mark) : undefined
-  const menuFace = menuAt && openFaces(m).find(({ face }) => Math.hypot(face.x - menuAt.x, (face.y - menuAt.y) * ((m.h ?? 1) / (m.w ?? 1))) < face.r)
+  const menuFace = menuAt && openFaces(m).find(({ face }) => sameMoment(face, spotAt(m, KIND.org, 0, 0)) && Math.hypot(face.x - menuAt.x, (face.y - menuAt.y) * ((m.h ?? 1) / (m.w ?? 1))) < face.r)
 
   // phone with the panel half up: the picture has the room above it
   const above = compact && info && sheetSnap !== 'peek'
@@ -567,7 +570,7 @@ function Viewer({ id }: { id: string }) {
             return
           }
           const p = pointOf(d.event as Event | undefined), el = frame()
-          if (!p || !el || !hasPicture(m) || edit || m.deletedAt || el.querySelector('video[data-started]')) return d.cancel()
+          if (!p || !el || !hasPicture(m) || edit || m.deletedAt || el.querySelector('video[data-playing]')) return d.cancel()
           const r = el.getBoundingClientRect()
           const x = ((p.x - r.left) / r.width) * 100, y = ((p.y - r.top) / r.height) * 100
           if (x < 0 || x > 100 || y < 0 || y > 100) return d.cancel()
@@ -589,7 +592,7 @@ function Viewer({ id }: { id: string }) {
             {size.w > 0 &&
               [idx - 1, idx, idx + 1].map((i) => {
                 const one = list[i] ? mediaOf(list[i]) : undefined
-                if (one && isVideo(one)) return <VideoSlide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} show={i === idx && phase === 'here' && info} bare={bare || !!edit || phase !== 'here'} low={!compact || above || list.length < 2} />
+                if (one && isVideo(one)) return <VideoSlide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} show={i === idx && phase === 'here' && info} bare={bare || !!edit || phase !== 'here'} low={!compact || above || list.length < 2} compact={compact} />
                 return one && <Slide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} zoomed={i === idx && zoomed} show={i === idx && phase === 'here' && info} />
               })}
           </div>
@@ -608,7 +611,7 @@ function Viewer({ id }: { id: string }) {
                   <Pencil /> Position ändern
                 </ContextMenuItem>
                 <ContextMenuItem onClick={() => unlinkMedia(id, user, marked.id)}>
-                  <X /> Vom Foto entfernen
+                  <X /> {isVideo(m) ? 'Entfernen' : 'Vom Foto entfernen'}
                 </ContextMenuItem>
               </>
             ) : (
@@ -622,7 +625,7 @@ function Viewer({ id }: { id: string }) {
                 )
               })}
               {menuFace && (
-                <ContextMenuItem onClick={() => dropSpot(m, user, { shape: { t: 'circle', x: menuFace.face.x, y: menuFace.face.y, r: menuFace.face.r } })}>
+                <ContextMenuItem onClick={() => dropSpot(m, user, { shape: circleOf(menuFace.face) })}>
                   <UserRoundX /> Kein Gesicht
                 </ContextMenuItem>
               )}

@@ -1,6 +1,7 @@
 import type { FaceAnswer, FaceJob } from './faces.worker'
-import { turnOf, type Circle, type Face, type Media } from './media'
-import { mediaBlob, mediaOf, patchMedia } from './mediaStore'
+import { create } from 'zustand'
+import { isVideo, sameMoment, turnOf, type Circle, type Face, type Media } from './media'
+import { MAX_SECONDS, mediaBlob, mediaOf, patchMedia } from './mediaStore'
 
 /*
  * Where heads are in a picture. Found on this device (faces.worker.ts) and then known to all of
@@ -9,6 +10,11 @@ import { mediaBlob, mediaOf, patchMedia } from './mediaStore'
 
 /** Counts up when more is found than before: pictures that were looked at earlier are looked at once more. */
 export const FACES_VERSION = 2
+/** The same for videos, of which first only one picture was looked at. */
+const VIDEO_VERSION = 101
+const versionFor = (m: Media) => (isVideo(m) ? VIDEO_VERSION : FACES_VERSION)
+/** The video that is being looked through, and how far. */
+export const useLooking = create<{ id: string; part: number }>(() => ({ id: '', part: 0 }))
 
 /** What was found before and what was said about it: what is no face stays none. */
 function withAnswers(m: Media, found: Face[]): Face[] {
@@ -16,7 +22,7 @@ function withAnswers(m: Media, found: Face[]): Face[] {
   return [...found.filter((f) => !off.some((o) => sameSpot(o, f, m))), ...off]
 }
 /** Nobody looked for faces yet, or not as well as it goes now. */
-export const facesOpen = (m: Media) => !m.props.faces || (m.props.facesBy ?? 1) < FACES_VERSION
+export const facesOpen = (m: Media) => (!m.props.faces || (m.props.facesBy ?? 1) < versionFor(m)) && (!isVideo(m) || (m.props.video?.seconds ?? 0) <= MAX_SECONDS)
 
 // ---------------------------------------------------------------- the worker
 
@@ -58,7 +64,10 @@ function ask(blob: Blob, spots?: Circle[], rate?: boolean) {
 export const facePrints = async (blob: Blob, spots: Circle[]) => (await ask(blob, spots)).prints ?? []
 
 /** How good the faces at these spots look (faceLook.ts). */
-const faceLooks = async (blob: Blob, spots: Circle[]) => (await ask(blob, spots, true)).looks ?? []
+export const faceLooks = async (blob: Blob, spots: Circle[]) => (await ask(blob, spots, true)).looks ?? []
+
+/** Where heads are in any picture. */
+export const findFaces = async (blob: Blob) => (await ask(blob)).faces ?? []
 
 const busy = new Map<string, Promise<boolean>>()
 /** Looks for faces in a picture of the library and keeps what is found; false when it can't be done now. */
@@ -66,18 +75,25 @@ export function lookForFaces(m: Media, by: string): Promise<boolean> {
   let p = busy.get(m.id)
   if (!p) {
     p = (async () => {
-      const blob = await mediaBlob(m, 1600)
-      if (!blob) return false
-      const found = (await ask(blob)).faces ?? []
+      const look = async () => {
+        if (isVideo(m)) return (await import('./videoFaces')).facesInVideo(m, (part) => useLooking.setState({ id: m.id, part }))
+        const blob = await mediaBlob(m, 1600)
+        return blob && findFaces(blob)
+      }
+      const found = await look()
+      if (!found) return false
       // what was said in the meantime counts too
       const now = mediaOf(m.id) ?? m
       // turned in the meantime: these are not the places any more
       if (turnOf(now) !== turnOf(m)) return false
-      patchMedia(m.id, { by, props: { faces: withAnswers(now, found), facesBy: FACES_VERSION, facesAt: Date.now() } })
+      patchMedia(m.id, { by, props: { faces: withAnswers(now, found), facesBy: versionFor(m), facesAt: Date.now() } })
       return true
     })()
       .catch((err) => (console.error('faces', err), false))
-      .finally(() => busy.delete(m.id))
+      .finally(() => {
+        busy.delete(m.id)
+        if (useLooking.getState().id === m.id) useLooking.setState({ id: '', part: 0 })
+      })
     busy.set(m.id, p)
   }
   return p
@@ -109,6 +125,7 @@ export async function rateFaces(m: Media, by: string, spots: Circle[]): Promise<
 
 /** Whether two circles mean the same head (in a picture of that shape). */
 export function sameSpot(a: Circle, b: Circle, m: Pick<Media, 'w' | 'h'>) {
+  if (!sameMoment(a, b)) return false
   const flat = (m.h ?? 1) / (m.w ?? 1)
   return Math.hypot(a.x - b.x, (a.y - b.y) * flat) < Math.max(a.r, b.r) * 0.8
 }

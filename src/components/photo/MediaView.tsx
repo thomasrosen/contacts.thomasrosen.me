@@ -1,6 +1,6 @@
 import { FileText, Film, Music } from 'lucide-react'
 import { useState } from 'react'
-import { useMediaSrc } from '@/hooks/useMedia'
+import { useFrameSrc, useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { cropAlone, cropSquare, hasPicture, mediaKind, type Media, spotsOf, type Shape } from '@/model/media'
 
@@ -20,10 +20,12 @@ export function MediaCrop({ m, shape, alone = false, size, className }: { m: Med
   const { w, h } = m.w && m.h ? { w: m.w, h: m.h } : own?.id === m.id ? own : { w: 0, h: 0 }
   const crop = shape && w ? (alone ? cropAlone(shape, spotsOf(m), w, h) : cropSquare(shape, w, h)) : undefined
   const zoom = crop ? Math.min(w, h) / crop.side : 1
-  const src = useMediaSrc(m, size * zoom * Math.min(devicePixelRatio, 2) > 420 ? 1600 : 400, hasPicture(m))
+  // in a video: the picture it was found on
+  const at = shape?.at, frame = useFrameSrc(m, at)
+  const src = useMediaSrc(m, size * zoom * Math.min(devicePixelRatio, 2) > 420 ? 1600 : 400, hasPicture(m) && at === undefined)
   // while the bigger one loads
-  const small = useMediaSrc(m, 400, hasPicture(m) && !src)
-  const show = src ?? small
+  const small = useMediaSrc(m, 400, hasPicture(m) && at === undefined && !src)
+  const show = at === undefined ? (src ?? small) : frame
   return (
     <span className={cn('relative flex items-center justify-center overflow-hidden bg-foreground/5 text-muted-foreground', className)}>
       {show ? (
@@ -33,7 +35,7 @@ export function MediaCrop({ m, shape, alone = false, size, className }: { m: Med
           <img src={show} alt="" draggable={false} className="size-full object-cover" onLoad={shape && !w ? (e) => setOwn({ id: m.id, w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight }) : undefined} />
         )
       ) : (
-        (!hasPicture(m) || mediaKind(m) === 'video') && <FileIcon m={m} className="size-1/3" />
+        (!hasPicture(m) || (mediaKind(m) === 'video' && at === undefined)) && <FileIcon m={m} className="size-1/3" />
       )}
     </span>
   )

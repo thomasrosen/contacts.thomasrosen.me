@@ -479,7 +479,7 @@ export const strong = () => matchMedia('(pointer: fine)').matches && (navigator.
 /** longer ones are left to a computer, */
 const PHONE_SECONDS = 5 * 60
 /** and these play from the file itself: the small version is made in memory */
-const MAX_SECONDS = 40 * 60
+export const MAX_SECONDS = 40 * 60
 /** whoever added it may still be making it */
 const VIDEO_AFTER = 20 * 60_000
 const making = new Set<string>()
@@ -605,7 +605,7 @@ export function onMediaMessage(text: string) {
 
 // ---------------------------------------------------------------- pictures
 
-type Source = PreviewSize | 'original' | 'full' | 'file'
+type Source = PreviewSize | 'original' | 'full' | 'file' | `at-${number}`
 const cacheKey = (id: string, size: Source, turn: Turn = 0) => `/media-cache/${size}/${id}${turn ? `/${turn}` : ''}`
 const isBig = (size: Source) => size !== 64 && size !== 400
 const urls = new Map<string, string>()
@@ -711,6 +711,35 @@ export async function mediaBlob(m: Media, size: PreviewSize): Promise<Blob | nul
   const res = await fetch(api(`/media/${m.id}/${size}`)).catch(() => null)
   return res?.ok ? res.blob() : null
 }
+
+// one picture of a video, taken out of it on this device where something was found: kept nowhere else
+
+let taking: Promise<unknown> = Promise.resolve()
+/** The picture at that second; from its small version, of which only that part is loaded. */
+export function frameBlob(m: Media, at: number): Promise<Blob | null> {
+  const key = cacheKey(m.id, `at-${at}`)
+  const take = async () => {
+    const kept = await caches.match(key).catch(() => undefined)
+    if (kept) return kept.blob()
+    const blob = await (await import('./video')).pictureAt(videoSource(m), at)
+    if (blob) await keepFrame(m.id, at, blob)
+    return blob
+  }
+  // one after the other: many are asked for at once
+  const next = taking.then(take).catch(() => null)
+  taking = next
+  return next
+}
+export const keepFrame = (id: string, at: number, blob: Blob) => cachePut(id, `at-${at}`, blob)
+export const cachedFrame = (id: string, at: number) => urls.get(cacheKey(id, `at-${at}`))
+export async function frameSrc(m: Media, at: number): Promise<string | null> {
+  const known = cachedFrame(m.id, at)
+  if (known) return known
+  const blob = await frameBlob(m, at)
+  return blob && (cachedFrame(m.id, at) ?? remember(cacheKey(m.id, `at-${at}`), blob))
+}
+/** What a video is read from: the file on this device, its small version or the file on the server. */
+export const videoSource = (m: Media): Blob | string => waiting.get(m.id) ?? (m.props.video?.stream ? api(`/media/${m.id}/stream`) : fileUrl(m.id))
 
 /** Safari shows HEIC itself (every browser on the iPhone is one). */
 const showsHeic = () => /iphone|ipad/i.test(navigator.userAgent) || /^((?!chrome|android|edg|firefox).)*safari/i.test(navigator.userAgent)

@@ -10,8 +10,10 @@
  */
 
 /** Positions and sizes in percent: x and widths of the picture's width, y and heights of its height; the radius of its width. */
-export type Circle = { t: 'circle'; x: number; y: number; r: number }
-export type Rect = { t: 'rect'; x: number; y: number; w: number; h: number }
+export type Circle = { t: 'circle'; x: number; y: number; r: number } & Moment
+export type Rect = { t: 'rect'; x: number; y: number; w: number; h: number } & Moment
+/** Where in a video a spot is: seconds, and the number of the picture there (from 0). Without: on the picture that stands for it. */
+export type Moment = { at?: number; frame?: number }
 export type Shape = Circle | Rect
 
 /** Somebody or something in the picture: a person (circle), an organisation or a place (rectangle), or without a spot. */
@@ -56,7 +58,7 @@ export type MediaProps = {
   /** photos that were taken somewhere else, though it looks the same */
   notAt?: string[]
   /** how long a video is, and how big its small version is (0: the file itself is good enough; missing: there is none yet) */
-  video?: { seconds: number; stream?: number }
+  video?: { seconds: number; stream?: number; /** pictures per second */ fps?: number }
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
   /** a picture that belongs to the documents (a photographed certificate), not to the photos */
@@ -281,8 +283,12 @@ export function sortTime(m: Media): number {
   return new Date(Number(p[1]), Number(p[2] ?? 1) - 1, Number(p[3] ?? 1), Number(p[4] ?? 0), Number(p[5] ?? 0), Number(p[6] ?? 0)).getTime()
 }
 
+/** Only where it is, without what else is known about it. */
+export const circleOf = ({ x, y, r, at, frame }: Circle): Circle => ({ t: 'circle', x, y, r, ...(at === undefined ? {} : { at }), ...(frame === undefined ? {} : { frame }) })
+/** On the same picture of a video (always, in a photo). */
+export const sameMoment = (a: Moment | undefined, b: Moment | undefined) => (a?.at === undefined || b?.at === undefined ? a?.at === b?.at : Math.abs(a.at - b.at) < 0.011)
 /** Every head and other spot known in a picture. */
-export const spotsOf = (m: Media): Shape[] => [...m.links.flatMap((l) => l.shape ?? []), ...(m.props.faces ?? []).filter((f) => !f.off).map(({ x, y, r }) => ({ t: 'circle' as const, x, y, r }))]
+export const spotsOf = (m: Media): Shape[] => [...m.links.flatMap((l) => l.shape ?? []), ...(m.props.faces ?? []).filter((f) => !f.off).map(circleOf)]
 
 /** The square around one person, close enough that nobody next to them is in it. */
 export function cropAlone(s: Shape, others: Shape[], w: number, h: number) {
@@ -290,7 +296,7 @@ export function cropAlone(s: Shape, others: Shape[], w: number, h: number) {
   const own = (s.r / 100) * w
   let half = own * 1.3
   for (const o of others) {
-    if (o.t !== 'circle') continue
+    if (o.t !== 'circle' || !sameMoment(o, s)) continue
     const r = (o.r / 100) * w, away = Math.max((Math.abs(o.x - s.x) / 100) * w, (Math.abs(o.y - s.y) / 100) * h)
     // the same head, found or marked twice
     if (away < Math.max(own, r) * 0.6) continue

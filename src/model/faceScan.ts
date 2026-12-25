@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import { create } from 'zustand'
 import { facesOpen, lookForFaces, lookOf, rateFaces } from './faces'
 import { canMatch, describeFaces, loadPrints, namedFaces, unseen } from './faceMatch'
-import { hasPicture, isPicture, type Media } from './media'
+import { hasPicture, isPicture, isVideo, type Media } from './media'
 import { library, loadMedia, mediaOf, onMediaChange, strong } from './mediaStore'
 import { loadTexts, pullTexts } from './mediaText'
 import { liveThings } from './ops'
@@ -50,6 +50,8 @@ let timer: ReturnType<typeof setTimeout> | undefined
 
 const usable = (m: Media) => m.ready && hasPicture(m) && (m.preview === 'ok' || m.preview === 'self')
 const resting = (m: { id: string }) => Date.now() - (failed.get(m.id) ?? 0) < AGAIN
+/** A video needs its small version, and who is who in it; a phone only does short ones. */
+const canLook = (m: Media) => !isVideo(m) || (m.props.video?.stream !== undefined && canMatch() && (strong() || m.props.video.seconds <= 60))
 const lookedAt = (m: Media) => m.props.facesAt ?? 0
 const byNeed = (a: Media, b: Media) => Number(!!a.props.faces) - Number(!!b.props.faces) || (a.props.facesBy ?? 1) - (b.props.facesBy ?? 1) || lookedAt(a) - lookedAt(b)
 
@@ -114,7 +116,7 @@ export type StepKey = 'faces' | 'compare' | 'see'
 /** What still happens to a photo by itself once it is uploaded. `here`: this device does it, else a computer does. */
 export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
   if (!hasPicture(m) || m.deletedAt || (m.ready && !usable(m) && m.preview !== 'wait')) return []
-  const computer = strong(), here = computer || isOwn(m), faces = facesOpen(m), text = textOpen(m)
+  const computer = strong(), here = computer || (isOwn(m) && canLook(m)), faces = facesOpen(m), text = textOpen(m)
   const steps: { key: StepKey; here: boolean }[] = []
   if (faces) steps.push({ key: 'faces', here })
   // every device compares for itself, a phone only a few: nobody waits for those there
@@ -134,13 +136,13 @@ function next(): Job | null {
   if (rate && !rate.idle) return { rate: rate.m, pause: 0 }
   const from = since()
   if (from) {
-    const left = all.filter((m) => lookedAt(m) < from && !resting(m))
+    const left = all.filter((m) => lookedAt(m) < from && canLook(m) && !resting(m))
     useFaceScan.setState({ run: { done: all.length - left.length, total: all.length } })
     if (left.length) return { m: left.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 0 }
     localStorage.removeItem(SINCE_KEY)
   }
   if (useFaceScan.getState().run) useFaceScan.setState({ run: null })
-  const open = all.filter((m) => facesOpen(m) && !resting(m))
+  const open = all.filter((m) => facesOpen(m) && canLook(m) && !resting(m))
   const own = open.find(isOwn)
   if (own) return { m: own, pause: 300 }
   // a phone does not load the big model by itself, only the one for text; computers do the rest
