@@ -1,9 +1,10 @@
 import { endOf, eventPlace, isFullDate, momentOf, parseHours, splitWhen, type EventInfo } from '@/model/events'
+import { eventType } from '@/model/ownHolidays'
 import { DAY, dayFrom, HOUR, minutesFrom } from './calendar/lib/time'
 import type { Occurrence } from './calendar/lib/types'
 
-/** One colour for all events as long as there are no calendars; what comes round by itself has others. */
-export const COLORS = { event: '#2962FF', birthday: '#FF1F7A', anniversary: '#C724F2', death: '#52525B', other: '#B9772E', holiday: '#00C853' }
+/** Events by their type; what comes round by itself has others. */
+export const COLORS = { event: '#2962FF', birthday: '#FF1F7A', anniversary: '#C724F2', death: '#52525B', other: '#B9772E', holiday: '#00C853', trip: '#FF8A00' }
 
 /** Beside a time only hours count; days or years may still be noted from before it was given. */
 const hoursOff = (approx: string) => {
@@ -29,10 +30,10 @@ export const wholeDays = (key: string, title: string, color: string, first: stri
 export function occurrenceOf(e: EventInfo): Occurrence | undefined {
   const { date } = splitWhen(e.start), from = momentOf(e.start), last = splitWhen(e.end)
   if (!isFullDate(date)) return undefined
-  const place = eventPlace(e.t)
+  const place = eventPlace(e.t), color = COLORS[eventType(e.t) || 'event']
   if (!from) {
     const until = last.date && isFullDate(last.date) ? last.date : date
-    const o = wholeDays(e.id, e.title, COLORS.event, date, until)
+    const o = wholeDays(e.id, e.title, color, date, until)
     return { ...o, event: { ...o.event, place: place ? { name: place } : undefined } }
   }
   // of an end only the day may be known: then it goes on until that day is over
@@ -41,7 +42,7 @@ export function occurrenceOf(e: EventInfo): Occurrence | undefined {
   return {
     key: e.id,
     event: { id: e.id, calendar: '', title: e.title, start: from, end: end ? to : undefined, startApprox: e.startApprox, endApprox: e.endApprox, place: place ? { name: place } : undefined },
-    color: COLORS.event,
+    color,
     allDay: false,
     recurring: false,
     start,

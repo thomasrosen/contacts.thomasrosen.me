@@ -502,7 +502,7 @@ export function createEvent(doc: Y.Doc, user: string, who?: { id: string; role: 
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
   return createThing(doc, user, KIND.event, [
     { key: 'date', label: DATE_LABELS.start, value: at?.start ?? today },
-    ...(at ? [{ key: 'date', label: DATE_LABELS.end, value: at.end }] : []),
+    ...(at?.end ? [{ key: 'date', label: DATE_LABELS.end, value: at.end }] : []),
     ...(who ? [{ key: who.role, value: who.id }] : []),
   ])
 }

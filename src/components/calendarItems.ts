@@ -2,8 +2,9 @@ import type * as Y from 'yjs'
 import { calendarFilter } from '@/model/calendarFilter'
 import { wordSearch } from '@/model/events'
 import type { Filter } from '@/model/filter'
-import { holidaysBetween, type HolidayChoice } from '@/model/holidays'
+import type { HolidayChoice } from '@/model/holidays'
 import { val } from '@/model/ops'
+import { changedHolidays, type AnyHoliday } from '@/model/ownHolidays'
 import { specialDaysOf, type ListKind, type SpecialDay } from '@/model/specialDays'
 import { byStart, expand } from './calendar/lib/recurrence'
 import { addMonths, DAY, dayOf, isoDay, monthStart } from './calendar/lib/time'
@@ -11,7 +12,7 @@ import type { Occurrence } from './calendar/lib/types'
 import { COLORS, occurrenceOf, wholeDays } from './eventOccurrence'
 
 /** Whose or what an entry is, to open it. */
-export type Item = { kind: 'event'; id: string; /** its own date can be changed by carrying it */ movable: boolean } | { kind: 'day'; day: SpecialDay } | { kind: 'holiday'; date: string }
+export type Item = { kind: 'event'; id: string; /** its own date can be changed by carrying it */ movable: boolean } | { kind: 'day'; day: SpecialDay } | { kind: 'holiday'; holiday: AnyHoliday }
 
 /**
  * Everything the calendar shows, asked for by days and worked out month by month: events of which the day
@@ -81,9 +82,9 @@ export class CalendarItems {
     }
     if (!this.keep.narrowed) {
       const found = wordSearch(this.query)
-      for (const h of holidaysBetween(from, to, this.holidays)) {
+      for (const h of changedHolidays(this.doc, from, to, this.holidays)) {
         if (!found([h.name])) continue
-        this.items.set(h.id, { kind: 'holiday', date: h.date })
+        this.items.set(h.id, { kind: 'holiday', holiday: h })
         list.push({ ...wholeDays(h.id, h.name, COLORS.holiday, h.date), rank: 1 })
       }
     }

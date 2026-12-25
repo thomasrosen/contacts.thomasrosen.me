@@ -11,6 +11,7 @@ import { calendarFilter } from './calendarFilter'
 import { filterActive, filteredIds, type Filter } from './filter'
 import { isPicture, takenAt, type Media } from './media'
 import { filteredMedia, shownOn } from './mediaFilter'
+import { eventType } from './ownHolidays'
 import { addressTypeOf, categoryOf, dateVal, dateWithLabel, displayName, getThing, kindOf, linkLabel, linksOf, liveLinks, liveThings, propsOf, propValue, resolveWho, val, type Link } from './ops'
 import { daysInMonth, formatPartialDate, parsePartialDate } from './period'
 import { linkedPlace, placeTitle } from './places'
@@ -161,6 +162,7 @@ export function lookBack(doc: Y.Doc, user: string, filter: Filter, photos: Media
   const about = (ids: string[]) => !only || ids.some((id) => only.has(id))
   const events = calendarFilter(doc, filter, [])
     .events()
+    .filter((e) => eventType(e.t) !== 'holiday')
     .filter((e) => (fits(e.start, s.span) || !e.start) && (e.start ? wasIn(e.start, endOf(e) || e.start, s) : isIn(e.end, s)))
     .sort((a, b) => (startsAt(a) ?? 0) - (startsAt(b) ?? 0))
   return {

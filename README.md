@@ -92,6 +92,14 @@ Beginn und Ende sind Daten wie alle anderen (Angabe `date` mit der Bezeichnung �
 
 Zwischen den Terminen stehen die **besonderen Tage** (`src/model/specialDays.ts`), abgeleitet und nirgends gespeichert: Geburtstage, Hochzeits- und Jahrestage (auch aus dem Beginn einer Paar-Verbindung, für beide nur einmal), Todestage, Gründungstage und eigene Daten. Was jedes Jahr wiederkommt, steht zweimal da, das letzte und das nächste Mal, und nur mit bekanntem Tag und Monat; nach Tod, Auflösung oder Trennung nicht mehr. Einmaliges („Umbenannt“) steht dort, wo es war. Der Filter neben der Suche blendet jede Art ein oder aus, „Alles“ und „Nichts“ alle zusammen (`eventsHidden`, nur auf diesem Gerät).
 
+Ein Termin kann einen **Typ** haben (`eventType`: Feiertag, Reise; leer ist ein normaler Termin). Er bestimmt die Farbe; ein Feiertag kann jedes Jahr wiederkommen (`rrule`).
+
+**Ansichten** (`src/components/Calendar.tsx`): Monat, Woche, Tag, Liste und Rückblick. Welche und an welchem Tag steht in `calendar` in `src/state/ui.ts` und gehört zum Weg zurück. Die Bausteine sind die aus dem Kalender zum Ausprobieren (`src/components/calendar`), `calendarItems.ts` sammelt monatsweise ein, was sie zeigen. Termine lassen sich ziehen (Serien nicht), ein Doppelklick legt einen an; bleibt er leer, ist er danach wieder weg. Serientermine stehen an allen Daten, auch an einzelnen, die auf dem iPhone gelöscht wurden.
+
+**Feiertage** (`src/model/holidays.ts`) werden aus Regeln berechnet, für jedes Jahr und ohne etwas zu laden: Deutschland nach Bundesland samt DDR, Österreich, Frankreich, Bräuche und Welttage, jeweils mit den Jahren, in denen sie galten. Wird einer bearbeitet, speichert ein Ding der Art `holiday` nur den Unterschied, für alle Jahre: Name, um wie viele Tage verschoben, Notiz, ausgeblendet (`src/model/ownHolidays.ts`). Eigene Feiertage sind Termine mit diesem Typ.
+
+**Rückblick** (`src/components/Past.tsx`, `src/model/past.ts`): was in einem Jahr, einem Monat, einer Woche oder an einem Tag war, aus Fotos, Terminen, Verbindungen, Adressen und besonderen Tagen.
+
 ## Unterorganisationen
 
 „Volt Berlin gehört zu Volt Deutschland“ ist eine Verbindung wie jede andere, mit einer Kategorie der Art `part-of` (von der anderen Seite gelesen: `umbrella`, „ist Dachorganisation von“). Sie wird einmal gespeichert und steht bei beiden (`src/components/OrgStructure.tsx`, Modell in `src/model/orgTree.ts`). Was die untere ist („Landesverband“, „Tochterfirma“), ist die Rolle der Verbindung, Von und Bis gehen auch. Für alles Lose gibt es „gehört zusammen mit“ (Art `together`); hinzugefügt wird es über „Feld hinzufügen“, und die Gruppe „Weitere Verbindungen zu Organisationen“ steht nur da, wenn es eine gibt. Wer mit einer Unterorganisation verbunden wird, bekommt die Organisationen darüber zum Antippen angeboten, nie still eingetragen. Rollen werden in dieser Reihenfolge vorgeschlagen: aus derselben Organisation, aus denen darüber und darunter, dann alle anderen.
@@ -280,5 +288,5 @@ In der App: Einstellungen → Exportieren → „Termine abonnieren…“. Anmel
 - Teilnehmer = wer dabei war. Der Server verschickt nie etwas. Wer keine E-Mail-Adresse hat, bekommt eine Ersatzadresse `vorname.nachname+<id>@contacts.thomasrosen.me`, die nur die Teilnehmersuche des Kalenders kennt. Adressen, die niemandem gehören, bleiben am Termin (`guestEmail`) und lassen sich dort zuordnen; bekommt ein Kontakt die Adresse, passiert das von selbst.
 - Organisator ist in Apples Kalender immer, wem der Kalender gehört, sonst sperrt das iPhone den Termin. Der Veranstalter aus der App steht dort nicht. Wer einen Termin auf dem iPhone anlegt, war auch dabei (in der App entfernbar).
 - Was die App nicht kennt (Hinweise, Wegzeit, Link, Apples Kartenverweis), hebt der Server auf und gibt es zurück, Hinweise nur an die Person, die sie gesetzt hat.
-- Serientermine bleiben auf dem iPhone eine Serie, die App zeigt nur das erste Datum (`rrule`).
+- Serientermine bleiben auf dem iPhone eine Serie, in der App hat der Termin nur sein erstes Datum (`rrule`), die Kalenderansichten zeigen alle.
 - Löschen ganzer Termine auf dem iPhone ist ausgeschaltet: der Termin kommt beim nächsten Abgleich zurück. Einzelne Daten einer Serie lassen sich löschen.

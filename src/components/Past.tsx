@@ -6,7 +6,8 @@ import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { mainEventOf, type EventInfo } from '@/model/events'
 import { EMPTY_FILTER } from '@/model/filter'
-import { holidaysBetween, holidaysOf, holidayWhere, type Holiday } from '@/model/holidays'
+import { holidayWhere } from '@/model/holidays'
+import { holidaysIn, type AnyHoliday } from '@/model/ownHolidays'
 import { takenAt, type Media } from '@/model/media'
 import { library, useMediaVersion } from '@/model/mediaStore'
 import { getThing, resolveWho } from '@/model/ops'
@@ -50,8 +51,8 @@ function ago({ span, from, to }: Period) {
 }
 
 /** What was in a year, a month, a week or on a day; from the year one goes on into its months and their days. */
-export function Past({ views }: { views: ReactNode }) {
-  const { doc, user, filter, compact } = useApp()
+export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: AnyHoliday) => void }) {
+  const { doc, user, filter, compact, select } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   const place = useUi((u) => u.calendar), choice = useUi((u) => u.holidays), { span } = place
   const day = dayIn(place), period = useMemo(() => periodOf(span, day), [span, day])
@@ -61,8 +62,8 @@ export function Past({ views }: { views: ReactNode }) {
   const years = useMemo(() => knownYears(doc, photos), [doc, version, photos])
   const past = useMemo(() => lookBack(doc, me, filter, photos, period), [doc, version, me, filter, photos, period])
   const then = useMemo(() => (period.to < todayIso() ? lifeThen(doc, me, period) : []), [doc, version, me, period])
+  const holidays = useMemo(() => holidaysIn(doc, period.from, period.to, span === 'day' ? undefined : choice), [doc, version, span, period, choice])
   /* eslint-enable react-hooks/exhaustive-deps */
-  const holidays = useMemo(() => (span === 'day' ? holidaysOf(Number(day.slice(0, 4))).filter((h) => h.date === day) : holidaysBetween(period.from, period.to, choice)), [span, day, period, choice])
   const [picking, setPicking] = useState(false)
   const open = (next: CalendarSpan, to: string) => goCalendar({ mode: 'past', span: next, day: to })
 
@@ -114,7 +115,7 @@ export function Past({ views }: { views: ReactNode }) {
             {then.length > 0 && <Life list={then} />}
             {span === 'day' && <OtherYears day={day} photos={photos} />}
             {nothing && <p className="px-6 py-6 text-center text-sm text-muted-foreground">Keine Einträge</p>}
-            {holidays.length > 0 && <Holidays list={holidays} period={period} onOpen={(d) => open('day', d)} />}
+            {holidays.length > 0 && <Holidays list={holidays} period={period} onOpen={(h) => (h.event ? select({ kind: 'event', id: h.event }) : onHoliday(h))} />}
           </div>
         </div>
       </div>
@@ -325,7 +326,7 @@ function OtherYears({ day, photos }: { day: string; photos: Media[] }) {
 }
 
 /** Holidays: a whole year of them only when asked for. */
-function Holidays({ list, period, onOpen }: { list: Holiday[]; period: Period; onOpen: (day: string) => void }) {
+function Holidays({ list, period, onOpen }: { list: AnyHoliday[]; period: Period; onOpen: (h: AnyHoliday) => void }) {
   const [all, setAll] = useState(period.span !== 'year')
   if (!all)
     return (
@@ -341,7 +342,7 @@ function Holidays({ list, period, onOpen }: { list: Holiday[]; period: Period; o
   return (
     <Group title={day ? 'Feiertage' : `Feiertage (${list.length})`}>
       {list.map((h) => (
-        <button key={h.id} disabled={day} className="flex w-full items-baseline gap-3 px-3 py-2 text-left enabled:hover:bg-muted/50" onClick={() => onOpen(h.date)}>
+        <button key={h.id} className="flex w-full items-baseline gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => onOpen(h)}>
           {!day && <span className="w-20 shrink-0 text-xs text-muted-foreground tabular-nums">{`${weekdayName(h.date).slice(0, 2)}. ${Number(h.date.slice(8))}. ${MONTH_NAMES[Number(h.date.slice(5, 7)) - 1].slice(0, 3)}`}</span>}
           <span className="min-w-0 flex-1">
             <span className="block text-sm">{h.name}</span>

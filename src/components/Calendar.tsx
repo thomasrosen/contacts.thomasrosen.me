@@ -4,6 +4,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { createEvent, eventOf, isEmptyEvent, shiftEvent } from '@/model/events'
 import { getThing, softDeleteThing } from '@/model/ops'
+import { setEventType, setYearly, type AnyHoliday } from '@/model/ownHolidays'
 import { useUi, type CalendarMode } from '@/state/ui'
 import { CalendarContext, type CalendarState } from './calendar/calendar-context'
 import { DateNav, DateTitle } from './calendar/date-nav'
@@ -20,6 +21,7 @@ import { GERMAN } from './calendarGerman'
 import { CalendarItems } from './calendarItems'
 import { dayIn, goCalendar, turnCalendar } from './calendarPlace'
 import { Events } from './Events'
+import { HolidaySheet } from './HolidaySheet'
 import { floatSurface } from './MainViewSwitch'
 import { Past } from './Past'
 import { TimePicker } from './TimePicker'
@@ -88,6 +90,7 @@ export function Calendar() {
   useEffect(() => void (showRef.current = show))
 
   // ---------------------------------------------------------------- opening, moving and adding
+  const [holiday, setHoliday] = useState<AnyHoliday>()
   const open = useCallback(
     (o: Occurrence) => {
       const item = items.item(o)
@@ -95,7 +98,7 @@ export function Calendar() {
       else if (item?.kind === 'day') {
         const [a, b] = item.day.who
         select(b ? { kind: 'pair', a, b } : { kind: 'things', ids: [a] })
-      } else if (item) goCalendar({ mode: 'past', span: 'day', day: item.date })
+      } else if (item) setHoliday(item.holiday)
     },
     [items, select],
   )
@@ -114,6 +117,13 @@ export function Calendar() {
     },
     [doc, user, select],
   )
+  const addHoliday = () => {
+    const id = createEvent(doc, user, undefined, { start: isoDay(day), end: '' }), t = getThing(doc, id)!
+    setEventType(doc, user, t, 'holiday')
+    setYearly(doc, user, t, true)
+    select({ kind: 'event', id })
+    setBegun(id)
+  }
   const state = useMemo<CalendarState>(
     () => ({
       index: items,
@@ -168,11 +178,12 @@ export function Calendar() {
   return (
     <I18nContext value={GERMAN}>
       <CalendarContext value={state}>
-        <CalendarFilter />
+        <CalendarFilter onAdd={addHoliday} />
+        {holiday && <HolidaySheet key={holiday.id} holiday={holiday} onClose={() => setHoliday(undefined)} />}
         {mode === 'list' ? (
           <Events views={views} />
         ) : mode === 'past' ? (
-          <Past views={views} />
+          <Past views={views} onHoliday={setHoliday} />
         ) : (
           <div className="absolute inset-0 bg-background pr-(--pane-r) pl-(--pane-l)">
             <h1 className="sr-only">Kalender</h1>
