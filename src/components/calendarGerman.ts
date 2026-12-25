@@ -6,5 +6,4 @@ export const GERMAN = createI18n('de-DE', {
   now: 'Jetzt',
   allDay: 'ganztägig',
   repeats: 'Wiederholt sich',
-  timeline: { zoomIn: 'Näher heran', zoomOut: 'Weiter weg', all: 'Alles zeigen', legend: 'Legende', scale: 'Maßstab' },
 })

@@ -37,7 +37,6 @@ export const VIEW_FILTERS: Record<MainView | 'list', ViewFilter[]> = {
   map: ['core', 'links'],
   photos: ['person', 'org', 'core', 'trash'],
   events: [],
-  timeline: ['person', 'org', 'core', 'links'],
   tree: ['core'],
   orgs: ['core'],
   stats: ['core', 'links'],

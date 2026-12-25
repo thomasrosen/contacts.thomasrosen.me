@@ -51,11 +51,6 @@ type Persisted = {
   /** organisation chart: people, former ones */
   orgOptions: OrgChartOptions
   orgCamera: OrgCam | null
-  /** timeline: the stretch of time that was looked at (in minutes), and the kinds that are hidden */
-  timelineRange: [number, number] | null
-  /** timeline: how high a row is, in px */
-  timelineRow: number
-  timelineHidden: string[]
   /** list of events: what is switched off */
   eventsHidden: ListKind[]
   /** map: what is shown; organisations only of these categories (empty: all) */
@@ -170,9 +165,6 @@ const defaults: Persisted = {
   orgAnchor: '',
   orgOptions: DEFAULT_ORG_CHART_OPTIONS,
   orgCamera: null,
-  timelineRange: null,
-  timelineRow: 24,
-  timelineHidden: [],
   eventsHidden: [],
   mapShow: { people: true, orgs: true, categories: [], photos: true, places: true, satellite: false },
   photoSquares: false,
@@ -228,7 +220,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, listOpen, view, filter, listView, listFilter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, timelineRange, timelineRow, timelineHidden, eventsHidden, mapShow, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, openPhoto, photoInfo, recent }) => ({
+      partialize: ({ mainView, listOpen, view, filter, listView, listFilter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, mapShow, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, openPhoto, photoInfo, recent }) => ({
         mainView,
         listOpen,
         view,
@@ -248,9 +240,6 @@ export const useUi = create<UiState>()(
         orgAnchor,
         orgOptions,
         orgCamera,
-        timelineRange,
-        timelineRow,
-        timelineHidden,
         eventsHidden,
         mapShow,
         photoSquares,
@@ -265,7 +254,9 @@ export const useUi = create<UiState>()(
       }),
       // switches that came later are on, also for whoever saved the others before
       merge: (saved, now) => {
-        const s = (saved ?? {}) as Partial<Persisted>
+        const s = { ...(saved as Partial<Persisted> | undefined) }
+        // the timeline is gone: whoever had it open sees the events instead
+        if ((s.mainView as string) === 'timeline') s.mainView = 'events'
         return { ...now, ...s, mapShow: { ...now.mapShow, ...s.mapShow }, filter: { ...now.filter, ...s.filter }, listFilter: { ...now.listFilter, sort: s.filter?.sort ?? 'name', ...s.listFilter } }
       },
     },
