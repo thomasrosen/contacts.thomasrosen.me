@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import type { Media, Sheet } from '@/model/media'
 import { patchMedia } from '@/model/mediaStore'
 import { parseGeo } from '@/model/places'
-import { SHEET_VERSION } from '@/model/sheetFind'
+import { cutSheet, SHEET_VERSION } from '@/model/sheetFind'
 import { fitOf, fromWorld, toWorld, WHOLE, type LngLat, type XY } from '@/model/sheetFit'
 import { laid, ratioOf } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
@@ -126,9 +126,11 @@ export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => v
   const ratio = ratioOf(m), before = m.props.sheet
   const [pins, setPins] = useState<Pin[]>(() => (before?.points ?? []).map((p, id) => ({ id, pic: [p.x, p.y], at: p.at })))
   const [area, setArea] = useState<XY[]>(() => before?.area ?? WHOLE)
+  const [touched, setTouched] = useState(false)
   const [chosen, setChosen] = useState(-1)
   const [preview, setPreview] = useState(true)
   const next = useRef(pins.length)
+  const [first] = useState({ pins, area })
 
   const sheet = useMemo((): Sheet => ({ points: pins.flatMap(({ pic, at }) => (pic && at ? [{ x: round(pic[0], 2), y: round(pic[1], 2), at: [round(at[0], 6), round(at[1], 6)] as LngLat }] : [])), area: area.map(([x, y]) => [round(x, 2), round(y, 2)]) }), [pins, area])
   const fit = fitOf(sheet, ratio)
@@ -149,9 +151,21 @@ export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => v
     setChosen(-1)
   }
   const save = () => {
-    patchMedia(m.id, { by: user, props: { sheet: { points: sheet.points, ...(area === WHOLE ? {} : { area: sheet.area }) }, sheetBy: SHEET_VERSION } })
+    // only looked at: it stays one that a device found
+    if (pins !== first.pins || area !== first.area) patchMedia(m.id, { by: user, props: { sheet: { points: sheet.points, ...(area === WHOLE ? {} : { area: sheet.area }) }, sheetBy: SHEET_VERSION } })
     onClose()
   }
+
+  // only the map without the board around it, as long as nobody moved a corner
+  const cutting = useRef(0), uncut = !before?.area && !touched, ready = !!fit && !open
+  useEffect(() => {
+    const mine = ++cutting.current
+    if (!uncut || !ready) return
+    void cutSheet(m, sheet.points)
+      .catch(() => undefined)
+      .then((found) => mine === cutting.current && setArea(found ?? WHOLE))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pins, uncut, ready])
 
   // ---- the picture, with the corners of what is the map
   const [table, setTable] = useState<maplibregl.Map | null>(null), [world, setWorld] = useState<maplibregl.Map | null>(null)
@@ -165,7 +179,10 @@ export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => v
       const marker = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(onTable(p, ratio)).addTo(table)
       const at = () => offTable([marker.getLngLat().lng, marker.getLngLat().lat], ratio)
       marker.on('drag', () => rim(area.map((q, j) => (j === i ? at() : q))))
-      marker.on('dragend', () => setArea(area.map((q, j) => (j === i ? at() : q))))
+      marker.on('dragend', () => {
+        setTouched(true)
+        setArea(area.map((q, j) => (j === i ? at() : q)))
+      })
       return marker
     })
     const rim = (ps: XY[]) => (table.getSource('rim') as GeoJSONSource | undefined)?.setData({ type: 'Polygon', coordinates: [[...ps, ps[0]].map((p) => onTable(p, ratio))] })

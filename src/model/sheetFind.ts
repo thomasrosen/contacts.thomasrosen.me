@@ -1,11 +1,11 @@
 import { fullSrc, mediaBlob, mediaOf, patchMedia } from './mediaStore'
-import { isPicture, turnOf, type Media, type Sheet } from './media'
+import { isPicture, turnOf, type Media, type Sheet, type SheetPoint } from './media'
 import { hasText, textNow } from './mediaText'
 import { drawable } from './mediaFile'
 import { readPicture, type Line } from './ocr'
 import { ask, distance, type Hit } from './placeFind'
 import { lettersOn, lookOpen, wordsOn } from './photoLook'
-import { apply, boxOf, fromWorld, matrixFor, metresAt, toWorld, type LngLat, type Matrix, type XY } from './sheetFit'
+import { apply, boxOf, fromWorld, matrixFor, bestMatrix, metresAt, toWorld, WHOLE, type LngLat, type Matrix, type XY } from './sheetFit'
 import type { RawTile, SheetAnswer, SheetJob } from './sheet.worker'
 import type { Label } from './sheetMatch'
 import { wholeTile } from './tiles'
@@ -19,6 +19,10 @@ import { wholeTile } from './tiles'
 
 /** Counts up when pictures should be looked at once more. */
 export const SHEET_VERSION = 1
+/** Counts up when those found by a device should be laid once more. 2: only the map, without the board around it. */
+const LAID_VERSION = 2
+/** Found by an older version, and nobody changed it. */
+const laidBefore = (m: Media) => !!m.props.sheet?.auto && (m.props.sheetBy ?? 0) < LAID_VERSION
 
 const MAP = 'Landkarte'
 /** So many lines of text may be the names on a map. */
@@ -31,7 +35,7 @@ const MANY = 12
 /** Once it is known what is on it, it gets another chance. */
 const lookedBy = (m: Media) => SHEET_VERSION - (lookOpen(m) ? 0.5 : 0)
 /** Nobody looked yet whether it belongs on the map. Its text has to be read first. */
-export const sheetOpen = (m: Media) => !m.props.sheet && (m.props.sheetBy ?? 0) < lookedBy(m) && !!hasText(m.id) && lettersOn(m).length > 20 && maybe(m)
+export const sheetOpen = (m: Media) => laidBefore(m) || (!m.props.sheet && (m.props.sheetBy ?? 0) < lookedBy(m) && !!hasText(m.id) && lettersOn(m).length > 20 && maybe(m))
 
 // ---------------------------------------------------------------- the real map
 
@@ -171,13 +175,14 @@ export async function placeSheet(m: Media, by: string, key: string, asked = fals
   try {
     const picture = await wholePicture(m), lines = textNow(m.id)?.parts.flatMap((p) => (p.at ? [{ text: p.text, at: p.at }] : []))
     if (!picture) return { done: false, found: false }
-    const found = await findSheet(picture, { lines, geo: spot(m.props.geo), key, closely: asked || looksLikeMap(m) || (lines?.length ?? 0) >= MANY })
+    const found = await findSheet(picture, { lines, geo: spot(m.props.geo), key, closely: asked || !!m.props.sheet || looksLikeMap(m) || (lines?.length ?? 0) >= MANY })
     picture.close()
     const now = mediaOf(m.id) ?? m
     if (turnOf(now) !== turnOf(m)) return { done: false, found: false }
     const { how: _, ...sheet } = found ?? {}
     // somebody was faster
-    if (found && !now.props.sheet) patchMedia(m.id, { by, props: { sheet: sheet as Sheet, sheetBy: SHEET_VERSION } })
+    if (found && (!now.props.sheet || laidBefore(now))) patchMedia(m.id, { by, props: { sheet: sheet as Sheet, sheetBy: LAID_VERSION } })
+    else if (now.props.sheet) laidBefore(now) && navigator.onLine && patchMedia(m.id, { by, props: { sheetBy: LAID_VERSION } })
     // without a net it is only not known yet
     else if (navigator.onLine) patchMedia(m.id, { by, props: { sheetBy: lookedBy(now) } })
     return { done: !!found || navigator.onLine, found: !!found }
@@ -185,4 +190,16 @@ export async function placeSheet(m: Media, by: string, key: string, asked = fals
     console.error('sheet', err)
     return { done: false, found: false }
   }
+}
+
+/** Which part of a picture laid by hand is the map, in percent; undefined: all of it, or it can't be told. */
+export async function cutSheet(m: Media, points: SheetPoint[]): Promise<XY[] | undefined> {
+  const blob = await mediaBlob(m, 1600), picture = blob && (await drawable(blob, m.name))
+  if (!picture) return undefined
+  const { width: w, height: h } = picture, names = points.map(({ x, y }): XY => [(x / 100) * w, (y / 100) * h])
+  const matrix = bestMatrix(points.map(({ at }, i) => ({ from: names[i], to: toWorld(at) })), w, h)
+  if (!matrix) return undefined
+  const { area } = await work({ want: 'cut', picture, matrix, names }, [picture])
+  const part = area?.map(([x, y]): XY => [(x / w) * 100, (y / h) * 100])
+  return part?.some((p, i) => Math.hypot(p[0] - WHOLE[i][0], p[1] - WHOLE[i][1]) > 1) ? part : undefined
 }

@@ -1,6 +1,7 @@
 import { VectorTile } from '@mapbox/vector-tile'
 import { PbfReader } from 'pbf'
-import { align, mapArea, type Drawn } from './sheetAlign'
+import { align, type Drawn, type Pixels } from './sheetAlign'
+import { mapArea } from './sheetCut'
 import { apply, boxOf, possible, type Matrix, type XY } from './sheetFit'
 import { matchNames, type Label, type Match, type Named } from './sheetMatch'
 
@@ -10,7 +11,8 @@ export type RawTile = { z: number; x: number; y: number; data: Uint8Array }
 export type SheetJob =
   | { want: 'match'; tiles: RawTile[]; lines: Label[]; w: number; h: number }
   | { want: 'align'; tiles: RawTile[]; picture: ImageBitmap; /** pixels of the picture → world */ starts: Matrix[]; names: XY[] }
-export type SheetAnswer = { match?: Match; aligned?: { matrix: Matrix; area: XY[]; before: number; after: number }; error?: string }
+  | { want: 'cut'; picture: ImageBitmap; matrix: Matrix; /** spots that are on the map */ names: XY[] }
+export type SheetAnswer = { match?: Match; aligned?: { matrix: Matrix; area: XY[]; before: number; after: number }; /** corners of the map in the picture */ area?: XY[]; error?: string }
 
 const read = (t: RawTile) => new VectorTile(new PbfReader(t.data)).layers
 
@@ -97,19 +99,26 @@ const LOOK = 900
 /** So much of the colours has to be explained, and so much more than before, for the picture to be moved. */
 const EXPLAINS = 0.06
 
+/** The picture as it is looked at, and how much smaller that is. */
+function small(picture: ImageBitmap): { pixels: Pixels; k: number } {
+  const k = Math.min(1, LOOK / Math.max(picture.width, picture.height)), w = Math.round(picture.width * k), h = Math.round(picture.height * k)
+  const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(picture, 0, 0, w, h)
+  picture.close()
+  return { pixels: { w, h, data: ctx.getImageData(0, 0, w, h).data }, k }
+}
+/** The same way for the smaller picture. */
+const shrunk = ([a, b, c, d, e, f, g, i, j]: Matrix, k: number): Matrix => [a / k, b / k, c, d / k, e / k, f, g / k, i / k, j]
+
 function run(job: SheetJob): SheetAnswer {
   if (job.want === 'match') {
     const { tiles, lines, w, h } = job, n = tiles[0] ? 2 ** tiles[0].z : 1
     return { match: matchNames(lines, namesIn(tiles), tiles.length / n ** 2, w, h) }
   }
-  const { picture, tiles, names } = job, k = Math.min(1, LOOK / Math.max(picture.width, picture.height))
-  const w = Math.round(picture.width * k), h = Math.round(picture.height * k)
-  const canvas = new OffscreenCanvas(w, h), ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(picture, 0, 0, w, h)
-  picture.close()
-  const pixels = { w, h, data: ctx.getImageData(0, 0, w, h).data }
-  const starts = job.starts.map(([a, b, c, d, e, f, g, i, j]): Matrix => [a / k, b / k, c, d / k, e / k, f, g / k, i / k, j])
+  const { names } = job, { pixels, k } = small(job.picture), { w, h } = pixels
+  if (job.want === 'cut') return { area: mapArea(pixels, shrunk(job.matrix, k), names.map(([x, y]): XY => [x * k, y * k])).map(([x, y]): XY => [x / k, y / k]) }
+  const { tiles } = job, starts = job.starts.map((m) => shrunk(m, k))
   const near = names.map(([x, y]): XY => [x * k, y * k])
   const around = (more: number) => {
     const [x0, y0, x1, y1] = boxOf(near, more)
