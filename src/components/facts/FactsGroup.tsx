@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { eventPeople } from '@/model/events'
 import { createFact, factsOf, opinionsOf, STANCE_GROUPS, suggestionsOf, type Opinion } from '@/model/facts'
 import { displayName, getThing, kindOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -39,14 +38,13 @@ function Opinions({ list, people }: { list: Opinion[]; people?: boolean }) {
 }
 
 /** The facts about a person, an organisation, a place or an event, and a line for a new one. An event also shows what its guests like and don't. */
-export function FactsGroup({ id }: { id: string }) {
+export function FactsGroup({ id, guests = [] }: { id: string; /** who is at the event */ guests?: string[] }) {
   const { doc, user } = useApp()
   useDocVersion(doc, { throttleMs: 150 })
   const [all, setAll] = useState(false)
-  const t = getThing(doc, id), kind = kindOf(t)
+  const kind = kindOf(getThing(doc, id))
   const facts = factsOf(doc, id)
-  const guests = kind === KIND.event ? [...new Set((['host', 'guest'] as const).flatMap((r) => eventPeople(doc, t!, r).map((p) => p.id)))] : []
-  const opinions = kind === KIND.event ? guests.flatMap((g) => opinionsOf(doc, g)).filter((o) => o.stance !== 'can' && o.stance !== 'wish') : opinionsOf(doc, id)
+  const opinions = kind === KIND.event ? [...new Set(guests)].flatMap((g) => opinionsOf(doc, g)).filter((o) => o.stance !== 'can' && o.stance !== 'wish') : opinionsOf(doc, id)
   const suggestions = facts.flatMap((f) => (f.about.includes(id) ? suggestionsOf(doc, f) : []))
   const shown = all ? facts : facts.slice(0, FIRST)
   return (

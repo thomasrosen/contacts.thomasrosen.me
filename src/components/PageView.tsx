@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { AddressPeople } from '@/components/AddressPeople'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { EventEditor } from '@/components/EventEditor'
+import { EventPage } from '@/components/EventPage'
 import { TopicPage } from '@/components/facts/FactPages'
 import { LanguagePeople } from '@/components/LanguagePeople'
 import { OrgCategoryPage } from '@/components/OrgCategoryPage'
@@ -13,7 +14,7 @@ import { PageHeader } from '@/components/SheetNav'
 import { MarkPicked } from '@/components/ThingAvatar'
 import { ThingEditor } from '@/components/ThingEditor'
 import { Ctx, useApp, type AppCtx, type Selection } from '@/context'
-import { isFresh, startEditing, Wide } from '@/hooks/useEditing'
+import { editedId, isFresh, startEditing, useWide, Wide } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { getThing, isDeleted } from '@/model/ops'
@@ -21,6 +22,7 @@ import { selectionKey, useUi } from '@/state/ui'
 
 /** What stands on the page or in the panel of a selection. */
 export function SelectionBody({ selection }: { selection: Selection }) {
+  const wide = useWide()
   switch (selection.kind) {
     case 'things':
       if (selection.ids.length === 1) return <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />
@@ -33,7 +35,7 @@ export function SelectionBody({ selection }: { selection: Selection }) {
     case 'pair':
       return <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />
     case 'event':
-      return <EventEditor key={selection.id} id={selection.id} />
+      return wide ? <EventPage key={selection.id} id={selection.id} /> : <EventEditor key={selection.id} id={selection.id} />
     case 'place':
       return <PlacePage key={selection.id} id={selection.id} />
     case 'orgCategory':
@@ -92,7 +94,7 @@ export function PageView({ page }: { page: Selection }) {
   const key = selectionKey(page)
   const ref = useSelectionScroll('page|' + key)
   // whoever was just added has nothing to look at yet
-  const id = page.kind === 'things' && page.ids.length === 1 ? page.ids[0] : ''
+  const id = editedId(page)
   useEffect(() => {
     if (id && isFresh(doc, user, id)) startEditing(id, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,8 +125,9 @@ export function PageView({ page }: { page: Selection }) {
             ref={ref}
             className={cn('@container/page min-h-0 flex-1 animate-in overflow-y-auto overscroll-contain duration-300 ease-out fade-in-0', compact && (dir > 0 ? 'slide-in-from-right-16' : 'slide-in-from-left-16'))}
             data-page
+            style={{ '--page-top': compact ? '0.75rem' : 'calc(var(--toolbar-top) + 1rem)' } as CSSProperties}
           >
-            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-(--edge-b) pl-(--safe-l)' : 'pt-[calc(var(--toolbar-top)+1rem)] pb-10', page.kind === 'orgCategory' || page.kind === 'lang' || page.kind === 'topic' || (page.kind === 'adr' && page.facet !== 'streetAddress') ? 'max-w-2xl' : 'max-w-5xl')}>
+            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-(--edge-b) pl-(--safe-l)' : 'pt-(--page-top) pb-10', page.kind === 'orgCategory' || page.kind === 'lang' || page.kind === 'topic' || (page.kind === 'adr' && page.facet !== 'streetAddress') ? 'max-w-2xl' : page.kind === 'event' ? 'max-w-7xl' : 'max-w-5xl')}>
               <SelectionBody selection={page} />
             </div>
           </div>

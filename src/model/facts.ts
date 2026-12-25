@@ -163,7 +163,7 @@ export function opinionsOf(doc: Y.Doc, who: string): Opinion[] {
 
 /** Attitudes that stand together, in the order they are shown. */
 export const STANCE_GROUPS: { key: Stance; label: string }[] = [
-  { key: 'avoid', label: 'Verträgt oder will nicht' },
+  { key: 'avoid', label: 'Verträgt nicht' },
   { key: 'like', label: 'Mag' },
   { key: 'dislike', label: 'Mag nicht' },
   { key: 'wish', label: 'Wünscht sich' },
