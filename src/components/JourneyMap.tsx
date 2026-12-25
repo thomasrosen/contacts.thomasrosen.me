@@ -6,9 +6,11 @@ import { onGeoChanged } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
 import { WAY_COLORS, type Item, type Journey, type Leg } from '@/model/journey'
 import type { Media } from '@/model/media'
+import type { Laid } from '@/model/sheetLaid'
 import { followTiles, maplibregl } from './mapEngine'
 import { mapThings, type MapItem } from './mapThings'
 import { followDark, mapStyle, placeData } from './mapStyle'
+import { showSheets } from './sheetTiles'
 
 const WAY = 'way'
 
@@ -21,9 +23,9 @@ const way = (legs: Leg[], by: string[], day: string | null): Feature[] =>
 
 /**
  * The map of an event: the way that was taken with all that has a spot, on `day` only what belongs
- * to it. It looks at what is shown, so it follows while one reads on.
+ * to it, over the pictures of maps that are about it. It looks at what is shown, so it follows while one reads on.
  */
-export default function JourneyMap({ journey, title, day, onEvent, onPhotos }: { journey: Journey; title: string; day: string | null; onEvent: (key: string) => void; onPhotos: (list: Media[], el: HTMLElement) => void }) {
+export default function JourneyMap({ journey, title, day, sheets, onEvent, onPhotos }: { journey: Journey; title: string; day: string | null; sheets: Laid[]; onEvent: (key: string) => void; onPhotos: (list: Media[], el: HTMLElement) => void }) {
   const { doc } = useApp()
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
@@ -99,9 +101,15 @@ export default function JourneyMap({ journey, title, day, onEvent, onPhotos }: {
   }, [doc])
 
   useEffect(() => {
+    if (mapRef.current && ready) showSheets(mapRef.current, sheets, { before: `${WAY}-case` })
+  }, [sheets, ready])
+
+  useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
-    const items = journey.chapters.flatMap((c) => (!day || c.date === day ? c.items : []))
+    // a map that lies there is no photo next to it
+    const lie = new Set(sheets.map((l) => l.m.id))
+    const items = journey.chapters.flatMap((c) => (!day || c.date === day ? c.items : [])).filter((x) => !(x.k === 'photo' && lie.has(x.m.id)))
     data.current = way(journey.legs, journey.by, day)
     ;(map.getSource(WAY) as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: data.current })
     // one place, not a whole area: it is marked itself
@@ -114,7 +122,7 @@ export default function JourneyMap({ journey, title, day, onEvent, onPhotos }: {
     const [w, s, e, n] = spots.length ? boxOf(spots) : (area?.box ?? [5.9, 47.3, 15, 55])
     view.current = { box: [w, s, e, n], maxZoom: 14 }
     map.fitBounds([w, s, e, n], { padding: 48, maxZoom: 14, duration: first ? 0 : 900 })
-  }, [journey, day, ready, title])
+  }, [journey, day, ready, title, sheets])
 
   return (
     <div className="absolute inset-0" data-base-ui-swipe-ignore="">

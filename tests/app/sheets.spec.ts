@@ -1,7 +1,10 @@
 import type { Page } from '@playwright/test'
+import { createEvent } from '@/model/events'
 import type { Sheet } from '@/model/media'
+import { getThing, setVal } from '@/model/ops'
 import { expect, newName, newPerson, newPhoto, openApp, reopenApp, test } from './app'
 import { picture } from './photos'
+import { device } from './server'
 
 /** A picture of a map, 3 : 2, about 4 km wide, somewhere at sea where no other test puts anything. */
 async function newSheet() {
@@ -141,4 +144,26 @@ test('Schritt für Schritt auf die Karte legen: Umriss, dann Marker', async ({ p
   await page.getByRole('button', { name: 'Von der Karte nehmen' }).click()
   await expect(page.getByRole('button', { name: 'Auf die Karte legen' })).toBeVisible()
   await expect(page.locator('[data-photo-viewer]').getByRole('button', { name: 'Mein Standort' })).toHaveCount(0)
+})
+
+test('Im Reisebericht liegt die Karte groß und gefaltet da, mit den Fotos des Tages darauf', async ({ page }) => {
+  const sheet = await newSheet(), { x, y, wide, high } = sheet, day = `19${Math.floor(10 + Math.random() * 60)}-05-04`
+  const taken = (time: string) => ({ dates: [{ id: 'taken', label: 'Aufgenommen', value: `${day}T${time}` }] })
+  const first = await newPhoto(newName(), [x - wide / 4, y], picture('eins', 600, 400).buffer, { w: 600, h: 400 }, taken('10:00'))
+  await newPhoto(newName(), [x + wide / 4, y + high / 4], picture('zwei', 600, 400).buffer, { w: 600, h: 400 }, taken('12:00'))
+  const d = await device(), id = createEvent(d.doc, 'test', undefined, { start: day, end: '' }), event = getThing(d.doc, id)!
+  setVal(d.doc, 'test', event, 'title', newName())
+  await d.close()
+  await openApp(page, (await newPerson('Otto')).id, { view: 'events' })
+  const map = page.locator(`.journey-sheet[data-sheet="${sheet.id}"]`)
+  // the page closes again as long as the event is not on this device yet
+  await expect(async () => {
+    await reopenApp(page, { page: { kind: 'event', id }, history: [] })
+    await expect(map).toBeVisible({ timeout: 4000 })
+  }).toPass()
+  await map.scrollIntoViewIfNeeded()
+  await expect(map.getByRole('button', { name: 'Karte öffnen' })).toBeVisible()
+  await expect(map.locator('.map-photo-lift')).toHaveCount(2)
+  await map.locator(`[data-media="${first}"]`).click()
+  await expect(page.locator('[data-photo-viewer]')).toBeVisible()
 })

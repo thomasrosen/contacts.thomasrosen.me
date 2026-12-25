@@ -54,6 +54,14 @@ export function straight(fit: Fit): Straight {
   const [l, t, r, d] = [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)], u = (l + r) / 2, v = (t + d) / 2
   return { middle: [u * cos - v * sin, u * sin + v * cos], w: r - l, h: d - t, turn }
 }
+/** Where a spot of the world is on the straightened map: 0 to 1 from left to right and from top to bottom. */
+export function onStraight(fit: Fit): (at: XY) => XY {
+  const { middle, w, h, turn } = straight(fit), cos = Math.cos(turn), sin = Math.sin(turn)
+  return ([x, y]) => {
+    const u = x - middle[0], v = y - middle[1]
+    return [(u * cos + v * sin) / w + 0.5, (v * cos - u * sin) / h + 0.5]
+  }
+}
 /** Only the map, straightened, its longer side `most` px. */
 export function drawStraight(levels: Levels, fit: Fit, most: number): OffscreenCanvas | null {
   const s = straight(fit), k = most / Math.max(s.w, s.h), w = Math.max(1, Math.round(s.w * k)), h = Math.max(1, Math.round(s.h * k)), cos = Math.cos(s.turn), sin = Math.sin(s.turn)

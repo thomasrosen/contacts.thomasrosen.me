@@ -9,13 +9,16 @@ import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, sp
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { journeyOf, WAY_COLORS, type Chapter, type Stop } from '@/model/journey'
+import { laidOn, sheetsOf, type JourneySheet as Sheet } from '@/model/journeySheets'
 import type { Media } from '@/model/media'
-import { useMediaVersion } from '@/model/mediaStore'
+import { library, useMediaVersion } from '@/model/mediaStore'
 import { addProp, displayName, getThing, kindOf, propsOf, propValue, removeProp, val, whoName } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import { laid } from '@/model/sheetLaid'
 import { wideTitleClass } from './Columns'
 import { DateTile, EventRow } from './EventRow'
 import { Group } from './Grouped'
+import { JourneySheet } from './JourneySheet'
 import { NoteDialog, NotePreview } from './Notes'
 import { DocumentsGroup } from './doc/DocumentsGroup'
 import { showPhoto } from './photo/open'
@@ -38,8 +41,10 @@ const firstName = (doc: ReturnType<typeof useApp>['doc'], id: string) => {
 
 /** The one that stands for all: lying, with somebody of the guests on it if there is one. */
 function coverOf(photos: Media[], guests: string[]) {
-  const lying = photos.filter((m) => m.w && m.h && m.w > m.h * 1.2)
-  return lying.find((m) => m.links.some((l) => guests.includes(l.thing))) ?? lying[0] ?? photos[0]
+  // a map tells less than a photo
+  const plain = photos.filter((m) => !m.props.sheet), of = plain.length ? plain : photos
+  const lying = of.filter((m) => m.w && m.h && m.w > m.h * 1.2)
+  return lying.find((m) => m.links.some((l) => guests.includes(l.thing))) ?? lying[0] ?? of[0]
 }
 
 /**
@@ -57,6 +62,9 @@ export function EventPage({ id }: { id: string }) {
   const t = getThing(doc, id)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const journey = useMemo(() => (t ? journeyOf(doc, eventOf(id, t), by) : null), [doc, id, t, by, version, media, geo])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const sheets = useMemo(() => journey && sheetsOf(journey, library().live.flatMap((m) => laid(m) ?? [])), [journey, media])
+  const onMap = useMemo(() => (sheets ? laidOn(sheets, day) : []), [sheets, day])
   const target = journey?.target
   useEffect(() => {
     if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target])
@@ -96,13 +104,14 @@ export function EventPage({ id }: { id: string }) {
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [])
 
-  if (!t || !journey) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
+  if (!t || !journey || !sheets) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
   const event = eventOf(id, t)
   const hosts = eventPeople(doc, t, 'host').map((p) => p.id), own = eventPeople(doc, t, 'guest').map((p) => p.id)
   const above = eventsAbove(doc, event), main = above[0]
   const guests = own.length ? own : (above.map((e) => eventPeople(doc, e.t, 'guest').map((p) => p.id)).find((l) => l.length) ?? [])
   const place = [event, ...above].map((e) => eventPlace(e.t)).find(Boolean)
   const cover = coverOf(journey.photos, guests)
+  const showSheet = (s: Sheet) => <JourneySheet key={s.l.key} sheet={s} by={journey.by} onPhotos={openPhotos} onStop={showStop} />
   const notes = propsOf(t, 'note').filter(([, p]) => !p.get('day'))
   const dated = new Set(journey.chapters.flatMap((c) => c.items.map((x) => x.key)))
   const undated = subEvents(doc, id).filter((e) => !dated.has(e.id))
@@ -140,7 +149,7 @@ export function EventPage({ id }: { id: string }) {
           <div className="sticky top-0 z-10 mx-3 mb-4 @3xl/page:order-last @3xl/page:top-(--page-top) @3xl/page:ml-1">
             <div className={cn('relative h-[32dvh] @3xl/page:h-[calc(100dvh-var(--page-top)-1.5rem)]', card, 'bg-[#f3f1ec] shadow-md dark:bg-[#2b2c30]')}>
               <Suspense>
-                <JourneyMap key={id} journey={journey} title={place || event.title} day={day} onEvent={showStop} onPhotos={openPhotos} />
+                <JourneyMap key={id} journey={journey} title={place || event.title} day={day} sheets={onMap} onEvent={showStop} onPhotos={openPhotos} />
               </Suspense>
             </div>
           </div>
@@ -177,9 +186,11 @@ export function EventPage({ id }: { id: string }) {
               ))}
             </div>
           )}
+          {sheets.all.length > 0 && <div className="mx-3 mb-8 grid grid-cols-1 gap-4">{sheets.all.map(showSheet)}</div>}
           {journey.chapters.map((c) => (
             <Day key={c.date} chapter={c} number={many ? (daysBetween(first, c.date) ?? -1) + 1 : 0} named={many || (!!first && c.date !== first && c.date !== addDays(first, 1))} photos={journey.photos} onNote={() => addNote(c.date)}>
               {c.notes.length > 0 && <div className={cn(card, 'divide-y')}>{c.notes.map((n) => note([n.propId, n.prop]))}</div>}
+              {sheets.days.get(c.date)?.map(showSheet)}
             </Day>
           ))}
           {undated.length > 0 && (
@@ -256,7 +267,7 @@ function People({ hosts, guests }: { hosts: string[]; guests: string[] }) {
   )
 }
 
-/** One day: its notes, and what happened in the order it did. */
+/** One day: its notes, its maps, and what happened in the order it did. */
 function Day({ chapter, number, named, photos, onNote, children }: { chapter: Chapter; number: number; named: boolean; photos: Media[]; onNote: () => void; children: ReactNode }) {
   return (
     <section data-day={chapter.date} className="mx-3 mb-8 scroll-mt-(--page-top)">
