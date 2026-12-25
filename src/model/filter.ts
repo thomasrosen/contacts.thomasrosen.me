@@ -1,9 +1,9 @@
 import type * as Y from 'yjs'
 import type { MainView } from '@/context'
 import { getRoots, KIND, type YThing } from './schema'
-import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, propsOf, propValue, type Link } from './ops'
+import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, nickOf, propsOf, propValue, type Link } from './ops'
 import { eventPeople, eventPlace, monthOf, wordSearch, type EventInfo } from './events'
-import { USUAL } from './identities'
+import { usualName } from './identities'
 import { familyMembers } from './kinship'
 import { addressesAt, categoriesOf, linkedPlace, placeInfo } from './places'
 
@@ -141,5 +141,5 @@ export function tokenLabel(doc: Y.Doc, { k, id, as }: Token): string {
   if (k === 'text') return `„${id}“`
   if (k === 'kind') return id === LOOSE ? 'Ohne Zuordnung' : id === KIND.org ? 'Organisationen' : 'Personen'
   const name = displayName(getThing(doc, id))
-  return k === 'family' ? `Familie von ${name}` : k === 'links' ? `Verbindungen von ${name}` : as === undefined ? name : `${name} · ${as || USUAL}`
+  return k === 'family' ? `Familie von ${name}` : k === 'links' ? `Verbindungen von ${name}` : as === undefined ? name : `${name} · ${nickOf(doc, id, as)?.name ?? usualName(doc, id)}`
 }

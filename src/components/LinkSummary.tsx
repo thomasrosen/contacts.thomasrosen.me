@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowLeftRight, ArrowRight } from 'lucide-react'
 import { useApp } from '@/context'
-import { categoryOf, linkApprox, linkEnded, linkLabel, val, type Link, dateVal } from '@/model/ops'
+import { categoryOf, linkApprox, linkEnded, linkLabel, linkNick, val, type Link, dateVal } from '@/model/ops'
 import { formatPeriod } from '@/model/period'
 import { cn } from '@/lib/utils'
 import { Dot } from './Categories'
@@ -13,7 +13,8 @@ export function LinkSummary({ l, id, dot = true }: { l: Link; id: string; dot?: 
   const { doc } = useApp()
   const cat = categoryOf(doc, l.category)
   const label = linkLabel(cat, l, id)
-  const detail = [val(l.t, 'role').trim(), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
+  const own = linkNick(doc, l, id), other = linkNick(doc, l, l.from === id ? l.to : l.from)
+  const detail = [other?.name, own && `als ${own.name}`, val(l.t, 'role').trim(), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
   return (
     <>
       <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">

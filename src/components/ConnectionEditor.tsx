@@ -24,6 +24,8 @@ import {
   type Link,
   linkEnded,
   linksBetween,
+  linkNick,
+  setLinkNick,
   liveLinks,
   memoDoc,
   mergeThings,
@@ -45,6 +47,7 @@ import { CoupleChildren } from './CoupleChildren'
 import { DirectionArrow, DirectionRow } from './ConnectionDialog'
 import { NoteRow } from './Fields'
 import { LinkDetailRows } from './LinkDetails'
+import { NicknameField } from './NicknameField'
 import { AddRow, Group, RemoveButton } from './Grouped'
 import { AvatarCluster, BulkEditDialog } from './BulkEdit'
 import { KinshipInfo } from './KinshipInfo'
@@ -102,6 +105,15 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
         </div>
       )}
       <LinkDetailRows l={l} target={ka === 'org' && kb === 'org' ? 'orgs' : kb === 'org' || ka === 'org' ? 'org' : 'person'} />
+      {([[a, ka, aName], [b, kb, bName]] as const).map(
+        ([id, kind, name]) =>
+          kind === 'person' && (
+            <div key={id} className="flex items-center gap-3 px-3 py-1.5">
+              <span className="w-14 shrink-0 truncate text-sm text-muted-foreground">{name}</span>
+              <NicknameField className="flex-1" who={id} nick={linkNick(doc, l, id)} onChange={(as) => setLinkNick(doc, user, l, id, as)} />
+            </div>
+          ),
+      )}
       {note && typeof note[1].get('value') === 'object' ? (
         <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder="Kommentar, z. B. wobei, woher, …" />
       ) : (

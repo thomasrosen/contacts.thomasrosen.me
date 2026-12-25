@@ -1,16 +1,16 @@
-import { ArchiveRestore, Check, Download, Ellipsis, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles, VenetianMask } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ArchiveRestore, Check, Download, Ellipsis, ScanFace, Scan, Trash2, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
-import { identityChoices, setIdentity, USUAL } from '@/model/identities'
+import { setIdentity } from '@/model/identities'
 import { isPicture, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
-import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
+import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox, parseDateParts } from '@/model/period'
 import { parseGeo, placeInfo } from '@/model/places'
 import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
@@ -19,6 +19,7 @@ import { isUnnamed } from '@/model/unnamed'
 import { DateInput, TimeInput } from '../DateInput'
 import { LabelInput } from '../Fields'
 import { AddRow, fieldBox, Group, RemoveButton } from '../Grouped'
+import { NicknameField, subWithout } from '../NicknameField'
 import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
 import { GeoRow, PlaceSpot } from '../PlacePage'
@@ -97,28 +98,29 @@ function OnIt({ m }: { m: Media }) {
   const links = m.links.filter((l) => !isUnnamed(l)).map((l) => ({ l, id: resolveWho(doc, l.thing) })).sort((a, b) => rank(a.id) - rank(b.id))
   const add = (thing: string) => linkMedia(m.id, user, { id: uid(), thing })
   const [failed, setFailed] = useState('')
-  // whose identity is being typed
-  const [naming, setNaming] = useState('')
   return (
     <Group title={picture ? 'Auf dem Foto' : 'Gehört zu'}>
       {links.map(({ l, id }) => {
-        const person = isPersonLink(doc, l), sub = [l.as, thingSub(doc, id)].filter(Boolean).join(' · ')
+        const person = isPersonLink(doc, l), nick = nickOf(doc, l.thing, l.as), sub = subWithout(thingSub(doc, id), nick)
         const kind = kindOf(getThing(doc, id))
         const pinned = person && isPinned(getThing(doc, id)) && profileMedia(getThing(doc, id)) === m.id
         return (
           <div
             key={l.id}
-            className={cn('flex flex-wrap items-center gap-3 px-3 py-2 transition-colors', hot === l.id && 'bg-blue-500/10')}
+            className={cn('flex items-center gap-3 px-3 py-2 transition-colors', hot === l.id && 'bg-blue-500/10')}
             onPointerEnter={(e) => e.pointerType === 'mouse' && setMarks({ hot: l.id })}
             onPointerLeave={() => setMarks({ hot: '' })}
           >
-            <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => (kind === KIND.place ? select({ kind: 'place', id }) : clickThing(id, false))}>
-              <ThingIcon id={id} size={32} />
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{thingTitle(doc, id)}</span>
-                {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-              </span>
-            </button>
+            <div className="min-w-0 flex-1">
+              <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => (kind === KIND.place ? select({ kind: 'place', id }) : clickThing(id, false))}>
+                <ThingIcon id={id} size={32} />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium">{thingTitle(doc, id)}</span>
+                  {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+                </span>
+              </button>
+              {kind === KIND.person && <NicknameField className="pl-11" who={id} nick={nick} onChange={(as) => setIdentity(doc, m, user, id, as)} />}
+            </div>
             {picture && (
                 <button className={cn(round, edit === l.id ? 'bg-blue-600 text-white' : l.shape ? 'text-foreground hover:bg-muted' : 'text-muted-foreground/50 hover:bg-muted hover:text-foreground')} title={l.shape ? 'Position ändern' : 'Position markieren'} aria-label={l.shape ? 'Position ändern' : 'Position markieren'} onClick={() => (edit === l.id ? setMarks({ edit: '' }) : editSpot(m, user, l, person))}>
                   {person ? <ScanFace className="size-4.5" /> : <Scan className="size-4.5" />}
@@ -139,24 +141,6 @@ function OnIt({ m }: { m: Media }) {
                     <CircleUserRound /> Als Profilbild
                   </DropdownMenuItem>
                 )}
-                {picture && person && (
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                      <VenetianMask /> Identität
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="w-44">
-                      <DropdownMenuRadioGroup value={l.as ?? ''} onValueChange={(as: string) => setIdentity(doc, m, user, id, as)}>
-                        {['', ...identityChoices(doc, id)].map((as) => (
-                          <DropdownMenuRadioItem key={as} value={as}>
-                            {as || USUAL}
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => setNaming(l.id)}>Andere…</DropdownMenuItem>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                )}
                 {l.shape && (
                   <DropdownMenuItem onClick={() => linkMedia(m.id, user, { id: l.id, thing: l.thing, ...(l.as ? { as: l.as } : {}) })}>
                     <CircleOff /> Position entfernen
@@ -167,14 +151,6 @@ function OnIt({ m }: { m: Media }) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            {naming === l.id && (
-              <NameIdentity
-                onDone={(as) => {
-                  if (as) setIdentity(doc, m, user, id, as)
-                  setNaming('')
-                }}
-              />
-            )}
           </div>
         )
       })}
@@ -194,43 +170,6 @@ function OnIt({ m }: { m: Media }) {
         <PersonPicker key={kind} label={label} kinds={[kind]} exclude={links.map((x) => x.id)} onPick={add} onCreate={(name) => add(createNamed(doc, user, kind, name))} />
       ))}
     </Group>
-  )
-}
-/** An identity with a name of its own; nothing typed changes nothing. */
-function NameIdentity({ onDone }: { onDone: (as: string) => void }) {
-  const [text, setText] = useState('')
-  const input = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    // the menu gives the focus back to its button first
-    const timer = setTimeout(() => input.current?.focus(), 80)
-    return () => clearTimeout(timer)
-  }, [])
-  return (
-    <form
-      className="flex w-full gap-2"
-      onSubmit={(e) => {
-        e.preventDefault()
-        onDone(text.trim())
-      }}
-    >
-      <input
-        ref={input}
-        aria-label="Identität"
-        placeholder="Name der Identität"
-        maxLength={60}
-        className={cn(fieldBox, 'h-8 min-w-0 flex-1 px-2 text-sm outline-none focus:ring-2 focus:ring-ring/40')}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== 'Escape') return
-          e.stopPropagation()
-          onDone('')
-        }}
-      />
-      <Button size="sm" variant="secondary" type="submit">
-        <Check /> Fertig
-      </Button>
-    </form>
   )
 }
 const round = 'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors'

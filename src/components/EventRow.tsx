@@ -28,23 +28,24 @@ export function DateTile({ event, size = 44 }: { event: Dated; size?: number }) 
   )
 }
 
-/** An event in a list: day, name, when and where, and (with `people`) who was there; `parts`: with its parts under it. */
-export function EventRow({ event, roles, people, parts }: { event: EventInfo; roles?: EventRole[]; people?: boolean; parts?: boolean }) {
+/** An event in a list: day, name, when and where, and (with `people`) who was there; `parts`: with its parts under it; `who`: on whose page it is. */
+export function EventRow({ event, roles, who, people, parts }: { event: EventInfo; who?: string; roles?: EventRole[]; people?: boolean; parts?: boolean }) {
   const { doc, select, selection } = useApp()
   const open = selection.kind === 'event' && selection.id === event.id
   const hosts = eventPeople(doc, event.t, 'host'), guests = eventPeople(doc, event.t, 'guest')
-  const hostNames = hosts.map((h) => displayName(getThing(doc, h.id))).join(', ')
+  const hostNames = hosts.map((h) => h.nick?.name ?? displayName(getThing(doc, h.id))).join(', ')
   const main = mainEventOf(doc, event)
   const subs = parts ? subEvents(doc, event.id) : []
+  const nick = who && [...hosts, ...guests].find((p) => p.id === who && p.nick)?.nick
   const lines = [
     whenText(event) || 'Noch kein Datum',
     main && `Teil von ${main.title}`,
-    [eventPlace(event.t), roles?.includes('host') ? 'als Veranstalter' : hostNames && `von ${hostNames}`].filter(Boolean).join(' · '),
+    [eventPlace(event.t), roles?.includes('host') ? 'als Veranstalter' : hostNames && `von ${hostNames}`, nick && `als ${nick.name}`].filter(Boolean).join(' · '),
   ].filter((l) => !!l)
   // people by their first name, as they are called
   const names = guests.map((g) => {
     const t = getThing(doc, g.id)
-    return (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
+    return g.nick?.name || (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
   })
   const row = (
     <button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', open && 'bg-primary/5')} aria-current={open || undefined} onClick={() => select({ kind: 'event', id: event.id })}>
@@ -114,7 +115,7 @@ export function EventsGroup({ id, role }: { id: string; role: EventRole }) {
   return (
     <Group title={`Termine (${events.length})`}>
       {shown.map(({ event, roles }) => (
-        <EventRow key={event.id} event={event} roles={roles} />
+        <EventRow key={event.id} event={event} roles={roles} who={id} />
       ))}
       {shown.length < events.length && (
         <button className={cn(addRowClass, 'text-primary')} onClick={() => setAll(true)}>

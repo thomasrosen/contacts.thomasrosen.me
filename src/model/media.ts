@@ -15,7 +15,7 @@ export type Rect = { t: 'rect'; x: number; y: number; w: number; h: number }
 export type Shape = Circle | Rect
 
 /** Somebody or something in the picture: a person (circle), an organisation or a place (rectangle), or without a spot. */
-export type MediaLink = { id: string; thing: string; shape?: Shape; /** as whom they are there, when they look like somebody else ('Drag', a mask); see identities.ts */ as?: string }
+export type MediaLink = { id: string; thing: string; shape?: Shape; /** the nickname they go by there; see identities.ts */ as?: string }
 /** Like the date props of a thing: what it is, a date of which parts may be missing, how exact. */
 export type MediaDate = { id: string; label?: string; value: string; approx?: string }
 /** A face found in the picture. `off`: it is none, or nobody one wants to name; never shown again. */
