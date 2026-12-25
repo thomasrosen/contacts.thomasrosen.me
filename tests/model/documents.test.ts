@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { findWords, namesIn, writings } from '@/model/documents'
+import { isDocument } from '@/model/media'
 import { createThing } from '@/model/ops'
 import { addSource, removeSource, sourcesOf } from '@/model/sources'
 import { Counter, describe as study, readDate, readDuration, readNumber, Table } from '@/model/table'
@@ -32,6 +33,10 @@ describe('tables', () => {
 })
 
 describe('documents', () => {
+  it('are told from pictures by the kind of file alone', () => {
+    const files: [string, string][] = [['a.pdf', 'application/pdf'], ['b.csv', 'text/csv'], ['c.m4a', 'audio/mp4'], ['d.docx', ''], ['e.jpg', 'image/jpeg'], ['f.heic', ''], ['g.mov', 'video/quicktime']]
+    expect(files.filter(([name, mime]) => isDocument({ name, mime })).map(([name]) => name)).toEqual(['a.pdf', 'b.csv', 'c.m4a', 'd.docx'])
+  })
   it('finds a date however it is written, but not inside another number', () => {
     expect(writings('1990-03-04').some((w) => findWords('geboren am 4. März 1990 in', w))).toBe(true)
     expect(findWords('Nr. 104.03.1990', '04.03.1990')).toBe(null)

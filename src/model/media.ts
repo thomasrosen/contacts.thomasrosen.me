@@ -80,12 +80,12 @@ export type MediaProps = {
   sheetOff?: boolean
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
-  /** a picture that belongs to the documents (a photographed certificate), not to the photos */
-  doc?: boolean
   /** PDF: how many pages */
   pages?: number
   /** audio: how long, in seconds */
   seconds?: number
+  /** audio: how loud it is, a few bars from 0 to 100 (wave.ts) */
+  wave?: number[]
   /** what the columns of a table are (table.ts) */
   table?: TableInfo
   /** whose name is in it, but who it has nothing to do with */
@@ -197,18 +197,18 @@ export const isHeic = ({ name, mime }: { name: string; mime: string }) => /^imag
 export const isPdf = ({ name, mime }: { name: string; mime: string }) => mime === 'application/pdf' || /\.pdf$/i.test(name)
 const TABLE = /\.(csv|tsv|tab|xlsx|json)$/i, TABLE_MIME = /^text\/(csv|tab-separated-values)|spreadsheetml|^application\/json$/
 const TEXT = /\.(md|markdown|txt)$/i
-export type DocKind = 'pdf' | 'table' | 'text' | 'audio' | 'image' | 'file'
+export type DocKind = 'pdf' | 'table' | 'text' | 'audio' | 'image' | 'video' | 'file'
 export function docKind(m: { name: string; mime: string }): DocKind {
   const kind = mediaKind(m)
-  if (kind === 'audio') return 'audio'
+  if (kind === 'audio' || kind === 'video') return kind
   if (kind !== 'file') return 'image'
   if (isPdf(m)) return 'pdf'
   if (TABLE.test(m.name) || TABLE_MIME.test(m.mime)) return 'table'
   if (TEXT.test(m.name) || /^text\/(plain|markdown)/.test(m.mime)) return 'text'
   return 'file'
 }
-/** Stands with the documents instead of the photos. */
-export const isDocument = (m: Pick<Media, 'name' | 'mime'> & { props?: MediaProps }) => ['file', 'audio'].includes(mediaKind(m)) || !!m.props?.doc
+/** Everything but pictures and films, which have a view of their own (all of it stands under „Dateien“). Only what kind of file it is decides; all are stored alike. */
+export const isDocument = (m: Pick<Media, 'name' | 'mime'>) => !hasPicture(m)
 export const isPicture = (m: Pick<Media, 'name' | 'mime'>) => ['image', 'raw'].includes(mediaKind(m))
 export const isVideo = (m: Pick<Media, 'name' | 'mime'>) => mediaKind(m) === 'video'
 /** Shown by a picture: photos, and videos by one out of them. */
@@ -279,7 +279,7 @@ export function turnPatch(m: Media, by: string, degrees: number): MediaPatch {
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seen', 'video'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seen', 'video', 'wave'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

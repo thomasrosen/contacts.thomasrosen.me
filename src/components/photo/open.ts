@@ -65,6 +65,12 @@ export function showPhoto(id: string, { list = null, from, at }: { list?: string
   if (ui.photoInfo && matchMedia('(min-width: 1024px)').matches) ui.navigate({ kind: 'photo', id })
 }
 
+/** Leaves the view that is open for the photos, and shows this one there. */
+export function showInPhotos(id: string, from?: HTMLElement) {
+  useUi.getState().go({ view: 'photos', photoPage: 'all' })
+  showPhoto(id, { from })
+}
+
 /** The grid scrolls a photo into view, so that it can fly back to its place. */
 let reveal: ((id: string) => void) | null = null
 export const setReveal = (f: typeof reveal) => void (reveal = f)

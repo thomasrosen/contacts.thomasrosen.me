@@ -3,7 +3,7 @@ import { eventAddress, eventArea, eventTime, inArea, kmBetween, photoTest, type 
 import { addDays, allSubEvents, eventPeople, eventsAbove, isFullDate, liveEvents, splitWhen, startsAt, type EventInfo } from './events'
 import type { GeoTarget, LngLat } from './geoData'
 import { placeOf } from './geoPeople'
-import { hasPicture, isDocument, sortTime, type Media } from './media'
+import { hasPicture, sortTime, type Media } from './media'
 import { library } from './mediaStore'
 import { addressTypeOf, displayName, endedBy, getThing, kindOf, propsOf, propValue, resolveWho } from './ops'
 import { allPlaces, parseGeo, placeTitle, whereIs } from './places'
@@ -88,7 +88,7 @@ const spotOf = (doc: Y.Doc, prop: YProp | undefined): LngLat | undefined => {
 export function journeyOf(doc: Y.Doc, event: EventInfo, by = ''): Journey {
   const { area, target } = eventArea(doc, event), time = eventTime(event)
   const belongs = photoTest(doc, event)
-  const all = library().live.filter((m) => hasPicture(m) && !isDocument(m) && belongs(m))
+  const all = library().live.filter((m) => hasPicture(m) && belongs(m))
   const count = new Map<string, number>()
   for (const m of all) {
     const who = resolveWho(doc, m.createdBy)

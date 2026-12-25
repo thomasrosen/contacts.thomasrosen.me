@@ -64,7 +64,7 @@ export function PhotoViewer() {
     if (shown && shown !== useUi.getState().openPhoto && mediaOf(shown)) useUi.getState().set({ openPhoto: shown })
   }, [shown])
   const m = id ? mediaOf(id) : undefined
-  return !m ? null : isDocument(m) && !isPicture(m) ? <DocumentPage key={id} m={m} /> : <Viewer id={id} />
+  return !m ? null : isDocument(m) ? <DocumentPage key={id} m={m} /> : <Viewer id={id} />
 }
 
 /** Flies a picture from one place to another, over everything in `root`. */

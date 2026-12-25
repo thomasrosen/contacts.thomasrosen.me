@@ -111,8 +111,8 @@ type Persisted = {
   connectionSort: PeopleSort
   relevantSort: PeopleSort
   photoScroll: number
-  /** documents: only this kind */
-  docKind: '' | DocKind
+  /** documents: kinds that are left out */
+  docsHidden: DocKind[]
   docScroll: number
   /** the photo that is open (over whatever view it was opened from) */
   openPhoto: string
@@ -260,7 +260,7 @@ const defaults: Persisted = {
   connectionSort: { by: 'relevant', desc: true },
   relevantSort: { by: 'relevant', desc: true },
   photoScroll: 0,
-  docKind: '',
+  docsHidden: [],
   docScroll: 0,
   openPhoto: '',
   photoInfo: true,
@@ -387,7 +387,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docKind, docScroll, openPhoto, photoInfo, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docScroll, openPhoto, photoInfo, recent }) => ({
         mainView,
         page,
         past,
@@ -423,7 +423,7 @@ export const useUi = create<UiState>()(
         connectionSort,
         relevantSort,
         photoScroll,
-        docKind,
+        docsHidden,
         docScroll,
         openPhoto,
         photoInfo,

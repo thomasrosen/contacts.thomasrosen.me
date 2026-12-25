@@ -47,7 +47,7 @@ function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
           onDone()
         }}
       >
-        {m ? <DocThumb m={m} icon className="size-8 shrink-0 rounded-md" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />}
+        {m ? <DocThumb m={m} className="size-8 shrink-0 rounded-md" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0">
           <span className={cn('block text-sm', m ? 'truncate' : 'break-words whitespace-pre-wrap')}>{m ? docTitle(m) : (s.text ?? 'Gelöschtes Dokument')}</span>
           {m && spotText(s) && <span className="block truncate text-xs text-muted-foreground">{spotText(s)}</span>}
@@ -106,7 +106,7 @@ function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => vo
           </label>
           {found.filter(({ m }) => !list.some((s) => s.media === m.id)).map(({ m, says }) => (
             <button key={m.id} className={row} onClick={() => add(m)}>
-              <DocThumb m={m} icon className="size-8 shrink-0 rounded-md" />
+              <DocThumb m={m} className="size-8 shrink-0 rounded-md" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{docTitle(m)}</span>
                 {says && <span className="block truncate text-xs text-muted-foreground">„{findValue(m.id, value)?.words}“</span>}
@@ -174,7 +174,7 @@ export function Sources({ of, value = '', className }: { of: Entry | undefined; 
         const m = s.media ? mediaOf(s.media) : undefined
         return (
           <button key={s.id} disabled={!m} className="flex h-7 max-w-56 items-center gap-1.5 rounded-full bg-foreground/[0.06] pr-2.5 pl-1.5 text-xs font-medium enabled:hover:bg-foreground/10" title={spotText(s) || undefined} onClick={() => openSource(s)}>
-            {m ? <DocThumb m={m} icon className="size-4.5 shrink-0 rounded" /> : <Quote className="size-3.5 shrink-0" />}
+            {m ? <DocThumb m={m} className="size-4.5 shrink-0 rounded" /> : <Quote className="size-3.5 shrink-0" />}
             <span className="truncate">{m ? docTitle(m) : s.text}</span>
           </button>
         )

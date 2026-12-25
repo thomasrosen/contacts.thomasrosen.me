@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { unzipText } from './unzip'
-import { docKind, isDocument, isPicture, type Media, type TextPart } from './media'
+import { docKind, isDocument, type Media, type TextPart } from './media'
 import { library, linkMedia, mediaFile, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
 import { hasText, loadTexts, pullTexts, setMediaText, textNow } from './mediaText'
 import { OCR_VERSION, readPicture } from './ocr'
@@ -12,6 +12,7 @@ import type { SourceSpot } from './sources'
 import { decode } from './table'
 import { studyTable } from './tableFile'
 import { fold } from './text'
+import { WAVE_MOST, waveOf } from './wave'
 
 /*
  * The documents among the files: PDFs, tables, texts and recordings. They are entries of the
@@ -22,6 +23,8 @@ import { fold } from './text'
 
 /** What is not a document: pictures and films. */
 export const photos = (trash = false): Media[] => (trash ? library().trash : library().live).filter((m) => !isDocument(m))
+/** Really every file: pictures and films as well. */
+export const files = (trash = false): Media[] => (trash ? library().trash : library().live)
 export const documents = (trash = false): Media[] => (trash ? library().trash : library().live).filter(isDocument)
 export const documentsWith = (doc: Y.Doc, thing: string) => mediaWith(doc, thing).filter(isDocument)
 export const docTitle = (m: Media) => m.props.title || m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name
@@ -104,6 +107,7 @@ async function readText(m: Media): Promise<{ by: string; parts: TextPart[]; page
 const kinds = ['pdf', 'text', 'file']
 const toRead = (m: Media) => isDocument(m) && !m.deletedAt && !hasText(m.id) && kinds.includes(docKind(m)) && (docKind(m) !== 'file' || /\.(docx|odt)$/i.test(m.name))
 const toStudy = (m: Media) => docKind(m) === 'table' && !m.deletedAt && !m.props.table
+const toHear = (m: Media) => docKind(m) === 'audio' && !m.deletedAt && !m.props.wave && m.size > 0 && m.size <= WAVE_MOST
 /** Tried here since the app was opened: not again and again. */
 const tried = new Set<string>()
 const here = (m: Media) => m.ready || uploadOf(m.id) !== undefined
@@ -118,7 +122,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
   }
   async function run() {
     if (busy || !on) return
-    const find = () => library().live.find((m) => !tried.has(m.id) && here(m) && (toRead(m) || toStudy(m)))
+    const find = () => library().live.find((m) => !tried.has(m.id) && here(m) && (toRead(m) || toStudy(m) || toHear(m)))
     if (!find()) return
     busy = true
     try {
@@ -129,7 +133,10 @@ export function watchDocuments(doc: Y.Doc, user: string) {
         tried.add(m.id)
         try {
           if (toStudy(m)) (await studyTable(doc, user, m)).close()
-          else {
+          else if (toHear(m)) {
+            const { wave, seconds } = await waveOf(await mediaFile(m))
+            patchMedia(m.id, { by: user, props: { wave, ...(m.props.seconds ? {} : { seconds }) } })
+          } else {
             const read = await readText(m)
             if (!read) continue
             await setMediaText(m.id, { by: read.by, parts: read.parts })
@@ -223,6 +230,4 @@ export function similarTo(id: string, max = 4): Media[] {
     .map((x) => x.m)
 }
 
-/** Moves a picture between photos and documents. */
-export const setDocument = (m: Media, user: string, doc: boolean) => isPicture(m) && patchMedia(m.id, { by: user, props: { doc: doc || null } })
 export const isGone = (doc: Y.Doc, id: string) => isDeleted(getThing(doc, id))

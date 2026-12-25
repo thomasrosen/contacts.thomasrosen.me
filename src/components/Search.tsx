@@ -242,7 +242,7 @@ function Finds({ onDone }: { onDone: () => void }) {
           {documents.map((m) => (
             <Row
               key={m.id}
-              icon={<DocThumb m={m} icon className="size-9 rounded-md" />}
+              icon={<DocThumb m={m} className="size-9 rounded-md" />}
               title={docTitle(m)}
               sub={docSub(m)}
               onClick={() => {
@@ -327,10 +327,11 @@ function Input({ onEnter, autoFocus, onFocus, inputRef }: { onEnter?: () => void
   )
 }
 function useClearAll() {
-  const { filter, setFilter, setView } = useApp()
+  const { filter, setFilter, setView, mainView } = useApp()
   return () => {
     setFilter({ ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs })
     setView('all')
+    if (mainView === 'documents') useUi.getState().set({ docsHidden: [] })
   }
 }
 /** What is typed becomes a filter. */
@@ -544,12 +545,13 @@ const SORTS: { value: Sort; label: string }[] = [
 
 /** The same button in every view; its menu has what the view can be narrowed down by, the rest is greyed out under „Mehr“. */
 export function FilterMenu({ className }: { className?: string }) {
-  const { doc, filter, setFilter, view, setView, side, compact } = useApp()
+  const { doc, filter, setFilter, view, setView, side, compact, mainView } = useApp()
   const clearAll = useClearAll()
   const fits = useViewFilters()
   const kind = (id: string) => ({ k: 'kind', id }) as Token
   const has = (t: Token) => filter.tokens.some((x) => sameToken(x, t))
-  const on = narrowed(filter, view)
+  const fewer = useUi((u) => u.docsHidden.length > 0) && side === 'main' && mainView === 'documents'
+  const on = narrowed(filter, view) || fewer
   const toggle = (t: Token) => (v: boolean) => setFilter(v ? { ...addToken(filter, t), query: filter.query } : dropToken(filter, t))
   const switches: { fit: ViewFilter; key: string; label: string; icon?: ReactNode; checked: boolean; onChange: (v: boolean) => void }[] = [
     { fit: 'person', key: 'person', label: 'Nur Personen', checked: has(kind(KIND.person)), onChange: toggle(kind(KIND.person)) },

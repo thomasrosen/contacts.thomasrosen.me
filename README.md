@@ -245,11 +245,12 @@ Fotos findet man nach dem, was auf ihnen zu sehen ist und was darauf steht. Alle
 
 ## Dokumente, Tabellen und Quellen
 
-Die Ansicht „Dokumente“ (`src/components/doc/`, `src/model/documents.ts`) zeigt alles in der Mediathek, was kein Foto und kein Video ist: PDFs, Tabellen, Texte, Aufnahmen, andere Dateien. Ein Foto kann dorthin verschoben werden (`props.doc`). Alles liegt wie Fotos in R2 und ist für jeden mit dem Passwort da.
+Die Ansicht „Dateien“ (`src/components/doc/`, `src/model/documents.ts`) zeigt alles in der Mediathek an einem Ort: Fotos, Videos, PDFs, Tabellen, Texte, Aufnahmen, andere Dateien; der Filter blendet Dateitypen aus. Bilder und Videos öffnen sich in „Fotos“. Was etwas ist, entscheidet allein der Dateityp (`isDocument`, `docKind`); gespeichert ist alles gleich: eine Zeile in `media`, die Datei in R2 unter ihrer ID. Alles ist für jeden mit dem Passwort da.
 
 - Text (`src/model/mediaText.ts`, `worker/mediaText.ts`): Was in einer Datei steht, liest das erste Gerät, das sie hat (pdf.js; eingescannte Seiten mit `ocr.ts`), und legt es in die Tabelle `media_text`, nicht ins Adressbuch. Die Suche findet darin. Personen, deren ganzer Name vorkommt, werden dabei verknüpft (bis zu 8); alles andere steht in den Angaben unter „Im Text genannt“ zum Bestätigen, darunter ähnliche Dokumente.
 - Selbst geschriebene Texte und Transkripte sind je Datei ein eigenes kleines Yjs-Dokument in derselben Tabelle (`openText`). Im Transkript ist `[1:12 Anna]` eine farbige Marke: Antippen spielt die Stelle ab.
 - Tabellen (`src/model/table.ts`, in einem Worker): CSV, TSV, Excel und JSON-Listen. Die Zeilen stehen nur in der Datei. Was eine Spalte ist, wird geraten und kann in ihrem Menü geändert werden (`props.table`); bei einem Zählerstand zählt der Zuwachs.
+- Vorschau (`FileTile.tsx`): PDFs und Texte als Blatt mit geknickter Ecke, Tabellen als Ausschnitt, Audio als Wellenform. Die Wellenform (`props.wave`, `src/model/wave.ts`) misst das erste Gerät, das die Datei hat (bis 40 MB).
 - Quellen (`src/model/sources.ts`, `src/components/Sources.tsx`): Jede Angabe kann mehrere haben, gespeichert als `source:<id>` an der Angabe selbst: eine Datei, wenn bekannt mit Stelle (Seite, Rechtecke, Sekunde), oder eigener Text. Steht der Wert im Dokument (Daten in allen üblichen Schreibweisen), findet `findValue` die Stelle selbst.
 - Eine Datei, die irgendwo in die App gezogen wird, fragt, wohin sie gehört (`ScreenDrop.tsx`).
 

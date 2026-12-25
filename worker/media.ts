@@ -467,6 +467,11 @@ export class MediaLibrary {
       this.texts.drop(m.id)
       this.save({ ...m, purged: true, props: {}, links: [], name: '', hash: '' })
     }
+    // pictures that once stood with the documents: only the kind of file says where something is shown now
+    for (const m of this.rows(`WHERE purged = 0 AND props LIKE '%"doc":true%'`)) {
+      const { doc, ...props } = m.props as MediaProps & { doc?: boolean }
+      if (doc) this.save({ ...m, props })
+    }
     // previews that were interrupted
     for (const m of this.rows(`WHERE purged = 0 AND ready = 1 AND preview = 'wait' LIMIT 50`)) await this.makePreviews(m.id)
     await this.backup(gzip)

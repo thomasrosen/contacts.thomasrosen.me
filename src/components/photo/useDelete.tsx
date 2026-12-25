@@ -12,7 +12,7 @@ export function useDelete(m: Media, then?: () => void) {
     patchMedia(m.id, { by: user, deleted: !m.deletedAt })
     then?.()
   }
-  const what = isPicture(m) && !m.props.doc ? 'Foto' : isVideo(m) ? 'Video' : 'Datei'
+  const what = isPicture(m) ? 'Foto' : isVideo(m) ? 'Video' : 'Datei'
   return {
     remove: () => (m.deletedAt ? move() : setAsking(true)),
     asking: <ConfirmDialog open={asking} title={`${what} löschen?`} text="Kommt in den Papierkorb." action="Löschen" onConfirm={move} onClose={() => setAsking(false)} />,
