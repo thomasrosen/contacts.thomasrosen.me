@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { computeGroup, ENOUGH, findGroups, type Group } from './groups'
-import { Bar, PhotoGrid, PhotoStrip, PickPage } from './parts'
+import { Bar, LensPicker, PhotoGrid, PhotoStrip, PickPage } from './parts'
 import { PHOTOS, type Progress, type Quality } from './reconstruct'
 import { QUALITIES, reason, save, TRACK, useAwake, usePhotos, useSupported } from './shared'
 import { Tidy, TIDY, type Tidying } from './tidy'
@@ -27,7 +27,7 @@ const minutes = (ms: number) => (ms < 90_000 ? `${Math.round(ms / 1000)} s` : `$
 
 /** Which photos belong together comes first; then the chosen groups are computed one after the other, unseen. */
 export function Groups3d() {
-  const supported = useSupported(), { photos, reading, note, setNote, add, remove } = usePhotos()
+  const supported = useSupported(), { photos, lens, setLens, reading, note, setNote, add, remove } = usePhotos()
   const [quality, setQuality] = useState<Quality>('normal')
   const [searching, setSearching] = useState<Progress>()
   const [found, setFound] = useState<Found>()
@@ -59,7 +59,7 @@ export function Groups3d() {
     setNote(undefined)
     setSearching({ label: 'Fotos lesen', part: 0 })
     try {
-      const result = await findGroups(photos, ac.signal, setSearching)
+      const result = await findGroups(photos, lens, ac.signal, setSearching)
       if (ac.signal.aborted) return
       setSearching(undefined)
       if (!result.groups.length) return setNote(reason(new Error('overlap')))
@@ -115,6 +115,7 @@ export function Groups3d() {
     return (
       <PickPage href="/3d/gruppen/" supported={supported} reading={reading} onAdd={(files) => !searching && void add(files)}>
         {note && <p role="alert" className="rounded-2xl bg-muted p-4 text-sm">{note}</p>}
+        {!searching && <LensPicker photos={photos} value={lens} onChange={setLens} />}
         {photos.length > 0 && <PhotoGrid photos={photos} onRemove={searching ? undefined : remove} />}
         <Bottom>
           {searching ? (
@@ -127,7 +128,7 @@ export function Groups3d() {
           ) : (
             <>
               <p className="text-sm text-muted-foreground tabular-nums">{photos.length ? count(photos) : `Höchstens ${PHOTOS.max} Fotos`}</p>
-              <Button size="lg" className="ml-auto h-10 rounded-full px-5" disabled={!enough || !supported || reading} onClick={() => void search()}>
+              <Button size="lg" className="ml-auto h-10 rounded-full px-5" disabled={!enough || !supported || !!reading} onClick={() => void search()}>
                 <Search /> Gruppen finden
               </Button>
             </>

@@ -1,5 +1,5 @@
-import { createSession, focalPxFrom35, runSfM, solveTierOpts, undistortFrames, type Reconstruction, type Session } from 'splat.js'
-import { alike, leaveOut, type Framed } from './frame'
+import { createSession, runSfM, solveTierOpts, undistortFrames, type Reconstruction } from 'splat.js'
+import { alike, hasGaps, knownOf, leaveOut, type Framed, type Lens } from './frame'
 import type { Photo } from './photos'
 import { number, small, STEPS, type Progress, type Quality } from './reconstruct'
 
@@ -15,18 +15,11 @@ const TWICE = 80
 
 const log = (m: string) => console.info('[3d]', m)
 
-/** What the lens saw, if most photos say the same about it. */
-function lensOf(session: Session) {
-  const known = session.frames.flatMap((f) => f.exif?.f35 || []).toSorted((a, b) => a - b), [first] = session.frames
-  if (known.length < Math.max(2, 0.6 * session.frames.length) || known[known.length - 1] / known[0] > 1.1) return
-  return focalPxFrom35(known[known.length >> 1], first.fw, first.fh)
-}
-
 /**
  * Puts the photos into groups that belong together. splat.js finds the largest one and leaves the
  * rest; the rest is asked again until nothing fits together any more.
  */
-export async function findGroups(photos: Photo[], signal: AbortSignal, onProgress: (p: Progress) => void) {
+export async function findGroups(photos: Photo[], lens: Lens, signal: AbortSignal, onProgress: (p: Progress) => void) {
   let part = 0, placed = 0
   /** the first look takes most of the time, the later ones know the photos already */
   const report = (stage: string, done: number, total: number) => {
@@ -36,7 +29,7 @@ export async function findGroups(photos: Photo[], signal: AbortSignal, onProgres
     part = Math.max(part, ((step.from + (step.to - step.from) * Math.min(1, total ? done / total : 0)) / STEPS.ba.to) * 0.9)
     onProgress({ label: step.label, detail: step.unit && total > 1 ? `${number.format(done)} von ${number.format(total)} ${step.unit}` : undefined, part })
   }
-  const framed = await alike(photos, (done) => {
+  const { framed, exact } = await alike(photos, lens, (done) => {
     signal.throwIfAborted()
     report('frame', done, photos.length)
   })
@@ -45,13 +38,13 @@ export async function findGroups(photos: Photo[], signal: AbortSignal, onProgres
   try {
     session.on('stage', (e) => report(e.stage, e.done, e.total))
     session.on('log', log)
-    const frames = await session.load(framed), focalPrior = lensOf(session)
+    const frames = await session.load(framed), known = knownOf(session, exact)
     signal.throwIfAborted()
 
     const solve = async (which: number[], feats: unknown[] | undefined, less: object) => {
-      const some = which.map((i) => frames[i])
+      const some = which.map((i) => frames[i]), followed = some.filter((f) => f.pose).length >= Math.max(FEWEST, 0.6 * some.length)
       try {
-        return await runSfM(some, log, (i, x, y) => some[i].sampleColor(x, y), { ...solveTierOpts('standard'), uiYield: true, ...(small() && { workers: 3 }), gpu: session.gpu, focalPrior, signal, onEvent: (e) => report(e.stage, e.done, e.total), _feats: feats, ...less })
+        return await runSfM(some, log, (i, x, y) => some[i].sampleColor(x, y), { ...solveTierOpts('standard'), uiYield: true, ...(small() && { workers: 3 }), gpu: session.gpu, ...known, ...(followed && { startPoses: some.map((f) => f.pose ?? null) }), signal, onEvent: (e) => report(e.stage, e.done, e.total), _feats: feats, ...less })
       } catch (e) {
         signal.throwIfAborted()
         // nothing fits together: that is an answer too
@@ -62,8 +55,7 @@ export async function findGroups(photos: Photo[], signal: AbortSignal, onProgres
     const byId = new Map(photos.map((p) => [p.id, p])), groups: Group[] = []
     let rest = frames.map((_, i) => i), feats: unknown[] | undefined
     while (rest.length >= FEWEST) {
-      const known = feats && rest.map((i) => feats![i])
-      let found = await solve(rest, known, {})
+      let found = await solve(rest, feats && rest.map((i) => feats![i]), {})
       // the features stand in the order of `rest`, which is all photos the first time
       feats ??= found?._feats
       if ((found?.cams.length ?? 0) < rest.length && rest.length <= TWICE) {
@@ -120,7 +112,7 @@ export async function computeGroup({ photos, recon }: Group, framed: Map<string,
       // colours that change with the direction, and thin needles, are how a few photos are learned by heart
       ...(few && { shDeg: 1, anisoReg: 0.005 }),
     },
-    frames: { ...(small() && { targetBudgetBytes: 400e6 }), ...(pictures.some((f) => f.inset) && { stream: false }) },
+    frames: { ...(small() && { targetBudgetBytes: 400e6 }), ...(hasGaps(pictures) && { stream: false }) },
   })
   signal.addEventListener('abort', () => session.dispose(), { once: true })
   try {

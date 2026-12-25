@@ -5,7 +5,7 @@ declare module 'splat.js' {
   export type View = Pose & { f: number; cx: number; cy: number; w: number; h: number }
   export type SolvedCamera = Pose & { f: number; imgIdx: number }
   /** fw, fh: the size the cameras are found with. tw, th, rgba: what is trained with; null when it is read again later. */
-  export type Frame = { name: string; fw: number; fh: number; tw: number; th: number; rgba: Uint8ClampedArray | null; exif?: { f35?: number } | null; sampleColor(x: number, y: number): number[] }
+  export type Frame = { name: string; fw: number; fh: number; tw: number; th: number; rgba: Uint8ClampedArray | null; exif?: { f35?: number } | null; pose?: Pose; sampleColor(x: number, y: number): number[] }
   /** rmsBA: how far, in pixels, the points are from where the photos show them */
   export type Reconstruction = { cams: SolvedCamera[]; points: { X: number[]; rgb: number[] }[]; rmsBA?: number | null }
   export type StageEvent = { stage: string; done: number; total: number; detail?: { final?: boolean } }
@@ -44,8 +44,8 @@ declare module 'splat.js' {
     on(type: 'metrics', fn: (e: Metrics) => void): () => void
     on(type: 'event', fn: (e: SessionEvent) => void): () => void
     on(type: 'log', fn: (message: string) => void): () => void
-    load(files: { source: Blob; name: string; exif?: { f35: number } }[]): Promise<Frame[]>
-    solve(options?: { signal?: AbortSignal }): Promise<Reconstruction>
+    load(files: { source: Blob; name: string; exif?: { f35: number }; pose?: Pose }[]): Promise<Frame[]>
+    solve(options?: { signal?: AbortSignal; focalPrior?: number; focalPx?: number; lockIntrinsics?: boolean }): Promise<Reconstruction>
     /** takes cameras found before instead of looking for them */
     useReconstruction(recon: Reconstruction): Reconstruction
     seed(): Promise<unknown>
@@ -62,6 +62,9 @@ declare module 'splat.js' {
   export function runSfM(frames: Frame[], log: (message: string) => void, color: (image: number, x: number, y: number) => number[], options: Record<string, unknown> & { signal?: AbortSignal; onEvent?: (e: StageEvent) => void; _feats?: unknown[] }): Promise<Reconstruction & { _feats: unknown[] }>
   /** Straightens the pictures as the solve found the lens; before training, and only once. */
   export function undistortFrames(frames: Frame[], recon: Reconstruction): boolean
+  export function isVideoFile(file: File): boolean
+  /** With `track`, each frame says where the camera was and what the lens saw, if it could be followed. */
+  export function extractSharpFrames(video: Blob, options: { track?: boolean; maxFrames?: number; onProgress?: (e: { stage: 'scan' | 'capture' | 'track'; done: number; total: number }) => void; log?: (message: string) => void }): Promise<{ frames: { source: Blob; name: string; t: number; pose?: Pose; exif?: { f35: number } }[]; duration: number }>
   export function focalPxFrom35(f35: number, w: number, h: number): number
   export function createSession(options: Record<string, unknown>): Session
   export function solveTierOpts(tier: 'quick' | 'standard' | 'precise'): Record<string, unknown>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import type { Lens } from './frame'
 import { inOrder, readPhotos, type Photo } from './photos'
-import { hasWebGpu, PHOTOS, type Quality } from './reconstruct'
+import { hasWebGpu, PHOTOS, small, type Quality } from './reconstruct'
 
 export const QUALITIES: { value: Quality; label: string }[] = [
   { value: 'quick', label: 'Schnell' },
@@ -49,25 +50,28 @@ export function save(blob: Blob, name: string) {
 /** The chosen photos, and what is to be said about them. */
 export function usePhotos() {
   const [photos, setPhotos] = useState<Photo[]>([])
-  const [reading, setReading] = useState(false)
+  /** what is being read right now */
+  const [reading, setReading] = useState<string>()
+  /** for the photos that do not say it themselves */
+  const [lens, setLens] = useState<Lens>('auto')
   const [note, setNote] = useState<string>()
 
   const add = async (files: File[]) => {
-    setReading(true)
+    setReading('Fotos lesen …')
     setNote(undefined)
-    const { photos: found, unreadable } = await readPhotos(files)
+    const { photos: found, unreadable } = await readPhotos(files, Math.max(3, (small() ? 100 : PHOTOS.max) - photos.length), setReading)
     const all = [...photos, ...found]
     for (const p of all.slice(PHOTOS.max)) URL.revokeObjectURL(p.url)
     setPhotos(inOrder(all.slice(0, PHOTOS.max)))
-    setReading(false)
-    const notes = [unreadable && `${unreadable} Fotos kann dieser Browser nicht lesen. HEIC geht in Safari, sonst als JPG exportieren.`, all.length > PHOTOS.max && `Nur die ersten ${PHOTOS.max} Fotos werden verwendet.`]
+    setReading(undefined)
+    const notes = [unreadable && `${unreadable} ${unreadable === 1 ? 'Datei' : 'Dateien'} kann dieser Browser nicht lesen. HEIC geht in Safari, sonst als JPG exportieren.`, all.length > PHOTOS.max && `Nur die ersten ${PHOTOS.max} Fotos werden verwendet.`]
     setNote(notes.filter(Boolean).join(' ') || undefined)
   }
   const remove = (photo: Photo) => {
     URL.revokeObjectURL(photo.url)
     setPhotos(photos.filter((p) => p !== photo))
   }
-  return { photos, setPhotos, reading, note, setNote, add, remove }
+  return { photos, setPhotos, lens, setLens, reading, note, setNote, add, remove }
 }
 
 export function useSupported() {
