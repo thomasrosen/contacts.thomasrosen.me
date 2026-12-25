@@ -122,7 +122,8 @@ test('Beim Tippen bleiben die Leerzeichen zwischen den Wörtern', async ({ page 
   await comment.blur()
   await expect(comment).toHaveValue('In der Nähe vom Platz')
 
-  await page.getByRole('button', { name: /1\. Mai 2020/ }).click()
+  // the page next to it shows the date too, only the panel can change it
+  await page.getByRole('button', { name: /1\. Mai 2020/, disabled: false }).click()
   await page.getByPlaceholder('Was war da?').pressSequentially('Umzug nach Berlin')
 
   await expect.poll(() => saved(adr, 'street')).toBe('Am Alten Markt')
