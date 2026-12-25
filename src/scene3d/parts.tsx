@@ -10,6 +10,7 @@ const PAGES = [
   { href: '/3d/', title: '3D aus Fotos', link: 'Einfach' },
   { href: '/3d/video/', title: '3D aus Video', link: 'Aus Video' },
   { href: '/3d/gruppen/', title: '3D in Gruppen', link: 'In Gruppen' },
+  { href: '/3d/ki/', title: '3D mit KI', link: 'Mit KI' },
   { href: '/3d/zeit/', title: '3D mit Zeitregler', link: 'Mit Zeitregler' },
 ]
 

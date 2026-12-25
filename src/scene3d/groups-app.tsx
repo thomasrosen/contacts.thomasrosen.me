@@ -26,7 +26,7 @@ const count = (photos: unknown[]) => (photos.length === 1 ? '1 Foto' : `${photos
 const minutes = (ms: number) => (ms < 90_000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60_000)} min`)
 
 /** Which photos belong together comes first; then the chosen groups are computed one after the other, unseen. */
-export function Groups3d() {
+export function Groups3d({ ai = false }: { ai?: boolean }) {
   const supported = useSupported(), { photos, lens, setLens, reading, note, setNote, add, remove } = usePhotos()
   const [quality, setQuality] = useState<Quality>('normal')
   const [searching, setSearching] = useState<Progress>()
@@ -59,7 +59,7 @@ export function Groups3d() {
     setNote(undefined)
     setSearching({ label: 'Fotos lesen', part: 0 })
     try {
-      const result = await findGroups(photos, lens, ac.signal, setSearching)
+      const result = await findGroups(photos, lens, ai, ac.signal, setSearching)
       if (ac.signal.aborted) return
       setSearching(undefined)
       if (!result.groups.length) return setNote(reason(new Error('overlap')))
@@ -113,7 +113,7 @@ export function Groups3d() {
   const enough = photos.length >= 3
   if (!found)
     return (
-      <PickPage href="/3d/gruppen/" supported={supported} reading={reading} onAdd={(files) => !searching && void add(files)}>
+      <PickPage href={ai ? '/3d/ki/' : '/3d/gruppen/'} supported={supported} reading={reading} onAdd={(files) => !searching && void add(files)}>
         {note && <p role="alert" className="rounded-2xl bg-muted p-4 text-sm">{note}</p>}
         {!searching && <LensPicker photos={photos} value={lens} onChange={setLens} />}
         {photos.length > 0 && <PhotoGrid photos={photos} onRemove={searching ? undefined : remove} />}
