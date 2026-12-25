@@ -5,6 +5,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import * as Y from 'yjs'
 import { applyEvent, createFromICS, eventData, matchGuestEmails, readICS, standIn, toICS, type EventData, type Extras, type Mails, type ReadEvent, type Viewer } from '../src/model/caldav'
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../src/model/carddav'
+import { ai } from './ai'
 import { geo } from './geo'
 import { placeLink } from './placeLink'
 import { appleProfile, PROFILES } from './profiles'
@@ -31,6 +32,10 @@ interface Env {
   MEDIA: R2Bucket
   /** Makes their previews. */
   IMAGES: ImagesBinding
+  /** Reads sentences, pictures and sound, see ai.ts. Not there in local development. */
+  AI?: Ai
+  /** Optional: Claude, asked when Workers AI can't. */
+  ANTHROPIC_API_KEY?: string
 }
 
 /**
@@ -1054,6 +1059,9 @@ export default {
 
     // address suggestions from OpenStreetMap (cached and throttled, see geo.ts)
     if (url.pathname.startsWith('/api/geo/')) return authorized(request, env) ? geo(request, ctx) : new Response('Unauthorized', { status: 401 })
+
+    // reading sentences, pictures and sound (see ai.ts)
+    if (url.pathname.startsWith('/api/ai/')) return authorized(request, env) ? ai(request, env) : new Response('Unauthorized', { status: 401 })
 
     // what a link shared from Google Maps or Apple Maps is about (see placeLink.ts)
     if (url.pathname === '/api/place-link') return authorized(request, env) ? placeLink(request) : new Response('Unauthorized', { status: 401 })

@@ -9,11 +9,14 @@ import { VitePWA } from 'vite-plugin-pwa'
 const ownPage = (ids: string[]) =>
   ids.some((id) => /\/kalender\/|\/src\/calendar-demo\//.test(id)) ? 'kalender/' : ids.some((id) => /\/3d\/((zeit|gruppen|video|ki)\/)?index|\/src\/scene3d\/|\/splat\.js\//.test(id)) ? '3d/' : ''
 
-export default defineConfig({
+/** Workers AI only runs at Cloudflare: locally only after `wrangler login`, with CLOUDFLARE_AI=1 (it uses up the real daily amount). */
+const withAi = !!process.env.CLOUDFLARE_AI
+
+export default defineConfig(({ command }) => ({
   plugins: [
     react(),
     tailwindcss(),
-    cloudflare(),
+    cloudflare({ config: (config) => void (command === 'serve' && !withAi && delete config.ai) }),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -55,4 +58,4 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
-})
+}))
