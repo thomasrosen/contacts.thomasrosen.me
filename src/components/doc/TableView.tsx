@@ -211,7 +211,8 @@ function Stats({ table, info, filters, span, onSpan, onFilter }: { table: OpenTa
 function Bars({ items, show, onPick, tall }: { items: { label: string; full: string; n: number }[]; show: (n: number) => string; onPick?: (i: number) => void; tall?: boolean }) {
   const [hover, setHover] = useState(-1)
   const max = Math.max(...items.map((i) => i.n), 0) || 1, best = items.findIndex((i) => i.n === max), at = items[hover] ? hover : Math.max(0, best)
-  const every = Math.ceil(items.length / (tall ? 12 : 7))
+  const { compact } = useApp()
+  const every = Math.ceil(items.length / (!tall ? 7 : compact ? 5 : 12))
   return (
     <div onPointerLeave={() => setHover(-1)}>
       <p className="mb-2 text-xs text-muted-foreground tabular-nums">
