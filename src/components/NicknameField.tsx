@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { PERSON_FIELDS } from '@/model/fields'
-import { getThing, nickNamed, nicknamesOf, sameNick, setProp, type Nick } from '@/model/ops'
+import { getThing, nickNamed, nicknamesOf, propsOf, sameNick, setProp, type Nick } from '@/model/ops'
 import { LabelInput } from './Fields'
 import { useReadOnly } from './Grouped'
 import { TextSuggest } from './TextSuggest'
@@ -28,7 +28,7 @@ export function NicknameField({ who, nick, onChange, className }: { who: string;
     if (sameNick(name, nick?.name ?? '')) return
     onChange(name.trim() ? nickNamed(doc, user, who, name) : '')
   }
-  const own = nick && all.some((n) => n.id === nick.id)
+  const own = nick && propsOf(t, 'nickname').find(([id]) => id === nick.id)?.[1]
   return (
     <div
       className={cn('flex min-w-0 items-center gap-1 text-xs text-muted-foreground', className)}
@@ -54,7 +54,7 @@ export function NicknameField({ who, nick, onChange, className }: { who: string;
           setTimes(times + 1)
         }}
       />
-      {own && <LabelInput def={PERSON_FIELDS.nickname} value={nick.label} onChange={(label) => setProp(doc, user, t!, nick.id, 'label', label)} className="w-24 shrink-0" inputClassName="py-0.5 text-xs" />}
+      {own && <LabelInput def={PERSON_FIELDS.nickname} value={String(own.get('label') ?? '')} onChange={(label) => setProp(doc, user, t!, nick.id, 'label', label)} className="w-24 shrink-0" inputClassName="py-0.5 text-xs" />}
       {nick && (
         <button type="button" className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-muted hover:text-foreground" title="Ohne Spitznamen" aria-label="Ohne Spitznamen" onClick={() => onChange('')}>
           <X className="size-3.5" />

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { MainView } from '@/context'
-import { getThing, liveThings, displayName, setVal, val } from '@/model/ops'
+import { addProp, createThing, getThing, liveThings, displayName, propsOf, setVal, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { expect, newFamily, newName, newPerson, openApp, test } from './app'
 import { device, PASSWORD } from './server'
@@ -92,6 +92,40 @@ test('Was man ohne Internet anlegt, bekommen die anderen später', async ({ page
   await page.reload() // it is kept on the device
   await context.setOffline(false)
   await expect.poll(everybody, { timeout: 15_000 }).toContain(`Clara ${family}`)
+})
+
+test('Beim Tippen bleiben die Leerzeichen zwischen den Wörtern', async ({ page }) => {
+  const d = await device()
+  const id = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Anna' }, { key: 'familyName', value: newName() }])
+  const t = getThing(d.doc, id)!
+  const adr = addProp(d.doc, 'test', t, 'adr', { label: 'Privat' }) // still empty, so it is open for editing
+  const date = addProp(d.doc, 'test', t, 'date', { value: '2020-05-01' })
+  await d.close()
+  const saved = async (prop: string, field: string) => {
+    const d = await device()
+    const value = new Map(propsOf(getThing(d.doc, id)!)).get(prop)?.get(field)
+    await d.close()
+    return value
+  }
+  await openApp(page, id)
+  await page.getByRole('button', { name: /Meine Karte/ }).click()
+  await page.getByRole('button', { name: 'Bearbeiten', exact: true }).filter({ visible: true }).first().click()
+
+  const street = page.getByRole('combobox', { name: 'Straße' })
+  await street.pressSequentially('Am Alten Markt')
+  await street.locator('..').getByTitle('Kommentar').click()
+  const comment = page.getByPlaceholder('Kommentar, z. B. „ungefähr“')
+  await comment.pressSequentially('In der Nähe vom Platz ')
+  await expect(comment).toHaveValue('In der Nähe vom Platz ')
+  await comment.blur()
+  await expect(comment).toHaveValue('In der Nähe vom Platz')
+
+  await page.getByRole('button', { name: /1\. Mai 2020/ }).click()
+  await page.getByPlaceholder('Was war da?').pressSequentially('Umzug nach Berlin')
+
+  await expect.poll(() => saved(adr, 'street')).toBe('Am Alten Markt')
+  await expect.poll(() => saved(adr, 'streetComment')).toBe('In der Nähe vom Platz')
+  await expect.poll(() => saved(date, 'label')).toBe('Umzug nach Berlin')
 })
 
 for (const path of ['/kalender/', '/kalender/komponenten/', '/3d/'])
