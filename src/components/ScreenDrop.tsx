@@ -131,7 +131,7 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
             else if (!things.length) useUi.getState().set({ mainView: 'photos', photoPage: 'all', photoScroll: 0 })
           },
         }]
-      : [{ label: 'Dokumente', icon: FileText, run: async () => showAdded(await addDocuments(files, user, things), things) }]),
+      : [{ label: 'Dateien', icon: FileText, run: async () => showAdded(await addDocuments(files, user, things), things) }]),
   ]
   return (
     <SheetDialog open onOpenChange={(open) => !open && close()} label="Wohin damit?" className="h-auto max-h-[90dvh] sm:max-w-sm">

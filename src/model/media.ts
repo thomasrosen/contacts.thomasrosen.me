@@ -195,17 +195,17 @@ export const isHeic = ({ name, mime }: { name: string; mime: string }) => /^imag
 export const isPdf = ({ name, mime }: { name: string; mime: string }) => mime === 'application/pdf' || /\.pdf$/i.test(name)
 const TABLE = /\.(csv|tsv|tab|xlsx|json)$/i, TABLE_MIME = /^text\/(csv|tab-separated-values)|spreadsheetml|^application\/json$/
 const TEXT = /\.(md|markdown|txt)$/i
-export type DocKind = 'pdf' | 'table' | 'text' | 'audio' | 'image' | 'file'
+export type DocKind = 'pdf' | 'table' | 'text' | 'audio' | 'image' | 'video' | 'file'
 export function docKind(m: { name: string; mime: string }): DocKind {
   const kind = mediaKind(m)
-  if (kind === 'audio') return 'audio'
+  if (kind === 'audio' || kind === 'video') return kind
   if (kind !== 'file') return 'image'
   if (isPdf(m)) return 'pdf'
   if (TABLE.test(m.name) || TABLE_MIME.test(m.mime)) return 'table'
   if (TEXT.test(m.name) || /^text\/(plain|markdown)/.test(m.mime)) return 'text'
   return 'file'
 }
-/** Shown with the documents: everything but pictures and films, which have a view of their own. Only what kind of file it is decides; all are stored alike. */
+/** Everything but pictures and films, which have a view of their own (all of it stands under „Dateien“). Only what kind of file it is decides; all are stored alike. */
 export const isDocument = (m: Pick<Media, 'name' | 'mime'>) => !hasPicture(m)
 export const isPicture = (m: Pick<Media, 'name' | 'mime'>) => ['image', 'raw'].includes(mediaKind(m))
 export const isVideo = (m: Pick<Media, 'name' | 'mime'>) => mediaKind(m) === 'video'

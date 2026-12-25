@@ -1,4 +1,4 @@
-import { FileText, Mic, Table2, Type } from 'lucide-react'
+import { FileText, Film, Image, Mic, Table2, Type } from 'lucide-react'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { docKind, takenAt, type DocKind, type Media } from '@/model/media'
@@ -8,7 +8,7 @@ import { splitWhen } from '@/model/events'
 import { fileType } from '../photo/MediaView'
 import { timeText } from './format'
 
-const ICONS: Record<DocKind, typeof FileText> = { pdf: FileText, table: Table2, text: Type, audio: Mic, image: FileText, file: FileText }
+const ICONS: Record<DocKind, typeof FileText> = { pdf: FileText, table: Table2, text: Type, audio: Mic, image: Image, video: Film, file: FileText }
 export const DocIcon = ({ m, className }: { m: Media; className?: string }) => {
   const Icon = ICONS[docKind(m)]
   return <Icon className={className} strokeWidth={1.5} />
@@ -16,7 +16,7 @@ export const DocIcon = ({ m, className }: { m: Media; className?: string }) => {
 
 /** "PDF · 3 Seiten · 4. März 1990" */
 export function docSub(m: Media) {
-  const { pages, table, seconds } = m.props, kind = docKind(m)
+  const { pages, table, seconds = m.props.video?.seconds } = m.props, kind = docKind(m)
   return [
     kind === 'text' ? 'Text' : kind === 'audio' ? 'Aufnahme' : fileType(m),
     pages && pages > 1 && `${pages} Seiten`,
@@ -28,7 +28,7 @@ export function docSub(m: Media) {
 
 /** A document small: its first page, its first rows or words. `icon`: too small for words. */
 export function DocThumb({ m, icon, className }: { m: Media; icon?: boolean; className?: string }) {
-  const kind = docKind(m), drawn = kind === 'pdf' || kind === 'image'
+  const kind = docKind(m), drawn = kind === 'pdf' || kind === 'image' || kind === 'video'
   const src = useMediaSrc(m, 400, drawn)
   const table = m.props.table, text = !icon && (kind === 'text' || kind === 'file') ? textNow(m.id)?.parts.map((p) => p.text).join('\n').slice(0, 900) : ''
   return (

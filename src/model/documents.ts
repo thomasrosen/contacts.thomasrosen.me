@@ -22,6 +22,8 @@ import { fold } from './text'
 
 /** What is not a document: pictures and films. */
 export const photos = (trash = false): Media[] => (trash ? library().trash : library().live).filter((m) => !isDocument(m))
+/** Really every file: pictures and films as well. */
+export const files = (trash = false): Media[] => (trash ? library().trash : library().live)
 export const documents = (trash = false): Media[] => (trash ? library().trash : library().live).filter(isDocument)
 export const documentsWith = (doc: Y.Doc, thing: string) => mediaWith(doc, thing).filter(isDocument)
 export const docTitle = (m: Media) => m.props.title || m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name
