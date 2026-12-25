@@ -35,6 +35,11 @@ export function soften(src: Float32Array, w: number, h: number, r: number): Floa
   return a
 }
 
+/** What a distortion costs, by its square. */
+const STRAIGHT = 6
+/** Of the moves in each direction the first ones move the whole picture. */
+const ONE = 12, WHOLE_MOVES = 4
+
 /** Share of the differences in colour that the drawing explains when the picture lies like this. */
 function explained(spots: Float32Array, colors: Float32Array, m: Matrix, layers: Float32Array[], w: number, h: number) {
   const n = spots.length / 2, k = layers.length + 1, X = new Float64Array(k), A = new Float64Array(k * k), B = new Float64Array(k * 3)
@@ -113,6 +118,11 @@ export function align(p: Pixels, drawn: Drawn, matrix: Matrix, inside: number[])
     const mid = middle(to)
     return to.map((c, i) => f(c, i, mid))
   }
+  /** How far the corners are from only shifted, turned and scaled, as a share of the size: a board is photographed at an angle, but not at any. */
+  const distorted = (to: XY[]) => {
+    const flat = matrixFor(corners.map((from, i) => ({ from, to: to[i] })), 'same')
+    return flat ? Math.sqrt(corners.reduce((s, c, i) => s + (apply(flat, c)[0] - to[i][0]) ** 2 + (apply(flat, c)[1] - to[i][1]) ** 2, 0) / 4) / size : 1
+  }
   let before = 0, after = 0
   // from coarse to fine: first what is big has to lie on each other, then every bend
   for (const [level, part] of [0.02, 0.008, 0.003].entries()) {
@@ -121,8 +131,8 @@ export function align(p: Pixels, drawn: Drawn, matrix: Matrix, inside: number[])
     const { spots, colors } = samples(p, inside, Math.round(blur / scale))
     const score = (to: XY[]) => {
       const m = build(to)
-      if (!m || to.some((c, i) => Math.hypot(c[0] - start[i][0], c[1] - start[i][1]) > size * 0.08)) return -1
-      return explained(spots, colors, m, layers, drawn.w, drawn.h)
+      if (!m || to.some((c, i) => Math.hypot(c[0] - start[i][0], c[1] - start[i][1]) > size * 0.12)) return -1
+      return explained(spots, colors, m, layers, drawn.w, drawn.h) * (1 - STRAIGHT * distorted(to) ** 2)
     }
     let now = score(at)
     if (!level) before = now
@@ -139,7 +149,8 @@ export function align(p: Pixels, drawn: Drawn, matrix: Matrix, inside: number[])
       })
       for (let round = 0; round < 12; round++) {
         let better = false
-        for (const move of moves) {
+        // as a whole before its corners: they would follow whatever is near
+        for (const move of level ? moves : moves.filter((_, i) => i % ONE < WHOLE_MOVES)) {
           const to = move(at), s = score(to)
           if (s > now + 1e-5) {
             at = to

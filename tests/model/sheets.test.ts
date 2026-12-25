@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { asShown, asStored, onlyFound, type Media, type Sheet } from '@/model/media'
-import { fitOf, onSheet, type LngLat, type XY } from '@/model/sheetFit'
+import { align } from '@/model/sheetAlign'
+import { apply, fitOf, matrixFor, onSheet, toWorld, type LngLat, type XY } from '@/model/sheetFit'
 import { sheetsAt, laid } from '@/model/sheetLaid'
 import { matchNames, SURE, type Named } from '@/model/sheetMatch'
-import { toWorld } from '@/model/sheetFit'
 
 /** Always the same numbers. */
 const dice = (seed: number) => () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648)
@@ -84,5 +84,34 @@ describe('Namen auf einem Kartenbild', () => {
     const lines = read(world), spots = lines.map((l) => l.at)
     lines.forEach((l, i) => (l.at = spots[(i * 5 + 3) % spots.length]))
     expect(matchNames(lines, world, spread, 1500, 1000)).toBeUndefined()
+  })
+})
+
+describe('Die Farben eines Kartenbilds', () => {
+  const W = 300, H = 200, random = dice(3)
+  /** Woods and lakes as discs, in a drawing as big as the world here (0 to 1 is 400 px). */
+  const discs = Array.from({ length: 70 }, (_, i) => ({ x: random() * 400, y: random() * 400, r: 8 + random() * 18, kind: i % 2 }))
+  const layer = (kind: number) => Float32Array.from({ length: 400 * 400 }, (_, i) => Number(discs.some((d) => d.kind === kind && Math.hypot((i % 400) - d.x, Math.floor(i / 400) - d.y) < d.r)))
+  const drawn = { w: 400, h: 400, layers: [layer(0), layer(1)], toPixel: [400, 0, 0, 0, 400, 0, 0, 0, 1] }
+  const corners: XY[] = [[0, 0], [W, 0], [W, H], [0, H]]
+  const lies = (to: XY[]) => matrixFor(corners.map((from, i) => ({ from, to: to[i] })), 'seen')!
+  // photographed a little from the side
+  const truth = lies([[0.12, 0.25], [0.86, 0.22], [0.84, 0.74], [0.14, 0.72]])
+  const data = new Uint8ClampedArray(W * H * 4)
+  for (let i = 0; i < W * H; i++) {
+    const [x, y] = apply(truth, [i % W, Math.floor(i / W)]).map((v) => Math.round(v * 400)), at = y * 400 + x
+    data.set(drawn.layers[0][at] ? [120, 170, 90, 255] : drawn.layers[1][at] ? [140, 180, 230, 255] : [240, 238, 225, 255], i * 4)
+  }
+
+  it.each<[string, XY[]]>([
+    ['verschoben', [[0.15, 0.27], [0.89, 0.24], [0.87, 0.76], [0.17, 0.74]]],
+    ['schief, weil ein Name nicht stimmt', [[0.12, 0.27], [0.86, 0.2], [0.8, 0.68], [0.14, 0.76]]],
+  ])('bringen es an seine Stelle: %s', (_, start) => {
+    const { matrix, before, after } = align({ w: W, h: H, data }, drawn, lies(start), [0, 0, W, H])
+    expect(after).toBeGreaterThan(before)
+    for (const c of corners) {
+      const [a, b] = [apply(matrix, c), apply(truth, c)]
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(0.012)
+    }
   })
 })
