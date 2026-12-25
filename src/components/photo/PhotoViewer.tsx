@@ -1,12 +1,13 @@
 import { animate } from 'motion'
-import { ArchiveRestore, ChevronLeft, CircleDashed, Download, ExternalLink, Info, Loader2, Pencil, RotateCcw, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
+import { ArchiveRestore, ChevronLeft, CircleDashed, Download, Ellipsis, ExternalLink, Info, Loader2, Pencil, RotateCcw, RotateCw, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { circleOf, hasPicture, isDocument, isPicture, isVideo, sameMoment, takenAt, turnOf, type Media } from '@/model/media'
-import { downloadUrl, fileUrl, fullSrc, mediaOf, mediaSrc, patchMedia, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
+import { downloadUrl, fileUrl, fullSrc, mediaOf, mediaSrc, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { resolveWho } from '@/model/ops'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 import { splitWhen } from '@/model/events'
@@ -28,6 +29,7 @@ import { VideoSlide } from './VideoSlide'
 import { usePhotos } from './Photos'
 import { PhotoStepsButton } from './Steps'
 import { TAG_KINDS, thingTitle } from './things'
+import { useDelete } from './useDelete'
 
 /*
  * One photo, big, over whatever view it was opened from: it grows out of where it was small and
@@ -500,12 +502,11 @@ function Viewer({ id }: { id: string }) {
     if (wasInfo.current && !info && selection.kind === 'none' && !leaving.current) useUi.getState().set({ photoInfo: false })
     wasInfo.current = info
   }, [info, selection.kind])
-  const remove = () => {
+  const { remove, asking } = useDelete(m, () => {
     const next = list[idx + 1] ?? list[idx - 1]
-    patchMedia(id, { by: user, deleted: !m.deletedAt })
     if (next) go(next)
     else void close()
-  }
+  })
 
   // ---- turning
 
@@ -657,31 +658,45 @@ function Viewer({ id }: { id: string }) {
         ) : (
           <BackTo to={under} title={`Zurück zu ${under} (Esc)`} onClick={() => void close()} />
         )}
-        {compact && !above && takenAt(m) && (
-          <span className={cn('flex h-(--ctl) flex-col items-center justify-center rounded-full px-4 text-center text-sm leading-tight font-medium', floatSurface)}>
+        {!above && takenAt(m) && (
+          <span className={cn('flex h-(--ctl) min-w-0 flex-col items-center justify-center rounded-full px-4 text-center text-sm leading-tight font-medium whitespace-nowrap max-[340px]:hidden', floatSurface)}>
             {formatPartialDate(parseDateParts(splitWhen(takenAt(m)).date))}
             {clock(takenAt(m)) && <span className="text-[11px] leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
           </span>
         )}
-        <div className={cn('flex h-(--ctl) items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
+        <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
           <PhotoStepsButton m={m} />
           {here.fit && !m.deletedAt && <HereButton {...here} />}
-          <a href={downloadUrl(id)} download={m.name} title="Laden" aria-label="Laden">
-            <Download />
-          </a>
-          {isPicture(m) && !m.deletedAt && (
-            <button title="Drehen" aria-label="Drehen" onClick={(e) => turn(e.altKey ? 90 : -90)}>
-              <RotateCcw />
-            </button>
-          )}
-          <button title={m.deletedAt ? 'Wiederherstellen' : 'Löschen'} aria-label={m.deletedAt ? 'Wiederherstellen' : 'Löschen'} onClick={remove}>
-            {m.deletedAt ? <ArchiveRestore /> : <Trash2 />}
-          </button>
           <button title="Angaben" aria-label="Angaben" aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={toggleInfo}>
             <Info />
           </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger title="Mehr" aria-label="Mehr">
+              <Ellipsis />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={8} className="w-52 pointer-coarse:w-64">
+              <DropdownMenuItem render={<a href={downloadUrl(id)} download={m.name} />}>
+                <Download /> Laden
+              </DropdownMenuItem>
+              {isPicture(m) && !m.deletedAt && (
+                <>
+                  <DropdownMenuItem closeOnClick={false} onClick={() => turn(-90)}>
+                    <RotateCcw /> Nach links drehen
+                  </DropdownMenuItem>
+                  <DropdownMenuItem closeOnClick={false} onClick={() => turn(90)}>
+                    <RotateCw /> Nach rechts drehen
+                  </DropdownMenuItem>
+                </>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant={m.deletedAt ? 'default' : 'destructive'} onClick={remove}>
+                {m.deletedAt ? <ArchiveRestore /> : <Trash2 />} {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
+      {asking}
 
       {here.fit && <AwayPill away={here.away} className={cn('pointer-events-none absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.25rem)]', chrome)} />}
 

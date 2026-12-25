@@ -99,6 +99,8 @@ type Persisted = {
   calendar: CalendarPlace
   /** map: what is shown; organisations only of these categories (empty: all) */
   mapShow: MapShow
+  /** pictures of maps that are unfolded on the big map (by id): over everything on it, or under its ways and names */
+  openSheets: Record<string, SheetLies>
   /** photos: cut to squares instead of whole */
   photoSquares: boolean
   /** photos: all of them, the albums, or the spots without a name */
@@ -121,6 +123,7 @@ type Persisted = {
 }
 /** `desc`: the most relevant first, or Z before A */
 export type PeopleSort = { by: 'relevant' | 'name'; desc: boolean }
+export type SheetLies = 'over' | 'under'
 export type MapShow = { people: boolean; orgs: boolean; categories: string[]; photos: boolean; places: boolean; /** pictures of maps, where they belong */ sheets: boolean; satellite: boolean }
 /** Something found with the search and opened, a filter that was set, or a text. */
 export type Recent = { open: string } | { token: Token }
@@ -250,6 +253,7 @@ const defaults: Persisted = {
   holidays: DEFAULT_HOLIDAYS,
   calendar: { mode: 'month', day: '', span: 'year' },
   mapShow: { people: true, orgs: true, categories: [], photos: true, places: true, sheets: true, satellite: false },
+  openSheets: {},
   photoSquares: false,
   photoPage: 'albums',
   albumSort: 'name',
@@ -383,7 +387,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docKind, docScroll, openPhoto, photoInfo, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docKind, docScroll, openPhoto, photoInfo, recent }) => ({
         mainView,
         page,
         past,
@@ -412,6 +416,7 @@ export const useUi = create<UiState>()(
         holidays,
         calendar,
         mapShow,
+        openSheets,
         photoSquares,
         photoPage,
         albumSort,

@@ -420,7 +420,87 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .map-photo-lift:hover > .map-count {
   transform: none;
 }
+
+/* pictures of maps, folded (foldedMap.ts): straight, without round corners; under the mouse the paper opens to the sides */
+.map-sheet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 144px;
+  height: 144px;
+  pointer-events: none;
+}
+.map-sheet:hover {
+  z-index: 6;
+}
+.map-fold,
+.map-unfold {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 2px solid #fff;
+  background: #faf8f2;
+}
+.map-fold {
+  width: var(--fw);
+  height: var(--fh);
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 10px rgb(0 0 0 / 0.25);
+  transition: width 0.45s cubic-bezier(0.3, 1.25, 0.5, 1), height 0.45s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.map-fold > img,
+.map-unfold > img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  width: var(--w);
+  height: var(--h);
+  transform: translate(-50%, -50%);
+}
+.map-fold > img {
+  transform: translate(-50%, -50%) scale(var(--closer));
+  transition: transform 0.45s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+/* four parts side by side, bent in turn towards the light and away from it, and one fold across */
+.map-folds {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(transparent 46%, rgb(0 0 0 / 0.16) 50%, rgb(255 255 255 / 0.3) 50%, transparent 55%),
+    linear-gradient(90deg, rgb(255 255 255 / 0.24), transparent 25%, rgb(0 0 0 / 0.24) 25%, rgb(0 0 0 / 0.05) 50%, rgb(255 255 255 / 0.3) 50%, transparent 75%, rgb(0 0 0 / 0.24) 75%, rgb(0 0 0 / 0.05));
+}
+.map-sheet > .map-fold:is(:hover, :focus-visible, .is-open) {
+  width: var(--w);
+  height: var(--h);
+}
+.map-sheet > .map-fold:is(:hover, :focus-visible, .is-open) > img {
+  transform: translate(-50%, -50%);
+}
+.map-fold.is-tiny {
+  flex-shrink: 0;
+  border-width: 1.5px;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
+}
+.map-unfold {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 7;
+  border-style: solid;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgb(0 0 0 / var(--shade));
+}
+/* what to do with one (WorldMap.tsx) */
+.sheet-popup { z-index: 8; }
+.sheet-popup .maplibregl-popup-content { padding: 0; background: none; box-shadow: none; }
+.sheet-popup .maplibregl-popup-tip { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
+  .map-fold,
+  .map-fold > img,
   .map-grow,
   .map-photo-lift,
   .map-print,
@@ -464,12 +544,17 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   cursor: grabbing;
 }
 
-/* laying a picture of a map on the map (SheetEditor.tsx): numbered pins on both, corners of the map in the picture */
+/* laying a picture of a map on the map (SheetEditor.tsx): numbered pins on both, the points of its outline in the picture */
 .sheet-pin { width: 30px; height: 30px; font-size: 15px; font-weight: 600; color: #000; }
 .sheet-pin.is-chosen { background: #0a84ff; color: #fff; z-index: 2; }
 .sheet-pin.is-chosen::after { border-top-color: #0a84ff; }
-.sheet-corner { width: 16px; height: 16px; border-radius: 4px; background: #fff; border: 3px solid #0a84ff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); cursor: grab; }
-.sheet-corner::before { content: ''; position: absolute; inset: -14px; }
+.sheet-pin.is-guess { animation: sheet-guess 1.2s ease-in-out infinite alternate; }
+@keyframes sheet-guess { from { filter: drop-shadow(0 0 0 rgb(10 132 255 / 0.9)); } to { filter: drop-shadow(0 0 9px rgb(10 132 255 / 0.9)); } }
+.sheet-corner { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #0a84ff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); cursor: grab; z-index: 1; }
+.sheet-corner.is-chosen { background: #0a84ff; border-color: #fff; }
+.sheet-corner::before { content: ''; position: absolute; inset: -13px; }
+.sheet-corner.is-between { width: 14px; height: 14px; border: 0; background: #0a84ff; opacity: 0.85; z-index: 0; }
+.sheet-corner.is-between::after { content: ''; position: absolute; inset: 3px; background: linear-gradient(#fff, #fff) center / 8px 1.5px no-repeat, linear-gradient(#fff, #fff) center / 1.5px 8px no-repeat; }
 
 /* my location on the map (myLocation.ts): a blue dot with a white ring, the accuracy around it */
 .my-location { position: relative; width: 0; height: 0; pointer-events: none; }

@@ -59,7 +59,8 @@ test('Ein Foto lässt sich drehen: die Markierung bleibt auf der Person, die Dat
 
   const good = { inside: 'red,red,red', outside: 'grey,grey' }
   await expect.poll(() => look(page)).toEqual({ shape: '1.5', frame: '1.5', ...good })
-  const turn = page.getByRole('button', { name: 'Drehen' })
+  await page.getByRole('group', { name: 'Foto', exact: true }).getByRole('button', { name: 'Mehr' }).click()
+  const turn = page.getByRole('menuitem', { name: 'Nach links drehen' })
   await turn.click()
   await expect.poll(() => look(page)).toEqual({ shape: '0.7', frame: '0.7', ...good })
   await turn.click()
@@ -75,4 +76,23 @@ test('Ein Foto lässt sich drehen: die Markierung bleibt auf der Person, die Dat
   await page.reload()
   // it is still open
   await expect.poll(() => look(page)).toEqual({ shape: '0.7', frame: '0.7', ...good })
+})
+
+test('Ein Foto wird erst nach einer Rückfrage gelöscht', async ({ page }) => {
+  const { id } = await newPerson('Anna')
+  await openApp(page, id, { view: 'photos' })
+  const m = await newPhoto(page, id)
+  await page.getByRole('button', { name: /^Alle/ }).filter({ visible: true }).first().click()
+  await page.locator(`[data-media="${m.id}"]`).first().click()
+  const viewer = page.getByRole('group', { name: 'Foto', exact: true }), gone = () => page.evaluate(async (path) => ((await (await fetch(path)).json()) as { entries: Media[] }).entries, api('/media')).then((all) => !!all.find((x) => x.id === m.id)!.deletedAt)
+  const ask = async () => {
+    await viewer.getByRole('button', { name: 'Mehr' }).click()
+    await page.getByRole('menuitem', { name: 'Löschen' }).click()
+    return page.getByRole('dialog', { name: 'Foto löschen?' })
+  }
+  await (await ask()).getByRole('button', { name: 'Abbrechen' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await gone()).toBe(false)
+  await (await ask()).getByRole('button', { name: 'Löschen' }).click()
+  await expect.poll(gone).toBe(true)
 })

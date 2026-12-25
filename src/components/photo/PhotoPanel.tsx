@@ -21,6 +21,7 @@ import { dropWord, placeHint, wordsOn } from '@/model/photoLook'
 import { livePlaces, parseGeo, placeInfo, placeTitle } from '@/model/places'
 import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
+import { laid } from '@/model/sheetLaid'
 import { isUnnamed } from '@/model/unnamed'
 import { DateInput, TimeInput } from '../DateInput'
 import { LabelInput } from '../Fields'
@@ -35,12 +36,12 @@ import { bytes, clock, length, number } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
-import { LayOnMap, SheetGroup } from './SheetGroup'
+import { SheetRows, useShowSheet } from './SheetGroup'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
+import { useDelete } from './useDelete'
 
 /** What is known about a photo or file, next to it: everything can be changed right here. */
 export function PhotoPanel({ id }: { id: string }) {
-  const { user } = useApp()
   useMediaVersion()
   const m = mediaOf(id)
   if (!m) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
@@ -52,11 +53,20 @@ export function PhotoPanel({ id }: { id: string }) {
       <Named m={m} />
       <Dates m={m} />
       <Seen m={m} />
-      <SheetGroup key={`sheet-${id}`} m={m} />
-      <Where m={m} />
+      <Where key={`where-${id}`} m={m} />
       <CameraCard m={m} />
+      <Actions m={m} />
+      <Everything m={m} />
+      <UsageFooter id={id} added="Hinzugefügt" stamps={{ get: (key) => m[key as 'createdAt'] }} />
+    </div>
+  )
+}
+function Actions({ m }: { m: Media }) {
+  const { user } = useApp(), { remove, asking } = useDelete(m)
+  return (
+    <>
       <Group>
-        <a href={downloadUrl(id)} download={m.name} className={action}>
+        <a href={downloadUrl(m.id)} download={m.name} className={action}>
           <Download className="size-4" /> Laden
         </a>
         {isPicture(m) && (
@@ -64,15 +74,13 @@ export function PhotoPanel({ id }: { id: string }) {
             {m.props.doc ? <Images className="size-4" /> : <FileText className="size-4" />} {m.props.doc ? 'Zu den Fotos' : 'Zu den Dokumenten'}
           </button>
         )}
-        <LayOnMap key={id} m={m} />
-        <button className={cn(action, !m.deletedAt && 'text-destructive')} onClick={() => patchMedia(id, { by: user, deleted: !m.deletedAt })}>
+        <button className={cn(action, !m.deletedAt && 'text-destructive')} onClick={remove}>
           {m.deletedAt ? <ArchiveRestore className="size-4" /> : <Trash2 className="size-4" />}
           {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
         </button>
       </Group>
-      <Everything m={m} />
-      <UsageFooter id={id} added="Hinzugefügt" stamps={{ get: (key) => m[key as 'createdAt'] }} />
-    </div>
+      {asking}
+    </>
   )
 }
 const action = 'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50'
@@ -372,14 +380,15 @@ function Where({ m }: { m: Media }) {
   const linked = geo ? undefined : m.links.map((l) => resolveWho(doc, l.thing)).find((id) => kindOf(getThing(doc, id)) === KIND.place)
   const info = linked ? placeInfo(doc, linked) : undefined
   const setGeo = (geo: string) => patchMedia(m.id, { by: user, props: { geo: geo || null } })
+  const sheet = laid(m), show = useShowSheet()
   if (!hasPicture(m) && !geo) return null
   return (
     <>
       <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Aufnahmeort</h3>
-      <PlaceSpot place={info ?? { name: '', parts: {}, geo }} emoji="" onGeo={setGeo} />
+      <PlaceSpot place={info ?? { name: '', parts: {}, geo }} emoji="" onGeo={setGeo} sheet={sheet} onSheet={show} />
       {!geo && !info && <SamePlace m={m} />}
-      {geo && (
-        <Group>
+      <Group>
+        {geo && (
           <div className="flex items-center">
             <div className="min-w-0 flex-1">
               <GeoRow place={{ name: '', parts: {}, geo }} onGeo={setGeo} />
@@ -388,8 +397,9 @@ function Where({ m }: { m: Media }) {
               <X className="size-4" />
             </button>
           </div>
-        </Group>
-      )}
+        )}
+        <SheetRows m={m} />
+      </Group>
     </>
   )
 }

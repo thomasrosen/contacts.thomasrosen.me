@@ -1,11 +1,11 @@
 import { fullSrc, mediaBlob, mediaOf, patchMedia } from './mediaStore'
-import { isPicture, turnOf, type Media, type Sheet, type SheetPoint } from './media'
+import { isPicture, turnOf, type Media, type Sheet } from './media'
 import { hasText, textNow } from './mediaText'
 import { drawable } from './mediaFile'
 import { readPicture, type Line } from './ocr'
 import { ask, distance, type Hit } from './placeFind'
 import { lettersOn, lookOpen, wordsOn } from './photoLook'
-import { apply, boxOf, fromWorld, matrixFor, bestMatrix, metresAt, toWorld, WHOLE, type LngLat, type Matrix, type XY } from './sheetFit'
+import { apply, boxOf, fromWorld, matrixFor, metresAt, toWorld, WHOLE, type LngLat, type Matrix, type XY } from './sheetFit'
 import type { RawTile, SheetAnswer, SheetJob } from './sheet.worker'
 import type { Label } from './sheetMatch'
 import { wholeTile } from './tiles'
@@ -192,14 +192,15 @@ export async function placeSheet(m: Media, by: string, key: string, asked = fals
   }
 }
 
-/** Which part of a picture laid by hand is the map, in percent; undefined: all of it, or it can't be told. */
-export async function cutSheet(m: Media, points: SheetPoint[]): Promise<XY[] | undefined> {
+/** Which part of a picture somebody lays by hand is the map, in percent, before anything is known about where it belongs; undefined: that can't be told. */
+export async function cutSheet(m: Media): Promise<XY[] | undefined> {
   const blob = await mediaBlob(m, 1600), picture = blob && (await drawable(blob, m.name))
   if (!picture) return undefined
-  const { width: w, height: h } = picture, names = points.map(({ x, y }): XY => [(x / 100) * w, (y / 100) * h])
-  const matrix = bestMatrix(points.map(({ at }, i) => ({ from: names[i], to: toWorld(at) })), w, h)
-  if (!matrix) return undefined
-  const { area } = await work({ want: 'cut', picture, matrix, names }, [picture])
-  const part = area?.map(([x, y]): XY => [(x / w) * 100, (y / h) * 100])
+  const { width: w, height: h } = picture
+  // whoever takes a picture of a map has it in the middle
+  const names = MIDDLE.map(([x, y]): XY => [x * w, y * h])
+  const { area } = await work({ want: 'cut', picture, matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1], names }, [picture])
+  const part = area?.map(([x, y]): XY => [Math.round((x / w) * 1e4) / 100, Math.round((y / h) * 1e4) / 100])
   return part?.some((p, i) => Math.hypot(p[0] - WHOLE[i][0], p[1] - WHOLE[i][1]) > 1) ? part : undefined
 }
+const MIDDLE: XY[] = [[0.35, 0.35], [0.65, 0.35], [0.65, 0.65], [0.35, 0.65]]

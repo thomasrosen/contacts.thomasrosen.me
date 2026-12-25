@@ -2,8 +2,11 @@ import type { GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useRef } from 'react'
 import { onGeoChanged } from '@/model/geoCache'
 import type { GeoKind, LngLat } from '@/model/geoData'
+import { fromWorld } from '@/model/sheetFit'
+import type { Laid } from '@/model/sheetLaid'
 import { followTiles, maplibregl } from './mapEngine'
 import { followDark, mapStyle, placeData } from './mapStyle'
+import { showSheets } from './sheetTiles'
 
 const ZOOM: Record<GeoKind, number> = { house: 16.5, street: 15.5, area: 13, city: 11, region: 7, country: 4 }
 
@@ -21,7 +24,7 @@ export function placePin(emoji: string) {
  * The map of one place. Still, a tap on it is the parent's; while `moving`, the map can be panned
  * and zoomed, and the pin is dragged or set with a tap.
  */
-export default function SpotMap({ center, kind, focus, emoji, moving, onMove }: { center: LngLat; kind: GeoKind; focus?: string; emoji: string; moving: boolean; onMove: (at: LngLat) => void }) {
+export default function SpotMap({ center, kind, focus, emoji, moving, onMove, sheet, pin: pinned = true }: { center: LngLat; kind: GeoKind; focus?: string; emoji: string; moving: boolean; onMove: (at: LngLat) => void; /** a picture of a map that lies there */ sheet?: Laid; pin?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const pin = useRef<maplibregl.Marker | null>(null)
@@ -68,17 +71,35 @@ export default function SpotMap({ center, kind, focus, emoji, moving, onMove }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, kind])
 
+  const sheetRef = useRef(sheet)
+  useEffect(() => {
+    sheetRef.current = sheet
+  })
   // moved from elsewhere (typed coordinates, somebody else): follow
   const [lng, lat] = center
   useEffect(() => {
     const map = mapRef.current
     if (!map || moving) return
-    map.jumpTo({ center: [lng, lat], zoom: ZOOM[kind] })
-  }, [lng, lat, moving, kind, focus])
+    if (!sheetRef.current) return void map.jumpTo({ center: [lng, lat], zoom: ZOOM[kind] })
+    const [w, n, e, s] = sheetRef.current.fit.box, all = new maplibregl.LngLatBounds(fromWorld([w, s]), fromWorld([e, n]))
+    // where it was taken may be far away from what it shows
+    const wide = [all.getEast() - all.getWest(), all.getNorth() - all.getSouth()], [cx, cy] = all.getCenter().toArray()
+    if (pinned && Math.abs(lng - cx) < wide[0] * 2 && Math.abs(lat - cy) < wide[1] * 2) all.extend([lng, lat])
+    map.fitBounds(all, { padding: 20, duration: 0 })
+  }, [lng, lat, moving, kind, focus, sheet?.key, pinned])
 
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
+    const lay = () => showSheets(map, sheetRef.current ? [sheetRef.current] : [])
+    if (map.isStyleLoaded()) lay()
+    else map.once('style.load', lay)
+    return () => void map.off('style.load', lay)
+  }, [sheet?.key, focus, kind])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !pinned) return
     const m = new maplibregl.Marker({ element: placePin(emoji), anchor: 'bottom', offset: [0, -8], draggable: moving }).setLngLat([lng, lat]).addTo(map)
     m.getElement().classList.toggle('is-moving', moving)
     pin.current = m
@@ -95,7 +116,7 @@ export default function SpotMap({ center, kind, focus, emoji, moving, onMove }: 
       map.off('click', onClick)
       m.remove()
     }
-  }, [emoji, moving, lng, lat, focus, kind])
+  }, [emoji, moving, lng, lat, focus, kind, pinned])
 
   // the sheet on the phone is not to be pulled along while the map is
   return (

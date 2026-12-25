@@ -7,7 +7,7 @@ import { addToken, sameToken, type Token } from '@/model/filter'
 import { useGeoVersion } from '@/model/geoCache'
 import { useMediaVersion } from '@/model/mediaStore'
 import { collator, displayName, getThing, kindOf, personSubInfo } from '@/model/ops'
-import { mapPeople, mapPhotos, mapSpots } from '@/model/onMap'
+import { mapPeople, mapPhotos, mapSheets, mapSpots } from '@/model/onMap'
 import { orgSubInfo } from '@/model/orgTree'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
@@ -45,7 +45,7 @@ export function AreaPage({ id }: { id: string }) {
     const things = [...new Set([...at.flatMap((p) => p.ids), ...spots.map((s) => s.id)])].sort((a, b) => collator.compare(displayName(getThing(doc, a)), displayName(getThing(doc, b))))
     const places = mapSpots(doc, inside, show)
     return {
-      photos: mapPhotos(doc, inside, show).map((x) => x.m),
+      photos: [...mapSheets(doc, inside, show).map((x) => x.l.m), ...mapPhotos(doc, inside, show).map((x) => x.m)],
       people: things.filter((x) => kindOf(getThing(doc, x)) !== KIND.org),
       orgs: things.filter((x) => kindOf(getThing(doc, x)) === KIND.org),
       places: places.map((x) => x.p),
