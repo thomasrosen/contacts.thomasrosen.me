@@ -1,15 +1,18 @@
 import type { Reconstruction, SolvedCamera, View } from 'splat.js'
 
-type V3 = [number, number, number]
-const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-const unit = (a: V3): V3 => {
+export type V3 = [number, number, number]
+export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
+export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+export const unit = (a: V3): V3 => {
   const l = Math.hypot(...a) || 1
   return [a[0] / l, a[1] / l, a[2] / l]
 }
-const row = (c: { R: number[] }, i: number): V3 => [c.R[3 * i], c.R[3 * i + 1], c.R[3 * i + 2]]
-const position = (c: SolvedCamera): V3 => [0, 1, 2].map((k) => -(c.R[k] * c.t[0] + c.R[3 + k] * c.t[1] + c.R[6 + k] * c.t[2])) as V3
+export const row = (c: { R: number[] }, i: number): V3 => [c.R[3 * i], c.R[3 * i + 1], c.R[3 * i + 2]]
+export const position = (c: SolvedCamera): V3 => [0, 1, 2].map((k) => -(c.R[k] * c.t[0] + c.R[3 + k] * c.t[1] + c.R[6 + k] * c.t[2])) as V3
+
+/** What was up in most photos. */
+export const upIn = (recon: Reconstruction) => unit(recon.cams.reduce<V3>((sum, c) => add(sum, row(c, 1), -1), [0, 0, 0]))
 
 const LIMIT = 1.5
 
@@ -28,7 +31,7 @@ export class Orbit {
 
   constructor(recon: Reconstruction) {
     this.recon = recon
-    this.up = unit(recon.cams.reduce<V3>((sum, c) => add(sum, row(c, 1), -1), [0, 0, 0]))
+    this.up = upIn(recon)
     const any: V3 = Math.abs(this.up[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1]
     this.east = unit(cross(any, this.up))
     this.north = cross(this.up, this.east)

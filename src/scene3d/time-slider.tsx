@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { Stop } from './time'
 import type { Timeline } from './timeline'
+import { TRACK } from './shared'
 
-const TRACK = 'h-6 w-full cursor-pointer appearance-none bg-transparent accent-white [&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-white/30 [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-white/30 [&::-webkit-slider-thumb]:-mt-2 [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white'
 /** As wide as the knob: its middle is never closer to the end than half of that. */
 const KNOB = 1.25
 
