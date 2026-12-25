@@ -1,4 +1,5 @@
 import type * as Y from 'yjs'
+import { inArea, parseArea } from './area'
 import { photoTest } from './eventArea'
 import { eventOf } from './events'
 import { aboutToken, EMPTY_FILTER, filteredIds, LOOSE, type Filter } from './filter'
@@ -7,7 +8,7 @@ import { sortTime, takenAt, type Media } from './media'
 import { searchTexts } from './mediaText'
 import { displayName, getThing, kindOf, resolveWho } from './ops'
 import { MONTH_NAMES } from './period'
-import { categoriesOf } from './places'
+import { categoriesOf, parseGeo } from './places'
 import { hasWord, shows } from './photoLook'
 import { KIND } from './schema'
 import { fold } from './text'
@@ -41,7 +42,13 @@ export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[
   for (const t of filter.tokens) {
     if (t.k === 'text') tests.push(finder(doc, t.id))
     else if (t.k === 'seen') tests.push((m) => hasWord(m, t.id))
-    else if (t.k === 'kind') kinds.push(t.id)
+    else if (t.k === 'area') {
+      const area = parseArea(t.id)
+      tests.push((m) => {
+        const at = m.props.geo && parseGeo(m.props.geo)
+        return !!at && inArea(area, at)
+      })
+    } else if (t.k === 'kind') kinds.push(t.id)
     else if (t.k === 'orgCategory') orgCategories.push(t.id)
     else if (t.k === 'thing') {
       const thing = getThing(doc, t.id)

@@ -7,6 +7,7 @@ import { editedId, startEditing, stopEditing, useEditing, usePageIs } from '@/ho
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { facetLabel } from '@/model/address'
+import { areaText } from '@/model/area'
 import { languageLabel } from '@/model/languages'
 import { isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
@@ -41,6 +42,8 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
       return `${displayName(getThing(doc, s.a))} & ${displayName(getThing(doc, s.b))}`
     case 'adr':
       return facetLabel(s.facet, s.parts)
+    case 'area':
+      return areaText(s.id)
     case 'lang':
       return languageLabel(s.tag, s.custom)
     case 'places':
@@ -52,7 +55,7 @@ function EntryIcon({ s }: { s: Selection }) {
   const { doc } = useApp()
   if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
   if (s.kind === 'place' || s.kind === 'orgCategory') return <SelectionEmoji id={s.id} />
-  return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : Users} />
+  return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : Users} />
 }
 const RoundIcon = ({ icon: Icon }: { icon: typeof Users }) => (
   <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
