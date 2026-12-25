@@ -7,7 +7,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 /** Folder for what only the pages next to the app need; the service worker leaves it out. */
 const ownPage = (ids: string[]) =>
-  ids.some((id) => /\/kalender\/|\/src\/calendar-demo\//.test(id)) ? 'kalender/' : ids.some((id) => /\/3d\/((zeit|gruppen|video)\/)?index|\/src\/scene3d\/|\/splat\.js\//.test(id)) ? '3d/' : ''
+  ids.some((id) => /\/kalender\/|\/src\/calendar-demo\//.test(id)) ? 'kalender/' : ids.some((id) => /\/3d\/((zeit|gruppen|video|ki)\/)?index|\/src\/scene3d\/|\/splat\.js\//.test(id)) ? '3d/' : ''
 
 export default defineConfig({
   plugins: [
@@ -40,7 +40,7 @@ export default defineConfig({
     client: {
       build: {
         rolldownOptions: {
-          input: { index: 'index.html', kalender: 'kalender/index.html', komponenten: 'kalender/komponenten/index.html', scene3d: '3d/index.html', scene3dTimed: '3d/zeit/index.html', scene3dGroups: '3d/gruppen/index.html', scene3dVideo: '3d/video/index.html' },
+          input: { index: 'index.html', kalender: 'kalender/index.html', komponenten: 'kalender/komponenten/index.html', scene3d: '3d/index.html', scene3dTimed: '3d/zeit/index.html', scene3dGroups: '3d/gruppen/index.html', scene3dVideo: '3d/video/index.html', scene3dAi: '3d/ki/index.html' },
           output: {
             entryFileNames: ({ facadeModuleId }) => `assets/${ownPage([facadeModuleId ?? ''])}[name]-[hash].js`,
             chunkFileNames: ({ moduleIds }) => `assets/${ownPage(moduleIds)}[name]-[hash].js`,

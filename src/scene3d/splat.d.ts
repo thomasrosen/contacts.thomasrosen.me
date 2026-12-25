@@ -4,10 +4,10 @@ declare module 'splat.js' {
   export type Pose = { R: number[]; t: number[] }
   export type View = Pose & { f: number; cx: number; cy: number; w: number; h: number }
   export type SolvedCamera = Pose & { f: number; imgIdx: number }
-  /** fw, fh: the size the cameras are found with. tw, th, rgba: what is trained with; null when it is read again later. */
-  export type Frame = { name: string; fw: number; fh: number; tw: number; th: number; rgba: Uint8ClampedArray | null; exif?: { f35?: number } | null; pose?: Pose; sampleColor(x: number, y: number): number[] }
-  /** rmsBA: how far, in pixels, the points are from where the photos show them */
-  export type Reconstruction = { cams: SolvedCamera[]; points: { X: number[]; rgb: number[] }[]; rmsBA?: number | null }
+  /** fw, fh, gray: what the cameras are found with. tw, th, rgba: what is trained with; null when it is read again later. */
+  export type Frame = { name: string; fw: number; fh: number; gray: Uint8Array; tw: number; th: number; rgba: Uint8ClampedArray | null; exif?: { f35?: number } | null; pose?: Pose; sampleColor(x: number, y: number): number[] }
+  /** rmsBA: how far, in pixels, the points are from where the photos show them. fFeat, k1, k2: the lens, for pictures of the size fw, fh. */
+  export type Reconstruction = { cams: SolvedCamera[]; points: { X: number[]; rgb: number[] }[]; rmsBA?: number | null; fFeat: number; k1?: number; k2?: number; aspect?: number }
   export type StageEvent = { stage: string; done: number; total: number; detail?: { final?: boolean } }
   export type Metrics = { iter: number; splats: number; itersPerSec: number; psnrTrain?: number }
   export type SessionEvent = { kind: 'refine' | 'train-complete' | 'device-lost' }

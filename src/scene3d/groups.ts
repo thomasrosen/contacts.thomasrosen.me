@@ -1,4 +1,5 @@
 import { createSession, runSfM, solveTierOpts, undistortFrames, type Reconstruction } from 'splat.js'
+import { agreeing, compare, firm, only, type Compared } from './compare'
 import { alike, hasGaps, knownOf, leaveOut, type Framed, type Lens } from './frame'
 import type { Photo } from './photos'
 import { number, small, STEPS, type Progress, type Quality } from './reconstruct'
@@ -17,9 +18,10 @@ const log = (m: string) => console.info('[3d]', m)
 
 /**
  * Puts the photos into groups that belong together. splat.js finds the largest one and leaves the
- * rest; the rest is asked again until nothing fits together any more.
+ * rest; the rest is asked again until nothing fits together any more. With `ai`, LightGlue says
+ * which points are the same.
  */
-export async function findGroups(photos: Photo[], lens: Lens, signal: AbortSignal, onProgress: (p: Progress) => void) {
+export async function findGroups(photos: Photo[], lens: Lens, ai: boolean, signal: AbortSignal, onProgress: (p: Progress) => void) {
   let part = 0, placed = 0
   /** the first look takes most of the time, the later ones know the photos already */
   const report = (stage: string, done: number, total: number) => {
@@ -40,11 +42,16 @@ export async function findGroups(photos: Photo[], lens: Lens, signal: AbortSigna
     session.on('log', log)
     const frames = await session.load(framed), known = knownOf(session, exact)
     signal.throwIfAborted()
+    let compared: Compared | undefined
+    if (ai) compared = await compare(frames, signal, report)
+    signal.throwIfAborted()
 
-    const solve = async (which: number[], feats: unknown[] | undefined, less: object) => {
+    /** what was found the first time, in the order of all photos */
+    let feats: unknown[] | undefined
+    const once = async (which: number[], less: object, believed?: Set<number>) => {
       const some = which.map((i) => frames[i]), followed = some.filter((f) => f.pose).length >= Math.max(FEWEST, 0.6 * some.length)
       try {
-        return await runSfM(some, log, (i, x, y) => some[i].sampleColor(x, y), { ...solveTierOpts('standard'), uiYield: true, ...(small() && { workers: 3 }), gpu: session.gpu, ...known, ...(followed && { startPoses: some.map((f) => f.pose ?? null) }), signal, onEvent: (e) => report(e.stage, e.done, e.total), _feats: feats, ...less })
+        return await runSfM(some, log, (i, x, y) => some[i].sampleColor(x, y), { ...solveTierOpts('standard'), uiYield: true, ...(small() && { workers: 3 }), gpu: session.gpu, ...known, ...(followed && { startPoses: some.map((f) => f.pose ?? null) }), signal, onEvent: (e) => report(e.stage, e.done, e.total), ...(compared ? only(compared, which, believed!) : { _feats: feats && which.map((i) => feats![i]) }), ...less })
       } catch (e) {
         signal.throwIfAborted()
         // nothing fits together: that is an answer too
@@ -52,14 +59,21 @@ export async function findGroups(photos: Photo[], lens: Lens, signal: AbortSigna
       }
     }
 
+    const solve = async (which: number[], less: object) => {
+      if (!compared) return once(which, less)
+      const sure = firm(compared, which), first = await once(which, less, sure)
+      if (!first) return
+      const more = agreeing(compared, which, frames, first, sure), second = more.size > sure.size ? await once(which, less, more) : undefined
+      return second && second.cams.length >= first.cams.length ? second : first
+    }
+
     const byId = new Map(photos.map((p) => [p.id, p])), groups: Group[] = []
-    let rest = frames.map((_, i) => i), feats: unknown[] | undefined
+    let rest = frames.map((_, i) => i)
     while (rest.length >= FEWEST) {
-      let found = await solve(rest, feats && rest.map((i) => feats![i]), {})
-      // the features stand in the order of `rest`, which is all photos the first time
+      let found = await solve(rest, {})
       feats ??= found?._feats
       if ((found?.cams.length ?? 0) < rest.length && rest.length <= TWICE) {
-        const more = await solve(rest, feats && rest.map((i) => feats![i]), { pairMinInliers: 40, pairMinInliersAdj: 15, pairRelax: false })
+        const more = await solve(rest, { pairMinInliers: 40, pairMinInliersAdj: 15, pairRelax: false })
         // a photo more is no gain if all of them fit worse for it; small groups have no such measure
         if (more && more.cams.length > (found?.cams.length ?? 0) && (more.rmsBA == null || found?.rmsBA == null || more.rmsBA <= 1.5 * found.rmsBA)) found = more
         feats ??= more?._feats
