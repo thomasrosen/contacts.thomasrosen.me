@@ -55,6 +55,8 @@ import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
+import { AiOffer } from '@/components/Ai'
+import { setAiKey } from '@/model/ai'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
 import { SheetHeader } from '@/components/SheetNav'
@@ -487,6 +489,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const presenceStates = usePresence(provider)
   const presence: PresenceState[] = useMemo(() => presenceStates.map(([, s]) => s), [presenceStates])
   useMemo(() => setPhotoKey(accessKey), [accessKey])
+  useMemo(() => setAiKey(accessKey), [accessKey])
   const [localReady, setLocalReady] = useState(sync.local.synced)
   useEffect(() => void sync.local.whenSynced.then(() => setLocalReady(true)), [sync])
 
@@ -721,6 +724,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       <PlaceCategoriesDialog {...placeCategories} onOpenChange={(open) => setPlaceCategories((s) => ({ ...s, open }))} />
       <PhotoSync />
       {!oldFormat && !choosing && <GeoSync />}
+      {!oldFormat && !choosing && <AiOffer />}
     </Ctx.Provider>
   )
 }

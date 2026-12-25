@@ -25,6 +25,7 @@ import { MapButtons } from './MapLinks'
 import { SearchAgain, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
 import { PhotoStrip } from './photo/PhotoStrip'
+import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
 
 const SpotMap = lazy(() => import('./SpotMap'))
@@ -296,6 +297,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
               {deleted ? 'Wiederherstellen' : 'Ort löschen'}
             </button>
           </Group>
+          <DocumentsGroup id={info!.id} />
           <UsageFooter id={info!.id} stamps={t} />
         </>
       )}

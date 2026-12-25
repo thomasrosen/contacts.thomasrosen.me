@@ -87,6 +87,7 @@ import { RelevantPeople } from './RelevantPeople'
 import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
 import { readVCards, splitFullName, type ImportRequest } from '@/model/vcardImport'
 import { ContactImport } from './VCardImport'
+import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
 
 type Layout = { nameKeys: string[]; nameAlways: string[]; listKeys: string[]; listAlways: string[]; addable: string[][]; quickAdd: string[] }
@@ -613,6 +614,7 @@ export function ThingEditor({ id }: { id: string }) {
       {!isOrg && <RelevantPeople key={`relevant-${id}`} id={id} />}
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />
 
+      <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
 
       <NoteDialog thing={t} propId={noteOpen} placeholder={notePlaceholder} onClose={closeNote} />

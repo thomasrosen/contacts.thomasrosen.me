@@ -199,11 +199,32 @@ Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilb
 - Ansicht in `src/components/photo/`: Raster (gefüllt oder ganze Bilder), Alben als Einstieg („Alle“, „Ohne Zuordnung“, „Unbenannt“, dann Personen und Organisationen), einzelnes Bild mit Angaben
 - „Unbenannt“: Stellen, an denen jemand oder etwas ist, aber noch nicht wer oder was (`src/model/unnamed.ts`): von Hand markiert (Verbindung mit leerem `thing`) oder ein gefundenes Gesicht. Mit einem Namen verschwinden sie dort
 
+## Dokumente, Tabellen und Quellen
+
+Die Ansicht „Dokumente“ (`src/components/doc/`, `src/model/documents.ts`) zeigt alles in der Mediathek, was kein Foto und kein Video ist: PDFs, Tabellen, Texte, Aufnahmen, andere Dateien. Ein Foto kann dorthin verschoben werden (`props.doc`). Alles liegt wie Fotos in R2 und ist für jeden mit dem Passwort da.
+
+- Text (`src/model/mediaText.ts`, `worker/mediaText.ts`): Was in einer Datei steht, liest das erste Gerät, das sie hat (pdf.js; eingescannte Seiten mit `ocr.ts`), und legt es in die Tabelle `media_text`, nicht ins Adressbuch. Die Suche findet darin. Personen, deren ganzer Name vorkommt, werden dabei verknüpft (bis zu 8); alles andere steht in den Angaben unter „Im Text genannt“ zum Bestätigen, darunter ähnliche Dokumente.
+- Selbst geschriebene Texte und Transkripte sind je Datei ein eigenes kleines Yjs-Dokument in derselben Tabelle (`openText`). Im Transkript ist `[1:12 Anna]` eine farbige Marke: Antippen spielt die Stelle ab.
+- Tabellen (`src/model/table.ts`, in einem Worker): CSV, TSV, Excel und JSON-Listen. Die Zeilen stehen nur in der Datei. Was eine Spalte ist, wird geraten und kann in ihrem Menü geändert werden (`props.table`); bei einem Zählerstand zählt der Zuwachs.
+- Quellen (`src/model/sources.ts`, `src/components/Sources.tsx`): Jede Angabe kann mehrere haben, gespeichert als `source:<id>` an der Angabe selbst: eine Datei, wenn bekannt mit Stelle (Seite, Rechtecke, Sekunde), oder eigener Text. Steht der Wert im Dokument (Daten in allen üblichen Schreibweisen), findet `findValue` die Stelle selbst.
+- Eine Datei, die irgendwo in die App gezogen wird, fragt, wohin sie gehört (`ScreenDrop.tsx`).
+
 ## Suche und Filter
 
 Ein Suchfeld und ein Filter für alle Ansichten (`src/components/Search.tsx`, `src/model/filter.ts`); was gewählt ist, bleibt beim Wechsel der Ansicht. Am Computer hat die Liste daneben eigene, unten (`side` in `src/context.ts`). Vorschläge werden zu genauen Filtern (eine Person, ihre Familie, ihre Verbindungen, eine Art). Treffer stehen nach Art gruppiert, oben „In … suchen“. Die letzten Suchen bleiben nur auf dem Gerät. Namen verzeihen überall Tippfehler (`src/model/fuzzy.ts`). Kein Feld bekommt Vorschläge vom Browser oder System (`src/lib/noAutofill.ts`). Welche Filter eine Ansicht kennt, steht in `VIEW_FILTERS`; die anderen stehen ausgegraut unter „Mehr“. Was in einer anderen Ansicht eingeschaltet wurde, gilt weiter und lässt sich überall ausschalten.
 
 Schnell bleiben bei vielen Kontakten: Verbindungen, Namen und Listen über das ganze Adressbuch kommen aus einem Index in `ops.ts` (`docIndex`, `memoDoc`), der aus den Änderungen nachgeführt wird. Liste und Graph zeichnen gebündelt neu (`useDocVersion` mit `throttleMs`), nur die Editoren sofort.
+
+## KI
+
+Alles in der App funktioniert ohne KI, sie ergänzt nur. Was andere Teile der App aufrufen, steht in `src/model/ai.ts`: `readFacts` (Sätze lesen), `readImage` (Bilder), `transcribe` (Ton, auf Wunsch mit Sprechern), `embed` und `similar` (Ähnliches finden). Ohne Antwort werfen sie einen `AiError` mit Grund und Zeitpunkt; `catchUp` holt Arbeit nach, sobald es wieder geht. Anweisungen, Formulare und Prüfung der Antworten sind für alle Anbieter gleich (`src/model/aiTasks.ts`).
+
+Anbieter, die Reihenfolge steht in `ORDER` in `worker/ai.ts`:
+- **Cloudflare Workers AI** (Binding `AI`, ohne Schlüssel): 10.000 Neuronen am Tag kostenlos, danach im Free-Plan ein Fehler bis 0 Uhr UTC. Cloudflare speichert die Inhalte nicht, garantiert die Verarbeitung aber nicht in der EU.
+- **Claude**: nur wenn das Secret `ANTHROPIC_API_KEY` gesetzt ist (`npx wrangler secret put ANTHROPIC_API_KEY`), und nur wenn Cloudflare nicht kann. Kostet Geld. Nicht für Ton und Ähnlichkeit.
+- **Auf dem Gerät** (`src/model/aiLocal.ts`): nur Ähnlichkeit von Texten, mit demselben Modell wie bei Cloudflare. 235 MB, nur in der installierten App, nur nach Nachfrage, braucht WebGPU.
+
+Lokal läuft Workers AI nicht mit. Mit `wrangler login` und `CLOUDFLARE_AI=1 npm run dev` wird das echte benutzt, auf Kosten der Tagesmenge.
 
 ## Lokal
 

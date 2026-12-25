@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { FILES } from '../../src/model/aiLocalFiles'
+import { pieces, RATE, wav } from '../../src/model/aiSound'
+import { checkFacts, EMBED_SIZE, factsTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
+import { ai, type AiEnv } from '../../worker/ai'
+
+const items: FactToRead[] = [
+  { id: 'f1', text: 'Thomas mag Erdbeermarmelade', writer: 'Anna', known: [{ id: 'p-thomas', name: 'Thomas Muster' }] },
+  { id: 'f2', text: 'Ich war 2019 in Taiwan', writer: 'Anna', known: [{ id: 'o-taiwan', name: 'Taiwan' }], at: '2025-01-02' },
+]
+const answer = {
+  facts: [
+    { n: 1, stance: 'like', mentions: [{ words: 'thomas', known: 1, thing: '', broader: '' }, { words: 'Erdbeermarmelade', known: 0, thing: 'Erdbeermarmelade', broader: 'Marmelade' }, { words: 'Käse', known: 0, thing: 'Käse', broader: '' }], about: ['Thomas'], start: '', end: '' },
+    { n: 2, stance: 'does', mentions: [{ words: 'Taiwan', known: 2, thing: '', broader: '' }], about: ['Ich'], start: '2019', end: '2019' },
+  ],
+}
+const post = (job: string, body: BodyInit, type = 'application/json') => new Request(`https://app.test/api/ai/${job}`, { method: 'POST', body, headers: { 'content-type': type } })
+const env = (run?: (model: string, input: never) => unknown, key?: string) => ({ ...(run ? { AI: { run: vi.fn(async (m: string, i: never) => run(m, i)) } } : {}), ANTHROPIC_API_KEY: key, MEDIA: {} }) as unknown as AiEnv
+const chat = (content: unknown) => ({ choices: [{ message: { content: JSON.stringify(content) } }] })
+const claude = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }))
+const claudeSays = { id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: JSON.stringify(answer) }] }
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('reading sentences', () => {
+  it('gives the model numbers instead of ids, and the day', () => {
+    const { prompt } = factsTask(items)
+    expect(prompt).toContain('1. Thomas Muster\n2. Taiwan')
+    expect(prompt).toContain('2. [geschrieben von Anna am 2025-01-02] Ich war 2019 in Taiwan')
+    expect(prompt).not.toContain('p-thomas')
+  })
+  it('keeps only what fits the sentence', () => {
+    expect(checkFacts(answer, items, 'x')).toEqual([
+      { id: 'f1', by: 'x', stance: 'like', mentions: [{ words: 'Thomas', id: 'p-thomas' }, { words: 'Erdbeermarmelade', thing: 'Erdbeermarmelade', broader: 'Marmelade' }], about: ['Thomas'] },
+      { id: 'f2', by: 'x', stance: 'does', mentions: [{ words: 'Taiwan', id: 'o-taiwan' }], about: ['Ich'], start: '2019', end: '2019' },
+    ])
+  })
+  it('drops ids of other sentences, wrong dates and nonsense', () => {
+    const [f] = checkFacts({ facts: [{ n: 1, stance: 'love', mentions: [{ words: 'Thomas', known: 2 }], about: ['Peter'], start: '2019-13', end: 'bald' }, { n: 9 }, null] }, items, 'x')
+    expect(f).toEqual({ id: 'f1', by: 'x', stance: '', mentions: [{ words: 'Thomas' }], about: [] })
+    expect(checkFacts('?', items, 'x')).toEqual([])
+  })
+})
+
+describe('the worker', () => {
+  it('says so when no AI is set up', async () => {
+    const res = await ai(post('facts', JSON.stringify({ items })), env())
+    expect([res.status, await res.json()]).toEqual([503, { reason: 'unavailable' }])
+  })
+  it('refuses requests that are not right', async () => {
+    expect((await ai(post('facts', '{}'), env())).status).toBe(400)
+    expect((await ai(post('facts', JSON.stringify({ items: Array(21).fill(items[0]) })), env())).status).toBe(400)
+  })
+  it('asks Cloudflare first', async () => {
+    const fetch = claude(200, claudeSays)
+    vi.stubGlobal('fetch', fetch)
+    const res = await ai(post('facts', JSON.stringify({ items })), env(() => chat(answer), 'key'))
+    expect(((await res.json()) as { facts: { by: string }[] }).facts.map((f) => f.by)).toEqual(Array(2).fill('Cloudflare gemma-4-26b-a4b-it'))
+    expect(fetch).not.toHaveBeenCalled()
+  })
+  it('asks Claude when Cloudflare fails', async () => {
+    vi.stubGlobal('fetch', claude(200, claudeSays))
+    const res = await ai(post('facts', JSON.stringify({ items })), env(() => chat('no form'), 'key'))
+    expect(((await res.json()) as { facts: { by: string }[] }).facts[0].by).toBe('Anthropic claude-haiku-5-5')
+  })
+  it('puts vectors in order and at length 1', async () => {
+    const vector = (at: number) => Array.from({ length: EMBED_SIZE }, (_, i) => (i === at ? 5 : 0))
+    const res = await ai(post('embed', JSON.stringify({ items: [{ query: 'a' }, { text: 'b' }] })), env(() => ({ data: [{ embedding: vector(3) }, { embedding: vector(7) }] })))
+    const all = new Float32Array(await res.arrayBuffer())
+    expect([all.length, all[3], all[EMBED_SIZE + 7]]).toEqual([2 * EMBED_SIZE, 1, 1])
+  })
+  // last: the worker remembers it until the next day
+  it('waits for the next day when the free amount is used up', async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 0, 1, 12), toFake: ['Date'] })
+    const e = env(() => {
+      throw new Error('3036: You have used up your daily free allocation of 10,000 neurons.')
+    })
+    const res = await ai(post('facts', JSON.stringify({ items })), e)
+    expect([res.status, await res.json()]).toEqual([429, { reason: 'limit', retryAt: Date.UTC(2030, 0, 2) }])
+    await ai(post('facts', JSON.stringify({ items })), e)
+    expect(e.AI!.run).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('sound', () => {
+  it('is cut where it is quiet, silence is left out', () => {
+    const sound = new Float32Array(100 * RATE).map((_, i) => (i > 60 * RATE || Math.abs(i / RATE - 22) < 0.3 ? 0 : 0.2))
+    const cut = pieces(sound)
+    expect(cut[0][1] / RATE).toBeCloseTo(22, 0)
+    expect(cut.every(([a, b]) => b - a <= 30 * RATE)).toBe(true)
+    expect(cut.at(-1)![0]).toBeLessThan(60 * RATE)
+    expect(wav(sound.subarray(0, 10)).size).toBe(64)
+  })
+  it('becomes one part per sentence and speaker', () => {
+    const w = (word: string, start: number, speaker: number) => ({ word, start, end: start + 0.3, speaker })
+    expect(wordsToParts([w('Hallo', 0, 4), w('Anna.', 0.4, 4), w('Na', 1, 0), w('du', 1.4, 0), w('Gut', 5, 0)]).map((p) => [p.speaker, p.text])).toEqual([['1', 'Hallo Anna.'], ['2', 'Na du'], ['2', 'Gut']])
+  })
+})
+
+it('the runtime of the local model fits the installed package', () => {
+  const { version } = JSON.parse(readFileSync('node_modules/onnxruntime-web/package.json', 'utf8')) as { version: string }
+  expect(FILES.runtime.url).toContain(`@${version}/`)
+})
