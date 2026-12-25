@@ -15,11 +15,12 @@ export type Rect = { t: 'rect'; x: number; y: number; w: number; h: number }
 export type Shape = Circle | Rect
 
 /** Somebody or something in the picture: a person (circle), an organisation or a place (rectangle), or without a spot. */
-export type MediaLink = { id: string; thing: string; shape?: Shape }
+export type MediaLink = { id: string; thing: string; shape?: Shape; /** as whom they are there, when they look like somebody else ('Drag', a mask); see identities.ts */ as?: string }
 /** Like the date props of a thing: what it is, a date of which parts may be missing, how exact. */
 export type MediaDate = { id: string; label?: string; value: string; approx?: string }
 /** A face found in the picture. `off`: it is none, or nobody one wants to name; never shown again. */
 export type Face = Circle & { off?: boolean }
+export type Look = { x: number; y: number; r: number; q: number }
 export type Camera = { make?: string; model?: string; lens?: string; focal?: number; focal35?: number; aperture?: number; exposure?: string; iso?: number; flash?: boolean }
 
 export type MediaProps = {
@@ -35,6 +36,10 @@ export type MediaProps = {
   facesBy?: number
   /** when they were looked for last */
   facesAt?: number
+  /** how good the faces of named people look, 0–100 (faceLook.ts), to choose their profile picture */
+  looks?: Look[]
+  /** which version said so (`LOOKS_VERSION`) */
+  looksBy?: number
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
 }
@@ -119,7 +124,7 @@ export function roundShape<T extends Shape>(s: T): T {
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => ['faces', 'facesBy', 'facesAt'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => ['faces', 'facesBy', 'facesAt', 'looks', 'looksBy'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

@@ -4,9 +4,9 @@ import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } fr
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { displayName, thingIdOf } from '@/model/ops'
+import { displayName, kindOf, thingIdOf } from '@/model/ops'
 import { addProfilePhoto } from '@/model/profilePhoto'
-import type { YThing } from '@/model/schema'
+import { KIND, type YThing } from '@/model/schema'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { DropFrame, DropNote } from './DropFrame'
 import { dragEnd, dragKind, dragOver, hasFiles, isImage, isVCard, useDragOver } from './fileDrag'
@@ -16,8 +16,8 @@ const firstImage = (files: FileList | null | undefined) => [...(files ?? [])].fi
 
 /**
  * Uploading a photo: `pick()` opens the system picker directly (on iOS: photo library, camera or
- * files), `upload(file)` puts it into the library and makes it the profile picture
- * (and returns what went wrong, if anything).
+ * files), `upload(file)` puts it into the library (a logo, or the first picture of
+ * a person, is shown right away; else the best one is, see profilePhoto.ts) (and returns what went wrong, if anything).
  */
 export function usePhotoUpload(thing: YThing | undefined) {
   const { doc, user } = useApp()
@@ -157,7 +157,7 @@ function ConfirmUpload({ thing, file, dark, onClose, onError }: { thing: YThing;
       >
         {src && <img src={src} alt="" className="size-40 rounded-full object-cover" />}
         <p className="text-sm font-medium">Dieses Bild hochladen?</p>
-        <p className="-mt-2 text-xs text-muted-foreground">Es wird das neue Profilbild, die bisherigen bleiben erhalten.</p>
+        {kindOf(thing) === KIND.org && <p className="-mt-2 text-xs text-muted-foreground">Es wird das neue Logo, die bisherigen bleiben erhalten.</p>}
         <div className="flex gap-2">
           <Button variant="outline" onClick={onClose} disabled={busy}>
             Abbrechen

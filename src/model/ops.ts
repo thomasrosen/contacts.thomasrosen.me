@@ -510,7 +510,7 @@ export function setCore(doc: Y.Doc, id: string, on: boolean) {
 /** Where a photo came from when it was loaded from a social media profile (now in the library: MediaProps.source). */
 export type PhotoSource = { service: string; user: string; propId: string }
 /** `media`: the picture in the library it was cut out of (see profilePhoto.ts); missing until the server moved it there. */
-export type PhotoInfo = { id: string; addedAt: number; addedBy: string; current: boolean; source?: PhotoSource; media?: string; /** the face it was cut around: "x,y,r" */ spot?: string }
+export type PhotoInfo = { id: string; addedAt: number; addedBy: string; current: boolean; source?: PhotoSource; media?: string; /** the face it was cut around: "x,y,r" */ spot?: string; /** nobody chose it: a better one may take its place */ auto?: boolean }
 
 const photosMap = (t: YThing) => {
   let m = t.get('photos') as Y.Map<Y.Map<unknown>> | undefined
@@ -526,7 +526,7 @@ export function photosOf(t: YThing | undefined): PhotoInfo[] {
   const current = currentPhoto(t)
   return [...(m?.entries() ?? [])]
     .filter(([, p]) => !p.get('deletedAt'))
-    .map(([id, p]) => ({ id, addedAt: p.get('addedAt') as number, addedBy: p.get('addedBy') as string, current: id === current, source: p.get('source') as PhotoSource | undefined, media: p.get('media') as string | undefined, spot: p.get('spot') as string | undefined }))
+    .map(([id, p]) => ({ id, addedAt: p.get('addedAt') as number, addedBy: p.get('addedBy') as string, current: id === current, source: p.get('source') as PhotoSource | undefined, media: p.get('media') as string | undefined, spot: p.get('spot') as string | undefined, auto: p.get('auto') === true }))
     .sort((a, b) => b.addedAt - a.addedAt)
 }
 export const currentPhoto = (t: YThing | undefined) => {
@@ -538,9 +538,9 @@ export const currentPhoto = (t: YThing | undefined) => {
 /**
  * Adds a profile picture and makes it the current one. With `media` it was cut out of a picture of
  * the library: the ones before it are not needed any more then, they can be cut out again.
- * `quiet`: nobody chose it, so it does not count as a change to the person.
+ * `auto`: it was not chosen by somebody. `quiet`: it does not count as a change to the person.
  */
-export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { media?: string; spot?: string; quiet?: boolean } = {}) {
+export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, opts: { media?: string; spot?: string; auto?: boolean; quiet?: boolean } = {}) {
   doc.transact(() => {
     const info = new Y.Map<unknown>()
     photosMap(t).set(photoId, info)
@@ -554,6 +554,7 @@ export function addPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string, o
       }
       info.set('media', opts.media)
       if (opts.spot) info.set('spot', opts.spot)
+      if (opts.auto) info.set('auto', true)
     }
     t.set('photo', photoId)
     if (!opts.quiet) stamp(t, user)
@@ -567,7 +568,7 @@ export function recutPhoto(doc: Y.Doc, t: YThing, photoId: string, spot: string)
   doc.transact(() => {
     const info = new Y.Map<unknown>()
     photosMap(t).set(photoId, info)
-    for (const key of ['addedAt', 'addedBy', 'source', 'media']) if (old.get(key) !== undefined) info.set(key, old.get(key))
+    for (const key of ['addedAt', 'addedBy', 'source', 'media', 'auto']) if (old.get(key) !== undefined) info.set(key, old.get(key))
     info.set('spot', spot)
     old.set('deletedAt', Date.now())
     old.set('deletedBy', old.get('addedBy') ?? '')
@@ -575,15 +576,18 @@ export function recutPhoto(doc: Y.Doc, t: YThing, photoId: string, spot: string)
   })
 }
 
-/** `photoOff`: when it was taken away, so that no photo from before comes back by itself (profilePhoto.ts). */
-function dropPhoto(t: YThing) {
-  t.delete('photo')
-  t.set('photoOff', Date.now())
+/** The profile picture is no longer a chosen one: from now on the best one is found by itself (profilePhoto.ts). */
+export function unpinPhoto(doc: Y.Doc, t: YThing) {
+  doc.transact(() => photosMap(t).get(currentPhoto(t) ?? '')?.set('auto', true))
+}
+/** The picture it was cut out of is gone, and there is no other. */
+export function dropPhoto(doc: Y.Doc, t: YThing) {
+  doc.transact(() => t.delete('photo'))
 }
 export function selectPhoto(doc: Y.Doc, user: string, t: YThing, photoId: string | null) {
   doc.transact(() => {
     if (photoId) t.set('photo', photoId)
-    else dropPhoto(t)
+    else t.delete('photo')
     stamp(t, user)
   })
 }
@@ -1360,7 +1364,7 @@ export function restoreThing(doc: Y.Doc, user: string, id: string, snapshot: YTh
       }
       info.delete('deletedAt')
       t.set('photo', photoId)
-    } else if (currentPhoto(t)) dropPhoto(t)
+    } else t.delete('photo')
     t.delete('deletedAt')
     t.delete('deletedBy')
     t.delete('mergedInto')
