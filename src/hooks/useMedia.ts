@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { cachedFrame, cachedMediaSrc, frameSrc, mediaSrc } from '@/model/mediaStore'
-import type { Media, PreviewSize } from '@/model/media'
+import { turnOf, type Media, type PreviewSize } from '@/model/media'
 
 /** Object URL of a preview, undefined while it loads or when there is none. */
 export function useMediaSrc(m: Media | undefined, size: PreviewSize, on = true) {
-  const key = m && on ? `${m.id}/${size}/${m.preview}/${m.ready}` : ''
-  const known = m && on ? cachedMediaSrc(m.id, size) : undefined
+  const key = m && on ? `${m.id}/${size}/${m.preview}/${m.ready}/${turnOf(m)}` : ''
+  const known = m && on ? cachedMediaSrc(m, size) : undefined
   const [loaded, setLoaded] = useState<{ key: string; src: string } | null>(null)
   useEffect(() => {
     if (!m || !on || known) return

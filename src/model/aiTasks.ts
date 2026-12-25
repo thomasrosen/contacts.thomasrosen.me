@@ -33,6 +33,8 @@ export type FactReading = {
     thing?: string
     /** … and what kind of thing it is ("Aufstrich") */
     broader?: string
+    /** where it differs from the sentence's ("mag Käse, aber hasst Oliven") */
+    stance?: Stance
   }[]
   /** words of the persons it is about, as in the text */
   about: string[]
@@ -100,6 +102,7 @@ Für jeden Satz:
   - known: Nummer aus der Liste, wenn eindeutig dieser Eintrag gemeint ist, auch bei Vornamen, Beugung oder Mehrzahl. Sonst 0. Nie raten.
   - thing: nur wenn known 0 ist und es ein Ding, eine Speise, ein Hobby oder ein Thema ist: der Grundname in der Einzahl („Erdbeermarmeladen“: „Erdbeermarmelade“). Bei Personen, Organisationen und Orten leer.
   - broader: die nächste Oberart dazu („Marmelade“: „Aufstrich“, „Klettern“: „Sport“). Sonst leer.
+  - stance: nur wenn sie hier anders ist als die des Satzes. „mag Käse, aber hasst Oliven“: Satz like, bei Oliven dislike. Sonst leer.
 - about: die Wörter der Personen, über die der Satz etwas sagt, wie im Satz („ich“ gehört dazu). Nicht die, die nur nebenbei vorkommen.
 - start, end: ab wann und bis wann es galt, als JJJJ, JJJJ-MM oder JJJJ-MM-TT, nur so genau wie im Satz. „letztes Jahr“ vom angegebenen Tag aus rechnen. Ein einzelner Zeitpunkt steht in beiden. Ohne Zeitangabe leer.`
 
@@ -108,7 +111,7 @@ const FACTS_SCHEMA = form({
     form({
       n: { type: 'integer', description: 'Nummer des Satzes' },
       stance: { type: 'string', enum: STANCES },
-      mentions: list(form({ words: text('genau wie im Satz'), known: { type: 'integer', description: 'Nummer aus der Liste oder 0' }, thing: text('Grundname oder leer'), broader: text('Oberart oder leer') }), 'was der Satz nennt'),
+      mentions: list(form({ words: text('genau wie im Satz'), known: { type: 'integer', description: 'Nummer aus der Liste oder 0' }, thing: text('Grundname oder leer'), broader: text('Oberart oder leer'), stance: { type: 'string', enum: STANCES, description: 'nur wenn anders als beim Satz, sonst leer' } }), 'was der Satz nennt'),
       about: list({ type: 'string' }, 'Wörter der Personen, um die es geht'),
       start: text('Datum oder leer'),
       end: text('Datum oder leer'),
@@ -166,8 +169,9 @@ export function checkFacts(answer: unknown, items: FactToRead[], by: string): Fa
       seen.add(words)
       const id = known[Number(m.known) - 1]?.id
       const thing = str(m.thing), broader = str(m.broader)
-      if (id && item.known.some((k) => k.id === id)) mentions.push({ words, id })
-      else mentions.push({ words, ...(thing ? { thing, ...(broader && broader.toLowerCase() !== thing.toLowerCase() ? { broader } : {}) } : {}) })
+      const own = m.stance && m.stance !== f.stance && STANCES.includes(m.stance as Stance) ? { stance: m.stance as Stance } : {}
+      if (id && item.known.some((k) => k.id === id)) mentions.push({ words, id, ...own })
+      else mentions.push({ words, ...(thing ? { thing, ...(broader && broader.toLowerCase() !== thing.toLowerCase() ? { broader } : {}) } : {}), ...own })
     }
     const about = (Array.isArray(f.about) ? f.about : []).flatMap((w) => wordsIn(item.text, str(w)) ?? [])
     const start = str(f.start), end = str(f.end)

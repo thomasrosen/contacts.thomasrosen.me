@@ -1,0 +1,78 @@
+import type { Page } from '@playwright/test'
+import type { Media } from '@/model/media'
+import { expect, newPerson, openApp, test } from './app'
+import { api } from './server'
+
+/** A grey photo with a red spot at the top left, where this person is marked. */
+async function newPhoto(page: Page, thing: string) {
+  const path = `/media/${crypto.randomUUID()}`
+  return page.evaluate(
+    async ({ entry, file, thing }) => {
+      const canvas = document.createElement('canvas')
+      Object.assign(canvas, { width: 1200, height: 800 })
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#888'
+      ctx.fillRect(0, 0, 1200, 800)
+      ctx.fillStyle = '#f00'
+      ctx.arc(300, 200, 72, 0, 7)
+      ctx.fill()
+      // no two of the same
+      ctx.fillStyle = `#${Math.random().toString(16).slice(2, 8)}`
+      ctx.fillRect(1100, 700, 20, 20)
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.9))
+      const links = [{ id: crypto.randomUUID(), thing, shape: { t: 'circle', x: 25, y: 25, r: 6 } }]
+      const body = JSON.stringify({ by: thing, at: Date.now(), name: 'Test.jpg', mime: 'image/jpeg', size: blob!.size, hash: crypto.randomUUID(), w: 1200, h: 800, props: { faces: [], facesBy: 2 }, links })
+      await fetch(entry, { method: 'POST', body })
+      return ((await (await fetch(file, { method: 'PUT', body: blob })).json()) as { entry: Media }).entry
+    },
+    { entry: api(path), file: api(`${path}/file`), thing },
+  )
+}
+
+/** The open photo: its shape, and the colour of what is shown in the middle of the mark. */
+const look = (page: Page) =>
+  page.evaluate(() => {
+    const img = document.querySelector<HTMLImageElement>('[data-frame][data-now] img'), mark = document.querySelector('[data-mark]')
+    if (!img?.naturalWidth || !mark) return null
+    const a = img.getBoundingClientRect(), b = mark.getBoundingClientRect()
+    const canvas = document.createElement('canvas')
+    Object.assign(canvas, { width: img.naturalWidth, height: img.naturalHeight })
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    const at = (x: number, y: number) => {
+      const [r, g] = ctx.getImageData(Math.round(((x - a.left) / a.width) * canvas.width), Math.round(((y - a.top) / a.height) * canvas.height), 1, 1).data
+      return r > 200 && g < 60 ? 'red' : 'grey'
+    }
+    const x = b.left + b.width / 2, y = b.top + b.height / 2, r = b.width / 2
+    return { shape: (img.naturalWidth / img.naturalHeight).toFixed(1), frame: (a.width / a.height).toFixed(1), inside: [at(x, y), at(x + r * 0.8, y), at(x, y - r * 0.8)].join(), outside: [at(x + r * 1.2, y), at(x, y + r * 1.2)].join() }
+  })
+
+test('Ein Foto lässt sich drehen: die Markierung bleibt auf der Person, die Datei bleibt, wie sie ist', async ({ page }) => {
+  const { id } = await newPerson('Anna')
+  await openApp(page, id, { view: 'photos' })
+  const m = await newPhoto(page, id)
+  const stored = () => page.evaluate(async (path) => ((await (await fetch(path)).json()) as { entries: Media[] }).entries, api('/media')).then((all) => all.find((x) => x.id === m.id)!)
+  const file = () => page.evaluate(async (path) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(path)).arrayBuffer()))].join(), api(`/media/${m.id}/original`))
+  const before = await file()
+  await page.getByRole('button', { name: /^Alle/ }).filter({ visible: true }).first().click()
+  await page.locator(`[data-media="${m.id}"]`).first().click()
+
+  const good = { inside: 'red,red,red', outside: 'grey,grey' }
+  await expect.poll(() => look(page)).toEqual({ shape: '1.5', frame: '1.5', ...good })
+  const turn = page.getByRole('button', { name: 'Drehen' })
+  await turn.click()
+  await expect.poll(() => look(page)).toEqual({ shape: '0.7', frame: '0.7', ...good })
+  await turn.click()
+  await turn.click() // both count, also while it still turns
+  await expect.poll(async () => (await stored()).props.edits?.turn).toBe(90)
+  await expect.poll(() => look(page)).toEqual({ shape: '0.7', frame: '0.7', ...good })
+
+  // everything kept about it is as it was
+  const now = await stored()
+  expect([now.w, now.h, now.links]).toEqual([1200, 800, m.links])
+  expect(await file()).toBe(before)
+
+  await page.reload()
+  // it is still open
+  await expect.poll(() => look(page)).toEqual({ shape: '0.7', frame: '0.7', ...good })
+})

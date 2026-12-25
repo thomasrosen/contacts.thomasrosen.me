@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import { spotOn } from './faceOf'
 import { lookOf, openFaces } from './faces'
 import { identityOn } from './identities'
-import { FACE_AIR, isPicture, sortTime, takenAt, type Circle, type Media, type MediaProps, type Shape } from './media'
+import { FACE_AIR, isPicture, sortTime, takenAt, turnOf, type Circle, type Media, type MediaProps, type Shape, type Turn } from './media'
 import { addFile, frameBlob, fullSrc, mediaBlob, mediaOf, mediaSrc, mediaWith, patchMedia } from './mediaStore'
 import { addPhoto, currentPhoto, dropPhoto, getThing, isDeleted, kindOf, liveThings, photosOf, recutPhoto, resolveWho, uid, unpinPhoto, type PhotoInfo } from './ops'
 import { resizePhoto, storePhoto } from './photos'
@@ -17,7 +17,9 @@ export const profileMedia = (t: YThing | undefined) => {
 /** A picture has to be this many pixels wide around the face to be sharp. */
 const SHARP = 300
 
-const spotText = (s: Shape | undefined) => (s?.t === 'circle' ? [s.x, s.y, s.r].map((n) => n.toFixed(1)).join(',') : undefined)
+/** Where it was cut out, and how the picture was turned then: "x,y,r,turn". */
+const spotText = (s: Shape | undefined, turn: Turn) => (s?.t === 'circle' ? [s.x, s.y, s.r].map((n) => n.toFixed(1)).join(',') : turn ? ',,' : '') + (turn ? `,${turn}` : '')
+const cutTurned = (p: PhotoInfo) => Number((p.spot ?? '').split(',')[3] ?? 0)
 
 /** The picture to cut from: the big preview, or the original when the face is small in it. */
 async function sourceOf(m: Media, s: Shape | undefined) {
@@ -38,7 +40,7 @@ export async function setProfilePhoto(doc: Y.Doc, user: string, thing: string, m
   const id = uid()
   await storePhoto(id, small)
   if (!m.links.some((l) => resolveWho(doc, l.thing) === thing)) patchMedia(mediaId, { by: user, links: [{ id: uid(), thing }] })
-  addPhoto(doc, user, t, id, { media: mediaId, spot: spotText(spot), auto })
+  addPhoto(doc, user, t, id, { media: mediaId, spot: spotText(spot, turnOf(m)), auto })
 }
 
 // ---------------------------------------------------------------- the best one, by itself
@@ -79,16 +81,18 @@ export function choicesFor(doc: Y.Doc, thing: string, as?: string): Choice[] {
 }
 
 /** What has to happen with a profile picture; `by` and `since`: whose doing it is. */
-export type PhotoTodo = { m?: Media; at?: Circle; by: string; since: number }
+export type PhotoTodo = { m?: Media; at?: Shape; by: string; since: number }
 
 /**
  * The profile picture somebody should have but has not yet: a better one (unless it was chosen), or
- * the same cut around the face (found or moved since). Without `m` the one there is should go.
+ * the same cut around the face (found or moved since). Others than people keep the one they were
+ * given, only cut again when that was turned. Without `m` the one there is should go.
  */
 export function photoTodo(doc: Y.Doc, thing: string): PhotoTodo | undefined {
   const t = getThing(doc, thing)
-  if (!t || isDeleted(t) || kindOf(t) !== KIND.person) return
+  if (!t || isDeleted(t)) return
   const info = photosOf(t).find((p) => p.current), now = info?.media ? mediaOf(info.media) : undefined
+  if (kindOf(t) !== KIND.person) return now && !now.deletedAt && cutTurned(info!) !== turnOf(now) ? { m: now, at: spotOn(doc, now, thing), by: now.updatedBy, since: now.updatedAt } : undefined
   // the picture was deleted, or it is somebody else (the connection may take a moment to arrive)
   const gone = !!now && (!!now.deletedAt || (Date.now() - info!.addedAt > 5 * 60_000 && Date.now() - now.updatedAt > 5000 && !now.links.some((l) => resolveWho(doc, l.thing) === thing)))
   if (!info || gone || (now && isAuto(info, t))) {
@@ -99,11 +103,14 @@ export function photoTodo(doc: Y.Doc, thing: string): PhotoTodo | undefined {
     if (gone && !best) return whose
   }
   const at = now && !gone ? spotOn(doc, now, thing) : undefined
-  if (!now || at?.t !== 'circle') return
+  if (!now || gone) return
   const [x, y, r] = (info!.spot ?? '').split(',').map(Number)
+  const again = { m: now, at, by: now.updatedBy, since: now.updatedAt }
+  if (cutTurned(info!) !== turnOf(now)) return again
+  if (at?.t !== 'circle') return
   // a little off is not worth another picture
   if (r && Math.hypot(x - at.x, ((y - at.y) * (now.h ?? 1)) / (now.w ?? 1)) < at.r * 0.2 && Math.abs(r / at.r - 1) < 0.2) return
-  return { m: now, at, by: now.updatedBy, since: now.updatedAt }
+  return again
 }
 
 /** Does what photoTodo says; false when the picture can't be loaded now. */
@@ -120,9 +127,9 @@ export async function updatePhoto(doc: Y.Doc, thing: string): Promise<boolean> {
   const small = await resizePhoto(blob, todo.at), t = getThing(doc, thing)
   // another picture was chosen, or another device was faster
   if (!t || currentPhoto(t) !== before) return true
-  const id = uid(), spot = spotText(todo.at)
+  const id = uid(), spot = spotText(todo.at, turnOf(todo.m))
   await storePhoto(id, small)
-  if (before && same && spot) recutPhoto(doc, t, id, spot)
+  if (before && same) recutPhoto(doc, t, id, spot)
   else addPhoto(doc, todo.m.updatedBy, t, id, { media: todo.m.id, spot, auto: true, quiet: true })
   return true
 }

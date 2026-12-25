@@ -4,33 +4,39 @@ import { fold } from './text'
 /*
  * Reads a sentence without AI, on the device: who and what is named in it, what the person thinks
  * of it, and when. Rules for German everyday sentences; they rather leave something out than guess.
- * Online an AI may read it again later (ai.ts); it answers in the same form.
+ * A sentence it is not sure about (`unsure`) is read again by an AI, see factAi.ts.
  */
 
 /** avoid: allergies, intolerances, diets, fears. has/does: said about somebody, without an opinion. */
 export type Stance = 'like' | 'dislike' | 'avoid' | 'wish' | 'can' | 'has' | 'does' | ''
 /** `words`: as they stand in the sentence. id: somebody or something known; thing: a new thing of that name. */
 export type ReadMention = { words: string; id?: string; /** who it may be, where several go by the name */ maybe?: string[]; thing?: string; broader?: string; stance?: Stance }
-export type Reading = { stance: Stance; mentions: ReadMention[]; /** ids of whom it is about */ about: string[]; start?: string; end?: string }
+export type Reading = { stance: Stance; mentions: ReadMention[]; /** ids of whom it is about */ about: string[]; start?: string; end?: string; /** the rules may have got it wrong */ unsure?: boolean }
 
 const L = '\\p{L}\\p{N}'
 const word = (src: string, flags = 'iu') => new RegExp(`(?<![${L}])(?:${src})(?![${L}])`, flags)
 
 /** The first that fits counts, so the special ones stand before the general ones. */
 const STANCES: [Stance, RegExp][] = [
-  ['avoid', word('allergisch|allergi\\w+|\\p{L}*unverträglich\\p{L}*|\\p{L}*intoleran\\p{L}*|\\p{L}*allergie|(?:vertr[aä]g\\w*|darf|dürfen|darfst)(?=.*(?<!\\p{L})(?:kein\\w*|nicht))|vegetarier\\w*|vegetarisch\\w*|veganer\\w*|vegan\\w*|angst vor|fürchtet sich')],
-  ['dislike', word('hass\\p{L}*|ungern|(?:will|braucht|möcht\\p{L}*|wünsch\\p{L}*|mag|mags|magst|mochte\\w*|mögen|liebt|isst|esse|trinkt|trinke|hört|schaut|guckt|will|gern\\w*|interessier\\w*)(?=.*(?<!\\p{L})(?:kein\\w*|nicht|nie|nichts))|(?:kein\\w*|nicht)(?=.*(?<!\\p{L})(?:mag|mögen|leiden|ausstehen|gern\\w*|gefallen|schmeck\\w*))|nicht leiden|nicht ausstehen|eklig|(?:find\\p{L}*|fand\\w*)(?=.*(?<!\\p{L})(?:blöd|doof|schlecht|schlimm|langweilig|furchtbar|schrecklich|nervig|nicht (?:so )?(?:gut|toll|schön))(?!\\p{L}))')],
+  ['avoid', word('allergisch|allergi\\w+|\\p{L}*unverträglich\\p{L}*|\\p{L}*intoleran\\p{L}*|\\p{L}*allergie\\p{L}*|(?:bekommt|kriegt|bekomme|kriege)(?=.*(?:ausschlag|bauchschmerzen|bauchweh|migräne|kopfschmerzen|durchfall))|(?:vertr[aä]g\\w*|darf|dürfen|darfst)(?=.*(?<!\\p{L})(?:kein\\w*|nicht))|vegetarier\\w*|vegetarisch\\w*|veganer\\w*|vegan\\w*|angst vor|fürchtet sich')],
+  ['dislike', word('hass\\p{L}*|ungern|verabscheut|hält nichts von|einen (?:großen )?bogen um|nichts anfangen|auf die nerven|graut es|ekelt sich|(?:will|braucht|möcht\\p{L}*|wünsch\\p{L}*|mag|mags|magst|mochte\\w*|mögen|liebt|isst|esse|trinkt|trinke|hört|schaut|guckt|steht|gern\\w*|interessier\\w*)(?=.*(?<!\\p{L})(?:kein\\w*|nicht|nie|nichts))|(?:kein\\w*|nicht)(?=.*(?<!\\p{L})(?:mag|mögen|leiden|ausstehen|gern\\w*|gefallen|schmeck\\w*))|nicht leiden|nicht ausstehen|eklig|(?:find\\p{L}*|fand\\w*)(?=.*(?<!\\p{L})(?:blöd|doof|schlecht|schlimm|langweilig|furchtbar|schrecklich|nervig|nicht (?:so )?(?:gut|toll|schön))(?!\\p{L}))')],
   ['wish', word('wünsch\\p{L}*|hätte\\w* (?:\\S+ ){0,3}gern\\w*|würde\\w* (?:\\S+ ){0,6}freuen|möcht\\p{L}*|braucht|brauchst|brauche|will|sucht|suche')],
-  ['like', word('mag|magst|mögen|mochte\\w*|lieb(?:t|e|en|te|ten|st)|steht (?:total |sehr )?auf|gern|gerne|am liebsten|lieblings\\p{L}*|fan (?:von|der|des)|interessier\\p{L}*|begeister\\p{L}*|schmeck\\p{L}*|gefällt|gefallen|sammelt|empfehl\\p{L}*|(?:find\\p{L}*|fand\\w*)(?=.*(?<!\\p{L})(?:gut|toll|super|schön|klasse|großartig|spannend|lecker|cool|interessant)(?!\\p{L}))|freut sich über')],
+  ['like', word('mag|magst|mögen|mochte\\w*|lieb(?:t|e|en|te|ten|st)|steht (?:total |sehr )?auf|gern|gerne|am liebsten|lieblings\\p{L}*|fan (?:von|der|des)|interessier\\p{L}*|begeister\\p{L}*|schmeck\\p{L}*|gefällt|gefallen|sammelt|schwärmt|vergöttert|fährt (?:total |voll |sehr )?auf|leidenschaft\\p{L}*|begeistert|empfehl\\p{L}*|(?:find\\p{L}*|fand\\w*)(?=.*(?<!\\p{L})(?:gut|toll|super|schön|klasse|großartig|spannend|lecker|cool|interessant)(?!\\p{L}))|freut sich über')],
   ['can', word('kann|können|kannst|konnte|kennt sich|kenne mich|spricht|sprechen|spielt|spiele|beherrscht|repariert|weiß viel')],
   ['has', word('hat|habe|haben|besitzt|gehört|trägt')],
   ['does', word('ist|war|bin|sind|arbeitet\\w*|studier\\p{L}*|macht\\w*|fährt|geht|zieht|wohnt|lebt|liest|hört|schaut|näht|\\p{L}{3,}t')],
 ]
 const stanceOf = (s: string): Stance => STANCES.find(([, r]) => r.test(s))?.[0] ?? ''
 
+/** Verbs that say what somebody does and nothing more; any other verb may mean more than that. */
+const PLAIN = word('ist|war|bin|sind|arbeite\\w*|studier\\p{L}*|macht\\w*|wohnt\\w*|lebt\\w*|hat|habe|haben|hatte\\w*|heißt|kommt|zieht|zog|heiratet\\w*')
+/** Words the rules cannot weigh: doubt, exceptions, comparisons, what used to be. */
+const HARD = word('ob|weil|wenn|obwohl|dass|damit|außer|statt|anstatt|lieber|kaum|fast|früher|damals|mittlerweile|inzwischen|nicht mehr|nicht nur|nicht so|weder|angeblich|vielleicht|wahrscheinlich|vermutlich|wohl|glaube?|glaubt|soll|sollte|würde|abgesehen|eigentlich|je|einzige\\w*|deren|dessen')
+const MANY_WORDS = 14
+
 /** Nouns that say when or how much, not what it is about. */
 const NO_THING = new Set(
-  'jahr jahre jahren jahres monat monate monaten woche wochen tag tage tagen stunde stunden minute minuten uhr mal prozent euro meter kilo sommer winter herbst fruhling morgen abend abends nacht mittag nachmittag wochenende januar februar marz april mai juni juli august september oktober november dezember montag dienstag mittwoch donnerstag freitag samstag sonntag angst fan fans gast gaste lust ahnung zeit ding dinge sache sachen leute person personen art weise fall ende anfang geburtstag mutter vater bruder schwester sohn tochter kind kinder freund freundin mann frau eltern oma opa onkel tante cousin cousine herr alter anderes nichts etwas alles viel wenig allergie unvertraglichkeit vegetarier vegetarierin veganer veganerin sich ich er sie es du wir ihr'.split(' '),
+  'jahr jahre jahren jahres monat monate monaten woche wochen tag tage tagen stunde stunden minute minuten uhr mal prozent euro meter kilo sommer winter herbst fruhling morgen abend abends nacht mittag nachmittag wochenende januar februar marz april mai juni juli august september oktober november dezember montag dienstag mittwoch donnerstag freitag samstag sonntag angst fan fans gast gaste lust ahnung zeit ding dinge sache sachen leute person personen art weise fall ende anfang geburtstag mutter vater bruder schwester sohn tochter kind kinder freund freundin mann frau eltern oma opa onkel tante cousin cousine herr alter anderes nichts etwas alles viel wenig allergie unvertraglichkeit vegetarier vegetarierin veganer veganerin ausschlag bauchschmerzen bauchweh migrane kopfschmerzen durchfall bogen nerven sich ich er sie es du wir ihr'.split(' '),
 )
 
 const MONTHS = ['januar', 'februar', 'marz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember']
@@ -135,6 +141,8 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
       from += cut + 1
       words = words.slice(cut + 1)
     }
+    // "Erdbeeren Ausschlag"
+    for (let cut = words.lastIndexOf(' '); cut > 0 && NO_THING.has(fold(words.slice(cut + 1))); cut = words.lastIndexOf(' ')) words = words.slice(0, cut)
     if (words.length < 3 || !free(from, from + words.length) || words.split(/[ -]/).every((w) => NO_THING.has(fold(w)))) continue
     found.push({ words, thing: words, from, to: from + words.length })
   }
@@ -164,7 +172,18 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
   // on somebody's page "mag Annas Kuchen" is about them, and names Anna
   if (on && first && !about.includes(on) && first.from > 0 && !OBJECT_FIRST.test(text) && !/^\s*(auch |am \p{L}+ |im \p{L}+ )?$/iu.test(text.slice(0, first.from))) about.splice(0, about.length, on)
 
+  // "geht gern wandern": what somebody likes to do is a thing too
+  for (const m of text.matchAll(/(?<!\p{L})(?:geht|gehe|gehen|fährt|fahre|mag|liebt|liebe|möchte|will|kann) (?:(?:sehr|total|gut|gerne?|nicht|mal|wieder) )*(\p{Ll}{3,}(?:en|ern|eln))(?=[.!]?$|,| und )/gu)) {
+    const from = m.index + m[0].length - m[1].length
+    if (!/^(?:gern\p{L}*|einen|keinen|meinen|seinen|ihren|haben|werden|sein|können|allen|vielen)$/u.test(m[1]) && free(from, from + m[1].length)) found.push({ words: m[1], thing: m[1][0].toUpperCase() + m[1].slice(1), from, to: from + m[1].length })
+  }
+  found.sort((a, b) => a.from - b.from)
+
   const stance = clauses.find((c) => c.stance && c.stance !== 'does' && c.stance !== 'has')?.stance ?? clauses.find((c) => c.stance)?.stance ?? ''
+  // an open name is for people to choose, no reason to ask an AI
+  const others = found.filter((f) => !f.maybe && !(f.id && about.includes(f.id)))
+  const opinion = !!stance && stance !== 'has' && stance !== 'does'
+  const unsure = !stance || HARD.test(text) || text.split(/\s+/).length > MANY_WORDS || (!about.length && !persons.length) || (opinion ? !others.length : !PLAIN.test(text))
   return {
     stance,
     about: [...new Set(about)],
@@ -173,5 +192,6 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
       return own && own !== stance && !(m.id && about.includes(m.id)) ? { ...m, stance: own } : m
     }),
     ...readDates(text, today),
+    ...(unsure ? { unsure } : {}),
   }
 }
