@@ -1,16 +1,24 @@
-import { ExternalLink, Maximize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { ExternalLink, Loader2, Maximize, Pause, Play, Plus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import type { Media } from '@/model/media'
-import { fileUrl, videoSources } from '@/model/mediaStore'
+import { canMatch, describeFaces, unseen } from '@/model/faceMatch'
+import { facesOpen, lookForFaces, openFaces, useLooking } from '@/model/faces'
+import { circleOf, sameMoment, type Circle, type Media, type MediaLink } from '@/model/media'
+import { fileUrl, mediaOf, videoSources } from '@/model/mediaStore'
+import { resolveWho } from '@/model/ops'
+import { KIND } from '@/model/schema'
+import { isUnnamed } from '@/model/unnamed'
 import { floatSurface } from '../MainViewSwitch'
 import { time } from './format'
-import { MarksLayer } from './marks'
-import { FileIcon } from './MediaView'
+import { MarksLayer, nameLink, setMarks, setMoment, useMarks } from './marks'
+import { FileIcon, MediaCrop } from './MediaView'
+import { takeSecond } from './open'
+import { thingTitle } from './things'
 
 /** One video in the row: its picture with who is on it, until it plays. Nothing of it is loaded before, and then only what is watched. */
-export function VideoSlide({ m, now, w, h, left, show, bare, low }: { m: Media; now: boolean; w: number; h: number; left: number; show: boolean; /** nothing over it */ bare: boolean; /** no row of small pictures over its end */ low: boolean }) {
+export function VideoSlide({ m, now, w, h, left, show, bare, low, compact }: { m: Media; now: boolean; w: number; h: number; left: number; show: boolean; /** nothing over it */ bare: boolean; /** no row of small pictures over its end */ low: boolean; compact: boolean }) {
   const big = useMediaSrc(m, 1600), small = useMediaSrc(m, 400, !big), src = big || small
   const video = useRef<HTMLVideoElement>(null)
   const [sources, setSources] = useState<string[]>([])
@@ -38,6 +46,45 @@ export function VideoSlide({ m, now, w, h, left, show, bare, low }: { m: Media; 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, started, m.ready, m.props.video?.stream])
+  /** the picture that was jumped to, or where it was stopped; undefined: the one that stands for the video */
+  const stopped = started && !playing ? Math.round(at * 100) / 100 : undefined
+  const jump = (to: number | undefined) => {
+    const el = video.current
+    if (!el) return
+    el.pause()
+    if (to === undefined) {
+      el.currentTime = 0
+      setStarted(false)
+      return setAt(0)
+    }
+    const go = () => {
+      el.currentTime = to
+      setAt(to)
+    }
+    if (el.readyState) return go()
+    el.addEventListener('loadedmetadata', go, { once: true })
+    el.preload = 'auto'
+    el.load()
+  }
+  // new spots belong to the picture that is shown
+  const fps = m.props.video?.fps
+  useEffect(() => {
+    if (now) setMoment(stopped === undefined ? {} : { at: stopped, ...(fps ? { frame: Math.floor(stopped * fps) } : {}) })
+    return () => setMoment({})
+  }, [now, stopped, fps])
+  // somebody is named or moved whose picture is another one
+  const wantedAt = useMarks((s) => (now ? (s.adding?.shape ?? m.links.find((l) => l.id === s.edit)?.shape) : undefined))
+  useEffect(() => {
+    if (wantedAt && !sameMoment(wantedAt, { at: stopped })) jump(wantedAt.at)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantedAt])
+  // opened at somebody found in it
+  const ready = now && !!sources[nth]
+  useEffect(() => {
+    const to = ready ? takeSecond(m.id) : undefined
+    if (to !== undefined) jump(to)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready])
   // paged on: from the beginning next time
   const [was, setWas] = useState(now)
   if (was !== now) {
@@ -72,10 +119,12 @@ export function VideoSlide({ m, now, w, h, left, show, bare, low }: { m: Media; 
   }
 
   const ratio = m.w && m.h ? m.w / m.h : natural || 16 / 9
-  const fw = Math.min(w, h * ratio)
+  // on a big screen who is in it and the controls stand under the video, on a phone over it
+  const foot = compact ? 0 : 124
+  const fw = Math.min(w, (h - foot) * ratio)
   const round = 'flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-sidebar-accent [&_svg]:size-4.5'
   return (
-    <div className="absolute inset-y-0 flex items-center justify-center" style={{ left, width: w }}>
+    <div className="absolute inset-y-0 flex items-center justify-center" style={{ left, width: w, paddingBottom: foot }}>
       <div data-frame data-now={now || undefined} className="relative shrink-0 bg-foreground/5 will-change-transform" style={{ width: fw, height: fw / ratio }}>
         {src ? (
           <img src={src} alt={m.props.title ?? ''} draggable={false} className="pointer-events-none size-full object-contain" />
@@ -94,7 +143,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, low }: { m: Media; 
             preload="none"
             playsInline
             muted={muted}
-            data-started={started || undefined}
+            data-playing={playing || undefined}
             className={cn('pointer-events-none absolute inset-0 size-full bg-black object-contain', !started && 'opacity-0')}
             onLoadedMetadata={({ currentTarget: v }) => {
               if (Number.isFinite(v.duration)) setLength(v.duration)
@@ -112,6 +161,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, low }: { m: Media; 
           />
         )}
         {now && src && !started && <MarksLayer m={m} show={show} />}
+        {now && stopped !== undefined && <MarksLayer m={m} show at={stopped} />}
         {now && !started && !failed && sources.length > 0 && (
           <button className="absolute top-1/2 left-1/2 flex size-18 -translate-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/65" title="Abspielen" aria-label="Abspielen" onClick={(e) => (e.stopPropagation(), toggle())}>
             <Play className={cn('ml-1 size-8 fill-current', playing && 'animate-pulse')} />
@@ -126,8 +176,12 @@ export function VideoSlide({ m, now, w, h, left, show, bare, low }: { m: Media; 
       {now && !failed && sources.length > 0 && (
         <div
           data-controls
-          className={cn('absolute left-1/2 z-1 flex h-(--ctl) w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-1.5 rounded-full px-1.5 text-xs tabular-nums transition-opacity duration-200', low ? 'bottom-3' : 'bottom-[calc(var(--safe-b)+4.25rem)]', floatSurface, bare && 'pointer-events-none opacity-0')}
+          className={cn('absolute left-1/2 z-1 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col items-center gap-2 transition-opacity duration-200', !compact ? 'bottom-0' : low ? 'bottom-3' : 'bottom-[calc(var(--safe-b)+4.25rem)]', bare && 'pointer-events-none opacity-0')}
           onClick={(e) => e.stopPropagation()}
+        >
+        <WhoIsIn m={m} at={stopped} jump={jump} />
+        <div
+          className={cn('flex h-(--ctl) w-full items-center gap-1.5 rounded-full px-1.5 text-xs tabular-nums', floatSurface)}
         >
           <button className={round} title={playing ? 'Pause' : 'Abspielen'} aria-label={playing ? 'Pause' : 'Abspielen'} onClick={toggle}>
             {playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
@@ -154,6 +208,65 @@ export function VideoSlide({ m, now, w, h, left, show, bare, low }: { m: Media; 
             <Maximize />
           </button>
         </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Everybody found or marked in the video, in the order they are seen: a tap goes to that picture. A plus: nobody said yet who it is. */
+function WhoIsIn({ m, at, jump }: { m: Media; at?: number; jump: (to: number | undefined) => void }) {
+  const { doc, user } = useApp()
+  const { id, part } = useLooking()
+  const wanted = m.ready && !m.deletedAt && canMatch() && m.props.video?.stream !== undefined && (facesOpen(m) || unseen(m).length > 0)
+  useEffect(() => {
+    if (!wanted) return
+    // not while one only pages past it
+    const timer = setTimeout(async () => {
+      if (!facesOpen(m) || (await lookForFaces(m, user))) await describeFaces(mediaOf(m.id) ?? m)
+    }, 1000)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, m.id])
+  const everybody: { key: string; shape: Circle; link?: MediaLink; face?: number }[] = [
+    ...m.links.flatMap((l) => (l.shape?.t === 'circle' ? [{ key: l.id, shape: l.shape, link: l }] : [])),
+    ...openFaces(m).map(({ face, i }) => ({ key: `face:${i}`, shape: circleOf(face), face: i })),
+  ].sort((a, b) => (a.shape.at ?? -1) - (b.shape.at ?? -1))
+  const looking = id === m.id
+  if (!everybody.length && !looking) return null
+  return (
+    <div data-row className="flex max-w-full touch-pan-x gap-2 overflow-x-auto overscroll-contain p-1 [scrollbar-width:none]">
+      {everybody.map(({ key, shape, link, face }) => {
+        const open = !link || isUnnamed(link), here = sameMoment(shape, { at })
+        const name = open ? 'Wer ist das?' : thingTitle(doc, resolveWho(doc, link.thing))
+        return (
+          <button
+            key={key}
+            className={cn('relative size-12 shrink-0 rounded-full shadow-lg transition-shadow', here && 'ring-3 ring-blue-500')}
+            title={shape.at === undefined ? name : `${name} · ${time(shape.at)}`}
+            aria-label={name}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && here && setMarks({ hot: key })}
+            onPointerLeave={() => setMarks({ hot: '' })}
+            onClick={() => {
+              if (!here) return jump(shape.at)
+              // there already: who is it
+              if (link && open) nameLink(link)
+              else if (!link) setMarks({ adding: { kind: KIND.person, shape, key: Date.now(), face } })
+            }}
+          >
+            <MediaCrop m={m} shape={shape} alone size={48} className="size-full rounded-full" />
+            {open && (
+              <span className="absolute -right-0.5 -bottom-0.5 flex size-4.5 items-center justify-center rounded-full bg-green-500 text-white shadow">
+                <Plus className="size-3" strokeWidth={3} />
+              </span>
+            )}
+          </button>
+        )
+      })}
+      {looking && (
+        <span className={cn('flex size-12 shrink-0 items-center justify-center rounded-full', floatSurface)} title={`Personen suchen, ${Math.round(part * 100)} %`}>
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        </span>
       )}
     </div>
   )

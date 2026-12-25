@@ -16,7 +16,7 @@ import { KIND } from '@/model/schema'
 import { spotOn } from '@/model/faceOf'
 import { bySamePerson } from '@/model/faceMatch'
 import { likelyOn } from '@/model/whoOnIt'
-import { dropSpot, nameSpot, unnamedIn, type Unnamed } from '@/model/unnamed'
+import { dropSpot, nameSpot, placedOn, unnamedIn, type Unnamed } from '@/model/unnamed'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { wordSearch } from '@/model/events'
 import { throttledSave, useUi } from '@/state/ui'
@@ -359,7 +359,7 @@ function UnnamedSpots() {
               const name = (id: string) => void nameSpot(doc, s.m, user, s, id)
               return (
                 <div key={s.key} className="group relative min-w-0">
-                  <button className="block w-full" title="Ganzes Foto zeigen" onClick={(e) => showPhoto(s.m.id, { list: [...new Set(spots.map((x) => x.m.id))], from: e.currentTarget })}>
+                  <button className="block w-full" title={isVideo(s.m) ? 'Im Video zeigen' : 'Ganzes Foto zeigen'} onClick={(e) => showPhoto(s.m.id, { at: s.shape.at, list: [...new Set(spots.map((x) => x.m.id))], from: e.currentTarget })}>
                     <MediaCrop m={s.m} shape={s.shape} alone size={220} className="aspect-square w-full rounded-2xl transition duration-300 group-hover:brightness-95" />
                   </button>
                   <button className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/65 focus-visible:opacity-100 pointer-coarse:opacity-100" title="Entfernen" aria-label="Entfernen" onClick={() => dropSpot(s.m, user, s)}>
@@ -368,7 +368,7 @@ function UnnamedSpots() {
                   <PersonPicker
                     label={person ? 'Wer ist das?' : 'Was ist das?'}
                     kinds={person ? [KIND.person] : [KIND.org, KIND.place]}
-                    exclude={s.m.links.filter((l) => l.shape && l.thing).map((l) => resolveWho(doc, l.thing))}
+                    exclude={placedOn(doc, s.m)}
                     first={() => likelyOn(doc, s.m, person ? KIND.person : KIND.org, s.shape)}
                     triggerClass="mt-2 flex h-10 w-full items-center justify-between gap-2 rounded-xl bg-foreground/[0.06] px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-foreground/10"
                     trigger={

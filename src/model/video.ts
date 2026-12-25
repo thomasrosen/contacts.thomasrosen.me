@@ -1,4 +1,4 @@
-import { ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, Input, Mp4OutputFormat, Output, Quality, UrlSource, type InputVideoTrack } from 'mediabunny'
+import { ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, EncodedPacketSink, Input, Mp4OutputFormat, Output, Quality, UrlSource, type InputVideoTrack } from 'mediabunny'
 import { TAKEN, type Camera, type MediaProps } from './media'
 import { uid } from './ops'
 
@@ -86,6 +86,64 @@ function isDark(picture: ImageBitmap) {
   let sum = 0
   for (let i = 0; i < data.length; i += 4) sum += data[i] + data[i + 1] + data[i + 2]
   return sum / (256 * 3) < 14
+}
+
+type Frame = { /** in the middle of the time it is shown */ at: number; canvas: HTMLCanvasElement | OffscreenCanvas }
+const frameOf = ({ timestamp, duration, canvas }: { timestamp: number; duration: number; canvas: Frame['canvas'] }): Frame => ({ at: Math.round((timestamp + duration / 2) * 100) / 100, canvas })
+const sinkOf = async (track: InputVideoTrack) => {
+  const w = await track.getDisplayWidth(), h = await track.getDisplayHeight(), k = Math.min(1, SHORT_SIDE / Math.min(w, h))
+  return new CanvasSink(track, { width: Math.round(w * k), height: Math.round(h * k), fit: 'fill' })
+}
+const toBlob = (canvas: Frame['canvas']) => ('convertToBlob' in canvas ? canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) : new Promise<Blob>((r, no) => canvas.toBlob((b) => (b ? r(b) : no(new Error('blob'))), 'image/jpeg', 0.9)))
+
+/** The picture at that second, 720p. */
+export async function pictureAt(source: VideoSource, at: number): Promise<Blob | null> {
+  return withVideo(source, async (_, track) => {
+    const got = (await track.canDecode()) && (await (await sinkOf(track)).getCanvas(at))
+    return got ? toBlob(got.canvas) : null
+  })
+}
+
+/** One picture every second and the last one, one after the other, without those that look like one before. `number`: which picture of the video is shown at a time. */
+export async function eachSecond(source: VideoSource, look: (at: number, picture: Blob) => Promise<void>, onProgress: (part: number) => void): Promise<{ number: (at: number) => number; fps: number } | null> {
+  return withVideo(source, async (input, track) => {
+    if (!(await track.canDecode())) return null
+    const start = await track.getFirstTimestamp(), end = await input.computeDuration()
+    const times = Array.from({ length: Math.max(1, Math.ceil(end - start)) }, (_, i) => start + i)
+    if (end - 0.1 > times[times.length - 1] + 0.3) times.push(end - 0.1)
+    const known: Uint8ClampedArray[] = []
+    let done = 0
+    for await (const got of (await sinkOf(track)).canvasesAtTimestamps(times)) {
+      onProgress(done++ / times.length)
+      if (!got) continue
+      const tiny = tinyOf(got.canvas)
+      if (known.some((k) => nearlySame(k, tiny))) continue
+      known.push(tiny)
+      const { at, canvas } = frameOf(got)
+      await look(at, await toBlob(canvas))
+    }
+    const starts: number[] = []
+    for await (const p of new EncodedPacketSink(track).packets(undefined, undefined, { metadataOnly: true })) starts.push(p.timestamp)
+    starts.sort((a, b) => a - b)
+    return { number: (at) => Math.max(0, starts.findLastIndex((t) => t <= at)), fps: Math.round((starts.length / Math.max(0.1, end - start)) * 100) / 100 }
+  })
+}
+const TINY = { w: 32, h: 32 }
+function tinyOf(canvas: Frame['canvas']) {
+  const ctx = new OffscreenCanvas(TINY.w, TINY.h).getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(canvas, 0, 0, TINY.w, TINY.h)
+  return ctx.getImageData(0, 0, TINY.w, TINY.h).data
+}
+/** Nothing has moved: hardly any difference, nowhere. Somebody small coming into the picture is one. */
+export function nearlySame(a: Uint8ClampedArray, b: Uint8ClampedArray) {
+  let sum = 0
+  for (let i = 0; i < a.length; i += 4) {
+    const d = (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) / 3
+    if (d > 18) return false
+    sum += d
+  }
+  return sum / (a.length / 4) < 2.5
 }
 
 /** The small version. 'same': the file itself is good enough. null: this browser can't make it. */

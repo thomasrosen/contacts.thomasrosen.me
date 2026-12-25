@@ -3,7 +3,7 @@ import { spotOn } from './faceOf'
 import { lookOf, openFaces } from './faces'
 import { identityOn } from './identities'
 import { FACE_AIR, isPicture, sortTime, takenAt, type Circle, type Media, type MediaProps, type Shape } from './media'
-import { addFile, fullSrc, mediaBlob, mediaOf, mediaSrc, mediaWith, patchMedia } from './mediaStore'
+import { addFile, frameBlob, fullSrc, mediaBlob, mediaOf, mediaSrc, mediaWith, patchMedia } from './mediaStore'
 import { addPhoto, currentPhoto, dropPhoto, getThing, isDeleted, kindOf, liveThings, photosOf, recutPhoto, resolveWho, uid, unpinPhoto, type PhotoInfo } from './ops'
 import { resizePhoto, storePhoto } from './photos'
 import { KIND, type YThing } from './schema'
@@ -21,6 +21,7 @@ const spotText = (s: Shape | undefined) => (s?.t === 'circle' ? [s.x, s.y, s.r].
 
 /** The picture to cut from: the big preview, or the original when the face is small in it. */
 async function sourceOf(m: Media, s: Shape | undefined) {
+  if (s?.at !== undefined) return frameBlob(m, s.at)
   const big = await mediaBlob(m, 1600), w = m.w ?? 0, shown = Math.min(1, 1600 / Math.max(w, m.h ?? 0, 1)) * w
   const small = s?.t === 'circle' && w > shown && (s.r / 100) * 2 * FACE_AIR * shown < SHARP
   const src = !big || small ? ((await fullSrc(m)) ?? (big ? null : await mediaSrc(m, 400))) : null

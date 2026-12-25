@@ -48,8 +48,17 @@ export function takeOrigin(id: string) {
   return o
 }
 
-/** Shows a photo big, over the view that is open. `list`: what to page through (default: what the photos view shows). */
-export function showPhoto(id: string, { list = null, from }: { list?: string[] | null; from?: HTMLElement } = {}) {
+let second: { id: string; at: number } | null = null
+/** Where the video that is opening starts (asked once). */
+export function takeSecond(id: string) {
+  const at = second?.id === id ? second.at : undefined
+  if (at !== undefined) second = null
+  return at
+}
+
+/** Shows a photo big, over the view that is open. `list`: what to page through (default: what the photos view shows). `at`: a second in a video. */
+export function showPhoto(id: string, { list = null, from, at }: { list?: string[] | null; from?: HTMLElement; at?: number } = {}) {
+  second = at === undefined ? null : { id, at }
   const ui = useUi.getState()
   origin = { id, at: originOf(id, from) }
   ui.set({ openPhoto: id, photoList: list, searching: false })

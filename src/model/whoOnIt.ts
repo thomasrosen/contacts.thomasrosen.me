@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { eventPeople, eventsOnDay } from './events'
 import { lookalikes } from './faceMatch'
-import { sortTime, takenAt, type Media, type Shape } from './media'
+import { isVideo, sortTime, takenAt, type Media, type Shape } from './media'
 import { library } from './mediaStore'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { KIND } from './schema'
@@ -15,7 +15,7 @@ const MAX = 8
  */
 export function likelyOn(doc: Y.Doc, m: Media, kind: string, at?: Shape): string[] {
   const id = (thing: string) => resolveWho(doc, thing)
-  const placed = new Set(m.links.filter((l) => l.shape && l.thing).map((l) => id(l.thing)))
+  const placed = new Set((isVideo(m) ? [] : m.links).filter((l) => l.shape && l.thing).map((l) => id(l.thing)))
   const out = new Set<string>()
   const add = (thing: string) => {
     const t = getThing(doc, thing)

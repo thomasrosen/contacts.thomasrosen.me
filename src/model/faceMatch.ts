@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { spotOn } from './faceOf'
 import { facePrints, sameSpot } from './faces'
-import { hasPicture, spotsOf, type Circle, type Media, type Shape } from './media'
-import { library, mediaBlob } from './mediaStore'
+import { circleOf, hasPicture, spotsOf, type Circle, type Media, type Shape } from './media'
+import { frameBlob, library, mediaBlob } from './mediaStore'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { KIND } from './schema'
 
@@ -79,6 +79,18 @@ const seenAt = (m: Media, s: Shape) => (s.t === 'circle' ? entries.get(m.id)?.se
 /** Faces of a picture this device has no print of yet. */
 export const unseen = (m: Media) => (hasPicture(m) ? circles(m).filter((s) => !seenAt(m, s)) : [])
 
+/** What the faces at these spots look like, in a video each on its own picture; null when it can't be done now. */
+export async function printsAt(m: Media, spots: Circle[]): Promise<(Float32Array | null)[] | null> {
+  const out: (Float32Array | null)[] = spots.map(() => null)
+  for (const at of new Set(spots.map((s) => s.at))) {
+    const here = spots.flatMap((s, i) => (s.at === at ? [i] : [])), blob = await (at === undefined ? mediaBlob(m, 1600) : frameBlob(m, at))
+    if (!blob) return null
+    const prints = await facePrints(blob, here.map((i) => spots[i]))
+    here.forEach((i, n) => (out[i] = prints[n] ?? null))
+  }
+  return out
+}
+
 const busy = new Map<string, Promise<boolean>>()
 /** Makes the prints of all faces in a picture; false when it can't be done now. */
 export function describeFaces(m: Media): Promise<boolean> {
@@ -88,12 +100,11 @@ export function describeFaces(m: Media): Promise<boolean> {
       await loadPrints()
       const spots = unseen(m)
       if (!spots.length) return true
-      const blob = await mediaBlob(m, 1600)
-      if (!blob) return false
-      const prints = await facePrints(blob, spots)
+      const prints = await printsAt(m, spots)
+      if (!prints) return false
       // spots that were moved away are forgotten
       const kept = (entries.get(m.id)?.seen ?? []).filter((x) => circles(m).some((s) => sameSpot(x, s, m)))
-      const entry: Entry = { id: m.id, v: PRINT_VERSION, seen: [...kept, ...spots.map((s, i) => ({ t: s.t, x: s.x, y: s.y, r: s.r, print: prints[i] ?? null }))] }
+      const entry: Entry = { id: m.id, v: PRINT_VERSION, seen: [...kept, ...spots.map((s, i) => ({ ...circleOf(s), print: prints[i] ?? null }))] }
       entries.set(m.id, entry)
       changed()
       await db()
@@ -108,7 +119,7 @@ export function describeFaces(m: Media): Promise<boolean> {
   return p
 }
 
-const likeness = (a: Float32Array, b: Float32Array) => {
+export const likeness = (a: Float32Array, b: Float32Array) => {
   let sum = 0
   for (let i = 0; i < a.length; i++) sum += a[i] * b[i]
   return sum

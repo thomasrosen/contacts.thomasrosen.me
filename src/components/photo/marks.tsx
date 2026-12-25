@@ -5,12 +5,12 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { facesOpen, lookForFaces, openFaces } from '@/model/faces'
 import { canMatch, describeFaces, unseen, usePrintsVersion } from '@/model/faceMatch'
-import { hasPicture, roundShape, type Circle, type Media, type MediaLink, type Shape } from '@/model/media'
+import { circleOf, hasPicture, isVideo, roundShape, sameMoment, type Media, type MediaLink, type Moment, type Shape } from '@/model/media'
 import { linkMedia, mediaOf } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { likelyOn } from '@/model/whoOnIt'
-import { dropSpot, isUnnamed, nameSpot } from '@/model/unnamed'
+import { dropSpot, isUnnamed, nameSpot, placedOn } from '@/model/unnamed'
 import { PersonPicker } from '../PersonPicker'
 import { createNamed, TAG_KINDS, thingTitle, type TagKind } from './things'
 
@@ -33,6 +33,10 @@ export const useMarks = create<Marks>(() => NOTHING)
 export const setMarks = (m: Partial<Marks>) => useMarks.setState(m)
 export const clearMarks = () => useMarks.setState(NOTHING)
 
+/** The picture of the open video that is shown now: new spots belong to it. */
+let moment: Moment = {}
+export const setMoment = (m: Moment) => void (moment = m)
+
 export const isPersonLink = (doc: ReturnType<typeof useApp>['doc'], l: MediaLink) => kindOf(getThing(doc, resolveWho(doc, l.thing))) === KIND.person
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
@@ -42,13 +46,12 @@ export function spotAt(m: Media, kind: string, x: number, y: number): Shape {
   if (kind === KIND.person) {
     // a face under the pointer: exactly that one
     const flat = flatOf(m)
-    const face = (m.props.faces ?? []).find((f) => !f.off && Math.hypot(f.x - x, (f.y - y) * flat) < f.r)
-    return face ? { t: 'circle', x: face.x, y: face.y, r: face.r } : { t: 'circle', x, y, r: flat < 1 ? 8 : 12 }
+    const face = (m.props.faces ?? []).find((f) => !f.off && sameMoment(f, moment) && Math.hypot(f.x - x, (f.y - y) * flat) < f.r)
+    return face ? circleOf(face) : { t: 'circle', x, y, r: flat < 1 ? 8 : 12, ...moment }
   }
   const w = 26, h = clamp(16 / flatOf(m), 8, 40)
-  return { t: 'rect', x: clamp(x - w / 2, 0, 100 - w), y: clamp(y - h / 2, 0, 100 - h), w, h }
+  return { t: 'rect', x: clamp(x - w / 2, 0, 100 - w), y: clamp(y - h / 2, 0, 100 - h), w, h, ...moment }
 }
-const circleOf = ({ x, y, r }: Circle): Circle => ({ t: 'circle', x, y, r })
 /** Starts choosing the spot of somebody who is connected already. */
 export function editSpot(m: Media, by: string, l: MediaLink, person: boolean) {
   if (!l.shape) {
@@ -73,12 +76,12 @@ const place = (s: Shape): React.CSSProperties =>
     : { left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, borderRadius: '8px' }
 
 /** Over the photo, moves and grows with it; lines and names keep their size. */
-export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
+export function MarksLayer({ m, show, at }: { m: Media; show: boolean; /** video: only what is on this picture of it */ at?: number }) {
   const { doc, user, clickThing, select } = useApp()
   const { hot, edit, adding } = useMarks()
   const layer = useRef<HTMLDivElement>(null)
   // looked for once, when somebody looks at who is in the picture
-  const wanted = show && hasPicture(m) && (facesOpen(m) || (canMatch() && unseen(m).length > 0)) && (m.preview === 'ok' || m.preview === 'self') && !m.deletedAt
+  const wanted = show && hasPicture(m) && !isVideo(m) && (facesOpen(m) || (canMatch() && unseen(m).length > 0)) && (m.preview === 'ok' || m.preview === 'self') && !m.deletedAt
   useEffect(() => {
     if (!wanted) return
     // not while one only pages past it
@@ -94,6 +97,7 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
   return (
     <div ref={layer} className="pointer-events-none absolute inset-0">
       {openFaces(m).map(({ face, i }) => {
+        if (!sameMoment(face, { at })) return null
         const on = show || hot === `face:${i}`
         return (
           <button
@@ -118,7 +122,7 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
         )
       })}
       {m.links.map((l) => {
-        if (!l.shape) return null
+        if (!l.shape || !sameMoment(l.shape, { at })) return null
         const id = resolveWho(doc, l.thing)
         const name = isUnnamed(l) ? 'Unbenannt' : thingTitle(doc, id)
         if (edit === l.id) return <Editing key={`${l.id}${JSON.stringify(l.shape)}`} m={m} l={l} name={name} layer={layer} />
@@ -146,7 +150,7 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
           </button>
         )
       })}
-      {adding && <Adding key={adding.key} m={m} adding={adding} />}
+      {adding && sameMoment(adding.shape, { at }) && <Adding key={adding.key} m={m} adding={adding} />}
     </div>
   )
 }
@@ -165,7 +169,7 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
   const take = (thing: string) => {
     const id = nameSpot(doc, m, user, { shape, link }, thing)
     // a found face fits, everything else is put right by hand
-    const exact = !!link || shape.t === 'circle' && (m.props.faces ?? []).some((f) => f.x === shape.x && f.y === shape.y)
+    const exact = !!link || shape.t === 'circle' && (m.props.faces ?? []).some((f) => f.x === shape.x && f.y === shape.y && sameMoment(f, shape))
     setMarks({ adding: null, edit: exact ? '' : id })
   }
   return (
@@ -174,7 +178,7 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
         <PersonPicker
           label={TAG_KINDS.find((k) => k.kind === kind)!.add}
           kinds={[kind]}
-          exclude={m.links.filter((l) => l.shape && l.thing).map((l) => resolveWho(doc, l.thing))}
+          exclude={placedOn(doc, m)}
           first={() => likelyOn(doc, m, kind, shape)}
           defaultOpen
           onPick={take}
