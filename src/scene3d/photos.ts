@@ -18,13 +18,28 @@ function exifTime(text: string) {
   return y > 1800 && mo ? new Date(y, mo - 1, d, h, mi, s).getTime() : undefined
 }
 
+/** "2022-10-Haus.png" or "2022-10-05 Haus.png": a date in front of the name; without a day it is the first of the month. */
+function namedTime(name: string) {
+  const m = /^(\d{4})-(\d\d)(?:-(\d\d))?(?!\d)/.exec(name)
+  if (!m) return
+  const [y, mo, d = 1] = m.slice(1).filter(Boolean).map(Number), at = new Date(y, mo - 1, d, 12)
+  return y > 1800 && at.getMonth() === mo - 1 && at.getDate() === d ? { from: at.getTime(), to: (m[3] ? new Date(y, mo - 1, d + 1) : new Date(y, mo, 1)).getTime() } : undefined
+}
+
+/** What somebody wrote in the name counts more than what the camera thought, unless the camera only knows it better. */
+function timeOf(file: File, exif?: number) {
+  const named = namedTime(file.name)
+  if (!named) return exif
+  return exif !== undefined && exif >= named.from - 12 * 3600e3 && exif < named.to ? exif : named.from
+}
+
 async function details(file: File): Promise<Pick<Photo, 'at' | 'lens'>> {
   try {
     const { default: ExifReader } = await import('exifreader')
     const tags = await ExifReader.load(file), lens = Number(tags.FocalLengthIn35mmFilm?.value)
-    return { at: exifTime(String(tags.DateTimeOriginal?.description ?? '')), lens: lens > 0 ? lens : undefined }
+    return { at: timeOf(file, exifTime(String(tags.DateTimeOriginal?.description ?? ''))), lens: lens > 0 ? lens : undefined }
   } catch {
-    return {}
+    return { at: timeOf(file) }
   }
 }
 

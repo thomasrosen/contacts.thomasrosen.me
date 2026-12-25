@@ -10,7 +10,7 @@ const format = (options: Intl.DateTimeFormatOptions) => {
   const f = new Intl.DateTimeFormat('de-DE', options)
   return (at: number) => f.format(at)
 }
-/** From coarse to fine: the first one that tells the photos apart is used. */
+/** From coarse to fine. */
 const UNITS = [
   format({ year: 'numeric' }),
   format({ month: 'short', year: 'numeric' }),
@@ -18,10 +18,12 @@ const UNITS = [
   format({ day: 'numeric', month: 'short', hour: 'numeric' }),
 ]
 
-/** The points in time the photos are from: years, or months, days or hours if they are all from one year. */
+/** The points in time the photos are from: months, or years if those are too many, or days or hours if they are all from one month. */
 export function stopsOf(photos: Photo[]): Stop[] {
   const dated = photos.filter((p) => p.at !== undefined).toSorted((a, b) => a.at! - b.at!)
-  const unit = UNITS.find((name) => new Set(dated.map((p) => name(p.at!))).size > 1) ?? UNITS[0]
+  const count = (name: (at: number) => string) => new Set(dated.map((p) => name(p.at!))).size
+  // months instead of years, as long as there are not too many
+  const unit = UNITS.find((name, i) => count(name) > 1 && (i > 0 || count(UNITS[1]) > MOST)) ?? UNITS[0]
   const groups: Photo[][] = []
   for (const p of dated) {
     const last = groups.at(-1)
