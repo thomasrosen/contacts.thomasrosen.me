@@ -127,16 +127,18 @@ function boxesIn(map: Float32Array, W: number, H: number): Box[] {
   return boxes
 }
 
-/** Reading order: lines next to each other from left to right, then down. */
-function inOrder<T extends { at: Line['at'] }>(found: T[]): T[] {
-  const rows: T[][] = []
-  for (const l of [...found].sort((a, b) => a.at[1] + a.at[3] / 2 - b.at[1] - b.at[3] / 2)) {
-    const mid = l.at[1] + l.at[3] / 2
-    const row = rows.at(-1)?.[0]
-    if (row && Math.abs(mid - row.at[1] - row.at[3] / 2) < Math.min(l.at[3], row.at[3]) * 0.5) rows.at(-1)!.push(l)
+/** Reading order: lines next to each other from left to right, then down; a paper lying askew is straightened for it. */
+function inOrder(found: { line: Line; box: Box }[]): Line[] {
+  const turns = found.map((f) => f.box.angle).filter((a) => Math.abs(a) < 0.6).sort((a, b) => a - b)
+  const turn = turns[turns.length >> 1] ?? 0, cos = Math.cos(turn), sin = Math.sin(turn)
+  const all = found.map(({ line, box }) => ({ line, h: box.h, x: box.x * cos + box.y * sin - box.w / 2, y: box.y * cos - box.x * sin }))
+  const rows: (typeof all)[] = []
+  for (const l of all.sort((a, b) => a.y - b.y)) {
+    const row = rows.at(-1)
+    if (row && l.y - row[0].y < Math.min(l.h, row[0].h) * 0.5) row.push(l)
     else rows.push([l])
   }
-  return rows.flatMap((r) => r.sort((a, b) => a.at[0] - b.at[0]))
+  return rows.flatMap((r) => r.sort((a, b) => a.x - b.x).map((l) => l.line))
 }
 
 /** One line cut out, turned straight, and read. */
@@ -174,7 +176,7 @@ export async function readLines(bitmap: ImageBitmap): Promise<Line[]> {
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(bitmap, 0, 0, W, H)
   const map = (await finder.run({ [finder.inputNames[0]]: tensor(ctx, W, H, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]) }))[finder.outputNames[0]].data as Float32Array
-  const kx = bitmap.width / W, ky = bitmap.height / H, found: Line[] = []
+  const kx = bitmap.width / W, ky = bitmap.height / H, found: { line: Line; box: Box }[] = []
   for (const b of boxesIn(map, W, H)) {
     // back to the pixels of the picture, where the letters are sharper
     const box: Box = { x: b.x * kx, y: b.y * ky, w: b.w * kx, h: b.h * ky, angle: b.angle }
@@ -183,7 +185,8 @@ export async function readLines(bitmap: ImageBitmap): Promise<Line[]> {
     const cos = Math.abs(Math.cos(box.angle)), sin = Math.abs(Math.sin(box.angle)), w = box.w * cos + box.h * sin, h = box.w * sin + box.h * cos
     const part = (v: number, of: number) => Math.round(Math.min(100, Math.max(0, (v / of) * 100)) * 10) / 10
     const left = part(box.x - w / 2, bitmap.width), top = part(box.y - h / 2, bitmap.height)
-    found.push({ text, at: [left, top, part(box.x + w / 2, bitmap.width) - left, part(box.y + h / 2, bitmap.height) - top].map((v) => Math.round(v * 10) / 10) as Line['at'] })
+    const at = [left, top, part(box.x + w / 2, bitmap.width) - left, part(box.y + h / 2, bitmap.height) - top].map((v) => Math.round(v * 10) / 10) as Line['at']
+    found.push({ line: { text, at }, box })
   }
   return inOrder(found)
 }
