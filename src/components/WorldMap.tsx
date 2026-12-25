@@ -6,7 +6,8 @@ import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { filterActive, filteredIds } from '@/model/filter'
 import { filteredMedia } from '@/model/mediaFilter'
-import { library, useMediaVersion } from '@/model/mediaStore'
+import { photos as allPhotos } from '@/model/documents'
+import { useMediaVersion } from '@/model/mediaStore'
 import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
 import { stopPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
@@ -71,7 +72,7 @@ export default function WorldMap() {
   const { places, spots: orgSpots, unplaced } = useMemo(() => peoplePlaces(doc, ids), [doc, ids, version, geoVersion])
   const mediaVersion = useMediaVersion()
   const photos = useMemo(
-    () => (mapShow.photos ? filteredMedia(doc, filter, library().live).flatMap((m) => {
+    () => (mapShow.photos ? filteredMedia(doc, filter, allPhotos()).flatMap((m) => {
       const at = m.props.geo && parseGeo(m.props.geo)
       return at ? [{ m, at }] : []
     }) : []),

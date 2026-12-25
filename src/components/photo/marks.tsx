@@ -5,7 +5,7 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { facesOpen, lookForFaces, openFaces } from '@/model/faces'
 import { canMatch, describeFaces, unseen, usePrintsVersion } from '@/model/faceMatch'
-import { isPicture, roundShape, type Circle, type Media, type MediaLink, type Shape } from '@/model/media'
+import { hasPicture, roundShape, type Circle, type Media, type MediaLink, type Shape } from '@/model/media'
 import { linkMedia, mediaOf } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -78,7 +78,7 @@ export function MarksLayer({ m, show }: { m: Media; show: boolean }) {
   const { hot, edit, adding } = useMarks()
   const layer = useRef<HTMLDivElement>(null)
   // looked for once, when somebody looks at who is in the picture
-  const wanted = show && isPicture(m) && (facesOpen(m) || (canMatch() && unseen(m).length > 0)) && (m.preview === 'ok' || m.preview === 'self') && !m.deletedAt
+  const wanted = show && hasPicture(m) && (facesOpen(m) || (canMatch() && unseen(m).length > 0)) && (m.preview === 'ok' || m.preview === 'self') && !m.deletedAt
   useEffect(() => {
     if (!wanted) return
     // not while one only pages past it

@@ -12,7 +12,7 @@ import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
-import { isPicture } from '@/model/media'
+import { hasPicture, isDocument } from '@/model/media'
 import { library, mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { placeQuery } from '@/model/mapLinks'
 import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName } from '@/model/ops'
@@ -225,7 +225,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
   const linked = new Set(wide && info ? mediaWith(doc, info.id) : [])
   const photos = wide ? library().live.filter((m) => {
     const at = near && m.props.geo ? parseGeo(m.props.geo) : undefined
-    return isPicture(m) && (linked.has(m) || (!!at && kmBetween(near!, at) < NEAR))
+    return hasPicture(m) && !isDocument(m) && (linked.has(m) || (!!at && kmBetween(near!, at) < NEAR))
   }) : []
   const query = placeQuery(place)
   // named: the whole address below; else street and number large, the rest below

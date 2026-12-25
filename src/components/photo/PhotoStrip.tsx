@@ -2,9 +2,10 @@ import { Ellipsis } from 'lucide-react'
 import { useApp } from '@/context'
 import { useWide } from '@/hooks/useEditing'
 import { cn } from '@/lib/utils'
-import { isDocument, isPicture } from '@/model/media'
+import { isDocument, hasPicture } from '@/model/media'
 import { identityOn } from '@/model/identities'
-import { library, mediaWith, useMediaVersion } from '@/model/mediaStore'
+import { photos } from '@/model/documents'
+import { mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { EMPTY_FILTER, type Filter } from '@/model/filter'
 import { filteredMedia } from '@/model/mediaFilter'
 import { getThing } from '@/model/ops'
@@ -21,7 +22,7 @@ export function useThingPhotos(id: string) {
   /** `as`: only in this identity */
   return (photo?: string, from?: HTMLElement, as?: string) => {
     const only: Filter = { ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs, tokens: [{ k: 'thing', id, ...(as === undefined ? {} : { as }) }] }
-    if (photo) return showPhoto(photo, { from, list: filteredMedia(doc, only, library().live).map((m) => m.id) })
+    if (photo) return showPhoto(photo, { from, list: filteredMedia(doc, only, photos()).map((m) => m.id) })
     setView('all')
     useUi.getState().go({ view: 'photos', photoPage: 'all', filter: only })
   }
@@ -35,7 +36,7 @@ export function PhotoStrip({ id, as, className }: { id: string; /** only in this
   const all = mediaWith(doc, id).filter((m) => !isDocument(m)).filter((m) => as === undefined || identityOn(doc, m, id) === as)
   if (!all.length) return null
   const profile = as ? identityPhoto(doc, id, as)?.m.id : profileMedia(getThing(doc, id))
-  const shown = all.filter((m) => m.id !== profile && isPicture(m)).slice(0, wide ? 7 : 3)
+  const shown = all.filter((m) => m.id !== profile && hasPicture(m)).slice(0, wide ? 7 : 3)
   return (
     <div className={cn('grid w-full grid-cols-4 gap-2', wide && '@xl/page:grid-cols-6 @3xl/page:grid-cols-8', className)}>
       {shown.map((m, i) => (

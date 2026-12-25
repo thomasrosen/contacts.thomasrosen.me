@@ -9,7 +9,8 @@ import type { LngLat } from '@/model/geoData'
 import { placeSpot } from '@/model/geoPeople'
 import { sortTime, type Media } from '@/model/media'
 import { monthTitle } from '@/model/mediaFilter'
-import { library, useMediaVersion } from '@/model/mediaStore'
+import { photos } from '@/model/documents'
+import { useMediaVersion } from '@/model/mediaStore'
 import { collator, displayName, kindOf } from '@/model/ops'
 import { allPlaces, createPlace, orgEmoji, parseGeo, partsText, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
@@ -35,7 +36,7 @@ function suggestions(known: LngLat[]): Suggestion[] {
     return [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => `${x + dx},${y + dy}`))
   }))
   const by = new Map<string, Suggestion>()
-  for (const m of library().live) {
+  for (const m of photos()) {
     const at = m.props.geo && parseGeo(m.props.geo)
     if (!at) continue
     const key = cell(at).join()

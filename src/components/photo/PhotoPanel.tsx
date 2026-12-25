@@ -13,7 +13,7 @@ import { setIdentity } from '@/model/identities'
 import { docTitle, namedIn, notOn, setDocument, similarTo } from '@/model/documents'
 import { useMediaTexts, textNow } from '@/model/mediaText'
 import { useDocVersion } from '@/hooks/useY'
-import { isDocument, isPicture, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { hasPicture, isDocument, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { downloadUrl, linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox, parseDateParts } from '@/model/period'
@@ -31,7 +31,7 @@ import { NicknameField, subWithout } from '../NicknameField'
 import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
 import { GeoRow, PlaceSpot } from '../PlacePage'
-import { bytes, clock, number } from './format'
+import { bytes, clock, length, number } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
@@ -146,14 +146,14 @@ function Words({ m }: { m: Media }) {
 function OnIt({ m }: { m: Media }) {
   const { doc, user, clickThing, select } = useApp()
   const hot = useMarks((s) => s.hot), edit = useMarks((s) => s.edit)
-  const picture = isPicture(m)
+  const picture = hasPicture(m)
   const rank = (id: string) => TAG_KINDS.findIndex((k) => k.kind === kindOf(getThing(doc, id)))
   const unnamed = m.links.filter(isUnnamed)
   const links = m.links.filter((l) => !isUnnamed(l)).map((l) => ({ l, id: resolveWho(doc, l.thing) })).sort((a, b) => rank(a.id) - rank(b.id))
   const add = (thing: string) => linkMedia(m.id, user, { id: uid(), thing })
   const [failed, setFailed] = useState('')
   return (
-    <Group title={picture ? 'Auf dem Foto' : 'Gehört zu'}>
+    <Group title={picture ? isVideo(m) ? 'Im Video' : 'Auf dem Foto' : 'Gehört zu'}>
       {links.map(({ l, id }) => {
         const person = isPersonLink(doc, l), nick = nickOf(doc, l.thing, l.as), sub = subWithout(thingSub(doc, id), nick)
         const kind = kindOf(getThing(doc, id))
@@ -369,7 +369,7 @@ function Where({ m }: { m: Media }) {
   const linked = geo ? undefined : m.links.map((l) => resolveWho(doc, l.thing)).find((id) => kindOf(getThing(doc, id)) === KIND.place)
   const info = linked ? placeInfo(doc, linked) : undefined
   const setGeo = (geo: string) => patchMedia(m.id, { by: user, props: { geo: geo || null } })
-  if (!isPicture(m) && !geo) return null
+  if (!hasPicture(m) && !geo) return null
   return (
     <>
       <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Aufnahmeort</h3>
@@ -397,7 +397,7 @@ function CameraCard({ m }: { m: Media }) {
   const name = [c.make && !c.model?.toLowerCase().startsWith(c.make.toLowerCase()) ? c.make : '', c.model].filter(Boolean).join(' ')
   const lens = c.lens?.replace(c.model ?? ' ', '').trim()
   const values = [c.iso && `ISO ${c.iso}`, (c.focal35 ?? c.focal) && `${number(Math.round(c.focal35 ?? c.focal!))} mm`, c.aperture && `ƒ${number(c.aperture)}`, c.exposure && `${c.exposure.replace(/\s*s(ec)?$/, '')} s`, c.flash && 'Blitz'].filter(Boolean) as string[]
-  const size = m.w && m.h ? [`${number((m.w * m.h) / 1e6)} MP`, `${m.w} × ${m.h}`] : []
+  const size = m.w && m.h ? [isVideo(m) ? length(m.props.video?.seconds) : `${number((m.w * m.h) / 1e6)} MP`, `${m.w} × ${m.h}`] : []
   return (
     <Group>
       <div className="flex items-center gap-2 bg-muted/40 px-3 py-2">
@@ -406,7 +406,7 @@ function CameraCard({ m }: { m: Media }) {
       </div>
       <div className="px-3 py-2 text-sm text-muted-foreground">
         {lens && <p className="truncate">{lens}</p>}
-        <p>{[...size, bytes(m.size)].join(' · ')}</p>
+        <p>{[...size, bytes(m.size)].filter(Boolean).join(' · ')}</p>
       </div>
       {values.length > 0 && (
         <div className="flex divide-x text-center text-xs text-muted-foreground tabular-nums">

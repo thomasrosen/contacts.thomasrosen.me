@@ -34,7 +34,7 @@ test('Ein falsches Passwort kommt nicht hinein, mit dem richtigen legt man sich 
   await expect.poll(everybody).toContain(`Clara ${family}`)
 })
 
-const VIEWS: MainView[] = ['graph', 'map', 'stats', 'tree', 'orgs', 'events', 'photos']
+const VIEWS: MainView[] = ['contacts', 'graph', 'map', 'stats', 'tree', 'orgs', 'events', 'photos', 'documents', 'facts']
 for (const view of VIEWS)
   test(`Die Ansicht „${view}“ geht auf`, async ({ page }) => {
     const { id } = await newFamily()
