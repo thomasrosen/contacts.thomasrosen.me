@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import { breakLines, FONT_FAMILY, textWidth } from '@/lib/textWidth'
 import { parseBirthday } from './dashboard'
 import { datingName, guessKin, knownKin, parentIn } from './kinship'
-import { isApprox } from './period'
+import { isApprox, parseDateParts } from './period'
 import { categoryOf, collator, displayName, getThing, kindOf, linkApprox, linkEnded, liveLinks, memoDoc, pairKey, propsOf, propValue, val, type Link, dateVal } from './ops'
 import { GENERATION_KEYS, isBornIn, namedGenerations } from './generations'
 import { KIND } from './schema'
@@ -173,7 +173,9 @@ function familyName(doc: Y.Doc, members: string[]): { name: string; names: strin
 
 function yearWithLabel(doc: Y.Doc, id: string, label: string) {
   const p = propsOf(getThing(doc, id), 'date').find(([, p]) => String(p.get('label') ?? '').toLowerCase() === label && propValue(p).trim())
-  return (p && parseBirthday(propValue(p[1]).trim())?.y) || undefined
+  if (!p) return undefined
+  const value = propValue(p[1]).trim(), full = parseBirthday(value)
+  return full ? full.y : parseDateParts(value).y
 }
 export const birthYearOf = (doc: Y.Doc, id: string) => yearWithLabel(doc, id, 'geburtstag')
 export const deathYearOf = (doc: Y.Doc, id: string) => yearWithLabel(doc, id, 'todestag')
