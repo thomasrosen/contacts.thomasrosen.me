@@ -1,9 +1,12 @@
 import { Ellipsis } from 'lucide-react'
 import { useApp } from '@/context'
+import { useWide } from '@/hooks/useEditing'
 import { cn } from '@/lib/utils'
 import { isPicture } from '@/model/media'
 import { identityOn } from '@/model/identities'
-import { mediaWith, useMediaVersion } from '@/model/mediaStore'
+import { library, mediaWith, useMediaVersion } from '@/model/mediaStore'
+import { EMPTY_FILTER, type Filter } from '@/model/filter'
+import { filteredMedia } from '@/model/mediaFilter'
 import { getThing } from '@/model/ops'
 import { spotOn } from '@/model/faceOf'
 import { profileMedia } from '@/model/profilePhoto'
@@ -12,19 +15,15 @@ import { identityPhoto } from '../Identities'
 import { MediaCrop } from './MediaView'
 import { showPhoto } from './open'
 
-/** The photos view with what shows this person, organisation or place; with `photo` that one is open. */
+/** Without `photo` the photos view with what shows this person, organisation or place; else that photo, over what is open. */
 export function useThingPhotos(id: string) {
-  const { filter, setFilter, setView, compact, setListOpen, setSheetSnap } = useApp()
+  const { doc, filter, setView } = useApp()
   /** `as`: only in this identity */
   return (photo?: string, from?: HTMLElement, as?: string) => {
+    const only: Filter = { ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs, tokens: [{ k: 'thing', id, ...(as === undefined ? {} : { as }) }] }
+    if (photo) return showPhoto(photo, { from, list: filteredMedia(doc, only, library().live).map((m) => m.id) })
     setView('all')
-    setFilter({ ...filter, query: '', tokens: [{ k: 'thing', id, ...(as === undefined ? {} : { as }) }] })
-    useUi.getState().set({ mainView: 'photos', photoPage: 'all', photoScroll: 0, openPhoto: '' })
-    if (compact) {
-      setListOpen(false)
-      if (!photo) setSheetSnap('peek')
-    }
-    if (photo) showPhoto(photo, { from })
+    useUi.getState().go({ view: 'photos', photoPage: 'all', filter: only })
   }
 }
 
@@ -32,16 +31,16 @@ export function useThingPhotos(id: string) {
 export function PhotoStrip({ id, as, className }: { id: string; /** only in this identity */ as?: string; className?: string }) {
   const { doc } = useApp()
   useMediaVersion()
-  const open = useThingPhotos(id)
+  const open = useThingPhotos(id), wide = useWide()
   const all = mediaWith(doc, id).filter((m) => as === undefined || identityOn(doc, m, id) === as)
   if (!all.length) return null
   const profile = as ? identityPhoto(doc, id, as)?.m.id : profileMedia(getThing(doc, id))
-  const shown = all.filter((m) => m.id !== profile && isPicture(m)).slice(0, 3)
+  const shown = all.filter((m) => m.id !== profile && isPicture(m)).slice(0, wide ? 7 : 3)
   return (
-    <div className={cn('grid w-full grid-cols-4 gap-2', className)}>
-      {shown.map((m) => (
-        <button key={m.id} data-media={m.id} className="aspect-square overflow-hidden rounded-xl shadow-xs transition hover:scale-[1.03] active:scale-95" title={m.props.title || 'Foto öffnen'} onClick={(e) => open(m.id, e.currentTarget, as)}>
-          <MediaCrop m={m} shape={spotOn(doc, m, id)} size={96} className="size-full" />
+    <div className={cn('grid w-full grid-cols-4 gap-2', wide && '@xl/page:grid-cols-6 @3xl/page:grid-cols-8', className)}>
+      {shown.map((m, i) => (
+        <button key={m.id} data-media={m.id} className={cn('aspect-square overflow-hidden rounded-xl shadow-xs transition hover:scale-[1.03] active:scale-95', i > 4 ? 'hidden @3xl/page:block' : i > 2 && 'hidden @xl/page:block')} title={m.props.title || 'Foto öffnen'} onClick={(e) => open(m.id, e.currentTarget, as)}>
+          <MediaCrop m={m} shape={spotOn(doc, m, id)} size={wide ? 160 : 96} className="size-full" />
         </button>
       ))}
       <button className="flex aspect-square items-center justify-center rounded-xl bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" title={`Alle Fotos (${all.length})`} aria-label={`Alle Fotos (${all.length})`} onClick={() => open(undefined, undefined, as)}>

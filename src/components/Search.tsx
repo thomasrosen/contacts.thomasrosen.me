@@ -33,14 +33,14 @@ const RECENT_KEEP = 8
 
 /** The name of what lies under the search (and under an open photo). */
 export function useViewName() {
-  const { compact, listOpen, mainView } = useApp()
-  return compact && listOpen ? 'Liste' : (MAIN_VIEWS.find((v) => v.key === mainView)?.title ?? '')
+  const { mainView } = useApp()
+  return MAIN_VIEWS.find((v) => v.key === mainView)?.title ?? ''
 }
 
 /** What can be narrowed down in the view this filter belongs to. */
 function useViewFilters(): ViewFilter[] {
-  const { side, compact, listOpen, mainView } = useApp()
-  return VIEW_FILTERS[side === 'list' || (compact && listOpen) ? 'list' : mainView]
+  const { side, mainView } = useApp()
+  return VIEW_FILTERS[side === 'list' ? 'list' : mainView]
 }
 
 function remember(r: Recent) {
@@ -131,7 +131,7 @@ function ThingRow({ id, active, onDone }: { id: string; active?: boolean; onDone
 }
 
 function Finds({ onDone }: { onDone: () => void }) {
-  const { doc, filter, setFilter, setMainView, setListOpen, compact } = useApp()
+  const { doc, filter, setFilter } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   const view = useViewName(), fits = useViewFilters()
   const { narrow } = useFind(onDone)
@@ -221,10 +221,9 @@ function Finds({ onDone }: { onDone: () => void }) {
               title="Alle in der Fotobibliothek"
               aria-label="Alle in der Fotobibliothek"
               onClick={() => {
-                useUi.getState().set({ photoPage: 'all', photoScroll: 0, openPhoto: '' })
-                setMainView('photos')
-                if (compact) setListOpen(false)
-                narrow({ k: 'text', id: q })
+                remember({ token: { k: 'text', id: q } })
+                useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, { k: 'text', id: q }) })
+                onDone()
               }}
             >
               <Ellipsis className="size-5" />

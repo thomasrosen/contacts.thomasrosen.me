@@ -1,0 +1,136 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { AddressPeople } from '@/components/AddressPeople'
+import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
+import { EventEditor } from '@/components/EventEditor'
+import { EventPage } from '@/components/EventPage'
+import { LanguagePeople } from '@/components/LanguagePeople'
+import { OrgCategoryPage } from '@/components/OrgCategoryPage'
+import { PlacePage } from '@/components/PlacePage'
+import { PlacesList } from '@/components/PlacesList'
+import { PhotoDropArea } from '@/components/PhotoUpload'
+import { PhotoPanel } from '@/components/photo/PhotoPanel'
+import { PageHeader } from '@/components/SheetNav'
+import { MarkPicked } from '@/components/ThingAvatar'
+import { ThingEditor } from '@/components/ThingEditor'
+import { Ctx, useApp, type AppCtx, type Selection } from '@/context'
+import { editedId, isFresh, startEditing, useWide, Wide } from '@/hooks/useEditing'
+import { useDocVersion } from '@/hooks/useY'
+import { cn } from '@/lib/utils'
+import { getThing, isDeleted } from '@/model/ops'
+import { selectionKey, useUi } from '@/state/ui'
+
+/** What stands on the page or in the panel of a selection. */
+export function SelectionBody({ selection }: { selection: Selection }) {
+  const wide = useWide()
+  switch (selection.kind) {
+    case 'things':
+      if (selection.ids.length === 1) return <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />
+      return (
+        // everyone in it is chosen: rings would say nothing
+        <MarkPicked value={false}>
+          <MultiPanel ids={selection.ids} />
+        </MarkPicked>
+      )
+    case 'pair':
+      return <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />
+    case 'event':
+      return wide ? <EventPage key={selection.id} id={selection.id} /> : <EventEditor key={selection.id} id={selection.id} />
+    case 'place':
+      return <PlacePage key={selection.id} id={selection.id} />
+    case 'orgCategory':
+      return <OrgCategoryPage key={selection.id} id={selection.id} />
+    case 'photo':
+      return <PhotoPanel key={selection.id} id={selection.id} />
+    case 'adr':
+      return <AddressPeople facet={selection.facet} parts={selection.parts} from={selection.from} />
+    case 'lang':
+      return <LanguagePeople tag={selection.tag} custom={selection.custom} from={selection.from} />
+    case 'places':
+      return <PlacesList />
+    case 'none':
+      return null
+  }
+}
+
+/** Takes files for the one person or organisation in it: a photo or a vCard. */
+export function SelectionDrop({ selection, className, children }: { selection: Selection; className: string; children: ReactNode }) {
+  const { doc } = useApp()
+  const id = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : undefined
+  const t = id ? getThing(doc, id) : undefined
+  return (
+    <PhotoDropArea thing={t} contactId={t && !isDeleted(t) ? id : undefined} className={cn('flex flex-col', className)}>
+      {children}
+    </PhotoDropArea>
+  )
+}
+
+/** Where each page was scrolled to, so going back returns to the same spot (like iOS). */
+export const pageScroll = new Map<string, number>()
+export function useSelectionScroll(key: string) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.scrollTop = pageScroll.get(key) ?? 0
+    const onScroll = () => pageScroll.set(key, el.scrollTop)
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [key])
+  return ref
+}
+
+/**
+ * A person, an organisation, an event, a place … big, over the view it was opened from. It is looked
+ * at here; to edit a part of it the panel opens next to it for as long as that takes.
+ */
+export function PageView({ page }: { page: Selection }) {
+  const app = useApp()
+  const { doc, user, compact, select } = app
+  useDocVersion(doc, { throttleMs: 150 })
+  const past = useUi((u) => u.past), dir = useUi((u) => u.pageDir)
+  const key = selectionKey(page)
+  const ref = useSelectionScroll('page|' + key)
+  // whoever was just added has nothing to look at yet
+  const id = editedId(page)
+  useEffect(() => {
+    if (id && isFresh(doc, user, id)) startEditing(id, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
+  const before = past[past.length - 1]?.page
+  const ctx = useMemo<AppCtx>(
+    () => ({
+      ...app,
+      selection: page,
+      history: before ? [before, page] : [page],
+      // what is closed from inside is gone (deleted)
+      select: (s) => (s.kind === 'none' ? useUi.getState().leave() : select(s)),
+    }),
+    [app, page, before, select],
+  )
+  return (
+    <Ctx.Provider value={ctx}>
+      <Wide.Provider value={true}>
+        <SelectionDrop selection={page} className="absolute! inset-0 bg-muted pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200">
+          {compact && <PageHeader page={page} className="z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pb-2 pl-(--edge-l)" />}
+          {page.kind === 'places' ? (
+            <div className="relative min-h-0 flex-1 bg-sidebar">
+              <SelectionBody selection={page} />
+            </div>
+          ) : (
+          <div
+            key={key}
+            ref={ref}
+            className={cn('@container/page min-h-0 flex-1 animate-in overflow-y-auto overscroll-contain duration-300 ease-out fade-in-0', compact && (dir > 0 ? 'slide-in-from-right-16' : 'slide-in-from-left-16'))}
+            data-page
+            style={{ '--page-top': compact ? '0.75rem' : 'calc(var(--toolbar-top) + 1rem)' } as CSSProperties}
+          >
+            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-(--edge-b) pl-(--safe-l)' : 'pt-(--page-top) pb-10', page.kind === 'orgCategory' || page.kind === 'lang' || (page.kind === 'adr' && page.facet !== 'streetAddress') ? 'max-w-2xl' : page.kind === 'event' ? 'max-w-7xl' : 'max-w-5xl')}>
+              <SelectionBody selection={page} />
+            </div>
+          </div>
+          )}
+        </SelectionDrop>
+      </Wide.Provider>
+    </Ctx.Provider>
+  )
+}

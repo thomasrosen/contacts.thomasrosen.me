@@ -1,34 +1,27 @@
 import { CloudOff, Loader2 } from 'lucide-react'
-import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
 import { GenerationsDialog } from '@/components/Generations'
 import { PlaceCategoriesDialog } from '@/components/PlaceCategories'
-import { OrgCategoryPage } from '@/components/OrgCategoryPage'
-import { PlacePage } from '@/components/PlacePage'
 import { RolesDialog } from '@/components/Roles'
 import { SocialServicesDialog } from '@/components/SocialServices'
-import { LanguagePeople } from '@/components/LanguagePeople'
-import { AddressPeople } from '@/components/AddressPeople'
-import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { Dashboard } from '@/components/Dashboard'
-import { EventEditor } from '@/components/EventEditor'
 import { Events } from '@/components/Events'
 import { Graph } from '@/components/Graph'
 import { OrgChart } from '@/components/OrgChart'
 import { FamilyTree } from '@/components/FamilyTree'
 import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { ListPanel } from '@/components/ListPanel'
+import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/components/PageView'
+import { PlacesPanel } from '@/components/PlacesList'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
 import { SearchScreen } from '@/components/Search'
 import { Photos } from '@/components/photo/Photos'
-import { PhotoPanel } from '@/components/photo/PhotoPanel'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
 import { useSyncStatus } from '@/components/Settings'
 import { signOutAndWipe } from '@/model/sync'
-import { PhotoDropArea } from '@/components/PhotoUpload'
 import { ScreenDrop } from '@/components/ScreenDrop'
-import { ThingEditor } from '@/components/ThingEditor'
 import { CountViews } from '@/components/Usage'
 import { WhoAmI } from '@/components/WhoAmI'
 import { Button } from '@/components/ui/button'
@@ -37,12 +30,11 @@ import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { Ctx, useApp, type AppCtx, type MainView, type Selection, type View } from '@/context'
 import { BottomBar, PersonMenus } from '@/components/PersonActions'
-import { MarkPicked } from '@/components/ThingAvatar'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { personColor, personColorLight } from '@/model/colors'
 import type { Filter } from '@/model/filter'
-import { currentPhoto, getThing, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
+import { currentPhoto, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
 import { watchFaces } from '@/model/faceScan'
@@ -55,14 +47,13 @@ import { GeoSync } from '@/components/GeoSync'
 import { AiOffer } from '@/components/Ai'
 import { setAiKey } from '@/model/ai'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
-import { currentSelection, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
-import { SheetHeader } from '@/components/SheetNav'
+import { currentSelection, listShown, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
+import { SheetHeader, useShownPage } from '@/components/SheetNav'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import { useDark } from '@/hooks/useDark'
 
 /** The map (MapLibre, ~1 MB) is only loaded when it is shown; the service worker keeps it for offline use. */
 const WorldMap = lazy(() => import('@/components/WorldMap'))
-const LifeTimeline = lazy(() => import('@/components/LifeTimeline').then((m) => ({ default: m.LifeTimeline })))
 const MapLoading = () => (
   <div className="flex h-full items-center justify-center gap-2 bg-[#03050c] text-sm text-white/70">
     <Loader2 className="size-4 animate-spin" /> Karte wird geladen…
@@ -147,28 +138,14 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
   )
 }
 
-/** Where each entry of the sheet was scrolled to, so going back returns to the same spot (like iOS). */
-const sheetScroll = new Map<string, number>()
-
-/**
- * What the sheet shows: the editor of a person or organisation, several chosen ones, a connection
- * or everyone at an address. A step forward slides in from the right, a step back from the left.
- */
+/** What the panel shows. A step forward slides in from the right, a step back from the left. */
 function EditorBody({ className }: { className?: string }) {
   const { doc, selection, history } = useApp()
   const dir = useUi((u) => u.dir)
   // editors show every change at once (typed letters, remote edits)
   useDocVersion(doc)
   const key = selectionKey(selection)
-  const ref = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    el.scrollTop = sheetScroll.get(key) ?? 0
-    const onScroll = () => sheetScroll.set(key, el.scrollTop)
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [key])
+  const ref = useSelectionScroll(key)
   if (selection.kind === 'none') return null
   const animate = history.length > 1 || dir < 0
   return (
@@ -184,46 +161,21 @@ function EditorBody({ className }: { className?: string }) {
           className,
         )}
       >
-        {selection.kind === 'things' && selection.ids.length === 1 && <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />}
-        {selection.kind === 'things' && selection.ids.length > 1 && (
-          // everyone in it is chosen: rings would say nothing
-          <MarkPicked value={false}>
-            <MultiPanel ids={selection.ids} />
-          </MarkPicked>
-        )}
-        {selection.kind === 'pair' && <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />}
-        {selection.kind === 'event' && <EventEditor key={selection.id} id={selection.id} />}
-        {selection.kind === 'place' && <PlacePage key={selection.id} id={selection.id} />}
-        {selection.kind === 'orgCategory' && <OrgCategoryPage key={selection.id} id={selection.id} />}
-        {selection.kind === 'photo' && <PhotoPanel key={selection.id} id={selection.id} />}
-        {selection.kind === 'adr' && <AddressPeople facet={selection.facet} parts={selection.parts} from={selection.from} />}
-        {selection.kind === 'lang' && <LanguagePeople tag={selection.tag} custom={selection.custom} from={selection.from} />}
+        <SelectionBody selection={selection} />
       </div>
     </div>
   )
 }
 
-/** The whole editor takes files for the one person or organisation in it: a photo or a vCard. */
-function EditorDrop({ className, children }: { className: string; children: ReactNode }) {
-  const { doc, selection } = useApp()
-  const id = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : undefined
-  const t = id ? getThing(doc, id) : undefined
-  return (
-    <PhotoDropArea thing={t} contactId={t && !isDeleted(t) ? id : undefined} className={cn('flex flex-col', className)}>
-      {children}
-    </PhotoDropArea>
-  )
-}
-
-/** Desktop: the card on the right. Only shown while something is selected; closing clears the way. */
+/** Desktop: the card on the right. Only there while something is open in it; closing clears the way. */
 const EditorPanel = memo(function EditorPanel() {
   const { selection } = useApp()
   if (selection.kind === 'none') return null
   return (
-    <EditorDrop className="h-full bg-muted">
+    <SelectionDrop selection={selection} className="h-full bg-muted">
       <SheetHeader className="px-3 pt-3 pb-2" />
       <EditorBody />
-    </EditorDrop>
+    </SelectionDrop>
   )
 })
 
@@ -292,10 +244,10 @@ function EditorSheet() {
       >
         {/* the grip, drawn over the header so the buttons keep the same distance to top and sides */}
         <span aria-hidden className="pointer-events-none absolute top-1.5 left-1/2 z-10 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/25" />
-        <EditorDrop className="min-h-0 flex-1">
+        <SelectionDrop selection={selection} className="min-h-0 flex-1">
           <SheetHeader className="p-3" />
           <EditorBody className="pb-(--safe-b)" />
-        </EditorDrop>
+        </SelectionDrop>
       </DrawerContent>
     </Drawer>
   )
@@ -353,6 +305,7 @@ function WaitingForServer() {
 let lastPointer = ''
 if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => (lastPointer = e.pointerType), true)
 
+const NONE: Selection = { kind: 'none' }
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
 function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: () => void }) {
@@ -391,24 +344,22 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   // where the app is (views, the sheet's way, chosen people, positions): its own store, kept on
   // this device (see state/ui.ts), apart from the address book
   const selection = useSelection()
-  const { navigate, replace, back, set: setUi } = useUi.getState()
+  const { navigate, replace, go, open, set: setUi } = useUi.getState()
   const history = useUi((u) => u.history)
   const pickedState = useUi((u) => u.picked)
   const view = useUi((u) => u.view)
   const filter = useUi((u) => u.filter)
   const listView = useUi((u) => u.listView)
   const listFilter = useUi((u) => u.listFilter)
-  const listOpen = useUi((u) => u.listOpen)
+  // phone: the list is a view like the others
+  const listOpen = useUi(listShown) && !compact
+  const page = useUi((u) => u.page)
   const mainView = useUi((u) => u.mainView)
   const sheetSnap = useUi((u) => u.sheetSnap)
   const setView = (v: View) => setUi({ view: v })
   const setFilter = (f: Filter) => setUi({ filter: f })
-  const setListOpen = (open: boolean) => setUi({ listOpen: open })
-  /** Another view: a photo that is open over the one before goes, with its panel. */
-  const setMainView = (v: MainView) => {
-    const { openPhoto, history } = useUi.getState()
-    setUi({ mainView: v, ...(openPhoto ? { openPhoto: '', photoList: null, history: history.filter((s) => s.kind !== 'photo') } : {}) })
-  }
+  const setListOpen = (open: boolean) => setUi({ lists: { ...useUi.getState().lists, [useUi.getState().mainView]: open } })
+  const setMainView = (view: MainView) => go({ view })
   const setSheetSnap = (snap: SheetSnap) => setUi({ sheetSnap: snap })
   const setPicked = (next: string[]) => {
     const prev = useUi.getState().picked
@@ -423,41 +374,33 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     setPicked(add ? [...cur, ...ids.filter((id) => !cur.includes(id))] : cur.filter((id) => !ids.includes(id)))
   }
   /**
-   * A small place map was tapped: the big map turns to that spot in the background, and the
-   * sheet (phone) slides down so it can be seen; it stays there to be pulled up again.
+   * A small place map was tapped: the big map turns to that spot, and the sheet (phone) slides
+   * down so it can be seen; it stays there to be pulled up again.
    */
   const openMap = (cam: MapCamera) => {
     requestMapCamera(cam)
     setMainView('map')
-    if (!compact) return
-    setListOpen(false)
-    setSheetSnap('peek')
   }
   /** The family tree, at the family of `id`, scrolled to them (phone: the sheet slides down). */
   const openTree = (id: string) => {
     treeFocus.request(id)
     setUi({ treeAnchor: id })
-    openDrawing('tree')
+    setMainView('tree')
   }
   /** The organisation chart with `id`, scrolled to it. */
   const openOrgChart = (id: string) => {
     orgFocus.request(id)
     setUi({ orgAnchor: id })
-    openDrawing('orgs')
-  }
-  const openDrawing = (view: MainView) => {
-    setMainView(view)
-    if (!compact) return
-    setListOpen(false)
-    setSheetSnap('peek')
+    setMainView('orgs')
   }
   // iOS paints the area under the status bar (and Safari its bars) in the page's colour: dark
   // over the globe, so the map reaches the edge without a light band
   // (dark mode: black under the list, the page colour over the graph)
-  const darkTop = mainView === 'map' && !(compact && listOpen)
+  const darkTop = mainView === 'map' && !page
+  const onList = compact && mainView === 'contacts' && !page
   const dark = useDark()
   useEffect(() => {
-    const color = darkTop ? '#03050c' : !dark ? '#ffffff' : compact && listOpen ? '#000000' : '#0a0a0a'
+    const color = darkTop ? '#03050c' : !dark ? '#ffffff' : onList ? '#000000' : '#0a0a0a'
     document.documentElement.style.backgroundColor = darkTop || dark ? color : ''
     document.body.style.backgroundColor = darkTop || dark ? color : ''
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
@@ -467,7 +410,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       document.head.appendChild(meta)
     }
     meta.content = color
-  }, [darkTop, dark, compact, listOpen])
+  }, [darkTop, dark, onList])
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   // a short message from the settings menu (e.g. after an import) while the list is hidden
   const [note, setNote] = useState('')
@@ -498,7 +441,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     if (!aw.getLocalState()) aw.setLocalState({})
     aw.setLocalStateField('user', { id: user, name: myName, color: personColor(user), colorLight: personColorLight(user) })
   }, [provider, user, myName])
-  const focusId = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : null
+  const looked = selection.kind === 'none' ? page : selection
+  const focusId = looked?.kind === 'things' && looked.ids.length === 1 ? looked.ids[0] : null
   useEffect(() => {
     if (user) provider.awareness.setLocalStateField('focus', focusId)
   }, [provider, user, focusId])
@@ -523,30 +467,28 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     if (lastPointer === 'mouse' && useUi.getState().picked.length) setUi({ picked: [] })
   }
   // Cmd/Ctrl/Shift click adds to the chosen people (starting with the one that is open) and shows them
-  const clickThing = (id: string, additive: boolean) => {
+  const clickThing = (id: string, additive: boolean, where?: 'page') => {
     if (!additive) {
       endPickByMouse()
-      return navigate({ kind: 'things', ids: [id] })
+      return open({ kind: 'things', ids: [id] }, where)
     }
-    const cur = currentSelection(useUi.getState().history)
+    const panel = currentSelection(useUi.getState().history), cur = panel.kind === 'none' ? (useUi.getState().page ?? panel) : panel
     const picked = useUi.getState().picked
     const base = picked.length ? picked : cur.kind === 'things' ? cur.ids : []
     const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id]
     setUi({ picked: next })
-    if (cur.kind === 'things' && cur.ids.length > 1) replace(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
+    if (panel.kind === 'things' && panel.ids.length > 1) replace(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
     else navigate(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
   }
 
-  // the sheet's way after a reload: steps to people that were deleted meanwhile are left out
+  // the way here after a reload: steps to people that were deleted meanwhile are left out
   useEffect(() => {
     if (!localReady) return
     const alive = (id: string) => {
       const t = getRoots(doc).things.get(id)
       return !!t && !isDeleted(t)
     }
-    const ok = (s: Selection) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' ? alive(s.id) : true)
-    const h = useUi.getState().history
-    if (!h.every(ok)) setUi({ history: h.filter(ok) })
+    useUi.getState().prune((s) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' ? alive(s.id) : true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localReady])
 
@@ -567,9 +509,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     user,
     accessKey,
     selection,
-    select: navigate,
+    select: open,
     history,
-    back,
     sheetSnap,
     setSheetSnap,
     clickThing,
@@ -599,12 +540,14 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       if (lastPointer === 'mouse' && useUi.getState().picked.length) setPicked([])
     },
   }), [doc, provider, status, user, accessKey, selection, history, sheetSnap, view, filter, compact, listOpen, mainView, picked])
-  // desktop: the list is searched and filtered on its own; phone: it is one view among the others
-  const listCtx = useMemo<AppCtx>(
-    () => (compact ? ctx : { ...ctx, side: 'list', view: listView, setView: (v) => setUi({ listView: v }), filter: listFilter, setFilter: (f) => setUi({ listFilter: f }) }),
+  // the list next to another view is searched and filtered on its own; in the address book it is what the search is about
+  const listCtx = useMemo<AppCtx>(() => {
+    if (mainView !== 'contacts') return { ...ctx, side: 'list', selection: selection.kind === 'none' && page ? page : selection, view: listView, setView: (v) => setUi({ listView: v }), filter: listFilter, setFilter: (f) => setUi({ listFilter: f }) }
+    // what is chosen there is the page, whatever lies over it
+    return { ...ctx, selection: page ?? NONE, clickThing: (id, additive) => clickThing(id, additive, 'page') }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ctx, compact, listView, listFilter],
-  )
+  }, [ctx, mainView, page, selection, listView, listFilter])
+  const shown = useShownPage(ctx)
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
   const synced = provider.synced || status.lastSyncAt > 0
@@ -629,17 +572,17 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       ) : (
         <div className="app-frame flex overflow-hidden" /* see index.css: reaches under the status bar and Safari's bars */>
           {listOpen && (
-            // desktop: a card like the editor on the right (margin, rounded, shadow), above the map
-            <aside className={cn('absolute z-20', compact ? 'inset-0' : 'inset-y-0 left-0 w-(--list-w) py-3 pl-3')}>
-              <Ctx.Provider value={listCtx}>
-                {compact ? (
-                  <ListPanel presence={presence} />
+            // desktop: a card like the panel on the right (margin, rounded, shadow), above the map
+            <aside className="absolute inset-y-0 left-0 z-20 w-(--list-w) py-3 pl-3">
+              <div className="h-full overflow-hidden rounded-2xl shadow-lg">
+                {mainView === 'map' ? (
+                  <PlacesPanel presence={presence} />
                 ) : (
-                  <div className="h-full overflow-hidden rounded-2xl shadow-lg">
+                  <Ctx.Provider value={listCtx}>
                     <ListPanel presence={presence} />
-                  </div>
+                  </Ctx.Provider>
                 )}
-              </Ctx.Provider>
+              </div>
             </aside>
           )}
           <main
@@ -648,57 +591,63 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               {
                 // what a view has on top of its own: below the header
                 '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'calc(var(--edge-t) + 3.75rem)',
-                // desktop: the list floats above the left part; graph and map buttons start next to it
-                '--pane-l': !compact && listOpen ? 'var(--list-w)' : '0px',
-                // desktop: the editor card floats above the right part; the buttons there move left of it
+                // desktop: the list floats above the left part; what is in the view starts next to it
+                '--pane-l': listOpen ? 'var(--list-w)' : '0px',
+                // desktop: the panel floats above the right part; what is there moves left of it
                 '--pane-r': !compact && editing ? 'calc(26rem + 0.75rem)' : '0px',
                 // size of the round buttons floating above graph and map
                 '--ctl': compact ? '2.75rem' : '3rem',
               } as React.CSSProperties
             }
           >
-            {compact && !listOpen && (
+            {compact && !onList && !page && (
               <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
                 {/* graph and map run up under the status bar, edge to edge, without a band over them */}
                 <AppHeader presence={presence} floating onMessage={setNote} />
                 {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
               </div>
             )}
-            {!compact && <TopBar presence={presence} onMessage={setNote} />}
+            {!compact && <TopBar presence={presence} onMessage={setNote} page={shown} />}
             {!compact && note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
-            {mainView === 'map' ? (
-              <Suspense fallback={<MapLoading />}>
-                <WorldMap />
-              </Suspense>
-            ) : mainView === 'photos' ? (
-              <Photos />
-            ) : mainView === 'stats' ? (
-              <Dashboard />
-            ) : mainView === 'events' ? (
-              <Events />
-            ) : mainView === 'timeline' ? (
-              <Suspense>
-                <LifeTimeline />
-              </Suspense>
-            ) : mainView === 'tree' ? (
-              <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
-                <FamilyTree />
-              </div>
-            ) : mainView === 'orgs' ? (
-              <div className="absolute inset-0 bg-(--chart-ground) pl-(--pane-l)">
-                <OrgChart />
-              </div>
-            ) : (
-              // the graph only uses the space next to the list (the map reaches under it)
-              <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
-                <Graph presence={presence} />
-              </div>
-            )}
+            {/* what lies under a page stays as it is, for the way back */}
+            <div className={cn('absolute inset-0 isolate', shown && 'invisible')} inert={!!shown}>
+              {mainView === 'contacts' ? (
+                compact && (
+                  <Ctx.Provider value={listCtx}>
+                    <ListPanel presence={presence} />
+                  </Ctx.Provider>
+                )
+              ) : mainView === 'map' ? (
+                <Suspense fallback={<MapLoading />}>
+                  <WorldMap />
+                </Suspense>
+              ) : mainView === 'photos' ? (
+                <Photos />
+              ) : mainView === 'stats' ? (
+                <Dashboard />
+              ) : mainView === 'events' ? (
+                <Events />
+              ) : mainView === 'tree' ? (
+                <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
+                  <FamilyTree />
+                </div>
+              ) : mainView === 'orgs' ? (
+                <div className="absolute inset-0 bg-(--chart-ground) pl-(--pane-l)">
+                  <OrgChart />
+                </div>
+              ) : (
+                // the graph only uses the space next to the list (the map reaches under it)
+                <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
+                  <Graph presence={presence} />
+                </div>
+              )}
+            </div>
+            {shown && <PageView page={shown} />}
             <BottomBar />
             <PersonMenus />
             <PhotoViewer />
             <CountViews />
-            {/* desktop: a floating card above the graph, so the graph keeps its size and position */}
+            {/* desktop: a floating card above a drawing, so the drawing keeps its size and position; a page makes room for it */}
             {editing && !compact && (
               <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-lg duration-200 fade-in-0 slide-in-from-right-4">
                 <EditorPanel />
