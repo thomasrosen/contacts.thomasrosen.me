@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
-import { applyPatch, isHeic, isPicture, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type PreviewSize } from './media'
+import { applyPatch, hasPreview, isHeic, isPdf, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize } from './media'
 import { drawable, fileHash, readFileInfo, shrink } from './mediaFile'
 import { resolveWho, uid } from './ops'
 import { hasPendingPhotos } from './photos'
@@ -20,6 +20,9 @@ const CACHE = 'media-v1'
 /** big previews and whole pictures: only the last ones looked at stay */
 const BIG_CACHE = 'media-big-v1'
 const BIG_KEEP = 200
+/** documents that were opened, for offline */
+const FILE_CACHE = 'media-files-v1'
+const KEEP_FILE = 50_000_000
 const SINCE_KEY = 'mediaSince'
 
 type Op = { n: number; id: string } & ({ kind: 'create'; body: MediaCreate } | { kind: 'patch'; body: MediaPatch })
@@ -54,7 +57,8 @@ export const onMediaChange = subscribe
 export const useMediaVersion = () => useSyncExternalStore(subscribe, () => version)
 
 let accessKey = ''
-const api = (path: string) => `/parties/address-book/${ROOM}${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(accessKey)}`
+/** The address of something of the library on the server. */
+export const api = (path: string) => `/parties/address-book/${ROOM}${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(accessKey)}`
 
 // ---------------------------------------------------------------- IndexedDB
 
@@ -188,9 +192,9 @@ export const linkMedia = (id: string, by: string, link: MediaLink) => patchMedia
 export const unlinkMedia = (id: string, by: string, linkId: string) => patchMedia(id, { by, links: [{ id: linkId, gone: true }] })
 
 /** Adds a file: shows at once, is read and sent in the background. Gives its entry's id (that of the known one if it is here already). */
-export async function addFile(file: File, by: string, links: MediaLink[] = [], extra: Partial<Media['props']> = {}): Promise<string> {
+export async function addFile(file: File, by: string, links: MediaLink[] = [], extra: Partial<Media['props']> = {}, { fresh = false }: { /** a new one even if the same file is there already (an empty text) */ fresh?: boolean } = {}): Promise<string> {
   const id = uid()
-  const [hash, info] = await Promise.all([fileHash(file), readFileInfo(file)])
+  const [hash, info] = await Promise.all([fresh ? id : fileHash(file), readFileInfo(file)])
   const same = [...entries.values()].find((m) => m.hash === hash && !m.purged)
   if (same) {
     const fresh = links.filter((l) => !same.links.some((x) => x.thing === l.thing))
@@ -204,16 +208,16 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
     }
     return same.id
   }
-  const bitmap = isPicture({ name: file.name, mime: file.type }) ? await drawable(file, file.name) : null
+  const bitmap = hasPreview({ name: file.name, mime: file.type }) ? await drawable(file, file.name) : null
   if (bitmap) {
     for (const px of [400, 64] as const) await cachePut(id, px, await shrink(bitmap, px))
-    if (mediaKind({ name: file.name, mime: file.type }) === 'raw') await cachePut(id, 1600, await shrink(bitmap, 1600))
+    if (!['image'].includes(mediaKind({ name: file.name, mime: file.type }))) await cachePut(id, 1600, await shrink(bitmap, 1600))
   }
   const now = Date.now()
   const body: MediaCreate = { by, at: now, name: file.name || 'Foto.jpg', mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : {}), props: { ...info.props, ...extra }, links, exif: info.exif }
   bitmap?.close()
   const { exif: _exif, by: _by, at: _at, ...shown } = body
-  const entry: Media = { ...shown, id, seq: 0, ready: false, preview: isPicture(body) ? 'wait' : 'none', createdAt: now, createdBy: by, updatedAt: now, updatedBy: by }
+  const entry: Media = { ...shown, id, seq: 0, ready: false, preview: hasPreview(body) ? 'wait' : 'none', createdAt: now, createdBy: by, updatedAt: now, updatedBy: by }
   const op: Op = { n: nextOp(), id, kind: 'create', body }
   ops = [...ops, op]
   entries.set(id, entry)
@@ -227,7 +231,8 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
   flushSoon()
   return id
 }
-const guessMime = (name: string) => (isHeic({ name, mime: '' }) ? 'image/heic' : mediaKind({ name, mime: '' }) === 'raw' ? 'image/x-raw' : 'application/octet-stream')
+const MIMES: Record<string, string> = { pdf: 'application/pdf', csv: 'text/csv', tsv: 'text/tab-separated-values', md: 'text/markdown', txt: 'text/plain' }
+const guessMime = (name: string) => (isHeic({ name, mime: '' }) ? 'image/heic' : mediaKind({ name, mime: '' }) === 'raw' ? 'image/x-raw' : (MIMES[name.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream'))
 
 // ---------------------------------------------------------------- with the server
 
@@ -240,7 +245,7 @@ function flushSoon() {
   flushTimer = setTimeout(() => void flushMedia(), 400)
 }
 
-async function send(path: string, init?: RequestInit) {
+export async function send(path: string, init?: RequestInit) {
   const res = await fetch(api(path), init)
   if (!res.ok) throw Object.assign(new Error(String(res.status)), { status: res.status })
   return res
@@ -349,7 +354,7 @@ const MEND_MAX = 30_000_000
 const MEND_AFTER = 2 * 60_000
 const unreadable = new Set<string>()
 const needsMending = (m: Media) =>
-  m.ready && !m.purged && !m.deletedAt && mediaKind(m) === 'image' && m.size <= MEND_MAX && !unreadable.has(m.id) && !waiting.has(m.id) && (m.preview === 'client' || (m.preview === 'self' && !m.w))
+  m.ready && !m.purged && !m.deletedAt && (mediaKind(m) === 'image' || isPdf(m)) && m.size <= MEND_MAX && !unreadable.has(m.id) && !waiting.has(m.id) && (m.preview === 'client' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isPdf(m)))
 let mending = false
 let mendTimer: ReturnType<typeof setTimeout> | undefined
 function mendSoon(ms = 3000) {
@@ -434,9 +439,14 @@ export function pullMedia(): Promise<void> {
     .finally(() => (pulling = null)))
 }
 
+/** Texts of files have a store of their own (mediaText.ts), which hears of them here. */
+let textListener: ((row: MediaTextRow) => void) | null = null
+export const onMediaText = (f: typeof textListener) => void (textListener = f)
+
 /** A change made on another device, sent over the open connection. */
 export function onMediaMessage(text: string) {
-  const { media } = JSON.parse(text) as { media?: Media[] }
+  const { media, mediaText } = JSON.parse(text) as { media?: Media[]; mediaText?: MediaTextRow }
+  if (mediaText) textListener?.(mediaText)
   if (!media) return
   put(media)
   if (media.some(needsMending)) mendSoon()
@@ -449,7 +459,7 @@ export function onMediaMessage(text: string) {
 
 // ---------------------------------------------------------------- pictures
 
-type Source = PreviewSize | 'original' | 'full'
+type Source = PreviewSize | 'original' | 'full' | 'file'
 const cacheKey = (id: string, size: Source) => `/media-cache/${size}/${id}`
 const isBig = (size: Source) => size !== 64 && size !== 400
 const urls = new Map<string, string>()
@@ -486,7 +496,7 @@ async function cachePut(id: string, size: Source, blob: Blob) {
 /** How much the pictures take on this device: previews, whole pictures looked at, files still to be sent. */
 export async function mediaBytes() {
   let bytes = [...waiting.values()].reduce((n, f) => n + f.size, 0)
-  for (const name of [CACHE, BIG_CACHE]) {
+  for (const name of [CACHE, BIG_CACHE, FILE_CACHE]) {
     if (!(await caches.has(name))) continue
     for (const res of await (await caches.open(name)).matchAll()) bytes += Number(res.headers.get('content-length')) || (await res.blob()).size
   }
@@ -551,6 +561,24 @@ export async function fullSrc(m: Media): Promise<string | null> {
   return mediaSrc(m, isHeic(m) && !showsHeic() ? 'full' : 'original')
 }
 
+/** The file itself: what is still waiting here, else from the server. Documents stay on the device (`keep`). */
+export async function mediaFile(m: Media, keep = m.size <= KEEP_FILE): Promise<Blob> {
+  const file = waiting.get(m.id)
+  if (file) return file
+  const key = cacheKey(m.id, 'file')
+  const kept = await caches.match(key).catch(() => undefined)
+  if (kept) return kept.blob()
+  const blob = await (await send(`/media/${m.id}/original`)).blob()
+  if (keep)
+    try {
+      const cache = await caches.open(FILE_CACHE)
+      await cache.put(key, new Response(blob, { headers: { 'content-type': m.mime, 'content-length': String(blob.size) } }))
+    } catch {
+      /* no room: only for now */
+    }
+  return blob
+}
+
 export const downloadUrl = (id: string) => api(`/media/${id}/original?download=1`)
 export const fileUrl = (id: string) => api(`/media/${id}/original`)
 
@@ -566,7 +594,7 @@ export async function clearMedia() {
   d?.close()
   dbp = null
   // and what the faces in it look like (faceMatch.ts)
-  for (const name of [DB, 'faceprints'])
+  for (const name of [DB, 'mediaTexts', 'faceprints'])
     await new Promise<void>((resolve) => {
       const req = indexedDB.deleteDatabase(name)
       req.onsuccess = req.onerror = req.onblocked = () => resolve()

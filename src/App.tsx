@@ -47,6 +47,7 @@ import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
 import { watchFaces } from '@/model/faceScan'
 import { flushMedia, loadMedia, onMediaMessage, pullMedia } from '@/model/mediaStore'
+import { flushTexts, pullTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
@@ -307,7 +308,7 @@ function PhotoSync() {
   useEffect(() => {
     if (!online) return
     void flushPendingPhotos()
-    void loadMedia(accessKey).then(pullMedia).then(flushMedia)
+    void loadMedia(accessKey).then(pullMedia).then(flushMedia).then(pullTexts).then(flushTexts)
     void syncUsage(accessKey)
     void prefetchPhotos(liveThings(doc).map(([, t]) => currentPhoto(t)).filter((x): x is string => !!x))
   }, [online, doc, accessKey])
@@ -319,7 +320,7 @@ function PhotoSync() {
   useEffect(() => {
     const f = () => {
       void flushPendingPhotos()
-      void flushMedia()
+      void flushMedia().then(flushTexts)
     }
     window.addEventListener('online', f)
     return () => window.removeEventListener('online', f)

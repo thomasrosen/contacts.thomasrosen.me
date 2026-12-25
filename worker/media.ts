@@ -1,8 +1,9 @@
 import type * as Y from 'yjs'
-import { applyPatch, isPicture, MAX_SERVER_PREVIEW, mediaKind, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
+import { applyPatch, hasPreview, MAX_SERVER_PREVIEW, mediaKind, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
 import { displayName } from '../src/model/ops'
 import { getRoots, type YThing } from '../src/model/schema'
 import { backupsToKeep, DAY } from './backups'
+import { MediaTexts } from './mediaText'
 
 /*
  * The library of photos and files (see src/model/media.ts): entries in tables of the Durable
@@ -11,6 +12,7 @@ import { backupsToKeep, DAY } from './backups'
  * - media:         one row per file, free props as JSON
  * - media_links:   who or what is in it, optionally where
  * - media_exif:    every tag of the file, sent only when somebody opens the list
+ * - media_text:    what is written, read or said in a file, see mediaText.ts
  * - media_uploads: files that arrive in parts and are not complete yet
  * Every change gives the entry the next `seq`; a device asks for everything after the last one it
  * knows, and gets changes made meanwhile over its open connection.
@@ -69,8 +71,10 @@ export type MediaHost = {
 
 export class MediaLibrary {
   private host: MediaHost
+  private texts: MediaTexts
   constructor(host: MediaHost) {
     this.host = host
+    this.texts = new MediaTexts(host)
     const { sql } = host
     sql.exec(`CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, hash TEXT NOT NULL,
       w INTEGER, h INTEGER, ready INTEGER NOT NULL DEFAULT 0, preview TEXT NOT NULL DEFAULT 'wait', props TEXT NOT NULL DEFAULT '{}',
@@ -167,7 +171,7 @@ export class MediaLibrary {
       w: c.w,
       h: c.h,
       ready: false,
-      preview: isPicture(c) ? 'wait' : 'none',
+      preview: hasPreview(c) ? 'wait' : 'none',
       props: c.props ?? {},
       links: c.links ?? [],
       createdAt: Number(c.at) || Date.now(),
@@ -264,6 +268,7 @@ export class MediaLibrary {
       const more = entries.length === PAGE
       return json({ entries, until: more ? entries[entries.length - 1].seq : last, more })
     }
+    if (path === '/media/texts' && method === 'GET') return json(this.texts.since(Number(url.searchParams.get('since') ?? 0) || 0))
     const [, id, what, n] = path.match(/^\/media\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? []
     if (!id || !ID.test(id)) return fail(400, 'Bad id')
 
@@ -302,10 +307,11 @@ export class MediaLibrary {
         return fail(415, 'Not a picture')
       }
     }
-    if (what && !n && method === 'GET' && what !== 'parts') return this.serve(request, id, what)
+    if (what && !n && method === 'GET' && what !== 'parts' && what !== 'text') return this.serve(request, id, what)
 
     const m = this.get(id)
     if (!m || m.purged) return fail(404, 'Not found')
+    if (what === 'text' && !n) return this.texts.request(request, id)
     const meta = { httpMetadata: { contentType: m.mime } }
     // the whole file in one go
     if (what === 'file' && method === 'PUT') {
@@ -447,6 +453,7 @@ export class MediaLibrary {
       await bucket.delete([m.id, ...PREVIEW_SIZES.map((s) => previewKey(m.id, s))])
       sql.exec('DELETE FROM media_exif WHERE media = ?', m.id)
       sql.exec('DELETE FROM media_previews WHERE media = ?', m.id)
+      this.texts.drop(m.id)
       this.save({ ...m, purged: true, props: {}, links: [], name: '', hash: '' })
     }
     // previews that were interrupted
@@ -457,7 +464,8 @@ export class MediaLibrary {
   /** All entries as one gzip'd JSON in the bucket, thinned out like the copies of the document. */
   private async backup(gzip: (data: Uint8Array) => Promise<Uint8Array>) {
     const { sql, bucket } = this.host
-    const last = sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) AS n FROM media').toArray()[0].n
+    // both only count up: the sum tells whether anything changed
+    const last = sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) AS n FROM media').toArray()[0].n + this.texts.last()
     if (!last) return
     const known: { id: number; created_at: number; key: string; seq: number }[] = []
     let cursor: string | undefined
@@ -476,7 +484,8 @@ export class MediaLibrary {
         if (!entries.length) break
         for (const e of entries) {
           const exif = sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', e.id).toArray()[0]?.data
-          lines.push(exif ? `${JSON.stringify(e).slice(0, -1)},"exif":${exif}}` : JSON.stringify(e))
+          const text = this.texts.of(e.id)
+          lines.push(`${JSON.stringify(e).slice(0, -1)}${exif ? `,"exif":${exif}` : ''}${text ? `,"text":${JSON.stringify(text)}` : ''}}`)
         }
         since = entries[entries.length - 1].seq
       }
