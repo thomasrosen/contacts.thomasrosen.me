@@ -9,6 +9,7 @@ import { isVideo, type Media } from '@/model/media'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaStore'
 import { currentPhoto, displayName, getThing, initials, kindOf, linksOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
+import { areaAround, areaId, type Area } from '@/model/area'
 import { orgEmoji } from '@/model/places'
 import { viewsTotal } from '@/model/usage'
 import { maplibregl } from './mapEngine'
@@ -19,7 +20,7 @@ import { showPhoto } from './photo/open'
  * Everything that stands on the big map: people at their addresses, organisations by their icon,
  * places, photos. What would overlap becomes one small group in a row, whatever it is: the three
  * with the most connections and views, and the number of all. A click on a group goes as close as
- * it takes to part it; what is at one and the same spot is listed.
+ * it takes to part it; when all of it is close together already, it is listed instead (AreaPage).
  *
  * Alone, each looks like itself:
  * - people: their faces (HTML), with the name below when zoomed in
@@ -36,6 +37,8 @@ export type MapItem = { k: 'people'; at: LngLat; p: MapPlace } | { k: 'spot'; at
 const RADIUS = 66
 /** Beyond this they are not parted any more: about 10 m. */
 const LAST_ZOOM = 18
+/** A group in a circle this small (metres) is listed: going closer would only show the same street. */
+const CLOSE = 100
 const LAYER = 'place-spots'
 
 // ---------------------------------------------------------------- how each looks
@@ -112,14 +115,17 @@ function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, selected:
   el.className = 'map-pin' + (selected ? ' is-selected' : '')
   const faces = document.createElement('span')
   faces.className = 'map-faces'
+  const grow = document.createElement('span')
+  grow.className = 'map-grow'
   shown.forEach((x, i) => {
     const a = face(doc, x, count === 1 ? 38 : 32)
     a.style.zIndex = String(10 - i)
     a.style.boxShadow = '0 0 0 2.5px #fff, 0 2px 6px rgba(0,0,0,.35)'
     faces.appendChild(a)
   })
-  el.appendChild(faces)
-  if (count > 1) el.appendChild(countEl(count))
+  grow.appendChild(faces)
+  if (count > 1) grow.appendChild(countEl(count))
+  el.appendChild(grow)
   if (label) {
     const l = document.createElement('span')
     l.className = 'map-label'
@@ -237,7 +243,7 @@ function disc(emojis: string[], dark: boolean, rough: boolean) {
     const m = x.measureText(emoji)
     x.fillText(emoji, full / 2 + step * i, full / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
   })
-  return { data: x.getImageData(0, 0, c.width, c.height), ratio }
+  return { canvas: c, ratio }
 }
 
 /** Where the name of `n` icons may go: below, or to the side (in em). */
@@ -246,9 +252,20 @@ const names = (n: number): ExpressionSpecification => {
   return ['literal', ['top', [0, 1.5], 'left', [x, 0], 'right', [-x, 0]]]
 }
 
+/** How large the icons are: zoom, alone, chosen. */
+const SCALES = [[4, 0.75, 1], [13, 0.85, 1.3], [16, 1, 1.4]]
+const LAST_SCALE = SCALES.length - 1
+function scaleAt(zoom: number, selected: boolean) {
+  const i = selected ? 2 : 1, next = SCALES.findIndex(([z]) => z > zoom)
+  if (next < 1) return SCALES[next < 0 ? LAST_SCALE : 0][i]
+  const a = SCALES[next - 1], b = SCALES[next]
+  return a[i] + ((b[i] - a[i]) * (zoom - a[0])) / (b[0] - a[0])
+}
+const PAST = 0.55
+
 /** Organisations and places that stand alone. */
 function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number) {
-  map.addSource(LAYER, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+  map.addSource(LAYER, { type: 'geojson', promoteId: 'key', data: { type: 'FeatureCollection', features: [] } })
   const colors = () => (isDark() ? DARK_COLORS : COLORS)
   map.addLayer({
     id: LAYER,
@@ -256,7 +273,7 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
     source: LAYER,
     layout: {
       'icon-image': ['get', 'icon'],
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 4, ['case', ['get', 'selected'], 1, 0.75], 13, ['case', ['get', 'selected'], 1.3, 0.85], 16, ['case', ['get', 'selected'], 1.4, 1]],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], ...SCALES.flatMap(([zoom, plain, chosen]) => [zoom, ['case', ['get', 'selected'], chosen, plain]])] as unknown as ExpressionSpecification,
       'icon-padding': 1,
       // what would overlap is in a group already
       'icon-overlap': 'always',
@@ -270,13 +287,13 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
       'text-variable-anchor-offset': ['match', ['get', 'n'], 1, names(1), 2, names(2), names(3)],
       'text-justify': 'auto',
     },
-    paint: { 'text-color': colors().text, 'text-halo-color': colors().halo, 'text-halo-width': 1.5, 'icon-opacity': ['case', ['all', ['get', 'past'], ['!', ['get', 'selected']]], 0.55, 1] },
+    paint: { 'text-color': colors().text, 'text-halo-color': colors().halo, 'text-halo-width': 1.5, 'icon-opacity': ['case', ['boolean', ['feature-state', 'lifted'], false], 0, ['all', ['get', 'past'], ['!', ['get', 'selected']]], PAST, 1] },
   })
   const icon = (emojis: string[], dark: boolean, rough: boolean) => {
     const name = `place:${dark ? 'd' : 'l'}${rough ? '~' : ''}:${emojis.join('|')}`
     if (!map.hasImage(name)) {
-      const { data, ratio } = disc(emojis, dark, rough)
-      map.addImage(name, data, { pixelRatio: ratio })
+      const { canvas: c, ratio } = disc(emojis, dark, rough)
+      map.addImage(name, c.getContext('2d')!.getImageData(0, 0, c.width, c.height), { pixelRatio: ratio })
     }
     return name
   }
@@ -284,10 +301,53 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
     const key = e.features?.[0]?.properties.key as string | undefined
     if (key && !e.defaultPrevented) onOpen(key)
   })
-  map.on('mouseenter', LAYER, () => void (map.getCanvas().style.cursor = 'pointer'))
-  map.on('mouseleave', LAYER, () => void (map.getCanvas().style.cursor = ''))
 
   let shown: Spot[] = []
+  /**
+   * The one under the mouse grows a little, like the people: the map can't move single icons
+   * smoothly, so a picture of it stands in its place meanwhile.
+   */
+  let lifted: { key: string; marker: maplibregl.Marker; grow: HTMLElement } | null = null
+  const drop = () => {
+    if (!lifted) return
+    map.setFeatureState({ source: LAYER, id: lifted.key }, { lifted: false })
+    lifted.marker.remove()
+    lifted = null
+  }
+  const lift = (key: string) => {
+    if (lifted?.key === key) return void lifted.grow.classList.add('is-on')
+    drop()
+    const s = shown.find((x) => x.key === key)
+    if (!s) return
+    const { canvas: c, ratio } = disc(s.emojis.length ? s.emojis : ['📍'], isDark(), s.rough)
+    const size = scaleAt(map.getZoom(), s.selected) / ratio
+    c.style.cssText = `display:block;width:${c.width * size}px;height:${c.height * size}px;opacity:${s.past && !s.selected ? PAST : 1}`
+    const el = document.createElement('div'), grow = document.createElement('span')
+    el.className = 'map-lifted'
+    grow.className = 'map-grow'
+    grow.appendChild(c)
+    el.appendChild(grow)
+    lifted = { key, grow, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(s.at).addTo(map) }
+    map.setFeatureState({ source: LAYER, id: key }, { lifted: true })
+    void grow.offsetWidth // it starts small
+    grow.classList.add('is-on')
+    grow.addEventListener('transitionend', () => lifted?.grow === grow && !grow.classList.contains('is-on') && drop())
+  }
+  map.on('mousemove', LAYER, (e) => {
+    map.getCanvas().style.cursor = 'pointer'
+    const key = e.features?.[0]?.properties.key as string | undefined
+    if (key && !map.isZooming()) lift(key)
+  })
+  map.on('mouseleave', LAYER, () => {
+    map.getCanvas().style.cursor = ''
+    if (!lifted) return
+    // without the movement nothing would say that it ended
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) drop()
+    else lifted.grow.classList.remove('is-on')
+  })
+  // its size would be another one
+  map.on('zoomstart', drop)
+
   const draw = () => {
     const dark = isDark()
     ;(map.getSource(LAYER) as GeoJSONSource).setData({
@@ -300,6 +360,7 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
     })
   }
   const offDark = onDarkChange(() => {
+    drop()
     map.setPaintProperty(LAYER, 'text-color', colors().text)
     map.setPaintProperty(LAYER, 'text-halo-color', colors().halo)
     draw()
@@ -307,10 +368,19 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
   return {
     set(spots: Spot[]) {
       if (spots.length === shown.length && spots.every((s, i) => s === shown[i])) return
+      drop()
       shown = spots
       draw()
     },
-    stop: offDark,
+    /** The icon at a point of the map (in px). */
+    at: (x: number, y: number) => {
+      const key = map.queryRenderedFeatures([x, y], { layers: [LAYER] })[0]?.properties.key as string | undefined
+      return shown.find((s) => s.key === key)
+    },
+    stop() {
+      drop()
+      offDark()
+    },
   }
 }
 
@@ -319,16 +389,22 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
 type Handlers = {
   /** alone and clicked */
   open: (item: Exclude<MapItem, { k: 'photo' }>) => void
-  /** a group at one spot was clicked */
-  list: (el: HTMLElement, items: MapItem[]) => void
+  /** a group that is close together was clicked */
+  list: (items: MapItem[], area: Area) => void
   /** the open and the chosen ones are marked */
   marked: () => { key: string | null; ids: string[] }
-  /** photos at one spot (default: these to page through) */
+  /** photos that are close together (default: `list`) */
   photos?: (list: Media[], el: HTMLElement) => void
   /** the zoom from which icons have their name next to them */
   namesFrom?: number
 }
 type Leaf = { i: number }
+
+/** Marks a stack for the context menu: the circle it is in, and how much is there. */
+function stack(el: HTMLElement, items: MapItem[]) {
+  el.dataset.area = areaId(areaAround(items.map((x) => x.at)))
+  el.dataset.photos = String(items.filter((x) => x.k === 'photo').length)
+}
 
 export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
   let items: MapItem[] = []
@@ -370,6 +446,8 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
   const sync = () => {
     const zoom = Math.min(LAST_ZOOM, Math.floor(map.getZoom()))
     const groups = groupsAt(zoom)
+    // a click may come after the next ones were set and before they are drawn: groups are known only to their own index
+    const from = index
     icons.set(groups.flatMap((g) => (g.items.length === 1 && g.items[0].k === 'spot' ? [g.items[0].s] : [])))
 
     // some air around, so little is missing while the map moves
@@ -383,17 +461,22 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       seen.add(g.key)
       const photos = g.items.every((x) => x.k === 'photo') ? g.items.map((x) => (x as { m: Media }).m) : null
       const go = (el: HTMLElement) => {
-        const z = g.cluster === undefined ? Infinity : index!.getClusterExpansionZoom(g.cluster)
-        if (z <= LAST_ZOOM) return map.easeTo({ center: g.at, zoom: Math.min(z + 0.3, map.getMaxZoom()), duration: 700 })
-        // at the same spot
-        if (photos) return on.photos ? on.photos(photos, el) : showPhoto(photos[0].id, { from: el, list: photos.map((m) => m.id) })
-        on.list(el, g.items)
+        if (photos?.length === 1) return showPhoto(photos[0].id, { from: el, list: [photos[0].id] })
+        const z = g.cluster === undefined ? Infinity : from!.getClusterExpansionZoom(g.cluster)
+        const area = areaAround(g.items.map((x) => x.at))
+        if (z <= LAST_ZOOM && area.m > CLOSE) return map.easeTo({ center: g.at, zoom: Math.min(z + 0.3, map.getMaxZoom()), duration: 700 })
+        if (photos && on.photos) return on.photos(photos, el)
+        on.list(g.items, area)
       }
       let sig: string, make: () => HTMLElement
       if (photos) {
         photos.sort((a, b) => order.get(a.id)! - order.get(b.id)!)
         sig = `${g.cluster ?? ''}|${photos.length}|${photos.slice(0, 3).map((m) => `${m.id}${m.preview}`).join()}`
-        make = () => printsEl(photos, photos.length, go)
+        make = () => {
+          const el = printsEl(photos, photos.length, go)
+          if (!alone) stack(el, g.items)
+          return el
+        }
       } else {
         const ones = onesOf(doc, g.items)
         const shown = ones.map((x) => ({ x, n: weigh(x) })).sort((a, b) => b.n - a.n).slice(0, 3).map(({ x }) => x)
@@ -405,6 +488,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
           const el = rowEl(doc, shown, ones.length, label, selected)
           el.title = ones.slice(0, 12).map((x) => x.name).join(', ') + (ones.length > 12 ? ' …' : '') + (alone && places[0] ? ` – ${places[0].name}` : '')
           // for the context menu (right click / long press): who is on this pin
+          if (ones.length > 1) stack(el, g.items)
           el.dataset.people = ones.filter((x) => x.k === 'thing').map((x) => x.id).join(',')
           el.addEventListener('click', (e) => {
             e.stopPropagation()
@@ -449,6 +533,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       cached = null
       later()
     },
+    iconAt: icons.at,
     /** something else is open or chosen */
     refresh: later,
     stop() {

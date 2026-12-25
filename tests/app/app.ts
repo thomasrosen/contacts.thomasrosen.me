@@ -1,9 +1,11 @@
 import { test as base, expect, type Page } from '@playwright/test'
 import type { MainView, Selection } from '@/context'
 import { KIND } from '@/model/schema'
+import type { MediaCreate } from '@/model/media'
+import type { UiState } from '@/state/ui'
 import { createEvent } from '@/model/events'
 import { addLink, addProp, createThing, getThing, setDate, setVal } from '@/model/ops'
-import { device, PASSWORD } from './server'
+import { api, device, PASSWORD, URL as SERVER } from './server'
 
 export { expect }
 
@@ -64,9 +66,21 @@ export async function newFamily() {
   return { id: anna, name: `Anna ${family}`, family }
 }
 
+/** The smallest picture there is. */
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+/** A photo in the library that was taken at a spot. */
+export async function newPhoto(title: string, [lng, lat]: [number, number], file: Buffer<ArrayBuffer> = PIXEL, size: { w: number; h: number } = { w: 1, h: 1 }) {
+  const id = crypto.randomUUID()
+  const entry: MediaCreate = { by: 'test', at: Date.now(), name: `${title}.png`, mime: 'image/png', size: file.length, hash: id, ...size, props: { title, geo: `${lat},${lng}` }, links: [] }
+  const made = await fetch(SERVER + api(`/media/${id}`), { method: 'POST', body: JSON.stringify(entry) })
+  const sent = await fetch(SERVER + api(`/media/${id}/file`), { method: 'PUT', body: file })
+  if (!made.ok || !sent.ok) throw new Error(`Photo: ${made.status}, ${sent.status}`)
+  return id
+}
+
 /** Opens the app signed in as `who` (empty: nobody yet), at a view or with something in the panel, without clicking there. */
-export async function openApp(page: Page, who: string, at: { view?: MainView; open?: Selection } = {}) {
-  const ui = { version: 1, state: { ...(at.view && { mainView: at.view, listOpen: false }), ...(at.open && { history: [at.open] }) } }
+export async function openApp(page: Page, who: string, at: { view?: MainView; open?: Selection; /** anything else of state/ui.ts */ ui?: Partial<UiState> } = {}) {
+  const ui = { version: 1, state: { ...(at.view && { mainView: at.view, listOpen: false }), ...(at.open && { history: [at.open] }), ...at.ui } }
   await page.addInitScript(
     ([key, userId, ui]) => {
       if (localStorage.getItem('key')) return // a reload: as the app left it

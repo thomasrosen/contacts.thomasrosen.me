@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { AddressPeople } from '@/components/AddressPeople'
+import { AreaPage } from '@/components/AreaPage'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { EventEditor } from '@/components/EventEditor'
 import { EventPage } from '@/components/EventPage'
@@ -40,6 +41,8 @@ export function SelectionBody({ selection }: { selection: Selection }) {
       return <PlacePage key={selection.id} id={selection.id} />
     case 'orgCategory':
       return <OrgCategoryPage key={selection.id} id={selection.id} />
+    case 'area':
+      return <AreaPage id={selection.id} />
     case 'photo':
       return <PhotoPanel key={selection.id} id={selection.id} />
     case 'adr':

@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link2, Image, ListFilter, Search, Users, X } from 'lucide-react'
+import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link2, Image, ListFilter, MapPin, Search, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -88,6 +88,7 @@ function TokenIcon({ token, size = 36 }: { token: Token; size?: number }) {
   if (token.k === 'seen') return icon(<Image />)
   if (token.k === 'kind' && token.id === LOOSE) return icon(<Images />)
   if (token.k === 'kind') return icon(token.id === KIND.org ? <Contact /> : <Users />)
+  if (token.k === 'area') return icon(<MapPin />)
   if (token.k === 'family') return icon(<Users />)
   if (token.k === 'links') return icon(<Link2 />)
   if (token.k === 'orgCategory' || kind === KIND.place) return <span className="flex shrink-0 justify-center" style={{ width: size }}><SelectionEmoji id={token.id} /></span>

@@ -1,26 +1,28 @@
 import type * as Y from 'yjs'
 import type { MainView } from '@/context'
+import { areaText, inArea, parseArea } from './area'
 import { getRoots, KIND, type YThing } from './schema'
-import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, nickOf, propsOf, propValue, type Link } from './ops'
+import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, liveThings, nickOf, propsOf, propValue, type Link } from './ops'
 import { eventPeople, eventPlace, monthOf, wordSearch, type EventInfo } from './events'
 import { usualName } from './identities'
 import { familyMembers } from './kinship'
-import { addressesAt, categoriesOf, linkedPlace, placeInfo } from './places'
+import { peoplePlaces, placeOf } from './geoPeople'
+import { addressesAt, categoriesOf, linkedPlace, placeInfo, whereIs } from './places'
 
 /**
  * One thing the search narrows everything down to; shown as a chip in the search field.
  * thing: a person, organisation, place or event. family: a person's relatives and the person.
  * links: everyone connected with them. kind: only people, only organisations. orgCategory:
- * organisations of a category. text: whatever contains these words.
- * seen: photos with this on them (photoLook.ts); other views leave it out.
+ * organisations of a category. text: whatever contains these words. area: whatever is in a circle
+ * on the map (area.ts). seen: photos with this on them (photoLook.ts); other views leave it out.
  */
 /** As a kind: photos that show no person and no organisation. */
 export const LOOSE = 'loose'
-export type TokenKind = 'thing' | 'family' | 'links' | 'kind' | 'orgCategory' | 'text' | 'seen'
+export type TokenKind = 'thing' | 'family' | 'links' | 'kind' | 'orgCategory' | 'text' | 'seen' | 'area'
 /** `as`: only photos of a person in this identity (identities.ts), '' for none. */
 export type Token = { k: TokenKind; id: string; as?: string }
 export const sameToken = (a: Token, b: Token) => a.k === b.k && a.id === b.id && a.as === b.as
-export const addToken = (f: Filter, t: Token): Filter => ({ ...f, query: '', tokens: [...f.tokens.filter((x) => !sameToken(x, t)), t] })
+export const addToken = (f: Filter, t: Token): Filter => ({ ...f, query: '', tokens: [...f.tokens.filter((x) => !sameToken(x, t) && !(t.k === 'area' && x.k === 'area')), t] })
 export const dropToken = (f: Filter, t: Token): Filter => ({ ...f, tokens: f.tokens.filter((x) => !sameToken(x, t)) })
 
 /** Order of the list: what one has most to do with, first name, last name, recently changed, recently added. */
@@ -62,6 +64,7 @@ export const filteredLinks = (doc: Y.Doc, filter: Filter): Link[] =>
   liveLinks(doc).filter((l) => !filter.categories.length || filter.categories.includes(l.category))
 
 const ids = (f: Filter, k: TokenKind) => f.tokens.filter((t) => t.k === k).map((t) => t.id)
+export const areasOf = (f: Filter) => ids(f, 'area').map(parseArea)
 
 /** The people and organisations one token of the search is about. */
 export function aboutToken(doc: Y.Doc, { k, id }: Token): string[] {
@@ -106,6 +109,12 @@ export function filteredIds(doc: Y.Doc, filter: Filter, opts: { trash?: boolean;
   const kinds = ids(filter, 'kind').filter((k) => k !== LOOSE), orgCategories = ids(filter, 'orgCategory'), texts = ids(filter, 'text').map(wordSearch)
   const orgs = !opts.graph || filter.showOrgs || kinds.includes(KIND.org) || !!orgCategories.length
   const asked = new Set(ids(filter, 'thing'))
+  const areas = areasOf(filter)
+  let there: Set<string> | null = null
+  if (areas.length && !opts.trash) {
+    const { places, spots } = peoplePlaces(doc, liveThings(doc).filter(([, t]) => NODE_KINDS.includes(kindOf(t))).map(([id]) => id))
+    there = new Set([...places, ...spots.map((s) => ({ at: s.at, ids: [s.id] }))].filter((p) => areas.every((a) => inArea(a, p.at))).flatMap((p) => p.ids))
+  }
   const out: string[] = []
   for (const [id, t] of things) {
     const kind = kindOf(t)
@@ -115,6 +124,7 @@ export function filteredIds(doc: Y.Doc, filter: Filter, opts: { trash?: boolean;
     if (kind === KIND.person && filter.coreOnly && !core.has(id)) continue
     if (withCategory && !withCategory.has(id)) continue
     if (people && !people.has(id)) continue
+    if (there && !there.has(id)) continue
     if (kinds.length && !kinds.includes(kind)) continue
     if (orgCategories.length && !(kind === KIND.org && categoriesOf(doc, t).some((c) => orgCategories.includes(c.id)))) continue
     if (texts.length && !texts.every((has) => has(textOf(doc, t)))) continue
@@ -127,12 +137,16 @@ export function filteredIds(doc: Y.Doc, filter: Filter, opts: { trash?: boolean;
 /** Events the filter leaves: with everyone and at every place that was chosen. */
 export function filteredEvents(doc: Y.Doc, filter: Filter, events: EventInfo[]): EventInfo[] {
   const about = filter.tokens.filter((t) => t.k === 'thing' || t.k === 'family' || t.k === 'links')
-  const texts = ids(filter, 'text').map(wordSearch), orgCategories = ids(filter, 'orgCategory')
-  if (!about.length && !texts.length && !orgCategories.length) return events
+  const texts = ids(filter, 'text').map(wordSearch), orgCategories = ids(filter, 'orgCategory'), areas = areasOf(filter)
+  if (!about.length && !texts.length && !orgCategories.length && !areas.length) return events
   const groups = about.map((t) => ({ id: t.id, people: kindOf(getThing(doc, t.id)) === KIND.place ? null : new Set(aboutToken(doc, t)) }))
   return events.filter((e) => {
     const who = (['host', 'guest'] as const).flatMap((role) => eventPeople(doc, e.t, role).map((p) => p.id))
     if (orgCategories.length && !who.some((id) => categoriesOf(doc, getThing(doc, id)).some((c) => orgCategories.includes(c.id)))) return false
+    if (areas.length && !propsOf(e.t, 'adr').some(([, p]) => {
+      const { geo, parts } = whereIs(doc, p), at = geo ?? placeOf(parts)?.entry.center
+      return !!at && areas.every((a) => inArea(a, at))
+    })) return false
     if (!groups.every((g) => g.id === e.id || (g.people ? who.some((id) => g.people!.has(id)) : propsOf(e.t, 'adr').some(([, p]) => linkedPlace(doc, p)?.id === g.id)))) return false
     const text = [e.title, monthOf(e), eventPlace(e.t), ...who.map((id) => displayName(getThing(doc, id))), ...propsOf(e.t, 'note').map(([, p]) => propValue(p))]
     return texts.every((has) => has(text))
@@ -143,6 +157,7 @@ export function filteredEvents(doc: Y.Doc, filter: Filter, events: EventInfo[]):
 export function tokenLabel(doc: Y.Doc, { k, id, as }: Token): string {
   if (k === 'text') return `„${id}“`
   if (k === 'seen') return id
+  if (k === 'area') return areaText(id)
   if (k === 'kind') return id === LOOSE ? 'Ohne Zuordnung' : id === KIND.org ? 'Organisationen' : 'Personen'
   const name = displayName(getThing(doc, id))
   return k === 'family' ? `Familie von ${name}` : k === 'links' ? `Verbindungen von ${name}` : as === undefined ? name : `${name} · ${nickOf(doc, id, as)?.name ?? usualName(doc, id)}`

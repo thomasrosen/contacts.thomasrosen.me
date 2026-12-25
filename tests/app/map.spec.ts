@@ -1,0 +1,104 @@
+import { KIND } from '@/model/schema'
+import { addAddress, addressAtSpot, createPlace } from '@/model/places'
+import { createThing } from '@/model/ops'
+import { expect, newName, newPhoto, openApp, test } from './app'
+import { device } from './server'
+
+type Spot = [number, number]
+/** Somewhere at sea, where no other test puts anything. */
+const somewhere = (): Spot => [-40 + Math.random() * 20, 30 + Math.random() * 20]
+const metres = ([x, y]: Spot, east: number, north: number): Spot => [x + east / (111_320 * Math.cos((y * Math.PI) / 180)), y + north / 111_320]
+
+async function people(at: { name: string; spot: Spot }[]) {
+  const d = await device(), family = newName()
+  const ids = at.map(({ name, spot }) => {
+    const id = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: name }, { key: 'familyName', value: family }])
+    addAddress(d.doc, 'test', id, addressAtSpot(d.doc, 'test', { geo: spot }))
+    return id
+  })
+  await d.close()
+  return { ids, family }
+}
+const zoomOf = (page: import('@playwright/test').Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state.mapCamera.zoom as number)
+
+test('Ein Stapel, der eng beieinander liegt, wird aufgelistet statt näher herangeholt', async ({ page }) => {
+  const at = somewhere()
+  const { ids, family } = await people([{ name: 'Anna', spot: at }, { name: 'Ben', spot: metres(at, 40, 0) }])
+  const title = newName()
+  await newPhoto(title, metres(at, 0, 40))
+  await openApp(page, ids[0], { view: 'map', ui: { mapCamera: { center: at, zoom: 14, bearing: 0, pitch: 0 } } })
+  const stack = page.locator('.map-pin', { has: page.locator('.map-count', { hasText: /^3$/ }) })
+  await stack.click()
+  await expect(page.getByText('Personen · 2')).toBeVisible()
+  await expect(page.getByText(`Ben ${family}`)).toBeVisible()
+  await expect(page.getByTitle(title, { exact: true })).toBeVisible()
+  expect(await zoomOf(page)).toBe(14)
+  // from here on to one of them, and back
+  await page.getByText(`Ben ${family}`).click()
+  await page.getByRole('button', { name: /^Zurück zu Umkreis/ }).click()
+  await page.getByRole('button', { name: 'Danach filtern' }).click()
+  await expect(page.getByRole('button', { name: /^Umkreis .* entfernen$/ })).toHaveCount(1)
+})
+
+test('Ein weiter Stapel wird näher herangeholt; mit Rechtsklick zeigt er alles', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'kein Rechtsklick')
+  const at = somewhere(), title = newName()
+  await newPhoto(`${title} 1`, at)
+  await newPhoto(`${title} 2`, metres(at, 600, 0))
+  const { ids } = await people([{ name: 'Clara', spot: metres(at, 0, 30_000) }])
+  await openApp(page, ids[0], { view: 'map', ui: { mapCamera: { center: at, zoom: 11, bearing: 0, pitch: 0 } } })
+  const stack = page.locator('.map-photo', { has: page.locator('.map-count') })
+  await stack.locator('button').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Alle anzeigen' }).click()
+  await expect(page.getByText('Fotos · 2')).toBeVisible()
+  await stack.locator('button').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'In Fotos zeigen' }).click()
+  await expect(page.getByRole('button', { name: /^Umkreis .* entfernen$/ })).toHaveCount(1)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state.mainView)).toBe('photos')
+
+  await openApp(page, ids[0])
+  await page.evaluate(() => {
+    const ui = JSON.parse(localStorage.getItem('ui')!)
+    localStorage.setItem('ui', JSON.stringify({ ...ui, state: { ...ui.state, mainView: 'map', history: [], filter: { ...ui.state.filter, tokens: [] } } }))
+  })
+  await page.reload()
+  await stack.locator('button').click()
+  await expect.poll(() => zoomOf(page)).toBeGreaterThan(12)
+})
+
+test('Personen werden unter der Maus ein wenig größer', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keine Maus')
+  const at = somewhere()
+  const { ids } = await people([{ name: 'Anna', spot: at }])
+  await openApp(page, ids[0], { view: 'map', ui: { mapCamera: { center: at, zoom: 14, bearing: 0, pitch: 0 } } })
+  const pin = page.locator('.map-pin .map-grow')
+  const width = async () => Math.round((await pin.boundingBox())!.width * 10) / 10
+  const before = await width()
+  await pin.hover()
+  await expect.poll(width).toBeCloseTo(before * 1.1, 0)
+  await page.mouse.move(5, 400)
+  await expect.poll(width).toBe(before)
+})
+
+test('Orte wachsen auch, obwohl die Karte sie selbst zeichnet, und haben ihr Symbol danach wieder', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keine Maus')
+  const at = somewhere(), d = await device()
+  createPlace(d.doc, 'test', { name: 'Uferwiese', geo: at })
+  await d.close()
+  const { ids } = await people([{ name: 'Anna', spot: metres(at, 0, 30_000) }])
+  await openApp(page, ids[0], { view: 'map', ui: { mapCamera: { center: at, zoom: 14, bearing: 0, pitch: 0 } } })
+  const { x, y } = await page.locator('.maplibregl-canvas').evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  })
+  const lifted = page.locator('.map-lifted .map-grow')
+  // the map draws when it is ready
+  await expect(async () => {
+    await page.mouse.move(x + 60, y + 60)
+    await page.mouse.move(x, y)
+    await expect(lifted).toHaveClass(/is-on/, { timeout: 300 })
+  }).toPass()
+  await expect.poll(async () => (await lifted.boundingBox())!.width / (await lifted.evaluate((el) => (el as HTMLElement).offsetWidth))).toBeCloseTo(1.1, 1)
+  await page.mouse.move(x + 100, y + 100)
+  await expect(lifted).toHaveCount(0)
+})

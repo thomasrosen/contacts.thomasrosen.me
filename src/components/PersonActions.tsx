@@ -161,9 +161,12 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
   )
 }
 
+type MenuFor = { ids: string[]; top?: React.ReactNode }
+
 /**
  * The context menu of a person: right click, or a long press on touch screens. `ids` for a row;
  * `resolve` for an area (graph, map) that decides on opening whom the press was on – nobody: no menu.
+ * It may also bring entries of its own, which stand on `top`.
  * `extra`: more entries for one person, for the place they are shown in.
  * `render` is the element that becomes the trigger (default: a div with display: contents).
  */
@@ -176,13 +179,13 @@ export function PersonContextMenu({
   children,
 }: {
   ids?: string[]
-  resolve?: (e: Event | undefined) => string[] | null
+  resolve?: (e: Event | undefined) => string[] | MenuFor | null
   onOpen?: () => void
   extra?: (id: string) => React.ReactNode
   render?: React.ReactElement
   children?: React.ReactNode
 }) {
-  const [resolved, setResolved] = useState<string[]>([])
+  const [resolved, setResolved] = useState<MenuFor>({ ids: [] })
   const release = useRef<(() => void) | null>(null)
   const close = () => {
     release.current?.()
@@ -196,8 +199,9 @@ export function PersonContextMenu({
         if (!open) return close()
         if (resolve) {
           const r = resolve(d.event as Event | undefined)
-          if (!r?.length) return d.cancel()
-          setResolved(r)
+          const found = Array.isArray(r) ? { ids: r } : r
+          if (!found?.ids.length && !found?.top) return d.cancel()
+          setResolved(found)
         }
         release.current ??= holdMenu()
         onOpen?.()
@@ -205,7 +209,9 @@ export function PersonContextMenu({
     >
       <ContextMenuTrigger render={render ?? <div className="contents" />}>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-56 pointer-coarse:w-72">
-        <PersonMenuItems ids={resolve ? resolved : (ids ?? [])} extra={extra} />
+        {resolve && resolved.top}
+        {resolve && resolved.top && resolved.ids.length > 0 && <ContextMenuSeparator />}
+        <PersonMenuItems ids={resolve ? resolved.ids : (ids ?? [])} extra={extra} />
       </ContextMenuContent>
     </ContextMenu>
   )

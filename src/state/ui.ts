@@ -184,6 +184,7 @@ export function selectionKey(s: Selection): string {
     case 'event':
     case 'place':
     case 'orgCategory':
+    case 'area':
     case 'photo':
     case 'topic':
       return `${s.kind}|${s.id}`

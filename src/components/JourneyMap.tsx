@@ -59,7 +59,7 @@ export default function JourneyMap({ journey, title, day, onEvent, onPhotos }: {
       map.addLayer({ id: WAY, type: 'line', source: WAY, layout, paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-opacity': ['case', ['get', 'on'], 1, 0.3] } })
       things.current = mapThings(map, doc, {
         open: (it) => it.k === 'spot' && on.current.onEvent(it.s.key),
-        list: (_, items) => {
+        list: (items) => {
           const first = items.find((x) => x.k === 'spot')
           const photos = items.flatMap((x) => (x.k === 'photo' ? [x.m] : []))
           if (first?.k === 'spot') on.current.onEvent(first.s.key)

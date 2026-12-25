@@ -267,12 +267,26 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   flex-direction: column;
   align-items: center;
   cursor: pointer;
-  transition: transform 0.15s ease;
 }
 .map-pin:hover,
 .map-pin.is-selected {
-  transform: scale(1.12);
   z-index: 5;
+}
+/* the marker itself is moved by the map: what grows a little under the mouse is inside it */
+.map-grow {
+  position: relative;
+  display: block;
+  transition: transform 0.3s cubic-bezier(0.4, 2.2, 0.4, 1);
+}
+.map-pin:hover .map-grow,
+.map-pin:focus-visible .map-grow,
+.map-grow.is-on {
+  transform: scale(1.1);
+}
+/* stands in for an icon the map draws itself (mapThings.ts) */
+.map-lifted {
+  z-index: 2;
+  pointer-events: none;
 }
 .map-faces {
   display: flex;
@@ -407,6 +421,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   transform: none;
 }
 @media (prefers-reduced-motion: reduce) {
+  .map-grow,
   .map-photo-lift,
   .map-print,
   .map-snap {
