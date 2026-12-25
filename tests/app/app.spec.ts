@@ -17,8 +17,10 @@ async function addYourself(page: Page, given: string, family: string) {
   await page.getByRole('button', { name: /mich anlegen/ }).click()
   await page.getByPlaceholder('Vorname').fill(given)
   await page.getByPlaceholder('Nachname').fill(family)
-  await page.getByRole('button', { name: /Anlegen/ }).click()
-  await expect(page.getByPlaceholder('Vorname')).toBeHidden()
+  const add = page.getByRole('button', { name: /Anlegen/ })
+  await add.click()
+  // one's own card is open for editing now, with the same fields
+  await expect(add).toBeHidden()
 }
 
 test('Ein falsches Passwort kommt nicht hinein, mit dem richtigen legt man sich an', async ({ page }) => {
