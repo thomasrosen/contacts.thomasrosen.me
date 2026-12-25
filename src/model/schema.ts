@@ -32,7 +32,10 @@ import * as Y from 'yjs'
  * Events (a party, a concert) are things of kind 'event' with props title, date (as above,
  * a full one may carry a time: "2026-12-22T21:00"), adr (the place, like a person's address), note, and
  * one prop per person or organisation: `host` (who organises it), `guest` (who was there); `partOf`: the
- * event it is a part of; see events.ts.
+ * event it is a part of; `eventType`: '' (just an event), 'holiday' or 'trip'; see events.ts.
+ *
+ * Holidays are calculated (holidays.ts). What was changed about one is a thing of kind 'holiday' with only
+ * the difference, for all years: title, shift (days), note, hidden; see ownHolidays.ts.
  *
  * Places are things of kind 'place' with props adr (its value is the name), geo and note: only where
  * something is. What is there are the people, organisations and events with that address (`adr` with
@@ -61,7 +64,7 @@ export type HistoryItem = {
   field?: string
 }
 
-export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation', place: 'place', orgCategory: 'orgCategory', addressLabel: 'addressLabel' } as const
+export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation', place: 'place', orgCategory: 'orgCategory', addressLabel: 'addressLabel', holiday: 'holiday' } as const
 
 /**
  * Default relation categories. Labels read "A <label> B". Directed ones say what may stand at the

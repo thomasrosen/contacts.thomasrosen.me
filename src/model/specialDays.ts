@@ -4,7 +4,7 @@
  * are together (the beginning of their connection). They are derived, nothing is stored for them.
  *
  * - Days that come round every year appear twice: the last time and the next time. Only those of
- *   which day and month are known.
+ *   which day and month are known. The calendar asks for them year by year instead (specialDaysOf).
  * - All others ("Umbenannt", own labels) appear once, when they were.
  */
 import type * as Y from 'yjs'
@@ -49,17 +49,23 @@ const dayIn = (y: number, m: number, d: number) => addDays(`${y}-${pad(m)}-01`, 
 /** Day and month are certain; the year may be inexact (then nothing is counted). */
 const dayKnown = (a: Approx) => a.later % 12 === 0 && a.earlier % 12 === 0
 
-/** The last and the next time a day comes round, seen from `today`, but none after `until` ("2023", "2023-10-04"). */
-function rounds(value: string, approx: Approx, until: string, today: string): { start: string; years?: number }[] {
+/** Which days are asked for: those of the years, as far as `ok`. */
+type Wanted = { years: number[]; ok: (start: string) => boolean; /** dates that don't come round */ once: (year: number) => boolean }
+/** The last and the next time, seen from `today`. */
+function aroundNow(today: string): Wanted {
+  const now = Number(today.slice(0, 4)), from = `${now - 1}${today.slice(4)}`, to = `${now + 1}${today.slice(4)}`
+  return { years: [now - 1, now, now + 1], ok: (start) => start > from && start <= to, once: () => true }
+}
+
+/** When a day comes round, but not after `until` ("2023", "2023-10-04"). */
+function rounds(value: string, approx: Approx, until: string, { years, ok }: Wanted): { start: string; years?: number }[] {
   const { y, m, d } = parseDateParts(value)
   const since = y && y !== NO_YEAR ? y : undefined
   // without a year there is no ≈ (it can't be seen or changed then)
   if (!m || !d || (since && !dayKnown(approx))) return []
-  const now = Number(today.slice(0, 4))
-  const from = `${now - 1}${today.slice(4)}`, to = `${now + 1}${today.slice(4)}`
-  return [now - 1, now, now + 1]
+  return years
     .map((year) => ({ start: dayIn(year, m, d), years: since && year - since }))
-    .filter(({ start, years }) => start > from && start <= to && (years ?? 0) >= 0 && (!until || start.slice(0, until.length) <= until))
+    .filter(({ start, years }) => ok(start) && (years ?? 0) >= 0 && (!until || start.slice(0, until.length) <= until))
     .map(({ start, years }) => ({ start, years: approx.later || approx.earlier ? undefined : years }))
 }
 
@@ -74,13 +80,13 @@ function overSince(t: YThing | undefined): string {
   return earliest(ends)
 }
 
-function compute(doc: Y.Doc, today: string): SpecialDay[] {
+function compute(doc: Y.Doc, wanted: Wanted): SpecialDay[] {
   const out: SpecialDay[] = [], couplesDone = new Set<string>()
   const add = (id: string, kind: DayKind, who: string[], what: string, start: string, startApprox = '') =>
     out.push({ id: `${id}:${start}`, kind, who, title: who.map((w) => displayName(getThing(doc, w))).join(' & '), what, start, startApprox, end: '', endApprox: '' })
   const addYearly = (id: string, key: string, who: string[], value: string, approx: Approx, until: string) => {
     const { kind, name, first = name, uncounted } = YEARLY[key]
-    for (const { start, years } of rounds(value, approx, until, today)) add(id, kind, who, years === 0 ? first : years && !uncounted ? `${years}. ${name}` : name, start)
+    for (const { start, years } of rounds(value, approx, until, wanted)) add(id, kind, who, years === 0 ? first : years && !uncounted ? `${years}. ${name}` : name, start)
   }
 
   const couples = new Map<string, Link[]>()
@@ -110,9 +116,11 @@ function compute(doc: Y.Doc, today: string): SpecialDay[] {
           const until = l ? earliest([dateVal(l.t, 'end'), overSince(getThing(doc, l.from)), overSince(getThing(doc, l.to))]) : over
           addYearly(propId, key, l ? [l.from, l.to] : [id], value, parseApprox(stored), until)
         } else if (yearly) addYearly(propId, key, [id], value, parseApprox(stored, yearly.kind === 'death' ? -1 : 1), yearly.kind === 'death' ? '' : over)
-        else if (y && y !== NO_YEAR) add(propId, 'other', [id], label || 'Datum', value, stored)
+        else if (y && y !== NO_YEAR) {
+          if (wanted.once(y)) add(propId, 'other', [id], label || 'Datum', value, stored)
+        }
         // without a year it can only be one that comes round
-        else if (m && d) for (const { start } of rounds(value, EXACT, over, today)) add(propId, 'other', [id], label || 'Datum', start)
+        else if (m && d) for (const { start } of rounds(value, EXACT, over, wanted)) add(propId, 'other', [id], label || 'Datum', start)
       }
     }
 
@@ -130,9 +138,13 @@ export function specialDays(doc: Y.Doc, now = new Date()): SpecialDay[] {
   const today = isoOf(now)
   // kept with its day: another one replaces it
   const kept = memoDoc(doc, 'specialDays', { keys: VISIBLE_KEYS, links: true }, () => ({ today: '', days: [] as SpecialDay[] }))
-  if (kept.today !== today) Object.assign(kept, { today, days: compute(doc, today) })
+  if (kept.today !== today) Object.assign(kept, { today, days: compute(doc, aroundNow(today)) })
   return kept.days
 }
+
+/** The special days of a whole year, however long ago or far ahead. */
+export const specialDaysOf = (doc: Y.Doc, year: number): SpecialDay[] =>
+  memoDoc(doc, `specialDays:${year}`, { keys: VISIBLE_KEYS, links: true }, () => compute(doc, { years: [year], ok: () => true, once: (y) => y === year }))
 
 /** Days in which every typed word appears: in the name, what it is, or the month. */
 export function searchDays(doc: Y.Doc, days: SpecialDay[], query: string) {

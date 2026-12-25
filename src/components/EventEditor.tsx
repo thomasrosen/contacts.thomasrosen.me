@@ -7,6 +7,7 @@ import { RADII } from '@/model/eventArea'
 import type { FieldDef } from '@/model/fields'
 import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, propValue, removeProp, setProp, setVal, val, whoName, setDate } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
+import { isYearly } from '@/model/ownHolidays'
 import { KIND, type YThing } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
 import { useUi } from '@/state/ui'
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { MainEventGroup, SubEventsGroup } from './SubEvents'
 import { AddressRow } from './AddressRow'
 import { DateInput, HoursApproxSelect, TimeInput } from './DateInput'
+import { EventTypeGroup } from './EventTypeGroup'
 import { DateTile } from './EventRow'
 import { AddRow, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
 import { NicknameField, subWithout } from './NicknameField'
@@ -112,7 +114,7 @@ function WhenGroup({ event }: { event: EventInfo }) {
         <WhenInput value={event.end} approx={event.endApprox} onValue={setEnd} onApprox={(v) => setApprox('end', v)} dayFor={(t) => endDate(start, t)} end />
       </FixedDate>
       {endsBeforeStart(event) && <p className="px-3 py-2 text-sm text-amber-700 dark:text-amber-400">Das Ende liegt vor dem Beginn.</p>}
-      {val(t, 'rrule') && <p className="px-3 py-2 text-sm text-muted-foreground">Wiederholt sich im Kalender auf dem iPhone. Hier steht nur das erste Datum.</p>}
+      {val(t, 'rrule') && !isYearly(t) && <p className="px-3 py-2 text-sm text-muted-foreground">Wiederholt sich. Hier steht nur das erste Datum.</p>}
       <MovePartsRow event={event} />
     </Group>
   )
@@ -311,6 +313,7 @@ export function EventEditor({ id }: { id: string }) {
           </button>
         )}
       </Group>
+      <EventTypeGroup event={event} />
       {main && <MainEventGroup event={event} main={main} />}
       <WhenGroup key={id} event={event} />
       {momentOf(event.start) && (

@@ -6,7 +6,6 @@ import { PlaceCategoriesDialog } from '@/components/PlaceCategories'
 import { RolesDialog } from '@/components/Roles'
 import { SocialServicesDialog } from '@/components/SocialServices'
 import { Dashboard } from '@/components/Dashboard'
-import { Events } from '@/components/Events'
 import { Graph } from '@/components/Graph'
 import { OrgChart } from '@/components/OrgChart'
 import { FamilyTree } from '@/components/FamilyTree'
@@ -54,6 +53,7 @@ import { useDark } from '@/hooks/useDark'
 
 /** The map (MapLibre, ~1 MB) is only loaded when it is shown; the service worker keeps it for offline use. */
 const WorldMap = lazy(() => import('@/components/WorldMap'))
+const Calendar = lazy(() => import('@/components/Calendar').then((m) => ({ default: m.Calendar })))
 const MapLoading = () => (
   <div className="flex h-full items-center justify-center gap-2 bg-[#03050c] text-sm text-white/70">
     <Loader2 className="size-4 animate-spin" /> Karte wird geladen…
@@ -626,7 +626,9 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               ) : mainView === 'stats' ? (
                 <Dashboard />
               ) : mainView === 'events' ? (
-                <Events />
+                <Suspense>
+                  <Calendar />
+                </Suspense>
               ) : mainView === 'tree' ? (
                 <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
                   <FamilyTree />

@@ -474,7 +474,9 @@ export function SearchScreen() {
 
 // ---------------------------------------------------------------- the filter
 
-const useSlot = create<{ el: HTMLElement | null }>(() => ({ el: null }))
+const useSlot = create<{ el: HTMLElement | null; /** the side whose filter is open */ open: string }>(() => ({ el: null, open: '' }))
+/** For an option that leads somewhere else. */
+export const closeFilter = () => useSlot.setState({ open: '' })
 const setSlot = (el: HTMLElement | null) => useSlot.setState({ el })
 
 /** What the open view can show, hide and order: stands on top of the filter menu. */
@@ -545,8 +547,9 @@ export function FilterMenu({ className }: { className?: string }) {
   const usable = switches.filter((x) => fits.includes(x.fit) || x.checked), rest = switches.filter((x) => !usable.includes(x))
   const rows = (list: typeof switches, disabled?: boolean) => list.map((x) => <SwitchRow key={x.key} label={x.label} icon={x.icon} checked={x.checked} onChange={x.onChange} disabled={disabled} />)
   const plain = usable.filter((x) => x.fit !== 'links'), links = usable.filter((x) => x.fit === 'links')
+  const open = useSlot((s) => s.open === side)
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={(o) => useSlot.setState({ open: o ? side : '' })}>
       <PopoverTrigger className={cn('flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-sidebar-accent', className, on && 'bg-primary text-primary-foreground hover:bg-primary/85')} title="Filter" aria-label={on ? 'Filter (aktiv)' : 'Filter'}>
         <ListFilter className="size-5" />
       </PopoverTrigger>

@@ -51,6 +51,8 @@ export type Occurrence = {
   color: string
   allDay: boolean
   recurring: boolean
+  /** What matters less comes last, where there isn't room for everything (0 without it). */
+  rank?: number
   /** Minutes; all-day: start of the first and end of the last day. */
   start: number
   end: number

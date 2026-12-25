@@ -14,6 +14,7 @@ import { displayName, getThing, kindOf, resolveWho } from '@/model/ops'
 import { placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { isPage, useUi, type Step } from '@/state/ui'
+import { calendarTitle } from './calendarPlace'
 import { SelectionEmoji } from './PlaceParts'
 import { MAIN_VIEWS, roundButton } from './MainViewSwitch'
 import { noCallout } from './PersonActions'
@@ -149,9 +150,9 @@ export function MainNav({ className, forward }: { className?: string; forward?: 
   const { doc, compact } = useApp()
   const { past, future, page } = useUi()
   const { goBack, goForward } = useUi.getState()
-  const entry = ({ view, page, photoPage }: Step): Entry => {
+  const entry = ({ view, page, photoPage, calendar }: Step): Entry => {
     const v = MAIN_VIEWS.find((x) => x.key === view) ?? MAIN_VIEWS[0]
-    return page ? { icon: <EntryIcon s={page} />, title: selectionTitle(doc, page) } : { icon: <RoundIcon icon={v.icon} />, title: view === 'photos' ? PHOTO_PAGES[photoPage] : v.title }
+    return page ? { icon: <EntryIcon s={page} />, title: selectionTitle(doc, page) } : { icon: <RoundIcon icon={v.icon} />, title: view === 'photos' ? PHOTO_PAGES[photoPage] : view === 'events' && calendar ? calendarTitle(calendar) : v.title }
   }
   // a page without a way to it (kept from an older version): back to its view
   const under = !past.length && page && compact ? [entry({ view: useUi.getState().mainView, page: null, photoPage: 'albums' } as Step)] : []
