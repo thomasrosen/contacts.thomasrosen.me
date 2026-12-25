@@ -341,6 +341,8 @@ function computeDisplayName(t: YThing): string {
     return (adr && propValue(adr).trim()) || linesToText(addressLines(partsOf(adr)).slice(0, 1)) || 'Ort ohne Namen'
   }
   if (kind === KIND.event) return val(t, 'title').trim() || 'Termin ohne Namen'
+  if (kind === KIND.topic) return val(t, 'label').trim() || 'Ding ohne Namen'
+  if (kind === KIND.fact) return val(t, 'text') || 'Fakt ohne Text'
   if (kind === KIND.socialService) return val(t, 'label') || 'Online-Profil'
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
   if (full) return full

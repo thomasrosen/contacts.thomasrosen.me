@@ -39,6 +39,9 @@ import * as Y from 'yjs'
  * `place`, on people and events also `org`). What an organisation is: one prop `orgCategory` per
  * category, with its period; the categories are things too (kind 'orgCategory'), and so are the
  * labels of people's addresses (kind 'addressLabel'); see places.ts.
+ *
+ * Facts are sentences (kind 'fact': "Thomas mag Marmelade") with one prop `mention` per person,
+ * organisation, place, event or thing they name; a thing is of kind 'topic' (Marmelade); see facts.ts.
  */
 
 export const SCHEMA_VERSION = 13
@@ -61,7 +64,7 @@ export type HistoryItem = {
   field?: string
 }
 
-export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation', place: 'place', orgCategory: 'orgCategory', addressLabel: 'addressLabel' } as const
+export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation', place: 'place', orgCategory: 'orgCategory', addressLabel: 'addressLabel', fact: 'fact', topic: 'topic' } as const
 
 /**
  * Default relation categories. Labels read "A <label> B". Directed ones say what may stand at the

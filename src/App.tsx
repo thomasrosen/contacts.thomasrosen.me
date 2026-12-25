@@ -12,6 +12,7 @@ import { OrgChart } from '@/components/OrgChart'
 import { FamilyTree } from '@/components/FamilyTree'
 import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { ListPanel } from '@/components/ListPanel'
+import { FactsView } from '@/components/facts/FactPages'
 import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/components/PageView'
 import { PlacesPanel } from '@/components/PlacesList'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
@@ -622,6 +623,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 <Photos />
               ) : mainView === 'stats' ? (
                 <Dashboard />
+              ) : mainView === 'facts' ? (
+                <FactsView />
               ) : mainView === 'events' ? (
                 <Events />
               ) : mainView === 'tree' ? (

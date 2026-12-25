@@ -69,6 +69,7 @@ import { HistoryDialog } from './PersonDialogs'
 import { usePhotoUpload } from './PhotoUpload'
 import { IdentitySwitch, identityPhoto, useIdentity } from './Identities'
 import { MediaCrop } from './photo/MediaView'
+import { FactsGroup } from './facts/FactsGroup'
 import { PhotoStrip, useThingPhotos } from './photo/PhotoStrip'
 import { entriesOf, type Entry } from './PersonActions'
 import { choosePhotoAlone, isPinned, profileMedia } from '@/model/profilePhoto'
@@ -555,6 +556,7 @@ export function ThingEditor({ id }: { id: string }) {
 
       {origin && <OriginBanner id={id} origin={origin} />}
       {origin && !isOrg && <ParentMemberships person={id} org={origin.id} />}
+      {!deleted && !editing && <FactsGroup id={id} />}
       <Columns>
       <Column>
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
