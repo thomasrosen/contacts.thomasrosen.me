@@ -27,9 +27,9 @@ function usePicture(m: Media, otherwise: number) {
 const edge = 'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset dark:after:ring-white/25'
 const print = cn('relative block overflow-hidden rounded-[3.6cqw] shadow-[0_1px_4px_rgb(0_0_0/0.22)]', edge)
 
-/** Says that it can be played; the tap opens it. Frosted glass: what is behind it shines through, light catches its rim. */
+/** Says that it can be played; the tap opens it. Frosted glass: what is behind it shines through, its rim is hardly lighter. */
 const PlaySign = () => (
-  <span className="absolute inset-0 m-auto flex size-[28cqw] items-center justify-center rounded-full bg-[linear-gradient(160deg,rgb(255_255_255/0.26),rgb(255_255_255/0.08)_45%,rgb(255_255_255/0.16))] text-white shadow-[0_1px_5px_rgb(0_0_0/0.2),inset_0_0_0_0.75px_rgb(255_255_255/0.4),inset_0_1px_1px_rgb(255_255_255/0.55),inset_0_-1px_1px_rgb(255_255_255/0.35),inset_0_0_2.5cqw_rgb(255_255_255/0.18)] backdrop-blur-[2.2cqw] backdrop-brightness-[0.78] backdrop-saturate-150">
+  <span className="absolute inset-0 m-auto flex size-[28cqw] items-center justify-center rounded-full bg-[linear-gradient(160deg,rgb(255_255_255/0.26),rgb(255_255_255/0.08)_45%,rgb(255_255_255/0.16))] text-white shadow-[0_1px_5px_rgb(0_0_0/0.2),inset_0_0_0_0.5px_rgb(255_255_255/0.1),inset_0_1px_1.5px_rgb(255_255_255/0.16),inset_0_0_3cqw_rgb(255_255_255/0.1)] backdrop-blur-[2.2cqw] backdrop-brightness-[0.78] backdrop-saturate-150">
     <Play className="ml-[0.8cqw] size-[9cqw] fill-current" />
   </span>
 )
@@ -164,19 +164,22 @@ const STRIP = `M7 0H97${Array.from({ length: 7 }, (_, i) => `L${i % 2 ? 97 : 100
 function Audio({ m }: { m: Media }) {
   const { wave = [] } = m.props, bars = Array.from({ length: WAVE_BARS / 2 }, (_, i) => Math.max(wave[i * 2] ?? 0, wave[i * 2 + 1] ?? 0))
   return (
-    <svg aria-hidden viewBox="0 0 100 56" className="w-full overflow-visible [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.3))]">
-      <path d={STRIP} fill="url(#tile-strip)" />
-      <g clipPath="url(#tile-strip-cut)">
-        {bars.map((v, i) => {
-          // the playhead stands between two of them
-          const h = Math.max(3.2, v * 0.4)
-          return <rect key={i} x={51 + (i - bars.length / 2) * 5.2} y={28 - h / 2} width="3.2" height={h} rx="1.6" fill="#ff453a" />
-        })}
-        <path d={STRIP} fill="none" stroke="#fff" strokeOpacity="0.2" strokeWidth="1.1" />
-        {/* the playhead */}
-        <rect x="49.6" width="0.8" height="56" fill="#fff" />
-      </g>
-    </svg>
+    <span className="relative block w-full">
+      <svg aria-hidden viewBox="0 0 100 56" className="block w-full overflow-visible [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.3))]">
+        <path d={STRIP} fill="url(#tile-strip)" />
+        <g clipPath="url(#tile-strip-cut)">
+          {bars.map((v, i) => {
+            // the playhead stands between two of them
+            const h = Math.max(3.2, v * 0.4)
+            return <rect key={i} x={51 + (i - bars.length / 2) * 5.2} y={28 - h / 2} width="3.2" height={h} rx="1.6" fill="#ff453a" />
+          })}
+          <path d={STRIP} fill="none" stroke="#fff" strokeOpacity="0.2" strokeWidth="1.1" />
+          {/* the playhead */}
+          <rect x="49.6" width="0.8" height="56" fill="#fff" />
+        </g>
+      </svg>
+      <PlaySign />
+    </span>
   )
 }
 
