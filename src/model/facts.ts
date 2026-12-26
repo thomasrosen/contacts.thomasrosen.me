@@ -110,9 +110,9 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
     mentions,
     links: links.sort((a, b) => a.at - b.at),
     checked: val(t, 'checked') === '1',
-    // what the sentence says itself counts; an AI may have understood more
-    start: by ? (by.start ?? '') : dateVal(t, 'start'),
-    end: by ? (by.end ?? '') : dateVal(t, 'end'),
+    // only times that stand in the sentence or are connected with it
+    start: by?.start ?? '',
+    end: by?.end ?? '',
     ...(when ? { when } : {}),
     by: resolveWho(doc, t.get('createdBy')),
     at,
