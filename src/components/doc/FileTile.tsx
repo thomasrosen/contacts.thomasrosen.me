@@ -25,9 +25,12 @@ function usePicture(m: Media, otherwise: number) {
 /** The same shadow under every tile, falling a little downwards; twice, for boxes and for drawings (there half the blur says the same). */
 const boxShadow = 'shadow-[0_1.5px_6px_rgb(0_0_0/0.2)]', drawnShadow = '[filter:drop-shadow(0_1.5px_3px_rgb(0_0_0/0.2))]'
 
-/** The edge of pictures and pages: hardly a pixel, light in the dark and dark in the light. */
+/** The same edge and rounding for every tile: one pixel inside, light in the dark and dark in the light. */
 const edge = 'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset dark:after:ring-white/25'
 const print = cn('relative block overflow-hidden rounded-[3.6cqw]', boxShadow, edge)
+
+/** That edge along the outline of a drawing; the half that lies outside is cut off. */
+const Edge = ({ d, clip }: { d: string; clip: string }) => <path d={d} clipPath={`url(#${clip})`} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" className="stroke-black/10 dark:stroke-white/25" />
 
 /** Says that it can be played; the tap opens it. Frosted glass: what is behind it shines through, an even grey, bright at its rim above and below, dark at the sides (measured on the buttons of macOS). */
 const PlaySign = () => (
@@ -98,6 +101,9 @@ export const TileDefs = () => (
       <clipPath id="tile-strip-cut">
         <path d={STRIP} />
       </clipPath>
+      <clipPath id="tile-box">
+        <path d={BOX} />
+      </clipPath>
       <linearGradient id="tile-box-front" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#d8ad7b" />
         <stop offset="1" stopColor="#c2935f" />
@@ -144,7 +150,7 @@ function Pdf({ m }: { m: Media }) {
 const Label = ({ children }: { children: string }) => <span className="absolute inset-x-0 bottom-[8cqw] text-center text-[13cqw] leading-none font-light text-neutral-400">{children}</span>
 
 /** A square sheet without its upper right corner. */
-const SHEET = 'M3.6 0H70C72 0 73.6 0.7 75 2.1L97.9 25C99.3 26.4 100 28 100 30V96.4Q100 100 96.4 100H3.6Q0 100 0 96.4V3.6Q0 0 3.6 0Z'
+const SHEET = 'M3.6 0H70C72 0 73.6 0.7 75 2.1L97.9 25C99.3 26.4 100 28 100 30V96.4A3.6 3.6 0 0 1 96.4 100H3.6A3.6 3.6 0 0 1 0 96.4V3.6A3.6 3.6 0 0 1 3.6 0Z'
 function Sheet({ m, name }: { m: Media; /** what stands on it when nothing could be read */ name?: string }) {
   const text = textNow(m.id)?.parts.map((p) => p.text).join('\n').slice(0, 900).replace(/[*_#]+/g, '').trim()
   return (
@@ -152,30 +158,28 @@ function Sheet({ m, name }: { m: Media; /** what stands on it when nothing could
       <svg aria-hidden viewBox="0 0 100 100" className={cn('absolute inset-0 size-full overflow-visible', drawnShadow)}>
         <path d={SHEET} fill="url(#tile-paper)" />
         <g clipPath="url(#tile-sheet)">
-          <path d={SHEET} fill="none" stroke="#000" strokeOpacity="0.1" strokeWidth="1.2" />
           <g transform="translate(72.5 0) scale(0.275)">
             <Flap />
           </g>
         </g>
+        <Edge d={SHEET} clip="tile-sheet" />
       </svg>
       {text ? <span className="absolute inset-0 overflow-hidden p-[9cqw] pr-[29cqw] text-[5.2cqw] leading-[1.5] break-words whitespace-pre-wrap">{text}</span> : name && <Label>{name}</Label>}
     </span>
   )
 }
 
-const card = 'relative block size-full overflow-hidden rounded-xl bg-background shadow-[0_0_0_0.5px_rgb(0_0_0/0.14),0_1.5px_6px_rgb(0_0_0/0.2)] dark:bg-neutral-800'
-
 /** The upper left corner of a table; it goes on to the right and below. */
 function Table({ m }: { m: Media }) {
   const { table } = m.props
   const rows = table ? [table.columns.map((c) => c.name), ...table.sample] : []
   return (
-    <span className={card}>
+    <span className={cn(print, 'size-full bg-background dark:bg-neutral-800')}>
       <span className="absolute top-0 left-0 grid w-[122cqw] grid-cols-[11cqw_repeat(3,37cqw)] text-[5.3cqw] leading-none">
         {Array.from({ length: 6 }, (_, i) => [
-          <span key={`${i}`} className="flex h-[18cqw] items-center justify-center border-r border-b bg-muted text-[5cqw] text-muted-foreground tabular-nums">{i || ''}</span>,
+          <span key={`${i}`} className="flex h-[18cqw] items-center justify-center border-r border-b bg-muted text-[5cqw] dark:bg-neutral-700 text-muted-foreground tabular-nums">{i || ''}</span>,
           ...Array.from({ length: 3 }, (_, j) => (
-            <span key={`${i} ${j}`} className={cn('flex h-[18cqw] min-w-0 items-center border-r border-b px-[2.6cqw]', !i && 'bg-muted font-semibold')}>
+            <span key={`${i} ${j}`} className={cn('flex h-[18cqw] min-w-0 items-center border-r border-b px-[2.6cqw]', !i && 'bg-muted font-semibold dark:bg-neutral-700')}>
               <span className="truncate leading-[1.4]">{rows[i]?.[j]}</span>
             </span>
           )),
@@ -186,7 +190,7 @@ function Table({ m }: { m: Media }) {
 }
 
 /** A piece of a tape, 100 × 56: rounded where it begins, torn off where it goes on. */
-const STRIP = `M7 0H97${Array.from({ length: 7 }, (_, i) => `L${i % 2 ? 97 : 100} ${(i + 1) * 7}`).join('')}L97 56H7Q0 56 0 49V7Q0 0 7 0Z`
+const STRIP = `M3.6 0H97${Array.from({ length: 7 }, (_, i) => `L${i % 2 ? 97 : 100} ${(i + 1) * 7}`).join('')}L97 56H3.6A3.6 3.6 0 0 1 0 52.4V3.6A3.6 3.6 0 0 1 3.6 0Z`
 const BARS = 19
 /** How loud it is from its start to its end; flat until a device listened to it. The last bar is torn off with the tape. */
 function Audio({ m }: { m: Media }) {
@@ -201,16 +205,17 @@ function Audio({ m }: { m: Media }) {
             const h = Math.max(3.2, v * 0.4)
             return <rect key={i} x={6.2 + i * 5} y={28 - h / 2} width="3.2" height={h} rx="1.6" fill="#ff453a" />
           })}
-          <path d={STRIP} fill="none" stroke="#fff" strokeOpacity="0.2" strokeWidth="1.1" />
           {/* the playhead */}
           <rect x="49.8" width="0.8" height="56" fill="#fff" />
         </g>
+        <Edge d={STRIP} clip="tile-strip-cut" />
       </svg>
       <PlaySign />
     </span>
   )
 }
 
+const BOX = 'M19.5 14H80.5Q82 14 82.8 15.4L94 35V88.4A3.6 3.6 0 0 1 90.4 92H9.6A3.6 3.6 0 0 1 6 88.4V35L17.2 15.4Q18 14 19.5 14Z'
 /** Something packed: a box of cardboard, taped shut. */
 function Box({ name }: { name: string }) {
   return (
@@ -219,8 +224,8 @@ function Box({ name }: { name: string }) {
       {/* the two halves of the lid meet under the tape */}
       <path d="M44.8 14H55.2L57 35H43Z" fill="url(#tile-box-tape)" />
       <path d="M50 14V35" stroke="#a97b48" strokeOpacity="0.35" strokeWidth="0.6" />
-      <path d="M6 35H94V88.5Q94 92 90.5 92H9.5Q6 92 6 88.5Z" fill="url(#tile-box-front)" />
-      <path d="M6 35H94V88.5Q94 92 90.5 92H9.5Q6 92 6 88.5Z" fill="url(#tile-box-waves)" />
+      <path d="M6 35H94V88.4A3.6 3.6 0 0 1 90.4 92H9.6A3.6 3.6 0 0 1 6 88.4Z" fill="url(#tile-box-front)" />
+      <path d="M6 35H94V88.4A3.6 3.6 0 0 1 90.4 92H9.6A3.6 3.6 0 0 1 6 88.4Z" fill="url(#tile-box-waves)" />
       {/* light on the edge, and the shade right below it */}
       <path d="M6 35.4H94" stroke="#f6dfba" strokeWidth="0.9" />
       <path d="M6 36.4H94" stroke="#8a5c2c" strokeOpacity="0.18" strokeWidth="1.2" />
@@ -229,6 +234,7 @@ function Box({ name }: { name: string }) {
       <text x="50" y="80" textAnchor="middle" fontSize="15" fontWeight="500" letterSpacing="0.5" fill="#7d5226" fillOpacity="0.8">
         {name}
       </text>
+      <Edge d={BOX} clip="tile-box" />
     </svg>
   )
 }
