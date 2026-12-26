@@ -710,11 +710,22 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .fact-mark:hover {
   text-decoration-color: currentColor;
 }
-.fact-when {
-  border-radius: 0.25em;
-  background: light-dark(rgb(59 130 246 / 0.12), rgb(96 165 250 / 0.2));
-  font-weight: 500;
-  cursor: pointer;
+/* a date: tiny before the word, not torn from it and without a line below (inline-block) */
+.fact-mark[data-day] {
+  white-space: nowrap;
+}
+.fact-mark[data-day]::before {
+  content: attr(data-day);
+  display: inline-block;
+  margin-right: 0.3em;
+  padding: 0 0.5em;
+  border-radius: 0.5em;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.65em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.8;
+  vertical-align: 0.12em;
 }
 .fact-mark[data-pics='1'] {
   padding-left: 1.45em;

@@ -126,7 +126,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
               ref={editor}
               initial={draft.text}
               autoFocus={focus}
-              marks={[...links.map((l) => ({ ...spanOf(l), look: lookOf(doc, l, pic) })), ...(when ? [{ from: when.from, to: when.to, look: lookOfWhen(when) }] : [])]}
+              marks={[...links.map((l) => ({ ...spanOf(l), look: lookOf(doc, l, pic) })), ...(when ? [{ from: when.from, to: when.to, look: lookOfWhen(when, draft.text.slice(when.from, when.to)) }] : [])]}
               onChange={(next, move, caret) => {
                 setDraft((d) => moveDraft(d, next, move))
                 const typed = /(?:^|\s)@([\p{L}\p{N} -]{0,30})$/u.exec(next.slice(0, caret))?.[1]

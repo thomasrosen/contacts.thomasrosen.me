@@ -101,7 +101,7 @@ export function Calendar() {
       else if (item?.kind === 'day') {
         const [a, b] = item.day.who
         select(b ? { kind: 'pair', a, b } : { kind: 'things', ids: [a] })
-      } else if (item?.kind === 'fact') setFacts({ title: whenText(item.fact), ids: [item.fact.id] })
+      } else if (item?.kind === 'fact') setFacts({ title: whenText({ start: item.fact.start || item.fact.end, end: item.fact.end || item.fact.start }), ids: [item.fact.id] })
       else if (item) setHoliday(item.holiday)
     },
     [items, select],
