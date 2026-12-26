@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Film, ImagePlus, X } from '@/components/icons'
 import { useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
@@ -7,11 +8,11 @@ import type { Photo } from './photos'
 const Thumb = ({ photo }: { photo: Photo }) => <img src={photo.url} alt="" loading="lazy" className="aspect-square size-full rounded-lg object-cover" />
 
 const PAGES = [
-  { href: '/3d/', title: '3D aus Fotos', link: 'Einfach' },
-  { href: '/3d/video/', title: '3D aus Video', link: 'Aus Video' },
-  { href: '/3d/gruppen/', title: '3D in Gruppen', link: 'In Gruppen' },
-  { href: '/3d/ki/', title: '3D mit KI', link: 'Mit KI' },
-  { href: '/3d/zeit/', title: '3D mit Zeitregler', link: 'Mit Zeitregler' },
+  { href: '/3d/', title: tr('scene.title-photos'), link: tr('scene.link-photos') },
+  { href: '/3d/video/', title: tr('scene.title-video'), link: tr('scene.link-video') },
+  { href: '/3d/gruppen/', title: tr('scene.title-groups'), link: tr('scene.link-groups') },
+  { href: '/3d/ki/', title: tr('scene.title-ai'), link: tr('scene.link-ai') },
+  { href: '/3d/zeit/', title: tr('scene.title-timed'), link: tr('scene.link-timed') },
 ]
 
 /** The page before anything is computed; photos and videos can be dropped anywhere on it. */
@@ -40,11 +41,11 @@ export function PickPage({ href, supported, reading, onAdd, children }: { href: 
           ))}
         </nav>
       </header>
-      {!supported && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 text-destructive">Dieser Browser hat kein WebGPU. Chrome, Edge oder Safari ab Version 26 können es.</p>}
+      {!supported && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 text-destructive">{tr('scene.no-webgpu')}</p>}
       <button type="button" disabled={!!reading} onClick={() => picker.current?.click()} className={cn('flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed px-6 py-10 text-center transition-colors hover:bg-muted/60', over && 'border-primary bg-muted')}>
         {video ? <Film className="size-8 text-muted-foreground" /> : <ImagePlus className="size-8 text-muted-foreground" />}
-        <span className="font-medium tabular-nums" aria-live="polite">{reading ?? (video ? 'Video hinzufügen' : 'Fotos oder Videos hinzufügen')}</span>
-        <span className="text-sm text-muted-foreground">Bleiben auf diesem Gerät</span>
+        <span className="font-medium tabular-nums" aria-live="polite">{reading ?? (video ? tr('scene.video-add') : tr('scene.media-add'))}</span>
+        <span className="text-sm text-muted-foreground">{tr('scene.stay-here')}</span>
       </button>
       <input ref={picker} type="file" accept={video ? 'video/*' : 'image/*,video/*'} multiple hidden onChange={(e) => {
         onAdd([...(e.target.files ?? [])])
@@ -63,7 +64,7 @@ export function PhotoGrid({ photos, onRemove, wrap }: { photos: Photo[]; onRemov
         <li key={p.id} className="group relative">
           {wrap ? wrap(p, i, <Thumb photo={p} />) : <Thumb photo={p} />}
           {onRemove && (
-            <button type="button" aria-label={`Foto ${i + 1} entfernen`} className="absolute top-1 right-1 rounded-full bg-black/60 p-1 text-white opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" onClick={() => onRemove(p)}>
+            <button type="button" aria-label={tr('scene.photo-remove', { x: i + 1 })} className="absolute top-1 right-1 rounded-full bg-black/60 p-1 text-white opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" onClick={() => onRemove(p)}>
               <X className="size-3.5" />
             </button>
           )}
@@ -78,7 +79,7 @@ export function LensPicker({ photos, value, onChange }: { photos: Photo[]; value
   if (photos.every((p) => p.lens)) return null
   return (
     <label className="flex items-center gap-3 text-sm font-medium">
-      Objektiv
+      {tr('scene.lens')}
       <select value={value} onChange={(e) => onChange(e.target.value as Lens)} className="h-9 rounded-full border bg-background px-3 text-base font-normal md:text-sm">
         {LENSES.map((l) => (
           <option key={l.value} value={l.value}>{l.label}</option>
@@ -101,7 +102,7 @@ export function PhotoStrip({ photos, placed, shown, onShow }: { photos: Photo[];
   return (
     <div className="flex gap-1.5 overflow-x-auto py-1">
       {photos.map((p, i) => (
-        <button key={p.id} type="button" disabled={!placed.has(p.id)} aria-label={`Foto ${i + 1}`} aria-pressed={shown === p.id} title={placed.has(p.id) ? undefined : 'Passt nicht zu den anderen'} onClick={() => onShow(p)} className="shrink-0 rounded-md ring-white transition disabled:opacity-25 disabled:grayscale aria-pressed:ring-2">
+        <button key={p.id} type="button" disabled={!placed.has(p.id)} aria-label={tr('scene.photo-n', { x: i + 1 })} aria-pressed={shown === p.id} title={placed.has(p.id) ? undefined : tr('scene.does-not-fit')} onClick={() => onShow(p)} className="shrink-0 rounded-md ring-white transition disabled:opacity-25 disabled:grayscale aria-pressed:ring-2">
           <img src={p.url} alt="" className="size-12 rounded-md object-cover" />
         </button>
       ))}

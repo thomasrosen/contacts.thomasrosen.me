@@ -1,3 +1,5 @@
+import { wordText } from '@/model/words'
+import { LabelField } from './LabelField'
 import { tr } from '@/i18n'
 import { Check, ChevronDown, Plus, Trash, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
@@ -11,7 +13,7 @@ import { createAddressLabel, createOrgCategory, deletePersonLabel, labelKey, org
 import { cn } from '@/lib/utils'
 import { Segmented } from './calendar/segmented'
 import { EmojiField } from './EmojiField'
-import { cardClass, inputClass, selectClass } from './FormRows'
+import { cardClass, selectClass } from './FormRows'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
 /** What an address with this label says about the person. */
@@ -43,31 +45,19 @@ function DeleteAsk({ text, onCancel, onDelete }: { text: string; onCancel: () =>
 
 /** Emoji, name, how often it is used, delete. The name is saved when the field is left. */
 function Row({ emoji, onEmoji, label, onLabel, fresh, usage, onUsage, taken, ask, onDelete, children }: { emoji: string; onEmoji: (e: string) => void; label: string; onLabel: (v: string) => void; fresh: boolean; usage: string; onUsage?: () => void; taken: (name: string) => boolean; /** asked before deleting; empty: deleted right away */ ask: string; onDelete: () => void; children?: React.ReactNode }) {
-  const [name, setName] = useState(label)
-  const [known, setKnown] = useState(label)
   const [asking, setAsking] = useState(false)
-  if (known !== label) {
-    setKnown(label)
-    setName(label)
-  }
-  const save = () => {
-    if (!name.trim() && label) return setName(label)
-    if (name.trim() !== label) onLabel(name.trim())
-  }
   return (
     <div className={cardClass}>
-      <div className="flex items-center gap-2 p-2">
+      <div className="flex items-start gap-2 p-2 [&>button]:my-0.5">
         <EmojiField value={emoji} onChange={onEmoji} />
-        <input className={cn(inputClass, 'flex-1')} aria-label={tr('common.name')} placeholder={tr('common.name')} autoFocus={fresh} value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+        <LabelField required={!!label} label={tr('common.name')} placeholder={tr('common.name')} autoFocus={fresh} value={label} onChange={onLabel} note={(name) => taken(name) && tr('placeCategories.exists')} />
         {children}
         <Button variant="ghost" size="icon-sm" title={tr('common.category-delete')} onClick={() => (ask ? setAsking(true) : onDelete())}>
           <Trash />
         </Button>
       </div>
       <div className="-mt-1 pr-3 pb-2 pl-13 text-xs text-muted-foreground tabular-nums">
-        {taken(name) ? (
-          tr('placeCategories.exists')
-        ) : onUsage ? (
+        {onUsage ? (
           <button className="rounded-sm px-1 text-primary hover:underline" onClick={onUsage}>
             {usage}
           </button>
@@ -88,12 +78,12 @@ function OrgCategoryRow({ c, fresh, onShow }: { c: OrgCategory; fresh: boolean; 
     <Row
       emoji={c.emoji}
       onEmoji={set('emoji')}
-      label={c.label}
+      label={c.name}
       onLabel={set('label')}
       fresh={fresh}
       usage={orgsText(n)}
       onUsage={n ? onShow : undefined}
-      taken={(name) => !!name.trim() && orgCategories(doc).some((x) => x.id !== c.id && labelKey(x.label) === labelKey(name))}
+      taken={(name) => orgCategories(doc).some((x) => x.id !== c.id && labelKey(x.name) === labelKey(name))}
       ask={n ? tr('placeCategories.delete-org-category', { label: c.label, n: orgsText(n) }) : ''}
       onDelete={() => softDeleteThing(doc, user, c.id)}
     />
@@ -136,8 +126,8 @@ function PersonLabelRow({ l, fresh, onKey }: { l: PersonLabel; fresh: boolean; o
       }}
       fresh={fresh}
       usage={addressesText(n)}
-      taken={(name) => !!name.trim() && labelKey(name) !== l.key && personLabels(doc).some((x) => x.key === labelKey(name))}
-      ask={n ? tr('placeCategories.delete-address-label', { label: l.label, n: addressesText(n) }) : ''}
+      taken={(name) => labelKey(name) !== l.key && personLabels(doc).some((x) => x.key === labelKey(name))}
+      ask={n ? tr('placeCategories.delete-address-label', { label: wordText(doc, l.label), n: addressesText(n) }) : ''}
       onDelete={() => deletePersonLabel(doc, user, l)}
     >
       <TypeSelect value={l.type} onChange={(t) => setPersonLabel(doc, user, l, 'addressType', t || 'none')} />

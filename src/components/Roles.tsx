@@ -1,3 +1,5 @@
+import { textsOf, wordText } from '@/model/words'
+import { LabelField } from './LabelField'
 import { tr } from '@/i18n'
 import { Check, ChevronDown, Plus, Search, Trash, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
@@ -8,7 +10,7 @@ import { useOrder } from '@/hooks/useOrder'
 import { useDocVersion } from '@/hooks/useY'
 import { createRole, deleteRole, orgRoles, renameRole, ROLE_TYPE_GROUPS, roleKey, setRoleType, type RoleInfo, type RoleType } from '@/model/roles'
 import { cn } from '@/lib/utils'
-import { cardClass, FormRow, inputClass, selectClass } from './FormRows'
+import { cardClass, FormRow, selectClass } from './FormRows'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
 const usageText = (n: number) => tr('common.n-connections', { n })
@@ -46,32 +48,19 @@ export function RoleTypeSelect({ value, onChange }: { value?: RoleType; onChange
 /** One role: its name (renames it everywhere), its type, how often it is used. */
 function RoleTile({ r, fresh, onKey }: { r: RoleInfo; fresh: boolean; onKey: (key: string) => void }) {
   const { doc, user } = useApp()
-  const [name, setName] = useState(r.label)
   const [deleting, setDeleting] = useState(false)
-  const taken = roleKey(name) !== r.key && orgRoles(doc).some((x) => x.key === roleKey(name))
-  const save = () => {
-    if (!name.trim()) return setName(r.label)
-    if (name.trim() === r.label) return
+  const save = (name: string) => {
     renameRole(doc, user, r, name)
     onKey(roleKey(name))
   }
   return (
     <div className={cn(cardClass, 'divide-y divide-border/70')}>
       <FormRow label={tr('common.name')} top>
-        <input
-          className={cn(inputClass, 'w-auto flex-1')}
-          aria-label={tr('roles.name')}
-          autoFocus={fresh}
-          onFocus={(e) => fresh && e.currentTarget.select()}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        />
-        <Button variant="ghost" size="icon-sm" title={tr('roles.delete')} onClick={() => (r.links.length ? setDeleting(true) : deleteRole(doc, user, r))}>
+        <LabelField required label={tr('roles.name')} autoFocus={fresh} value={r.label} onChange={save} note={(name) => roleKey(name) !== r.key && orgRoles(doc).some((x) => x.key === roleKey(name)) && tr('roles.exists')} />
+        <Button variant="ghost" size="icon-sm" className="mt-1 self-start" title={tr('roles.delete')} onClick={() => (r.links.length ? setDeleting(true) : deleteRole(doc, user, r))}>
           <Trash />
         </Button>
-        <span className="w-full text-xs text-muted-foreground tabular-nums">{taken ? tr('roles.exists') : usageText(r.links.length)}</span>
+        <span className="w-full text-xs text-muted-foreground tabular-nums">{usageText(r.links.length)}</span>
       </FormRow>
       <FormRow label={tr('common.role-type')}>
         <RoleTypeSelect value={r.type} onChange={(type) => setRoleType(doc, user, r.label, type)} />
@@ -79,7 +68,7 @@ function RoleTile({ r, fresh, onKey }: { r: RoleInfo; fresh: boolean; onKey: (ke
       {deleting && (
         <div className="flex flex-wrap items-center gap-2 bg-red-500/5 px-3 py-2">
           <span className="min-w-0 flex-1 text-sm">
-            {tr('roles.delete-confirm', { label: r.label, n: usageText(r.links.length) })}
+            {tr('roles.delete-confirm', { label: wordText(doc, r.label), n: usageText(r.links.length) })}
           </span>
           <Button size="sm" variant="ghost" onClick={() => setDeleting(false)}>
             {tr('common.cancel')}
@@ -104,7 +93,7 @@ export function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const [order, setOrder] = useOrder(useMemo(() => (open ? orgRoles(doc).map((r) => r.key) : []), [open]))
   const at = (r: RoleInfo) => order.indexOf(r.key)
-  const shown = roles.filter((r) => r.key.includes(roleKey(q)) || r.type?.label.toLowerCase().includes(roleKey(q))).sort((a, b) => at(a) - at(b))
+  const shown = roles.filter((r) => Object.values(textsOf(doc, r.label)).some((t) => roleKey(t).includes(roleKey(q))) || r.type?.label.toLowerCase().includes(roleKey(q))).sort((a, b) => at(a) - at(b))
   const add = () => {
     let name = tr('roles.new')
     for (let i = 2; roles.some((r) => r.key === roleKey(name)); i++) name = tr('roles.new-n', { i })

@@ -1,3 +1,4 @@
+import { LabelField } from './LabelField'
 import { tr } from '@/i18n'
 import { Plus, Trash, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
@@ -34,8 +35,8 @@ function Row({ g, fresh }: { g: NamedGeneration; fresh: boolean }) {
   const year = { inputMode: 'numeric', maxLength: 4, className: 'w-17 shrink-0 text-center tabular-nums sm:w-20' } as const
   return (
     <div className={cn(cardClass, 'p-2')}>
-      <div className="flex items-center gap-1.5">
-        <Field aria-label={tr('common.name')} placeholder={tr('common.name')} autoFocus={fresh} value={g.label} onSave={save('label')} className="flex-1" />
+      <div className="flex items-start gap-1.5 [&>button]:mt-1">
+        <LabelField label={tr('common.name')} placeholder={tr('common.name')} autoFocus={fresh} value={g.name} onChange={save('label')} />
         <Field aria-label={tr('common.from')} placeholder={tr('common.from')} value={String(g.from ?? '')} onSave={save('fromYear')} {...year} />
         <Field aria-label={tr('common.to')} placeholder={tr('common.to')} value={String(g.to ?? '')} onSave={save('toYear')} {...year} />
         <Button variant="ghost" size="icon-sm" title={tr('generations.delete')} onClick={() => softDeleteThing(doc, user, g.id)}>

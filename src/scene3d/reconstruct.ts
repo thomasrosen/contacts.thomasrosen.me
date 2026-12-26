@@ -1,3 +1,4 @@
+import { locale, tr } from '@/i18n'
 import { createSession, solveTierOpts, type Metrics, type Session } from 'splat.js'
 import { alike, hasGaps, knownOf, leaveOut, type Lens } from './frame'
 import type { Photo } from './photos'
@@ -16,18 +17,18 @@ const STOP_ROUNDS: Record<Quality, number> = { quick: 500, normal: 1_000, fine: 
 
 /** Where each step begins and ends on the progress bar. */
 export const STEPS: Record<string, { label: string; from: number; to: number; unit?: string }> = {
-  frame: { label: 'Fotos angleichen', from: 0, to: 0.02, unit: 'Fotos' },
-  decode: { label: 'Fotos lesen', from: 0.02, to: 0.04, unit: 'Fotos' },
-  features: { label: 'Markante Punkte suchen', from: 0.04, to: 0.15, unit: 'Fotos' },
-  matching: { label: 'Fotos vergleichen', from: 0.15, to: 0.28, unit: 'Paare' },
-  focal: { label: 'Objektiv bestimmen', from: 0.28, to: 0.32 },
-  register: { label: 'Kamerapositionen berechnen', from: 0.32, to: 0.46, unit: 'Fotos' },
-  ba: { label: 'Kamerapositionen verfeinern', from: 0.46, to: 0.48 },
-  seed: { label: '3D-Szene anlegen', from: 0.48, to: 0.5 },
-  train: { label: '3D-Szene berechnen', from: 0.5, to: 1 },
+  frame: { label: tr('scene.match-photos'), from: 0, to: 0.02, unit: tr('scene.unit-photos') },
+  decode: { label: tr('scene.read-photos'), from: 0.02, to: 0.04, unit: tr('scene.unit-photos') },
+  features: { label: tr('scene.find-points'), from: 0.04, to: 0.15, unit: tr('scene.unit-photos') },
+  matching: { label: tr('scene.compare-photos'), from: 0.15, to: 0.28, unit: tr('scene.unit-pairs') },
+  focal: { label: tr('scene.find-lens'), from: 0.28, to: 0.32 },
+  register: { label: tr('scene.find-cameras'), from: 0.32, to: 0.46, unit: tr('scene.unit-photos') },
+  ba: { label: tr('scene.refine-cameras'), from: 0.46, to: 0.48 },
+  seed: { label: tr('scene.create-scene'), from: 0.48, to: 0.5 },
+  train: { label: tr('scene.compute-scene'), from: 0.5, to: 1 },
 }
 
-export const number = new Intl.NumberFormat('de-DE')
+export const number = new Intl.NumberFormat(locale)
 
 /** Phones and tablets have less memory for one page than the graphics card could use. */
 export const small = () => matchMedia('(any-pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 820
@@ -83,7 +84,7 @@ export async function reconstruct(photos: Photo[], lens: Lens, quality: Quality,
     part = Math.max(part, step.from + (step.to - step.from) * Math.min(1, gone))
     const toDo = stop ? (stop.of - stop.index) * stopRounds - (done - before) : rounds - done + (stops?.length ?? 0) * stopRounds
     const left = metrics?.itersPerSec ? Math.ceil(toDo / metrics.itersPerSec / 60) : 0
-    const detail = stage === 'train' ? (metrics ? `noch etwa ${left} min` : undefined) : step.unit && total > 1 ? `${number.format(done)} von ${number.format(total)} ${step.unit}` : undefined
+    const detail = stage === 'train' ? (metrics ? tr('scene.time-left', { left }) : undefined) : step.unit && total > 1 ? tr('scene.n-of', { done: number.format(done), total: number.format(total), unit: step.unit }) : undefined
     onProgress({ label: stop ? `${stop.label} herausarbeiten` : step.label, detail, part, stop: !!stop })
   }
 

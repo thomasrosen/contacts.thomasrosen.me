@@ -21,7 +21,7 @@ import { RemoveButton, useReadOnly } from './Grouped'
 type Option = LanguageOption & { custom?: string }
 
 /** All languages and common dialects by name; a typed code ("de-AT") or a name that isn't in the list can be picked, too. */
-function LanguagePicker({ tag, custom, onPick, autoFocus }: { tag: string; custom: string; onPick: (o: Option) => void; autoFocus?: boolean }) {
+export function LanguagePicker({ tag, custom, onPick, autoFocus }: { tag: string; custom: string; onPick: (o: Option) => void; autoFocus?: boolean }) {
   const [query, setQuery] = useState('')
   const items = useMemo(() => {
     const q = query.trim()

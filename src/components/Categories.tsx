@@ -1,3 +1,4 @@
+import { LabelField } from './LabelField'
 import { locale, tr } from '@/i18n'
 import { ArrowLeftRight, ArrowRight, Check, ChevronDown, Plus, Settings2, Trash, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
@@ -102,11 +103,6 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
 }
 
 // ---------------------------------------------------------------- the fields of one category
-
-/** A text field that writes on every keystroke but keeps what is typed (also while it is empty). */
-function TextField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return <input className={inputClass} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-}
 
 /**
  * Colour: a round swatch that opens the system's own colour picker (on the Mac its colour panel),
@@ -247,11 +243,11 @@ const typesFor = (v: CategoryDraft) => CATEGORY_TYPES.filter((k) => categoryType
 function CategoryFields({ self, value: v, onChange }: { self?: string; value: CategoryDraft; onChange: (patch: Partial<CategoryDraft>) => void }) {
   return (
     <div className="divide-y divide-border/70">
-      <FormRow label={tr('common.now')}>
-        <TextField value={v.label} onChange={(label) => onChange({ label })} placeholder={tr('category.example-now')} />
+      <FormRow label={tr('common.now')} top>
+        <LabelField live label={tr('common.now')} value={v.label} onChange={(label) => onChange({ label })} placeholder={tr('category.example-now')} />
       </FormRow>
-      <FormRow label={tr('category.past')}>
-        <TextField value={v.labelPast} onChange={(labelPast) => onChange({ labelPast })} placeholder={tr('category.example-past')} />
+      <FormRow label={tr('category.past')} top>
+        <LabelField live label={tr('category.past')} value={v.labelPast} onChange={(labelPast) => onChange({ labelPast })} placeholder={tr('category.example-past')} />
       </FormRow>
       <FormRow label={tr('category.colour')}>
         <ColorField value={v.color} onChange={(color) => onChange({ color })} />

@@ -1,8 +1,9 @@
+import { tr } from '@/i18n'
 import { extractSharpFrames, isVideoFile, type Pose } from 'splat.js'
 
 export const isVideo = isVideoFile
 
-const STAGES = { scan: 'Video ansehen', capture: 'Scharfe Bilder sichern', track: 'Kamera verfolgen' }
+const STAGES = { scan: tr('scene.view-video'), capture: tr('scene.capture'), track: tr('scene.track') }
 
 /**
  * The sharpest pictures of a video, taken wherever the camera has moved on a little, and where the

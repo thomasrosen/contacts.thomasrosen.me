@@ -1,5 +1,8 @@
+import { OwnLabelsDialog } from './OwnLabels'
+import { TextsDialog } from './TextsDialog'
+import { LanguageItem } from './LanguageSettings'
 import { locale, tr } from '@/i18n'
-import { AtSign, Baby, Blocks, BookUser, Brain, Briefcase, Building, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, IdCard, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, Upload, User, Users, Wifi } from '@/components/icons'
+import { AtSign, Baby, Blocks, BookUser, Brain, Briefcase, Building, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, IdCard, Languages, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tag, Tags, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
@@ -201,6 +204,8 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
   const [mapsOpen, setMapsOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [playOpen, setPlayOpen] = useState(false)
+  const [textsOpen, setTextsOpen] = useState(false)
+  const [labelsOpen, setLabelsOpen] = useState(false)
   const [appleSync, setAppleSync] = useState<AppleSync | null>(null)
   const [kinOpen, setKinOpen] = useState(false)
   const [orgCleanupOpen, setOrgCleanupOpen] = useState(false)
@@ -241,6 +246,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
             </MenuSubContent>
           </MenuSub>
           <UpdateItem />
+          <LanguageItem />
           <MenuSeparator />
           <MenuSub>
             <MenuSubTrigger>
@@ -258,6 +264,9 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               </MenuItem>
               <MenuItem onClick={openGenerations}>
                 <Baby /> {tr('common.generations')}
+              </MenuItem>
+              <MenuItem onClick={() => setLabelsOpen(true)}>
+                <Tag /> {tr('ownLabels.title')}
               </MenuItem>
               <MenuItem onClick={openSocialServices}>
                 <AtSign /> {tr('common.social-templates')}
@@ -350,6 +359,9 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               <MenuItem render={<a href="/components/" target="_blank" rel="noreferrer" />}>
                 <Blocks /> {tr('settings.components')}
               </MenuItem>
+              <MenuItem onClick={() => setTextsOpen(true)}>
+                <Languages /> {tr('settings.texts')}
+              </MenuItem>
               <MenuItem onClick={() => setPlayOpen(true)}>
                 <Flask /> {tr('settings.ai-playground')}
               </MenuItem>
@@ -409,6 +421,8 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
       {placesOpen && <PlacesImportDialog onClose={() => setPlacesOpen(false)} onDone={onMessage} />}
       <AiDialog open={aiOpen} onOpenChange={setAiOpen} />
       <AiPlayground open={playOpen} onOpenChange={setPlayOpen} />
+      <TextsDialog open={textsOpen} onOpenChange={setTextsOpen} />
+      <OwnLabelsDialog open={labelsOpen} onOpenChange={setLabelsOpen} />
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
       <OrgCleanupDialog open={orgCleanupOpen} onOpenChange={setOrgCleanupOpen} />

@@ -1,3 +1,5 @@
+import { localeOfPerson } from '@/model/personLocale'
+import { notePerson } from '@/i18n/locale'
 import { tr } from '@/i18n'
 import { CloudOff, Loader } from '@/components/icons'
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react'
@@ -586,6 +588,12 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     if (userId && me && me !== userId && getRoots(doc).things.has(me)) pickUser(me)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, userId])
+  // the app speaks the language of whoever uses it; what they change later counts from the next start
+  const here = !!me && getRoots(doc).things.has(me)
+  useEffect(() => {
+    if (here && notePerson(localeOfPerson(getRoots(doc).things.get(me)))) location.reload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, here])
   const meMissing = !!userId && localReady && synced && (!getRoots(doc).things.has(me) || isDeleted(getRoots(doc).things.get(me)))
   const choosing = !userId || meMissing
 

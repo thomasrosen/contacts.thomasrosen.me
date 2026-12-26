@@ -466,7 +466,10 @@ export function adrPeriod(doc: Y.Doc, p: YProp) {
  * Town = locality, else Stadtteil, else region, else country; old text-only addresses use their
  * last part without the postcode.
  */
-export function currentPlace(t: YThing | undefined) {
+export const currentPlace = (t: YThing | undefined) => currentAddressOf(t)?.place ?? ''
+/** The address itself. */
+export const currentAddress = (t: YThing | undefined) => currentAddressOf(t)?.p
+function currentAddressOf(t: YThing | undefined) {
   const typeOf = (p: YProp) => addressTypeOf(t?.doc, p.get('label'))
   const str = (p: YProp, k: string) => String(p.get(k) ?? '').trim()
   const tier = (p: YProp) => (typeOf(p) === 'origin' ? 3 : str(p, 'end') ? 2 : str(p, 'start') ? 0 : 1)
@@ -477,12 +480,11 @@ export function currentPlace(t: YThing | undefined) {
     const text = propValue(p).trim()
     return text.includes(',') ? text.split(',').pop()!.replace(/\b\d{4,5}\b/g, '').trim() : ''
   }
-  const best = propsOf(t, 'adr')
+  return propsOf(t, 'adr')
     .filter(([, p]) => !isPassing(typeOf(p)))
     .map(([, p], i) => ({ p, i, tier: tier(p), key: periodSortKey(str(p, 'start'), str(p, 'end')), place: placeOf(p) }))
     .filter((x) => x.place)
     .sort((a, b) => a.tier - b.tier || comparePeriods(a.key, b.key) || a.i - b.i)[0]
-  return best?.place ?? ''
 }
 
 /**

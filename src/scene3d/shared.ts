@@ -1,20 +1,21 @@
+import { tr } from '@/i18n'
 import { useEffect, useState } from 'react'
 import type { Lens } from './frame'
 import { inOrder, readPhotos, type Photo } from './photos'
 import { hasWebGpu, PHOTOS, small, type Quality } from './reconstruct'
 
 export const QUALITIES: { value: Quality; label: string }[] = [
-  { value: 'quick', label: 'Schnell' },
-  { value: 'normal', label: 'Normal' },
-  { value: 'fine', label: 'Fein' },
+  { value: 'quick', label: tr('scene.quality-quick') },
+  { value: 'normal', label: tr('scene.quality-normal') },
+  { value: 'fine', label: tr('scene.quality-fine') },
 ]
 
 /** What went wrong, in words that say what to do next. */
 export function reason(e: unknown) {
   const text = e instanceof Error ? e.message : String(e)
-  if (/overlap|sparse|enough matches|candidate|initialization/i.test(text)) return 'Die Fotos passen nicht genug zusammen. Nimm mehr Fotos vom selben Ort, die sich deutlich überlappen.'
-  if (/memory|exceed|device|lost/i.test(text)) return 'Der Speicher der Grafikkarte reicht nicht. Nimm weniger Fotos oder „Schnell“.'
-  return `Das hat nicht geklappt: ${text}`
+  if (/overlap|sparse|enough matches|candidate|initialization/i.test(text)) return tr('scene.too-sparse')
+  if (/memory|exceed|device|lost/i.test(text)) return tr('scene.no-memory')
+  return tr('scene.failed', { text })
 }
 
 /** Keeps the screen on while something is computed. */
@@ -57,14 +58,14 @@ export function usePhotos() {
   const [note, setNote] = useState<string>()
 
   const add = async (files: File[]) => {
-    setReading('Fotos lesen …')
+    setReading(tr('scene.reading'))
     setNote(undefined)
     const { photos: found, unreadable } = await readPhotos(files, Math.max(3, (small() ? 100 : PHOTOS.max) - photos.length), setReading)
     const all = [...photos, ...found]
     for (const p of all.slice(PHOTOS.max)) URL.revokeObjectURL(p.url)
     setPhotos(inOrder(all.slice(0, PHOTOS.max)))
     setReading(undefined)
-    const notes = [unreadable && `${unreadable} ${unreadable === 1 ? 'Datei' : 'Dateien'} kann dieser Browser nicht lesen. HEIC geht in Safari, sonst als JPG exportieren.`, all.length > PHOTOS.max && `Nur die ersten ${PHOTOS.max} Fotos werden verwendet.`]
+    const notes = [unreadable && tr('scene.unreadable', { n: unreadable }), all.length > PHOTOS.max && tr('scene.only-first', { max: PHOTOS.max })]
     setNote(notes.filter(Boolean).join(' ') || undefined)
   }
   const remove = (photo: Photo) => {

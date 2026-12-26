@@ -36,7 +36,7 @@ export async function setProfilePhoto(doc: Y.Doc, user: string, thing: string, m
   const t = getThing(doc, thing), m = mediaOf(mediaId)
   if (!t || !m) return
   const spot = spotOn(doc, m, thing), blob = file ?? (await sourceOf(m, spot))
-  if (!blob) throw new Error(tr('socialPhoto.unreachable'))
+  if (!blob) throw new Error(tr('socialPhoto.unreachable-now'))
   const small = await resizePhoto(blob, spot)
   const id = uid()
   await storePhoto(id, small)

@@ -1,3 +1,5 @@
+import { FormRow } from '../FormRows'
+import { LabelField } from '../LabelField'
 import { tr } from '@/i18n'
 import { Merge, Trash } from '@/components/icons'
 import { useMemo } from 'react'
@@ -10,7 +12,7 @@ import { factsOf } from '@/model/facts'
 import { hasPicture } from '@/model/media'
 import { mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { spotOn } from '@/model/faceOf'
-import { collator, displayName, getThing, liveThings, mergeThings, setVal, softDeleteThing, val } from '@/model/ops'
+import { collator, displayName, getThing, liveThings, mergeThings, setVal, softDeleteThing, val, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { fold } from '@/model/text'
 import { topicNames } from '@/model/topics'
@@ -18,7 +20,6 @@ import { titleClass } from '../Columns'
 import { Group } from '../Grouped'
 import { PersonPicker } from '../PersonPicker'
 import { MediaCrop } from '../photo/MediaView'
-import { useTyped } from '../photo/PhotoPanel'
 import { PhotoStrip } from '../photo/PhotoStrip'
 import { UsageFooter } from '../Usage'
 import { FactsSection } from './FactsGroup'
@@ -86,8 +87,7 @@ export function TopicPage({ id }: { id: string }) {
   useMediaVersion()
   const t = getThing(doc, id)!
   const photos = mediaWith(doc, id)
-  const [name, setName] = useTyped(val(t, 'label'), (v) => v.trim() && setVal(doc, user, t, 'label', v))
-  const other = topicNames(t).filter((n) => n !== val(t, 'label'))
+  const name = val(t, 'label'), other = propsOf(t, 'label').map(([, p]) => propValue(p)).filter((n) => n.trim() && n !== name)
   const cover = photos.find(hasPicture)
   const used = new Set(usedTopics(doc).map((x) => x.id))
   return (
@@ -98,10 +98,9 @@ export function TopicPage({ id }: { id: string }) {
         {photos.length > 1 && <PhotoStrip id={id} />}
       </div>
       <Group>
-        <label className={cn(row, 'cursor-text')}>
-          <span className="w-20 shrink-0 text-muted-foreground">{tr('common.name')}</span>
-          <input className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none md:text-sm" value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
+        <FormRow label={tr('common.name')} top>
+          <LabelField required label={tr('common.name')} value={name} onChange={(v) => setVal(doc, user, t, 'label', v)} inputClassName="font-medium" />
+        </FormRow>
         {other.length > 0 && (
           <div className={row}>
             <span className="w-20 shrink-0 text-muted-foreground">{tr('topics.also')}</span>

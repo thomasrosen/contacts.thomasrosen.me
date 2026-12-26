@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { Session } from 'splat.js'
 import { Box, Download, RotateCcw } from '@/components/icons'
 import { useMemo, useRef, useState } from 'react'
@@ -51,7 +52,7 @@ export function Scene3d({ timed, video }: { timed?: boolean; video?: boolean }) 
     const ac = new AbortController()
     run.current = ac
     setNote(undefined)
-    setProgress({ label: 'Fotos lesen', part: 0 })
+    setProgress({ label: tr('scene.read-photos'), part: 0 })
     const failed = (e: unknown) => run.current === ac && fail(e)
     try {
       await reconstruct(photos, lens, quality, timed ? stops : undefined, {
@@ -99,24 +100,24 @@ export function Scene3d({ timed, video }: { timed?: boolean; video?: boolean }) 
                 </div>
                 {session && !progress.stop && (
                   <Button size="lg" variant="secondary" className="rounded-full px-4" onClick={() => void session.finish().catch(fail)}>
-                    Reicht so
+                    {tr('scene.good-enough')}
                   </Button>
                 )}
                 <Button size="lg" variant="ghost" className="rounded-full px-4" onClick={stop}>
-                  Abbrechen
+                  {tr('scene.cancel')}
                 </Button>
                 <Bar label={progress.label} part={progress.part} className="bg-white/20" />
               </>
             ) : (
               <>
                 <p className="flex-1 text-sm text-white/70 tabular-nums">
-                  {placed.size} von {photos.length} Fotos verwendet
+                  {tr('scene.photos-used', { n: placed.size, n2: photos.length })}
                 </p>
                 <Button size="lg" variant="secondary" className="rounded-full px-4" onClick={() => void session?.exportPlyBlob().then((b) => save(b, 'szene.ply'), (e: unknown) => console.error('[3d]', e))}>
-                  <Download /> Sichern
+                  <Download /> {tr('scene.save')}
                 </Button>
                 <Button size="lg" variant="ghost" className="rounded-full px-4" onClick={stop}>
-                  <RotateCcw /> Neu
+                  <RotateCcw /> {tr('scene.new')}
                 </Button>
               </>
             )}
@@ -128,13 +129,13 @@ export function Scene3d({ timed, video }: { timed?: boolean; video?: boolean }) 
 
   const enough = photos.length >= PHOTOS.min, undated = photos.filter((p) => p.at === undefined), missing = !!timed && (undated.length > 0 || stops.length < 2)
   const byId = new Map(photos.map((p) => [p.id, p]))
-  const groups: { label?: string; photos: Photo[] }[] = timed ? [...(undated.length ? [{ label: 'Ohne Datum', photos: undated }] : []), ...stops.map((s) => ({ label: s.label, photos: s.ids.map((id) => byId.get(id)!) }))] : photos.length ? [{ photos }] : []
+  const groups: { label?: string; photos: Photo[] }[] = timed ? [...(undated.length ? [{ label: tr('scene.no-date'), photos: undated }] : []), ...stops.map((s) => ({ label: s.label, photos: s.ids.map((id) => byId.get(id)!) }))] : photos.length ? [{ photos }] : []
   /** without a choice, the photos without a date get one */
   const dating = photos.some((p) => chosen.has(p.id)) ? photos.filter((p) => chosen.has(p.id)) : undated
   return (
     <PickPage href={timed ? '/3d/zeit/' : video ? '/3d/video/' : '/3d/'} supported={supported} reading={reading} onAdd={(files) => void add(files)}>
       {!video && <dl className="grid grid-cols-3 gap-2 text-center">
-        {[['Mindestens', PHOTOS.min], timed ? ['Je Zeitpunkt', `ab ${PHOTOS.each}`] : ['Empfohlen', PHOTOS.good.join('–')], ['Höchstens', PHOTOS.max]].map(([name, value]) => (
+        {[[tr('scene.at-least'), PHOTOS.min], timed ? [tr('scene.each-time'), tr('scene.from-n', { n: PHOTOS.each })] : [tr('scene.recommended'), PHOTOS.good.join('–')], [tr('scene.at-most'), PHOTOS.max]].map(([name, value]) => (
           <div key={name} className="flex flex-col-reverse rounded-2xl bg-muted/60 py-3">
             <dt className="text-xs text-muted-foreground">{name}</dt>
             <dd className="text-xl font-semibold tabular-nums">{value}</dd>
@@ -153,7 +154,7 @@ export function Scene3d({ timed, video }: { timed?: boolean; video?: boolean }) 
             </h2>
           )}
           <PhotoGrid photos={some} onRemove={remove} wrap={timed ? (p, i, thumb) => (
-            <button type="button" aria-label={`${label}, Foto ${i + 1}`} aria-pressed={chosen.has(p.id)} className="block w-full rounded-lg ring-primary ring-offset-2 ring-offset-background aria-pressed:ring-2" onClick={() => setChosen(new Set(chosen.has(p.id) ? [...chosen].filter((id) => id !== p.id) : [...chosen, p.id]))}>
+            <button type="button" aria-label={tr('scene.photo-of', { label, n: i + 1 })} aria-pressed={chosen.has(p.id)} className="block w-full rounded-lg ring-primary ring-offset-2 ring-offset-background aria-pressed:ring-2" onClick={() => setChosen(new Set(chosen.has(p.id) ? [...chosen].filter((id) => id !== p.id) : [...chosen, p.id]))}>
               {thumb}
             </button>
           ) : undefined} />
@@ -170,17 +171,17 @@ export function Scene3d({ timed, video }: { timed?: boolean; video?: boolean }) 
             setChosen(new Set())
             setDate('')
           }}>
-            <label htmlFor="date" className="shrink-0 text-sm tabular-nums">{dating.length} {dating.length === 1 ? 'Foto' : 'Fotos'} von</label>
-            <Input id="date" value={date} onChange={(e) => setDate(e.target.value)} placeholder="2003 oder 5.7.2003" autoComplete="off" className="max-w-56" />
+            <label htmlFor="date" className="shrink-0 text-sm tabular-nums">{tr('scene.n-photos-from', { n: dating.length })}</label>
+            <Input id="date" value={date} onChange={(e) => setDate(e.target.value)} placeholder={tr('scene.date-example')} autoComplete="off" className="max-w-56" />
             <Button type="submit" variant="secondary" className="rounded-full px-4" disabled={readTime(date) === undefined}>
-              Setzen
+              {tr('scene.set')}
             </Button>
           </form>
         )}
         <div className="mx-auto flex max-w-3xl items-center gap-3">
-          <Segmented label="Qualität" value={quality} options={QUALITIES} onChange={setQuality} className="max-w-72" />
+          <Segmented label={tr('scene.quality')} value={quality} options={QUALITIES} onChange={setQuality} className="max-w-72" />
           <Button size="lg" className="ml-auto h-10 rounded-full px-5 tabular-nums" disabled={!enough || missing || !supported || !!reading} onClick={() => void start()}>
-            <Box /> {photos.length && !enough ? `Noch ${PHOTOS.min - photos.length} Fotos` : photos.length && missing ? (undated.length ? 'Datum fehlt' : 'Zweites Datum fehlt') : 'Starten'}
+            <Box /> {photos.length && !enough ? tr('scene.more-photos', { x: PHOTOS.min - photos.length }) : photos.length && missing ? (undated.length ? tr('scene.date-missing') : tr('scene.second-date-missing')) : tr('scene.start')}
           </Button>
         </div>
       </div>

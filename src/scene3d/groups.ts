@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { createSession, runSfM, solveTierOpts, undistortFrames, type Reconstruction } from 'splat.js'
 import { agreeing, compare, firm, only, type Compared } from './compare'
 import { alike, hasGaps, knownOf, leaveOut, type Framed, type Lens } from './frame'
@@ -27,9 +28,9 @@ export async function findGroups(photos: Photo[], lens: Lens, ai: boolean, signa
   const report = (stage: string, done: number, total: number) => {
     const step = STEPS[stage]
     if (!step || signal.aborted || stage === 'seed' || stage === 'train') return
-    if (placed) return onProgress({ label: 'Weitere Gruppen suchen', detail: `${placed} von ${photos.length} Fotos zugeordnet`, part })
+    if (placed) return onProgress({ label: tr('scene.more-groups'), detail: tr('scene.photos-placed', { placed, n: photos.length }), part })
     part = Math.max(part, ((step.from + (step.to - step.from) * Math.min(1, total ? done / total : 0)) / STEPS.ba.to) * 0.9)
-    onProgress({ label: step.label, detail: step.unit && total > 1 ? `${number.format(done)} von ${number.format(total)} ${step.unit}` : undefined, part })
+    onProgress({ label: step.label, detail: step.unit && total > 1 ? tr('scene.n-of', { done: number.format(done), total: number.format(total), unit: step.unit }) : undefined, part })
   }
   const { framed, exact } = await alike(photos, lens, (done) => {
     signal.throwIfAborted()
@@ -150,7 +151,7 @@ export async function computeGroup({ photos, recon }: Group, framed: Map<string,
         // a graphics card that is gone without saying so ends the loop with nothing but this line
         if (m.startsWith('frame loop:')) reject(new Error('device lost'))
       })
-      session.on('metrics', (m) => onProgress({ label: STEPS.train.label, detail: m.itersPerSec ? `noch etwa ${Math.ceil((rounds - m.iter) / m.itersPerSec / 60)} min` : undefined, part: Math.min(1, m.iter / rounds) }))
+      session.on('metrics', (m) => onProgress({ label: STEPS.train.label, detail: m.itersPerSec ? tr('scene.minutes-left', { Math: Math.ceil((rounds - m.iter) / m.itersPerSec / 60) }) : undefined, part: Math.min(1, m.iter / rounds) }))
       session.start()
     })
     return session

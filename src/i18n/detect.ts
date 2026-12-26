@@ -48,6 +48,7 @@ const LETTERS: [RegExp, string[]][] = [
   [/å/, ['sv', 'da']],
   [/[æø]/, ['da']],
   [/(ung|heit|keit|schaft|chen|isch|ungen)\b|\bsch|\bge\w+t\b/, ['de']],
+  [/(schaft|keit|heit|ungen)(en)?\b/, ['de']],
   [/(ing|tion|ship|ness|ght|ed)\b|\bwh|\bth|\w+'s\b/, ['en']],
   [/(eur|euse|eaux|ment)\b|\b[ldjnqs]'/, ['fr']],
   [/(ción|dad)\b/, ['es']],

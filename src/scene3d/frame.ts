@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { focalPxFrom35, type Frame, type Pose, type Session } from 'splat.js'
 import { findFixed, without, type Fixed } from './fixed'
 import type { Photo } from './photos'
@@ -8,11 +9,11 @@ export type Framed = { source: Blob; name: string; exif?: { f35: number }; pose?
 
 /** What photos were taken with that do not say so themselves. */
 export const LENSES = [
-  { value: 'auto', label: 'Automatisch' },
-  { value: 'street', label: 'Google Street View' },
-  { value: '13', label: 'Handy 0,5×' },
-  { value: '26', label: 'Handy 1×' },
-  { value: '52', label: 'Handy 2×' },
+  { value: 'auto', label: tr('scene.automatic') },
+  { value: 'street', label: tr('scene.street-view') },
+  { value: '13', label: tr('scene.phone-05') },
+  { value: '26', label: tr('scene.phone-1') },
+  { value: '52', label: tr('scene.phone-2') },
 ] as const
 export type Lens = (typeof LENSES)[number]['value']
 
