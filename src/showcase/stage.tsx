@@ -1,6 +1,6 @@
 import { Component as ReactComponent, use, useMemo, useState, type ReactNode } from 'react'
-import { DemoCalendar } from '@/calendar-demo/demo-calendar'
-import { EVENTS, SOURCES } from '@/calendar-demo/data'
+import { DemoCalendar } from './calendar/demo-calendar'
+import { EVENTS, SOURCES } from './calendar/data'
 import { I18nContext } from '@/components/calendar/lib/i18n'
 import { Ctx, type AppCtx, type Selection } from '@/context'
 import { GERMAN } from '@/components/calendarGerman'

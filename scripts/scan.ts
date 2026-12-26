@@ -17,7 +17,7 @@ type File = { path: string; code: string; body: Node[]; /** what is declared at 
 
 const COMPONENTS = 'src/components/'
 /** This page itself, and pages that only try something out: what they use is not used in the app. Their icons count. */
-const SHOWCASE = /^src\/showcase\//, OUTSIDE = /^src\/(calendar-demo|scene3d)\//
+const SHOWCASE = /^src\/showcase\//, OUTSIDE = /^src\/scene3d\//
 
 function read(file: string, all: Set<string>): File {
   const code = readFileSync(file, 'utf8')

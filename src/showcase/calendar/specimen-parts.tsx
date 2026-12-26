@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-/** One component in the gallery. `nr` stays the same, so it can be talked about; `base`: what of shadcn is in it. */
+/** One component of the calendar on /components/. `nr` stays the same; `base`: what of shadcn is in it. */
 export type Specimen = { nr: number; name: string; file: string; base?: string[]; wide?: boolean; Demo: () => ReactNode }
 
 /** An example with its name below. */

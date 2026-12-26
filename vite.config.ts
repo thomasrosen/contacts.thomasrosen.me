@@ -9,7 +9,7 @@ import { scan } from './scripts/scan.ts'
 
 /** Folder for what only the pages next to the app need; the service worker leaves it out. */
 const ownPage = (ids: string[]) =>
-  ids.some((id) => /\/kalender\/|\/src\/calendar-demo\//.test(id)) ? 'kalender/' : ids.some((id) => /\/3d\/((zeit|gruppen|video|ki)\/)?index|\/src\/scene3d\/|\/splat\.js\//.test(id)) ? '3d/' : ''
+  ids.some((id) => /\/3d\/((zeit|gruppen|video|ki)\/)?index|\/src\/scene3d\/|\/splat\.js\//.test(id)) ? '3d/' : ''
 
 /** What pdf.js loads by name when a PDF needs it: decoders of scanned pages, fonts, character maps. Under /pdf/. */
 function pdfFiles(): Plugin {
@@ -111,11 +111,11 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         navigateFallback: '/index.html',
         importScripts: ['/sw-transition.js'],
-        // the calendar playground and the 3D test are pages of their own; what finds faces is big and loaded when needed
-        globIgnores: ['pdf/**', 'kalender/**', 'assets/kalender/**', '3d/**', 'assets/3d/**', '**/{featworker,pairworker,picworker,track_worker}-*', '**/vision_*'],
+        // the 3D test is a page of its own; what finds faces is big and loaded when needed
+        globIgnores: ['pdf/**', '3d/**', 'assets/3d/**', '**/{featworker,pairworker,picworker,track_worker}-*', '**/vision_*'],
         // reading PDFs: kept once it was needed, so documents open offline too
         runtimeCaching: [{ urlPattern: /\/(pdf\/.+|assets\/pdf\.worker.+\.mjs)$/, handler: 'CacheFirst', options: { cacheName: 'pdf-reader', cacheableResponse: { statuses: [200] } } }],
-        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/kalender(\/|$)/, /^\/3d(\/|$)/, /^\/components(\/|$)/],
+        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/3d(\/|$)/, /^\/components(\/|$)/],
       },
     }),
   ],
@@ -123,7 +123,7 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
     client: {
       build: {
         rolldownOptions: {
-          input: { index: 'index.html', kalender: 'kalender/index.html', komponenten: 'kalender/komponenten/index.html', scene3d: '3d/index.html', scene3dTimed: '3d/zeit/index.html', scene3dGroups: '3d/gruppen/index.html', scene3dVideo: '3d/video/index.html', scene3dAi: '3d/ki/index.html' },
+          input: { index: 'index.html', scene3d: '3d/index.html', scene3dTimed: '3d/zeit/index.html', scene3dGroups: '3d/gruppen/index.html', scene3dVideo: '3d/video/index.html', scene3dAi: '3d/ki/index.html' },
           output: {
             entryFileNames: ({ facadeModuleId }) => `assets/${ownPage([facadeModuleId ?? ''])}[name]-[hash].js`,
             chunkFileNames: ({ moduleIds }) => `assets/${ownPage(moduleIds)}[name]-[hash].js`,

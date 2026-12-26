@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { SPECIMENS } from '@/calendar-demo/specimens'
+import { SPECIMENS } from './calendar/specimens'
 import { ArrowRight, Bell, Copy, Heart, Mail, Pencil, Plus, Search, Star, Trash } from '@/components/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -232,6 +232,6 @@ export const EXAMPLES: Record<string, () => ReactNode> = {
       )}
     </People>
   ),
-  // the components of the calendar have their examples already (/kalender/komponenten/)
+  // the components of the calendar have their examples in calendar/specimens.tsx
   ...Object.fromEntries(SPECIMENS.flatMap((g) => g.items).map((x) => [`calendar/${x.file}`, () => <x.Demo />])),
 }
