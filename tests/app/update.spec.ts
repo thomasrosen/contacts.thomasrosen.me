@@ -8,7 +8,7 @@ import { device, PORT } from './server'
 let version = ''
 /** The server at an address of its own, where a new version of the app comes out with `version`. */
 const test = base.extend({
-  baseURL: async ({}, use) => {
+  baseURL: async ({}, run) => {
     const ask = (req: IncomingMessage) => request({ port: PORT, host: 'localhost', path: req.url, method: req.method, headers: req.headers })
     const server = createServer((req, res) => {
       // unpacked and whole, to write below it
@@ -34,7 +34,7 @@ const test = base.extend({
         .end()
     })
     await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve))
-    await use(`http://localhost:${(server.address() as AddressInfo).port}`)
+    await run(`http://localhost:${(server.address() as AddressInfo).port}`)
     for (const s of open) s.destroy()
     server.close()
   },
