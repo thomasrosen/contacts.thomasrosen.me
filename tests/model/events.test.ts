@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type * as Y from 'yjs'
 import { createEvent, createSubEvent, deleteEvent, endOf, eventOf, eventsOf, eventsOnDay, isUpcoming, joinWhen, liveEvents, mainEventOf, moveEvents, newestFirst, ownEvents, restoreEvent, searchEvents, splitWhen, subEvents, whenText } from '@/model/events'
 import { addLink, addProp, isDeleted, setDate, setDetail, setVal } from '@/model/ops'
-import { specialDays } from '@/model/specialDays'
+import { specialDays, specialDaysOf } from '@/model/specialDays'
 import { relevantPeople } from '@/model/together'
 import { coupleCategory, date, membership, ME, newBook, org, person, thing } from './book'
 
@@ -111,6 +111,33 @@ describe('Besondere Tage', () => {
     expect(days()).toEqual(['2025-09-01 Anna Becker & Ben Krüger: 5. Jahrestag', '2026-09-01 Anna Becker & Ben Krüger: 6. Jahrestag'])
     setDetail(doc, ME, thing(doc, l), 'end', '2021')
     expect(days()).toEqual([])
+  })
+  const inYear = (year: number) => specialDaysOf(doc, year).map((d) => d.what)
+  it('zeigt Tage ohne Jahr nur zu Lebzeiten, „nameday“ auf Deutsch', () => {
+    date(doc, 'anna', 'nameday', '2001-07-26')
+    date(doc, 'anna', 'Geburtstag', '1930-08-04')
+    date(doc, 'anna', 'Todestag', '2020-07-25')
+    date(doc, 'ben', 'Namenstag', '--12-26')
+    expect(inYear(1921)).toEqual([])
+    expect(inYear(1930)).toEqual(['Geburt', 'Namenstag'])
+    expect(inYear(1931)).toEqual(['Namenstag', '1. Geburtstag', 'Namenstag'])
+    expect(inYear(2020)).toEqual(['Todestag', 'Namenstag'])
+  })
+  it('zeigt den Hochzeitstag, solange einer der beiden lebt und sie nicht getrennt sind', () => {
+    const l = addLink(doc, ME, 'anna', 'ben', coupleCategory(doc))
+    setDetail(doc, ME, thing(doc, l), 'start', '1960-09-01')
+    date(doc, 'anna', 'Todestag', '2000-03-01')
+    const yearly = (year: number) => inYear(year).filter((what) => what.endsWith('Jahrestag'))
+    expect(yearly(1959)).toEqual([])
+    expect(yearly(2010)).toEqual(['50. Jahrestag'])
+    // ended by the death
+    setDetail(doc, ME, thing(doc, l), 'end', '2000-03-01')
+    expect(yearly(2010)).toEqual(['50. Jahrestag'])
+    date(doc, 'ben', 'Todestag', '2015')
+    expect([yearly(2015), yearly(2016)]).toEqual([['55. Jahrestag'], []])
+    // separated before
+    setDetail(doc, ME, thing(doc, l), 'end', '1990')
+    expect([yearly(1990), yearly(1991)]).toEqual([['30. Jahrestag'], []])
   })
 })
 
