@@ -58,6 +58,8 @@ function coverOf(photos: Media[], guests: string[]) {
  */
 export function EventPage({ id }: { id: string }) {
   const { doc, user, compact, select } = useApp()
+  /** the day a new note is written for */
+  const [writing, setWriting] = useState('')
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), geo = useGeoVersion()
   const [by, setBy] = useState('')
   const [day, setDay] = useState<string | null>(null)
@@ -119,7 +121,6 @@ export function EventPage({ id }: { id: string }) {
   const undated = subEvents(doc, id).filter((e) => !dated.has(e.id))
   const first = splitWhen(event.start).date
   const hasMap = !!journey.area || journey.legs.length > 0 || journey.chapters.some((c) => c.items.some((x) => x.spot))
-  const [writing, setWriting] = useState('')
 
   return (
     <div ref={root} className={cn('mx-auto', !hasMap && 'max-w-3xl')}>
