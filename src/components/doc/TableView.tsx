@@ -9,6 +9,7 @@ import { patchMedia } from '@/model/mediaStore'
 import { MONTH_NAMES } from '@/model/period'
 import type { Agg, Answer, Filter } from '@/model/table'
 import { nameIndex, rereadTable, studyTable, whoIn, type OpenTable } from '@/model/tableFile'
+import { Segmented } from '../calendar/segmented'
 import { floatSurface } from '../MainViewSwitch'
 import { ThingIcon } from '../photo/things'
 import { Loading } from './DocumentPage'
@@ -65,13 +66,7 @@ export function TableView({ m }: { m: Media }) {
   return (
     <div className="mx-auto max-w-[90rem]">
       <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-2">
-        <div className={cn('flex h-9 items-center rounded-full p-0.5', floatSurface)}>
-          {['Auswertung', 'Tabelle'].map((label, i) => (
-            <button key={label} aria-pressed={rows === !!i} className={cn('h-full rounded-full px-4 text-sm font-medium', rows === !!i ? 'bg-foreground/10' : 'text-muted-foreground')} onClick={() => setRows(!!i)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented fit label="Ansicht" value={rows ? 'rows' : 'stats'} options={[{ value: 'stats', label: 'Auswertung' }, { value: 'rows', label: 'Tabelle' }]} onChange={(v) => setRows(v === 'rows')} thumb="bg-foreground/10" className={floatSurface} itemClass="px-4!" />
         {span && chip(keyText(span, true), () => setSpan(''))}
         {filters.map((f) => chip(f.value, () => setFilters(filters.filter((x) => x !== f))))}
       </div>

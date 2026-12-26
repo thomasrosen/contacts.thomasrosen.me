@@ -9,6 +9,7 @@ import { facetParts, type AdrFacet } from '@/model/address'
 import { computeDashboard, type Bucket, type PlaceBucket, type LanguageBucket } from '@/model/dashboard'
 import { displayName, getThing } from '@/model/ops'
 import { computeStats, scopeOf } from '@/model/stats'
+import { Segmented } from './calendar/segmented'
 import { Dot } from './Categories'
 import { Storage } from './StorageCards'
 
@@ -276,25 +277,12 @@ function Columns({ items, short, ticks, values = true, height = 'h-36' }: { item
   )
 }
 
-/** Two or three choices in a small grey pill (as in the graph's view options). */
-function Segmented<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <div className="inline-flex rounded-md bg-muted p-0.5 text-xs">
-      {options.map(([v, label]) => (
-        <button key={v} type="button" className={cn('rounded px-2 py-0.5 text-muted-foreground', value === v && 'bg-background text-foreground shadow-xs')} onClick={() => onChange(v)}>
-          {label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 // ---------------------------------------------------------------- cards
 
 function WeekdayCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
   const [mode, setMode] = useState<'now' | 'born'>('now')
   return (
-    <Card title="Geburtstag nach Wochentag" meta={<Segmented value={mode} onChange={setMode} options={[['now', String(d.thisYear)], ['born', 'bei Geburt']]} />}>
+    <Card title="Geburtstag nach Wochentag" meta={<Segmented fit label="Welcher Geburtstag" value={mode} onChange={setMode} options={[{ value: 'now', label: String(d.thisYear) }, { value: 'born', label: 'bei Geburt' }]} className="h-7 text-xs" itemClass="px-2.5!" />}>
       <Columns key={mode} items={mode === 'now' ? d.weekdaysNow : d.weekdaysBorn} short={(b) => b.label.slice(0, 2)} />
     </Card>
   )
