@@ -14,7 +14,7 @@ import { mediaOf } from '@/model/mediaStore'
 import { displayName, getThing, kindOf, resolveWho } from '@/model/ops'
 import { placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
-import { isPage, useUi, type Step } from '@/state/ui'
+import { isPage, pastBelow, useUi, type Step } from '@/state/ui'
 import { calendarTitle } from './calendarPlace'
 import { SelectionEmoji } from './PlaceParts'
 import { MAIN_VIEWS, roundButton } from './MainViewSwitch'
@@ -150,22 +150,25 @@ function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 
 
 const PHOTO_PAGES = { all: 'Fotos', albums: 'Alben', unnamed: 'Unbenannt' }
 
-/** The way of the big area, through views and pages. `forward`: also when there is nothing to go on to. */
-export function MainNav({ className, forward }: { className?: string; forward?: boolean }) {
+/** The way of the big area, through views and pages. `forward`: also when there is nothing to go on to. `onBack`: on an open photo or file, which has more to do on one step back. */
+export function MainNav({ className, forward, onBack }: { className?: string; forward?: boolean; onBack?: () => void }) {
   const { doc, compact } = useApp()
-  const { past, future, page } = useUi()
+  const ui = useUi(), { page } = ui
+  // the header under an open photo stays as it was
+  const openPhoto = !!onBack && ui.openPhoto, past = onBack ? ui.past : pastBelow(ui), future = !onBack && ui.openPhoto ? [] : ui.future
   const { goBack, goForward } = useUi.getState()
-  const entry = ({ view, page, photoPage, calendar }: Step): Entry => {
+  const entry = ({ view, page: under, photoPage, calendar, photo }: Step): Entry => {
     const v = MAIN_VIEWS.find((x) => x.key === view) ?? MAIN_VIEWS[0]
+    const page: Selection | null = photo ? { kind: 'photo', id: photo } : under
     return page ? { icon: <EntryIcon s={page} />, title: selectionTitle(doc, page) } : { icon: <RoundIcon icon={v.icon} />, title: view === 'photos' ? PHOTO_PAGES[photoPage] : view === 'events' && calendar ? calendarTitle(calendar) : v.title }
   }
   // a page without a way to it (kept from an older version): back to its view
-  const under = !past.length && page && compact ? [entry({ view: useUi.getState().mainView, page: null, photoPage: 'albums' } as Step)] : []
+  const under = !past.length && (openPhoto || (page && compact)) ? [entry({ view: useUi.getState().mainView, page: openPhoto ? page : null, photoPage: useUi.getState().photoPage } as Step)] : []
   const back = [...past.map(entry).reverse(), ...under], ahead = future.map(entry)
   if (!forward && !back.length && !ahead.length) return null
   return (
     <div className={cn('flex shrink-0 items-center rounded-full', className)}>
-      <StepButton dir="back" entries={back} onGo={(n) => goBack(past.length - n)} className="h-full w-11 hover:bg-foreground/5" />
+      <StepButton dir="back" entries={back} onGo={(n) => (n === 1 && onBack ? onBack() : goBack(past.length - n))} className="h-full w-11 hover:bg-foreground/5" />
       {(forward || ahead.length > 0) && <StepButton dir="forward" entries={ahead} onGo={(n) => goForward(n - 1)} className="h-full w-11 hover:bg-foreground/5" />}
     </div>
   )

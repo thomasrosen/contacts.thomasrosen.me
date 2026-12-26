@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { createEvent } from '@/model/events'
 import { createThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { useUi } from '@/state/ui'
+import { pastBelow, useUi } from '@/state/ui'
 import { useToAlbums } from './photo/albums'
 import { StepsButton } from './photo/Steps'
 import { newRecording, newText, pickDocuments } from './doc/add'
@@ -169,7 +169,7 @@ export function ListHeader({ presence, title, onMessage }: { presence: PresenceS
 /** Back to the albums from the photos in one of them, or from all photos. */
 export function AlbumsButton({ className }: { className?: string }) {
   const back = useToAlbums()
-  const before = useUi((u) => u.past[u.past.length - 1])
+  const before = useUi((u) => pastBelow(u).at(-1))
   // the way back leads there already
   if (!back || (before?.view === 'photos' && !before.page && before.photoPage === 'albums')) return null
   return (

@@ -56,22 +56,14 @@ export function takeSecond(id: string) {
   return at
 }
 
-/** Shows a photo big, over the view that is open. `list`: what to page through (default: what the photos view shows). `at`: a second in a video. */
+/** Shows a photo or file big, over the view that is open; back leads there. `list`: what to page through (default: what the photos view shows). `at`: a second in a video. */
 export function showPhoto(id: string, { list = null, from, at }: { list?: string[] | null; from?: HTMLElement; at?: number } = {}) {
   second = at === undefined ? null : { id, at }
-  const ui = useUi.getState()
   origin = { id, at: originOf(id, from) }
-  ui.set({ openPhoto: id, photoList: list, searching: false })
-  if (ui.photoInfo && matchMedia('(min-width: 1024px)').matches) ui.navigate({ kind: 'photo', id })
+  useUi.getState().show(id, list)
 }
 
-/** Leaves the view that is open for the photos, and shows this one there. */
-export function showInPhotos(id: string, from?: HTMLElement) {
-  useUi.getState().go({ view: 'photos', photoPage: 'all' })
-  showPhoto(id, { from })
-}
-
-/** The grid scrolls a photo into view, so that it can fly back to its place. */
+/** The view underneath scrolls a photo into view, so that it can fly back to its place. */
 let reveal: ((id: string) => void) | null = null
 export const setReveal = (f: typeof reveal) => void (reveal = f)
 export const revealPhoto = (id: string) => reveal?.(id)

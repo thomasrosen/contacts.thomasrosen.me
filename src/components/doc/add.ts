@@ -1,9 +1,9 @@
 import { create } from 'zustand'
-import { docKind, hasPicture } from '@/model/media'
+import { docKind } from '@/model/media'
 import { addFile, expectFiles, mediaOf } from '@/model/mediaStore'
 import { uid } from '@/model/ops'
 import { useUi } from '@/state/ui'
-import { showInPhotos, showPhoto } from '../photo/open'
+import { showPhoto } from '../photo/open'
 
 /* New documents: files, an empty text, a recording. `things`: who or what they belong to. */
 
@@ -47,10 +47,8 @@ export async function pickDocuments(user: string, things: string[] = []) {
   const ids = await addDocuments(await pickFiles(), user, things)
   showAdded(ids, things)
 }
-/** One is opened (a picture among the photos, unless it was added to somebody); of several, the view with all files. */
+/** One is opened; of several, the view with all files. */
 export function showAdded(ids: string[], things: string[]) {
-  const m = ids.length === 1 ? mediaOf(ids[0]) : undefined
-  if (m && !things.length && hasPicture(m)) return showInPhotos(m.id)
   if (ids.length === 1) return openNew(ids[0])
   if (ids.length && !things.length) useUi.getState().set({ mainView: 'documents', docsHidden: [], docScroll: 0 })
 }

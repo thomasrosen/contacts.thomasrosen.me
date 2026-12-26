@@ -19,6 +19,9 @@ import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
  * comes for a moment there, to edit something. `open` decides, `go`/`goBack`/`goForward` are the
  * steps of the big area, `navigate`/`back`/`forward` those of the panel.
  *
+ * One photo or file, big, is a step of its own too (`show`): it lies over the view it was opened
+ * from, whichever that is, and back leads there. Paging to the next one is no step.
+ *
  * Kept on this device only (localStorage `ui`), apart from the address book (Yjs) and never
  * synced, so a reload or an update brings back exactly the same screen.
  */
@@ -44,6 +47,9 @@ export type Step = {
   filter: Filter
   /** getting here set the filter (an album is one): only then going back or on changes it, else it stays as it is */
   narrowed: boolean
+  /** the photo or file that is open over it, and what to page through (not kept after a reload: it can be long) */
+  photo?: string
+  photoList?: string[] | null
 }
 export type PhotoPage = 'all' | 'albums' | 'unnamed'
 export type CalendarMode = 'month' | 'week' | 'day' | 'list' | 'past'
@@ -156,6 +162,8 @@ export type UiState = Persisted & Session & {
   goBack: (index?: number) => void
   /** on to `future[index]` (default: one step) */
   goForward: (index?: number) => void
+  /** a photo or file big over what is open, a step forward; `list` see `photoList` */
+  show: (id: string, list: string[] | null) => void
   /** away from a page that is gone, without a way on to it */
   leave: () => void
   /** opens `s` where it belongs: big, or in the panel next to a drawing or a photo; `where` asks for one of them */
@@ -267,12 +275,15 @@ const defaults: Persisted = {
   recent: [],
 }
 
-const stepOf = (u: Persisted): Step => ({ view: u.mainView, page: u.page, panel: u.history.filter((s) => s.kind !== 'photo'), photoPage: u.photoPage, photoScroll: u.photoScroll, calendar: u.calendar, filter: u.filter, narrowed: u.narrowed })
-/** Being at a step again. A photo that lay over the view is closed. */
-const at = (s: Step, pageDir: 1 | -1, withFilter: boolean) => ({
+const stepOf = (u: Persisted & Pick<Session, 'photoList'>): Step => ({ photo: u.openPhoto, photoList: u.openPhoto ? u.photoList : null, view: u.mainView, page: u.page, panel: u.openPhoto ? u.history : u.history.filter((s) => s.kind !== 'photo'), photoPage: u.photoPage, photoScroll: u.photoScroll, calendar: u.calendar, filter: u.filter, narrowed: u.narrowed })
+/** The panel of a step; next to a photo what is known about it, if that is wanted (phone: below it, only when asked for). */
+const panelOf = (s: Step, info: boolean): Selection[] =>
+  s.photo && info && !s.panel.some((x) => x.kind === 'photo') && matchMedia('(min-width: 1024px)').matches ? [...s.panel, { kind: 'photo', id: s.photo }] : s.panel
+/** Being at a step again, with the photo that lay over it or without one. */
+const at = (s: Step, pageDir: 1 | -1, withFilter: boolean, info: boolean) => ({
   mainView: s.view,
   page: s.page,
-  history: s.panel,
+  history: panelOf(s, info),
   ahead: [],
   photoPage: s.photoPage,
   photoScroll: s.photoScroll,
@@ -280,14 +291,23 @@ const at = (s: Step, pageDir: 1 | -1, withFilter: boolean) => ({
   ...(s.calendar ? { calendar: s.calendar } : {}),
   ...(withFilter ? { filter: s.filter } : {}),
   narrowed: s.narrowed,
-  openPhoto: '',
-  photoList: null,
+  openPhoto: s.photo ?? '',
+  photoList: s.photoList ?? null,
   editThing: '',
   sheetSnap: 'half' as const,
   pageDir,
 })
+/** without what would fill the storage of the browser */
+const lean = (s: Step): Step => (s.photoList ? { ...s, photoList: null } : s)
 const sameCalendar = (a: CalendarPlace, b: CalendarPlace) => a.mode === b.mode && a.day === b.day && a.span === b.span
 const samePage = (a: Selection | null, b: Selection | null) => (a && selectionKey(a)) === (b && selectionKey(b))
+/** One step on or back. Only a photo comes or goes: what lies under it stays exactly as it is. */
+const move = (u: Persisted, s: Step, dir: 1 | -1, withFilter: boolean) => {
+  const to = at(s, dir, withFilter, u.photoInfo)
+  if (!(u.openPhoto || s.photo) || s.view !== u.mainView || !samePage(s.page, u.page) || s.photoPage !== u.photoPage) return to
+  const { editThing: _, ...rest } = to
+  return { ...rest, photoScroll: u.photoScroll, sheetSnap: u.sheetSnap, dir }
+}
 
 export const useUi = create<UiState>()(
   persist(
@@ -311,11 +331,11 @@ export const useUi = create<UiState>()(
           if (isDrawing(view)) next.panel = panel.length ? panel : one ? [one] : []
           else if (view === 'contacts' && one?.kind === 'things') next.page = one
         }
-        const same = view === u.mainView && samePage(next.page, u.page) && next.photoPage === u.photoPage && sameCalendar(next.calendar, u.calendar) && !to.filter
+        const same = !u.openPhoto && view === u.mainView && samePage(next.page, u.page) && next.photoPage === u.photoPage && sameCalendar(next.calendar, u.calendar) && !to.filter
         // staying where one is does not forget what that was narrowed down by
         if (same) next.narrowed = u.narrowed
         set({
-          ...at(next, 1, true),
+          ...at(next, 1, true, u.photoInfo),
           ...(same ? {} : { past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [] }),
           // a drawing was asked for: the sheet does not cover it
           sheetSnap: 'peek',
@@ -323,20 +343,27 @@ export const useUi = create<UiState>()(
       },
       goBack: (index) => {
         const u = get(), i = index ?? u.past.length - 1, to = u.past[i]
-        if (!to) return u.page ? set({ page: null, history: [], ahead: [], pageDir: -1 }) : undefined
+        if (!to) return u.openPhoto ? set({ openPhoto: '', photoList: null, history: u.history.filter((s) => s.kind !== 'photo'), dir: -1 }) : u.page ? set({ page: null, history: [], ahead: [], pageDir: -1 }) : undefined
         const between = u.past.slice(i + 1)
-        set({ ...at(to, -1, u.narrowed || between.some((s) => s.narrowed)), past: u.past.slice(0, i), future: [...between, stepOf(u), ...u.future] })
+        set({ ...move(u, to, -1, u.narrowed || between.some((s) => s.narrowed)), past: u.past.slice(0, i), future: [...between, stepOf(u), ...u.future] })
       },
       goForward: (index = 0) => {
         const u = get(), to = u.future[index]
         if (!to) return
         const between = u.future.slice(0, index)
-        set({ ...at(to, 1, to.narrowed || between.some((s) => s.narrowed)), past: [...u.past, stepOf(u), ...between], future: u.future.slice(index + 1) })
+        set({ ...move(u, to, 1, to.narrowed || between.some((s) => s.narrowed)), past: [...u.past, stepOf(u), ...between], future: u.future.slice(index + 1) })
+      },
+      show: (id, list) => {
+        const u = get(), wide = matchMedia('(min-width: 1024px)').matches
+        if (u.openPhoto === id) set({ photoList: list, searching: false })
+        // phone: what was open over the photo before does not lie over this one
+        else set({ past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [], narrowed: false, openPhoto: id, photoList: list, searching: false, ...(u.openPhoto && !wide ? { history: [], ahead: [] } : {}) })
+        if (u.photoInfo && wide) get().navigate({ kind: 'photo', id })
       },
       leave: () => {
         const u = get(), to = u.past[u.past.length - 1]
         if (!to) return set({ page: null, history: [], ahead: [], pageDir: -1 })
-        set({ ...at(to, -1, u.narrowed), past: u.past.slice(0, -1) })
+        set({ ...at(to, -1, u.narrowed, u.photoInfo), past: u.past.slice(0, -1) })
       },
       open: (s, where) => {
         const u = get()
@@ -390,8 +417,8 @@ export const useUi = create<UiState>()(
       partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docScroll, openPhoto, photoInfo, recent }) => ({
         mainView,
         page,
-        past,
-        future,
+        past: past.map(lean),
+        future: future.map(lean),
         narrowed,
         lists,
         view,
@@ -442,11 +469,22 @@ export const useUi = create<UiState>()(
           if (!isDrawing(s.mainView ?? now.mainView) && !s.openPhoto) Object.assign(s, { history: [], page: last && isPage(last) ? last : null })
           delete old.listOpen
         }
+        // from before an open photo was a step: the way back leads to what lies under it
+        if (s.openPhoto && !s.past?.some((x) => x.photo !== undefined)) {
+          s.past = [...(s.past ?? []), stepOf({ ...now, ...s, openPhoto: '' })]
+        }
         return { ...now, ...s, mapShow: { ...now.mapShow, ...s.mapShow }, filter: { ...now.filter, ...s.filter }, listFilter: { ...now.listFilter, sort: s.filter?.sort ?? 'name', ...s.listFilter } }
       },
     },
   ),
 )
+
+/** The way to what lies under an open photo (without one: all of `past`), so that nothing changes there while it is open. */
+export function pastBelow({ past, openPhoto }: Pick<Persisted, 'past' | 'openPhoto'>): Step[] {
+  if (!openPhoto) return past
+  const from = past.findLastIndex((s) => !s.photo)
+  return past.slice(0, Math.max(0, from))
+}
 
 const NONE: Selection = { kind: 'none' }
 export const currentSelection = (history: Selection[]): Selection => history[history.length - 1] ?? NONE

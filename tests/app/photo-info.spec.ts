@@ -42,7 +42,7 @@ test.describe('Angaben am Handy', () => {
     expect(up.y + up.height).toBeGreaterThan(high * 0.45)
     expect(up.width).toBeGreaterThanOrEqual(wide)
     await expect(known.getByText('Freitag · 25. Dez. 2026 · 15:56')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Zurück', exact: true })).toBeHidden()
+    await expect(page.getByRole('button', { name: /^Zurück zu/ })).toBeHidden()
 
     // one page: it scrolls, the photo with it
     await swipe(page, [200, high * 0.7], [200, high * 0.7 - 250])
@@ -88,7 +88,7 @@ test.describe('Angaben am Handy', () => {
     await page.touchscreen.tap(200, high * 0.2)
     await expect(info).toHaveAttribute('aria-pressed', 'false')
     // and does not close the photo
-    await expect(page.getByRole('button', { name: 'Zurück', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Zurück zu/ })).toBeVisible()
   })
 
   test('Wer auf dem Foto ist, öffnet sich darüber; geschlossen sind die Angaben wieder da', async ({ page }) => {
