@@ -384,28 +384,6 @@ export function likelyFor(doc: Y.Doc, user: string, words: string, r: Reading, m
   return [...out].slice(0, max)
 }
 
-// ---------------------------------------------------------------- what somebody likes
-
-/** What one person thinks of what, from all facts about them; `things`: what the opinion is about. */
-export type Opinion = { stance: Stance; id: string; who: string; fact: Fact }
-export function opinionsOf(doc: Y.Doc, who: string): Opinion[] {
-  const out: Opinion[] = []
-  for (const f of factsOf(doc, who)) {
-    if (!f.about.includes(who)) continue
-    for (const m of f.mentions) if (m.id && m.words && !f.about.includes(m.id)) out.push({ stance: m.stance || f.stance, id: m.id, who, fact: f })
-  }
-  return out
-}
-
-/** Attitudes that stand together, in the order they are shown. */
-export const STANCE_GROUPS: { key: Stance; label: string }[] = [
-  { key: 'avoid', label: 'Verträgt nicht' },
-  { key: 'like', label: 'Mag' },
-  { key: 'dislike', label: 'Mag nicht' },
-  { key: 'wish', label: 'Wünscht sich' },
-  { key: 'can', label: 'Kann' },
-]
-
 // ---------------------------------------------------------------- questions
 
 const QUESTION = /^\s*(wer|wem|wen|was|welche\w*|wo|wann)(?![\p{L}])|\?\s*$/iu

@@ -1,7 +1,7 @@
 import { IconButton } from '@/components/IconButton'
 import { Notice } from '@/components/Notice'
 import { ListRow } from '@/components/ListRow'
-import { FactsGroup } from './facts/FactsGroup'
+import { FactsSection } from './facts/FactsGroup'
 import { CalendarClock, MapPin, NotebookPen } from '@/components/icons'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
@@ -159,7 +159,7 @@ export function EventPage({ id }: { id: string }) {
         )}
         <div className="min-w-0">
           {guests.length + hosts.length > 0 && <People hosts={hosts} guests={guests.filter((g) => !hosts.includes(g))} />}
-          {!t.get('deletedAt') && <FactsGroup id={id} guests={[...hosts, ...guests]} />}
+          {!t.get('deletedAt') && <FactsSection on={[id]} />}
           {main && (
             <Group>
               <ListRow onClick={() => select({ kind: 'event', id: main.id })}>

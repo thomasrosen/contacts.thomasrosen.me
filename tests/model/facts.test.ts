@@ -3,7 +3,7 @@ import { checkFacts } from '@/model/aiTasks'
 import { joinLocal } from '@/model/factLocal'
 import { joinReadings, openFacts, toRead } from '@/model/factAi'
 import { eventPeople } from '@/model/events'
-import { applyReading, askAboutOld, askFacts, createFact, dismissSuggestion, draftOf, isOpen, linkWords, liveFacts, moveDraft, newDraft, opinionsOf, saveFact, suggestionsOf, type Fact } from '@/model/facts'
+import { applyReading, askAboutOld, askFacts, createFact, dismissSuggestion, draftOf, isOpen, linkWords, liveFacts, moveDraft, newDraft, saveFact, suggestionsOf, type Fact } from '@/model/facts'
 import { kinName } from '@/model/kinship'
 import { addLink, displayName, getThing, linksBetween, removeProp, propsOf, setProp, setVal } from '@/model/ops'
 import { sourcesOf } from '@/model/sources'
@@ -28,7 +28,8 @@ const add = (doc: Doc, text: string, about?: string[]) => {
 const again = (doc: Doc, f: Fact) => liveFacts(doc).find((x) => x.id === f.id)!
 /** "Eltern: vera, uwe", "?" where nobody is sure, nothing after the colon where nobody knows */
 const links = (f: Fact) => f.links.map((l) => `${l.words || '-'}: ${l.ids.map((id) => displayName(getThing(f.t.doc!, id))).join(', ')}${l.guess ? ' ?' : ''}`)
-const opinions = (doc: Doc, who: string) => opinionsOf(doc, who).map((o) => `${o.stance} ${displayName(getThing(doc, o.id))}`)
+const opinions = (doc: Doc, who: string) =>
+  liveFacts(doc).filter((f) => f.about.includes(who)).flatMap((f) => f.mentions.filter((m) => m.id && m.words && !f.about.includes(m.id)).map((m) => `${m.stance || f.stance} ${displayName(getThing(doc, m.id))}`))
 
 describe('Fakten lesen ohne AI', () => {
   const sure: [string, string, string[]][] = [

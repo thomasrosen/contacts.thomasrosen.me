@@ -5,7 +5,7 @@ import { useApp } from '@/context'
 import { useWide } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { factsOf, mediaIn, STANCE_GROUPS, type Fact } from '@/model/facts'
+import { factsOf } from '@/model/facts'
 import { hasPicture } from '@/model/media'
 import { mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { spotOn } from '@/model/faceOf'
@@ -78,16 +78,15 @@ export function TopicsView() {
 
 const row = 'flex min-h-11 items-center gap-3 px-3 py-2 text-sm'
 
-/** One thing: its photos, what it is, who thinks what of it. */
+/** One thing: its photos, what it is, the facts about it. */
 export function TopicPage({ id }: { id: string }) {
   const { doc, user, select } = useApp(), wide = useWide()
   useDocVersion(doc, { throttleMs: 150 })
   useMediaVersion()
   const t = getThing(doc, id)!
-  const facts = factsOf(doc, id), photos = mediaWith(doc, id)
+  const photos = mediaWith(doc, id)
   const [name, setName] = useTyped(val(t, 'label'), (v) => v.trim() && setVal(doc, user, t, 'label', v))
   const other = topicNames(t).filter((n) => n !== val(t, 'label'))
-  const stanceIn = (f: Fact) => f.mentions.find((m) => m.id === id)?.stance || f.stance
   const cover = photos.find(hasPicture)
   const used = new Set(usedTopics(doc).map((x) => x.id))
   return (
@@ -109,18 +108,6 @@ export function TopicPage({ id }: { id: string }) {
           </div>
         )}
       </Group>
-      {STANCE_GROUPS.map(({ key, label }) => {
-        const who = [...new Set(facts.filter((f) => stanceIn(f) === key).flatMap((f) => f.about))].filter((x) => x !== id && !mediaIn(x))
-        return (
-          who.length > 0 && (
-            <Group key={key} title={label}>
-              <div className="flex flex-wrap gap-1.5 p-3">
-                {who.map((w) => <Chip key={w} id={w} />)}
-              </div>
-            </Group>
-          )
-        )
-      })}
       <FactsSection on={[id]} />
       <Group>
         <PersonPicker
