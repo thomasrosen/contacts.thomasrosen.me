@@ -2,6 +2,7 @@ import { useLayoutEffect, type RefObject } from 'react'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { MainView, Selection, View } from '@/context'
+import type { FactSort } from '@/model/factOrder'
 import { EMPTY_FILTER, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
 import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
@@ -129,7 +130,8 @@ type Persisted = {
   openPhoto: string
   /** what is known about it stands next to it */
   photoInfo: boolean
-  factSort: 'new' | 'relevant'
+  /** the same on every page and in the list of all */
+  factOrder: FactSort
   /** facts: those that are connected, or where somebody has to say with whom */
   factShow: FactShow
   /** what was searched for last, newest first */
@@ -281,7 +283,7 @@ const defaults: Persisted = {
   docScroll: 0,
   openPhoto: '',
   photoInfo: true,
-  factSort: 'new',
+  factOrder: { by: 'relevant', desc: true },
   factShow: 'all',
   recent: [],
 }
@@ -425,8 +427,8 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docScroll, openPhoto, photoInfo, factSort, factShow, recent }) => ({
-        factSort,
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+        factOrder,
         factShow,
         mainView,
         page,
