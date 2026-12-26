@@ -49,5 +49,5 @@ const component = (file) => {
   return { name, type: 'registry:component', title: titleOf(name), description: describe(readFileSync(file, 'utf8'), name), ...needs(name, [file]), files: [{ path: file, type: 'registry:component', target: file.slice(4) }] }
 }
 const items = [lib, ...Object.keys(SHARED).map(component), ...files(DIR, /\.tsx$/).map(component)]
-writeFileSync('registry.json', `${JSON.stringify({ $schema: 'https://ui.shadcn.com/schema/registry.json', name: 'contacts-calendar', homepage: 'https://contacts.thomasrosen.me/kalender/komponenten/', items }, null, 2)}\n`)
+writeFileSync('registry.json', `${JSON.stringify({ $schema: 'https://ui.shadcn.com/schema/registry.json', name: 'contacts-calendar', homepage: 'https://contacts.thomasrosen.me/components/', items }, null, 2)}\n`)
 console.log(`${items.length} items, without a description: ${items.filter((i) => !i.description).map((i) => i.name).join(', ') || 'none'}`)

@@ -59,7 +59,6 @@ import downloadSvg from '@material-symbols/svg-400/rounded/download.svg?raw'
 import download2Svg from '@material-symbols/svg-400/rounded/download_2.svg?raw'
 import editSvg from '@material-symbols/svg-400/rounded/edit.svg?raw'
 import editNoteSvg from '@material-symbols/svg-400/rounded/edit_note.svg?raw'
-import eventAvailableSvg from '@material-symbols/svg-400/rounded/event_available.svg?raw'
 import eventBusySvg from '@material-symbols/svg-400/rounded/event_busy.svg?raw'
 import familiarFaceAndZoneSvg from '@material-symbols/svg-400/rounded/familiar_face_and_zone.svg?raw'
 import codeSvg from '@material-symbols/svg-400/rounded/code.svg?raw'
@@ -212,7 +211,6 @@ export const Box = /* @__PURE__ */ icon('deployed_code', deployedCodeSvg)
 export const Brain = /* @__PURE__ */ icon('neurology', neurologySvg)
 export const Briefcase = /* @__PURE__ */ icon('work', workSvg)
 export const Building = /* @__PURE__ */ icon('apartment', apartmentSvg, apartmentSvgFill)
-export const CalendarCheck = /* @__PURE__ */ icon('event_available', eventAvailableSvg)
 export const CalendarClock = /* @__PURE__ */ icon('calendar_clock', calendarClockSvg)
 export const CalendarDay = /* @__PURE__ */ icon('calendar_view_day', calendarViewDaySvg)
 export const CalendarDays = /* @__PURE__ */ icon('calendar_month', calendarMonthSvg, calendarMonthSvgFill)

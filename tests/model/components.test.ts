@@ -13,8 +13,8 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const idOf = (file: string) => file.replace(/^src\/components\//, '').replace(/\.tsx$/, '')
 const given = [...read('src/showcase/given.tsx').matchAll(/^ {2}'([^']+#\w+)':/gm)].map((m) => m[1])
 const examples = [...read('src/showcase/examples.tsx').matchAll(/^ {2}'?([\w/-]+)'?: (?:\(|[A-Z])/gm)].map((m) => m[1])
-// the calendar has its examples in /kalender/komponenten/
-const specimens = [...read('src/calendar-demo/specimens.tsx').matchAll(/file: '([\w-]+)'/g)].map((m) => `calendar/${m[1]}`)
+// the calendar has its examples in a file of its own
+const specimens = [...read('src/showcase/calendar/specimens.tsx').matchAll(/file: '([\w-]+)'/g)].map((m) => `calendar/${m[1]}`)
 const used = found.components.filter((c) => c.used)
 
 describe('components', () => {

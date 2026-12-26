@@ -131,7 +131,7 @@ test('Beim Tippen bleiben die Leerzeichen zwischen den Wörtern', async ({ page 
   await expect.poll(() => saved(date, 'label')).toBe('Umzug nach Berlin')
 })
 
-for (const path of ['/kalender/', '/kalender/komponenten/', '/3d/'])
+for (const path of ['/3d/'])
   test(`Die Seite ${path} geht auf`, async ({ page }) => {
     expect((await page.goto(path))?.status()).toBe(200)
     await expect(page.locator('#root > *').first()).toBeVisible()

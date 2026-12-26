@@ -5,7 +5,7 @@ import { DAY, dayFrom, dayOf, isoDay, isoMinutes, nowMinutes } from '@/component
 import type { CalendarEvent, CalendarSource, Occurrence } from '@/components/calendar/lib/types'
 
 /** Moves on once a minute. */
-export function useNow() {
+function useNow() {
   const [now, setNow] = useState(nowMinutes)
   useEffect(() => {
     const t = setInterval(() => setNow(nowMinutes()), 10_000)
@@ -17,7 +17,7 @@ export function useNow() {
 const shift = (iso: string, by: number) => (iso.length > 10 ? isoMinutes(dayFrom(iso) * DAY + Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16)) + by) : isoDay(dayFrom(iso) + Math.round(by / DAY)))
 
 /** Events that live only as long as the page is open. */
-export function useDemoEvents(initial: CalendarEvent[]) {
+function useDemoEvents(initial: CalendarEvent[]) {
   const [events, setEvents] = useState(initial)
   const update = useCallback((id: string, change: Partial<CalendarEvent>) => setEvents((list) => list.map((e) => (e.id === id ? { ...e, ...change } : e))), [])
   const remove = useCallback((id: string) => setEvents((list) => list.filter((e) => e.id !== id)), [])

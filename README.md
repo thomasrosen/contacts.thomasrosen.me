@@ -350,14 +350,12 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 
 `/components/` (Einstellungen → Entwickler-Tools) zeigt alle Bausteine der App mit ihren Varianten, dazu Farben, Schrift, Icons, Animationen und ganze Ansichten. Öffentlich, ohne Passwort: Die Seite läuft mit einem erfundenen Adressbuch im Speicher und erreicht weder den Server noch das Adressbuch auf dem Gerät (`src/showcase/sandbox.ts`). Was sie zeigt, liest `scripts/scan.ts` beim Bauen aus dem Code; Beispiele, die sich nicht raten lassen, stehen in `src/showcase/given.tsx` und `examples.tsx`. Sie wird nach der App für sich gebaut (`vite build --mode components`). Beispielbild: Andromedagalaxie, NASA/JPL-Caltech.
 
-## Kalender zum Ausprobieren
-
-`/kalender/` ist eine öffentliche Seite mit erfundenen Daten, ohne Server und ohne Verbindung zum Adressbuch. `/kalender/komponenten/` zeigt alle Bausteine mit Nummer; Kommentare bleiben im Browser (localStorage) und lassen sich kopieren.
+## Kalender-Bausteine
 
 - `src/components/calendar/` – die Bausteine und Ansichten (Monat, Woche, Tage, Tag, Liste, Zeitleiste), unabhängig von der App. Sie bekommen Termine und Aktionen über `CalendarContext`.
 - Zoomen (zwei Finger, Trackpad oder Strg und Mausrad) ändert nur eine CSS-Variable (`--row` im Monat, `--hour` in den Tagen); React zeichnet erst neu, wenn sich der Inhalt ändert. Die Seite selbst lässt sich dort nicht vergrößern (`lib/use-pinch.ts`).
 - `src/components/calendar/lib/i18n.ts` – alle Texte (bisher Englisch). Eine Sprache dazu: ein weiteres `Messages`-Objekt, `createI18n(locale, texte)` und `I18nContext`.
-- `src/calendar-demo/` – die beiden Seiten und ihre Daten (`data.json`).
+- `src/showcase/calendar/` – die Beispiele für `/components/` und ihre erfundenen Daten (`data.json`).
 - `npm run registry` schreibt `registry.json` (Format der shadcn-Registry); `npx shadcn build` würde daraus die Dateien zum Veröffentlichen machen.
 
 ## 3D-Szenen zum Ausprobieren
