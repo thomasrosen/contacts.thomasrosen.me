@@ -5,7 +5,8 @@ import { joinReadings, openFacts, toRead } from '@/model/factAi'
 import { eventPeople } from '@/model/events'
 import { applyReading, askAboutOld, askFacts, createFact, dismissSuggestion, draftOf, isOpen, linkWords, liveFacts, moveDraft, newDraft, saveFact, suggestionsOf, type Fact } from '@/model/facts'
 import { kinName } from '@/model/kinship'
-import { addLink, displayName, getThing, linksBetween, removeProp, propsOf, setProp, setVal } from '@/model/ops'
+import { findDates, plainDate, typedDate } from '@/model/factDates'
+import { addLink, addProp, displayName, getThing, linksBetween, removeProp, propsOf, setProp, setVal } from '@/model/ops'
 import { sourcesOf } from '@/model/sources'
 import { topicFor } from '@/model/topics'
 import { coupleCategory, ME, newBook, org, parent, person } from './book'
@@ -281,5 +282,64 @@ describe('Das Modell auf dem Gerät', () => {
     )
     expect(r.stance).toBe('does')
     expect(r.mentions.map((m) => [m.words, m.id ?? m.thing ?? (m.name ? `Neu: ${m.name}` : '?')])).toEqual([['Annas', 'anna'], ['Kletterfreundin', '?'], ['Bande', '?'], ['Bonn', 'Neu: Bonn']])
+  })
+})
+
+describe('Fakten und Daten', () => {
+  const withDates = async () => {
+    const doc = await book()
+    addProp(doc, ME, getThing(doc, 'jonas')!, 'date', { label: 'Geburtstag', value: '1995-05-12' })
+    addProp(doc, ME, getThing(doc, 'jonas')!, 'date', { label: 'Taufe', value: '1995-08-20' })
+    return doc
+  }
+  const birth = (doc: Doc) => findDates(doc, 'Geburt Jonas')[0].id
+
+  it('speichert auch, was wie eine Frage aussieht', async () => {
+    const doc = await withDates()
+    expect(add(doc, 'Dann ist Anna in die Gartenstraße 53? umgezogen?').text).toBe('Dann ist Anna in die Gartenstraße 53? umgezogen?')
+  })
+
+  it.each([
+    ['Anna hat bis zur Geburt von Jonas in Köln gewohnt', '', '1995-05-12'],
+    ['Anna hat bis zum Geburtstag von Jonas in Köln gewohnt', '', '1995-05-12'],
+    ['Anna wohnt seit Jonas Geburt in Köln', '1995-05-12', ''],
+    ['Anna war bei der Taufe von Jonas dabei', '1995-08-20', '1995-08-20'],
+    ['Anna backt zum Geburtstag von Jonas einen Kuchen', '', ''],
+  ])('%s', async (text, start, end) => {
+    const doc = await withDates(), f = add(doc, text)
+    expect(f.dates.map((d) => d.who)).toEqual([['jonas']])
+    expect([f.start, f.end]).toEqual([start, end])
+  })
+
+  it('folgt dem Datum der Person, auch nach dem Bearbeiten', async () => {
+    const doc = await withDates(), f = add(doc, 'Anna hat bis zur Geburt von Jonas in Köln gewohnt')
+    saveFact(doc, ME, f, draftOf(doc, f))
+    const t = getThing(doc, 'jonas')!
+    setProp(doc, ME, t, propsOf(t, 'date')[0][0], 'value', '1996-01-02')
+    expect(again(doc, f).end).toBe('1996-01-02')
+    removeProp(doc, ME, t, propsOf(t, 'date')[0][0])
+    expect(again(doc, f)).toMatchObject({ end: '', dates: [] })
+  })
+
+  it('schlägt es bei Fakten von früher vor, statt des Dings „Geburt“', async () => {
+    const doc = await book(), f = add(doc, 'Anna hat bis zur Geburt von Jonas in Köln gewohnt')
+    addProp(doc, ME, getThing(doc, 'jonas')!, 'date', { label: 'Geburtstag', value: '1995-05-12' })
+    const s = suggestionsOf(doc, again(doc, f)).find((x) => x.label === '„Geburt“ ist')!
+    s.accept(ME)
+    expect(again(doc, f).end).toBe('1995-05-12')
+    expect(again(doc, f).links.filter((l) => l.words === 'Geburt')).toHaveLength(1)
+    expect(suggestionsOf(doc, again(doc, f)).some((x) => x.label === '„Geburt“ ist')).toBe(false)
+  })
+
+  it('findet, was am selben Tag war, und nimmt ein Datum von Hand', async () => {
+    const doc = await withDates(), f = add(doc, 'Am 12.5.1995 ist Anna umgezogen')
+    const s = suggestionsOf(doc, f).find((x) => x.label === 'Am selben Tag')!
+    expect(s.value).toBe('Geburt von Jonas Winter')
+    s.accept(ME)
+    expect(again(doc, f).dates[0].id).toBe(birth(doc))
+    const g = add(doc, 'Anna war oft im Garten'), d = draftOf(doc, g)
+    saveFact(doc, ME, g, { ...d, on: [plainDate('2001-06', '2001-08')] })
+    expect(again(doc, g)).toMatchObject({ start: '2001-06', end: '2001-08', about: ['anna'] })
+    expect(typedDate('12.5.1995')?.start).toBe('1995-05-12')
   })
 })

@@ -190,10 +190,12 @@ export type ReadOptions = {
   kin?: (owner: string, name: string) => string[]
   /** how much the writer has to do with somebody */
   rank?: (id: string) => number
+  /** words that mean a date somebody has ("Geburt von Anna"), see factDates.ts */
+  occasions?: (people: { from: number; to: number; id: string }[], whose: (at: number) => string) => { from: number; to: number; id: string }[]
 }
 
 /** `known`: names that may be meant, longest first (factNames.ts). */
-export function readFact(text: string, known: Known[], { writer = '', on = '', today = new Date(), fixed = [], skip = [], before = '', kin = () => [], rank = () => 0 }: ReadOptions = {}): Reading {
+export function readFact(text: string, known: Known[], { writer = '', on = '', today = new Date(), fixed = [], skip = [], before = '', kin = () => [], rank = () => 0, occasions = () => [] }: ReadOptions = {}): Reading {
   const found: Found[] = fixed.map((f) => ({ ...f, words: text.slice(f.from, f.to) }))
   const free = (from: number, to: number) => ![...found, ...skip].some((f) => from < f.to && to > f.from)
   // of two with the same name the one whose page this is, or who writes it
@@ -216,6 +218,12 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
     if (w === 'mein' || w === 'unser') return 'me'
     return (found.find((f) => f.person && f.ask && f.to <= at && f.from >= at - 25) ?? found.find((f) => f.person && f.to <= at))?.from ?? (on && known.some((k) => k.person && k.ids.includes(on)) ? on : undefined)
   }
+  const idAt = (at: number) => {
+    const end = whose(at)
+    return end === 'me' ? writer : typeof end === 'string' ? end : (found.find((f) => f.from === end && !f.guess)?.ids[0] ?? '')
+  }
+  const people = found.flatMap((f) => (f.ids.length === 1 && !f.guess ? [{ from: f.from, to: f.to, id: f.ids[0] }] : []))
+  for (const { from, to, id } of occasions(people, idAt)) if (free(from, to)) found.push({ words: text.slice(from, to), ids: [id], from, to })
   const { names, relations } = findRelations(text, found, whose, (w) => NO_THING.has(fold(w)))
   for (const { from, to, words, name, kind } of names) if (free(from, to)) found.push({ words, name, kind, ids: [], ...(kind === 'person' ? { person: true, ask: true } : {}), from, to })
   // things: quoted words, and nouns (written with a capital) that are nobody's name

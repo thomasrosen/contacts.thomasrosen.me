@@ -4,6 +4,7 @@ import { docTitle } from '@/model/documents'
 import { isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { mediaIn, type FactLink } from '@/model/facts'
+import { dateName, factDate } from '@/model/factDates'
 import type { Reading } from '@/model/factRead'
 import { whenText } from '@/model/factWhen'
 import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/ops'
@@ -45,6 +46,8 @@ export const nameOf = (doc: Y.Doc, id: string) => {
     const m = mediaOf(media)
     return m?.props.title || (!m || isPicture(m) ? 'Foto' : isVideo(m) ? 'Video' : docTitle(m))
   }
+  const date = factDate(doc, id)
+  if (date) return dateName(doc, date)
   const t = getThing(doc, id)
   return t && kindOf(t) === KIND.place ? placeTitle(placeInfo(doc, id, t)) : displayName(t)
 }
@@ -87,5 +90,7 @@ export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>)
     })
   }
   const names = l.ids.map((id) => nameOf(doc, id)).join(', ')
+  const date = l.ids.length === 1 ? factDate(doc, l.ids[0]) : undefined
+  if (date) return { ...lookOfWhen(date), title: date.label ? `${names}, ${whenText(date)}` : names }
   return { className: `fact-mark${isAsked(l) ? ' fact-open' : ''}`, title: !l.ids.length ? (l.thing ?? (l.many ? 'Wer sind sie?' : 'Wer ist das?')) : l.guess ? `${names}?` : names, data, style }
 }

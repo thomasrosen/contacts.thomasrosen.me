@@ -98,7 +98,9 @@ Sortiert wird nach Relevanz, Datum oder Alphabet, überall gleich (`src/model/fa
 
 Was sonst genannt wird, ist ein Ding (Art `topic`, `src/model/topics.ts`). Die Ansicht „Dinge und Themen“ zeigt alle, oben die mit Fotos. Auf ihrer Seite lassen sie sich umbenennen und zusammenlegen, auf Fotos kann man sie markieren. Was für ein Ding es ist (Buch, Hobby), steht bewusst nirgends.
 
-Fragen wie „Wer mag Marmelade?“ beantwortet dasselbe Feld. Was jemand mag oder nicht mag, liest die App nur für solche Fragen und für die Relevanz mit, zu sehen oder einzustellen ist es bewusst nirgends.
+Wörter können auch ein Datum meinen (`src/model/factDates.ts`): die Geburt oder Hochzeit von jemandem, jedes andere Datum an Personen, Organisationen und Verbindungen, oder einfach einen Tag oder Zeitraum. „Bis zur Geburt von Anna“ erkennt die App selbst, wenn Annas Geburtstag eingetragen ist. Der Fakt hat dann diese Zeit und folgt ihr, wenn das Datum geändert wird. Bei älteren Fakten schlägt sie es vor, ebenso was am selben Tag war.
+
+Das Feld oben fügt nur hinzu und speichert sofort, auch wenn der Satz mit „?“ endet. Fragen wie „Wer mag Marmelade?“ beantwortet die Suche. Was jemand mag oder nicht mag, liest die App nur für solche Fragen und für die Relevanz mit, zu sehen oder einzustellen ist es bewusst nirgends.
 
 Fakten gehen auch an Fotos, Videos und Dokumenten (dort steht ihre Id als `media:…` im Fakt), an Verbindungen (Fakten, die beide nennen) und an Kategorien. Hat ein Fakt eine Zeit, steht er im Kalender (`src/model/factCalendar.ts`): bis zu sieben Tage an den Tagen, bis zu sechs Monate am Anfang jedes Monats, sonst beim Jahr.
 
