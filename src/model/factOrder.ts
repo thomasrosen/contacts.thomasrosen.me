@@ -18,7 +18,7 @@ import { relevance, usageLoaded } from './usage'
  * Everything that is the same for all facts is worked out once and kept until something changes.
  */
 
-export type FactSort = { by: 'relevant' | 'created' | 'text'; desc: boolean }
+export type FactSort = { by: 'relevant' | 'created' | 'changed' | 'text'; desc: boolean }
 
 const DAY = 86_400_000
 /** The first and the last moment of a stored date; without a year the next time it comes round. */
@@ -93,6 +93,7 @@ function nowOf(doc: Y.Doc, me: string): Now {
 export function sortFacts(doc: Y.Doc, facts: Fact[], { by, desc }: FactSort, me: string, page = ''): Fact[] {
   let out: Fact[]
   if (by === 'created') out = [...facts].sort((a, b) => b.at - a.at)
+  else if (by === 'changed') out = [...facts].sort((a, b) => (b.changed?.at ?? b.at) - (a.changed?.at ?? a.at))
   else if (by === 'text') out = [...facts].sort((a, b) => collator.compare(b.text, a.text))
   else {
     const now = nowOf(doc, me), events = page && page !== me ? [...now.events, ...soonFor(doc, page, now.at)] : now.events

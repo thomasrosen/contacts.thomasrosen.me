@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { sortFacts } from '@/model/factOrder'
 import { checkFacts } from '@/model/aiTasks'
 import { joinLocal } from '@/model/factLocal'
 import { joinReadings, openFacts, toRead } from '@/model/factAi'
@@ -286,6 +287,20 @@ describe('Das Modell auf dem Gerät', () => {
 })
 
 describe('Fakten und Daten', () => {
+  it('merkt sich, wann der Satz geändert wurde, und sortiert danach', async () => {
+    vi.useFakeTimers({ now: new Date('2026-05-01T10:00') })
+    const doc = await book(), old = add(doc, 'Anna mag Käse')
+    vi.setSystemTime(new Date('2026-05-02T10:00'))
+    const other = add(doc, 'Jonas mag Tee')
+    vi.setSystemTime(new Date('2026-05-03T10:00'))
+    applyReading(doc, ME, old.id, { stance: 'like', mentions: [], about: ['anna'] }, 'ai')
+    expect(again(doc, old).changed).toBeUndefined()
+    saveFact(doc, ME, old, newDraft('Anna mag Käse und Brot'))
+    vi.useRealTimers()
+    expect(again(doc, old).changed).toEqual({ at: +new Date('2026-05-03T10:00'), by: ME })
+    expect(sortFacts(doc, liveFacts(doc), { by: 'changed', desc: true }, ME).map((f) => f.id)).toEqual([old.id, other.id])
+  })
+
   const withDates = async () => {
     const doc = await book()
     addProp(doc, ME, getThing(doc, 'jonas')!, 'date', { label: 'Geburtstag', value: '1995-05-12' })

@@ -94,7 +94,7 @@ Jeder Fakt soll mit etwas verknüpft sein. Gemeint sind oft auch Menschen ohne N
 
 Zeitangaben liest `src/model/factWhen.ts` und unterstreicht sie wie alles Verknüpfte: „3. Mai 2024“, „seit 2021“, „nächsten Sommer“. Steht das Datum nicht schon in den Wörtern, steht es ganz klein davor, auch bei „Geburt“ oder einem Termin. Nur solche Zeitangaben zählen, ein eigenes Datum hat ein Fakt nicht. Ungenaue werden zu dem Zeitraum, den sie meinen („Anfang 2027“ ist Januar bis März 2027). Ein Tipp öffnet dort den Kalender.
 
-Sortiert wird nach Relevanz, Datum oder Alphabet, überall gleich (`src/model/factOrder.ts`). Relevant ist, was bald ansteht, was dasselbe Thema hat wie etwas, das bald ansteht, wer bei nahen Terminen dabei ist (am meisten, wenn ein Fakt zwei davon nennt), Wünsche vor einem Geburtstag und mit wem man viel zu tun hat. Seiten zeigen die ersten fünf, „Alle zeigen“ führt zur Ansicht „Fakten“, eingegrenzt auf diese Seite.
+Unter jedem Fakt steht, wann und von wem er eingetragen und wann der Satz zuletzt geändert wurde. Sortiert wird nach Relevanz, Hinzugefügt, Geändert oder Alphabet, überall gleich (`src/model/factOrder.ts`). Relevant ist, was bald ansteht, was dasselbe Thema hat wie etwas, das bald ansteht, wer bei nahen Terminen dabei ist (am meisten, wenn ein Fakt zwei davon nennt), Wünsche vor einem Geburtstag und mit wem man viel zu tun hat. Seiten zeigen die ersten fünf, „Alle zeigen“ führt zur Ansicht „Fakten“, eingegrenzt auf diese Seite.
 
 Was sonst genannt wird, ist ein Ding (Art `topic`, `src/model/topics.ts`). Die Ansicht „Dinge und Themen“ zeigt alle, oben die mit Fotos. Auf ihrer Seite lassen sie sich umbenennen und zusammenlegen, auf Fotos kann man sie markieren. Was für ein Ding es ist (Buch, Hobby), steht bewusst nirgends.
 

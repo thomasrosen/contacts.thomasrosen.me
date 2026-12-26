@@ -156,7 +156,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'ThingEditor#ListGroup': null,
   'OrgCategories#OrgCategoriesRow': (s) => ({ thing: getThing(s.sync.doc, 'sternwarte') }),
   'OrgDetails#OrgDetails': (s) => ({ thing: getThing(s.sync.doc, 'sternwarte') }),
-  'OrgDetails#Choice': () => ({ value: 'a', label: 'Rechtsform', options: [['a', 'e. V.'], ['b', 'GmbH']] }),
   'OrgStructure#OrgLinksGroup': () => ({ id: 'sternwarte' }),
   'OrgStructure#ParentMemberships': () => ({ person: 'mira', org: 'fuehrungen' }),
   'OrgStructure#DissolvedRoles': null,
