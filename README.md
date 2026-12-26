@@ -98,6 +98,8 @@ Was sonst genannt wird, ist ein Ding (Art `topic`, `src/model/topics.ts`). Die A
 
 Fragen wie „Wer mag Marmelade?“ beantwortet dasselbe Feld. Steckt in einem Fakt ein Geburtstag oder eine Verbindung, die noch fehlt, schlägt die Seite sie mit Ja und Nein vor. Termine zeigen die Vorlieben aller Gäste zusammen.
 
+Fakten gehen auch an Fotos, Videos und Dokumenten (dort steht ihre Id als `media:…` im Fakt), an Verbindungen (Fakten, die beide nennen) und an Kategorien. Hat ein Fakt eine Zeit, steht er im Kalender (`src/model/factCalendar.ts`): bis zu sieben Tage an den Tagen, bis zu sechs Monate am Anfang jedes Monats, sonst beim Jahr.
+
 ## Termine
 
 Sechste Ansicht (`src/components/Events.tsx`) und Abschnitt „Termine“ bei Personen, Organisationen und Orten (`src/components/EventRow.tsx`): was war und was kommt. Ein Termin ist ein Ding der Art `event` (`src/model/events.ts`, Editor in `src/components/EventEditor.tsx`) mit Name, Beginn, Ende, Ort (dasselbe Feld `adr` wie bei Personen), Notizen, Veranstaltern (`host`) und denen, die da waren (`guest`), je ein Eintrag pro Person oder Organisation. Wer einen Termin anlegt, war nicht automatisch da, sondern tippt auf „Ich war da“. **Subtermine** („Einlass“, ein einzelnes Konzert) sind eigene Termine, die mit einem Haupttermin verknüpft sind (`partOf`, `src/components/SubEvents.tsx`). Ort und Personen gelten vom Haupttermin, solange am Subtermin nichts Eigenes steht. Auch ein Subtermin kann Subtermine haben, die stehen nur bei ihm selbst. Am Haupttermin und in der Liste stehen sie als Zeitleiste je Tag (Uhrzeit, Titel), die Suche findet sie auch einzeln („Teil von …“). Wird der Haupttermin verschoben, bietet die App an, sie mit zu verschieben. Eine Partyreihe hat keinen eigenen Eintrag, der gemeinsame Veranstalter hält sie zusammen.
@@ -111,6 +113,8 @@ Ein Termin kann einen **Typ** haben (`eventType`: Feiertag, Reise; leer ist ein 
 **Ansichten** (`src/components/Calendar.tsx`): Monat, Woche, Tag, Liste und Rückblick. Welche und an welchem Tag steht in `calendar` in `src/state/ui.ts` und gehört zum Weg zurück. Die Bausteine sind die aus dem Kalender zum Ausprobieren (`src/components/calendar`), `calendarItems.ts` sammelt monatsweise ein, was sie zeigen. Termine lassen sich ziehen (Serien nicht), ein Doppelklick legt einen an; bleibt er leer, ist er danach wieder weg. Serientermine stehen an allen Daten, auch an einzelnen, die auf dem iPhone gelöscht wurden.
 
 **Feiertage** (`src/model/holidays.ts`) werden aus Regeln berechnet, für jedes Jahr und ohne etwas zu laden: Deutschland nach Bundesland samt DDR, Österreich, Frankreich, Bräuche und Welttage, jeweils mit den Jahren, in denen sie galten. Wird einer bearbeitet, speichert ein Ding der Art `holiday` nur den Unterschied, für alle Jahre: Name, um wie viele Tage verschoben, Notiz, ausgeblendet (`src/model/ownHolidays.ts`). Eigene Feiertage sind Termine mit diesem Typ.
+
+**Liste** (`src/components/Events.tsx`): Vergangenheit oben, Zukunft unten, sie beginnt bei heute. Jahre kommen beim Scrollen dazu, zurück bis zum ersten Eintrag, voraus 100 Jahre. Damit dabei nichts springt, liegt über der Liste freier Platz, aus dem die neuen Jahre genommen werden. Termine ohne Datum und gelöschte stehen hinter dem Knopf oben links.
 
 **Rückblick** (`src/components/Past.tsx`, `src/model/past.ts`): was in einem Jahr, einem Monat, einer Woche oder an einem Tag war, aus Fotos, Terminen, Verbindungen, Adressen und besonderen Tagen.
 

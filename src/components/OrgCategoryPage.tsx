@@ -11,6 +11,7 @@ import { useUi } from '@/state/ui'
 import { Button } from './ui/button'
 import { Group } from './Grouped'
 import { EmojiTile } from './PlaceParts'
+import { FactsSection } from './facts/FactsGroup'
 import { ThingAvatar } from './ThingAvatar'
 import { UsageFooter } from './Usage'
 
@@ -91,6 +92,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
           <Group title="Früher">{rows(before)}</Group>
         </div>
       )}
+      <FactsSection on={[id]} />
       <UsageFooter id={id} stamps={t} />
     </div>
   )

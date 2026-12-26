@@ -5,7 +5,7 @@ import { useApp } from '@/context'
 import { useWide } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { factsOf, STANCE_GROUPS, type Fact } from '@/model/facts'
+import { factsOf, mediaIn, STANCE_GROUPS, type Fact } from '@/model/facts'
 import { hasPicture } from '@/model/media'
 import { mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { spotOn } from '@/model/faceOf'
@@ -110,7 +110,7 @@ export function TopicPage({ id }: { id: string }) {
         )}
       </Group>
       {STANCE_GROUPS.map(({ key, label }) => {
-        const who = [...new Set(facts.filter((f) => stanceIn(f) === key).flatMap((f) => f.about))].filter((x) => x !== id)
+        const who = [...new Set(facts.filter((f) => stanceIn(f) === key).flatMap((f) => f.about))].filter((x) => x !== id && !mediaIn(x))
         return (
           who.length > 0 && (
             <Group key={key} title={label}>
@@ -121,7 +121,7 @@ export function TopicPage({ id }: { id: string }) {
           )
         )
       })}
-      <FactsSection id={id} />
+      <FactsSection on={[id]} />
       <Group>
         <PersonPicker
           label="Zusammenlegen"

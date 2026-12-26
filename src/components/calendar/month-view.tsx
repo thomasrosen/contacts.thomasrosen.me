@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { useCalendar } from './calendar-context'
 import { EventChip } from './event-chip'
 import { useI18n } from './lib/i18n'
-import { HEAD, laneHeight, monthDetail, monthRows, restingRow, SMALLEST_ROW, TITLE } from './lib/month-rows'
+import { HEAD, laneHeight, monthDetail, monthRows, NOTE, NOTES, restingRow, SMALLEST_ROW, TITLE } from './lib/month-rows'
 import { DAY, dateFrom, dayOf, isWeekend } from './lib/time'
 import type { Occurrence } from './lib/types'
 import { useDrag, useStill } from './lib/use-drag'
@@ -58,11 +58,14 @@ export function MonthView({ className, ...props }: MonthViewProps & { className?
 }
 
 function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, ref }: MonthViewProps & { width: number; height: number }) {
-  const { index, now, selected, open, openDay, create, move, movable } = useCalendar()
+  const { index, now, selected, open, openDay, create, move, movable, notes, openNotes } = useCalendar()
   const { month: monthName } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
   useStill(scroller)
-  const [rows] = useState(() => monthRows(dayOf(now)))
+  const [middleDay] = useState(() => dayOf(now))
+  const lines = notes ? [...notes].map(([m, list]) => `${m}:${list.length}`).join() : ''
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => monthRows(middleDay, (first) => notes?.get(first)?.length ?? 0), [middleDay, lines])
   const lane = laneHeight(width / 7), largest = Math.max(180, Math.round(height * 0.86))
   /** The height of a week that the contents were chosen for; while zooming only a CSS variable changes. */
   const [row, setRow] = useState(() => Math.min(largest, initial ?? HEAD + 4 + lane * Math.max(2, Math.round((height / 5.4 - HEAD) / lane))))
@@ -103,6 +106,18 @@ function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, 
     // only once, when it appears
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // lines came or went under a month above: what is seen stays where it is
+  const drawn = useRef(rows)
+  useLayoutEffect(() => {
+    const before = drawn.current, el = scroller.current
+    drawn.current = rows
+    if (!el || before === rows) return
+    const i = before.monthOfRow(before.at(el.scrollTop, live.current).w)
+    el.scrollTop += rows.titleTop(i, live.current) - before.titleTop(i, live.current)
+    look()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows])
 
   // ---------------------------------------------------------------- zooming
   const settling = useRef<{ stop: () => void }>(null)
@@ -200,7 +215,7 @@ function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, 
   // a carried event stays where it came from in the document: with its element the finger would get lost
   const origin = carry ? rows.rowOf(carry.from) : from
   if (origin < from || origin > to) weeks.push(origin)
-  const place = (w: number, i: number, up = 0) => `calc(var(--row) * ${w} + ${(i + 1) * TITLE - up}px)`
+  const place = (w: number, px: number) => `calc(var(--row) * ${w} + ${px}px)`
   return (
     <div
       ref={scroller}
@@ -211,20 +226,41 @@ function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, 
       className="cal-noscrollbar relative h-full overflow-y-auto overscroll-contain"
       style={{ '--row': `${row}px`, touchAction: 'pan-y' } as CSSProperties}
     >
-      <div className="relative overflow-hidden" style={{ height: `calc(var(--row) * ${rows.count} + ${rows.monthOfRow(rows.count - 1) * TITLE + TITLE + bottom}px)` }}>
+      <div className="relative overflow-hidden" style={{ height: `calc(var(--row) * ${rows.count} + ${rows.heads[rows.first.length - 1] + bottom}px)` }}>
         {months.map((i) => {
           const first = rows.first[i], here = today >= first && today < rows.first[i + 1], y = dateFrom(first).year
           return (
-            <h2 key={i} className={cn('absolute inset-x-0 flex h-15 items-end px-3 pb-2.5 text-3xl leading-none font-bold tracking-tight', here && 'text-red-500')} style={{ top: place(rows.before[i], i, TITLE) }}>
+            <h2 key={i} className={cn('absolute inset-x-0 flex h-15 items-end px-3 pb-2.5 text-3xl leading-none font-bold tracking-tight', here && 'text-red-500')} style={{ top: place(rows.before[i], rows.heads[i]) }}>
               {monthName(first, 'long')}
               {y !== year && <span className="ml-2 font-normal text-muted-foreground">{y}</span>}
             </h2>
           )
         })}
+        {months.map((i) => {
+          const list = notes?.get(rows.first[i])
+          if (!list) return null
+          // the last line says how many more there are
+          const shown = list.length > NOTES ? list.slice(0, NOTES - 1) : list
+          return (
+            <div key={i} className="absolute inset-x-0 flex flex-col items-start px-3" style={{ top: place(rows.before[i], rows.heads[i] + TITLE) }}>
+              {shown.map((n) => (
+                <button key={n.key} type="button" className="flex max-w-full items-center gap-2 text-left text-sm hover:underline" style={{ height: NOTE }} onClick={() => openNotes?.(rows.first[i])}>
+                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-[#7C4DFF]" />
+                  <span className="truncate">{n.title}</span>
+                </button>
+              ))}
+              {shown.length < list.length && (
+                <button type="button" className="pl-4 text-sm text-muted-foreground hover:underline" style={{ height: NOTE }} onClick={() => openNotes?.(rows.first[i])}>
+                  {list.length - shown.length} weitere
+                </button>
+              )}
+            </div>
+          )
+        })}
         {weeks.map((w) => {
           const week = rows.week(w)
           return (
-            <div key={w} className="absolute inset-x-0" style={{ top: place(w, rows.monthOfRow(w)) }}>
+            <div key={w} className="absolute inset-x-0" style={{ top: place(w, rows.heads[rows.monthOfRow(w) + 1]) }}>
               <Week {...week} height={row} width={width / 7} selected={selected} target={carry?.to !== undefined && carry.to >= week.first && carry.to <= week.last ? carry.to : undefined} carried={carry?.o.key} onOpen={open} onDay={openDay} onCreate={onCreate} grip={grip} now={now} index={index} />
             </div>
           )

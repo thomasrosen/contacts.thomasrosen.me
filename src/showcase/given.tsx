@@ -90,6 +90,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'NoteEditor#NoteEditor': (s) => ({ ytext: on(s, 'mira', 'note').prop.get('value'), field: 'beispiel' }),
   'facts/FactInput#FactInput': () => ({ placeholder: 'Fakt hinzufügen' }),
   'facts/FactEditor#FactEditor': null,
+  'facts/FactsGroup#FactsSection': () => ({ on: ['mira'] }),
+  'facts/FactSheet#FactSheet': (s) => ({ title: 'Mai 2026', ids: liveFacts(s.sync.doc).slice(0, 2).map((f) => f.id) }),
   'facts/FactEdit#FactEdit': () => ({ focus: false }),
   'facts/LinkPicker#LinkPicker': () => ({ words: 'Mira', ids: ['mira'], likely: () => ['nora', 'sofia'], linked: true }),
 

@@ -3,6 +3,7 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { createEvent, eventOf, isEmptyEvent, shiftEvent } from '@/model/events'
+import { whenText } from '@/model/factWhen'
 import { getThing, softDeleteThing } from '@/model/ops'
 import { setEventType, setYearly, type AnyHoliday } from '@/model/ownHolidays'
 import { useUi, type CalendarMode } from '@/state/ui'
@@ -19,8 +20,9 @@ import { ViewSwitch, type CalendarView } from './calendar/view-switch'
 import { CalendarFilter } from './CalendarFilter'
 import { GERMAN } from './calendarGerman'
 import { CalendarItems } from './calendarItems'
-import { dayIn, goCalendar, turnCalendar } from './calendarPlace'
+import { dayIn, goCalendar, periodOf, periodTitle, turnCalendar } from './calendarPlace'
 import { Events } from './Events'
+import { FactSheet } from './facts/FactSheet'
 import { HolidaySheet } from './HolidaySheet'
 import { floatSurface } from './MainViewSwitch'
 import { Past } from './Past'
@@ -90,6 +92,7 @@ export function Calendar() {
   useEffect(() => void (showRef.current = show))
 
   // ---------------------------------------------------------------- opening, moving and adding
+  const [facts, setFacts] = useState<{ title: string; ids: string[] }>()
   const [holiday, setHoliday] = useState<AnyHoliday>()
   const open = useCallback(
     (o: Occurrence) => {
@@ -98,7 +101,8 @@ export function Calendar() {
       else if (item?.kind === 'day') {
         const [a, b] = item.day.who
         select(b ? { kind: 'pair', a, b } : { kind: 'things', ids: [a] })
-      } else if (item) setHoliday(item.holiday)
+      } else if (item?.kind === 'fact') setFacts({ title: whenText(item.fact), ids: [item.fact.id] })
+      else if (item) setHoliday(item.holiday)
     },
     [items, select],
   )
@@ -140,6 +144,8 @@ export function Calendar() {
       },
       // in a month a tap leads to the day, and there one draws where it is to be
       create: mode === 'month' ? undefined : create,
+      notes: items.notes(),
+      openNotes: (m) => setFacts({ title: periodTitle(periodOf('month', isoDay(m))), ids: (items.notes().get(m) ?? []).map((n) => n.key) }),
       openDay: (d) => showRef.current('day', d),
     }),
     [items, now, open, create, doc, user, mode],
@@ -180,6 +186,7 @@ export function Calendar() {
       <CalendarContext value={state}>
         <CalendarFilter onAdd={addHoliday} />
         {holiday && <HolidaySheet key={holiday.id} holiday={holiday} onClose={() => setHoliday(undefined)} />}
+        {facts && <FactSheet {...facts} onClose={() => setFacts(undefined)} />}
         {mode === 'list' ? (
           <Events views={views} />
         ) : mode === 'past' ? (

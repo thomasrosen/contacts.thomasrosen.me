@@ -19,13 +19,14 @@ export type DayKind = 'birthday' | 'anniversary' | 'death' | 'other'
 export type SpecialDay = Dated & { id: string; kind: DayKind; who: string[]; title: string; what: string }
 
 /** What the list can show; each can be switched off. */
-export type ListKind = 'event' | DayKind
+export type ListKind = 'event' | DayKind | 'fact'
 export const LIST_KINDS: { id: ListKind; label: string }[] = [
   { id: 'event', label: 'Termine' },
   { id: 'birthday', label: 'Geburtstage' },
   { id: 'anniversary', label: 'Hochzeits- und Jahrestage' },
   { id: 'death', label: 'Todestage' },
   { id: 'other', label: 'Gründungen und andere' },
+  { id: 'fact', label: 'Fakten' },
 ]
 
 /** Days that come round every year: how they are called then, and (`first`) on the day itself. */
@@ -132,6 +133,19 @@ function compute(doc: Y.Doc, wanted: Wanted): SpecialDay[] {
   }
   return out
 }
+
+/** The year of the earliest date anybody has; there is nothing before it. */
+export const firstYear = (doc: Y.Doc): number =>
+  memoDoc(doc, 'firstYear', { keys: VISIBLE_KEYS, links: true }, () => {
+    let first = new Date().getFullYear()
+    const see = (value: string) => {
+      const { y } = parseDateParts(value.trim())
+      if (y && y !== NO_YEAR && y < first) first = y
+    }
+    for (const kind of [KIND.person, KIND.org]) for (const [, t] of liveThings(doc, kind)) for (const [, p] of propsOf(t, 'date')) see(propValue(p))
+    for (const l of liveLinks(doc)) see(dateVal(l.t, 'start'))
+    return first
+  })
 
 /** All special days, in no order. */
 export function specialDays(doc: Y.Doc, now = new Date()): SpecialDay[] {

@@ -55,6 +55,7 @@ import { AvatarCluster, BulkEditDialog } from './BulkEdit'
 import { KinshipInfo } from './KinshipInfo'
 import { Choice } from './OrgDetails'
 import { ParentMemberships } from './OrgStructure'
+import { FactsSection } from './facts/FactsGroup'
 import { ThingAvatar } from './ThingAvatar'
 import { Markdown } from './Markdown'
 import { pairId, UsageFooter } from './Usage'
@@ -179,6 +180,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
           onClick={() => addDefaultLink(doc, user, a, b)}
         />
       </Group>
+      <FactsSection on={[a, b]} />
       <CoupleChildren a={a} b={b} />
       <ParentMemberships person={a} org={b} />
       {links.length > 0 && (

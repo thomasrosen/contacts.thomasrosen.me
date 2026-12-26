@@ -10,6 +10,7 @@ import { addToken } from '@/model/filter'
 import { cn } from '@/lib/utils'
 import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
+import { mediaPage } from '@/model/facts'
 import type { FieldDef } from '@/model/fields'
 import { setIdentity } from '@/model/identities'
 import { docTitle, namedIn, notOn, similarTo } from '@/model/documents'
@@ -30,6 +31,7 @@ import { LabelInput } from '../Fields'
 import { openDocument } from '../doc/Documents'
 import { DocThumb } from '../doc/DocThumb'
 import { AddRow, appleGreen, fieldBox, Group, RemoveButton } from '../Grouped'
+import { FactsSection } from '../facts/FactsGroup'
 import { NicknameField, subWithout } from '../NicknameField'
 import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
@@ -55,6 +57,7 @@ export function PhotoPanel({ id }: { id: string }) {
         <Camera m={m} />
       </Group>
       <OnIt m={m} />
+      <FactsSection on={[mediaPage(id)]} />
       <Named m={m} />
       <Where key={`where-${id}`} m={m} />
       <Seen m={m} />

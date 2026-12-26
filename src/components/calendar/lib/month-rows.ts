@@ -4,16 +4,24 @@ import { DAY, dateFrom, monthStart, weekStart } from './time'
 export const MONTHS = 1200
 /** Room for the name above each month, in px. */
 export const TITLE = 60
+/** A line with something about the whole month under its name, and how many of them there are at most. */
+export const NOTE = 28, NOTES = 3
 
 export type MonthRows = ReturnType<typeof monthRows>
 
-/** `middle`: a day in the month from which the same number of months can be reached to both sides. */
-export function monthRows(middle: number) {
+/** `middle`: a day in the month from which the same number of months can be reached to both sides; `notes`: how many lines stand under the name of the month that begins on this day. */
+export function monthRows(middle: number, notes: (first: number) => number = () => 0) {
   const { year, month } = dateFrom(middle)
   /** First day of each month and how many weeks come before it; one more than there are months, as the end. */
   const first: number[] = [], before: number[] = [0]
   for (let i = 0; i <= MONTHS; i++) first.push(Date.UTC(year, month - 1 - MONTHS / 2 + i, 1) / (DAY * 60_000))
   for (let i = 0; i < MONTHS; i++) before.push(before[i] + (weekStart(first[i + 1] - 1) - weekStart(first[i])) / 7 + 1)
+  /** Room for the names of all months before each one, and what stands under them. */
+  const heads: number[] = [0]
+  for (let i = 0; i < MONTHS; i++) {
+    const n = Math.min(NOTES, notes(first[i]))
+    heads.push(heads[i] + TITLE + (n && n * NOTE + 8))
+  }
   const search = (list: number[], x: number) => {
     let a = 0, b = list.length - 1
     while (a < b) {
@@ -30,23 +38,24 @@ export function monthRows(middle: number) {
     const i = monthOfDay(day)
     return before[i] + (weekStart(day) - weekStart(first[i])) / 7
   }
-  const top = (w: number, row: number) => (monthOfRow(w) + 1) * TITLE + w * row
+  const top = (w: number, row: number) => heads[monthOfRow(w) + 1] + w * row
   return {
     first,
     before,
+    heads,
     count: before[MONTHS],
     monthOfDay,
     monthOfRow,
     rowOf,
     /** Upper edge of a row and of a month's name, in px. */
     top,
-    titleTop: (i: number, row: number) => i * TITLE + before[i] * row,
+    titleTop: (i: number, row: number) => heads[i] + before[i] * row,
     /** The row at a height, and how far into it (0…1; below 0 in the name above it). */
     at: (y: number, row: number) => {
       let a = 0, b = before[MONTHS] - 1
       while (a < b) {
         const m = (a + b + 1) >> 1
-        if (top(m, row) - (before[monthOfRow(m)] === m ? TITLE : 0) <= y) a = m
+        if (top(m, row) - (before[monthOfRow(m)] === m ? heads[monthOfRow(m) + 1] - heads[monthOfRow(m)] : 0) <= y) a = m
         else b = m - 1
       }
       return { w: a, part: (y - top(a, row)) / row }
