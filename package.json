@@ -12,6 +12,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:app": "playwright test",
+    "test:server": "playwright test --project=server",
     "registry": "node scripts/registry.mjs"
   },
   "dependencies": {

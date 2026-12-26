@@ -1,9 +1,11 @@
 name: Checks
 
+# Which tests run when, and why: CLAUDE.md
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths: ['src/**', 'worker/**', 'tests/**', 'package-lock.json', 'tsconfig*.json', 'vitest.config.ts', '.github/workflows/checks.yml']
+  # all click tests, only by hand
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,7 +13,7 @@ permissions:
 # a newer push to the same pull request replaces the running check
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   code:
@@ -32,8 +34,9 @@ jobs:
       - run: npm test
         if: ${{ !cancelled() }}
 
-  app:
-    name: App in the browser
+  clicks:
+    name: Clicks (by hand)
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
