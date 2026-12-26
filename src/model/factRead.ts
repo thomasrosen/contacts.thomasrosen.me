@@ -26,7 +26,6 @@ export type ReadMention = {
   /** … and it is more than one */
   many?: boolean
   thing?: string
-  broader?: string
   stance?: Stance
 }
 /** Words that are settled already, by hand or as they were read before. Without ids: still open. */

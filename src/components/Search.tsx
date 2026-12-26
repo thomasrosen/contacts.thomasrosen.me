@@ -202,7 +202,7 @@ function Finds({ onDone }: { onDone: () => void }) {
         ['Organisationen', orgs],
         ['Orte', places.map((p) => p.id)],
         ['Termine', events.map((e) => e.id)],
-        ['Dinge', topics],
+        ['Dinge und Themen', topics],
       ].map(([title, list]) =>
         list.length ? (
           <Section key={title as string} title={title as string}>

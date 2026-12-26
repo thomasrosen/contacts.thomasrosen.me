@@ -6,7 +6,7 @@ import { familyMembers, kinName, relationOf } from './kinship'
 import { addLink, addProp, createThing, dateVal, dateWithLabel, displayName, getThing, isDeleted, kindOf, linksBetween, liveCategories, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setVal, val } from './ops'
 import { KIND, type YThing } from './schema'
 import { fold } from './text'
-import { broaderOf, stem, topicFor } from './topics'
+import { stem, topicFor } from './topics'
 import { relevance } from './usage'
 
 /*
@@ -144,7 +144,7 @@ export function applyReading(doc: Y.Doc, user: string, id: string, r: Reading, b
     for (const a of r.about) addProp(doc, user, t, 'about', { value: a })
     let pos = 0
     for (const m of r.mentions) {
-      const value = m.id ?? (m.thing ? topicFor(doc, user, m.thing, m.broader) : '')
+      const value = m.id ?? (m.thing ? topicFor(doc, user, m.thing) : '')
       const at = m.at ?? (m.words ? text.indexOf(m.words, pos) : -1)
       if (m.words && at < 0) continue
       if (m.at === undefined && at >= 0) pos = at + m.words.length
@@ -347,17 +347,6 @@ export const STANCE_GROUPS: { key: Stance; label: string }[] = [
 const QUESTION = /^\s*(wer|wem|wen|was|welche\w*|wo|wann)(?![\p{L}])|\?\s*$/iu
 export const isQuestion = (s: string) => QUESTION.test(s)
 
-/** This and everything that is a kind of it ("Süßes": also Marmelade). */
-function withNarrower(doc: Y.Doc, id: string): Set<string> {
-  const all = new Set([id])
-  const ts = liveThings(doc, KIND.topic)
-  for (let n = 0; n !== all.size; ) {
-    n = all.size
-    for (const [k, t] of ts) if (all.has(broaderOf(doc, t))) all.add(k)
-  }
-  return all
-}
-
 /** The facts that answer a question ("Wer mag Marmelade?"), or that contain the words. people: whom they are about. */
 export function askFacts(doc: Y.Doc, question: string, user: string): { facts: Fact[]; people: string[] } {
   const all = liveFacts(doc), text = question.replace(/^\s*(wer|wem|wen|was|welche\w*|wo|wann)(?![\p{L}])/iu, '').replace(/\?\s*$/, '')
@@ -365,7 +354,7 @@ export function askFacts(doc: Y.Doc, question: string, user: string): { facts: F
   if (!isQuestion(question)) return { facts: all.filter((f) => words.every((w) => fold([f.text, ...idsIn(f).map((id) => displayName(getThing(doc, id)))].join(' ')).includes(w))), people: [] }
   // a word in front, so that the first noun does not count as the start of a sentence
   const r = readFact(`x ${text.trim()}`, knownNames(doc), { writer: user })
-  const wanted = r.mentions.flatMap((m) => (m.maybe ? [new Set(m.maybe)] : m.id ? [withNarrower(doc, m.id)] : []))
+  const wanted = r.mentions.flatMap((m) => (m.maybe ? [new Set(m.maybe)] : m.id ? [new Set([m.id])] : []))
   const unknown = r.mentions.flatMap((m) => (m.thing ? [stem(m.thing)] : []))
   const fits = (a: Stance) => !r.stance || r.stance === 'has' || r.stance === 'does' || a === r.stance || (r.stance === 'dislike' && a === 'avoid')
   if (!wanted.length && !unknown.length && !r.stance) return { facts: [], people: [] }

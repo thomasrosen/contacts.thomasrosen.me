@@ -90,7 +90,7 @@ Was man über jemanden weiß, als Satz: „Lea mag Marmelade“. Die Ansicht „
 
 Jeder Fakt soll mit etwas verknüpft sein. Gemeint sind oft auch Menschen ohne Namen: „sein“, „Annas Eltern“, „der Chef“. Verwandte kennt die App aus den Verbindungen, bei gleichen Namen nimmt sie, mit wem man am meisten zu tun hat, sonst fragt sie. Ist nach dem Abschicken etwas offen, geht der Fakt gleich zum Bearbeiten auf (`FactEdit.tsx`): Der Satz bleibt an derselben Stelle (`FactEditor.tsx`, CodeMirror mit denselben Stilen wie die Anzeige, `marks.ts`), darunter stehen die Fragen. Markierte Wörter lassen sich mit Personen, Organisationen, Orten, Terminen und Dingen verknüpfen, ein Fakt auch als Ganzes. Offenes ist gelb, „Verknüpft“ und „Offen“ teilen die Liste, sortiert wird nach Zeit oder Relevanz.
 
-Was sonst genannt wird, ist ein Ding (Art `topic`, `src/model/topics.ts`). Die Ansicht „Dinge“ zeigt alle, Gegenstände mit Bild, den Rest als Themen. Auf ihrer Seite lassen sie sich umbenennen, einordnen („Narnia“ ist ein Buch) und zusammenlegen. Gegenstände kann man auch auf Fotos markieren.
+Was sonst genannt wird, ist ein Ding (Art `topic`, `src/model/topics.ts`). Die Ansicht „Dinge und Themen“ zeigt alle, oben die mit Fotos. Auf ihrer Seite lassen sie sich umbenennen und zusammenlegen, auf Fotos kann man sie markieren. Was für ein Ding es ist (Buch, Hobby), steht bewusst nirgends.
 
 Fragen wie „Wer mag Marmelade?“ beantwortet dasselbe Feld. Steckt in einem Fakt ein Geburtstag oder eine Verbindung, die noch fehlt, schlägt die Seite sie mit Ja und Nein vor. Termine zeigen die Vorlieben aller Gäste zusammen.
 

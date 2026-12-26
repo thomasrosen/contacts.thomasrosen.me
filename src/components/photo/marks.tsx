@@ -9,12 +9,11 @@ import { circleOf, hasPicture, isVideo, roundShape, sameMoment, turnOf, type Med
 import { linkMedia, mediaOf } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { unseenTopics } from '@/model/topics'
 import { selectionOf } from '@/state/ui'
 import { likelyOn } from '@/model/whoOnIt'
 import { dropSpot, isUnnamed, nameSpot, placedOn } from '@/model/unnamed'
 import { PersonPicker } from '../PersonPicker'
-import { createSeen, TAG_KINDS, thingTitle, type TagKind } from './things'
+import { createNamed, TAG_KINDS, thingTitle, type TagKind } from './things'
 
 /*
  * Who and what is where in the open photo: circles for people, rectangles for organisations and
@@ -180,11 +179,11 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
         <PersonPicker
           label={TAG_KINDS.find((k) => k.kind === kind)!.add}
           kinds={[kind]}
-          exclude={[...placedOn(doc, m), ...unseenTopics(doc)]}
+          exclude={placedOn(doc, m)}
           first={() => likelyOn(doc, m, kind, shape)}
           defaultOpen
           onPick={take}
-          onCreate={(name) => take(createSeen(doc, user, kind, name))}
+          onCreate={(name) => take(createNamed(doc, user, kind, name))}
           onClose={() => setTimeout(() => setMarks({ adding: null }))}
           action={
             link || face !== undefined
