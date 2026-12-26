@@ -58,7 +58,7 @@ export function SpotNote({ c, onGo }: { c: Comment; /** goes to its spot */ onGo
 
 /** An empty sheet to write on; `null`: rather not. */
 export const NewNote = ({ onDone, placeholder }: { onDone: (text: string | null) => void; placeholder?: string }) => (
-  <PostIt id="new" className={notePad}>
+  <PostIt className={notePad}>
     <NoteInput placeholder={placeholder} onDone={onDone} />
   </PostIt>
 )

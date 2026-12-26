@@ -73,7 +73,7 @@ export function CommentWindow() {
       {/* the sheets lie on the page by themselves: the window around them can't be seen */}
       <PopoverContent anchor={at ? { getBoundingClientRect: () => at } : undefined} side="top" sideOffset={2} className="max-h-96 w-72 gap-3 overflow-y-auto bg-transparent p-3 shadow-none ring-0">
         {draft ? (
-          <PostIt id="new" className={notePad}>
+          <PostIt className={notePad}>
             {spotText(draft) && <p className="mb-1 text-xs font-medium text-muted-foreground tabular-nums">{spotText(draft)}</p>}
             <NoteInput
               key={JSON.stringify(draft)}

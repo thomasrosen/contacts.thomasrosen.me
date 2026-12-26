@@ -1,51 +1,46 @@
-import { useId, type CSSProperties, type ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { useId } from 'react'
 import { cn } from '@/lib/utils'
 
-/** A few numbers from 0 to 1 that are always the same for an id. */
-function lots(id: string) {
-  let h = 2166136261
-  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507) ^ (h >>> 13)
-    h = Math.imul(h, 3266489909)
-    return ((h ^= h >>> 16) >>> 0) / 4294967296
-  }
-}
-
+/*
+ * The corner is that of a document (SHEET and FLAP in doc/FileTile.tsx), only below: the last 30 of
+ * the 100 a square sheet is wide.
+ */
+const CORNER = 'M0 0H30C30 2 29.3 3.6 27.9 5L5 27.9C3.6 29.3 2 30 0 30Z'
 /** The corner that is bent over, in a box of 100 × 100: the crease goes from the lower left to the upper right. */
 const FLAP = 'M100 0C95 6 91 9 79 9H23Q9 9 9 23V79C9 89 6 95 0 100Z'
+const url = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'><path d='${CORNER}'/></svg>`)}")`
+const solid = 'linear-gradient(#000 0 0)'
 
 /**
- * A sheet of yellow paper, stuck on at its top: it lifts off a little below and one corner is bent.
- * Every one is slightly different, always in the same way (`id`). What is in it has the colours of
- * the paper by itself. `size` of the corner in any unit; `flat`: a whole page, cut straight.
+ * A yellow sheet of any size, drawn like the documents: flat, a little rounded, the lower right
+ * corner bent over. What is in it has the colours of the paper by itself. `corner`: how big that is.
  */
-export function PostIt({ id, size, flat, className, style, children, ...rest }: { id: string; size?: string; flat?: boolean; className?: string; style?: CSSProperties; children?: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
-  const key = useId(), lot = lots(id)
-  const fold = size ? `calc(${size} * ${(0.85 + lot() * 0.4).toFixed(2)})` : `${(15 + lot() * 8).toFixed(1)}px`
-  const cut = (most: number) => (flat ? '0px' : `${(lot() * most).toFixed(1)}px`), tilt = flat ? 0 : (lot() - 0.5) * 0.7, lift = 1.2 + lot() * 1.4
-  // the edges are never quite straight
-  const [a, b, c, d] = [cut(2), cut(2), cut(2.5), cut(2.5)]
-  const shape = `polygon(${a} ${cut(1.5)}, calc(100% - ${b}) 0, 100% calc(100% - ${fold}), calc(100% - ${fold}) 100%, ${d} calc(100% - ${c}))`
-  const shade = 'absolute bottom-[3px] h-1/2 max-h-16 w-[46%] bg-(--post-it-shade) blur-[5px]'
+export function PostIt({ corner = '30px', round = '6px', className, children, ...rest }: { corner?: string; round?: string; className?: string; children?: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  const key = useId()
+  const cut: CSSProperties = {
+    borderRadius: round,
+    // all but the corner, and what is left of that; they overlap a little so that no line shows between them
+    maskImage: `${solid}, ${solid}, ${url}`,
+    maskSize: `100% calc(100% - ${corner} + 0.5px), calc(100% - ${corner} + 0.5px) 100%, ${corner} ${corner}`,
+    maskPosition: '0 0, 0 0, 100% 100%',
+    maskRepeat: 'no-repeat',
+  }
   return (
-    <div data-post-it className={cn('post-it relative isolate text-foreground', className)} style={style} {...rest}>
-      <span aria-hidden className="pointer-events-none absolute inset-0 -z-1" style={{ rotate: `${tilt.toFixed(2)}deg` }}>
-        <span className="absolute inset-x-0 top-1 -bottom-0.5 opacity-60 blur-[2px]">
-          <span className="absolute inset-0 bg-(--post-it-shade)" style={{ clipPath: shape }} />
-        </span>
-        <span className={cn(shade, 'left-2.5 origin-bottom-left')} style={{ transform: `translateY(4px) rotate(${-lift}deg)` }} />
-        <span className={cn(shade, 'origin-bottom-right')} style={{ right: `calc(${fold} * 0.6)`, transform: `translateY(4px) rotate(${lift}deg)` }} />
-        <span className="absolute inset-0" style={{ clipPath: shape, background: `linear-gradient(${Math.round(165 + lot() * 30)}deg, var(--post-it-glue), var(--post-it) ${Math.round(14 + lot() * 12)}%, var(--post-it) 62%, var(--post-it-light))` }} />
-        <svg viewBox="0 0 100 100" className="absolute right-0 bottom-0 overflow-visible" style={{ width: fold, height: fold }}>
+    <div data-post-it className={cn('post-it relative isolate text-foreground', className)} {...rest}>
+      <span aria-hidden className="pointer-events-none absolute inset-0 -z-1 [filter:drop-shadow(0_0_0.5px_var(--post-it-rim))_drop-shadow(0_1px_2px_var(--post-it-shade))]">
+        <span className="absolute inset-0 bg-(--post-it)" style={cut} />
+        <svg viewBox="0 0 30 30" className="absolute right-0 bottom-0" style={{ width: corner, height: corner }}>
           <defs>
-            <linearGradient id={key} x1="0.5" y1="0.5" x2="0.08" y2="0.08">
+            {/* in the shade at the crease, bright where it stands up */}
+            <linearGradient id={key} x1="0.52" y1="0.52" x2="0.1" y2="0.1">
               <stop offset="0" stopColor="var(--post-it-crease)" />
-              <stop offset="0.45" stopColor="var(--post-it-back)" />
-              <stop offset="1" stopColor="var(--post-it-back)" />
+              <stop offset="0.75" stopColor="var(--post-it-back)" />
             </linearGradient>
           </defs>
-          <path d={FLAP} fill={`url(#${key})`} style={{ filter: 'drop-shadow(-1px -1px 1.5px var(--post-it-shade))' }} />
+          <g transform="translate(2.5 2.5) scale(0.275)">
+            <path d={FLAP} fill={`url(#${key})`} style={{ filter: 'drop-shadow(-2px -2px 3px var(--post-it-shade))' }} />
+          </g>
         </svg>
       </span>
       {children}

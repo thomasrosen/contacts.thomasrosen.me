@@ -4,7 +4,7 @@ import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, type Range, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, placeholder as placeholderExt, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
 import { AddComment, Clock } from '@/components/icons'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import type { Awareness } from 'y-protocols/awareness'
 import * as Y from 'yjs'
@@ -172,9 +172,6 @@ export type TextEditorProps = {
   raw?: boolean
 }
 
-/** What is written on: a note is a yellow sheet, everything else as it is. */
-const Paper = ({ id, note, plain, children }: { id: string; note?: boolean; plain?: boolean; children: ReactNode }) => (note ? <PostIt id={id} flat={!plain} size={plain ? undefined : '3rem'} className={plain ? 'pb-3' : undefined}>{children}</PostIt> : children)
-
 export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain, note, autoFocus, raw }: TextEditorProps) {
   const { provider, filter } = useApp()
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null)
@@ -240,6 +237,31 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
     }
   }, [id, placeholder, provider])
 
+  // a tap beside or below the text puts the cursor to the nearest place in it
+  useEffect(() => {
+    const page = host.current?.closest<HTMLElement>('[data-doc-scroll]')
+    if (!page) return
+    const beside = (e: MouseEvent) => {
+      const v = view.current, at = e.target as HTMLElement
+      return v && page.contains(at) && !at.closest('.cm-content,button,a,input,textarea,[role=button],[role=slider],[data-post-it],[role=dialog]') && getSelection()?.isCollapsed !== false ? v : null
+    }
+    // what is being written in keeps the cursor
+    const down = (e: MouseEvent) => void (beside(e)?.hasFocus && e.preventDefault())
+    const click = (e: MouseEvent) => {
+      const v = beside(e)
+      if (!v) return
+      const box = v.contentDOM.getBoundingClientRect(), within = (n: number, a: number, b: number) => Math.min(Math.max(n, a + 1), b - 1)
+      v.dispatch({ selection: { anchor: v.posAtCoords({ x: within(e.clientX, box.left, box.right), y: within(e.clientY, box.top, box.bottom) }, false) }, userEvent: 'select' })
+      v.focus()
+    }
+    page.addEventListener('mousedown', down)
+    page.addEventListener('click', click)
+    return () => {
+      page.removeEventListener('mousedown', down)
+      page.removeEventListener('click', click)
+    }
+  }, [])
+
   // what is typed into the search field is looked for in the open text too
   const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
   useEffect(() => {
@@ -278,14 +300,16 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
     v.dispatch({ changes: { from: at, insert: markText(mark) }, selection: EditorSelection.cursor(at + markText(mark).length), scrollIntoView: true, userEvent: 'input' })
     requestAnimationFrame(() => onMark!(mark, (host.current?.querySelector(`[data-mark="${mark}"]`) ?? host.current!).getBoundingClientRect(), true))
   }
+  // small it is a yellow sheet; what fills the screen has no edges (DocumentPage)
+  const Paper = note && plain ? PostIt : Fragment
   return (
     <div className="mx-auto max-w-3xl">
       {!ready && <Loading />}
-      <Paper id={id} note={note} plain={plain}>
+      <Paper>
         <div
           ref={host}
           data-doc-text
-          className={cn('leading-relaxed', raw ? 'font-mono text-sm' : 'text-base', plain ? 'px-3 py-2 [--text-min:3rem]' : note ? 'min-h-[min(36rem,70vh)] p-6 pb-16 sm:p-10 sm:pb-20' : 'rounded-2xl bg-background p-6 shadow-xs sm:p-10', !ready && 'hidden')}
+          className={cn('leading-relaxed', raw ? 'font-mono text-sm' : 'text-base', plain ? cn('px-3 py-2 [--text-min:3rem]', note && 'pb-5') : 'px-3 py-4 sm:px-8 sm:py-6', !ready && 'hidden')}
           onMouseDownCapture={(e) => {
             const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark]')
             // these are pressed, not written in

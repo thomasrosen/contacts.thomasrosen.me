@@ -69,7 +69,7 @@ export function NoteCard({ id, text, by, at, spot, onSpot, onOpen = () => openNo
     return () => ro.disconnect()
   }, [text, editing])
   return (
-    <PostIt id={id} data-note className={cn('group/note', notePad, className)}>
+    <PostIt data-note className={cn('group/note', notePad, className)}>
       {spot && (
         <button className="mb-1.5 flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums enabled:hover:bg-foreground/15 [&_svg]:size-3.5 [&_svg]:shrink-0" disabled={!onSpot} onClick={onSpot}>
           {spot}
