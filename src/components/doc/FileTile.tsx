@@ -34,6 +34,7 @@ const PlaySign = () => (
   <span className="absolute inset-0 m-auto flex size-[28cqw] items-center justify-center rounded-full bg-[rgb(140_140_140/0.4)] shadow-[0_0_4px_rgb(0_0_0/0.12)] backdrop-blur-[2.8cqw]">
     {/* the middle of its weight lies in the middle of the circle, so all three corners are as far from the rim */}
     <svg aria-hidden viewBox="-14 -14 28 28" className="size-full">
+      <circle r="14" fill="url(#tile-glass)" />
       <circle r="13.7" fill="none" stroke="url(#tile-glass-rim)" strokeWidth="0.6" />
       <path d="M5.8 0L-2.9 5.02V-5.02Z" fill="#fff" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
     </svg>
@@ -72,13 +73,23 @@ export const TileDefs = () => (
         <path d={SHEET} />
       </clipPath>
       <linearGradient id="tile-glass-rim" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#fff" stopOpacity="0.6" />
-        <stop offset="0.16" stopColor="#fff" stopOpacity="0.34" />
-        <stop offset="0.36" stopColor="#fff" stopOpacity="0.06" />
-        <stop offset="0.5" stopColor="#000" stopOpacity="0.16" />
-        <stop offset="0.64" stopColor="#fff" stopOpacity="0.06" />
-        <stop offset="0.84" stopColor="#fff" stopOpacity="0.34" />
-        <stop offset="1" stopColor="#fff" stopOpacity="0.6" />
+        <stop offset="0" stopColor="#fff" stopOpacity="0.44" />
+        <stop offset="0.14" stopColor="#fff" stopOpacity="0.24" />
+        <stop offset="0.27" stopColor="#fff" stopOpacity="0" />
+        <stop offset="0.27" stopColor="#000" stopOpacity="0" />
+        <stop offset="0.42" stopColor="#000" stopOpacity="0.17" />
+        <stop offset="0.58" stopColor="#000" stopOpacity="0.17" />
+        <stop offset="0.73" stopColor="#000" stopOpacity="0" />
+        <stop offset="0.73" stopColor="#fff" stopOpacity="0" />
+        <stop offset="0.86" stopColor="#fff" stopOpacity="0.24" />
+        <stop offset="1" stopColor="#fff" stopOpacity="0.44" />
+      </linearGradient>
+      {/* the dark of the sides reaches a little into the glass */}
+      <linearGradient id="tile-glass">
+        <stop offset="0" stopColor="#000" stopOpacity="0.13" />
+        <stop offset="0.13" stopColor="#000" stopOpacity="0" />
+        <stop offset="0.87" stopColor="#000" stopOpacity="0" />
+        <stop offset="1" stopColor="#000" stopOpacity="0.13" />
       </linearGradient>
       <linearGradient id="tile-strip" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#3f3f42" />
