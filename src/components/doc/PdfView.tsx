@@ -49,7 +49,7 @@ export function PdfView({ m }: { m: Media }) {
     <div ref={box}>
       {failed ? <p className="py-24 text-center text-muted-foreground">{tr('common.file-missing')}</p> : !pages || !width ? <Loading /> : pages.map(({ page, ratio }) => <Page key={page.pageNumber} m={m} page={page} width={wide} height={wide / ratio} commenting={commenting} onCommented={() => setCommenting(false)} />)}
       <div className={cn(controlColumn, 'fixed')}>
-        <button className={cn('flex items-center justify-center text-comment', commenting && 'bg-comment/30')} title={commenting ? tr('comments.tap-spot') : tr('comments.add')} aria-label={tr('comments.add')} aria-pressed={commenting} onClick={() => setCommenting(!commenting)}>
+        <button className={cn('flex items-center justify-center text-comment', commenting && 'bg-comment/30')} title={commenting ? tr('comments.tap-spot') : tr('notes.add')} aria-label={tr('notes.add')} aria-pressed={commenting} onClick={() => setCommenting(!commenting)}>
           <AddComment />
         </button>
         <button className="flex items-center justify-center" title={tr('common.bigger')} aria-label={tr('common.bigger')} onClick={() => setZoom((z) => Math.min(4, z * 1.25))}>

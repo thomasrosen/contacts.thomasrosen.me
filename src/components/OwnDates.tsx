@@ -43,7 +43,7 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
               <input
                 className={cn(fieldBox, 'h-8 min-w-0 flex-1 px-2 text-sm outline-none placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-ring/40')}
                 value={comment}
-                placeholder={tr('common.comment')}
+                placeholder={tr('common.note')}
                 onChange={(e) => set('comment', e.target.value)}
               />
               <Button size="sm" variant="secondary" onClick={() => onEdit(false)}>

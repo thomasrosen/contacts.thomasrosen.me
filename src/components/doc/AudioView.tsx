@@ -14,7 +14,7 @@ import { addText, openText, useMediaTexts, writtenText } from '@/model/mediaText
 import { displayName, getThing, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { transcriptText, withoutMarks } from '@/model/writtenText'
-import { CommentList } from '../comments/Comments'
+import { Notes } from '../Notes'
 import { Markdown } from '../Markdown'
 import { PersonPicker } from '../PersonPicker'
 import { createNamed } from '../photo/things'
@@ -34,7 +34,7 @@ export function AudioView({ m, side }: { m: Media; /** in the side pane, which s
       <Transcripts m={m} now={now} player={player} />
       {!side && (
         <div className="-mx-3 [--card:var(--background)]">
-          <CommentList on={m.id} onGo={(at) => at.start !== undefined && player.current?.play(at.start)} />
+          <Notes on={m.id} onGo={(at) => at.start !== undefined && player.current?.play(at.start)} />
         </div>
       )}
     </div>

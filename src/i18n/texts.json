@@ -489,10 +489,6 @@
       "de-DE": "wünscht sich",
       "en-GB": "wishes for"
     },
-    "api.add-comment": {
-      "de-DE": "Kommentar schreiben",
-      "en-GB": "Write a comment"
-    },
     "api.add-fields": {
       "de-DE": "Felder hinzufügen",
       "en-GB": "Add fields"
@@ -500,6 +496,10 @@
     "api.add-file": {
       "de-DE": "Datei hinzufügen",
       "en-GB": "Add file"
+    },
+    "api.add-note": {
+      "de-DE": "Notiz schreiben",
+      "en-GB": "Write a note"
     },
     "api.add-sources": {
       "de-DE": "Quellen hinzufügen",
@@ -524,10 +524,6 @@
     "api.calendar": {
       "de-DE": "Kalender lesen",
       "en-GB": "Read calendar"
-    },
-    "api.change-comment": {
-      "de-DE": "Kommentar ändern",
-      "en-GB": "Change a comment"
     },
     "api.change-connection": {
       "de-DE": "Verbindung ändern",
@@ -556,6 +552,10 @@
     "api.change-media": {
       "de-DE": "Foto oder Datei ändern",
       "en-GB": "Change photo or file"
+    },
+    "api.change-note": {
+      "de-DE": "Notiz ändern",
+      "en-GB": "Change a note"
     },
     "api.change-place": {
       "de-DE": "Ort ändern",
@@ -613,13 +613,13 @@
       "de-DE": "Eintrag lesen",
       "en-GB": "Read entry"
     },
-    "api.get-comments": {
-      "de-DE": "Kommentare lesen",
-      "en-GB": "Read comments"
-    },
     "api.get-media": {
       "de-DE": "Foto oder Datei lesen",
       "en-GB": "Read photo or file"
+    },
+    "api.get-notes": {
+      "de-DE": "Notizen lesen",
+      "en-GB": "Read notes"
     },
     "api.get-options": {
       "de-DE": "Auswahllisten lesen",
@@ -657,10 +657,6 @@
       "de-DE": "Verwandtschaft lesen",
       "en-GB": "Read relationship"
     },
-    "api.remove-comment": {
-      "de-DE": "Kommentar löschen",
-      "en-GB": "Delete a comment"
-    },
     "api.remove-field": {
       "de-DE": "Feld entfernen",
       "en-GB": "Remove field"
@@ -672,6 +668,10 @@
     "api.remove-map-sheet": {
       "de-DE": "Karte entfernen",
       "en-GB": "Remove map"
+    },
+    "api.remove-note": {
+      "de-DE": "Notiz löschen",
+      "en-GB": "Delete a note"
     },
     "api.remove-source": {
       "de-DE": "Quelle entfernen",
@@ -1393,13 +1393,9 @@
       "de-DE": "Gelb",
       "en-GB": "Yellow"
     },
-    "comments.add": {
-      "de-DE": "Kommentar hinzufügen",
-      "en-GB": "Add comment"
-    },
     "comments.add-here": {
-      "de-DE": "Hier kommentieren",
-      "en-GB": "Comment here"
+      "de-DE": "Hier notieren",
+      "en-GB": "Note here"
     },
     "comments.page": {
       "de-DE": "Seite {page}",
@@ -1408,10 +1404,6 @@
     "comments.tap-spot": {
       "de-DE": "Auf eine Stelle tippen",
       "en-GB": "Tap a spot"
-    },
-    "comments.title": {
-      "de-DE": "Kommentare",
-      "en-GB": "Comments"
     },
     "common.a-to-b": {
       "de-DE": "{a} bis {b}",
@@ -1565,21 +1557,17 @@
       "de-DE": "Einklappen",
       "en-GB": "Collapse"
     },
-    "common.comment": {
-      "de-DE": "Kommentar",
-      "en-GB": "Comment"
-    },
     "common.comment-approx-example": {
-      "de-DE": "Kommentar, z. B. „ungefähr“",
-      "en-GB": "Comment, e.g. “roughly”"
+      "de-DE": "Notiz, z. B. „ungefähr“",
+      "en-GB": "Note, e.g. “roughly”"
     },
     "common.comment-connection-example": {
-      "de-DE": "Kommentar, z. B. wobei, woher, …",
-      "en-GB": "Comment, e.g. how you met, …"
+      "de-DE": "Notiz, z. B. wobei, woher, …",
+      "en-GB": "Note, e.g. how, where from, …"
     },
     "common.comment-example": {
-      "de-DE": "Kommentar, z. B. „nicht sicher, ob aktuell“",
-      "en-GB": "Comment, e.g. “not sure if current”"
+      "de-DE": "Notiz, z. B. „nicht sicher, ob aktuell“",
+      "en-GB": "Note, e.g. “not sure if current”"
     },
     "common.company": {
       "de-DE": "Firma",
@@ -3549,10 +3537,6 @@
       "de-DE": "{rows} Zeilen",
       "en-GB": "{rows} rows"
     },
-    "docs.comment-on": {
-      "de-DE": "Kommentar: {title}",
-      "en-GB": "Comment: {title}"
-    },
     "docs.note-of": {
       "de-DE": "Notiz zu",
       "en-GB": "Note on"
@@ -3584,10 +3568,6 @@
     "documentPage.open-large": {
       "de-DE": "Groß öffnen",
       "en-GB": "Open large"
-    },
-    "documents.comments": {
-      "de-DE": "Kommentare",
-      "en-GB": "Comments"
     },
     "documents.file-add": {
       "de-DE": "Datei hinzufügen",
@@ -4138,8 +4118,8 @@
       "en-GB": "Changed {x} by"
     },
     "field.comment-changed": {
-      "de-DE": "Kommentar geändert",
-      "en-GB": "comment changed"
+      "de-DE": "Notiz geändert",
+      "en-GB": "note changed"
     },
     "field.created-by": {
       "de-DE": "Angelegt {prop} von {prop2}",
@@ -5984,6 +5964,14 @@
     "nicknameField.without": {
       "de-DE": "Ohne Spitznamen",
       "en-GB": "Without Nickname"
+    },
+    "notes.add": {
+      "de-DE": "Notiz hinzufügen",
+      "en-GB": "Add note"
+    },
+    "notes.spot": {
+      "de-DE": "Zur Stelle",
+      "en-GB": "Go to spot"
     },
     "oauth.about": {
       "de-DE": "{who} möchte sich mit dem Adressbuch verbinden. Danach geht es zurück zu {where}.",

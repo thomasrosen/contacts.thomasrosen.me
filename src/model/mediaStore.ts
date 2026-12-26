@@ -197,15 +197,15 @@ export async function keepMedia(): Promise<boolean> {
   }
 }
 
-let sorted: { version: number; live: Media[]; trash: Media[]; comments: Media[] } | null = null
-/** Everything, newest first (by when it was taken). Comments are texts like others, but only shown where they belong (comments.ts). */
+let sorted: { version: number; live: Media[]; trash: Media[]; comments: Media[]; gone: Media[] } | null = null
+/** Everything, newest first (by when it was taken). Comments are texts like others, but only shown where they belong and among the notes (comments.ts); `gone`: those in the trash. */
 export function library() {
   if (sorted?.version !== version) {
     const at = new Map<string, number>()
     const all = [...entries.values()].filter((m) => !m.purged).map(shown)
     for (const m of all) at.set(m.id, sortTime(m))
     all.sort((a, b) => at.get(b.id)! - at.get(a.id)! || b.createdAt - a.createdAt)
-    sorted = { version, live: all.filter((m) => !m.deletedAt && !m.props.comment), trash: all.filter((m) => m.deletedAt && !m.props.comment), comments: all.filter((m) => m.props.comment && !m.deletedAt) }
+    sorted = { version, live: all.filter((m) => !m.deletedAt && !m.props.comment), trash: all.filter((m) => m.deletedAt && !m.props.comment), comments: all.filter((m) => m.props.comment && !m.deletedAt), gone: all.filter((m) => m.props.comment && m.deletedAt) }
   }
   return sorted
 }

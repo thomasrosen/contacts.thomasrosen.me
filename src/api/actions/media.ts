@@ -26,7 +26,7 @@ const shows = maybe(
 )
 const about = {
   title: maybe(text('Title.', { maxLength: 500 })),
-  note: maybe(text('Note.', { maxLength: 50_000 })),
+  isNote: maybe(yes('Texts: true for a note (a yellow sheet, standing apart from the files), false for a document. For a note on a file, person or anything else use add_note.')),
   taken: maybe(moment('When it was taken, written or recorded.')),
   takenApprox: maybe(approx('For "taken".')),
   geo: maybe(geo),
@@ -59,7 +59,7 @@ function patchOf(c: Context, i: About, m?: Media, file?: { name: string; mime: s
     props: {
       ...(i.labels?.length ? { ...(by ? { auto } : { labels, ...(m?.props.labelsOff ? { labelsOff: labelsOff ?? [] } : {}) }) } : {}),
       ...(i.title ? { title: i.title.trim() } : {}),
-      ...(i.note ? { note: i.note } : {}),
+      ...(i.isNote !== undefined ? { sticky: i.isNote || null } : {}),
       ...(i.geo ? { geo: spot(i.geo) } : {}),
       ...(taken ? { dates: [...dates.filter((d) => d !== old), taken] } : {}),
       ...(i.madeBy ? { madeBy: i.madeBy } : {}),
@@ -153,7 +153,7 @@ export const mediaActions = [
   action({
     name: 'change_media',
     title: 'api.change-media',
-    about: 'Changes what is known about a photo, video or file: title, note, date, position, labels, who is on it, who made it; or turns a picture. The file itself never changes. "shows" and "labels" add to those already named.',
+    about: 'Changes what is known about a photo, video or file: title, date, position, labels, who is on it, who made it; or turns a picture. The file itself never changes. "shows" and "labels" add to those already named.',
     effect: 'change',
     needs: [],
     input: object({ id: id('Id of the photo or file.'), ...about, turn: maybe(oneOf(['90', '180', '270'], 'Turn the picture further by so many degrees clockwise.')) }),
@@ -171,10 +171,10 @@ export const mediaActions = [
   action({
     name: 'remove_from_media',
     title: 'api.remove-from-media',
-    about: 'Takes something off a photo or file: somebody who is on it, a label, or its title, note, date, position or makers.',
+    about: 'Takes something off a photo or file: somebody who is on it, a label, or its title, date, position or makers.',
     effect: 'danger',
     needs: [],
-    input: object({ id: id('Id of the photo or file.'), what: text('The "link" id from get_media of who or what is on it, the id of a label it has, or one of: title, note, dates, geo, madeBy, ai, transcriptOf.', { minLength: 1 }) }),
+    input: object({ id: id('Id of the photo or file.'), what: text('The "link" id from get_media of who or what is on it, the id of a label it has, or one of: title, dates, geo, madeBy, ai, transcriptOf.', { minLength: 1 }) }),
     preview: async (c, i) => {
       const m = await media(c, i.id, 'delete')
       return `Takes ${taken(c, m, i.what)} off "${mediaName(m)}"`
@@ -266,7 +266,7 @@ export const mediaActions = [
   }),
 ]
 
-const PROPS = ['title', 'note', 'dates', 'geo', 'madeBy', 'ai', 'transcriptOf']
+const PROPS = ['title', 'dates', 'geo', 'madeBy', 'ai', 'transcriptOf']
 function taken(c: Context, m: Media, what: string): string {
   if (PROPS.includes(what)) return what
   const label = labelsOn(c.doc, m).find((x) => x.id === what)

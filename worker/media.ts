@@ -191,7 +191,15 @@ export class MediaLibrary {
       updatedBy: String(c.by ?? ''),
     })
     if (c.exif?.length) sql.exec('INSERT OR REPLACE INTO media_exif (media, data) VALUES (?, ?)', id, JSON.stringify(c.exif))
-    return typeof c.text === 'string' && isPlain(m) ? this.writtenIn(id, c.text.slice(0, MAX_WRITTEN)) : m
+    const made = typeof c.text === 'string' && isPlain(m) ? this.writtenIn(id, c.text.slice(0, MAX_WRITTEN)) : m
+    return this.unfold(made) ?? made
+  }
+  /** A note that came with a file (`props.note`: what cameras and older versions write) becomes a document of its own on it. */
+  private unfold(m: Media | undefined): Media | undefined {
+    if (m?.props.note === undefined) return m
+    const text = String(m.props.note), said = text.trim() && !m.props.comment
+    if (said) this.create(crypto.randomUUID(), { by: m.createdBy, at: m.createdAt, name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text, props: { comment: { on: m.id } }, links: [] })
+    return this.change(m.id, (x) => ({ ...x, props: { ...x.props, note: undefined } }))
   }
 
   /** Somebody wrote in the text of an entry; said once a minute, not with every letter. */
@@ -257,6 +265,7 @@ export class MediaLibrary {
    */
   async tidy(): Promise<boolean> {
     const { bucket } = this.host
+    for (const m of this.rows(`WHERE purged = 0 AND props LIKE '%"note":%'`)) this.unfold(m)
     const all = this.rows(`WHERE purged = 0 AND ready = 1 AND size <= ${MAX_WRITTEN} AND props NOT LIKE '%"written":true%' AND (mime LIKE 'text/%' OR name LIKE '%.md' OR name LIKE '%.markdown' OR name LIKE '%.txt' OR name LIKE '%.csv' OR name LIKE '%.tsv' OR name LIKE '%.tab')`).filter(isPlain)
     for (const m of all.slice(0, 50)) {
       const file = await bucket.get(m.id)
@@ -385,7 +394,7 @@ export class MediaLibrary {
     }
     if (!what && method === 'PATCH') {
       const patch = (await request.json()) as MediaPatch
-      const m = this.change(id, (x) => applyPatch(x, patch, Date.now()))
+      const m = this.unfold(this.change(id, (x) => applyPatch(x, patch, Date.now())))
       if (m?.props.noteOf) this.host.noted()
       if (m && !onlyFound(patch)) this.host.changed(id, String(patch.by ?? '').slice(0, 60))
       return m ? json({ entry: m }) : fail(404, 'Not found')

@@ -42,7 +42,7 @@ import { KIND, type YProp, type YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { useCompact } from '@/hooks/useCompact'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
-import { FieldComments, useComments } from './comments/Comments'
+import { FieldComments, FieldNotes, MiniNote } from './comments/Comments'
 import { fieldComments } from './comments/commenting'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
@@ -112,8 +112,8 @@ function CountryPicker({ value, onChange }: { value: string; onChange: (code: st
 function FieldComment({ value, open, onChange, onClose }: { value: string; open: boolean; onChange: (v: string) => void; onClose: () => void }) {
   if (!value && !open) return null
   return (
-    <input
-      className="w-full bg-transparent px-2.5 pt-0.5 text-xs text-muted-foreground outline-none placeholder:text-muted-foreground/50"
+    <MiniNote className="px-2.5 pt-0.5"><input
+      className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/50"
       value={value}
       placeholder={tr('common.comment-approx-example')}
       autoFocus={open && !value}
@@ -123,7 +123,7 @@ function FieldComment({ value, open, onChange, onClose }: { value: string; open:
         if (value !== value.trim()) onChange(value.trim())
         onClose()
       }}
-    />
+    /></MiniNote>
   )
 }
 
@@ -133,7 +133,7 @@ function CommentToggle({ has, onClick, className }: { has: boolean; onClick: () 
       type="button"
       tabIndex={-1}
       className={cn('flex size-5 shrink-0 items-center justify-center rounded hover:text-foreground', has ? 'text-comment' : 'text-muted-foreground/60 opacity-0 group-hover/ff:opacity-100', className)}
-      title={tr('common.comment')}
+      title={tr('common.note')}
       onClick={onClick}
     >
       <MessageSquare className="size-3" />
@@ -341,7 +341,6 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const end = (prop.get('end') as string) ?? ''
   const [editing, setEditing] = useState(() => !!autoFocus || (!text.trim() && !hasParts(parts) && !prop.get('place')))
   const [nameShown, setNameShown] = useState(!!autoFocus)
-  const comments = useComments(thingIdOf(thing) ?? '', propId)
   const [tapMenu] = useState(() => Menu.createHandle())
   const [tapped, setTapped] = useState(false)
   const [shown, setShown] = useState<AdrPartKey[]>([])
@@ -371,13 +370,13 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const areas = areaParts(parts)
   const period = adrPeriod(doc, prop)
 
-  const commentInput = read ? comment && <p className="border-l-2 border-comment pl-2 text-xs text-muted-foreground">{comment}</p> : comment && (
-    <input
-      className="w-full border-l-2 border-comment bg-transparent pl-2 text-xs text-muted-foreground outline-none placeholder:text-muted-foreground/50"
+  const commentInput = read ? comment && <MiniNote className="mt-0.5">{comment}</MiniNote> : comment && (
+    <MiniNote className="mt-0.5"><input
+      className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/50"
       value={comment}
       placeholder={tr('common.comment-example')}
       onChange={(e) => set('comment', e.target.value)}
-    />
+    /></MiniNote>
   )
   const commentButton = (className = 'mt-1.5') => <FieldComments thing={thing} propId={propId} className={className} />
 
@@ -452,7 +451,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                   <Pencil className="size-3.5" />
                 </button>
               )}
-              {commentButton(cn('shrink-0', !comments.length && 'max-lg:hidden'))}
+              {commentButton('max-lg:hidden')}
               {(!hasParts(parts) || isPlace) && info}
             </div>
             {orgThing && (
@@ -485,8 +484,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                         <ExternalLink /> {s.name}
                       </MenuItem>
                     ))}
-                  <MenuItem onClick={(e) => fieldComments(thingIdOf(thing) ?? '', propId, comments.map((c) => c.m.id), e.currentTarget.getBoundingClientRect())}>
-                    <MessageSquare /> {tr('common.comment')}
+                  <MenuItem onClick={(e) => fieldComments(thingIdOf(thing) ?? '', propId, e.currentTarget.getBoundingClientRect())}>
+                    <MessageSquare /> {tr('notes.add')}
                   </MenuItem>
                   {menuParts.length > 0 && <MenuSeparator />}
                   {menuParts.map(({ field, value }) => {
@@ -515,11 +514,14 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
               </button>
             )}
             {partComments.map(([k, c]) => (
-              <p key={k} className="text-xs text-muted-foreground italic">
-                {FIELD_LABEL[k]}: <Markdown text={c} />
-              </p>
+              <MiniNote key={k} className="mt-0.5">
+                <span className="min-w-0">
+                  <span className="text-muted-foreground">{FIELD_LABEL[k]}:</span> <Markdown text={c} />
+                </span>
+              </MiniNote>
             ))}
             {commentInput}
+            <FieldNotes thing={thing} propId={propId} />
           </div>
           {hasParts(parts) && !isPlace && (
             <AddressPreview parts={parts} from={thingId} query={query}>
@@ -655,6 +657,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
       </div>
       {commentInput}
+      <FieldNotes thing={thing} propId={propId} />
       {!nameHidden && (
         <PlaceField
           field="name"

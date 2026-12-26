@@ -1,21 +1,20 @@
 import { locale, tr } from '@/i18n'
-import type * as Y from 'yjs'
 import { Empty } from '@/components/Empty'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Files } from '@/components/icons'
+import { Files, StickyNote } from '@/components/icons'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { docTitle, files } from '@/model/documents'
-import { docKind, hasPicture, sortTime, type DocKind, type Media } from '@/model/media'
+import { docTitle, files, notes } from '@/model/documents'
+import { docKind, hasPicture, type DocKind, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
-import { library, useMediaVersion } from '@/model/mediaStore'
+import { useMediaVersion } from '@/model/mediaStore'
 import { searchTexts, textNow, useMediaTexts } from '@/model/mediaText'
-import { getThing, isDeleted } from '@/model/ops'
 import { useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
+import { Segmented } from '../calendar/segmented'
 import { SwitchRow } from '../calendar/setting-row'
 import { FilterGroup, FilterOptions } from '../Search'
 import { setReveal, showPhoto, tileOf } from '../photo/open'
@@ -47,17 +46,14 @@ const GAP = 20
 /** the name in up to two lines, what is below it in up to two, and room */
 const WORDS = 118
 
-/** Without the notes of somebody who is in the trash. */
-const notesThere = (doc: Y.Doc, list: Media[]) => list.filter((m) => !m.props.noteOf || !isDeleted(getThing(doc, m.props.noteOf)))
-
-/** Every file there is, of all kinds together, the newest first; the filter leaves kinds out. Files can be dropped anywhere. */
+/** Every file there is, of all kinds together, the newest first; the filter leaves kinds out. The notes stand apart. Files can be dropped anywhere. */
 export function Documents() {
   const { doc, user, filter, view } = useApp()
-  const hidden = useUi((u) => u.docsHidden), withComments = useUi((u) => u.docsComments)
+  const hidden = useUi((u) => u.docsHidden), sheets = useUi((u) => u.docsNotes)
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const all = useMemo(() => notesThere(doc, filteredMedia(doc, filter, withComments && view !== 'trash' ? [...files(), ...library().comments].sort((a, b) => sortTime(b) - sortTime(a)) : files(view === 'trash'))), [doc, filter, view, version, media, texts, withComments])
-  const shown = useMemo(() => (hidden.length ? all.filter((m) => !hidden.includes(docKind(m))) : all), [all, hidden])
+  const all = useMemo(() => filteredMedia(doc, filter, sheets ? notes(view === 'trash') : files(view === 'trash')), [doc, filter, view, version, media, texts, sheets])
+  const shown = useMemo(() => (hidden.length && !sheets ? all.filter((m) => !hidden.includes(docKind(m))) : all), [all, hidden, sheets])
   const counts = useMemo(() => {
     const n = new Map<DocKind, number>()
     for (const m of all) n.set(docKind(m), (n.get(docKind(m)) ?? 0) + 1)
@@ -116,6 +112,9 @@ export function Documents() {
       <TileDefs />
       <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]">
         <div className="mx-auto max-w-[90rem] px-1">
+          <div className="mb-5 flex justify-center">
+            <Segmented fit className="bg-foreground/6" label={tr('common.files')} value={sheets ? 'notes' : 'files'} onChange={(v) => useUi.getState().set({ docsNotes: v === 'notes', docScroll: 0 })} options={[{ value: 'files', label: tr('common.files') }, { value: 'notes', label: tr('common.notes') }]} />
+          </div>
           <div ref={grid} className="relative" style={{ height: rows.getTotalSize() }}>
             {rows.getVirtualItems().map((row) => (
               <div key={row.key} className="absolute inset-x-0 top-0 grid" style={{ transform: `translateY(${row.start}px)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, columnGap: GAP }}>
@@ -142,8 +141,8 @@ export function Documents() {
           </div>
         </div>
         {!shown.length && (
-          <Empty fill icon={Files} title={view === 'trash' ? tr('common.trash-empty') : all.length || query ? tr('common.no-results') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
-            {view !== 'trash' && !all.length && !query && (
+          <Empty fill icon={sheets ? StickyNote : Files} title={view === 'trash' ? tr('common.trash-empty') : all.length || query ? tr('common.no-results') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
+            {view !== 'trash' && !sheets && !all.length && !query && (
               <Button className="h-11 rounded-full px-5 text-base" onClick={() => void pickDocuments(user, things)}>
                 {tr('documents.file-add')}
               </Button>
@@ -151,7 +150,7 @@ export function Documents() {
           </Empty>
         )}
       </div>
-      <FilterOptions>
+      {!sheets && <FilterOptions>
         <FilterGroup title={tr('documents.file-types')}>
           {KINDS.map(({ kind, label }) => (
             <SwitchRow
@@ -162,14 +161,8 @@ export function Documents() {
               onChange={(on) => useUi.getState().set({ docsHidden: on ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })}
             />
           ))}
-          <SwitchRow
-            label={tr('documents.comments')}
-            extra={<span className="text-xs text-muted-foreground tabular-nums">{library().comments.length.toLocaleString(locale)}</span>}
-            checked={withComments}
-            onChange={(docsComments) => useUi.getState().set({ docsComments, docScroll: 0 })}
-          />
         </FilterGroup>
-      </FilterOptions>
+      </FilterOptions>}
       <DropFrame label={over ? tr('common.drop-here') : ''} icon={<Files />} className="z-30" />
     </div>
   )

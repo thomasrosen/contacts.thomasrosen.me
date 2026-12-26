@@ -1,11 +1,12 @@
 import { useState, type CSSProperties } from 'react'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { docKind, isPacked, type Media } from '@/model/media'
+import { docKind, isNote, isPacked, type Media } from '@/model/media'
 import { textNow } from '@/model/mediaText'
 import { withoutMarks } from '@/model/writtenText'
 import { WAVE_BARS } from '@/model/wave'
 import { fileType } from '../photo/MediaView'
+import { PostIt } from '../PostIt'
 
 /*
  * How a file looks among all the others: each kind as the thing it is, in a square. `cqw` is a
@@ -154,8 +155,16 @@ const Label = ({ children }: { children: string }) => <span className="absolute 
 
 /** A square sheet without its upper right corner. */
 const SHEET = 'M3.6 0H70C72 0 73.6 0.7 75 2.1L97.9 25C99.3 26.4 100 28 100 30V96.4A3.6 3.6 0 0 1 96.4 100H3.6A3.6 3.6 0 0 1 0 96.4V3.6A3.6 3.6 0 0 1 3.6 0Z'
+/** The words in it, as they stand on a small sheet. */
+const wordsIn = (m: Media) => withoutMarks((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n').slice(0, 900)).replace(/[*_#]+/g, '').trim()
+/** A note: the yellow sheet it is everywhere, square. */
+const Note = ({ m }: { m: Media }) => (
+  <PostIt id={m.id} size="13cqw" className="block size-[92%]">
+    <span className="absolute inset-0 overflow-hidden p-[8cqw] text-[6.4cqw] leading-[1.4] break-words whitespace-pre-wrap [mask-image:linear-gradient(black_78%,transparent_94%)]">{wordsIn(m)}</span>
+  </PostIt>
+)
 function Sheet({ m, name }: { m: Media; /** what stands on it when nothing could be read */ name?: string }) {
-  const text = withoutMarks((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n').slice(0, 900)).replace(/[*_#]+/g, '').trim()
+  const text = wordsIn(m)
   return (
     <span className="relative block size-full text-neutral-700">
       <svg aria-hidden viewBox="0 0 100 100" className={cn('absolute inset-0 size-full overflow-visible', drawnShadow)}>
@@ -247,7 +256,7 @@ export function FileTile({ m }: { m: Media }) {
   const kind = docKind(m), name = fileType(m).slice(0, 5)
   return (
     <span className="@container flex aspect-square w-full items-center justify-center">
-      {kind === 'image' || kind === 'video' ? <Picture m={m} film={kind === 'video'} /> : kind === 'pdf' ? <Pdf m={m} /> : kind === 'table' ? <Table m={m} /> : kind === 'audio' ? <Audio m={m} /> : isPacked(m) ? <Box name={name} /> : <Sheet m={m} name={kind === 'text' ? undefined : name} />}
+      {isNote(m) ? <Note m={m} /> : kind === 'image' || kind === 'video' ? <Picture m={m} film={kind === 'video'} /> : kind === 'pdf' ? <Pdf m={m} /> : kind === 'table' ? <Table m={m} /> : kind === 'audio' ? <Audio m={m} /> : isPacked(m) ? <Box name={name} /> : <Sheet m={m} name={kind === 'text' ? undefined : name} />}
     </span>
   )
 }

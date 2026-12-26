@@ -115,8 +115,8 @@ test('Beim Tippen bleiben die Leerzeichen zwischen den Wörtern', async ({ page 
 
   const street = page.getByRole('combobox', { name: 'Straße' })
   await street.pressSequentially('Am Alten Markt')
-  await street.locator('..').getByTitle('Kommentar').click()
-  const comment = page.getByPlaceholder('Kommentar, z. B. „ungefähr“')
+  await street.locator('..').getByTitle('Notiz', { exact: true }).click()
+  const comment = page.getByPlaceholder('Notiz, z. B. „ungefähr“')
   await comment.pressSequentially('In der Nähe vom Platz ')
   await expect(comment).toHaveValue('In der Nähe vom Platz ')
   await comment.blur()

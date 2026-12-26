@@ -15,7 +15,7 @@ import { dateText, dropYear, MONTH_NAMES, monthText, MONTHS_TINY, WEEKDAYS_TINY 
 import type { Agg, Answer, Filter } from '@/model/table'
 import { addRow, nameIndex, rereadTable, studyTable, whoIn, writeCell, type OpenTable } from '@/model/tableFile'
 import { Segmented } from '../calendar/segmented'
-import { useComments } from '../comments/Comments'
+import { useComments } from '../comments/spots'
 import { newComment, showComments } from '../comments/commenting'
 import { useReadOnly } from '../Grouped'
 import { floatSurface } from '../MainViewSwitch'
@@ -395,7 +395,7 @@ function Rows({ m, table, info, filters, span, setColumn, setHeader, onChanged, 
                         <span className="truncate">{value}</span>
                       )}
                       {marks.map((x) => (
-                        <button key={x} className="shrink-0 text-comment" title={tr('common.comment')} aria-label={tr('common.comment')} onClick={(e) => onMark(x, e.currentTarget.getBoundingClientRect(), false)}>
+                        <button key={x} className="shrink-0 text-comment" title={tr('common.note')} aria-label={tr('common.note')} onClick={(e) => onMark(x, e.currentTarget.getBoundingClientRect(), false)}>
                           <MessageCircle filled className="size-4" />
                         </button>
                       ))}
@@ -440,7 +440,7 @@ function CellInput({ start, right, onDone, onComment }: { start: string; right: 
           else if (e.key === 'Tab') (e.preventDefault(), end(value, e.shiftKey ? 'back' : 'next'))
         }}
       />
-      <button className="flex w-8 shrink-0 items-center justify-center text-comment" title={tr('comments.add')} aria-label={tr('comments.add')} onPointerDown={(e) => e.preventDefault()} onClick={(e) => ((done.current = true), onComment(value, e.currentTarget.getBoundingClientRect()))}>
+      <button className="flex w-8 shrink-0 items-center justify-center text-comment" title={tr('notes.add')} aria-label={tr('notes.add')} onPointerDown={(e) => e.preventDefault()} onClick={(e) => ((done.current = true), onComment(value, e.currentTarget.getBoundingClientRect()))}>
         <AddComment className="size-4.5" />
       </button>
     </span>

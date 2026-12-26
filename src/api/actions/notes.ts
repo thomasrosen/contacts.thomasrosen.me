@@ -1,0 +1,132 @@
+import { markText, newMark } from '../../model/writtenText'
+import type { CommentSpot, Media } from '../../model/media'
+import { addProp, liveThings, propsOf, propValue, removeProp, setProp, whoName } from '../../model/ops'
+import type { YProp, YThing } from '../../model/schema'
+import { filled, iso, nameOf } from '../describe'
+import { action, ApiError, bad, media, mediaName, need, thing, type Context } from '../run'
+import { id, maybe, number, object, text, whole } from '../schema'
+import type { Verb } from '../permissions'
+
+/* Notes on files and on everything else, also on a spot of them (model/comments.ts, model/notes.ts). */
+
+/** Whether what it is on may be read or changed: a note is as private as that. */
+async function target(c: Context, on: string, verb: Verb): Promise<Media | undefined> {
+  if ((await c.library.all()).some((m) => m.id === on && !m.purged)) return media(c, on, verb)
+  thing(c, on, verb)
+}
+/** A note by its id: one on a file, field or spot (`m`), or one of a person, event, place ... (`t`, `p`). */
+async function note(c: Context, x: string, verb: Verb): Promise<{ m: Media } | { on: string; t: YThing; p: YProp }> {
+  const m = (await c.library.all()).find((y) => y.id === x && y.props.comment && !y.purged && !y.deletedAt)
+  if (m) {
+    await target(c, m.props.comment!.on, verb)
+    return { m }
+  }
+  for (const [on, t] of liveThings(c.doc)) for (const [id, p] of propsOf(t, 'note')) if (id === x) return { on, t: thing(c, on, verb), p }
+  throw new ApiError('missing', `No note with id "${x}". get_notes lists them.`)
+}
+const textOf = async (c: Context, m: Media) => ((await c.library.text(m.id)) ?? []).map((p) => p.text).join('\n')
+/** A note with who wrote it, when and on which spot. */
+async function described(c: Context, m: Media) {
+  const { start, x, y, page, mark, prop } = m.props.comment!
+  return filled({ id: m.id, text: await textOf(c, m), by: whoName(c.doc, m.createdBy), written: iso(m.createdAt), second: start, x, y, page, field: prop, inText: mark && markText(mark) })
+}
+const own = (c: Context, id: string, p: YProp) => filled({ id, text: propValue(p), by: whoName(c.doc, p.get('createdBy')), written: iso(p.get('createdAt')), day: p.get('day') })
+
+export const notes = [
+  action({
+    name: 'get_notes',
+    title: 'api.get-notes',
+    about: 'All notes on a photo, video, recording, document, table, or on a person, event, place, connection or anything else, with the spot each is on. In a text "inText" is the sign that stands there: leave those signs where they are when you change a text.',
+    effect: 'read',
+    needs: [],
+    input: object({ on: id('Id of the file, person, event or whatever they are on.') }),
+    run: async (c, i) => {
+      const file = await target(c, i.on, 'read'), t = file ? undefined : thing(c, i.on, 'read')
+      const all = (await c.library.all()).filter((m) => m.props.comment?.on === i.on && !m.deletedAt && !m.purged).sort((a, b) => a.createdAt - b.createdAt)
+      return { notes: [...propsOf(t, 'note').map(([id, p]) => own(c, id, p)), ...(await Promise.all(all.map((m) => described(c, m))))] }
+    },
+  }),
+  action({
+    name: 'add_note',
+    title: 'api.add-note',
+    about: 'Writes a note on something, or on a spot of it: a second of a recording or video, a point of a picture, video or PDF page, a passage of a text, a field of a person. A note on nothing: add_file with isNote.',
+    effect: 'add',
+    needs: [],
+    input: object({
+      on: id('Id of the file, person, event or whatever it is on.'),
+      text: text('The note, Markdown.', { minLength: 1, maxLength: 20_000 }),
+      second: maybe(number('Second of a recording or video.', 0, 1_000_000)),
+      x: maybe(number('Point in a picture, video or page: percent from the left. Needs "y".', 0, 100)),
+      y: maybe(number('Percent from the top.', 0, 100)),
+      page: maybe(whole('Page of a PDF, from 1.', 1, 100_000)),
+      after: maybe(text('Text documents: the passage it belongs to, word for word; it must be in the text exactly once.', { minLength: 1, maxLength: 10_000 })),
+      field: maybe(id('Of a person, event or such: the field it is on.')),
+    }),
+    run: async (c, i) => {
+      const m = await target(c, i.on, 'write'), kind = m?.mime.split('/')[0]
+      if (i.second !== undefined && !['audio', 'video'].includes(kind ?? '')) throw bad('Only recordings and videos have a "second"')
+      if ((i.x === undefined) !== (i.y === undefined)) throw bad('Give both "x" and "y"')
+      if (i.x !== undefined && !m) throw bad('Only pictures, videos and PDFs have points')
+      if (!m && i.after !== undefined) throw bad('Only texts have passages')
+      if (!m && !i.field) {
+        const t = thing(c, i.on, 'write'), id = addProp(c.doc, c.user, t, 'note', { value: i.text.trim(), text: true })
+        return own(c, id, propsOf(t, 'note').find(([x]) => x === id)![1])
+      }
+      const spot: CommentSpot = filled({ on: i.on, start: i.second, x: i.x, y: i.y, page: i.page, prop: i.field }) as CommentSpot
+      if (i.after !== undefined) {
+        if (!m?.props.written) throw bad('Only texts have passages')
+        const now = await textOf(c, m)
+        if (now.split(i.after).length !== 2) throw bad('The passage is not in the text exactly once')
+        spot.mark = newMark()
+        const at = now.indexOf(i.after) + i.after.length
+        await c.library.write(m.id, now.slice(0, at) + markText(spot.mark) + now.slice(at))
+      }
+      return described(c, await c.library.add({ name: 'Notiz.md', mime: 'text/markdown', data: new TextEncoder().encode(i.text.trim()), props: { comment: spot, madeBy: [c.user] }, links: [] }))
+    },
+  }),
+  action({
+    name: 'change_note',
+    title: 'api.change-note',
+    about: 'Changes what a note says. What it said before is kept.',
+    effect: 'change',
+    needs: [],
+    input: object({ id: id('Id of the note.'), text: text('The new text.', { minLength: 1, maxLength: 20_000 }) }),
+    run: async (c, i) => {
+      const n = await note(c, i.id, 'write')
+      if ('p' in n) {
+        setProp(c.doc, c.user, n.t, i.id, 'value', i.text.trim())
+        return own(c, i.id, n.p)
+      }
+      await c.library.write(n.m.id, i.text.trim())
+      return described(c, n.m)
+    },
+  }),
+  action({
+    name: 'remove_note',
+    title: 'api.remove-note',
+    about: 'Removes a note, and its sign from the text it stands in.',
+    effect: 'danger',
+    needs: [],
+    input: object({ id: id('Id of the note.') }),
+    preview: async (c, i) => {
+      const n = await note(c, i.id, 'delete'), said = ('p' in n ? propValue(n.p) : await textOf(c, n.m)).slice(0, 200)
+      const on = 'p' in n ? nameOf(c, n.on) : (await c.library.all()).find((x) => x.id === n.m.props.comment!.on)
+      return `Removes the note "${said}"${on ? ` on "${typeof on === 'string' ? on : mediaName(on)}"` : ''}`
+    },
+    run: async (c, i) => {
+      const n = await note(c, i.id, 'delete')
+      if ('p' in n) {
+        removeProp(c.doc, c.user, n.t, i.id)
+        return { id: i.id, removed: true }
+      }
+      const { m } = n, { on, mark } = m.props.comment!
+      const at = mark && (await c.library.all()).find((x) => x.id === on)
+      if (at && mark) {
+        need(c, 'files.write')
+        await c.library.write(on, (await textOf(c, at)).replace(markText(mark), ''))
+      }
+      await c.library.change(m.id, { by: c.user, deleted: true })
+      return { id: m.id, removed: true }
+    },
+  }),
+]

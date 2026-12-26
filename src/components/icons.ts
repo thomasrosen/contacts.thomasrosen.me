@@ -41,6 +41,7 @@ import cloudDownloadSvg from '@material-symbols/svg-400/rounded/cloud_download.s
 import cloudOffSvg from '@material-symbols/svg-400/rounded/cloud_off.svg?raw'
 import cloudUploadSvg from '@material-symbols/svg-400/rounded/cloud_upload.svg?raw'
 import commentSvg from '@material-symbols/svg-400/rounded/comment.svg?raw'
+import commentSvgFill from '@material-symbols/svg-400/rounded/comment-fill.svg?raw'
 import contactPageSvg from '@material-symbols/svg-400/rounded/contact_page.svg?raw'
 import contactsSvg from '@material-symbols/svg-400/rounded/contacts.svg?raw'
 import contentCopySvg from '@material-symbols/svg-400/rounded/content_copy.svg?raw'
@@ -299,7 +300,7 @@ export const MapPinPlus = /* @__PURE__ */ icon('add_location', addLocationSvg)
 export const Maximize = /* @__PURE__ */ icon('fullscreen', fullscreenSvg)
 export const Merge = /* @__PURE__ */ icon('merge', mergeSvg)
 export const MessageCircle = /* @__PURE__ */ icon('chat_bubble', chatBubbleSvg, chatBubbleSvgFill)
-export const MessageSquare = /* @__PURE__ */ icon('comment', commentSvg)
+export const MessageSquare = /* @__PURE__ */ icon('comment', commentSvg, commentSvgFill)
 export const MessageSquareText = /* @__PURE__ */ icon('chat', chatSvg)
 export const Mic = /* @__PURE__ */ icon('mic', micSvg)
 export const Minus = /* @__PURE__ */ icon('remove', removeSvg)

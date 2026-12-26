@@ -8,6 +8,7 @@ import { targetOf } from '@/model/geoData'
 import { journeyOf } from '@/model/journey'
 import { sheetsOf } from '@/model/journeySheets'
 import { mediaOf, mediaWith } from '@/model/mediaStore'
+import { commentsOn } from '@/model/comments'
 import { addressMatches } from '@/model/addressSearch'
 import { partsOf } from '@/model/address'
 import { categoriesOf } from '@/model/places'
@@ -156,7 +157,13 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'Fields#RowMenu': () => ({ copy: '+49 221 5550123' }),
   'Fields#PropRow': (s) => on(s, 'mira', 'tel'),
   'FieldPeople#FieldPeople': null,
-  'Notes#NotePreview': (s) => ({ ...on(s, 'mira', 'note'), placeholder: 'Notiz' }),
+  'Notes#ThingNote': (s) => on(s, 'mira', 'note'),
+  'Notes#SpotNote': () => ({ c: commentsOn('doc-audio')[0] }),
+  'Notes#Notes': () => ({ on: 'doc-audio' }),
+  'Notes#NewNote': () => ({ onDone: () => {} }),
+  'Notes#AddNote': () => ({ onAdd: () => {} }),
+  'NoteCard#NoteCard': () => ({ id: 'mira', text: 'Die rote Decke liegt im Auto.', by: 'mira', at: 1766700000000, spot: '0:07' }),
+  'NoteCard#NoteInput': () => ({ onDone: () => {} }),
   'OwnDates#OwnDates': (s) => ({ ...on(s, 'mira', 'date'), lastAdded: null }),
   'ThingEditor#ListGroup': null,
   'OrgCategories#OrgCategoriesRow': (s) => ({ thing: getThing(s.sync.doc, 'sternwarte') }),
@@ -185,7 +192,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'photo/Steps#UploadRing': null,
   'photo/Steps#StepsButton': null,
   'comments/Comments#CommentFace': () => ({ by: 'mira' }),
-  'comments/Comments#CommentList': () => ({ on: 'doc-audio' }),
+  'comments/Comments#MiniNote': () => ({ children: 'nicht sicher, ob aktuell' }),
   'comments/Comments#CommentPin': null,
   'comments/Comments#CommentLayer': null,
   'comments/Comments#CommentWindow': null,
@@ -226,7 +233,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'CoupleChildren#CoupleChildren': () => ({ a: 'mira', b: 'jonas' }),
   'EventPage#EventPage': (s) => ({ id: s.ids.night }),
   'EventEditor#EventEditor': (s) => ({ id: s.ids.night }),
-  'EventEditor#NotesGroup': null,
   'Experience#ExperienceGroup': () => ({ id: 'mira' }),
   'KinshipInfo#KinshipInfo': () => ({ a: 'ruth', b: 'lea' }),
   'Columns#Columns': null,

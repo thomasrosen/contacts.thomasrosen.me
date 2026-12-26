@@ -6,6 +6,7 @@ import { eventOf } from './events'
 import { aboutToken, EMPTY_FILTER, filteredIds, LOOSE, type Filter } from './filter'
 import { identityOn } from './identities'
 import { isPicture, sortTime, takenAt, type Media } from './media'
+import { library } from './mediaStore'
 import { searchTexts } from './mediaText'
 import { displayName, getThing, isDeleted, kindOf, resolveWho, val } from './ops'
 import { MONTH_NAMES } from './period'
@@ -41,7 +42,7 @@ export const isLoose = (doc: Y.Doc, m: Media) => !m.links.some((l) => ([KIND.per
 /** Everything a picture can be found by. */
 function textOf(doc: Y.Doc, m: Media) {
   const [y, mo] = takenAt(m).split('-')
-  return [m.props.title ?? '', m.props.note ?? '', m.name, m.props.camera?.model ?? '', m.props.camera?.make ?? '', y ?? '', mo ? (MONTH_NAMES[Number(mo) - 1] ?? '') : '', ...shownOn(doc, m).map((id) => displayName(getThing(doc, id)))]
+  return [m.props.title ?? '', m.name, m.props.camera?.model ?? '', m.props.camera?.make ?? '', y ?? '', mo ? (MONTH_NAMES[Number(mo) - 1] ?? '') : '', ...shownOn(doc, m).map((id) => displayName(getThing(doc, id)))]
 }
 /** Whether a typed word (folded) is for one of its labels, in any language. Endings don't matter ("gelbe"). */
 const labelled = (doc: Y.Doc, m: Media, typed: string) => typed.length > 1 && labelsOn(doc, m).some((l) => labelWords(doc, l).some((w) => w.startsWith(typed) || (w.length > 2 && typed.startsWith(w) && typed.length - w.length < 3)))
@@ -50,8 +51,11 @@ export const labelWords = (doc: Y.Doc, l: OrgCategory) => [...Object.values(text
 /** Whether every word is in what is known about it, on it to be seen, or in what is written or said in it. A colour code is also looked for as a colour. */
 function finder(doc: Y.Doc, query: string) {
   const words = fold(query).split(/\s+/).filter(Boolean), colors = words.map(parseColor), inside = searchTexts(query)
+  const noted = new Set(library().comments.flatMap((n) => (inside.has(n.id) ? [n.props.comment!.on] : [])))
   return (m: Media) => {
     if (inside.has(m.id)) return true
+    // a photo is found by what is noted on it
+    if (noted.has(m.id)) return true
     const text = fold(textOf(doc, m).join(' \n'))
     return words.every((w, i) => text.includes(w) || labelled(doc, m, w) || says(m, w) || (!!colors[i] && hasColor(m.props.colors, colors[i])) || (isPicture(m) && isLike(m, w)))
   }

@@ -78,7 +78,7 @@ test('Eine Audiodatei zeigt ihren eigenen Ton', async ({ page }) => {
   await expect.poll(async () => { const b = await bars('leiser'); return b[17] < b[0] / 4 }, { timeout: 15000 }).toBe(true)
 })
 
-test('Ein Text wird geschrieben und an einer Stelle kommentiert, und beides ist nach dem Neuladen da', async ({ page }) => {
+test('Ein Text wird geschrieben und an einer Stelle mit einer Notiz versehen, und beides ist nach dem Neuladen da', async ({ page }) => {
   const name = newName()
   await newPhoto(name, [7, 51], Buffer.from('# Einkauf\n\nBrot und Käse'), { w: 0, h: 0 }, {}, 'text/markdown')
   await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
@@ -87,14 +87,14 @@ test('Ein Text wird geschrieben und an einer Stelle kommentiert, und beides ist 
   await text.getByText('Brot und Käse').click()
   await page.keyboard.press('End')
   await page.keyboard.type(' und Milch')
-  await page.getByRole('button', { name: 'Kommentar hinzufügen' }).first().click()
-  await page.getByRole('textbox', { name: 'Kommentar', exact: true }).last().fill('Hafermilch')
+  await page.getByRole('button', { name: 'Notiz hinzufügen' }).first().click()
+  await page.getByRole('textbox', { name: 'Notiz', exact: true }).last().fill('Hafermilch')
   await page.getByRole('button', { name: 'Speichern' }).last().click()
-  await expect(text.getByRole('button', { name: 'Kommentar' })).toBeVisible()
+  await expect(text.getByRole('button', { name: 'Notiz', exact: true })).toBeVisible()
   await page.waitForTimeout(1500)
   await page.reload()
   await expect(text).toContainText('Brot und Käse und Milch')
-  await text.getByRole('button', { name: 'Kommentar' }).click()
+  await text.getByRole('button', { name: 'Notiz', exact: true }).click()
   await expect(page.getByText('Hafermilch').last()).toBeVisible()
 })
 
@@ -119,15 +119,24 @@ test('Eine Notiz an einer Person ist ein Dokument, und beides sagt dasselbe', as
   await openApp(page, id)
   if (info.project.name === 'phone') await page.getByText(name).first().click()
   await page.getByRole('button', { name: 'Bearbeiten' }).last().click()
-  await page.getByText('Woher kennen wir die Person').filter({ visible: true }).first().click()
-  // written in right away
+  await page.getByRole('button', { name: 'Notiz hinzufügen' }).filter({ hasText: 'Notiz', visible: true }).last().click()
+  const box = page.getByRole('textbox', { name: 'Notiz', exact: true })
+  // nothing is written: there is no note
+  await page.getByRole('button', { name: 'Abbrechen' }).filter({ visible: true }).last().click()
+  await expect(box).toHaveCount(0)
+  await page.getByRole('button', { name: 'Notiz hinzufügen' }).filter({ hasText: 'Notiz', visible: true }).last().click()
+  await box.fill('Baut Tele')
+  await page.getByRole('button', { name: 'Speichern' }).last().click()
+  // a click opens the document it is
+  await page.locator('[data-note]').getByText('Baut Tele').filter({ visible: true }).first().click()
   const text = page.locator('.cm-content').first()
-  await expect(text).toBeFocused()
-  await page.keyboard.type('Baut Teleskope')
+  await text.click()
+  await page.keyboard.press('End')
+  await page.keyboard.type('skope')
   await page.waitForTimeout(4000) // the server carries it over
   const d = await device(), notes = propsOf(getThing(d.doc, id), 'note').map(([, p]) => propValue(p))
   await d.close()
   expect(notes).toEqual(['Baut Teleskope'])
   await page.getByRole('button', { name: /^Zurück/ }).filter({ visible: true }).last().click()
-  await expect(page.locator('p.line-clamp-5').filter({ visible: true }).first()).toHaveText('Baut Teleskope')
+  await expect(page.locator('[data-note]').filter({ visible: true }).first()).toContainText('Baut Teleskope')
 })

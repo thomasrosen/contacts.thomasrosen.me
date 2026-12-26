@@ -17,15 +17,15 @@ import { journeyOf, WAY_COLORS, type Chapter, type Stop } from '@/model/journey'
 import { laidOn, sheetsOf, type JourneySheet as Sheet } from '@/model/journeySheets'
 import type { Media } from '@/model/media'
 import { library, useMediaVersion } from '@/model/mediaStore'
-import { displayName, getThing, kindOf, propsOf, val, whoName } from '@/model/ops'
+import { displayName, getThing, kindOf, val, whoName } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { laid } from '@/model/sheetLaid'
 import { wideTitleClass } from './Columns'
 import { DateTile, EventRow } from './EventRow'
 import { Group } from './Grouped'
 import { JourneySheet } from './JourneySheet'
-import { newNote, NotePreview } from './Notes'
-import { CommentList } from './comments/Comments'
+import { NewNote, Notes, ThingNote } from './Notes'
+import { addNote } from '@/model/notes'
 import { DocumentsGroup } from './doc/DocumentsGroup'
 import { showPhoto } from './photo/open'
 import { PhotoRows } from './photo/PhotoRows'
@@ -57,7 +57,9 @@ function coverOf(photos: Media[], guests: string[]) {
  * thing here, there is only more or less of it (model/journey.ts). Edited in the panel (EventEditor).
  */
 export function EventPage({ id }: { id: string }) {
-  const { doc, user, compact, select, clickThing } = useApp()
+  const { doc, user, compact, select } = useApp()
+  /** the day a new note is written for */
+  const [writing, setWriting] = useState('')
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), geo = useGeoVersion()
   const [by, setBy] = useState('')
   const [day, setDay] = useState<string | null>(null)
@@ -115,27 +117,10 @@ export function EventPage({ id }: { id: string }) {
   const place = [event, ...above].map((e) => eventPlace(e.t)).find(Boolean)
   const cover = coverOf(journey.photos, guests)
   const showSheet = (s: Sheet) => <JourneySheet key={s.l.key} sheet={s} by={journey.by} onPhotos={openPhotos} onStop={showStop} />
-  const notes = propsOf(t, 'note').filter(([, p]) => !p.get('day'))
   const dated = new Set(journey.chapters.flatMap((c) => c.items.map((x) => x.key)))
   const undated = subEvents(doc, id).filter((e) => !dated.has(e.id))
   const first = splitWhen(event.start).date
   const hasMap = !!journey.area || journey.legs.length > 0 || journey.chapters.some((c) => c.items.some((x) => x.spot))
-  const addNote = (date?: string) => void newNote(doc, user, t, date)
-  const note = ([propId, prop]: (typeof notes)[number]) => {
-    const author = String(prop.get('createdBy') ?? ''), who = getThing(doc, author)
-    return (
-      <div key={propId} className={cn('flex items-start py-0.5', who && 'pl-3')}>
-        {who && (
-          <button className="mt-2.5 rounded-full" title={whoName(doc, author)} onClick={() => clickThing(author, false)}>
-            <ThingAvatar thing={who} size={24} />
-          </button>
-        )}
-        <div className="min-w-0 flex-1">
-          <NotePreview thing={t} propId={propId} prop={prop} removable={false} placeholder={NOTE} />
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div ref={root} className={cn('mx-auto', !hasMap && 'max-w-3xl')}>
@@ -162,12 +147,7 @@ export function EventPage({ id }: { id: string }) {
               </ListRow>
             </Group>
           )}
-          <Group>
-            {notes.map(note)}
-            <button className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-muted/50" onClick={() => addNote()}>
-              <NotebookPen className="size-5 shrink-0" /> {tr('common.note')}
-            </button>
-          </Group>
+          <Notes thing={t} placeholder={NOTE} />
           {journey.by.length > 1 && (
             <div className="mx-3 mb-4 flex flex-wrap gap-2">
               <Chip on={!by} onClick={() => setBy('')}>
@@ -185,8 +165,9 @@ export function EventPage({ id }: { id: string }) {
           )}
           {sheets.all.length > 0 && <div className="mx-3 mb-8 grid grid-cols-1 gap-4">{sheets.all.map(showSheet)}</div>}
           {journey.chapters.map((c) => (
-            <Day key={c.date} chapter={c} number={many ? (daysBetween(first, c.date) ?? -1) + 1 : 0} named={many || (!!first && c.date !== first && c.date !== addDays(first, 1))} photos={journey.photos} onNote={() => addNote(c.date)}>
-              {c.notes.length > 0 && <div className={cn(card, 'divide-y')}>{c.notes.map((n) => note([n.propId, n.prop]))}</div>}
+            <Day key={c.date} chapter={c} number={many ? (daysBetween(first, c.date) ?? -1) + 1 : 0} named={many || (!!first && c.date !== first && c.date !== addDays(first, 1))} photos={journey.photos} onNote={() => setWriting(c.date)}>
+              {c.notes.map((n) => <ThingNote key={n.propId} thing={t} propId={n.propId} prop={n.prop} />)}
+              {writing === c.date && <NewNote placeholder={NOTE} onDone={(text) => (text !== null && void addNote(doc, user, t, text, c.date), setWriting(''))} />}
               {sheets.days.get(c.date)?.map(showSheet)}
             </Day>
           ))}
@@ -199,7 +180,6 @@ export function EventPage({ id }: { id: string }) {
           )}
         </div>
       </div>
-      <CommentList on={id} />
       <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
     </div>

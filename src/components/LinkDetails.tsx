@@ -2,7 +2,7 @@ import { nameOfWord, wordText } from '@/model/words'
 import { tr } from '@/i18n'
 import { Fragment } from 'react'
 import { useApp } from '@/context'
-import { FieldComments } from './comments/Comments'
+import { FieldComments, FieldNotes, MiniNote } from './comments/Comments'
 import { addDetail, detailOf, detailVal, linkApprox, setDetail, setProp, val, type Link, type LinkDetailKey, dateVal } from '@/model/ops'
 import { formatPeriod } from '@/model/period'
 import { roleSuggestions } from '@/model/orgTree'
@@ -82,13 +82,14 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
           <TextSuggest placeholder={field.placeholder(target, l)} value={wordText(doc, value)} onChange={(v) => set(nameOfWord(doc, v))} suggestions={roleSuggestions(doc, l).map((g) => ({ ...g, items: g.items.map((r) => wordText(doc, r)) }))} mark={(r) => (target === 'org' ? markOf(r) : undefined)} />
         )}
         {comment && (
-          <input
-            className="mt-1 w-full border-l-2 border-comment bg-transparent pl-2 text-xs text-muted-foreground outline-none placeholder:text-muted-foreground/50"
+          <MiniNote className="mt-1"><input
+            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/50"
             value={comment}
             placeholder={tr('common.comment-approx-example')}
             onChange={(e) => setAttr('comment', e.target.value)}
-          />
+          /></MiniNote>
         )}
+        {entry && <FieldNotes thing={l.t} propId={entry[0]} />}
       </div>
       {entry && <FieldComments thing={l.t} propId={entry[0]} className="mt-1.5" />}
       <InfoButton prop={prop} thing={l.t} fieldKey={field.key} />
