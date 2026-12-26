@@ -1,3 +1,4 @@
+import { stampText } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { Loader } from '@/components/icons'
 import { useEffect, useState } from 'react'
@@ -105,7 +106,7 @@ export function HistoryDialog({ thingId: personId, open, onOpenChange }: { thing
                   }
                 }}
               >
-                {new Date(b.createdAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}
+                {stampText(b.createdAt)}
                 {loading === b.id && <Loader className="ml-1 inline size-3 animate-spin" />}
               </button>
             ))}

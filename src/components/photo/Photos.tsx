@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader, Play, ScanFace, TriangleAlert, X } from '@/components/icons'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
@@ -326,7 +326,7 @@ function AlbumCard({ id, name, count, cover, shape, onOpen }: { id?: string; nam
     <button className="group min-w-0 text-left" data-person-menu={id} onClick={onOpen}>
       {cover ? <MediaCrop m={cover} shape={shape} size={220} className="aspect-square w-full rounded-2xl transition duration-300 group-hover:brightness-95" /> : <span className="flex aspect-square w-full items-center justify-center rounded-2xl bg-foreground/5"><Images className="size-10 text-muted-foreground/60" /></span>}
       <span className="mt-2 block truncate text-base leading-5 font-medium">{name}</span>
-      <span className="block text-sm text-muted-foreground tabular-nums">{count.toLocaleString('de')}</span>
+      <span className="block text-sm text-muted-foreground tabular-nums">{count.toLocaleString(locale)}</span>
     </button>
   )
 }
@@ -392,7 +392,7 @@ function UnnamedSpots() {
       <div className={bar}>
         {compact && <AlbumsButton />}
         <span className={cn('flex h-(--ctl) items-center gap-2 rounded-full px-4 text-sm font-medium', floatSurface)}>
-          {tr('common.unnamed')} <span className="text-muted-foreground tabular-nums">{spots.length.toLocaleString('de')}</span>
+          {tr('common.unnamed')} <span className="text-muted-foreground tabular-nums">{spots.length.toLocaleString(locale)}</span>
         </span>
         {compact && <StepsButton className="ml-auto" />}
       </div>

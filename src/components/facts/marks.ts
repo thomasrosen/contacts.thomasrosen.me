@@ -7,7 +7,9 @@ import { mediaOf } from '@/model/mediaStore'
 import { mediaIn, type FactLink } from '@/model/facts'
 import { dateName, factDate } from '@/model/factDates'
 import type { Reading } from '@/model/factRead'
+import { eventOf, splitWhen } from '@/model/events'
 import { whenText } from '@/model/factWhen'
+import { parseDateParts } from '@/model/period'
 import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/ops'
 import { orgEmoji, placeInfo, placeTitle } from '@/model/places'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
@@ -73,8 +75,17 @@ export function usePics(doc: Y.Doc, links: MarkLink[]): (photo: string | undefin
 }
 
 export type MarkLook = { className: string; title: string; data: Record<string, string>; style: Record<string, string> }
-/** Words that say when. */
-export const lookOfWhen = (when: { start?: string; end?: string }): MarkLook => ({ className: 'fact-when', title: whenText(when), data: {}, style: {} })
+/** "10.12.1996", "5.2027", "1996": small enough to stand before a word. */
+const tiny = (s: string) => {
+  const { y, m, d } = parseDateParts(s)
+  return [d, m, y].filter(Boolean).join('.') + (d && !y ? '.' : '')
+}
+/** Words that mean a time look like all others that are connected, with the date itself where people have their picture. Not where it can be read in the words. */
+export function lookOfWhen({ start, end }: { start?: string; end?: string }, words: string): MarkLook {
+  const from = start || end || '', to = end || from
+  const day = /\d/.test(words) ? '' : [...new Set([tiny(from), tiny(to)])].filter(Boolean).join('–')
+  return { className: 'fact-mark', title: whenText({ start: from, end: to }), data: day ? { 'data-day': day } : {}, style: {} }
+}
 /** What is on a mark: class, pictures (at most two), and what it says when the pointer is on it. */
 export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>): MarkLook {
   const data: Record<string, string> = {}, style: Record<string, string> = {}
@@ -92,6 +103,8 @@ export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>)
   }
   const names = l.ids.map((id) => nameOf(doc, id)).join(', ')
   const date = l.ids.length === 1 ? factDate(doc, l.ids[0]) : undefined
-  if (date) return { ...lookOfWhen(date), title: date.label ? `${names}, ${whenText(date)}` : names }
+  if (date) return { ...lookOfWhen(date, l.words), title: date.label ? `${names}, ${whenText(date)}` : names }
+  const t = l.ids.length === 1 && !l.guess ? getThing(doc, l.ids[0]) : undefined
+  if (t && kindOf(t) === KIND.event) return { ...lookOfWhen({ start: splitWhen(eventOf(l.ids[0], t).start).date }, l.words), title: names }
   return { className: `fact-mark${isAsked(l) ? ' fact-open' : ''}`, title: !l.ids.length ? (l.thing ?? (l.many ? tr('factMarks.who-are-they') : tr('common.who-is-this'))) : l.guess ? `${names}?` : names, data, style }
 }

@@ -1,6 +1,6 @@
 import { tr } from '@/i18n'
 import { addDays } from '@/model/events'
-import { MONTH_NAMES } from '@/model/period'
+import { dateText, dayOnly, dropYear, MONTH_NAMES, monthText, WEEKDAYS } from '@/i18n/when'
 import { useUi, type CalendarPlace, type CalendarSpan } from '@/state/ui'
 
 /*
@@ -51,17 +51,19 @@ export function turned(span: CalendarSpan, iso: string, by: number): string {
   return Number(iso.slice(8)) > Number(last.slice(8)) ? last : `${first.slice(0, 8)}${iso.slice(8)}`
 }
 
-const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
-export const weekdayName = (iso: string) => WEEKDAYS[weekdayOf(iso)]
-const long = (iso: string, year = true) => `${Number(iso.slice(8))}. ${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]}${year ? ` ${Number(iso.slice(0, 4))}` : ''}`
+export const weekdayName = (iso: string) => WEEKDAYS[(weekdayOf(iso) + 1) % 7]
+const long = (iso: string, year = true) => {
+  const [y, m, d] = iso.split('-').map(Number), text = dateText({ y, m, d }, MONTH_NAMES)
+  return year ? text : dropYear(text)
+}
 
 /** "2015", "Juli 2015", "6. – 12. Juli 2015", "24. Dezember 2015" */
 export function periodTitle({ span, from, to }: Period): string {
   if (span === 'year') return String(Number(from.slice(0, 4)))
-  if (span === 'month') return `${MONTH_NAMES[Number(from.slice(5, 7)) - 1]} ${Number(from.slice(0, 4))}`
+  if (span === 'month') return monthText(Number(from.slice(0, 4)), Number(from.slice(5, 7)))
   if (span === 'day') return long(from)
   const sameYear = from.slice(0, 4) === to.slice(0, 4)
-  return `${from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))}.` : long(from, !sameYear)} – ${long(to)}`
+  return `${from.slice(0, 7) === to.slice(0, 7) ? dayOnly(Number(from.slice(8))) || long(from) : long(from, !sameYear)} – ${long(to)}`
 }
 
 /** What the lists of the back and forward buttons call it. */

@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { FileText, Film, Image, Mic, Package, Table, Type } from '@/components/icons'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
@@ -21,7 +21,7 @@ export function docFacts(m: Media): [when: string, what: string] {
   const what = [
     WORDS[kind] ?? fileType(m),
     pages && pages > 1 && tr('docThumb.n-pages', { pages }),
-    table && tr('docThumb.n-rows', { rows: table.rows.toLocaleString('de') }),
+    table && tr('docThumb.n-rows', { rows: table.rows.toLocaleString(locale) }),
     seconds && timeText(seconds),
   ]
   return [formatPartialDate(parseDateParts(splitWhen(takenAt(m)).date || new Date(m.createdAt).toISOString().slice(0, 10))), what.filter(Boolean).join(' · ')]

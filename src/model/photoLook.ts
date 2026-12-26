@@ -1,3 +1,4 @@
+import { known as translated } from '../i18n'
 import type * as Y from 'yjs'
 import { isPicture, takenAt, turnOf, type Media, type MediaText, type Seen } from './media'
 import { library, mediaBlob, mediaOf, patchMedia } from './mediaStore'
@@ -52,12 +53,19 @@ const PAPER = ['Fahrplan', 'Etikett', 'Diagramm', 'Plakat']
 /** What every receipt says. */
 const SUMS = /\b(summe|gesamt(betrag)?|zu zahlen|total|mwst|ust|bar|girocard|visa|kasse)\b/, PRICES = /\d+[.,]\d\d\b/g
 
+/** What is on a photo is kept in German; this is how it is shown. */
+export const seenText = (word: string) => translated(word, 'seen')
+
 const parts = (s: string) => fold(s).split(/[\s-]+/).filter(Boolean)
 /** Every word a found word is found by: itself, its synonyms, what it is a kind of. */
 const ALSO = new Map<string, Set<string>>()
 const tokens = ([name, more, wider]: [string, string[], string[]]) => [name, ...more, ...wider].flatMap((w) => [fold(w), ...parts(w)])
-for (const w of list as [string, string[], string[]][]) ALSO.set(w[0], new Set(tokens(w)))
-for (const [name, more] of [[INSIDE, ['innen', 'Innenraum', 'indoor']], [OUTSIDE, ['außen', 'im Freien', 'outdoor']], [GROUP, ['Gruppenbild', 'Gruppe']], [TEXT, []]] as [string, string[]][]) ALSO.set(name, new Set(tokens([name, more, []])))
+for (const w of list as [string, string[], string[]][]) ALSO.set(w[0], new Set([...tokens(w), ...shown(w)]))
+for (const [name, more] of [[INSIDE, ['innen', 'Innenraum', 'indoor']], [OUTSIDE, ['außen', 'im Freien', 'outdoor']], [GROUP, ['Gruppenbild', 'Gruppe']], [TEXT, []]] as [string, string[]][]) ALSO.set(name, new Set([...tokens([name, more, []]), ...shown([name])]))
+/** The same words in the language of the app. */
+function shown([name, , wider = []]: [string, string[]?, string[]?]) {
+  return [name, ...wider].flatMap((w) => [fold(seenText(w)), ...parts(seenText(w))])
+}
 const WIDER = new Map((list as [string, string[], string[]][]).map(([name, , wider]) => [name, wider]))
 const KNOWN = new Set([...ALSO.values()].flatMap((s) => [...s]))
 
@@ -104,9 +112,9 @@ export function wordsFor(query: string, photos: Media[]): string[] {
   const count = new Map<string, number>()
   for (const m of photos) {
     const on = wordsOn(m).filter((w) => [...(ALSO.get(w) ?? [])].some((t) => t.startsWith(q)))
-    for (const w of new Set([...on, ...on.flatMap((x) => WIDER.get(x) ?? []).filter((x) => fold(x).startsWith(q))])) count.set(w, (count.get(w) ?? 0) + 1)
+    for (const w of new Set([...on, ...on.flatMap((x) => WIDER.get(x) ?? []).filter((x) => [x, seenText(x)].some((t) => fold(t).startsWith(q)))])) count.set(w, (count.get(w) ?? 0) + 1)
   }
-  return [...count].sort((a, b) => Number(fold(b[0]).startsWith(q)) - Number(fold(a[0]).startsWith(q)) || b[1] - a[1]).map(([w]) => w)
+  return [...count].sort((a, b) => Number(fold(seenText(b[0])).startsWith(q)) - Number(fold(seenText(a[0])).startsWith(q)) || b[1] - a[1]).map(([w]) => w)
 }
 
 /** It is not on the photo: gone, also when the photo is looked at again. */

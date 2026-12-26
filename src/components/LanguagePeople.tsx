@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
 import { PageTop } from '@/components/PageTop'
 import { Check, Languages } from '@/components/icons'
@@ -87,7 +87,7 @@ export function LanguagePeople({ tag, custom, from }: { tag: string; custom?: st
   const fromThing = getThing(doc, from)
   const fromName = fromThing ? (kindOf(fromThing) === KIND.person && val(fromThing, 'givenName')) || displayName(fromThing) : ''
   const prev = history[history.length - 2]
-  const byName = (a: Speaker, b: Speaker) => displayName(a.t).localeCompare(displayName(b.t), 'de')
+  const byName = (a: Speaker, b: Speaker) => displayName(a.t).localeCompare(displayName(b.t), locale)
   // the person just added, asked for level and date right below the button
   const [added, setAdded] = useState<{ thingId: string; propId: string } | null>(null)
   return (

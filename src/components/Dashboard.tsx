@@ -1,4 +1,5 @@
-import { tr } from '@/i18n'
+import { MONTHS_TINY, WEEKDAYS as WEEKDAY_NAMES } from '@/i18n/when'
+import { locale, tr } from '@/i18n'
 import { trx } from '@/i18n/rich'
 import { ChevronDown } from '@/components/icons'
 import { useKeptScroll } from '@/state/ui'
@@ -21,7 +22,7 @@ import { Storage } from './StorageCards'
  * and countries open everyone who lived there.
  */
 
-const fmt = (x: number, d = 0) => x.toLocaleString('de-DE', { maximumFractionDigits: d })
+const fmt = (x: number, d = 0) => x.toLocaleString(locale, { maximumFractionDigits: d })
 const pct = (x: number) => `${Math.round(x * 100)} %`
 const people = (n: number) => tr('common.n-persons-count', { n: fmt(n) })
 
@@ -99,7 +100,7 @@ function MoreToggle({ open, total, onToggle }: { open: boolean; total: number; o
   return (
     <button type="button" className="mt-3 flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground" onClick={onToggle}>
       <ChevronDown className={cn('size-3.5 transition-transform', open && 'rotate-180')} />
-      {open ? tr('common.show-less') : `Alle ${fmt(total)} anzeigen`}
+      {open ? tr('common.show-less') : tr('common.show-all-n', { n: fmt(total) })}
     </button>
   )
 }
@@ -305,8 +306,6 @@ function WeekdayCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
 function UpcomingCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
   const [open, setOpen] = useState(false)
   const list = d.upcoming.slice(0, open ? 30 : 5)
-  const month = new Intl.DateTimeFormat('de-DE', { month: 'short' })
-  const weekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long' })
   return (
     <Card title={tr('dashboard.next-birthdays')}>
       {!list.length ? (
@@ -318,13 +317,13 @@ function UpcomingCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
               <li key={u.id} className="flex items-center gap-3 text-sm">
                 <span className="flex w-11 shrink-0 flex-col items-center rounded-lg bg-foreground/[0.06] py-1 leading-none">
                   <span className="text-base font-semibold tabular-nums">{u.date.getDate()}</span>
-                  <span className="mt-0.5 text-3xs text-muted-foreground uppercase">{month.format(u.date).replace('.', '')}</span>
+                  <span className="mt-0.5 text-3xs text-muted-foreground uppercase">{MONTHS_TINY[u.date.getMonth()]}</span>
                 </span>
                 <span className="min-w-0 flex-1">
                   <PersonLink id={u.id} className="block max-w-full" />
                   <span className="block text-xs text-muted-foreground">
-                    {weekday.format(u.date)}, {u.days === 0 ? 'heute' : u.days === 1 ? 'morgen' : tr('common.in-days', { days: u.days })}
-                    {u.turns !== undefined && ` · wird ${u.turns}`}
+                    {WEEKDAY_NAMES[u.date.getDay()]}, {u.days === 0 ? tr('common.today-lower') : u.days === 1 ? tr('common.tomorrow-lower') : tr('common.in-days', { days: u.days })}
+                    {u.turns !== undefined && tr('dashboard.turns', { n: u.turns })}
                   </span>
                 </span>
               </li>
@@ -347,7 +346,7 @@ function GenerationRow({ label, from, to, count, names }: { label: string; from:
     <li className="py-3 first:pt-0 last:pb-0">
       <div className="flex items-baseline gap-2 text-sm">
         <span className="font-medium">{label}</span>
-        <span className="text-xs text-muted-foreground tabular-nums">{to ? `${from}–${to}` : from > 0 ? `ab ${from}` : ''}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{to ? `${from}–${to}` : from > 0 ? tr('dashboard.from-n', { n: from }) : ''}</span>
         <span className="flex-1" />
         <span className="text-xs text-muted-foreground tabular-nums">{people(count)}</span>
       </div>
@@ -373,7 +372,7 @@ function GenerationRow({ label, from, to, count, names }: { label: string; from:
           {names.length > 3 && (
             <li>
               <button type="button" className="rounded-full px-2 py-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => setOpen(!open)}>
-                {open ? 'weniger' : names.length > 10 ? tr('dashboard.top-10') : `alle ${names.length}`}
+                {open ? tr('dashboard.less') : names.length > 10 ? tr('dashboard.top-10') : tr('dashboard.all-n', { n: names.length })}
               </button>
             </li>
           )}

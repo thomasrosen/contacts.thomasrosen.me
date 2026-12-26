@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { ListRow, RowText } from '@/components/ListRow'
 import { Check, CloudCheck, CloudUpload, Ellipsis, ScanFace, Scan, X, CircleUser, CircleOff, Sparkles } from '@/components/icons'
@@ -504,7 +504,7 @@ function Everything({ m }: { m: Media }) {
   const own: [string, string][] = [
     [tr('common.name'), m.name],
     [tr('common.type'), m.mime],
-    [tr('photoPanel.size'), tr('photoPanel.n-bytes', { n: bytes(m.size), n2: m.size.toLocaleString('de') })],
+    [tr('photoPanel.size'), tr('photoPanel.n-bytes', { n: bytes(m.size), n2: m.size.toLocaleString(locale) })],
     ...(m.w ? [[tr('photoPanel.dimensions'), `${m.w} × ${m.h} px`] as [string, string]] : []),
     ...(m.props.source ? [[tr('photoPanel.source'), `${m.props.source.service}, ${m.props.source.user}`] as [string, string]] : []),
     [tr('photoPanel.checksum'), m.hash],

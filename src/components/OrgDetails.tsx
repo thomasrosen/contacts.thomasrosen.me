@@ -4,7 +4,7 @@ import { Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxG
 import { useApp } from '@/context'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { ORG_FIELDS } from '@/model/fields'
-import { LEGAL_FORMS, legalFormByCode, legalFormLabel, type LegalForm } from '@/model/legalForms'
+import { LEGAL_FORMS, legalFormByCode, legalFormLabel, NO_LEGAL_FORM, type LegalForm } from '@/model/legalForms'
 import { isDepartment, propsOf, setVal, val } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -59,7 +59,7 @@ function LegalFormPicker({ value, onPick }: { value: string; onPick: (o: Option 
         <ComboboxList>
           {(g: OptionGroup) => (
             <ComboboxGroup key={g.value} items={g.items}>
-              {g.value !== 'Ohne' && <ComboboxLabel className="mt-3 border-t px-1.5 pt-3 pb-1 text-base font-bold text-foreground [[data-slot=combobox-group]:first-child>&]:mt-0 [[data-slot=combobox-group]:first-child>&]:border-t-0 [[data-slot=combobox-group]:first-child>&]:pt-1">{g.value}</ComboboxLabel>}
+              {g.items[0]?.code !== NO_LEGAL_FORM && <ComboboxLabel className="mt-3 border-t px-1.5 pt-3 pb-1 text-base font-bold text-foreground [[data-slot=combobox-group]:first-child>&]:mt-0 [[data-slot=combobox-group]:first-child>&]:border-t-0 [[data-slot=combobox-group]:first-child>&]:pt-1">{g.value}</ComboboxLabel>}
               <ComboboxCollection>
                 {(o: Option) => (
                   <ComboboxItem key={o.code} value={o}>

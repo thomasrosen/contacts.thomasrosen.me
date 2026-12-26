@@ -1,3 +1,4 @@
+import { trx } from '@/i18n/rich'
 import { tr } from '@/i18n'
 import { PageTop } from '@/components/PageTop'
 import { Notice } from '@/components/Notice'
@@ -128,7 +129,7 @@ function WhenGroup({ event }: { event: EventInfo }) {
 /** In a part of an event: what it takes over from there while nothing of its own is entered. */
 const AsInMain = ({ main, children }: { main: EventInfo; children: ReactNode }) => (
   <p className="px-3 py-2.5 text-sm text-muted-foreground">
-    {tr('eventEditor.same-as', { title: main.title, children })}
+    {trx('eventEditor.same-as', { title: main.title, children })}
   </p>
 )
 

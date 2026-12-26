@@ -95,7 +95,7 @@ export function PdfMap({ m }: { m: Media }) {
   return (
     <div ref={box} role="group" aria-label={tr('common.map')} className={cn('absolute inset-0 p-4 pb-[calc(var(--edge-b)+1rem)]', compact ? 'pt-[calc(var(--safe-t)+4.5rem)]' : 'pt-[calc(var(--edge-t)+4.5rem)] pr-[calc(var(--pane-r,0px)+5rem)] pl-[calc(var(--pane-l,0px)+1.5rem)]')}>
       <div className="absolute! inset-0" />
-      {!ready && <Loader role="status" aria-label="Wird geladen" className="pointer-events-none absolute top-1/2 left-1/2 size-6 -translate-1/2 animate-spin text-neutral-500" />}
+      {!ready && <Loader role="status" aria-label={tr('common.loading')} className="pointer-events-none absolute top-1/2 left-1/2 size-6 -translate-1/2 animate-spin text-neutral-500" />}
       {fit && <HerePill {...here} className={cn('absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.75rem)]')} />}
       <div className={cn(controlColumn, '[&>button]:flex [&>button]:items-center [&>button]:justify-center')}>
         <button title={tr('common.bigger')} aria-label={tr('common.bigger')} onClick={() => map?.zoomIn()}>

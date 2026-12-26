@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ArrowLeft, ArrowLeftRight, ArrowRight } from '@/components/icons'
 import { useApp } from '@/context'
 import { categoryOf, linkApprox, linkEnded, linkLabel, linkNick, val, type Link, dateVal } from '@/model/ops'
@@ -14,7 +15,7 @@ export function LinkSummary({ l, id, dot = true }: { l: Link; id: string; dot?: 
   const cat = categoryOf(doc, l.category)
   const label = linkLabel(cat, l, id)
   const own = linkNick(doc, l, id), other = linkNick(doc, l, l.from === id ? l.to : l.from)
-  const detail = [other?.name, own && `als ${own.name}`, val(l.t, 'role').trim(), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
+  const detail = [other?.name, own && tr('linkDetails.as', { name: own.name }), val(l.t, 'role').trim(), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
   return (
     <>
       <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">

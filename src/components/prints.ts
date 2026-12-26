@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import type { Media } from '@/model/media'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaStore'
 
@@ -7,7 +7,7 @@ import { cachedMediaSrc, mediaSrc } from '@/model/mediaStore'
 export function countEl(n: number) {
   const el = document.createElement('span')
   el.className = 'map-count'
-  el.textContent = n.toLocaleString('de')
+  el.textContent = n.toLocaleString(locale)
   return el
 }
 
@@ -49,7 +49,7 @@ export function printsEl(list: Media[], count: number, onClick: (img: HTMLElemen
   el.dataset.mediaRoot = ''
   const lift = document.createElement('button')
   lift.className = 'map-photo-lift'
-  lift.title = count > 1 ? tr('prints.n-photos', { count: count.toLocaleString('de') }) : top.props.title || tr('common.photo-open')
+  lift.title = count > 1 ? tr('prints.n-photos', { count: count.toLocaleString(locale) }) : top.props.title || tr('common.photo-open')
   lift.style.setProperty('--turn', `${pick([-12, -6, -3, 3, 6, 12], top.id, 3)}deg`)
   lift.style.setProperty('--size', String(pick([0.9, 1, 1.1], top.id, 5)))
   // two more look out from under the newest

@@ -9,6 +9,7 @@
  *   haven't separated. Only the day of death goes on.
  * - All others ("Umbenannt", own labels) appear once, when they were.
  */
+import { known, ordinal, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addDays, monthOf, wordSearch, type Dated } from './events'
 import { dateLabel, firstDay } from './dates'
@@ -24,12 +25,12 @@ export type SpecialDay = Dated & { id: string; kind: DayKind; who: string[]; tit
 /** What the list can show; each can be switched off. */
 export type ListKind = 'event' | DayKind | 'fact'
 export const LIST_KINDS: { id: ListKind; label: string }[] = [
-  { id: 'event', label: 'Termine' },
-  { id: 'birthday', label: 'Geburtstage' },
-  { id: 'anniversary', label: 'Hochzeits- und Jahrestage' },
-  { id: 'death', label: 'Todestage' },
-  { id: 'other', label: 'Gründungen und andere' },
-  { id: 'fact', label: 'Fakten' },
+  { id: 'event', label: tr('common.events') },
+  { id: 'birthday', label: tr('days.birthdays') },
+  { id: 'anniversary', label: tr('days.anniversaries') },
+  { id: 'death', label: tr('days.deaths') },
+  { id: 'other', label: tr('days.others') },
+  { id: 'fact', label: tr('common.facts') },
 ]
 
 /** Days that come round every year: how they are called then, and (`first`) on the day itself. */
@@ -41,6 +42,11 @@ const YEARLY: Record<string, { kind: DayKind; name: string; first?: string; unco
   todestag: { kind: 'death', name: 'Todestag' },
   gegründet: { kind: 'other', name: 'Gründungstag', first: 'Gründung' },
   jubiläum: { kind: 'other', name: 'Jubiläum', uncounted: true },
+}
+/** "36. Geburtstag" as it is shown ("36th Birthday"). */
+export function dayText(what: string): string {
+  const [, n, name] = /^(\d+)\. (.+)$/.exec(what) ?? []
+  return n ? `${ordinal(Number(n))} ${known(name)}` : known(what)
 }
 /** 1604 is Apple's marker for "year left out" */
 const NO_YEAR = 1604
@@ -198,5 +204,5 @@ export const specialDaysOf = (doc: Y.Doc, year: number): SpecialDay[] =>
 /** Days in which every typed word appears: in the name, what it is, or the month. */
 export function searchDays(doc: Y.Doc, days: SpecialDay[], query: string) {
   const found = wordSearch(query)
-  return days.filter((day) => found([day.title, day.what, monthOf(day), ...day.who.flatMap((id) => propsOf(getThing(doc, id), 'nickname').map(([, p]) => propValue(p)))]))
+  return days.filter((day) => found([day.title, dayText(day.what), monthOf(day), ...day.who.flatMap((id) => propsOf(getThing(doc, id), 'nickname').map(([, p]) => propValue(p)))]))
 }

@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { ChevronDown, ChevronRight, Download, History, Link as LinkIcon, Mail, MessageCircle, Phone, Star, Trash, Tree, Undo, Upload } from '@/components/icons'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -149,7 +149,7 @@ function FoldedPlaces({ label, props, id, thing, def }: { label: string; props: 
       <button className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50" aria-expanded={shown > 0} onClick={() => setShown(shown ? 0 : PAGE)}>
         <EmojiTile emoji={emoji} size={28} />
         <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
-        <span className="text-xs text-muted-foreground tabular-nums">{tr('common.n-places', { n: props.length.toLocaleString('de') })}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{tr('common.n-places', { n: props.length.toLocaleString(locale) })}</span>
         <ChevronDown className={cn('size-4 text-muted-foreground transition', shown > 0 && 'rotate-180')} />
       </button>
       {props.slice(0, shown).map(([pid, p]) => (
@@ -229,7 +229,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   const byCloseness = [...byOther.entries()]
     .map(([other, links]) => ({ other, links: sortByPeriod(links), name: displayName(getThing(doc, other)) }))
     // in an organisation, who leads it comes first
-    .sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || closer(a.other, b.other) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || closer(a.other, b.other) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, locale))
   const others = isOrg ? byCloseness : sortPeople(byCloseness, sort, (o) => o.name)
   // who has the organisation among their addresses: was there, lived there, would like to go
   const visitors = isOrg ? byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => kindOf(e.t) === KIND.person)) : []

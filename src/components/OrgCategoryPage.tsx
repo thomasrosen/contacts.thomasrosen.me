@@ -52,7 +52,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
         <p className="text-sm text-muted-foreground">{orgsText(all.length)}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={showOnMap}>
-            <MapIcon /> Auf der Karte
+            <MapIcon /> {tr('common.show-on-map')}
           </Button>
           <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={() => openPlaceCategories()}>
             <Settings2 /> {tr('common.edit')}

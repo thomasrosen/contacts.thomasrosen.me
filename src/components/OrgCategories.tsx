@@ -54,7 +54,7 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
               key={k}
               label={k === 'start' ? tr('common.from') : tr('common.to')}
               value={get(k)}
-              placeholder={k === 'end' && get('start') ? 'heute' : 'JJJJ'}
+              placeholder={k === 'end' && get('start') ? tr('common.today-lower') : tr('common.year-placeholder')}
               onChange={set(k)}
               comment={get(commentKey(k))}
               onComment={set(commentKey(k))}

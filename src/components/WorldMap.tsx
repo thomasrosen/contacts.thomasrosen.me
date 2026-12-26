@@ -452,7 +452,7 @@ export default function WorldMap() {
         <Button variant="ghost" size="icon" className="rounded-none text-base font-semibold" title={tilted ? tr('worldMap.from-above') : tr('worldMap.tilted')} aria-pressed={tilted} onClick={tilt}>
           {tilted ? '2D' : '3D'}
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
+        <Button variant="ghost" size="icon" className="rounded-none" title={tr('worldMap.show-all')} onClick={showAll}>
           <Users />
         </Button>
       </div>

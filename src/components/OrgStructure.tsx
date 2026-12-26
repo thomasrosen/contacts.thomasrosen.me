@@ -22,7 +22,7 @@ function OrgRow({ id, other, links }: { id: string; other: string; links: Link[]
   const t = getThing(doc, other)
   const below = orgStructure(doc).below.get(other)?.filter((s) => !linkEnded(s.l) && s.id !== id).length ?? 0
   const leads = leadsOf(doc, other).map((p) => displayName(getThing(doc, p)))
-  const sub = [orgKindInfo(t), leads.length > 0 && tr('orgStructure.lead', { leads: leads.join(', ') }), below > 0 && `${below} darunter`].filter(Boolean).join(' · ')
+  const sub = [orgKindInfo(t), leads.length > 0 && tr('orgStructure.lead', { leads: leads.join(', ') }), below > 0 && tr('orgStructure.below', { n: below })].filter(Boolean).join(' · ')
   return (
     <div data-person-menu={other} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50">
       <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title={tr('common.open')}>
@@ -36,7 +36,7 @@ function OrgRow({ id, other, links }: { id: string; other: string; links: Link[]
           const order = orgOrder(doc, l)
           if (!order) return <LinkSummary key={l.id} l={l} id={id} />
           const role = val(l.t, 'role').trim()
-          const text = [role && (order.child === id ? `als ${role}` : role), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
+          const text = [role && (order.child === id ? tr('linkDetails.as', { name: role }) : role), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
           return text ? (
             <span key={l.id} className="mt-0.5 block text-xs text-muted-foreground">
               {text}

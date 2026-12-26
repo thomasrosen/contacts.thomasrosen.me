@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin, type UserConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { boot, writeSizes } from './scripts/boot.ts'
 import { scan } from './scripts/scan.ts'
 
 /** Folder for what only the pages next to the app need; the service worker leaves it out. */
@@ -34,13 +35,12 @@ function pdfFiles(): Plugin {
 }
 
 /** `virtual:components`: what the page /components/ shows, read from the code as it is now. */
-function components(page: boolean): Plugin {
+function components(): Plugin {
   const name = 'virtual:components', id = `\0${name}`
   return {
     name: 'components',
     enforce: 'pre',
-    // there is no service worker on the page: only the message that a new version is ready
-    resolveId: (source) => (source === name ? id : page && source === 'virtual:pwa-register/react' ? path.resolve(import.meta.dirname, 'src/showcase/pwa.ts') : undefined),
+    resolveId: (source) => (source === name ? id : undefined),
     load(x) {
       if (x === id) return `export default ${JSON.stringify(scan(import.meta.dirname))}`
     },
@@ -77,7 +77,7 @@ const assetFileNames = ({ names }: { names: string[] }) => `assets/${/\.(css|web
 const componentsPage: UserConfig = {
   ...shared,
   worker: { ...shared.worker, rolldownOptions: { output: { assetFileNames } } },
-  plugins: [components(true), react(), tailwindcss()],
+  plugins: [components(), react(), tailwindcss()],
   publicDir: false,
   build: {
     outDir: 'dist/client',
@@ -91,7 +91,8 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
   ...shared,
   plugins: [
     pdfFiles(),
-    components(false),
+    components(),
+    boot(),
     react(),
     tailwindcss(),
     cloudflare({ config: (config) => void (command === 'serve' && !withAi && delete config.ai) }),
@@ -105,12 +106,19 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
         theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',
-        icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        icons: [
+          { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: '/icons/192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icons/mono.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         navigateFallback: '/index.html',
-        importScripts: ['/sw-transition.js'],
+        importScripts: ['/sw-transition.js', '/sw-progress.js'],
+        manifestTransforms: [(manifest) => (writeSizes(manifest), { manifest })],
         // the 3D test is a page of its own; what finds faces is big and loaded when needed
         globIgnores: ['pdf/**', '3d/**', 'assets/3d/**', '**/{featworker,pairworker,picworker,track_worker}-*', '**/vision_*'],
         // reading PDFs: kept once it was needed, so documents open offline too

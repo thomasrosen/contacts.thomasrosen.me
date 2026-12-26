@@ -1,3 +1,4 @@
+import { clockText, weekdayText } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { Notice } from '@/components/Notice'
@@ -35,8 +36,6 @@ const JourneyMap = lazy(() => import('./JourneyMap'))
 const card = 'overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10'
 const NOTE = tr('common.what-happened')
 
-const clock = (at: number) => new Date(at).toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' })
-const dayName = (date: string) => new Date(`${date}T12:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
 /** as people are called */
 const firstName = (doc: ReturnType<typeof useApp>['doc'], id: string) => {
   const t = getThing(doc, id)
@@ -279,7 +278,7 @@ function Day({ chapter, number, named, photos, onNote, children }: { chapter: Ch
         <div className="mb-2 flex items-end gap-3 px-1">
           <div className="min-w-0 flex-1">
             {number > 0 && <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('eventPage.day-n', { number })}</p>}
-            <h3 className="text-xl font-semibold tracking-tight">{dayName(chapter.date)}</h3>
+            <h3 className="text-xl font-semibold tracking-tight">{weekdayText(`${chapter.date}T12:00`)}</h3>
           </div>
           <IconButton title={tr('eventPage.note-add')} onClick={onNote}>
             <NotebookPen className="size-4.5" />
@@ -299,7 +298,7 @@ function Day({ chapter, number, named, photos, onNote, children }: { chapter: Ch
 function StopRow({ stop: s, photos }: { stop: Stop; photos: Media[] }) {
   const { doc, select, clickThing } = useApp()
   if (s.k === 'photos') {
-    const from = clock(s.at), to = clock(s.to)
+    const from = clockText(s.at), to = clockText(s.to)
     return (
       <div data-stop={s.key}>
         <p className="mb-1.5 px-1 text-xs text-muted-foreground tabular-nums">{[from === to ? from : `${from} – ${to}`, s.name].filter(Boolean).join(' · ')}</p>
@@ -312,7 +311,7 @@ function StopRow({ stop: s, photos }: { stop: Stop; photos: Media[] }) {
   const open = () => (s.k === 'event' ? select({ kind: 'event', id: s.e.id }) : s.place ? select({ kind: 'place', id: s.place }) : clickThing(s.who[0], false))
   return (
     <button data-stop={s.key} className={cn(card, 'flex w-full items-center gap-3 px-3 py-2.5 text-left hover:brightness-98')} onClick={open}>
-      {s.allDay ? <MapPin className="size-5 shrink-0 text-muted-foreground" /> : <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{clock(s.at)}</span>}
+      {s.allDay ? <MapPin className="size-5 shrink-0 text-muted-foreground" /> : <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{clockText(s.at)}</span>}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{title}</span>
         {sub && sub !== title && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}

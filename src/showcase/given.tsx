@@ -62,6 +62,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'CleanupParts#CleanupEntry': () => ({ id: 'mira' }),
   'CleanupParts#CategoryBadge': () => ({ id: 'parent' }),
   'CleanupParts#Pair': () => ({ top: 'ruth', bottom: 'mira', middle: 'ist Elternteil von' }),
+  'LoadingScreen#LoadingScreen': () => ({ progress: 0.6, label: 'Laden' }),
+  'LoadingScreen#ProgressBar': () => ({ progress: 0.6, label: 'Laden' }),
   'TopFade#TopFade': () => ({ className: 'h-20' }),
   'photo/things#ThingIcon': () => ({ size: 40 }),
   'photo/Here#HereDot': null,

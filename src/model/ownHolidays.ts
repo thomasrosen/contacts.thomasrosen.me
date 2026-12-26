@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addDays, daysBetween, isFullDate, liveEvents, splitWhen, type EventInfo } from './events'
 import { holidaysOf, holidayShown, type Holiday, type HolidayChoice } from './holidays'
@@ -11,9 +12,9 @@ import { KIND, type YThing } from './schema'
  */
 
 export const EVENT_TYPES = [
-  { value: '', label: 'Termin' },
-  { value: 'holiday', label: 'Feiertag' },
-  { value: 'trip', label: 'Reise' },
+  { value: '', label: tr('common.event') },
+  { value: 'holiday', label: tr('common.holiday') },
+  { value: 'trip', label: tr('eventType.trip') },
 ] as const
 export type EventType = (typeof EVENT_TYPES)[number]['value']
 export const eventType = (t: YThing | undefined): EventType => EVENT_TYPES.find((o) => o.value === val(t, 'eventType'))?.value ?? ''

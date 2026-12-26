@@ -101,7 +101,7 @@ function AddForm({ start, onClose, onAdded }: { start: Relative; onClose: () => 
           onChange={(k) => setR(k === 'sibling' ? { kind: 'sibling', of: single } : start)}
         />
       )}
-      {alone && partners.length > 0 && <Choices value={other} options={[...partners.map((p): [string, string] => [p, `mit ${shortName(doc, p)}`]), ['', `nur ${shortName(doc, alone)}`]]} onChange={setOther} />}
+      {alone && partners.length > 0 && <Choices value={other} options={[...partners.map((p): [string, string] => [p, tr('treeAdd.with', { name: shortName(doc, p) })]), ['', tr('treeAdd.only', { name: shortName(doc, alone) })]]} onChange={setOther} />}
       {siblings.length > 0 && (
         <label className="mb-2 flex cursor-pointer items-center justify-between gap-3 px-1 text-sm">
           <span className="min-w-0">{tr('treeAdd.also-for', { siblings: nameList(doc, siblings) })}</span>

@@ -1,3 +1,4 @@
+import { locale, tr } from '../i18n'
 import * as Y from 'yjs'
 import { addressLines, addressPeriod, approxKey, countryName, extraOf, hasParts, linesToText, partsOf } from './address'
 import { mutedOf } from './colors'
@@ -13,7 +14,7 @@ import { copySources } from './sources'
 
 export const uid = () => crypto.randomUUID()
 /** Sorting names (German rules); much faster than localeCompare for long lists. */
-export const collator = new Intl.Collator('de')
+export const collator = new Intl.Collator(locale)
 let orderSeq = 0
 /** Time based order value, so concurrent appends from two devices interleave sensibly. */
 const order = () => Date.now() + (orderSeq++ % 1000) / 1000
@@ -327,31 +328,31 @@ export function setDate(doc: Y.Doc, user: string, t: YThing, which: DateKey, v: 
 export function countByKind(doc: Y.Doc, ids: string[]): string {
   const orgs = ids.filter((id) => kindOf(getThing(doc, id)) === KIND.org).length
   const people = ids.length - orgs
-  return [people && `${people} ${people === 1 ? 'Person' : 'Personen'}`, orgs && `${orgs} ${orgs === 1 ? 'Organisation' : 'Organisationen'}`].filter(Boolean).join(', ')
+  return [people && tr('common.n-persons-count', { n: people }), orgs && tr('common.n-orgs-count', { n: orgs })].filter(Boolean).join(', ')
 }
 
 function computeDisplayName(t: YThing): string {
   const kind = kindOf(t)
-  if (kind === KIND.org) return val(t, 'name') || 'Organisation ohne Namen'
-  if (kind === KIND.category) return val(t, 'label') || 'Kategorie'
-  if (kind === KIND.role) return val(t, 'label') || 'Rolle'
-  if (kind === KIND.generation) return val(t, 'label') || 'Generation'
-  if (kind === KIND.orgCategory || kind === KIND.addressLabel) return val(t, 'label').trim() || 'Kategorie ohne Namen'
+  if (kind === KIND.org) return val(t, 'name') || tr('thing.org-unnamed')
+  if (kind === KIND.category) return val(t, 'label') || tr('thing.category')
+  if (kind === KIND.role) return val(t, 'label') || tr('common.role')
+  if (kind === KIND.generation) return val(t, 'label') || tr('common.generation')
+  if (kind === KIND.orgCategory || kind === KIND.addressLabel) return val(t, 'label').trim() || tr('thing.category-unnamed')
   if (kind === KIND.place) {
     const adr = propsOf(t, 'adr')[0]?.[1]
-    return (adr && propValue(adr).trim()) || linesToText(addressLines(partsOf(adr)).slice(0, 1)) || 'Ort ohne Namen'
+    return (adr && propValue(adr).trim()) || linesToText(addressLines(partsOf(adr)).slice(0, 1)) || tr('common.place-no-name')
   }
-  if (kind === KIND.event) return val(t, 'title').trim() || 'Termin ohne Namen'
-  if (kind === KIND.topic) return val(t, 'label').trim() || 'Ding ohne Namen'
-  if (kind === KIND.fact) return val(t, 'text') || 'Fakt ohne Text'
-  if (kind === KIND.socialService) return val(t, 'label') || 'Online-Profil'
+  if (kind === KIND.event) return val(t, 'title').trim() || tr('thing.event-unnamed')
+  if (kind === KIND.topic) return val(t, 'label').trim() || tr('thing.thing-unnamed')
+  if (kind === KIND.fact) return val(t, 'text') || tr('thing.fact-unnamed')
+  if (kind === KIND.socialService) return val(t, 'label') || tr('common.online-profile')
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
   if (full) return full
   const nick = val(t, 'nickname')
   if (nick) return nick
   const handle = handleOf(t)
   if (handle) return handle
-  return val(t, 'org') || val(t, 'email') || val(t, 'tel') || 'Ohne Namen'
+  return val(t, 'org') || val(t, 'email') || val(t, 'tel') || tr('common.no-name')
 }
 
 // ---------------------------------------------------------------- nicknames somebody goes by
@@ -525,7 +526,7 @@ export function resolveWho(doc: Y.Doc, by: unknown): string {
 
 /** Display name for a stamp value. */
 export function whoName(doc: Y.Doc, by: unknown): string {
-  if (by === 'system') return 'System'
+  if (by === 'system') return tr('thing.system')
   const id = resolveWho(doc, by)
   if (!id) return '?'
   const t = getRoots(doc).things.get(id)
@@ -650,7 +651,7 @@ export type CategoryRef = { id: string; label: string; labelPast: string; color:
 export type CategoryType = 'couple' | 'relative' | 'sibling' | 'parent' | 'child' | 'part-of' | 'umbrella' | 'together'
 export const CATEGORY_TYPES: CategoryType[] = ['couple', 'relative', 'sibling', 'parent', 'child', 'part-of', 'umbrella', 'together']
 /** Shown in the app (stored are the English keys). */
-export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: 'Paar', relative: 'Verwandt', sibling: 'Geschwister', parent: 'Elternteil', child: 'Kind', 'part-of': 'Teil von', umbrella: 'Dachorganisation', together: 'Lose Organisationsverbindung' }
+export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = { couple: tr('thing.type-couple'), relative: tr('thing.type-relative'), sibling: tr('thing.type-sibling'), parent: tr('thing.type-parent'), child: tr('thing.type-child'), 'part-of': tr('thing.type-part-of'), umbrella: tr('thing.type-umbrella'), together: tr('thing.type-together') }
 const DIRECTED_TYPES: CategoryType[] = ['parent', 'child', 'part-of', 'umbrella']
 const OPPOSITE_TYPE: Partial<Record<CategoryType, CategoryType>> = { parent: 'child', child: 'parent', 'part-of': 'umbrella', umbrella: 'part-of' }
 /** What a type connects, start and end: organisations for the structure ones, else persons. */
@@ -699,7 +700,7 @@ const colorOfCat = (t: YThing | undefined) => (t && (val(t, 'colorProminent') ||
 export const UNSET_CATEGORY = 'unset'
 
 export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
-  if (id === UNSET_CATEGORY) return { id, label: 'ist verbunden mit', labelPast: 'war verbunden mit', color: '#94a3b8', muted: mutedOf('#94a3b8'), directed: false, fromKinds: [], toKinds: [], deleted: false }
+  if (id === UNSET_CATEGORY) return { id, label: tr('thing.connected'), labelPast: tr('thing.connected-past'), color: '#94a3b8', muted: mutedOf('#94a3b8'), directed: false, fromKinds: [], toKinds: [], deleted: false }
   const t = getThing(doc, id)
   const color = colorOfCat(t)
   if (!t) return { id, label: id, labelPast: '', color, muted: mutedOf(color), directed: false, fromKinds: [], toKinds: [], deleted: true }
@@ -1231,7 +1232,7 @@ export const sortByPeriod = (links: Link[]) => [...links].sort((x, y) => compare
 export function linkSentence(a: string, b: string, label: string, d: Direction) {
   if (d === 'ab') return `${a} ${label} ${b}`
   if (d === 'ba') return `${b} ${label} ${a}`
-  return `${a} ${label} ${b} – und umgekehrt`
+  return tr('thing.both-ways', { a, label, b })
 }
 
 /** A connection as one sentence from a's side, with its category's past form and reverse category. */

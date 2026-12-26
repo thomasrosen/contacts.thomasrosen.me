@@ -1,3 +1,4 @@
+import { locale, tr } from '../i18n'
 import type { Column, ColumnType, TableInfo } from './media'
 import { unzipText } from './unzip'
 
@@ -70,7 +71,7 @@ export async function tableText(file: Blob, name: string): Promise<string> {
   const text = decode(new Uint8Array(await file.arrayBuffer())).replace(/^\uFEFF/, '')
   if (/\.json$/i.test(name)) {
     const rows = jsonRows(JSON.parse(text))
-    if (!rows) throw new Error('Keine Liste')
+    if (!rows) throw new Error(tr('tableView.no-list'))
     return toTsv(rows)
   }
   return text
@@ -191,7 +192,7 @@ export class Table {
   }
   names(): string[] {
     const first = this.header && this.starts.length ? this.line(0).map((c) => c.trim()) : []
-    return Array.from({ length: this.width }, (_, i) => first[i] || `Spalte ${i + 1}`)
+    return Array.from({ length: this.width }, (_, i) => first[i] || tr('tableView.column-n', { x: i + 1 }))
   }
   setHeader(on: boolean) {
     if (on === this.header) return
@@ -562,7 +563,7 @@ export class Counter {
       const nums = col.type === 'date' ? this.dateColumn(sort.col, col).at : col.type === 'number' || col.type === 'duration' ? this.numberColumn(sort.col, col) : null
       if (nums) rows.sort((a, b) => (Number.isNaN(nums[a]) ? 1 : Number.isNaN(nums[b]) ? -1 : (nums[a] - nums[b]) * dir))
       else {
-        const { values, codes } = this.t.column(sort.col), collator = new Intl.Collator('de', { numeric: true })
+        const { values, codes } = this.t.column(sort.col), collator = new Intl.Collator(locale, { numeric: true })
         const place = new Int32Array(values.length)
         values.map((v, i) => [v, i] as const).sort((a, b) => collator.compare(a[0], b[0])).forEach(([, i], n) => (place[i] = n))
         rows.sort((a, b) => (!values[codes[a]] ? 1 : !values[codes[b]] ? -1 : (place[codes[a]] - place[codes[b]]) * dir))

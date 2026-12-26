@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { ListRow, RowText } from '@/components/ListRow'
 import { Ellipsis, ListFilter, MapPin } from '@/components/icons'
 import { useMemo } from 'react'
@@ -86,7 +86,7 @@ export function AreaPage({ id }: { id: string }) {
         </div>
       )}
       {photos.length > 0 && (
-        <Group title={tr('area.photos-n', { n: photos.length.toLocaleString('de') })}>
+        <Group title={tr('area.photos-n', { n: photos.length.toLocaleString(locale) })}>
           <div className="grid grid-cols-4 gap-1.5 p-2">
             {photos.slice(0, PHOTOS - 1).map((m) => (
               <button key={m.id} data-media={m.id} className="aspect-square overflow-hidden rounded-lg transition hover:scale-[1.03] active:scale-95" title={m.props.title || tr('common.photo-open')} onClick={(e) => showPhoto(m.id, { from: e.currentTarget, list })}>

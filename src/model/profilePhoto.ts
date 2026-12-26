@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { spotOn } from './faceOf'
 import { lookOf, openFaces } from './faces'
@@ -35,7 +36,7 @@ export async function setProfilePhoto(doc: Y.Doc, user: string, thing: string, m
   const t = getThing(doc, thing), m = mediaOf(mediaId)
   if (!t || !m) return
   const spot = spotOn(doc, m, thing), blob = file ?? (await sourceOf(m, spot))
-  if (!blob) throw new Error('Das Bild ist gerade nicht erreichbar.')
+  if (!blob) throw new Error(tr('socialPhoto.unreachable'))
   const small = await resizePhoto(blob, spot)
   const id = uid()
   await storePhoto(id, small)

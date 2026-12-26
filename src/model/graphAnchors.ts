@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { countryName, partsOf } from './address'
 import { parseBirthday } from './dashboard'
@@ -35,21 +36,21 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ').replace(
  * everybody shares ("Deutschland") pulls only a little, a rare one strongly.
  */
 export const TRAITS = [
-  { key: 'org', label: 'Organisationen', weight: 1 },
-  { key: 'pastOrg', label: 'Frühere Organisationen', weight: 0.5 },
-  { key: 'street', label: 'Straße', weight: 0.8 },
-  { key: 'sublocality', label: 'Kiez / Stadtteil', weight: 0.55 },
-  { key: 'postalCode', label: 'Postleitzahl', weight: 0.45 },
-  { key: 'locality', label: 'Stadt', weight: 0.4 },
-  { key: 'county', label: 'Landkreis', weight: 0.3 },
-  { key: 'region', label: 'Region / Bundesland', weight: 0.25 },
-  { key: 'country', label: 'Land', weight: 0.15 },
-  { key: 'pastPlace', label: 'Herkunft und frühere Orte', weight: 0.5 },
-  { key: 'decade', label: 'Geburtsjahrzehnt', weight: 0.2 },
-  { key: 'generation', label: 'Generation', weight: 0.1 },
-  { key: 'familyName', label: 'Familienname', weight: 0.15 },
-  { key: 'language', label: 'Sprachen', weight: 0.2 },
-  { key: 'social', label: 'Online-Profile', weight: 0.1 },
+  { key: 'org', label: tr('common.orgs'), weight: 1 },
+  { key: 'pastOrg', label: tr('graph.past-orgs'), weight: 0.5 },
+  { key: 'street', label: tr('common.street'), weight: 0.8 },
+  { key: 'sublocality', label: tr('graph.quarter'), weight: 0.55 },
+  { key: 'postalCode', label: tr('common.postcode'), weight: 0.45 },
+  { key: 'locality', label: tr('graph.city'), weight: 0.4 },
+  { key: 'county', label: tr('graph.county'), weight: 0.3 },
+  { key: 'region', label: tr('graph.region'), weight: 0.25 },
+  { key: 'country', label: tr('common.country'), weight: 0.15 },
+  { key: 'pastPlace', label: tr('graph.origin'), weight: 0.5 },
+  { key: 'decade', label: tr('graph.birth-decade'), weight: 0.2 },
+  { key: 'generation', label: tr('common.generation'), weight: 0.1 },
+  { key: 'familyName', label: tr('graph.family-name'), weight: 0.15 },
+  { key: 'language', label: tr('common.languages'), weight: 0.2 },
+  { key: 'social', label: tr('graph.online-profiles'), weight: 0.1 },
 ] as const
 export type TraitKey = (typeof TRAITS)[number]['key']
 export const ALL_TRAITS: TraitKey[] = TRAITS.map((t) => t.key)
@@ -75,7 +76,7 @@ export function traitAnchors(doc: Y.Doc, visible: Set<string>, enabled: Iterable
     people++
     for (const x of orgLinksOf(doc, id)) {
       const ended = !!dateVal(x.l.t, 'end').trim()
-      if (ended) add('pastOrg', norm(x.name), x.name + ' (früher)', id)
+      if (ended) add('pastOrg', norm(x.name), x.name + tr('graph.former'), id)
       else if (!visible.has(x.orgId)) add('org', norm(x.name), x.name, id)
     }
     const orgText = val(t, 'org').trim()
@@ -100,12 +101,12 @@ export function traitAnchors(doc: Y.Doc, visible: Set<string>, enabled: Iterable
       if (cc) place('country', cc, countryName(cc) || cc)
     }
     const family = val(t, 'familyName').trim()
-    if (family) add('familyName', norm(family), 'Familie ' + family, id)
+    if (family) add('familyName', norm(family), tr('graph.family-prefix') + family, id)
     const bday = propsOf(t, 'date').find(([, p]) => String(p.get('label') ?? '').toLowerCase() === 'geburtstag' && propValue(p).trim())
     const year = bday ? (parseBirthday(propValue(bday[1]).trim())?.y ?? Number(propValue(bday[1]).trim().match(/^(\d{4})/)?.[1] ?? 0)) : 0
     if (year > 1800) {
       const decade = Math.floor(year / 10) * 10
-      add('decade', String(decade), `${decade}er`, id)
+      add('decade', String(decade), tr('graph.decade', { decade }), id)
       for (const g of namedGenerations(doc)) if (isBornIn(g, year)) add('generation', g.id, g.label, id)
     }
     for (const [, p] of propsOf(t, 'lang')) {
@@ -158,7 +159,7 @@ export function graphAnchors(doc: Y.Doc, visible: Set<string>): GraphAnchor[] {
       if (cc) add(`country:${cc}`, cc, AREA_WEIGHT.country, id, true)
     }
     const family = val(t, 'familyName').trim()
-    if (family) add('family:' + norm(family), 'Familie ' + family, ANCHOR_WEIGHT.familyName, id)
+    if (family) add('family:' + norm(family), tr('graph.family-prefix') + family, ANCHOR_WEIGHT.familyName, id)
   }
   // a trait shared by nearly everybody says nothing about groups
   const max = Math.max(20, visible.size * 0.5)

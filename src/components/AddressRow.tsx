@@ -262,7 +262,7 @@ export function DateRow({ label, value, placeholder, onChange, comment, onCommen
     <div className="group/ff">
       <div className="flex items-center gap-2">
         <span className="w-8 shrink-0 text-sm text-muted-foreground">{label}</span>
-        <DateInput value={value} yearPlaceholder={placeholder} onChange={onChange} approx={approx} onApprox={onApprox} approxUnsigned={label === 'Von' ? 1 : -1} className="flex-1" />
+        <DateInput value={value} yearPlaceholder={placeholder} onChange={onChange} approx={approx} onApprox={onApprox} approxUnsigned={label === tr('common.from') ? 1 : -1} className="flex-1" />
         <CommentToggle has={!!comment} onClick={() => setOpen(true)} />
       </div>
       <div className="pl-8">
@@ -702,7 +702,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       {!placeOnly && (
         <div className="mt-1 grid gap-1">
           <DateRow label={tr('common.from')} value={start} placeholder={tr('common.year-placeholder')} onChange={(v) => set('start', v)} comment={raw(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} approx={get(approxKey('start'))} onApprox={(v) => set(approxKey('start'), v)} />
-          <DateRow label={tr('common.to')} value={end} placeholder={start ? 'heute' : 'JJJJ'} onChange={(v) => set('end', v)} comment={raw(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} approx={get(approxKey('end'))} onApprox={(v) => set(approxKey('end'), v)} />
+          <DateRow label={tr('common.to')} value={end} placeholder={start ? tr('common.today-lower') : tr('common.year-placeholder')} onChange={(v) => set('end', v)} comment={raw(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} approx={get(approxKey('end'))} onApprox={(v) => set(approxKey('end'), v)} />
           {period && <p className="pl-10 text-xs text-muted-foreground">{period}</p>}
         </div>
       )}

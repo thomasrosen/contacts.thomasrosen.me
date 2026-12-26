@@ -1,3 +1,5 @@
+import { FIRST_LOCALE, locale } from '../i18n/locale'
+import { known, ordinal, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { parseBirthday } from './dashboard'
 import { parseDateParts } from './period'
@@ -86,7 +88,7 @@ export function redundantSiblings(doc: Y.Doc): RedundantSibling[] {
     if (!shared.length) continue
     out.push({ l, shared, half: shared.length < Math.max(pa.size, pb.size) })
   }
-  return out.sort((x, y) => displayName(getThing(doc, x.shared[0])).localeCompare(displayName(getThing(doc, y.shared[0])), 'de'))
+  return out.sort((x, y) => displayName(getThing(doc, x.shared[0])).localeCompare(displayName(getThing(doc, y.shared[0])), locale))
 }
 
 /** Turn a connection into "parent is parent of the other end", with a category of kind parent or child. */
@@ -158,8 +160,8 @@ function familyOf(doc: Y.Doc): Family {
 
 /** Everyone above a person (parents, their parents …, and sibling groups as stand-ins), with how many generations up. */
 function ancestorsOf(f: Family, id: string): Map<string, number> {
-  const known = f.above.get(id)
-  if (known) return known
+  const before = f.above.get(id)
+  if (before) return before
   const out = new Map<string, number>([[id, 0]])
   let frontier = [id]
   for (let depth = 1; frontier.length && depth < 30; depth++) {
@@ -197,6 +199,27 @@ function bloodName(up: number, down: number, half: boolean): string {
   const shift = Math.abs(up - down)
   return `Cousin/Cousine ${grade}. Grades` + (shift ? `, ${shift} Generation${shift > 1 ? 'en' : ''} versetzt` : '')
 }
+
+/**
+ * A name from above in the language of the app, for `n` of them ("2nd cousin", "siblings"). Inside they stay
+ * German: what is made of them goes by these names.
+ */
+export function kinText(name: string, n = 1): string {
+  if (locale === FIRST_LOCALE || !name) return name
+  const same = known(name, 'kin', n)
+  if (same !== name) return same
+  const further = /^(.+) (\(angeheiratet\)|der Partnerin\/des Partners)$/.exec(name)
+  if (further) return tr(further[2].startsWith('(') ? 'kinForm.by-marriage' : 'kinForm.of-partner', { x: kinText(further[1], n) })
+  const cousin = /^Cousin\/Cousine (\d+)\. Grades(?:, (\d+) )?/.exec(name)
+  if (cousin) {
+    const x = tr('kinForm.cousin', { n, nth: ordinal(Number(cousin[1])) })
+    return cousin[2] ? tr('kinForm.removed', { x, n: Number(cousin[2]) }) : x
+  }
+  // "Ururgroßelternteil", one step after the other
+  return /^ur/i.test(name) ? tr('kinForm.great', { x: kinText(cap(name.slice(2)), n) }) : name
+}
+/** "ist Kind von" */
+export const stepText = (s: Step) => (s.tie ? known(TIE_SAYS[s.tie], 'kin') : tr('kinship.is-of', { x: kinText(s.says.replace(/^ist | von$/g, '')) }))
 
 export type Relation =
   | { kind: 'blood'; name: string; degree: number; line: 'gerade' | 'Seitenlinie'; via: string[] }

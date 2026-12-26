@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addressLines, addressText, approxKey, hasParts, linesToText, matchesFacet, norm, partsOf, type AddressParts, type AdrFacet } from './address'
 import { targetOf } from './geoData'
@@ -261,7 +262,7 @@ export const livePlaces = (doc: Y.Doc): PlaceInfo[] => memoDoc(doc, 'livePlaces'
 /** An address in one line, '' without one. */
 export const partsText = (parts: AddressParts) => (hasParts(parts) ? addressText('', parts) : '')
 /** What a place is called: its name, else street and number. */
-export const placeTitle = (p: Pick<PlaceInfo, 'name' | 'parts'>) => p.name || linesToText(addressLines(p.parts).slice(0, 1)) || 'Ort ohne Namen'
+export const placeTitle = (p: Pick<PlaceInfo, 'name' | 'parts'>) => p.name || linesToText(addressLines(p.parts).slice(0, 1)) || tr('common.place-no-name')
 
 /** The key of the house, undefined for anything less exact. */
 export const houseOf = (parts: AddressParts) => targetOf('streetAddress', parts)?.key

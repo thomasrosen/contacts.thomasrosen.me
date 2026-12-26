@@ -1,4 +1,5 @@
-import { tr } from '@/i18n'
+import { trx } from '@/i18n/rich'
+import { locale, number, tr } from '@/i18n'
 import { Check, ChevronsUpDown, ExternalLink, FileUp, Loader, X } from '@/components/icons'
 import { useMemo, useRef, useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
@@ -14,7 +15,7 @@ import { EmojiTile } from './PlaceParts'
 import { useSyncStatus } from './Settings'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
-const count = (n: number, one = tr('common.place'), many = tr('common.places')) => `${n.toLocaleString('de')} ${n === 1 ? one : many}`
+const count = (n: number, one = tr('common.place'), many = tr('common.places')) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
 
 /** The saved places from Google Maps: pick the export, choose for every list what its places are, done. */
 export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; onDone: (message: string) => void }) {
@@ -85,7 +86,7 @@ export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; o
             </RoundButton>
           }
           title={tr('placesImport.title')}
-          subtitle={lists && [`${fresh.toLocaleString('de')} neu`, known > 0 && tr('placesImport.n-known', { known: known.toLocaleString('de') })].filter(Boolean).join(' · ')}
+          subtitle={lists && [tr('placesImport.n-new', { n: number(fresh) }), known > 0 && tr('placesImport.n-known', { known: known.toLocaleString(locale) })].filter(Boolean).join(' · ')}
           right={
             lists && (
               <RoundButton green title={tr('common.import')} onClick={() => void run()} disabled={busy || !online || !synced || !(fresh + known)}>
@@ -180,8 +181,8 @@ function ListRow({ list, target, canLink, onChange }: { list: SavedList; target:
         <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <MenuItem onClick={() => onChange({ to: 'skip' })}>{tr('placesImport.skip-option', { skip: mark(skip) })}</MenuItem>
-        <MenuItem onClick={() => onChange({ to: 'none' })}>{tr('placesImport.none-option', { x: mark(target.to === 'none') })}</MenuItem>
+        <MenuItem onClick={() => onChange({ to: 'skip' })}>{trx('placesImport.skip-option', { skip: mark(skip) })}</MenuItem>
+        <MenuItem onClick={() => onChange({ to: 'none' })}>{trx('placesImport.none-option', { x: mark(target.to === 'none') })}</MenuItem>
         {!all.some((c) => labelKey(c.label) === labelKey(list.name)) && (
           <MenuItem onClick={() => onChange({ to: 'new' })}>
             {mark(target.to === 'new')}

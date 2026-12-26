@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { daysInMonth, formatPartialDate, parseDateParts } from './period'
 import { fold } from './text'
 
@@ -153,7 +154,7 @@ export function readWhen(text: string, today: Date): When | undefined {
 const text = (s: string) => formatPartialDate(parseDateParts(s))
 /** "Jan. – März 2027", "seit 2021" */
 export function whenText({ start, end }: Period): string {
-  if (!start || !end) return start ? `seit ${text(start)}` : end ? `bis ${text(end)}` : ''
+  if (!start || !end) return start ? tr('dates.since', { x: text(start) }) : end ? tr('dates.until', { x: text(end) }) : ''
   if (start === end) return text(start)
   const a = parseDateParts(start), b = parseDateParts(end), year = !!a.y && a.y === b.y && !!a.m && !!b.m
   return `${formatPartialDate({ d: a.d, ...(year && a.m === b.m ? {} : { m: a.m }), ...(year ? {} : { y: a.y }) }).replace(/\.\?\.$/, '.')} – ${text(end)}`

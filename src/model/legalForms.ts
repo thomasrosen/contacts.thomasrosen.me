@@ -1,3 +1,6 @@
+import { countryCodeOf, countryName } from './address'
+import { FIRST_LOCALE, locale } from '../i18n/locale'
+import { known, tr } from '../i18n'
 import type { YThing } from './schema'
 import { ORG_DATE_LABELS } from './fields'
 import { dateWithLabel, endedBy, isDepartment, propValue, val } from './ops'
@@ -32,7 +35,7 @@ export type LegalFormGroup = { value: string; items: LegalForm[] }
 
 const f = (code: string, short: string, name: string, nonprofitShort?: string): LegalForm => ({ code, short, name, nonprofitShort })
 
-export const LEGAL_FORMS: LegalFormGroup[] = [
+const FORMS: LegalFormGroup[] = [
   { value: 'Ohne', items: [f(NO_LEGAL_FORM, 'Keine Rechtsform', 'z. B. Initiative, Gruppe, Projekt')] },
   {
     value: 'Deutschland',
@@ -500,6 +503,19 @@ export const LEGAL_FORMS: LegalFormGroup[] = [
   },
 ]
 
+/** "Aktiebolag (Aktiengesellschaft)": what stands in brackets says it in the language of the app. */
+const explained = (s: string) => {
+  const word = known(s, 'legal'), [, name, what] = /^(.+) \((.+)\)$/.exec(s) ?? []
+  return word === s && what ? `${name} (${known(what, 'legal')})` : word
+}
+export const LEGAL_FORMS: LegalFormGroup[] =
+  locale === FIRST_LOCALE
+    ? FORMS
+    : FORMS.map((g) => ({
+        value: countryName(countryCodeOf(g.value)) || g.value,
+        items: g.items.map((x) => ({ ...x, short: x.code === NO_LEGAL_FORM || x.short.endsWith(')') ? explained(x.short) : x.short, name: explained(x.name) })),
+      }))
+
 const BY_CODE = new Map(LEGAL_FORMS.flatMap((g) => g.items.map((x) => [x.code, x] as const)))
 export const legalFormByCode = (code: string) => BY_CODE.get(code)
 
@@ -513,16 +529,16 @@ export function legalFormLabel(value: string, nonprofit = false) {
 /** What an organisation is: "gGmbH", "Abteilung", "e. V. · aufgelöst 2021"; without anything known "Organisation". */
 export function orgKindInfo(t: YThing | undefined) {
   const form = val(t, 'legalForm').trim()
-  const what = isDepartment(t) ? 'Abteilung' : !form ? 'Organisation' : form === NO_LEGAL_FORM ? 'Organisation ohne Rechtsform' : legalFormLabel(form, val(t, 'nonprofit') === '1')
+  const what = isDepartment(t) ? tr('legalForm.department') : !form ? tr('legalForm.org') : form === NO_LEGAL_FORM ? tr('legalForm.no-form') : legalFormLabel(form, val(t, 'nonprofit') === '1')
   const dissolved = dateWithLabel(t, ORG_DATE_LABELS.dissolved)?.[1]
   const end = dissolved ? propValue(dissolved) : ''
-  return endedBy(end) ? `${what} · aufgelöst ${parsePartialDate(end)?.y ?? ''}`.trim() : what
+  return endedBy(end) ? tr('legalForm.dissolved', { what, x: parsePartialDate(end)?.y }).trim() : what
 }
 
 /** Stored values that are codes, as text (field history, backups). */
 export function shownValue(key: unknown, value: string) {
   if (key === 'legalForm') return legalFormLabel(value)
-  if (key === 'orgKind') return value === 'department' ? 'Abteilung' : value
-  if (key === 'nonprofit') return value === '1' ? 'ja' : value === '0' ? 'nein' : value
+  if (key === 'orgKind') return value === 'department' ? tr('legalForm.department') : value
+  if (key === 'nonprofit') return value === '1' ? known('ja') : value === '0' ? known('nein') : value
   return value
 }

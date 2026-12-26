@@ -8,7 +8,6 @@ import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, sug
 import { displayName, getThing, kindOf, softDeleteThing, val, whoName } from '@/model/ops'
 import { useFactsBeingRead } from '@/model/factAi'
 import { factDate, isDateId } from '@/model/factDates'
-import { whenText } from '@/model/factWhen'
 import { formatPartialDate, parseDateParts, toIsoDate } from '@/model/period'
 import { hasPicture } from '@/model/media'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
@@ -115,11 +114,11 @@ function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType
 
 /** Words that say when: open the calendar there. */
 function WhenMark({ fact, when }: { fact: Fact; when: { from: number; to: number } }) {
-  const look = lookOfWhen(fact)
+  const words = fact.text.slice(when.from, when.to), look = lookOfWhen(fact, words)
   const open = () => goDay(fact.start || fact.end)
   return (
-    <span role="button" tabIndex={0} className={look.className} title={look.title} onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())}>
-      {fact.text.slice(when.from, when.to)}
+    <span role="button" tabIndex={0} className={look.className} title={look.title} {...look.data} onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())}>
+      {words}
     </span>
   )
 }
@@ -166,7 +165,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   useEffect(loadFactEditor, [])
   if (editing) return <FactEdit fact={fact} focus={focus} onClose={() => editFact('')} />
   const pages = pagesOf(fact).filter((id) => !on.includes(id))
-  const sub = whenText(fact), suggestions = suggestionsOf(doc, fact)
+  const suggestions = suggestionsOf(doc, fact)
   const loose = !fact.links.some((l) => l.words) && !fact.about.length && !pagesOf(fact).length
   return (
     <div data-fact={fact.id}>
@@ -187,7 +186,6 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
               <span className="truncate">{nameOf(doc, id)}</span>
             </button>
           ))}
-          {sub && <span>{sub}</span>}
           <time className="text-3xs tabular-nums opacity-55" dateTime={new Date(fact.at).toISOString()}>
             {fmtTime(fact.at)} · {val(getThing(doc, fact.by), 'givenName') || whoName(doc, fact.by)}
           </time>

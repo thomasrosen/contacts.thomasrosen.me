@@ -1,3 +1,4 @@
+import { locale } from '../i18n'
 import type * as Y from 'yjs'
 import { dateVal, displayName, getThing, kindOf, linksOf, type Link } from './ops'
 import { orgsAbove } from './orgTree'
@@ -37,7 +38,7 @@ export function experienceGroups(doc: Y.Doc, person: string): ExperienceGroup[] 
     return kindOf(getThing(doc, org)) === KIND.org ? [{ org, l }] : []
   })
   const name = (id: string) => displayName(getThing(doc, id))
-  const byName = (a: string, b: string) => name(a).localeCompare(name(b), 'de') || (a < b ? -1 : 1)
+  const byName = (a: string, b: string) => name(a).localeCompare(name(b), locale) || (a < b ? -1 : 1)
 
   const left = new Set(entries.map((e) => e.org))
   /** every organisation that could lead a group → those of the person it would hold */

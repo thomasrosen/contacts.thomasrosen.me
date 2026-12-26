@@ -82,6 +82,35 @@ export function TypePage() {
   )
 }
 
+// ---------------------------------------------------------------- the icon of the app
+
+/** `npm run app-icon` draws them; where one colour is all there is, only the people stand there. */
+export function AppIconPage() {
+  return (
+    <>
+      <div className="flex flex-wrap items-end gap-6">
+        {[180, 96, 60, 40, 24, 16].map((size) => (
+          <figure key={size} className="grid justify-items-center gap-2">
+            <img src="/icon.svg" alt="" style={{ width: size, height: size }} />
+            <figcaption className="text-xs text-muted-foreground">{size}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <Heading>Einfarbig</Heading>
+      <div className="flex flex-wrap items-end gap-6">{['size-28', 'size-12', 'size-6'].map((size) => <icons.UsersThree key={size} filled className={size} />)}</div>
+      <Heading>Geräte</Heading>
+      <div className="flex flex-wrap gap-6">
+        {[['iPhone, iPad, Mac', '/apple-touch-icon.png', 'rounded-[22%]'], ['Android', '/icons/maskable.png', 'rounded-full']].map(([name, src, shape]) => (
+          <figure key={name} className="grid justify-items-center gap-2">
+            <img src={src} alt="" className={cn('size-28', shape)} />
+            <figcaption className="text-xs text-muted-foreground">{name}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </>
+  )
+}
+
 // ---------------------------------------------------------------- icons
 
 const ICONS = icons as unknown as Record<string, IconType>

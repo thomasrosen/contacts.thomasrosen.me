@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import type { Simulation } from 'd3-force'
 import { Loader, LocateFixed, Users, ZoomIn, ZoomOut } from '@/components/icons'
 import { isDark, onDarkChange } from '@/hooks/useDark'
@@ -111,7 +111,7 @@ let worker: Worker | null | undefined
 function layoutWorker() {
   if (worker === undefined) {
     try {
-      worker = new Worker(new URL('./graphLayout.worker.ts', import.meta.url), { type: 'module' })
+      worker = new Worker(new URL('./graphLayout.worker.ts', import.meta.url), { type: 'module', name: locale })
     } catch {
       worker = null
     }

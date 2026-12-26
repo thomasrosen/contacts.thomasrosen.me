@@ -15,13 +15,13 @@ import { bestOf, FIRST_LOCALE, locale, LOCALES } from './locale'
 export { locale, LOCALES } from './locale'
 
 export type Key = keyof typeof file.texts
-export type Text = string | { one: string; other: string }
+export type Text = string | ({ other: string } & Partial<Record<Intl.LDMLPluralRule, string>>)
 /** By language; a language may be missing, then the next best one is shown. */
 export type Texts = Record<string, Text>
 
 export const TEXTS = file.texts as unknown as Record<Key, Texts>
 
-const plural = new Intl.PluralRules(locale)
+const plural = new Intl.PluralRules(locale), ordinals = new Intl.PluralRules(locale, { type: 'ordinal' })
 /** This language first, then English and German, then whatever there is. */
 const ORDER = [locale, ...['en-GB', FIRST_LOCALE, ...LOCALES].filter((l) => l !== locale)]
 
@@ -37,7 +37,8 @@ export function textOf(key: Key): Text {
 }
 
 type Value = string | number | null | undefined | false
-export const form = (t: Text, n: unknown) => (typeof t === 'string' ? t : plural.select(Number(String(n).replace(/\D/g, '')) || 0) === 'one' ? t.one : t.other)
+/** The form of a text that goes with a number, which may already be written out ("1.204"). */
+export const form = (t: Text, n: unknown, rules = plural) => (typeof t === 'string' ? t : (t[rules.select(typeof n === 'number' ? n : Number(String(n).replace(/\D/g, '')) || 0)] ?? t.other))
 /** Numbers are written the way of the language, except years and the like, which come as text. */
 export const number = (n: number, digits = 3) => n.toLocaleString(locale, { maximumFractionDigits: digits })
 
@@ -51,23 +52,39 @@ export function tr(key: Key, values?: Record<string, Value>): string {
   })
 }
 
+/** "3.", "3rd" */
+export const ordinal = (n: number) => form(textOf('common.ordinal'), n, ordinals).replace('{n}', String(n))
+
 // ---------------------------------------------------------------- words in the address book
 
 const lower = (s: string) => s.trim().toLowerCase()
-const DATA = (Object.keys(TEXTS) as Key[]).filter((k) => k.startsWith('data.'))
-const byWord = new Map<string, Key>()
-for (const key of DATA) for (const t of [TEXTS[key][FIRST_LOCALE]]) if (typeof t === 'string' && !byWord.has(lower(t))) byWord.set(lower(t), key)
-
-/** A word the app put into the address book, in the language of the app; any other stays as it is. */
-export function known(word: string): string {
-  const key = byWord.get(lower(word))
-  return key ? tr(key) : word
+/** What a word is about, which is how its keys begin: put into the address book, a holiday, a legal form, family, something on a photo, a language. */
+type Words = 'data' | 'holiday' | 'legal' | 'kin' | 'seen' | 'lang'
+type Book = { to: Map<string, Key>; from: Map<string, string> }
+const books = new Map<Words, Book>()
+function book(words: Words): Book {
+  let b = books.get(words)
+  if (!b) {
+    books.set(words, (b = { to: new Map(), from: new Map() }))
+    for (const key of Object.keys(TEXTS) as Key[]) {
+      const word = key.startsWith(`${words}.`) && TEXTS[key][FIRST_LOCALE]
+      if (typeof word !== 'string') continue
+      if (!b.to.has(lower(word))) b.to.set(lower(word), key)
+      if (!b.from.has(lower(tr(key)))) b.from.set(lower(tr(key)), word)
+    }
+  }
+  return b
 }
 
-let back: Map<string, string> | undefined
-/** The other way round: what is stored for a word that was picked or typed. */
-export function stored(word: string): string {
+/** A word the app itself wrote, in the language of the app, for `n` of it; any other stays as it is. */
+export function known(word: string, words: Words = 'data', n = 1): string {
   if (locale === FIRST_LOCALE) return word
-  back ??= new Map(DATA.map((key) => [lower(tr(key)), TEXTS[key][FIRST_LOCALE] as string]))
-  return byWord.has(lower(word)) ? word : (back.get(lower(word)) ?? word)
+  const key = book(words).to.get(lower(word))
+  return key ? tr(key, { n }) : word
+}
+/** The other way round: what is stored for a word that was picked or typed. */
+export function stored(word: string, words: Words = 'data'): string {
+  if (locale === FIRST_LOCALE) return word
+  const b = book(words)
+  return b.to.has(lower(word)) ? word : (b.from.get(lower(word)) ?? word)
 }

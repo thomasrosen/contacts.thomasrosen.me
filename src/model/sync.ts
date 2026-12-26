@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { IndexeddbPersistence } from 'y-indexeddb'
 import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
@@ -78,14 +79,14 @@ export type BackupInfo = { id: number; createdAt: number; size: number }
 
 export async function listBackups(key: string): Promise<BackupInfo[]> {
   const res = await fetch(api(key, '/backups'))
-  if (!res.ok) throw new Error(`Backups nicht erreichbar (${res.status})`)
+  if (!res.ok) throw new Error(tr('sync.backups-unreachable', { status: res.status }))
   return res.json()
 }
 
 /** Load a server backup into a separate, read-only Y.Doc. */
 export async function loadBackup(key: string, id: number): Promise<Y.Doc> {
   const res = await fetch(api(key, `/backups/${id}`))
-  if (!res.ok) throw new Error(`Backup nicht ladbar (${res.status})`)
+  if (!res.ok) throw new Error(tr('sync.backup-not-loadable', { status: res.status }))
   const doc = new Y.Doc()
   for (const u of decodeUpdates(new Uint8Array(await res.arrayBuffer()))) Y.applyUpdate(doc, u)
   await runMigrations(doc) // older backups use an older schema; this is a throw-away copy
@@ -104,7 +105,7 @@ export type StorageInfo = {
 }
 export async function storageInfo(key: string): Promise<StorageInfo> {
   const res = await fetch(api(key, '/storage'))
-  if (!res.ok) throw new Error(`Nicht erreichbar (${res.status})`)
+  if (!res.ok) throw new Error(tr('sync.unreachable', { status: res.status }))
   return res.json()
 }
 

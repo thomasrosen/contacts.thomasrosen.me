@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { addressLines, areaParts, facetLabel, hasParts, linesToText, type AddressParts, type AdrFacet } from './address'
 import { PLACE_FACETS, targetOf, type GeoKind } from './geoData'
 import { placeOf } from './geoPeople'
@@ -58,7 +59,7 @@ export const facetQuery = (facet: AdrFacet, parts: AddressParts): MapQuery => ({
 /** The first one opens on a plain click. */
 export const MAP_SERVICES: { name: string; href: (q: MapQuery) => string }[] = [
   { name: 'Google Maps', href: ({ text, google }) => google ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}` },
-  { name: 'Apple Karten', href: ({ text, apple }) => apple ?? `https://maps.apple.com/?q=${encodeURIComponent(text)}` },
+  { name: tr('common.apple-maps'), href: ({ text, apple }) => apple ?? `https://maps.apple.com/?q=${encodeURIComponent(text)}` },
   {
     name: 'OpenStreetMap',
     // its search is less forgiving than the others, a known spot always works

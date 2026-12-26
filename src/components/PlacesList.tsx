@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { CircleX, MapPinPlus, Search } from '@/components/icons'
@@ -131,7 +131,7 @@ function Places({ query, top, className }: { query: string; top?: ReactNode; cla
               <button className="flex h-full min-w-0 flex-1 items-center gap-3 px-2 text-left text-base" onClick={() => (row.k === 'place' ? show(row.e.at, row.e.open) : show(row.s.at))}>
                 {row.k === 'place' ? <EmojiTile emoji={row.e.emoji} size={38} /> : <MediaCrop m={row.s.photos[0]} size={38} className="size-[38px] shrink-0 rounded-lg" />}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{row.k === 'place' ? row.e.title : `${row.s.photos.length.toLocaleString('de')} Fotos`}</span>
+                  <span className="block truncate font-medium">{row.k === 'place' ? row.e.title : `${row.s.photos.length.toLocaleString(locale)} Fotos`}</span>
                   {(row.k === 'photos' || row.e.sub) && <span className={cn('block truncate text-xs', open ? 'text-white/80' : 'text-muted-foreground')}>{row.k === 'place' ? row.e.sub : monthTitle(row.s.photos[0])}</span>}
                 </span>
               </button>
@@ -173,7 +173,7 @@ export function PlacesPanel({ presence }: { presence: PresenceState[] }) {
     <div className="relative flex h-full flex-col bg-(--ground) text-sidebar-foreground [--ground:var(--sidebar)] [--head:4rem]">
       <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 px-3 pt-2 pb-3">
         <TopFade className="-z-1 h-full" />
-        <ListHeader presence={presence} title={tr('placesList.n-places', { n: n.toLocaleString('de') })} onMessage={setMessage} />
+        <ListHeader presence={presence} title={tr('placesList.n-places', { n: n.toLocaleString(locale) })} onMessage={setMessage} />
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </div>
       <Places query={query} className="pt-(--head) pb-20" />

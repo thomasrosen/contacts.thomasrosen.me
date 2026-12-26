@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { fmtBytes } from '@/lib/bytes'
@@ -43,7 +43,7 @@ function StorageCard({ title, used, of, segments, children, className }: { title
   )
 }
 
-const count = (n: number, one: string, many: string) => `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`
+const count = (n: number, one: string, many: string) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
 
 export function Storage() {
   const { doc, accessKey } = useApp()

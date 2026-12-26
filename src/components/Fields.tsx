@@ -1,3 +1,4 @@
+import { stampText } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { trx } from '@/i18n/rich'
 import { Copy, ExternalLink, Info, MessageSquare, Pencil } from '@/components/icons'
@@ -34,7 +35,7 @@ const NoteEditor = lazy(() => loadNoteEditor().then((m) => ({ default: m.NoteEdi
 setTimeout(() => void loadNoteEditor(), 3000)
 
 export const fmtTime = (t?: unknown) =>
-  typeof t === 'number' ? new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–'
+  typeof t === 'number' ? stampText(t) : '–'
 
 // ------------------------------------------------------------------ info / history
 

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { LEGAL_FORMS } from './legalForms'
 import { categoryOf, collator, detailVal, displayName, getThing, isDepartment, kindOf, LINK_DETAIL_KEYS, linkEnded, linksOf, liveCategories, liveLinks, liveThings, propsOf, propValue, setVal, val, type CategoryInfo, type Link } from './ops'
@@ -136,6 +137,6 @@ export function duplicateOrgs(doc: Y.Doc): string[][] {
 /** "5 Verbindungen": how much hangs on an organisation, to tell two of the same name apart. */
 export const linkCount = (doc: Y.Doc, id: string) => {
   const n = linksOf(doc, id).length
-  return n === 1 ? '1 Verbindung' : `${n} Verbindungen`
+  return n === 1 ? '1 Verbindung' : tr('common.n-connections', { n })
 }
 

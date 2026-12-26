@@ -1,3 +1,4 @@
+import { baseOf, locale } from '@/i18n/locale'
 import type { FeatureCollection } from 'geojson'
 import type { ExpressionSpecification, LayerSpecification, Map as MapLibreMap, SourceSpecification, StyleSpecification } from 'maplibre-gl'
 import { isDark, onDarkChange } from '@/hooks/useDark'
@@ -191,7 +192,7 @@ const all = (...f: ExpressionSpecification[]): ExpressionSpecification => ['all'
 const not = (f: ExpressionSpecification): ExpressionSpecification => ['!', f]
 const zoomed = (stops: [number, number][]): ExpressionSpecification => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops.flat()] as ExpressionSpecification
 const faded = (...stops: number[]): ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], ...stops] as unknown as ExpressionSpecification
-const NAME: ExpressionSpecification = ['coalesce', ['get', 'name:de'], ['get', 'name']]
+const NAME: ExpressionSpecification = ['coalesce', ['get', `name:${baseOf(locale)}`], ['get', 'name']]
 const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const
 
 type Look = { focus?: string | null; dark?: boolean; /** satellite pictures over the land */ satellite?: boolean; /** houses stand up when the map is tilted */ solid?: boolean }

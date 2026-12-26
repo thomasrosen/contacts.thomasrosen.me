@@ -44,7 +44,7 @@ const LINK_FIELDS: LinkField[] = [
     key: 'end',
     label: tr('common.to'),
     input: 'partialDate',
-    placeholder: (_, l) => (dateVal(l.t, 'start') ? 'heute' : 'JJJJ'),
+    placeholder: (_, l) => (dateVal(l.t, 'start') ? tr('common.today-lower') : tr('common.year-placeholder')),
   },
 ]
 

@@ -1,66 +1,79 @@
 import { tr } from '@/i18n'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
-import { TriangleAlert, RefreshCw } from '@/components/icons'
+import { TriangleAlert } from '@/components/icons'
 import { useEffect, useState } from 'react'
-import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog'
+import { fmtBytes } from '@/lib/bytes'
+import { installUpdate, searchUpdate, updateProgress, useAppUpdate } from '@/model/appUpdate'
 import { unsentFiles } from '@/model/mediaText'
 import { currentSync, waitForSync } from '@/model/sync'
+import { LoadingScreen, ProgressBar } from './LoadingScreen'
 import { BackupButtons } from './Recovery'
 
 const HOUR = 60 * 60 * 1000
 
+/** „2,1 von 4,8 MB“, once it is known how much there is. */
+const Amount = () => {
+  const { loaded, total } = useAppUpdate()
+  return <span className="text-sm text-muted-foreground tabular-nums">{total ? tr('common.n-of', { a: fmtBytes(Math.min(loaded, total)), b: fmtBytes(total) }) : '\u00a0'}</span>
+}
+
 /**
- * Shows a large modal dialog in the middle of the screen when a new version of the app is ready.
- * Nothing else can be used until a choice is made: Escape and clicks outside do nothing.
- * "Später" hides it; it comes back after an hour or on the next page load.
- * The app checks for new versions on load, every hour and when the tab becomes visible again.
+ * Shows a large modal dialog in the middle of the screen as soon as a new version of the app is found,
+ * with a bar while it is downloaded. Nothing else can be used until a choice is made: Escape and
+ * clicks outside do nothing. "Später" hides it; it comes back after an hour or on the next page load
+ * (or from the settings). Taken, the loading screen stands over everything until the new version runs.
  * Before updating it makes sure everything is synced; if not, it stays open and offers backups.
  */
 export function UpdatePrompt() {
-  const [snoozed, setSnoozed] = useState(false)
-  const [updating, setUpdating] = useState(false)
+  const { phase, snoozed, wanted, ...bytes } = useAppUpdate()
   const [unsynced, setUnsynced] = useState(false)
-  const {
-    needRefresh: [needRefresh],
-    updateServiceWorker,
-  } = useRegisterSW({
-    onRegisteredSW(_url, reg) {
-      if (!reg) return
-      const check = () => {
-        if (navigator.onLine && reg.installing == null) void reg.update().catch(() => {})
-      }
-      setInterval(check, HOUR)
-      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check())
-    },
-  })
+  const loading = phase === 'downloading', progress = updateProgress({ phase, ...bytes })
 
   useEffect(() => {
     if (!snoozed) return
-    const t = setTimeout(() => setSnoozed(false), HOUR)
+    const t = setTimeout(() => useAppUpdate.setState({ snoozed: false }), HOUR)
     return () => clearTimeout(t)
   }, [snoozed])
 
-  const update = async (force = false) => {
-    setUpdating(true)
-    if (!force && !((await waitForSync()) && !unsentFiles())) {
-      setUpdating(false)
+  // taken: goes on by itself once everything is downloaded
+  useEffect(() => {
+    if (!wanted) return
+    if (phase === 'failed') return useAppUpdate.setState({ wanted: false, snoozed: false })
+    if (phase !== 'ready') return
+    let alive = true
+    void waitForSync().then((synced) => {
+      if (!alive) return
+      if (synced && !unsentFiles()) return installUpdate()
+      useAppUpdate.setState({ wanted: false, snoozed: false })
       setUnsynced(true)
-      return
-    }
-    setUnsynced(false)
-    void updateServiceWorker(true)
-  }
+    })
+    return () => void (alive = false)
+  }, [wanted, phase])
 
+  const [forced, setForced] = useState(false)
+  const force = () => {
+    setForced(true)
+    installUpdate()
+  }
   const later = () => {
     setUnsynced(false)
-    setSnoozed(true)
+    useAppUpdate.setState({ snoozed: true })
   }
+
+  if (wanted || forced)
+    return (
+      <div className="relative z-[100]">
+        <LoadingScreen progress={progress} label={tr('update.title')}>
+          <Amount />
+        </LoadingScreen>
+      </div>
+    )
 
   return (
     // Only the buttons close it: onOpenChange ignores Escape and clicks on the backdrop.
-    <DialogPrimitive.Root open={needRefresh && !snoozed} onOpenChange={() => {}} modal disablePointerDismissal>
+    <DialogPrimitive.Root open={(loading || phase === 'ready' || phase === 'failed') && !snoozed} onOpenChange={() => {}} modal disablePointerDismissal>
       <DialogPortal>
         <DialogOverlay className="z-[100] bg-black/25 supports-backdrop-filter:backdrop-blur-[3px]" />
         <DialogPrimitive.Popup
@@ -83,7 +96,7 @@ export function UpdatePrompt() {
                 <BackupButtons doc={currentSync()?.doc} />
               </div>
               <div className="flex w-full flex-col gap-2">
-                <Button size="lg" variant="destructive" className="h-12 w-full text-base" onClick={() => void update(true)}>
+                <Button size="lg" variant="destructive" className="h-12 w-full text-base" onClick={force}>
                   {tr('update.update-anyway')}
                 </Button>
                 <Button size="lg" variant="ghost" className="h-11 w-full text-base" onClick={later}>
@@ -93,18 +106,22 @@ export function UpdatePrompt() {
             </>
           ) : (
             <>
-              <div className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md">
-                <RefreshCw className={updating ? 'size-8 animate-spin' : 'size-8'} />
-              </div>
+              <img src="/icon.svg" alt="" className="size-20" />
               <div className="flex flex-col gap-2">
-                <DialogTitle className="text-2xl font-semibold">{tr('update.available')}</DialogTitle>
-                <DialogDescription className="text-base">{tr('update.about')}</DialogDescription>
+                <DialogTitle className="text-2xl font-semibold">{phase === 'failed' ? tr('update.failed') : tr('update.available')}</DialogTitle>
+                <DialogDescription className="text-base">{phase === 'failed' ? tr('update.interrupted') : tr('update.about')}</DialogDescription>
               </div>
+              {loading && (
+                <div className="grid justify-items-center gap-2 text-muted-foreground">
+                  <ProgressBar progress={progress} label={tr('update.title')} />
+                  <Amount />
+                </div>
+              )}
               <div className="flex w-full flex-col gap-2">
-                <Button size="lg" className="h-12 w-full text-base" disabled={updating} onClick={() => void update()}>
-                  {updating ? tr('common.syncing') : tr('update.now')}
+                <Button size="lg" className="h-12 w-full text-base" onClick={() => (phase === 'failed' ? void searchUpdate(true) : useAppUpdate.setState({ wanted: true }))}>
+                  {phase === 'failed' ? tr('common.try-again') : tr('update.now')}
                 </Button>
-                <Button size="lg" variant="ghost" className="h-11 w-full text-base" disabled={updating} onClick={later}>
+                <Button size="lg" variant="ghost" className="h-11 w-full text-base" onClick={later}>
                   {tr('update.later')}
                 </Button>
               </div>

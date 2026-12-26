@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { PickRow } from '@/components/ListRow'
 import { Plus } from '@/components/icons'
 import { useState } from 'react'
@@ -28,7 +28,7 @@ export function OrgLinkDialog({ personId, open, onOpenChange, description }: { p
       const rank = thingRank(t, q)
       return rank === null ? [] : [{ id, t, rank, name: displayName(t), linked: linksBetween(doc, personId, id).length > 0 }]
     })
-    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, locale))
   const exact = orgs.some((o) => o.name.toLowerCase() === q.trim().toLowerCase())
   const pick = (orgId: string) => {
     // an existing link with role or dates is an experience entry of its own: a second one means another role there
@@ -58,7 +58,7 @@ export function OrgLinkDialog({ personId, open, onOpenChange, description }: { p
               <span className={`flex size-7 items-center justify-center rounded-[22%] ${appleGreen}`}>
                 <Plus className="size-4" />
               </span>
-              „{q.trim()}“ neu anlegen
+              {tr('common.create-named', { name: q.trim() })}
             </PickRow>
           )}
           {orgs.map((o) => (

@@ -6,7 +6,7 @@ import { CalendarContext, type CalendarState } from './calendar/calendar-context
 import { DayExcerpt } from './calendar/day-excerpt'
 import { I18nContext } from './calendar/lib/i18n'
 import { nowMinutes } from './calendar/lib/time'
-import { GERMAN } from './calendarGerman'
+import { CALENDAR_TEXTS } from './calendarTexts'
 import { occurrenceOf } from './eventOccurrence'
 import { Group } from './Grouped'
 
@@ -27,7 +27,7 @@ export function EventDay({ event }: { event: EventInfo }) {
   if (!o) return null
   return (
     <Group title={tr('eventDay.title')}>
-      <I18nContext value={GERMAN}>
+      <I18nContext value={CALENDAR_TEXTS}>
         <CalendarContext value={state}>
           <DayExcerpt o={o} />
         </CalendarContext>

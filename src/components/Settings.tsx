@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { AtSign, Baby, Blocks, BookUser, Brain, Briefcase, Building, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, IdCard, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
@@ -13,6 +13,7 @@ import { onlinePeople, useDocVersion, type PresenceState } from '@/hooks/useY'
 import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
 import { pendingFiles, useMediaVersion } from '@/model/mediaStore'
 import { scanAllFaces, seeAll, stopFaceScan, stopSeeing, useFaceScan, wakeFaceScan } from '@/model/faceScan'
+import { searchUpdate, updateProgress, useAppUpdate } from '@/model/appUpdate'
 import { pinnedPeople, unpinAll } from '@/model/profilePhoto'
 import { hasPendingPhotos } from '@/model/photos'
 import { fmtBytes } from '@/lib/bytes'
@@ -74,6 +75,20 @@ function AutoPhotosItem() {
       }}>
       <Sparkles /> {tr('settings.auto-pictures')}
       <span className="ml-auto text-xs text-muted-foreground tabular-nums">{n}</span>
+    </MenuItem>
+  )
+}
+
+/** Looks for a new version of the app, says what it found and installs it. */
+export function UpdateItem() {
+  const { phase, found, ...bytes } = useAppUpdate()
+  const there = phase === 'ready' || phase === 'downloading'
+  const note = phase === 'downloading' ? `${Math.round(updateProgress({ phase, ...bytes }) * 100)} %` : phase === 'failed' ? tr('settings.update-failed') : found === 'current' ? tr('settings.update-current') : found === 'offline' ? tr('common.offline') : ''
+  return (
+    <MenuItem closeOnClick={there} onClick={() => (there ? useAppUpdate.setState({ wanted: true }) : void searchUpdate(true))}>
+      {phase === 'checking' ? <Loader className="animate-spin" /> : there ? <Download className="text-blue-600 dark:text-blue-400" /> : <RefreshCw />}
+      {phase === 'checking' ? tr('settings.update-searching') : there ? tr('settings.update-install') : tr('settings.update-search')}
+      {note && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{note}</span>}
     </MenuItem>
   )
 }
@@ -225,6 +240,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               <SyncDetails presence={presence} />
             </MenuSubContent>
           </MenuSub>
+          <UpdateItem />
           <MenuSeparator />
           <MenuSub>
             <MenuSubTrigger>
@@ -435,7 +451,7 @@ function ServerDialog({ open, onOpenChange, accessKey }: { open: boolean; onOpen
             </div>
             <p className="text-muted-foreground">
               {tr('settings.storage', { databaseBytes: fmtBytes(info.databaseBytes), limitBytes: fmtBytes(info.limitBytes), document: fmtBytes(info.document), n: info.photos.n, bytes: fmtBytes(info.photos.bytes), n2: info.backups.n, bytes2: fmtBytes(info.backups.bytes) })}
-              {info.media && tr('settings.storage-library', { n: info.media.n.toLocaleString('de'), bytes: fmtBytes(info.media.bytes) })}
+              {info.media && tr('settings.storage-library', { n: info.media.n.toLocaleString(locale), bytes: fmtBytes(info.media.bytes) })}
               {info.geo && tr('settings.storage-map', { n: info.geo.n, bytes: fmtBytes(info.geo.bytes) })}
             </p>
           </div>

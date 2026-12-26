@@ -3,7 +3,7 @@ import { DemoCalendar } from './calendar/demo-calendar'
 import { EVENTS, SOURCES } from './calendar/data'
 import { I18nContext } from '@/components/calendar/lib/i18n'
 import { Ctx, type AppCtx, type Selection } from '@/context'
-import { GERMAN } from '@/components/calendarGerman'
+import { CALENDAR_TEXTS } from '@/components/calendarTexts'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion } from '@/hooks/useY'
 import { EMPTY_FILTER } from '@/model/filter'
@@ -32,7 +32,7 @@ export function Stage({ selection = { kind: 'none' }, children }: { selection?: 
   )
   return (
     <Ctx.Provider value={ctx}>
-      <I18nContext value={GERMAN}>
+      <I18nContext value={CALENDAR_TEXTS}>
         <DemoCalendar events={EVENTS} sources={SOURCES}>
           {children}
         </DemoCalendar>

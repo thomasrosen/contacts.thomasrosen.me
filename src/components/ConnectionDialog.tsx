@@ -68,7 +68,7 @@ export function DirectionArrow({
   onChange: (d: Direction) => void
   large?: boolean
 }) {
-  const choice = (d: Direction) => (d === 'ab' ? `von ${a} zu ${b}` : d === 'ba' ? `von ${b} zu ${a}` : tr('connectionDialog.both-ways', { a, b }))
+  const choice = (d: Direction) => (d === 'ab' ? tr('connectionDialog.from-to', { a, b }) : d === 'ba' ? tr('connectionDialog.from-to', { a: b, b: a }) : tr('connectionDialog.both-ways', { a, b }))
   const Icon = !cat.directed || value === 'both' ? ArrowLeftRight : value === 'ab' ? ArrowRight : ArrowLeft
   const opts: Direction[] = [...(allowed.ab ? ['ab' as const] : []), ...(allowed.ba ? ['ba' as const] : []), 'both']
   const arrowClass = cn('flex shrink-0 items-center justify-center rounded-full', large ? 'h-10 w-14' : 'h-8 w-12')
@@ -146,7 +146,7 @@ export function ConnectionFields({ value: v, onChange, a, b, target }: { value: 
       </div>
       <div className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>{tr('common.to')}</span>
-        <DateInput value={v.end ?? ''} yearPlaceholder={v.start ? 'heute' : 'JJJJ'} onChange={(end) => set({ end })} />
+        <DateInput value={v.end ?? ''} yearPlaceholder={v.start ? tr('common.today-lower') : tr('common.year-placeholder')} onChange={(end) => set({ end })} />
       </div>
       {period && <p className="px-3 py-1.5 text-xs text-muted-foreground">{period}</p>}
       <div className="px-3 py-1">
@@ -209,7 +209,7 @@ export function ConnectionDialog({
             </RoundButton>
           }
           title={tr('connectionDialog.title', { from })}
-          subtitle={`zu ${to}`}
+          subtitle={tr('connectionDialog.to', { to })}
           right={
             <RoundButton green title={tr('common.done')} onClick={close}>
               <Check className="size-5" bold />

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import type { Media } from './media'
 import { linkMedia, mediaWith } from './mediaStore'
@@ -10,7 +11,7 @@ import { getThing, nickOf, resolveWho, val } from './ops'
  */
 
 /** What the photos without one are called when there are others. */
-export const usualName = (doc: Y.Doc, thing: string) => val(getThing(doc, thing), 'givenName').trim() || 'Alltag'
+export const usualName = (doc: Y.Doc, thing: string) => val(getThing(doc, thing), 'givenName').trim() || tr('identity.everyday')
 
 /** By which nickname somebody is on a photo; '' as usual. */
 export function identityOn(doc: Y.Doc, m: Media, thing: string): string {

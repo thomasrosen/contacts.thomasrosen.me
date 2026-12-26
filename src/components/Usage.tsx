@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { trx } from '@/i18n/rich'
 import { useEffect, useRef, useState } from 'react'
 import { useApp, type Selection } from '@/context'
@@ -14,7 +14,7 @@ import { ThingAvatar } from './ThingAvatar'
 const pairKey = (a: string, b: string) => [a, b].sort().join('|')
 
 const total = (m: Counts) => [...m.values()].reduce((a, b) => a + b, 0)
-const amount = (n: number, one: string, many: string) => `${n.toLocaleString('de')} ${n === 1 ? one : many}`
+const amount = (n: number, one: string, many: string) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
 
 type Stamps = { get: (key: string) => unknown }
 
@@ -68,7 +68,7 @@ function Who({ counts }: { counts: Counts }) {
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate">{t ? displayName(t) : whoName(doc, id)}</span>
-                <span className="shrink-0 text-muted-foreground tabular-nums">{n.toLocaleString('de')}</span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">{n.toLocaleString(locale)}</span>
               </span>
               <span className="mt-0.5 block h-1 overflow-hidden rounded-full bg-foreground/10">
                 <span className="block h-full rounded-full bg-[#0a84ff]" style={{ width: `${(n / most) * 100}%` }} />

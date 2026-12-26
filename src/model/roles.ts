@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { collator, createThing, getThing, kindOf, liveLinks, liveThings, memoDoc, setVal, softDeleteThing, val, type Link } from './ops'
 import { KIND } from './schema'
@@ -15,35 +16,35 @@ import { KIND } from './schema'
  */
 const type = <K extends string>(key: K, label: string, leads = false) => ({ key, label, leads })
 export const ROLE_TYPE_GROUPS = [
-  { label: 'Leitung', items: [type('lead', 'Leitung', true), type('deputy', 'Stellvertretende Leitung', true), type('board', 'Vorstand', true), type('management', 'Geschäftsführung', true)] },
-  { label: 'Kontakt', items: [type('contact', 'Ansprechperson'), type('press', 'Presse und Öffentlichkeit'), type('trust', 'Vertrauensperson')] },
+  { label: tr('roles.type-lead'), items: [type('lead', tr('roles.type-lead'), true), type('deputy', tr('roles.type-deputy'), true), type('board', tr('roles.type-board'), true), type('management', tr('roles.type-management'), true)] },
+  { label: tr('roles.types-contact'), items: [type('contact', tr('roles.type-contact')), type('press', tr('roles.type-press')), type('trust', tr('roles.type-trust'))] },
   {
-    label: 'Aufgaben',
+    label: tr('roles.types-tasks'),
     items: [
-      type('finance', 'Finanzen'),
-      type('administration', 'Verwaltung'),
-      type('staff', 'Personal'),
-      type('legal', 'Recht'),
-      type('it', 'IT und Technik'),
-      type('marketing', 'Social Media und Marketing'),
-      type('events', 'Veranstaltungen'),
-      type('membership', 'Mitglieder und Ehrenamt'),
-      type('youth', 'Jugendarbeit'),
-      type('sales', 'Vertrieb'),
-      type('support', 'Kundenservice'),
+      type('finance', tr('roles.type-finance')),
+      type('administration', tr('roles.type-administration')),
+      type('staff', tr('roles.type-staff')),
+      type('legal', tr('roles.type-legal')),
+      type('it', tr('roles.type-it')),
+      type('marketing', tr('roles.type-marketing')),
+      type('events', tr('roles.type-events')),
+      type('membership', tr('roles.type-membership')),
+      type('youth', tr('roles.type-youth')),
+      type('sales', tr('roles.type-sales')),
+      type('support', tr('roles.type-support')),
     ],
   },
   {
-    label: 'Beauftragte',
+    label: tr('roles.types-officers'),
     items: [
-      type('privacy', 'Datenschutz'),
-      type('safety', 'Arbeits- und Brandschutz'),
-      type('equality', 'Gleichstellung und Inklusion'),
-      type('environment', 'Umwelt und Nachhaltigkeit'),
-      type('protection', 'Kinder- und Jugendschutz'),
+      type('privacy', tr('roles.type-privacy')),
+      type('safety', tr('roles.type-safety')),
+      type('equality', tr('roles.type-equality')),
+      type('environment', tr('roles.type-environment')),
+      type('protection', tr('roles.type-child-safety')),
     ],
   },
-  { label: 'Gremien und Ämter', items: [type('secretary', 'Schriftführung'), type('audit', 'Kassenprüfung'), type('supervisory', 'Aufsichtsrat oder Beirat'), type('council', 'Betriebsrat oder Personalrat')] },
+  { label: tr('roles.types-bodies'), items: [type('secretary', tr('roles.type-secretary')), type('audit', tr('roles.type-audit')), type('supervisory', tr('roles.type-supervisory')), type('council', tr('roles.type-works-council'))] },
 ]
 export type RoleType = (typeof ROLE_TYPE_GROUPS)[number]['items'][number]
 const TYPES = new Map<string, RoleType>(ROLE_TYPE_GROUPS.flatMap((g) => g.items.map((t) => [t.key, t] as [string, RoleType])))

@@ -19,7 +19,7 @@ import { useSize } from './calendar/lib/use-size'
 import { MonthView } from './calendar/month-view'
 import { ViewSwitch, type CalendarView } from './calendar/view-switch'
 import { CalendarFilter } from './CalendarFilter'
-import { GERMAN } from './calendarGerman'
+import { CALENDAR_TEXTS } from './calendarTexts'
 import { CalendarItems } from './calendarItems'
 import { dayIn, goCalendar, periodOf, periodTitle, turnCalendar } from './calendarPlace'
 import { Events } from './Events'
@@ -102,7 +102,7 @@ export function Calendar() {
       else if (item?.kind === 'day') {
         const [a, b] = item.day.who
         select(b ? { kind: 'pair', a, b } : { kind: 'things', ids: [a] })
-      } else if (item?.kind === 'fact') setFacts({ title: whenText(item.fact), ids: [item.fact.id] })
+      } else if (item?.kind === 'fact') setFacts({ title: whenText({ start: item.fact.start || item.fact.end, end: item.fact.end || item.fact.start }), ids: [item.fact.id] })
       else if (item) setHoliday(item.holiday)
     },
     [items, select],
@@ -183,7 +183,7 @@ export function Calendar() {
   )
   const bottom = compact ? 88 : 24
   return (
-    <I18nContext value={GERMAN}>
+    <I18nContext value={CALENDAR_TEXTS}>
       <CalendarContext value={state}>
         <CalendarFilter onAdd={addHoliday} />
         {holiday && <HolidaySheet key={holiday.id} holiday={holiday} onClose={() => setHoliday(undefined)} />}

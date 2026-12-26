@@ -261,7 +261,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
         {query && <MapButtons query={query} className="mt-2" />}
         <InheritedCategories orgs={of(KIND.org)} />
       </Hero>
-      {deleted && <Notice tone="danger" className="mx-3 mb-4">Gelöscht (von {whoName(doc, t?.get('deletedBy'))}).</Notice>}
+      {deleted && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t?.get('deletedBy')) })}</Notice>}
       <Columns>
       <Column>
       <PlaceSpot place={place} emoji={icons.length === 1 ? icons[0] : ''} onGeo={setGeo} />

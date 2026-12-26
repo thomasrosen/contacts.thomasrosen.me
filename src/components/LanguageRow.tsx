@@ -99,7 +99,7 @@ export function LevelPicker({ value, onChange }: { value: string; onChange: (key
 /** "B2 · seit 2019", "Muttersprache · seit ≈1985…1992"; with `language` in front when given. */
 export function LevelLine({ language, level, start, approx, className }: { language?: string; level: string; start: string; approx: string; className?: string }) {
   const date = knownParts(start)
-  const text = [language, level ? levelShort(level) : '', date ? `seit ${formatApproxDate(date, parseApprox(approx))}` : ''].filter(Boolean).join(' · ')
+  const text = [language, level ? levelShort(level) : '', date ? tr('dates.since', { x: formatApproxDate(date, parseApprox(approx)) }) : ''].filter(Boolean).join(' · ')
   return text ? <span className={className}>{text}</span> : null
 }
 
@@ -217,7 +217,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
               )}
             </div>
             <div className={cn('col-start-2 flex min-w-0 items-center gap-2 pt-1', k < shown.length - 1 ? 'pb-3' : 'pb-1')}>
-              <span className="shrink-0 text-sm text-muted-foreground">seit</span>
+              <span className="shrink-0 text-sm text-muted-foreground">{tr('languageRow.since')}</span>
               <DateInput
                 value={String(p.get(START_FIELD) ?? '')}
                 onChange={(d) => set(pid, START_FIELD, d)}

@@ -1,9 +1,57 @@
 {
   "locales": ["de-DE", "en-GB"],
   "texts": {
+    "address.area": {
+      "de-DE": "Gebiet",
+      "en-GB": "Area"
+    },
+    "address.canton": {
+      "de-DE": "Kanton",
+      "en-GB": "Canton"
+    },
+    "address.city-district": {
+      "de-DE": "Bezirk",
+      "en-GB": "District"
+    },
     "address.comment-for": {
       "de-DE": "Kommentar zur Adresse",
       "en-GB": "Comment on the address"
+    },
+    "address.county": {
+      "de-DE": "County",
+      "en-GB": "County"
+    },
+    "address.departement": {
+      "de-DE": "Departement",
+      "en-GB": "Department"
+    },
+    "address.district": {
+      "de-DE": "Distrikt",
+      "en-GB": "District"
+    },
+    "address.do-si": {
+      "de-DE": "Provinz (Do/Si)",
+      "en-GB": "Province (Do/Si)"
+    },
+    "address.eircode": {
+      "de-DE": "Eircode",
+      "en-GB": "Eircode"
+    },
+    "address.emirate": {
+      "de-DE": "Emirat",
+      "en-GB": "Emirate"
+    },
+    "address.extra-example": {
+      "de-DE": "c/o, Wohnung, Etage …",
+      "en-GB": "c/o, flat, floor …"
+    },
+    "address.island": {
+      "de-DE": "Insel",
+      "en-GB": "Island"
+    },
+    "address.land": {
+      "de-DE": "Bundesland",
+      "en-GB": "State"
     },
     "address.link-reading": {
       "de-DE": "Link wird gelesen …",
@@ -25,6 +73,10 @@
       "de-DE": "Noch keine Karte – hier laden",
       "en-GB": "No map yet, load it here"
     },
+    "address.oblast": {
+      "de-DE": "Oblast",
+      "en-GB": "Oblast"
+    },
     "address.on-map-who": {
       "de-DE": "{name} – auf der Karte, wer noch dort ist",
       "en-GB": "{name}: on the map, who else is there"
@@ -37,9 +89,49 @@
       "de-DE": "Ort öffnen",
       "en-GB": "Open Place"
     },
+    "address.parish": {
+      "de-DE": "Parish",
+      "en-GB": "Parish"
+    },
+    "address.post-town": {
+      "de-DE": "Post Town",
+      "en-GB": "Post Town"
+    },
+    "address.prefecture": {
+      "de-DE": "Präfektur",
+      "en-GB": "Prefecture"
+    },
+    "address.province": {
+      "de-DE": "Provinz",
+      "en-GB": "Province"
+    },
+    "address.quarter": {
+      "de-DE": "Viertel",
+      "en-GB": "Neighbourhood"
+    },
+    "address.region": {
+      "de-DE": "Region",
+      "en-GB": "Region"
+    },
+    "address.state": {
+      "de-DE": "Bundesstaat",
+      "en-GB": "State"
+    },
+    "address.suburb": {
+      "de-DE": "Suburb",
+      "en-GB": "Suburb"
+    },
     "address.suggestions-by": {
       "de-DE": "Vorschläge: © OpenStreetMap",
       "en-GB": "Suggestions: © OpenStreetMap"
+    },
+    "address.townland": {
+      "de-DE": "Townland",
+      "en-GB": "Townland"
+    },
+    "address.village": {
+      "de-DE": "Dorf / Gemeinde",
+      "en-GB": "Village / Township"
     },
     "address.who-else": {
       "de-DE": "{x} · Wer noch?",
@@ -72,6 +164,10 @@
     "ai.cloudflare-hint": {
       "de-DE": "Kostenlos bis zur Tagesmenge",
       "en-GB": "Free up to the daily limit"
+    },
+    "ai.error-status": {
+      "de-DE": "Fehler {status}",
+      "en-GB": "Error {status}"
     },
     "ai.facts-here": {
       "de-DE": "Fakten auf diesem Gerät",
@@ -113,6 +209,14 @@
       "de-DE": "KI",
       "en-GB": "AI"
     },
+    "ai.until": {
+      "de-DE": " bis {x}",
+      "en-GB": " until {x}"
+    },
+    "ai.used-up": {
+      "de-DE": "Aufgebraucht{x}",
+      "en-GB": "Used up{x}"
+    },
     "ai.used-up-today": {
       "de-DE": "Heute aufgebraucht",
       "en-GB": "Used Up for Today"
@@ -136,6 +240,10 @@
     "aiPlayground.avoid": {
       "de-DE": "verträgt nicht",
       "en-GB": "can’t tolerate"
+    },
+    "aiPlayground.can": {
+      "de-DE": "kann",
+      "en-GB": "can"
     },
     "aiPlayground.claude-can": {
       "de-DE": "Claude Haiku 5.5 in der Cloud. Antwortet frei auf alles.",
@@ -245,6 +353,10 @@
       "de-DE": "gut bis etwa 1.000 Zeichen, bei längeren Texten übersieht es viel. Höchstens 4.096 Tokens",
       "en-GB": "good up to about 1,000 characters, misses a lot in longer texts. At most 4,096 tokens"
     },
+    "aiPlayground.has": {
+      "de-DE": "hat",
+      "en-GB": "has"
+    },
     "aiPlayground.input": {
       "de-DE": "Eingabe",
       "en-GB": "Input"
@@ -264,6 +376,10 @@
     "aiPlayground.instruction-hint": {
       "de-DE": "Wie das Modell antworten soll (optional)",
       "en-GB": "How the model should answer (optional)"
+    },
+    "aiPlayground.like": {
+      "de-DE": "mag",
+      "en-GB": "likes"
     },
     "aiPlayground.limits": {
       "de-DE": "Limits",
@@ -529,6 +645,10 @@
       "de-DE": "Orte · {x}",
       "en-GB": "Places · {x}"
     },
+    "area.radius": {
+      "de-DE": "Umkreis {m}",
+      "en-GB": "Within {m}"
+    },
     "audio.back-15": {
       "de-DE": "15 Sekunden zurück",
       "en-GB": "15 Seconds Back"
@@ -605,6 +725,38 @@
       "de-DE": "Wird erst beim Speichern bei allen eingetragen.",
       "en-GB": "Only added to everyone when you save."
     },
+    "calendar.all-day": {
+      "de-DE": "ganztägig",
+      "en-GB": "all-day"
+    },
+    "calendar.more": {
+      "de-DE": { "one": "{n} weiterer Eintrag", "other": "{n} weitere Einträge" },
+      "en-GB": { "one": "{n} more entry", "other": "{n} more entries" }
+    },
+    "calendar.no-events": {
+      "de-DE": "Keine Termine",
+      "en-GB": "No Events"
+    },
+    "calendar.repeats": {
+      "de-DE": "Wiederholt sich",
+      "en-GB": "Repeats"
+    },
+    "calendar.view": {
+      "de-DE": "Ansicht",
+      "en-GB": "View"
+    },
+    "calendar.view-days": {
+      "de-DE": "Mehrere Tage",
+      "en-GB": "Several Days"
+    },
+    "calendar.view-timeline": {
+      "de-DE": "Zeitleiste",
+      "en-GB": "Timeline"
+    },
+    "calendar.week-n": {
+      "de-DE": "KW {x}",
+      "en-GB": "W{x}"
+    },
     "calendarFilter.holiday-add": {
       "de-DE": "Feiertag hinzufügen",
       "en-GB": "Add Holiday"
@@ -665,6 +817,10 @@
       "de-DE": "Neue Kategorie…",
       "en-GB": "New Category…"
     },
+    "category.none": {
+      "de-DE": "keine",
+      "en-GB": "none"
+    },
     "category.none-means-all": {
       "de-DE": "Nichts ausgewählt: alle",
       "en-GB": "Nothing selected: all"
@@ -713,6 +869,58 @@
       "de-DE": " Teil von: Start gehört zum Ziel. Dachorganisation: Ziel gehört zum Start.",
       "en-GB": " Part of: the start belongs to the target. Umbrella organisation: the target belongs to the start."
     },
+    "color.blue": {
+      "de-DE": "Blau",
+      "en-GB": "Blue"
+    },
+    "color.brown": {
+      "de-DE": "Braun",
+      "en-GB": "Brown"
+    },
+    "color.cyan": {
+      "de-DE": "Cyan",
+      "en-GB": "Cyan"
+    },
+    "color.green": {
+      "de-DE": "Grün",
+      "en-GB": "Green"
+    },
+    "color.grey": {
+      "de-DE": "Grau",
+      "en-GB": "Grey"
+    },
+    "color.indigo": {
+      "de-DE": "Indigo",
+      "en-GB": "Indigo"
+    },
+    "color.mint": {
+      "de-DE": "Mint",
+      "en-GB": "Mint"
+    },
+    "color.orange": {
+      "de-DE": "Orange",
+      "en-GB": "Orange"
+    },
+    "color.pink": {
+      "de-DE": "Pink",
+      "en-GB": "Pink"
+    },
+    "color.purple": {
+      "de-DE": "Lila",
+      "en-GB": "Purple"
+    },
+    "color.red": {
+      "de-DE": "Rot",
+      "en-GB": "Red"
+    },
+    "color.yellow": {
+      "de-DE": "Gelb",
+      "en-GB": "Yellow"
+    },
+    "common.a-to-b": {
+      "de-DE": "{a} bis {b}",
+      "en-GB": "{a} to {b}"
+    },
     "common.added": {
       "de-DE": "Hinzugefügt",
       "en-GB": "Added"
@@ -752,6 +960,10 @@
     "common.alphabet": {
       "de-DE": "Alphabet",
       "en-GB": "Alphabet"
+    },
+    "common.and": {
+      "de-DE": " und ",
+      "en-GB": " and "
     },
     "common.apple-maps": {
       "de-DE": "Apple Karten",
@@ -1001,6 +1213,10 @@
       "de-DE": "Bearbeiten",
       "en-GB": "Edit"
     },
+    "common.empty-parens": {
+      "de-DE": "(leer)",
+      "en-GB": "(empty)"
+    },
     "common.end": {
       "de-DE": "Ende",
       "en-GB": "End"
@@ -1092,6 +1308,10 @@
     "common.from": {
       "de-DE": "Von",
       "en-GB": "From"
+    },
+    "common.from-lower": {
+      "de-DE": "von",
+      "en-GB": "from"
     },
     "common.generation": {
       "de-DE": "Generation",
@@ -1245,6 +1465,10 @@
       "de-DE": "{x} weitere",
       "en-GB": "{x} more"
     },
+    "common.n-of": {
+      "de-DE": "{a} von {b}",
+      "en-GB": "{a} of {b}"
+    },
     "common.n-orgs": {
       "de-DE": "{n} Organisationen",
       "en-GB": "{n} organisations"
@@ -1384,6 +1608,10 @@
     "common.open-large": {
       "de-DE": "Groß öffnen",
       "en-GB": "Open Large"
+    },
+    "common.ordinal": {
+      "de-DE": "{n}.",
+      "en-GB": { "one": "{n}st", "two": "{n}nd", "few": "{n}rd", "other": "{n}th" }
     },
     "common.org": {
       "de-DE": "Organisation",
@@ -1641,13 +1869,25 @@
       "de-DE": "Heute",
       "en-GB": "Today"
     },
+    "common.today-lower": {
+      "de-DE": "heute",
+      "en-GB": "today"
+    },
     "common.tomorrow": {
       "de-DE": "Morgen",
       "en-GB": "Tomorrow"
     },
+    "common.tomorrow-lower": {
+      "de-DE": "morgen",
+      "en-GB": "tomorrow"
+    },
     "common.trash-empty": {
       "de-DE": "Der Papierkorb ist leer",
       "en-GB": "The Trash Is Empty"
+    },
+    "common.try-again": {
+      "de-DE": "Nochmal versuchen",
+      "en-GB": "Try Again"
     },
     "common.type": {
       "de-DE": "Art",
@@ -1745,6 +1985,10 @@
       "de-DE": "Richtung ändern",
       "en-GB": "Change Direction"
     },
+    "connectionDialog.from-to": {
+      "de-DE": "von {a} zu {b}",
+      "en-GB": "from {a} to {b}"
+    },
     "connectionDialog.same-for-both": {
       "de-DE": "Gilt für beide gleich",
       "en-GB": "Applies to both equally"
@@ -1752,6 +1996,10 @@
     "connectionDialog.title": {
       "de-DE": "Verbindung von {from}",
       "en-GB": "Connection of {from}"
+    },
+    "connectionDialog.to": {
+      "de-DE": "zu {to}",
+      "en-GB": "to {to}"
     },
     "connectionEditor.a-department": {
       "de-DE": "eine Abteilung",
@@ -1881,6 +2129,10 @@
       "de-DE": "Alle, die in {label} gelebt haben",
       "en-GB": "Everyone who has lived in {label}"
     },
+    "dashboard.all-n": {
+      "de-DE": "alle {n}",
+      "en-GB": "all {n}"
+    },
     "dashboard.all-speak": {
       "de-DE": "Alle, die {label} sprechen",
       "en-GB": "Everyone who speaks {label}"
@@ -1937,6 +2189,10 @@
       "de-DE": "Daten",
       "en-GB": "Data"
     },
+    "dashboard.from-n": {
+      "de-DE": "ab {n}",
+      "en-GB": "from {n}"
+    },
     "dashboard.generations-manage": {
       "de-DE": "Generationen verwalten…",
       "en-GB": "Manage Generations…"
@@ -1964,6 +2220,10 @@
     "dashboard.languages-per-person": {
       "de-DE": "Sprachen pro Person",
       "en-GB": "Languages per Person"
+    },
+    "dashboard.less": {
+      "de-DE": "weniger",
+      "en-GB": "less"
     },
     "dashboard.longest": {
       "de-DE": "Längste",
@@ -2053,6 +2313,10 @@
       "de-DE": "Top 10",
       "en-GB": "Top 10"
     },
+    "dashboard.turns": {
+      "de-DE": " · wird {n}",
+      "en-GB": " · turns {n}"
+    },
     "dashboard.what-we-know": {
       "de-DE": "Was wir wissen",
       "en-GB": "What We Know"
@@ -2064,6 +2328,346 @@
     "dashboard.with-year": {
       "de-DE": "{withYear} mit Geburtsjahr",
       "en-GB": "{withYear} with year of birth"
+    },
+    "data.anniversary": {
+      "de-DE": "Jahrestag",
+      "en-GB": "Anniversary"
+    },
+    "data.baby-boomers": {
+      "de-DE": "Babyboomer",
+      "en-GB": "Baby Boomers"
+    },
+    "data.belonged-to": {
+      "de-DE": "gehörte zu",
+      "en-GB": "belonged to"
+    },
+    "data.belonged-together-with": {
+      "de-DE": "gehörte zusammen mit",
+      "en-GB": "belonged together with"
+    },
+    "data.belongs-to": {
+      "de-DE": "gehört zu",
+      "en-GB": "belongs to"
+    },
+    "data.belongs-together-with": {
+      "de-DE": "gehört zusammen mit",
+      "en-GB": "belongs together with"
+    },
+    "data.birth": {
+      "de-DE": "Geburt",
+      "en-GB": "Birth"
+    },
+    "data.birthday": {
+      "de-DE": "Geburtstag",
+      "en-GB": "Birthday"
+    },
+    "data.blog": {
+      "de-DE": "Blog",
+      "en-GB": "Blog"
+    },
+    "data.branch": {
+      "de-DE": "Filiale",
+      "en-GB": "Branch"
+    },
+    "data.branch-office": {
+      "de-DE": "Niederlassung",
+      "en-GB": "Branch Office"
+    },
+    "data.chair": {
+      "de-DE": "Vorsitz",
+      "en-GB": "Chair"
+    },
+    "data.date": {
+      "de-DE": "Datum",
+      "en-GB": "Date"
+    },
+    "data.dated": {
+      "de-DE": "hat gedatet",
+      "en-GB": "dated"
+    },
+    "data.day-of-death": {
+      "de-DE": "Todestag",
+      "en-GB": "Day of Death"
+    },
+    "data.death": {
+      "de-DE": "Tod",
+      "en-GB": "Death"
+    },
+    "data.department": {
+      "de-DE": "Abteilung",
+      "en-GB": "Department"
+    },
+    "data.dissolution": {
+      "de-DE": "Auflösung",
+      "en-GB": "Dissolution"
+    },
+    "data.dissolved": {
+      "de-DE": "Aufgelöst",
+      "en-GB": "Dissolved"
+    },
+    "data.district-association": {
+      "de-DE": "Kreisverband",
+      "en-GB": "District Association"
+    },
+    "data.doors": {
+      "de-DE": "Einlass",
+      "en-GB": "Doors"
+    },
+    "data.drag-name": {
+      "de-DE": "Dragname",
+      "en-GB": "Drag Name"
+    },
+    "data.end": {
+      "de-DE": "Ende",
+      "en-GB": "End"
+    },
+    "data.founded": {
+      "de-DE": "hat gegründet",
+      "en-GB": "founded"
+    },
+    "data.founded-2": {
+      "de-DE": "Gegründet",
+      "en-GB": "Founded"
+    },
+    "data.founding": {
+      "de-DE": "Gründung",
+      "en-GB": "Founding"
+    },
+    "data.founding-day": {
+      "de-DE": "Gründungstag",
+      "en-GB": "Founding Day"
+    },
+    "data.founding-member": {
+      "de-DE": "Gründungsmitglied",
+      "en-GB": "Founding Member"
+    },
+    "data.headquarters": {
+      "de-DE": "Headquarter",
+      "en-GB": "Headquarters"
+    },
+    "data.home": {
+      "de-DE": "Privat",
+      "en-GB": "Home"
+    },
+    "data.home-2": {
+      "de-DE": "Wohnort",
+      "en-GB": "Home"
+    },
+    "data.is-a-child-of": {
+      "de-DE": "ist Kind von",
+      "en-GB": "is a child of"
+    },
+    "data.is-a-member-of": {
+      "de-DE": "ist Mitglied von",
+      "en-GB": "is a member of"
+    },
+    "data.is-a-parent-of": {
+      "de-DE": "ist Elternteil von",
+      "en-GB": "is a parent of"
+    },
+    "data.is-a-sibling-of": {
+      "de-DE": "ist Geschwister von",
+      "en-GB": "is a sibling of"
+    },
+    "data.is-an-ex-of": {
+      "de-DE": "ist Ex von",
+      "en-GB": "is an ex of"
+    },
+    "data.is-dating": {
+      "de-DE": "datet",
+      "en-GB": "is dating"
+    },
+    "data.is-friends-with": {
+      "de-DE": "ist befreundet mit",
+      "en-GB": "is friends with"
+    },
+    "data.is-married-to": {
+      "de-DE": "ist verheiratet mit",
+      "en-GB": "is married to"
+    },
+    "data.is-related-to": {
+      "de-DE": "ist verwandt mit",
+      "en-GB": "is related to"
+    },
+    "data.is-the-umbrella-organisation-of": {
+      "de-DE": "ist Dachorganisation von",
+      "en-GB": "is the umbrella organisation of"
+    },
+    "data.is-together-with": {
+      "de-DE": "ist zusammen mit",
+      "en-GB": "is together with"
+    },
+    "data.jubilee": {
+      "de-DE": "Jubiläum",
+      "en-GB": "Jubilee"
+    },
+    "data.knew": {
+      "de-DE": "kannte",
+      "en-GB": "knew"
+    },
+    "data.known-as": {
+      "de-DE": "Rufname",
+      "en-GB": "Known As"
+    },
+    "data.knows": {
+      "de-DE": "kennt",
+      "en-GB": "knows"
+    },
+    "data.legal-notice": {
+      "de-DE": "Impressum",
+      "en-GB": "Legal Notice"
+    },
+    "data.lived-with": {
+      "de-DE": "hat gewohnt mit",
+      "en-GB": "lived with"
+    },
+    "data.lives-with": {
+      "de-DE": "wohnt mit",
+      "en-GB": "lives with"
+    },
+    "data.local-group": {
+      "de-DE": "Ortsgruppe",
+      "en-GB": "Local Group"
+    },
+    "data.main-building": {
+      "de-DE": "Hauptgebäude",
+      "en-GB": "Main Building"
+    },
+    "data.mobile": {
+      "de-DE": "Mobil",
+      "en-GB": "Mobile"
+    },
+    "data.name-day": {
+      "de-DE": "Namenstag",
+      "en-GB": "Name Day"
+    },
+    "data.no": {
+      "de-DE": "nein",
+      "en-GB": "No"
+    },
+    "data.office": {
+      "de-DE": "Geschäftsstelle",
+      "en-GB": "Office"
+    },
+    "data.other": {
+      "de-DE": "Sonstige",
+      "en-GB": "Other"
+    },
+    "data.po-box": {
+      "de-DE": "Postfach",
+      "en-GB": "PO Box"
+    },
+    "data.registration-deadline": {
+      "de-DE": "Anmeldeschluss",
+      "en-GB": "Registration Deadline"
+    },
+    "data.renamed": {
+      "de-DE": "Umbenannt",
+      "en-GB": "Renamed"
+    },
+    "data.secretariat": {
+      "de-DE": "Sekretariat",
+      "en-GB": "Secretariat"
+    },
+    "data.set-up": {
+      "de-DE": "Aufbau",
+      "en-GB": "Set-Up"
+    },
+    "data.skateboard-shops": {
+      "de-DE": "Skateboard Läden",
+      "en-GB": "Skateboard Shops"
+    },
+    "data.stage-name": {
+      "de-DE": "Künstlername",
+      "en-GB": "Stage Name"
+    },
+    "data.start": {
+      "de-DE": "Beginn",
+      "en-GB": "Start"
+    },
+    "data.state-association": {
+      "de-DE": "Landesverband",
+      "en-GB": "State Association"
+    },
+    "data.subsidiary": {
+      "de-DE": "Tochterfirma",
+      "en-GB": "Subsidiary"
+    },
+    "data.take-down": {
+      "de-DE": "Abbau",
+      "en-GB": "Take-Down"
+    },
+    "data.taken": {
+      "de-DE": "Aufgenommen",
+      "en-GB": "Taken"
+    },
+    "data.volunteered-at": {
+      "de-DE": "hat sich engagiert bei",
+      "en-GB": "volunteered at"
+    },
+    "data.volunteers-at": {
+      "de-DE": "engagiert sich bei",
+      "en-GB": "volunteers at"
+    },
+    "data.was-a-member-of": {
+      "de-DE": "war Mitglied von",
+      "en-GB": "was a member of"
+    },
+    "data.was-friends-with": {
+      "de-DE": "war befreundet mit",
+      "en-GB": "was friends with"
+    },
+    "data.was-married-to": {
+      "de-DE": "war verheiratet mit",
+      "en-GB": "was married to"
+    },
+    "data.was-the-umbrella-organisation-of": {
+      "de-DE": "war Dachorganisation von",
+      "en-GB": "was the umbrella organisation of"
+    },
+    "data.was-together-with": {
+      "de-DE": "war zusammen mit",
+      "en-GB": "was together with"
+    },
+    "data.website": {
+      "de-DE": "Webseite",
+      "en-GB": "Website"
+    },
+    "data.wedding": {
+      "de-DE": "Hochzeit",
+      "en-GB": "Wedding"
+    },
+    "data.wedding-anniversary": {
+      "de-DE": "Hochzeitstag",
+      "en-GB": "Wedding Anniversary"
+    },
+    "data.work": {
+      "de-DE": "Arbeit",
+      "en-GB": "Work"
+    },
+    "data.worked-at": {
+      "de-DE": "hat gearbeitet bei",
+      "en-GB": "worked at"
+    },
+    "data.worked-with": {
+      "de-DE": "hat gearbeitet mit",
+      "en-GB": "worked with"
+    },
+    "data.working-group": {
+      "de-DE": "Arbeitsgruppe",
+      "en-GB": "Working Group"
+    },
+    "data.works-at": {
+      "de-DE": "arbeitet bei",
+      "en-GB": "works at"
+    },
+    "data.works-with": {
+      "de-DE": "arbeitet mit",
+      "en-GB": "works with"
+    },
+    "data.yes": {
+      "de-DE": "ja",
+      "en-GB": "Yes"
     },
     "dateInput.date-hint": {
       "de-DE": "Das echte Datum kann früher oder später liegen.",
@@ -2153,6 +2757,22 @@
       "de-DE": "Die echte Uhrzeit kann früher oder später liegen.",
       "en-GB": "The real time may be earlier or later."
     },
+    "dateInput.unit-day": {
+      "de-DE": "T",
+      "en-GB": "d"
+    },
+    "dateInput.unit-month": {
+      "de-DE": "M",
+      "en-GB": "m"
+    },
+    "dateInput.unit-week": {
+      "de-DE": "W",
+      "en-GB": "w"
+    },
+    "dateInput.unit-year": {
+      "de-DE": "J",
+      "en-GB": "y"
+    },
     "dateInput.week": {
       "de-DE": "Woche",
       "en-GB": "week"
@@ -2176,6 +2796,114 @@
     "dateInput.years": {
       "de-DE": "Jahre",
       "en-GB": "years"
+    },
+    "dates.after": {
+      "de-DE": "nach {x}",
+      "en-GB": "after {x}"
+    },
+    "dates.age": {
+      "de-DE": "{x} alt",
+      "en-GB": "{x} old"
+    },
+    "dates.aged": {
+      "de-DE": "mit {x}",
+      "en-GB": "aged {x}"
+    },
+    "dates.ago": {
+      "de-DE": "vor {x}",
+      "en-GB": "{x} ago"
+    },
+    "dates.anniversary": {
+      "de-DE": { "one": "{when} {n} Jahr", "other": "{when} {n} Jahre" },
+      "en-GB": { "one": "{when} {n} year", "other": "{when} {n} years" }
+    },
+    "dates.at-most-years": {
+      "de-DE": { "one": "höchstens {n} Jahr", "other": "höchstens {n} Jahre" },
+      "en-GB": { "one": "at most {n} year", "other": "at most {n} years" }
+    },
+    "dates.duration-months": {
+      "de-DE": { "one": "{n} Monat", "other": "{n} Monate" },
+      "en-GB": { "one": "{n} month", "other": "{n} months" }
+    },
+    "dates.duration-years": {
+      "de-DE": { "one": "{n} Jahr", "other": "{n} Jahre" },
+      "en-GB": { "one": "{n} year", "other": "{n} years" }
+    },
+    "dates.exists-for": {
+      "de-DE": "besteht seit {x}",
+      "en-GB": "founded {x} ago"
+    },
+    "dates.hours-suffix": {
+      "de-DE": "{t} ({hours} Std.)",
+      "en-GB": "{t} ({hours} h)"
+    },
+    "dates.o-clock-suffix": {
+      "de-DE": " Uhr",
+      "en-GB": ""
+    },
+    "dates.of-at-most-years": {
+      "de-DE": { "one": "höchstens {n} Jahr", "other": "höchstens {n} Jahren" },
+      "en-GB": { "one": "at most {n} year", "other": "at most {n} years" }
+    },
+    "dates.of-under-a-year": {
+      "de-DE": "weniger als einem Jahr",
+      "en-GB": "less than a year"
+    },
+    "dates.of-years": {
+      "de-DE": { "one": "{n} Jahr", "other": "{n} Jahren" },
+      "en-GB": { "one": "{n} year", "other": "{n} years" }
+    },
+    "dates.of-years-range": {
+      "de-DE": "{a}–{b} Jahren",
+      "en-GB": "{a}–{b} years"
+    },
+    "dates.since": {
+      "de-DE": "seit {x}",
+      "en-GB": "since {x}"
+    },
+    "dates.turns": {
+      "de-DE": "wird {when} {n}",
+      "en-GB": "turns {n} {when}"
+    },
+    "dates.under-a-month": {
+      "de-DE": "unter 1 Monat",
+      "en-GB": "under 1 month"
+    },
+    "dates.under-a-year": {
+      "de-DE": "unter 1 Jahr",
+      "en-GB": "under 1 year"
+    },
+    "dates.until": {
+      "de-DE": "bis {x}",
+      "en-GB": "until {x}"
+    },
+    "dates.up-to": {
+      "de-DE": "bis zu {x}",
+      "en-GB": "up to {x}"
+    },
+    "dates.whole-hour": {
+      "de-DE": "",
+      "en-GB": "h"
+    },
+    "dates.years-range": {
+      "de-DE": "{a}–{b} Jahre",
+      "en-GB": "{a}–{b} years"
+    },
+    "days.anniversaries": {
+      "de-DE": "Hochzeits- und Jahrestage",
+      "en-GB": "Weddings and Anniversaries"
+    },
+    "days.birthdays": {
+      "de-DE": "Geburtstage",
+      "en-GB": "Birthdays"
+    },
+    "days.deaths": {
+      "de-DE": "Todestage",
+      "en-GB": "Days of Death"
+    },
+    "days.others": {
+      "de-DE": "Gründungen und andere",
+      "en-GB": "Foundings and Others"
     },
     "decision.open": {
       "de-DE": "Offen",
@@ -2377,13 +3105,25 @@
       "de-DE": "Notiz hinzufügen",
       "en-GB": "Add Note"
     },
+    "eventRow.as": {
+      "de-DE": "als {name}",
+      "en-GB": "as {name}"
+    },
     "eventRow.as-host": {
       "de-DE": "als Veranstalter",
       "en-GB": "as host"
     },
+    "eventRow.by": {
+      "de-DE": "von {hostNames}",
+      "en-GB": "by {hostNames}"
+    },
     "eventType.every-year": {
       "de-DE": "Jedes Jahr",
       "en-GB": "Every Year"
+    },
+    "eventType.trip": {
+      "de-DE": "Reise",
+      "en-GB": "Trip"
     },
     "eventType.type": {
       "de-DE": "Typ",
@@ -2409,6 +3149,10 @@
       "de-DE": "Zu heute springen",
       "en-GB": "Jump to Today"
     },
+    "events.no-year": {
+      "de-DE": "Ohne Jahr",
+      "en-GB": "No Year"
+    },
     "events.show-all": {
       "de-DE": "Alles anzeigen",
       "en-GB": "Show Everything"
@@ -2428,6 +3172,26 @@
     "experience.title-n": {
       "de-DE": "Experience ({count})",
       "en-GB": "Experience ({count})"
+    },
+    "factDates.end-of": {
+      "de-DE": "Ende von „{x}“",
+      "en-GB": "End of “{x}”"
+    },
+    "factDates.of": {
+      "de-DE": "{x} von {who}",
+      "en-GB": "{x} of {who}"
+    },
+    "factDates.of-connection": {
+      "de-DE": "{x}, {who}",
+      "en-GB": "{x}, {who}"
+    },
+    "factDates.split": {
+      "de-DE": "Trennung",
+      "en-GB": "Separation"
+    },
+    "factDates.start-of": {
+      "de-DE": "Beginn von „{x}“",
+      "en-GB": "Start of “{x}”"
     },
     "factEdit.about-whom": {
       "de-DE": "Um wen oder was geht es?",
@@ -2485,6 +3249,78 @@
       "de-DE": "Wird gelesen …",
       "en-GB": "Reading…"
     },
+    "facts.birthday": {
+      "de-DE": "Geburtstag",
+      "en-GB": "Birthday"
+    },
+    "facts.means": {
+      "de-DE": "„{words}“ ist",
+      "en-GB": "“{words}” is"
+    },
+    "facts.means-one": {
+      "de-DE": "„{text}“ ist",
+      "en-GB": "“{text}” is"
+    },
+    "facts.same-day": {
+      "de-DE": "Am selben Tag",
+      "en-GB": "On the Same Day"
+    },
+    "facts.says-child": {
+      "de-DE": "Kind von",
+      "en-GB": "child of"
+    },
+    "facts.says-colleague": {
+      "de-DE": "arbeitet mit",
+      "en-GB": "works with"
+    },
+    "facts.says-founded": {
+      "de-DE": "hat gegründet",
+      "en-GB": "founded"
+    },
+    "facts.says-friend": {
+      "de-DE": "befreundet mit",
+      "en-GB": "friends with"
+    },
+    "facts.says-lives-in": {
+      "de-DE": "wohnt in",
+      "en-GB": "lives in"
+    },
+    "facts.says-member-of": {
+      "de-DE": "Mitglied von",
+      "en-GB": "member of"
+    },
+    "facts.says-parent": {
+      "de-DE": "Elternteil von",
+      "en-GB": "parent of"
+    },
+    "facts.says-partner": {
+      "de-DE": "zusammen mit",
+      "en-GB": "together with"
+    },
+    "facts.says-relative": {
+      "de-DE": "verwandt mit",
+      "en-GB": "related to"
+    },
+    "facts.says-sibling": {
+      "de-DE": "Geschwister von",
+      "en-GB": "sibling of"
+    },
+    "facts.says-volunteers-at": {
+      "de-DE": "engagiert sich bei",
+      "en-GB": "volunteers at"
+    },
+    "facts.says-worked-at": {
+      "de-DE": "hat gearbeitet bei",
+      "en-GB": "worked at"
+    },
+    "facts.says-works-at": {
+      "de-DE": "arbeitet bei",
+      "en-GB": "works at"
+    },
+    "facts.website": {
+      "de-DE": "Website",
+      "en-GB": "Website"
+    },
     "factsOffer.about": {
       "de-DE": "Kein Satz geht mehr an die Cloud · {bytes}",
       "en-GB": "No sentence goes to the cloud any more · {bytes}"
@@ -2496,6 +3332,14 @@
     "factsOffer.title": {
       "de-DE": "Fakten auf diesem Gerät lesen",
       "en-GB": "Read Facts on This Device"
+    },
+    "familyTree.but-with": {
+      "de-DE": ", aber mit {via} zusammen",
+      "en-GB": ", but is together with {via}"
+    },
+    "familyTree.contradiction": {
+      "de-DE": "Widerspruch: beide sind als Elternteil des anderen eingetragen",
+      "en-GB": "Contradiction: both are entered as the other’s parent"
     },
     "familyTree.dates": {
       "de-DE": "Dates",
@@ -2536,6 +3380,10 @@
     "familyTree.not-in-family": {
       "de-DE": "Du bist nicht in dieser Familie",
       "en-GB": "You’re not in this family"
+    },
+    "familyTree.not-parent": {
+      "de-DE": "{p} ist nicht als Elternteil von {c} eingetragen{x}",
+      "en-GB": "{p} isn’t entered as a parent of {c}{x}"
     },
     "familyTree.parent-add": {
       "de-DE": "Elternteil hinzufügen",
@@ -2605,6 +3453,10 @@
       "de-DE": "Gelöschte Einträge",
       "en-GB": "Deleted Entries"
     },
+    "field.dissolved": {
+      "de-DE": "Aufgelöst",
+      "en-GB": "Dissolved"
+    },
     "field.earlier-values": {
       "de-DE": "Frühere Werte",
       "en-GB": "Earlier Values"
@@ -2612,6 +3464,10 @@
     "field.empty": {
       "de-DE": "leer",
       "en-GB": "empty"
+    },
+    "field.founded": {
+      "de-DE": "Gegründet",
+      "en-GB": "Founded"
     },
     "field.label": {
       "de-DE": "Label",
@@ -2625,21 +3481,69 @@
       "de-DE": "Label – auswählen oder frei eingeben",
       "en-GB": "Label: choose one or type your own"
     },
+    "field.middle-name": {
+      "de-DE": "Zweiter Vorname",
+      "en-GB": "Middle Name"
+    },
+    "field.name-prefix": {
+      "de-DE": "Titel",
+      "en-GB": "Title"
+    },
+    "field.name-prefix-example": {
+      "de-DE": "Dr.",
+      "en-GB": "Dr"
+    },
+    "field.name-suffix": {
+      "de-DE": "Namenszusatz",
+      "en-GB": "Suffix"
+    },
     "field.no-earlier-values": {
       "de-DE": "Noch keine früheren Werte.",
       "en-GB": "No earlier values yet."
+    },
+    "field.org-name": {
+      "de-DE": "Name der Organisation",
+      "en-GB": "Name of the organisation"
     },
     "field.overwritten": {
       "de-DE": "{x}, dieser Wert wurde überschrieben · {at}",
       "en-GB": "{x}, this value was overwritten · {at}"
     },
+    "field.position": {
+      "de-DE": "Position",
+      "en-GB": "Position"
+    },
     "field.until-changed-by": {
       "de-DE": "bis {x} · zuvor geändert von {by}",
       "en-GB": "until {x} · changed before by {by}"
     },
+    "field.website": {
+      "de-DE": "Webseite",
+      "en-GB": "Website"
+    },
     "fieldPeople.editing": {
       "de-DE": "{name} bearbeitet das gerade",
       "en-GB": "{name} is editing this right now"
+    },
+    "filter.connections-of": {
+      "de-DE": "Verbindungen von {name}",
+      "en-GB": "{name}’s connections"
+    },
+    "filter.family-of": {
+      "de-DE": "Familie von {name}",
+      "en-GB": "{name}’s family"
+    },
+    "filter.made-by": {
+      "de-DE": "Von {name}",
+      "en-GB": "By {name}"
+    },
+    "filter.unassigned": {
+      "de-DE": "Ohne Zuordnung",
+      "en-GB": "Unassigned"
+    },
+    "filter.with": {
+      "de-DE": "Mit {name}",
+      "en-GB": "With {name}"
     },
     "generations.about": {
       "de-DE": "Für Stammbaum und Statistik. Die Jahre dürfen sich überschneiden. Vorgabe nach Pew Research Center, ab Generation Alpha nach McCrindle.",
@@ -2709,6 +3613,18 @@
       "de-DE": "Straßen",
       "en-GB": "Streets"
     },
+    "graph.around": {
+      "de-DE": "rund um {x}",
+      "en-GB": "around {x}"
+    },
+    "graph.birth-decade": {
+      "de-DE": "Geburtsjahrzehnt",
+      "en-GB": "Decade of Birth"
+    },
+    "graph.city": {
+      "de-DE": "Stadt",
+      "en-GB": "City"
+    },
     "graph.computing": {
       "de-DE": "Layout wird berechnet…",
       "en-GB": "Computing layout…"
@@ -2716,6 +3632,26 @@
     "graph.core-lines": {
       "de-DE": "Linien der Kernmitglieder",
       "en-GB": "Lines of Core Members"
+    },
+    "graph.county": {
+      "de-DE": "Landkreis",
+      "en-GB": "County"
+    },
+    "graph.decade": {
+      "de-DE": "{decade}er",
+      "en-GB": "{decade}s"
+    },
+    "graph.family-name": {
+      "de-DE": "Familienname",
+      "en-GB": "Family Name"
+    },
+    "graph.family-prefix": {
+      "de-DE": "Familie ",
+      "en-GB": "Family "
+    },
+    "graph.former": {
+      "de-DE": " (früher)",
+      "en-GB": " (former)"
     },
     "graph.group-by-traits": {
       "de-DE": "Nach Merkmalen gruppieren",
@@ -2745,9 +3681,29 @@
       "de-DE": "Aus",
       "en-GB": "Off"
     },
+    "graph.online-profiles": {
+      "de-DE": "Online-Profile",
+      "en-GB": "Online Profiles"
+    },
+    "graph.origin": {
+      "de-DE": "Herkunft und frühere Orte",
+      "en-GB": "Origin and Former Places"
+    },
     "graph.pale": {
       "de-DE": "Blass",
       "en-GB": "Pale"
+    },
+    "graph.past-orgs": {
+      "de-DE": "Frühere Organisationen",
+      "en-GB": "Former Organisations"
+    },
+    "graph.quarter": {
+      "de-DE": "Kiez / Stadtteil",
+      "en-GB": "Neighbourhood"
+    },
+    "graph.region": {
+      "de-DE": "Region / Bundesland",
+      "en-GB": "Region / State"
     },
     "graph.show-all-persons": {
       "de-DE": "Alle Personen zeigen",
@@ -2757,9 +3713,361 @@
       "de-DE": "In den Browser-Einstellungen freigeben",
       "en-GB": "Allow it in the browser settings"
     },
+    "holiday.1st-sunday-of-advent": {
+      "de-DE": "1. Advent",
+      "en-GB": "1st Sunday of Advent"
+    },
+    "holiday.2nd-sunday-of-advent": {
+      "de-DE": "2. Advent",
+      "en-GB": "2nd Sunday of Advent"
+    },
+    "holiday.3rd-sunday-of-advent": {
+      "de-DE": "3. Advent",
+      "en-GB": "3rd Sunday of Advent"
+    },
+    "holiday.4th-sunday-of-advent": {
+      "de-DE": "4. Advent",
+      "en-GB": "4th Sunday of Advent"
+    },
+    "holiday.all-saints-day": {
+      "de-DE": "Allerheiligen",
+      "en-GB": "All Saints’ Day"
+    },
+    "holiday.alsace-and-moselle": {
+      "de-DE": "Elsass und Moselle",
+      "en-GB": "Alsace and Moselle"
+    },
+    "holiday.armistice-day": {
+      "de-DE": "Waffenstillstand 1918",
+      "en-GB": "Armistice Day"
+    },
+    "holiday.ascension-day": {
+      "de-DE": "Christi Himmelfahrt",
+      "en-GB": "Ascension Day"
+    },
+    "holiday.ash-wednesday": {
+      "de-DE": "Aschermittwoch",
+      "en-GB": "Ash Wednesday"
+    },
+    "holiday.assumption-day": {
+      "de-DE": "Mariä Himmelfahrt",
+      "en-GB": "Assumption Day"
+    },
+    "holiday.augsburg": {
+      "de-DE": "Augsburg",
+      "en-GB": "Augsburg"
+    },
+    "holiday.augsburg-peace-festival": {
+      "de-DE": "Friedensfest",
+      "en-GB": "Augsburg Peace Festival"
+    },
+    "holiday.austria": {
+      "de-DE": "Österreich",
+      "en-GB": "Austria"
+    },
+    "holiday.austrian-national-day": {
+      "de-DE": "Österreichischer Nationalfeiertag",
+      "en-GB": "Austrian National Day"
+    },
+    "holiday.baden-wurttemberg": {
+      "de-DE": "Baden-Württemberg",
+      "en-GB": "Baden-Württemberg"
+    },
+    "holiday.bavaria": {
+      "de-DE": "Bayern",
+      "en-GB": "Bavaria"
+    },
+    "holiday.berlin": {
+      "de-DE": "Berlin",
+      "en-GB": "Berlin"
+    },
+    "holiday.boxing-day": {
+      "de-DE": "2. Weihnachtstag",
+      "en-GB": "Boxing Day"
+    },
+    "holiday.brandenburg": {
+      "de-DE": "Brandenburg",
+      "en-GB": "Brandenburg"
+    },
+    "holiday.bremen": {
+      "de-DE": "Bremen",
+      "en-GB": "Bremen"
+    },
+    "holiday.carnival-monday": {
+      "de-DE": "Rosenmontag",
+      "en-GB": "Carnival Monday"
+    },
+    "holiday.christmas-day": {
+      "de-DE": "1. Weihnachtstag",
+      "en-GB": "Christmas Day"
+    },
+    "holiday.christmas-eve": {
+      "de-DE": "Heiligabend",
+      "en-GB": "Christmas Eve"
+    },
+    "holiday.coming-out-day": {
+      "de-DE": "Coming-out-Tag",
+      "en-GB": "Coming Out Day"
+    },
+    "holiday.corpus-christi": {
+      "de-DE": "Fronleichnam",
+      "en-GB": "Corpus Christi"
+    },
+    "holiday.day-against-queerphobia-idahobit": {
+      "de-DE": "Tag gegen Queerfeindlichkeit (IDAHOBIT)",
+      "en-GB": "Day Against Queerphobia (IDAHOBIT)"
+    },
+    "holiday.day-of-german-unity-17-june": {
+      "de-DE": "Tag der deutschen Einheit",
+      "en-GB": "Day of German Unity (17 June)"
+    },
+    "holiday.day-of-repentance-and-prayer": {
+      "de-DE": "Buß- und Bettag",
+      "en-GB": "Day of Repentance and Prayer"
+    },
+    "holiday.earth-day": {
+      "de-DE": "Tag der Erde",
+      "en-GB": "Earth Day"
+    },
+    "holiday.easter-monday": {
+      "de-DE": "Ostermontag",
+      "en-GB": "Easter Monday"
+    },
+    "holiday.easter-sunday": {
+      "de-DE": "Ostersonntag",
+      "en-GB": "Easter Sunday"
+    },
+    "holiday.epiphany": {
+      "de-DE": "Heilige Drei Könige",
+      "en-GB": "Epiphany"
+    },
+    "holiday.france": {
+      "de-DE": "Frankreich",
+      "en-GB": "France"
+    },
+    "holiday.french-national-day": {
+      "de-DE": "Französischer Nationalfeiertag",
+      "en-GB": "French National Day"
+    },
+    "holiday.gdr": {
+      "de-DE": "DDR",
+      "en-GB": "GDR"
+    },
+    "holiday.german-unity-day": {
+      "de-DE": "Tag der Deutschen Einheit",
+      "en-GB": "German Unity Day"
+    },
+    "holiday.germany": {
+      "de-DE": "Deutschland",
+      "en-GB": "Germany"
+    },
+    "holiday.good-friday": {
+      "de-DE": "Karfreitag",
+      "en-GB": "Good Friday"
+    },
+    "holiday.halloween": {
+      "de-DE": "Halloween",
+      "en-GB": "Halloween"
+    },
+    "holiday.hamburg": {
+      "de-DE": "Hamburg",
+      "en-GB": "Hamburg"
+    },
+    "holiday.hesse": {
+      "de-DE": "Hessen",
+      "en-GB": "Hesse"
+    },
+    "holiday.holocaust-remembrance-day": {
+      "de-DE": "Holocaust-Gedenktag",
+      "en-GB": "Holocaust Remembrance Day"
+    },
+    "holiday.human-rights-day": {
+      "de-DE": "Tag der Menschenrechte",
+      "en-GB": "Human Rights Day"
+    },
+    "holiday.immaculate-conception": {
+      "de-DE": "Mariä Empfängnis",
+      "en-GB": "Immaculate Conception"
+    },
+    "holiday.international-childrens-day": {
+      "de-DE": "Internationaler Kindertag",
+      "en-GB": "International Children’s Day"
+    },
+    "holiday.labour-day": {
+      "de-DE": "Tag der Arbeit",
+      "en-GB": "Labour Day"
+    },
+    "holiday.liberation-day": {
+      "de-DE": "Tag der Befreiung",
+      "en-GB": "Liberation Day"
+    },
+    "holiday.lower-saxony": {
+      "de-DE": "Niedersachsen",
+      "en-GB": "Lower Saxony"
+    },
+    "holiday.maundy-thursday": {
+      "de-DE": "Gründonnerstag",
+      "en-GB": "Maundy Thursday"
+    },
+    "holiday.mecklenburg-western-pomerania": {
+      "de-DE": "Mecklenburg-Vorpommern",
+      "en-GB": "Mecklenburg-Western Pomerania"
+    },
+    "holiday.mothers-day": {
+      "de-DE": "Muttertag",
+      "en-GB": "Mother’s Day"
+    },
+    "holiday.new-years-day": {
+      "de-DE": "Neujahr",
+      "en-GB": "New Year’s Day"
+    },
+    "holiday.new-years-eve": {
+      "de-DE": "Silvester",
+      "en-GB": "New Year’s Eve"
+    },
+    "holiday.north-rhine-westphalia": {
+      "de-DE": "Nordrhein-Westfalen",
+      "en-GB": "North Rhine-Westphalia"
+    },
+    "holiday.palm-sunday": {
+      "de-DE": "Palmsonntag",
+      "en-GB": "Palm Sunday"
+    },
+    "holiday.reformation-day": {
+      "de-DE": "Reformationstag",
+      "en-GB": "Reformation Day"
+    },
+    "holiday.republic-day": {
+      "de-DE": "Tag der Republik",
+      "en-GB": "Republic Day"
+    },
+    "holiday.rhineland-palatinate": {
+      "de-DE": "Rheinland-Pfalz",
+      "en-GB": "Rhineland-Palatinate"
+    },
+    "holiday.saarland": {
+      "de-DE": "Saarland",
+      "en-GB": "Saarland"
+    },
+    "holiday.saxony": {
+      "de-DE": "Sachsen",
+      "en-GB": "Saxony"
+    },
+    "holiday.saxony-anhalt": {
+      "de-DE": "Sachsen-Anhalt",
+      "en-GB": "Saxony-Anhalt"
+    },
+    "holiday.schleswig-holstein": {
+      "de-DE": "Schleswig-Holstein",
+      "en-GB": "Schleswig-Holstein"
+    },
+    "holiday.shrove-tuesday": {
+      "de-DE": "Faschingsdienstag",
+      "en-GB": "Shrove Tuesday"
+    },
+    "holiday.st-martins-day": {
+      "de-DE": "Martinstag",
+      "en-GB": "St Martin’s Day"
+    },
+    "holiday.st-nicholas-day": {
+      "de-DE": "Nikolaus",
+      "en-GB": "St Nicholas’ Day"
+    },
+    "holiday.stonewall-anniversary-pride": {
+      "de-DE": "Jahrestag von Stonewall (CSD)",
+      "en-GB": "Stonewall Anniversary (Pride)"
+    },
+    "holiday.sunday-of-the-dead": {
+      "de-DE": "Totensonntag",
+      "en-GB": "Sunday of the Dead"
+    },
+    "holiday.thuringia": {
+      "de-DE": "Thüringen",
+      "en-GB": "Thuringia"
+    },
+    "holiday.trans-day-of-remembrance": {
+      "de-DE": "Trans Day of Remembrance",
+      "en-GB": "Trans Day of Remembrance"
+    },
+    "holiday.trans-day-of-visibility": {
+      "de-DE": "Trans Day of Visibility",
+      "en-GB": "Trans Day of Visibility"
+    },
+    "holiday.uprising-in-the-gdr-75-years": {
+      "de-DE": "Volksaufstand in der DDR, 75 Jahre",
+      "en-GB": "Uprising in the GDR, 75 Years"
+    },
+    "holiday.valentines-day": {
+      "de-DE": "Valentinstag",
+      "en-GB": "Valentine’s Day"
+    },
+    "holiday.victory-day": {
+      "de-DE": "Tag des Sieges",
+      "en-GB": "Victory Day"
+    },
+    "holiday.walpurgis-night": {
+      "de-DE": "Walpurgisnacht",
+      "en-GB": "Walpurgis Night"
+    },
+    "holiday.whit-monday": {
+      "de-DE": "Pfingstmontag",
+      "en-GB": "Whit Monday"
+    },
+    "holiday.whit-sunday": {
+      "de-DE": "Pfingstsonntag",
+      "en-GB": "Whit Sunday"
+    },
+    "holiday.womens-carnival-day": {
+      "de-DE": "Weiberfastnacht",
+      "en-GB": "Women’s Carnival Day"
+    },
+    "holiday.womens-day": {
+      "de-DE": "Frauentag",
+      "en-GB": "Women’s Day"
+    },
+    "holiday.world-aids-day": {
+      "de-DE": "Welt-Aids-Tag",
+      "en-GB": "World AIDS Day"
+    },
+    "holiday.world-childrens-day": {
+      "de-DE": "Weltkindertag",
+      "en-GB": "World Children’s Day"
+    },
     "holidaySheet.day-off": {
       "de-DE": "Arbeitsfrei",
       "en-GB": "Day Off"
+    },
+    "holidays.and-more": {
+      "de-DE": "{x} und {n} weitere",
+      "en-GB": "{x} and {n} more"
+    },
+    "holidays.frg": {
+      "de-DE": "Bundesrepublik",
+      "en-GB": "West Germany"
+    },
+    "holidays.frg-and-gdr": {
+      "de-DE": "Bundesrepublik und DDR",
+      "en-GB": "West Germany and GDR"
+    },
+    "holidays.germany": {
+      "de-DE": "Deutschland",
+      "en-GB": "Germany"
+    },
+    "holidays.group-customs": {
+      "de-DE": "Bräuche",
+      "en-GB": "Customs"
+    },
+    "holidays.group-world": {
+      "de-DE": "Welttage",
+      "en-GB": "World Days"
+    },
+    "holidays.parts-of": {
+      "de-DE": "Teile von {x}",
+      "en-GB": "Parts of {x}"
+    },
+    "identity.everyday": {
+      "de-DE": "Alltag",
+      "en-GB": "Everyday"
     },
     "journeyMap.osm": {
       "de-DE": "© OpenStreetMap",
@@ -2768,6 +4076,122 @@
     "journeySheet.open-map": {
       "de-DE": "Karte öffnen",
       "en-GB": "Open Map"
+    },
+    "kin.child": {
+      "de-DE": "Kind",
+      "en-GB": { "one": "child", "other": "children" }
+    },
+    "kin.child-in-law": {
+      "de-DE": "Schwiegerkind",
+      "en-GB": { "one": "child-in-law", "other": "children-in-law" }
+    },
+    "kin.co-parents-in-law": {
+      "de-DE": "Gegenschwiegereltern",
+      "en-GB": "co-parents-in-law"
+    },
+    "kin.co-sibling-in-law": {
+      "de-DE": "Schwippschwager/Schwippschwägerin",
+      "en-GB": { "one": "co-sibling-in-law", "other": "co-siblings-in-law" }
+    },
+    "kin.connected-through-a-child": {
+      "de-DE": "über ein gemeinsames Kind verbunden",
+      "en-GB": "connected through a child"
+    },
+    "kin.grandchild": {
+      "de-DE": "Enkelkind",
+      "en-GB": { "one": "grandchild", "other": "grandchildren" }
+    },
+    "kin.grandparent": {
+      "de-DE": "Großelternteil",
+      "en-GB": { "one": "grandparent", "other": "grandparents" }
+    },
+    "kin.great-nephew-niece": {
+      "de-DE": "Großneffe/-nichte",
+      "en-GB": { "one": "great-nephew/niece", "other": "great-nephews/nieces" }
+    },
+    "kin.great-uncle-aunt": {
+      "de-DE": "Großonkel/-tante",
+      "en-GB": { "one": "great-uncle/aunt", "other": "great-uncles/aunts" }
+    },
+    "kin.half-sibling": {
+      "de-DE": "Halbgeschwister",
+      "en-GB": { "one": "half-sibling", "other": "half-siblings" }
+    },
+    "kin.nephew-niece": {
+      "de-DE": "Neffe/Nichte",
+      "en-GB": { "one": "nephew/niece", "other": "nephews/nieces" }
+    },
+    "kin.parent": {
+      "de-DE": "Elternteil",
+      "en-GB": { "one": "parent", "other": "parents" }
+    },
+    "kin.parent-in-law": {
+      "de-DE": "Schwiegerelternteil",
+      "en-GB": { "one": "parent-in-law", "other": "parents-in-law" }
+    },
+    "kin.related-by-marriage": {
+      "de-DE": "verschwägert",
+      "en-GB": "related by marriage"
+    },
+    "kin.says-coparent": {
+      "de-DE": "hat ein Kind mit",
+      "en-GB": "has a child with"
+    },
+    "kin.says-ex": {
+      "de-DE": "ist Ex von",
+      "en-GB": "is an ex of"
+    },
+    "kin.says-partner": {
+      "de-DE": "ist Partner/Partnerin von",
+      "en-GB": "is the partner of"
+    },
+    "kin.sibling": {
+      "de-DE": "Geschwister",
+      "en-GB": { "one": "sibling", "other": "siblings" }
+    },
+    "kin.sibling-in-law": {
+      "de-DE": "Schwager/Schwägerin",
+      "en-GB": { "one": "sibling-in-law", "other": "siblings-in-law" }
+    },
+    "kin.step-parent": {
+      "de-DE": "Stiefelternteil",
+      "en-GB": { "one": "step-parent", "other": "step-parents" }
+    },
+    "kin.step-sibling": {
+      "de-DE": "Stiefgeschwister",
+      "en-GB": { "one": "step-sibling", "other": "step-siblings" }
+    },
+    "kin.stepchild": {
+      "de-DE": "Stiefkind",
+      "en-GB": { "one": "stepchild", "other": "stepchildren" }
+    },
+    "kin.uncle-aunt": {
+      "de-DE": "Onkel/Tante",
+      "en-GB": { "one": "uncle/aunt", "other": "uncles/aunts" }
+    },
+    "kinForm.by-marriage": {
+      "de-DE": "{x} (angeheiratet)",
+      "en-GB": "{x} by marriage"
+    },
+    "kinForm.cousin": {
+      "de-DE": { "one": "Cousin/Cousine {nth} Grades", "other": "Cousins/Cousinen {nth} Grades" },
+      "en-GB": { "one": "{nth} cousin", "other": "{nth} cousins" }
+    },
+    "kinForm.great": {
+      "de-DE": "Ur{x}",
+      "en-GB": "great-{x}"
+    },
+    "kinForm.of-partner": {
+      "de-DE": "{x} der Partnerin/des Partners",
+      "en-GB": "{x} of the partner"
+    },
+    "kinForm.removed": {
+      "de-DE": { "one": "{x}, {n} Generation versetzt", "other": "{x}, {n} Generationen versetzt" },
+      "en-GB": { "one": "{x} once removed", "other": "{x} {n} times removed" }
+    },
+    "kinship.are": {
+      "de-DE": "sind",
+      "en-GB": "are"
     },
     "kinship.child-together": {
       "de-DE": "haben ein gemeinsames Kind",
@@ -2793,9 +4217,13 @@
       "de-DE": "Verschwägert über",
       "en-GB": "Related by marriage through"
     },
+    "kinship.is": {
+      "de-DE": "{a} ist {name} von {b}",
+      "en-GB": "{a} is the {name} of {b}"
+    },
     "kinship.is-of": {
       "de-DE": "ist {x} von",
-      "en-GB": "is {x} of"
+      "en-GB": "is the {x} of"
     },
     "kinship.shared": {
       "de-DE": " · gemeinsam:",
@@ -2901,6 +4329,98 @@
       "de-DE": "Ungenau (Verwandt):",
       "en-GB": "Vague (Related):"
     },
+    "lang.alsatian": {
+      "de-DE": "Elsässisch",
+      "en-GB": "Alsatian"
+    },
+    "lang.american-sign-language": {
+      "de-DE": "Amerikanische Gebärdensprache",
+      "en-GB": "American Sign Language"
+    },
+    "lang.andalusian": {
+      "de-DE": "Andalusisch",
+      "en-GB": "Andalusian"
+    },
+    "lang.austrian-sign-language": {
+      "de-DE": "Österreichische Gebärdensprache",
+      "en-GB": "Austrian Sign Language"
+    },
+    "lang.berlin-dialect": {
+      "de-DE": "Berlinerisch",
+      "en-GB": "Berlin Dialect"
+    },
+    "lang.british-sign-language": {
+      "de-DE": "Britische Gebärdensprache",
+      "en-GB": "British Sign Language"
+    },
+    "lang.french-sign-language": {
+      "de-DE": "Französische Gebärdensprache",
+      "en-GB": "French Sign Language"
+    },
+    "lang.german-sign-language": {
+      "de-DE": "Deutsche Gebärdensprache",
+      "en-GB": "German Sign Language"
+    },
+    "lang.gulf-arabic": {
+      "de-DE": "Golf-Arabisch",
+      "en-GB": "Gulf Arabic"
+    },
+    "lang.hessian": {
+      "de-DE": "Hessisch",
+      "en-GB": "Hessian"
+    },
+    "lang.levantine-arabic": {
+      "de-DE": "Levantinisches Arabisch",
+      "en-GB": "Levantine Arabic"
+    },
+    "lang.low-alemannic-baden": {
+      "de-DE": "Niederalemannisch (Badisch)",
+      "en-GB": "Low Alemannic (Baden)"
+    },
+    "lang.moselle-franconian": {
+      "de-DE": "Moselfränkisch",
+      "en-GB": "Moselle Franconian"
+    },
+    "lang.rhine-franconian": {
+      "de-DE": "Rheinfränkisch",
+      "en-GB": "Rhine Franconian"
+    },
+    "lang.scots": {
+      "de-DE": "Schottisch",
+      "en-GB": "Scots"
+    },
+    "lang.scouse-liverpool": {
+      "de-DE": "Scouse (Liverpool)",
+      "en-GB": "Scouse (Liverpool)"
+    },
+    "lang.southern-american-english": {
+      "de-DE": "Südstaaten-Englisch",
+      "en-GB": "Southern American English"
+    },
+    "lang.swabian": {
+      "de-DE": "Schwäbisch",
+      "en-GB": "Swabian"
+    },
+    "lang.swiss-german-sign-language": {
+      "de-DE": "Deutschschweizer Gebärdensprache",
+      "en-GB": "Swiss German Sign Language"
+    },
+    "lang.thuringian": {
+      "de-DE": "Thüringisch",
+      "en-GB": "Thuringian"
+    },
+    "lang.tyrolean": {
+      "de-DE": "Tirolerisch",
+      "en-GB": "Tyrolean"
+    },
+    "lang.upper-saxon": {
+      "de-DE": "Obersächsisch",
+      "en-GB": "Upper Saxon"
+    },
+    "lang.viennese": {
+      "de-DE": "Wienerisch",
+      "en-GB": "Viennese"
+    },
     "languagePeople.no-level": {
       "de-DE": "Noch kein Niveau angegeben",
       "en-GB": "No Level Given Yet"
@@ -2945,13 +4465,577 @@
       "de-DE": "Sprache entfernen",
       "en-GB": "Remove Language"
     },
+    "languageRow.since": {
+      "de-DE": "seit",
+      "en-GB": "since"
+    },
     "languageRow.who-else-speaks": {
       "de-DE": "Wer spricht noch {name}?",
       "en-GB": "Who else speaks {name}?"
     },
+    "languages.level-a1": {
+      "de-DE": "A1 · Anfänger",
+      "en-GB": "A1 · Beginner"
+    },
+    "languages.level-a2": {
+      "de-DE": "A2 · Grundlegende Kenntnisse",
+      "en-GB": "A2 · Elementary"
+    },
+    "languages.level-b1": {
+      "de-DE": "B1 · Fortgeschrittene Sprachverwendung",
+      "en-GB": "B1 · Intermediate"
+    },
+    "languages.level-b2": {
+      "de-DE": "B2 · Selbständige Sprachverwendung",
+      "en-GB": "B2 · Upper Intermediate"
+    },
+    "languages.level-basic": {
+      "de-DE": "Grundkenntnisse",
+      "en-GB": "Basic Knowledge"
+    },
+    "languages.level-c1": {
+      "de-DE": "C1 · Fachkundige Sprachkenntnisse",
+      "en-GB": "C1 · Advanced"
+    },
+    "languages.level-c2": {
+      "de-DE": "C2 · Kompetente Sprachverwendung",
+      "en-GB": "C2 · Proficient"
+    },
+    "languages.level-fluent": {
+      "de-DE": "Fließend",
+      "en-GB": "Fluent"
+    },
+    "languages.level-forgotten": {
+      "de-DE": "Verlernt",
+      "en-GB": "Forgotten"
+    },
+    "languages.level-learning": {
+      "de-DE": "Lernt gerade",
+      "en-GB": "Learning Now"
+    },
+    "languages.level-native": {
+      "de-DE": "Muttersprache",
+      "en-GB": "Native Language"
+    },
+    "languages.level-paused": {
+      "de-DE": "Lernen pausiert",
+      "en-GB": "Learning Paused"
+    },
+    "languages.level-understands": {
+      "de-DE": "Versteht, spricht kaum",
+      "en-GB": "Understands, hardly speaks"
+    },
+    "legal.association": {
+      "de-DE": "Verein",
+      "en-GB": "Association"
+    },
+    "legal.association-foundation-or-other-ngo": {
+      "de-DE": "Verein, Stiftung oder andere NGO",
+      "en-GB": "association, foundation or other NGO"
+    },
+    "legal.association-from-before-1900": {
+      "de-DE": "Verein aus der Zeit vor 1900",
+      "en-GB": "Association from before 1900"
+    },
+    "legal.association-in-the-private-interest": {
+      "de-DE": "Verein im privaten Interesse",
+      "en-GB": "association in the private interest"
+    },
+    "legal.association-in-the-public-interest": {
+      "de-DE": "Verein im öffentlichen Interesse",
+      "en-GB": "association in the public interest"
+    },
+    "legal.association-or-federation": {
+      "de-DE": "Verein oder Verband",
+      "en-GB": "Association or federation"
+    },
+    "legal.association-or-federation-of-associations": {
+      "de-DE": "Verein oder Verband von Vereinen",
+      "en-GB": "Association or federation of associations"
+    },
+    "legal.association-or-foundation": {
+      "de-DE": "Verein oder Stiftung",
+      "en-GB": "association or foundation"
+    },
+    "legal.association-recognised-as-charitable": {
+      "de-DE": "als gemeinnützig anerkannter Verein",
+      "en-GB": "association recognised as charitable"
+    },
+    "legal.association-under-the-associations-act": {
+      "de-DE": "Verein nach dem Vereinsgesetz",
+      "en-GB": "Association under the Associations Act"
+    },
+    "legal.association-under-the-civil-code": {
+      "de-DE": "Verein nach dem Zivilgesetzbuch",
+      "en-GB": "Association under the Civil Code"
+    },
+    "legal.association-under-the-law-of-alsace-and-moselle": {
+      "de-DE": "Verein nach dem Recht von Elsass und Moselle",
+      "en-GB": "Association under the law of Alsace and Moselle"
+    },
+    "legal.association-with-a-commercial-purpose-granted-by-the-state": {
+      "de-DE": "Verein mit wirtschaftlichem Zweck, staatlich verliehen",
+      "en-GB": "Association with a commercial purpose, granted by the state"
+    },
+    "legal.association-with-full-legal-capacity": {
+      "de-DE": "Verein mit voller Rechtsfähigkeit",
+      "en-GB": "association with full legal capacity"
+    },
+    "legal.association-with-limited-legal-capacity": {
+      "de-DE": "Verein mit beschränkter Rechtsfähigkeit",
+      "en-GB": "association with limited legal capacity"
+    },
+    "legal.association-without-legal-personality": {
+      "de-DE": "Verein ohne Rechtspersönlichkeit",
+      "en-GB": "association without legal personality"
+    },
+    "legal.california": {
+      "de-DE": "Kalifornien",
+      "en-GB": "California"
+    },
+    "legal.charitable": {
+      "de-DE": "gemeinnützig",
+      "en-GB": "charitable"
+    },
+    "legal.charitable-company": {
+      "de-DE": "gemeinnützige Gesellschaft",
+      "en-GB": "charitable company"
+    },
+    "legal.charitable-corporation": {
+      "de-DE": "gemeinnützige Körperschaft",
+      "en-GB": "charitable corporation"
+    },
+    "legal.charitable-corporation-scotland": {
+      "de-DE": "gemeinnützige Körperschaft, Schottland",
+      "en-GB": "charitable corporation, Scotland"
+    },
+    "legal.charitable-foundation": {
+      "de-DE": "Gemeinnützige Stiftung",
+      "en-GB": "Charitable foundation"
+    },
+    "legal.charitable-foundation-2": {
+      "de-DE": "gemeinnützige Stiftung",
+      "en-GB": "charitable foundation"
+    },
+    "legal.charitable-institution": {
+      "de-DE": "gemeinnützige Einrichtung",
+      "en-GB": "charitable institution"
+    },
+    "legal.charitable-organisation": {
+      "de-DE": "gemeinnützige Organisation",
+      "en-GB": "charitable organisation"
+    },
+    "legal.charity-and-support-foundation": {
+      "de-DE": "Wohltätigkeits- und Förderstiftung",
+      "en-GB": "Charity and support foundation"
+    },
+    "legal.church-foundation": {
+      "de-DE": "Kirchliche Stiftung",
+      "en-GB": "Church foundation"
+    },
+    "legal.church-foundation-under-public-law": {
+      "de-DE": "Kirchliche Stiftung des öffentlichen Rechts",
+      "en-GB": "Church foundation under public law"
+    },
+    "legal.civil-law-company-often-charitable": {
+      "de-DE": "zivilrechtliche Gesellschaft, oft gemeinnützig",
+      "en-GB": "civil law company, often charitable"
+    },
+    "legal.civil-law-partnership": {
+      "de-DE": "Gesellschaft bürgerlichen Rechts",
+      "en-GB": "Civil law partnership"
+    },
+    "legal.commercial-association": {
+      "de-DE": "Wirtschaftlicher Verein",
+      "en-GB": "Commercial association"
+    },
+    "legal.company-for-the-common-good": {
+      "de-DE": "Gesellschaft für das Gemeinwohl",
+      "en-GB": "company for the common good"
+    },
+    "legal.cooperative": {
+      "de-DE": "Genossenschaft",
+      "en-GB": "Cooperative"
+    },
+    "legal.cooperative-for-the-common-good": {
+      "de-DE": "Genossenschaft für das Gemeinwohl",
+      "en-GB": "cooperative for the common good"
+    },
+    "legal.cooperative-without-registration": {
+      "de-DE": "Genossenschaft ohne Eintragung",
+      "en-GB": "Cooperative without registration"
+    },
+    "legal.corporation-by-royal-charter": {
+      "de-DE": "Körperschaft durch königliche Urkunde",
+      "en-GB": "Corporation by royal charter"
+    },
+    "legal.corporation-under-public-law": {
+      "de-DE": "Körperschaft des öffentlichen Rechts",
+      "en-GB": "Corporation under public law"
+    },
+    "legal.corporation-under-public-law-2": {
+      "de-DE": "Körperschaft öffentlichen Rechts",
+      "en-GB": "Corporation under public law"
+    },
+    "legal.corporation-under-public-law-administration": {
+      "de-DE": "Öffentlich-rechtliche Körperschaft (Verwaltung)",
+      "en-GB": "Corporation under public law (administration)"
+    },
+    "legal.economic-interest-grouping": {
+      "de-DE": "wirtschaftliche Interessenvereinigung",
+      "en-GB": "economic interest grouping"
+    },
+    "legal.eg-initiative-group-project": {
+      "de-DE": "z. B. Initiative, Gruppe, Projekt",
+      "en-GB": "e.g. initiative, group, project"
+    },
+    "legal.entrepreneurial-company-limited-liability": {
+      "de-DE": "Unternehmergesellschaft (haftungsbeschränkt)",
+      "en-GB": "Entrepreneurial company (limited liability)"
+    },
+    "legal.establishment": {
+      "de-DE": "Anstalt",
+      "en-GB": "Establishment"
+    },
+    "legal.establishment-under-private-law": {
+      "de-DE": "Privatrechtliche Anstalt",
+      "en-GB": "Establishment under private law"
+    },
+    "legal.european-company": {
+      "de-DE": "Europäische Gesellschaft",
+      "en-GB": "European company"
+    },
+    "legal.european-cooperative": {
+      "de-DE": "Europäische Genossenschaft",
+      "en-GB": "European cooperative"
+    },
+    "legal.european-economic-interest-grouping": {
+      "de-DE": "Europäische wirtschaftliche Interessenvereinigung",
+      "en-GB": "European economic interest grouping"
+    },
+    "legal.european-public-limited-company": {
+      "de-DE": "Europäische Aktiengesellschaft",
+      "en-GB": "European public limited company"
+    },
+    "legal.flexible-company": {
+      "de-DE": "Flexible Kapitalgesellschaft",
+      "en-GB": "Flexible company"
+    },
+    "legal.foundation": {
+      "de-DE": "Stiftung",
+      "en-GB": "Foundation"
+    },
+    "legal.foundation-fund": {
+      "de-DE": "Stiftungsfonds",
+      "en-GB": "Foundation fund"
+    },
+    "legal.foundation-under-private-law": {
+      "de-DE": "Stiftung des privaten Rechts",
+      "en-GB": "Foundation under private law"
+    },
+    "legal.foundation-under-public-law": {
+      "de-DE": "Stiftung des öffentlichen Rechts",
+      "en-GB": "Foundation under public law"
+    },
+    "legal.foundation-under-the-private-foundations-act": {
+      "de-DE": "Stiftung nach dem Privatstiftungsgesetz",
+      "en-GB": "Foundation under the Private Foundations Act"
+    },
+    "legal.foundation-with-a-charitable-purpose": {
+      "de-DE": "Stiftung mit gemeinnützigem Zweck",
+      "en-GB": "Foundation with a charitable purpose"
+    },
+    "legal.general-partnership": {
+      "de-DE": "Offene Handelsgesellschaft",
+      "en-GB": "General partnership"
+    },
+    "legal.general-partnership-2": {
+      "de-DE": "Offene Gesellschaft",
+      "en-GB": "General partnership"
+    },
+    "legal.general-partnership-3": {
+      "de-DE": "Kollektivgesellschaft",
+      "en-GB": "General partnership"
+    },
+    "legal.general-partnership-4": {
+      "de-DE": "offene Handelsgesellschaft",
+      "en-GB": "general partnership"
+    },
+    "legal.general-partnership-also-gmbh-and-co-ohg": {
+      "de-DE": "Offene Handelsgesellschaft, auch GmbH & Co. OHG",
+      "en-GB": "General partnership, also GmbH & Co. OHG"
+    },
+    "legal.institute-under-public-law": {
+      "de-DE": "Institut des öffentlichen Rechts",
+      "en-GB": "Institute under public law"
+    },
+    "legal.institution-under-public-law": {
+      "de-DE": "Anstalt des öffentlichen Rechts",
+      "en-GB": "Institution under public law"
+    },
+    "legal.intergovernmental-organisation": {
+      "de-DE": "Zwischenstaatliche Organisation",
+      "en-GB": "Intergovernmental organisation"
+    },
+    "legal.intergovernmental-organisation-based-in-switzerland": {
+      "de-DE": "Zwischenstaatliche Organisation mit Sitz in der Schweiz",
+      "en-GB": "Intergovernmental organisation based in Switzerland"
+    },
+    "legal.international-non-profit-association": {
+      "de-DE": "internationaler Verein ohne Gewinnzweck",
+      "en-GB": "international non-profit association"
+    },
+    "legal.international-organisation": {
+      "de-DE": "Internationale Organisation",
+      "en-GB": "International organisation"
+    },
+    "legal.investment-company": {
+      "de-DE": "Investmentaktiengesellschaft",
+      "en-GB": "Investment company"
+    },
+    "legal.legal-entity-under-public-law": {
+      "de-DE": "Juristische Person des öffentlichen Rechts",
+      "en-GB": "Legal entity under public law"
+    },
+    "legal.limited-partnership": {
+      "de-DE": "Kommanditgesellschaft",
+      "en-GB": "Limited partnership"
+    },
+    "legal.limited-partnership-also-gmbh-and-co-kg": {
+      "de-DE": "Kommanditgesellschaft, auch GmbH & Co. KG",
+      "en-GB": "Limited partnership, also GmbH & Co. KG"
+    },
+    "legal.listed-public-limited-company": {
+      "de-DE": "börsennotierte Aktiengesellschaft",
+      "en-GB": "listed public limited company"
+    },
+    "legal.listed-real-estate-company": {
+      "de-DE": "Immobilien-Aktiengesellschaft mit börsennotierten Anteilen",
+      "en-GB": "Listed real estate company"
+    },
+    "legal.mutual-insurance-association": {
+      "de-DE": "Versicherungsverein auf Gegenseitigkeit",
+      "en-GB": "Mutual insurance association"
+    },
+    "legal.no-legal-form": {
+      "de-DE": "Keine Rechtsform",
+      "en-GB": "No Legal Form"
+    },
+    "legal.no-shares-often-charitable": {
+      "de-DE": "ohne Anteile, oft gemeinnützig",
+      "en-GB": "no shares, often charitable"
+    },
+    "legal.non-profit-association": {
+      "de-DE": "Verein ohne Gewinnzweck",
+      "en-GB": "non-profit association"
+    },
+    "legal.non-profit-association-2": {
+      "de-DE": "Ideeller Verein",
+      "en-GB": "Non-profit association"
+    },
+    "legal.non-profit-corporation": {
+      "de-DE": "Körperschaft ohne Gewinnzweck",
+      "en-GB": "Non-profit corporation"
+    },
+    "legal.none": {
+      "de-DE": "Ohne",
+      "en-GB": "None"
+    },
+    "legal.old-law-association": {
+      "de-DE": "Verein alten Rechts",
+      "en-GB": "Old-law association"
+    },
+    "legal.partnership-limited-by-shares": {
+      "de-DE": "Kommanditgesellschaft auf Aktien",
+      "en-GB": "Partnership limited by shares"
+    },
+    "legal.partnership-of-self-employed-people": {
+      "de-DE": "Partnerschaft von Selbstständigen",
+      "en-GB": "Partnership of self-employed people"
+    },
+    "legal.partnership-with-limited-liability": {
+      "de-DE": "Partnerschaft mit beschränkter Haftung",
+      "en-GB": "partnership with limited liability"
+    },
+    "legal.political-party": {
+      "de-DE": "Politische Partei",
+      "en-GB": "Political party"
+    },
+    "legal.political-party-or-movement": {
+      "de-DE": "Politische Partei oder Bewegung",
+      "en-GB": "Political party or movement"
+    },
+    "legal.private-company": {
+      "de-DE": "private Kapitalgesellschaft",
+      "en-GB": "private company"
+    },
+    "legal.private-foundation": {
+      "de-DE": "Privatstiftung",
+      "en-GB": "Private foundation"
+    },
+    "legal.private-limited-company": {
+      "de-DE": "Gesellschaft mit beschränkter Haftung",
+      "en-GB": "Private limited company"
+    },
+    "legal.private-limited-company-2": {
+      "de-DE": "GmbH",
+      "en-GB": "private limited company"
+    },
+    "legal.private-limited-company-sarl-sagl": {
+      "de-DE": "Gesellschaft mit beschränkter Haftung (Sàrl, Sagl)",
+      "en-GB": "Private limited company (Sàrl, Sagl)"
+    },
+    "legal.private-limited-company-with-a-set-purpose": {
+      "de-DE": "GmbH mit festgelegtem Zweck",
+      "en-GB": "private limited company with a set purpose"
+    },
+    "legal.private-limited-or-unlisted-company": {
+      "de-DE": "GmbH oder nicht börsennotierte AG",
+      "en-GB": "private limited or unlisted company"
+    },
+    "legal.private-or-charitable-foundation": {
+      "de-DE": "Privatrechtliche oder gemeinnützige Stiftung",
+      "en-GB": "Private or charitable foundation"
+    },
+    "legal.production-cooperative": {
+      "de-DE": "Produktionsgenossenschaft",
+      "en-GB": "production cooperative"
+    },
+    "legal.professional-partnership": {
+      "de-DE": "Partnerschaftsgesellschaft",
+      "en-GB": "Professional partnership"
+    },
+    "legal.professional-partnership-with-limited-liability": {
+      "de-DE": "Partnerschaftsgesellschaft mit beschränkter Berufshaftung",
+      "en-GB": "Professional partnership with limited liability"
+    },
+    "legal.public-company-that-can-be-listed": {
+      "de-DE": "börsenfähige Aktiengesellschaft",
+      "en-GB": "public company that can be listed"
+    },
+    "legal.public-limited-company": {
+      "de-DE": "Aktiengesellschaft",
+      "en-GB": "Public limited company"
+    },
+    "legal.public-limited-company-sa": {
+      "de-DE": "Aktiengesellschaft (SA)",
+      "en-GB": "Public limited company (SA)"
+    },
+    "legal.real-estate-company": {
+      "de-DE": "Immobiliengesellschaft",
+      "en-GB": "real estate company"
+    },
+    "legal.registered-association": {
+      "de-DE": "Eingetragener Verein",
+      "en-GB": "Registered association"
+    },
+    "legal.registered-association-loi-1901": {
+      "de-DE": "Eingetragener Verein (loi 1901)",
+      "en-GB": "Registered association (loi 1901)"
+    },
+    "legal.registered-civil-law-partnership": {
+      "de-DE": "Eingetragene Gesellschaft bürgerlichen Rechts",
+      "en-GB": "Registered civil law partnership"
+    },
+    "legal.registered-cooperative": {
+      "de-DE": "Eingetragene Genossenschaft",
+      "en-GB": "Registered cooperative"
+    },
+    "legal.simple-joint-stock-company": {
+      "de-DE": "einfache Aktiengesellschaft",
+      "en-GB": "simple joint-stock company"
+    },
+    "legal.simple-partnership": {
+      "de-DE": "Einfache Gesellschaft",
+      "en-GB": "Simple partnership"
+    },
+    "legal.simplified-joint-stock-company": {
+      "de-DE": "vereinfachte Aktiengesellschaft",
+      "en-GB": "simplified joint-stock company"
+    },
+    "legal.simplified-private-limited-company": {
+      "de-DE": "vereinfachte GmbH",
+      "en-GB": "simplified private limited company"
+    },
+    "legal.single-member-private-limited-company": {
+      "de-DE": "Ein-Personen-GmbH",
+      "en-GB": "single-member private limited company"
+    },
+    "legal.small-partnership": {
+      "de-DE": "kleine Gesellschaft",
+      "en-GB": "small partnership"
+    },
+    "legal.social-cooperative": {
+      "de-DE": "Sozialgenossenschaft",
+      "en-GB": "Social cooperative"
+    },
+    "legal.sole-proprietorship": {
+      "de-DE": "Einzelunternehmen",
+      "en-GB": "Sole proprietorship"
+    },
+    "legal.sole-proprietorship-entreprise-individuelle": {
+      "de-DE": "Einzelfirma, Entreprise individuelle",
+      "en-GB": "Sole proprietorship, entreprise individuelle"
+    },
+    "legal.sole-proprietorship-registered-merchants": {
+      "de-DE": "Einzelunternehmen, eingetragene Kaufleute",
+      "en-GB": "Sole proprietorship, registered merchants"
+    },
+    "legal.state-guild-association": {
+      "de-DE": "Landesinnungsverband",
+      "en-GB": "State guild association"
+    },
+    "legal.trade-union": {
+      "de-DE": "Gewerkschaft",
+      "en-GB": "Trade union"
+    },
+    "legal.union-of-a-states-craft-guilds": {
+      "de-DE": "Zusammenschluss von Handwerksinnungen eines Landes",
+      "en-GB": "Union of a state’s craft guilds"
+    },
+    "legal.unlisted-public-limited-company": {
+      "de-DE": "nicht börsennotierte Aktiengesellschaft",
+      "en-GB": "unlisted public limited company"
+    },
+    "legal.unregistered-association": {
+      "de-DE": "Nicht eingetragener Verein",
+      "en-GB": "Unregistered association"
+    },
+    "legal.unregistered-association-without-legal-personality": {
+      "de-DE": "Nicht eingetragener Verein (ohne Rechtspersönlichkeit)",
+      "en-GB": "Unregistered association (without legal personality)"
+    },
+    "legal.voluntary-association": {
+      "de-DE": "Ehrenamtlicher Verein",
+      "en-GB": "Voluntary association"
+    },
+    "legal.washington-state": {
+      "de-DE": "Bundesstaat Washington",
+      "en-GB": "Washington State"
+    },
+    "legalForm.department": {
+      "de-DE": "Abteilung",
+      "en-GB": "Department"
+    },
+    "legalForm.dissolved": {
+      "de-DE": "{what} · aufgelöst {x}",
+      "en-GB": "{what} · dissolved {x}"
+    },
+    "legalForm.no-form": {
+      "de-DE": "Organisation ohne Rechtsform",
+      "en-GB": "Organisation without legal form"
+    },
+    "legalForm.org": {
+      "de-DE": "Organisation",
+      "en-GB": "Organisation"
+    },
     "linkDetails.all-roles": {
       "de-DE": "Alle Rollen…",
       "en-GB": "All Roles…"
+    },
+    "linkDetails.as": {
+      "de-DE": "als {name}",
+      "en-GB": "as {name}"
     },
     "linkDetails.example-org": {
       "de-DE": "z. B. Landesverband, Tochterfirma",
@@ -3281,6 +5365,10 @@
       "de-DE": "Auch in der Organisation darüber?",
       "en-GB": "Also in the organisation above?"
     },
+    "orgStructure.below": {
+      "de-DE": "{n} darunter",
+      "en-GB": "{n} below"
+    },
     "orgStructure.connection-edit": {
       "de-DE": "Verbindung bearbeiten",
       "en-GB": "Edit Connection"
@@ -3349,13 +5437,29 @@
       "de-DE": "Wichtige Daten",
       "en-GB": "Important Dates"
     },
+    "past.born": {
+      "de-DE": "Geboren",
+      "en-GB": "Born"
+    },
     "past.days-ago": {
       "de-DE": "Vor {days} Tagen",
       "en-GB": "{days} days ago"
     },
+    "past.died": {
+      "de-DE": "Gestorben",
+      "en-GB": "Died"
+    },
+    "past.dissolved": {
+      "de-DE": "Aufgelöst",
+      "en-GB": "Dissolved"
+    },
     "past.facts-n": {
       "de-DE": "Fakten ({n})",
       "en-GB": "Facts ({n})"
+    },
+    "past.founded": {
+      "de-DE": "Gegründet",
+      "en-GB": "Founded"
     },
     "past.holidays-n": {
       "de-DE": "Feiertage ({n})",
@@ -3368,6 +5472,14 @@
     "past.in-years": {
       "de-DE": "In {x} {x2}",
       "en-GB": "In {x} {x2}"
+    },
+    "past.lived-in": {
+      "de-DE": "Wohnort",
+      "en-GB": "Lived in"
+    },
+    "past.moved-to": {
+      "de-DE": "Umzug nach",
+      "en-GB": "Moved to"
     },
     "past.moves": {
       "de-DE": "Umzüge und Reisen",
@@ -3393,9 +5505,25 @@
       "de-DE": "Alle {count} anzeigen",
       "en-GB": "Show All {count}"
     },
+    "past.since": {
+      "de-DE": "Seit",
+      "en-GB": "Since"
+    },
     "past.special-days": {
       "de-DE": "Besondere Tage",
       "en-GB": "Special Days"
+    },
+    "past.until": {
+      "de-DE": "Bis",
+      "en-GB": "Until"
+    },
+    "past.wedding": {
+      "de-DE": "Hochzeit",
+      "en-GB": "Wedding"
+    },
+    "past.works-in": {
+      "de-DE": "Arbeitet jetzt in",
+      "en-GB": "Now works in"
     },
     "past.year": {
       "de-DE": "Jahr",
@@ -3777,6 +5905,10 @@
       "de-DE": "Quadratisch zuschneiden",
       "en-GB": "Crop to Squares"
     },
+    "photos.file-name": {
+      "de-DE": "Foto.jpg",
+      "en-GB": "Photo.jpg"
+    },
     "photos.n-days": {
       "de-DE": "{Math} Tage",
       "en-GB": "{Math} days"
@@ -4017,6 +6149,10 @@
       "de-DE": "{known} schon da",
       "en-GB": "{known} already there"
     },
+    "placesImport.n-new": {
+      "de-DE": "{n} neu",
+      "en-GB": "{n} new"
+    },
     "placesImport.new-category-named": {
       "de-DE": "Neue Kategorie „{name}“",
       "en-GB": "New Category “{name}”"
@@ -4181,6 +6317,14 @@
       "de-DE": "Du kannst jede Rolle frei eintippen, hier oder bei einer Verbindung. Die Art sagt, was dahintersteckt, egal wie die Rolle heißt. Alles unter „Leitung“ steht in der Organisation und im Organigramm oben.",
       "en-GB": "You can type any role you like, here or on a connection. The type says what is behind it, whatever the role is called. Everything under “Lead” is at the top of the organisation and the org chart."
     },
+    "roles.above-below": {
+      "de-DE": "Darüber und darunter",
+      "en-GB": "Above and Below"
+    },
+    "roles.between-persons": {
+      "de-DE": "Zwischen Personen",
+      "en-GB": "Between People"
+    },
     "roles.delete": {
       "de-DE": "Rolle löschen",
       "en-GB": "Delete Role"
@@ -4189,6 +6333,10 @@
       "de-DE": { "one": "„{label}“ löschen? {n} hat dann keine Rolle mehr, bleibt aber bestehen.", "other": "„{label}“ löschen? {n} haben dann keine Rolle mehr, bleiben aber bestehen." },
       "en-GB": { "one": "Delete “{label}”? {n} then has no role any more but stays.", "other": "Delete “{label}”? {n} then have no role any more but stay." }
     },
+    "roles.department-of": {
+      "de-DE": "Abteilung von {id}",
+      "en-GB": "Department of {id}"
+    },
     "roles.empty": {
       "de-DE": "Noch keine Rollen.",
       "en-GB": "No roles yet."
@@ -4196,6 +6344,10 @@
     "roles.exists": {
       "de-DE": "Diese Rolle gibt es schon. Beide werden zu einer.",
       "en-GB": "This role exists already. The two become one."
+    },
+    "roles.in-orgs": {
+      "de-DE": "In Organisationen",
+      "en-GB": "In Organisations"
     },
     "roles.name": {
       "de-DE": "Name der Rolle",
@@ -4213,6 +6365,10 @@
       "de-DE": "Keine Rolle gefunden.",
       "en-GB": "No role found."
     },
+    "roles.other-orgs": {
+      "de-DE": "Andere Organisationen",
+      "en-GB": "Other Organisations"
+    },
     "roles.search": {
       "de-DE": "Rolle oder Art suchen",
       "en-GB": "Search role or type"
@@ -4220,6 +6376,134 @@
     "roles.subtitle": {
       "de-DE": "von Personen in Organisationen",
       "en-GB": "of people in organisations"
+    },
+    "roles.type-administration": {
+      "de-DE": "Verwaltung",
+      "en-GB": "Administration"
+    },
+    "roles.type-audit": {
+      "de-DE": "Kassenprüfung",
+      "en-GB": "Auditing"
+    },
+    "roles.type-board": {
+      "de-DE": "Vorstand",
+      "en-GB": "Board"
+    },
+    "roles.type-child-safety": {
+      "de-DE": "Kinder- und Jugendschutz",
+      "en-GB": "Child and Youth Protection"
+    },
+    "roles.type-contact": {
+      "de-DE": "Ansprechperson",
+      "en-GB": "Contact Person"
+    },
+    "roles.type-deputy": {
+      "de-DE": "Stellvertretende Leitung",
+      "en-GB": "Deputy Leadership"
+    },
+    "roles.type-environment": {
+      "de-DE": "Umwelt und Nachhaltigkeit",
+      "en-GB": "Environment and Sustainability"
+    },
+    "roles.type-equality": {
+      "de-DE": "Gleichstellung und Inklusion",
+      "en-GB": "Equality and Inclusion"
+    },
+    "roles.type-events": {
+      "de-DE": "Veranstaltungen",
+      "en-GB": "Events"
+    },
+    "roles.type-finance": {
+      "de-DE": "Finanzen",
+      "en-GB": "Finance"
+    },
+    "roles.type-it": {
+      "de-DE": "IT und Technik",
+      "en-GB": "IT and Technology"
+    },
+    "roles.type-lead": {
+      "de-DE": "Leitung",
+      "en-GB": "Leadership"
+    },
+    "roles.type-legal": {
+      "de-DE": "Recht",
+      "en-GB": "Legal"
+    },
+    "roles.type-management": {
+      "de-DE": "Geschäftsführung",
+      "en-GB": "Management"
+    },
+    "roles.type-marketing": {
+      "de-DE": "Social Media und Marketing",
+      "en-GB": "Social Media and Marketing"
+    },
+    "roles.type-membership": {
+      "de-DE": "Mitglieder und Ehrenamt",
+      "en-GB": "Members and Volunteering"
+    },
+    "roles.type-press": {
+      "de-DE": "Presse und Öffentlichkeit",
+      "en-GB": "Press and Public Relations"
+    },
+    "roles.type-privacy": {
+      "de-DE": "Datenschutz",
+      "en-GB": "Data Protection"
+    },
+    "roles.type-safety": {
+      "de-DE": "Arbeits- und Brandschutz",
+      "en-GB": "Health and Fire Safety"
+    },
+    "roles.type-sales": {
+      "de-DE": "Vertrieb",
+      "en-GB": "Sales"
+    },
+    "roles.type-secretary": {
+      "de-DE": "Schriftführung",
+      "en-GB": "Secretary"
+    },
+    "roles.type-staff": {
+      "de-DE": "Personal",
+      "en-GB": "Human Resources"
+    },
+    "roles.type-supervisory": {
+      "de-DE": "Aufsichtsrat oder Beirat",
+      "en-GB": "Supervisory or Advisory Board"
+    },
+    "roles.type-support": {
+      "de-DE": "Kundenservice",
+      "en-GB": "Customer Service"
+    },
+    "roles.type-trust": {
+      "de-DE": "Vertrauensperson",
+      "en-GB": "Trusted Person"
+    },
+    "roles.type-works-council": {
+      "de-DE": "Betriebsrat oder Personalrat",
+      "en-GB": "Works or Staff Council"
+    },
+    "roles.type-youth": {
+      "de-DE": "Jugendarbeit",
+      "en-GB": "Youth Work"
+    },
+    "roles.types-bodies": {
+      "de-DE": "Gremien und Ämter",
+      "en-GB": "Committees and Offices"
+    },
+    "roles.types-contact": {
+      "de-DE": "Kontakt",
+      "en-GB": "Contact"
+    },
+    "roles.types-officers": {
+      "de-DE": "Beauftragte",
+      "en-GB": "Officers"
+    },
+    "roles.types-tasks": {
+      "de-DE": "Aufgaben",
+      "en-GB": "Tasks"
+    },
+    "roles.used": {
+      "de-DE": "Schon benutzt",
+      "en-GB": "Already used"
     },
     "screenDrop.logo": {
       "de-DE": "Logo",
@@ -4317,6 +6601,1746 @@
       "de-DE": "Papierkorb",
       "en-GB": "Trash"
     },
+    "seen.advent-wreath": {
+      "de-DE": "Adventskranz",
+      "en-GB": "Advent Wreath"
+    },
+    "seen.aerial-view": {
+      "de-DE": "Luftbild",
+      "en-GB": "Aerial View"
+    },
+    "seen.aeroplane": {
+      "de-DE": "Flugzeug",
+      "en-GB": "Aeroplane"
+    },
+    "seen.airport": {
+      "de-DE": "Flughafen",
+      "en-GB": "Airport"
+    },
+    "seen.alcohol": {
+      "de-DE": "Alkohol",
+      "en-GB": "Alcohol"
+    },
+    "seen.ambulance": {
+      "de-DE": "Krankenwagen",
+      "en-GB": "Ambulance"
+    },
+    "seen.amusement-park": {
+      "de-DE": "Freizeitpark",
+      "en-GB": "Amusement Park"
+    },
+    "seen.animal": {
+      "de-DE": "Tier",
+      "en-GB": "Animal"
+    },
+    "seen.apple": {
+      "de-DE": "Apfel",
+      "en-GB": "Apple"
+    },
+    "seen.aquarium": {
+      "de-DE": "Aquarium",
+      "en-GB": "Aquarium"
+    },
+    "seen.art": {
+      "de-DE": "Kunst",
+      "en-GB": "Art"
+    },
+    "seen.autumn": {
+      "de-DE": "Herbst",
+      "en-GB": "Autumn"
+    },
+    "seen.baby": {
+      "de-DE": "Baby",
+      "en-GB": "Baby"
+    },
+    "seen.baking": {
+      "de-DE": "Backen",
+      "en-GB": "Baking"
+    },
+    "seen.balcony": {
+      "de-DE": "Balkon",
+      "en-GB": "Balcony"
+    },
+    "seen.balloon": {
+      "de-DE": "Luftballon",
+      "en-GB": "Balloon"
+    },
+    "seen.banana": {
+      "de-DE": "Banane",
+      "en-GB": "Banana"
+    },
+    "seen.bar": {
+      "de-DE": "Bar",
+      "en-GB": "Bar"
+    },
+    "seen.barbecue": {
+      "de-DE": "Grillen",
+      "en-GB": "Barbecue"
+    },
+    "seen.baseball": {
+      "de-DE": "Baseball",
+      "en-GB": "Baseball"
+    },
+    "seen.basketball": {
+      "de-DE": "Basketball",
+      "en-GB": "Basketball"
+    },
+    "seen.bathroom": {
+      "de-DE": "Badezimmer",
+      "en-GB": "Bathroom"
+    },
+    "seen.bathtub": {
+      "de-DE": "Badewanne",
+      "en-GB": "Bathtub"
+    },
+    "seen.beach": {
+      "de-DE": "Strand",
+      "en-GB": "Beach"
+    },
+    "seen.bear": {
+      "de-DE": "Bär",
+      "en-GB": "Bear"
+    },
+    "seen.bed": {
+      "de-DE": "Bett",
+      "en-GB": "Bed"
+    },
+    "seen.bedroom": {
+      "de-DE": "Schlafzimmer",
+      "en-GB": "Bedroom"
+    },
+    "seen.bee": {
+      "de-DE": "Biene",
+      "en-GB": "Bee"
+    },
+    "seen.beer": {
+      "de-DE": "Bier",
+      "en-GB": "Beer"
+    },
+    "seen.beetle": {
+      "de-DE": "Käfer",
+      "en-GB": "Beetle"
+    },
+    "seen.bicycle": {
+      "de-DE": "Fahrrad",
+      "en-GB": "Bicycle"
+    },
+    "seen.billiards": {
+      "de-DE": "Billard",
+      "en-GB": "Billiards"
+    },
+    "seen.bird": {
+      "de-DE": "Vogel",
+      "en-GB": "Bird"
+    },
+    "seen.birthday": {
+      "de-DE": "Geburtstag",
+      "en-GB": "Birthday"
+    },
+    "seen.birthday-cake": {
+      "de-DE": "Geburtstagskuchen",
+      "en-GB": "Birthday Cake"
+    },
+    "seen.biscuits": {
+      "de-DE": "Kekse",
+      "en-GB": "Biscuits"
+    },
+    "seen.blanket": {
+      "de-DE": "Decke",
+      "en-GB": "Blanket"
+    },
+    "seen.board": {
+      "de-DE": "Tafel",
+      "en-GB": "Board"
+    },
+    "seen.board-game": {
+      "de-DE": "Brettspiel",
+      "en-GB": "Board Game"
+    },
+    "seen.boat": {
+      "de-DE": "Boot",
+      "en-GB": "Boat"
+    },
+    "seen.book": {
+      "de-DE": "Buch",
+      "en-GB": "Book"
+    },
+    "seen.book-page": {
+      "de-DE": "Buchseite",
+      "en-GB": "Book Page"
+    },
+    "seen.bottle": {
+      "de-DE": "Flasche",
+      "en-GB": "Bottle"
+    },
+    "seen.bouquet": {
+      "de-DE": "Blumenstrauß",
+      "en-GB": "Bouquet"
+    },
+    "seen.bowling": {
+      "de-DE": "Bowling",
+      "en-GB": "Bowling"
+    },
+    "seen.bread": {
+      "de-DE": "Brot",
+      "en-GB": "Bread"
+    },
+    "seen.breakfast": {
+      "de-DE": "Frühstück",
+      "en-GB": "Breakfast"
+    },
+    "seen.bridge": {
+      "de-DE": "Brücke",
+      "en-GB": "Bridge"
+    },
+    "seen.broccoli": {
+      "de-DE": "Brokkoli",
+      "en-GB": "Broccoli"
+    },
+    "seen.bubble-tea": {
+      "de-DE": "Bubble Tea",
+      "en-GB": "Bubble Tea"
+    },
+    "seen.buffet": {
+      "de-DE": "Buffet",
+      "en-GB": "Buffet"
+    },
+    "seen.building": {
+      "de-DE": "Gebäude",
+      "en-GB": "Building"
+    },
+    "seen.burger": {
+      "de-DE": "Burger",
+      "en-GB": "Burger"
+    },
+    "seen.bus": {
+      "de-DE": "Bus",
+      "en-GB": "Bus"
+    },
+    "seen.business-card": {
+      "de-DE": "Visitenkarte",
+      "en-GB": "Business Card"
+    },
+    "seen.butterfly": {
+      "de-DE": "Schmetterling",
+      "en-GB": "Butterfly"
+    },
+    "seen.cable": {
+      "de-DE": "Kabel",
+      "en-GB": "Cable"
+    },
+    "seen.cable-car": {
+      "de-DE": "Seilbahn",
+      "en-GB": "Cable Car"
+    },
+    "seen.cactus": {
+      "de-DE": "Kaktus",
+      "en-GB": "Cactus"
+    },
+    "seen.cafe": {
+      "de-DE": "Café",
+      "en-GB": "Café"
+    },
+    "seen.cake": {
+      "de-DE": "Kuchen",
+      "en-GB": "Cake"
+    },
+    "seen.camel": {
+      "de-DE": "Kamel",
+      "en-GB": "Camel"
+    },
+    "seen.camera": {
+      "de-DE": "Kamera",
+      "en-GB": "Camera"
+    },
+    "seen.camper-van": {
+      "de-DE": "Wohnmobil",
+      "en-GB": "Camper Van"
+    },
+    "seen.campfire": {
+      "de-DE": "Lagerfeuer",
+      "en-GB": "Campfire"
+    },
+    "seen.camping": {
+      "de-DE": "Camping",
+      "en-GB": "Camping"
+    },
+    "seen.candle": {
+      "de-DE": "Kerze",
+      "en-GB": "Candle"
+    },
+    "seen.car": {
+      "de-DE": "Auto",
+      "en-GB": "Car"
+    },
+    "seen.car-park": {
+      "de-DE": "Parkplatz",
+      "en-GB": "Car Park"
+    },
+    "seen.card-game": {
+      "de-DE": "Kartenspiel",
+      "en-GB": "Card Game"
+    },
+    "seen.carnival": {
+      "de-DE": "Karneval",
+      "en-GB": "Carnival"
+    },
+    "seen.carpet": {
+      "de-DE": "Teppich",
+      "en-GB": "Carpet"
+    },
+    "seen.carrots": {
+      "de-DE": "Karotten",
+      "en-GB": "Carrots"
+    },
+    "seen.castle": {
+      "de-DE": "Burg",
+      "en-GB": "Castle"
+    },
+    "seen.cat": {
+      "de-DE": "Katze",
+      "en-GB": "Cat"
+    },
+    "seen.cave": {
+      "de-DE": "Höhle",
+      "en-GB": "Cave"
+    },
+    "seen.celebration": {
+      "de-DE": "Feier",
+      "en-GB": "Celebration"
+    },
+    "seen.cellar": {
+      "de-DE": "Keller",
+      "en-GB": "Cellar"
+    },
+    "seen.cemetery": {
+      "de-DE": "Friedhof",
+      "en-GB": "Cemetery"
+    },
+    "seen.chair": {
+      "de-DE": "Stuhl",
+      "en-GB": "Chair"
+    },
+    "seen.cheese": {
+      "de-DE": "Käse",
+      "en-GB": "Cheese"
+    },
+    "seen.cherry-blossom": {
+      "de-DE": "Kirschblüte",
+      "en-GB": "Cherry Blossom"
+    },
+    "seen.chess": {
+      "de-DE": "Schach",
+      "en-GB": "Chess"
+    },
+    "seen.chicken": {
+      "de-DE": "Huhn",
+      "en-GB": "Chicken"
+    },
+    "seen.child": {
+      "de-DE": "Kind",
+      "en-GB": "Child"
+    },
+    "seen.childrens-room": {
+      "de-DE": "Kinderzimmer",
+      "en-GB": "Children’s Room"
+    },
+    "seen.chips": {
+      "de-DE": "Pommes",
+      "en-GB": "Chips"
+    },
+    "seen.chocolate": {
+      "de-DE": "Schokolade",
+      "en-GB": "Chocolate"
+    },
+    "seen.christmas": {
+      "de-DE": "Weihnachten",
+      "en-GB": "Christmas"
+    },
+    "seen.christmas-market": {
+      "de-DE": "Weihnachtsmarkt",
+      "en-GB": "Christmas Market"
+    },
+    "seen.church": {
+      "de-DE": "Kirche",
+      "en-GB": "Church"
+    },
+    "seen.cigarette": {
+      "de-DE": "Zigarette",
+      "en-GB": "Cigarette"
+    },
+    "seen.cinema": {
+      "de-DE": "Kino",
+      "en-GB": "Cinema"
+    },
+    "seen.city": {
+      "de-DE": "Stadt",
+      "en-GB": "City"
+    },
+    "seen.classroom": {
+      "de-DE": "Klassenzimmer",
+      "en-GB": "Classroom"
+    },
+    "seen.climbing": {
+      "de-DE": "Klettern",
+      "en-GB": "Climbing"
+    },
+    "seen.clock": {
+      "de-DE": "Uhr",
+      "en-GB": "Clock"
+    },
+    "seen.close-up": {
+      "de-DE": "Nahaufnahme",
+      "en-GB": "Close-Up"
+    },
+    "seen.clothing": {
+      "de-DE": "Kleidung",
+      "en-GB": "Clothing"
+    },
+    "seen.clouds": {
+      "de-DE": "Wolken",
+      "en-GB": "Clouds"
+    },
+    "seen.cocktail": {
+      "de-DE": "Cocktail",
+      "en-GB": "Cocktail"
+    },
+    "seen.coffee": {
+      "de-DE": "Kaffee",
+      "en-GB": "Coffee"
+    },
+    "seen.computer": {
+      "de-DE": "Computer",
+      "en-GB": "Computer"
+    },
+    "seen.concert": {
+      "de-DE": "Konzert",
+      "en-GB": "Concert"
+    },
+    "seen.construction-site": {
+      "de-DE": "Baustelle",
+      "en-GB": "Construction Site"
+    },
+    "seen.cooking": {
+      "de-DE": "Kochen",
+      "en-GB": "Cooking"
+    },
+    "seen.cosplay": {
+      "de-DE": "Cosplay",
+      "en-GB": "Cosplay"
+    },
+    "seen.cow": {
+      "de-DE": "Kuh",
+      "en-GB": "Cow"
+    },
+    "seen.crisps": {
+      "de-DE": "Chips",
+      "en-GB": "Crisps"
+    },
+    "seen.crowd": {
+      "de-DE": "Menschenmenge",
+      "en-GB": "Crowd"
+    },
+    "seen.curry": {
+      "de-DE": "Curry",
+      "en-GB": "Curry"
+    },
+    "seen.cycling": {
+      "de-DE": "Radfahren",
+      "en-GB": "Cycling"
+    },
+    "seen.deer": {
+      "de-DE": "Reh",
+      "en-GB": "Deer"
+    },
+    "seen.demonstration": {
+      "de-DE": "Demonstration",
+      "en-GB": "Demonstration"
+    },
+    "seen.desert": {
+      "de-DE": "Wüste",
+      "en-GB": "Desert"
+    },
+    "seen.desk": {
+      "de-DE": "Schreibtisch",
+      "en-GB": "Desk"
+    },
+    "seen.diagram": {
+      "de-DE": "Diagramm",
+      "en-GB": "Diagram"
+    },
+    "seen.disco": {
+      "de-DE": "Disco",
+      "en-GB": "Disco"
+    },
+    "seen.dishes": {
+      "de-DE": "Geschirr",
+      "en-GB": "Dishes"
+    },
+    "seen.diving": {
+      "de-DE": "Tauchen",
+      "en-GB": "Diving"
+    },
+    "seen.dj": {
+      "de-DE": "DJ",
+      "en-GB": "DJ"
+    },
+    "seen.document": {
+      "de-DE": "Dokument",
+      "en-GB": "Document"
+    },
+    "seen.dog": {
+      "de-DE": "Hund",
+      "en-GB": "Dog"
+    },
+    "seen.doll": {
+      "de-DE": "Puppe",
+      "en-GB": "Doll"
+    },
+    "seen.dolphin": {
+      "de-DE": "Delfin",
+      "en-GB": "Dolphin"
+    },
+    "seen.donkey": {
+      "de-DE": "Esel",
+      "en-GB": "Donkey"
+    },
+    "seen.doughnut": {
+      "de-DE": "Donut",
+      "en-GB": "Doughnut"
+    },
+    "seen.drag": {
+      "de-DE": "Drag",
+      "en-GB": "Drag"
+    },
+    "seen.drawing": {
+      "de-DE": "Zeichnung",
+      "en-GB": "Drawing"
+    },
+    "seen.dress": {
+      "de-DE": "Kleid",
+      "en-GB": "Dress"
+    },
+    "seen.drink": {
+      "de-DE": "Getränk",
+      "en-GB": "Drink"
+    },
+    "seen.drone": {
+      "de-DE": "Drohne",
+      "en-GB": "Drone"
+    },
+    "seen.drums": {
+      "de-DE": "Schlagzeug",
+      "en-GB": "Drums"
+    },
+    "seen.duck": {
+      "de-DE": "Ente",
+      "en-GB": "Duck"
+    },
+    "seen.easter": {
+      "de-DE": "Ostern",
+      "en-GB": "Easter"
+    },
+    "seen.egg": {
+      "de-DE": "Ei",
+      "en-GB": "Egg"
+    },
+    "seen.electricity-meter": {
+      "de-DE": "Stromzähler",
+      "en-GB": "Electricity Meter"
+    },
+    "seen.elephant": {
+      "de-DE": "Elefant",
+      "en-GB": "Elephant"
+    },
+    "seen.farm": {
+      "de-DE": "Bauernhof",
+      "en-GB": "Farm"
+    },
+    "seen.ferris-wheel": {
+      "de-DE": "Riesenrad",
+      "en-GB": "Ferris Wheel"
+    },
+    "seen.festival": {
+      "de-DE": "Festival",
+      "en-GB": "Festival"
+    },
+    "seen.field": {
+      "de-DE": "Feld",
+      "en-GB": "Field"
+    },
+    "seen.fire-brigade": {
+      "de-DE": "Feuerwehr",
+      "en-GB": "Fire Brigade"
+    },
+    "seen.fish": {
+      "de-DE": "Fisch",
+      "en-GB": "Fish"
+    },
+    "seen.fishing": {
+      "de-DE": "Angeln",
+      "en-GB": "Fishing"
+    },
+    "seen.flag": {
+      "de-DE": "Fahne",
+      "en-GB": "Flag"
+    },
+    "seen.floor-plan": {
+      "de-DE": "Bauplan",
+      "en-GB": "Floor Plan"
+    },
+    "seen.flower": {
+      "de-DE": "Blume",
+      "en-GB": "Flower"
+    },
+    "seen.fog": {
+      "de-DE": "Nebel",
+      "en-GB": "Fog"
+    },
+    "seen.food": {
+      "de-DE": "Essen",
+      "en-GB": "Food"
+    },
+    "seen.football": {
+      "de-DE": "Fußball",
+      "en-GB": "Football"
+    },
+    "seen.forest": {
+      "de-DE": "Wald",
+      "en-GB": "Forest"
+    },
+    "seen.fountain": {
+      "de-DE": "Brunnen",
+      "en-GB": "Fountain"
+    },
+    "seen.fox": {
+      "de-DE": "Fuchs",
+      "en-GB": "Fox"
+    },
+    "seen.fridge": {
+      "de-DE": "Kühlschrank",
+      "en-GB": "Fridge"
+    },
+    "seen.frisbee": {
+      "de-DE": "Frisbee",
+      "en-GB": "Frisbee"
+    },
+    "seen.frog": {
+      "de-DE": "Frosch",
+      "en-GB": "Frog"
+    },
+    "seen.fruit": {
+      "de-DE": "Obst",
+      "en-GB": "Fruit"
+    },
+    "seen.furniture": {
+      "de-DE": "Möbel",
+      "en-GB": "Furniture"
+    },
+    "seen.game": {
+      "de-DE": "Spiel",
+      "en-GB": "Game"
+    },
+    "seen.games-console": {
+      "de-DE": "Spielkonsole",
+      "en-GB": "Games Console"
+    },
+    "seen.garden": {
+      "de-DE": "Garten",
+      "en-GB": "Garden"
+    },
+    "seen.giraffe": {
+      "de-DE": "Giraffe",
+      "en-GB": "Giraffe"
+    },
+    "seen.glasses": {
+      "de-DE": "Brille",
+      "en-GB": "Glasses"
+    },
+    "seen.goat": {
+      "de-DE": "Ziege",
+      "en-GB": "Goat"
+    },
+    "seen.golf": {
+      "de-DE": "Golf",
+      "en-GB": "Golf"
+    },
+    "seen.graduation": {
+      "de-DE": "Abschluss",
+      "en-GB": "Graduation"
+    },
+    "seen.graffiti": {
+      "de-DE": "Graffiti",
+      "en-GB": "Graffiti"
+    },
+    "seen.grapes": {
+      "de-DE": "Trauben",
+      "en-GB": "Grapes"
+    },
+    "seen.group-photo": {
+      "de-DE": "Gruppenfoto",
+      "en-GB": "Group Photo"
+    },
+    "seen.guitar": {
+      "de-DE": "Gitarre",
+      "en-GB": "Guitar"
+    },
+    "seen.gym": {
+      "de-DE": "Fitnessstudio",
+      "en-GB": "Gym"
+    },
+    "seen.gymnastics": {
+      "de-DE": "Turnen",
+      "en-GB": "Gymnastics"
+    },
+    "seen.hairstyle": {
+      "de-DE": "Frisur",
+      "en-GB": "Hairstyle"
+    },
+    "seen.half-timbered-house": {
+      "de-DE": "Fachwerkhaus",
+      "en-GB": "Half-Timbered House"
+    },
+    "seen.halloween": {
+      "de-DE": "Halloween",
+      "en-GB": "Halloween"
+    },
+    "seen.hallway": {
+      "de-DE": "Flur",
+      "en-GB": "Hallway"
+    },
+    "seen.hamster": {
+      "de-DE": "Hamster",
+      "en-GB": "Hamster"
+    },
+    "seen.handbag": {
+      "de-DE": "Handtasche",
+      "en-GB": "Handbag"
+    },
+    "seen.handicrafts": {
+      "de-DE": "Basteln",
+      "en-GB": "Handicrafts"
+    },
+    "seen.handwriting": {
+      "de-DE": "Handschrift",
+      "en-GB": "Handwriting"
+    },
+    "seen.harbour": {
+      "de-DE": "Hafen",
+      "en-GB": "Harbour"
+    },
+    "seen.hat": {
+      "de-DE": "Hut",
+      "en-GB": "Hat"
+    },
+    "seen.headphones": {
+      "de-DE": "Kopfhörer",
+      "en-GB": "Headphones"
+    },
+    "seen.heating": {
+      "de-DE": "Heizung",
+      "en-GB": "Heating"
+    },
+    "seen.hedgehog": {
+      "de-DE": "Igel",
+      "en-GB": "Hedgehog"
+    },
+    "seen.helicopter": {
+      "de-DE": "Hubschrauber",
+      "en-GB": "Helicopter"
+    },
+    "seen.high-rise": {
+      "de-DE": "Hochhaus",
+      "en-GB": "High-Rise"
+    },
+    "seen.hiking": {
+      "de-DE": "Wandern",
+      "en-GB": "Hiking"
+    },
+    "seen.hill": {
+      "de-DE": "Hügel",
+      "en-GB": "Hill"
+    },
+    "seen.holding-hands": {
+      "de-DE": "Händchen halten",
+      "en-GB": "Holding Hands"
+    },
+    "seen.horse": {
+      "de-DE": "Pferd",
+      "en-GB": "Horse"
+    },
+    "seen.hospital": {
+      "de-DE": "Krankenhaus",
+      "en-GB": "Hospital"
+    },
+    "seen.hot-air-balloon": {
+      "de-DE": "Heißluftballon",
+      "en-GB": "Hot-Air Balloon"
+    },
+    "seen.hot-dog": {
+      "de-DE": "Hotdog",
+      "en-GB": "Hot Dog"
+    },
+    "seen.hotel": {
+      "de-DE": "Hotel",
+      "en-GB": "Hotel"
+    },
+    "seen.house": {
+      "de-DE": "Haus",
+      "en-GB": "House"
+    },
+    "seen.houseplant": {
+      "de-DE": "Zimmerpflanze",
+      "en-GB": "Houseplant"
+    },
+    "seen.ice": {
+      "de-DE": "Eis",
+      "en-GB": "Ice"
+    },
+    "seen.ice-cream": {
+      "de-DE": "Eiscreme",
+      "en-GB": "Ice Cream"
+    },
+    "seen.ice-skating": {
+      "de-DE": "Schlittschuhlaufen",
+      "en-GB": "Ice Skating"
+    },
+    "seen.id-card": {
+      "de-DE": "Ausweis",
+      "en-GB": "ID Card"
+    },
+    "seen.indoors": {
+      "de-DE": "Drinnen",
+      "en-GB": "Indoors"
+    },
+    "seen.insect": {
+      "de-DE": "Insekt",
+      "en-GB": "Insect"
+    },
+    "seen.island": {
+      "de-DE": "Insel",
+      "en-GB": "Island"
+    },
+    "seen.jacket": {
+      "de-DE": "Jacke",
+      "en-GB": "Jacket"
+    },
+    "seen.jam": {
+      "de-DE": "Marmelade",
+      "en-GB": "Jam"
+    },
+    "seen.jewellery": {
+      "de-DE": "Schmuck",
+      "en-GB": "Jewellery"
+    },
+    "seen.jigsaw": {
+      "de-DE": "Puzzle",
+      "en-GB": "Jigsaw"
+    },
+    "seen.juice": {
+      "de-DE": "Saft",
+      "en-GB": "Juice"
+    },
+    "seen.kangaroo": {
+      "de-DE": "Känguru",
+      "en-GB": "Kangaroo"
+    },
+    "seen.kebab": {
+      "de-DE": "Döner",
+      "en-GB": "Kebab"
+    },
+    "seen.key": {
+      "de-DE": "Schlüssel",
+      "en-GB": "Key"
+    },
+    "seen.keyboard": {
+      "de-DE": "Tastatur",
+      "en-GB": "Keyboard"
+    },
+    "seen.kitchen": {
+      "de-DE": "Küche",
+      "en-GB": "Kitchen"
+    },
+    "seen.kite": {
+      "de-DE": "Drachen",
+      "en-GB": "Kite"
+    },
+    "seen.label": {
+      "de-DE": "Etikett",
+      "en-GB": "Label"
+    },
+    "seen.lake": {
+      "de-DE": "See",
+      "en-GB": "Lake"
+    },
+    "seen.lamp": {
+      "de-DE": "Lampe",
+      "en-GB": "Lamp"
+    },
+    "seen.laptop": {
+      "de-DE": "Laptop",
+      "en-GB": "Laptop"
+    },
+    "seen.lego": {
+      "de-DE": "Lego",
+      "en-GB": "Lego"
+    },
+    "seen.library": {
+      "de-DE": "Bibliothek",
+      "en-GB": "Library"
+    },
+    "seen.lighthouse": {
+      "de-DE": "Leuchtturm",
+      "en-GB": "Lighthouse"
+    },
+    "seen.lion": {
+      "de-DE": "Löwe",
+      "en-GB": "Lion"
+    },
+    "seen.living-room": {
+      "de-DE": "Wohnzimmer",
+      "en-GB": "Living Room"
+    },
+    "seen.lizard": {
+      "de-DE": "Eidechse",
+      "en-GB": "Lizard"
+    },
+    "seen.logo": {
+      "de-DE": "Logo",
+      "en-GB": "Logo"
+    },
+    "seen.lorry": {
+      "de-DE": "Lastwagen",
+      "en-GB": "Lorry"
+    },
+    "seen.make-up": {
+      "de-DE": "Make-up",
+      "en-GB": "Make-Up"
+    },
+    "seen.map": {
+      "de-DE": "Landkarte",
+      "en-GB": "Map"
+    },
+    "seen.market": {
+      "de-DE": "Markt",
+      "en-GB": "Market"
+    },
+    "seen.martial-arts": {
+      "de-DE": "Kampfsport",
+      "en-GB": "Martial Arts"
+    },
+    "seen.meadow": {
+      "de-DE": "Wiese",
+      "en-GB": "Meadow"
+    },
+    "seen.meat": {
+      "de-DE": "Fleisch",
+      "en-GB": "Meat"
+    },
+    "seen.medicine": {
+      "de-DE": "Medikamente",
+      "en-GB": "Medicine"
+    },
+    "seen.meeting": {
+      "de-DE": "Besprechung",
+      "en-GB": "Meeting"
+    },
+    "seen.meme": {
+      "de-DE": "Meme",
+      "en-GB": "Meme"
+    },
+    "seen.menu": {
+      "de-DE": "Speisekarte",
+      "en-GB": "Menu"
+    },
+    "seen.microphone": {
+      "de-DE": "Mikrofon",
+      "en-GB": "Microphone"
+    },
+    "seen.mirror": {
+      "de-DE": "Spiegel",
+      "en-GB": "Mirror"
+    },
+    "seen.mobile-phone": {
+      "de-DE": "Handy",
+      "en-GB": "Mobile Phone"
+    },
+    "seen.money": {
+      "de-DE": "Geld",
+      "en-GB": "Money"
+    },
+    "seen.monkey": {
+      "de-DE": "Affe",
+      "en-GB": "Monkey"
+    },
+    "seen.monument": {
+      "de-DE": "Denkmal",
+      "en-GB": "Monument"
+    },
+    "seen.moon": {
+      "de-DE": "Mond",
+      "en-GB": "Moon"
+    },
+    "seen.mosque": {
+      "de-DE": "Moschee",
+      "en-GB": "Mosque"
+    },
+    "seen.motorbike": {
+      "de-DE": "Motorrad",
+      "en-GB": "Motorbike"
+    },
+    "seen.motorway": {
+      "de-DE": "Autobahn",
+      "en-GB": "Motorway"
+    },
+    "seen.mountain": {
+      "de-DE": "Berg",
+      "en-GB": "Mountain"
+    },
+    "seen.mouse": {
+      "de-DE": "Maus",
+      "en-GB": "Mouse"
+    },
+    "seen.moving-house": {
+      "de-DE": "Umzug",
+      "en-GB": "Moving House"
+    },
+    "seen.muffin": {
+      "de-DE": "Muffin",
+      "en-GB": "Muffin"
+    },
+    "seen.museum": {
+      "de-DE": "Museum",
+      "en-GB": "Museum"
+    },
+    "seen.mushroom": {
+      "de-DE": "Pilz",
+      "en-GB": "Mushroom"
+    },
+    "seen.music": {
+      "de-DE": "Musik",
+      "en-GB": "Music"
+    },
+    "seen.nail-polish": {
+      "de-DE": "Nagellack",
+      "en-GB": "Nail Polish"
+    },
+    "seen.nature": {
+      "de-DE": "Natur",
+      "en-GB": "Nature"
+    },
+    "seen.new-years-eve": {
+      "de-DE": "Silvester",
+      "en-GB": "New Year’s Eve"
+    },
+    "seen.newspaper": {
+      "de-DE": "Zeitung",
+      "en-GB": "Newspaper"
+    },
+    "seen.night": {
+      "de-DE": "Nacht",
+      "en-GB": "Night"
+    },
+    "seen.northern-lights": {
+      "de-DE": "Polarlicht",
+      "en-GB": "Northern Lights"
+    },
+    "seen.office": {
+      "de-DE": "Büro",
+      "en-GB": "Office"
+    },
+    "seen.old-building": {
+      "de-DE": "Altbau",
+      "en-GB": "Old Building"
+    },
+    "seen.old-photo": {
+      "de-DE": "Altes Foto",
+      "en-GB": "Old Photo"
+    },
+    "seen.orange": {
+      "de-DE": "Orange",
+      "en-GB": "Orange"
+    },
+    "seen.outdoors": {
+      "de-DE": "Draußen",
+      "en-GB": "Outdoors"
+    },
+    "seen.oven": {
+      "de-DE": "Ofen",
+      "en-GB": "Oven"
+    },
+    "seen.owl": {
+      "de-DE": "Eule",
+      "en-GB": "Owl"
+    },
+    "seen.painting": {
+      "de-DE": "Gemälde",
+      "en-GB": "Painting"
+    },
+    "seen.palm-tree": {
+      "de-DE": "Palme",
+      "en-GB": "Palm Tree"
+    },
+    "seen.pancakes": {
+      "de-DE": "Pfannkuchen",
+      "en-GB": "Pancakes"
+    },
+    "seen.panda": {
+      "de-DE": "Panda",
+      "en-GB": "Panda"
+    },
+    "seen.panorama": {
+      "de-DE": "Panorama",
+      "en-GB": "Panorama"
+    },
+    "seen.parcel": {
+      "de-DE": "Paket",
+      "en-GB": "Parcel"
+    },
+    "seen.park": {
+      "de-DE": "Park",
+      "en-GB": "Park"
+    },
+    "seen.parrot": {
+      "de-DE": "Papagei",
+      "en-GB": "Parrot"
+    },
+    "seen.party": {
+      "de-DE": "Party",
+      "en-GB": "Party"
+    },
+    "seen.pasta": {
+      "de-DE": "Nudeln",
+      "en-GB": "Pasta"
+    },
+    "seen.penguin": {
+      "de-DE": "Pinguin",
+      "en-GB": "Penguin"
+    },
+    "seen.pet": {
+      "de-DE": "Haustier",
+      "en-GB": "Pet"
+    },
+    "seen.petrol-station": {
+      "de-DE": "Tankstelle",
+      "en-GB": "Petrol Station"
+    },
+    "seen.piano": {
+      "de-DE": "Klavier",
+      "en-GB": "Piano"
+    },
+    "seen.picnic": {
+      "de-DE": "Picknick",
+      "en-GB": "Picnic"
+    },
+    "seen.pig": {
+      "de-DE": "Schwein",
+      "en-GB": "Pig"
+    },
+    "seen.pigeon": {
+      "de-DE": "Taube",
+      "en-GB": "Pigeon"
+    },
+    "seen.pizza": {
+      "de-DE": "Pizza",
+      "en-GB": "Pizza"
+    },
+    "seen.plane-window": {
+      "de-DE": "Flugzeugfenster",
+      "en-GB": "Plane Window"
+    },
+    "seen.plant": {
+      "de-DE": "Pflanze",
+      "en-GB": "Plant"
+    },
+    "seen.playground": {
+      "de-DE": "Spielplatz",
+      "en-GB": "Playground"
+    },
+    "seen.polar-bear": {
+      "de-DE": "Eisbär",
+      "en-GB": "Polar Bear"
+    },
+    "seen.police": {
+      "de-DE": "Polizei",
+      "en-GB": "Police"
+    },
+    "seen.postcard": {
+      "de-DE": "Postkarte",
+      "en-GB": "Postcard"
+    },
+    "seen.poster": {
+      "de-DE": "Plakat",
+      "en-GB": "Poster"
+    },
+    "seen.pram": {
+      "de-DE": "Kinderwagen",
+      "en-GB": "Pram"
+    },
+    "seen.present": {
+      "de-DE": "Geschenk",
+      "en-GB": "Present"
+    },
+    "seen.pride": {
+      "de-DE": "Pride",
+      "en-GB": "Pride"
+    },
+    "seen.pumpkin": {
+      "de-DE": "Kürbis",
+      "en-GB": "Pumpkin"
+    },
+    "seen.qr-code": {
+      "de-DE": "QR-Code",
+      "en-GB": "QR Code"
+    },
+    "seen.rabbit": {
+      "de-DE": "Hase",
+      "en-GB": "Rabbit"
+    },
+    "seen.railway-station": {
+      "de-DE": "Bahnhof",
+      "en-GB": "Railway Station"
+    },
+    "seen.rain": {
+      "de-DE": "Regen",
+      "en-GB": "Rain"
+    },
+    "seen.rainbow": {
+      "de-DE": "Regenbogen",
+      "en-GB": "Rainbow"
+    },
+    "seen.rainbow-flag": {
+      "de-DE": "Regenbogenflagge",
+      "en-GB": "Rainbow Flag"
+    },
+    "seen.ramen": {
+      "de-DE": "Ramen",
+      "en-GB": "Ramen"
+    },
+    "seen.reading": {
+      "de-DE": "Lesen",
+      "en-GB": "Reading"
+    },
+    "seen.receipt": {
+      "de-DE": "Beleg",
+      "en-GB": "Receipt"
+    },
+    "seen.record": {
+      "de-DE": "Schallplatte",
+      "en-GB": "Record"
+    },
+    "seen.restaurant": {
+      "de-DE": "Restaurant",
+      "en-GB": "Restaurant"
+    },
+    "seen.rice": {
+      "de-DE": "Reis",
+      "en-GB": "Rice"
+    },
+    "seen.river": {
+      "de-DE": "Fluss",
+      "en-GB": "River"
+    },
+    "seen.road-sign": {
+      "de-DE": "Straßenschild",
+      "en-GB": "Road Sign"
+    },
+    "seen.robot": {
+      "de-DE": "Roboter",
+      "en-GB": "Robot"
+    },
+    "seen.rocket": {
+      "de-DE": "Rakete",
+      "en-GB": "Rocket"
+    },
+    "seen.rocks": {
+      "de-DE": "Felsen",
+      "en-GB": "Rocks"
+    },
+    "seen.room": {
+      "de-DE": "Zimmer",
+      "en-GB": "Room"
+    },
+    "seen.rose": {
+      "de-DE": "Rose",
+      "en-GB": "Rose"
+    },
+    "seen.rubbish-bin": {
+      "de-DE": "Mülleimer",
+      "en-GB": "Rubbish Bin"
+    },
+    "seen.rucksack": {
+      "de-DE": "Rucksack",
+      "en-GB": "Rucksack"
+    },
+    "seen.ruin": {
+      "de-DE": "Ruine",
+      "en-GB": "Ruin"
+    },
+    "seen.running": {
+      "de-DE": "Laufen",
+      "en-GB": "Running"
+    },
+    "seen.sailing-boat": {
+      "de-DE": "Segelboot",
+      "en-GB": "Sailing Boat"
+    },
+    "seen.salad": {
+      "de-DE": "Salat",
+      "en-GB": "Salad"
+    },
+    "seen.sandwich": {
+      "de-DE": "Sandwich",
+      "en-GB": "Sandwich"
+    },
+    "seen.sauna": {
+      "de-DE": "Sauna",
+      "en-GB": "Sauna"
+    },
+    "seen.scarf": {
+      "de-DE": "Schal",
+      "en-GB": "Scarf"
+    },
+    "seen.screenshot": {
+      "de-DE": "Screenshot",
+      "en-GB": "Screenshot"
+    },
+    "seen.sea": {
+      "de-DE": "Meer",
+      "en-GB": "Sea"
+    },
+    "seen.seafood": {
+      "de-DE": "Meeresfrüchte",
+      "en-GB": "Seafood"
+    },
+    "seen.seagull": {
+      "de-DE": "Möwe",
+      "en-GB": "Seagull"
+    },
+    "seen.selfie": {
+      "de-DE": "Selfie",
+      "en-GB": "Selfie"
+    },
+    "seen.sewing": {
+      "de-DE": "Nähen",
+      "en-GB": "Sewing"
+    },
+    "seen.shark": {
+      "de-DE": "Hai",
+      "en-GB": "Shark"
+    },
+    "seen.sheep": {
+      "de-DE": "Schaf",
+      "en-GB": "Sheep"
+    },
+    "seen.shelf": {
+      "de-DE": "Regal",
+      "en-GB": "Shelf"
+    },
+    "seen.ship": {
+      "de-DE": "Schiff",
+      "en-GB": "Ship"
+    },
+    "seen.shoes": {
+      "de-DE": "Schuhe",
+      "en-GB": "Shoes"
+    },
+    "seen.shop": {
+      "de-DE": "Laden",
+      "en-GB": "Shop"
+    },
+    "seen.shopping": {
+      "de-DE": "Einkaufen",
+      "en-GB": "Shopping"
+    },
+    "seen.shopping-trolley": {
+      "de-DE": "Einkaufswagen",
+      "en-GB": "Shopping Trolley"
+    },
+    "seen.sign": {
+      "de-DE": "Schild",
+      "en-GB": "Sign"
+    },
+    "seen.skateboard": {
+      "de-DE": "Skateboard",
+      "en-GB": "Skateboard"
+    },
+    "seen.skiing": {
+      "de-DE": "Skifahren",
+      "en-GB": "Skiing"
+    },
+    "seen.sky": {
+      "de-DE": "Himmel",
+      "en-GB": "Sky"
+    },
+    "seen.skyline": {
+      "de-DE": "Skyline",
+      "en-GB": "Skyline"
+    },
+    "seen.sledge": {
+      "de-DE": "Schlitten",
+      "en-GB": "Sledge"
+    },
+    "seen.sleeping": {
+      "de-DE": "Schlafen",
+      "en-GB": "Sleeping"
+    },
+    "seen.snake": {
+      "de-DE": "Schlange",
+      "en-GB": "Snake"
+    },
+    "seen.snow": {
+      "de-DE": "Schnee",
+      "en-GB": "Snow"
+    },
+    "seen.snowboard": {
+      "de-DE": "Snowboard",
+      "en-GB": "Snowboard"
+    },
+    "seen.snowman": {
+      "de-DE": "Schneemann",
+      "en-GB": "Snowman"
+    },
+    "seen.sofa": {
+      "de-DE": "Sofa",
+      "en-GB": "Sofa"
+    },
+    "seen.soup": {
+      "de-DE": "Suppe",
+      "en-GB": "Soup"
+    },
+    "seen.sparkling-wine": {
+      "de-DE": "Sekt",
+      "en-GB": "Sparkling Wine"
+    },
+    "seen.spider": {
+      "de-DE": "Spinne",
+      "en-GB": "Spider"
+    },
+    "seen.sport": {
+      "de-DE": "Sport",
+      "en-GB": "Sport"
+    },
+    "seen.squirrel": {
+      "de-DE": "Eichhörnchen",
+      "en-GB": "Squirrel"
+    },
+    "seen.stadium": {
+      "de-DE": "Stadion",
+      "en-GB": "Stadium"
+    },
+    "seen.stars": {
+      "de-DE": "Sterne",
+      "en-GB": "Stars"
+    },
+    "seen.strawberries": {
+      "de-DE": "Erdbeeren",
+      "en-GB": "Strawberries"
+    },
+    "seen.street": {
+      "de-DE": "Straße",
+      "en-GB": "Street"
+    },
+    "seen.suit": {
+      "de-DE": "Anzug",
+      "en-GB": "Suit"
+    },
+    "seen.suitcase": {
+      "de-DE": "Koffer",
+      "en-GB": "Suitcase"
+    },
+    "seen.sunflower": {
+      "de-DE": "Sonnenblume",
+      "en-GB": "Sunflower"
+    },
+    "seen.sunglasses": {
+      "de-DE": "Sonnenbrille",
+      "en-GB": "Sunglasses"
+    },
+    "seen.sunset": {
+      "de-DE": "Sonnenuntergang",
+      "en-GB": "Sunset"
+    },
+    "seen.supermarket": {
+      "de-DE": "Supermarkt",
+      "en-GB": "Supermarket"
+    },
+    "seen.surfing": {
+      "de-DE": "Surfen",
+      "en-GB": "Surfing"
+    },
+    "seen.sushi": {
+      "de-DE": "Sushi",
+      "en-GB": "Sushi"
+    },
+    "seen.swan": {
+      "de-DE": "Schwan",
+      "en-GB": "Swan"
+    },
+    "seen.sweet-things": {
+      "de-DE": "Süßes",
+      "en-GB": "Sweet Things"
+    },
+    "seen.sweets": {
+      "de-DE": "Süßigkeiten",
+      "en-GB": "Sweets"
+    },
+    "seen.swimming": {
+      "de-DE": "Schwimmen",
+      "en-GB": "Swimming"
+    },
+    "seen.swimming-pool": {
+      "de-DE": "Schwimmbad",
+      "en-GB": "Swimming Pool"
+    },
+    "seen.t-shirt": {
+      "de-DE": "T-Shirt",
+      "en-GB": "T-Shirt"
+    },
+    "seen.table": {
+      "de-DE": "Tisch",
+      "en-GB": "Table"
+    },
+    "seen.table-tennis": {
+      "de-DE": "Tischtennis",
+      "en-GB": "Table Tennis"
+    },
+    "seen.talk": {
+      "de-DE": "Vortrag",
+      "en-GB": "Talk"
+    },
+    "seen.tattoo": {
+      "de-DE": "Tattoo",
+      "en-GB": "Tattoo"
+    },
+    "seen.taxi": {
+      "de-DE": "Taxi",
+      "en-GB": "Taxi"
+    },
+    "seen.tea": {
+      "de-DE": "Tee",
+      "en-GB": "Tea"
+    },
+    "seen.technology": {
+      "de-DE": "Technik",
+      "en-GB": "Technology"
+    },
+    "seen.teddy": {
+      "de-DE": "Teddy",
+      "en-GB": "Teddy"
+    },
+    "seen.television": {
+      "de-DE": "Fernseher",
+      "en-GB": "Television"
+    },
+    "seen.temple": {
+      "de-DE": "Tempel",
+      "en-GB": "Temple"
+    },
+    "seen.tennis": {
+      "de-DE": "Tennis",
+      "en-GB": "Tennis"
+    },
+    "seen.thunderstorm": {
+      "de-DE": "Gewitter",
+      "en-GB": "Thunderstorm"
+    },
+    "seen.ticket": {
+      "de-DE": "Fahrkarte",
+      "en-GB": "Ticket"
+    },
+    "seen.tiger": {
+      "de-DE": "Tiger",
+      "en-GB": "Tiger"
+    },
+    "seen.timetable": {
+      "de-DE": "Fahrplan",
+      "en-GB": "Timetable"
+    },
+    "seen.toilet": {
+      "de-DE": "Toilette",
+      "en-GB": "Toilet"
+    },
+    "seen.tomatoes": {
+      "de-DE": "Tomaten",
+      "en-GB": "Tomatoes"
+    },
+    "seen.tools": {
+      "de-DE": "Werkzeug",
+      "en-GB": "Tools"
+    },
+    "seen.tower": {
+      "de-DE": "Turm",
+      "en-GB": "Tower"
+    },
+    "seen.toy": {
+      "de-DE": "Spielzeug",
+      "en-GB": "Toy"
+    },
+    "seen.tractor": {
+      "de-DE": "Traktor",
+      "en-GB": "Tractor"
+    },
+    "seen.traffic-light": {
+      "de-DE": "Ampel",
+      "en-GB": "Traffic Light"
+    },
+    "seen.train": {
+      "de-DE": "Zug",
+      "en-GB": "Train"
+    },
+    "seen.tram": {
+      "de-DE": "Straßenbahn",
+      "en-GB": "Tram"
+    },
+    "seen.travel": {
+      "de-DE": "Reise",
+      "en-GB": "Travel"
+    },
+    "seen.tree": {
+      "de-DE": "Baum",
+      "en-GB": "Tree"
+    },
+    "seen.trumpet": {
+      "de-DE": "Trompete",
+      "en-GB": "Trumpet"
+    },
+    "seen.turtle": {
+      "de-DE": "Schildkröte",
+      "en-GB": "Turtle"
+    },
+    "seen.umbrella": {
+      "de-DE": "Regenschirm",
+      "en-GB": "Umbrella"
+    },
+    "seen.underground": {
+      "de-DE": "U-Bahn",
+      "en-GB": "Underground"
+    },
+    "seen.underwater": {
+      "de-DE": "Unterwasser",
+      "en-GB": "Underwater"
+    },
+    "seen.valley": {
+      "de-DE": "Tal",
+      "en-GB": "Valley"
+    },
+    "seen.vegetables": {
+      "de-DE": "Gemüse",
+      "en-GB": "Vegetables"
+    },
+    "seen.vehicle": {
+      "de-DE": "Fahrzeug",
+      "en-GB": "Vehicle"
+    },
+    "seen.vintage-car": {
+      "de-DE": "Oldtimer",
+      "en-GB": "Vintage Car"
+    },
+    "seen.violin": {
+      "de-DE": "Geige",
+      "en-GB": "Violin"
+    },
+    "seen.volcano": {
+      "de-DE": "Vulkan",
+      "en-GB": "Volcano"
+    },
+    "seen.volleyball": {
+      "de-DE": "Volleyball",
+      "en-GB": "Volleyball"
+    },
+    "seen.wardrobe": {
+      "de-DE": "Schrank",
+      "en-GB": "Wardrobe"
+    },
+    "seen.washbasin": {
+      "de-DE": "Waschbecken",
+      "en-GB": "Washbasin"
+    },
+    "seen.washing-machine": {
+      "de-DE": "Waschmaschine",
+      "en-GB": "Washing Machine"
+    },
+    "seen.water": {
+      "de-DE": "Wasser",
+      "en-GB": "Water"
+    },
+    "seen.waterfall": {
+      "de-DE": "Wasserfall",
+      "en-GB": "Waterfall"
+    },
+    "seen.watermelon": {
+      "de-DE": "Wassermelone",
+      "en-GB": "Watermelon"
+    },
+    "seen.weapon": {
+      "de-DE": "Waffe",
+      "en-GB": "Weapon"
+    },
+    "seen.weather": {
+      "de-DE": "Wetter",
+      "en-GB": "Weather"
+    },
+    "seen.wedding": {
+      "de-DE": "Hochzeit",
+      "en-GB": "Wedding"
+    },
+    "seen.wedding-cake": {
+      "de-DE": "Hochzeitstorte",
+      "en-GB": "Wedding Cake"
+    },
+    "seen.wheelchair": {
+      "de-DE": "Rollstuhl",
+      "en-GB": "Wheelchair"
+    },
+    "seen.wig": {
+      "de-DE": "Perücke",
+      "en-GB": "Wig"
+    },
+    "seen.wind-turbine": {
+      "de-DE": "Windrad",
+      "en-GB": "Wind Turbine"
+    },
+    "seen.window-view": {
+      "de-DE": "Fensterblick",
+      "en-GB": "Window View"
+    },
+    "seen.wine": {
+      "de-DE": "Wein",
+      "en-GB": "Wine"
+    },
+    "seen.winter": {
+      "de-DE": "Winter",
+      "en-GB": "Winter"
+    },
+    "seen.with-text": {
+      "de-DE": "Mit Text",
+      "en-GB": "With Text"
+    },
+    "seen.wolf": {
+      "de-DE": "Wolf",
+      "en-GB": "Wolf"
+    },
+    "seen.working": {
+      "de-DE": "Arbeiten",
+      "en-GB": "Working"
+    },
+    "seen.wristwatch": {
+      "de-DE": "Armbanduhr",
+      "en-GB": "Wristwatch"
+    },
+    "seen.yoga": {
+      "de-DE": "Yoga",
+      "en-GB": "Yoga"
+    },
+    "seen.zebra": {
+      "de-DE": "Zebra",
+      "en-GB": "Zebra"
+    },
+    "seen.zoo": {
+      "de-DE": "Zoo",
+      "en-GB": "Zoo"
+    },
     "settings.addresses-on-map": {
       "de-DE": "Adressen auf die Karte setzen…",
       "en-GB": "Put Addresses on the Map…"
@@ -4384,6 +8408,18 @@
     "settings.google-places": {
       "de-DE": "Orte aus Google Maps…",
       "en-GB": "Places from Google Maps…"
+    },
+    "settings.has-address": {
+      "de-DE": "Wohnort / Adresse",
+      "en-GB": "Home / Address"
+    },
+    "settings.has-birthday": {
+      "de-DE": "Geburtstag",
+      "en-GB": "Birthday"
+    },
+    "settings.has-org": {
+      "de-DE": "Organisation / Arbeit",
+      "en-GB": "Organisation / Work"
     },
     "settings.in-apple-calendar": {
       "de-DE": "in Apples Kalender-App",
@@ -4513,6 +8549,26 @@
       "de-DE": " (versuche zu verbinden)",
       "en-GB": " (trying to connect)"
     },
+    "settings.update-current": {
+      "de-DE": "Aktuell",
+      "en-GB": "Up to Date"
+    },
+    "settings.update-failed": {
+      "de-DE": "Nicht geladen",
+      "en-GB": "Not Loaded"
+    },
+    "settings.update-install": {
+      "de-DE": "Update installieren",
+      "en-GB": "Install Update"
+    },
+    "settings.update-search": {
+      "de-DE": "Nach Update suchen",
+      "en-GB": "Check for Updates"
+    },
+    "settings.update-searching": {
+      "de-DE": "Suche nach Update…",
+      "en-GB": "Checking for Updates…"
+    },
     "settings.vcard-file": {
       "de-DE": "vCard (.vcf)…",
       "en-GB": "vCard (.vcf)…"
@@ -4560,6 +8616,14 @@
     "sheetEditor.marker-drag": {
       "de-DE": "Marker {x} richtig hinziehen",
       "en-GB": "Drag marker {x} to the right spot"
+    },
+    "sheetEditor.marker-n": {
+      "de-DE": "Marker {n}",
+      "en-GB": "Marker {n}"
+    },
+    "sheetEditor.marker-remove": {
+      "de-DE": "Marker {n} entfernen",
+      "en-GB": "Remove Marker {n}"
     },
     "sheetEditor.marker-tap": {
       "de-DE": "Marker {x} hier antippen",
@@ -4761,6 +8825,10 @@
       "de-DE": "Der Dienst ist nicht erreichbar.",
       "en-GB": "The service can’t be reached."
     },
+    "socialPhoto.unreachable-now": {
+      "de-DE": "Das Bild ist gerade nicht erreichbar.",
+      "en-GB": "The picture can’t be reached right now."
+    },
     "socialPhoto.unreachable-status": {
       "de-DE": "Dienst nicht erreichbar ({status}).",
       "en-GB": "Service can’t be reached ({status})."
@@ -4772,6 +8840,14 @@
     "socialServices.about": {
       "de-DE": "Aus einem Namen wird damit ein Link und aus einem Link der Name.",
       "en-GB": "Turns a name into a link and a link into the name."
+    },
+    "socialServices.bracket-open": {
+      "de-DE": "Eine Klammer ist nicht geschlossen.",
+      "en-GB": "A bracket isn’t closed."
+    },
+    "socialServices.bracket-pattern": {
+      "de-DE": "Das Muster in einer Klammer ist ungültig.",
+      "en-GB": "The pattern in a bracket is invalid."
     },
     "socialServices.delete": {
       "de-DE": "Vorlage löschen",
@@ -4844,6 +8920,10 @@
     "socialServices.template-name": {
       "de-DE": "Name der Vorlage",
       "en-GB": "Name of the Template"
+    },
+    "socialServices.unknown-letter": {
+      "de-DE": "„{x}“ ist unbekannt. Möglich sind U (Benutzername) und L (Sprache).",
+      "en-GB": "“{x}” is unknown. Possible are U (username) and L (language)."
     },
     "sort.relevance": {
       "de-DE": "Relevanz",
@@ -4961,9 +9041,25 @@
       "de-DE": "Verknüpfung lösen",
       "en-GB": "Unlink"
     },
+    "sync.backup-not-loadable": {
+      "de-DE": "Backup nicht ladbar ({status})",
+      "en-GB": "The backup can’t be loaded ({status})"
+    },
+    "sync.backups-unreachable": {
+      "de-DE": "Backups nicht erreichbar ({status})",
+      "en-GB": "Backups can’t be reached ({status})"
+    },
+    "sync.unreachable": {
+      "de-DE": "Nicht erreichbar ({status})",
+      "en-GB": "Can’t be reached ({status})"
+    },
     "tableView.analysis": {
       "de-DE": "Auswertung",
       "en-GB": "Analysis"
+    },
+    "tableView.column-n": {
+      "de-DE": "Spalte {x}",
+      "en-GB": "Column {x}"
     },
     "tableView.consumption": {
       "de-DE": "Verbrauch",
@@ -5009,6 +9105,14 @@
       "de-DE": "{distinct} verschiedene",
       "en-GB": "{distinct} different"
     },
+    "tableView.no-list": {
+      "de-DE": "Keine Liste",
+      "en-GB": "No List"
+    },
+    "tableView.no-table": {
+      "de-DE": "Keine Tabelle",
+      "en-GB": "No table"
+    },
     "tableView.number": {
       "de-DE": "Zahl",
       "en-GB": "Number"
@@ -5053,6 +9157,26 @@
       "de-DE": "{label} hinzufügen",
       "en-GB": "Add {label}"
     },
+    "thing.both-ways": {
+      "de-DE": "{a} {label} {b} – und umgekehrt",
+      "en-GB": "{a} {label} {b} – and vice versa"
+    },
+    "thing.category": {
+      "de-DE": "Kategorie",
+      "en-GB": "Category"
+    },
+    "thing.category-unnamed": {
+      "de-DE": "Kategorie ohne Namen",
+      "en-GB": "Unnamed category"
+    },
+    "thing.connected": {
+      "de-DE": "ist verbunden mit",
+      "en-GB": "is connected to"
+    },
+    "thing.connected-past": {
+      "de-DE": "war verbunden mit",
+      "en-GB": "was connected to"
+    },
     "thing.core": {
       "de-DE": "Kern",
       "en-GB": "Core"
@@ -5060,6 +9184,14 @@
     "thing.created-linked": {
       "de-DE": "Neu angelegt und mit {x} verbunden:",
       "en-GB": "Newly created and connected with {x}:"
+    },
+    "thing.event-unnamed": {
+      "de-DE": "Termin ohne Namen",
+      "en-GB": "Unnamed event"
+    },
+    "thing.fact-unnamed": {
+      "de-DE": "Fakt ohne Text",
+      "en-GB": "Fact without text"
     },
     "thing.how-we-met": {
       "de-DE": "Woher kennen wir die Person? …",
@@ -5085,6 +9217,10 @@
       "de-DE": "Verbindung zu Organisation",
       "en-GB": "Connection to Organisation"
     },
+    "thing.org-unnamed": {
+      "de-DE": "Organisation ohne Namen",
+      "en-GB": "Unnamed organisation"
+    },
     "thing.photo-upload": {
       "de-DE": "Foto hochladen",
       "en-GB": "Upload Photo"
@@ -5097,6 +9233,46 @@
       "de-DE": "Rolle, Zeitraum, Richtung …",
       "en-GB": "Role, period, direction…"
     },
+    "thing.system": {
+      "de-DE": "System",
+      "en-GB": "System"
+    },
+    "thing.thing-unnamed": {
+      "de-DE": "Ding ohne Namen",
+      "en-GB": "Unnamed thing"
+    },
+    "thing.type-child": {
+      "de-DE": "Kind",
+      "en-GB": "Child"
+    },
+    "thing.type-couple": {
+      "de-DE": "Paar",
+      "en-GB": "Couple"
+    },
+    "thing.type-parent": {
+      "de-DE": "Elternteil",
+      "en-GB": "Parent"
+    },
+    "thing.type-part-of": {
+      "de-DE": "Teil von",
+      "en-GB": "Part of"
+    },
+    "thing.type-relative": {
+      "de-DE": "Verwandt",
+      "en-GB": "Related"
+    },
+    "thing.type-sibling": {
+      "de-DE": "Geschwister",
+      "en-GB": "Siblings"
+    },
+    "thing.type-together": {
+      "de-DE": "Lose Organisationsverbindung",
+      "en-GB": "Loose tie between organisations"
+    },
+    "thing.type-umbrella": {
+      "de-DE": "Dachorganisation",
+      "en-GB": "Umbrella organisation"
+    },
     "thing.uploading": {
       "de-DE": "Wird hochgeladen…",
       "en-GB": "Uploading…"
@@ -5108,6 +9284,18 @@
     "thing.view-in-tree": {
       "de-DE": "Person im Stammbaum anschauen",
       "en-GB": "View Person in Family Tree"
+    },
+    "together.n-events": {
+      "de-DE": { "one": "{n} Termin", "other": "{n} Termine" },
+      "en-GB": { "one": "{n} event", "other": "{n} events" }
+    },
+    "together.n-orgs": {
+      "de-DE": "{n} Organisationen",
+      "en-GB": "{n} organisations"
+    },
+    "together.n-photos": {
+      "de-DE": { "one": "{n} Foto", "other": "{n} Fotos" },
+      "en-GB": { "one": "{n} photo", "other": "{n} photos" }
     },
     "topics.also": {
       "de-DE": "Auch",
@@ -5141,6 +9329,10 @@
       "de-DE": "Neue Person anlegen",
       "en-GB": "Create New Person"
     },
+    "treeAdd.only": {
+      "de-DE": "nur {name}",
+      "en-GB": "only {name}"
+    },
     "treeAdd.parent": {
       "de-DE": "Elternteil",
       "en-GB": "Parent"
@@ -5160,6 +9352,10 @@
     "treeAdd.sibling-of": {
       "de-DE": "Geschwister von",
       "en-GB": "Sibling of"
+    },
+    "treeAdd.with": {
+      "de-DE": "mit {name}",
+      "en-GB": "with {name}"
     },
     "treeExport.failed": {
       "de-DE": "Export fehlgeschlagen",
@@ -5198,16 +9394,24 @@
       "en-GB": "together with {partners}"
     },
     "update.about": {
-      "de-DE": "Die App wurde aktualisiert. Jetzt neu laden, um die neue Version zu verwenden?",
-      "en-GB": "The app has been updated. Reload now to use the new version?"
+      "de-DE": "Danach startet die App neu.",
+      "en-GB": "The app then restarts."
     },
     "update.available": {
-      "de-DE": "Neue Version verfügbar",
-      "en-GB": "New Version Available"
+      "de-DE": "Update verfügbar",
+      "en-GB": "Update Available"
     },
     "update.backup-about": {
       "de-DE": "Das Komplett-Backup (.yjs) lässt sich jederzeit wieder importieren, auch in neuere Versionen.",
       "en-GB": "The full backup (.yjs) can be imported again at any time, also into newer versions."
+    },
+    "update.failed": {
+      "de-DE": "Update nicht geladen",
+      "en-GB": "Update Not Loaded"
+    },
+    "update.interrupted": {
+      "de-DE": "Die Verbindung wurde unterbrochen.",
+      "en-GB": "The connection was interrupted."
     },
     "update.later": {
       "de-DE": "Später",
@@ -5224,6 +9428,10 @@
     "update.sync-first": {
       "de-DE": "Erst synchronisieren",
       "en-GB": "Sync First"
+    },
+    "update.title": {
+      "de-DE": "Update",
+      "en-GB": "Update"
     },
     "update.unreachable": {
       "de-DE": "Der Server ist gerade nicht erreichbar{x}. Damit beim Aktualisieren nichts verloren geht, lade am besten vorher ein Backup herunter – oder warte, bis du wieder online bist.",
@@ -5272,6 +9480,10 @@
     "vcardImport.are-not-imported": {
       "de-DE": "werden nicht importiert.",
       "en-GB": "won’t be imported."
+    },
+    "vcardImport.at": {
+      "de-DE": " bei ",
+      "en-GB": " at "
     },
     "vcardImport.back-to-contact": {
       "de-DE": "Zurück zum Kontakt",
@@ -5353,9 +9565,21 @@
       "de-DE": "Alle als {x} markieren",
       "en-GB": "Mark All as {x}"
     },
+    "vcardImport.n-connections": {
+      "de-DE": { "one": "{n} Verbindung", "other": "{n} Verbindungen" },
+      "en-GB": { "one": "{n} connection", "other": "{n} connections" }
+    },
     "vcardImport.n-contacts": {
       "de-DE": "{n} Kontakte",
       "en-GB": "{n} contacts"
+    },
+    "vcardImport.n-created": {
+      "de-DE": "{created} neu angelegt",
+      "en-GB": "{created} created"
+    },
+    "vcardImport.n-fields": {
+      "de-DE": { "one": "{n} Feld", "other": "{n} Felder" },
+      "en-GB": { "one": "{n} field", "other": "{n} fields" }
     },
     "vcardImport.n-in-file": {
       "de-DE": "{n} Kontakte in der Datei",
@@ -5368,6 +9592,10 @@
     "vcardImport.n-open": {
       "de-DE": "{open} noch offen.",
       "en-GB": "{open} still open."
+    },
+    "vcardImport.n-photos": {
+      "de-DE": { "one": "{n} Foto", "other": "{n} Fotos" },
+      "en-GB": { "one": "{n} photo", "other": "{n} photos" }
     },
     "vcardImport.n-yes": {
       "de-DE": "{yes} mit Ja",
@@ -5393,6 +9621,10 @@
       "de-DE": "Keine Kontakte{x}.",
       "en-GB": "No contacts{x}."
     },
+    "vcardImport.no-vcard": {
+      "de-DE": "Keine vCard in der Datei gefunden.",
+      "en-GB": "No vCard found in the file."
+    },
     "vcardImport.not-assigned": {
       "de-DE": "wird nicht zugeordnet",
       "en-GB": "won’t be assigned"
@@ -5405,13 +9637,17 @@
       "de-DE": "Diese Karte wird nicht importiert.",
       "en-GB": "This card won’t be imported."
     },
+    "vcardImport.nothing-new": {
+      "de-DE": "Die vCard enthält nichts Neues.",
+      "en-GB": "The vCard contains nothing new."
+    },
     "vcardImport.only-adds": {
       "de-DE": "Es wird nur hinzugefügt, nichts gelöscht. Was nicht stimmt, lässt sich danach im Kontakt entfernen.",
       "en-GB": "Things are only added, nothing is deleted. What isn’t right can be removed from the contact afterwards."
     },
     "vcardImport.open": {
-      "de-DE": "Offen",
-      "en-GB": "Open"
+      "de-DE": "offen",
+      "en-GB": "open"
     },
     "vcardImport.open-list": {
       "de-DE": "Liste öffnen",
@@ -5453,9 +9689,73 @@
       "de-DE": "Vorheriger (↑)",
       "en-GB": "Previous (↑)"
     },
+    "vcardImport.rel-assistant": {
+      "de-DE": "Assistent:in",
+      "en-GB": "Assistant"
+    },
+    "vcardImport.rel-brother": {
+      "de-DE": "Bruder",
+      "en-GB": "Brother"
+    },
+    "vcardImport.rel-child": {
+      "de-DE": "Kind",
+      "en-GB": "Child"
+    },
+    "vcardImport.rel-daughter": {
+      "de-DE": "Tochter",
+      "en-GB": "Daughter"
+    },
+    "vcardImport.rel-father": {
+      "de-DE": "Vater",
+      "en-GB": "Father"
+    },
+    "vcardImport.rel-friend": {
+      "de-DE": "Freund:in",
+      "en-GB": "Friend"
+    },
+    "vcardImport.rel-husband": {
+      "de-DE": "Ehemann",
+      "en-GB": "Husband"
+    },
+    "vcardImport.rel-manager": {
+      "de-DE": "Vorgesetzte:r",
+      "en-GB": "Manager"
+    },
+    "vcardImport.rel-mother": {
+      "de-DE": "Mutter",
+      "en-GB": "Mother"
+    },
+    "vcardImport.rel-parent": {
+      "de-DE": "Elternteil",
+      "en-GB": "Parent"
+    },
+    "vcardImport.rel-partner": {
+      "de-DE": "Partner:in",
+      "en-GB": "Partner"
+    },
+    "vcardImport.rel-sister": {
+      "de-DE": "Schwester",
+      "en-GB": "Sister"
+    },
+    "vcardImport.rel-son": {
+      "de-DE": "Sohn",
+      "en-GB": "Son"
+    },
+    "vcardImport.rel-spouse": {
+      "de-DE": "Ehepartner:in",
+      "en-GB": "Spouse"
+    },
+    "vcardImport.rel-wife": {
+      "de-DE": "Ehefrau",
+      "en-GB": "Wife"
+    },
     "vcardImport.take-after-all": {
       "de-DE": "Doch übernehmen",
       "en-GB": "Import After All"
+    },
+    "vcardImport.taken-over": {
+      "de-DE": "Aus vCard übernommen: {parts}",
+      "en-GB": "Taken from the vCard: {parts}"
     },
     "vcardImport.tap-to-change": {
       "de-DE": "{label} – antippen zum Ändern",
@@ -5464,6 +9764,10 @@
     "vcardImport.tap-to-choose": {
       "de-DE": "Tippen, um einen Kontakt zu wählen",
       "en-GB": "Tap to Choose a Contact"
+    },
+    "vcardImport.to": {
+      "de-DE": "zu {name}",
+      "en-GB": "to {name}"
     },
     "vcardImport.undecided": {
       "de-DE": "Die hast du noch nicht entschieden, sie werden nicht importiert.",
@@ -5600,6 +9904,10 @@
     "worldMap.places-searching-about": {
       "de-DE": "Sucht die genauen Standorte der importierten Orte, solange die App offen ist",
       "en-GB": "Looks for the exact locations of the imported places while the app is open"
+    },
+    "worldMap.show-all": {
+      "de-DE": "Alle zeigen",
+      "en-GB": "Show All"
     },
     "worldMap.show-in-photos": {
       "de-DE": "In Fotos zeigen",

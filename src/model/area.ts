@@ -1,3 +1,4 @@
+import { locale, tr } from '../i18n'
 import { distance } from './placeFind'
 import type { LngLat } from './places'
 
@@ -30,5 +31,5 @@ export function areaAround(spots: LngLat[]): Area {
 
 export const inArea = (a: Area, at: LngLat) => distance(a.at, at) <= a.m
 
-export const metresText = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toLocaleString('de')} km`)
-export const areaText = (id: string) => `Umkreis ${metresText(parseArea(id).m)}`
+export const metresText = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toLocaleString(locale)} km`)
+export const areaText = (id: string) => tr('area.radius', { m: metresText(parseArea(id).m) })

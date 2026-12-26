@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { breakLines, FONT_FAMILY, textWidth } from '@/lib/textWidth'
 import { parseBirthday } from './dashboard'
@@ -101,7 +102,7 @@ function kinOf(doc: Y.Doc): Kin {
         const yStart = yearOf(dateVal(l.t, 'start')), yEnd = yearOf(dateVal(l.t, 'end'))
         const start = yStart && isApprox(ap.start) ? `≈ ${yStart}` : yStart
         const end = yEnd && isApprox(ap.end) ? `≈ ${yEnd}` : yEnd
-        const years = ended ? (start && end ? `${start}–${end}` : end ? `bis ${end}` : start ? `ab ${start}` : '') : start ? `seit ${start}` : ''
+        const years = ended ? (start && end ? `${start}–${end}` : end ? tr('dates.until', { x: end }) : start ? tr('dashboard.from-n', { n: start }) : '') : start ? tr('dates.since', { x: start }) : ''
         return { kind, label, years, start: yStart }
       })
       // the strongest says what the couple is: together now, else past, else dates
@@ -537,7 +538,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   const coupleSet = new Map(couples.map((c) => [pairKey(c.a, c.b), c]))
   const label = new Map(
     ids.map((id) => {
-      if (unknown.has(id)) return [id, { name: ['Unbekannt'], years: '' }]
+      if (unknown.has(id)) return [id, { name: [tr('common.unknown')], years: '' }]
       return [id, { name: breakLines(displayName(getThing(doc, id)), NAME_FONT, NAME_WIDTH), years: lifeSpan(doc, id) }]
     }),
   )
@@ -866,13 +867,13 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
         const [p] = u.parents
         const name = (id: string) => displayName(getThing(doc, id))
         const via = couples.filter((o) => o.kind === 'current' && (o.a === p || o.b === p)).map((o) => (o.a === p ? o.b : o.a)).find((o) => parentEdges.some((e) => e.parent === o && e.child === c))
-        paths.push({ id: `step:${p}>${c}`, step: true, pts, style: 'dashed', kind: 'other', title: `${name(p)} ist nicht als Elternteil von ${name(c)} eingetragen${via ? `, aber mit ${name(via)} zusammen` : ''}`, pairs: [[p, c]], from: [p], to: [c] })
+        paths.push({ id: `step:${p}>${c}`, step: true, pts, style: 'dashed', kind: 'other', title: tr('familyTree.not-parent', { p: name(p), c: name(c), x: via ? tr('familyTree.but-with', { via: name(via) }) : '' }), pairs: [[p, c]], from: [p], to: [c] })
         continue
       }
       const what = apart.get(pairKey(u.parents[0], c))
       const pair: [string, string] = [u.parents[0], c]
       const id = `apart:${pairKey(...pair)}`
-      paths.push({ id, pts, style: what?.style === 'dotted' ? 'dotted' : 'dashed', kind: 'other', title: what?.title ?? 'Widerspruch: beide sind als Elternteil des anderen eingetragen', pairs: [pair], from: [pair[0]], to: [pair[1]] })
+      paths.push({ id, pts, style: what?.style === 'dotted' ? 'dotted' : 'dashed', kind: 'other', title: what?.title ?? tr('familyTree.contradiction'), pairs: [pair], from: [pair[0]], to: [pair[1]] })
       // the note: on the last level piece, or beside the line where that is too short
       const [from, to] = [pts[pts.length - 3], pts[pts.length - 2]]
       const wide = Math.abs(from[0] - to[0]) >= 70

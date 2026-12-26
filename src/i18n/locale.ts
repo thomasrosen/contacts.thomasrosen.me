@@ -63,7 +63,9 @@ const regionOf = (tag: string) => /^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2})\b/i.exec
 const KEY = { locale: 'language', dates: 'dateStyle', person: 'languageOfPerson' }
 export type OfPerson = { languages: string[]; country: string }
 
-const page = typeof document !== 'undefined'
+/** The server and the workers read this file too; they have no page. */
+const web = globalThis as { document?: { documentElement: { lang: string } }; location?: { reload(): void }; name?: unknown }
+const page = !!web.document
 const read = (key: string) => {
   try {
     return (page && localStorage.getItem(key)) || ''
@@ -92,13 +94,13 @@ export const autoDates = (language: string, person = ofPerson()): DateStyle =>
   styleOfCountry(person.country) ?? ofBrowser().map((l) => styleOfCountry(regionOf(l))).find(Boolean) ?? DATE_STYLES.find((s) => s === language) ?? styleOfCountry(regionOf(language)) ?? 'de-DE'
 
 /** A worker of the page is told in its name; the server and the tests stay with the first language. */
-const told = !page && typeof (globalThis as { name?: unknown }).name === 'string' ? (globalThis as { name?: string }).name! : ''
+const told = !page && typeof web.name === 'string' ? web.name : ''
 
 /** The language of the app. */
 export const locale: string = page ? chosenLocale() || autoLocale() : (LOCALES.find((l) => l === told) ?? FIRST_LOCALE)
 /** How dates are written. */
 export const dateStyle: DateStyle = page ? chosenDates() || autoDates(locale) : (DATE_STYLES.find((s) => s === locale) ?? 'de-DE')
-if (page) document.documentElement.lang = locale
+if (web.document) web.document.documentElement.lang = locale
 
 function write(key: string, value: string) {
   if (value) localStorage.setItem(key, value)
@@ -107,11 +109,11 @@ function write(key: string, value: string) {
 /** Keeps a choice ('' for automatic) and shows the app that way. */
 export function chooseLocale(value: string) {
   write(KEY.locale, value)
-  if ((chosenLocale() || autoLocale()) !== locale || (chosenDates() || autoDates(chosenLocale() || autoLocale())) !== dateStyle) location.reload()
+  if ((chosenLocale() || autoLocale()) !== locale || (chosenDates() || autoDates(chosenLocale() || autoLocale())) !== dateStyle) web.location?.reload()
 }
 export function chooseDates(value: string) {
   write(KEY.dates, value)
-  if ((value || autoDates(locale)) !== dateStyle) location.reload()
+  if ((value || autoDates(locale)) !== dateStyle) web.location?.reload()
 }
 /** Notes what the address book says about who uses the app; true when the app looks different with it. */
 export function notePerson(person: OfPerson): boolean {

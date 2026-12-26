@@ -3,6 +3,7 @@
  * "Gegründet" …) in words: the date itself, how long ago or how old, and whether the day comes
  * round again soon. Works with dates of which only a part is known and with approximate ones.
  */
+import { tr } from '../i18n'
 import { approxDays, approxOf, EXACT, formatApproxDate, formatPartialDate, isApprox, MONTH_NAMES, parseDateParts, type Approx, type DateParts, type PartialDate } from './period'
 
 export type OwnDate = { id: string; label: string; value: string; approx: Approx }
@@ -52,9 +53,10 @@ function yearsBetween(a: [Date, Date], b: [Date, Date]): [number, number] | null
 }
 /** "36 Jahre", "1 Jahr", "35–40 Jahren", "weniger als 1 Jahr" */
 function yearsText([lo, hi]: [number, number], dative = false) {
-  if (!hi) return dative ? 'weniger als einem Jahr' : 'unter 1 Jahr'
-  const unit = hi === 1 ? 'Jahr' : dative ? 'Jahren' : 'Jahre'
-  return `${lo === hi ? hi : lo ? `${lo}–${hi}` : `höchstens ${hi}`} ${unit}`
+  if (!hi) return tr(dative ? 'dates.of-under-a-year' : 'dates.under-a-year')
+  if (lo === hi) return tr(dative ? 'dates.of-years' : 'dates.duration-years', { n: hi })
+  if (lo) return tr(dative ? 'dates.of-years-range' : 'dates.years-range', { a: lo, b: hi })
+  return tr(dative ? 'dates.of-at-most-years' : 'dates.at-most-years', { n: hi })
 }
 
 /** Days until the day comes round again, 0 = today. The 29th of February counts as the 1st of March in other years. */
@@ -76,17 +78,17 @@ export function dateInWords(d: OwnDate, all: OwnDate[], now = new Date()): DateI
   const start = key === 'todestag' ? find('geburtstag') : key === 'aufgelöst' ? find('gegründet') : null
   const lasted = full && start && yearsBetween(bounds(start), bounds(full))
   const ago = full && yearsBetween(bounds(full), [today, today])
-  if (lasted) note = `${key === 'todestag' ? 'mit' : 'nach'} ${yearsText(lasted, true)}`
-  else if (FIRST.includes(key)) note = !ago || over ? '' : key === 'geburtstag' ? `${yearsText(ago)} alt` : `besteht seit ${yearsText(ago, true)}`
-  else if (ago) note = `vor ${yearsText(ago, true)}`
+  if (lasted) note = tr(key === 'todestag' ? 'dates.aged' : 'dates.after', { x: yearsText(lasted, true) })
+  else if (FIRST.includes(key)) note = !ago || over ? '' : key === 'geburtstag' ? tr('dates.age', { x: yearsText(ago) }) : tr('dates.exists-for', { x: yearsText(ago, true) })
+  else if (ago) note = tr('dates.ago', { x: yearsText(ago, true) })
 
   let soon = ''
   if (YEARLY.includes(key) && !over && p.m && p.d && !isApprox(full?.approx ?? EXACT)) {
     const { days, year } = daysUntil(p.m, p.d, today)
     const n = p.y ? year - p.y : 0
     if (days <= SOON_DAYS && (!p.y || n > 0)) {
-      const when = days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} Tagen`
-      soon = !n ? when : key === 'geburtstag' ? `wird ${when} ${n}` : `${when} ${n} ${n === 1 ? 'Jahr' : 'Jahre'}`
+      const when = days === 0 ? tr('common.today-lower') : days === 1 ? tr('common.tomorrow-lower') : tr('common.in-days', { days })
+      soon = !n ? when : key === 'geburtstag' ? tr('dates.turns', { when, n }) : tr('dates.anniversary', { when, n })
     }
   }
   return { date, note, soon }

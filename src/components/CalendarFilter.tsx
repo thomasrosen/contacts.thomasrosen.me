@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { HOLIDAY_GROUPS, STATES } from '@/model/holidays'
@@ -10,7 +10,7 @@ import { AddRow, addRowClass } from './Grouped'
 import { closeFilter, FilterGroup, FilterOptions } from './Search'
 
 const EVERYWHERE = 'alle'
-const PLACES = [{ value: EVERYWHERE, label: tr('common.all') }, ...Object.entries(STATES).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'de'))]
+const PLACES = [{ value: EVERYWHERE, label: tr('common.all') }, ...Object.entries(STATES).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, locale))]
 
 /** What the calendar shows, in all its views: the kinds of entries and the holidays. */
 export function CalendarFilter({ onAdd }: { /** a holiday of one's own */ onAdd: () => void }) {

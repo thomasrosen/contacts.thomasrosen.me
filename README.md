@@ -92,7 +92,7 @@ Die KI schreibt nur den Satz zurück, mit Etiketten an den Wörtern: `[Thomas|pe
 
 Jeder Fakt soll mit etwas verknüpft sein. Gemeint sind oft auch Menschen ohne Namen: „sein“, „Annas Eltern“, „der Chef“. Verwandte kennt die App aus den Verbindungen, bei gleichen Namen nimmt sie, mit wem man am meisten zu tun hat, sonst fragt sie. Ist nach dem Abschicken etwas offen, geht der Fakt gleich zum Bearbeiten auf (`FactEdit.tsx`): Der Satz bleibt an derselben Stelle (`FactEditor.tsx`, CodeMirror mit denselben Stilen wie die Anzeige, `marks.ts`), darunter stehen die Fragen. Markierte Wörter lassen sich mit Personen, Organisationen, Orten, Terminen und Dingen verknüpfen, ein Fakt auch als Ganzes. Offenes ist gelb, „Verknüpft“ und „Offen“ teilen die Liste.
 
-Zeitangaben liest `src/model/factWhen.ts` und markiert sie blau: „3. Mai 2024“, „seit 2021“, „nächsten Sommer“. Ungenaue werden zu dem Zeitraum, den sie meinen („Anfang 2027“ ist Januar bis März 2027). Ein Tipp öffnet dort den Kalender.
+Zeitangaben liest `src/model/factWhen.ts` und unterstreicht sie wie alles Verknüpfte: „3. Mai 2024“, „seit 2021“, „nächsten Sommer“. Steht das Datum nicht schon in den Wörtern, steht es ganz klein davor, auch bei „Geburt“ oder einem Termin. Nur solche Zeitangaben zählen, ein eigenes Datum hat ein Fakt nicht. Ungenaue werden zu dem Zeitraum, den sie meinen („Anfang 2027“ ist Januar bis März 2027). Ein Tipp öffnet dort den Kalender.
 
 Sortiert wird nach Relevanz, Datum oder Alphabet, überall gleich (`src/model/factOrder.ts`). Relevant ist, was bald ansteht, was dasselbe Thema hat wie etwas, das bald ansteht, wer bei nahen Terminen dabei ist (am meisten, wenn ein Fakt zwei davon nennt), Wünsche vor einem Geburtstag und mit wem man viel zu tun hat. Seiten zeigen die ersten fünf, „Alle zeigen“ führt zur Ansicht „Fakten“, eingegrenzt auf diese Seite.
 
@@ -303,6 +303,8 @@ npm run dev        # http://localhost:5173 – Worker + DO laufen lokal in worke
 
 Zweites „Gerät“ simulieren: http://b.localhost:5173 (eigener Speicher).
 Offline/PWA testen: `npm run build && npm run preview`, Seite laden, Server stoppen, neu laden.
+
+Der Ladebildschirm steht in der `index.html` selbst (`scripts/boot.ts`, `src/splash.css`); `scripts/boot-loader.js` lädt die Dateien der App und füllt dabei den Balken. Neue Versionen: `src/model/appUpdate.ts`, den Fortschritt meldet der Service Worker (`public/sw-progress.js`). Das App-Icon zeichnet `npm run app-icon` in allen Größen.
 
 ## Tests
 

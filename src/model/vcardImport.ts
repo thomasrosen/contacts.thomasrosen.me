@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { parseProps, parseVCard, unesc, LIST_KEYS, NAME_KEYS, type CardModel, type Entry, type ListKey, type Prop } from './carddav'
 import { hasParts, type AddressParts } from './address'
@@ -81,7 +82,7 @@ export function splitCards(text: string): string[] {
 }
 
 const nameOfCard = (c: CardModel) =>
-  c.kind === 'org' ? c.org : [c.name.givenName, c.name.additionalName, c.name.familyName].filter(Boolean).join(' ') || c.nickname || c.lists.email[0]?.value || 'Ohne Namen'
+  c.kind === 'org' ? c.org : [c.name.givenName, c.name.additionalName, c.name.familyName].filter(Boolean).join(' ') || c.nickname || c.lists.email[0]?.value || tr('common.no-name')
 
 /** "Anna Muster (Partnerin, seit 2020)" as written by our own export → "Anna Muster" */
 const stripDetails = (v: string) => v.replace(/\s*\([^)]*\)\s*$/, '').trim()
@@ -203,9 +204,9 @@ const NORM: Partial<Record<ListKey, (v: string) => string>> = {
   email: (v) => v.trim().toLowerCase(),
   social: (v) => v.trim().toLowerCase().replace(/^@/, ''),
 }
-const ID_LABELS: Partial<Record<ListKey, string>> = { email: 'E-Mail', tel: 'Telefon', social: 'Online-Profil' }
+const ID_LABELS: Partial<Record<ListKey, string>> = { email: 'E-Mail', tel: tr('common.phone'), social: tr('common.online-profile') }
 
-const subOf = (doc: Y.Doc, id: string, t: YThing) => (kindOf(t) === KIND.person ? personSubInfo(doc, id, t, 'short') : 'Organisation')
+const subOf = (doc: Y.Doc, id: string, t: YThing) => (kindOf(t) === KIND.person ? personSubInfo(doc, id, t, 'short') : tr('common.org'))
 
 /**
  * People (or organisations) that could be the contact of a card, best first.
@@ -225,7 +226,7 @@ export function matchCard(doc: Y.Doc, c: ImportCard): Candidate[] {
       continue
     }
     const ns = nameScore(c.name, t)
-    const evidence: Evidence[] = [{ label: 'Name', card: c.name, contact: displayName(t), match: ns }]
+    const evidence: Evidence[] = [{ label: tr('common.name'), card: c.name, contact: displayName(t), match: ns }]
     let compared = 0
     let same = 0
     for (const k of keys) {
@@ -249,7 +250,7 @@ export function matchName(doc: Y.Doc, name: string, kind: string, exclude: strin
   for (const [id, t] of liveThings(doc, kind)) {
     if (exclude.includes(id)) continue
     const score = nameScore(name, t)
-    if (score >= 0.45) out.push({ id, name: displayName(t), sub: subOf(doc, id, t), score, evidence: [{ label: 'Name', card: name, contact: displayName(t), match: score }] })
+    if (score >= 0.45) out.push({ id, name: displayName(t), sub: subOf(doc, id, t), score, evidence: [{ label: tr('common.name'), card: name, contact: displayName(t), match: score }] })
   }
   return out.sort((a, b) => b.score - a.score).slice(0, 8)
 }
@@ -275,21 +276,21 @@ const RELATION_WORDS: [RegExp, string[], 'other' | 'sym'][] = [
 
 /** Apple's relation labels in German, for showing them */
 const RELATION_DE: Record<string, string> = {
-  mother: 'Mutter',
-  father: 'Vater',
-  parent: 'Elternteil',
-  brother: 'Bruder',
-  sister: 'Schwester',
-  child: 'Kind',
-  son: 'Sohn',
-  daughter: 'Tochter',
-  spouse: 'Ehepartner:in',
-  husband: 'Ehemann',
-  wife: 'Ehefrau',
-  partner: 'Partner:in',
-  friend: 'Freund:in',
-  manager: 'Vorgesetzte:r',
-  assistant: 'Assistent:in',
+  mother: tr('vcardImport.rel-mother'),
+  father: tr('vcardImport.rel-father'),
+  parent: tr('vcardImport.rel-parent'),
+  brother: tr('vcardImport.rel-brother'),
+  sister: tr('vcardImport.rel-sister'),
+  child: tr('vcardImport.rel-child'),
+  son: tr('vcardImport.rel-son'),
+  daughter: tr('vcardImport.rel-daughter'),
+  spouse: tr('vcardImport.rel-spouse'),
+  husband: tr('vcardImport.rel-husband'),
+  wife: tr('vcardImport.rel-wife'),
+  partner: tr('vcardImport.rel-partner'),
+  friend: tr('vcardImport.rel-friend'),
+  manager: tr('vcardImport.rel-manager'),
+  assistant: tr('vcardImport.rel-assistant'),
 }
 
 export type Conn = {
@@ -405,7 +406,7 @@ export function connsFor(doc: Y.Doc, c: ImportCard, target: string): Conn[] {
       conns.push({
         key: 'org',
         name: c.card.org,
-        detail: 'Firma',
+        detail: tr('common.company'),
         kind: 'org',
         candidates,
         choice: pick(candidates),
@@ -425,7 +426,7 @@ export function connsFor(doc: Y.Doc, c: ImportCard, target: string): Conn[] {
     conns.push({
       key: `rel-${i}`,
       name: r.name || candidates[0].name,
-      detail: ((l) => RELATION_DE[l.toLowerCase()] ?? l)((r.label ?? '').replace(/^←\s*/, '')) || 'Verbindung',
+      detail: ((l) => RELATION_DE[l.toLowerCase()] ?? l)((r.label ?? '').replace(/^←\s*/, '')) || tr('common.connection'),
       kind: 'person',
       candidates,
       choice: pick(candidates),
@@ -601,7 +602,7 @@ export type ImportRequest = { plans: Plan[]; cards: ImportCard[] }
 /** Read a file: every card with its best match. */
 export function prepareImport(doc: Y.Doc, text: string): ImportRequest | string {
   const cards = parseFile(text)
-  if (!cards.length) return 'Keine vCard in der Datei gefunden.'
+  if (!cards.length) return tr('vcardImport.no-vcard')
   return { cards, plans: cards.map((c) => planFor(doc, c)) }
 }
 
@@ -631,10 +632,10 @@ export async function runImport(doc: Y.Doc, user: string, plans: Plan[]): Promis
   const fields = done.reduce((n, r) => n + r.fields, 0)
   const links = done.reduce((n, r) => n + r.links, 0)
   const parts = [
-    created && `${created} neu angelegt`,
-    fields && `${fields} ${fields === 1 ? 'Feld' : 'Felder'}`,
-    links && `${links} ${links === 1 ? 'Verbindung' : 'Verbindungen'}`,
-    photos && `${photos} ${photos === 1 ? 'Foto' : 'Fotos'}`,
+    created && tr('vcardImport.n-created', { created }),
+    fields && tr('vcardImport.n-fields', { n: fields }),
+    links && tr('vcardImport.n-connections', { n: links }),
+    photos && tr('vcardImport.n-photos', { n: photos }),
   ].filter(Boolean)
-  return parts.length ? `Aus vCard übernommen: ${parts.join(', ')}` : 'Die vCard enthält nichts Neues.'
+  return parts.length ? tr('vcardImport.taken-over', { parts: parts.join(', ') }) : tr('vcardImport.nothing-new')
 }

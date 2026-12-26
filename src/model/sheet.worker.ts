@@ -1,3 +1,4 @@
+import { baseOf, LOCALES } from '../i18n/locale'
 import { VectorTile } from '@mapbox/vector-tile'
 import { PbfReader } from 'pbf'
 import { align, type Drawn, type Pixels } from './sheetAlign'
@@ -26,7 +27,7 @@ function namesIn(tiles: RawTile[]): Named[] {
       /** a street is there in pieces */
       const streets = new Map<string, number[]>()
       for (let i = 0; i < (l?.length ?? 0); i++) {
-        const f = l.feature(i), names = [...new Set([f.properties.name, f.properties['name:de']])].filter((s): s is string => typeof s === 'string' && !!s)
+        const f = l.feature(i), names = [...new Set([f.properties.name, ...LOCALES.map((l) => f.properties[`name:${baseOf(l)}`])])].filter((s): s is string => typeof s === 'string' && !!s)
         if (!names.length || (layer === 'poi' && f.properties.class === 'bus')) continue
         const points = f.loadGeometry().flat(), xs = points.map((p) => p.x), ys = points.map((p) => p.y)
         let box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]

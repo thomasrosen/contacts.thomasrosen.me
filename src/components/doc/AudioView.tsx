@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { AudioLines, Loader, Pause, Play, RotateCcw, RotateCw, Users } from '@/components/icons'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
@@ -108,7 +108,7 @@ export function AudioView({ m }: { m: Media }) {
                   if (audio.current) audio.current.playbackRate = next
                 }}
               >
-                {rate.toLocaleString('de')}×
+                {rate.toLocaleString(locale)}×
               </button>
             </div>
           </>

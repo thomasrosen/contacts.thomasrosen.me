@@ -80,7 +80,7 @@ function MatchPopover({ anchor, c, pinned, onClose }: { anchor: HTMLElement; c: 
     const top = below + height > h.height - 8 && a.top - h.top - 6 - height > 8 ? a.top - h.top - 6 - height : below
     setPos({ left, top })
   }, [anchor, host])
-  const ids = c.evidence.filter((e) => e.label !== 'Name')
+  const ids = c.evidence.filter((e) => e.label !== tr('common.name'))
   const explanation =
     c.evidence[0]?.label === 'ID'
       ? tr('match.same-id')

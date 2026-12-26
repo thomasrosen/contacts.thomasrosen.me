@@ -4,6 +4,7 @@
  *
  * A date counts as exactly as it is known: "2015" is only in the year, "2015-07" in the year and in July.
  */
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addressText, partsOf } from './address'
 import { endOf, eventPeople, splitWhen, startsAt, type EventInfo } from './events'
@@ -16,7 +17,7 @@ import { addressTypeOf, categoryOf, dateVal, dateWithLabel, displayName, getThin
 import { daysInMonth, formatPartialDate, parsePartialDate } from './period'
 import { linkedPlace, placeTitle } from './places'
 import { KIND, type YProp } from './schema'
-import { specialDaysOf } from './specialDays'
+import { dayText, specialDaysOf } from './specialDays'
 import type { CalendarSpan } from '@/state/ui'
 
 /** From its first to its last day ("2015-07-01"). */
@@ -73,7 +74,7 @@ function connections(doc: Y.Doc, user: string, s: Stretch, about: (ids: string[]
     const start = dateVal(l.t, 'start'), end = dateVal(l.t, 'end')
     const line = (at: string, word: string, key: string): Moment[] =>
       isIn(at, s) ? [{ id: `${l.id}:${key}`, at, who, title: names(doc, who), text: [`${word}${dateIn(at) && s.span !== 'day' ? ` ${dateIn(at)}` : ''}`, what].filter(Boolean).join(' · '), best: (mine ? 10 : 0) + (c.type === 'couple' ? 5 : 0), open: 'pair' }] : []
-    return [...line(start, 'Seit', 'start'), ...line(end, 'Bis', 'end')]
+    return [...line(start, tr('past.since'), 'start'), ...line(end, tr('past.until'), 'end')]
   })
 }
 
@@ -91,24 +92,24 @@ function moves(doc: Y.Doc, user: string, s: Stretch, about: (ids: string[]) => b
       if (known) {
         known.who.push(id)
         known.title = names(doc, known.who)
-      } else found.set(key, { id: `adr:${id}:${key}`, at, who: [id], title: displayName(t), text: [visit ? town : `${type === 'work' ? 'Arbeitet jetzt in' : 'Umzug nach'} ${town}`, s.span !== 'day' && dateIn(at)].filter(Boolean).join(' · '), best: (id === user ? 10 : 0) + (visit ? 0 : 3), open: 'who' })
+      } else found.set(key, { id: `adr:${id}:${key}`, at, who: [id], title: displayName(t), text: [visit ? town : `${type === 'work' ? tr('past.works-in') : tr('past.moved-to')} ${town}`, s.span !== 'day' && dateIn(at)].filter(Boolean).join(' · '), best: (id === user ? 10 : 0) + (visit ? 0 : 3), open: 'who' })
     }
   }
   return [...found.values()]
 }
 
-const FIRST: Record<string, string> = { geburtstag: 'Geboren', todestag: 'Gestorben', gegründet: 'Gegründet', aufgelöst: 'Aufgelöst', hochzeitstag: 'Hochzeit' }
+const FIRST: Record<string, string> = { geburtstag: tr('past.born'), todestag: tr('past.died'), gegründet: tr('past.founded'), aufgelöst: tr('past.dissolved'), hochzeitstag: tr('past.wedding') }
 /** Births, deaths, foundings and other dates of people and organisations; for less than a year also what comes round then. */
 function lives(doc: Y.Doc, user: string, s: Stretch, about: (ids: string[]) => boolean): Moment[] {
   const out: Moment[] = [], known = new Set<string>()
   const add = (id: string, at: string, who: string[], what: string) =>
-    out.push({ id, at, who, title: names(doc, who), text: [what, s.span !== 'day' && dateIn(at)].filter(Boolean).join(' · '), best: who.includes(user) ? 10 : what === 'Geboren' || what === 'Gestorben' ? 5 : 1, open: who.length > 1 ? 'pair' : 'who' })
+    out.push({ id, at, who, title: names(doc, who), text: [what, s.span !== 'day' && dateIn(at)].filter(Boolean).join(' · '), best: who.includes(user) ? 10 : what === tr('past.born') || what === tr('past.died') ? 5 : 1, open: who.length > 1 ? 'pair' : 'who' })
   for (const y of new Set([s.from.slice(0, 4), s.to.slice(0, 4)]))
     for (const d of specialDaysOf(doc, Number(y))) {
       const counted = /^\d+\. /.test(d.what)
       if (!about(d.who) || !isIn(d.start, s) || (s.span === 'year' && (counted || d.what === 'Geburtstag' || d.what === 'Todestag'))) continue
       known.add(d.id.split(':')[0])
-      const what = d.what === 'Geburt' ? 'Geboren' : d.what === 'Gründung' ? 'Gegründet' : d.what
+      const what = d.what === 'Geburt' ? tr('past.born') : d.what === 'Gründung' ? tr('past.founded') : dayText(d.what)
       add(d.id, d.start, d.who, what)
     }
   // of which only the year or the month is known
@@ -216,7 +217,7 @@ export function lifeThen(doc: Y.Doc, user: string, s: Stretch): Then[] {
   const id = resolveWho(doc, user), t = getThing(doc, id)
   const homes = propsOf(t, 'adr')
     .filter(([, p]) => ['home', ''].includes(addressTypeOf(doc, p.get('label'))) && wasIn(String(p.get('start') ?? ''), String(p.get('end') ?? ''), s))
-    .map(([propId, p]): Then => ({ id: propId, who: '', title: townOf(doc, p), text: 'Wohnort' }))
+    .map(([propId, p]): Then => ({ id: propId, who: '', title: townOf(doc, p), text: tr('past.lived-in') }))
     .filter((h) => h.title)
   const links = linksOf(doc, id).filter((l) => wasIn(dateVal(l.t, 'start'), dateVal(l.t, 'end'), s))
   const other = (l: Link) => (l.from === id ? l.to : l.from)

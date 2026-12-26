@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { CircleCheck, Star } from '@/components/icons'
 import { useKeptScroll } from '@/state/ui'
 import type * as Y from 'yjs'
@@ -91,7 +91,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
       {/* under the pinned letter */}
       <TopFade className="z-10 h-(--head)" />
       <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 pr-[calc(var(--safe-r)+0.75rem)] pl-[calc(var(--safe-l)+0.75rem)] pt-[calc(var(--safe-t)+0.5rem)] pb-3">
-        {compact ? <AppHeader presence={presence} onMessage={setMessage} /> : <ListHeader presence={presence} title={`${items.length.toLocaleString('de')} ${trash ? tr('list.in-trash') : tr('list.contact', { n: items.length })}`} onMessage={setMessage} />}
+        {compact ? <AppHeader presence={presence} onMessage={setMessage} /> : <ListHeader presence={presence} title={`${items.length.toLocaleString(locale)} ${trash ? tr('list.in-trash') : tr('list.contact', { n: items.length })}`} onMessage={setMessage} />}
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </div>
 

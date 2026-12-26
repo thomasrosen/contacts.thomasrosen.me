@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 /**
  * Which fields each kind of thing offers – purely a frontend decision. The storage accepts any
  * property key, so adding a field here needs no migration.
@@ -29,25 +30,25 @@ export const SOCIAL_SERVICES = [
 const HOME_WORK = ['Privat', 'Arbeit', 'Sonstige']
 
 export const PERSON_FIELDS: Record<string, FieldDef> = {
-  givenName: { key: 'givenName', label: 'Vorname', input: 'text' },
-  familyName: { key: 'familyName', label: 'Nachname', input: 'text' },
-  additionalName: { key: 'additionalName', label: 'Zweiter Vorname', input: 'text' },
+  givenName: { key: 'givenName', label: tr('common.first-name'), input: 'text' },
+  familyName: { key: 'familyName', label: tr('common.last-name'), input: 'text' },
+  additionalName: { key: 'additionalName', label: tr('field.middle-name'), input: 'text' },
   // the label says what kind of name it is ("Dragname", "Künstlername" …); empty = "Spitzname"
-  nickname: { key: 'nickname', label: 'Spitzname', input: 'text', labels: ['Rufname', 'Künstlername', 'Dragname'], optionalLabel: true },
-  prefix: { key: 'prefix', label: 'Titel', input: 'text', placeholder: 'Dr.' },
-  suffix: { key: 'suffix', label: 'Namenszusatz', input: 'text', placeholder: 'jun.' },
-  org: { key: 'org', label: 'Firma', input: 'text' },
-  title: { key: 'title', label: 'Position', input: 'text' },
+  nickname: { key: 'nickname', label: tr('common.nickname'), input: 'text', labels: ['Rufname', 'Künstlername', 'Dragname'], optionalLabel: true },
+  prefix: { key: 'prefix', label: tr('field.name-prefix'), input: 'text', placeholder: tr('field.name-prefix-example') },
+  suffix: { key: 'suffix', label: tr('field.name-suffix'), input: 'text', placeholder: 'jun.' },
+  org: { key: 'org', label: tr('common.company'), input: 'text' },
+  title: { key: 'title', label: tr('field.position'), input: 'text' },
   // online profiles: a username or a link; the label is one of the address book's templates (see SocialServicePicker)
-  social: { key: 'social', label: 'Online-Profil', input: 'text', labels: [], placeholder: 'Benutzername oder Link' },
-  tel: { key: 'tel', label: 'Telefon', input: 'tel', labels: ['Mobil', ...HOME_WORK] },
+  social: { key: 'social', label: tr('common.online-profile'), input: 'text', labels: [], placeholder: tr('common.username-or-link') },
+  tel: { key: 'tel', label: tr('common.phone'), input: 'tel', labels: ['Mobil', ...HOME_WORK] },
   email: { key: 'email', label: 'E-Mail', input: 'email', labels: HOME_WORK },
-  url: { key: 'url', label: 'Webseite', input: 'url', labels: [...HOME_WORK.slice(0, 2), 'Blog', 'Sonstige'], placeholder: 'https://' },
-  adr: { key: 'adr', label: 'Adresse', input: 'text', labels: ['Lived', 'Work', 'Born', 'Grew-Up'], ownLabelsOnly: true, placeholder: 'Straße, PLZ Ort' },
-  date: { key: 'date', label: 'Datum', input: 'date', labels: ['Geburtstag', 'Jahrestag', 'Hochzeitstag', 'Todestag'] },
+  url: { key: 'url', label: tr('field.website'), input: 'url', labels: [...HOME_WORK.slice(0, 2), 'Blog', 'Sonstige'], placeholder: 'https://' },
+  adr: { key: 'adr', label: tr('common.address'), input: 'text', labels: ['Lived', 'Work', 'Born', 'Grew-Up'], ownLabelsOnly: true, placeholder: tr('common.address-example') },
+  date: { key: 'date', label: tr('common.date'), input: 'date', labels: ['Geburtstag', 'Jahrestag', 'Hochzeitstag', 'Todestag'] },
   // value: BCP 47 tag ("de", "ksh", "de-AT"); one entry per level reached, with `level` and `start` (see languages.ts)
-  lang: { key: 'lang', label: 'Sprache', input: 'text', vcard: 'LANG' },
-  note: { key: 'note', label: 'Notiz', input: 'note' },
+  lang: { key: 'lang', label: tr('common.language'), input: 'text', vcard: 'LANG' },
+  note: { key: 'note', label: tr('common.note'), input: 'note' },
 }
 
 /** Name rows at the top of a person card, in this order. */
@@ -70,21 +71,21 @@ export const PERSON_ADDABLE = [['nickname', 'additionalName', 'prefix', 'suffix'
 export const PERSON_QUICK_ADD = ['social', 'tel', 'email', 'adr', 'date']
 
 export const ORG_FIELDS: Record<string, FieldDef> = {
-  name: { key: 'name', label: 'Name', input: 'text', placeholder: 'Name der Organisation' },
+  name: { key: 'name', label: tr('common.name'), input: 'text', placeholder: tr('field.org-name') },
   // '' = an organisation of its own, 'department' = part of another one
-  orgKind: { key: 'orgKind', label: 'Art', input: 'text' },
+  orgKind: { key: 'orgKind', label: tr('common.type'), input: 'text' },
   // these two are edited together (OrgDetails); codes and values: see legalForms.ts
-  legalForm: { key: 'legalForm', label: 'Rechtsform', input: 'text' },
-  nonprofit: { key: 'nonprofit', label: 'Gemeinnützig', input: 'text' },
+  legalForm: { key: 'legalForm', label: tr('common.legal-form'), input: 'text' },
+  nonprofit: { key: 'nonprofit', label: tr('common.nonprofit'), input: 'text' },
   // stored like a person's dates (birthday, day of death): the label says what it is
-  date: { key: 'date', label: 'Datum', input: 'date', labels: ['Gegründet', 'Aufgelöst', 'Umbenannt', 'Jubiläum'], ownLabelsOnly: true },
-  url: { key: 'url', label: 'Webseite', input: 'url', labels: ['Webseite', 'Sonstige'], placeholder: 'https://' },
+  date: { key: 'date', label: tr('common.date'), input: 'date', labels: ['Gegründet', 'Aufgelöst', 'Umbenannt', 'Jubiläum'], ownLabelsOnly: true },
+  url: { key: 'url', label: tr('field.website'), input: 'url', labels: ['Webseite', 'Sonstige'], placeholder: 'https://' },
   social: PERSON_FIELDS.social,
-  tel: { key: 'tel', label: 'Telefon', input: 'tel', labels: ['Arbeit', 'Mobil', 'Sonstige'] },
+  tel: { key: 'tel', label: tr('common.phone'), input: 'tel', labels: ['Arbeit', 'Mobil', 'Sonstige'] },
   email: { key: 'email', label: 'E-Mail', input: 'email', labels: ['Arbeit', 'Sonstige'] },
   // where an organisation is: like a person's addresses, with its own suggestions for what is there
-  adr: { key: 'adr', label: 'Standort', input: 'text', labels: ['Headquarter', 'Geschäftsstelle', 'Hauptgebäude', 'Sekretariat', 'Filiale', 'Impressum', 'Postfach'], ownLabelsOnly: true, optionalLabel: true, placeholder: 'Straße, PLZ Ort' },
-  note: { key: 'note', label: 'Notiz', input: 'note' },
+  adr: { key: 'adr', label: tr('common.location'), input: 'text', labels: ['Headquarter', 'Geschäftsstelle', 'Hauptgebäude', 'Sekretariat', 'Filiale', 'Impressum', 'Postfach'], ownLabelsOnly: true, optionalLabel: true, placeholder: tr('common.address-example') },
+  note: { key: 'note', label: tr('common.note'), input: 'note' },
 }
 /** Labelled list sections of an organisation, in this order (phone etc. also come from the iPhone). */
 export const ORG_LIST_KEYS = ['social', 'url', 'tel', 'email', 'adr', 'date']

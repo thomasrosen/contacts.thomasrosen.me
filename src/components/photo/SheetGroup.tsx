@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { Map as MapIcon, Move, X } from '@/components/icons'
 import { lazy, Suspense, useState } from 'react'
 import { useApp } from '@/context'
@@ -14,7 +14,7 @@ import { FoldedMap } from './FoldedMap'
 
 const SheetEditor = lazy(() => import('./SheetEditor'))
 const row = 'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50'
-const km = (m: number) => (m / 1000).toLocaleString('de', { maximumFractionDigits: m < 10_000 ? 1 : 0 })
+const km = (m: number) => (m / 1000).toLocaleString(locale, { maximumFractionDigits: m < 10_000 ? 1 : 0 })
 /** "4,2 × 3,1 km" */
 function sizeText({ fit }: Laid) {
   const { w, h, middle } = straight(fit), m = metresAt(middle[1])

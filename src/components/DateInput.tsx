@@ -1,3 +1,4 @@
+import { DATE_ORDER, DATE_SEPARATOR, MONTHS_TINY } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { useEffect, useRef } from 'react'
 import { CalendarDays } from '@/components/icons'
@@ -13,8 +14,8 @@ import { DatePart, parseDay, parseMonth, parseYear } from './DatePart'
  * button opens the browser's date picker for an exact date. Optionally a "≈" menu says how
  * approximate the date is, in days, months or years before (−) and/or after (+) it.
  *
- * The parts are in the order of a German date for now (TT.MM.JJJJ, see DATE_ORDER); later this
- * can follow the place of the person.
+ * The parts are in the order chosen in the settings (TT.MM.JJJJ, DD/MM/YYYY, YYYY-MM-DD, see
+ * i18n/when.ts).
  */
 
 /** An approximation in its unit: days, weeks, months or years. */
@@ -23,7 +24,7 @@ const inUnit = (value: number): [number, 'day' | 'week' | 'month' | 'year'] => {
   if (days) return days % 7 ? [days, 'day'] : [days / 7, 'week']
   return value % 12 ? [value, 'month'] : [value / 12, 'year']
 }
-const UNITS = { day: [tr('dateInput.day'), tr('dateInput.days'), 'T'], week: [tr('dateInput.week'), tr('dateInput.weeks'), 'W'], month: [tr('dateInput.month'), tr('dateInput.months'), 'M'], year: [tr('dateInput.year'), tr('dateInput.years'), 'J'] }
+const UNITS = { day: [tr('dateInput.day'), tr('dateInput.days'), tr('dateInput.unit-day')], week: [tr('dateInput.week'), tr('dateInput.weeks'), tr('dateInput.unit-week')], month: [tr('dateInput.month'), tr('dateInput.months'), tr('dateInput.unit-month')], year: [tr('dateInput.year'), tr('dateInput.years'), tr('dateInput.unit-year')] }
 const unitText = (value: number) => {
   const [n, unit] = inUnit(value)
   return `${n} ${UNITS[unit][n === 1 ? 0 : 1]}`
@@ -42,11 +43,9 @@ const approxShort = ({ earlier, later }: Approx) => {
 type Part = 'd' | 'm' | 'y'
 /** The steps offered for a time of day, in hours. */
 const APPROX_HOURS = [1, 2, 3, 6, 12]
-const DATE_ORDER: Part[] = ['d', 'm', 'y']
-const SEPARATOR = '.'
 
 /** Three letters of each month, shown above the month field so the number is easy to check. */
-const MONTH_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
+const MONTH_SHORT = MONTHS_TINY.map((m) => m.slice(0, 3))
 
 /** Opens the browser's own date picker (a hidden date field) for an exact date. */
 function CalendarButton({ parts, onPick }: { parts: DateParts; onPick: (p: DateParts) => void }) {
@@ -144,7 +143,7 @@ export function DateInput({
   approx,
   onApprox,
   approxUnsigned = 1,
-  yearPlaceholder = 'JJJJ',
+  yearPlaceholder = tr('common.year-placeholder'),
   autoFocus,
   className,
 }: {
@@ -217,7 +216,7 @@ export function DateInput({
     <div className={cn('flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-1', className)} ref={box}>
       {DATE_ORDER.map((k, i) => (
         <span key={k} className="contents">
-          {i > 0 && <span className="text-muted-foreground/60">{SEPARATOR}</span>}
+          {i > 0 && <span className="text-muted-foreground/60">{DATE_SEPARATOR}</span>}
           {fields[k]}
         </span>
       ))}

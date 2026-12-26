@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { ArrowDown, ArrowUp, Check, ChevronDown, X } from '@/components/icons'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
@@ -7,7 +7,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import type { Column, ColumnType, Media, TableInfo } from '@/model/media'
 import { patchMedia } from '@/model/mediaStore'
-import { MONTH_NAMES } from '@/model/period'
+import { dateText, dropYear, MONTH_NAMES, monthText, MONTHS_TINY, WEEKDAYS_TINY } from '@/i18n/when'
 import type { Agg, Answer, Filter } from '@/model/table'
 import { nameIndex, rereadTable, studyTable, whoIn, type OpenTable } from '@/model/tableFile'
 import { floatSurface } from '../MainViewSwitch'
@@ -83,16 +83,16 @@ export function TableView({ m }: { m: Media }) {
 
 // ---------------------------------------------------------------- numbers
 
-const NUM = (n: number) => n.toLocaleString('de', { maximumFractionDigits: Math.abs(n) < 100 ? 1 : 0 })
+const NUM = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: Math.abs(n) < 100 ? 1 : 0 })
 /** "3 Tage 4 Std.", "12 Std.", "45 Min." */
 function hoursText(s: number) {
   return s >= 36_000 ? tr('tableView.hours', { x: NUM(s / 3600) }) : s >= 3600 ? tr('tableView.hours-minutes', { Math: Math.floor(s / 3600), Math2: Math.round((s % 3600) / 60) }) : tr('tableView.minutes', { x: NUM(s / 60) })
 }
 const keyText = (key: string, long = false) => {
   const [y, m, d] = key.split('-').map(Number)
-  return d ? `${d}. ${MONTH_NAMES[m - 1]}${long ? ` ${y}` : ''}` : m ? `${long ? MONTH_NAMES[m - 1] : MONTH_NAMES[m - 1].slice(0, 3)} ${y}` : String(y)
+  return d ? (long ? dateText({ y, m, d }, MONTH_NAMES) : dropYear(dateText({ y, m, d }, MONTH_NAMES))) : m ? (long ? monthText(y, m) : `${MONTHS_TINY[m - 1]} ${y}`) : String(y)
 }
-const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+const DAYS = [...WEEKDAYS_TINY.slice(1), WEEKDAYS_TINY[0]]
 const BAR = 'bg-blue-500 dark:bg-blue-400'
 
 function Card({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) {
@@ -139,7 +139,7 @@ function Stats({ table, info, filters, span, onSpan, onFilter }: { table: OpenTa
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
           <p className="text-4xl font-semibold tracking-tight">{show(answer.total)}</p>
-          {answer.first && <p className="mt-1 text-sm text-muted-foreground">{answer.first === answer.last ? keyText(answer.first, true) : `${keyText(answer.first, true)} bis ${keyText(answer.last!, true)}`}</p>}
+          {answer.first && <p className="mt-1 text-sm text-muted-foreground">{answer.first === answer.last ? keyText(answer.first, true) : tr('common.a-to-b', { a: keyText(answer.first, true), b: keyText(answer.last!, true) })}</p>}
         </div>
         {measures.length > 1 && (
           <DropdownMenu>
@@ -189,7 +189,7 @@ function Stats({ table, info, filters, span, onSpan, onFilter }: { table: OpenTa
                   )
                 })}
               </ul>
-              {t.distinct > 8 && <p className="mt-3 text-xs text-muted-foreground">{tr('tableView.n-distinct', { distinct: t.distinct.toLocaleString('de') })}</p>}
+              {t.distinct > 8 && <p className="mt-3 text-xs text-muted-foreground">{tr('tableView.n-distinct', { distinct: t.distinct.toLocaleString(locale) })}</p>}
             </Card>
           )
         })}

@@ -21,7 +21,7 @@ const TYPES: { key: AddressType; label: string; hint: string }[] = [
   { key: 'origin', label: tr('placeCategories.life'), hint: tr('placeCategories.life-hint') },
   { key: 'visit', label: tr('placeCategories.visit'), hint: tr('placeCategories.visit-hint') },
   { key: 'wish', label: tr('placeCategories.wish'), hint: tr('placeCategories.wish-hint') },
-  { key: '', label: 'keine', hint: '' },
+  { key: '', label: tr('category.none'), hint: '' },
 ]
 
 const orgsText = (n: number) => (n === 1 ? '1 Organisation' : tr('common.n-orgs', { n }))

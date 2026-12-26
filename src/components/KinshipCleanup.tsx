@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { categoriesOfType, guessKin, makeParent, makeSibling, parentCategories, parentIn, redundantSiblings, sortedKinLinks } from '@/model/kinship'
+import { kinText, categoriesOfType, guessKin, makeParent, makeSibling, parentCategories, parentIn, redundantSiblings, sortedKinLinks } from '@/model/kinship'
 import { categoryOf, displayName, getThing, isDeleted, kindOf, linkOf, setLinkCategory, softDeleteThing, val, type Link } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { Dot } from './Categories'
@@ -136,10 +136,10 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [open, relativeKey],
   )
-  const known = (open ? sortedKinLinks(doc).redundant : []).map(({ l, name }) => ({ l, why: `${short(getThing(doc, l.from))} ist ${name} von ${short(getThing(doc, l.to))}` }))
+  const known = (open ? sortedKinLinks(doc).redundant : []).map(({ l, name }) => ({ l, why: tr('kinship.is', { a: short(getThing(doc, l.from)), name: kinText(name), b: short(getThing(doc, l.to)) }) }))
   const siblings = (open ? redundantSiblings(doc) : []).map(({ l, shared, half }) => ({
     l,
-    why: tr('kinshipCleanup.already-through', { x: half ? tr('kinshipCleanup.half-siblings') : tr('kinshipCleanup.siblings'), x2: shared.length > 1 ? tr('kinshipCleanup.the-parents') : tr('kinshipCleanup.the-parent'), shared: shared.map((p) => short(getThing(doc, p))).join(' und ') }),
+    why: tr('kinshipCleanup.already-through', { x: half ? tr('kinshipCleanup.half-siblings') : tr('kinshipCleanup.siblings'), x2: shared.length > 1 ? tr('kinshipCleanup.the-parents') : tr('kinshipCleanup.the-parent'), shared: shared.map((p) => short(getThing(doc, p))).join(tr('common.and')) }),
   }))
   // answering one can make another known
   const unclear = rows.filter((r) => !known.some((k) => k.l.id === r.id))

@@ -1,3 +1,4 @@
+import { dateText, dropYear, WEEKDAYS_SHORT } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { ChevronDown, ChevronRight, House } from '@/components/icons'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -15,7 +16,7 @@ import { takenAt, type Media } from '@/model/media'
 import { library, useMediaVersion } from '@/model/mediaStore'
 import { getThing, resolveWho } from '@/model/ops'
 import { ageIn, datedPhotos, eventWorth, isIn, knownYears, lifeThen, lookBack, most, pickPhotos, type Moment, type Then } from '@/model/past'
-import { MONTH_NAMES } from '@/model/period'
+import { MONTH_NAMES, parseDateParts } from '@/model/period'
 import { useUi, type CalendarSpan } from '@/state/ui'
 import { useCalendar } from './calendar/calendar-context'
 import { CalendarDot } from './calendar/calendar-dot'
@@ -352,7 +353,7 @@ function Holidays({ list, period, onOpen }: { list: AnyHoliday[]; period: Period
     <Group title={day ? tr('common.holidays') : tr('past.holidays-n', { n: list.length })}>
       {list.map((h) => (
         <button key={h.id} className="flex w-full items-baseline gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => onOpen(h)}>
-          {!day && <span className="w-20 shrink-0 text-xs text-muted-foreground tabular-nums">{`${weekdayName(h.date).slice(0, 2)}. ${Number(h.date.slice(8))}. ${MONTH_NAMES[Number(h.date.slice(5, 7)) - 1].slice(0, 3)}`}</span>}
+          {!day && <span className="w-20 shrink-0 text-xs text-muted-foreground tabular-nums">{`${WEEKDAYS_SHORT[new Date(`${h.date}T12:00`).getDay()]} ${dropYear(dateText(parseDateParts(h.date)))}`}</span>}
           <span className="min-w-0 flex-1">
             <span className="block text-sm">{h.name}</span>
             {holidayWhere(h) && <span className="block text-xs text-muted-foreground">{holidayWhere(h, day)}</span>}

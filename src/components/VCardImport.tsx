@@ -163,7 +163,7 @@ function PickList({
   return (
     <>
       {candidates.map((c) => row(c.id, c.name, <ThingAvatar thing={getThing(doc, c.id)} size={36} />, sub(c.id), <MatchBadge c={c} />))}
-      {row('new', `„${newName}“ neu anlegen`, <NewAvatar name={newName} org={kind === KIND.org} size={36} />)}
+      {row('new', tr('common.create-named', { name: newName }), <NewAvatar name={newName} org={kind === KIND.org} size={36} />)}
       {row('skip', skipLabel, <SkipAvatar size={36} />)}
       <div className="relative px-3 py-2">
         <Search className="pointer-events-none absolute top-1/2 left-5.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -317,7 +317,7 @@ function ConnRow({ conn: c, contactName, exclude, onChange }: { conn: Conn; cont
   const chosen = c.candidates.find((x) => x.id === c.choice)
   const cat = categoryOf(doc, c.category)
   const skip = c.choice === 'skip'
-  const vcardSays = c.detail !== 'Verbindung' && c.detail !== 'Firma' ? c.detail : ''
+  const vcardSays = c.detail !== tr('common.connection') && c.detail !== tr('common.company') ? c.detail : ''
   const otherName = c.choice === 'new' || skip ? c.name : displayName(t)
   const short = (n: string, th = t) => (c.kind === 'person' && th && val(th, 'givenName')) || n.split(' ')[0] || n
   const sub = [vcardSays && tr('vcardImport.vcard-says', { vcardSays }), c.role].filter(Boolean).join(' · ')
@@ -397,7 +397,7 @@ function CardEditor({ plan, choice, onChange }: { plan: Plan; choice?: boolean; 
           </p>
         )}
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{plan.card.name}</h2>
-        <p className="text-sm text-muted-foreground">{kind === KIND.org ? tr('common.org') : [plan.card.card.title, plan.card.card.org].filter(Boolean).join(' bei ') || tr('vcardImport.from-vcard')}</p>
+        <p className="text-sm text-muted-foreground">{kind === KIND.org ? tr('common.org') : [plan.card.card.title, plan.card.card.org].filter(Boolean).join(tr('vcardImport.at')) || tr('vcardImport.from-vcard')}</p>
       </div>
 
       <div className="pb-4">
@@ -466,7 +466,7 @@ function DecisionCounts({ counts }: { counts: Record<Decision, number> }) {
       {ORDER.map((d) => (
           <span key={d.value} className="flex items-center gap-1" title={`${counts[d.value]} ${d.label}`}>
             <d.Icon className={cn('size-3.5', d.text)} bold />
-            {counts[d.value]} {d.value === 'open' ? 'offen' : d.label}
+            {counts[d.value]} {d.value === 'open' ? tr('vcardImport.open') : d.label}
           </span>
         ))}
     </span>
@@ -502,7 +502,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
   const counts = { yes: 0, no: 0, open: 0 } as Record<Decision, number>
   for (const d of decisions) counts[d]++
   const q = query.trim().toLowerCase()
-  const targetName = (p: Plan) => (p.target === 'skip' ? tr('vcardImport.not-assigned') : p.target === 'new' ? 'neu' : `zu ${displayName(getThing(doc, p.target))}`)
+  const targetName = (p: Plan) => (p.target === 'skip' ? tr('vcardImport.not-assigned') : p.target === 'new' ? tr('vcardImport.new') : tr('vcardImport.to', { name: displayName(getThing(doc, p.target)) }))
   const visible = [...plans.keys()].filter(
     (i) => (filter === 'all' || decisions[i] === filter) && (!q || plans[i].card.name.toLowerCase().includes(q) || targetName(plans[i]).toLowerCase().includes(q)),
   )
@@ -600,7 +600,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
             {ORDER.map((d) => (
                 <MenuItem key={d.value} onClick={() => decideAll(d.value)}>
                   <DecisionMark value={d.value} />
-                  {tr('vcardImport.mark-all-as', { x: d.value === 'open' ? 'offen' : d.label })}
+                  {tr('vcardImport.mark-all-as', { x: d.value === 'open' ? tr('vcardImport.open') : d.label })}
                 </MenuItem>
               ))}
           </DropdownMenuContent>
@@ -674,7 +674,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
     </div>
   )
 
-  const position = `${index + 1} von ${plans.length}`
+  const position = tr('common.n-of', { a: index + 1, b: plans.length })
 
   return (
     <SheetDialog onOpenChange={(o) => !o && !busy && onClose()} label={tr('common.vcard-import')} className={multi ? 'sm:max-w-5xl' : undefined}>
@@ -827,7 +827,7 @@ function CardChooserDialog({ request, contactId, onPick, onAll, onClose }: { req
               className="rounded-lg"
               avatar={<CardAvatar card={c} size={36} />}
               name={c.name}
-              sub={c.card.kind === 'org' ? tr('common.org') : [c.card.title, c.card.org].filter(Boolean).join(' bei ') || undefined}
+              sub={c.card.kind === 'org' ? tr('common.org') : [c.card.title, c.card.org].filter(Boolean).join(tr('vcardImport.at')) || undefined}
               badges={match ? <MatchBadge c={match} /> : null}
               onClick={() => onPick(c)}
             />

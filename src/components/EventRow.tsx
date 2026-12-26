@@ -1,3 +1,4 @@
+import { MONTHS_TINY } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
 import { useState } from 'react'
@@ -6,7 +7,7 @@ import { createEvent, eventPeople, eventPlace, eventsOf, mainEventOf, splitWhen,
 import { displayName, getThing, kindOf, pairKey, val } from '@/model/ops'
 import { parseDateParts } from '@/model/period'
 import { KIND } from '@/model/schema'
-import type { SpecialDay } from '@/model/specialDays'
+import { dayText, type SpecialDay } from '@/model/specialDays'
 import { cn } from '@/lib/utils'
 import { AddRow, addRowClass, Group, useReadOnly } from './Grouped'
 import { PartsTimeline } from './SubEvents'
@@ -14,7 +15,7 @@ import { ThingAvatar } from './ThingAvatar'
 
 /** How many of the guests are shown with their picture. */
 const FACES = 6
-const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
+const MONTHS = MONTHS_TINY
 
 /** The day as a small calendar leaf: weekday, day, month; what is not known is left out. */
 export function DateTile({ event, size = 44 }: { event: Dated; size?: number }) {
@@ -42,7 +43,7 @@ export function EventRow({ event, roles, who, people, parts }: { event: EventInf
   const lines = [
     whenText(event) || tr('common.no-date-yet'),
     main && tr('common.part-of', { title: main.title }),
-    [eventPlace(event.t), roles?.includes('host') ? tr('eventRow.as-host') : hostNames && `von ${hostNames}`, nick && `als ${nick.name}`].filter(Boolean).join(' · '),
+    [eventPlace(event.t), roles?.includes('host') ? tr('eventRow.as-host') : hostNames && tr('eventRow.by', { hostNames }), nick && tr('eventRow.as', { name: nick.name })].filter(Boolean).join(' · '),
   ].filter((l) => !!l)
   // people by their first name, as they are called
   const names = guests.map((g) => {
@@ -91,7 +92,7 @@ export function SpecialDayRow({ day }: { day: SpecialDay }) {
       <DateTile event={day} />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium wrap-anywhere">{day.title}</span>
-        <span className="block truncate text-xs text-muted-foreground">{day.what}</span>
+        <span className="block truncate text-xs text-muted-foreground">{dayText(day.what)}</span>
         <span className="block truncate text-xs text-muted-foreground">{whenText(day)}</span>
       </span>
       {/* in the middle beside the day, also when the name takes several lines */}

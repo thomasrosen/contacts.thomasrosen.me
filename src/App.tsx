@@ -48,6 +48,7 @@ import { flushTexts, pullTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
+import { endSplash } from '@/lib/splash'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
 import { AiOffer } from '@/components/Ai'
@@ -108,6 +109,7 @@ export default function App() {
 function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rejected?: boolean }) {
   const [key, setKey] = useState('')
   const [error, setError] = useState('')
+  useEffect(endSplash, [])
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
@@ -445,6 +447,17 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   useMemo(() => setAiKey(accessKey), [accessKey])
   const [localReady, setLocalReady] = useState(sync.local.synced)
   useEffect(() => void sync.local.whenSynced.then(() => setLocalReady(true)), [sync])
+  // the loading screen stays until there is something to show: what this device has, or, where that is nothing yet, what the server sends
+  useEffect(() => {
+    if (!localReady) return
+    if (getRoots(doc).things.size || doc.getMap('persons').size || provider.synced || !navigator.onLine) return endSplash()
+    provider.on('sync', endSplash)
+    provider.on('connection-error', endSplash)
+    return () => {
+      provider.off('sync', endSplash)
+      provider.off('connection-error', endSplash)
+    }
+  }, [localReady, doc, provider])
   useEffect(() => (user && localReady ? readFactsWithAi(doc, user) : undefined), [doc, user, localReady])
 
 

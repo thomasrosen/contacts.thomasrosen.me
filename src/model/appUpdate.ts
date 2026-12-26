@@ -1,0 +1,93 @@
+import { create } from 'zustand'
+
+/*
+ * New versions of the app. The service worker keeps the app's files on this device; a new version is
+ * downloaded next to the old one and waits until the user takes it (UpdatePrompt, Settings).
+ */
+
+export type AppUpdate = {
+  phase: 'idle' | 'checking' | 'downloading' | 'ready' | 'failed'
+  /** bytes of the download; total 0: not known yet */
+  loaded: number
+  total: number
+  /** what the last search found, when it was no update */
+  found?: 'current' | 'offline'
+  /** "Später" */
+  snoozed: boolean
+  /** taken: installs itself as soon as it is downloaded */
+  wanted: boolean
+}
+export const useAppUpdate = create<AppUpdate>(() => ({ phase: 'idle', loaded: 0, total: 0, snoozed: false, wanted: false }))
+const set = useAppUpdate.setState, get = useAppUpdate.getState
+
+/** 0 to 1 */
+export const updateProgress = ({ phase, loaded, total }: Pick<AppUpdate, 'phase' | 'loaded' | 'total'>) => (phase === 'ready' ? 1 : total ? Math.min(1, loaded / total) : 0)
+
+const HOUR = 60 * 60 * 1000
+let registration: ServiceWorkerRegistration | undefined
+
+function follow(worker: ServiceWorker | null) {
+  // the first visit: what is downloaded is the version that is open
+  if (!worker || !navigator.serviceWorker.controller) return
+  set({ phase: 'downloading', found: undefined })
+  worker.addEventListener('statechange', () => {
+    if (worker.state === 'installed') set({ phase: 'ready' })
+    else if (worker.state === 'redundant' && registration?.installing === null && get().phase === 'downloading') set({ phase: registration.waiting ? 'ready' : 'failed' })
+  })
+}
+
+/** Registers the service worker and looks for new versions: now, every hour and when the app is shown again. */
+export async function watchForUpdates() {
+  if (!('serviceWorker' in navigator)) return
+  const old = !!navigator.serviceWorker.controller
+  let reloading = false
+  // the new version took over, here or in another tab
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!old || reloading) return
+    reloading = true
+    location.reload()
+  })
+  new BroadcastChannel('app-update').onmessage = ({ data }: MessageEvent<{ loaded: number; total: number }>) => set(data)
+  try {
+    registration = await navigator.serviceWorker.register('/sw.js')
+  } catch {
+    return
+  }
+  const reg = registration
+  reg.addEventListener('updatefound', () => follow(reg.installing))
+  if (reg.waiting && old) set({ phase: 'ready' })
+  if (reg.installing) follow(reg.installing)
+  setInterval(() => void searchUpdate(), HOUR)
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void searchUpdate())
+}
+
+/** Is there a new version? `asked`: by the user, who then sees it even after "Später". */
+export async function searchUpdate(asked = false) {
+  const before = get().phase
+  if (before === 'checking' || before === 'downloading') return
+  if (asked) set({ snoozed: false })
+  // one that is ready stays ready while a newer one is looked for
+  const quiet = before === 'ready'
+  if (!quiet) set({ phase: 'checking', found: undefined })
+  // long enough to be seen
+  const seen = new Promise((resolve) => setTimeout(resolve, asked ? 700 : 0))
+  let found: AppUpdate['found'] = 'offline'
+  try {
+    if (registration && navigator.onLine) {
+      await registration.update()
+      found = 'current'
+    }
+  } catch {
+    // no connection
+  }
+  await seen
+  // a new version found meanwhile has changed the phase already
+  if (get().phase === 'checking') set({ phase: 'idle', found })
+}
+
+/** Lets the new version take over; the page reloads. */
+export function installUpdate() {
+  registration?.waiting?.postMessage({ type: 'SKIP_WAITING' })
+  // should the browser not say that it took over
+  setTimeout(() => location.reload(), 10_000)
+}

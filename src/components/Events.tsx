@@ -1,4 +1,5 @@
-import { tr } from '@/i18n'
+import { weekdayText } from '@/i18n/when'
+import { locale, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { CalendarDays } from '@/components/icons'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
@@ -27,12 +28,12 @@ type Entry = EventInfo | SpecialDay | FactDay
 type Month = { m: number; facts: Fact[]; entries: Entry[] }
 type Year = { y: number; facts: Fact[]; /** of which only the year is known */ entries: Entry[]; months: Month[] }
 
-const oldestFirst = (a: Entry, b: Entry) => (startsAt(a) ?? 0) - (startsAt(b) ?? 0) || a.title.localeCompare(b.title, 'de')
+const oldestFirst = (a: Entry, b: Entry) => (startsAt(a) ?? 0) - (startsAt(b) ?? 0) || a.title.localeCompare(b.title, locale)
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** Where today is among the entries; those of today stand right below it. */
 function TodayMark({ ref }: { ref: Ref<HTMLDivElement> }) {
-  const [today] = useState(() => new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }))
+  const [today] = useState(() => weekdayText(Date.now()))
   return (
     <div ref={ref} className="mx-3 mb-4 flex items-center gap-3" role="separator" aria-label={tr('events.today-is', { today })}>
       <span className="rounded-full bg-red-500 px-2.5 py-1 text-xs leading-none font-semibold text-white">{tr('common.today')}</span>

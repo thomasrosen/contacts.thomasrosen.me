@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
 import { PageTop } from '@/components/PageTop'
 import { MapPin } from '@/components/icons'
@@ -84,7 +84,7 @@ export function byPerson(matches: AddressMatch[]) {
   for (const m of matches) groups.set(m.id, [...(groups.get(m.id) ?? []), m])
   return [...groups.values()]
     .map((ms) => [...ms].sort((a, b) => comparePeriods(periodOf(a), periodOf(b))))
-    .sort((a, b) => comparePeriods(periodOf(a[0]), periodOf(b[0])) || displayName(a[0].t).localeCompare(displayName(b[0].t), 'de'))
+    .sort((a, b) => comparePeriods(periodOf(a[0]), periodOf(b[0])) || displayName(a[0].t).localeCompare(displayName(b[0].t), locale))
 }
 
 /** How many places of a street or town are listed until all are asked for. */

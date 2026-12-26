@@ -18,7 +18,7 @@ export function RoleTypeSelect({ value, onChange }: { value?: RoleType; onChange
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={selectClass} aria-label={tr('common.role-type')}>
-        <span className={cn('min-w-0 flex-1', !value && 'text-muted-foreground')}>{value?.label ?? 'keine'}</span>
+        <span className={cn('min-w-0 flex-1', !value && 'text-muted-foreground')}>{value?.label ?? tr('category.none')}</span>
         <ChevronDown className="size-4 shrink-0 opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72">

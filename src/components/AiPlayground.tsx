@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { Loader, X } from '@/components/icons'
 import { useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,7 @@ type Template = { name: string; system?: string; text: string; mark: string }
 type Model = { label: string; can: string; limits: [what: string, much: string][]; placeholder: string; templates: Template[] }
 type Answer = { text: string; notes: string[] }
 
-const n = (x: number) => x.toLocaleString('de')
+const n = (x: number) => x.toLocaleString(locale)
 const percent = (x: number) => `${Math.round(x * 100)} %`
 /** https://developers.cloudflare.com/workers-ai/platform/pricing/ for gemma-4-26b-a4b-it, per token */
 const NEURONS_IN = 9091 / 1e6, NEURONS_OUT = 27273 / 1e6, FREE = 10_000
@@ -86,7 +86,7 @@ const MODELS: Record<Which, Model> = {
   },
 }
 const KINDS = { person: tr('common.person'), org: tr('common.org'), place: tr('common.place'), thing: tr('common.thing') }
-const STANCES: Record<string, string> = { like: 'mag', dislike: tr('aiPlayground.dislike'), avoid: tr('aiPlayground.avoid'), wish: tr('aiPlayground.wish'), can: 'kann', has: 'hat' }
+const STANCES: Record<string, string> = { like: tr('aiPlayground.like'), dislike: tr('aiPlayground.dislike'), avoid: tr('aiPlayground.avoid'), wish: tr('aiPlayground.wish'), can: tr('aiPlayground.can'), has: tr('aiPlayground.has') }
 
 async function ask(which: Which, system: string, text: string, signal: AbortSignal): Promise<Answer> {
   if (which === 'facts') {
@@ -103,7 +103,7 @@ async function ask(which: Which, system: string, text: string, signal: AbortSign
   const a = await askPlain(which, system, text, signal)
   const known = a.tokensIn !== undefined && a.tokensOut !== undefined
   return {
-    text: a.text || '(leer)',
+    text: a.text || tr('common.empty-parens'),
     notes: [
       a.by,
       ...(known ? [tr('aiPlayground.tokens-used', { tokensIn: n(a.tokensIn!), tokensOut: n(a.tokensOut!) })] : []),
@@ -163,7 +163,7 @@ export function AiPlayground({ open, onOpenChange }: { open: boolean; onOpenChan
     let got: typeof answer
     try {
       const a = await ask(which, system, text, mine.signal)
-      got = { ...a, notes: [...a.notes, tr('aiPlayground.seconds', { x: ((performance.now() - start) / 1000).toLocaleString('de', { maximumFractionDigits: 1 }) })] }
+      got = { ...a, notes: [...a.notes, tr('aiPlayground.seconds', { x: ((performance.now() - start) / 1000).toLocaleString(locale, { maximumFractionDigits: 1 }) })] }
     } catch (err) {
       got = { error: err instanceof TypeError ? tr('aiPlayground.no-connection') : String((err as Error)?.message ?? err) }
     }

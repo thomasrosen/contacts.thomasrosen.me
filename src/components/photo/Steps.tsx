@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { Check, CloudUpload, Loader, Map as MapIcon, Scan, ScanFace, ScanText, type IconType } from '@/components/icons'
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -63,7 +63,7 @@ const Row = ({ icon: Icon, label, children }: { icon: IconType; label: string; c
   </li>
 )
 const Done = () => <Check className="size-4.5 text-[#34C759]" bold aria-label={tr('common.done')} />
-const count = (n: number) => n.toLocaleString('de')
+const count = (n: number) => n.toLocaleString(locale)
 
 /** Next to "Hinzufügen": how far all uploads are, and in how many photos people are still looked for. */
 export function StepsButton({ className }: { className?: string }) {

@@ -105,7 +105,7 @@ function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, labe
       marker.setLngLat(at)
       const el = marker.getElement()
       el.firstElementChild!.textContent = String(n)
-      el.setAttribute('aria-label', `Marker ${n}`)
+      el.setAttribute('aria-label', tr('sheetEditor.marker-n', { n }))
       el.classList.toggle('is-chosen', id === chosen)
       el.classList.toggle('is-guess', !!guess)
     }
@@ -348,7 +348,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
           </button>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           {(pins.length ? pins : [undefined]).map((p, i) => (
-            <button key={p?.id ?? 'first'} className={cn(chip, i === step ? chosen : quiet)} title={`Marker ${i + 1}`} aria-label={tr('sheetEditor.step-marker', { x: i + 1 })} aria-current={i === step ? 'step' : undefined} ref={i === step ? seen : undefined} onClick={() => go(i)}>
+            <button key={p?.id ?? 'first'} className={cn(chip, i === step ? chosen : quiet)} title={tr('sheetEditor.marker-n', { n: i + 1 })} aria-label={tr('sheetEditor.step-marker', { x: i + 1 })} aria-current={i === step ? 'step' : undefined} ref={i === step ? seen : undefined} onClick={() => go(i)}>
               {i + 1}
             </button>
           ))}
@@ -356,7 +356,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
         <span className="w-10 shrink-0" />
       </div>
       <p className="min-h-13 px-6 pb-2 text-center text-sm text-balance text-muted-foreground">
-        <b className="block text-base font-semibold text-foreground">{shaping ? tr('sheetEditor.outline-title') : `Marker ${step + 1}`}</b>
+        <b className="block text-base font-semibold text-foreground">{shaping ? tr('sheetEditor.outline-title') : tr('sheetEditor.marker-n', { n: step + 1 })}</b>
         {shaping ? tr('sheetEditor.outline-hint') : HINTS[Math.min(step, HINTS.length - 1)]}
       </p>
       <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 sm:flex-row">
@@ -413,7 +413,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
               </button>
             )}
             {!shaping && (pins.length > 1 || pin?.pic || pin?.at) && (
-              <button className={cn(tool, 'text-destructive')} title={`Marker ${step + 1} entfernen`} aria-label={`Marker ${step + 1} entfernen`} onClick={remove}>
+              <button className={cn(tool, 'text-destructive')} title={tr('sheetEditor.marker-remove', { n: step + 1 })} aria-label={tr('sheetEditor.marker-remove', { n: step + 1 })} onClick={remove}>
                 <Trash />
               </button>
             )}

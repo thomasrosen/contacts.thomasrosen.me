@@ -4,6 +4,7 @@ import { Component, useState, type ErrorInfo, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { endSplash } from '@/lib/splash'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { unsentFiles } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
@@ -134,6 +135,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(error, info.componentStack)
+    endSplash()
   }
   render() {
     if (!this.state.error) return this.props.children

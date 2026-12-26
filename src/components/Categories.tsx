@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { ArrowLeftRight, ArrowRight, Check, ChevronDown, Plus, Settings2, Trash, X } from '@/components/icons'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -234,7 +234,7 @@ function TypeSelect({ directed, kinds, value, onChange }: { directed: boolean; k
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={selectClass}>
-        <span className={cn('min-w-0 flex-1 truncate', !cur && 'text-muted-foreground')}>{cur ? CATEGORY_TYPE_LABELS[cur] : 'keine'}</span>
+        <span className={cn('min-w-0 flex-1 truncate', !cur && 'text-muted-foreground')}>{cur ? CATEGORY_TYPE_LABELS[cur] : tr('category.none')}</span>
         <ChevronDown className="size-4 shrink-0 opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-60">
@@ -458,7 +458,7 @@ export function CategoriesDialog({ open, onOpenChange }: { open: boolean; onOpen
     () =>
       liveCategories(doc)
         .map((c) => ({ id: c.id, used: categoryUsage(doc, c.id), label: c.label }))
-        .sort((a, b) => b.used - a.used || a.label.localeCompare(b.label, 'de'))
+        .sort((a, b) => b.used - a.used || a.label.localeCompare(b.label, locale))
         .map((c) => c.id),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [open],

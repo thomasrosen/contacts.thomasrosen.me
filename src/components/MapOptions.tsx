@@ -1,4 +1,4 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { useApp } from '@/context'
 import { liveThings } from '@/model/ops'
 import { photos as allPhotos } from '@/model/documents'
@@ -25,7 +25,7 @@ export function MapOptions() {
     set(next.length ? { categories: next.length === used.length ? [] : next } : { orgs: false, categories: [] })
   }
   const sheets = library().live.filter((m) => m.props.sheet).length
-  const count = (n: number) => <span className="text-xs text-muted-foreground tabular-nums">{n.toLocaleString('de')}</span>
+  const count = (n: number) => <span className="text-xs text-muted-foreground tabular-nums">{n.toLocaleString(locale)}</span>
   return (
     <FilterOptions>
       <FilterGroup title={tr('mapOptions.on-map')}>
