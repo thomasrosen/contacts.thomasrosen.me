@@ -84,7 +84,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'facts/parts#MentionIcon': () => ({ size: 32 }),
   'facts/parts#SuggestionRow': (s) => {
     const fact = liveFacts(s.sync.doc).find((f) => f.links.some((l) => l.ids.length === 1)) ?? liveFacts(s.sync.doc)[0], id = fact.links.find((l) => l.ids.length === 1)?.ids[0]
-    return { s: { key: 'geburtstag', fact, label: 'Geburtstag', value: '1988-04-12', text: '1988-04-12', parts: [{ id, name: 'Anna Berg', kind: 'person' }], accept: () => {} } }
+    return { s: { key: 'geburtstag', fact, label: 'Geburtstag', value: '1988-04-12', it: { id, name: 'Anna Berg', kind: 'person' }, note: 'Geburtstag • 12. April 1988', with: [], accept: () => {} } }
   },
   'DropFrame#DropFrame': () => ({ icon: <Heart className="size-6" />, label: 'Fotos hier ablegen', className: 'relative h-32 w-72' }),
   'DropFrame#DropNote': () => ({ text: '3 Fotos hinzugefügt' }),

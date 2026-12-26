@@ -419,16 +419,16 @@ describe('Fakten und Orte aus Adressen', () => {
 describe('Zahlen an Vorschlägen', () => {
   const told = (doc: Y.Doc, f: Fact) => {
     const all = suggestionsOf(doc, f), n = numbersOf(f, all)
-    return { words: f.links.flatMap((l) => (n.ofLink(l) ? [`${n.ofLink(l)} ${l.words}`] : [])), rows: all.map((s) => s.parts.map((p) => [n.ofPart(p), p.says, p.name].filter(Boolean).join(' '))) }
+    return { words: f.links.flatMap((l) => (n.ofLink(l) ? [`${n.ofLink(l)} ${l.words}`] : [])), rows: all.map((s) => [n.of(s), s.it.name, s.note].filter(Boolean).join(' ')) }
   }
   it('sagen, welche Wörter gemeint sind, und stehen mehrmals, wo es dieselben sind', async () => {
     const doc = await book()
     expect(told(doc, add(doc, 'Anna hat zwei Kinder namens Max und Lea'))).toEqual({
-      words: ['1 Anna', '2 Max', '3 Lea'],
-      rows: [['2 Max', '1 Kind von Anna Berg'], ['3 Lea', '1 Kind von Anna Berg']],
+      words: ['1 Max', '2 Lea'],
+      rows: ['1 Max Neue Person • Kind von Anna Berg', '2 Lea Neue Person • Kind von Anna Berg'],
     })
-    expect(told(doc, add(doc, 'Anna arbeitet bei Velohaus'))).toEqual({ words: ['1 Anna', '2 Velohaus'], rows: [['1 Anna Berg', '2 arbeitet bei Velohaus']] })
-    expect(told(doc, add(doc, 'Mein Sohn Max mag Käse')).rows).toEqual([['2 Max', '1 Kind von Mira Sommer']])
+    expect(told(doc, add(doc, 'Anna arbeitet bei Velohaus')).rows).toEqual(['1 Velohaus Neue Organisation • Arbeit von Anna Berg'])
+    expect(told(doc, add(doc, 'Jonas ist Annas Bruder, sagt Anna'))).toEqual({ words: ['1 Annas', '1 Anna'], rows: ['1 Anna Berg Verbindung • Geschwister von Jonas Winter'] })
     expect(told(doc, add(doc, 'Anna mag Käse')).words).toEqual([])
   })
 })

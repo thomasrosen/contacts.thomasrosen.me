@@ -1,28 +1,29 @@
 import { tr } from '@/i18n'
-import { Building, CalendarDays, Ellipsis, Image as ImageIcon, Lightbulb, Link, MapPin, User } from '@/components/icons'
+import { Building, CalendarDays, Check, Ellipsis, Image as ImageIcon, Lightbulb, Link, MapPin, User, X } from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, MenuItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, suggestionsOf, type Draft, type Fact, type Suggestion, type SuggestionPart } from '@/model/facts'
+import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, suggestionsOf, type Draft, type Fact, type Suggestion } from '@/model/facts'
 import { displayName, getThing, kindOf, softDeleteThing, val, whoName } from '@/model/ops'
 import { useFactsBeingRead } from '@/model/factAi'
 import { numbersOf, type Numbers } from '@/model/factNumbers'
 import { factDate, isDateId } from '@/model/factDates'
 import { factPlace, isPlaceId } from '@/model/factPlaces'
-import { formatPartialDate, parseDateParts, toIsoDate } from '@/model/period'
+import { parseDateParts, toIsoDate } from '@/model/period'
 import { hasPicture } from '@/model/media'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { KIND } from '@/model/schema'
 import { goCalendar } from '../calendarPlace'
 import { MediaCrop } from '../photo/MediaView'
 import { showPhoto } from '../photo/open'
+import { ListRow, RowLine, RowText } from '../ListRow'
 import { ThingAvatar } from '../ThingAvatar'
 import { selectionOf } from '@/state/ui'
 import { fmtTime } from '../Fields'
 import { Button } from '../ui/button'
 import { editFact, FactEdit, loadFactEditor, useFactEdit } from './FactEdit'
-import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, numbered, subOf, usePics, type MarkLink } from './marks'
+import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, signOf, subOf, usePics, type MarkLink } from './marks'
 
 /** A photo or a file, small. */
 function MediaIcon({ id, size }: { id: string; size: number }) {
@@ -86,9 +87,9 @@ const goDay = (date: string) => {
 }
 
 /** Words that are connected: opens whom they mean, or asks who that is. */
-function Mark({ fact, link, pic, no }: { fact: Fact; link: MarkLink; pic: ReturnType<typeof usePics>; no?: number }) {
+function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType<typeof usePics> }) {
   const { doc } = useApp(), open = useOpen()
-  const look = lookOf(doc, link, pic, no)
+  const look = lookOf(doc, link, pic)
   // no real button: that would not break over two lines as the words around it do
   const mark = (onClick?: () => void) => (
     <span
@@ -138,8 +139,8 @@ export function FactText({ fact, numbers }: { fact: Fact; numbers?: Numbers }) {
   const out: ReactNode[] = []
   let pos = 0
   const marks = fact.links.filter((l) => l.words).map((l) => {
-    const no = numbers?.ofLink(l), mark = <Mark key={l.at} fact={fact} link={l} pic={pic} no={no} />
-    return { from: l.at, to: l.at + l.words.length, el: no && numbered(l) ? <span key={l.at} className="fact-no" data-no={no}>{mark}</span> : mark }
+    const sign = signOf(l, numbers?.ofLink(l)), mark = <Mark key={l.at} fact={fact} link={l} pic={pic} />
+    return { from: l.at, to: l.at + l.words.length, el: sign ? <span key={l.at} className="fact-no" data-no={sign}>{mark}</span> : mark }
   })
   const when = fact.when
   if (when && !marks.some((m) => m.from < when.to && m.to > when.from)) marks.push({ ...when, el: <WhenMark key="when" fact={fact} when={when} /> })
@@ -167,7 +168,6 @@ export function useNewFact() {
   return { add, fresh, onTop }
 }
 
-const dateText = (s: string) => (s ? formatPartialDate(parseDateParts(s)) : '')
 /** `on`: the pages it is shown on, which need not be named again. */
 export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   const { doc, user } = useApp(), open = useOpen()
@@ -222,61 +222,46 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-    {suggestions.map((s) => <SuggestionRow key={s.key} s={s} />)}
+    {suggestions.length > 0 && <div className="space-y-1.5 pr-2 pb-2.5 pl-3">{suggestions.map((s) => <SuggestionRow key={s.key} s={s} numbers={numbers} />)}</div>}
     </div>
   )
 }
 
-/** Who or what a suggestion is about, as in every list: picture, name, the line below; with its number in the sentence. */
-function Part({ part, numbers }: { part: SuggestionPart; numbers: Numbers }) {
-  const { doc } = useApp(), open = useOpen()
-  const { id, name, kind } = part, no = numbers.ofPart(part), words = numbers.words(part)
+/** Something a fact would add, to say yes or no to: its number in the sentence, who or what it is about, and the two answers. */
+export function SuggestionRow({ s, numbers = numbersOf(s.fact, [s]) }: { s: Suggestion; numbers?: Numbers }) {
+  const { doc, user, select } = useApp(), open = useOpen()
+  const { id, name, kind } = s.it, no = numbers.of(s), words = numbers.words(s)
   // where nothing else is known: how the sentence calls them ("Oma")
-  const sub = part.sub ?? ((id && subOf(doc, id)) || (words && words !== name ? `„${words}“` : ''))
-  const inside = (
-    <>
-      <span className="w-4.5 shrink-0 text-base">{no && <span className="fact-no" data-no={no} />}</span>
-      {id ? <MentionIcon id={id} size={28} /> : <KindIcon kind={kind} size={28} />}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{name}</span>
-        {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-      </span>
-    </>
-  )
-  const row = 'flex w-full items-center gap-2 py-1 text-left'
-  return id ? <button className={cn(row, 'rounded-lg hover:bg-muted')} onClick={() => open(id)}>{inside}</button> : <div className={row}>{inside}</div>
-}
-
-/** What a fact would fill in elsewhere, to say yes or no to. */
-export function SuggestionRow({ s, className }: { s: Suggestion; className?: string }) {
-  const { doc, user, select } = useApp()
-  const numbers = numbersOf(s.fact, suggestionsOf(doc, s.fact))
-  const text = s.text && /^[\d-]+$/.test(s.text) ? dateText(s.text) : s.text
+  const sub = (id && subOf(doc, id)) || (id && words && words !== name && !s.note.includes(words) ? `„${words}“` : '')
+  const answer = 'size-9 rounded-full p-0 @md:w-auto @md:px-4'
   return (
-    <div data-suggestion={s.key} className={cn('mx-2 mb-2 rounded-xl bg-foreground/[0.05] py-1.5 pr-1.5 pl-2.5 text-sm', className)}>
+    <div data-suggestion={s.key} className="@container">
       <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1">
-          <span className="text-muted-foreground">{s.label}{text && ': '}</span>
-          {text && <span className="font-medium">{text}</span>}
-        </p>
-        <Button size="sm" variant="secondary" className="rounded-full" onClick={() => dismissSuggestion(doc, user, s)}>
-          {tr('common.no')}
+        {no && <span className="fact-no text-base md:text-sm" data-no={no} />}
+        <ListRow className={cn('min-w-0 flex-1 rounded-xl bg-foreground/[0.06] px-2.5', id ? 'hover:bg-foreground/10' : 'hover:bg-foreground/[0.06]')} disabled={!id} onClick={() => id && open(id)}>
+          {id ? <MentionIcon id={id} size={36} /> : <KindIcon kind={kind} size={36} />}
+          <RowText wrap title={name}>
+            <RowLine wrap>{s.note}</RowLine>
+            {sub && <RowLine wrap>{sub}</RowLine>}
+          </RowText>
+        </ListRow>
+        <Button variant="secondary" className={answer} title={tr('common.no')} aria-label={tr('common.no')} onClick={() => dismissSuggestion(doc, user, s)}>
+          <X className="size-4 @md:hidden" />
+          <span className="hidden @md:inline">{tr('common.no')}</span>
         </Button>
-        <Button size="sm" className="rounded-full"
+        <Button
+          className={answer}
+          title={tr('common.yes')}
+          aria-label={tr('common.yes')}
           onClick={() => {
             const rest = s.accept(user)
             if (rest) select({ kind: 'pair', a: rest.pair[0], b: rest.pair[1] })
           }}
         >
-          {tr('common.yes')}
+          <Check className="size-4 @md:hidden" />
+          <span className="hidden @md:inline">{tr('common.yes')}</span>
         </Button>
       </div>
-      {s.parts.map((p, i) => (
-        <div key={i}>
-          {p.says && <p className="pl-15.5 text-xs text-muted-foreground">{p.says}</p>}
-          <Part part={p} numbers={numbers} />
-        </div>
-      ))}
     </div>
   )
 }

@@ -3825,9 +3825,45 @@
       "de-DE": "Wird gelesen …",
       "en-GB": "Reading…"
     },
+    "facts.back-child": {
+      "de-DE": "Elternteil von {name}",
+      "en-GB": "parent of {name}"
+    },
+    "facts.back-founded": {
+      "de-DE": "gegründet von {name}",
+      "en-GB": "founded by {name}"
+    },
+    "facts.back-lives-in": {
+      "de-DE": "Wohnort von {name}",
+      "en-GB": "home of {name}"
+    },
+    "facts.back-member-of": {
+      "de-DE": "hat als Mitglied {name}",
+      "en-GB": "has {name} as a member"
+    },
+    "facts.back-parent": {
+      "de-DE": "Kind von {name}",
+      "en-GB": "child of {name}"
+    },
+    "facts.back-volunteers-at": {
+      "de-DE": "Ehrenamt von {name}",
+      "en-GB": "volunteer work of {name}"
+    },
+    "facts.back-worked-at": {
+      "de-DE": "frühere Arbeit von {name}",
+      "en-GB": "former workplace of {name}"
+    },
+    "facts.back-works-at": {
+      "de-DE": "Arbeit von {name}",
+      "en-GB": "workplace of {name}"
+    },
     "facts.birthday": {
       "de-DE": "Geburtstag",
       "en-GB": "Birthday"
+    },
+    "facts.connection-with": {
+      "de-DE": "Verbindung mit {name}",
+      "en-GB": "Connection with {name}"
     },
     "facts.means": {
       "de-DE": "„{words}“ ist",
@@ -3836,6 +3872,10 @@
     "facts.means-one": {
       "de-DE": "„{text}“ ist",
       "en-GB": "“{text}” is"
+    },
+    "facts.meant-by": {
+      "de-DE": "Gemeint mit „{words}“",
+      "en-GB": "Meant by “{words}”"
     },
     "facts.same-day": {
       "de-DE": "Am selben Tag",

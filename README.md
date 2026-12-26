@@ -100,7 +100,7 @@ Unter jedem Fakt steht, wann und von wem er eingetragen und wann der Satz zuletz
 
 Was sonst genannt wird, ist ein Ding (Art `topic`, `src/model/topics.ts`). Die Ansicht „Dinge und Themen“ zeigt alle, oben die mit Fotos. Auf ihrer Seite lassen sie sich umbenennen und zusammenlegen, auf Fotos kann man sie markieren. Was für ein Ding es ist (Buch, Hobby), steht bewusst nirgends.
 
-Was ein Fakt vorschlägt, steht mit Ja und Nein darunter: jeder Beteiligte mit Bild, Kürzel oder Symbol und der Zeile unter dem Namen. Die orangen Zahlen (`src/model/factNumbers.ts`) sagen, welche Wörter im Satz gemeint sind.
+Was ein Fakt vorschlägt, steht darunter, jeder Vorschlag in einer eigenen Zeile mit Ja und Nein: wer oder was gemeint ist mit Bild, Kürzel oder Symbol und was eingetragen würde. Wörter, die noch offen sind, haben eine orange gepunktete Linie. Die orangen Zahlen (`src/model/factNumbers.ts`) sagen, welche Wörter im Satz gemeint sind.
 
 Orte muss niemand extra anlegen (`src/model/factPlaces.ts`): Alles, was in einer Adresse steht (Haus, Straße, Stadtteil, Ort, Kreis, Land), dazu alle Länder und die Bundesländer, ist verknüpfbar und wird im Satz erkannt. Im Fakt steht dafür eine Id wie `adr:locality|DE|Köln`, ein Tipp öffnet die Seite dieses Ortes mit allen, die dort eine Adresse haben, und dort stehen auch die Fakten dazu. Ein Ding oder ein Ort, der nur ein Name ist („Köln“), zählt als derselbe.
 

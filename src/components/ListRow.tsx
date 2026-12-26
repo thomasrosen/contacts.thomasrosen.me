@@ -21,7 +21,7 @@ export function RowText({ title, sub, wrap, children }: { title: ReactNode; sub?
   )
 }
 /** One small line below the name. */
-export const RowLine = ({ children }: { children: ReactNode }) => <span className="block truncate text-xs text-muted-foreground">{children}</span>
+export const RowLine = ({ wrap, children }: { wrap?: boolean; children: ReactNode }) => <span className={cn('block text-xs text-muted-foreground', wrap ? 'wrap-anywhere' : 'truncate')}>{children}</span>
 
 /** One line to choose in a small window (a search for people, organisations …). */
 export function PickRow({ className, ...props }: ComponentProps<'button'>) {
