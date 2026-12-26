@@ -18,13 +18,13 @@ import { showPhoto } from './open'
 /** The photos this person, organisation or place is on; `as`: only in this identity. */
 const showing = (doc: Y.Doc, id: string, as?: string) => mediaWith(doc, id).filter((m) => !isDocument(m) && (as === undefined || identityOn(doc, m, id) === as))
 
-/** Without `photo` the photos view with everything they are on or made; else that photo, over what is open, among those they are on. */
+/** Without `photo` the photos view with everything they are on; else that photo, over what is open. */
 export function useThingPhotos(id: string) {
   const { doc, filter, setView } = useApp()
   /** `as`: only in this identity */
   return (photo?: string, from?: HTMLElement, as?: string) => {
     if (photo) return showPhoto(photo, { from, list: showing(doc, id, as).map((m) => m.id) })
-    const only: Filter = { ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs, tokens: [{ k: 'thing', id, ...(as === undefined ? {} : { as }) }] }
+    const only: Filter = { ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs, tokens: [{ k: 'thing', id, ...(as === undefined ? { role: 'on' } : { as }) }] }
     setView('all')
     useUi.getState().go({ view: 'photos', photoPage: 'all', filter: only })
   }
@@ -46,7 +46,7 @@ export function PhotoStrip({ id, as, className }: { id: string; /** only in this
           <MediaCrop m={m} shape={spotOn(doc, m, id)} size={wide ? 160 : 96} className="size-full" />
         </button>
       ))}
-      <button className="flex aspect-square items-center justify-center rounded-xl bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" title="Alle Fotos" aria-label="Alle Fotos" onClick={() => open(undefined, undefined, as)}>
+      <button className="flex aspect-square items-center justify-center rounded-xl bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" title={`Alle Fotos (${all.length})`} aria-label={`Alle Fotos (${all.length})`} onClick={() => open(undefined, undefined, as)}>
         <Ellipsis className="size-6" />
       </button>
     </div>

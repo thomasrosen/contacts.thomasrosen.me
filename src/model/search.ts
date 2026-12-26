@@ -56,11 +56,11 @@ export function searchAll(doc: Y.Doc, query: string, max = 5): Found {
     for (const c of liveCategories(doc)) if (has([c.label, c.labelPast])) filters.push({ category: c })
     for (const id of wordsFor(query, photos()).slice(0, 3)) filters.push({ token: { k: 'seen', id } })
     // about whoever is meant most likely
-    for (const id of people.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'family', id } }, { token: { k: 'links', id } })
-    if (!people.length) for (const id of orgs.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'links', id } })
+    for (const id of people.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'thing', id, role: 'on' } }, { token: { k: 'thing', id, role: 'made' } }, { token: { k: 'family', id } }, { token: { k: 'links', id } })
+    if (!people.length) for (const id of orgs.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'thing', id, role: 'on' } }, { token: { k: 'thing', id, role: 'made' } }, { token: { k: 'links', id } })
   }
   return {
-    filters: filters.slice(0, 7),
+    filters: filters.slice(0, 9),
     people: people.slice(0, max),
     orgs: orgs.slice(0, max),
     places: livePlaces(doc)

@@ -20,8 +20,10 @@ import { addressesAt, categoriesOf, linkedPlace, placeInfo, whereIs } from './pl
 export const LOOSE = 'loose'
 export type TokenKind = 'thing' | 'family' | 'links' | 'kind' | 'orgCategory' | 'text' | 'seen' | 'area'
 /** `as`: only photos of a person in this identity (identities.ts), '' for none. */
-export type Token = { k: TokenKind; id: string; as?: string }
-export const sameToken = (a: Token, b: Token) => a.k === b.k && a.id === b.id && a.as === b.as
+export type Token = { k: TokenKind; id: string; as?: string; role?: MediaRole }
+/** Of photos and files: only those somebody is on, or only those they made; without: both. Other views leave it out. */
+export type MediaRole = 'on' | 'made'
+export const sameToken = (a: Token, b: Token) => a.k === b.k && a.id === b.id && a.as === b.as && a.role === b.role
 export const addToken = (f: Filter, t: Token): Filter => ({ ...f, query: '', tokens: [...f.tokens.filter((x) => !sameToken(x, t) && !(t.k === 'area' && x.k === 'area')), t] })
 export const dropToken = (f: Filter, t: Token): Filter => ({ ...f, tokens: f.tokens.filter((x) => !sameToken(x, t)) })
 
@@ -155,11 +157,12 @@ export function filteredEvents(doc: Y.Doc, filter: Filter, events: EventInfo[]):
 }
 
 /** What a chip says. */
-export function tokenLabel(doc: Y.Doc, { k, id, as }: Token): string {
+export function tokenLabel(doc: Y.Doc, { k, id, as, role }: Token): string {
   if (k === 'text') return `„${id}“`
   if (k === 'seen') return id
   if (k === 'area') return areaText(id)
   if (k === 'kind') return id === LOOSE ? 'Ohne Zuordnung' : id === KIND.org ? 'Organisationen' : 'Personen'
   const name = displayName(getThing(doc, id))
+  if (role) return role === 'on' ? `Mit ${name}` : `Von ${name}`
   return k === 'family' ? `Familie von ${name}` : k === 'links' ? `Verbindungen von ${name}` : as === undefined ? name : `${name} · ${nickOf(doc, id, as)?.name ?? usualName(doc, id)}`
 }
