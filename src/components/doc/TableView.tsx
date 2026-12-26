@@ -64,7 +64,7 @@ export function TableView({ m }: { m: Media }) {
   )
   return (
     <div className="mx-auto max-w-[90rem]">
-      <div className="sticky top-0 z-5 mb-4 flex flex-wrap items-center gap-2">
+      <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-2">
         <div className={cn('flex h-9 items-center rounded-full p-0.5', floatSurface)}>
           {['Auswertung', 'Tabelle'].map((label, i) => (
             <button key={label} aria-pressed={rows === !!i} className={cn('h-full rounded-full px-4 text-sm font-medium', rows === !!i ? 'bg-foreground/10' : 'text-muted-foreground')} onClick={() => setRows(!!i)}>

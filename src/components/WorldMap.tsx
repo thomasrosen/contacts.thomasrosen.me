@@ -402,7 +402,7 @@ export default function WorldMap() {
       <div className="absolute inset-0">
         <div ref={containerRef} className="h-full w-full" />
       </div>
-      <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--edge-l))] flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
+      <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
         {/* phone: all places, one level above the map; on desktop the button in the top bar shows them next to it */}
         {compact && (
           <button className={cn('flex h-(--ctl) items-center gap-2 rounded-full px-4 text-base font-medium', floatSurface)} onClick={() => useUi.getState().go({ page: { kind: 'places' } })}>

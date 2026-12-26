@@ -5,7 +5,7 @@ import type { UiState } from '@/state/ui'
 /**
  * Under every bar at the top: what scrolls below it gets softly blurred towards the edge and runs out
  * into the colour behind it (`--ground`, set where that colour is painted; see .top-fade in index.css).
- * Fills its parent unless it gets a height.
+ * Its height is that of the bar; it runs out a little below it.
  */
 export const TopFade = ({ className }: { className?: string }) => (
   <div aria-hidden className={cn('top-fade pointer-events-none absolute inset-x-0 top-0', className)}>

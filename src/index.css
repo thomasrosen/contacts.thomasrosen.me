@@ -247,20 +247,32 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .top-fade::after,
 .top-fade > i {
   position: absolute;
-  inset: 0;
+  /* it reaches beyond the bar */
+  inset: 0 0 -2rem;
 }
 .top-fade::after {
   content: '';
-  background: linear-gradient(
-    color-mix(in srgb, var(--ground) 88%, transparent),
-    color-mix(in srgb, var(--ground) 66%, transparent) 35%,
-    color-mix(in srgb, var(--ground) 28%, transparent) 70%,
+  background: var(--ground);
+  /* an easing gradient (larsenwork.com/easing-gradients, "scrim"): it flattens out, so no edge shows where it ends */
+  mask-image: linear-gradient(
+    #000,
+    rgb(0 0 0 / 0.738) 19%,
+    rgb(0 0 0 / 0.541) 34%,
+    rgb(0 0 0 / 0.382) 47%,
+    rgb(0 0 0 / 0.278) 56.5%,
+    rgb(0 0 0 / 0.194) 65%,
+    rgb(0 0 0 / 0.126) 73%,
+    rgb(0 0 0 / 0.075) 80.2%,
+    rgb(0 0 0 / 0.042) 86.1%,
+    rgb(0 0 0 / 0.021) 91%,
+    rgb(0 0 0 / 0.008) 95.2%,
+    rgb(0 0 0 / 0.002) 98.2%,
     transparent
   );
 }
-.top-fade > i { backdrop-filter: blur(1px); mask-image: linear-gradient(#000 50%, transparent); }
-.top-fade > i:nth-child(2) { backdrop-filter: blur(2px); mask-image: linear-gradient(#000 30%, transparent 80%); }
-.top-fade > i:nth-child(3) { backdrop-filter: blur(4px); mask-image: linear-gradient(#000 10%, transparent 60%); }
+.top-fade > i { backdrop-filter: blur(1px); mask-image: linear-gradient(#000 50%, transparent 88%); }
+.top-fade > i:nth-child(2) { backdrop-filter: blur(2px); mask-image: linear-gradient(#000 30%, transparent 76%); }
+.top-fade > i:nth-child(3) { backdrop-filter: blur(4px); mask-image: linear-gradient(#000 10%, transparent 62%); }
 
 /* ---------------------------------------------------------------- map (WorldMap.tsx) */
 

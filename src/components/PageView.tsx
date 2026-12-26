@@ -14,6 +14,7 @@ import { PhotoPanel } from '@/components/photo/PhotoPanel'
 import { PageHeader } from '@/components/SheetNav'
 import { MarkPicked } from '@/components/ThingAvatar'
 import { ThingEditor } from '@/components/ThingEditor'
+import { TopFade } from '@/components/TopFade'
 import { Ctx, useApp, type AppCtx, type Selection } from '@/context'
 import { editedId, isFresh, startEditing, useWide, Wide } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
@@ -117,6 +118,7 @@ export function PageView({ page }: { page: Selection }) {
       <Wide.Provider value={true}>
         <SelectionDrop selection={page} className={cn('absolute! inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200 [--head:calc(var(--safe-t)+3.75rem)]', page.kind === 'places' ? '[--ground:var(--sidebar)]' : '[--ground:var(--muted)]')}>
           {compact && <PageHeader page={page} className="pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pb-2 pl-(--edge-l)" />}
+          {!compact && <TopFade className="z-9 h-(--toolbar-top)" />}
           {page.kind === 'places' ? (
             <div className="relative min-h-0 flex-1">
               <SelectionBody selection={page} />
