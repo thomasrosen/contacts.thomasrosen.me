@@ -218,6 +218,7 @@ function Page() {
   )
 }
 
+document.documentElement.toggleAttribute('data-scrolls', true)
 noAutofill()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
