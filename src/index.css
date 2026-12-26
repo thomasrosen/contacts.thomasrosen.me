@@ -727,10 +727,12 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   line-height: 1.8;
   vertical-align: 0.12em;
 }
-/* which suggestion below belongs to these words: written like a letter, so that it is never torn from them */
+/* which suggestion below belongs to these words, or that they are open: written like a letter, so that it is never torn from them */
+.fact-no:not(:empty)::before {
+  margin-right: 0.35em;
+}
 .fact-no::before {
   content: attr(data-no);
-  margin-right: 0.35em;
   padding: 0.09em 0.42em;
   border-radius: 1em;
   background: rgb(245 158 11);
@@ -747,8 +749,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   padding-left: 2.25em;
 }
 .fact-open {
-  background: light-dark(rgb(245 158 11 / 0.16), rgb(245 158 11 / 0.24));
-  text-decoration: none;
+  text-decoration: underline dotted 2px rgb(245 158 11);
 }
 .fact-mark[data-a]::before,
 .fact-mark[data-b]::after {
@@ -797,10 +798,4 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   font-size: 0.7em;
   width: 1.8em;
   height: 1.8em;
-}
-.fact-mark[data-ask]::before {
-  background: rgb(245 158 11);
-  font-size: 0.75em;
-  width: 1.67em;
-  height: 1.67em;
 }

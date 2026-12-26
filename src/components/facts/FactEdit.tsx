@@ -14,7 +14,7 @@ import { appleGreen } from '../Grouped'
 import { createNamed } from '../photo/things'
 import type { EditorHandle } from './FactEditor'
 import { findLinks, LinkPicker } from './LinkPicker'
-import { factTextClass, isAsked, linksIn, lookOf, lookOfWhen, nameOf, numbered, usePics, type MarkLink } from './marks'
+import { factTextClass, isAsked, linksIn, lookOf, lookOfWhen, nameOf, signOf, usePics, type MarkLink } from './marks'
 import { MentionIcon } from './parts'
 
 const load = () => import('./FactEditor')
@@ -130,7 +130,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
               ref={editor}
               initial={draft.text}
               autoFocus={focus}
-              marks={[...links.map((l) => ({ ...spanOf(l), look: lookOf(doc, l, pic, numbers.ofLink(l)), ...(numbered(l) ? { no: numbers.ofLink(l) } : {}) })), ...(when ? [{ from: when.from, to: when.to, look: lookOfWhen(when, draft.text.slice(when.from, when.to)) }] : [])]}
+              marks={[...links.map((l) => ({ ...spanOf(l), look: lookOf(doc, l, pic), sign: signOf(l, numbers.ofLink(l)) })), ...(when ? [{ from: when.from, to: when.to, look: lookOfWhen(when, draft.text.slice(when.from, when.to)) }] : [])]}
               onChange={(next, move, caret) => {
                 setDraft((d) => moveDraft(d, next, move))
                 const typed = /(?:^|\s)@([\p{L}\p{N} -]{0,30})$/u.exec(next.slice(0, caret))?.[1]

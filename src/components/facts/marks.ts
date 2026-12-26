@@ -90,8 +90,8 @@ export function lookOfWhen({ start, end }: { start?: string; end?: string }, wor
   const day = /\d/.test(words) ? '' : [...new Set([tiny(from), tiny(to)])].filter(Boolean).join('–')
   return { className: 'fact-mark', title: whenText({ start: from, end: to }), data: day ? { 'data-day': day } : {}, style: {} }
 }
-/** Whether the number stands before the words, and not in place of the question mark. */
-export const numbered = (l: MarkLink) => !isAsked(l) || l.ids.length > 0
+/** What stands orange before the words: the number of the suggestion about them (factNumbers.ts), or a question mark. */
+export const signOf = (l: MarkLink, no?: number) => (no ? String(no) : isAsked(l) && !l.ids.length ? '?' : '')
 
 /** The line under the name of anything a fact can be connected with. */
 export const subOf = (doc: Y.Doc, id: string) => {
@@ -99,12 +99,10 @@ export const subOf = (doc: Y.Doc, id: string) => {
   return d ? dateSub(d) : place ? factPlaceSub(place) : thingSub(doc, id)
 }
 /** What is on a mark: class, pictures (at most two), and what it says when the pointer is on it. */
-/** `no`: its number, where a suggestion below is about it (factNumbers.ts); in place of the question mark, else before it (`numbered`). */
-export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>, no?: number): MarkLook {
+export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>): MarkLook {
   const data: Record<string, string> = {}, style: Record<string, string> = {}
   const faces = l.ids.map((id) => ({ t: getThing(doc, id) })).filter(({ t }) => kindOf(t) === KIND.person || kindOf(t) === KIND.org).slice(0, 2)
-  if (isAsked(l) && !l.ids.length) Object.assign(data, { 'data-pics': '1', 'data-ask': '', 'data-a': String(no ?? '?') })
-  else if (faces.length) {
+  if (faces.length) {
     data['data-pics'] = String(faces.length)
     faces.forEach(({ t }, i) => {
       const src = pic(currentPhoto(t)), org = kindOf(t) === KIND.org, key = 'ab'[i]

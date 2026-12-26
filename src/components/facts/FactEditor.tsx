@@ -5,7 +5,7 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { useEffect, useImperativeHandle, useRef } from 'react'
 import { touch, type MarkLook } from './marks'
 
-export type EditorMark = { from: number; to: number; look: MarkLook; /** the number before it */ no?: number }
+export type EditorMark = { from: number; to: number; look: MarkLook; /** what stands before it (signOf) */ sign?: string }
 export type EditorHandle = {
   /** where letters stand on the screen */
   rect: (from: number, to: number) => DOMRect
@@ -38,7 +38,7 @@ const marksField = StateField.define<DecorationSet>({
         next = Decoration.set(
           e.value
             .filter((m) => m.to <= tr.newDoc.length && m.to > m.from)
-            .flatMap(({ from, to, look, no }) => [...(no ? [Decoration.mark({ class: 'fact-no', attributes: { 'data-no': String(no) } }).range(from, to)] : []), Decoration.mark({ class: look.className, attributes: { ...look.data, 'data-at': String(from), title: look.title, style: Object.entries(look.style).map(([k, v]) => `${k}:${v}`).join(';') } }).range(from, to)]),
+            .flatMap(({ from, to, look, sign }) => [...(sign ? [Decoration.mark({ class: 'fact-no', attributes: { 'data-no': sign } }).range(from, to)] : []), Decoration.mark({ class: look.className, attributes: { ...look.data, 'data-at': String(from), title: look.title, style: Object.entries(look.style).map(([k, v]) => `${k}:${v}`).join(';') } }).range(from, to)]),
           true,
         )
     return next

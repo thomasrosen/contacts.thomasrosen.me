@@ -38,7 +38,7 @@ const missing = (x: string): never => {
 const offered = (c: Context, f: Fact) => (c.may('people.read') && c.may('orgs.read') && c.may('links.read') && c.may('fields.read') ? suggestionsOf(c.doc, f) : [])
 const told = (c: Context, f: Fact) => {
   const all = offered(c, f)
-  return filled({ ...fact(c, f), unclearHint: isOpen(f) ? 'Some names are not connected yet. Ask the person whom they mean, then use change_fact with "names".' : undefined, suggestions: all.map((s) => ({ key: s.key, says: s.label, value: s.value, about: s.parts.flatMap((p) => (p.id ? [{ id: p.id, name: p.name }] : [])) })) })
+  return filled({ ...fact(c, f), unclearHint: isOpen(f) ? 'Some names are not connected yet. Ask the person whom they mean, then use change_fact with "names".' : undefined, suggestions: all.map((s) => ({ key: s.key, says: s.label, value: s.value, about: s.it.id ? { id: s.it.id, name: s.it.name } : undefined, note: s.note, with: s.with })) })
 }
 
 export const facts = [
@@ -89,7 +89,7 @@ export const facts = [
     effect: 'read',
     needs: ['facts.read', 'people.read', 'orgs.read', 'links.read', 'fields.read'],
     input: object({ fact: maybe(id('Id of a fact.')) }),
-    run: (c, i) => ({ suggestions: (i.fact ? [the(c, i.fact)] : liveFacts(c.doc)).flatMap((f) => offered(c, f).map((s) => ({ fact: f.id, text: f.text, key: s.key, says: s.label, value: s.value, about: s.parts.flatMap((p) => (p.id ? [{ id: p.id, name: p.name }] : [])) }))).slice(0, 300) }),
+    run: (c, i) => ({ suggestions: (i.fact ? [the(c, i.fact)] : liveFacts(c.doc)).flatMap((f) => offered(c, f).map((s) => ({ fact: f.id, text: f.text, key: s.key, says: s.label, value: s.value, about: s.it.id ? { id: s.it.id, name: s.it.name } : undefined, note: s.note, with: s.with }))).slice(0, 300) }),
   }),
   action({
     name: 'answer_suggestion',
