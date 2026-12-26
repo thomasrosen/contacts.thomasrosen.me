@@ -67,7 +67,7 @@ function store() {
     }
   }
 }
-window.addEventListener('pagehide', store)
+globalThis.window?.addEventListener('pagehide', store)
 
 /** `who` opened `thing`. */
 export function countView(thing: string, who: string) {

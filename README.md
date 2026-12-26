@@ -86,7 +86,13 @@ Personen und Organisationen haben den Abschnitt „Wichtige Daten“ (`src/compo
 
 ## Fakten
 
-Was man über jemanden weiß, als Satz: „Lea mag Marmelade“. Die Ansicht „Fakten“ und die Seiten von Personen, Organisationen, Orten und Terminen haben dafür ein Feld (`src/components/facts/`), „@“ schlägt Namen vor. Der Satz ist ein Ding der Art `fact` (`src/model/facts.ts`); daneben steht, was darin erkannt wurde: um wen es geht, wer oder was genannt ist, die Haltung (mag, mag nicht, verträgt nicht, wünscht sich, kann) und die Zeit. Das liest `src/model/factRead.ts` auf dem Gerät, ohne AI und auch offline, mit den Namen aus dem Adressbuch (`src/model/factNames.ts`). „Ich“ ist, wer schreibt. Ist sie sich nicht sicher (`unsure`: Zweifel, Vergleiche, Nebensätze, unbekannte Verben), liest eine AI den Satz noch einmal (`src/model/factAi.ts`, Workers AI, sonst Claude), offline später; alle anderen Sätze verlassen das Gerät nicht. Heißen mehrere so, bleibt der Name offen („Ben?“), bis jemand ihn auswählt. Was sonst genannt wird, ist ein Ding (Art `topic`) mit eigener Seite. Fragen wie „Wer mag Marmelade?“ beantwortet dasselbe Feld. Steckt in einem Fakt ein Geburtstag oder eine Verbindung, die noch fehlt, schlägt die Seite sie mit Ja und Nein vor. Termine zeigen die Vorlieben aller Gäste zusammen.
+Was man über jemanden weiß, als Satz: „Lea mag Marmelade“. Die Ansicht „Fakten“ und die Seiten von Personen, Organisationen, Orten und Terminen haben dafür ein Feld (`src/components/facts/`), „@“ schlägt Namen vor. Der Satz ist ein Ding der Art `fact` (`src/model/facts.ts`); daneben steht, was darin erkannt wurde: um wen es geht, wer oder was genannt ist, die Haltung (mag, mag nicht, verträgt nicht, wünscht sich, kann) und die Zeit. Das liest `src/model/factRead.ts` auf dem Gerät, ohne AI und auch offline, mit den Namen aus dem Adressbuch (`src/model/factNames.ts`). „Ich“ ist, wer schreibt. Ist sie sich nicht sicher (`unsure`: Zweifel, Vergleiche, Nebensätze, unbekannte Verben), liest eine AI den Satz noch einmal (`src/model/factAi.ts`, Workers AI, sonst Claude), offline später; alle anderen Sätze verlassen das Gerät nicht. In der installierten App kann ein Modell das auf dem Gerät übernehmen (`src/model/factLocal.ts`, siehe KI), dann geht kein Satz mehr in die Cloud.
+
+Jeder Fakt soll mit etwas verknüpft sein. Gemeint sind oft auch Menschen ohne Namen: „sein“, „Annas Eltern“, „der Chef“. Verwandte kennt die App aus den Verbindungen, bei gleichen Namen nimmt sie, mit wem man am meisten zu tun hat, sonst fragt sie. Ist nach dem Abschicken etwas offen, geht der Fakt gleich zum Bearbeiten auf (`FactEdit.tsx`): Der Satz bleibt an derselben Stelle (`FactEditor.tsx`, CodeMirror mit denselben Stilen wie die Anzeige, `marks.ts`), darunter stehen die Fragen. Markierte Wörter lassen sich mit Personen, Organisationen, Orten, Terminen und Dingen verknüpfen, ein Fakt auch als Ganzes. Offenes ist gelb, „Verknüpft“ und „Offen“ teilen die Liste, sortiert wird nach Zeit oder Relevanz.
+
+Was sonst genannt wird, ist ein Ding (Art `topic`, `src/model/topics.ts`). Die Ansicht „Dinge“ zeigt alle, Gegenstände mit Bild, den Rest als Themen. Auf ihrer Seite lassen sie sich umbenennen, einordnen („Narnia“ ist ein Buch) und zusammenlegen. Gegenstände kann man auch auf Fotos markieren.
+
+Fragen wie „Wer mag Marmelade?“ beantwortet dasselbe Feld. Steckt in einem Fakt ein Geburtstag oder eine Verbindung, die noch fehlt, schlägt die Seite sie mit Ja und Nein vor. Termine zeigen die Vorlieben aller Gäste zusammen.
 
 ## Termine
 
@@ -267,7 +273,9 @@ Alles in der App funktioniert ohne KI, sie ergänzt nur. Was andere Teile der Ap
 Anbieter, die Reihenfolge steht in `ORDER` in `worker/ai.ts`:
 - **Cloudflare Workers AI** (Binding `AI`, ohne Schlüssel): 10.000 Neuronen am Tag kostenlos, danach im Free-Plan ein Fehler bis 0 Uhr UTC. Cloudflare speichert die Inhalte nicht, garantiert die Verarbeitung aber nicht in der EU.
 - **Claude**: nur wenn das Secret `ANTHROPIC_API_KEY` gesetzt ist (`npx wrangler secret put ANTHROPIC_API_KEY`), und nur wenn Cloudflare nicht kann. Kostet Geld. Nicht für Ton und Ähnlichkeit.
-- **Auf dem Gerät** (`src/model/aiLocal.ts`): nur Ähnlichkeit von Texten, mit demselben Modell wie bei Cloudflare. 235 MB, nur in der installierten App, nur nach Nachfrage, braucht WebGPU.
+- **Auf dem Gerät** (`src/model/aiLocal.ts`), nur in der installierten App und nur nach Nachfrage, beide getrennt zu laden:
+  - Fakten lesen: GLiNER 2.5 (273 MB, auf jedem Gerät ohne Grafikkarte). Findet Personen, Organisationen, Orte und Dinge im Satz. Ist es geladen, geht kein Fakt mehr an Cloudflare oder Claude.
+  - Ähnlichkeit von Texten: dasselbe Modell wie bei Cloudflare (235 MB), braucht WebGPU.
 
 Lokal läuft Workers AI nicht mit. Mit `wrangler login` und `CLOUDFLARE_AI=1 npm run dev` wird das echte benutzt, auf Kosten der Tagesmenge.
 

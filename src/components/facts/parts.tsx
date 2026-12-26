@@ -1,19 +1,18 @@
-import { CalendarDays, Ellipsis, Lightbulb, MapPin } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { CalendarDays, Ellipsis, Lightbulb, Link2, MapPin } from 'lucide-react'
+import { useEffect, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { useApp, type Selection } from '@/context'
+import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { changeFact, chooseMention, dismissSuggestion, STANCE_GROUPS, whoMaybe, type Fact, type Mention, type Suggestion } from '@/model/facts'
+import { createFact, dismissSuggestion, isOpen, liveFacts, pagesOf, STANCE_GROUPS, type Draft, type Fact, type Suggestion } from '@/model/facts'
 import { displayName, getThing, kindOf, setVal, softDeleteThing, whoName } from '@/model/ops'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { ThingAvatar } from '../ThingAvatar'
+import { selectionOf } from '@/state/ui'
+import { fmtTime } from '../Fields'
 import { Button } from '../ui/button'
-import { FactInput } from './FactInput'
-
-/** Where something named in a fact opens. */
-export const selectionOf = (kind: string, id: string): Selection =>
-  kind === KIND.topic ? { kind: 'topic', id } : kind === KIND.event ? { kind: 'event', id } : kind === KIND.place ? { kind: 'place', id } : { kind: 'things', ids: [id] }
+import { editFact, FactEdit, loadFactEditor, useFactEdit } from './FactEdit'
+import { factTextClass, isAsked, lookOf, nameOf, usePics, type MarkLink } from './marks'
 
 export function MentionIcon({ id, size }: { id: string; size: number }) {
   const { doc } = useApp()
@@ -40,21 +39,35 @@ export function Chip({ id, children }: { id: string; /** right of the name */ ch
   )
 }
 
-const markClass = 'rounded font-medium underline decoration-foreground/25 underline-offset-3 hover:decoration-foreground'
-
-function OpenMention({ fact, mention }: { fact: Fact; mention: Mention }) {
-  const { doc, user } = useApp()
-  const ids = whoMaybe(doc, mention.words)
-  if (!ids.length) return mention.words
+/** Words that are connected: opens whom they mean, or asks who that is. */
+function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType<typeof usePics> }) {
+  const { doc, select } = useApp()
+  const look = lookOf(doc, link, pic)
+  const open = (id: string) => select(selectionOf(kindOf(getThing(doc, id)), id))
+  // no real button: that would not break over two lines as the words around it do
+  const mark = (onClick?: () => void) => (
+    <span
+      role="button"
+      tabIndex={0}
+      className={look.className}
+      title={look.title}
+      style={look.style}
+      {...look.data}
+      onClick={onClick}
+      onKeyDown={onClick && ((e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()))}
+    >
+      {link.words}
+    </span>
+  )
+  if (isAsked(link)) return mark(() => editFact(fact.id))
+  if (link.ids.length < 2) return mark(() => open(link.ids[0]))
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="rounded bg-amber-500/15 px-1 font-medium" title="Wer ist gemeint?">
-        {mention.words}?
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger nativeButton={false} render={mark()} />
       <DropdownMenuContent className="w-60">
-        {ids.map((id) => (
-          <DropdownMenuItem key={id} onClick={() => chooseMention(doc, user, fact, mention.propId, id)}>
-            <MentionIcon id={id} size={24} /> {displayName(getThing(doc, id))}
+        {link.ids.map((id) => (
+          <DropdownMenuItem key={id} onClick={() => open(id)}>
+            <MentionIcon id={id} size={24} /> {nameOf(doc, id)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -64,26 +77,26 @@ function OpenMention({ fact, mention }: { fact: Fact; mention: Mention }) {
 
 /** The sentence, with everything named in it to open. */
 export function FactText({ fact }: { fact: Fact }) {
-  const { doc, select } = useApp()
+  const { doc } = useApp()
+  const pic = usePics(doc, fact.links)
   const out: ReactNode[] = []
   let pos = 0
-  // in the order of the sentence; the same words twice are found one after the other
-  for (const m of fact.mentions) {
-    const at = m.words ? fact.text.indexOf(m.words, pos) : -1
-    if (at < 0) continue
-    out.push(fact.text.slice(pos, at))
-    pos = at + m.words.length
-    out.push(
-      m.id ? (
-        <button key={m.propId} className={markClass} title={displayName(getThing(doc, m.id))} onClick={() => select(selectionOf(kindOf(getThing(doc, m.id)), m.id))}>
-          {m.words}
-        </button>
-      ) : (
-        <OpenMention key={m.propId} fact={fact} mention={m} />
-      ),
-    )
+  for (const l of fact.links) {
+    if (!l.words || l.at < pos) continue
+    out.push(fact.text.slice(pos, l.at), <Mark key={l.at} fact={fact} link={l} pic={pic} />)
+    pos = l.at + l.words.length
   }
   return <>{[...out, fact.text.slice(pos)]}</>
+}
+
+/** Adds a fact; where it is not clear who is meant, it opens to say so. */
+export function useNewFact() {
+  const { doc, user } = useApp()
+  return (draft: Draft) => {
+    const id = createFact(doc, user, { draft })
+    const fact = liveFacts(doc).find((f) => f.id === id)
+    if (fact && isOpen(fact)) editFact(id)
+  }
 }
 
 const dateText = (s: string) => (s ? formatPartialDate(parseDateParts(s)) : '')
@@ -92,37 +105,45 @@ function whenText({ start, end }: Fact) {
   return start && end ? `${dateText(start)} – ${dateText(end)}` : start ? `seit ${dateText(start)}` : end ? `bis ${dateText(end)}` : ''
 }
 
-export function FactRow({ fact }: { fact: Fact }) {
-  const { doc, user } = useApp()
-  const [editing, setEditing] = useState(false)
-  if (editing)
-    return (
-      <FactInput
-        placeholder="Fakt"
-        initial={fact.text}
-        autoFocus
-        onCancel={() => setEditing(false)}
-        onSubmit={(text, picked) => {
-          changeFact(doc, user, fact, text, picked)
-          setEditing(false)
-        }}
-      />
-    )
+/** `on`: the page it is shown on, which needs not be named again. */
+export function FactRow({ fact, on }: { fact: Fact; on?: string }) {
+  const { doc, user, select } = useApp()
+  const editing = useFactEdit((s) => s.id === fact.id), focus = useFactEdit((s) => s.focus)
+  useEffect(loadFactEditor, [])
+  if (editing) return <FactEdit fact={fact} focus={focus} onClose={() => editFact('')} />
+  const pages = pagesOf(fact).filter((id) => id !== on)
   const sub = [whenText(fact), fact.by !== user && whoName(doc, fact.by)].filter(Boolean).join(' · ')
+  const loose = !fact.links.some((l) => l.words) && !fact.about.length && !pagesOf(fact).length
   return (
     <div className="flex items-start gap-2 py-2 pr-2 pl-3">
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="leading-6 text-pretty">
+      <div className="min-w-0 flex-1">
+        <p className={factTextClass}>
           <FactText fact={fact} />
         </p>
-        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {loose && (
+            <button className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 hover:bg-amber-500/25 dark:text-amber-300" onClick={() => editFact(fact.id)}>
+              <Link2 className="size-3" /> Verknüpfen
+            </button>
+          )}
+          {pages.map((id) => (
+            <button key={id} className="flex max-w-full items-center gap-1 hover:text-foreground" onClick={() => select(selectionOf(kindOf(getThing(doc, id)), id))}>
+              <MentionIcon id={id} size={16} />
+              <span className="truncate">{nameOf(doc, id)}</span>
+            </button>
+          ))}
+          {sub && <span>{sub}</span>}
+          <time className="text-[10px] tabular-nums opacity-55" dateTime={new Date(fact.at).toISOString()}>
+            {fmtTime(fact.at)}
+          </time>
+        </div>
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" title="Mehr" aria-label="Mehr">
           <Ellipsis className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuItem onClick={() => setEditing(true)}>Bearbeiten</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => editFact(fact.id, true)}>Bearbeiten</DropdownMenuItem>
           <DropdownMenuSeparator />
           {STANCE_GROUPS.map((s) => (
             <DropdownMenuCheckboxItem

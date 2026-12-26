@@ -9,10 +9,12 @@ import { circleOf, hasPicture, isVideo, roundShape, sameMoment, turnOf, type Med
 import { linkMedia, mediaOf } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import { unseenTopics } from '@/model/topics'
+import { selectionOf } from '@/state/ui'
 import { likelyOn } from '@/model/whoOnIt'
 import { dropSpot, isUnnamed, nameSpot, placedOn } from '@/model/unnamed'
 import { PersonPicker } from '../PersonPicker'
-import { createNamed, TAG_KINDS, thingTitle, type TagKind } from './things'
+import { createSeen, TAG_KINDS, thingTitle, type TagKind } from './things'
 
 /*
  * Who and what is where in the open photo: circles for people, rectangles for organisations and
@@ -142,8 +144,8 @@ export function MarksLayer({ m, show, at }: { m: Media; show: boolean; /** video
               if (!show && !lit) return
               e.stopPropagation()
               if (isUnnamed(l)) nameLink(l)
-              else if (kindOf(getThing(doc, id)) === KIND.place) select({ kind: 'place', id })
-              else clickThing(id, false)
+              else if (isPersonLink(doc, l) || kindOf(getThing(doc, id)) === KIND.org) clickThing(id, false)
+              else select(selectionOf(kindOf(getThing(doc, id)), id))
             }}
           >
             <Name className={lit ? 'z-1 bg-blue-600 text-white' : 'bg-background/95 text-foreground'}>{name}</Name>
@@ -178,11 +180,11 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
         <PersonPicker
           label={TAG_KINDS.find((k) => k.kind === kind)!.add}
           kinds={[kind]}
-          exclude={placedOn(doc, m)}
+          exclude={[...placedOn(doc, m), ...unseenTopics(doc)]}
           first={() => likelyOn(doc, m, kind, shape)}
           defaultOpen
           onPick={take}
-          onCreate={(name) => take(createNamed(doc, user, kind, name))}
+          onCreate={(name) => take(createSeen(doc, user, kind, name))}
           onClose={() => setTimeout(() => setMarks({ adding: null }))}
           action={
             link || face !== undefined

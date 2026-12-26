@@ -8,6 +8,7 @@ import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
 import type { DocKind } from '@/model/media'
 import type { SourceSpot } from '@/model/sources'
 import type { ListKind } from '@/model/specialDays'
+import { KIND } from '@/model/schema'
 import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
 
 /*
@@ -63,6 +64,10 @@ const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
 export const isDrawing = (v: MainView) => DRAWINGS.includes(v)
 /** What can be a page of its own; everything else is only edited in the panel. */
 export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'orgCategory', 'adr', 'lang'].includes(s.kind))
+
+/** Where something opens, by its kind. */
+export const selectionOf = (kind: string, id: string): Selection =>
+  kind === KIND.topic ? { kind: 'topic', id } : kind === KIND.event ? { kind: 'event', id } : kind === KIND.place ? { kind: 'place', id } : { kind: 'things', ids: [id] }
 
 type Persisted = {
   mainView: MainView
@@ -124,9 +129,13 @@ type Persisted = {
   openPhoto: string
   /** what is known about it stands next to it */
   photoInfo: boolean
+  factSort: 'new' | 'relevant'
+  /** facts: those that are connected, or where somebody has to say with whom */
+  factShow: FactShow
   /** what was searched for last, newest first */
   recent: Recent[]
 }
+export type FactShow = 'all' | 'linked' | 'open'
 /** `desc`: the most relevant first, or Z before A */
 export type PeopleSort = { by: 'relevant' | 'name'; desc: boolean }
 export type SheetLies = 'over' | 'under'
@@ -272,6 +281,8 @@ const defaults: Persisted = {
   docScroll: 0,
   openPhoto: '',
   photoInfo: true,
+  factSort: 'new',
+  factShow: 'all',
   recent: [],
 }
 
@@ -414,7 +425,9 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docScroll, openPhoto, photoInfo, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docScroll, openPhoto, photoInfo, factSort, factShow, recent }) => ({
+        factSort,
+        factShow,
         mainView,
         page,
         past: past.map(lean),

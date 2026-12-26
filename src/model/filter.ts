@@ -46,6 +46,7 @@ export const VIEW_FILTERS: Record<MainView | 'list', ViewFilter[]> = {
   orgs: ['core'],
   stats: ['core', 'links'],
   facts: [],
+  topics: [],
 }
 
 const NAME_KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']
