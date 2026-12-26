@@ -34,7 +34,7 @@ import { ThingAvatar } from './ThingAvatar'
 
 const RECENT_KEEP = 8
 
-/** The name of what lies under the search (and under an open photo). */
+/** The name of what lies under the search. */
 export function useViewName() {
   const { mainView } = useApp()
   return MAIN_VIEWS.find((v) => v.key === mainView)?.title ?? ''
@@ -65,7 +65,7 @@ function useFind(onDone: () => void) {
     remember({ open: id })
     setFilter({ ...filter, query: '' })
     // phone: the photo that was open would lie over it
-    if (compact) useUi.getState().set({ openPhoto: '' })
+    if (compact && useUi.getState().openPhoto) useUi.getState().goBack()
     select(kind === KIND.event ? { kind: 'event', id } : kind === KIND.place ? { kind: 'place', id } : { kind: 'things', ids: [id] })
     onDone()
   }
