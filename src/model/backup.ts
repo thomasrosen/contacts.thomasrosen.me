@@ -7,6 +7,9 @@ const today = () => new Date().toISOString().slice(0, 10)
 export const downloadYjs = (doc: Y.Doc) =>
   download(`kontakte-${today()}.yjs`, Y.encodeStateAsUpdate(doc) as Uint8Array<ArrayBuffer>, 'application/octet-stream')
 
+/** Only what the server doesn't have yet (unsent.ts); imported like a whole backup. */
+export const downloadChanges = (update: Uint8Array) => download(`aenderungen-${today()}.yjs`, update as Uint8Array<ArrayBuffer>, 'application/octet-stream')
+
 /** Everything readable as JSON (for people and other tools). */
 export const downloadJson = (doc: Y.Doc) =>
   download(

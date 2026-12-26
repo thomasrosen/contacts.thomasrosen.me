@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { endSplash } from '@/lib/splash'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
-import { unsentFiles } from '@/model/mediaText'
+import { hasUnsentFiles } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { currentSync, reloadFromServer, signOutAndWipe, waitForSync } from '@/model/sync'
+import { DownloadChanges, UnsentList, unsentTitle, useUnsent } from './Unsent'
 
 const newFormat = (doc: Y.Doc) => getRoots(doc).things.size > 0
 
@@ -40,11 +41,12 @@ export type ResetMode = 'reload' | 'logout'
 export function ResetDialog({ mode, open, onOpenChange }: { mode: ResetMode; open: boolean; onOpenChange: (o: boolean) => void }) {
   const [phase, setPhase] = useState<'ask' | 'syncing' | 'unsynced' | 'working'>('ask')
   const doc = currentSync()?.doc
+  const { list, inBook } = useUnsent(open && phase === 'unsynced')
   const title = mode === 'reload' ? 'Daten neu vom Server laden?' : 'Abmelden?'
   const run = async (force = false) => {
     if (!force) {
       setPhase('syncing')
-      const ok = (await waitForSync()) && !unsentFiles()
+      const ok = (await waitForSync()) && !hasUnsentFiles()
       if (!ok) return setPhase('unsynced')
     }
     setPhase('working')
@@ -73,8 +75,10 @@ export function ResetDialog({ mode, open, onOpenChange }: { mode: ResetMode; ope
           <div className="grid gap-3">
             <p className="flex gap-2 rounded-md bg-destructive/10 p-2 text-sm text-destructive">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-              Der Server war nicht erreichbar{unsentFiles() ? ' und es warten noch Fotos' : ''}. Änderungen, die nur auf diesem Gerät sind, gingen verloren. Lade vorher ein Backup herunter:
+              {list?.length ? `${unsentTitle(list)}. Sie sind nur auf diesem Gerät und gehen dabei verloren.` : 'Der Server ist nicht erreichbar. Was nur auf diesem Gerät ist, geht dabei verloren.'}
             </p>
+            {!!list?.length && <UnsentList list={list} className="max-h-[28dvh]" />}
+            {inBook && doc && <DownloadChanges doc={doc} />}
             <BackupButtons doc={doc} />
           </div>
         )}

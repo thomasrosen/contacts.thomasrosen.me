@@ -67,6 +67,7 @@ async function cachePut(id: string, blob: Blob) {
 
 const pending = (): string[] => JSON.parse(localStorage.getItem(PENDING_KEY) ?? '[]')
 const setPending = (ids: string[]) => localStorage.setItem(PENDING_KEY, JSON.stringify(ids))
+export const pendingPhotoIds = () => pending()
 export const hasPendingPhotos = () => pending().length > 0
 
 /** Save locally right away, upload in the background (retried when back online). */
