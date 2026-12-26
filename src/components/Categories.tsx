@@ -1,5 +1,5 @@
 import { ArrowLeftRight, ArrowRight, Check, ChevronDown, Plus, Settings2, Trash, X } from '@/components/icons'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { COLOR_PAIRS } from '@/model/colors'
@@ -31,6 +31,7 @@ import {
   type NewCategory,
 } from '@/model/ops'
 import { cn } from '@/lib/utils'
+import { Segmented } from './calendar/segmented'
 import { cardClass, FormRow, inputClass, selectClass } from './FormRows'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
@@ -135,24 +136,6 @@ function ColorField({ value, onChange }: { value: string; onChange: (c: string) 
         }}
       />
     </>
-  )
-}
-
-/** Segmented control. */
-function Segments<T extends string | boolean>({ value, options, onChange }: { value: T; options: { v: T; label: ReactNode }[]; onChange: (v: T) => void }) {
-  return (
-    <div className="inline-flex flex-wrap rounded-lg bg-muted p-0.5">
-      {options.map((o) => (
-        <button
-          key={String(o.v)}
-          type="button"
-          className={cn('flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm whitespace-nowrap text-muted-foreground', value === o.v && 'bg-background text-foreground shadow-xs')}
-          onClick={() => onChange(o.v)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
   )
 }
 
@@ -273,20 +256,22 @@ function CategoryFields({ self, value: v, onChange }: { self?: string; value: Ca
         <ColorField value={v.color} onChange={(color) => onChange({ color })} />
       </FormRow>
       <FormRow label="Richtung">
-        <Segments
-          value={v.directed}
-          onChange={(directed) => onChange({ directed })}
+        <Segmented
+          fit
+          label="Richtung"
+          value={v.directed ? 'one' : 'both'}
+          onChange={(d) => onChange({ directed: d === 'one' })}
           options={[
             {
-              v: false,
+              value: 'both',
               label: (
                 <>
-                  <ArrowLeftRight className="size-3.5" /> in beide Richtungen
+                  <ArrowLeftRight className="size-3.5" /> <span className="truncate">in beide Richtungen</span>
                 </>
               ),
             },
             {
-              v: true,
+              value: 'one',
               label: (
                 <>
                   <ArrowRight className="size-3.5" /> gerichtet

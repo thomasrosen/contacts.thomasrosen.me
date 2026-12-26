@@ -129,7 +129,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
         </div>
       </div>
       <div className="pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto">
-        <Segmented label="Zeitraum" value={span} options={SPANS} onChange={(s) => open(s, day)} className={cn('h-(--ctl) max-w-88 min-w-0 flex-1 p-1 [&>*]:h-full!', floatSurface)} />
+        <Segmented label="Zeitraum" value={span} options={SPANS} onChange={(s) => open(s, day)} className={cn('h-(--ctl) max-w-88 min-w-0 flex-1 p-1', floatSurface)} />
         {views}
       </div>
     </div>
