@@ -1,4 +1,4 @@
-import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type Transcript, type TranscriptPart } from './aiTasks'
+import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
 import { decode, pieces, RATE, wav } from './aiSound'
 
@@ -67,6 +67,15 @@ export async function aiStatus(signal?: AbortSignal): Promise<AiStatus> {
   const res = await fetch('/api/ai/status', { headers: { 'x-access-key': accessKey }, signal })
   if (!res.ok) throw new AiError('failed')
   return res.json()
+}
+
+/** Asks one provider and no other, also when it refused before: for trying it out (AiPlayground.tsx). Throws an Error with what went wrong. */
+export async function askPlain(provider: keyof AiStatus, system: string, prompt: string, signal?: AbortSignal): Promise<PlainAnswer> {
+  const res = await fetch('/api/ai/plain', { method: 'POST', body: JSON.stringify({ provider, system, prompt }), headers: { 'content-type': 'application/json', 'x-access-key': accessKey }, signal })
+  if (res.ok) return res.json()
+  const { reason, message, retryAt } = (await res.json().catch(() => ({}))) as { reason?: AiReason; message?: string; retryAt?: number }
+  const why = reason === 'limit' ? `Aufgebraucht${retryAt ? ` bis ${new Date(retryAt).toLocaleString('de', { dateStyle: 'short', timeStyle: 'short' })}` : ''}` : reason === 'unavailable' ? 'Nicht eingerichtet' : `Fehler ${res.status}`
+  throw new Error(message ? `${why}: ${message}` : why)
 }
 
 const batches = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))

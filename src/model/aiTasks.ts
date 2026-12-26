@@ -114,6 +114,13 @@ export type EmbedItem = { query: string } | { text: string; title?: string } | {
 export const MAX_FACTS = 20
 export const MAX_EMBED = 32
 export const MAX_TEXT = 4000
+/** what the models in the cloud may write (tokens), how long that may take (ms), and how much the playground sends at most (letters) */
+export const MAX_ANSWER = 16_000
+export const READ_TIMEOUT = 90_000
+export const MAX_PROMPT = 200_000
+
+/** What a model in the cloud says to a question of the playground (AiPlayground.tsx). */
+export type PlainAnswer = { by: string; text: string; /** it was longer than MAX_ANSWER */ cut: boolean; tokensIn?: number; tokensOut?: number }
 
 /**
  * The vectors of every provider come from the same model and can be compared with each other. The

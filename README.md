@@ -290,6 +290,8 @@ Anbieter, die Reihenfolge steht in `ORDER` in `worker/ai.ts`:
   - Fakten lesen: GLiNER 2.5 (273 MB, auf jedem Gerät ohne Grafikkarte). Findet Personen, Organisationen, Orte und Dinge im Satz. Ist es geladen, geht kein Fakt mehr an Cloudflare oder Claude.
   - Ähnlichkeit von Texten: dasselbe Modell wie bei Cloudflare (235 MB), braucht WebGPU.
 
+Zum Ausprobieren gibt es das AI-Playground (Einstellungen, Entwickler-Tools; `src/components/AiPlayground.tsx`): jedes Modell einzeln fragen, auch mit genau der Anfrage eines Fakts, und seine Limits sehen. Es fragt über `/api/ai/plain` immer nur den gewählten Anbieter und zeigt dessen Fehler im Wortlaut.
+
 Lokal läuft Workers AI nicht mit. Mit `wrangler login` und `CLOUDFLARE_AI=1 npm run dev` wird das echte benutzt, auf Kosten der Tagesmenge.
 
 ## Lokal

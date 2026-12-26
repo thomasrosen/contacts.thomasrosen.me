@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { fmtBytes } from '@/lib/bytes'
 import { aiStatus, type AiStatus } from '@/model/ai'
-import { factModel, similarModel } from '@/model/aiLocal'
+import { factModel, installed, similarModel } from '@/model/aiLocal'
 
 const Row = ({ name, note, children }: { name: string; note: string; children: ReactNode }) => (
   <div className="flex min-h-14 items-center gap-3 py-2 not-last:border-b">
@@ -17,8 +17,8 @@ const Row = ({ name, note, children }: { name: string; note: string; children: R
 )
 const LABEL = { ready: 'Bereit', limit: 'Heute aufgebraucht', none: 'Nicht eingerichtet' }
 
-function LocalRow({ name, note, model, open }: { name: string; note: string; model: typeof factModel | typeof similarModel; open: boolean }) {
-  const [possible, setPossible] = useState(false)
+export function LocalRow({ name, note, model, open }: { name: string; note: string; model: typeof factModel | typeof similarModel; open: boolean }) {
+  const [possible, setPossible] = useState<boolean | null>(null)
   const local = model.use()
   useEffect(() => void (open && model.possible().then(setPossible)), [open, model])
   return (
@@ -39,7 +39,7 @@ function LocalRow({ name, note, model, open }: { name: string; note: string; mod
           Laden
         </Button>
       ) : (
-        'Nur in der installierten App'
+        possible === false && (installed() ? 'Braucht WebGPU' : 'Nur in der installierten App')
       )}
     </Row>
   )

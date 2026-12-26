@@ -9,7 +9,7 @@ import { embedText } from './aiTasks'
  * - factModel: finds who and what a fact names (factLocal.ts), so that no fact has to go to the cloud. Runs on every device.
  */
 
-const installed = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || ('standalone' in navigator && !!navigator.standalone)
+export const installed = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || ('standalone' in navigator && !!navigator.standalone)
 const hasGpu = async () => {
   const gpu = (navigator as { gpu?: { requestAdapter(): Promise<object | null> } }).gpu
   return !!gpu && !!(await gpu.requestAdapter().catch(() => null))
@@ -119,6 +119,20 @@ function localModel<T>(key: string, files: Record<string, LocalFile>, makeWorker
     async ask(texts: string[], signal?: AbortSignal): Promise<T[] | null> {
       if (!this.usable()) return null
       signal?.throwIfAborted()
+      try {
+        return await this.run(texts)
+      } catch (err) {
+        console.error('ai local', err)
+        return null
+      }
+    },
+    /** Stops what it is doing now; that is no failed start. */
+    cancel() {
+      stop()
+      localStorage.removeItem(STARTS)
+    },
+    /** The same as `ask`, but it says what went wrong. */
+    async run(texts: string[]): Promise<T[]> {
       if (!worker) localStorage.setItem(STARTS, String(Number(localStorage.getItem(STARTS) ?? 0) + 1))
       clearTimeout(idle)
       try {
@@ -129,9 +143,6 @@ function localModel<T>(key: string, files: Record<string, LocalFile>, makeWorker
         })
         localStorage.removeItem(STARTS)
         return answers
-      } catch (err) {
-        console.error('ai local', err)
-        return null
       } finally {
         // gives the memory back when nothing is asked for a while
         clearTimeout(idle)

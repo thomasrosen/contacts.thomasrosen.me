@@ -73,6 +73,16 @@ describe('the worker', () => {
     const all = new Float32Array(await res.arrayBuffer())
     expect([all.length, all[3], all[EMBED_SIZE + 7]]).toEqual([2 * EMBED_SIZE, 1, 1])
   })
+  it('lets one provider answer the playground, and says why it did not', async () => {
+    vi.stubGlobal('fetch', claude(401, { type: 'error', error: { type: 'authentication_error', message: 'bad key' } }))
+    const ask = (body: object, e: AiEnv) => ai(post('plain', JSON.stringify({ system: '', prompt: 'Hallo', ...body })), e)
+    const e = env(() => ({ choices: [{ message: { content: 'Hallo!' }, finish_reason: 'length' }], usage: { prompt_tokens: 3, completion_tokens: 2 } }), 'key')
+    expect(await (await ask({ provider: 'cloudflare' }, e)).json()).toEqual({ by: 'Cloudflare gemma-4-26b-a4b-it', text: 'Hallo!', cut: true, tokensIn: 3, tokensOut: 2 })
+    const refused = await ask({ provider: 'claude' }, e)
+    expect([refused.status, await refused.json()]).toEqual([502, { reason: 'unavailable', message: expect.stringContaining('bad key') }])
+    expect(e.AI!.run).toHaveBeenCalledTimes(1)
+    expect((await ask({ provider: 'claude', prompt: 'x'.repeat(200_001) }, e)).status).toBe(400)
+  })
   // last: the worker remembers it until the next day
   it('waits for the next day when the free amount is used up', async () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 0, 1, 12), toFake: ['Date'] })
