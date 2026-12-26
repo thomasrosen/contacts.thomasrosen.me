@@ -11,7 +11,7 @@ import { id, list, maybe, object, text, yes, type Of } from '../schema'
 
 const names = maybe(
   list(
-    object({ words: text('The words exactly as in the sentence.', { minLength: 1 }), ids: maybe(list(id('Id of the person, organisation, event, place, thing, photo or file.'), 'Who or what they mean.', 50)), thing: maybe(text('Instead of ids: the name of a thing or topic such as "Oliven"; made if there is none.', { minLength: 1, maxLength: 200 })) }),
+    object({ words: text('The words exactly as in the sentence.', { minLength: 1 }), ids: maybe(list(id('Id of the person, organisation, event, place, thing, photo or file. Towns, streets, states and countries need none to be added: "adr:locality|DE|Köln", "adr:street|DE|Köln|Hauptstraße", "adr:region|DE|Sachsen", "adr:country|FR"; those in addresses are found by themselves.'), 'Who or what they mean.', 50)), thing: maybe(text('Instead of ids: the name of a thing or topic such as "Oliven"; made if there is none.', { minLength: 1, maxLength: 200 })) }),
     'What words of the sentence mean. Names that are clear are found by themselves; say it for all that could mean several, for "he", "her mother" and the like, and for things.',
     50,
   ),

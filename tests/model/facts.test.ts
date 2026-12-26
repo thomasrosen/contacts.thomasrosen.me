@@ -4,10 +4,11 @@ import { checkFacts } from '@/model/aiTasks'
 import { joinLocal } from '@/model/factLocal'
 import { joinReadings, openFacts, toRead } from '@/model/factAi'
 import { eventPeople } from '@/model/events'
-import { applyReading, askAboutOld, askFacts, createFact, dismissSuggestion, draftOf, isOpen, linkWords, liveFacts, moveDraft, newDraft, saveFact, suggestionsOf, type Fact } from '@/model/facts'
+import { applyReading, askAboutOld, askFacts, createFact, dismissSuggestion, draftOf, factsOf, isOpen, linkWords, liveFacts, moveDraft, newDraft, saveFact, suggestionsOf, type Fact } from '@/model/facts'
 import { kinName } from '@/model/kinship'
 import { findDates, plainDate, typedDate } from '@/model/factDates'
-import { addLink, addProp, displayName, getThing, linksBetween, removeProp, propsOf, setProp, setVal } from '@/model/ops'
+import { addLink, addProp, displayName, getThing, kindOf, linksBetween, liveThings, removeProp, propsOf, setProp, setVal } from '@/model/ops'
+import { createPlace } from '@/model/places'
 import { sourcesOf } from '@/model/sources'
 import { topicFor } from '@/model/topics'
 import { coupleCategory, ME, newBook, org, parent, person } from './book'
@@ -356,5 +357,59 @@ describe('Fakten und Daten', () => {
     saveFact(doc, ME, g, { ...d, on: [plainDate('2001-06', '2001-08')] })
     expect(again(doc, g)).toMatchObject({ start: '2001-06', end: '2001-08', about: ['anna'] })
     expect(typedDate('12.5.1995')?.start).toBe('1995-05-12')
+  })
+})
+
+describe('Fakten und Orte aus Adressen', () => {
+  const lives = async () => {
+    const doc = await book()
+    addProp(doc, ME, getThing(doc, 'anna')!, 'adr', { label: 'Lived', extra: { street: 'Gartenstraße', houseNumber: '5', locality: 'Köln', country: 'DE' } })
+    addProp(doc, ME, getThing(doc, 'jonas')!, 'adr', { value: 'Hoyerswerda' })
+    addProp(doc, ME, getThing(doc, 'ben1')!, 'adr', { extra: { locality: 'Essen' } })
+    return doc
+  }
+  it.each([
+    ['Anna war in Köln', ['adr:locality|DE|Köln']],
+    ['Anna besucht Jonas in Hoyerswerda', ['adr:locality|DE|Hoyerswerda']],
+    ['Anna wohnte in der Gartenstraße', ['adr:street|DE|Köln|Gartenstraße']],
+    ['Anna wohnte in der Gartenstraße 5 in Köln', ['adr:streetAddress|DE|Köln|Gartenstraße|5', 'adr:locality|DE|Köln']],
+    ['Jonas findet Baden-Württemberg schön', ['adr:region|DE|Baden-Württemberg']],
+    ['Jonas war in Italien', ['adr:country|IT']],
+    ['Jonas war in Essen', ['adr:locality|DE|Essen']],
+    ['Jonas mag gutes Essen', []],
+  ])('%s', async (text, ids) => {
+    const doc = await lives(), f = add(doc, text)
+    expect(f.links.flatMap((l) => l.ids).filter((id) => id.startsWith('adr:'))).toEqual(ids)
+    expect([isOpen(f), suggestionsOf(doc, f)]).toEqual([false, []])
+  })
+
+  it('erkennt sie auch in Fakten von früher, ob offen, als Ding oder als leerer Ort', async () => {
+    const doc = await book(), open = add(doc, 'Anna wohnt in Bonn'), thing = add(doc, 'Anna mag Hoyerswerda'), place = createPlace(doc, ME, { name: 'Bonn' })
+    const bare = createFact(doc, ME, { draft: newDraft('Anna war oft dort', [place]) })
+    expect([isOpen(open), kindOf(getThing(doc, thing.links[1].ids[0]))]).toEqual([true, 'topic'])
+    for (const locality of ['Bonn', 'Hoyerswerda']) addProp(doc, ME, getThing(doc, 'jonas')!, 'adr', { extra: { locality } })
+    const bonn = 'adr:locality|DE|Bonn'
+    expect(again(doc, open).links[1].ids).toEqual([bonn])
+    expect(again(doc, thing).links[1].ids).toEqual(['adr:locality|DE|Hoyerswerda'])
+    expect(factsOf(doc, bonn).map((f) => f.id).sort()).toEqual([open.id, bare].sort())
+    // Anna has no address there yet
+    const [s] = suggestionsOf(doc, again(doc, open))
+    expect(`${s.label}: ${s.value}`).toBe('Adresse: Bonn, Anna Berg')
+    s.accept(ME)
+    expect(suggestionsOf(doc, again(doc, open))).toEqual([])
+  })
+
+  it('legt für einen neuen Wohnort nur die Adresse an', async () => {
+    const doc = await book(), f = add(doc, 'Anna wohnt in Bonn')
+    suggestionsOf(doc, f)[0].accept(ME)
+    expect([liveThings(doc, 'place').length, again(doc, f).links[1].ids, suggestionsOf(doc, again(doc, f))]).toEqual([0, ['adr:locality|DE|Bonn'], []])
+  })
+
+  it('bleibt beim Bearbeiten, und ein Haus wird zu seinem Ort, sobald es einer ist', async () => {
+    const doc = await lives(), f = add(doc, 'Anna wohnte in der Gartenstraße 5')
+    saveFact(doc, ME, f, draftOf(doc, f))
+    expect(again(doc, f).links[1].ids).toEqual(['adr:streetAddress|DE|Köln|Gartenstraße|5'])
+    const place = createPlace(doc, ME, { parts: { street: 'Gartenstraße', houseNumber: '5', locality: 'Köln', country: 'DE' } })
+    expect(again(doc, f).links[1].ids).toEqual([place])
   })
 })

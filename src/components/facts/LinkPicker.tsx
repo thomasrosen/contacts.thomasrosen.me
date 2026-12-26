@@ -7,6 +7,7 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { createEvent } from '@/model/events'
 import { dateSub, factDate, findDates, onSameDay, plainDate, typedDate } from '@/model/factDates'
+import { asPlace, factPlace, factPlaceList, factPlaceSub } from '@/model/factPlaces'
 import { nameRank, namesOf } from '@/model/fuzzy'
 import { getThing, kindOf, liveThings, setVal } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -29,16 +30,22 @@ const NEW: { kind: TagKind; label: string; icon: typeof MapPin }[] = [
 /** Everything a fact can be connected with, by name; of those that fit the same the most relevant first. */
 export function findLinks(doc: Y.Doc, user: string, query: string, max = 8): string[] {
   if (!query.trim()) return []
-  return liveThings(doc)
+  const things = liveThings(doc)
     .flatMap(([id, t]) => {
       const kind = kindOf(t)
-      if (!LINKED.includes(kind)) return []
+      // a thing that is only the name of a place is that place
+      if (!LINKED.includes(kind) || asPlace(doc, id) !== id) return []
       const rank = nameRank(kind === KIND.topic ? topicNames(t) : kind === KIND.place ? [nameOf(doc, id)] : namesOf(t), query)
       return rank === null ? [] : [{ id, rank }]
     })
     .sort((a, b) => a.rank - b.rank)
     .slice(0, 40)
     .map((x) => ({ ...x, n: relevance(doc, x.id, user) }))
+  const places = factPlaceList(doc).flatMap((p) => {
+    const rank = nameRank([p.name], query)
+    return rank === null ? [] : [{ id: p.id, rank, n: p.uses }]
+  })
+  return [...things, ...places]
     .sort((a, b) => a.rank - b.rank || b.n - a.n)
     .slice(0, max)
     .map((x) => x.id)
@@ -46,8 +53,8 @@ export function findLinks(doc: Y.Doc, user: string, query: string, max = 8): str
 
 const chip = 'flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm hover:bg-muted-foreground/20'
 const subOf = (doc: Y.Doc, id: string) => {
-  const d = factDate(doc, id)
-  return d ? dateSub(d) : thingSub(doc, id)
+  const d = factDate(doc, id), place = factPlace(doc, id)
+  return d ? dateSub(d) : place ? factPlaceSub(place) : thingSub(doc, id)
 }
 
 /** A day or a stretch of time: as it is, as somebody's date or an event of that day, or (`name`) for a new event. */

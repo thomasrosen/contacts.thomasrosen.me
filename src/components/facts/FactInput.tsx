@@ -8,7 +8,7 @@ import { displayName, getThing } from '@/model/ops'
 import { linkWords, newDraft, type Draft } from '@/model/facts'
 import { fold } from '@/model/text'
 import { appleGreen } from '../Grouped'
-import { touch } from './marks'
+import { nameOf, touch } from './marks'
 import { MentionIcon } from './parts'
 
 type Picked = { words: string; id: string }
@@ -26,7 +26,9 @@ export function FactInput({ placeholder, onSubmit }: { placeholder: string; onSu
   if (at) {
     const q = fold(at.query)
     // the shortest names first: "Anna" before "Annas Bäckerei"
-    for (const k of [...knownNames(doc)].reverse()) {
+    // what stands in addresses comes after those
+    const known = [...knownNames(doc)].reverse()
+    for (const k of [...known.filter((x) => !x.area), ...known.filter((x) => x.area)]) {
       if (!fold(k.name).split(/[\s-]/).some((_, i, w) => w.slice(i).join(' ').startsWith(q))) continue
       for (const id of k.ids) if (!hits.some((h) => h.id === id)) hits.push({ words: k.ids.length > 1 ? displayName(getThing(doc, id)) : k.name, id })
       if (hits.length >= 6) break
@@ -100,7 +102,7 @@ export function FactInput({ placeholder, onSubmit }: { placeholder: string; onSu
             <li key={h.id}>
               <button className={cn('flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm', i === active && 'bg-muted')} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => pick(h)}>
                 <MentionIcon id={h.id} size={24} />
-                <span className="truncate">{displayName(getThing(doc, h.id))}</span>
+                <span className="truncate">{nameOf(doc, h.id)}</span>
               </button>
             </li>
           ))}

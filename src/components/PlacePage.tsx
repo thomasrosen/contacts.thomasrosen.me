@@ -1,5 +1,6 @@
 import { tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
+import { placeIdOf } from '@/model/factPlaces'
 import { FactsSection } from './facts/FactsGroup'
 import { Loader, MapPin, Move, Trash, Undo, X } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -287,7 +288,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
         )}
         <GeoRow place={place} onGeo={setGeo} />
       </Group>
-      {info && !deleted && <FactsSection on={[info.id]} />}
+      {!deleted && (info || house) && <FactsSection on={[info?.id ?? placeIdOf('streetAddress', house!)]} />}
       <NotesGroup thing={t} make={thing} placeholder={tr('common.note')} />
       <Group title={orgs.length ? tr('placePage.orgs-n', { n: orgs.length }) : tr('common.orgs')}>
         {orgs.map((ms) => (
