@@ -12,6 +12,7 @@ import { addLink, addPhoto, addProp, createCategory, createSocialService, create
 import { addOrgCategory, createPlace } from '@/model/places'
 import { setPhotoKey } from '@/model/photos'
 import { getRoots, KIND } from '@/model/schema'
+import { addSource } from '@/model/sources'
 import { getSync } from '@/model/sync'
 import { LETTER, TEXT } from './files'
 
@@ -175,6 +176,7 @@ async function make() {
 
   // ---- facts
   for (const text of ['Mira mag Sternbilder', 'Jonas mag keine Rosinen', 'Emil und Lea mögen Pfannkuchen', 'Amir kennt Ben von der Sternwarte Bergheim', 'Sofia mag Sternbilder']) createFact(doc, ME, { text })
+  addSource(doc, ME, getThing(doc, 'mira')!, { fact: createFact(doc, ME, { text: 'Mira hat ein Kind namens Finn' }) })
 
   // what was made a moment ago would open to be filled in
   doc.transact(() => getRoots(doc).things.forEach((t) => t.set('createdAt', now - 400 * DAY)))

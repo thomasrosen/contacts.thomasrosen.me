@@ -40,7 +40,7 @@ export function findLinks(doc: Y.Doc, user: string, query: string, max = 8): str
 }
 
 /** Choosing who or what words mean: search, the most likely ones, or something new. */
-export function LinkPicker({ words, ids, many, likely, linked, typed, onChange, onRemove }: {
+export function LinkPicker({ words, ids, many, likely, linked, typed, onChange, onRemove, onCreate }: {
   words: string
   ids: string[]
   many?: boolean
@@ -52,6 +52,8 @@ export function LinkPicker({ words, ids, many, likely, linked, typed, onChange, 
   /** `done`: nothing more is chosen */
   onChange: (ids: string[], done: boolean) => void
   onRemove: () => void
+  /** something new was added for it */
+  onCreate?: (id: string) => void
 }) {
   const { doc, user } = useApp()
   const [query, setQuery] = useState('')
@@ -61,7 +63,11 @@ export function LinkPicker({ words, ids, many, likely, linked, typed, onChange, 
   const list = q.trim() ? findLinks(doc, user, q) : first
   const pick = (id: string, more: boolean) => (more ? onChange(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id], false) : onChange([id], true))
   const name = (q || words).trim()
-  const create = (kind: TagKind) => pick(createNamed(doc, user, kind, name), !!many)
+  const create = (kind: TagKind) => {
+    const id = createNamed(doc, user, kind, name)
+    onCreate?.(id)
+    pick(id, !!many)
+  }
   return (
     <div className="flex max-h-[min(22rem,var(--available-height))] flex-col">
       {typed === undefined && (

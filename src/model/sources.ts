@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 
 /*
  * Where a statement comes from: a document, photo, recording or table of the library, if known
- * with the spot in it, or own words. Any statement can have several.
+ * with the spot in it, a fact, or own words. Any statement can have several.
  *
  * They are kept on the entry itself (a prop of a thing, or a whole thing like a connection), one
  * key per source (`source:<id>`, JSON), so that two added at the same time never collide.
@@ -17,6 +17,8 @@ export type Source = {
   /** the words that say it there */
   words?: string
   at?: SourceSpot
+  /** a fact of the address book */
+  fact?: string
   /** own words, without a file */
   text?: string
   by: string
@@ -42,7 +44,7 @@ export function sourcesOf(y: Entry | undefined): Source[] {
 export type NewSource = Omit<Source, 'id' | 'by' | 'added'>
 /** Adds one (the same file with the same words only once) and gives its id. */
 export function addSource(doc: Y.Doc, user: string, y: Entry, s: NewSource): string {
-  const same = sourcesOf(y).find((x) => x.media === s.media && (x.words ?? '') === (s.words ?? '') && (x.text ?? '') === (s.text ?? ''))
+  const same = sourcesOf(y).find((x) => x.media === s.media && x.fact === s.fact && (x.words ?? '') === (s.words ?? '') && (x.text ?? '') === (s.text ?? ''))
   const id = same?.id ?? crypto.randomUUID()
   doc.transact(() => y.set(PREFIX + id, JSON.stringify({ ...s, by: user, added: same?.added ?? Date.now() })))
   return id

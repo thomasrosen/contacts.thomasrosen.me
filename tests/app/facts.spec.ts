@@ -53,7 +53,7 @@ test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page }) => 
   await d.close()
   // only this one: further down it would be scrolled up, so that the buttons below it can be seen
   await openApp(page, me.id, { view: 'facts', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mark }] } } })
-  const row = page.locator('p', { hasText: mark })
+  const row = page.locator('p', { hasText: mark }).first()
   const lines = (el: HTMLElement | SVGElement) => {
     const range = document.createRange()
     range.selectNodeContents(el)
@@ -97,4 +97,19 @@ test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in der
   await expect(rows).toHaveCount(8)
   const all = await rows.allInnerTexts()
   expect(all.filter((x) => first.includes(x))).toEqual(first)
+})
+
+test('Aus „ein Kind namens Peter“ wird mit einem Tipp eine Person mit Verbindung und dem Fakt als Quelle', async ({ page }) => {
+  const me = await newPerson('Mira'), vera = await newPerson('Vera'), peter = newName()
+  await openApp(page, me.id, { view: 'facts' })
+  await page.getByRole('textbox', { name: 'Fakt oder Frage, @ für Namen' }).fill(`${vera.name} hat ein Kind namens ${peter}`)
+  await page.getByRole('button', { name: 'Speichern' }).click()
+  const row = page.locator('[data-fact]').filter({ hasText: peter })
+  await expect(row.getByText(`${peter}, Kind von ${vera.name}`)).toBeVisible()
+  await expect(row.locator('time')).toContainText('Mira')
+  await row.getByRole('button', { name: 'Ja' }).click()
+  await expect(row.getByRole('button', { name: 'Ja' })).toHaveCount(0)
+  await row.getByRole('button', { name: peter }).click()
+  // on the page of the new one: where it is from
+  await expect(page.getByRole('button', { name: `${vera.name} hat ein Kind namens ${peter}` }).last()).toBeVisible()
 })

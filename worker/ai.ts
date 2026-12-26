@@ -101,7 +101,7 @@ const cloudflareRead = (env: AiEnv, task: Task, picture?: Picture) =>
           { role: 'system', content: task.system },
           { role: 'user', content: picture ? [{ type: 'image_url', image_url: { url: dataUri(picture) } }, { type: 'text', text: task.prompt }] : task.prompt },
         ],
-        response_format: { type: 'json_schema', json_schema: { name: task.name, schema: task.schema, strict: true } },
+        ...(task.schema && { response_format: { type: 'json_schema' as const, json_schema: { name: task.name, schema: task.schema, strict: true } } }),
         // thinking first would take several times as much of the free amount
         chat_template_kwargs: { enable_thinking: false },
         temperature: 0,
@@ -109,7 +109,8 @@ const cloudflareRead = (env: AiEnv, task: Task, picture?: Picture) =>
       },
       { signal: AbortSignal.timeout(TIMEOUT) },
     )
-    return parseJson(res.choices[0]?.message?.content)
+    const said = res.choices[0]?.message?.content
+    return task.schema ? parseJson(said) : said
   })
 
 // ---------------------------------------------------------------- Claude
@@ -126,10 +127,11 @@ async function claudeRead(env: AiEnv, task: Task, picture?: Picture): Promise<un
       max_tokens: MAX_TOKENS,
       system: task.system,
       messages: [{ role: 'user', content }],
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: task.schema } },
+      output_config: { effort: 'low', ...(task.schema && { format: { type: 'json_schema' as const, schema: task.schema } }) },
     })
     if (res.stop_reason !== 'end_turn') throw new Refused('failed', `Claude stopped: ${res.stop_reason}`)
-    return parseJson(res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join(''))
+    const said = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
+    return task.schema ? parseJson(said) : said
   } catch (err) {
     if (err instanceof Claude.RateLimitError) throw new Refused('limit', err.message, Date.now() + (Number(err.headers?.get('retry-after')) || 60) * 1000)
     if (err instanceof Claude.AuthenticationError || err instanceof Claude.PermissionDeniedError) throw new Refused('unavailable', err.message)
@@ -254,7 +256,11 @@ async function answer(request: Request, env: AiEnv, url: URL): Promise<Response>
   if (job === 'facts') {
     const list = await items<FactToRead>(request, MAX_FACTS)
     if (!list.every((f) => typeof f?.id === 'string' && typeof f.text === 'string' && typeof f.writer === 'string' && Array.isArray(f.known))) throw new BadRequest('Bad item')
-    return json({ facts: await read(env, 'facts', factsTask(list), (a, by) => checkFacts(a, list, by)) })
+    return json({ facts: await read(env, 'facts', factsTask(list), (a, by) => {
+        const facts = checkFacts(a, list, by)
+        if (list.length && !facts.length) throw new Refused('failed', 'The answer has no sentences')
+        return facts
+      }) })
   }
   if (job === 'image') {
     const id = url.searchParams.get('media')

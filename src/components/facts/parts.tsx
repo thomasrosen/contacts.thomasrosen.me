@@ -3,8 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { DropdownMenu, MenuCheckboxItem, DropdownMenuContent, MenuItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, STANCE_GROUPS, type Draft, type Fact, type Suggestion } from '@/model/facts'
-import { displayName, getThing, kindOf, setVal, softDeleteThing, whoName } from '@/model/ops'
+import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, STANCE_GROUPS, suggestionsOf, type Draft, type Fact, type Suggestion } from '@/model/facts'
+import { displayName, getThing, kindOf, setVal, softDeleteThing, val, whoName } from '@/model/ops'
 import { whenText } from '@/model/factWhen'
 import { formatPartialDate, parseDateParts, toIsoDate } from '@/model/period'
 import { hasPicture } from '@/model/media'
@@ -132,7 +132,8 @@ export function useNewFact() {
     const id = createFact(doc, user, { draft })
     setFresh((ids) => [id, ...ids])
     const fact = liveFacts(doc).find((f) => f.id === id)
-    if (fact && isOpen(fact)) editFact(id)
+    // where only somebody new is named, the suggestion below it is enough
+    if (fact && isOpen(fact) && !fact.links.every((l) => l.ids.length ? !l.guess : l.name)) editFact(id)
   }
   const onTop = (facts: Fact[]) => (fresh.length ? [...fresh.flatMap((id) => facts.find((f) => f.id === id) ?? []), ...facts.filter((f) => !fresh.includes(f.id))] : facts)
   return { add, fresh, onTop }
@@ -146,9 +147,10 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   useEffect(loadFactEditor, [])
   if (editing) return <FactEdit fact={fact} focus={focus} onClose={() => editFact('')} />
   const pages = pagesOf(fact).filter((id) => !on.includes(id))
-  const sub = [whenText(fact), fact.by !== user && whoName(doc, fact.by)].filter(Boolean).join(' · ')
+  const sub = whenText(fact), suggestions = suggestionsOf(doc, fact)
   const loose = !fact.links.some((l) => l.words) && !fact.about.length && !pagesOf(fact).length
   return (
+    <div data-fact={fact.id}>
     <div className="flex items-start gap-2 py-2 pr-2 pl-3">
       <div className="min-w-0 flex-1">
         <p className={factTextClass}>
@@ -168,7 +170,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
           ))}
           {sub && <span>{sub}</span>}
           <time className="text-3xs tabular-nums opacity-55" dateTime={new Date(fact.at).toISOString()}>
-            {fmtTime(fact.at)}
+            {fmtTime(fact.at)} · {val(getThing(doc, fact.by), 'givenName') || whoName(doc, fact.by)}
           </time>
         </div>
       </div>
@@ -200,6 +202,8 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
+    {suggestions.map((s) => <SuggestionRow key={s.key} s={s} />)}
+    </div>
   )
 }
 
@@ -208,7 +212,7 @@ export function SuggestionRow({ s, className }: { s: Suggestion; className?: str
   const { doc, user, select } = useApp()
   const value = /^[\d-]+$/.test(s.value) ? dateText(s.value) : s.value
   return (
-    <div className={cn('flex items-center gap-2 py-2 pr-2 pl-3 text-sm', className)}>
+    <div className={cn('mx-2 mb-2 flex items-center gap-2 rounded-xl bg-foreground/[0.05] py-1.5 pr-1.5 pl-3 text-sm', className)}>
       <p className="min-w-0 flex-1">
         <span className="text-muted-foreground">{s.label}: </span>
         <span className="font-medium">{value}</span>
@@ -216,7 +220,12 @@ export function SuggestionRow({ s, className }: { s: Suggestion; className?: str
       <Button size="sm" variant="secondary" className="rounded-full" onClick={() => dismissSuggestion(doc, user, s)}>
         Nein
       </Button>
-      <Button size="sm" className="rounded-full" onClick={() => (s.pair ? select({ kind: 'pair', a: s.pair[0], b: s.pair[1] }) : s.accept(user))}>
+      <Button size="sm" className="rounded-full" 
+        onClick={() => {
+          const rest = s.accept(user)
+          if (rest) select({ kind: 'pair', a: rest.pair[0], b: rest.pair[1] })
+        }}
+      >
         Ja
       </Button>
     </div>

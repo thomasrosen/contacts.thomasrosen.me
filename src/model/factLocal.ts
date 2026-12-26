@@ -1,6 +1,6 @@
 import type { LocalReading } from './aiLocal'
 import type { Known } from './factNames'
-import type { Reading, ReadMention, Stance } from './factRead'
+import { SOMEBODY_WORD, type Reading, type ReadMention, type Stance } from './factRead'
 
 /** Nobody in particular. */
 const NOBODY = /^(?:jemand\p{L}*|niemand\p{L}*|man|alle[nrs]?|keine?r?|viele|leute|menschen|ich|mich|mir|du|dich|dir)$/iu
@@ -23,13 +23,20 @@ export function joinLocal(text: string, rules: Reading, found: LocalReading, kno
       from += BEFORE.exec(text.slice(from, to))?.[0].length ?? 0
       const words = text.slice(from, to)
       if (words.length < 2 || !/^\p{Lu}/u.test(words) || NOBODY.test(words) || mentions.some((m) => meets(m, from, to) && !m.thing)) continue
-      mentions = [...mentions.filter((m) => !meets(m, from, to)), { words, at: from, ask: true }]
+      // a name has no article and stands for itself: "Peter", not "der Nachbar" or "Annas Trainer"
+      const named = from === s.from && !SOMEBODY_WORD.test(words)
+      mentions = [...mentions.filter((m) => !meets(m, from, to)), { words, at: from, ask: true, ...(named ? { kind: 'person', name: words } : {}) }]
     }
     for (const s of found.spans.filter((x) => x.kind === 'thing')) {
       const from = s.from + (BEFORE.exec(text.slice(s.from, s.to))?.[0].length ?? 0), words = text.slice(from, s.to)
       if (words.length < 3 || !/^\p{Lu}/u.test(words) || NOBODY.test(words) || mentions.some((m) => meets(m, from, s.to))) continue
       const id = known.find((k) => k.loose && k.name.toLowerCase() === words.toLowerCase())?.ids[0]
       mentions.push({ words, at: from, ...(id ? { id } : { thing: words }) })
+    }
+    for (const s of found.spans.filter((x) => x.kind === 'org' || x.kind === 'place')) {
+      const from = s.from + (BEFORE.exec(text.slice(s.from, s.to))?.[0].length ?? 0), words = text.slice(from, s.to)
+      if (words.length < 2 || !/^\p{Lu}/u.test(words) || mentions.some((m) => meets(m, from, s.to) && !m.thing)) continue
+      mentions = [...mentions.filter((m) => !meets(m, from, s.to)), { words, at: from, kind: s.kind as 'org' | 'place', name: words }]
     }
     mentions.sort((a, b) => (a.at ?? text.length) - (b.at ?? text.length))
   }

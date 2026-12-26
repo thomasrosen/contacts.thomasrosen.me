@@ -2,7 +2,7 @@ import { ChevronRight } from '@/components/icons'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { factsOf, opinionsOf, STANCE_GROUPS, suggestionsOf, type Opinion } from '@/model/facts'
+import { opinionsOf, STANCE_GROUPS, suggestionsOf, type Opinion } from '@/model/facts'
 import { sortedFactsOf } from '@/model/factOrder'
 import { addToken, EMPTY_FILTER } from '@/model/filter'
 import { displayName, getThing, kindOf } from '@/model/ops'
@@ -14,7 +14,7 @@ import { FactSortButton } from '../SortButton'
 import { ThingAvatar } from '../ThingAvatar'
 import { FactInput } from './FactInput'
 import { useFactEdit } from './FactEdit'
-import { Chip, FactRow, SuggestionRow, useNewFact } from './parts'
+import { Chip, FactRow, useNewFact } from './parts'
 
 const FIRST = 5
 const SEARCHED: string[] = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic]
@@ -54,7 +54,7 @@ export function FactsSection({ on, children }: { /** its id; two of them: what i
   const facts = useMemo(() => sortedFactsOf(doc, on, sort, user), [doc, on.join(), sort, user, version, usage])
   const [all, setAll] = useState(false)
   const first = all ? Infinity : FIRST + fresh.length
-  const shown = onTop(facts).filter((f, i) => i < first || f.id === edited)
+  const shown = onTop(facts).filter((f, i) => i < first || f.id === edited || suggestionsOf(doc, f).length > 0)
   return (
     <>
       <div className="mx-6 mb-1 flex items-center justify-between gap-3">
@@ -93,12 +93,10 @@ export function FactsGroup({ id, guests = [] }: { id: string; /** who is at the 
   useDocVersion(doc, { throttleMs: 150 })
   const kind = kindOf(getThing(doc, id))
   const opinions = kind === KIND.event ? [...new Set(guests)].flatMap((g) => opinionsOf(doc, g)).filter((o) => o.stance !== 'can' && o.stance !== 'wish') : opinionsOf(doc, id)
-  const suggestions = factsOf(doc, id).flatMap((f) => (f.about.includes(id) ? suggestionsOf(doc, f) : []))
   return (
     <>
       <FactsSection on={[id]}>
         {kind !== KIND.event && opinions.length > 0 && <Opinions list={opinions} />}
-        {suggestions.map((s) => <SuggestionRow key={s.fact.id + s.key} s={s} />)}
       </FactsSection>
       {kind === KIND.event && opinions.length > 0 && (
         <Group title="Vorlieben der Gäste">

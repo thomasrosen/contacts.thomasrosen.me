@@ -34,7 +34,7 @@ export function linksIn(r: Reading): MarkLink[] {
     const same = out.find((l) => l.at === m.at)
     if (same) {
       if (m.id) same.ids.push(m.id)
-    } else out.push({ words: m.words, at: m.at, ids: m.id ? [m.id] : [], guess: !!m.guess, many: !!m.many, ...(m.thing ? { thing: m.thing } : {}) })
+    } else out.push({ words: m.words, at: m.at, ids: m.id ? [m.id] : [], guess: !!m.guess, many: !!m.many, ...(m.thing ? { thing: m.thing } : {}), ...(m.kind ? { kind: m.kind, name: m.name } : {}) })
   }
   return out.sort((a, b) => a.at - b.at)
 }

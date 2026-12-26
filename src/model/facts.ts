@@ -1,11 +1,15 @@
 import type * as Y from 'yjs'
+import { addToEvent, createEvent, daysBetween, isFullDate, splitWhen } from './events'
 import { knownNames } from './factNames'
-import { readFact, type Reading, type ReadMention, type ReadOptions, type Span, type Stance } from './factRead'
+import { readFact, type Reading, type ReadMention, type ReadOptions, type Span, type Stance, type Tag } from './factRead'
+import type { End, NameKind, Relation, RelationKind } from './factRelations'
 import type { Token } from './filter'
 import { familyMembers, kinName, relationOf } from './kinship'
-import { addLink, addProp, createThing, dateVal, dateWithLabel, displayName, getThing, isDeleted, kindOf, linksBetween, liveCategories, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setVal, val } from './ops'
-import { readWhen, type When } from './factWhen'
+import { addLink, addProp, createThing, dateVal, dateWithLabel, displayName, getThing, isDeleted, kindOf, linksBetween, liveCategories, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setProp, setVal, UNSET_CATEGORY, val, type CategoryInfo } from './ops'
+import { readWhen, whenText, type When } from './factWhen'
+import { createPlace } from './places'
 import { KIND, type YThing } from './schema'
+import { addSource } from './sources'
 import { fold } from './text'
 import { stem, topicFor } from './topics'
 import { relevance } from './usage'
@@ -20,6 +24,9 @@ import { relevance } from './usage'
  *   mean several ("Eltern") have one for each. Without an id nobody said yet who it is, `guess`: it is only the
  *   most likely one; without words the fact was connected with it as a whole (the page it was written on).
  *   `stance` on it where it differs from the fact's own.
+ *   Somebody or something new has no id, but `is` (person, org, place) and `name`: it is suggested to add them.
+ * - `relation`: who has to do with whom (`a` is the <value> of `b`), `tag`: what an AI
+ *   said that other words are (a date, an occasion, a job, an amount …).
  * - `stance`: what they think of it, see factRead.ts; dates "Beginn" and "Ende" like everywhere else.
  * - `read`: by what it was read: 'rules' or 'local' on the device, 'ai' (see factAi.ts), 'asked' when that had
  *   no answer, or 'hand' once somebody corrected it. `asks`: people without a name ("sein") were looked for.
@@ -34,12 +41,12 @@ export const mediaPage = (id: string) => MEDIA + id
 /** The photo or file such an id means, '' for anything else. */
 export const mediaIn = (id: string) => (id.startsWith(MEDIA) ? id.slice(MEDIA.length) : '')
 
-export type Mention = { propId: string; id: string; words: string; /** -1: not in the sentence */ at: number; guess: boolean; many: boolean; stance: Stance }
+export type Mention = { propId: string; id: string; words: string; /** -1: not in the sentence */ at: number; guess: boolean; many: boolean; stance: Stance; kind?: NameKind; name?: string }
 /** The same words with everybody they mean. */
-export type FactLink = { words: string; at: number; ids: string[]; guess: boolean; many: boolean }
-export type Fact = { id: string; t: YThing; text: string; stance: Stance; about: string[]; mentions: Mention[]; links: FactLink[]; checked: boolean; start: string; end: string; /** the words that say when */ when?: When; by: string; at: number; read: string }
+export type FactLink = { words: string; at: number; ids: string[]; guess: boolean; many: boolean; /** new: not in the address book */ kind?: NameKind; name?: string }
+export type Fact = { id: string; t: YThing; text: string; stance: Stance; about: string[]; mentions: Mention[]; links: FactLink[]; checked: boolean; start: string; end: string; /** the words that say when */ when?: When; by: string; at: number; read: string; relations: Relation[]; tags: Tag[]; dismissed: Set<string> }
 
-const FACT_KEYS = ['text', 'about', 'mention', 'stance', 'date', 'read', 'dismissed', 'checked', 'asks']
+const FACT_KEYS = ['text', 'about', 'mention', 'stance', 'date', 'read', 'dismissed', 'checked', 'asks', 'relation', 'tag']
 
 /** Sentences stay the same, so each is read once. */
 const whens = new Map<string, When | undefined>()
@@ -49,13 +56,21 @@ function whenOf(text: string, at: number) {
   return whens.get(key)
 }
 
+const tagsOf = (t: YThing): Tag[] => propsOf(t, 'tag').map(([, p]) => ({ kind: propValue(p), words: String(p.get('label') ?? ''), at: Number(p.get('pos')), ...(p.get('means') ? { value: String(p.get('means')) } : {}) }))
+/** Words the rules do not know as a time, but the AI does. */
+function whenTagged(t: YThing, tags: Tag[]): When | undefined {
+  const tag = tags.find((x) => x.kind === 'date'), start = dateVal(t, 'start'), end = dateVal(t, 'end')
+  return tag && (start || end) ? { from: tag.at, to: tag.at + tag.words.length, start, end } : undefined
+}
+const endFrom = (v: unknown): End => (typeof v === 'string' && v.startsWith('@') ? Number(v.slice(1)) : String(v ?? ''))
+
 function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
   const alive = (x: string) => {
     if (mediaIn(x)) return x
     const now = x && resolveWho(doc, x)
     return now && !isDeleted(getThing(doc, now)) ? now : ''
   }
-  const text = val(t, 'text'), at = (t.get('createdAt') as number) ?? 0, when = whenOf(text, at), mentions: Mention[] = [], links: FactLink[] = []
+  const text = val(t, 'text'), at = (t.get('createdAt') as number) ?? 0, tags = tagsOf(t), when = whenOf(text, at) ?? whenTagged(t, tags), dismissed = new Set(propsOf(t, 'dismissed').map(([, p]) => propValue(p))), mentions: Mention[] = [], links: FactLink[] = []
   let pos = 0
   for (const [propId, p] of propsOf(t, 'mention')) {
     const id = alive(propValue(p)), words = String(p.get('label') ?? '')
@@ -67,16 +82,19 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
       at = text.indexOf(words, pos)
       if (at >= 0) pos = at + words.length
     }
+    const kind = (!id && (p.get('is') as NameKind)) || undefined, name = kind ? String(p.get('name') ?? '') : ''
+    // somebody said that this is nobody
+    if (name && dismissed.has(newKey(name))) continue
     const guess = p.get('guess') === '1', many = p.get('many') === '1'
     // two devices may have found the same
     if (mentions.some((m) => m.at === at && m.words === words && m.id === id)) continue
-    mentions.push({ propId, id, words, at, guess, many, stance: (p.get('stance') as Stance) ?? '' })
+    mentions.push({ propId, id, words, at, guess, many, stance: (p.get('stance') as Stance) ?? '', ...(kind ? { kind, name } : {}) })
     const same = at >= 0 && links.find((l) => l.at === at)
     if (same) {
       if (id) same.ids.push(id)
       same.many ||= many
       same.guess &&= guess
-    } else links.push({ words, at, ids: id ? [id] : [], guess, many })
+    } else links.push({ words, at, ids: id ? [id] : [], guess, many, ...(kind ? { kind, name } : {}) })
   }
   return {
     id,
@@ -94,6 +112,9 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
     by: resolveWho(doc, t.get('createdBy')),
     at,
     read: val(t, 'read'),
+    relations: propsOf(t, 'relation').map(([, p]) => ({ a: endFrom(p.get('a')), kind: propValue(p) as RelationKind, b: endFrom(p.get('b')) })),
+    tags,
+    dismissed,
   }
 }
 
@@ -138,12 +159,15 @@ export function narrowFacts(doc: Y.Doc, facts: Fact[], tokens: Token[]): Fact[] 
 // ---------------------------------------------------------------- connected or not
 
 /** Whether somebody has to say something about it: it is connected with nothing, or it is not sure with whom. */
-export const isOpen = (f: Fact) => !idsIn(f).length || f.links.some((l) => l.words && (!l.ids.length || l.guess))
+export const isOpen = (f: Fact) => (!idsIn(f).length && !f.links.some((l) => l.name)) || f.links.some((l) => l.words && (!l.ids.length || l.guess))
 
 // ---------------------------------------------------------------- write
 
 const addMention = (doc: Y.Doc, user: string, t: YThing, m: ReadMention, value: string) =>
-  addProp(doc, user, t, 'mention', { value, label: m.words, extra: { ...(m.words ? { pos: String(m.at) } : {}), ...(m.guess ? { guess: '1' } : {}), ...(m.many ? { many: '1' } : {}), ...(m.stance ? { stance: m.stance } : {}) } })
+  addProp(doc, user, t, 'mention', { value, label: m.words, extra: { ...(m.words ? { pos: String(m.at) } : {}), ...(m.guess ? { guess: '1' } : {}), ...(m.many ? { many: '1' } : {}), ...(m.stance ? { stance: m.stance } : {}), ...(m.kind && !value ? { is: m.kind, ...(m.name ? { name: m.name } : {}) } : {}) } })
+
+/** Up to where facts from before were read again (see askAboutOld). */
+const ASKED = '2'
 
 /** Puts what was read from the sentence next to it, in place of what stood there. */
 export function applyReading(doc: Y.Doc, user: string, id: string, r: Reading, by: 'rules' | 'ai' | 'local' | 'hand') {
@@ -151,7 +175,7 @@ export function applyReading(doc: Y.Doc, user: string, id: string, r: Reading, b
   if (!t) return
   const text = val(t, 'text')
   doc.transact(() => {
-    for (const key of ['about', 'mention']) for (const [p] of propsOf(t, key)) removeProp(doc, user, t, p)
+    for (const key of ['about', 'mention', 'relation', 'tag']) for (const [p] of propsOf(t, key)) removeProp(doc, user, t, p)
     for (const a of r.about) addProp(doc, user, t, 'about', { value: a })
     let pos = 0
     for (const m of r.mentions) {
@@ -161,7 +185,10 @@ export function applyReading(doc: Y.Doc, user: string, id: string, r: Reading, b
       if (m.at === undefined && at >= 0) pos = at + m.words.length
       addMention(doc, user, t, { ...m, at }, value)
     }
-    setVal(doc, user, t, 'asks', '1')
+    const end = (x: End) => (typeof x === 'number' ? `@${x}` : x)
+    for (const x of r.relations ?? []) addProp(doc, user, t, 'relation', { value: x.kind, extra: { a: end(x.a), b: end(x.b) } })
+    for (const x of r.tags ?? []) addProp(doc, user, t, 'tag', { value: x.kind, label: x.words, extra: { pos: String(x.at), ...(x.value ? { means: x.value } : {}) } })
+    setVal(doc, user, t, 'asks', ASKED)
     setVal(doc, user, t, 'stance', r.stance)
     setVal(doc, user, t, 'read', by)
     if (r.start || dateVal(t, 'start')) setDate(doc, user, t, 'start', r.start ?? '')
@@ -181,6 +208,8 @@ export type Draft = {
   skip: { from: number; to: number }[]
   /** what the fact as a whole is connected with (the page it is written on) */
   on: string[]
+  /** things that were added while writing it: it is where they come from */
+  made?: string[]
 }
 export const newDraft = (text = '', on: string[] = []): Draft => ({ text, fixed: [], skip: [], on })
 
@@ -212,7 +241,7 @@ export function readDraft(doc: Y.Doc, writer: string, { text, fixed, skip, on }:
   return left.length ? { ...r, mentions: [...r.mentions, ...left.map((x) => ({ words: '', id: x }))] } : r
 }
 
-const spanOf = (l: FactLink): Span => ({ from: l.at, to: l.at + l.words.length, ids: l.ids, ...(l.guess ? { guess: true } : {}), ...(l.many ? { many: true } : {}), ...(l.guess || !l.ids.length ? { ask: true } : {}) })
+const spanOf = (l: FactLink): Span => ({ from: l.at, to: l.at + l.words.length, ids: l.ids, ...(l.guess ? { guess: true } : {}), ...(l.many ? { many: true } : {}), ...(l.guess || (!l.ids.length && (!l.kind || l.kind === 'person')) ? { ask: true } : {}), ...(l.kind ? { kind: l.kind, name: l.name } : {}) })
 const meets = (a: { from: number; to: number }, b: { from: number; to: number }) => a.from < b.to && a.to > b.from
 const spansOf = (r: Reading) => r.mentions.flatMap((m) => (m.words && m.at !== undefined ? [{ from: m.at, to: m.at + m.words.length }] : []))
 /** A fact as it stands, to change it. */
@@ -243,6 +272,17 @@ export function linkWords(d: Draft, span: { from: number; to: number }, ids: str
   return ids.length ? { ...d, fixed: [...fixed, { from, to, ids, ...more }], skip } : { ...d, fixed, skip: [...skip, { from, to }] }
 }
 
+/** The fact is where these things and everything known about them come from. */
+function sourceFor(doc: Y.Doc, user: string, fact: string, things: string[] = []) {
+  for (const id of things) {
+    const t = getThing(doc, id)
+    if (!t || kindOf(t) === KIND.topic) continue
+    addSource(doc, user, t, { fact })
+    for (const key of SOURCED) for (const [, p] of propsOf(t, key)) addSource(doc, user, p, { fact })
+  }
+}
+const SOURCED = ['givenName', 'familyName', 'name', 'title', 'adr', 'date']
+
 /** Adds a fact and reads it on the device; gives its id (sources are added to the thing itself, see sources.ts). */
 export function createFact(doc: Y.Doc, user: string, { text = '', about = [], draft }: { text?: string; /** whom it is about, where the sentence itself does not say it (their page) */ about?: string[]; draft?: Draft }): string {
   let id = ''
@@ -250,6 +290,7 @@ export function createFact(doc: Y.Doc, user: string, { text = '', about = [], dr
   doc.transact(() => {
     id = createThing(doc, user, KIND.fact, [{ key: 'text', value: d.text }])
     applyReading(doc, user, id, readDraft(doc, user, d, { id }), 'rules')
+    sourceFor(doc, user, id, d.made)
   })
   return id
 }
@@ -285,8 +326,9 @@ export function saveFact(doc: Y.Doc, user: string, f: Fact, draft: Draft) {
       const about = same ? f.about : r.about
       const old = (m: ReadMention) => f.mentions.find((x) => x.at === (m.at ?? -1) && x.words === m.words)
       const start = f.start, end = f.end
-      applyReading(doc, user, f.id, { stance: f.stance, about, start, end, mentions: mentions.map((m) => ({ ...m, stance: old(m) ? old(m)!.stance : m.stance })) }, (f.read || 'rules') as 'rules' | 'ai' | 'local' | 'hand')
+      applyReading(doc, user, f.id, { stance: f.stance, about, start, end, relations: f.relations, tags: f.tags, mentions: mentions.map((m) => ({ ...m, stance: old(m) ? old(m)!.stance : m.stance })) }, (f.read || 'rules') as 'rules' | 'ai' | 'local' | 'hand')
     }
+    sourceFor(doc, user, f.id, d.made)
     setVal(doc, user, f.t, 'checked', '1')
   })
 }
@@ -295,17 +337,27 @@ export function saveFact(doc: Y.Doc, user: string, f: Fact, draft: Draft) {
 export function readByRules(doc: Y.Doc, f: Fact): Reading {
   const fixed = f.links.filter((l) => l.words && l.at >= 0).map(spanOf)
   const r = readDraft(doc, f.by, { text: f.text, fixed, skip: [], on: pagesOf(f) }, f)
-  return { ...r, about: f.about, mentions: f.mentions.map(({ id, words, at, guess, many, stance }) => ({ words, ...(at >= 0 ? { at } : {}), ...(id ? { id } : { ask: true }), ...(guess ? { guess } : {}), ...(many ? { many } : {}), ...(stance ? { stance } : {}) })) }
+  return { ...r, about: f.about, relations: f.relations, mentions: f.mentions.map(({ id, words, at, guess, many, stance, kind, name }) => ({ words, ...(at >= 0 ? { at } : {}), ...(id ? { id } : kind ? { kind, name, ...(kind === 'person' ? { ask: true } : {}) } : { ask: true }), ...(guess ? { guess } : {}), ...(many ? { many } : {}), ...(stance ? { stance } : {}) })) }
 }
 
 /** Facts from before people without a name were looked for: adds them, still open. Nothing else changes. */
 export function askAboutOld(doc: Y.Doc, user: string) {
-  const old = liveFacts(doc).filter((f) => f.by === user && !val(f.t, 'asks'))
+  const old = liveFacts(doc).filter((f) => f.by === user && val(f.t, 'asks') !== ASKED)
   if (!old.length) return
   doc.transact(() => {
     for (const f of old) {
-      setVal(doc, user, f.t, 'asks', '1')
+      const first = !val(f.t, 'asks')
+      setVal(doc, user, f.t, 'asks', ASKED)
       if (f.checked) continue
+      // names that were taken for things: "ein Kind namens Peter"
+      if (f.read === 'rules') {
+        const now = readDraft(doc, f.by, { text: f.text, fixed: [], skip: [], on: pagesOf(f) }, f)
+        if (now.relations || now.mentions.some((m) => m.name)) {
+          applyReading(doc, user, f.id, now, 'rules')
+          continue
+        }
+      }
+      if (!first) continue
       const fixed = f.links.filter((l) => l.words && l.at >= 0).map(spanOf)
       const r = readDraft(doc, f.by, { text: f.text, fixed, skip: [], on: pagesOf(f) }, f)
       for (const m of r.mentions) if (m.ask && !fixed.some((s) => meets(s, { from: m.at!, to: m.at! + m.words.length }))) addMention(doc, user, f.t, m, m.id ?? '')
@@ -381,26 +433,179 @@ export function askFacts(doc: Y.Doc, question: string, user: string): { facts: F
 
 // ---------------------------------------------------------------- suggestions
 
-/** Something a fact says that has a field of its own in the address book. */
-export type Suggestion = { key: string; fact: Fact; label: string; value: string; /** the two to connect, where the direction has to be chosen by hand */ pair?: [string, string]; accept: (user: string) => void }
+/** Something a fact says that is not in the address book yet. `accept` gives what to open for the rest, if anything is left to say by hand. */
+export type Suggestion = { key: string; fact: Fact; label: string; value: string; accept: (user: string) => { pair: [string, string] } | void }
+
+const newKey = (name: string) => `new:${fold(name)}`
+/** What `a` is to `b`, to be read as "Peter: Kind von Thomas". */
+const SAYS: Record<RelationKind, string> = { child: 'Kind von', parent: 'Elternteil von', sibling: 'Geschwister von', partner: 'zusammen mit', friend: 'befreundet mit', relative: 'verwandt mit', colleague: 'arbeitet mit', knows: 'kennt', 'works-at': 'arbeitet bei', 'worked-at': 'hat gearbeitet bei', 'member-of': 'Mitglied von', 'volunteers-at': 'engagiert sich bei', founded: 'hat gegründet', 'lives-in': 'wohnt in' }
+/** The same said the other way round. */
+const MUTUAL = new Set<RelationKind>(['sibling', 'partner', 'friend', 'relative', 'colleague', 'knows'])
+const LABEL: Partial<Record<RelationKind, RegExp>> = { friend: /freund/, colleague: /kolleg|arbeitet mit/, knows: /kennt/, partner: /zusammen mit|verheiratet/ }
+const TYPE: Partial<Record<RelationKind, CategoryInfo['type']>> = { child: 'child', parent: 'parent', sibling: 'sibling', partner: 'couple', relative: 'relative' }
+/** The category of the address book for a relation: by what it is, else by its name. */
+function categoryFor(doc: Y.Doc, kind: RelationKind) {
+  const all = liveCategories(doc)
+  return all.find((c) => c.id === kind) ?? all.find((c) => c.type && c.type === TYPE[kind]) ?? all.find((c) => !!LABEL[kind]?.test(fold(c.label)))
+}
+
+/** An end of a relation: who it is, or the name of somebody new. */
+type Side = { id: string; name: string }
+function sideOf(doc: Y.Doc, f: Fact, end: End): Side | undefined {
+  if (end === 'me') return { id: f.by, name: displayName(getThing(doc, f.by)) }
+  if (typeof end === 'string') return getThing(doc, end) ? { id: end, name: displayName(getThing(doc, end)) } : undefined
+  const l = f.links.find((x) => x.at === end)
+  if (!l || l.ids.length > 1 || l.guess) return undefined
+  const [id] = l.ids
+  if (id) return { id, name: kindOf(getThing(doc, id)) === KIND.place ? l.words : displayName(getThing(doc, id)) }
+  return l.name ? { id: '', name: l.name } : undefined
+}
+
+/** Writes a relation down where it belongs; the fact is its source. */
+function connect(doc: Y.Doc, user: string, fact: string, a: string, kind: RelationKind, b: string, place = '') {
+  const from = getThing(doc, a)
+  if (!from) return
+  if (kind === 'lives-in') {
+    const id = addProp(doc, user, from, 'adr', { extra: { locality: place } })
+    const p = propsOf(from, 'adr').find(([x]) => x === id)?.[1]
+    if (p) addSource(doc, user, p, { fact })
+    return
+  }
+  const c = categoryFor(doc, kind)
+  const link = getThing(doc, addLink(doc, user, a, b, c?.id ?? UNSET_CATEGORY, c?.directed ? 'ab' : 'both'))
+  if (link) addSource(doc, user, link, { fact })
+  // the kind of connection is still to be said
+  if (!c) return { pair: [a, b] as [string, string] }
+}
+const isConnected = (doc: Y.Doc, a: string, kind: RelationKind, b: Side) =>
+  kind === 'lives-in' ? propsOf(getThing(doc, a)!, 'adr').some(([, p]) => fold(String(p.get('locality') ?? '')) === fold(b.name)) : a === b.id || linksBetween(doc, a, b.id).length > 0
+
+/** The day and time an appointment would have: known to the day, and no longer than a month. */
+function dayOf(f: Fact) {
+  const day = splitWhen(f.start).date
+  if (!isFullDate(day) || !f.end) return undefined
+  const last = splitWhen(f.end).date, long = isFullDate(last) ? daysBetween(day, last) : null
+  return long !== null && long >= 0 && long <= 31 ? { start: f.start, end: f.end === f.start ? '' : f.end } : undefined
+}
+/** What takes place: the sentence without its time, a long one by the word for the occasion. */
+function occasion(f: Fact) {
+  if (!f.when || f.text.length > 80 || /\n/.test(f.text)) return f.tags.find((x) => x.kind === 'event')?.words ?? ''
+  const before = f.text.slice(0, f.when.from).replace(/(?:^|\s)(?:am|vom|den|um|ab|vor|bis)\s*$/iu, ' ')
+  const s = (before + f.text.slice(f.when.to)).replace(/\s+/g, ' ').replace(/\s+([.,!?])/g, '$1').replace(/^[\s,]+|[\s.,!]+$/g, '')
+  return s ? s[0].toUpperCase() + s.slice(1) : ''
+}
 
 export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
   const out: Suggestion[] = []
-  const text = fold(f.text), who = f.about.length === 1 ? f.about[0] : ''
-  const t = getThing(doc, who)
-  // not while it is only likely that it is about them
-  if (!t || kindOf(t) !== KIND.person || f.links.some((l) => l.guess && l.ids.includes(who))) return []
-  const day = f.start || f.end
-  if (/\bgeburtstag\b|\bgeboren\b/.test(text) && day && !dateWithLabel(t, 'Geburtstag')?.[1].get('value')) out.push({ key: `birthday:${day}`, fact: f, label: 'Geburtstag', value: day, accept: (user) => addProp(doc, user, t, 'date', { label: 'Geburtstag', value: day }) })
-  for (const m of f.mentions) {
-    const other = getThing(doc, m.id), kind = kindOf(other)
-    if (m.guess || m.id === who || (kind !== KIND.person && kind !== KIND.org) || linksBetween(doc, who, m.id).length) continue
-    const words = kind === KIND.org ? /\barbeite|\bstudier|\bmitglied|\bjobb?t\b|\bangestellt/ : /\bbefreundet\b|\bfreund|\bbruder|\bschwester|\bmutter\b|\bvater\b|\bsohn\b|\btochter\b|\bpartner|\bverheiratet|\bzusammen mit|\bkolleg|\bkennt\b/
-    if (!words.test(text)) continue
-    const c = liveCategories(doc).find((x) => x.label && !x.directed && text.includes(stem(x.label)))
-    out.push({ key: `link:${m.id}`, fact: f, label: c?.label ?? 'Verbindung', value: displayName(other), ...(c ? {} : { pair: [who, m.id] as [string, string] }), accept: (user) => c && addLink(doc, user, who, m.id, c.id) })
+  const text = fold(f.text), who = f.about.length === 1 ? f.about[0] : '', source = { fact: f.id }
+  const relations = f.relations.flatMap(({ a, kind, b }) => {
+    const x = sideOf(doc, f, a), y = sideOf(doc, f, b)
+    return x && y ? [{ a: x, kind, b: y }] : []
+  })
+  const says = (r: (typeof relations)[number]) => `${r.a.name}: ${SAYS[r.kind]} ${r.b.name}`
+
+  // somebody or something that is not there yet, with everything it has to do with
+  const people = knownNames(doc)
+  for (const l of f.links) {
+    if (!l.name || l.ids.length || out.some((s) => s.key === newKey(l.name!))) continue
+    const { name, kind = 'person' } = l
+    const mine = f.mentions.filter((m) => !m.id && m.name === name), link = (user: string, id: string) => {
+      mine.forEach((m) => setProp(doc, user, f.t, m.propId, 'value', id))
+      // "Peter mag Käse": now it is known whom it is about
+      if (kind === 'person' && !f.about.length && f.links.find((x) => x.kind === 'person' || x.ids.some((y) => kindOf(getThing(doc, y)) === KIND.person)) === l) addProp(doc, user, f.t, 'about', { value: id })
+    }
+    // added in the meantime, or known by this name after all
+    const same = people.find((k) => fold(k.name) === fold(name) && !!k.person === (kind === 'person') && k.ids.some((id) => kindOf(getThing(doc, id)) === KIND[kind]))?.ids[0]
+    if (same) {
+      out.push({ key: `is:${same}`, fact: f, label: `„${l.words}“ ist`, value: kind === 'place' ? name : displayName(getThing(doc, same)), accept: (user) => link(user, same) })
+      if (!f.dismissed.has(`is:${same}`)) continue
+    }
+    const with_ = relations.filter((r) => (!r.a.id && r.a.name === name && r.b.id) || (!r.b.id && r.b.name === name && r.a.id))
+    const more = with_.map((r) => (r.a.id ? MUTUAL.has(r.kind) ? `${SAYS[r.kind]} ${r.a.name}` : `${r.a.name}: ${SAYS[r.kind]} ${name}` : `${SAYS[r.kind]} ${r.b.name}`))
+    out.push({
+      key: newKey(name),
+      fact: f,
+      label: { person: 'Neue Person', org: 'Neue Organisation', place: 'Neuer Ort' }[kind],
+      value: [name, ...more].join(', '),
+      accept: (user) => {
+        let open: { pair: [string, string] } | void = undefined
+        doc.transact(() => {
+          const [given, ...family] = name.split(/\s+/)
+          const id =
+            kind === 'place'
+              ? createPlace(doc, user, { name })
+              : createThing(doc, user, KIND[kind], kind === 'org' ? [{ key: 'name', value: name }] : [{ key: 'givenName', value: given }, ...(family.length ? [{ key: 'familyName', value: family.join(' ') }] : [])])
+          sourceFor(doc, user, f.id, [id])
+          link(user, id)
+          for (const r of with_) open = connect(doc, user, f.id, r.a.id || id, r.kind, r.b.id || id, r.b.name) ?? open
+        })
+        return open
+      },
+    })
   }
-  const no = new Set(propsOf(f.t, 'dismissed').map(([, p]) => propValue(p)))
-  return out.filter((s) => !no.has(s.key))
+
+  // two that are both there
+  for (const r of relations) {
+    if (!r.a.id || !r.b.id || isConnected(doc, r.a.id, r.kind, r.b)) continue
+    out.push({ key: `link:${r.a.id}:${r.b.id}`, fact: f, label: r.kind === 'lives-in' ? 'Adresse' : 'Verbindung', value: r.kind === 'lives-in' ? `${r.b.name}, ${r.a.name}` : says(r), accept: (user) => connect(doc, user, f.id, r.a.id, r.kind, r.b.id, r.b.name) })
+  }
+
+  const t = getThing(doc, who), birthday = /\bgeburtstag\b|\bgeboren\b/.test(text)
+  // not while it is only likely that it is about them
+  if (t && kindOf(t) === KIND.person && !f.links.some((l) => l.guess && l.ids.includes(who))) {
+    const day = f.start || f.end
+    const put = (key: string, value: string, label: string) => (user: string) => {
+      const id = addProp(doc, user, t, key, { ...(label ? { label } : {}), value }), p = propsOf(t, key).find(([x]) => x === id)?.[1]
+      if (p) addSource(doc, user, p, source)
+    }
+    if (birthday && day && !dateWithLabel(t, 'Geburtstag')?.[1].get('value')) out.push({ key: `birthday:${day}`, fact: f, label: 'Geburtstag', value: day, accept: put('date', day, 'Geburtstag') })
+    for (const { kind, words, value = words } of f.tags) {
+      const field = ({ phone: ['tel', 'Telefon'], email: ['email', 'E-Mail'], url: ['url', 'Website'] } as Record<string, [string, string] | undefined>)[kind]
+      if (field && !propsOf(t, field[0]).some(([, p]) => propValue(p).replace(/\s/g, '') === value.replace(/\s/g, ''))) out.push({ key: `${kind}:${value}`, fact: f, label: field[1], value, accept: put(field[0], value, '') })
+    }
+    // what the relations do not say: they know each other somehow
+    for (const m of f.mentions) {
+      const other = getThing(doc, m.id), kind = kindOf(other)
+      if (m.guess || m.id === who || (kind !== KIND.person && kind !== KIND.org) || linksBetween(doc, who, m.id).length || relations.some((r) => [r.a.id, r.b.id].includes(m.id))) continue
+      const words = kind === KIND.org ? /\barbeite|\bstudier|\bmitglied|\bjobb?t\b|\bangestellt/ : /\bbefreundet\b|\bfreund|\bbruder|\bschwester|\bmutter\b|\bvater\b|\bsohn\b|\btochter\b|\bpartner|\bverheiratet|\bzusammen mit|\bkolleg|\bkennt\b/
+      if (!words.test(text)) continue
+      const where = kind !== KIND.org ? undefined : /\bmitglied/.test(text) ? 'member-of' : /\bstudier/.test(text) ? undefined : 'works-at'
+      if (where) {
+        out.push({ key: `link:${m.id}`, fact: f, label: 'Verbindung', value: `${displayName(t)}: ${SAYS[where]} ${displayName(other)}`, accept: (user) => connect(doc, user, f.id, who, where, m.id) })
+        continue
+      }
+      out.push({
+        key: `link:${m.id}`,
+        fact: f,
+        label: 'Verbindung',
+        value: displayName(other),
+        accept: (user) => {
+          const link = getThing(doc, addLink(doc, user, who, m.id, UNSET_CATEGORY))
+          if (link) addSource(doc, user, link, source)
+          return { pair: [who, m.id] }
+        },
+      })
+    }
+  }
+
+  const at = dayOf(f), title = at && !birthday ? occasion(f) : ''
+  if (at && title && !idsIn(f).some((id) => kindOf(getThing(doc, id)) === KIND.event)) {
+    const guests = [...new Set([...f.links.filter((l) => !l.guess).flatMap((l) => l.ids), ...f.about])].filter((id) => kindOf(getThing(doc, id)) === KIND.person)
+    out.push({
+      key: 'event',
+      fact: f,
+      label: 'Neuer Termin',
+      value: `${title}, ${whenText(f)}`,
+      accept: (user) =>
+        doc.transact(() => {
+          const id = createEvent(doc, user, undefined, at), e = getThing(doc, id)!
+          setVal(doc, user, e, 'title', title)
+          for (const g of guests) addToEvent(doc, user, e, 'guest', g)
+          sourceFor(doc, user, f.id, [id])
+          addMention(doc, user, f.t, { words: '' }, id)
+        }),
+    })
+  }
+  return out.filter((s) => !f.dismissed.has(s.key))
 }
 export const dismissSuggestion = (doc: Y.Doc, user: string, s: Suggestion) => addProp(doc, user, s.fact.t, 'dismissed', { value: s.key })

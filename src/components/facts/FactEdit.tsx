@@ -1,5 +1,5 @@
 import { IconButton } from '@/components/IconButton'
-import { Check, Search, X } from '@/components/icons'
+import { Check, Plus, Search, X } from '@/components/icons'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -9,6 +9,7 @@ import { draftOf, likelyFor, linkWords, moveDraft, readDraft, saveFact, type Dra
 import { getThing, kindOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { appleGreen } from '../Grouped'
+import { createNamed } from '../photo/things'
 import type { EditorHandle } from './FactEditor'
 import { findLinks, LinkPicker } from './LinkPicker'
 import { factTextClass, isAsked, linksIn, lookOf, lookOfWhen, nameOf, usePics, type MarkLink } from './marks'
@@ -82,6 +83,8 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
     // nobody chosen is a question again
     else setDraft((d) => ({ ...d, fixed: d.fixed.filter((f) => f.from !== span.from) }))
   }
+  /** The fact becomes the source of what is added for it. */
+  const made = (id: string) => setDraft((d) => ({ ...d, made: [...(d.made ?? []), id] }))
   const toggle = (l: MarkLink, id: string) => {
     // the likely ones were only a proposal
     const now = l.guess && !l.many ? [] : l.ids
@@ -154,6 +157,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
               likely={() => (at && isAsked(at) ? likelyFor(doc, user, at.words, reading) : [])}
               linked={!!at && popup.typed === undefined}
               onChange={take}
+              onCreate={made}
               onRemove={() => {
                 setDraft((d) => linkWords(d, at ? spanOf(at) : popup, []))
                 setPopup(null)
@@ -166,7 +170,19 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
         {asks.map((l) => {
           const likely = [...new Set([...l.ids, ...likelyFor(doc, user, l.words, reading)])].slice(0, Math.max(5, l.ids.length))
           return (
-            <Ask key={l.at} title={<>{l.many ? 'Wer sind' : 'Wer ist'} „{l.words}“?</>}>
+            <Ask key={l.at} title={<>{l.many ? 'Wer sind' : l.kind && l.kind !== 'person' ? 'Was ist' : 'Wer ist'} „{l.words}“?</>}>
+              {l.kind && l.name && (
+                <button
+                  className="flex h-[30px] items-center gap-1.5 rounded-full bg-muted px-3 text-sm hover:bg-muted-foreground/20"
+                  onClick={() => {
+                    const id = createNamed(doc, user, l.kind!, l.name!)
+                    made(id)
+                    toggle(l, id)
+                  }}
+                >
+                  <Plus className="size-3.5" /> {{ person: 'Neue Person', org: 'Neue Organisation', place: 'Neuer Ort' }[l.kind]}
+                </button>
+              )}
               {likely.map((id) => <Choice key={id} id={id} on={!l.guess && l.ids.includes(id)} onClick={() => toggle(l, id)} />)}
               <SearchChip>
                 {(close) => (
@@ -175,6 +191,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
                     ids={l.guess ? [] : l.ids}
                     many={l.many}
                     likely={() => []}
+                    onCreate={made}
                     linked
                     onChange={(ids, done) => {
                       set(spanOf(l), ids, l.many, true)
@@ -210,6 +227,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
                 likely={() => likelyFor(doc, user, '', reading)}
                 linked={false}
                 onRemove={close}
+                onCreate={made}
                 onChange={([id]) => {
                   setDraft((d) => ({ ...d, on: [...new Set([...d.on, id])] }))
                   close()
