@@ -1,4 +1,5 @@
 import { ADR_PART_KEYS, countryCodeOf, hasParts, type AddressParts } from '../model/address'
+import { factPlace } from '../model/factPlaces'
 import { mediaPage } from '../model/facts'
 import { fieldsFor } from '../model/fields'
 import { canonicalTag, LEVELS } from '../model/languages'
@@ -157,6 +158,8 @@ export async function pageOf(c: Context, x: string): Promise<string> {
     thing(c, x, 'read')
     return x
   }
+  // a town, street or country that stands in an address
+  if (factPlace(c.doc, x)) return x
   return mediaPage((await media(c, x.replace(/^media:/, ''), 'read')).id)
 }
 export function spot(s: string): string {

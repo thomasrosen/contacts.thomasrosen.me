@@ -6,6 +6,7 @@ import { isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { mediaIn, type FactLink } from '@/model/facts'
 import { dateName, factDate } from '@/model/factDates'
+import { factPlace } from '@/model/factPlaces'
 import type { Reading } from '@/model/factRead'
 import { eventOf, splitWhen } from '@/model/events'
 import { whenText } from '@/model/factWhen'
@@ -51,6 +52,8 @@ export const nameOf = (doc: Y.Doc, id: string) => {
   }
   const date = factDate(doc, id)
   if (date) return dateName(doc, date)
+  const place = factPlace(doc, id)
+  if (place) return place.name
   const t = getThing(doc, id)
   return t && kindOf(t) === KIND.place ? placeTitle(placeInfo(doc, id, t)) : displayName(t)
 }

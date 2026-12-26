@@ -8,6 +8,7 @@ import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, sug
 import { displayName, getThing, kindOf, softDeleteThing, val, whoName } from '@/model/ops'
 import { useFactsBeingRead } from '@/model/factAi'
 import { factDate, isDateId } from '@/model/factDates'
+import { factPlace, isPlaceId } from '@/model/factPlaces'
 import { formatPartialDate, parseDateParts, toIsoDate } from '@/model/period'
 import { hasPicture } from '@/model/media'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
@@ -36,7 +37,7 @@ function MediaIcon({ id, size }: { id: string; size: number }) {
 export function MentionIcon({ id, size }: { id: string; size: number }) {
   const { doc } = useApp()
   if (mediaIn(id)) return <MediaIcon id={mediaIn(id)} size={size} />
-  const t = getThing(doc, id), kind = isDateId(id) ? KIND.event : kindOf(t)
+  const t = getThing(doc, id), kind = isDateId(id) ? KIND.event : isPlaceId(id) ? KIND.place : kindOf(t)
   if (kind === KIND.person || kind === KIND.org) return <ThingAvatar thing={t} size={size} mark={false} />
   const Icon = kind === KIND.event ? CalendarDays : kind === KIND.place ? MapPin : Lightbulb
   return (
@@ -64,6 +65,8 @@ function useOpen() {
   const { doc, select } = useApp()
   return (id: string) => {
     if (mediaIn(id)) return showPhoto(mediaIn(id))
+    const place = factPlace(doc, id)
+    if (place) return select({ kind: 'adr', facet: place.facet, parts: place.parts })
     const d = factDate(doc, id)
     if (!d) return select(selectionOf(kindOf(getThing(doc, id)), id))
     const [a, b] = d.who

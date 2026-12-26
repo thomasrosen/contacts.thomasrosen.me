@@ -79,6 +79,7 @@ function findKnown(text: string, known: Known[], prefer: string[], rank: (id: st
       if (/[\p{L}\p{N}]/u.test(text[i - 1] ?? '')) continue
       // "mark" is not Mark, but "@mark" is meant
       if (text[i] === text[i].toLowerCase() && k.name[0] !== text[i] && text[i - 1] !== '@') continue
+      if (k.word && text[i - 1] !== '@' && !/(?<!\p{L})(?:in|nach|aus|bei|von|über|ab|bis|Stadt)\s$/iu.test(text.slice(0, i))) continue
       // the "Film" in "Narnia-Film" is not what it is about
       if (k.loose && text[i - 1] === '-') continue
       const rest = text.slice(to).match(k.loose ? /^(?:en|n|e|s|er)?(?![\p{L}\p{N}])/u : /^(?:s|’s|'s)?(?![\p{L}\p{N}])/u)
