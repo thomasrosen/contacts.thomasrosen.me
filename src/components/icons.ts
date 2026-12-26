@@ -77,6 +77,8 @@ import fullscreenSvg from '@material-symbols/svg-400/rounded/fullscreen.svg?raw'
 import graph2Svg from '@material-symbols/svg-400/rounded/graph_2.svg?raw'
 import graphicEqSvg from '@material-symbols/svg-400/rounded/graphic_eq.svg?raw'
 import groupSvg from '@material-symbols/svg-400/rounded/group.svg?raw'
+import groupsSvg from '@material-symbols/svg-400/rounded/groups.svg?raw'
+import groupsSvgFill from '@material-symbols/svg-400/rounded/groups-fill.svg?raw'
 import helpSvg from '@material-symbols/svg-400/rounded/help.svg?raw'
 import historySvg from '@material-symbols/svg-400/rounded/history.svg?raw'
 import homeSvg from '@material-symbols/svg-400/rounded/home.svg?raw'
@@ -344,6 +346,8 @@ export const Upload = /* @__PURE__ */ icon('upload', uploadSvg)
 export const User = /* @__PURE__ */ icon('person', personSvg, personSvgFill)
 export const UserPlus = /* @__PURE__ */ icon('person_add', personAddSvg)
 export const Users = /* @__PURE__ */ icon('group', groupSvg)
+/** the people of the app icon */
+export const UsersThree = /* @__PURE__ */ icon('groups', groupsSvg, groupsSvgFill)
 export const UserX = /* @__PURE__ */ icon('person_off', personOffSvg)
 export const Volume = /* @__PURE__ */ icon('volume_up', volumeUpSvg)
 export const VolumeX = /* @__PURE__ */ icon('volume_off', volumeOffSvg)

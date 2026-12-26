@@ -302,6 +302,8 @@ npm run dev        # http://localhost:5173 – Worker + DO laufen lokal in worke
 Zweites „Gerät“ simulieren: http://b.localhost:5173 (eigener Speicher).
 Offline/PWA testen: `npm run build && npm run preview`, Seite laden, Server stoppen, neu laden.
 
+Der Ladebildschirm steht in der `index.html` selbst (`scripts/boot.ts`, `src/splash.css`); `scripts/boot-loader.js` lädt die Dateien der App und füllt dabei den Balken. Neue Versionen: `src/model/appUpdate.ts`, den Fortschritt meldet der Service Worker (`public/sw-progress.js`). Das App-Icon zeichnet `npm run app-icon` in allen Größen.
+
 ## Tests
 
 ```bash

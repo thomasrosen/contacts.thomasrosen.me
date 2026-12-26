@@ -12,6 +12,7 @@ import { onlinePeople, useDocVersion, type PresenceState } from '@/hooks/useY'
 import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
 import { pendingFiles, useMediaVersion } from '@/model/mediaStore'
 import { scanAllFaces, seeAll, stopFaceScan, stopSeeing, useFaceScan, wakeFaceScan } from '@/model/faceScan'
+import { searchUpdate, updateProgress, useAppUpdate } from '@/model/appUpdate'
 import { pinnedPeople, unpinAll } from '@/model/profilePhoto'
 import { hasPendingPhotos } from '@/model/photos'
 import { fmtBytes } from '@/lib/bytes'
@@ -72,6 +73,20 @@ function AutoPhotosItem() {
       }}>
       <Sparkles /> Profilbilder automatisch wählen
       <span className="ml-auto text-xs text-muted-foreground tabular-nums">{n}</span>
+    </MenuItem>
+  )
+}
+
+/** Looks for a new version of the app, says what it found and installs it. */
+export function UpdateItem() {
+  const { phase, found, ...bytes } = useAppUpdate()
+  const there = phase === 'ready' || phase === 'downloading'
+  const note = phase === 'downloading' ? `${Math.round(updateProgress({ phase, ...bytes }) * 100)} %` : phase === 'failed' ? 'Nicht geladen' : found === 'current' ? 'Aktuell' : found === 'offline' ? 'Offline' : ''
+  return (
+    <MenuItem closeOnClick={there} onClick={() => (there ? useAppUpdate.setState({ wanted: true }) : void searchUpdate(true))}>
+      {phase === 'checking' ? <Loader className="animate-spin" /> : there ? <Download className="text-blue-600 dark:text-blue-400" /> : <RefreshCw />}
+      {phase === 'checking' ? 'Suche nach Update…' : there ? 'Update installieren' : 'Nach Update suchen'}
+      {note && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{note}</span>}
     </MenuItem>
   )
 }
@@ -223,6 +238,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               <SyncDetails presence={presence} />
             </MenuSubContent>
           </MenuSub>
+          <UpdateItem />
           <MenuSeparator />
           <MenuSub>
             <MenuSubTrigger>
