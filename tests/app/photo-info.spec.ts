@@ -48,7 +48,8 @@ test.describe('Angaben am Handy', () => {
     await swipe(page, [200, high * 0.7], [200, high * 0.7 - 250])
     await expect.poll(async () => (await box(photo)).y).toBeLessThan(up.y - 100)
     await swipe(page, [200, high * 0.4], [200, high * 0.4 + 400])
-    await expect.poll(async () => Math.round((await box(photo)).y)).toBe(Math.round(up.y))
+    // back where it was; `up` was read while the photo still settled by a part of a pixel
+    await expect.poll(async () => Math.abs((await box(photo)).y - up.y)).toBeLessThan(1)
     await expect(info).toHaveAttribute('aria-pressed', 'true')
 
     // from its top on a pull closes it
