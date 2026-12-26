@@ -35,7 +35,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; g
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
 export const roundButton = 'flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors'
 /** Everything that floats above graph or map (buttons, switch, zoom): one look for all of them. */
-export const floatSurface = 'bg-sidebar text-sidebar-foreground shadow-lg'
+export const floatSurface = 'bg-float text-sidebar-foreground shadow-lg dark:ring-1 dark:ring-white/10 dark:ring-inset'
 /** A pill above graph or map, fully rounded. */
 export const floatPill = cn('h-12 gap-2 rounded-full px-5 text-base hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)
 /**
@@ -49,8 +49,7 @@ export const controlColumn = cn(
 )
 /** The toolbar row at the top of graph and map leaves room for that column on the right. */
 export const toolbarRight = 'right-[calc(var(--pane-r,0px)+var(--edge-r)+var(--ctl)+0.5rem)]'
-/** On the list's background, and floating above graph or map. */
-const surface = (floating?: boolean) => (floating ? cn(floatSurface, 'hover:bg-sidebar-accent') : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15')
+const floatButton = cn(floatSurface, 'hover:bg-sidebar-accent')
 
 /** The name of the view that is open; a tap switches to another. */
 function ViewSwitch({ className }: { className?: string }) {
@@ -135,19 +134,18 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
 }
 
 /**
- * Phone, on top of every view: your picture (settings, sync) on the left, the view in the middle,
- * something new on the right. floating: above a view, without a background of its own.
+ * Phone, on top of every view: back and forward on the left, the view in the middle, something new
+ * on the right. Your picture (settings, sync) stands at the bottom, next to the search (BottomBar).
  */
-export function AppHeader({ presence, floating, onMessage }: { presence: PresenceState[]; floating?: boolean; onMessage: (m: string) => void }) {
+export function AppHeader() {
   return (
     // the view stands in the middle as long as there is room for it
     <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2">
-      <span className="flex gap-2">
-        <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'hover:opacity-85', floating && 'shadow-sm ring-2 ring-background/80')} />
-        <MainNav className={cn('h-11', surface(floating))} />
+      <span className="flex">
+        <MainNav className={cn('h-11', floatSurface)} />
       </span>
-      <ViewSwitch className={cn('h-11 text-lg', surface(floating))} />
-      <AddMenu className={cn('justify-self-end', surface(floating))} />
+      <ViewSwitch className={cn('h-11 text-lg', floatButton)} />
+      <AddMenu className={cn('justify-self-end', floatButton)} />
     </div>
   )
 }
@@ -161,7 +159,7 @@ export function ListHeader({ presence, title, onMessage }: { presence: PresenceS
       <span className="truncate text-center text-sm text-muted-foreground tabular-nums">
         {title}
       </span>
-      <button className={cn(roundButton, surface())} title={tr('views.hide-sidebar')} onClick={() => setListOpen(false)}>
+      <button className={cn(roundButton, 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15')} title={tr('views.hide-sidebar')} onClick={() => setListOpen(false)}>
         <PanelLeftClose className="size-5" />
       </button>
     </div>
@@ -204,12 +202,12 @@ export function TopBar({ presence, onMessage, page }: { presence: PresenceState[
         <>
           <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'size-12 shadow-lg hover:opacity-85')} />
           {mainView === 'map' ? (
-            <button className={cn('flex h-12 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium', surface(true))} title={tr('views.all-places')} onClick={() => setListOpen(true)}>
+            <button className={cn('flex h-12 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium', floatButton)} title={tr('views.all-places')} onClick={() => setListOpen(true)}>
               <MapPinned className="size-5" />
               <span className="@max-3xl/bar:hidden">{tr('common.places')}</span>
             </button>
           ) : (
-            <button className={cn(roundButton, 'size-12', surface(true))} title={tr('views.show-contacts')} onClick={() => setListOpen(true)}>
+            <button className={cn(roundButton, 'size-12', floatButton)} title={tr('views.show-contacts')} onClick={() => setListOpen(true)}>
               <PanelLeftOpen className="size-5" />
             </button>
           )}
@@ -219,11 +217,11 @@ export function TopBar({ presence, onMessage, page }: { presence: PresenceState[
       {mainView === 'photos' && !page && <AlbumsButton className="@max-3xl/bar:w-12 @max-3xl/bar:justify-center @max-3xl/bar:px-0" />}
       <SearchField />
       </div>
-      <ViewSwitch className={cn('pointer-events-auto h-12 text-base', surface(true))} />
+      <ViewSwitch className={cn('pointer-events-auto h-12 text-base', floatButton)} />
       <div className="flex justify-end gap-2 [&>*]:pointer-events-auto">
       <StepsButton />
-      <EditPageButton page={page} className={cn('h-12 text-base', surface(true))} />
-      <AddMenu className={cn('h-12 w-auto pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0', surface(true))} label />
+      <EditPageButton page={page} className={cn('h-12 text-base', floatButton)} />
+      <AddMenu className={cn('h-12 w-auto pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0', floatButton)} label />
       </div>
       </div>
     </div>

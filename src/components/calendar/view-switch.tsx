@@ -18,7 +18,7 @@ export function ViewSwitch({ views, view, onView, menu, iconOnly, className }: {
     const Icon = ICONS[view]
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger data-slot="view-switch" aria-label={`${t.view}: ${t.views[view]}`} className={cn('flex h-12 shrink-0 items-center gap-2 rounded-full bg-sidebar px-5 text-base font-medium text-sidebar-foreground shadow-lg transition-colors hover:bg-sidebar-accent', iconOnly && 'size-11 justify-center px-0', className)}>
+        <DropdownMenuTrigger data-slot="view-switch" aria-label={`${t.view}: ${t.views[view]}`} className={cn('flex h-12 shrink-0 items-center gap-2 rounded-full bg-(--float,var(--sidebar)) px-5 text-base font-medium text-sidebar-foreground shadow-lg dark:ring-1 dark:ring-white/10 dark:ring-inset transition-colors hover:bg-sidebar-accent', iconOnly && 'size-11 justify-center px-0', className)}>
           <Icon className="size-5" />
           {!iconOnly && (
             <>
@@ -42,6 +42,6 @@ export function ViewSwitch({ views, view, onView, menu, iconOnly, className }: {
     )
   }
   return (
-    <Segmented fit label={t.view} value={view} options={views.map((v) => ({ value: v, label: t.views[v] }))} onChange={onView} thumb="bg-foreground/8 dark:bg-white/14" className={cn('h-12 shrink-0 bg-sidebar p-1 text-base text-sidebar-foreground shadow-lg', className)} itemClass="shrink-0 px-4!" />
+    <Segmented fit label={t.view} value={view} options={views.map((v) => ({ value: v, label: t.views[v] }))} onChange={onView} thumb="bg-foreground/8 dark:bg-white/14" className={cn('h-12 shrink-0 bg-(--float,var(--sidebar)) p-1 text-base text-sidebar-foreground shadow-lg dark:ring-1 dark:ring-white/10 dark:ring-inset', className)} itemClass="shrink-0 px-4!" />
   )
 }

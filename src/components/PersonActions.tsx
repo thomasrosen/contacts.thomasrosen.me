@@ -4,11 +4,14 @@ import { CircleCheck, Circle, Eye, Mail, Expand, MessageCircle, PanelRight, Phon
 import { useEffect, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
+import type { PresenceState } from '@/hooks/useY'
 import { countByKind, displayName, getThing, kindOf, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { isDrawing, useUi } from '@/state/ui'
+import { floatSurface } from './MainViewSwitch'
 import { SearchPill } from './Search'
+import { UserMenu } from './Settings'
 import { ThingAvatar } from './ThingAvatar'
 
 // ---------------------------------------------------------------- the menu
@@ -287,9 +290,9 @@ export const noCallout = 'select-none [-webkit-touch-callout:none]'
 
 /**
  * At the bottom, whatever is shown: the chosen people (only when someone is chosen; tap: connect or
- * merge them), and on the phone the search with the filter.
+ * merge them), and on the phone your picture (settings, sync) and the search with the filter.
  */
-export function BottomBar() {
+export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; onMessage: (m: string) => void }) {
   const { doc, picked, clearPicked, compact, select, selection } = useApp()
   const page = useUi((u) => u.page)
   // phone: sits just above the pulled-down sheet, which covers it when pulled up
@@ -330,7 +333,11 @@ export function BottomBar() {
           </button>
         </div>
       )}
-      {compact && !page && <SearchPill />}
+      {compact && !page && (
+        <SearchPill>
+          <UserMenu presence={presence} onMessage={onMessage} className={cn('size-12', floatSurface)} />
+        </SearchPill>
+      )}
     </div>
   )
 }
