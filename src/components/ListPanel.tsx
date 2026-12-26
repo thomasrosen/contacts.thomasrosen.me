@@ -1,4 +1,4 @@
-import { CircleCheck, Star } from 'lucide-react'
+import { CircleCheck, Star } from '@/components/icons'
 import { useKeptScroll } from '@/state/ui'
 import type * as Y from 'yjs'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -143,7 +143,7 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
       render={
     <button
       className={cn(
-        'mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-[15px]',
+        'mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-base',
         noCallout,
         open ? 'bg-blue-600 text-white' : picked ? 'bg-blue-600/10 hover:bg-blue-600/15' : 'hover:bg-sidebar-accent',
       )}
@@ -155,13 +155,13 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
       <span className="relative shrink-0">
         <ThingAvatar thing={t} size={38} className={cn(open && picked && 'outline-white!')} />
         {picked && (
-          <CircleCheck className={cn('absolute -right-1 -bottom-1 size-[18px] rounded-full fill-blue-600 text-white ring-2', open ? 'ring-blue-600' : 'ring-sidebar')} />
+          <CircleCheck filled className={cn('absolute -right-1 -bottom-1 size-[18px] rounded-full bg-white text-blue-600 ring-2', open ? 'ring-blue-600' : 'ring-sidebar')} />
         )}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1 font-medium">
           <span className="truncate">{name}</span>
-          {core && <Star className={cn('size-3 shrink-0', open ? 'fill-white text-white' : 'fill-amber-400 text-amber-400')} />}
+          {core && <Star filled className={cn('size-3 shrink-0', open ? 'text-white' : 'text-amber-400')} />}
         </span>
         {sub && <span className={cn('block truncate text-xs', open ? 'text-white/80' : 'text-muted-foreground')}>{sub}</span>}
       </span>

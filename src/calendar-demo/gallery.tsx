@@ -1,4 +1,4 @@
-import { Check, Copy, MessageCircle } from 'lucide-react'
+import { Check, Copy, MessageCircle } from '@/components/icons'
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../index.css'
@@ -36,7 +36,7 @@ function Item({ item, comment, onComment }: { item: Specimen; comment: string; o
           </Badge>
         ))}
         <Button variant="ghost" size="icon" className={cn('ml-auto rounded-full', comment && 'text-primary')} aria-label={`Comment on ${item.name}`} aria-expanded={open || !!comment} onClick={() => setOpen(!open)}>
-          <MessageCircle className={cn(comment && 'fill-current')} />
+          <MessageCircle filled={!!comment} />
         </Button>
       </header>
       <div className="overflow-x-auto p-4">

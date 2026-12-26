@@ -1,18 +1,6 @@
-import { CircleCheck, Circle, Eye, Mail, Maximize2, MessageCircle, PanelRight, Phone, X } from 'lucide-react'
+import { CircleCheck, Circle, Eye, Mail, Expand, MessageCircle, PanelRight, Phone, X } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
-import {
-  ContextMenu,
-  ContextMenuCheckboxItem,
-  ContextMenuContent,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-  ContextMenuTrigger,
-} from '@/components/ui/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { countByKind, displayName, getThing, kindOf, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -44,7 +32,7 @@ if (typeof document !== 'undefined')
     'click',
     (e) => {
       if (!personMenuBusy()) return
-      if ((e.target as Element | null)?.closest?.('[data-slot=context-menu-content],[data-slot=context-menu-sub-content]')) return
+      if ((e.target as Element | null)?.closest?.('[data-slot=menu-content],[data-slot=menu-sub-content]')) return
       e.preventDefault()
       e.stopPropagation()
     },
@@ -74,27 +62,27 @@ function ReachItem({ icon: Icon, title, entries }: { icon: typeof Phone; title: 
   if (!entries.length) return null
   if (entries.length === 1)
     return (
-      <ContextMenuItem render={<a href={entries[0].href} />}>
+      <MenuItem render={<a href={entries[0].href} />}>
         <Icon /> {title}
-      </ContextMenuItem>
+      </MenuItem>
     )
   return (
-    <ContextMenuSub>
-      <ContextMenuSubTrigger>
+    <MenuSub>
+      <MenuSubTrigger>
         <Icon /> {title}
-      </ContextMenuSubTrigger>
-      <ContextMenuSubContent>
+      </MenuSubTrigger>
+      <MenuSubContent>
         {entries.map((e, i) => (
-          <ContextMenuItem key={i} render={<a href={e.href} />} className="py-1.5">
+          <MenuItem key={i} render={<a href={e.href} />} className="py-1.5">
             {/* label and number as one block: close together, apart from the next entry */}
             <span className="grid leading-tight">
               <span>{e.label || title}</span>
               <span className="text-xs text-muted-foreground pointer-coarse:text-sm">{e.value}</span>
             </span>
-          </ContextMenuItem>
+          </MenuItem>
         ))}
-      </ContextMenuSubContent>
-    </ContextMenuSub>
+      </MenuSubContent>
+    </MenuSub>
   )
 }
 
@@ -108,18 +96,18 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
   if (live.length > 1)
     return (
       <>
-        <ContextMenuGroup>
-          <ContextMenuLabel>{countByKind(doc, live)}</ContextMenuLabel>
-          <ContextMenuItem onClick={() => togglePick(live, !allPicked)}>
+        <MenuGroup>
+          <MenuLabel>{countByKind(doc, live)}</MenuLabel>
+          <MenuItem onClick={() => togglePick(live, !allPicked)}>
             {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? 'Alle abwählen' : 'Alle auswählen'}
-          </ContextMenuItem>
-        </ContextMenuGroup>
-        <ContextMenuSeparator />
+          </MenuItem>
+        </MenuGroup>
+        <MenuSeparator />
         {live.map((id) => (
-          <ContextMenuCheckboxItem key={id} checked={picked.includes(id)} closeOnClick={false} onCheckedChange={(on) => togglePick([id], on)}>
+          <MenuCheckboxItem key={id} checked={picked.includes(id)} closeOnClick={false} onCheckedChange={(on) => togglePick([id], on)}>
             <ThingAvatar thing={getThing(doc, id)} size={20} />
             <span className="truncate">{displayName(getThing(doc, id))}</span>
-          </ContextMenuCheckboxItem>
+          </MenuCheckboxItem>
         ))}
       </>
     )
@@ -130,30 +118,30 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
   const mail = entriesOf(doc, id, 'email', 'mailto')
   return (
     <>
-      <ContextMenuGroup>
-        <ContextMenuLabel className="truncate">{displayName(t)}</ContextMenuLabel>
-        <ContextMenuItem onClick={() => togglePick([id], !allPicked)}>
+      <MenuGroup>
+        <MenuLabel className="truncate">{displayName(t)}</MenuLabel>
+        <MenuItem onClick={() => togglePick([id], !allPicked)}>
           {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? 'Abwählen' : 'Auswählen'}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => clickThing(id, false)}>
+        </MenuItem>
+        <MenuItem onClick={() => clickThing(id, false)}>
           <Eye /> Öffnen
-        </ContextMenuItem>
+        </MenuItem>
         {/* desktop: the other way round than a click does it */}
         {!compact &&
           (isDrawing(mainView) || openPhoto ? (
-            <ContextMenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'page')}>
-              <Maximize2 /> Groß öffnen
-            </ContextMenuItem>
+            <MenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'page')}>
+              <Expand /> Groß öffnen
+            </MenuItem>
           ) : (
             !(page?.kind === 'things' && page.ids[0] === id) && (
-              <ContextMenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'panel')}>
+              <MenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'panel')}>
                 <PanelRight /> Daneben öffnen
-              </ContextMenuItem>
+              </MenuItem>
             )
           ))}
-      </ContextMenuGroup>
+      </MenuGroup>
       {extra?.(id)}
-      {(sms.length > 0 || tel.length > 0 || mail.length > 0) && <ContextMenuSeparator />}
+      {(sms.length > 0 || tel.length > 0 || mail.length > 0) && <MenuSeparator />}
       <ReachItem icon={MessageCircle} title="Nachricht" entries={sms} />
       <ReachItem icon={Phone} title="Anrufen" entries={tel} />
       <ReachItem icon={Mail} title="E-Mail" entries={mail} />
@@ -210,7 +198,7 @@ export function PersonContextMenu({
       <ContextMenuTrigger render={render ?? <div className="contents" />}>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-56 pointer-coarse:w-72">
         {resolve && resolved.top}
-        {resolve && resolved.top && resolved.ids.length > 0 && <ContextMenuSeparator />}
+        {resolve && resolved.top && resolved.ids.length > 0 && <MenuSeparator />}
         <PersonMenuItems ids={resolve ? resolved.ids : (ids ?? [])} extra={extra} />
       </ContextMenuContent>
     </ContextMenu>
@@ -218,7 +206,7 @@ export function PersonContextMenu({
 }
 
 /** Places with a menu of their own, or where one chooses from a list. */
-const NO_MENU = '[data-slot=context-menu-trigger],[data-slot=popover-content],[data-slot=dialog-content],[data-slot=context-menu-content],[data-slot=context-menu-sub-content],[data-slot=dropdown-menu-content]'
+const NO_MENU = '[data-slot=context-menu-trigger],[data-slot=popover-content],[data-slot=dialog-content],[data-slot=menu-content],[data-slot=menu-sub-content],'
 const HOLD_MS = 500
 
 /**
@@ -336,7 +324,7 @@ export function BottomBar() {
             aria-label="Auswahl aufheben"
             onClick={clearPicked}
           >
-            <X className="size-4.5" strokeWidth={2.5} />
+            <X className="size-4.5" bold />
           </button>
         </div>
       )}

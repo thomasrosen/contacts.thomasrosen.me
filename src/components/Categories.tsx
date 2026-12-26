@@ -1,14 +1,7 @@
-import { ArrowLeftRight, ArrowRight, Check, ChevronDown, Plus, Settings2, Trash2, X } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Check, ChevronDown, Plus, Settings2, Trash, X } from '@/components/icons'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { COLOR_PAIRS } from '@/model/colors'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -80,20 +73,20 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-72">
           {fitting.map((c) => (
-            <DropdownMenuItem key={c.id} onClick={() => onChange(c.id)}>
+            <MenuItem key={c.id} onClick={() => onChange(c.id)}>
               <Dot color={c.color} />
               <DirIcon directed={c.directed} />
               <span className="min-w-0 flex-1 truncate">{categoryTitle(c)}</span>
               {c.id === value && <Check />}
-            </DropdownMenuItem>
+            </MenuItem>
           ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setCreating(true)}>
+          <MenuSeparator />
+          <MenuItem onClick={() => setCreating(true)}>
             <Plus /> Neue Kategorie…
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={openCategories}>
+          </MenuItem>
+          <MenuItem onClick={openCategories}>
             <Settings2 /> Kategorien verwalten…
-          </DropdownMenuItem>
+          </MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <NewCategoryDialog
@@ -183,16 +176,16 @@ function KindSelect({ value, onChange }: { value: EndKind[]; onChange: (v: EndKi
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56">
         {END_KINDS.map((k) => (
-          <DropdownMenuCheckboxItem
+          <MenuCheckboxItem
             key={k}
             checked={value.includes(k)}
             closeOnClick={false}
             onCheckedChange={(on) => onChange(END_KINDS.filter((x) => (x === k ? on : value.includes(x))))}
           >
             {KIND_NAMES[k]}
-          </DropdownMenuCheckboxItem>
+          </MenuCheckboxItem>
         ))}
-        <DropdownMenuSeparator />
+        <MenuSeparator />
         <p className="px-2 py-1 text-xs text-muted-foreground">Nichts ausgewählt: alle</p>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -218,16 +211,16 @@ function ReverseSelect({ self, value, onChange }: { self?: string; value: string
         <ChevronDown className="size-4 shrink-0 opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72">
-        <DropdownMenuItem onClick={() => onChange('')}>
+        <MenuItem onClick={() => onChange('')}>
           <span className="flex-1 text-muted-foreground">keine</span>
           {!cur && <Check />}
-        </DropdownMenuItem>
+        </MenuItem>
         {cats.map((c) => (
-          <DropdownMenuItem key={c.id} onClick={() => onChange(c.id)}>
+          <MenuItem key={c.id} onClick={() => onChange(c.id)}>
             <Dot color={c.color} />
             <span className="min-w-0 flex-1 truncate">{categoryTitle(c)}</span>
             {c.id === value && <Check />}
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -244,17 +237,17 @@ function TypeSelect({ directed, kinds, value, onChange }: { directed: boolean; k
         <ChevronDown className="size-4 shrink-0 opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-60">
-        <DropdownMenuItem onClick={() => onChange('')}>
+        <MenuItem onClick={() => onChange('')}>
           <span className="flex-1 text-muted-foreground">keine</span>
           {!cur && <Check />}
-        </DropdownMenuItem>
+        </MenuItem>
         {kinds.map((k) => (
-          <DropdownMenuItem key={k} onClick={() => onChange(k)}>
+          <MenuItem key={k} onClick={() => onChange(k)}>
             <span className="flex-1">{CATEGORY_TYPE_LABELS[k]}</span>
             {k === cur && <Check />}
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
-        <DropdownMenuSeparator />
+        <MenuSeparator />
         <p className="px-2 py-1 text-xs text-muted-foreground">Feste Arten, nach denen sich die App richtet, z. B. im Stammbaum und bei Unterorganisationen.{directed && kinds.includes('parent') ? ' Elternteil: Start ist Elternteil vom Ziel. Kind: Start ist Kind vom Ziel.' : ''}{kinds.includes('part-of') ? ' Teil von: Start gehört zum Ziel. Dachorganisation: Ziel gehört zum Start.' : ''}{kinds.includes('together') ? ' Lose Organisationsverbindung: haben miteinander zu tun, keine steht über der anderen.' : ''}</p>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -395,7 +388,7 @@ export function NewCategoryDialog({
           title="Neue Kategorie"
           right={
             <RoundButton green title="Anlegen" onClick={create} disabled={!draft.label.trim()}>
-              <Check className="size-5" strokeWidth={3} />
+              <Check className="size-5" bold />
             </RoundButton>
           }
         />
@@ -431,7 +424,7 @@ function CategoryTile({ c, open, onToggle }: { c: CategoryInfo; open: boolean; o
           <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition', open && 'rotate-180')} />
         </button>
         <Button variant="ghost" size="icon-sm" title="Kategorie löschen" onClick={() => setDeleting(true)}>
-          <Trash2 />
+          <Trash />
         </Button>
       </div>
       {deleting && (
@@ -490,7 +483,7 @@ export function CategoriesDialog({ open, onOpenChange }: { open: boolean; onOpen
               title="Neue Kategorie"
               onClick={() => setExpanded(createCategory(doc, user, { label: 'Neue Kategorie', color: COLOR_PAIRS[6].vivid }))}
             >
-              <Plus className="size-5" strokeWidth={3} />
+              <Plus className="size-5" bold />
             </RoundButton>
           }
         />

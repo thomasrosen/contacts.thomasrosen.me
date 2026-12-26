@@ -1,4 +1,4 @@
-import { Minus, Plus } from 'lucide-react'
+import { Minus, Plus } from '@/components/icons'
 import { createContext, useContext, type ReactNode } from 'react'
 
 /** Apple's system green (light/dark), for every add and confirm button. */
@@ -33,7 +33,7 @@ export const addRowClass = 'flex w-full items-center gap-3 px-3 py-2.5 text-left
 export const AddRowContent = ({ label }: { label: ReactNode }) => (
   <>
     <span className={`flex size-5 shrink-0 items-center justify-center rounded-full ${appleGreen}`}>
-      <Plus className="size-3.5" strokeWidth={3} />
+      <Plus className="size-3.5" bold />
     </span>
     {label}
   </>
@@ -52,7 +52,7 @@ export function RemoveButton({ onClick, title = 'Entfernen' }: { onClick: () => 
   if (useReadOnly()) return null
   return (
     <button className="mt-1.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600" title={title} onClick={onClick}>
-      <Minus className="size-3.5" strokeWidth={3} />
+      <Minus className="size-3.5" bold />
     </button>
   )
 }

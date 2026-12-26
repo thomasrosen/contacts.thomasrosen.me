@@ -1,5 +1,5 @@
 import type { Simulation } from 'd3-force'
-import { Loader2, LocateFixed, Users, ZoomIn, ZoomOut } from 'lucide-react'
+import { Loader, LocateFixed, Users, ZoomIn, ZoomOut } from '@/components/icons'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -1159,7 +1159,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <p className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           {!empty || !(provider.synced || status.lastSyncAt > 0) ? (
             <>
-              <Loader2 className="size-4 animate-spin" /> {empty ? 'Kontakte werden geladen…' : 'Layout wird berechnet…'}
+              <Loader className="size-4 animate-spin" /> {empty ? 'Kontakte werden geladen…' : 'Layout wird berechnet…'}
             </>
           ) : filterActive(filter) ? (
             'Keine Treffer für den Filter.'

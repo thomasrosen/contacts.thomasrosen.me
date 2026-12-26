@@ -1,5 +1,8 @@
+import { IconButton } from '@/components/IconButton'
+import { Notice } from '@/components/Notice'
+import { ListRow } from '@/components/ListRow'
 import { FactsGroup } from './facts/FactsGroup'
-import { CalendarClock, MapPin, NotebookPen } from 'lucide-react'
+import { CalendarClock, MapPin, NotebookPen } from '@/components/icons'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -143,7 +146,7 @@ export function EventPage({ id }: { id: string }) {
   return (
     <div ref={root} className={cn('mx-auto', !hasMap && 'max-w-3xl')}>
       <Head event={event} cover={cover} place={place ?? ''} onPhoto={(el) => cover && openPhotos([cover], el)} />
-      {!!t.get('deletedAt') && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Gelöscht (von {whoName(doc, t.get('deletedBy'))}).</p>}
+      {!!t.get('deletedAt') && <Notice tone="danger" className="mx-3 mb-4">Gelöscht (von {whoName(doc, t.get('deletedBy'))}).</Notice>}
       <div className={cn('grid grid-cols-1 items-start', hasMap && '@3xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @5xl/page:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]')}>
         {hasMap && (
           <div className="sticky top-0 z-10 mx-3 mb-4 @3xl/page:order-last @3xl/page:top-(--page-top) @3xl/page:ml-1">
@@ -159,10 +162,10 @@ export function EventPage({ id }: { id: string }) {
           {!t.get('deletedAt') && <FactsGroup id={id} guests={[...hosts, ...guests]} />}
           {main && (
             <Group>
-              <button className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50" onClick={() => select({ kind: 'event', id: main.id })}>
+              <ListRow onClick={() => select({ kind: 'event', id: main.id })}>
                 <CalendarClock className="size-5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{main.title}</span>
-              </button>
+              </ListRow>
             </Group>
           )}
           <Group>
@@ -277,9 +280,9 @@ function Day({ chapter, number, named, photos, onNote, children }: { chapter: Ch
             {number > 0 && <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Tag {number}</p>}
             <h3 className="text-xl font-semibold tracking-tight">{dayName(chapter.date)}</h3>
           </div>
-          <button className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-black/5 dark:hover:bg-white/10" title="Notiz hinzufügen" aria-label={`Notiz zu ${dayName(chapter.date)} hinzufügen`} onClick={onNote}>
+          <IconButton title="Notiz hinzufügen" onClick={onNote}>
             <NotebookPen className="size-4.5" />
-          </button>
+          </IconButton>
         </div>
       )}
       <div className="grid grid-cols-1 gap-3">

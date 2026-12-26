@@ -1,6 +1,6 @@
-import { ChevronsUpDown } from 'lucide-react'
+import { ChevronsUpDown } from '@/components/icons'
 import type { ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 
@@ -42,13 +42,13 @@ export function ChoiceRow<T extends string>({ label, icon, value, options, onCha
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as T)}>
+        <MenuRadioGroup value={value} onValueChange={(v) => onChange(v as T)}>
           {options.map((o) => (
-            <DropdownMenuRadioItem key={o.value} value={o.value} closeOnClick>
+            <MenuRadioItem key={o.value} value={o.value} closeOnClick>
               {o.label}
-            </DropdownMenuRadioItem>
+            </MenuRadioItem>
           ))}
-        </DropdownMenuRadioGroup>
+        </MenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

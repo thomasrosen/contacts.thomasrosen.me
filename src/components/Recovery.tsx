@@ -1,4 +1,4 @@
-import { AlertTriangle, CloudDownload, Download, FileJson, Loader2, LogOut, RefreshCw, Users } from 'lucide-react'
+import { TriangleAlert, CloudDownload, Download, FileJson, Loader, LogOut, RefreshCw, Users } from '@/components/icons'
 import { Component, useState, type ErrorInfo, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
@@ -71,7 +71,7 @@ export function ResetDialog({ mode, open, onOpenChange }: { mode: ResetMode; ope
         {phase === 'unsynced' && (
           <div className="grid gap-3">
             <p className="flex gap-2 rounded-md bg-destructive/10 p-2 text-sm text-destructive">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
               Der Server war nicht erreichbar{unsentFiles() ? ' und es warten noch Fotos' : ''}. Änderungen, die nur auf diesem Gerät sind, gingen verloren. Lade vorher ein Backup herunter:
             </p>
             <BackupButtons doc={doc} />
@@ -87,7 +87,7 @@ export function ResetDialog({ mode, open, onOpenChange }: { mode: ResetMode; ope
             </Button>
           ) : (
             <Button variant={mode === 'logout' ? 'destructive' : 'default'} disabled={phase === 'syncing' || phase === 'working'} onClick={() => run()}>
-              {phase === 'syncing' ? <Loader2 className="animate-spin" /> : mode === 'reload' ? <CloudDownload /> : <LogOut />}
+              {phase === 'syncing' ? <Loader className="animate-spin" /> : mode === 'reload' ? <CloudDownload /> : <LogOut />}
               {phase === 'syncing' ? 'Synchronisiere…' : mode === 'reload' ? 'Neu laden' : 'Abmelden und lokal löschen'}
             </Button>
           )}
@@ -138,7 +138,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     if (!this.state.error) return this.props.children
     return (
       <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-muted/30 p-6 text-center">
-        <AlertTriangle className="size-8 text-amber-600" />
+        <TriangleAlert className="size-8 text-amber-600" />
         <p className="font-medium">Da ist etwas schiefgegangen</p>
         <p className="max-w-96 text-sm break-words text-muted-foreground">{this.state.error.message}</p>
         <RecoveryActions />

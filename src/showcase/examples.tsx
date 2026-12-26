@@ -1,0 +1,237 @@
+import { useState, type ReactNode } from 'react'
+import { SPECIMENS } from '@/calendar-demo/specimens'
+import { ArrowRight, Bell, Copy, Heart, Mail, Pencil, Plus, Search, Star, Trash } from '@/components/icons'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Drawer, DrawerContent } from '@/components/ui/drawer'
+import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Switch } from '@/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Group, AddRow, RemoveButton } from '@/components/Grouped'
+import { FormRow } from '@/components/FormRows'
+import { ListRow, PickRow, RowLine, RowText } from '@/components/ListRow'
+import { IconButton } from '@/components/IconButton'
+import { PersonContextMenu } from '@/components/PersonActions'
+import { ThingAvatar } from '@/components/ThingAvatar'
+import { CalendarFilter } from '@/components/CalendarFilter'
+import { MapOptions } from '@/components/MapOptions'
+import { FilterMenu } from '@/components/Search'
+import { Column, Columns, Hero } from '@/components/Columns'
+import { getThing } from '@/model/ops'
+import picture from './example.webp'
+import { useExamples } from './stage'
+
+/*
+ * Examples that are put together by hand, by the id of the entry ("ui/menu"), because several
+ * components only make sense together. Everything else is shown without them (fill.tsx).
+ */
+
+export const Case = ({ name, children }: { name?: string; children: ReactNode }) => (
+  <figure className="min-w-0">
+    {children}
+    {name && <figcaption className="mt-2 text-xs text-muted-foreground">{name}</figcaption>}
+  </figure>
+)
+export const Cases = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-start gap-x-8 gap-y-6">{children}</div>
+
+const CITIES = ['Berlin', 'Bonn', 'Hamburg', 'Köln', 'Stockholm']
+
+function Items() {
+  const [on, setOn] = useState(true), [sort, setSort] = useState('name')
+  return (
+    <>
+      <MenuGroup>
+        <MenuLabel>Person</MenuLabel>
+        <MenuItem><Pencil /> Bearbeiten</MenuItem>
+        <MenuItem><Copy /> Kopieren</MenuItem>
+        <MenuItem disabled><Mail /> E-Mail</MenuItem>
+      </MenuGroup>
+      <MenuSeparator />
+      <MenuSub>
+        <MenuSubTrigger><Star /> Sortieren</MenuSubTrigger>
+        <MenuSubContent>
+          <MenuRadioGroup value={sort} onValueChange={(v) => setSort(String(v))}>
+            <MenuRadioItem value="name">Name</MenuRadioItem>
+            <MenuRadioItem value="new">Neueste</MenuRadioItem>
+          </MenuRadioGroup>
+        </MenuSubContent>
+      </MenuSub>
+      <MenuCheckboxItem checked={on} onCheckedChange={setOn}><Heart /> Favorit</MenuCheckboxItem>
+      <MenuSeparator />
+      <MenuItem variant="destructive"><Trash /> Löschen</MenuItem>
+    </>
+  )
+}
+
+const Menus = () => (
+  <div className="flex flex-wrap items-start justify-center gap-6">
+    <DropdownMenu defaultOpen modal={false}>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>Menü</DropdownMenuTrigger>
+      <DropdownMenuContent className="w-52">
+        <Items />
+      </DropdownMenuContent>
+    </DropdownMenu>
+    <ContextMenu>
+      <ContextMenuTrigger className="ml-40 flex h-32 w-52 items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">Rechtsklick</ContextMenuTrigger>
+      <ContextMenuContent>
+        <Items />
+      </ContextMenuContent>
+    </ContextMenu>
+  </div>
+)
+
+function People({ children }: { children: (t: (id: string) => ReturnType<typeof getThing>) => ReactNode }) {
+  const { sync } = useExamples()
+  return children((id) => getThing(sync.doc, id))
+}
+
+export const EXAMPLES: Record<string, () => ReactNode> = {
+  'ui/menu': Menus,
+  'ui/popover': () => (
+    <div className="flex justify-center">
+      <Popover defaultOpen>
+        <PopoverTrigger render={<Button variant="outline" />}>Fenster</PopoverTrigger>
+        <PopoverContent>
+          <span className="font-medium">Größe</span>
+          <Input defaultValue="100 %" aria-label="Größe" />
+        </PopoverContent>
+      </Popover>
+    </div>
+  ),
+  'ui/dialog': () => (
+    <Dialog defaultOpen>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Kategorie löschen?</DialogTitle>
+          <DialogDescription>Die Verbindungen bleiben erhalten.</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline">Abbrechen</Button>
+          <Button variant="destructive">Löschen</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  'ui/drawer': () => (
+    <Drawer defaultOpen modal={false} disablePointerDismissal>
+      <DrawerContent>
+        <div className="p-6 text-center font-medium">Inhalt</div>
+      </DrawerContent>
+    </Drawer>
+  ),
+  'ui/avatar': () => (
+    <Cases>
+      {(['sm', 'default', 'lg'] as const).map((size) => (
+        <Case key={size} name={size}>
+          <div className="flex gap-2">
+            <Avatar size={size}><AvatarImage src={picture} /><AvatarFallback>MS</AvatarFallback></Avatar>
+            <Avatar size={size}><AvatarFallback>MS</AvatarFallback></Avatar>
+          </div>
+        </Case>
+      ))}
+    </Cases>
+  ),
+  'ui/autocomplete': () => (
+    <Autocomplete items={CITIES}>
+      <AutocompleteInput placeholder="Ort" className="w-56" />
+      <AutocompleteContent>
+        <AutocompleteList>{(x: string) => <AutocompleteItem key={x} value={x}>{x}</AutocompleteItem>}</AutocompleteList>
+      </AutocompleteContent>
+    </Autocomplete>
+  ),
+  'ui/combobox': () => (
+    <Combobox items={CITIES} defaultValue="Köln">
+      <ComboboxInput placeholder="Ort" className="w-56" showClear />
+      <ComboboxContent>
+        <ComboboxEmpty>Nichts gefunden</ComboboxEmpty>
+        <ComboboxList>{(x: string) => <ComboboxItem key={x} value={x}>{x}</ComboboxItem>}</ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  ),
+  'ui/input-group': () => (
+    <div className="grid w-72 gap-4">
+      <InputGroup><InputGroupAddon><Search /></InputGroupAddon><InputGroupInput placeholder="Suchen" /></InputGroup>
+      <InputGroup><InputGroupInput placeholder="E-Mail" /><InputGroupAddon align="inline-end"><InputGroupButton size="icon-xs" aria-label="Weiter"><ArrowRight /></InputGroupButton></InputGroupAddon></InputGroup>
+    </div>
+  ),
+  'ui/switch': () => (
+    <Cases>
+      {(['default', 'sm'] as const).flatMap((size) => [
+        <Case key={size} name={size}><div className="flex gap-3"><Switch size={size} defaultChecked aria-label="An" /><Switch size={size} aria-label="Aus" /></div></Case>,
+        <Case key={`${size}-disabled`} name={`${size}, disabled`}><div className="flex gap-3"><Switch size={size} defaultChecked disabled aria-label="An" /><Switch size={size} disabled aria-label="Aus" /></div></Case>,
+      ])}
+    </Cases>
+  ),
+  'ui/toggle-group': () => (
+    <Cases>
+      {(['default', 'outline'] as const).map((variant) => (
+        <Case key={variant} name={variant}>
+          <ToggleGroup variant={variant} defaultValue={['monat']}>
+            {['Tag', 'Woche', 'Monat'].map((x) => <ToggleGroupItem key={x} value={x.toLowerCase()}>{x}</ToggleGroupItem>)}
+          </ToggleGroup>
+        </Case>
+      ))}
+    </Cases>
+  ),
+  ListRow: () => (
+    <People>
+      {(t) => (
+        <div className="grid max-w-md gap-1">
+          <ListRow><ThingAvatar thing={t('mira')} size={40} /><RowText title="Mira Sommer" sub="Köln" /></ListRow>
+          <ListRow current><ThingAvatar thing={t('jonas')} size={40} /><RowText title="Jonas Sommer" sub="Köln" /></ListRow>
+          <ListRow top><ThingAvatar thing={t('sofia')} size={40} /><RowText title="Sofia Lindqvist" sub="Stockholm"><RowLine>befreundet mit Mira</RowLine></RowText></ListRow>
+          <PickRow><ThingAvatar thing={t('amir')} size={28} /><RowText title="Amir Haddad" /></PickRow>
+        </div>
+      )}
+    </People>
+  ),
+  Grouped: () => (
+    <div className="max-w-md">
+      <Group title="Kontakt">
+        <FormRow label="Telefon">+49 221 5550123</FormRow>
+        <div className="flex items-center pr-2"><div className="flex-1"><FormRow label="E-Mail">mira@example.org</FormRow></div><RemoveButton onClick={() => {}} /></div>
+        <AddRow label="Adresse hinzufügen" onClick={() => {}} />
+      </Group>
+    </div>
+  ),
+  IconButton: () => (
+    <Cases>
+      {(['sm', 'default', 'lg'] as const).map((size) => (
+        <Case key={size} name={size}><div className="flex gap-1"><IconButton size={size} title="Hinzufügen"><Plus /></IconButton><IconButton size={size} title="Hinweis"><Bell /></IconButton><IconButton size={size} title="Löschen" disabled><Trash /></IconButton></div></Case>
+      ))}
+    </Cases>
+  ),
+  PersonActions: () => (
+    <People>
+      {(t) => (
+        <PersonContextMenu ids={['mira']}>
+          <div className="flex w-fit items-center gap-3 rounded-xl border border-dashed p-4 text-sm"><ThingAvatar thing={t('mira')} size={40} /> Rechtsklick oder gedrückt halten</div>
+        </PersonContextMenu>
+      )}
+    </People>
+  ),
+  // what a view can hide and order stands in the menu of the filter
+  CalendarFilter: () => <><FilterMenu className="size-10 bg-muted" /><CalendarFilter onAdd={() => {}} /></>,
+  MapOptions: () => <><FilterMenu className="size-10 bg-muted" /><MapOptions /></>,
+  Columns: () => (
+    <People>
+      {(t) => (
+        <>
+          <Hero picture={<ThingAvatar thing={t('mira')} size={96} />}><h2 className="text-3xl font-semibold">Mira Sommer</h2></Hero>
+          <Columns>
+            <Column><Group title="Kontakt"><FormRow label="Telefon">+49 221 5550123</FormRow></Group></Column>
+            <Column><Group title="Familie"><FormRow label="Partner">Jonas Sommer</FormRow></Group></Column>
+          </Columns>
+        </>
+      )}
+    </People>
+  ),
+  // the components of the calendar have their examples already (/kalender/komponenten/)
+  ...Object.fromEntries(SPECIMENS.flatMap((g) => g.items).map((x) => [`calendar/${x.file}`, () => <x.Demo />])),
+}

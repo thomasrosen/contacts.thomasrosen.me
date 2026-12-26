@@ -18,7 +18,7 @@ export function EventSpan({ o, selected, before, after, past, sticky, className,
       title={event.title}
       style={{ ...calColor(o.color), ...style }}
       className={cn(
-        'relative flex h-[1.65em] w-full min-w-0 items-center rounded-[3px] text-left text-[11px] leading-none font-semibold transition-[background-color,color,opacity,scale] duration-300 ease-(--cal-ease) outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
+        'relative flex h-[1.65em] w-full min-w-0 items-center rounded-[3px] text-left text-2xs leading-none font-semibold transition-[background-color,color,opacity,scale] duration-300 ease-(--cal-ease) outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
         before && 'rounded-l-none',
         after && 'rounded-r-none',
         selected ? cal.full : cn(cal.tint, cal.tintHover, cal.ink),

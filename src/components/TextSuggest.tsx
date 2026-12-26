@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons'
 import { useState } from 'react'
 import { Autocomplete as AutocompletePrimitive } from '@base-ui/react/autocomplete'
 import { Autocomplete, AutocompleteCollection, AutocompleteContent, AutocompleteGroup, AutocompleteInput, AutocompleteItem, AutocompleteLabel, AutocompleteList } from '@/components/ui/autocomplete'
@@ -50,7 +50,7 @@ export function TextSuggest({
   const option = (item: string) => (
     <AutocompleteItem key={item} value={item}>
       <span className="min-w-0 flex-1">{item}</span>
-      {mark?.(item) && <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{mark(item)}</span>}
+      {mark?.(item) && <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">{mark(item)}</span>}
     </AutocompleteItem>
   )
   return (

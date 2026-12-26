@@ -1,4 +1,4 @@
-import { IdCard, ImageDown, Loader2 } from 'lucide-react'
+import { IdCard, ImageDown, Loader } from '@/components/icons'
 import { motion } from 'motion/react'
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -173,7 +173,7 @@ function ConfirmUpload({ thing, file, dark, onClose, onError }: { thing: YThing;
             disabled={busy}
             autoFocus
           >
-            {busy && <Loader2 className="animate-spin" />} Hochladen
+            {busy && <Loader className="animate-spin" />} Hochladen
           </Button>
         </div>
       </motion.div>

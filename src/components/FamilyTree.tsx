@@ -1,8 +1,9 @@
-import { Baby, Heart, LocateFixed, Plus, TreeDeciduous, UserRoundPlus, Users, UsersRound, ZoomIn, ZoomOut } from 'lucide-react'
+import { Empty } from '@/components/Empty'
+import { Baby, Heart, LocateFixed, Plus, Tree, UserPlus, Users, ZoomIn, ZoomOut } from '@/components/icons'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ContextMenuGroup, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
+import { MenuGroup, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { clampK, usePanZoom, type Cam } from '@/hooks/usePanZoom'
 import { useDocVersion } from '@/hooks/useY'
@@ -211,24 +212,24 @@ export function FamilyTree() {
     const siblings = siblingsOf(doc, id).length
     // after the menu has closed, so that it doesn't take the focus back
     const item = (Icon: typeof Plus, label: string, count: number, r: Relative) => (
-      <ContextMenuItem onClick={() => setTimeout(() => addAt(r, n.x, n.y + TREE.R), 0)}>
+      <MenuItem onClick={() => setTimeout(() => addAt(r, n.x, n.y + TREE.R), 0)}>
         <Icon /> <span className="whitespace-nowrap">{label}</span>
         {count > 0 && (
           <Badge variant="secondary" className="ml-auto min-w-5 bg-foreground/10 px-1.5 tabular-nums" aria-label={`${count} eingetragen`}>
             {count}
           </Badge>
         )}
-      </ContextMenuItem>
+      </MenuItem>
     )
     return (
       <>
-        <ContextMenuSeparator />
-        <ContextMenuGroup>
-          {can.parent && item(UserRoundPlus, 'Elternteil hinzufügen', parents.length, { kind: 'parent', children: [id] })}
-          {parents.length ? can.parent && item(UsersRound, 'Geschwister hinzufügen', siblings, { kind: 'child', parents }) : can.sibling && item(UsersRound, 'Geschwister hinzufügen', siblings, { kind: 'sibling', of: id })}
+        <MenuSeparator />
+        <MenuGroup>
+          {can.parent && item(UserPlus, 'Elternteil hinzufügen', parents.length, { kind: 'parent', children: [id] })}
+          {parents.length ? can.parent && item(Users, 'Geschwister hinzufügen', siblings, { kind: 'child', parents }) : can.sibling && item(Users, 'Geschwister hinzufügen', siblings, { kind: 'sibling', of: id })}
           {can.partner && item(Heart, 'Partner hinzufügen', partnersNow(doc, id).length, { kind: 'partner', of: id })}
           {can.parent && item(Baby, 'Kind hinzufügen', childrenOf(doc, id).length, { kind: 'child', parents: [id] })}
-        </ContextMenuGroup>
+        </MenuGroup>
       </>
     )
   }
@@ -265,16 +266,11 @@ export function FamilyTree() {
             <TreeAdd adding={adding} anchor={anchorRef} onClose={closeAdd} onAdded={setAdded} />
           </>
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
-            <TreeDeciduous className="size-10 text-muted-foreground" />
-            <p className="font-medium">{only ? 'Keine Treffer' : 'Noch keine Familien'}</p>
-            <p className={cn('max-w-96 text-sm text-muted-foreground', only && 'hidden')}>
-              Ein Stammbaum entsteht aus Verbindungen, deren Kategorie eine Art hat: Elternteil, Kind, Geschwister, Paar oder Verwandt.
-            </p>
+          <Empty fill icon={Tree} title={only ? 'Keine Treffer' : 'Noch keine Familien'} text={only ? undefined : "Ein Stammbaum entsteht aus Verbindungen, deren Kategorie eine Art hat: Elternteil, Kind, Geschwister, Paar oder Verwandt."}>
             <Button variant="secondary" className={cn(only && 'hidden')} onClick={openCategories} data-tree-ui>
               Kategorien verwalten…
             </Button>
-          </div>
+          </Empty>
         )}
 
         <div data-tree-ui className={cn('pointer-events-none absolute top-3 left-(--edge-l) z-10 flex gap-2 [&>*]:pointer-events-auto', compact ? 'flex-nowrap' : 'flex-wrap', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
@@ -434,7 +430,7 @@ function Lines({ layout, pair, emphasis }: { layout: TreeLayout; pair: string[];
 function Note({ x, dim, onClick }: { x: TreeText; dim?: boolean; onClick?: () => void }) {
   return (
     <div data-move={`text:${x.id}`} className={cn('absolute top-0 left-0', fading, dim && FAR)} style={{ transform: placeOf(x.x, x.y) }}>
-      <div title={x.title} className={cn('absolute bottom-0 -translate-x-1/2 text-center text-[10px] leading-[13px] text-muted-foreground', onClick && 'cursor-pointer hover:text-foreground')} onClick={onClick} style={{ width: x.width }}>
+      <div title={x.title} className={cn('absolute bottom-0 -translate-x-1/2 text-center text-3xs leading-[13px] text-muted-foreground', onClick && 'cursor-pointer hover:text-foreground')} onClick={onClick} style={{ width: x.width }}>
         <span className="block truncate">{x.text}</span>
         {x.sub && <span className="block truncate tabular-nums">{x.sub}</span>}
       </div>
@@ -455,7 +451,7 @@ function Person({ n, ring, dim, onClick, onAdd }: { n: TreeNode; ring?: string; 
           <span className="flex transition group-hover:scale-105 group-hover:border-foreground/50 items-center justify-center rounded-full border-2 border-dashed border-foreground/25 bg-background/60 text-xl font-semibold text-muted-foreground" style={{ width: R * 2, height: R * 2 }}>
             ?
           </span>
-          <span className="mt-2 max-w-full truncate text-[13px] leading-tight text-muted-foreground">Unbekannt</span>
+          <span className="mt-2 max-w-full truncate text-sm leading-tight text-muted-foreground">Unbekannt</span>
         </button>
       </div>
     )
@@ -473,14 +469,14 @@ function Person({ n, ring, dim, onClick, onAdd }: { n: TreeNode; ring?: string; 
         >
           <ThingAvatar thing={t} size={R * 2} className="shadow-sm" mark={false} />
         </button>
-        <button data-person={n.id} className="mt-2 text-[13px] leading-4 font-medium hover:underline" onClick={onClick}>
+        <button data-person={n.id} className="mt-2 text-sm leading-4 font-medium hover:underline" onClick={onClick}>
           {n.name.map((line, i) => (
             <span key={i} className="block whitespace-nowrap">
               {line}
             </span>
           ))}
         </button>
-        {n.years && <span className="text-[11px] leading-4 text-muted-foreground tabular-nums">{n.years}</span>}
+        {n.years && <span className="text-2xs leading-4 text-muted-foreground tabular-nums">{n.years}</span>}
       </div>
     </div>
   )
@@ -501,10 +497,10 @@ function Generations({ layout, cam, height, short }: { layout: TreeLayout; cam: 
         const name = `${short ? 'Gen.' : 'Generation'} ${generationName(gen)}${!gen && !short ? ' · neueste' : ''}`
         const born = years && (years[0] === years[1] ? String(years[0]) : `${years[0]}–${years[1]}`)
         return (
-          <div key={r} className="absolute left-2 -translate-y-1/2 rounded-xl bg-background/80 px-2 py-1 text-[11px] leading-[15px] whitespace-nowrap text-muted-foreground shadow-xs backdrop-blur" style={{ top }}>
+          <div key={r} className="absolute left-2 -translate-y-1/2 rounded-xl bg-background/80 px-2 py-1 text-2xs leading-[15px] whitespace-nowrap text-muted-foreground shadow-xs backdrop-blur" style={{ top }}>
             <span className="font-medium text-foreground/80">{name}</span>
             {born && (room < 60 ? <span className="tabular-nums"> · {born}</span> : <span className="block tabular-nums">{born}</span>)}
-            {room >= 60 && (short ? names.map((n) => <span key={n} className="block text-[10px] leading-[13px]">{n}</span>) : names.length > 0 && <span className="block">{names.join(', ')}</span>)}
+            {room >= 60 && (short ? names.map((n) => <span key={n} className="block text-3xs leading-[13px]">{n}</span>) : names.length > 0 && <span className="block">{names.join(', ')}</span>)}
           </div>
         )
       })}

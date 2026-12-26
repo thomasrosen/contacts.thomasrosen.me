@@ -1,6 +1,6 @@
-import { ArrowDownWideNarrow } from 'lucide-react'
+import { SortDown } from '@/components/icons'
 import { useMemo, useState } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { askFacts, factRelevance, isOpen, isQuestion, liveFacts, narrowFacts } from '@/model/facts'
@@ -22,12 +22,12 @@ function SortButton() {
     <DropdownMenu>
       <DropdownMenuTrigger className="-my-2 -mr-2 flex shrink-0 items-center gap-1 rounded-md p-2 text-xs font-medium text-muted-foreground transition hover:text-foreground" aria-label={`Sortiert nach ${SORTS[by]}`}>
         {SORTS[by]}
-        <ArrowDownWideNarrow className="size-3" />
+        <SortDown className="size-3" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
-        <DropdownMenuRadioGroup value={by} onValueChange={(factSort: 'new' | 'relevant') => useUi.getState().set({ factSort })}>
-          {(['new', 'relevant'] as const).map((v) => <DropdownMenuRadioItem key={v} value={v}>{SORTS[v]}</DropdownMenuRadioItem>)}
-        </DropdownMenuRadioGroup>
+        <MenuRadioGroup value={by} onValueChange={(factSort: 'new' | 'relevant') => useUi.getState().set({ factSort })}>
+          {(['new', 'relevant'] as const).map((v) => <MenuRadioItem key={v} value={v}>{SORTS[v]}</MenuRadioItem>)}
+        </MenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

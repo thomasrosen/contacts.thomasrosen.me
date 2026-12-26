@@ -1,8 +1,8 @@
-import { Check, ChevronDown, Pencil, Plus, Users, X } from 'lucide-react'
+import { Check, ChevronDown, Pencil, Plus, Users, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { useCompact } from '@/hooks/useCompact'
@@ -86,9 +86,9 @@ export function LevelPicker({ value, onChange }: { value: string; onChange: (key
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-(--anchor-width) min-w-64">
         {LEVELS.map((l) => (
-          <DropdownMenuItem key={l.key} onClick={() => onChange(l.key)} className={cn(value === l.key && 'font-medium')}>
+          <MenuItem key={l.key} onClick={() => onChange(l.key)} className={cn(value === l.key && 'font-medium')}>
             {l.label}
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -152,12 +152,12 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
                 {body}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-64">
-                <DropdownMenuItem onClick={() => setEditing(true)}>
+                <MenuItem onClick={() => setEditing(true)}>
                   <Pencil /> Bearbeiten
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={showPeople}>
+                </MenuItem>
+                <MenuItem onClick={showPeople}>
                   <Users /> Wer spricht noch {name}?
-                </DropdownMenuItem>
+                </MenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (

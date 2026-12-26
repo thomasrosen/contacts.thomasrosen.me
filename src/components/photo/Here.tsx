@@ -1,4 +1,4 @@
-import { Loader2, LocateFixed } from 'lucide-react'
+import { Loader, LocateFixed } from '@/components/icons'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { cn } from '@/lib/utils'
 import { metresText } from '@/model/area'
@@ -59,7 +59,7 @@ export function HerePill({ state, away, locate, className }: ReturnType<typeof u
   const denied = state === 'denied'
   return (
     <button className={cn('flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap tabular-nums', floatSurface, className)} title={denied ? 'In den Browser-Einstellungen freigeben' : undefined} onClick={locate}>
-      {state === 'asking' ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className={cn('size-4', denied ? 'text-muted-foreground' : 'text-[#0a84ff]')} />}
+      {state === 'asking' ? <Loader className="size-4 animate-spin" /> : <LocateFixed className={cn('size-4', denied ? 'text-muted-foreground' : 'text-[#0a84ff]')} />}
       {denied ? 'Standort nicht erlaubt' : away > 0 ? `${metresText(rough(away))} entfernt` : 'Mein Standort'}
     </button>
   )

@@ -15,3 +15,16 @@ Vor jedem Test fragen: Kann diese Änderung das kaputt machen, was er prüft? We
 - Lief etwas schon und hat sich seitdem nichts daran geändert, läuft es nicht noch einmal.
 - GitHub prüft bei jedem Pull Request nur Typen, Lint und Logik (etwa 30 Sekunden) und bei Änderungen am Server dazu den Zugang (`security.yml`). Alle Klicktests laufen dort nur von Hand (Actions, „Checks“, „Run workflow“).
 - Bei reinem Aussehen nach dem Ok zum Veröffentlichen nicht auf GitHub warten. Bei Änderungen am Server immer warten, bis „Security“ grün ist.
+
+# Components
+
+https://contacts.thomasrosen.me/components/ zeigt alles, woraus die App besteht (öffentlich, ohne Passwort, nur erfundene Daten). Die Seite entsteht beim Bauen aus dem Code (`scripts/scan.ts`): Neue und geänderte Components, Varianten, Icons, Schriftgrößen und Animationen erscheinen von selbst.
+
+Bei jeder Änderung an Components:
+
+- Erst dort nachsehen, ob es schon etwas Passendes gibt. So wenige Components wie möglich: `ListRow`, `Group`, `Notice`, `Empty`, `IconButton`, `PageTop` und `ui/menu` nehmen statt neu bauen. Was gleich aussieht und dasselbe tut, wird eine Component. Was sich deutlich unterscheidet, bleibt getrennt.
+- Danach den eigenen Eintrag auf der Seite ansehen (`npx vite`, dann `/components/#<Datei ohne .tsx>`). Stimmt das Beispiel nicht oder kann es nicht geraten werden, steht es in `src/showcase/given.tsx` (Props) oder `src/showcase/examples.tsx` (mehrere zusammen). Neue Ansichten kommen in `SCREENS` (`catalog.ts`), `screens.ts` und `screen.tsx`.
+- Icons nur aus `@/components/icons` (Material Symbols). Fehlt eines, dort eintragen.
+- Nur benannte Schriftgrößen (`text-3xs` bis `text-4xl`), keine Pixelwerte.
+- `npx vitest run components` prüft das und sagt, was fehlt.
+- In die Beispiele kommt nie etwas aus dem echten Adressbuch.

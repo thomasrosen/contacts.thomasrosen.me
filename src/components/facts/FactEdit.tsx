@@ -1,4 +1,5 @@
-import { Check, Search, X } from 'lucide-react'
+import { IconButton } from '@/components/IconButton'
+import { Check, Search, X } from '@/components/icons'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -136,9 +137,9 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
             />
           </Suspense>
         </div>
-        <button className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" title="Abbrechen" aria-label="Abbrechen" onClick={onClose}>
+        <IconButton size="sm" title="Abbrechen" onClick={onClose}>
           <X className="size-4" />
-        </button>
+        </IconButton>
       </div>
       <Popover open={!!popup} onOpenChange={(open) => !open && setPopup(null)}>
         <PopoverContent align="start" side="bottom" sideOffset={6} initialFocus={false} finalFocus={false} className="w-72 gap-0 p-0" anchor={popup ? { getBoundingClientRect: () => editor.current?.rect(popup.from, popup.to) ?? new DOMRect() } : undefined}>
@@ -194,9 +195,9 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
             <span key={id} className="flex max-w-full items-center gap-1.5 rounded-full bg-muted py-1 pr-1 pl-1 text-sm">
               <MentionIcon id={id} size={22} />
               <span className="truncate">{nameOf(doc, id)}</span>
-              <button className="flex size-5.5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10" aria-label={`${nameOf(doc, id)} entfernen`} onClick={() => setDraft({ ...draft, on: draft.on.filter((x) => x !== id) })}>
+              <IconButton size="sm" title={`${nameOf(doc, id)} entfernen`} onClick={() => setDraft({ ...draft, on: draft.on.filter((x) => x !== id) })}>
                 <X className="size-3.5" />
-              </button>
+              </IconButton>
             </span>
           ))}
           {!linked && !asks.length && likelyFor(doc, user, '', reading).map((id) => <Choice key={id} id={id} onClick={() => setDraft({ ...draft, on: [id] })} />)}
@@ -218,7 +219,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
         </Ask>
         <div className="flex justify-end px-3 pt-1">
           <button className={cn('flex h-8 items-center gap-1.5 rounded-full pr-3.5 pl-3 text-sm font-medium', appleGreen, !draft.text.trim() && 'opacity-30')} onClick={save}>
-            <Check className="size-4" strokeWidth={2.5} /> Fertig
+            <Check className="size-4" bold /> Fertig
           </button>
         </div>
       </div>

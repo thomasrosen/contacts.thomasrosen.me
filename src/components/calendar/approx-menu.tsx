@@ -1,6 +1,6 @@
-import { Check } from 'lucide-react'
+import { Check } from '@/components/icons'
 import type { ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { cn } from '@/lib/utils'
 
 export type ApproxStep = { value: number; label: string; /** A little gap above: another unit begins. */ apart?: boolean }
@@ -37,10 +37,10 @@ export function ApproxMenu({ before, after, steps, onChange, end, color = 'var(-
       <div className="min-w-0">
         <p className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">{side === 'before' ? texts.earlier : texts.later}</p>
         {[{ value: 0, label: '0' } as ApproxStep, ...steps].map((s) => (
-          <DropdownMenuItem key={s.value} closeOnClick={false} className={cn('pointer-coarse:min-h-9', s.apart && 'mt-1.5')} onClick={() => set(value === s.value ? 0 : s.value)}>
+          <MenuItem key={s.value} closeOnClick={false} className={cn('pointer-coarse:min-h-9', s.apart && 'mt-1.5')} onClick={() => set(value === s.value ? 0 : s.value)}>
             <span className={cn('flex-1 tabular-nums', !s.value && 'text-muted-foreground')}>{s.value ? `${sign}${s.label}` : s.label}</span>
             {value === s.value ? <Check /> : <span className="size-4" />}
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
       </div>
     )
@@ -59,11 +59,11 @@ export function ApproxMenu({ before, after, steps, onChange, end, color = 'var(-
           {hint && <div className="mt-2 text-xs text-muted-foreground">{hint}</div>}
         </div>
         <div className="min-h-0 overflow-y-auto overscroll-contain p-1.5">
-          <DropdownMenuItem onClick={() => onChange(0, 0)}>
+          <MenuItem onClick={() => onChange(0, 0)}>
             <span className="flex-1">{texts.exact}</span>
             {exact && <Check />}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
+          </MenuItem>
+          <MenuSeparator />
           <div className="grid grid-cols-2 gap-1">
             {column('before')}
             {column('after')}

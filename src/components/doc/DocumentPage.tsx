@@ -1,4 +1,4 @@
-import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader2, Map as MapIcon, Share, Trash2 } from 'lucide-react'
+import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Share, Trash } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -24,7 +24,7 @@ const PdfMap = lazy(() => import('./PdfMap').then((m) => ({ default: m.PdfMap })
 const TextView = lazy(() => import('./TextEditor').then((m) => ({ default: m.TextView })))
 export const Loading = () => (
   <div className="flex justify-center py-24">
-    <Loader2 className="size-6 animate-spin text-muted-foreground" />
+    <Loader className="size-6 animate-spin text-muted-foreground" />
   </div>
 )
 
@@ -90,7 +90,7 @@ export function DocumentPage({ m }: { m: Media }) {
       <TopFade className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
       <div className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
         <MainNav forward={!compact} onBack={close} className={cn('h-(--ctl)', floatSurface)} />
-        <input aria-label="Titel" className={cn('field-sizing-content h-(--ctl) max-w-[28rem] min-w-16 shrink rounded-full px-4 text-center text-[15px] font-semibold text-ellipsis outline-none placeholder:text-sidebar-foreground', floatSurface)} placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input aria-label="Titel" className={cn('field-sizing-content h-(--ctl) max-w-[28rem] min-w-16 shrink rounded-full px-4 text-center text-base font-semibold text-ellipsis outline-none placeholder:text-sidebar-foreground', floatSurface)} placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*:hover]:bg-sidebar-accent [&_svg]:size-5')}>
           {isMap && (
             <button title={asMap ? 'Als Dokument ansehen' : 'Als Karte ansehen'} aria-label={asMap ? 'Als Dokument ansehen' : 'Als Karte ansehen'} onClick={() => setAsMap(!asMap)}>
@@ -99,7 +99,7 @@ export function DocumentPage({ m }: { m: Media }) {
           )}
           {way === 'share' && (
             <button title="Teilen" aria-label="Teilen" disabled={busy} onClick={() => void share(written())}>
-              {busy ? <Loader2 className="animate-spin" /> : <Share />}
+              {busy ? <Loader className="animate-spin" /> : <Share />}
             </button>
           )}
           {way === 'save' && (
@@ -112,7 +112,7 @@ export function DocumentPage({ m }: { m: Media }) {
             aria-label={m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
             onClick={remove}
           >
-            {m.deletedAt ? <ArchiveRestore /> : <Trash2 />}
+            {m.deletedAt ? <ArchiveRestore /> : <Trash />}
           </button>
           <button title="Angaben" aria-label="Angaben" aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={toggleInfo}>
             <Info />
@@ -129,7 +129,7 @@ export function DocumentPage({ m }: { m: Media }) {
 function OtherFile({ m }: { m: Media }) {
   useMediaTexts()
   const text = textNow(m.id)?.parts.map((p) => p.text).join('\n')
-  if (text) return <article data-doc-text className="mx-auto max-w-3xl rounded-2xl bg-background p-6 text-[15px] leading-relaxed whitespace-pre-wrap shadow-xs select-text sm:p-10">{text}</article>
+  if (text) return <article data-doc-text className="mx-auto max-w-3xl rounded-2xl bg-background p-6 text-base leading-relaxed whitespace-pre-wrap shadow-xs select-text sm:p-10">{text}</article>
   return (
     <div className="flex flex-col items-center gap-3 pt-24 text-center">
       <DocIcon m={m} className="size-20 text-muted-foreground" />

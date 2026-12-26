@@ -3,8 +3,9 @@ import path from 'node:path'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, type Plugin, type UserConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { scan } from './scripts/scan.ts'
 
 /** Folder for what only the pages next to the app need; the service worker leaves it out. */
 const ownPage = (ids: string[]) =>
@@ -32,6 +33,24 @@ function pdfFiles(): Plugin {
   }
 }
 
+/** `virtual:components`: what the page /components/ shows, read from the code as it is now. */
+function components(page: boolean): Plugin {
+  const name = 'virtual:components', id = `\0${name}`
+  return {
+    name: 'components',
+    enforce: 'pre',
+    // there is no service worker on the page: only the message that a new version is ready
+    resolveId: (source) => (source === name ? id : page && source === 'virtual:pwa-register/react' ? path.resolve(import.meta.dirname, 'src/showcase/pwa.ts') : undefined),
+    load(x) {
+      if (x === id) return `export default ${JSON.stringify(scan(import.meta.dirname))}`
+    },
+    handleHotUpdate({ file, server }) {
+      const module = /\/src\/components\/.+\.tsx?$/.test(file) && server.moduleGraph.getModuleById(id)
+      if (module) server.moduleGraph.invalidateModule(module)
+    },
+  }
+}
+
 /** Workers AI only runs at Cloudflare: locally only after `wrangler login`, with CLOUDFLARE_AI=1 (it uses up the real daily amount). */
 const withAi = !!process.env.CLOUDFLARE_AI
 
@@ -42,9 +61,37 @@ const withoutRuntime: Plugin = {
   transform: (code, id) => (id.includes('ort.webgpu.bundle') ? code.replace(/new URL\("ort-wasm-simd-threaded\.asyncify\.wasm",\s*import\.meta\.url\)/g, 'new URL("about:blank")') : undefined),
 }
 
-export default defineConfig(({ command }) => ({
+const shared = {
+  worker: { format: 'es', plugins: () => [withoutRuntime] },
+  resolve: {
+    alias: { '@': path.resolve(import.meta.dirname, './src') },
+  },
+} satisfies UserConfig
+
+/**
+ * The page /components/ (`vite build --mode components`, after the app). It is built on its own because
+ * it loads every component by itself, which would cut the files of the app into many small ones.
+ */
+// models and fonts are the same files the app has
+const assetFileNames = ({ names }: { names: string[] }) => `assets/${/\.(css|webp)$/.test(names[0] ?? '') ? 'components/' : ''}[name]-[hash][extname]`
+const componentsPage: UserConfig = {
+  ...shared,
+  worker: { ...shared.worker, rolldownOptions: { output: { assetFileNames } } },
+  plugins: [components(true), react(), tailwindcss()],
+  publicDir: false,
+  build: {
+    outDir: 'dist/client',
+    emptyOutDir: false,
+    assetsDir: 'assets/components',
+    rolldownOptions: { input: 'components/index.html', output: { assetFileNames } },
+  },
+}
+
+export default defineConfig(({ command, mode }) => mode === 'components' && command === 'build' ? componentsPage : ({
+  ...shared,
   plugins: [
     pdfFiles(),
+    components(false),
     react(),
     tailwindcss(),
     cloudflare({ config: (config) => void (command === 'serve' && !withAi && delete config.ai) }),
@@ -68,7 +115,7 @@ export default defineConfig(({ command }) => ({
         globIgnores: ['pdf/**', 'kalender/**', 'assets/kalender/**', '3d/**', 'assets/3d/**', '**/{featworker,pairworker,picworker,track_worker}-*', '**/vision_*'],
         // reading PDFs: kept once it was needed, so documents open offline too
         runtimeCaching: [{ urlPattern: /\/(pdf\/.+|assets\/pdf\.worker.+\.mjs)$/, handler: 'CacheFirst', options: { cacheName: 'pdf-reader', cacheableResponse: { statuses: [200] } } }],
-        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/kalender(\/|$)/, /^\/3d(\/|$)/],
+        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/kalender(\/|$)/, /^\/3d(\/|$)/, /^\/components(\/|$)/],
       },
     }),
   ],
@@ -85,10 +132,6 @@ export default defineConfig(({ command }) => ({
       },
     },
   },
-  worker: { format: 'es', plugins: () => [withoutRuntime] },
   // finds its workers next to its own files, which bundling it for development would move
   optimizeDeps: { exclude: ['splat.js'] },
-  resolve: {
-    alias: { '@': path.resolve(import.meta.dirname, './src') },
-  },
 }))

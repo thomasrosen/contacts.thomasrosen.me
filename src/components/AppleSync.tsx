@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Copy, Download } from 'lucide-react'
+import { Check, ChevronRight, Copy, Download } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { buttonVariants } from '@/components/ui/button'

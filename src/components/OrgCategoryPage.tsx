@@ -1,6 +1,8 @@
-import { Check, ChevronDown, Map as MapIcon, Settings2 } from 'lucide-react'
+import { PageTop } from '@/components/PageTop'
+import { ListRow, RowText } from '@/components/ListRow'
+import { Check, ChevronDown, Map as MapIcon, Settings2 } from '@/components/icons'
 import { useState } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { collator, displayName, getThing, kindOf, val } from '@/model/ops'
 import { addressesByOrg, entryPeriod, orgAddress, orgsByCategory, partsText, whereIs, type OrgInCategory } from '@/model/places'
@@ -30,13 +32,10 @@ export function OrgCategoryPage({ id }: { id: string }) {
       const adr = orgAddress(o.t)
       const line = [adr && partsText(whereIs(doc, adr).parts), o.categories.map((c) => entryPeriod(c).split(' · ')[0]).filter(Boolean).join(', ')].filter(Boolean).join(' · ')
       return (
-        <button key={o.id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => clickThing(o.id, false)}>
+        <ListRow key={o.id} onClick={() => clickThing(o.id, false)}>
           <ThingAvatar thing={o.t} size={36} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{displayName(o.t)}</span>
-            {line && <span className="block truncate text-xs text-muted-foreground">{line}</span>}
-          </span>
-        </button>
+          <RowText title={displayName(o.t)} sub={line} />
+        </ListRow>
       )
     })
   const showOnMap = () => {
@@ -47,9 +46,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
   const name = who && displayName(getThing(doc, who))
   return (
     <div className="pb-8">
-      <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
-        <EmojiTile emoji={val(t, 'emoji')} size={80} className="bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10" />
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight">{displayName(t)}</h2>
+      <PageTop picture={<EmojiTile emoji={val(t, 'emoji')} size={80} className="bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10" />} title={displayName(t)}>
         <p className="text-sm text-muted-foreground">{orgsText(all.length)}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={showOnMap}>
@@ -59,7 +56,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
             <Settings2 /> Bearbeiten
           </Button>
         </div>
-      </div>
+      </PageTop>
       {people.length > 0 && (
         <div className="mx-3 mb-2 flex justify-end">
           <DropdownMenu>
@@ -68,16 +65,16 @@ export function OrgCategoryPage({ id }: { id: string }) {
               <ChevronDown className="size-4 opacity-60" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
-              <DropdownMenuItem onClick={() => setWho('')}>
+              <MenuItem onClick={() => setWho('')}>
                 <span className="flex-1">Alle Personen</span>
                 {!who && <Check />}
-              </DropdownMenuItem>
+              </MenuItem>
               {people.map((p) => (
-                <DropdownMenuItem key={p} onClick={() => setWho(p)}>
+                <MenuItem key={p} onClick={() => setWho(p)}>
                   <ThingAvatar thing={getThing(doc, p)} size={24} />
                   <span className="min-w-0 flex-1 truncate">{displayName(getThing(doc, p))}</span>
                   {who === p && <Check />}
-                </DropdownMenuItem>
+                </MenuItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>

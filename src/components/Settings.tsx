@@ -1,45 +1,9 @@
-import {
-  AtSign,
-  Baby,
-  BrainCircuit,
-  Briefcase,
-  MapPinned,
-  BookUser,
-  CalendarDays,
-  Check,
-  CloudDownload,
-  CloudOff,
-  Database,
-  Download,
-  FileJson,
-  FileUp, IdCard,
-  Loader2,
-  LogOut,
-  Map as MapIcon,
-  RefreshCw,
-  Tags,
-  Upload,
-  UserRound,
-  Users,
-  Wifi,
-  Network, Building2, ScanFace, ScanSearch, Sparkles,
-} from 'lucide-react'
+import { AtSign, Baby, Blocks, BookUser, Brain, Briefcase, Building, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, IdCard, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { KinshipCleanupDialog } from './KinshipCleanup'
 import { OrgCleanupDialog } from './OrgCleanup'
@@ -68,14 +32,14 @@ import { onlineList, PresenceDots } from './PresenceDots'
 function FaceScanItem() {
   const run = useFaceScan((s) => s.run)
   return (
-    <DropdownMenuItem closeOnClick={false} onClick={run ? stopFaceScan : scanAllFaces} title={run ? 'Anhalten' : undefined}>
-      {run ? <Loader2 className="animate-spin" /> : <ScanFace />} Personen auf Fotos finden
+    <MenuItem closeOnClick={false} onClick={run ? stopFaceScan : scanAllFaces} title={run ? 'Anhalten' : undefined}>
+      {run ? <Loader className="animate-spin" /> : <ScanFace />} Personen auf Fotos finden
       {run && (
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
           {run.done}/{run.total}
         </span>
       )}
-    </DropdownMenuItem>
+    </MenuItem>
   )
 }
 
@@ -83,14 +47,14 @@ function FaceScanItem() {
 function SeeAllItem() {
   const run = useFaceScan((s) => s.see)
   return (
-    <DropdownMenuItem closeOnClick={false} onClick={run ? stopSeeing : seeAll} title={run ? 'Anhalten' : undefined}>
-      {run ? <Loader2 className="animate-spin" /> : <ScanSearch />} Inhalt auf Fotos finden
+    <MenuItem closeOnClick={false} onClick={run ? stopSeeing : seeAll} title={run ? 'Anhalten' : undefined}>
+      {run ? <Loader className="animate-spin" /> : <ScanSearch />} Inhalt auf Fotos finden
       {run && (
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
           {run.done}/{run.total}
         </span>
       )}
-    </DropdownMenuItem>
+    </MenuItem>
   )
 }
 
@@ -101,14 +65,14 @@ function AutoPhotosItem() {
   const n = pinnedPeople(doc).length
   if (!n) return null
   return (
-    <DropdownMenuItem onClick={() => {
+    <MenuItem onClick={() => {
         if (!confirm(`${n} ${n === 1 ? 'festgelegtes Profilbild' : 'festgelegte Profilbilder'} freigeben? Danach wird das beste Foto automatisch gewählt. Die Fotos bleiben.`)) return
         unpinAll(doc)
         wakeFaceScan()
       }}>
       <Sparkles /> Profilbilder automatisch wählen
       <span className="ml-auto text-xs text-muted-foreground tabular-nums">{n}</span>
-    </DropdownMenuItem>
+    </MenuItem>
   )
 }
 
@@ -140,7 +104,7 @@ export function SyncLabel({ className }: { className?: string }) {
       {online && synced ? (
         <Wifi className="size-3 text-green-600 dark:text-green-400" />
       ) : online ? (
-        <Loader2 className="size-3 animate-spin" />
+        <Loader className="size-3 animate-spin" />
       ) : (
         <CloudOff className="size-3 text-amber-600" />
       )}
@@ -154,11 +118,11 @@ function SyncBadge() {
   const { synced, online } = useSyncStatus()
   useMediaVersion()
   const files = pendingFiles()
-  const Icon = !online ? CloudOff : synced && !files ? Check : Loader2
+  const Icon = !online ? CloudOff : synced && !files ? Check : Loader
   const label = !online ? 'Offline' : files ? `${files} ${files === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen` : synced ? 'Synchron' : 'Synchronisiere…'
   return (
     <span className={cn('absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full text-white ring-2 ring-sidebar', !online ? 'bg-amber-600' : synced && !files ? 'bg-[#34C759]' : 'bg-[#0a84ff]')} title={label} aria-label={label}>
-      <Icon className={cn('size-2.5', Icon === Loader2 && 'animate-spin')} strokeWidth={3.5} />
+      <Icon className={cn('size-2.5', Icon === Loader && 'animate-spin')} bold />
     </span>
   )
 }
@@ -235,148 +199,161 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
           <SyncBadge />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-72">
-          <DropdownMenuItem className="gap-3 py-2" title="Eigenes Profil öffnen" disabled={!me} onClick={showMe}>
+          <MenuItem className="gap-3" title="Eigenes Profil öffnen" disabled={!me} onClick={showMe}>
             <ThingAvatar thing={me} size={44} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{myName}</span>
               {mySub && <span className="block truncate text-xs text-muted-foreground">{mySub}</span>}
             </span>
-          </DropdownMenuItem>
+          </MenuItem>
           {me && (
-            <DropdownMenuItem onClick={showMe}>
+            <MenuItem onClick={showMe}>
               <IdCard /> Person anschauen
-            </DropdownMenuItem>
+            </MenuItem>
           )}
-          <DropdownMenuItem onClick={switchUser}>
-            <UserRound /> Person wechseln
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
+          <MenuItem onClick={switchUser}>
+            <User /> Person wechseln
+          </MenuItem>
+          <MenuSeparator />
+          <MenuSub>
+            <MenuSubTrigger>
               <SyncLabel className="gap-2 [&_svg]:size-4!" />
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-72 p-3 text-sm">
+            </MenuSubTrigger>
+            <MenuSubContent className="w-72 p-3 text-sm">
               <SyncDetails presence={presence} />
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuSeparator />
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
+            </MenuSubContent>
+          </MenuSub>
+          <MenuSeparator />
+          <MenuSub>
+            <MenuSubTrigger>
               <Tags /> Kategorien
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-64">
-              <DropdownMenuItem onClick={openCategories}>
+            </MenuSubTrigger>
+            <MenuSubContent className="w-64">
+              <MenuItem onClick={openCategories}>
                 <Tags /> Kategorien
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openPlaceCategories()}>
+              </MenuItem>
+              <MenuItem onClick={() => openPlaceCategories()}>
                 <MapPinned /> Ortskategorien
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={openRoles}>
+              </MenuItem>
+              <MenuItem onClick={openRoles}>
                 <Briefcase /> Rollen
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={openGenerations}>
+              </MenuItem>
+              <MenuItem onClick={openGenerations}>
                 <Baby /> Generationen
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={openSocialServices}>
+              </MenuItem>
+              <MenuItem onClick={openSocialServices}>
                 <AtSign /> Vorlagen für Online-Profile
-              </DropdownMenuItem>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
+              </MenuItem>
+            </MenuSubContent>
+          </MenuSub>
+          <MenuSub>
+            <MenuSubTrigger>
               <Upload /> Importieren
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-64">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Aus einer Datei</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => vcfRef.current?.click()}>
+            </MenuSubTrigger>
+            <MenuSubContent className="w-64">
+              <MenuGroup>
+                <MenuLabel>Aus einer Datei</MenuLabel>
+                <MenuItem onClick={() => vcfRef.current?.click()}>
                   <Users /> vCard (.vcf)…
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setPlacesOpen(true)}>
+                </MenuItem>
+                <MenuItem onClick={() => setPlacesOpen(true)}>
                   <MapPinned /> Orte aus Google Maps…
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => yjsRef.current?.click()}>
+                </MenuItem>
+                <MenuItem onClick={() => yjsRef.current?.click()}>
                   <FileUp /> Backup (.yjs)…
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Laden</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => setMapsOpen(true)}>
+                </MenuItem>
+              </MenuGroup>
+              <MenuSeparator />
+              <MenuGroup>
+                <MenuLabel>Laden</MenuLabel>
+                <MenuItem onClick={() => setMapsOpen(true)}>
                   <MapIcon /> Adressen auf die Karte setzen…
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setReset('reload')}>
+                </MenuItem>
+                <MenuItem onClick={() => setReset('reload')}>
                   <CloudDownload /> Daten neu vom Server…
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
+                </MenuItem>
+              </MenuGroup>
+            </MenuSubContent>
+          </MenuSub>
+          <MenuSub>
+            <MenuSubTrigger>
               <Download /> Exportieren
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-64">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Auf iPhone und Mac</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => setAppleSync('contacts')}>
+            </MenuSubTrigger>
+            <MenuSubContent className="w-64">
+              <MenuGroup>
+                <MenuLabel>Auf iPhone und Mac</MenuLabel>
+                <MenuItem onClick={() => setAppleSync('contacts')}>
                   <BookUser />
                   <span>
                     Kontakte abonnieren…
                     <span className="block text-xs text-muted-foreground">in Apples Kontakte-App</span>
                   </span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setAppleSync('calendar')}>
+                </MenuItem>
+                <MenuItem onClick={() => setAppleSync('calendar')}>
                   <CalendarDays />
                   <span>
                     Termine abonnieren…
                     <span className="block text-xs text-muted-foreground">in Apples Kalender-App</span>
                   </span>
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Als Datei</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => downloadVcf(doc)}>
+                </MenuItem>
+              </MenuGroup>
+              <MenuSeparator />
+              <MenuGroup>
+                <MenuLabel>Als Datei</MenuLabel>
+                <MenuItem onClick={() => downloadVcf(doc)}>
                   <Users /> Alle als vCard
-                </DropdownMenuItem>
+                </MenuItem>
                 {selectedIds.length > 0 && (
-                  <DropdownMenuItem onClick={() => downloadVcf(doc, selectedIds)}>
+                  <MenuItem onClick={() => downloadVcf(doc, selectedIds)}>
                     <Users /> Auswahl als vCard ({selectedIds.length})
-                  </DropdownMenuItem>
+                  </MenuItem>
                 )}
-                <DropdownMenuItem onClick={() => downloadJson(doc)}>
+                <MenuItem onClick={() => downloadJson(doc)}>
                   <FileJson /> JSON (lesbar)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => downloadYjs(doc)}>
+                </MenuItem>
+                <MenuItem onClick={() => downloadYjs(doc)}>
                   <Download /> Komplett-Backup (.yjs)
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setServerOpen(true)}>
+                </MenuItem>
+              </MenuGroup>
+              <MenuSeparator />
+              <MenuItem onClick={() => setServerOpen(true)}>
                 <Database /> Server-Backups & Speicher…
-              </DropdownMenuItem>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuItem onClick={() => setAiOpen(true)}>
-            <BrainCircuit /> KI…
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Aufräumen</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => setKinOpen(true)}>
+              </MenuItem>
+            </MenuSubContent>
+          </MenuSub>
+          <MenuItem onClick={() => setAiOpen(true)}>
+            <Brain /> KI…
+          </MenuItem>
+          <MenuSub>
+            <MenuSubTrigger>
+              <Code /> Entwickler-Tools
+            </MenuSubTrigger>
+            <MenuSubContent>
+              <MenuItem render={<a href="/components/" target="_blank" rel="noreferrer" />}>
+                <Blocks /> Components
+              </MenuItem>
+              <MenuItem render={<a href="https://github.com/thomasrosen/contacts.thomasrosen.me" target="_blank" rel="noreferrer" />}>
+                <ExternalLink /> GitHub
+              </MenuItem>
+            </MenuSubContent>
+          </MenuSub>
+          <MenuSeparator />
+          <MenuGroup>
+            <MenuLabel>Aufräumen</MenuLabel>
+            <MenuItem onClick={() => setKinOpen(true)}>
               <Network /> Verwandtschaften
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setOrgCleanupOpen(true)}>
-              <Building2 /> Organisationen
-            </DropdownMenuItem>
+            </MenuItem>
+            <MenuItem onClick={() => setOrgCleanupOpen(true)}>
+              <Building /> Organisationen
+            </MenuItem>
             <FaceScanItem />
             <SeeAllItem />
             <AutoPhotosItem />
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={() => setReset('logout')}>
+          </MenuGroup>
+          <MenuSeparator />
+          <MenuItem variant="destructive" onClick={() => setReset('logout')}>
             <LogOut /> Abmelden
-          </DropdownMenuItem>
+          </MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 

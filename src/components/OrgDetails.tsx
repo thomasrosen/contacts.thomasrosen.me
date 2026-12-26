@@ -100,7 +100,7 @@ function Row({ thing, label, fieldKey, entry, children }: { thing: YThing; label
   const focus = useFieldFocus(entry?.[0])
   return (
     <div className="group flex items-start gap-2 px-3 py-1.5" {...focus}>
-      <span className="flex h-9 w-24 shrink-0 items-center truncate text-[11px] text-muted-foreground">{label}</span>
+      <span className="flex h-9 w-24 shrink-0 items-center truncate text-2xs text-muted-foreground">{label}</span>
       <div className="relative flex min-h-9 min-w-0 flex-1 items-center">
         <FieldPeople field={entry?.[0]} />
         {children}

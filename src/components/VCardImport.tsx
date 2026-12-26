@@ -1,8 +1,8 @@
-import { Check, ChevronDown, ChevronRight, ChevronUp, CircleX, ListFilter, Loader2, PanelLeft, Plus, Search, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ChevronUp, CircleX, ListFilter, Loader, PanelLeft, Plus, Search, X } from '@/components/icons'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { fieldsFor, type FieldDef } from '@/model/fields'
 import { thingRank } from '@/model/fuzzy'
@@ -75,7 +75,7 @@ function NewAvatar({ name, org, size }: { name: string; org?: boolean; size: num
         {initialsOf(name)}
       </span>
       <span className={cn('absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full ring-2 ring-background', appleGreen)}>
-        <Plus className="size-3" strokeWidth={3} />
+        <Plus className="size-3" bold />
       </span>
     </span>
   )
@@ -88,7 +88,7 @@ const SkipAvatar = ({ size }: { size: number }) => (
 )
 
 function Badge({ children }: { children: ReactNode }) {
-  return <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-1.5 py-px text-[10px] font-medium whitespace-nowrap text-muted-foreground">{children}</span>
+  return <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-1.5 py-px text-3xs font-medium whitespace-nowrap text-muted-foreground">{children}</span>
 }
 
 /** A row like in the contact list: avatar, name, a subline with badges. */
@@ -182,7 +182,7 @@ function PickList({
 
 /** ✓ in a circle: the chosen one of a few rows */
 const Chosen = ({ on }: { on: boolean }) => (
-  <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', on ? appleGreen : 'border-2 border-muted-foreground/30')}>{on && <Check className="size-4" strokeWidth={3} />}</span>
+  <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', on ? appleGreen : 'border-2 border-muted-foreground/30')}>{on && <Check className="size-4" bold />}</span>
 )
 
 /**
@@ -282,7 +282,7 @@ function FieldRow({ f, def, caption, onChange }: { f: FieldChange; def: FieldDef
         title={off ? 'Doch übernehmen' : 'Nicht übernehmen'}
         onClick={() => onChange({ ...f, include: !f.include })}
       >
-        {off ? <Plus className="size-3.5" strokeWidth={3} /> : <span className="h-[3px] w-2.5 rounded-full bg-white" />}
+        {off ? <Plus className="size-3.5" bold /> : <span className="h-[3px] w-2.5 rounded-full bg-white" />}
       </button>
       {caption ? null : def.key === 'social' ? (
         <SocialServicePicker value={f.label ?? ''} onChange={(label) => onChange({ ...f, label })} />
@@ -290,7 +290,7 @@ function FieldRow({ f, def, caption, onChange }: { f: FieldChange; def: FieldDef
         <LabelInput def={def} value={f.label ?? ''} onChange={(label) => onChange({ ...f, label })} />
       ) : null}
       <div className={cn('min-w-0 flex-1', off && 'opacity-50')}>
-        {caption && <span className="-mb-1 block pt-0.5 text-[10px] leading-none text-muted-foreground/60">{def.label}</span>}
+        {caption && <span className="-mb-1 block pt-0.5 text-3xs leading-none text-muted-foreground/60">{def.label}</span>}
         {def.key === 'note' ? (
           <textarea
             rows={Math.min(6, f.value.split('\n').length + 1)}
@@ -329,7 +329,7 @@ function ConnRow({ conn: c, contactName, exclude, onChange }: { conn: Conn; cont
         badges={
           <>
             {skip ? <Badge>wird nicht verbunden</Badge> : c.choice === 'new' ? <Badge>neu</Badge> : chosen ? <MatchBadge c={chosen} /> : <Badge>selbst gewählt</Badge>}
-            <span className={cn('inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground', skip && 'line-through')}>
+            <span className={cn('inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground', skip && 'line-through')}>
               <Dot color={cat.color} className="size-2" />
               {cat.label}
             </span>
@@ -385,7 +385,7 @@ function CardEditor({ plan, choice, onChange }: { plan: Plan; choice?: boolean; 
               title={plan.photo ? 'Foto nicht übernehmen' : 'Foto übernehmen'}
               onClick={() => onChange({ ...plan, photo: !plan.photo })}
             >
-              {plan.photo ? <span className="h-[3px] w-3 rounded-full bg-white" /> : <Plus className="size-4" strokeWidth={3} />}
+              {plan.photo ? <span className="h-[3px] w-3 rounded-full bg-white" /> : <Plus className="size-4" bold />}
             </button>
           )}
         </span>
@@ -464,7 +464,7 @@ function DecisionCounts({ counts }: { counts: Record<Decision, number> }) {
     <span className="flex items-center gap-2.5 text-xs text-muted-foreground tabular-nums">
       {ORDER.map((d) => (
           <span key={d.value} className="flex items-center gap-1" title={`${counts[d.value]} ${d.label}`}>
-            <d.Icon className={cn('size-3.5', d.text)} strokeWidth={3} />
+            <d.Icon className={cn('size-3.5', d.text)} bold />
             {counts[d.value]} {d.value === 'open' ? 'offen' : d.label}
           </span>
         ))}
@@ -576,11 +576,11 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
   )
   const importButton = (wide?: boolean) => (
     <button
-      className={cn('flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-[15px] font-semibold whitespace-nowrap transition active:scale-95 disabled:opacity-50', appleGreen, wide && 'h-11 px-6 shadow-lg')}
+      className={cn('flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-base font-semibold whitespace-nowrap transition active:scale-95 disabled:opacity-50', appleGreen, wide && 'h-11 px-6 shadow-lg')}
       onClick={() => setConfirm(true)}
       disabled={busy || counts.yes === 0}
     >
-      {busy ? <Loader2 className="size-5 animate-spin" /> : `${counts.yes} importieren`}
+      {busy ? <Loader className="size-5 animate-spin" /> : `${counts.yes} importieren`}
     </button>
   )
 
@@ -590,17 +590,17 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
         {close}
         <DropdownMenu>
           <DropdownMenuTrigger className="-mx-1.5 min-w-0 flex-1 rounded-lg px-1.5 py-1 text-left hover:bg-sidebar-accent" title="Alle markieren…">
-            <span className="flex items-center gap-1 text-[15px] font-semibold">
+            <span className="flex items-center gap-1 text-base font-semibold">
               {plans.length} Kontakte <ChevronDown className="size-4 text-muted-foreground" />
             </span>
             <DecisionCounts counts={counts} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
             {ORDER.map((d) => (
-                <DropdownMenuItem key={d.value} className="py-2" onClick={() => decideAll(d.value)}>
+                <MenuItem key={d.value} onClick={() => decideAll(d.value)}>
                   <DecisionMark value={d.value} />
                   Alle als {d.value === 'open' ? 'offen' : d.label} markieren
-                </DropdownMenuItem>
+                </MenuItem>
               ))}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -616,7 +616,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
           <input className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" placeholder="Suchen" value={query} onChange={(e) => setQuery(e.target.value)} />
           {query && (
             <button title="Suche leeren" onClick={() => setQuery('')}>
-              <CircleX className="size-4 fill-muted-foreground text-sidebar" />
+              <CircleX filled className="size-4 text-muted-foreground" />
             </button>
           )}
         </label>
@@ -628,15 +628,15 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
             <ListFilter className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuRadioGroup value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-              <DropdownMenuRadioItem value="all">Alle ({plans.length})</DropdownMenuRadioItem>
+            <MenuRadioGroup value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+              <MenuRadioItem value="all">Alle ({plans.length})</MenuRadioItem>
               {ORDER.map((d) => (
-                  <DropdownMenuRadioItem key={d.value} value={d.value}>
-                    <d.Icon className={cn('size-3.5', d.text)} strokeWidth={3} />
+                  <MenuRadioItem key={d.value} value={d.value}>
+                    <d.Icon className={cn('size-3.5', d.text)} bold />
                     {d.value === 'open' ? 'Offen' : d.label} ({counts[d.value]})
-                  </DropdownMenuRadioItem>
+                  </MenuRadioItem>
                 ))}
-            </DropdownMenuRadioGroup>
+            </MenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -651,7 +651,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
               <button className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-left" onClick={() => go(i)}>
                 <CardAvatar card={p.card} size={38} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium">{p.card.name}</span>
+                  <span className="block truncate text-base font-medium">{p.card.name}</span>
                   <span className={cn('flex items-center gap-1.5 text-xs', on ? 'text-white/80' : 'text-muted-foreground')}>
                     {best && best.score < 1 && <span className="size-1.5 shrink-0 rounded-full bg-orange-500" title="unsicher" />}
                     <span className="truncate">{targetName(p)}</span>
@@ -686,7 +686,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
             subtitle="vCard importieren"
             right={
               <RoundButton green title="Übernehmen" onClick={run} disabled={busy}>
-                {busy ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" strokeWidth={3} />}
+                {busy ? <Loader className="size-5 animate-spin" /> : <Check className="size-5" bold />}
               </RoundButton>
             }
           />
@@ -781,7 +781,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
           </ul>
           <div className="grid gap-2 pt-2">
             <Button
-              className={cn('h-11 rounded-full text-[15px]', appleGreen)}
+              className={cn('h-11 rounded-full text-base', appleGreen)}
               onClick={() => {
                 setConfirm(false)
                 void run()
@@ -790,11 +790,11 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
               {counts.yes} importieren
             </Button>
             {counts.open > 0 && (
-              <Button variant="secondary" className="h-11 rounded-full text-[15px]" onClick={reviewOpen}>
+              <Button variant="secondary" className="h-11 rounded-full text-base" onClick={reviewOpen}>
                 Die {counts.open} offenen anschauen
               </Button>
             )}
-            <Button variant="ghost" className="h-11 rounded-full text-[15px]" onClick={() => setConfirm(false)}>
+            <Button variant="ghost" className="h-11 rounded-full text-base" onClick={() => setConfirm(false)}>
               Abbrechen
             </Button>
           </div>

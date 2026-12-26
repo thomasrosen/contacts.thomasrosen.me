@@ -1,4 +1,4 @@
-import { Blocks, CalendarCheck, PanelLeft, Pencil, Plus } from 'lucide-react'
+import { Blocks, CalendarCheck, PanelLeft, Pencil, Plus } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'

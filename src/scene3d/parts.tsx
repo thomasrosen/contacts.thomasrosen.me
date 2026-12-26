@@ -1,4 +1,4 @@
-import { Film, ImagePlus, X } from 'lucide-react'
+import { Film, ImagePlus, X } from '@/components/icons'
 import { useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { LENSES, type Lens } from './frame'

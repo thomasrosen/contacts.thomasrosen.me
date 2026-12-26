@@ -1,5 +1,6 @@
+import { Notice } from '@/components/Notice'
 import { FactsGroup } from './facts/FactsGroup'
-import { Loader2, MapPin, Move, Trash2, Undo2, X } from 'lucide-react'
+import { Loader, MapPin, Move, Trash, Undo, X } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -66,7 +67,7 @@ export function PlaceSpot({ place, emoji, onGeo, fixed, sheet, onSheet }: { plac
       <div className="mx-3 mb-4 flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-background p-3 text-sm text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
         {loading ? (
           <span className="flex items-center gap-2">
-            <Loader2 className="size-4 animate-spin" /> Wird gesucht …
+            <Loader className="size-4 animate-spin" /> Wird gesucht …
           </span>
         ) : (
           <>
@@ -101,7 +102,7 @@ export function PlaceSpot({ place, emoji, onGeo, fixed, sheet, onSheet }: { plac
         {!moving && <button className="absolute inset-0 cursor-pointer" title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen" onClick={() => (sheet && onSheet ? onSheet(sheet) : openMap({ center: at, zoom: 16.5 }))} />}
         {loading && (
           <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-background/85 py-1.5 text-xs backdrop-blur">
-            <Loader2 className="size-3.5 animate-spin" /> Wird geladen …
+            <Loader className="size-3.5 animate-spin" /> Wird geladen …
           </span>
         )}
         {!moving && !fixed && (
@@ -259,7 +260,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
         {query && <MapButtons query={query} className="mt-2" />}
         <InheritedCategories orgs={of(KIND.org)} />
       </Hero>
-      {deleted && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Gelöscht (von {whoName(doc, t?.get('deletedBy'))}).</p>}
+      {deleted && <Notice tone="danger" className="mx-3 mb-4">Gelöscht (von {whoName(doc, t?.get('deletedBy'))}).</Notice>}
       <Columns>
       <Column>
       <PlaceSpot place={place} emoji={icons.length === 1 ? icons[0] : ''} onGeo={setGeo} />
@@ -330,7 +331,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
                 if (!deleted) select({ kind: 'none' })
               }}
             >
-              {deleted ? <Undo2 className="size-4" /> : <Trash2 className="size-4" />}
+              {deleted ? <Undo className="size-4" /> : <Trash className="size-4" />}
               {deleted ? 'Wiederherstellen' : 'Ort löschen'}
             </button>
           </Group>

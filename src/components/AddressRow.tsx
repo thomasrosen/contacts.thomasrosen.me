@@ -1,10 +1,10 @@
 import { Menu } from '@base-ui/react/menu'
-import { Check, ExternalLink, Loader2, MapPin, MessageSquare, Pencil, Plus } from 'lucide-react'
+import { Check, ExternalLink, Loader, MapPin, MessageSquare, Pencil, Plus } from '@/components/icons'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
 import { Button } from '@/components/ui/button'
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import {
   ADR_PART_KEYS,
@@ -225,7 +225,7 @@ function PlaceField({
           <span
             className={cn(
               'pointer-events-none absolute left-2.5 max-w-[calc(100%-2.5rem)] truncate transition-all',
-              filled ? 'top-1 text-[10px] leading-none text-muted-foreground' : 'top-1/2 -translate-y-1/2 text-sm text-muted-foreground/70',
+              filled ? 'top-1 text-3xs leading-none text-muted-foreground' : 'top-1/2 -translate-y-1/2 text-sm text-muted-foreground/70',
             )}
           >
             {filled ? label : (hint ?? label)}
@@ -245,7 +245,7 @@ function PlaceField({
                 </AutocompleteItem>
               )}
             </AutocompleteList>
-            {osm.length > 0 && <p className="border-t px-2.5 py-1 text-[10px] text-muted-foreground">Vorschläge: © OpenStreetMap</p>}
+            {osm.length > 0 && <p className="border-t px-2.5 py-1 text-3xs text-muted-foreground">Vorschläge: © OpenStreetMap</p>}
           </AutocompleteContent>
         )}
       </Autocomplete>
@@ -483,29 +483,29 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                   {address(false)}
                 </MapMenu>
                 <DropdownMenuContent align="start" className="w-64">
-                  <DropdownMenuItem onClick={() => setEditing(true)}>
+                  <MenuItem onClick={() => setEditing(true)}>
                     <Pencil /> Bearbeiten
-                  </DropdownMenuItem>
+                  </MenuItem>
                   {query &&
                     MAP_SERVICES.map((s) => (
-                      <DropdownMenuItem key={s.name} render={<a href={s.href(query)} target="_blank" rel="noreferrer" />}>
+                      <MenuItem key={s.name} render={<a href={s.href(query)} target="_blank" rel="noreferrer" />}>
                         <ExternalLink /> {s.name}
-                      </DropdownMenuItem>
+                      </MenuItem>
                     ))}
-                  <DropdownMenuItem onClick={() => setCommentOpen(true)}>
+                  <MenuItem onClick={() => setCommentOpen(true)}>
                     <MessageSquare /> Kommentar
-                  </DropdownMenuItem>
-                  {menuParts.length > 0 && <DropdownMenuSeparator />}
+                  </MenuItem>
+                  {menuParts.length > 0 && <MenuSeparator />}
                   {menuParts.map(({ field, value }) => {
                     const facet = facetOfField(field)!
                     const wanted = facetParts(facet, parts)
                     return (
-                      <DropdownMenuItem key={field} onClick={() => select({ kind: 'adr', facet, parts: wanted, from: thingId })}>
+                      <MenuItem key={field} onClick={() => select({ kind: 'adr', facet, parts: wanted, from: thingId })}>
                         <span className="min-w-0">
                           <span className="block truncate">{value}</span>
                           <span className="block text-xs text-muted-foreground">{FIELD_LABEL[field]} · Wer noch?</span>
                         </span>
-                      </DropdownMenuItem>
+                      </MenuItem>
                     )
                   })}
                 </DropdownMenuContent>
@@ -542,7 +542,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                   </span>
                 </Suspense>
               )}
-              <MapPin className={cn('relative size-5', linked.geo && '-translate-y-1/2 fill-[#ff9f0a] text-white drop-shadow-sm')} />
+              <MapPin filled={!!linked.geo} className={cn('relative size-5', linked.geo && '-translate-y-1/2 text-[#ff9f0a] drop-shadow-sm')} />
             </button>
           )}
         </div>
@@ -678,7 +678,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground" role="status">
           {linkState === 'loading' ? (
             <>
-              <Loader2 className="size-3 animate-spin" /> Link wird gelesen …
+              <Loader className="size-3 animate-spin" /> Link wird gelesen …
             </>
           ) : (
             linkState
@@ -712,9 +712,9 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
               <Plus /> Feld hinzufügen
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
-              {nameHidden && <DropdownMenuItem onClick={() => setNameShown(true)}>Name</DropdownMenuItem>}
+              {nameHidden && <MenuItem onClick={() => setNameShown(true)}>Name</MenuItem>}
               {hidden.map((k) => (
-                <DropdownMenuItem
+                <MenuItem
                   key={k}
                   onClick={() => {
                     setShown((s) => [...s, k])
@@ -722,7 +722,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                   }}
                 >
                   {labelOf(k)}
-                </DropdownMenuItem>
+                </MenuItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>

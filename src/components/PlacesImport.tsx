@@ -1,6 +1,6 @@
-import { Check, ChevronsUpDown, ExternalLink, FileUp, Loader2, X } from 'lucide-react'
+import { Check, ChevronsUpDown, ExternalLink, FileUp, Loader, X } from '@/components/icons'
 import { useMemo, useRef, useState } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
 import { enqueuePlaces } from '@/model/placeQueue'
@@ -88,7 +88,7 @@ export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; o
           right={
             lists && (
               <RoundButton green title="Importieren" onClick={() => void run()} disabled={busy || !online || !synced || !(fresh + known)}>
-                {busy ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" strokeWidth={3} />}
+                {busy ? <Loader className="size-5 animate-spin" /> : <Check className="size-5" bold />}
               </RoundButton>
             )
           }
@@ -111,7 +111,7 @@ export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; o
                     Datei auswählen
                     <span className="block text-xs text-muted-foreground">ZIP von Google oder einzelne CSV-Dateien</span>
                   </span>
-                  {busy ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : <FileUp className="size-4 text-muted-foreground" />}
+                  {busy ? <Loader className="size-4 animate-spin text-muted-foreground" /> : <FileUp className="size-4 text-muted-foreground" />}
                 </button>
               </Group>
               {(state === 'empty' || state === 'broken') && (
@@ -179,30 +179,30 @@ function ListRow({ list, target, canLink, onChange }: { list: SavedList; target:
         <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuItem onClick={() => onChange({ to: 'skip' })}>{mark(skip)} Nicht importieren</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onChange({ to: 'none' })}>{mark(target.to === 'none')} Ohne Kategorie</DropdownMenuItem>
+        <MenuItem onClick={() => onChange({ to: 'skip' })}>{mark(skip)} Nicht importieren</MenuItem>
+        <MenuItem onClick={() => onChange({ to: 'none' })}>{mark(target.to === 'none')} Ohne Kategorie</MenuItem>
         {!all.some((c) => labelKey(c.label) === labelKey(list.name)) && (
-          <DropdownMenuItem onClick={() => onChange({ to: 'new' })}>
+          <MenuItem onClick={() => onChange({ to: 'new' })}>
             {mark(target.to === 'new')}
             <span className="min-w-0 truncate">Neue Kategorie „{list.name}“</span>
-          </DropdownMenuItem>
+          </MenuItem>
         )}
-        {canLink && labels.length > 0 && <DropdownMenuSeparator />}
+        {canLink && labels.length > 0 && <MenuSeparator />}
         {canLink &&
           labels.map((l) => (
-            <DropdownMenuItem key={l.key} onClick={() => onChange({ to: 'person', label: l.label })}>
+            <MenuItem key={l.key} onClick={() => onChange({ to: 'person', label: l.label })}>
               <span className="w-5 text-center text-base leading-none">{l.emoji}</span>
               <span className="min-w-0 flex-1 truncate">Bei dir: {l.label}</span>
               {personal === l && <Check />}
-            </DropdownMenuItem>
+            </MenuItem>
           ))}
-        <DropdownMenuSeparator />
+        <MenuSeparator />
         {all.map((c) => (
-          <DropdownMenuItem key={c.id} onClick={() => onChange({ to: 'category', id: c.id })}>
+          <MenuItem key={c.id} onClick={() => onChange({ to: 'category', id: c.id })}>
             <span className="w-5 text-center text-base leading-none">{c.emoji}</span>
             <span className="min-w-0 flex-1 truncate">{c.label}</span>
             {chosen?.id === c.id && <Check />}
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

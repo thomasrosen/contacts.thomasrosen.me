@@ -25,7 +25,7 @@ function MiniDay({ children, className, ...props }: React.ComponentProps<typeof 
       className={cn(
         className,
         // the frame of the focus only for the keyboard, and round like the day
-        'isolate rounded-full border-0 text-[15px] transition-colors duration-300 group-data-[focused=true]/day:ring-0 group-data-[focused=true]/day:focus-visible:ring-2 group-data-[focused=true]/day:focus-visible:ring-ring',
+        'isolate rounded-full border-0 text-sm transition-colors duration-300 group-data-[focused=true]/day:ring-0 group-data-[focused=true]/day:focus-visible:ring-2 group-data-[focused=true]/day:focus-visible:ring-ring',
         // today is always a red circle; the day one looks at is a black one
         today && 'bg-red-500 font-semibold text-white hover:bg-red-500 hover:text-white dark:hover:bg-red-500',
         shown && !today && 'bg-foreground font-semibold text-background hover:bg-foreground hover:text-background dark:hover:bg-foreground dark:hover:text-background',

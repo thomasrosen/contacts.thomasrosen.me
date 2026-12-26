@@ -1,7 +1,8 @@
-import { ChevronDown, ChevronRight, Download, History, Link2, Mail, MessageCircle, Phone, Star, Trash2, TreeDeciduous, Undo2, Upload } from 'lucide-react'
+import { Notice } from '@/components/Notice'
+import { ChevronDown, ChevronRight, Download, History, Link as LinkIcon, Mail, MessageCircle, Phone, Star, Trash, Tree, Undo, Upload } from '@/components/icons'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { generationName, personInTree } from '@/model/familyTree'
 import { useUi } from '@/state/ui'
@@ -306,7 +307,7 @@ function TreeRow({ id }: { id: string }) {
   return (
     <button className={cn(addRowClass, 'py-2')} onClick={() => openTree(id)}>
       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] text-white">
-        <TreeDeciduous className="size-3.5" strokeWidth={2.5} />
+        <Tree className="size-3.5" bold />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block">Person im Stammbaum anschauen</span>
@@ -322,14 +323,14 @@ function TreeRow({ id }: { id: string }) {
 
 function ActionButton({ icon, label, onClick, active }: { icon: ReactNode; label: string; onClick: () => void; active?: boolean }) {
   return (
-    <button className="group flex w-16 flex-col items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground" onClick={onClick}>
+    <button className="group flex w-16 flex-col items-center gap-1 text-2xs text-muted-foreground hover:text-foreground" onClick={onClick}>
       <span className={cn('flex size-10 items-center justify-center rounded-full bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10 transition group-hover:scale-110 group-hover:shadow-sm', active && 'text-amber-500')}>{icon}</span>
       {label}
     </button>
   )
 }
 
-const reachClass = 'group flex w-16 flex-col items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground'
+const reachClass = 'group flex w-16 flex-col items-center gap-1 text-2xs text-muted-foreground hover:text-foreground'
 
 /** Message, call, mail: one number is used right away, several are offered with their labels. */
 function Reach({ label, icon: Icon, entries }: { label: string; icon: typeof Phone; entries: Entry[] }) {
@@ -352,12 +353,12 @@ function Reach({ label, icon: Icon, entries }: { label: string; icon: typeof Pho
       <DropdownMenuTrigger className={reachClass}>{face}</DropdownMenuTrigger>
       <DropdownMenuContent align="center" className="w-64">
         {entries.map((e, i) => (
-          <DropdownMenuItem key={i} className="py-2" render={<a href={e.href} />}>
+          <MenuItem key={i} render={<a href={e.href} />}>
             <span className="min-w-0 flex-1">
               {e.label && <span className="block text-xs text-muted-foreground">{e.label}</span>}
               <span className="block truncate">{e.value}</span>
             </span>
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -501,16 +502,16 @@ export function ThingEditor({ id }: { id: string }) {
                 {!deleted && <ActionButton icon={<Upload className="size-4" />} label="Import" onClick={() => vcfRef.current?.click()} />}
                 <ActionButton icon={<History className="size-4" />} label="Verlauf" onClick={() => setHistoryOpen(true)} />
                 {!isOrg && (
-                  <ActionButton icon={<Star className={cn('size-4', core.has(id) && 'fill-current')} />} label="Kern" active={core.has(id)} onClick={() => setCore(doc, id, !core.has(id))} />
+                  <ActionButton icon={<Star filled={core.has(id)} className="size-4" />} label="Kern" active={core.has(id)} onClick={() => setCore(doc, id, !core.has(id))} />
                 )}
               </>
             )}
             {deleted ? (
-              <ActionButton icon={<Undo2 className="size-4" />} label="Zurück" onClick={() => softDeleteThing(doc, user, id, false)} />
+              <ActionButton icon={<Undo className="size-4" />} label="Zurück" onClick={() => softDeleteThing(doc, user, id, false)} />
             ) : (
               editing && (
                 <ActionButton
-                  icon={<Trash2 className="size-4" />}
+                  icon={<Trash className="size-4" />}
                   label="Löschen"
                   onClick={() => {
                     softDeleteThing(doc, user, id)
@@ -540,7 +541,7 @@ export function ThingEditor({ id }: { id: string }) {
       </Hero>
 
       {deleted && (
-        <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+        <Notice tone="danger" className="mx-3 mb-4">
           {mergedInto ? (
             <>
               Zusammengeführt in{' '}
@@ -552,7 +553,7 @@ export function ThingEditor({ id }: { id: string }) {
           ) : (
             <>Im Papierkorb (von {whoName(doc, t.get('deletedBy'))}).</>
           )}
-        </p>
+        </Notice>
       )}
 
       {origin && <OriginBanner id={id} origin={origin} />}
@@ -598,22 +599,22 @@ export function ThingEditor({ id }: { id: string }) {
           <DropdownMenuContent className="w-56">
             {layout.addable.map((keys, gi) => (
               <Fragment key={gi}>
-                {gi > 0 && <DropdownMenuSeparator />}
+                {gi > 0 && <MenuSeparator />}
                 {keys.map((key) => (
-                  <DropdownMenuItem key={key} onClick={() => add(key)}>
+                  <MenuItem key={key} onClick={() => add(key)}>
                     <FieldIcon field={key} />
                     {fields[key].label}
-                  </DropdownMenuItem>
+                  </MenuItem>
                 ))}
               </Fragment>
             ))}
             {isOrg && (
               <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setAddingLoose(id)}>
-                  <Link2 className="text-muted-foreground" />
+                <MenuSeparator />
+                <MenuItem onClick={() => setAddingLoose(id)}>
+                  <LinkIcon className="text-muted-foreground" />
                   Verbindung zu Organisation
-                </DropdownMenuItem>
+                </MenuItem>
               </>
             )}
           </DropdownMenuContent>

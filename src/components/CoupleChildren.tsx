@@ -1,4 +1,5 @@
-import { ChevronRight } from 'lucide-react'
+import { ListRow, RowText } from '@/components/ListRow'
+import { ChevronRight } from '@/components/icons'
 import { useApp } from '@/context'
 import { categoryOf, displayName, getThing, kindOf, linksBetween, personSubInfo } from '@/model/ops'
 import { addParent, addRelative, childrenOfPair, shortName } from '@/model/relatives'
@@ -24,14 +25,11 @@ export function CoupleChildren({ a, b }: { a: string; b: string }) {
       {shared.map((id) => {
         const sub = personSubInfo(doc, id, getThing(doc, id))
         return (
-          <button key={id} data-person-menu={id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => clickThing(id, false)}>
+          <ListRow key={id} data-person-menu={id} onClick={() => clickThing(id, false)}>
             <ThingAvatar thing={getThing(doc, id)} size={36} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{displayName(getThing(doc, id))}</span>
-              {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-            </span>
+            <RowText title={displayName(getThing(doc, id))} sub={sub} />
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-          </button>
+          </ListRow>
         )
       })}
       {only.map(({ child, parent }) => {

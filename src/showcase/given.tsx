@@ -1,0 +1,240 @@
+import { Bell, Heart, MapPin, Star } from '@/components/icons'
+import { ThingAvatar } from '@/components/ThingAvatar'
+import { liveFacts } from '@/model/facts'
+import { PERSON_FIELDS } from '@/model/fields'
+import { eventOf } from '@/model/events'
+import { targetOf } from '@/model/geoData'
+import { journeyOf } from '@/model/journey'
+import { sheetsOf } from '@/model/journeySheets'
+import { mediaOf, mediaWith } from '@/model/mediaStore'
+import { addressMatches } from '@/model/addressSearch'
+import { partsOf } from '@/model/address'
+import { categoriesOf } from '@/model/places'
+import { getThing, linksBetween, liveCategories, nicknamesOf, propsOf } from '@/model/ops'
+import { holidaysOf } from '@/model/holidays'
+import { laid } from '@/model/sheetLaid'
+import { specialDays } from '@/model/specialDays'
+import { DEFAULT_TREE_OPTIONS, familiesOf, treeLayout } from '@/model/familyTree'
+import { prepareImport } from '@/model/vcardImport'
+import type { Seeded } from './data'
+import type { Props } from './fill'
+
+/*
+ * What fill.tsx can't guess, by "file#Component". null: it is only shown as a part of something else.
+ * An example that is put together from several components stands in examples.tsx.
+ */
+
+const on = (s: Seeded, id: string, key: string, n = 0) => {
+  const thing = getThing(s.sync.doc, id)!, [propId, prop] = propsOf(thing, key)[n]
+  return { thing, thingId: id, propId, prop, def: PERSON_FIELDS[key], removable: true }
+}
+const address = (s: Seeded) => partsOf(propsOf(getThing(s.sync.doc, 'mira'), 'adr')[0][1])
+const map = () => laid(mediaOf('photo-7')!)!
+const night = (s: Seeded) => eventOf(s.ids.night, getThing(s.sync.doc, s.ids.night)!)
+const link = (s: Seeded, a = 'mira', b = 'jonas') => linksBetween(s.sync.doc, a, b)[0]
+const card = 'BEGIN:VCARD\nVERSION:3.0\nN:Sommer;Mira;;;\nFN:Mira Sommer\nTEL;TYPE=CELL:+49 221 5550199\nEMAIL:mira.sommer@example.org\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Falk;Ida;;;\nFN:Ida Falk\nEND:VCARD\n'
+const cards = (s: Seeded) => {
+  const request = prepareImport(s.sync.doc, card)
+  if (typeof request === 'string') throw new Error(request)
+  return request
+}
+
+export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
+  // ---- small ones
+  'ui/button#Button': () => ({ children: 'Speichern' }),
+  'ui/badge#Badge': () => ({ children: 'Neu' }),
+  'ui/input#Input': () => ({ placeholder: 'Name', className: 'w-56' }),
+  'ui/calendar#Calendar': () => ({ mode: 'single', selected: new Date(2026, 11, 26), defaultMonth: new Date(2026, 11, 26) }),
+  'ui/calendar#CalendarDayButton': null,
+  'ui/textarea#Textarea': () => ({ placeholder: 'Notiz', className: 'w-72' }),
+  'ui/label#Label': () => ({ children: 'Passwort' }),
+  'ui/switch#Switch': () => ({ defaultChecked: true, 'aria-label': 'An' }),
+  'IconButton#IconButton': () => ({ title: 'Merken', children: <Star /> }),
+  'ThingAvatar#ThingAvatar': () => ({ size: 56 }),
+  'Categories#Dot': () => ({ color: '#db2777' }),
+  'fieldIcons#FieldIcon': () => ({ field: 'tel' }),
+  'MatchBadge#MatchBadge': () => ({ c: { id: 'mira', name: 'Mira Sommer', sub: '', score: 0.9, evidence: [{ kind: 'name', text: 'Name' }] } }),
+  'PlaceParts#EmojiTile': () => ({ emoji: '🖼️', size: 48 }),
+  'PlaceParts#CategoryBadges': (s) => ({ categories: categoriesOf(s.sync.doc, getThing(s.sync.doc, 'sternwarte')) }),
+  'PlaceParts#CategoryPicker': () => ({ children: 'Kategorie hinzufügen' }),
+  'PlaceParts#SelectionEmoji': (s) => ({ id: s.ids.hill }),
+  'CleanupParts#CleanupEntry': () => ({ id: 'mira' }),
+  'CleanupParts#CategoryBadge': () => ({ id: 'parent' }),
+  'CleanupParts#Pair': () => ({ top: 'ruth', bottom: 'mira', middle: 'ist Elternteil von' }),
+  'TopFade#TopFade': () => ({ className: 'h-20' }),
+  'photo/things#ThingIcon': () => ({ size: 40 }),
+  'photo/Here#HereDot': null,
+  'facts/parts#MentionIcon': () => ({ size: 32 }),
+  'facts/parts#SuggestionRow': (s) => ({ s: { key: 'geburtstag', fact: liveFacts(s.sync.doc)[0], label: 'Geburtstag', value: '1988-04-12', accept: () => {} } }),
+  'DropFrame#DropFrame': () => ({ icon: <Heart className="size-6" />, label: 'Fotos hier ablegen', className: 'relative h-32 w-72' }),
+  'DropFrame#DropNote': () => ({ text: '3 Fotos hinzugefügt' }),
+
+  // ---- to type and choose
+  'DatePart#DatePart': () => ({ digits: 2, placeholder: 'TT', title: 'Tag', parse: (x: string) => (x ? Number(x) : undefined) }),
+  'DateInput#DateInput': () => ({ value: '1988-04-12' }),
+  'DateInput#ApproxSelect': () => ({ value: { earlier: 2, later: 2 }, date: { y: 1988 } }),
+  'DateInput#HoursApproxSelect': () => ({ value: '+1h' }),
+  'EmojiField#EmojiField': () => ({ value: '🔭' }),
+  'TextSuggest#TextSuggest': () => ({ value: '', suggestions: ['Mobil', 'Privat', 'Arbeit'], placeholder: 'Art', className: 'w-56' }),
+  'WrapInput#WrapInput': () => ({ value: 'Ein Feld, das mit dem Text wächst.' }),
+  'TimePicker#TimePicker': () => ({ span: 'month', day: '2026-12-26' }),
+  'NicknameField#NicknameField': (s) => ({ who: 'mira', nick: nicknamesOf(getThing(s.sync.doc, 'mira'))[0] }),
+  'Identities#IdentitySwitch': () => ({ names: ['Mimi'], as: 'Mimi' }),
+  'LanguageRow#LevelPicker': () => ({ value: 'B1' }),
+  'LanguageRow#LevelLine': () => ({ language: 'sv', level: 'B1', start: '2022-06' }),
+  'LanguageRow#LanguageGroups': (s) => ({ ...on(s, 'mira', 'lang'), props: propsOf(getThing(s.sync.doc, 'mira'), 'lang') }),
+  'SocialServices#SocialServicePicker': () => ({ value: 'Mastodon' }),
+  'ProfileValue#ProfileValue': () => ({ label: 'Mastodon', value: 'mira_schaut_hoch', lang: '' }),
+  'FormRows#FormRow': () => ({ label: 'Name', children: 'Mira Sommer' }),
+  'NoteEditor#NoteEditor': (s) => ({ ytext: on(s, 'mira', 'note').prop.get('value'), field: 'beispiel' }),
+  'facts/FactInput#FactInput': () => ({ placeholder: 'Fakt hinzufügen' }),
+  'facts/FactEditor#FactEditor': null,
+  'facts/FactEdit#FactEdit': () => ({ focus: false }),
+  'facts/LinkPicker#LinkPicker': () => ({ words: 'Mira', ids: ['mira'], likely: () => ['nora', 'sofia'], linked: true }),
+
+  // ---- menus
+  'PersonPicker#PersonPicker': () => ({ label: 'Person hinzufügen', kinds: ['person'], exclude: [] }),
+  'DrawingPicker#DrawingPicker': () => ({ items: [{ id: 'a', title: 'Sommer', sub: '8 Personen', search: () => 'Sommer' }, { id: 'b', title: 'Haddad', sub: '3 Personen', search: () => 'Haddad' }], current: 'a', label: 'Familie', placeholder: 'Suchen', empty: 'Nichts gefunden' }),
+  'MapLinks#MapMenu': null,
+  'MapLinks#MapButtons': () => ({ query: { text: 'Köln' } }),
+  'MapLinks#MapLink': () => ({ query: { text: 'Köln' }, children: 'Köln' }),
+  'PersonActions#PersonContextMenu': null,
+  'PersonActions#PersonMenus': null,
+  'PersonActions#BottomBar': null,
+  'TreeAdd#TreeAdd': null,
+  'TreeExportMenu#TreeExportMenu': (s) => ({ layout: treeLayout(s.sync.doc, familiesOf(s.sync.doc).list[0], DEFAULT_TREE_OPTIONS) }),
+  'SheetPopup#SheetActions': null,
+  'SheetPopup#SheetPopup': null,
+
+  // ---- lines and groups
+  'ListRow#ListRow': () => ({ top: true, children: 'Mira Sommer' }),
+  'ListRow#RowText': () => ({ title: 'Mira Sommer', sub: 'Köln' }),
+  'ListRow#RowLine': () => ({ children: 'Köln' }),
+  'ListRow#PickRow': () => ({ children: 'Mira Sommer' }),
+  'Notice#Notice': () => ({ children: 'Ende liegt vor dem Beginn.' }),
+  'Empty#Empty': () => ({ icon: Bell, title: 'Keine Termine', text: 'Hier stehen die nächsten Termine.' }),
+  'PageTop#PageTop': (s) => ({ picture: <ThingAvatar thing={getThing(s.sync.doc, 'mira')} size={96} />, title: 'Mira Sommer', kind: 'Person' }),
+  'Grouped#Group': () => ({ title: 'Kontakt', children: 'Inhalt' }),
+  'Grouped#AddRowContent': null,
+  'Grouped#AddRow': () => ({ label: 'Adresse hinzufügen' }),
+  'EventRow#SpecialDayRow': (s) => ({ day: specialDays(s.sync.doc)[0] }),
+  'EventRow#EventsGroup': () => ({ id: 'mira', role: 'guest' }),
+  'EventRow#DateTile': (s) => ({ event: night(s) }),
+  'EventRow#EventRow': () => ({ who: true, people: true }),
+  'LinkSummary#LinkSummary': (s) => ({ l: link(s), id: 'mira' }),
+  'LinkDetails#LinkDetailRows': (s) => ({ l: link(s, 'mira', 'fuehrungen'), target: 'org' }),
+  'AddressRow#AddressRow': (s) => on(s, 'mira', 'adr'),
+  'AddressRow#DateRow': () => ({ label: 'Seit', value: '2015-03', placeholder: 'Datum', comment: '', approx: '' }),
+  'AddressPeople#PersonRow': (s) => ({ matches: addressMatches(s.sync.doc, 'streetAddress', address(s)).exact.slice(0, 1) }),
+  'AddressPeople#BackTo': null,
+  'AddressPeople#AddressPeople': (s) => ({ facet: 'streetAddress', parts: address(s) }),
+  'PlacePanel#PlacePanel': (s) => ({ facet: 'streetAddress', parts: address(s) }),
+  'PlacePanel#SearchAgain': (s) => ({ target: targetOf('streetAddress', address(s)) }),
+  'Fields#InfoButton': (s) => on(s, 'mira', 'tel'),
+  'Fields#LabelInput': (s) => ({ def: on(s, 'mira', 'tel').def, value: 'Mobil' }),
+  'Fields#RowMenu': () => ({ copy: '+49 221 5550123' }),
+  'Fields#PropRow': (s) => on(s, 'mira', 'tel'),
+  'Fields#NoteRow': (s) => on(s, 'mira', 'note'),
+  'FieldPeople#FieldPeople': null,
+  'Notes#NotePreview': (s) => ({ ...on(s, 'mira', 'note'), placeholder: 'Notiz' }),
+  'Notes#NoteDialog': (s) => ({ ...on(s, 'mira', 'note'), placeholder: 'Notiz' }),
+  'OwnDates#OwnDates': (s) => ({ ...on(s, 'mira', 'date'), lastAdded: null }),
+  'ThingEditor#ListGroup': null,
+  'OrgCategories#OrgCategoriesRow': (s) => ({ thing: getThing(s.sync.doc, 'sternwarte') }),
+  'OrgDetails#OrgDetails': (s) => ({ thing: getThing(s.sync.doc, 'sternwarte') }),
+  'OrgDetails#Choice': () => ({ value: 'a', label: 'Rechtsform', options: [['a', 'e. V.'], ['b', 'GmbH']] }),
+  'OrgStructure#OrgLinksGroup': () => ({ id: 'sternwarte' }),
+  'OrgStructure#ParentMemberships': () => ({ person: 'mira', org: 'fuehrungen' }),
+  'OrgStructure#DissolvedRoles': null,
+  'Markdown#Markdown': () => ({ text: 'Ein Text mit **fetten** Wörtern, *schrägen* und einem [Link](https://example.org).\n\n- eins\n- zwei' }),
+  'SubEvents#MainEventGroup': (s) => ({ event: eventOf(s.ids.tour, getThing(s.sync.doc, s.ids.tour)!), main: night(s) }),
+  'SubEvents#PartsTimeline': (s) => ({ main: night(s) }),
+  'ui/avatar#Avatar': null,
+  'calendar/day-excerpt#DayExcerpt': null,
+  'calendar/segmented#Segmented': () => ({ value: 'woche', options: [{ value: 'tag', label: 'Tag' }, { value: 'woche', label: 'Woche' }, { value: 'monat', label: 'Monat' }], label: 'Zeitraum' }),
+  'calendar/setting-row#ChoiceRow': () => ({ label: 'Sortieren nach', value: 'name', options: [{ value: 'name', label: 'Name' }, { value: 'neu', label: 'Neueste' }] }),
+  'calendar/approx-menu#ApproxMenu': () => ({ before: 1, after: 2, steps: [{ value: 1, label: '1 Stunde' }, { value: 2, label: '2 Stunden' }, { value: 3, label: '1 Tag', apart: true }], short: '−1h +2h', texts: { exact: 'Genau', earlier: 'Früher', later: 'Später' }, label: 'Wie genau' }),
+
+  // ---- photos and documents
+  'photo/FoldedMap#FoldedMap': () => ({ l: map(), size: 140 }),
+  'photo/MediaView#FileIcon': () => ({ m: mediaOf('doc-pdf'), className: 'size-8' }),
+  'photo/MediaView#MediaCrop': () => ({ m: mediaOf('photo-1'), size: 140, className: 'size-36', shape: { t: 'circle', x: 45, y: 46, r: 22 } }),
+  'photo/PhotoPanel#PhotoPanel': () => ({ id: 'photo-1' }),
+  'photo/PhotoRows#PhotoRows': () => { const photos = Array.from({ length: 12 }, (_, i) => mediaOf(`photo-${i + 1}`)!); return { photos, all: photos } },
+  'photo/SheetEditor#SheetEditor': () => ({ m: mediaOf('photo-7') }),
+  'photo/SheetGroup#SheetRows': () => ({ m: mediaOf('photo-7') }),
+  'photo/Steps#UploadRing': null,
+  'photo/Steps#StepsButton': null,
+  'doc/Recorder#Recorder': null,
+  'photo/VideoSlide#VideoSlide': null,
+  'photo/marks#MarksLayer': null,
+  'doc/AudioView#AudioView': () => ({ m: mediaOf('doc-audio') }),
+  'doc/DocThumb#DocIcon': () => ({ m: mediaOf('doc-pdf'), className: 'size-8' }),
+  'doc/DocThumb#DocThumb': () => ({ m: mediaOf('doc-table'), className: 'h-40 w-32' }),
+  'doc/DocumentPage#DocumentPage': () => ({ m: mediaOf('doc-table') }),
+  'doc/FileTile#TileDefs': null,
+  'doc/FileTile#FileTile': () => ({ m: mediaOf('doc-pdf') }),
+  'doc/PdfMap#PdfMap': null,
+  'doc/PdfView#PdfView': () => ({ m: mediaOf('doc-pdf') }),
+  'doc/PickSpot#PickSpot': null,
+  'doc/TableView#TableView': () => ({ m: mediaOf('doc-table') }),
+  'doc/TextEditor#TextEditor': null,
+  'doc/TextEditor#TextView': () => ({ m: mediaOf('doc-text') }),
+
+  // ---- maps
+  'PlaceMap#PlaceMap': (s) => ({ placeKey: targetOf('streetAddress', address(s))?.key }),
+  'PlaceThumb#PlaceThumb': () => ({ spot: [6.9561, 50.9402], width: 220, height: 140 }),
+  'SpotMap#SpotMap': () => ({ center: [6.9561, 50.9402], kind: 'house', emoji: '🏠', moving: false }),
+  'JourneyMap#JourneyMap': (s) => ({ journey: journeyOf(s.sync.doc, night(s)), title: 'Nacht der Galaxien', day: null }),
+  'JourneySheet#JourneySheet': (s) => ({ sheet: sheetsOf(journeyOf(s.sync.doc, night(s)), [map()]).all[0] ?? { l: map(), marks: [], way: [] } }),
+
+  // ---- blocks and dialogs
+  'PlacePage#PlaceSpot': (s) => ({ place: { name: 'Aussichtspunkt', parts: address(s), geo: [7.1688, 50.9655] }, emoji: '⭐️' }),
+  'PlacePage#GeoRow': (s) => ({ place: { name: 'Aussichtspunkt', parts: address(s), geo: [7.1688, 50.9655] } }),
+  'PlacePage#PlacePage': (s) => ({ id: s.ids.hill }),
+  'OrgCategoryPage#OrgCategoryPage': () => ({ id: 'org-category-museum' }),
+  'AreaPage#AreaPage': () => ({ id: '7.16020,50.96210,2000' }),
+  'LanguagePeople#LanguagePeople': () => ({ tag: 'sv' }),
+  'CoupleChildren#CoupleChildren': () => ({ a: 'mira', b: 'jonas' }),
+  'EventPage#EventPage': (s) => ({ id: s.ids.night }),
+  'EventEditor#EventEditor': (s) => ({ id: s.ids.night }),
+  'EventEditor#NotesGroup': null,
+  'Experience#ExperienceGroup': () => ({ id: 'mira' }),
+  'KinshipInfo#KinshipInfo': () => ({ a: 'ruth', b: 'lea' }),
+  'Columns#Columns': null,
+  'Columns#Column': null,
+  'Columns#Hero': () => ({ picture: <ThingAvatar thing={undefined} size={96} />, children: <h2 className="text-2xl font-semibold">Mira Sommer</h2> }),
+  'ConnectionDialog#ConnectionFields': () => ({ value: { category: 'works-at', dir: 'ab', role: 'Leitung', start: '2017-08' }, a: 'Mira', b: 'Sternwarte', target: 'org' }),
+  'ConnectionDialog#ConnectionDialog': () => ({ from: 'Mira', to: 'Sternwarte', target: 'org', value: { category: 'works-at', dir: 'ab', role: 'Leitung', start: '2017-08' } }),
+  'ConnectionDialog#DirectionRow': (s) => ({ a: 'Ruth', b: 'Mira', cat: liveCategories(s.sync.doc).find((c) => c.id === 'parent'), value: 'ab' }),
+  'ConnectionDialog#DirectionArrow': null,
+  'Categories#CategoryPicker': () => ({ value: 'parent', ends: ['person', 'person'] }),
+  'ConfirmDialog#ConfirmDialog': () => ({ title: 'Foto löschen?', text: 'Es bleibt 30 Tage im Papierkorb.', action: 'Löschen' }),
+  'HolidaySheet#HolidaySheet': () => ({ holiday: holidaysOf(2026)[0] }),
+  'AppleSync#AppleSyncDialog': () => ({ which: 'contacts' }),
+  'VCardImport#VCardImportDialog': (s) => ({ request: cards(s) }),
+  'VCardImport#ContactImport': (s) => ({ request: cards(s), contactId: 'mira' }),
+  'PlaceCategories#PlaceCategoriesDialog': () => ({ about: 'org' }),
+  'OrgLinkDialog#OrgLinkDialog': () => ({ personId: 'mira' }),
+  'PersonDialogs#HistoryDialog': () => ({ thingId: 'mira' }),
+  'PhotoUpload#PhotoDropArea': null,
+  'SocialPhotoImport#SocialPhotoImport': null,
+  'Sources#SourceMark': null,
+  'SheetDialog#SheetDialog': () => ({ label: 'Beispiel', children: <p className="p-4 text-sm">Inhalt</p> }),
+  'SheetDialog#SheetHeader': () => ({ title: 'Kategorien', subtitle: '12' }),
+  'SheetDialog#RoundButton': () => ({ title: 'Merken', children: <MapPin /> }),
+  'SheetNav#MainNav': null,
+  'SheetNav#EditPageButton': null,
+  'SheetNav#PageHeader': null,
+  'PageView#SelectionBody': () => ({ selection: { kind: 'things', ids: ['mira'] } }),
+  'PageView#SelectionDrop': null,
+  'PageView#PageView': null,
+  'Usage#CountViews': null,
+  'Recovery#ResetDialog': () => ({ mode: 'reload' }),
+  'facts/FactsOffer#FactsOffer': null,
+  'MainViewSwitch#TopBar': null,
+  'MainViewSwitch#AlbumsButton': null,
+  'Ai#AiOffer': null,
+  'doc/DocumentPage#Loading': null,
+  'photo/PhotoStrip#PhotoStrip': (s) => ({ id: mediaWith(s.sync.doc, 'mira').length ? 'mira' : 'sofia' }),
+}

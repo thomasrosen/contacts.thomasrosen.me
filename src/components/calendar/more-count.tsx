@@ -6,7 +6,7 @@ import { useI18n } from './lib/i18n'
 export function MoreCount({ count, className, ...props }: { count: number } & ComponentProps<'button'>) {
   const { t } = useI18n()
   return (
-    <button type="button" data-slot="more-count" aria-label={t.more(count)} className={cn('cal-pop rounded-[3px] px-1 text-[11px] leading-[1.65em] font-medium text-muted-foreground tabular-nums transition-colors duration-300 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', className)} {...props}>
+    <button type="button" data-slot="more-count" aria-label={t.more(count)} className={cn('cal-pop rounded-[3px] px-1 text-2xs leading-[1.65em] font-medium text-muted-foreground tabular-nums transition-colors duration-300 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', className)} {...props}>
       +{count}
     </button>
   )

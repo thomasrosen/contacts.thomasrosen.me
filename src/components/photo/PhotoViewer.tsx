@@ -1,8 +1,7 @@
 import { animate } from 'motion'
-import { ArchiveRestore, CircleDashed, Download, Ellipsis, ExternalLink, Info, Loader2, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, Lightbulb, MapPin, X } from 'lucide-react'
+import { ArchiveRestore, FaceUnknown, Download, Ellipsis, ExternalLink, Info, Loader, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash, User, UserX, Building, Lightbulb, MapPin, X } from '@/components/icons'
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
@@ -772,30 +771,30 @@ function Viewer({ id }: { id: string }) {
   const menu = (
     <DropdownMenuContent align="end" sideOffset={8} className="w-52 pointer-coarse:w-64">
       {sends === 'share' && (
-        <DropdownMenuItem closeOnClick={false} disabled={busy} onClick={() => void share().then((done) => done && setMenuOpen(false))}>
-          {busy ? <Loader2 className="animate-spin" /> : <Share />} Teilen
-        </DropdownMenuItem>
+        <MenuItem closeOnClick={false} disabled={busy} onClick={() => void share().then((done) => done && setMenuOpen(false))}>
+          {busy ? <Loader className="animate-spin" /> : <Share />} Teilen
+        </MenuItem>
       )}
       {sends === 'save' && (
-        <DropdownMenuItem render={<a href={downloadUrl(id)} download={m.name} target="_blank" rel="noreferrer" />}>
+        <MenuItem render={<a href={downloadUrl(id)} download={m.name} target="_blank" rel="noreferrer" />}>
           <Download /> Laden
-        </DropdownMenuItem>
+        </MenuItem>
       )}
       {/* phone: at the bottom */}
       {turns && (
         <>
-          <DropdownMenuItem closeOnClick={false} onClick={() => turn(-90)}>
+          <MenuItem closeOnClick={false} onClick={() => turn(-90)}>
             <RotateCcwSquare /> Nach links drehen
-          </DropdownMenuItem>
-          <DropdownMenuItem closeOnClick={false} onClick={() => turn(90)}>
+          </MenuItem>
+          <MenuItem closeOnClick={false} onClick={() => turn(90)}>
             <RotateCwSquare /> Nach rechts drehen
-          </DropdownMenuItem>
+          </MenuItem>
         </>
       )}
-      {(sends || turns) && <DropdownMenuSeparator />}
-      <DropdownMenuItem variant={m.deletedAt ? 'default' : 'destructive'} onClick={remove}>
-        {m.deletedAt ? <ArchiveRestore /> : <Trash2 />} {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
-      </DropdownMenuItem>
+      {(sends || turns) && <MenuSeparator />}
+      <MenuItem variant={m.deletedAt ? 'default' : 'destructive'} onClick={remove}>
+        {m.deletedAt ? <ArchiveRestore /> : <Trash />} {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
+      </MenuItem>
     </DropdownMenuContent>
   )
   return (
@@ -843,47 +842,47 @@ function Viewer({ id }: { id: string }) {
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent className="w-60 pointer-coarse:w-72">
-          <ContextMenuGroup>
+          <MenuGroup>
             {marked ? (
               <>
-                <ContextMenuLabel className="truncate">{isUnnamed(marked) ? 'Unbenannt' : thingTitle(doc, resolveWho(doc, marked.thing))}</ContextMenuLabel>
+                <MenuLabel className="truncate">{isUnnamed(marked) ? 'Unbenannt' : thingTitle(doc, resolveWho(doc, marked.thing))}</MenuLabel>
                 {isUnnamed(marked) && (
-                  <ContextMenuItem onClick={() => setTimeout(() => nameLink(marked), 60)}>
+                  <MenuItem onClick={() => setTimeout(() => nameLink(marked), 60)}>
                     <Tag /> Benennen
-                  </ContextMenuItem>
+                  </MenuItem>
                 )}
-                <ContextMenuItem onClick={() => editSpot(m, user, marked, isPersonLink(doc, marked))}>
+                <MenuItem onClick={() => editSpot(m, user, marked, isPersonLink(doc, marked))}>
                   <Pencil /> Position ändern
-                </ContextMenuItem>
-                <ContextMenuItem onClick={() => unlinkMedia(id, user, marked.id)}>
+                </MenuItem>
+                <MenuItem onClick={() => unlinkMedia(id, user, marked.id)}>
                   <X /> {isVideo(m) ? 'Entfernen' : 'Vom Foto entfernen'}
-                </ContextMenuItem>
+                </MenuItem>
               </>
             ) : (
               <>
               {TAG_KINDS.map(({ kind, add }) => {
-                const Icon = kind === KIND.person ? UserRound : kind === KIND.org ? Building2 : kind === KIND.topic ? Lightbulb : MapPin
+                const Icon = kind === KIND.person ? User : kind === KIND.org ? Building : kind === KIND.topic ? Lightbulb : MapPin
                 return (
-                  <ContextMenuItem key={kind} onClick={() => menuAt && setTimeout(() => setMarks({ adding: { kind, shape: spotAt(m, kind, menuAt.x, menuAt.y), key: Date.now() } }), 60)}>
+                  <MenuItem key={kind} onClick={() => menuAt && setTimeout(() => setMarks({ adding: { kind, shape: spotAt(m, kind, menuAt.x, menuAt.y), key: Date.now() } }), 60)}>
                     <Icon /> {add}
-                  </ContextMenuItem>
+                  </MenuItem>
                 )
               })}
               {menuFace && (
-                <ContextMenuItem onClick={() => dropSpot(m, user, { shape: circleOf(menuFace.face) })}>
-                  <UserRoundX /> Kein Gesicht
-                </ContextMenuItem>
+                <MenuItem onClick={() => dropSpot(m, user, { shape: circleOf(menuFace.face) })}>
+                  <UserX /> Kein Gesicht
+                </MenuItem>
               )}
-              <ContextMenuSeparator />
-              <ContextMenuItem onClick={() => menuAt && markUnnamed(m, user, true, menuAt.x, menuAt.y)}>
-                <CircleDashed /> Unbekannte Person
-              </ContextMenuItem>
-              <ContextMenuItem onClick={() => menuAt && markUnnamed(m, user, false, menuAt.x, menuAt.y)}>
+              <MenuSeparator />
+              <MenuItem onClick={() => menuAt && markUnnamed(m, user, true, menuAt.x, menuAt.y)}>
+                <FaceUnknown /> Unbekannte Person
+              </MenuItem>
+              <MenuItem onClick={() => menuAt && markUnnamed(m, user, false, menuAt.x, menuAt.y)}>
                 <SquareDashed /> Unbekannte Sache
-              </ContextMenuItem>
+              </MenuItem>
               </>
             )}
-          </ContextMenuGroup>
+          </MenuGroup>
         </ContextMenuContent>
       </ContextMenu>
       {compact && (info || rising) && (
@@ -908,7 +907,7 @@ function Viewer({ id }: { id: string }) {
             <div className={cn('grid grid-cols-[1fr_auto_1fr] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
               <MainNav onBack={() => void close()} className={cn('h-(--ctl) w-fit', glass)} />
               {takenAt(m) ? (
-                <span className={cn('flex h-(--ctl) min-w-38 flex-col items-center justify-center rounded-full px-5 text-center text-[15px] leading-tight font-semibold whitespace-nowrap', glass)}>
+                <span className={cn('flex h-(--ctl) min-w-38 flex-col items-center justify-center rounded-full px-5 text-center text-base leading-tight font-semibold whitespace-nowrap', glass)}>
                   {dayWords(takenAt(m), true)}
                   {clock(takenAt(m)) && <span className="text-xs leading-tight font-normal">{clock(takenAt(m))}</span>}
                 </span>
@@ -928,7 +927,7 @@ function Viewer({ id }: { id: string }) {
             <div className={cn('flex h-12 items-center rounded-full px-1.5 [&>*]:flex [&>*]:h-full [&>*]:w-14 [&>*]:items-center [&>*]:justify-center', glass)}>
               <PhotoStepsButton m={m} />
               <button title="Angaben" aria-label="Angaben" aria-pressed={info} onClick={() => showInfo(!info)}>
-                <Info className={cn(info && 'fill-current [&>path]:stroke-background')} />
+                <Info filled={info} />
               </button>
               {isPicture(m) && !m.deletedAt && (
                 <button title="Nach links drehen" aria-label="Nach links drehen" onClick={() => (open && showInfo(false), turn(-90))}>
@@ -944,7 +943,7 @@ function Viewer({ id }: { id: string }) {
           {takenAt(m) && (
             <span className={cn('flex h-(--ctl) min-w-0 flex-col items-center justify-center rounded-full px-4 text-center text-sm leading-tight font-medium whitespace-nowrap', floatSurface)}>
               {dayWords(takenAt(m), true)}
-              {clock(takenAt(m)) && <span className="text-[11px] leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
+              {clock(takenAt(m)) && <span className="text-2xs leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
             </span>
           )}
           <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
@@ -1020,7 +1019,7 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
             <img src={src} alt={m.props.title ?? ''} draggable={false} className="pointer-events-none size-full object-contain" onLoad={(e) => !m.w && setNatural(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
           ) : (
             <span className="flex size-full items-center justify-center bg-foreground/5">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
+              <Loader className="size-6 animate-spin text-muted-foreground" />
             </span>
           )}
         </div>

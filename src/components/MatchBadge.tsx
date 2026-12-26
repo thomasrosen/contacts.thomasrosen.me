@@ -29,7 +29,7 @@ export function MatchBadge({ c }: { c: Candidate }) {
         tabIndex={0}
         title=""
         className={cn(
-          'inline-flex shrink-0 cursor-help items-center rounded-full px-1.5 py-px text-[10px] font-medium whitespace-nowrap tabular-nums',
+          'inline-flex shrink-0 cursor-help items-center rounded-full px-1.5 py-px text-3xs font-medium whitespace-nowrap tabular-nums',
           pct >= 100 ? 'bg-green-500/15 text-green-700 dark:text-green-400' : 'bg-orange-500/15 text-orange-700 dark:text-orange-400',
           state === 'pinned' && 'ring-1 ring-current',
         )}

@@ -1,4 +1,4 @@
-import { Repeat } from 'lucide-react'
+import { Repeat } from '@/components/icons'
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 import { EventTime } from './event-time'
@@ -22,7 +22,7 @@ export function EventChip({ o, selected, time, past, className, style, ...props 
       title={event.title}
       style={{ ...calColor(o.color), ...style }}
       className={cn(
-        'group/chip @container/chip relative flex w-full min-w-0 flex-col justify-center overflow-hidden rounded-[3px] pr-0.5 pl-[0.55em] text-left text-[11px] leading-none font-medium transition-[background-color,color,opacity,scale] duration-300 ease-(--cal-ease) outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
+        'group/chip @container/chip relative flex w-full min-w-0 flex-col justify-center overflow-hidden rounded-[3px] pr-0.5 pl-[0.55em] text-left text-2xs leading-none font-medium transition-[background-color,color,opacity,scale] duration-300 ease-(--cal-ease) outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
         time && !o.allDay ? 'h-[2.8em]' : 'h-[1.65em]',
         selected ? cal.full : cn(cal.tint, cal.tintHover, cal.ink),
         event.status === 'tentative' && !selected && 'cal-maybe',
@@ -35,7 +35,7 @@ export function EventChip({ o, selected, time, past, className, style, ...props 
       <span aria-hidden className={cn('absolute inset-y-0 left-0 w-[3px] transition-colors duration-300', selected ? 'bg-(--cal-on)/40' : cal.solid)} />
       <span className="flex min-w-0 items-center gap-1">
         <span className="cal-fade min-w-0 flex-1 py-[0.15em]">{event.title}</span>
-        {o.recurring && <Repeat aria-label={t.repeats} className="hidden size-[0.9em] shrink-0 opacity-60 @min-[7rem]/chip:block" strokeWidth={2.5} />}
+        {o.recurring && <Repeat aria-label={t.repeats} className="hidden size-[0.9em] shrink-0 opacity-60 @min-[7rem]/chip:block" bold />}
       </span>
       {time && !o.allDay && (
         <>

@@ -1,4 +1,5 @@
-import { Plus } from 'lucide-react'
+import { PickRow } from '@/components/ListRow'
+import { Plus } from '@/components/icons'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent } from '@/components/ui/popover'
@@ -116,24 +117,24 @@ function AddForm({ start, onClose, onAdded }: { start: Relative; onClose: () => 
           if (e.key === 'Enter' && name) add({ name })
         }}
       />
-      <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm font-medium hover:bg-muted" onClick={() => add({ name })}>
+      <PickRow className="font-medium" onClick={() => add({ name })}>
         <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', appleGreen)}>
           <Plus className="size-4" />
         </span>
         <span className="min-w-0 break-words">{name ? `„${name}“ neu anlegen` : 'Neue Person anlegen'}</span>
-      </button>
+      </PickRow>
       {people.length > 0 && <p className="px-2 pt-2 pb-1 text-xs text-muted-foreground">Schon im Adressbuch</p>}
       <div className="max-h-52 overflow-y-auto">
         {people.map(({ id, t, name }) => {
           const sub = personSubInfo(doc, id, t)
           return (
-            <button key={id} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => add({ id })}>
+            <PickRow key={id} onClick={() => add({ id })}>
               <ThingAvatar thing={t} size={24} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{name}</span>
                 {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
               </span>
-            </button>
+            </PickRow>
           )
         })}
       </div>

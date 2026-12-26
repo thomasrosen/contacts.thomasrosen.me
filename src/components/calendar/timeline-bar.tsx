@@ -83,7 +83,7 @@ export function TimelineBar({ item, scale, width, size = DEFAULT, face, selected
         const pa = Math.max(0, x(p.from) - a), pb = Math.min(w, x(p.to) - a), begin = Math.max(6 - a, pa)
         const fits = Math.min(width, a + pb) - (a + begin) >= textWidth(p.title, SMALL) + 10
         return (
-          <span key={p.title + p.from} aria-hidden className={cn('absolute left-[7px] text-[11px] leading-[13px] font-normal whitespace-nowrap transition-opacity duration-300', selected ? 'text-(--cal-on)/85' : cal.ink, fits ? 'opacity-80' : 'opacity-0')} style={{ transform: `translateX(${begin}px)`, top: size.bar - 2 }}>
+          <span key={p.title + p.from} aria-hidden className={cn('absolute left-[7px] text-2xs leading-[13px] font-normal whitespace-nowrap transition-opacity duration-300', selected ? 'text-(--cal-on)/85' : cal.ink, fits ? 'opacity-80' : 'opacity-0')} style={{ transform: `translateX(${begin}px)`, top: size.bar - 2 }}>
             {p.title}
           </span>
         )

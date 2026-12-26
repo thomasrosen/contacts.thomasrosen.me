@@ -1,4 +1,4 @@
-import { Check, Copy, Quote } from 'lucide-react'
+import { Check, Copy, Quote } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { Media } from '@/model/media'

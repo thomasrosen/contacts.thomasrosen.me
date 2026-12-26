@@ -1,4 +1,4 @@
-import { Check, Loader2, Pause, Play, X } from 'lucide-react'
+import { Check, Loader, Pause, Play, X } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { floatSurface, roundButton } from '../MainViewSwitch'
 import { DropNote } from '../DropFrame'
@@ -25,7 +25,7 @@ export function Recorder() {
         {state === 'paused' ? <Play className="size-5" /> : <Pause className="size-5" />}
       </button>
       <button className={cn(roundButton, 'bg-red-500 text-white hover:bg-red-600')} title="Fertig" aria-label="Fertig" disabled={busy} onClick={() => stopRecording(true)}>
-        {busy ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" />}
+        {busy ? <Loader className="size-5 animate-spin" /> : <Check className="size-5" />}
       </button>
     </div>
   )

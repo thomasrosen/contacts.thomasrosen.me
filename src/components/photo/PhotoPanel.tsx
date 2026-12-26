@@ -1,7 +1,9 @@
-import { Check, CloudCheck, CloudUpload, Ellipsis, ScanFace, Scan, X, CircleUserRound, CircleOff, Sparkles } from 'lucide-react'
+import { Notice } from '@/components/Notice'
+import { ListRow, RowText } from '@/components/ListRow'
+import { Check, CloudCheck, CloudUpload, Ellipsis, ScanFace, Scan, X, CircleUser, CircleOff, Sparkles } from '@/components/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { selectionOf, useUi } from '@/state/ui'
 import { addToken } from '@/model/filter'
@@ -47,7 +49,7 @@ export function PhotoPanel({ id }: { id: string }) {
   if (!m) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
   return (
     <div className="pb-8">
-      {m.deletedAt && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Im Papierkorb</p>}
+      {m.deletedAt && <Notice tone="danger" className="mx-3 mb-4">Im Papierkorb</Notice>}
       <Words m={m} />
       <Group>
         <Dates m={m} />
@@ -89,10 +91,10 @@ function Named({ m }: { m: Media }) {
       {alike.length > 0 && (
         <Group title="Ähnlich">
           {alike.map((x) => (
-            <button key={x.id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => openDocument(x)}>
+            <ListRow key={x.id} onClick={() => openDocument(x)}>
               <DocThumb m={x} className="size-8 shrink-0 rounded-md" />
               <span className="min-w-0 truncate text-sm font-medium">{docTitle(x)}</span>
-            </button>
+            </ListRow>
           ))}
         </Group>
       )}
@@ -175,23 +177,23 @@ function OnIt({ m }: { m: Media }) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 {pinned && (
-                  <DropdownMenuItem onClick={() => void choosePhotoAlone(doc, id)}>
+                  <MenuItem onClick={() => void choosePhotoAlone(doc, id)}>
                     <Sparkles /> Profilbild automatisch wählen
-                  </DropdownMenuItem>
+                  </MenuItem>
                 )}
                 {picture && !pinned && (kind === KIND.person || kind === KIND.org) && (
-                  <DropdownMenuItem onClick={() => void setProfilePhoto(doc, user, id, m.id).catch((err: Error) => setFailed(err.message))}>
-                    <CircleUserRound /> Als Profilbild
-                  </DropdownMenuItem>
+                  <MenuItem onClick={() => void setProfilePhoto(doc, user, id, m.id).catch((err: Error) => setFailed(err.message))}>
+                    <CircleUser /> Als Profilbild
+                  </MenuItem>
                 )}
                 {l.shape && (
-                  <DropdownMenuItem onClick={() => linkMedia(m.id, user, { id: l.id, thing: l.thing, ...(l.as ? { as: l.as } : {}) })}>
+                  <MenuItem onClick={() => linkMedia(m.id, user, { id: l.id, thing: l.thing, ...(l.as ? { as: l.as } : {}) })}>
                     <CircleOff /> Position entfernen
-                  </DropdownMenuItem>
+                  </MenuItem>
                 )}
-                <DropdownMenuItem variant="destructive" onClick={() => unlinkMedia(m.id, user, l.id)}>
+                <MenuItem variant="destructive" onClick={() => unlinkMedia(m.id, user, l.id)}>
                   <X /> Entfernen
-                </DropdownMenuItem>
+                </MenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -369,10 +371,7 @@ function SamePlace({ m }: { m: Media }) {
         <button className="shrink-0" title="Foto zeigen" onClick={(e) => showPhoto(photo.id, { from: e.currentTarget })}>
           <MediaCrop m={photo} size={44} className="size-11 rounded-lg" />
         </button>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{near ? placeTitle(placeInfo(doc, near)) : 'Selber Ort?'}</span>
-          <span className="block truncate text-xs text-muted-foreground">{minutes === undefined ? 'Ähnliches Foto' : minutes ? `${minutes} Min. auseinander` : 'Gleichzeitig'}</span>
-        </span>
+        <RowText title={near ? placeTitle(placeInfo(doc, near)) : 'Selber Ort?'} sub={<>{minutes === undefined ? 'Ähnliches Foto' : minutes ? `${minutes} Min. auseinander` : 'Gleichzeitig'}</>} />
         <button className={cn(round, 'text-muted-foreground hover:bg-muted')} title="Anderer Ort" aria-label="Anderer Ort" onClick={() => patchMedia(m.id, { by: user, props: { notAt: [...(m.props.notAt ?? []), photo.id] } })}>
           <X className="size-4.5" />
         </button>
@@ -432,7 +431,7 @@ function Camera({ m }: { m: Media }) {
     <>
       <div className="flex items-center gap-2 px-3 py-2.5">
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{name || (isPicture(m) ? 'Keine Kamera' : isVideo(m) ? 'Video' : 'Datei')}</span>
-        <span className="shrink-0 rounded-full bg-foreground/10 px-2.5 py-0.5 text-[11px] leading-4 font-medium">{fileType(m)}</span>
+        <span className="shrink-0 rounded-full bg-foreground/10 px-2.5 py-0.5 text-2xs leading-4 font-medium">{fileType(m)}</span>
       </div>
       <div className="px-3 py-2 text-sm text-muted-foreground">
         {lens && <p className="truncate">{lens}</p>}

@@ -1,4 +1,5 @@
-import { FileUp, Quote, Search, Trash2 } from 'lucide-react'
+import { IconButton } from '@/components/IconButton'
+import { FileUp, Quote, Search, Trash } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import type * as Y from 'yjs'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -68,9 +69,9 @@ function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
         </button>
       )}
       {!read && (
-        <button className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-destructive" title="Quelle entfernen" aria-label="Quelle entfernen" onClick={() => removeSource(doc, y, s.id)}>
-          <Trash2 className="size-4" />
-        </button>
+        <IconButton className="hover:text-destructive" title="Quelle entfernen" onClick={() => removeSource(doc, y, s.id)}>
+          <Trash className="size-4" />
+        </IconButton>
       )}
     </div>
   )
@@ -153,7 +154,7 @@ export function SourceMark({ of, value = '', className }: { of: Entry | undefine
   const n = sourcesOf(of).length
   if (!of || (read && !n)) return null
   return (
-    <SourcePopover y={of} value={value} className={cn('flex h-5 shrink-0 items-center gap-0.5 rounded-full text-[11px] font-medium tabular-nums', n ? 'bg-primary/10 px-1.5 text-primary' : 'text-muted-foreground/40 hover:text-muted-foreground', className)}>
+    <SourcePopover y={of} value={value} className={cn('flex h-5 shrink-0 items-center gap-0.5 rounded-full text-2xs font-medium tabular-nums', n ? 'bg-primary/10 px-1.5 text-primary' : 'text-muted-foreground/40 hover:text-muted-foreground', className)}>
       <Quote className="size-3" />
       {n > 0 && n}
     </SourcePopover>

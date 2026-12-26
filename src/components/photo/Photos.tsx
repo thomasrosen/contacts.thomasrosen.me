@@ -1,7 +1,8 @@
-import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader2, Play, ScanFace, TriangleAlert, X } from 'lucide-react'
+import { Empty } from '@/components/Empty'
+import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader, Play, ScanFace, TriangleAlert, X } from '@/components/icons'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { useDocVersion } from '@/hooks/useY'
@@ -167,16 +168,13 @@ function Grid({ things }: { things: string[] }) {
         {/* not padding: some browsers leave it out at the end */}
         <div className={compact ? 'h-[calc(var(--edge-b)+4.25rem)]' : 'h-(--edge-b)'} />
         {!photos.length && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 pr-(--pane-r) pl-(--pane-l) text-center">
-            <Images className="size-12 text-muted-foreground" strokeWidth={1.25} />
-            {view === 'trash' ? (
-              <p className="font-medium">Der Papierkorb ist leer</p>
-            ) : (
+          <Empty fill icon={Images} title={view === 'trash' ? 'Der Papierkorb ist leer' : undefined} className="pr-(--pane-r) pl-(--pane-l)">
+            {view !== 'trash' && (
               <Button className="h-11 rounded-full px-5 text-base" onClick={() => pickPhotos(user, things)}>
                 Fotos hinzufügen
               </Button>
             )}
-          </div>
+          </Empty>
         )}
       </div>
       <div className={bar}>
@@ -220,18 +218,18 @@ function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.
           <img src={src} alt="" draggable={false} className={cn('size-full transition-opacity', squares || fits(m) ? 'object-cover' : 'object-contain', m.deletedAt && 'opacity-60')} onError={() => setBroken(true)} />
         ) : isPicture(m) && !m.ready && sent === undefined ? (
           // its file is still on another device
-          <Loader2 className="size-5 animate-spin opacity-50" />
+          <Loader className="size-5 animate-spin opacity-50" />
         ) : isPicture(m) && m.preview === 'wait' ? (
-          <Loader2 className="size-5 animate-spin opacity-50" />
+          <Loader className="size-5 animate-spin opacity-50" />
         ) : (
           <span className="flex max-w-full flex-col items-center gap-2 px-2">
-            {isPicture(m) ? <TriangleAlert className="size-7" strokeWidth={1.5} /> : <FileIcon m={m} className="size-9" />}
+            {isPicture(m) ? <TriangleAlert className="size-7" /> : <FileIcon m={m} className="size-9" />}
             <span className="max-w-full truncate text-xs">{m.name}</span>
           </span>
         )}
       </span>
-      {mediaKind(m) !== 'image' && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-white">{isVideo(m) ? <span className="flex items-center gap-1 tabular-nums"><Play className="size-2.5 fill-current" />{length(m.props.video?.seconds) || fileType(m)}</span> : fileType(m)}</span>}
-      {m.deletedAt && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/55 px-1.5 py-1 text-[10px] leading-none font-semibold text-white">{Math.max(1, TRASH_DAYS - Math.floor((Date.now() - m.deletedAt) / 864e5))} Tage</span>}
+      {mediaKind(m) !== 'image' && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-3xs leading-none font-semibold text-white">{isVideo(m) ? <span className="flex items-center gap-1 tabular-nums"><Play filled className="size-3" />{length(m.props.video?.seconds) || fileType(m)}</span> : fileType(m)}</span>}
+      {m.deletedAt && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/55 px-1.5 py-1 text-3xs leading-none font-semibold text-white">{Math.max(1, TRASH_DAYS - Math.floor((Date.now() - m.deletedAt) / 864e5))} Tage</span>}
       <UploadRing id={m.id} className="absolute top-1.5 right-1.5" />
     </button>
   )
@@ -309,10 +307,10 @@ function Albums() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             {ALBUM_SORTS.map(({ key, label }) => (
-              <DropdownMenuItem key={key} className="py-2" onClick={() => useUi.getState().set({ albumSort: key })}>
+              <MenuItem key={key} onClick={() => useUi.getState().set({ albumSort: key })}>
                 <span className="flex w-4 justify-center">{sort === key && <Check />}</span>
                 {label}
-              </DropdownMenuItem>
+              </MenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -325,8 +323,8 @@ const albumGrid = 'grid grid-cols-2 gap-x-3 gap-y-5 @lg:grid-cols-3 @2xl:grid-co
 function AlbumCard({ id, name, count, cover, shape, onOpen }: { id?: string; name: string; count: number; cover?: Media; shape?: Shape; onOpen: () => void }) {
   return (
     <button className="group min-w-0 text-left" data-person-menu={id} onClick={onOpen}>
-      {cover ? <MediaCrop m={cover} shape={shape} size={220} className="aspect-square w-full rounded-2xl transition duration-300 group-hover:brightness-95" /> : <span className="flex aspect-square w-full items-center justify-center rounded-2xl bg-foreground/5"><Images className="size-10 text-muted-foreground/60" strokeWidth={1.25} /></span>}
-      <span className="mt-2 block truncate text-[15px] leading-5 font-medium">{name}</span>
+      {cover ? <MediaCrop m={cover} shape={shape} size={220} className="aspect-square w-full rounded-2xl transition duration-300 group-hover:brightness-95" /> : <span className="flex aspect-square w-full items-center justify-center rounded-2xl bg-foreground/5"><Images className="size-10 text-muted-foreground/60" /></span>}
+      <span className="mt-2 block truncate text-base leading-5 font-medium">{name}</span>
       <span className="block text-sm text-muted-foreground tabular-nums">{count.toLocaleString('de')}</span>
     </button>
   )
@@ -387,10 +385,7 @@ function UnnamedSpots() {
           <div ref={end} />
         </div>
         {!spots.length && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 pr-(--pane-r) pl-(--pane-l) text-center">
-            <ScanFace className="size-12 text-muted-foreground" strokeWidth={1.25} />
-            <p className="font-medium">Alles benannt</p>
-          </div>
+          <Empty fill icon={ScanFace} title="Alles benannt" className="pr-(--pane-r) pl-(--pane-l)" />
         )}
       </div>
       <div className={bar}>

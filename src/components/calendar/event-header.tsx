@@ -1,4 +1,4 @@
-import { Repeat } from 'lucide-react'
+import { Repeat } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { DayTile } from './day-tile'
 import { approxShort } from './lib/approx'

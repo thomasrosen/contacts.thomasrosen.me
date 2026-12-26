@@ -9,6 +9,9 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
+    /* below Tailwind's own sizes: every text of the app has one of its named sizes (all of them: /components/#schrift) */
+    --text-2xs: 0.6875rem;
+    --text-3xs: 0.625rem;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -368,7 +371,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   border-radius: 10px;
   background: #ff3b30;
   color: #fff;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   line-height: 20px;
   text-align: center;
@@ -383,7 +386,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   color: #1d1d1f;
   text-shadow:

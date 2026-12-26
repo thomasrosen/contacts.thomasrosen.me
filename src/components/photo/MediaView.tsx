@@ -1,4 +1,4 @@
-import { FileText, Film, Music } from 'lucide-react'
+import { FileText, Film, Music } from '@/components/icons'
 import { useState } from 'react'
 import { useFrameSrc, useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
@@ -7,7 +7,7 @@ import { cropAlone, cropSquare, hasPicture, mediaKind, type Media, spotsOf, type
 /** Stands for a file without a picture. */
 export function FileIcon({ m, className }: { m: Media; className?: string }) {
   const kind = mediaKind(m), Icon = kind === 'video' ? Film : kind === 'audio' ? Music : FileText
-  return <Icon className={className} strokeWidth={1.5} />
+  return <Icon className={className} />
 }
 
 /** "MOV" */

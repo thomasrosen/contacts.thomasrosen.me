@@ -17,7 +17,7 @@ export function FieldPeople({ field, className }: { field: string | undefined; c
           <span
             key={p.id}
             title={`${name} bearbeitet das gerade`}
-            className="max-w-28 truncate rounded px-1 text-[10px] leading-4 font-semibold text-white"
+            className="max-w-28 truncate rounded px-1 text-3xs leading-4 font-semibold text-white"
             style={{ background: personColor(p.id) }}
           >
             {name.split(' ')[0]}

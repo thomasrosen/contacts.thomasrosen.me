@@ -1,4 +1,4 @@
-import { GitMerge, Lightbulb, Trash2 } from 'lucide-react'
+import { Merge, Lightbulb, Trash } from '@/components/icons'
 import { useMemo } from 'react'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/context'
@@ -29,7 +29,7 @@ function Cover({ id, m, size, className }: { id: string; m?: Media; size: number
   if (m) return <MediaCrop m={m} shape={spotOn(doc, m, id)} size={size} className={className} />
   return (
     <span className={cn('flex items-center justify-center bg-foreground/5 text-muted-foreground', className)}>
-      <Lightbulb className="size-1/3" strokeWidth={1.5} />
+      <Lightbulb className="size-1/3" />
     </span>
   )
 }
@@ -133,7 +133,7 @@ export function TopicPage({ id }: { id: string }) {
               trigger={broader ? 'Ändern' : 'Auswählen'}
               onPick={(x) => setVal(doc, user, t, 'broader', x)}
               onCreate={(n) => setVal(doc, user, t, 'broader', topicFor(doc, user, n))}
-              action={broader ? { label: 'Keine Art', icon: <Trash2 />, run: () => propsOf(t, 'broader').forEach(([p]) => removeProp(doc, user, t, p)) } : undefined}
+              action={broader ? { label: 'Keine Art', icon: <Trash />, run: () => propsOf(t, 'broader').forEach(([p]) => removeProp(doc, user, t, p)) } : undefined}
             />
           </div>
         </div>
@@ -171,11 +171,11 @@ export function TopicPage({ id }: { id: string }) {
           kinds={[KIND.topic]}
           exclude={[id]}
           triggerClass={cn(row, 'w-full text-left hover:bg-muted/50')}
-          trigger={<><GitMerge className="size-4 text-muted-foreground" /> Zusammenlegen</>}
+          trigger={<><Merge className="size-4 text-muted-foreground" /> Zusammenlegen</>}
           onPick={(x) => select({ kind: 'topic', id: mergeThings(doc, user, [id, x]) })}
         />
         <button className={cn(row, 'w-full text-left text-destructive hover:bg-muted/50')} onClick={() => softDeleteThing(doc, user, id)}>
-          <Trash2 className="size-4" /> Löschen
+          <Trash className="size-4" /> Löschen
         </button>
       </Group>
       <UsageFooter id={id} />

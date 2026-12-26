@@ -1,6 +1,6 @@
-import { BarChart3, BookUser, Building2, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, FilePlus, Files, FileUp, Globe2, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
+import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, FilePlus, Files, FileUp, Globe, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, Tree, UserPlus } from '@/components/icons'
 import { Fragment, useState } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
 import type { PresenceState } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
@@ -19,16 +19,16 @@ import { EditPageButton, MainNav } from './SheetNav'
 
 export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; group?: string }[] = [
   { key: 'contacts', title: 'Adressbuch', icon: BookUser },
-  { key: 'map', title: 'Karte', icon: Globe2 },
+  { key: 'map', title: 'Karte', icon: Globe },
   { key: 'photos', title: 'Fotos', icon: Images },
   { key: 'documents', title: 'Dateien', icon: Files },
   { key: 'events', title: 'Kalender', icon: CalendarDays },
   { key: 'facts', title: 'Fakten', icon: MessageSquareText },
   { key: 'topics', title: 'Dinge', icon: Lightbulb },
   { key: 'graph', title: 'Graph', icon: Network, group: 'Verbindungen' },
-  { key: 'tree', title: 'Stammbäume', icon: TreeDeciduous, group: 'Verbindungen' },
-  { key: 'orgs', title: 'Organigramme', icon: Building2, group: 'Verbindungen' },
-  { key: 'stats', title: 'Statistik', icon: BarChart3 },
+  { key: 'tree', title: 'Stammbäume', icon: Tree, group: 'Verbindungen' },
+  { key: 'orgs', title: 'Organigramme', icon: Building, group: 'Verbindungen' },
+  { key: 'stats', title: 'Statistik', icon: BarChart },
 ]
 
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
@@ -72,17 +72,17 @@ function ViewSwitch({ className }: { className?: string }) {
       <DropdownMenuContent align="center" className="w-60">
         {groups.map((g, i) => (
           <Fragment key={g[0].key}>
-            {i > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuGroup>
-              {g[0].group && <DropdownMenuLabel>{g[0].group}</DropdownMenuLabel>}
+            {i > 0 && <MenuSeparator />}
+            <MenuGroup>
+              {g[0].group && <MenuLabel>{g[0].group}</MenuLabel>}
               {g.map((v) => (
-                <DropdownMenuItem key={v.key} className="py-2" onClick={() => setMainView(v.key)}>
+                <MenuItem key={v.key} onClick={() => setMainView(v.key)}>
                   <v.icon />
                   <span className="flex-1">{v.title}</span>
                   {mainView === v.key && <Check />}
-                </DropdownMenuItem>
+                </MenuItem>
               ))}
-            </DropdownMenuGroup>
+            </MenuGroup>
           </Fragment>
         ))}
       </DropdownMenuContent>
@@ -103,7 +103,7 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
   }
   const items = [
     { key: '', label: 'Person', icon: UserPlus, add: thing(KIND.person) },
-    { key: 'orgs', label: 'Organisation', icon: Building2, add: thing(KIND.org) },
+    { key: 'orgs', label: 'Organisation', icon: Building, add: thing(KIND.org) },
     { key: 'photos', label: 'Fotos', icon: ImagePlus, add: () => pickPhotos(user) },
     { key: 'documents', label: 'Datei', icon: FileUp, add: () => pickDocuments(user) },
     { key: 'documents', label: 'Text', icon: FilePlus, add: () => void newText(user) },
@@ -122,9 +122,9 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           {items.map((i) => (
-            <DropdownMenuItem key={i.label} className="py-2" onClick={i.add}>
+            <MenuItem key={i.label} onClick={i.add}>
               <i.icon /> {i.label}
-            </DropdownMenuItem>
+            </MenuItem>
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -145,7 +145,7 @@ export function AppHeader({ presence, floating, onMessage }: { presence: Presenc
         <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'hover:opacity-85', floating && 'shadow-sm ring-2 ring-background/80')} />
         <MainNav className={cn('h-11', surface(floating))} />
       </span>
-      <ViewSwitch className={cn('h-11 text-[17px]', surface(floating))} />
+      <ViewSwitch className={cn('h-11 text-lg', surface(floating))} />
       <AddMenu className={cn('justify-self-end', surface(floating))} />
     </div>
   )

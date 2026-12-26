@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Crop, Eye, EyeOff, Loader2, LocateFixed, MapPin, Maximize, Plus, Trash2, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Crop, Eye, EyeOff, Loader, LocateFixed, MapPin, Maximize, Plus, Trash, X } from '@/components/icons'
 import type { Polygon } from 'geojson'
 import type { GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -157,7 +157,7 @@ export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => v
               <X className="size-5" />
             </RoundButton>
           </div>
-          <div className="flex flex-1 items-center justify-center px-6 pb-16 text-center text-sm text-muted-foreground">{failed ? 'Die Datei ist auf diesem Gerät nicht da.' : <Loader2 className="size-6 animate-spin" />}</div>
+          <div className="flex flex-1 items-center justify-center px-6 pb-16 text-center text-sm text-muted-foreground">{failed ? 'Die Datei ist auf diesem Gerät nicht da.' : <Loader className="size-6 animate-spin" />}</div>
         </div>
       ) : (
         <Steps key={page} m={m} ratio={pages?.[page - 1] ?? ratioOf(m, sheet)} before={!pdf || page === (sheet?.page ?? 1) ? sheet : undefined} pdf={shown} onClose={onClose} />
@@ -386,7 +386,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
           {!shaping && pin?.guess === 'pic' && <span className={pill}>Marker {step + 1} richtig hinziehen</span>}
           {shaping && cutting && (
             <span className={cn(pill, 'gap-2')}>
-              <Loader2 className="size-4 animate-spin" /> Rand wird gesucht …
+              <Loader className="size-4 animate-spin" /> Rand wird gesucht …
             </span>
           )}
           {shaping && pdf && pdf.count > 1 && (
@@ -403,7 +403,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
           <div className="absolute right-2 bottom-2 z-10 flex gap-2">
             {shaping && corner >= 0 && area.length > 3 && (
               <button className={cn(tool, 'px-4 text-destructive')} onClick={() => (setCorner(-1), shape(area.filter((_, i) => i !== corner)))}>
-                <Trash2 /> Punkt entfernen
+                <Trash /> Punkt entfernen
               </button>
             )}
             {shaping && area !== WHOLE && (
@@ -413,7 +413,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
             )}
             {!shaping && (pins.length > 1 || pin?.pic || pin?.at) && (
               <button className={cn(tool, 'text-destructive')} title={`Marker ${step + 1} entfernen`} aria-label={`Marker ${step + 1} entfernen`} onClick={remove}>
-                <Trash2 />
+                <Trash />
               </button>
             )}
           </div>
@@ -449,7 +449,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
                 </button>
               )}
               <button className={cn(tool, 'px-4')} disabled={where.state === 'denied'} onClick={() => setWantsHere(true)}>
-                {wantsHere && where.state === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />} {where.state === 'denied' ? 'Standort nicht erlaubt' : 'An meinem Standort'}
+                {wantsHere && where.state === 'asking' ? <Loader className="animate-spin" /> : <LocateFixed />} {where.state === 'denied' ? 'Standort nicht erlaubt' : 'An meinem Standort'}
               </button>
             </div>
           )}
@@ -480,7 +480,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
         )}
         {(many > 1 || step > 0) && (
           <Button className={cn('h-10 rounded-full px-5', appleGreen)} title="Fertig" disabled={!fit} onClick={save}>
-            <Check strokeWidth={2.5} /> Fertig
+            <Check bold /> Fertig
           </Button>
         )}
       </div>

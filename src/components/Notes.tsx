@@ -1,4 +1,4 @@
-import { XIcon } from 'lucide-react'
+import { X } from '@/components/icons'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -83,7 +83,7 @@ export function NoteDialog({ thing, propId, placeholder, onClose }: { thing: YTh
             aria-label="Schließen"
             title="Schließen"
           >
-            <XIcon className="size-5" />
+            <X className="size-5" />
           </DialogClose>
           <DialogTitle className="min-w-0 text-center font-normal">
             <span className="block text-xs text-muted-foreground">Notiz zu</span>

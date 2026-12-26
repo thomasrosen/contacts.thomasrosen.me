@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Network } from 'lucide-react'
+import { Check, ChevronRight, Network } from '@/components/icons'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -76,7 +76,7 @@ function ChartRow({ id }: { id: string }) {
   return (
     <button className={cn(addRowClass, 'py-2')} onClick={() => openOrgChart(id)}>
       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] text-white">
-        <Network className="size-3" strokeWidth={2.5} />
+        <Network className="size-3" bold />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block">Im Organigramm anschauen</span>

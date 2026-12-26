@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check } from '@/components/icons'
 import { Group } from '@/components/Grouped'
 import { cn } from '@/lib/utils'
 import { calColor } from './lib/color'
@@ -17,7 +17,7 @@ export function CalendarPicker({ sources, hidden, onToggle, onAll, className }: 
           return (
             <button key={s.id} type="button" role="checkbox" aria-checked={on} onClick={() => onToggle(s.id)} style={calColor(s.color)} className="group flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted">
               <span className={cn('flex size-5 items-center justify-center rounded-full border-2 border-(--cal) text-white transition-[background-color,scale] duration-300 ease-(--cal-ease) group-active:scale-85', on && 'bg-(--cal)')}>
-                <Check strokeWidth={3.5} className={cn('size-3 transition-[scale,opacity] duration-300 ease-(--cal-ease)', !on && 'scale-0 opacity-0')} />
+                <Check bold className={cn('size-3 transition-[scale,opacity] duration-300 ease-(--cal-ease)', !on && 'scale-0 opacity-0')} />
               </span>
               <span className={cn('min-w-0 flex-1 truncate transition-colors duration-300', !on && 'text-muted-foreground')}>{s.name}</span>
             </button>

@@ -1,4 +1,4 @@
-import { MapPin } from 'lucide-react'
+import { MapPin } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { useI18n } from './lib/i18n'
 import type { CalendarPlace } from './lib/types'

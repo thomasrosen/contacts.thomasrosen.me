@@ -34,7 +34,7 @@ export function DatePart({
   return (
     <span className="relative shrink-0">
       {caption && (
-        <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 text-[9px] leading-none text-muted-foreground">{caption}</span>
+        <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 text-3xs leading-none text-muted-foreground">{caption}</span>
       )}
       <input
         className={cn(

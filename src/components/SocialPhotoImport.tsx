@@ -1,4 +1,4 @@
-import { Check, Download, Loader2 } from 'lucide-react'
+import { Check, Download, Loader } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
@@ -142,7 +142,7 @@ export function SocialPhotoImport({ thing, propId, prop, label, value }: { thing
           )
         ) : loading ? (
           <span className="flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground">
-            <Loader2 className="size-3 animate-spin" /> Lade Bild von {source.name}…
+            <Loader className="size-3 animate-spin" /> Lade Bild von {source.name}…
           </span>
         ) : null}
         {!loading && (
@@ -215,7 +215,7 @@ function ImportDialog({ thing, prop, source, onClose }: { thing: YThing; prop: Y
           <span className="text-muted-foreground">→</span>
           <figure className="flex flex-col items-center gap-1">
             <span className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-muted">
-              {preview ? <img src={preview} alt="" className="size-full object-cover" /> : !error && <Loader2 className="size-5 animate-spin text-muted-foreground" />}
+              {preview ? <img src={preview} alt="" className="size-full object-cover" /> : !error && <Loader className="size-5 animate-spin text-muted-foreground" />}
             </span>
             <figcaption className="text-xs text-muted-foreground">{source.name}</figcaption>
           </figure>
@@ -230,7 +230,7 @@ function ImportDialog({ thing, prop, source, onClose }: { thing: YThing; prop: Y
               Abbrechen
             </Button>
             <Button onClick={accept} disabled={!blob || saving}>
-              {saving && <Loader2 className="animate-spin" />} Übernehmen
+              {saving && <Loader className="animate-spin" />} Übernehmen
             </Button>
           </div>
         </DialogFooter>

@@ -1,4 +1,5 @@
-import { Plus } from 'lucide-react'
+import { PickRow } from '@/components/ListRow'
+import { Plus } from '@/components/icons'
 import { useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -52,22 +53,22 @@ export function OrgLinkDialog({ personId, open, onOpenChange, description }: { p
         <Input autoFocus placeholder="Organisation suchen oder neu anlegen…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="-mx-2 max-h-64 overflow-y-auto">
           {q.trim() && !exact && (
-            <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => pick(findOrCreateOrg(doc, user, q))}>
+            <PickRow onClick={() => pick(findOrCreateOrg(doc, user, q))}>
               <span className={`flex size-7 items-center justify-center rounded-[22%] ${appleGreen}`}>
                 <Plus className="size-4" />
               </span>
               „{q.trim()}“ neu anlegen
-            </button>
+            </PickRow>
           )}
           {orgs.map((o) => (
-            <button key={o.id} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => pick(o.id)}>
+            <PickRow key={o.id} onClick={() => pick(o.id)}>
               <ThingAvatar thing={o.t} size={28} />
               <span className="min-w-0 flex-1">
                 <span className="block break-words">{o.name}</span>
                 <span className="block text-xs text-muted-foreground">{orgSubInfo(doc, o.id, o.t)}</span>
               </span>
               {o.linked && <span className="text-xs text-muted-foreground">verbunden</span>}
-            </button>
+            </PickRow>
           ))}
           {!orgs.length && !q.trim() && <p className="px-2 py-1.5 text-sm text-muted-foreground">Noch keine Organisationen – Namen eintippen, um eine anzulegen.</p>}
         </div>

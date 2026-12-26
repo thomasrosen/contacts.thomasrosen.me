@@ -1,7 +1,7 @@
-import { Check } from 'lucide-react'
+import { Check } from '@/components/icons'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
@@ -53,7 +53,7 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
           <button className="block w-full rounded-sm text-left" title={read ? undefined : 'Bearbeiten'} disabled={read} onClick={() => onEdit(true)}>
             <span className="flex items-center gap-2">
               <span className="min-w-0 truncate font-medium">{date.label || def.label}</span>
-              {words.soon && <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] leading-none font-medium text-primary">{words.soon}</span>}
+              {words.soon && <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs leading-none font-medium text-primary">{words.soon}</span>}
             </span>
             <span className="block text-muted-foreground">{[words.date || 'noch kein Datum', words.note].filter(Boolean).join(' · ')}</span>
             {comment && <span className="block text-xs break-words text-muted-foreground italic"><Markdown text={comment} /></span>}
@@ -107,12 +107,12 @@ export function OwnDates({ thing, def, lastAdded }: { thing: YThing; def: FieldD
           {labelSuggestions(doc, def)
             .filter((label) => label && !used.has(label.toLowerCase()))
             .map((label) => (
-              <DropdownMenuItem key={label} onClick={() => add(label)}>
+              <MenuItem key={label} onClick={() => add(label)}>
                 {label}
-              </DropdownMenuItem>
+              </MenuItem>
             ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => add('')}>Eigenes …</DropdownMenuItem>
+          <MenuSeparator />
+          <MenuItem onClick={() => add('')}>Eigenes …</MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>}
     </Group>

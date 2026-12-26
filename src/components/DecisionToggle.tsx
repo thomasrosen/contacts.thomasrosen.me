@@ -1,10 +1,10 @@
-import { Check, X } from 'lucide-react'
+import { Check, X } from '@/components/icons'
 import { useRef, useState, type ComponentType, type PointerEvent } from 'react'
 import { cn } from '@/lib/utils'
 
 export type Decision = 'no' | 'open' | 'yes'
 
-export const DECISIONS: { value: Decision; label: string; Icon: ComponentType<{ className?: string; strokeWidth?: number }>; thumb: string; text: string }[] = [
+export const DECISIONS: { value: Decision; label: string; Icon: ComponentType<{ className?: string; bold?: boolean }>; thumb: string; text: string }[] = [
   { value: 'no', label: 'Nein', Icon: X, thumb: 'bg-[#FF3B30] dark:bg-[#FF453A]', text: 'text-[#FF3B30] dark:text-[#FF453A]' },
   { value: 'open', label: 'Offen', Icon: Question, thumb: 'bg-background dark:bg-zinc-600', text: 'text-muted-foreground' },
   { value: 'yes', label: 'Ja', Icon: Check, thumb: 'bg-[#34C759] dark:bg-[#30D158]', text: 'text-[#34C759] dark:text-[#30D158]' },
@@ -12,7 +12,7 @@ export const DECISIONS: { value: Decision; label: string; Icon: ComponentType<{ 
 
 const PAD = 3
 
-/** a plain „?“ the same size as the lucide icons next to it */
+/** a plain „?“ the same size as the icons next to it */
 function Question({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center justify-center text-[0.8em] leading-none font-bold', className)} aria-hidden>
@@ -91,7 +91,7 @@ export function DecisionToggle({ value, onChange, className }: { value: Decision
             i === hot ? (d.value === 'open' ? 'text-foreground' : 'text-white') : 'text-foreground/70',
           )}
         >
-          <d.Icon className="size-3.5 shrink-0" strokeWidth={3} />
+          <d.Icon className="size-3.5 shrink-0" bold />
           {d.label}
         </button>
       ))}
@@ -110,7 +110,7 @@ export function DecisionMark({ value, className }: { value: Decision; className?
         className,
       )}
     >
-      <d.Icon className="size-3" strokeWidth={3.5} />
+      <d.Icon className="size-3" bold />
     </span>
   )
 }
@@ -129,7 +129,7 @@ export function DecisionButtons({ value, onChange }: { value: Decision; onChange
             aria-checked={on}
             aria-label={d.label}
             onClick={() => onChange(d.value)}
-            className="flex flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground"
+            className="flex flex-col items-center gap-1 text-2xs font-medium text-muted-foreground"
           >
             <span
               className={cn(
@@ -137,7 +137,7 @@ export function DecisionButtons({ value, onChange }: { value: Decision; onChange
                 on ? cn(d.value === 'open' ? 'bg-zinc-500 text-white dark:bg-zinc-400' : cn(d.thumb, 'text-white')) : cn('bg-background dark:bg-muted', d.value === 'open' ? 'text-muted-foreground' : d.text),
               )}
             >
-              <d.Icon className="size-7 text-[28px]" strokeWidth={3} />
+              <d.Icon className="size-7 text-3xl" bold />
             </span>
             {d.label}
           </button>

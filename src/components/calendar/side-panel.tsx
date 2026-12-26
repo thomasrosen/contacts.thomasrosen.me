@@ -1,4 +1,4 @@
-import { ChevronLeft, X } from 'lucide-react'
+import { ChevronLeft, X } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
@@ -44,7 +44,7 @@ function Pages({ title, onBack, onClose, action, page, depth = 0, children }: Si
             )}
           </AnimatePresence>
         </span>
-        <span className="max-w-48 truncate text-[17px] font-semibold">{title}</span>
+        <span className="max-w-48 truncate text-lg font-semibold">{title}</span>
         <span className="flex justify-end gap-2">
           {action}
           <button type="button" className={round} aria-label={t.close} onClick={onClose}>

@@ -1,4 +1,4 @@
-import { Check, ChevronDown, type LucideIcon } from 'lucide-react'
+import { Check, ChevronDown, type IconType } from '@/components/icons'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,7 +12,7 @@ export type DrawingItem = { id: string; title: string; sub: string; search: () =
 const norm = (x: string) => x.toLocaleLowerCase('de').normalize('NFD').replace(/\p{M}/gu, '')
 
 /** Choose which family tree or organisation chart is shown; searchable by name or by anyone in it. */
-export function DrawingPicker({ items, current, label, icon: Icon, placeholder, empty, onPick }: { items: DrawingItem[]; current: string; label: string; icon: LucideIcon; placeholder: string; empty: string; onPick: (id: string) => void }) {
+export function DrawingPicker({ items, current, label, icon: Icon, placeholder, empty, onPick }: { items: DrawingItem[]; current: string; label: string; icon: IconType; placeholder: string; empty: string; onPick: (id: string) => void }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const words = norm(q).split(/\s+/).filter(Boolean)

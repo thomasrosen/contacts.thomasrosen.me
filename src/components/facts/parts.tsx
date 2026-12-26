@@ -1,6 +1,6 @@
-import { CalendarDays, Ellipsis, Lightbulb, Link2, MapPin } from 'lucide-react'
+import { CalendarDays, Ellipsis, Lightbulb, Link, MapPin } from '@/components/icons'
 import { useEffect, type ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { createFact, dismissSuggestion, isOpen, liveFacts, pagesOf, STANCE_GROUPS, type Draft, type Fact, type Suggestion } from '@/model/facts'
@@ -66,9 +66,9 @@ function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType
       <DropdownMenuTrigger nativeButton={false} render={mark()} />
       <DropdownMenuContent className="w-60">
         {link.ids.map((id) => (
-          <DropdownMenuItem key={id} onClick={() => open(id)}>
+          <MenuItem key={id} onClick={() => open(id)}>
             <MentionIcon id={id} size={24} /> {nameOf(doc, id)}
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -123,7 +123,7 @@ export function FactRow({ fact, on }: { fact: Fact; on?: string }) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           {loose && (
             <button className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 hover:bg-amber-500/25 dark:text-amber-300" onClick={() => editFact(fact.id)}>
-              <Link2 className="size-3" /> Verknüpfen
+              <Link className="size-3" /> Verknüpfen
             </button>
           )}
           {pages.map((id) => (
@@ -133,7 +133,7 @@ export function FactRow({ fact, on }: { fact: Fact; on?: string }) {
             </button>
           ))}
           {sub && <span>{sub}</span>}
-          <time className="text-[10px] tabular-nums opacity-55" dateTime={new Date(fact.at).toISOString()}>
+          <time className="text-3xs tabular-nums opacity-55" dateTime={new Date(fact.at).toISOString()}>
             {fmtTime(fact.at)}
           </time>
         </div>
@@ -143,10 +143,10 @@ export function FactRow({ fact, on }: { fact: Fact; on?: string }) {
           <Ellipsis className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuItem onClick={() => editFact(fact.id, true)}>Bearbeiten</DropdownMenuItem>
-          <DropdownMenuSeparator />
+          <MenuItem onClick={() => editFact(fact.id, true)}>Bearbeiten</MenuItem>
+          <MenuSeparator />
           {STANCE_GROUPS.map((s) => (
-            <DropdownMenuCheckboxItem
+            <MenuCheckboxItem
               key={s.key}
               checked={fact.stance === s.key}
               onCheckedChange={(on) =>
@@ -157,12 +157,12 @@ export function FactRow({ fact, on }: { fact: Fact; on?: string }) {
               }
             >
               {s.label}
-            </DropdownMenuCheckboxItem>
+            </MenuCheckboxItem>
           ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={() => softDeleteThing(doc, user, fact.id)}>
+          <MenuSeparator />
+          <MenuItem variant="destructive" onClick={() => softDeleteThing(doc, user, fact.id)}>
             Löschen
-          </DropdownMenuItem>
+          </MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

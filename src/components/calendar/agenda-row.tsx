@@ -1,4 +1,4 @@
-import { MapPin, Repeat } from 'lucide-react'
+import { MapPin, Repeat } from '@/components/icons'
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 import { EventTime } from './event-time'

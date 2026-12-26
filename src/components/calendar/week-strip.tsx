@@ -48,8 +48,8 @@ export function WeekStrip({ day, onDay, className }: { day: number; onDay: (day:
               const colors = [...new Set(events.filter((o) => o.start < (d + 1) * 1440 && o.end > d * 1440).map((o) => o.color))].slice(0, 3)
               return (
                 <button key={d} type="button" aria-label={longDay(d)} aria-pressed={d === day} onClick={() => onDay(d)} className="group flex flex-col items-center justify-start rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
-                  <span className="text-[11px] leading-tight text-muted-foreground">{weekday(d, 'narrow')}</span>
-                  <DayNumber day={d} today={d === dayOf(now)} selected={d === day} group="strip" className="text-[17px] transition-transform duration-200 group-active:scale-90" />
+                  <span className="text-2xs leading-tight text-muted-foreground">{weekday(d, 'narrow')}</span>
+                  <DayNumber day={d} today={d === dayOf(now)} selected={d === day} group="strip" className="text-lg transition-transform duration-200 group-active:scale-90" />
                   <span className="flex h-1.5 items-center gap-0.5">
                     {colors.map((c) => (
                       <CalendarDot key={c} color={c} className="size-1 border-0" />

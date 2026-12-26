@@ -1,5 +1,5 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
-import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { TriangleAlert, RefreshCw } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Button } from '@/components/ui/button'
@@ -69,7 +69,7 @@ export function UpdatePrompt() {
           {unsynced ? (
             <>
               <div className="flex size-16 items-center justify-center rounded-full bg-amber-500/15 text-amber-600">
-                <AlertTriangle className="size-8" />
+                <TriangleAlert className="size-8" />
               </div>
               <div className="flex flex-col gap-2">
                 <DialogTitle className="text-2xl font-semibold">Erst synchronisieren</DialogTitle>

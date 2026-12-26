@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react'
+import { Info } from '@/components/icons'
 import { useMemo, useRef, useState, type RefObject } from 'react'
 import * as Y from 'yjs'
 import { Button } from '@/components/ui/button'

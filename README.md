@@ -18,7 +18,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 
 ## Auswahl und Long-Press-Menü
 
-Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Personen an einer Adresse) öffnet ihr Kontextmenü (shadcn/Base UI `ContextMenu`, `src/components/ui/context-menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail (`src/components/PersonActions.tsx`). Ein Tipp neben das Menü schließt es nur. Am Computer wählt auch Cmd/Shift-Klick aus. Die Auswahl bleibt beim Wechsel zwischen Liste, Graph und Karte erhalten und steht unten links („3 ausgewählt“, antippen: verbinden oder zusammenführen); unten rechts immer „Neue Person“ (Organisationen kommen über eine Person dazu).
+Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Personen an einer Adresse) öffnet ihr Kontextmenü (shadcn/Base UI `ContextMenu`, `src/components/ui/menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail (`src/components/PersonActions.tsx`). Ein Tipp neben das Menü schließt es nur. Am Computer wählt auch Cmd/Shift-Klick aus. Die Auswahl bleibt beim Wechsel zwischen Liste, Graph und Karte erhalten und steht unten links („3 ausgewählt“, antippen: verbinden oder zusammenführen); unten rechts immer „Neue Person“ (Organisationen kommen über eine Person dazu).
 
 ## Orte in Google Maps, Apple Karten, OpenStreetMap
 
@@ -334,6 +334,10 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 - Vom iPhone wird nur der Unterschied zur Version übernommen, die das iPhone hatte (`card_versions`), mit den normalen Operationen aus `ops.ts`.
 - Löschen am iPhone ist ausgeschaltet (`CARDDAV_DELETES` in `worker/index.ts`): der Kontakt kommt beim nächsten Abgleich zurück.
 - Kein Push: das iPhone fragt selbst nach (beim Öffnen der Kontakte-App und alle paar Minuten bis stündlich).
+
+## Components
+
+`/components/` (Einstellungen → Entwickler-Tools) zeigt alle Bausteine der App mit ihren Varianten, dazu Farben, Schrift, Icons, Animationen und ganze Ansichten. Öffentlich, ohne Passwort: Die Seite läuft mit einem erfundenen Adressbuch im Speicher und erreicht weder den Server noch das Adressbuch auf dem Gerät (`src/showcase/sandbox.ts`). Was sie zeigt, liest `scripts/scan.ts` beim Bauen aus dem Code; Beispiele, die sich nicht raten lassen, stehen in `src/showcase/given.tsx` und `examples.tsx`. Sie wird nach der App für sich gebaut (`vite build --mode components`). Beispielbild: Andromedagalaxie, NASA/JPL-Caltech.
 
 ## Kalender zum Ausprobieren
 

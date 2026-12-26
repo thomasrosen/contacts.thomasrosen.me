@@ -1,6 +1,7 @@
-import { CalendarClock, ChevronRight, Link2, Search } from 'lucide-react'
+import { RowText } from '@/components/ListRow'
+import { CalendarClock, ChevronRight, Link, Search } from '@/components/icons'
 import { useState } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { createSubEvent, linkSubEvent, linkableEvents, searchEvents, partsByDay, splitWhen, subEventLabels, subEvents, unlinkSubEvent, whenText, type EventInfo } from '@/model/events'
 import { cn } from '@/lib/utils'
@@ -113,15 +114,15 @@ export function SubEventsGroup({ event }: { event: EventInfo }) {
             {subEventLabels(doc)
               .filter((label) => !used.has(label.toLowerCase()))
               .map((label) => (
-                <DropdownMenuItem key={label} onClick={() => add(label)}>
+                <MenuItem key={label} onClick={() => add(label)}>
                   {label}
-                </DropdownMenuItem>
+                </MenuItem>
               ))}
-            <DropdownMenuItem onClick={() => add('')}>Eigener …</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setLinking(true)}>
-              <Link2 /> Vorhandener Termin …
-            </DropdownMenuItem>
+            <MenuItem onClick={() => add('')}>Eigener …</MenuItem>
+            <MenuSeparator />
+            <MenuItem onClick={() => setLinking(true)}>
+              <Link /> Vorhandener Termin …
+            </MenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}
@@ -138,10 +139,7 @@ export function MainEventGroup({ event, main }: { event: EventInfo; main: EventI
         <RemoveButton title="Verknüpfung lösen" onClick={() => unlinkSubEvent(doc, user, event.t)} />
         <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => select({ kind: 'event', id: main.id })}>
           <CalendarClock className="size-5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{main.title}</span>
-            <span className="block truncate text-xs text-muted-foreground">{whenText(main) || 'Noch kein Datum'}</span>
-          </span>
+          <RowText title={main.title} sub={whenText(main) || 'Noch kein Datum'} />
           <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" />
         </button>
       </div>

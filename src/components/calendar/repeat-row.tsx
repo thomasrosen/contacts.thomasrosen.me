@@ -1,4 +1,4 @@
-import { Repeat } from 'lucide-react'
+import { Repeat } from '@/components/icons'
 import { useI18n } from './lib/i18n'
 import { parseRule, ruleText } from './lib/recurrence'
 import type { CalendarEvent } from './lib/types'

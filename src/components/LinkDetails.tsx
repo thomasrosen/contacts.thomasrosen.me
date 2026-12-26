@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react'
 import { useApp } from '@/context'
-import { MessageSquare } from 'lucide-react'
+import { MessageSquare } from '@/components/icons'
 import { addDetail, detailOf, detailVal, linkApprox, setDetail, setProp, val, type Link, type LinkDetailKey, dateVal } from '@/model/ops'
 import { formatPeriod } from '@/model/period'
 import { roleSuggestions } from '@/model/orgTree'
