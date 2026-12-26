@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { SortDown, SortUp } from '@/components/icons'
 import { DropdownMenu, DropdownMenuContent, MenuRadioGroup, MenuRadioItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
 import type { FactSort } from '@/model/factOrder'
@@ -11,7 +12,7 @@ export function SortButton<K extends string>({ labels, up, value: { by, desc }, 
   return (
     <DropdownMenu>
       {/* the padding only makes it easier to hit */}
-      <DropdownMenuTrigger className="-my-2 -mr-2 flex shrink-0 items-center gap-1 rounded-md p-2 text-xs font-medium text-muted-foreground transition hover:text-foreground" aria-label={`Sortiert nach ${labels[by]}, ${desc ? 'absteigend' : 'aufsteigend'}`}>
+      <DropdownMenuTrigger className="-my-2 -mr-2 flex shrink-0 items-center gap-1 rounded-md p-2 text-xs font-medium text-muted-foreground transition hover:text-foreground" aria-label={tr('sort.sorted-by', { x: labels[by], x2: desc ? 'absteigend' : 'aufsteigend' })}>
         {labels[by]}
         <Icon className="size-3" />
       </DropdownMenuTrigger>
@@ -26,21 +27,21 @@ export function SortButton<K extends string>({ labels, up, value: { by, desc }, 
         </MenuRadioGroup>
         <MenuSeparator />
         <MenuRadioGroup value={desc ? 'desc' : 'asc'} onValueChange={(v: string) => onChange({ by, desc: v === 'desc' })}>
-          <MenuRadioItem value="desc">Absteigend</MenuRadioItem>
-          <MenuRadioItem value="asc">Aufsteigend</MenuRadioItem>
+          <MenuRadioItem value="desc">{tr('common.descending')}</MenuRadioItem>
+          <MenuRadioItem value="asc">{tr('common.ascending')}</MenuRadioItem>
         </MenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
 }
 
-const PEOPLE: Record<PeopleSort['by'], string> = { relevant: 'Relevanz', name: 'Alphabet' }
+const PEOPLE: Record<PeopleSort['by'], string> = { relevant: tr('sort.relevance'), name: tr('common.alphabet') }
 export function PeopleSortButton({ list }: { list: 'connectionSort' | 'relevantSort' }) {
   const value = useUi((u) => u[list])
   return <SortButton labels={PEOPLE} up="name" value={value} onChange={(next) => useUi.getState().set({ [list]: next })} />
 }
 
-const FACTS: Record<FactSort['by'], string> = { relevant: 'Relevanz', created: 'Hinzugefügt', text: 'Alphabet' }
+const FACTS: Record<FactSort['by'], string> = { relevant: tr('sort.relevance'), created: tr('common.added'), text: tr('common.alphabet') }
 export function FactSortButton() {
   const value = useUi((u) => u.factOrder)
   return <SortButton labels={FACTS} up="text" value={value} onChange={(factOrder) => useUi.getState().set({ factOrder })} />

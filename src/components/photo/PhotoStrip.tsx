@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type * as Y from 'yjs'
 import { Ellipsis } from '@/components/icons'
 import { useApp } from '@/context'
@@ -42,11 +43,11 @@ export function PhotoStrip({ id, as, className }: { id: string; /** only in this
   return (
     <div className={cn('grid w-full grid-cols-4 gap-2', wide && '@xl/page:grid-cols-6 @3xl/page:grid-cols-8', className)}>
       {shown.map((m, i) => (
-        <button key={m.id} data-media={m.id} className={cn('aspect-square overflow-hidden rounded-xl shadow-xs transition hover:scale-[1.03] active:scale-95', i > 4 ? 'hidden @3xl/page:block' : i > 2 && 'hidden @xl/page:block')} title={m.props.title || 'Foto öffnen'} onClick={(e) => open(m.id, e.currentTarget, as)}>
+        <button key={m.id} data-media={m.id} className={cn('aspect-square overflow-hidden rounded-xl shadow-xs transition hover:scale-[1.03] active:scale-95', i > 4 ? 'hidden @3xl/page:block' : i > 2 && 'hidden @xl/page:block')} title={m.props.title || tr('common.photo-open')} onClick={(e) => open(m.id, e.currentTarget, as)}>
           <MediaCrop m={m} shape={spotOn(doc, m, id)} size={wide ? 160 : 96} className="size-full" />
         </button>
       ))}
-      <button className="flex aspect-square items-center justify-center rounded-xl bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" title={`Alle Fotos (${all.length})`} aria-label={`Alle Fotos (${all.length})`} onClick={() => open(undefined, undefined, as)}>
+      <button className="flex aspect-square items-center justify-center rounded-xl bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" title={tr('common.all-photos', { n: all.length })} aria-label={tr('common.all-photos', { n: all.length })} onClick={() => open(undefined, undefined, as)}>
         <Ellipsis className="size-6" />
       </button>
     </div>

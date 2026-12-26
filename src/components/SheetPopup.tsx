@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { Map as MLMap } from 'maplibre-gl'
 import { ArrowDownToLine, ArrowUpToLine, FileText, Fold, Image } from '@/components/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -14,10 +15,10 @@ type Actions = { /** it is a page of a PDF */ pdf: boolean; /** how it lies on t
 export function SheetActions({ pdf, lies, onPhoto, onLay, item }: Actions & { item: (icon: ReactNode, label: string, onClick: () => void) => ReactNode }) {
   return (
     <>
-      {item(pdf ? <FileText /> : <Image />, pdf ? 'PDF anzeigen' : 'Foto anzeigen', onPhoto)}
-      {lies !== 'over' && item(<ArrowUpToLine />, lies ? 'Über alles legen' : 'Über allem ausklappen', () => onLay('over'))}
-      {lies !== 'under' && item(<ArrowDownToLine />, lies ? 'Unter Beschriftungen legen' : 'Unter Beschriftungen ausklappen', () => onLay('under'))}
-      {lies && item(<Fold />, 'Einklappen', () => onLay(null))}
+      {item(pdf ? <FileText /> : <Image />, pdf ? 'PDF anzeigen' : tr('sheetPopup.show-photo'), onPhoto)}
+      {lies !== 'over' && item(<ArrowUpToLine />, lies ? tr('sheetPopup.above-all') : tr('sheetPopup.unfold-above'), () => onLay('over'))}
+      {lies !== 'under' && item(<ArrowDownToLine />, lies ? tr('sheetPopup.below-labels') : tr('sheetPopup.unfold-below'), () => onLay('under'))}
+      {lies && item(<Fold />, tr('common.collapse'), () => onLay(null))}
     </>
   )
 }
@@ -47,7 +48,7 @@ export function SheetPopup({ map, at, icon, title, onClose, ...actions }: Action
     }
   }, [map, at, icon, box])
   return createPortal(
-    <div role="menu" aria-label={title || 'Karte'} className={cn(menuSurface, 'min-w-60 animate-in p-1.5 fade-in-0 zoom-in-95')}>
+    <div role="menu" aria-label={title || tr('common.map')} className={cn(menuSurface, 'min-w-60 animate-in p-1.5 fade-in-0 zoom-in-95')}>
       <SheetActions
         {...actions}
         item={(icon, label, onClick) => (

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Contrast, Download, FileText, Loader, Moon, Sun } from '@/components/icons'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -11,7 +12,7 @@ import { floatPill } from './MainViewSwitch'
 /** What there is to save, and what the file is called after the name of the family. */
 const FILES = {
   pdf: { label: 'PDF', Icon: FileText, end: '.pdf' },
-  contrast: { label: 'PDF hoher Kontrast', Icon: Contrast, end: '-kontrast.pdf' },
+  contrast: { label: tr('treeExport.high-contrast'), Icon: Contrast, end: '-kontrast.pdf' },
   light: { label: 'JPG hell', Icon: Sun, end: '-hell.jpg' },
   dark: { label: 'JPG dunkel', Icon: Moon, end: '-dunkel.jpg' },
 }
@@ -32,15 +33,15 @@ export function TreeExportMenu({ layout }: { layout: TreeLayout }) {
       download(fileSafe(scene.title) + FILES[as].end, file, file.type)
     } catch (e) {
       console.error(e)
-      setFailed('Export fehlgeschlagen')
+      setFailed(tr('treeExport.failed'))
     }
     setBusy(false)
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="secondary" className={cn(floatPill, compact && 'w-12 shrink-0 px-0')} title={failed || 'Exportieren'} disabled={busy} />}>
+      <DropdownMenuTrigger render={<Button variant="secondary" className={cn(floatPill, compact && 'w-12 shrink-0 px-0')} title={failed || tr('common.export')} disabled={busy} />}>
         {busy ? <Loader className="animate-spin" /> : <Download />}
-        {!compact && (failed || 'Exportieren')}
+        {!compact && (failed || tr('common.export'))}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-52">
         {(Object.keys(FILES) as (keyof typeof FILES)[]).map((as) => {

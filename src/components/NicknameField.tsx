@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { X } from '@/components/icons'
 import { useState } from 'react'
 import { useApp } from '@/context'
@@ -22,7 +23,7 @@ export function NicknameField({ who, nick, onChange, className }: { who: string;
   // a fresh field each time it is left, or suggestions that only came with the new name would open
   const [times, setTimes] = useState(0)
   const t = getThing(doc, who), all = nicknamesOf(t)
-  if (read) return nick ? <span className={cn('block truncate text-xs text-muted-foreground', className)}>als {nick.name}</span> : null
+  if (read) return nick ? <span className={cn('block truncate text-xs text-muted-foreground', className)}>{tr('nicknameField.as-name', { name: nick.name })}</span> : null
   const save = (name: string) => {
     setTyped(undefined)
     if (sameNick(name, nick?.name ?? '')) return
@@ -37,13 +38,13 @@ export function NicknameField({ who, nick, onChange, className }: { who: string;
         if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.getAttribute('aria-activedescendant')) e.target.blur()
       }}
     >
-      {nick && <span className="shrink-0">als</span>}
+      {nick && <span className="shrink-0">{tr('nicknameField.as')}</span>}
       <TextSuggest
         key={times}
         className="flex-1"
         inputClassName={cn('truncate py-0.5 text-xs', nick && 'font-medium text-foreground')}
-        placeholder="Unter speziellem Spitznamen?"
-        title="Unter speziellem Spitznamen"
+        placeholder={tr('nicknameField.under-nickname-ask')}
+        title={tr('nicknameField.under-nickname')}
         value={typed ?? nick?.name ?? ''}
         suggestions={all.map((n) => n.name)}
         mark={(name) => all.find((n) => n.name === name)?.label || undefined}
@@ -56,7 +57,7 @@ export function NicknameField({ who, nick, onChange, className }: { who: string;
       />
       {own && <LabelInput def={PERSON_FIELDS.nickname} value={String(own.get('label') ?? '')} onChange={(label) => setProp(doc, user, t!, nick.id, 'label', label)} className="w-24 shrink-0" inputClassName="py-0.5 text-xs" />}
       {nick && (
-        <button type="button" className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-muted hover:text-foreground" title="Ohne Spitznamen" aria-label="Ohne Spitznamen" onClick={() => onChange('')}>
+        <button type="button" className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-muted hover:text-foreground" title={tr('nicknameField.without')} aria-label={tr('nicknameField.without')} onClick={() => onChange('')}>
           <X className="size-3.5" />
         </button>
       )}

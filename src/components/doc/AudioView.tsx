@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { AudioLines, Loader, Pause, Play, RotateCcw, RotateCw, Users } from '@/components/icons'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
@@ -77,10 +78,10 @@ export function AudioView({ m }: { m: Media }) {
       />
       <div className="mb-6 rounded-3xl bg-background p-5 shadow-xs">
         {failed ? (
-          <p className="py-6 text-center text-muted-foreground">Die Aufnahme kann hier nicht abgespielt werden.</p>
+          <p className="py-6 text-center text-muted-foreground">{tr('audio.not-playable')}</p>
         ) : (
           <>
-            <input type="range" aria-label="Stelle" className="w-full accent-blue-500" min={0} max={long || 1} step={0.1} value={Math.min(now, long || 1)} onChange={(e) => seek(Number(e.target.value))} />
+            <input type="range" aria-label={tr('audio.position')} className="w-full accent-blue-500" min={0} max={long || 1} step={0.1} value={Math.min(now, long || 1)} onChange={(e) => seek(Number(e.target.value))} />
             <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
               <span>{timeText(now)}</span>
               <span>{timeText(long)}</span>
@@ -88,19 +89,19 @@ export function AudioView({ m }: { m: Media }) {
             <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-center">
               <span />
               <div className="flex items-center gap-3">
-                <button className={cn(roundButton, 'hover:bg-muted')} title="15 Sekunden zurück" aria-label="15 Sekunden zurück" onClick={() => seek(now - 15)}>
+                <button className={cn(roundButton, 'hover:bg-muted')} title={tr('audio.back-15')} aria-label={tr('audio.back-15')} onClick={() => seek(now - 15)}>
                   <RotateCcw className="size-5" />
                 </button>
-                <button className={cn(roundButton, 'size-14 bg-foreground text-background')} disabled={!src} title={on ? 'Pause' : 'Abspielen'} aria-label={on ? 'Pause' : 'Abspielen'} onClick={() => (on ? audio.current?.pause() : void audio.current?.play())}>
+                <button className={cn(roundButton, 'size-14 bg-foreground text-background')} disabled={!src} title={on ? tr('common.pause') : tr('common.play')} aria-label={on ? tr('common.pause') : tr('common.play')} onClick={() => (on ? audio.current?.pause() : void audio.current?.play())}>
                   {on ? <Pause filled className="size-7" /> : <Play filled className="size-7" />}
                 </button>
-                <button className={cn(roundButton, 'hover:bg-muted')} title="15 Sekunden vor" aria-label="15 Sekunden vor" onClick={() => seek(now + 15)}>
+                <button className={cn(roundButton, 'hover:bg-muted')} title={tr('audio.forward-15')} aria-label={tr('audio.forward-15')} onClick={() => seek(now + 15)}>
                   <RotateCw className="size-5" />
                 </button>
               </div>
               <button
                 className="h-9 w-14 justify-self-end rounded-full text-sm font-medium tabular-nums hover:bg-muted"
-                title="Tempo"
+                title={tr('audio.speed')}
                 onClick={() => {
                   const next = RATES[(RATES.indexOf(rate) + 1) % RATES.length]
                   setRate(next)
@@ -115,7 +116,7 @@ export function AudioView({ m }: { m: Media }) {
       </div>
       <Transcribe m={m} />
       <Suspense fallback={<Loading />}>
-        <TextEditor id={m.id} placeholder="Transkript" onPlay={play} stamp={() => timeText(audio.current?.currentTime ?? 0)} />
+        <TextEditor id={m.id} placeholder={tr('audio.transcript')} onPlay={play} stamp={() => timeText(audio.current?.currentTime ?? 0)} />
       </Suspense>
     </div>
   )
@@ -145,10 +146,10 @@ function Transcribe({ m }: { m: Media }) {
         else lines.push({ start: p.start, speaker: p.speaker, text: p.text.trim() })
       }
       const o = await openText(m.id)
-      o.text.insert(o.text.length, (o.text.length ? '\n\n' : '') + lines.map((l) => `[${timeText(l.start)}${l.speaker ? ` Sprecher ${l.speaker}` : ''}] ${l.text}`).join('\n\n'))
+      o.text.insert(o.text.length, (o.text.length ? '\n\n' : '') + lines.map((l) => `[${timeText(l.start)}${l.speaker ? tr('audio.speaker', { speaker: l.speaker }) : ''}] ${l.text}`).join('\n\n'))
       o.close()
     } catch (err) {
-      setError((err as { reason?: string }).reason === 'offline' ? 'Geht nur mit Internet' : (err as { reason?: string }).reason === 'limit' ? 'Für heute aufgebraucht' : 'Hat nicht geklappt')
+      setError((err as { reason?: string }).reason === 'offline' ? tr('audio.needs-internet') : (err as { reason?: string }).reason === 'limit' ? tr('audio.used-up') : tr('audio.failed'))
     }
     setPart(null)
   }
@@ -175,14 +176,14 @@ function Transcribe({ m }: { m: Media }) {
       ) : !text.trim() ? (
         <>
           <Button variant="secondary" className="h-10 rounded-full px-4" onClick={() => void run(false)}>
-            <AudioLines /> Transkribieren
+            <AudioLines /> {tr('audio.transcribe')}
           </Button>
           <Button variant="secondary" className="h-10 rounded-full px-4" onClick={() => void run(true)}>
-            <Users /> Mit Sprechern
+            <Users /> {tr('audio.with-speakers')}
           </Button>
         </>
       ) : (
-        unknown.map((s) => <PersonPicker key={s} label={s} kinds={[KIND.person]} exclude={[]} triggerClass="h-10 rounded-full bg-background px-4 text-sm font-medium shadow-xs" trigger={`Wer ist ${s}?`} onPick={(id) => void name(s, id)} onCreate={(n) => void name(s, createNamed(doc, user, KIND.person, n))} />)
+        unknown.map((s) => <PersonPicker key={s} label={s} kinds={[KIND.person]} exclude={[]} triggerClass="h-10 rounded-full bg-background px-4 text-sm font-medium shadow-xs" trigger={tr('audio.who-is', { s })} onPick={(id) => void name(s, id)} onCreate={(n) => void name(s, createNamed(doc, user, KIND.person, n))} />)
       )}
       {error && <span className="text-sm text-destructive">{error}</span>}
     </div>

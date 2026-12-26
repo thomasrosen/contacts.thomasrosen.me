@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { useApp } from '@/context'
 import { eventPlace, eventsOnDay, splitWhen, type EventInfo } from '@/model/events'
@@ -25,7 +26,7 @@ export function EventDay({ event }: { event: EventInfo }) {
   const o = time && state.index.days(0).find((x) => x.key === event.id)
   if (!o) return null
   return (
-    <Group title="An dem Tag">
+    <Group title={tr('eventDay.title')}>
       <I18nContext value={GERMAN}>
         <CalendarContext value={state}>
           <DayExcerpt o={o} />

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ListRow, RowText } from '@/components/ListRow'
 import { ChevronRight } from '@/components/icons'
 import { useApp } from '@/context'
@@ -21,7 +22,7 @@ export function CoupleChildren({ a, b }: { a: string; b: string }) {
   if (!couple && !shared.length) return null
   const parents = [a, b]
   return (
-    <Group title={shared.length ? `Gemeinsame Kinder (${shared.length})` : 'Gemeinsame Kinder'}>
+    <Group title={shared.length ? tr('coupleChildren.title-n', { n: shared.length }) : tr('coupleChildren.title')}>
       {shared.map((id) => {
         const sub = personSubInfo(doc, id, getThing(doc, id))
         return (
@@ -36,21 +37,21 @@ export function CoupleChildren({ a, b }: { a: string; b: string }) {
         const missing = parent === a ? b : a
         return (
           <div key={child} className="flex items-center gap-3 px-3 py-2">
-            <button className="shrink-0 opacity-60 transition hover:scale-110" title="Öffnen" onClick={() => clickThing(child, false)}>
+            <button className="shrink-0 opacity-60 transition hover:scale-110" title={tr('common.open')} onClick={() => clickThing(child, false)}>
               <ThingAvatar thing={getThing(doc, child)} size={36} />
             </button>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{displayName(getThing(doc, child))}</span>
-              <span className="block text-xs text-muted-foreground">bisher nur Kind von {shortName(doc, parent)}</span>
+              <span className="block text-xs text-muted-foreground">{tr('coupleChildren.only-child-of', { parent: shortName(doc, parent) })}</span>
             </span>
             <button className={cn('shrink-0 rounded-full px-3 py-1.5 text-xs font-medium', appleGreen)} onClick={() => addParent(doc, user, missing, child)}>
-              Auch von {shortName(doc, missing)}
+              {tr('coupleChildren.also-of', { missing: shortName(doc, missing) })}
             </button>
           </div>
         )
       })}
       <PersonPicker
-        label="Kind hinzufügen"
+        label={tr('common.child-add')}
         exclude={[a, b, ...shared]}
         kinds={[KIND.person]}
         onPick={(id) => addRelative(doc, user, { kind: 'child', parents }, { id })}

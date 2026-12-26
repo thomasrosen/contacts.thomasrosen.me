@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { animate } from 'motion'
 import { ArchiveRestore, FaceUnknown, Download, Ellipsis, ExternalLink, Info, Loader, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash, User, UserX, Building, Lightbulb, MapPin, X } from '@/components/icons'
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -772,33 +773,33 @@ function Viewer({ id }: { id: string }) {
     <DropdownMenuContent align="end" sideOffset={8} className="w-52 pointer-coarse:w-64">
       {sends === 'share' && (
         <MenuItem closeOnClick={false} disabled={busy} onClick={() => void share().then((done) => done && setMenuOpen(false))}>
-          {busy ? <Loader className="animate-spin" /> : <Share />} Teilen
+          {busy ? <Loader className="animate-spin" /> : <Share />} {tr('common.share')}
         </MenuItem>
       )}
       {sends === 'save' && (
         <MenuItem render={<a href={downloadUrl(id)} download={m.name} target="_blank" rel="noreferrer" />}>
-          <Download /> Laden
+          <Download /> {tr('common.load')}
         </MenuItem>
       )}
       {/* phone: at the bottom */}
       {turns && (
         <>
           <MenuItem closeOnClick={false} onClick={() => turn(-90)}>
-            <RotateCcwSquare /> Nach links drehen
+            <RotateCcwSquare /> {tr('photoViewer.turn-left')}
           </MenuItem>
           <MenuItem closeOnClick={false} onClick={() => turn(90)}>
-            <RotateCwSquare /> Nach rechts drehen
+            <RotateCwSquare /> {tr('photoViewer.turn-right')}
           </MenuItem>
         </>
       )}
       {(sends || turns) && <MenuSeparator />}
       <MenuItem variant={m.deletedAt ? 'default' : 'destructive'} onClick={remove}>
-        {m.deletedAt ? <ArchiveRestore /> : <Trash />} {m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
+        {m.deletedAt ? <ArchiveRestore /> : <Trash />} {m.deletedAt ? tr('common.restore') : tr('common.delete')}
       </MenuItem>
     </DropdownMenuContent>
   )
   return (
-    <div ref={root} role="group" aria-label="Foto" data-photo-viewer style={{ '--bar-b': 'max(0.75rem, calc(var(--safe-b) - 0.4rem))' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? 'z-30' : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
+    <div ref={root} role="group" aria-label={tr('common.photo')} data-photo-viewer style={{ '--bar-b': 'max(0.75rem, calc(var(--safe-b) - 0.4rem))' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? 'z-30' : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
       <div className={cn('absolute inset-0 transition-opacity duration-300', phase === 'here' ? 'opacity-100' : 'opacity-0')}>
         <div ref={ground} className={cn('absolute inset-0 transition-colors duration-300', bare ? 'bg-black' : compact ? 'bg-white dark:bg-black' : 'bg-background')} />
         {/* under it: what is known about the photo stands on this */}
@@ -845,17 +846,17 @@ function Viewer({ id }: { id: string }) {
           <MenuGroup>
             {marked ? (
               <>
-                <MenuLabel className="truncate">{isUnnamed(marked) ? 'Unbenannt' : thingTitle(doc, resolveWho(doc, marked.thing))}</MenuLabel>
+                <MenuLabel className="truncate">{isUnnamed(marked) ? tr('common.unnamed') : thingTitle(doc, resolveWho(doc, marked.thing))}</MenuLabel>
                 {isUnnamed(marked) && (
                   <MenuItem onClick={() => setTimeout(() => nameLink(marked), 60)}>
-                    <Tag /> Benennen
+                    <Tag /> {tr('photoViewer.name-it')}
                   </MenuItem>
                 )}
                 <MenuItem onClick={() => editSpot(m, user, marked, isPersonLink(doc, marked))}>
-                  <Pencil /> Position ändern
+                  <Pencil /> {tr('common.location-change')}
                 </MenuItem>
                 <MenuItem onClick={() => unlinkMedia(id, user, marked.id)}>
-                  <X /> {isVideo(m) ? 'Entfernen' : 'Vom Foto entfernen'}
+                  <X /> {isVideo(m) ? tr('common.remove') : tr('photoViewer.remove-from-photo')}
                 </MenuItem>
               </>
             ) : (
@@ -870,15 +871,15 @@ function Viewer({ id }: { id: string }) {
               })}
               {menuFace && (
                 <MenuItem onClick={() => dropSpot(m, user, { shape: circleOf(menuFace.face) })}>
-                  <UserX /> Kein Gesicht
+                  <UserX /> {tr('common.no-face')}
                 </MenuItem>
               )}
               <MenuSeparator />
               <MenuItem onClick={() => menuAt && markUnnamed(m, user, true, menuAt.x, menuAt.y)}>
-                <FaceUnknown /> Unbekannte Person
+                <FaceUnknown /> {tr('photoViewer.unknown-person')}
               </MenuItem>
               <MenuItem onClick={() => menuAt && markUnnamed(m, user, false, menuAt.x, menuAt.y)}>
-                <SquareDashed /> Unbekannte Sache
+                <SquareDashed /> {tr('photoViewer.unknown-thing')}
               </MenuItem>
               </>
             )}
@@ -915,7 +916,7 @@ function Viewer({ id }: { id: string }) {
                 <span />
               )}
               <DropdownMenu open={menuOpen} onOpenChange={openMenu}>
-                <DropdownMenuTrigger className={cn(roundButton, glass, 'size-(--ctl) justify-self-end')} title="Mehr" aria-label="Mehr">
+                <DropdownMenuTrigger className={cn(roundButton, glass, 'size-(--ctl) justify-self-end')} title={tr('common.more')} aria-label={tr('common.more')}>
                   <Ellipsis className="size-6" />
                 </DropdownMenuTrigger>
                 {menu}
@@ -926,11 +927,11 @@ function Viewer({ id }: { id: string }) {
           <div className={cn('pointer-events-none absolute inset-x-0 bottom-(--bar-b) z-10 flex justify-center [&_svg]:size-6', chrome, !hidden && '[&>*]:pointer-events-auto')}>
             <div className={cn('flex h-12 items-center rounded-full px-1.5 [&>*]:flex [&>*]:h-full [&>*]:w-14 [&>*]:items-center [&>*]:justify-center', glass)}>
               <PhotoStepsButton m={m} />
-              <button title="Angaben" aria-label="Angaben" aria-pressed={info} onClick={() => showInfo(!info)}>
+              <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} onClick={() => showInfo(!info)}>
                 <Info filled={info} />
               </button>
               {isPicture(m) && !m.deletedAt && (
-                <button title="Nach links drehen" aria-label="Nach links drehen" onClick={() => (open && showInfo(false), turn(-90))}>
+                <button title={tr('photoViewer.turn-left')} aria-label={tr('photoViewer.turn-left')} onClick={() => (open && showInfo(false), turn(-90))}>
                   <RotateCcwSquare />
                 </button>
               )}
@@ -948,11 +949,11 @@ function Viewer({ id }: { id: string }) {
           )}
           <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
             <PhotoStepsButton m={m} />
-            <button title="Angaben" aria-label="Angaben" aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={() => showInfo(!info)}>
+            <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={() => showInfo(!info)}>
               <Info />
             </button>
             <DropdownMenu open={menuOpen} onOpenChange={openMenu}>
-              <DropdownMenuTrigger title="Mehr" aria-label="Mehr">
+              <DropdownMenuTrigger title={tr('common.more')} aria-label={tr('common.more')}>
                 <Ellipsis />
               </DropdownMenuTrigger>
               {menu}
@@ -1030,7 +1031,7 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
           <p className="text-sm text-muted-foreground">{[fileType(m), bytes(m.size)].filter(Boolean).join(' · ')}</p>
           {m.ready && (
             <a href={fileUrl(m.id)} target="_blank" rel="noreferrer" className={cn('mt-2 flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium', floatSurface)}>
-              <ExternalLink className="size-4" /> Öffnen
+              <ExternalLink className="size-4" /> {tr('common.open')}
             </a>
           )}
         </div>

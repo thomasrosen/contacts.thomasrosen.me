@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Merge, Trash } from '@/components/icons'
 import { useMemo } from 'react'
 import type * as Y from 'yjs'
@@ -52,7 +53,7 @@ export function TopicsView() {
                 </span>
                 <span className="mt-1.5 block truncate px-1 text-sm font-medium">{x.name}</span>
                 <span className="block truncate px-1 text-xs text-muted-foreground tabular-nums">
-                  {[x.facts && `${x.facts} ${x.facts === 1 ? 'Fakt' : 'Fakten'}`, x.photos.length && `${x.photos.length} ${x.photos.length === 1 ? 'Foto' : 'Fotos'}`].filter(Boolean).join(' · ')}
+                  {[x.facts && tr('topics.n-facts', { n: x.facts }), x.photos.length && tr('common.n-photos-count', { n: x.photos.length })].filter(Boolean).join(' · ')}
                 </span>
               </button>
             ))}
@@ -69,7 +70,7 @@ export function TopicsView() {
               </div>
             </Group>
           )}
-          {!shown.length && <p className="px-6 py-10 text-center text-sm text-muted-foreground">{things.length ? 'Nichts gefunden' : 'Noch keine Dinge und Themen'}</p>}
+          {!shown.length && <p className="px-6 py-10 text-center text-sm text-muted-foreground">{things.length ? tr('common.nothing-found') : tr('topics.empty')}</p>}
         </div>
       </div>
     </div>
@@ -98,12 +99,12 @@ export function TopicPage({ id }: { id: string }) {
       </div>
       <Group>
         <label className={cn(row, 'cursor-text')}>
-          <span className="w-20 shrink-0 text-muted-foreground">Name</span>
+          <span className="w-20 shrink-0 text-muted-foreground">{tr('common.name')}</span>
           <input className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none md:text-sm" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         {other.length > 0 && (
           <div className={row}>
-            <span className="w-20 shrink-0 text-muted-foreground">Auch</span>
+            <span className="w-20 shrink-0 text-muted-foreground">{tr('topics.also')}</span>
             <span className="min-w-0 flex-1">{other.join(', ')}</span>
           </div>
         )}
@@ -111,15 +112,15 @@ export function TopicPage({ id }: { id: string }) {
       <FactsSection on={[id]} />
       <Group>
         <PersonPicker
-          label="Zusammenlegen"
+          label={tr('topics.merge')}
           kinds={[KIND.topic]}
           exclude={liveThings(doc, KIND.topic).flatMap(([x]) => (x === id || !used.has(x) ? [x] : []))}
           triggerClass={cn(row, 'w-full text-left hover:bg-muted/50')}
-          trigger={<><Merge className="size-4 text-muted-foreground" /> Zusammenlegen</>}
+          trigger={<><Merge className="size-4 text-muted-foreground" /> {tr('topics.merge')}</>}
           onPick={(x) => select({ kind: 'topic', id: mergeThings(doc, user, [id, x]) })}
         />
         <button className={cn(row, 'w-full text-left text-destructive hover:bg-muted/50')} onClick={() => softDeleteThing(doc, user, id)}>
-          <Trash className="size-4" /> Löschen
+          <Trash className="size-4" /> {tr('common.delete')}
         </button>
       </Group>
       <UsageFooter id={id} />

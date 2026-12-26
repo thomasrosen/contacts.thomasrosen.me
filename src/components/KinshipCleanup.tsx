@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { Trash, Undo, X } from '@/components/icons'
 import { useMemo } from 'react'
@@ -27,9 +28,9 @@ function VagueRow({ linkId, original }: { linkId: string; original: string }) {
       <div className={cn(tileClass, 'bg-muted/40')}>
         <Pair top={top} bottom={bottom} middle={<CategoryBadge id={original} way={wayOf(l, top, l.from)} className="line-through opacity-60" />} />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground">Entfernt: das Genauere ist schon eingetragen.</span>
+          <span className="text-xs text-muted-foreground">{tr('kinshipCleanup.removed-known')}</span>
           <Button size="sm" variant="ghost" className="text-xs" onClick={() => softDeleteThing(doc, user, l.id, false)}>
-            <Undo /> Rückgängig
+            <Undo /> {tr('kinshipCleanup.undo')}
           </Button>
         </div>
       </div>
@@ -53,7 +54,7 @@ function VagueRow({ linkId, original }: { linkId: string; original: string }) {
     <div className={tileClass}>
       <Pair top={top} bottom={bottom} middle={<CategoryBadge id={l.category} way={wayOf(l, top, l.from)} className={cn(changed && 'bg-foreground text-background')} />} />
       <div className="grid gap-1.5">
-        <span className="text-xs text-muted-foreground">{changed ? 'Geändert. Doch lieber:' : 'Genauer:'}</span>
+        <span className="text-xs text-muted-foreground">{changed ? tr('kinshipCleanup.changed-rather') : tr('kinshipCleanup.more-exact')}</span>
         <div className="flex flex-wrap gap-1.5">
           {options
             .filter((o) => !o.on)
@@ -61,16 +62,16 @@ function VagueRow({ linkId, original }: { linkId: string; original: string }) {
               <button
                 key={o.key}
                 className={cn('inline-flex items-center gap-1 rounded-full transition hover:opacity-80 active:scale-95', o.guessed && 'ring-2 ring-primary/40')}
-                title={o.guessed ? 'Vorschlag nach Alter und Nachname' : 'Übernehmen'}
+                title={o.guessed ? tr('kinshipCleanup.guess-hint') : tr('common.apply')}
                 onClick={o.run}
               >
                 <CategoryBadge id={o.cat} way={o.way} className="py-1" />
-                {o.guessed && <span className="pr-2 text-xs text-muted-foreground">Vorschlag</span>}
+                {o.guessed && <span className="pr-2 text-xs text-muted-foreground">{tr('common.suggestion')}</span>}
               </button>
             ))}
           {changed && (
             <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setLinkCategory(doc, user, l, original)}>
-              <Undo /> zurück zu „{categoryOf(doc, original).label}“
+              <Undo /> {tr('common.back-to-label', { label: categoryOf(doc, original).label })}
             </Button>
           )}
         </div>
@@ -88,7 +89,7 @@ function RedundantRow({ l, why }: { l: Link; why: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 flex-1 text-xs text-muted-foreground">{why}</span>
         <Button size="sm" variant="secondary" className="h-7 text-xs" onClick={() => softDeleteThing(doc, user, l.id)}>
-          <Trash /> Verbindung entfernen
+          <Trash /> {tr('common.connection-remove')}
         </Button>
       </div>
     </div>
@@ -106,7 +107,7 @@ function RedundantSection({ title, none, rows }: { title: string; none: string; 
         </h3>
         {rows.length > 1 && (
           <Button size="sm" variant="ghost" className="text-xs" onClick={() => doc.transact(() => rows.forEach((r) => softDeleteThing(doc, user, r.l.id)))}>
-            Alle entfernen
+            {tr('common.remove-all')}
           </Button>
         )}
       </div>
@@ -138,33 +139,33 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
   const known = (open ? sortedKinLinks(doc).redundant : []).map(({ l, name }) => ({ l, why: `${short(getThing(doc, l.from))} ist ${name} von ${short(getThing(doc, l.to))}` }))
   const siblings = (open ? redundantSiblings(doc) : []).map(({ l, shared, half }) => ({
     l,
-    why: `${half ? 'Halbgeschwister' : 'Geschwister'} schon über ${shared.length > 1 ? 'die Eltern' : 'den Elternteil'} ${shared.map((p) => short(getThing(doc, p))).join(' und ')}`,
+    why: tr('kinshipCleanup.already-through', { x: half ? tr('kinshipCleanup.half-siblings') : tr('kinshipCleanup.siblings'), x2: shared.length > 1 ? tr('kinshipCleanup.the-parents') : tr('kinshipCleanup.the-parent'), shared: shared.map((p) => short(getThing(doc, p))).join(' und ') }),
   }))
   // answering one can make another known
   const unclear = rows.filter((r) => !known.some((k) => k.l.id === r.id))
-  const missing = [!relative.length && '„Verwandt“', !categoriesOfType(doc, 'sibling').length && '„Geschwister“', !parentCategories(doc).length && '„Elternteil“ oder „Kind“'].filter(Boolean)
+  const missing = [!relative.length && tr('kinshipCleanup.q-related'), !categoriesOfType(doc, 'sibling').length && tr('kinshipCleanup.q-siblings'), !parentCategories(doc).length && tr('kinshipCleanup.q-parent-child')].filter(Boolean)
   return (
-    <SheetDialog open={open} onOpenChange={onOpenChange} label="Verwandtschaft aufräumen">
+    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('kinshipCleanup.title')}>
       <div className="flex min-w-0 flex-1 flex-col">
         <SheetHeader
           left={
-            <RoundButton title="Schließen" onClick={() => onOpenChange(false)}>
+            <RoundButton title={tr('common.close')} onClick={() => onOpenChange(false)}>
               <X className="size-5" />
             </RoundButton>
           }
-          title="Verwandtschaft aufräumen"
+          title={tr('kinshipCleanup.title')}
         />
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
-          <p className="px-1 text-xs text-muted-foreground">Verbindungen, die nur „verwandt“ sagen (Art: Verwandt), genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.</p>
+          <p className="px-1 text-xs text-muted-foreground">{tr('kinshipCleanup.about')}</p>
           {missing.length > 0 && (
             <Notice>
-              Noch keine Kategorie hat als „Art der Kategorie“ {missing.join(', ')} eingestellt. Das geht unter Einstellungen → Kategorien.
+              {tr('kinshipCleanup.no-category', { missing: missing.join(', ') })}
             </Notice>
           )}
           <section className="grid gap-2">
             {relative.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs text-muted-foreground">
-                <span>Ungenau (Verwandt):</span>
+                <span>{tr('kinshipCleanup.vague')}</span>
                 {relative.map((c) => (
                   <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
                     <Dot color={c.color} className="size-2" />
@@ -176,10 +177,10 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
             {unclear.map((r) => (
               <VagueRow key={r.id} linkId={r.id} original={r.original} />
             ))}
-            {!unclear.length && relative.length > 0 && <p className="text-sm text-muted-foreground">Nichts Ungenaues mehr.</p>}
+            {!unclear.length && relative.length > 0 && <p className="text-sm text-muted-foreground">{tr('kinshipCleanup.nothing-vague')}</p>}
           </section>
-          <RedundantSection title="Verwandtschaft schon klar" none="Keine überflüssigen Verbindungen." rows={known} />
-          <RedundantSection title="Geschwister schon über Eltern verbunden" none="Keine doppelten Geschwister-Verbindungen." rows={siblings} />
+          <RedundantSection title={tr('kinshipCleanup.known-already')} none={tr('kinshipCleanup.nothing-redundant')} rows={known} />
+          <RedundantSection title={tr('kinshipCleanup.siblings-through-parents')} none={tr('kinshipCleanup.no-double-siblings')} rows={siblings} />
         </div>
       </div>
     </SheetDialog>

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useEffect, useRef } from 'react'
 import { CalendarDays } from '@/components/icons'
 import { APPROX_DAYS, APPROX_MONTHS, APPROX_YEARS, approxDays, approxOf, approxString, daysAsApprox, daysInMonth, EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, toIsoDate, type Approx, type DateParts } from '@/model/period'
@@ -22,7 +23,7 @@ const inUnit = (value: number): [number, 'day' | 'week' | 'month' | 'year'] => {
   if (days) return days % 7 ? [days, 'day'] : [days / 7, 'week']
   return value % 12 ? [value, 'month'] : [value / 12, 'year']
 }
-const UNITS = { day: ['Tag', 'Tage', 'T'], week: ['Woche', 'Wochen', 'W'], month: ['Monat', 'Monate', 'M'], year: ['Jahr', 'Jahre', 'J'] }
+const UNITS = { day: [tr('dateInput.day'), tr('dateInput.days'), 'T'], week: [tr('dateInput.week'), tr('dateInput.weeks'), 'W'], month: [tr('dateInput.month'), tr('dateInput.months'), 'M'], year: [tr('dateInput.year'), tr('dateInput.years'), 'J'] }
 const unitText = (value: number) => {
   const [n, unit] = inUnit(value)
   return `${n} ${UNITS[unit][n === 1 ? 0 : 1]}`
@@ -57,7 +58,7 @@ function CalendarButton({ parts, onPick }: { parts: DateParts; onPick: (p: DateP
       <button
         type="button"
         className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-        title="Im Kalender auswählen"
+        title={tr('dateInput.pick')}
         onClick={() => {
           const el = ref.current
           if (!el) return
@@ -86,7 +87,7 @@ function CalendarButton({ parts, onPick }: { parts: DateParts; onPick: (p: DateP
   )
 }
 
-const APPROX_TEXTS = { exact: 'Genau', earlier: 'Früher (−)', later: 'Später (+)' }
+const APPROX_TEXTS = { exact: tr('dateInput.exact'), earlier: tr('dateInput.earlier'), later: tr('dateInput.later') }
 
 /** "≈" of a date, in days (only when it has a day), months (a month) or years. `end`: something ends then. */
 export function ApproxSelect({ value: stored, date, end, onChange }: { value: Approx; date: DateParts; end?: boolean; onChange: (a: Approx) => void }) {
@@ -102,21 +103,21 @@ export function ApproxSelect({ value: stored, date, end, onChange }: { value: Ap
       end={end}
       short={approxShort(value)}
       texts={APPROX_TEXTS}
-      hint={year && on ? <span className="font-medium text-foreground tabular-nums">{formatApproxDate({ y: year, m: month, d: month ? day : undefined }, value)}</span> : 'Das echte Datum kann früher oder später liegen.'}
-      label={year ? 'Genau, oder ungefähr?' : 'Erst das Jahr eintragen'}
+      hint={year && on ? <span className="font-medium text-foreground tabular-nums">{formatApproxDate({ y: year, m: month, d: month ? day : undefined }, value)}</span> : tr('dateInput.date-hint')}
+      label={year ? tr('dateInput.exact-or-approx') : tr('dateInput.year-first')}
       disabled={!year}
       onChange={(earlier, later) => onChange({ earlier, later })}
     />
   )
 }
 
-const HOUR_STEPS = APPROX_HOURS.map((n) => ({ value: n, label: `${n} ${n === 1 ? 'Stunde' : 'Stunden'}` }))
+const HOUR_STEPS = APPROX_HOURS.map((n) => ({ value: n, label: tr('dateInput.n-hours', { n }) }))
 
 /** "≈" of a time of day, in hours; stored as "+2h/-1h" (see events.ts). */
 export function HoursApproxSelect({ value: stored, end, onChange }: { value: string; end?: boolean; onChange: (approx: string) => void }) {
   const { earlier, later } = parseHours(stored)
-  const short = `${earlier === later ? `±${later}` : [earlier && `−${earlier}`, later && `+${later}`].filter(Boolean).join('/')} Std.`
-  return <ApproxMenu before={earlier} after={later} steps={HOUR_STEPS} end={end} short={short} texts={APPROX_TEXTS} hint="Die echte Uhrzeit kann früher oder später liegen." label="Genau, oder ungefähr?" onChange={(earlier, later) => onChange(hoursString({ earlier, later }))} />
+  const short = tr('dateInput.hours-short', { x: earlier === later ? `±${later}` : [earlier && `−${earlier}`, later && `+${later}`].filter(Boolean).join('/') })
+  return <ApproxMenu before={earlier} after={later} steps={HOUR_STEPS} end={end} short={short} texts={APPROX_TEXTS} hint={tr('dateInput.time-hint')} label={tr('dateInput.exact-or-approx')} onChange={(earlier, later) => onChange(hoursString({ earlier, later }))} />
 }
 
 /** A time of day: hour and minute as small fields like the parts of a date, each may stay empty. */
@@ -126,9 +127,9 @@ export function TimeInput({ value, onChange }: { value?: EventTime; onChange: (t
   const set = (t: EventTime) => onChange(t.h === undefined && t.min === undefined ? undefined : t)
   return (
     <fieldset className="flex min-w-0 items-center gap-x-0.5">
-      <DatePart value={value?.h} digits={2} parse={part(23)} onChange={(h) => set({ ...value, h })} placeholder="hh" title="Stunde (kann leer bleiben)" className={width} />
+      <DatePart value={value?.h} digits={2} parse={part(23)} onChange={(h) => set({ ...value, h })} placeholder={tr('dateInput.hh')} title={tr('dateInput.hour-empty')} className={width} />
       <span className="text-muted-foreground/60">:</span>
-      <DatePart value={value?.min} digits={2} parse={part(59)} onChange={(min) => set({ ...value, min })} placeholder="mm" title="Minute (kann leer bleiben)" className={width} />
+      <DatePart value={value?.min} digits={2} parse={part(59)} onChange={(min) => set({ ...value, min })} placeholder={tr('dateInput.mm')} title={tr('dateInput.minute-empty')} className={width} />
     </fieldset>
   )
 }
@@ -175,8 +176,8 @@ export function DateInput({
         digits={2}
         parse={parseDay}
         onChange={(v) => setPart('d', v)}
-        placeholder="TT"
-        title="Tag (kann leer bleiben)"
+        placeholder={tr('dateInput.dd')}
+        title={tr('dateInput.day-empty')}
         className="w-[calc(2ch+1rem)]"
       />
     ),
@@ -188,8 +189,8 @@ export function DateInput({
         caption={parts.m ? MONTH_SHORT[parts.m - 1] : undefined}
         parse={parseMonth}
         onChange={(v) => setPart('m', v)}
-        placeholder="MM"
-        title={parts.m ? `${MONTH_NAMES[parts.m - 1]} (kann leer bleiben)` : 'Monat (kann leer bleiben)'}
+        placeholder={tr('dateInput.month-mm')}
+        title={parts.m ? tr('dateInput.named-month-empty', { x: MONTH_NAMES[parts.m - 1] }) : tr('dateInput.month-empty')}
         className="w-[calc(2ch+1rem)]"
       />
     ),
@@ -201,7 +202,7 @@ export function DateInput({
         parse={parseYear}
         onChange={(v) => setPart('y', v)}
         placeholder={yearPlaceholder}
-        title="Jahr (kann leer bleiben)"
+        title={tr('dateInput.year-empty')}
         className="w-[calc(4ch+1rem)]"
       />
     ),

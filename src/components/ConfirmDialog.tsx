@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
@@ -12,7 +13,7 @@ export function ConfirmDialog({ open, title, text, action, onConfirm, onClose }:
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" className="h-11 rounded-full" onClick={onClose}>
-            Abbrechen
+            {tr('common.cancel')}
           </Button>
           <Button
             className="h-11 rounded-full bg-destructive text-white hover:bg-destructive/90"

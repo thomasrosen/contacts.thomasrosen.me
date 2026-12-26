@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Loader } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import type * as Y from 'yjs'
@@ -53,7 +54,7 @@ function SnapshotPreview({ thing }: { thing: YThing }) {
           <Markdown text={t} />
         </p>
       ))}
-      {thing.get('deletedAt') ? <p className="text-destructive">Damals im Papierkorb.</p> : null}
+      {thing.get('deletedAt') ? <p className="text-destructive">{tr('personHistory.was-in-trash')}</p> : null}
     </div>
   )
 }
@@ -83,10 +84,10 @@ export function HistoryDialog({ thingId: personId, open, onOpenChange }: { thing
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Verlauf</DialogTitle>
-          <DialogDescription>Stände aus den täglichen Server-Backups. Wiederherstellen ersetzt die aktuellen Angaben. Einzelne Felder haben zusätzlich ihren eigenen Verlauf (ⓘ).</DialogDescription>
+          <DialogTitle>{tr('common.history')}</DialogTitle>
+          <DialogDescription>{tr('personHistory.about')}</DialogDescription>
         </DialogHeader>
-        {error && <p className="text-sm text-destructive">{error} – der Verlauf ist nur online verfügbar.</p>}
+        {error && <p className="text-sm text-destructive">{tr('personHistory.online-only', { error })}</p>}
         <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
           <div className="flex max-h-80 flex-col gap-1 overflow-y-auto">
             {backups?.map((b) => (
@@ -108,21 +109,21 @@ export function HistoryDialog({ thingId: personId, open, onOpenChange }: { thing
                 {loading === b.id && <Loader className="ml-1 inline size-3 animate-spin" />}
               </button>
             ))}
-            {backups && !backups.length && <p className="text-sm text-muted-foreground">Noch keine Backups – das erste entsteht spätestens heute Nacht.</p>}
+            {backups && !backups.length && <p className="text-sm text-muted-foreground">{tr('personHistory.no-backups')}</p>}
           </div>
           <div className="grid content-start gap-3">
-            {chosen && !snap && <p className="text-sm text-muted-foreground">Diesen Eintrag gab es zu diesem Zeitpunkt noch nicht.</p>}
+            {chosen && !snap && <p className="text-sm text-muted-foreground">{tr('personHistory.not-there-yet')}</p>}
             {snap && (
               <>
                 <SnapshotPreview thing={snap} />
                 <Button
                   onClick={() => {
-                    if (!confirm('Diesen Stand wiederherstellen? Die aktuellen Angaben werden ersetzt.')) return
+                    if (!confirm(tr('personHistory.restore-confirm'))) return
                     restoreThing(doc, user, personId, snap)
                     onOpenChange(false)
                   }}
                 >
-                  Diesen Stand wiederherstellen
+                  {tr('personHistory.restore')}
                 </Button>
               </>
             )}

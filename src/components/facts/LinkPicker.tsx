@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { ArrowLeft, Building, CalendarDays, Check, Lightbulb, MapPin, Plus, Unlink, User } from '@/components/icons'
 import { useMemo, useState } from 'react'
@@ -19,10 +20,10 @@ import { MentionIcon } from './parts'
 
 const LINKED: string[] = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic]
 const NEW: { kind: TagKind; label: string; icon: typeof MapPin }[] = [
-  { kind: KIND.person, label: 'Person', icon: User },
-  { kind: KIND.org, label: 'Organisation', icon: Building },
-  { kind: KIND.place, label: 'Ort', icon: MapPin },
-  { kind: KIND.topic, label: 'Ding', icon: Lightbulb },
+  { kind: KIND.person, label: tr('common.person'), icon: User },
+  { kind: KIND.org, label: tr('common.org'), icon: Building },
+  { kind: KIND.place, label: tr('common.place'), icon: MapPin },
+  { kind: KIND.topic, label: tr('common.thing'), icon: Lightbulb },
 ]
 
 /** Everything a fact can be connected with, by name; of those that fit the same the most relevant first. */
@@ -58,22 +59,22 @@ function DateChoice({ name, people, onPick, onEvent, onBack }: { name?: string; 
   return (
     <div className="flex max-h-[min(22rem,var(--available-height))] flex-col">
       <div className="flex h-11 shrink-0 items-center gap-1 border-b pr-3 pl-1">
-        <IconButton title="Zurück" onClick={onBack}>
+        <IconButton title={tr('common.back')} onClick={onBack}>
           <ArrowLeft className="size-4" />
         </IconButton>
-        <p className="min-w-0 truncate text-sm font-medium">{name === undefined ? 'Datum' : `Termin „${name}“`}</p>
+        <p className="min-w-0 truncate text-sm font-medium">{name === undefined ? tr('common.date') : tr('linkPicker.event-named', { name })}</p>
       </div>
       <div className="min-h-0 overflow-y-auto overscroll-contain p-3">
         <div className="grid grid-cols-[2.5rem_1fr] items-center gap-y-2.5 text-sm">
-          <span className="text-muted-foreground">Am</span>
+          <span className="text-muted-foreground">{tr('linkPicker.on')}</span>
           <DateInput value={start} onChange={setStart} />
-          <span className="text-muted-foreground">Bis</span>
+          <span className="text-muted-foreground">{tr('common.to')}</span>
           <DateInput value={end} onChange={setEnd} />
         </div>
         <Button className="mt-3 w-full rounded-full" disabled={!start || wrong} onClick={() => (name === undefined ? onPick(plainDate(start, end)) : onEvent(start, end))}>
-          {name === undefined ? 'Verknüpfen' : 'Termin anlegen'}
+          {name === undefined ? tr('common.connect') : tr('linkPicker.event-create')}
         </Button>
-        {there.length > 0 && <p className="pt-3 pb-1 text-xs text-muted-foreground">{start ? 'An diesem Tag' : 'Bekannte Daten'}</p>}
+        {there.length > 0 && <p className="pt-3 pb-1 text-xs text-muted-foreground">{start ? tr('linkPicker.on-this-day') : tr('linkPicker.known-dates')}</p>}
         {there.map((id) => (
           <button key={id} className="-mx-1 flex w-full items-center gap-2.5 rounded-lg px-1 py-1.5 text-left hover:bg-muted" onClick={() => onPick(id)}>
             <MentionIcon id={id} size={28} />
@@ -141,8 +142,8 @@ export function LinkPicker({ words, ids, many, likely, people = [], linked, type
       {typed === undefined && (
         <input
           className="h-11 shrink-0 border-b bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground md:text-sm"
-          placeholder={words ? `„${words}“ verknüpfen` : 'Verknüpfen'}
-          aria-label="Suchen"
+          placeholder={words ? tr('linkPicker.link-words', { words }) : tr('common.connect')}
+          aria-label={tr('common.search')}
           enterKeyHint="done"
           autoComplete="off"
           value={query}
@@ -165,7 +166,7 @@ export function LinkPicker({ words, ids, many, likely, people = [], linked, type
               </button>
               {/* somebody else as well, where words that sound like one mean several */}
               {!many && !on && ids.length > 0 && kindOf(getThing(doc, id)) === KIND.person && (
-                <IconButton className="mr-1" title="Auch verknüpfen" onClick={() => pick(id, true)}>
+                <IconButton className="mr-1" title={tr('linkPicker.also-link')} onClick={() => pick(id, true)}>
                   <Plus className="size-4" />
                 </IconButton>
               )}
@@ -174,7 +175,7 @@ export function LinkPicker({ words, ids, many, likely, people = [], linked, type
         })}
         {typed === undefined && (
           <div className="px-2 pt-2 pb-1.5">
-            {name && <p className="truncate pb-1.5 text-xs text-muted-foreground">„{name}“ neu anlegen</p>}
+            {name && <p className="truncate pb-1.5 text-xs text-muted-foreground">{tr('common.create-named', { name })}</p>}
             <div className="flex flex-wrap gap-1.5">
               {name && NEW.map(({ kind, label, icon: Icon }) => (
                 <button key={kind} className={chip} onClick={() => create(kind)}>
@@ -183,11 +184,11 @@ export function LinkPicker({ words, ids, many, likely, people = [], linked, type
               ))}
               {name && (
                 <button className={chip} onClick={() => setDating('event')}>
-                  <CalendarDays className="size-3.5 text-muted-foreground" /> Termin
+                  <CalendarDays className="size-3.5 text-muted-foreground" /> {tr('common.event')}
                 </button>
               )}
               <button className={chip} onClick={() => setDating('date')}>
-                <CalendarDays className="size-3.5 text-muted-foreground" /> Datum
+                <CalendarDays className="size-3.5 text-muted-foreground" /> {tr('common.date')}
               </button>
             </div>
           </div>
@@ -195,7 +196,7 @@ export function LinkPicker({ words, ids, many, likely, people = [], linked, type
       </div>
       {linked && (
         <button className="flex shrink-0 items-center gap-2.5 border-t px-3 py-2.5 text-left text-sm hover:bg-muted" onClick={onRemove}>
-          <Unlink className="size-4 text-muted-foreground" /> Nicht verknüpfen
+          <Unlink className="size-4 text-muted-foreground" /> {tr('linkPicker.do-not-link')}
         </button>
       )}
     </div>

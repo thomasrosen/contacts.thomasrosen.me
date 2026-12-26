@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link, Image, Lightbulb, ListFilter, MapPin, MessageSquareText, Search, Users, X } from '@/components/icons'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -121,7 +122,7 @@ function Row({ icon, title, sub, active, onClick, onNarrow }: { icon: ReactNode;
         </span>
       </button>
       {onNarrow && (
-        <IconButton className="mr-1.5" title="Danach filtern" onClick={onNarrow}>
+        <IconButton className="mr-1.5" title={tr('common.filter-by-this')} onClick={onNarrow}>
           <ListFilter className="size-4.5" />
         </IconButton>
       )}
@@ -149,7 +150,7 @@ function ThingRow({ id, active, onDone }: { id: string; active?: boolean; onDone
 }
 
 const tokenKey = (t: Token) => [t.k, t.id, t.role].join()
-const ROLES: { role?: MediaRole; label: string }[] = [{ label: 'Zu sehen oder erstellt' }, { role: 'on', label: 'Nur zu sehen' }, { role: 'made', label: 'Nur erstellt' }]
+const ROLES: { role?: MediaRole; label: string }[] = [{ label: tr('search.seen-or-made') }, { role: 'on', label: tr('search.only-seen') }, { role: 'made', label: tr('search.only-made') }]
 
 function Finds({ onDone }: { onDone: () => void }) {
   const { doc, filter, setFilter } = useApp()
@@ -166,12 +167,12 @@ function Finds({ onDone }: { onDone: () => void }) {
     return (
       <>
         {known.length > 0 && (
-          <Section title="Zuletzt">
+          <Section title={tr('search.recent')}>
             {known.map((r) => ('open' in r ? <ThingRow key={r.open} id={r.open} onDone={onDone} /> : <Row key={tokenKey(r.token)} icon={r.token.k === 'text' ? <span className={tile}><History /></span> : <TokenIcon token={r.token} />} title={tokenLabel(doc, r.token)} onClick={() => narrow(r.token)} />))}
           </Section>
         )}
         {kinds.length > 0 && (
-          <Section title="Filter">
+          <Section title={tr('search.filter')}>
             {kinds.map((t) => (
               <Row key={t.id} icon={<TokenIcon token={t} />} title={tokenLabel(doc, t)} onClick={() => narrow(t)} />
             ))}
@@ -189,19 +190,19 @@ function Finds({ onDone }: { onDone: () => void }) {
   return (
     <>
       <div className="px-1.5 pt-1.5">
-        <Row icon={<span className={cn(tile, 'bg-primary text-primary-foreground')}><Search /></span>} title={<>In {view} suchen</>} sub={`„${q}“`} active onClick={() => narrow({ k: 'text', id: q })} />
+        <Row icon={<span className={cn(tile, 'bg-primary text-primary-foreground')}><Search /></span>} title={<>{tr('search.search-in', { view })}</>} sub={`„${q}“`} active onClick={() => narrow({ k: 'text', id: q })} />
       </div>
       {filters.length > 0 && (
-        <Section title="Filter">
+        <Section title={tr('search.filter')}>
           {filters.map((f) =>
             'token' in f ? (
-              <Row key={tokenKey(f.token)} icon={<TokenIcon token={f.token} />} title={f.token.k === 'thing' && !f.token.role ? `Nur ${tokenLabel(doc, f.token)}` : tokenLabel(doc, f.token)} sub={f.token.k === 'seen' ? 'Auf Fotos' : f.token.role ? ROLES.find((r) => r.role === f.token.role)!.label : undefined} onClick={() => (f.token.k === 'seen' ? photosWith(f.token) : narrow(f.token))} />
+              <Row key={tokenKey(f.token)} icon={<TokenIcon token={f.token} />} title={f.token.k === 'thing' && !f.token.role ? tr('search.only', { token: tokenLabel(doc, f.token) }) : tokenLabel(doc, f.token)} sub={f.token.k === 'seen' ? tr('search.on-photos') : f.token.role ? ROLES.find((r) => r.role === f.token.role)!.label : undefined} onClick={() => (f.token.k === 'seen' ? photosWith(f.token) : narrow(f.token))} />
             ) : (
               <Row
                 key={f.category.id}
                 icon={<span className={tile}><Dot color={f.category.color} /></span>}
                 title={f.category.label}
-                sub="Verbindung"
+                sub={tr('common.connection')}
                 onClick={() => {
                   setFilter({ ...filter, query: '', categories: [...new Set([...filter.categories, f.category.id])] })
                   onDone()
@@ -212,11 +213,11 @@ function Finds({ onDone }: { onDone: () => void }) {
         </Section>
       )}
       {[
-        ['Personen', people],
-        ['Organisationen', orgs],
-        ['Orte', places.map((p) => p.id)],
-        ['Termine', events.map((e) => e.id)],
-        ['Dinge und Themen', topics],
+        [tr('common.persons'), people],
+        [tr('common.orgs'), orgs],
+        [tr('common.places'), places.map((p) => p.id)],
+        [tr('common.events'), events.map((e) => e.id)],
+        [tr('common.things'), topics],
       ].map(([title, list]) =>
         list.length ? (
           <Section key={title as string} title={title as string}>
@@ -227,7 +228,7 @@ function Finds({ onDone }: { onDone: () => void }) {
         ) : null,
       )}
       {facts.length > 0 && (
-        <Section title="Fakten">
+        <Section title={tr('common.facts')}>
           {facts.map((f) => (
             <Row
               key={f.id}
@@ -242,7 +243,7 @@ function Finds({ onDone }: { onDone: () => void }) {
         </Section>
       )}
       {photos.length > 0 && (
-        <Section title="Fotos">
+        <Section title={tr('common.photos')}>
           {/* one or two rows of eight; the last one leads to all of them */}
           <div className="grid grid-cols-8 gap-1.5 px-2.5 pt-1 pb-1">
             {photos.slice(0, photos.length > 7 ? 15 : 7).map((m) => (
@@ -260,8 +261,8 @@ function Finds({ onDone }: { onDone: () => void }) {
             ))}
             <button
               className="flex aspect-square w-full items-center justify-center rounded-lg bg-foreground/[0.07] text-foreground transition hover:bg-foreground/[0.12]"
-              title="Alle in der Fotobibliothek"
-              aria-label="Alle in der Fotobibliothek"
+              title={tr('search.all-in-library')}
+              aria-label={tr('search.all-in-library')}
               onClick={() => photosWith({ k: 'text', id: q })}
             >
               <Ellipsis className="size-5" />
@@ -270,7 +271,7 @@ function Finds({ onDone }: { onDone: () => void }) {
         </Section>
       )}
       {documents.length > 0 && (
-        <Section title="Dokumente">
+        <Section title={tr('common.documents')}>
           {documents.map((m) => (
             <Row
               key={m.id}
@@ -285,7 +286,7 @@ function Finds({ onDone }: { onDone: () => void }) {
           ))}
         </Section>
       )}
-      {![filters, people, orgs, places, events, topics, facts, photos, documents].some((x) => x.length) && <p className="px-4 pt-3 pb-5 text-center text-sm text-muted-foreground">Keine Treffer</p>}
+      {![filters, people, orgs, places, events, topics, facts, photos, documents].some((x) => x.length) && <p className="px-4 pt-3 pb-5 text-center text-sm text-muted-foreground">{tr('common.no-results')}</p>}
     </>
   )
 }
@@ -301,7 +302,7 @@ function RoleMenu({ token, children }: { token: Token; children: ReactNode }) {
   return (
     <span className="contents" onClick={stop}>
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex h-full min-w-0 items-center gap-1.5" title="Zu sehen oder erstellt">
+        <DropdownMenuTrigger className="flex h-full min-w-0 items-center gap-1.5" title={tr('search.seen-or-made')}>
           {children}
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-60">
@@ -351,8 +352,8 @@ function Chips({ className, fixed }: { className?: string; /** they can only be 
     </span>
   )
   const all = [
-    ...(view === 'trash' ? [chip('trash', null, 'Papierkorb', () => setView('all'))] : []),
-    ...(filter.coreOnly ? [chip('core', null, 'Kernmitglieder', () => setFilter({ ...filter, coreOnly: false }))] : []),
+    ...(view === 'trash' ? [chip('trash', null, tr('search.trash'), () => setView('all'))] : []),
+    ...(filter.coreOnly ? [chip('core', null, tr('search.core'), () => setFilter({ ...filter, coreOnly: false }))] : []),
     ...filter.categories.map((id) => {
       const c = categoryOf(doc, id)
       return chip(id, <Dot color={c.color} className="ml-1 size-2.5" />, c.label, () => setFilter({ ...filter, categories: filter.categories.filter((x) => x !== id) }))
@@ -380,8 +381,8 @@ function Input({ id, onEnter, autoFocus, onFocus, inputRef }: { id: string; onEn
         ref={inputRef}
         autoFocus={autoFocus}
         className={cn('h-full flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground', last ? 'min-w-6' : 'min-w-16')}
-        placeholder={narrowed(filter, view) ? '' : 'Suchen'}
-        aria-label="Suchen"
+        placeholder={narrowed(filter, view) ? '' : tr('common.search')}
+        aria-label={tr('common.search')}
         enterKeyHint="search"
         autoComplete="off"
         value={filter.query}
@@ -393,7 +394,7 @@ function Input({ id, onEnter, autoFocus, onFocus, inputRef }: { id: string; onEn
         }}
       />
       {(filter.query || narrowed(filter, view)) && (
-        <IconButton title="Suche leeren" onClick={clearAll}>
+        <IconButton title={tr('common.clear-search')} onClick={clearAll}>
           <CircleX filled className="size-[18px] text-muted-foreground/40" />
         </IconButton>
       )}
@@ -524,9 +525,9 @@ export function SearchPill() {
   const { filter, view } = useApp()
   return (
     <div className="flex w-full items-center gap-2">
-      <div className={cn('flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full pr-2 pl-4 text-base text-muted-foreground', floatSurface)} role="button" tabIndex={0} aria-label="Suchen" onClick={() => useUi.getState().set({ searching: true })}>
+      <div className={cn('flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full pr-2 pl-4 text-base text-muted-foreground', floatSurface)} role="button" tabIndex={0} aria-label={tr('common.search')} onClick={() => useUi.getState().set({ searching: true })}>
         <Search className="size-5 shrink-0" />
-        {narrowed(filter, view) ? <Chips /> : filter.query ? <span className="truncate text-foreground">{filter.query}</span> : 'Suchen'}
+        {narrowed(filter, view) ? <Chips /> : filter.query ? <span className="truncate text-foreground">{filter.query}</span> : tr('common.search')}
       </div>
       <FilterMenu className={cn('size-12', floatSurface)} />
     </div>
@@ -542,12 +543,12 @@ export function SearchScreen() {
   if (!searching) return null
   const close = () => useUi.getState().set({ searching: false })
   return (
-    <div className="fixed inset-0 z-70 flex animate-in flex-col bg-muted pt-[calc(var(--safe-t)+0.5rem)] pr-(--safe-r) pl-(--safe-l) duration-200 fade-in-0 slide-in-from-bottom-4" role="dialog" aria-label="Suchen">
+    <div className="fixed inset-0 z-70 flex animate-in flex-col bg-muted pt-[calc(var(--safe-t)+0.5rem)] pr-(--safe-r) pl-(--safe-l) duration-200 fade-in-0 slide-in-from-bottom-4" role="dialog" aria-label={tr('common.search')}>
       <div className="flex shrink-0 items-center gap-2 px-3 pb-3">
         <button
           className="flex size-11 shrink-0 items-center justify-center rounded-full bg-background shadow-xs"
-          title="Zurück"
-          aria-label="Zurück"
+          title={tr('common.back')}
+          aria-label={tr('common.back')}
           onClick={() => {
             setFilter({ ...filter, query: '' })
             close()
@@ -615,11 +616,11 @@ export function OptionText({ title, hint }: { title: string; hint: string }) {
 }
 
 const SORTS: { value: Sort; label: string }[] = [
-  { value: 'relevant', label: 'Relevant für dich' },
-  { value: 'name', label: 'Vorname' },
-  { value: 'familyName', label: 'Nachname' },
-  { value: 'updated', label: 'Zuletzt geändert' },
-  { value: 'created', label: 'Zuletzt hinzugefügt' },
+  { value: 'relevant', label: tr('search.relevant') },
+  { value: 'name', label: tr('common.first-name') },
+  { value: 'familyName', label: tr('common.last-name') },
+  { value: 'updated', label: tr('search.last-changed') },
+  { value: 'created', label: tr('search.last-added') },
 ]
 
 /** The same button in every view; its menu has what the view can be narrowed down by, the rest is greyed out under „Mehr“. */
@@ -633,10 +634,10 @@ export function FilterMenu({ className }: { className?: string }) {
   const on = narrowed(filter, view) || fewer
   const toggle = (t: Token) => (v: boolean) => setFilter(v ? { ...addToken(filter, t), query: filter.query } : dropToken(filter, t))
   const switches: { fit: ViewFilter; key: string; label: string; icon?: ReactNode; checked: boolean; onChange: (v: boolean) => void }[] = [
-    { fit: 'person', key: 'person', label: 'Nur Personen', checked: has(kind(KIND.person)), onChange: toggle(kind(KIND.person)) },
-    { fit: 'org', key: 'org', label: 'Nur Organisationen', checked: has(kind(KIND.org)), onChange: toggle(kind(KIND.org)) },
-    { fit: 'core', key: 'core', label: 'Nur Kernmitglieder', checked: filter.coreOnly, onChange: (coreOnly) => setFilter({ ...filter, coreOnly }) },
-    { fit: 'trash', key: 'trash', label: 'Papierkorb', checked: view === 'trash', onChange: (v) => setView(v ? 'trash' : 'all') },
+    { fit: 'person', key: 'person', label: tr('search.only-persons'), checked: has(kind(KIND.person)), onChange: toggle(kind(KIND.person)) },
+    { fit: 'org', key: 'org', label: tr('search.only-orgs'), checked: has(kind(KIND.org)), onChange: toggle(kind(KIND.org)) },
+    { fit: 'core', key: 'core', label: tr('search.only-core'), checked: filter.coreOnly, onChange: (coreOnly) => setFilter({ ...filter, coreOnly }) },
+    { fit: 'trash', key: 'trash', label: tr('search.trash'), checked: view === 'trash', onChange: (v) => setView(v ? 'trash' : 'all') },
     ...liveCategories(doc).map((c) => ({
       fit: 'links' as const,
       key: c.id,
@@ -653,15 +654,15 @@ export function FilterMenu({ className }: { className?: string }) {
   const open = useSlot((s) => s.open === side)
   return (
     <Popover open={open} onOpenChange={(o) => useSlot.setState({ open: o ? side : '' })}>
-      <PopoverTrigger className={cn('flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-sidebar-accent', className, on && 'bg-primary text-primary-foreground hover:bg-primary/85')} title="Filter" aria-label={on ? 'Filter (aktiv)' : 'Filter'}>
+      <PopoverTrigger className={cn('flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-sidebar-accent', className, on && 'bg-primary text-primary-foreground hover:bg-primary/85')} title={tr('search.filter')} aria-label={on ? tr('search.filter-active') : tr('search.filter')}>
         <ListFilter className="size-5" />
       </PopoverTrigger>
       <PopoverContent align={side === 'list' ? 'start' : 'end'} side={compact || side === 'list' ? 'top' : 'bottom'} className="block max-h-[min(80dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-3xl bg-muted p-3">
         <div className="mb-3 flex items-center justify-between px-3">
-          <span className="text-base font-semibold">Filter</span>
+          <span className="text-base font-semibold">{tr('search.filter')}</span>
           {on && (
             <button className="text-sm font-medium text-[#0a84ff]" onClick={clearAll}>
-              Zurücksetzen
+              {tr('common.reset')}
             </button>
           )}
         </div>
@@ -670,14 +671,14 @@ export function FilterMenu({ className }: { className?: string }) {
           {(plain.length > 0 || fits.includes('sort')) && (
             <FilterGroup>
               {rows(plain)}
-              {fits.includes('sort') && <ChoiceRow label="Liste nach" value={filter.sort} options={SORTS} onChange={(sort) => setFilter({ ...filter, sort })} />}
+              {fits.includes('sort') && <ChoiceRow label={tr('search.list-by')} value={filter.sort} options={SORTS} onChange={(sort) => setFilter({ ...filter, sort })} />}
             </FilterGroup>
           )}
-          {links.length > 0 && <FilterGroup title="Verbindungen">{rows(links)}</FilterGroup>}
+          {links.length > 0 && <FilterGroup title={tr('common.connections')}>{rows(links)}</FilterGroup>}
           {rest.length > 0 && (
             <details className="group/more">
               <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 px-3 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-                Mehr <ChevronDown className="size-4 transition-transform group-open/more:rotate-180" />
+                {tr('common.more')} <ChevronDown className="size-4 transition-transform group-open/more:rotate-180" />
               </summary>
               <div className="pt-1">
                 <FilterGroup>{rows(rest, true)}</FilterGroup>

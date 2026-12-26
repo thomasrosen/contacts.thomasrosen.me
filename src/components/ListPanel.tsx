@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { CircleCheck, Star } from '@/components/icons'
 import { useKeptScroll } from '@/state/ui'
 import type * as Y from 'yjs'
@@ -90,7 +91,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
       {/* under the pinned letter */}
       <TopFade className="z-10 h-(--head)" />
       <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 pr-[calc(var(--safe-r)+0.75rem)] pl-[calc(var(--safe-l)+0.75rem)] pt-[calc(var(--safe-t)+0.5rem)] pb-3">
-        {compact ? <AppHeader presence={presence} onMessage={setMessage} /> : <ListHeader presence={presence} title={`${items.length.toLocaleString('de')} ${trash ? 'im Papierkorb' : items.length === 1 ? 'Kontakt' : 'Kontakte'}`} onMessage={setMessage} />}
+        {compact ? <AppHeader presence={presence} onMessage={setMessage} /> : <ListHeader presence={presence} title={`${items.length.toLocaleString('de')} ${trash ? tr('list.in-trash') : tr('list.contact', { n: items.length })}`} onMessage={setMessage} />}
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </div>
 
@@ -102,13 +103,13 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
           <>
         {!trash && !hasAny && (
           <div className="grid gap-2 p-4 text-sm text-muted-foreground">
-            Noch keine Kontakte.
+            {tr('common.contacts-empty')}
             <Button variant="secondary" size="sm" onClick={() => seedExample(doc, user)}>
-              Beispieldaten anlegen
+              {tr('list.create-examples')}
             </Button>
           </div>
         )}
-        {(hasAny || trash) && items.length === 0 && <p className="p-4 text-sm text-muted-foreground">{trash ? 'Der Papierkorb ist leer.' : 'Keine Treffer.'}</p>}
+        {(hasAny || trash) && items.length === 0 && <p className="p-4 text-sm text-muted-foreground">{trash ? tr('list.trash-empty') : tr('common.no-results-dot')}</p>}
           </>
         }
         renderItem={({ id, t, name, mine }) => (
@@ -136,7 +137,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
 function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; t: YThing; name: string; mine?: boolean; core: boolean; open: boolean; picked: boolean; presence: PresenceState[] }) {
   const { doc, clickThing } = useApp()
   const org = kindOf(t) === KIND.org
-  const sub = mine ? 'Meine Karte' : org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
+  const sub = mine ? tr('list.my-card') : org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
   return (
     <PersonContextMenu
       ids={[id]}

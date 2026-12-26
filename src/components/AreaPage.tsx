@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ListRow, RowText } from '@/components/ListRow'
 import { Ellipsis, ListFilter, MapPin } from '@/components/icons'
 import { useMemo } from 'react'
@@ -70,7 +71,7 @@ export function AreaPage({ id }: { id: string }) {
     <div className="pt-2 pb-8">
       <Group>
         <ChoiceRow
-          label="Umkreis"
+          label={tr('common.radius')}
           icon={<MapPin />}
           value={String(area.m)}
           options={[...new Set([area.m, ...RADII])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: metresText(m) }))}
@@ -80,28 +81,28 @@ export function AreaPage({ id }: { id: string }) {
       {!filter.tokens.some((t) => sameToken(t, token)) && (
         <div className="mx-3 mb-4 flex justify-center">
           <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={() => setFilter({ ...addToken(filter, token), query: filter.query })}>
-            <ListFilter /> Danach filtern
+            <ListFilter /> {tr('common.filter-by-this')}
           </Button>
         </div>
       )}
       {photos.length > 0 && (
-        <Group title={`Fotos · ${photos.length.toLocaleString('de')}`}>
+        <Group title={tr('area.photos-n', { n: photos.length.toLocaleString('de') })}>
           <div className="grid grid-cols-4 gap-1.5 p-2">
             {photos.slice(0, PHOTOS - 1).map((m) => (
-              <button key={m.id} data-media={m.id} className="aspect-square overflow-hidden rounded-lg transition hover:scale-[1.03] active:scale-95" title={m.props.title || 'Foto öffnen'} onClick={(e) => showPhoto(m.id, { from: e.currentTarget, list })}>
+              <button key={m.id} data-media={m.id} className="aspect-square overflow-hidden rounded-lg transition hover:scale-[1.03] active:scale-95" title={m.props.title || tr('common.photo-open')} onClick={(e) => showPhoto(m.id, { from: e.currentTarget, list })}>
                 <MediaCrop m={m} size={96} className="size-full" />
               </button>
             ))}
-            <button className="flex aspect-square items-center justify-center rounded-lg bg-foreground/[0.07] transition hover:bg-foreground/[0.12]" title={`Alle Fotos (${photos.length})`} aria-label={`Alle Fotos (${photos.length})`} onClick={() => allPhotos(id)}>
+            <button className="flex aspect-square items-center justify-center rounded-lg bg-foreground/[0.07] transition hover:bg-foreground/[0.12]" title={tr('common.all-photos', { n: photos.length })} aria-label={tr('common.all-photos', { n: photos.length })} onClick={() => allPhotos(id)}>
               <Ellipsis className="size-5" />
             </button>
           </div>
         </Group>
       )}
-      {people.length > 0 && <Group title={`Personen · ${people.length}`}>{rows(people)}</Group>}
-      {orgs.length > 0 && <Group title={`Organisationen · ${orgs.length}`}>{rows(orgs)}</Group>}
+      {people.length > 0 && <Group title={tr('area.persons-n', { n: people.length })}>{rows(people)}</Group>}
+      {orgs.length > 0 && <Group title={tr('area.orgs-n', { n: orgs.length })}>{rows(orgs)}</Group>}
       {places.length + addresses.length > 0 && (
-        <Group title={`Orte · ${places.length + addresses.length}`}>
+        <Group title={tr('area.places-n', { x: places.length + addresses.length })}>
           {places.map((p) => (
             <PlaceRow key={p.id} place={p} />
           ))}
@@ -113,7 +114,7 @@ export function AreaPage({ id }: { id: string }) {
           ))}
         </Group>
       )}
-      {!photos.length && !people.length && !orgs.length && !places.length && !addresses.length && <p className="p-4 text-center text-sm text-muted-foreground">Hier ist nichts.</p>}
+      {!photos.length && !people.length && !orgs.length && !places.length && !addresses.length && <p className="p-4 text-center text-sm text-muted-foreground">{tr('area.nothing-here')}</p>}
     </div>
   )
 }

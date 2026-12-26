@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { PickRow } from '@/components/ListRow'
 import { Plus } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
@@ -120,7 +121,7 @@ export function PersonPicker({
           </>
         ) : (
           <>
-            <Input autoFocus placeholder="Suchen…" value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
+            <Input autoFocus placeholder={tr('personPicker.search')} value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
             <div className="max-h-64 overflow-y-auto">
               {items.map(({ id, name, sub, likely }, i) => (
                 <button
@@ -135,9 +136,9 @@ export function PersonPicker({
                   </span>
                 </button>
               ))}
-              {onCreate && name && !exact && createRow(onCreateOrg ? `„${name}“ als Person anlegen` : `„${name}“ neu anlegen`, onCreate)}
-              {onCreateOrg && name && !exact && createRow(`„${name}“ als Organisation anlegen`, onCreateOrg)}
-              {!items.length && !(onCreate && name) && <p className="p-2 text-sm text-muted-foreground">{onCreate ? 'Namen eintippen, um etwas Neues anzulegen.' : 'Keine Treffer.'}</p>}
+              {onCreate && name && !exact && createRow(onCreateOrg ? tr('personPicker.create-person', { name }) : tr('common.create-named', { name }), onCreate)}
+              {onCreateOrg && name && !exact && createRow(tr('personPicker.create-org', { name }), onCreateOrg)}
+              {!items.length && !(onCreate && name) && <p className="p-2 text-sm text-muted-foreground">{onCreate ? tr('personPicker.type-name') : tr('common.no-results-dot')}</p>}
             </div>
             {action && (
               <button className="mt-2 flex w-full items-center gap-2 border-t px-2 pt-3 pb-1.5 text-left text-sm font-medium text-destructive hover:opacity-80 [&_svg]:size-4.5" onClick={action.run}>

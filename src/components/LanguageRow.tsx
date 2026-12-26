@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Check, ChevronDown, Pencil, Plus, Users, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -32,7 +33,7 @@ function LanguagePicker({ tag, custom, onPick, autoFocus }: { tag: string; custo
     if (q && !hits && !extra.length && q !== custom)
       extra.push({
         tag: dialectTag('und', q),
-        name: `„${q}“ hinzufügen`,
+        name: tr('languageRow.add-named', { q }),
         custom: q,
       })
     const own: Option[] =
@@ -60,9 +61,9 @@ function LanguagePicker({ tag, custom, onPick, autoFocus }: { tag: string; custo
       filter={(l, q) => !q || !!l.custom || l.name.toLowerCase().includes(q.toLowerCase()) || l.tag.toLowerCase().startsWith(q.toLowerCase())}
       autoHighlight
     >
-      <ComboboxInput className="h-9 w-full" placeholder="Sprache oder Dialekt" autoFocus={autoFocus} />
+      <ComboboxInput className="h-9 w-full" placeholder={tr('languageRow.language-or-dialect')} autoFocus={autoFocus} />
       <ComboboxContent>
-        <ComboboxEmpty>Keine Sprache gefunden.</ComboboxEmpty>
+        <ComboboxEmpty>{tr('languageRow.none-found')}</ComboboxEmpty>
         <ComboboxList>
           {(l: Option) => (
             <ComboboxItem key={l.tag} value={l}>
@@ -80,8 +81,8 @@ export function LevelPicker({ value, onChange }: { value: string; onChange: (key
   const label = LEVELS.find((l) => l.key === value)?.label ?? value
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn('flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-input px-3 text-left text-sm', !value && 'text-muted-foreground')} title="Niveau">
-        <span className="truncate">{value ? label : 'Niveau wählen'}</span>
+      <DropdownMenuTrigger className={cn('flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-input px-3 text-left text-sm', !value && 'text-muted-foreground')} title={tr('languageRow.level')}>
+        <span className="truncate">{value ? label : tr('languageRow.pick-level')}</span>
         <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-(--anchor-width) min-w-64">
@@ -142,7 +143,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
     return (
       // just the name: centred on the remove button; with levels below: aligned to the first line
       <div className={cn('group flex gap-2 px-3 py-2', single ? 'items-center [&>button]:mt-0' : 'items-start')} {...focus}>
-        <RemoveButton title="Sprache entfernen" onClick={removeAll} />
+        <RemoveButton title={tr('languageRow.remove')} onClick={removeAll} />
         <div className="relative min-w-0 flex-1 text-sm leading-snug">
           <FieldPeople field={firstId} />
           {compact ? (
@@ -153,21 +154,21 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-64">
                 <MenuItem onClick={() => setEditing(true)}>
-                  <Pencil /> Bearbeiten
+                  <Pencil /> {tr('common.edit')}
                 </MenuItem>
                 <MenuItem onClick={showPeople}>
-                  <Users /> Wer spricht noch {name}?
+                  <Users /> {tr('languageRow.who-else-speaks', { name })}
                 </MenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
             <div className={cn(!single && 'pt-1')}>
               <div className="flex items-center gap-2">
-                <button className="min-w-0 truncate rounded-sm text-left font-medium decoration-muted-foreground/50 underline-offset-2 hover:underline" title={`Wer spricht noch ${name}?`} onClick={showPeople}>
+                <button className="min-w-0 truncate rounded-sm text-left font-medium decoration-muted-foreground/50 underline-offset-2 hover:underline" title={tr('languageRow.who-else-speaks', { name })} onClick={showPeople}>
                   {name}
                 </button>
                 {!read && (
-                  <button className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title="Bearbeiten" onClick={() => setEditing(true)}>
+                  <button className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title={tr('common.edit')} onClick={() => setEditing(true)}>
                     <Pencil className="size-3.5" />
                   </button>
                 )}
@@ -194,7 +195,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
       <div className={cn(COLUMNS, 'relative items-center')}>
         <FieldPeople field={firstId} />
         <div className="flex justify-center [&>button]:mt-0">
-          <RemoveButton title="Sprache entfernen" onClick={removeAll} />
+          <RemoveButton title={tr('languageRow.remove')} onClick={removeAll} />
         </div>
         <LanguagePicker tag={tag} custom={custom} onPick={pick} autoFocus={autoFocus && !tag} />
         <InfoButton prop={first} thing={thing} fieldKey={def.key} />
@@ -210,7 +211,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
             <LevelPicker value={String(p.get(LEVEL_FIELD) ?? '')} onChange={(l) => set(pid, LEVEL_FIELD, l)} />
             <div className="flex h-9 items-center justify-center">
               {shown.length > 1 && (
-                <button className="text-muted-foreground/60 hover:text-foreground" title="Diese Stufe entfernen" onClick={() => removeProp(doc, user, thing, pid)}>
+                <button className="text-muted-foreground/60 hover:text-foreground" title={tr('languageRow.level-remove')} onClick={() => removeProp(doc, user, thing, pid)}>
                   <X className="size-4" />
                 </button>
               )}
@@ -233,11 +234,11 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
         <div className="col-start-2 flex items-center gap-2">
           {tag && (
             <button className="inline-flex items-center gap-1 py-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => addProp(doc, user, thing, def.key, { value: tag, label: custom || undefined })}>
-              <Plus className="size-3" /> Stufe hinzufügen
+              <Plus className="size-3" /> {tr('languageRow.level-add')}
             </button>
           )}
           <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setEditing(false)} disabled={!tag}>
-            <Check /> Fertig
+            <Check /> {tr('common.done')}
           </Button>
         </div>
       </div>

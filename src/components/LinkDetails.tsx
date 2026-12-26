@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Fragment, useState } from 'react'
 import { useApp } from '@/context'
 import { MessageSquare } from '@/components/icons'
@@ -29,19 +30,19 @@ type LinkField = {
 const LINK_FIELDS: LinkField[] = [
   {
     key: 'role',
-    label: 'Rolle',
+    label: tr('common.role'),
     input: 'text',
-    placeholder: (target) => (target === 'orgs' ? 'z. B. Landesverband, Tochterfirma' : target === 'org' ? 'z. B. Frontend Developer' : 'z. B. beste Freundin, Mitbewohner'),
+    placeholder: (target) => (target === 'orgs' ? tr('linkDetails.example-org') : target === 'org' ? tr('common.example-role') : tr('common.example-connection')),
   },
   {
     key: 'start',
-    label: 'Von',
+    label: tr('common.from'),
     input: 'partialDate',
     placeholder: () => 'JJJJ',
   },
   {
     key: 'end',
-    label: 'Bis',
+    label: tr('common.to'),
     input: 'partialDate',
     placeholder: (_, l) => (dateVal(l.t, 'start') ? 'heute' : 'JJJJ'),
   },
@@ -66,7 +67,7 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
     entry ? setProp(doc, user, l.t, entry[0], attr, v) : v && addDetail(doc, user, l.t, field.key, attr === 'comment' ? { comment: v } : { extra: { approx: v } })
   return (
     <div className="group flex items-start gap-3 px-3 py-1.5">
-      <span className={cn(captionClass, 'mt-1.5')}>{field.key === 'role' && target === 'orgs' ? 'Art' : field.label}</span>
+      <span className={cn(captionClass, 'mt-1.5')}>{field.key === 'role' && target === 'orgs' ? tr('common.type') : field.label}</span>
       <div className="min-w-0 flex-1">
         {field.input === 'partialDate' ? (
           <DateInput
@@ -84,7 +85,7 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
           <input
             className="w-full bg-transparent pt-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
             value={comment}
-            placeholder="Kommentar, z. B. „ungefähr“"
+            placeholder={tr('common.comment-approx-example')}
             autoFocus={commentOpen && !comment}
             onChange={(e) => setAttr('comment', e.target.value)}
             onBlur={() => setCommentOpen(false)}
@@ -93,7 +94,7 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
       </div>
       <button
         className={cn('mt-1.5 hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
-        title="Kommentar"
+        title={tr('common.comment')}
         onClick={() => setCommentOpen(true)}
       >
         <MessageSquare className="size-3.5" />
@@ -109,15 +110,15 @@ function RoleTypeRow({ role }: { role: string }) {
   if (!role) return null
   return (
     <div className="flex items-start gap-3 px-3 py-1.5">
-      <span className={cn(captionClass, 'mt-2')}>Art der Rolle</span>
+      <span className={cn(captionClass, 'mt-2')}>{tr('common.role-type')}</span>
       <div className="grid min-w-0 flex-1 gap-1">
         <div className="flex">
           <RoleTypeSelect value={roleTypeOf(doc, role)} onChange={(type) => setRoleType(doc, user, role, type)} />
         </div>
         <span className="text-xs text-muted-foreground">
-          Gilt für alle mit der Rolle „{role}“.{' '}
+          {tr('linkDetails.for-all-with-role', { role })}{' '}
           <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={openRoles}>
-            Alle Rollen…
+            {tr('linkDetails.all-roles')}
           </button>
         </span>
       </div>

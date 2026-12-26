@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { FactsSection } from './facts/FactsGroup'
 import { Loader, MapPin, Move, Trash, Undo, X } from '@/components/icons'
@@ -41,7 +42,7 @@ import { UsageFooter } from './Usage'
 
 const SpotMap = lazy(() => import('./SpotMap'))
 
-const ADDRESS: FieldDef = { key: 'adr', label: 'Adresse', input: 'text', labels: [], ownLabelsOnly: true, optionalLabel: true, placeholder: 'Straße, PLZ Ort' }
+const ADDRESS: FieldDef = { key: 'adr', label: tr('common.address'), input: 'text', labels: [], ownLabelsOnly: true, optionalLabel: true, placeholder: tr('common.address-example') }
 
 /** A place: a house, or a spot somebody set. Without an id nobody has set anything about it yet; `set` makes it a thing then. */
 type Spot = Pick<PlaceInfo, 'parts' | 'geo' | 'name' | 'rough'> & { id?: string }
@@ -67,15 +68,15 @@ export function PlaceSpot({ place, emoji, onGeo, fixed, sheet, onSheet }: { plac
       <div className="mx-3 mb-4 flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-background p-3 text-sm text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
         {loading ? (
           <span className="flex items-center gap-2">
-            <Loader className="size-4 animate-spin" /> Wird gesucht …
+            <Loader className="size-4 animate-spin" /> {tr('placePage.searching')}
           </span>
         ) : (
           <>
-            {target && geoEntry(target.key)?.missing && 'OpenStreetMap kennt diese Adresse nicht.'}
+            {target && geoEntry(target.key)?.missing && tr('placePage.osm-unknown')}
             <span className="flex flex-wrap justify-center gap-2">
               {target && geoEntry(target.key)?.missing && <SearchAgain target={target} />}
               <Button size="sm" variant="secondary" onClick={() => setMoving(true)}>
-                <MapPin /> Standort wählen
+                <MapPin /> {tr('placePage.pick-spot')}
               </Button>
             </span>
           </>
@@ -99,36 +100,36 @@ export function PlaceSpot({ place, emoji, onGeo, fixed, sheet, onSheet }: { plac
         <Suspense>
           <SpotMap center={at} kind={center ? kind : sheet || (lastSeen && lastSeen.zoom > 9) ? 'area' : 'country'} focus={focus} emoji={emoji} moving={moving} onMove={setMoved} sheet={sheet} pin={moving || !!center} />
         </Suspense>
-        {!moving && <button className="absolute inset-0 cursor-pointer" title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen" onClick={() => (sheet && onSheet ? onSheet(sheet) : openMap({ center: at, zoom: 16.5 }))} />}
+        {!moving && <button className="absolute inset-0 cursor-pointer" title={tr('common.show-on-map')} aria-label={tr('common.show-on-map')} onClick={() => (sheet && onSheet ? onSheet(sheet) : openMap({ center: at, zoom: 16.5 }))} />}
         {loading && (
           <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-background/85 py-1.5 text-xs backdrop-blur">
-            <Loader className="size-3.5 animate-spin" /> Wird geladen …
+            <Loader className="size-3.5 animate-spin" /> {tr('common.loading')}
           </span>
         )}
         {!moving && !fixed && (
           <div className="absolute top-2 right-2 flex gap-2">
             <Button size="sm" variant="secondary" className="shadow-sm" onClick={() => setMoving(true)}>
-              {center ? <Move /> : <MapPin />} {center ? 'Verschieben' : 'Standort wählen'}
+              {center ? <Move /> : <MapPin />} {center ? tr('placePage.move') : tr('placePage.pick-spot')}
             </Button>
           </div>
         )}
       </div>
       {place.rough && !moving && (
         <div className="mt-2 flex items-center gap-2">
-          <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">Standort ungefähr</p>
+          <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">{tr('common.location-approx')}</p>
           <Button size="sm" variant="ghost" onClick={() => place.geo && onGeo(formatGeo(place.geo))}>
-            Stimmt so
+            {tr('placePage.correct')}
           </Button>
         </div>
       )}
       {moving && (
         <div className="mt-2 flex items-center gap-2">
-          <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">Punkt ziehen oder auf die Stelle tippen.</p>
+          <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">{tr('placePage.move-hint')}</p>
           <Button size="sm" variant="ghost" onClick={stop}>
-            Abbrechen
+            {tr('common.cancel')}
           </Button>
           <Button size="sm" onClick={save} disabled={!moved}>
-            Speichern
+            {tr('common.save')}
           </Button>
         </div>
       )}
@@ -154,23 +155,23 @@ export function GeoRow({ place, onGeo }: { place: Spot; onGeo: SetGeo }) {
   return (
     <div className="px-3 py-2">
       <div className="flex items-center gap-3">
-        <span className="shrink-0 text-sm text-muted-foreground">Standort</span>
+        <span className="shrink-0 text-sm text-muted-foreground">{tr('common.location')}</span>
         <input
           className={cn(fieldBox, 'h-8 min-w-0 flex-1 px-2 text-sm tabular-nums outline-none focus:ring-2 focus:ring-ring/40')}
-          aria-label="Standort in Koordinaten"
-          placeholder={hasParts(place.parts) ? 'aus der Adresse' : '50.73743, 7.09820'}
+          aria-label={tr('placePage.coordinates')}
+          placeholder={hasParts(place.parts) ? tr('placePage.from-address') : '50.73743, 7.09820'}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onBlur={save}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
         {place.geo && hasParts(place.parts) && (
-          <button className="shrink-0 text-muted-foreground hover:text-foreground" title="Wieder den Standort der Adresse nehmen" aria-label="Wieder den Standort der Adresse nehmen" onClick={() => onGeo('')}>
+          <button className="shrink-0 text-muted-foreground hover:text-foreground" title={tr('placePage.use-address')} aria-label={tr('placePage.use-address')} onClick={() => onGeo('')}>
             <X className="size-4" />
           </button>
         )}
       </div>
-      {bad && <p className="mt-1 text-xs text-destructive">Breite und Länge, zum Beispiel 50.73743, 7.09820</p>}
+      {bad && <p className="mt-1 text-xs text-destructive">{tr('placePage.coordinates-example')}</p>}
     </div>
   )
 }
@@ -208,7 +209,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
   const [editName, setEditName] = useState(false)
   const [allEvents, setAllEvents] = useState(false)
   const known = id ? getThing(doc, id) : undefined
-  if (id && !known) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
+  if (id && !known) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
   const info = known ? placeInfo(doc, id!, known) : placesAt(doc, house ?? {})[0]
   const t = info?.t
   const here = addressesAt(doc, { id: info?.id, parts: info?.parts ?? house ?? {} })
@@ -254,8 +255,8 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
           </>
         }
       >
-        <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{hasParts(place.parts) ? FACET_TITLE.streetAddress : 'Ort'}</p>
-        <h2 className={wide ? wideTitleClass : 'text-2xl font-semibold tracking-tight'}>{place.name || (first ? linesToText([first]) : 'Ort ohne Namen')}</h2>
+        <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{hasParts(place.parts) ? FACET_TITLE.streetAddress : tr('common.place')}</p>
+        <h2 className={wide ? wideTitleClass : 'text-2xl font-semibold tracking-tight'}>{place.name || (first ? linesToText([first]) : tr('common.place-no-name'))}</h2>
         {below && <p className="text-sm text-muted-foreground">{below}</p>}
         {query && <MapButtons query={query} className="mt-2" />}
         <InheritedCategories orgs={of(KIND.org)} />
@@ -271,12 +272,12 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
       )}
       </Column>
       <Column>
-      <Group title="Wo">
+      <Group title={tr('common.where')}>
         {t && adr ? (
           <AddressRow key={`${adr[0]}${editName}`} thingId={info!.id} thing={t} def={ADDRESS} propId={adr[0]} prop={adr[1]} removable={!!place.geo} autoFocus={editName} place />
         ) : (
           <AddRow
-            label={hasParts(place.parts) ? 'Name hinzufügen' : 'Name oder Adresse hinzufügen'}
+            label={hasParts(place.parts) ? tr('placePage.name-add') : tr('placePage.name-or-address-add')}
             onClick={() => {
               const it = thing()
               if (!propsOf(it, 'adr').length) addProp(doc, user, it, 'adr')
@@ -287,30 +288,30 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
         <GeoRow place={place} onGeo={setGeo} />
       </Group>
       {info && !deleted && <FactsSection on={[info.id]} />}
-      <NotesGroup thing={t} make={thing} placeholder="Notiz" />
-      <Group title={orgs.length ? `Organisationen (${orgs.length})` : 'Organisationen'}>
+      <NotesGroup thing={t} make={thing} placeholder={tr('common.note')} />
+      <Group title={orgs.length ? tr('placePage.orgs-n', { n: orgs.length }) : tr('common.orgs')}>
         {orgs.map((ms) => (
           <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={open(ms)} />
         ))}
-        <PersonPicker label="Organisation hinzufügen" exclude={orgs.map((ms) => ms[0].id)} kinds={[KIND.org]} onPick={(o) => addTo(o)} onCreate={(name) => addTo(findOrCreateOrg(doc, user, name))} />
+        <PersonPicker label={tr('common.org-add')} exclude={orgs.map((ms) => ms[0].id)} kinds={[KIND.org]} onPick={(o) => addTo(o)} onCreate={(name) => addTo(findOrCreateOrg(doc, user, name))} />
       </Group>
-      <Group title={people.length ? `Personen (${people.length})` : 'Personen'}>
+      <Group title={people.length ? tr('placePage.persons-n', { n: people.length }) : tr('common.persons')}>
         {people.map((ms) => (
           <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={open(ms)} />
         ))}
-        <PersonPicker label="Person hinzufügen" exclude={[]} kinds={[KIND.person]} choices={labelChoices(doc)} onPick={addTo} onCreate={(name, label) => addTo(createThing(doc, user, KIND.person, splitFullName(name)), label)} />
+        <PersonPicker label={tr('common.person-add')} exclude={[]} kinds={[KIND.person]} choices={labelChoices(doc)} onPick={addTo} onCreate={(name, label) => addTo(createThing(doc, user, KIND.person, splitFullName(name)), label)} />
       </Group>
-      <Group title={events.length ? `Termine (${events.length})` : 'Termine'}>
+      <Group title={events.length ? tr('common.events-n', { n: events.length }) : tr('common.events')}>
         {(allEvents ? events : events.slice(0, FIRST_EVENTS)).map((e) => (
           <EventRow key={e.id} event={e} />
         ))}
         {!allEvents && events.length > FIRST_EVENTS && (
           <button className={cn(addRowClass, 'text-primary')} onClick={() => setAllEvents(true)}>
-            Alle {events.length} anzeigen
+            {tr('common.show-all-n', { n: events.length })}
           </button>
         )}
         <AddRow
-          label="Termin hinzufügen"
+          label={tr('common.event-add')}
           onClick={() => {
             const event = createEvent(doc, user)
             addTo(event)
@@ -332,7 +333,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
               }}
             >
               {deleted ? <Undo className="size-4" /> : <Trash className="size-4" />}
-              {deleted ? 'Wiederherstellen' : 'Ort löschen'}
+              {deleted ? tr('common.restore') : tr('placePage.delete')}
             </button>
           </Group>
           <DocumentsGroup id={info!.id} />

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Brain, Loader } from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -15,31 +16,31 @@ const Row = ({ name, note, children }: { name: string; note: string; children: R
     <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">{children}</div>
   </div>
 )
-const LABEL = { ready: 'Bereit', limit: 'Heute aufgebraucht', none: 'Nicht eingerichtet' }
+const LABEL = { ready: tr('ai.ready'), limit: tr('ai.used-up-today'), none: tr('common.not-set-up') }
 
 export function LocalRow({ name, note, model, open }: { name: string; note: string; model: typeof factModel | typeof similarModel; open: boolean }) {
   const [possible, setPossible] = useState<boolean | null>(null)
   const local = model.use()
   useEffect(() => void (open && model.possible().then(setPossible)), [open, model])
   return (
-    <Row name={name} note={local.error ? 'Laden fehlgeschlagen' : `${note} · ${fmtBytes(model.bytes)}`}>
+    <Row name={name} note={local.error ? tr('common.load-failed') : `${note} · ${fmtBytes(model.bytes)}`}>
       {local.state === 'ready' ? (
         <Button size="sm" variant="secondary" onClick={() => void model.remove()}>
-          Entfernen
+          {tr('common.remove')}
         </Button>
       ) : local.state === 'loading' ? (
         <>
           <span className="tabular-nums">{Math.floor(local.part * 100)} %</span>
           <Button size="sm" variant="secondary" onClick={() => void model.remove()}>
-            Abbrechen
+            {tr('common.cancel')}
           </Button>
         </>
       ) : possible ? (
         <Button size="sm" onClick={model.download}>
-          Laden
+          {tr('common.load')}
         </Button>
       ) : (
-        possible === false && (installed() ? 'Braucht WebGPU' : 'Nur in der installierten App')
+        possible === false && (installed() ? tr('ai.needs-webgpu') : tr('ai.only-installed'))
       )}
     </Row>
   )
@@ -57,23 +58,23 @@ export function AiDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
       .catch(() => !stop.signal.aborted && setStatus('offline'))
     return () => stop.abort()
   }, [open])
-  const online = (of: keyof AiStatus) => (status === null ? <Loader className="size-4 animate-spin" /> : status === 'offline' ? 'Offline' : LABEL[status[of]])
+  const online = (of: keyof AiStatus) => (status === null ? <Loader className="size-4 animate-spin" /> : status === 'offline' ? tr('common.offline') : LABEL[status[of]])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>KI</DialogTitle>
+          <DialogTitle>{tr('ai.title')}</DialogTitle>
         </DialogHeader>
         <div>
-          <Row name="Cloudflare" note="Kostenlos bis zur Tagesmenge">
+          <Row name={tr('ai.cloudflare')} note={tr('ai.cloudflare-hint')}>
             {online('cloudflare')}
           </Row>
-          <Row name="Claude" note="Wenn Cloudflare nicht kann">
+          <Row name={tr('ai.claude')} note={tr('ai.claude-hint')}>
             {online('claude')}
           </Row>
-          <LocalRow name="Fakten auf diesem Gerät" note="Statt Cloudflare und Claude" model={factModel} open={open} />
-          <LocalRow name="Ähnliches auf diesem Gerät" note="Auch offline" model={similarModel} open={open} />
+          <LocalRow name={tr('ai.facts-here')} note={tr('ai.facts-here-hint')} model={factModel} open={open} />
+          <LocalRow name={tr('ai.similar-here')} note={tr('ai.similar-here-hint')} model={similarModel} open={open} />
         </div>
       </DialogContent>
     </Dialog>
@@ -88,12 +89,12 @@ export function AiOffer() {
       <DialogContent className="sm:max-w-sm" showCloseButton={false}>
         <DialogHeader className="items-center text-center">
           <Brain className="mb-1 size-10 text-primary" />
-          <DialogTitle>KI auf dieses Gerät laden?</DialogTitle>
-          <DialogDescription>Ähnliches finden geht dann auch offline. {fmtBytes(similarModel.bytes)}.</DialogDescription>
+          <DialogTitle>{tr('ai.load-title')}</DialogTitle>
+          <DialogDescription>{tr('ai.load-about', { bytes: fmtBytes(similarModel.bytes) })}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={similarModel.refuse}>
-            Nicht laden
+            {tr('common.do-not-load')}
           </Button>
           <Button
             onClick={() => {
@@ -101,7 +102,7 @@ export function AiOffer() {
               similarModel.download()
             }}
           >
-            Laden
+            {tr('common.load')}
           </Button>
         </DialogFooter>
       </DialogContent>

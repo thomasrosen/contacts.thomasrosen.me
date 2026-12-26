@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
 import { useState } from 'react'
 import { useApp } from '@/context'
@@ -39,9 +40,9 @@ export function EventRow({ event, roles, who, people, parts }: { event: EventInf
   const subs = parts ? subEvents(doc, event.id) : []
   const nick = who && [...hosts, ...guests].find((p) => p.id === who && p.nick)?.nick
   const lines = [
-    whenText(event) || 'Noch kein Datum',
-    main && `Teil von ${main.title}`,
-    [eventPlace(event.t), roles?.includes('host') ? 'als Veranstalter' : hostNames && `von ${hostNames}`, nick && `als ${nick.name}`].filter(Boolean).join(' · '),
+    whenText(event) || tr('common.no-date-yet'),
+    main && tr('common.part-of', { title: main.title }),
+    [eventPlace(event.t), roles?.includes('host') ? tr('eventRow.as-host') : hostNames && `von ${hostNames}`, nick && `als ${nick.name}`].filter(Boolean).join(' · '),
   ].filter((l) => !!l)
   // people by their first name, as they are called
   const names = guests.map((g) => {
@@ -114,16 +115,16 @@ export function EventsGroup({ id, role }: { id: string; role: EventRole }) {
   const shown = all ? events : events.slice(0, FIRST)
   if (useReadOnly() && !events.length) return null
   return (
-    <Group title={`Termine (${events.length})`}>
+    <Group title={tr('common.events-n', { n: events.length })}>
       {shown.map(({ event, roles }) => (
         <EventRow key={event.id} event={event} roles={roles} who={id} />
       ))}
       {shown.length < events.length && (
         <button className={cn(addRowClass, 'text-primary')} onClick={() => setAll(true)}>
-          Alle {events.length} anzeigen
+          {tr('common.show-all-n', { n: events.length })}
         </button>
       )}
-      <AddRow label="Termin hinzufügen" onClick={() => select({ kind: 'event', id: createEvent(doc, user, { id, role }) })} />
+      <AddRow label={tr('common.event-add')} onClick={() => select({ kind: 'event', id: createEvent(doc, user, { id, role }) })} />
     </Group>
   )
 }

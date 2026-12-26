@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList } from '@/components/ui/combobox'
 import { useApp } from '@/context'
@@ -30,14 +31,14 @@ function matches(o: Option, query: string) {
 function LegalFormPicker({ value, onPick }: { value: string; onPick: (o: Option | null) => void }) {
   const [query, setQuery] = useState('')
   // one object as long as the value stays: a new one would count as a new choice and reset what is typed
-  const own = useMemo<Option | null>(() => (value && !legalFormByCode(value) ? { code: value, short: value, name: 'Selbst eingetragen', custom: true } : null), [value])
+  const own = useMemo<Option | null>(() => (value && !legalFormByCode(value) ? { code: value, short: value, name: tr('orgDetails.own-entry'), custom: true } : null), [value])
   const items = useMemo<OptionGroup[]>(() => {
     const q = query.trim()
     const known = LEGAL_FORMS.some((g) => g.items.some((o) => fold(o.short) === fold(q) || (!!o.nonprofitShort && fold(o.nonprofitShort) === fold(q))))
     const extra: Option[] = []
-    if (q && !known && q !== value) extra.push({ code: q, short: q, name: 'Steht nicht in der Liste', custom: true })
+    if (q && !known && q !== value) extra.push({ code: q, short: q, name: tr('orgDetails.not-in-list'), custom: true })
     if (own) extra.push(own)
-    return extra.length ? [...LEGAL_FORMS, { value: 'Eigene', items: extra }] : LEGAL_FORMS
+    return extra.length ? [...LEGAL_FORMS, { value: tr('orgDetails.own'), items: extra }] : LEGAL_FORMS
   }, [query, value, own])
   const all = items.flatMap((g) => g.items)
   const selected = all.find((o) => o.code === value) ?? null
@@ -52,9 +53,9 @@ function LegalFormPicker({ value, onPick }: { value: string; onPick: (o: Option 
       filter={(o, q) => !q || (!!o.custom && o.code !== value) || matches(o, q)}
       autoHighlight
     >
-      <ComboboxInput className="h-9 w-full" placeholder="Nicht angegeben" aria-label="Rechtsform" showClear={!!selected} />
+      <ComboboxInput className="h-9 w-full" placeholder={tr('orgDetails.not-given')} aria-label={tr('common.legal-form')} showClear={!!selected} />
       <ComboboxContent>
-        <ComboboxEmpty>Keine Rechtsform gefunden.</ComboboxEmpty>
+        <ComboboxEmpty>{tr('orgDetails.no-form-found')}</ComboboxEmpty>
         <ComboboxList>
           {(g: OptionGroup) => (
             <ComboboxGroup key={g.value} items={g.items}>
@@ -63,7 +64,7 @@ function LegalFormPicker({ value, onPick }: { value: string; onPick: (o: Option 
                 {(o: Option) => (
                   <ComboboxItem key={o.code} value={o}>
                     <span className="min-w-0">
-                      <span className="block">{o.custom && o.code !== value ? `„${o.short}“ übernehmen` : o.short}</span>
+                      <span className="block">{o.custom && o.code !== value ? tr('orgDetails.use-typed', { short: o.short }) : o.short}</span>
                       <span className="block text-xs text-muted-foreground">{o.name}</span>
                     </span>
                   </ComboboxItem>
@@ -117,7 +118,7 @@ export function OrgDetails({ thing }: { thing: YThing }) {
   const department = isDepartment(thing)
   if (useReadOnly()) {
     const form = val(thing, 'legalForm')
-    const rows = [department && ['Art', 'Abteilung'], form && [ORG_FIELDS.legalForm.label, legalFormLabel(form)], nonprofit && [ORG_FIELDS.nonprofit.label, nonprofit === '1' ? 'Ja' : 'Nein']].filter(Boolean) as [string, string][]
+    const rows = [department && [tr('common.type'), tr('common.department')], form && [ORG_FIELDS.legalForm.label, legalFormLabel(form)], nonprofit && [ORG_FIELDS.nonprofit.label, nonprofit === '1' ? tr('common.yes') : tr('common.no')]].filter(Boolean) as [string, string][]
     if (!rows.length) return null
     return (
       <Group>
@@ -134,12 +135,12 @@ export function OrgDetails({ thing }: { thing: YThing }) {
     <Group>
       <Row thing={thing} label={ORG_FIELDS.orgKind.label} fieldKey="orgKind" entry={propsOf(thing, 'orgKind')[0]}>
         <Choice
-          label="Art"
+          label={tr('common.type')}
           value={department ? 'department' : ''}
           onChange={(v) => setVal(doc, user, thing, 'orgKind', v)}
           options={[
-            ['', 'Eigenständig'],
-            ['department', 'Abteilung'],
+            ['', tr('orgDetails.independent')],
+            ['department', tr('common.department')],
           ]}
         />
       </Row>
@@ -152,11 +153,11 @@ export function OrgDetails({ thing }: { thing: YThing }) {
       {(!department || nonprofit) && (
         <Row thing={thing} label={ORG_FIELDS.nonprofit.label} fieldKey="nonprofit" entry={propsOf(thing, 'nonprofit')[0]}>
           <Choice
-            label="Gemeinnützig"
+            label={tr('common.nonprofit')}
             clearable
             options={[
-              ['1', 'Ja'],
-              ['0', 'Nein'],
+              ['1', tr('common.yes')],
+              ['0', tr('common.no')],
             ]}
             value={nonprofit} onChange={(v) => setVal(doc, user, thing, 'nonprofit', v)} />
         </Row>

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { ExpressionSpecification, GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import type { Point } from 'geojson'
 import Supercluster from 'supercluster'
@@ -83,8 +84,8 @@ function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
   const out = new Map<string, One>()
   const thing = (id: string) => out.has(id) || out.set(id, { id, k: 'thing', name: displayName(getThing(doc, id)) })
   for (const it of items)
-    if (it.k === 'photo') out.set(it.m.id, { id: it.m.id, k: 'photo', m: it.m, name: it.m.props.title || (isVideo(it.m) ? 'Video' : 'Foto') })
-    else if (it.k === 'sheet') out.set(it.l.m.id, { id: it.l.m.id, k: 'photo', m: it.l.m, l: it.l, name: it.l.m.props.title || 'Karte' })
+    if (it.k === 'photo') out.set(it.m.id, { id: it.m.id, k: 'photo', m: it.m, name: it.m.props.title || (isVideo(it.m) ? tr('common.video') : tr('common.photo')) })
+    else if (it.k === 'sheet') out.set(it.l.m.id, { id: it.l.m.id, k: 'photo', m: it.l.m, l: it.l, name: it.l.m.props.title || tr('common.map') })
     else if (it.k === 'people') it.p.ids.forEach(thing)
     else if (it.s.ids.length) it.s.ids.forEach(thing)
     else if (it.s.place) out.set(it.s.place, { id: it.s.place, k: 'place', name: it.s.name })

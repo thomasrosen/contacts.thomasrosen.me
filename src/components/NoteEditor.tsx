@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { markdown } from '@codemirror/lang-markdown'
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, type Range } from '@codemirror/state'
@@ -51,7 +52,7 @@ export function NoteEditor({
           markdown({ addKeymap: false, extensions: noteMarkdown }),
           emphasis,
           EditorView.lineWrapping,
-          EditorView.contentAttributes.of({ 'aria-label': placeholder ?? 'Notiz' }),
+          EditorView.contentAttributes.of({ 'aria-label': placeholder ?? tr('common.note') }),
           placeholder ? placeholderExt(placeholder) : [],
           theme,
           EditorView.updateListener.of((u: ViewUpdate) => {

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { Check, Plus, Search, X } from '@/components/icons'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -40,7 +41,7 @@ function SearchChip({ label, children }: { label?: string; children: (close: () 
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={cn('flex h-[30px] items-center justify-center gap-1.5 rounded-full bg-muted text-sm text-muted-foreground hover:bg-muted-foreground/20', label ? 'px-3' : 'w-[30px]')} aria-label={label ?? 'Suchen'}>
+      <PopoverTrigger className={cn('flex h-[30px] items-center justify-center gap-1.5 rounded-full bg-muted text-sm text-muted-foreground hover:bg-muted-foreground/20', label ? 'px-3' : 'w-[30px]')} aria-label={label ?? tr('common.search')}>
         <Search className="size-3.5" /> {label}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 gap-0 p-0">
@@ -142,7 +143,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
             />
           </Suspense>
         </div>
-        <IconButton size="sm" title="Abbrechen" onClick={onClose}>
+        <IconButton size="sm" title={tr('common.cancel')} onClick={onClose}>
           <X className="size-4" />
         </IconButton>
       </div>
@@ -172,7 +173,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
         {asks.map((l) => {
           const likely = [...new Set([...l.ids, ...likelyFor(doc, user, l.words, reading)])].slice(0, Math.max(5, l.ids.length))
           return (
-            <Ask key={l.at} title={<>{l.many ? 'Wer sind' : l.kind && l.kind !== 'person' ? 'Was ist' : 'Wer ist'} „{l.words}“?</>}>
+            <Ask key={l.at} title={<>{l.many ? tr('factEdit.who-are') : l.kind && l.kind !== 'person' ? tr('factEdit.what-is') : tr('factEdit.who-is')} „{l.words}“?</>}>
               {l.kind && l.name && (
                 <button
                   className="flex h-[30px] items-center gap-1.5 rounded-full bg-muted px-3 text-sm hover:bg-muted-foreground/20"
@@ -182,7 +183,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
                     toggle(l, id)
                   }}
                 >
-                  <Plus className="size-3.5" /> {{ person: 'Neue Person', org: 'Neue Organisation', place: 'Neuer Ort' }[l.kind]}
+                  <Plus className="size-3.5" /> {{ person: tr('common.person-new'), org: tr('common.org-new'), place: tr('common.place-new') }[l.kind]}
                 </button>
               )}
               {likely.map((id) => <Choice key={id} id={id} on={!l.guess && l.ids.includes(id)} onClick={() => toggle(l, id)} />)}
@@ -211,7 +212,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
             </Ask>
           )
         })}
-        <Ask title={linked || asks.length ? 'Auch verknüpft mit' : 'Um wen oder was geht es?'}>
+        <Ask title={linked || asks.length ? tr('factEdit.also-linked') : tr('factEdit.about-whom')}>
           {draft.on.map((id) => (
             <span key={id} className="flex max-w-full items-center gap-1.5 rounded-full bg-muted py-1 pr-1 pl-1 text-sm">
               <MentionIcon id={id} size={22} />
@@ -222,7 +223,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
             </span>
           ))}
           {!linked && !asks.length && likelyFor(doc, user, '', reading).map((id) => <Choice key={id} id={id} onClick={() => setDraft({ ...draft, on: [id] })} />)}
-          <SearchChip label="Verknüpfen">
+          <SearchChip label={tr('common.connect')}>
             {(close) => (
               <LinkPicker
                 words=""
@@ -242,7 +243,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
         </Ask>
         <div className="flex justify-end px-3 pt-1">
           <button className={cn('flex h-8 items-center gap-1.5 rounded-full pr-3.5 pl-3 text-sm font-medium', appleGreen, !draft.text.trim() && 'opacity-30')} onClick={save}>
-            <Check className="size-4" bold /> Fertig
+            <Check className="size-4" bold /> {tr('common.done')}
           </button>
         </div>
       </div>

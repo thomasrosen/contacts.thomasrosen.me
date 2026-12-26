@@ -1,3 +1,5 @@
+import { tr } from '@/i18n'
+import { trx } from '@/i18n/rich'
 import { Check, ChevronRight, Copy, Download } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
@@ -10,32 +12,31 @@ export type AppleSync = 'contacts' | 'calendar'
 
 const TEXTS: Record<AppleSync, { title: string; about: string; profile: string; app: string; account: string; good: ReactNode[] }> = {
   contacts: {
-    title: 'Kontakte in Apples Kontakte-App',
-    about: 'Alle Personen und Organisationen erscheinen in der Kontakte-App auf deinem iPhone oder Mac. Du kannst sie dort auch bearbeiten und neue anlegen.',
+    title: tr('appleSync.contacts-title'),
+    about: tr('appleSync.contacts-about'),
     profile: 'kontakte',
-    app: 'Kontakte',
-    account: 'Einstellungen → Apps → Kontakte → Kontaktaccounts → Account hinzufügen → Andere → CardDAV-Account hinzufügen',
+    app: tr('common.contacts'),
+    account: tr('appleSync.contacts-account'),
     good: [
-      'Damit neue Kontakte vom iPhone hier landen: Einstellungen → Apps → Kontakte → Standardaccount auf dieses Konto stellen.',
-      'Was du auf dem iPhone änderst, ist gleich hier. In die andere Richtung dauert es ein paar Minuten.',
-      'Löschen auf dem iPhone wird ignoriert, der Kontakt kommt zurück.',
+      tr('appleSync.contacts-default'),
+      tr('appleSync.contacts-delay'),
+      tr('appleSync.contacts-delete'),
     ],
   },
   calendar: {
-    title: 'Termine in Apples Kalender-App',
-    about: 'Alle Termine erscheinen als Kalender „Termine“ auf deinem iPhone oder Mac. Du kannst sie dort auch verschieben, bearbeiten und neue anlegen.',
+    title: tr('appleSync.events-title'),
+    about: tr('appleSync.events-about'),
     profile: 'kalender',
-    app: 'Kalender',
-    account: 'Einstellungen → Apps → Kalender → Kalenderaccounts → Account hinzufügen → Andere → CalDAV-Account hinzufügen',
+    app: tr('common.calendar'),
+    account: tr('appleSync.events-account'),
     good: [
       <>
-        Wähle beim Anlegen den Kalender „Termine“. Dort werden <b className="font-medium text-foreground">keine Einladungen verschickt</b>, wer eingeladen ist, wird hier nur als dabei notiert. In einem iCloud-Kalender würde Apple
-        echte Einladungen verschicken.
+        {trx('appleSync.events-calendar', { x: <b className="font-medium text-foreground">{tr('appleSync.events-no-invitations')}</b> })}
       </>,
-      'Wer dabei war: unter „Teilnehmer“ den Namen eintippen. Das geht auch bei Personen ohne E-Mail-Adresse.',
-      'Fehlen ältere Termine: Einstellungen → Apps → Kalender → Synchr. → Alle Ereignisse.',
-      'Termine ohne genauen Tag (nur Jahr oder Monat) stehen nur hier. Ohne Ende sind sie auf dem iPhone eine Stunde lang.',
-      'Löschen auf dem iPhone wird ignoriert, der Termin kommt zurück.',
+      tr('appleSync.events-guests'),
+      tr('appleSync.events-older'),
+      tr('appleSync.events-inexact'),
+      tr('appleSync.events-delete'),
     ],
   },
 }
@@ -68,23 +69,23 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
         {email ? (
           <>
             <a className={cn(buttonVariants(), 'h-11 w-full text-base')} href={profileLink(url)}>
-              <Download /> Profil laden
+              <Download /> {tr('appleSync.load-profile')}
             </a>
             <ol className="list-decimal space-y-1.5 pl-5">
-              <li>Tippe auf „Profil laden“ und dann auf „Zulassen“.</li>
+              <li>{tr('appleSync.step-load')}</li>
               <li>
-                Öffne die Einstellungen des iPhones. Oben steht <b className="font-medium">„Profil geladen“</b>. Tippe darauf und dann auf „Installieren“.
+                {trx('appleSync.step-install', { x: <b className="font-medium">{tr('appleSync.profile-loaded')}</b> })}
               </li>
-              <li>Gib das Passwort für den Abgleich ein. Es ist für Kontakte und Termine dasselbe.</li>
-              <li>Öffne die {text.app}-App. Beim ersten Mal kann es einen Moment dauern.</li>
+              <li>{tr('appleSync.step-password')}</li>
+              <li>{tr('appleSync.step-open', { app: text.app })}</li>
             </ol>
-            <CopyRow label="Öffnet sich nichts? Kopiere den Link und öffne ihn in Safari." value={url} short="Link kopieren" />
+            <CopyRow label={tr('appleSync.nothing-opens')} value={url} short={tr('appleSync.copy-link')} />
           </>
         ) : (
-          <p className="rounded-xl bg-destructive/10 p-3 text-destructive">Trag zuerst eine E-Mail-Adresse bei dir selbst ein. Damit meldet sich das iPhone an.</p>
+          <p className="rounded-xl bg-destructive/10 p-3 text-destructive">{tr('appleSync.email-first')}</p>
         )}
         <section>
-          <h3 className="mb-1 font-medium">Gut zu wissen</h3>
+          <h3 className="mb-1 font-medium">{tr('appleSync.good-to-know')}</h3>
           <ul className="list-disc space-y-1.5 pl-5 text-muted-foreground">
             {text.good.map((x, i) => (
               <li key={i}>{x}</li>
@@ -94,13 +95,13 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
         {email && (
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center gap-1 font-medium [&::-webkit-details-marker]:hidden">
-              <ChevronRight className="size-4 transition-transform group-open:rotate-90" /> Ohne Profil einrichten
+              <ChevronRight className="size-4 transition-transform group-open:rotate-90" /> {tr('appleSync.without-profile')}
             </summary>
             <div className="mt-2 space-y-2">
               <p className="text-muted-foreground">{text.account}</p>
-              <CopyRow label="Server" value={host} />
-              <CopyRow label="Benutzername" value={email} />
-              <p className="text-muted-foreground">Passwort: das Passwort für den Abgleich.</p>
+              <CopyRow label={tr('appleSync.server')} value={host} />
+              <CopyRow label={tr('common.username')} value={email} />
+              <p className="text-muted-foreground">{tr('appleSync.password-is')}</p>
             </div>
           </details>
         )}
@@ -126,7 +127,7 @@ function CopyRow({ label, value, short }: { label: string; value: string; short?
         }}
       >
         {copied ? <Check /> : <Copy />}
-        {copied ? 'Kopiert' : (short ?? 'Kopieren')}
+        {copied ? tr('common.copied') : (short ?? tr('common.copy'))}
       </button>
     </div>
   )

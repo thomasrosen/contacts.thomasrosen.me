@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -56,7 +57,7 @@ export function JourneySheet({ sheet: { l, marks, way }, by, onPhotos, onStop }:
   return (
     <div ref={ref} data-sheet={l.m.id} className="journey-sheet relative mx-auto w-full" style={{ aspectRatio: size.W / size.H, maxWidth: `calc(${compact ? 58 : 82}dvh * ${size.W / size.H})` }}>
       {src ? (
-        <button data-media={l.m.id} className="absolute inset-0 cursor-pointer" title="Karte öffnen" onClick={(e) => onPhotos([l.m], e.currentTarget)}>
+        <button data-media={l.m.id} className="absolute inset-0 cursor-pointer" title={tr('journeySheet.open-map')} onClick={(e) => onPhotos([l.m], e.currentTarget)}>
           <img src={src} alt="" draggable={false} className="size-full" />
         </button>
       ) : (

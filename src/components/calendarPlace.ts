@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { addDays } from '@/model/events'
 import { MONTH_NAMES } from '@/model/period'
 import { useUi, type CalendarPlace, type CalendarSpan } from '@/state/ui'
@@ -66,6 +67,6 @@ export function periodTitle({ span, from, to }: Period): string {
 /** What the lists of the back and forward buttons call it. */
 export function calendarTitle(place: CalendarPlace): string {
   const day = dayIn(place)
-  if (place.mode === 'list') return 'Termine'
+  if (place.mode === 'list') return tr('common.events')
   return periodTitle(periodOf(place.mode === 'past' ? place.span : place.mode, day))
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { PageTop } from '@/components/PageTop'
 import { Notice } from '@/components/Notice'
 import { RowText } from '@/components/ListRow'
@@ -33,7 +34,7 @@ import { UsageFooter } from './Usage'
 // brings parts of the calendar along, so it is only loaded with the first event that has a time
 const EventDay = lazy(() => import('./EventDay').then((m) => ({ default: m.EventDay })))
 
-const PLACE: FieldDef = { key: 'adr', label: 'Ort', input: 'text', labels: [], ownLabelsOnly: true, optionalLabel: true, placeholder: 'Straße, PLZ Ort' }
+const PLACE: FieldDef = { key: 'adr', label: tr('common.place'), input: 'text', labels: [], ownLabelsOnly: true, optionalLabel: true, placeholder: tr('common.address-example') }
 
 /** A date of which only a part may be known, a time of day, and how exact it is. Neither needs the other. dayFor: the day a time typed on its own belongs to. `end`: something ends then. */
 function WhenInput({ value, approx, onValue, onApprox, dayFor, end }: { value: string; approx: string; onValue: (v: string) => void; onApprox: (v: string) => void; dayFor?: (t: EventTime) => string; end?: boolean }) {
@@ -66,7 +67,7 @@ function MovePartsRow({ event }: { event: EventInfo }) {
   const days = daysBetween(from.date, date)
   const parts = allSubEvents(doc, event.id).filter((s) => from.ids.includes(s.id))
   if (!days || !parts.length) return null
-  const by = `${Math.abs(days)} ${Math.abs(days) === 1 ? 'Tag' : 'Tage'} ${days > 0 ? 'nach hinten' : 'nach vorn'}`
+  const by = tr('eventEditor.n-days', { n: Math.abs(days), x: days > 0 ? tr('eventEditor.later') : tr('eventEditor.earlier') })
   return (
     <button
       className={cn(addRowClass, 'text-primary')}
@@ -75,7 +76,7 @@ function MovePartsRow({ event }: { event: EventInfo }) {
         setFrom({ date, ids: from.ids })
       }}
     >
-      {parts.length === 1 ? `„${parts[0].title}“` : `${parts.length} Subtermine`} auch {by} verschieben
+      {tr('eventEditor.move-too', { x: parts.length === 1 ? `„${parts[0].title}“` : tr('eventEditor.n-parts', { n: parts.length }), by })}
     </button>
   )
 }
@@ -110,15 +111,15 @@ function WhenGroup({ event }: { event: EventInfo }) {
     setDate(doc, user, t, 'end', follows ? joinWhen(endDate(start, time), time) : v)
   }
   return (
-    <Group title="Wann">
-      <FixedDate label="Beginn">
+    <Group title={tr('eventEditor.when')}>
+      <FixedDate label={tr('common.start')}>
         <WhenInput value={event.start} approx={event.startApprox} onValue={setStart} onApprox={(v) => setApprox('start', v)} />
       </FixedDate>
-      <FixedDate label="Ende">
+      <FixedDate label={tr('common.end')}>
         <WhenInput value={event.end} approx={event.endApprox} onValue={setEnd} onApprox={(v) => setApprox('end', v)} dayFor={(t) => endDate(start, t)} end />
       </FixedDate>
-      {endsBeforeStart(event) && <p className="px-3 py-2 text-sm text-amber-700 dark:text-amber-400">Das Ende liegt vor dem Beginn.</p>}
-      {val(t, 'rrule') && !isYearly(t) && <p className="px-3 py-2 text-sm text-muted-foreground">Wiederholt sich. Hier steht nur das erste Datum.</p>}
+      {endsBeforeStart(event) && <p className="px-3 py-2 text-sm text-amber-700 dark:text-amber-400">{tr('eventEditor.end-before-start')}</p>}
+      {val(t, 'rrule') && !isYearly(t) && <p className="px-3 py-2 text-sm text-muted-foreground">{tr('eventEditor.repeats')}</p>}
       <MovePartsRow event={event} />
     </Group>
   )
@@ -127,7 +128,7 @@ function WhenGroup({ event }: { event: EventInfo }) {
 /** In a part of an event: what it takes over from there while nothing of its own is entered. */
 const AsInMain = ({ main, children }: { main: EventInfo; children: ReactNode }) => (
   <p className="px-3 py-2.5 text-sm text-muted-foreground">
-    Wie bei „{main.title}“: {children}
+    {tr('eventEditor.same-as', { title: main.title, children })}
   </p>
 )
 
@@ -144,7 +145,7 @@ function UnknownGuest({ event, propId, mail, name, exclude }: { event: EventInfo
         </span>
         <span className="ml-1 min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{name || mail}</span>
-          <span className="block text-xs text-muted-foreground">{name ? `${mail} · ` : ''}gehört noch zu keinem Kontakt</span>
+          <span className="block text-xs text-muted-foreground">{tr('eventEditor.no-contact-yet', { x: name ? `${mail} · ` : '' })}</span>
         </span>
       </div>
       <PersonPicker
@@ -188,9 +189,9 @@ function PeopleGroup({ event, above, role, title, add }: { event: EventInfo; abo
       {unknown.map((g) => (
         <UnknownGuest key={g.propId} event={event} {...g} exclude={people.map((p) => p.id)} />
       ))}
-      {role === 'guest' && !taken.length && !people.some((p) => p.id === user) && <AddRow label={isUpcoming(event) ? 'Ich bin dabei' : 'Ich war da'} onClick={() => put(user)} />}
+      {role === 'guest' && !taken.length && !people.some((p) => p.id === user) && <AddRow label={isUpcoming(event) ? tr('eventEditor.i-am-there') : tr('eventEditor.i-was-there')} onClick={() => put(user)} />}
       <PersonPicker
-        label={taken.length ? (role === 'host' ? 'Anderer Veranstalter' : 'Nur bestimmte Personen') : add}
+        label={taken.length ? (role === 'host' ? tr('eventEditor.other-host') : tr('eventEditor.only-some-persons')) : add}
         exclude={people.map((p) => p.id)}
         kinds={[KIND.person, KIND.org]}
         onPick={put}
@@ -208,26 +209,26 @@ function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) 
   const radius = String(place?.[1].get('radius') ?? '')
   const main = place ? undefined : above.find((e) => eventPlace(e.t))
   return (
-    <Group title="Wo">
+    <Group title={tr('common.where')}>
       {main && <AsInMain main={main}>{eventPlace(main.t)}</AsInMain>}
       {place ? (
         <AddressRow key={place[0]} thingId={event.id} thing={event.t} def={PLACE} propId={place[0]} prop={place[1]} removable autoFocus={place[0] === added} place />
       ) : (
-        <AddRow label={main ? 'Anderer Ort' : 'Ort'} onClick={() => setAdded(addProp(doc, user, event.t, 'adr'))} />
+        <AddRow label={main ? tr('common.other-place') : tr('common.place')} onClick={() => setAdded(addProp(doc, user, event.t, 'adr'))} />
       )}
       {place && (
         <DropdownMenu>
           <DropdownMenuTrigger className={cn(addRowClass, 'text-muted-foreground')}>
-            <span className="min-w-0 flex-1">Umkreis</span>
-            <span className="text-foreground">{radius ? `${radius} km` : 'Automatisch'}</span>
+            <span className="min-w-0 flex-1">{tr('common.radius')}</span>
+            <span className="text-foreground">{radius ? `${radius} km` : tr('eventEditor.automatic')}</span>
             <ChevronDown className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             <MenuRadioGroup value={radius} onValueChange={(km) => setProp(doc, user, event.t, place[0], 'radius', String(km))}>
-              <MenuRadioItem value="">Automatisch</MenuRadioItem>
+              <MenuRadioItem value="">{tr('eventEditor.automatic')}</MenuRadioItem>
               {RADII.map((km) => (
                 <MenuRadioItem key={km} value={String(km)}>
-                  {km} km
+                  {tr('eventEditor.km', { km })}
                 </MenuRadioItem>
               ))}
             </MenuRadioGroup>
@@ -239,7 +240,7 @@ function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) 
 }
 
 /** `make`: for something that only becomes a thing with its first note. */
-export function NotesGroup({ thing, make, placeholder = 'Was war los? …' }: { thing: YThing | undefined; make?: () => YThing; placeholder?: string }) {
+export function NotesGroup({ thing, make, placeholder = tr('common.what-happened') }: { thing: YThing | undefined; make?: () => YThing; placeholder?: string }) {
   const { doc, user } = useApp()
   const [open, setOpen] = useState<string | null>(null)
   // those of a single day stand there (EventPage)
@@ -251,7 +252,7 @@ export function NotesGroup({ thing, make, placeholder = 'Was war los? …' }: { 
     setOpen(null)
   }
   return (
-    <Group title="Notizen">
+    <Group title={tr('common.notes')}>
       {thing && notes.map(([id, p]) => (
         <NotePreview key={id} thing={thing} propId={id} prop={p} removable={notes.length > 1} placeholder={placeholder} onOpen={() => setOpen(id)} />
       ))}
@@ -269,7 +270,7 @@ export function NotesGroup({ thing, make, placeholder = 'Was war los? …' }: { 
 export function EventEditor({ id }: { id: string }) {
   const { doc, user, select } = useApp()
   const t = getThing(doc, id)
-  if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
+  if (!t) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
   const event = eventOf(id, t)
   const deleted = !!t.get('deletedAt')
   const guests = eventPeople(doc, t, 'guest').length + guestEmails(t).length
@@ -288,18 +289,18 @@ export function EventEditor({ id }: { id: string }) {
       <PageTop picture={<span className="rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10 [&>span]:bg-transparent">
           <DateTile event={event} size={80} />
         </span>} title={event.title}>
-        <p className="text-sm text-muted-foreground">{whenText(event) || 'Noch kein Datum'}</p>
-        {main && <p className="text-sm text-muted-foreground">Teil von {main.title}</p>}
+        <p className="text-sm text-muted-foreground">{whenText(event) || tr('common.no-date-yet')}</p>
+        {main && <p className="text-sm text-muted-foreground">{tr('common.part-of', { title: main.title })}</p>}
         {place && <p className="text-sm text-muted-foreground">{place}</p>}
       </PageTop>
-      {deleted && <Notice tone="danger" className="mx-3 mb-4">Gelöscht (von {whoName(doc, t.get('deletedBy'))}).</Notice>}
-      <Group title="Titel">
+      {deleted && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t.get('deletedBy')) })}</Notice>}
+      <Group title={tr('common.title')}>
         <div className="px-3 py-2">
           <TextSuggest
             value={title}
             onChange={(v) => setVal(doc, user, t, 'title', v)}
             suggestions={eventTitles(doc).filter((x) => x !== title)}
-            placeholder="Name, z. B. Geburtstag von Mara"
+            placeholder={tr('eventEditor.title-example')}
             autoFocus={!title}
             className={cn(fieldBox, 'h-9 px-2 focus-within:ring-2 focus-within:ring-ring/40 [&>button]:right-1.5')}
             inputClassName="font-medium"
@@ -308,7 +309,7 @@ export function EventEditor({ id }: { id: string }) {
         {title.trim() && (
           <button className={addRowClass} onClick={searchTitle}>
             <Search className="size-5 shrink-0 p-0.5 text-muted-foreground" />
-            <span className="min-w-0 truncate">Termine mit „{title.trim()}“ suchen</span>
+            <span className="min-w-0 truncate">{tr('eventEditor.search-with', { title: title.trim() })}</span>
           </button>
         )}
       </Group>
@@ -322,8 +323,8 @@ export function EventEditor({ id }: { id: string }) {
       )}
       <SubEventsGroup key={`parts ${id}`} event={event} />
       <PlaceGroup event={event} above={above} />
-      <PeopleGroup event={event} above={above} role="host" title="Veranstalter" add="Veranstalter hinzufügen" />
-      <PeopleGroup event={event} above={above} role="guest" title={(isUpcoming(event) ? 'Wer kommt' : 'Wer war da') + (guests || !main ? ` (${guests})` : '')} add="Person hinzufügen" />
+      <PeopleGroup event={event} above={above} role="host" title={tr('eventEditor.host')} add={tr('eventEditor.host-add')} />
+      <PeopleGroup event={event} above={above} role="guest" title={(isUpcoming(event) ? tr('eventEditor.who-comes') : tr('eventEditor.who-was-there')) + (guests || !main ? ` (${guests})` : '')} add={tr('common.person-add')} />
       <NotesGroup thing={t} />
       <Group>
         <button
@@ -335,7 +336,7 @@ export function EventEditor({ id }: { id: string }) {
           }}
         >
           {deleted ? <Undo className="size-4" /> : <Trash className="size-4" />}
-          {deleted ? 'Wiederherstellen' : subs.length ? 'Nur diesen Termin löschen' : main ? 'Subtermin löschen' : 'Termin löschen'}
+          {deleted ? tr('common.restore') : subs.length ? tr('eventEditor.delete-only') : main ? tr('eventEditor.part-delete') : tr('eventEditor.delete')}
         </button>
         {!deleted && subs.length > 0 && (
           <button
@@ -346,7 +347,7 @@ export function EventEditor({ id }: { id: string }) {
             }}
           >
             <Trash className="size-4" />
-            Mit {subs.length === 1 ? 'Subtermin' : `allen ${subs.length} Subterminen`} löschen
+            {tr('eventEditor.delete-with', { x: subs.length === 1 ? tr('eventEditor.part') : tr('eventEditor.all-parts', { n: subs.length }) })}
           </button>
         )}
       </Group>

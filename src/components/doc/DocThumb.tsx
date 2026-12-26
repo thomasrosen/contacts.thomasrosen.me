@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { FileText, Film, Image, Mic, Package, Table, Type } from '@/components/icons'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
@@ -13,14 +14,14 @@ export const DocIcon = ({ m, className }: { m: Media; className?: string }) => {
   return <Icon className={className} />
 }
 
-const WORDS: Partial<Record<DocKind, string>> = { image: 'Foto', video: 'Video', audio: 'Audio', text: 'Text', table: 'Tabelle', pdf: 'PDF' }
+const WORDS: Partial<Record<DocKind, string>> = { image: tr('common.photo'), video: tr('common.video'), audio: tr('common.audio'), text: tr('common.text'), table: tr('common.table'), pdf: 'PDF' }
 /** When it is from, and what it is: "4. März 1990" and "PDF · 3 Seiten". */
 export function docFacts(m: Media): [when: string, what: string] {
   const { pages, table, seconds = m.props.video?.seconds } = m.props, kind = docKind(m)
   const what = [
     WORDS[kind] ?? fileType(m),
-    pages && pages > 1 && `${pages} Seiten`,
-    table && `${table.rows.toLocaleString('de')} Zeilen`,
+    pages && pages > 1 && tr('docThumb.n-pages', { pages }),
+    table && tr('docThumb.n-rows', { rows: table.rows.toLocaleString('de') }),
     seconds && timeText(seconds),
   ]
   return [formatPartialDate(parseDateParts(splitWhen(takenAt(m)).date || new Date(m.createdAt).toISOString().slice(0, 10))), what.filter(Boolean).join(' · ')]

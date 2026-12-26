@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { Merge, Trash, Undo, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
@@ -40,14 +41,14 @@ function VagueRow({ linkId, original, dir }: { linkId: string; original: string;
     <div className={cleanupTile}>
       <Pair top={top} bottom={bottom} middle={<CategoryBadge id={l.category} way={wayOf(l, top, l.from)} className={cn(changed && 'bg-foreground text-background')} />} />
       <div className="grid gap-1.5">
-        <span className="text-xs text-muted-foreground">{changed ? 'Geändert. Doch lieber:' : 'Genauer:'}</span>
+        <span className="text-xs text-muted-foreground">{changed ? tr('orgCleanup.changed-rather') : tr('orgCleanup.more-exact')}</span>
         <div className="flex flex-wrap gap-1.5">
           {options
             .filter((o) => !o.on)
             .map((o) => (
-              <button key={o.key} className={cn('inline-flex items-center gap-1 rounded-full transition hover:opacity-80 active:scale-95', o.guessed && 'ring-2 ring-primary/40')} title={o.guessed ? 'Vorschlag nach Name und Richtung' : 'Übernehmen'} onClick={o.run}>
+              <button key={o.key} className={cn('inline-flex items-center gap-1 rounded-full transition hover:opacity-80 active:scale-95', o.guessed && 'ring-2 ring-primary/40')} title={o.guessed ? tr('orgCleanup.guess-hint') : tr('common.apply')} onClick={o.run}>
                 <CategoryBadge id={o.cat} way={o.way} className="py-1" />
-                {o.guessed && <span className="pr-2 text-xs text-muted-foreground">Vorschlag</span>}
+                {o.guessed && <span className="pr-2 text-xs text-muted-foreground">{tr('common.suggestion')}</span>}
               </button>
             ))}
           {changed && (
@@ -62,7 +63,7 @@ function VagueRow({ linkId, original, dir }: { linkId: string; original: string;
                 })
               }
             >
-              <Undo /> zurück zu „{categoryOf(doc, original).label}“
+              <Undo /> {tr('common.back-to-label', { label: categoryOf(doc, original).label })}
             </Button>
           )}
         </div>
@@ -77,9 +78,9 @@ function RedundantRow({ l, via }: RedundantOrgLink) {
     <div className={cleanupTile}>
       <Pair top={l.from} bottom={l.to} middle={<CategoryBadge id={l.category} way={wayOf(l, l.from, l.from)} />} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 flex-1 text-xs text-muted-foreground">{via.length ? `Gilt schon über ${via.map((x) => displayName(getThing(doc, x))).join(' und ')}` : 'Steht zwischen den beiden schon einmal'}</span>
+        <span className="min-w-0 flex-1 text-xs text-muted-foreground">{via.length ? tr('orgCleanup.already-through', { via: via.map((x) => displayName(getThing(doc, x))).join(' und ') }) : tr('orgCleanup.already-there')}</span>
         <Button size="sm" variant="secondary" className="h-7 text-xs" onClick={() => softDeleteThing(doc, user, l.id)}>
-          <Trash /> Verbindung entfernen
+          <Trash /> {tr('common.connection-remove')}
         </Button>
       </div>
     </div>
@@ -99,14 +100,14 @@ function DuplicateRow({ ids }: { ids: string[] }) {
         </div>
       ))}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <span className="min-w-0 flex-1 text-xs text-muted-foreground">{asking ? `Alles kommt zum ältesten Eintrag „${displayName(getThing(doc, ids[0]))}“, die anderen in den Papierkorb.` : 'Gleicher Name'}</span>
+        <span className="min-w-0 flex-1 text-xs text-muted-foreground">{asking ? tr('orgCleanup.merge-about', { x: displayName(getThing(doc, ids[0])) }) : tr('orgCleanup.same-name')}</span>
         {asking && (
           <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setAsking(false)}>
-            Abbrechen
+            {tr('common.cancel')}
           </Button>
         )}
         <Button size="sm" variant={asking ? 'default' : 'secondary'} className="h-7 text-xs" onClick={() => (asking ? mergeThings(doc, user, ids) : setAsking(true))}>
-          <Merge /> {asking ? 'Ja, zusammenführen' : 'Zusammenführen'}
+          <Merge /> {asking ? tr('orgCleanup.yes-merge') : tr('common.merge')}
         </Button>
       </div>
     </div>
@@ -123,47 +124,47 @@ export function OrgCleanupDialog({ open, onOpenChange }: { open: boolean; onOpen
   const duplicates = open ? duplicateOrgs(doc) : []
   const { structure } = orgAnswerCategories(doc)
   return (
-    <SheetDialog open={open} onOpenChange={onOpenChange} label="Organisationen aufräumen">
+    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('orgCleanup.title')}>
       <div className="flex min-w-0 flex-1 flex-col">
         <SheetHeader
           left={
-            <RoundButton title="Schließen" onClick={() => onOpenChange(false)}>
+            <RoundButton title={tr('common.close')} onClick={() => onOpenChange(false)}>
               <X className="size-5" />
             </RoundButton>
           }
-          title="Organisationen aufräumen"
+          title={tr('orgCleanup.title')}
         />
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
           {!structure && (
-            <Notice>Keine Kategorie hat als „Art der Kategorie“ „Teil von“ eingestellt. Das geht unter Einstellungen → Kategorien.</Notice>
+            <Notice>{tr('orgCleanup.no-category')}</Notice>
           )}
           <section className="grid gap-2">
-            <h3 className="px-1 text-sm font-medium">Unklare Verbindungen ({rows.length})</h3>
+            <h3 className="px-1 text-sm font-medium">{tr('orgCleanup.unclear-n', { n: rows.length })}</h3>
             {rows.map((r) => (
               <VagueRow key={r.id} linkId={r.id} original={r.original} dir={r.dir} />
             ))}
-            {!rows.length && <p className="px-1 text-sm text-muted-foreground">Bei allen ist klar, wie sie zusammengehören.</p>}
+            {!rows.length && <p className="px-1 text-sm text-muted-foreground">{tr('orgCleanup.all-clear')}</p>}
           </section>
           <section className="grid gap-2">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="px-1 text-sm font-medium">Doppelte Verbindungen ({redundant.length})</h3>
+              <h3 className="px-1 text-sm font-medium">{tr('orgCleanup.double-n', { n: redundant.length })}</h3>
               {redundant.length > 1 && (
                 <Button size="sm" variant="ghost" className="text-xs" onClick={() => doc.transact(() => redundant.forEach((r) => softDeleteThing(doc, user, r.l.id)))}>
-                  Alle entfernen
+                  {tr('common.remove-all')}
                 </Button>
               )}
             </div>
             {redundant.map((r) => (
               <RedundantRow key={r.l.id} {...r} />
             ))}
-            {!redundant.length && <p className="px-1 text-sm text-muted-foreground">Keine doppelten Verbindungen.</p>}
+            {!redundant.length && <p className="px-1 text-sm text-muted-foreground">{tr('orgCleanup.no-doubles')}</p>}
           </section>
           <section className="grid gap-2">
-            <h3 className="px-1 text-sm font-medium">Vielleicht dieselbe Organisation ({duplicates.length})</h3>
+            <h3 className="px-1 text-sm font-medium">{tr('orgCleanup.maybe-same-n', { n: duplicates.length })}</h3>
             {duplicates.map((ids) => (
               <DuplicateRow key={ids.join()} ids={ids} />
             ))}
-            {!duplicates.length && <p className="px-1 text-sm text-muted-foreground">Keine zwei mit gleichem Namen.</p>}
+            {!duplicates.length && <p className="px-1 text-sm text-muted-foreground">{tr('orgCleanup.no-same-name')}</p>}
           </section>
         </div>
       </div>

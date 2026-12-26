@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { Notice } from '@/components/Notice'
 import { ListRow } from '@/components/ListRow'
@@ -32,7 +33,7 @@ import { UsageFooter } from './Usage'
 const JourneyMap = lazy(() => import('./JourneyMap'))
 
 const card = 'overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10'
-const NOTE = 'Was war los? …'
+const NOTE = tr('common.what-happened')
 
 const clock = (at: number) => new Date(at).toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' })
 const dayName = (date: string) => new Date(`${date}T12:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -107,7 +108,7 @@ export function EventPage({ id }: { id: string }) {
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [])
 
-  if (!t || !journey || !sheets) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
+  if (!t || !journey || !sheets) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
   const event = eventOf(id, t)
   const hosts = eventPeople(doc, t, 'host').map((p) => p.id), own = eventPeople(doc, t, 'guest').map((p) => p.id)
   const above = eventsAbove(doc, event), main = above[0]
@@ -146,7 +147,7 @@ export function EventPage({ id }: { id: string }) {
   return (
     <div ref={root} className={cn('mx-auto', !hasMap && 'max-w-3xl')}>
       <Head event={event} cover={cover} place={place ?? ''} onPhoto={(el) => cover && openPhotos([cover], el)} />
-      {!!t.get('deletedAt') && <Notice tone="danger" className="mx-3 mb-4">Gelöscht (von {whoName(doc, t.get('deletedBy'))}).</Notice>}
+      {!!t.get('deletedAt') && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t.get('deletedBy')) })}</Notice>}
       <div className={cn('grid grid-cols-1 items-start', hasMap && '@3xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @5xl/page:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]')}>
         {hasMap && (
           <div className="sticky top-0 z-10 mx-3 mb-4 @3xl/page:order-last @3xl/page:top-(--page-top) @3xl/page:ml-1">
@@ -171,13 +172,13 @@ export function EventPage({ id }: { id: string }) {
           <Group>
             {notes.map(note)}
             <button className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-muted/50" onClick={() => addNote()}>
-              <NotebookPen className="size-5 shrink-0" /> Notiz
+              <NotebookPen className="size-5 shrink-0" /> {tr('common.note')}
             </button>
           </Group>
           {journey.by.length > 1 && (
             <div className="mx-3 mb-4 flex flex-wrap gap-2">
               <Chip on={!by} onClick={() => setBy('')}>
-                Alle
+                {tr('common.all')}
               </Chip>
               {journey.by.map((who, i) => (
                 <Chip key={who} on={by === who} onClick={() => setBy(by === who ? '' : who)}>
@@ -197,7 +198,7 @@ export function EventPage({ id }: { id: string }) {
             </Day>
           ))}
           {undated.length > 0 && (
-            <Group title="Ohne Datum">
+            <Group title={tr('common.no-date')}>
               {undated.map((e) => (
                 <EventRow key={e.id} event={e} />
               ))}
@@ -220,7 +221,7 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 /** Name, time and place, on a photo of it as soon as there is one. */
 function Head({ event, cover, place, onPhoto }: { event: EventInfo; cover?: Media; place: string; onPhoto: (el: HTMLElement) => void }) {
-  const small = useMediaSrc(cover, 400), large = useMediaSrc(cover, 1600), when = whenText(event) || 'Noch kein Datum'
+  const small = useMediaSrc(cover, 400), large = useMediaSrc(cover, 1600), when = whenText(event) || tr('common.no-date-yet')
   if (!cover)
     return (
       <div className="flex items-center gap-4 px-6 pt-2 pb-6">
@@ -235,7 +236,7 @@ function Head({ event, cover, place, onPhoto }: { event: EventInfo; cover?: Medi
       </div>
     )
   return (
-    <button data-media={cover.id} className="relative mx-3 mb-4 block h-[clamp(15rem,36cqw,26rem)] w-[calc(100%-1.5rem)] overflow-hidden rounded-3xl bg-foreground/10 text-left text-white shadow-xs" title="Foto öffnen" onClick={(e) => onPhoto(e.currentTarget)}>
+    <button data-media={cover.id} className="relative mx-3 mb-4 block h-[clamp(15rem,36cqw,26rem)] w-[calc(100%-1.5rem)] overflow-hidden rounded-3xl bg-foreground/10 text-left text-white shadow-xs" title={tr('common.photo-open')} onClick={(e) => onPhoto(e.currentTarget)}>
       {(large ?? small) && <img src={large ?? small} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />}
       <span className="absolute inset-0 bg-linear-to-t from-black/70 via-black/15 to-transparent" />
       <span className="absolute inset-x-0 bottom-0 block p-5 @3xl/page:p-7">
@@ -277,10 +278,10 @@ function Day({ chapter, number, named, photos, onNote, children }: { chapter: Ch
       {named && (
         <div className="mb-2 flex items-end gap-3 px-1">
           <div className="min-w-0 flex-1">
-            {number > 0 && <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Tag {number}</p>}
+            {number > 0 && <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('eventPage.day-n', { number })}</p>}
             <h3 className="text-xl font-semibold tracking-tight">{dayName(chapter.date)}</h3>
           </div>
-          <IconButton title="Notiz hinzufügen" onClick={onNote}>
+          <IconButton title={tr('eventPage.note-add')} onClick={onNote}>
             <NotebookPen className="size-4.5" />
           </IconButton>
         </div>

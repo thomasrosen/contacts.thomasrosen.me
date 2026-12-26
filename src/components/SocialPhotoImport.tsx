@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Check, Download, Loader } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import type * as Y from 'yjs'
@@ -38,13 +39,13 @@ const THREADS = username(/^threads\.(net|com)$/i)
 const X: Provider = { name: 'X', user: username(/^(x|twitter)\.com$/i), url: unavatar('x') }
 
 const PROVIDERS: Record<string, Provider> = {
-  linkedin: { name: 'LinkedIn', user: username(/^linkedin\.com$/i, /^\/in\/([^/?#\s]+)/), url: unavatar('linkedin', 'user:') },
-  instagram: { name: 'Instagram', via: 'Threads', user: username(/^instagram\.com$/i), url: unavatar('threads') },
-  threads: { name: 'Threads', user: THREADS, url: unavatar('threads') },
+  linkedin: { name: tr('socialPhoto.linkedin'), user: username(/^linkedin\.com$/i, /^\/in\/([^/?#\s]+)/), url: unavatar('linkedin', 'user:') },
+  instagram: { name: tr('socialPhoto.instagram'), via: tr('socialPhoto.threads'), user: username(/^instagram\.com$/i), url: unavatar('threads') },
+  threads: { name: tr('socialPhoto.threads'), user: THREADS, url: unavatar('threads') },
   // unavatar's Snapchat provider finds nothing; the worker reads the public profile page instead
   snapchat: {
-    name: 'Snapchat',
-    credit: { label: 'Bild von snapchat.com', href: 'https://www.snapchat.com' },
+    name: tr('socialPhoto.snapchat'),
+    credit: { label: tr('socialPhoto.from-snapchat'), href: 'https://www.snapchat.com' },
     user: username(/^snapchat\.com$/i, /^\/(?:add\/)?@?([^/?#\s]+)/),
     url: (u, key) => `/api/snapchat-photo?user=${encodeURIComponent(u)}&key=${encodeURIComponent(key)}`,
   },
@@ -55,7 +56,7 @@ const PROVIDERS: Record<string, Provider> = {
 function photoImportFor(label: string, value: string, key: string) {
   const p = PROVIDERS[label.trim().toLowerCase()]
   const user = p && value.trim() ? p.user(value) : null
-  const credit = p?.credit ?? { label: 'Bild via unavatar.io', href: 'https://unavatar.io' }
+  const credit = p?.credit ?? { label: tr('socialPhoto.from-unavatar'), href: 'https://unavatar.io' }
   return p && user ? { name: p.name, via: p.via, credit, user, url: p.url(user, key) } : null
 }
 
@@ -64,9 +65,9 @@ type Source = NonNullable<ReturnType<typeof photoImportFor>>
 /** Fetches a profile photo; null = there is none (don't try again), throws on errors worth retrying. */
 async function fetchProfilePhoto(source: Source): Promise<Blob | null> {
   const res = await fetch(source.url)
-  if (res.status === 429) throw new Error('Tageslimit erreicht (unavatar: 25 Abrufe pro Tag). Morgen nochmal versuchen.')
-  if (res.status === 401) throw new Error('Nicht angemeldet.')
-  if (res.status >= 500 && res.status !== 502) throw new Error(`Dienst nicht erreichbar (${res.status}).`)
+  if (res.status === 429) throw new Error(tr('socialPhoto.limit'))
+  if (res.status === 401) throw new Error(tr('socialPhoto.not-signed-in'))
+  if (res.status >= 500 && res.status !== 502) throw new Error(tr('socialPhoto.unreachable-status', { status: res.status }))
   if (!res.ok || !res.headers.get('content-type')?.startsWith('image/')) return null
   return res.blob()
 }
@@ -129,26 +130,26 @@ export function SocialPhotoImport({ thing, propId, prop, label, value }: { thing
   return (
     <>
       <div className="flex max-w-full items-center gap-2 pb-1">
-        {existing && mini && <img src={mini} alt="" className="size-5 shrink-0 rounded-full object-cover" title={`Bild von ${source.name}`} />}
+        {existing && mini && <img src={mini} alt="" className="size-5 shrink-0 rounded-full object-cover" title={tr('socialPhoto.picture-of', { name: source.name })} />}
         {existing ? (
           profileMedia(thing) === existing.id ? (
             <span className="flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground">
-              <Check className="size-3 shrink-0" /> Ist das Profilbild
+              <Check className="size-3 shrink-0" /> {tr('socialPhoto.is-profile-picture')}
             </span>
           ) : (
             <button className={cn(link, 'text-primary hover:text-primary/80')} onClick={() => void setProfilePhoto(doc, user, thingIdOf(thing)!, existing.id).catch(() => {})}>
-              Als Profilbild verwenden
+              {tr('socialPhoto.use')}
             </button>
           )
         ) : loading ? (
           <span className="flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground">
-            <Loader className="size-3 animate-spin" /> Lade Bild von {source.name}…
+            <Loader className="size-3 animate-spin" /> {tr('socialPhoto.loading', { name: source.name })}
           </span>
         ) : null}
         {!loading && (
-          <button className={cn(link, !existing && 'min-w-0')} onClick={() => setOpen(true)} title={`Bild von ${source.name} laden`}>
+          <button className={cn(link, !existing && 'min-w-0')} onClick={() => setOpen(true)} title={tr('socialPhoto.load', { name: source.name })}>
             <Download className="size-3 shrink-0" />
-            <span className="truncate">{existing ? 'Neu laden' : `Bild von ${source.name} laden`}</span>
+            <span className="truncate">{existing ? tr('common.reload') : tr('socialPhoto.load', { name: source.name })}</span>
           </button>
         )}
       </div>
@@ -170,13 +171,13 @@ function ImportDialog({ thing, prop, source, onClose }: { thing: YThing; prop: Y
     ;(async () => {
       try {
         const b = await fetchProfilePhoto(source)
-        if (!b) throw new Error(`Kein Profilbild gefunden für „${source.user}“.`)
+        if (!b) throw new Error(tr('socialPhoto.none-found', { user: source.user }))
         if (cancelled) return
         objectUrl = URL.createObjectURL(b)
         setBlob(b)
         setPreview(objectUrl)
       } catch (e) {
-        if (!cancelled) setError(e instanceof TypeError ? 'Der Dienst ist nicht erreichbar.' : (e as Error).message)
+        if (!cancelled) setError(e instanceof TypeError ? tr('socialPhoto.unreachable') : (e as Error).message)
       }
     })()
     return () => {
@@ -193,7 +194,7 @@ function ImportDialog({ thing, prop, source, onClose }: { thing: YThing; prop: Y
       await savePhoto(doc, user, thing, prop, source, blob, true)
       onClose()
     } catch (e) {
-      setError(`Bild konnte nicht gespeichert werden (${(e as Error).message})`)
+      setError(tr('socialPhoto.not-saved', { message: (e as Error).message }))
       setSaving(false)
     }
   }
@@ -202,15 +203,15 @@ function ImportDialog({ thing, prop, source, onClose }: { thing: YThing; prop: Y
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Profilbild von {source.name}</DialogTitle>
+          <DialogTitle>{tr('socialPhoto.profile-picture-of', { name: source.name })}</DialogTitle>
           <DialogDescription>
-            Für {displayName(thing)} ({source.user}{source.via && `, Bild vom gleichnamigen ${source.via}-Profil`}). Das bisherige Foto bleibt erhalten.
+            {tr('socialPhoto.for-thing', { thing: displayName(thing), user: source.user })}{source.via && tr('socialPhoto.same-name-profile', { via: source.via })}{tr('socialPhoto.photo-stays')}
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center justify-center gap-6 py-2">
           <figure className="flex flex-col items-center gap-1">
             <ThingAvatar thing={thing} size={96} />
-            <figcaption className="text-xs text-muted-foreground">Bisher</figcaption>
+            <figcaption className="text-xs text-muted-foreground">{tr('socialPhoto.current')}</figcaption>
           </figure>
           <span className="text-muted-foreground">→</span>
           <figure className="flex flex-col items-center gap-1">
@@ -227,10 +228,10 @@ function ImportDialog({ thing, prop, source, onClose }: { thing: YThing; prop: Y
           </a>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={onClose}>
-              Abbrechen
+              {tr('common.cancel')}
             </Button>
             <Button onClick={accept} disabled={!blob || saving}>
-              {saving && <Loader className="animate-spin" />} Übernehmen
+              {saving && <Loader className="animate-spin" />} {tr('common.apply')}
             </Button>
           </div>
         </DialogFooter>

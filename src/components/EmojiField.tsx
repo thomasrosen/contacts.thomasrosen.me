@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useRef } from 'react'
 
 /** What a person sees as one character: an emoji is often several of them in a row. */
@@ -7,7 +8,7 @@ const characters = (text: string) => [...new Intl.Segmenter('de', { granularity:
  * A small text field for one emoji (any other single character works as well). What is typed takes
  * the place of what was there. No web page can ask for the emoji keyboard, so the normal one opens.
  */
-export function EmojiField({ value, onChange, label = 'Emoji' }: { value: string; onChange: (emoji: string) => void; label?: string }) {
+export function EmojiField({ value, onChange, label = tr('emojiField.emoji') }: { value: string; onChange: (emoji: string) => void; label?: string }) {
   const ref = useRef<HTMLInputElement>(null)
   return (
     <input

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Check, CloudUpload, Loader, Map as MapIcon, Scan, ScanFace, ScanText, type IconType } from '@/components/icons'
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -17,10 +18,10 @@ import { floatSurface, roundButton } from '../MainViewSwitch'
  */
 
 const STEPS: Record<StepKey, { label: string; icon: IconType }> = {
-  faces: { label: 'Personen finden', icon: Scan },
-  compare: { label: 'Gesichter vergleichen', icon: ScanFace },
-  see: { label: 'Inhalt und Text erkennen', icon: ScanText },
-  map: { label: 'Karte positionieren', icon: MapIcon },
+  faces: { label: tr('photoSteps.find-persons'), icon: Scan },
+  compare: { label: tr('photoSteps.compare-faces'), icon: ScanFace },
+  see: { label: tr('photoSteps.read-content'), icon: ScanText },
+  map: { label: tr('photoSteps.place-map'), icon: MapIcon },
 }
 
 /** A ring that fills up, in the color of the text around it. */
@@ -61,7 +62,7 @@ const Row = ({ icon: Icon, label, children }: { icon: IconType; label: string; c
     <span className="flex shrink-0 items-center gap-2 text-muted-foreground tabular-nums">{children}</span>
   </li>
 )
-const Done = () => <Check className="size-4.5 text-[#34C759]" bold aria-label="Fertig" />
+const Done = () => <Check className="size-4.5 text-[#34C759]" bold aria-label={tr('common.done')} />
 const count = (n: number) => n.toLocaleString('de')
 
 /** Next to "Hinzufügen": how far all uploads are, and in how many photos people are still looked for. */
@@ -79,7 +80,7 @@ export function StepsButton({ className }: { className?: string }) {
   }, [media, prints, texts, photos, sending])
   const steps = (Object.keys(STEPS) as StepKey[]).filter((k) => open[k])
   if (!left && !(photos && steps.length)) return null
-  const title = left ? `${count(left)} ${left === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen` : 'Fotos werden durchsucht'
+  const title = left ? tr('photoSteps.n-files-uploading', { left: count(left), n: left }) : tr('photoSteps.searching-photos')
   return (
     <Popover>
       <PopoverTrigger className={cn(roundButton, floatSurface, 'size-(--ctl) hover:bg-sidebar-accent', className)} title={title} aria-label={title}>
@@ -87,10 +88,10 @@ export function StepsButton({ className }: { className?: string }) {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-76">
         <ul>
-          <Row icon={CloudUpload} label="Hochladen">
+          <Row icon={CloudUpload} label={tr('common.upload')}>
             {left ? (
               <>
-                {!online && 'Offline ·'} {count(total - left)} / {count(total)}
+                {!online && tr('photoSteps.offline-n')} {count(total - left)} / {count(total)}
               </>
             ) : (
               <Done />
@@ -98,7 +99,7 @@ export function StepsButton({ className }: { className?: string }) {
           </Row>
           {steps.map((k) => (
             <Row key={k} icon={STEPS[k].icon} label={STEPS[k].label}>
-              noch {count(open[k])}
+              {tr('photoSteps.n-left', { x: count(open[k]) })}
             </Row>
           ))}
         </ul>
@@ -118,7 +119,7 @@ export function PhotoStepsButton({ m }: { m: Media }) {
   const steps = stepsLeft(m)
   if (sent === undefined && !away && !steps.length) return null
   const up = sent !== undefined || away
-  const title = up ? 'Wird hochgeladen' : 'Wird durchsucht'
+  const title = up ? tr('common.uploading') : tr('photoSteps.searching')
   return (
     <Popover>
       <PopoverTrigger title={title} aria-label={title}>
@@ -126,8 +127,8 @@ export function PhotoStepsButton({ m }: { m: Media }) {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-76">
         <ul>
-          <Row icon={CloudUpload} label="Hochladen">
-            {away ? 'Anderes Gerät' : sent === undefined ? <Done /> : !online ? 'Offline' : sent ? `${Math.round(sent * 100)} %` : 'Kommt noch'}
+          <Row icon={CloudUpload} label={tr('common.upload')}>
+            {away ? tr('photoSteps.other-device') : sent === undefined ? <Done /> : !online ? tr('common.offline') : sent ? `${Math.round(sent * 100)} %` : tr('photoSteps.to-come')}
           </Row>
           {hasPicture(m) &&
             (Object.keys(STEPS) as StepKey[]).map((k) => {
@@ -136,7 +137,7 @@ export function PhotoStepsButton({ m }: { m: Media }) {
               if (!step && (k === 'compare' || k === 'map')) return null
               return (
                 <Row key={k} icon={STEPS[k].icon} label={STEPS[k].label}>
-                  {!step ? <Done /> : now === (k === 'compare' ? 'faces' : k) ? <Loader className="size-4.5 animate-spin" aria-label="Läuft" /> : step.here ? 'Kommt noch' : 'Am Computer'}
+                  {!step ? <Done /> : now === (k === 'compare' ? 'faces' : k) ? <Loader className="size-4.5 animate-spin" aria-label={tr('photoSteps.running')} /> : step.here ? tr('photoSteps.to-come') : tr('photoSteps.on-computer')}
                 </Row>
               )
             })}

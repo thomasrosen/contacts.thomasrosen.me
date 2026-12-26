@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Check, Loader, Pause, Play, X } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { floatSurface, roundButton } from '../MainViewSwitch'
@@ -12,8 +13,8 @@ export function Recorder() {
   if (!state) return null
   const busy = state === 'asking' || state === 'saving'
   return (
-    <div role="status" aria-label="Aufnahme" className={cn('fixed bottom-[calc(5rem+var(--safe-b,0px))] left-1/2 z-60 flex -translate-x-1/2 items-center gap-2 rounded-full p-1.5', floatSurface)}>
-      <button className={cn(roundButton, 'hover:bg-sidebar-accent')} title="Verwerfen" aria-label="Verwerfen" disabled={busy} onClick={() => stopRecording(false)}>
+    <div role="status" aria-label={tr('common.recording')} className={cn('fixed bottom-[calc(5rem+var(--safe-b,0px))] left-1/2 z-60 flex -translate-x-1/2 items-center gap-2 rounded-full p-1.5', floatSurface)}>
+      <button className={cn(roundButton, 'hover:bg-sidebar-accent')} title={tr('recorder.discard')} aria-label={tr('recorder.discard')} disabled={busy} onClick={() => stopRecording(false)}>
         <X className="size-5" />
       </button>
       <span className="relative flex size-4 items-center justify-center">
@@ -21,10 +22,10 @@ export function Recorder() {
         <span className={cn('size-3 rounded-full', state === 'on' ? 'bg-red-500' : 'bg-muted-foreground')} />
       </span>
       <span className="w-16 text-center text-lg font-semibold tabular-nums">{timeText(seconds)}</span>
-      <button className={cn(roundButton, 'hover:bg-sidebar-accent')} title={state === 'paused' ? 'Weiter' : 'Pause'} aria-label={state === 'paused' ? 'Weiter' : 'Pause'} disabled={busy} onClick={pauseRecording}>
+      <button className={cn(roundButton, 'hover:bg-sidebar-accent')} title={state === 'paused' ? tr('common.next') : tr('common.pause')} aria-label={state === 'paused' ? tr('common.next') : tr('common.pause')} disabled={busy} onClick={pauseRecording}>
         {state === 'paused' ? <Play className="size-5" /> : <Pause className="size-5" />}
       </button>
-      <button className={cn(roundButton, 'bg-red-500 text-white hover:bg-red-600')} title="Fertig" aria-label="Fertig" disabled={busy} onClick={() => stopRecording(true)}>
+      <button className={cn(roundButton, 'bg-red-500 text-white hover:bg-red-600')} title={tr('common.done')} aria-label={tr('common.done')} disabled={busy} onClick={() => stopRecording(true)}>
         {busy ? <Loader className="size-5 animate-spin" /> : <Check className="size-5" />}
       </button>
     </div>

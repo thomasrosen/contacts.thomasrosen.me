@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { CircleUser, FileText, IdCard, ImageDown, Images, X } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
@@ -85,7 +86,7 @@ export function ScreenDrop() {
 
   return (
     <>
-      <DropFrame className="fixed" icon={over === 'vcard' ? <IdCard /> : <ImageDown />} label={over === 'vcard' ? 'vCard importieren' : over ? 'Hier fallen lassen' : ''} />
+      <DropFrame className="fixed" icon={over === 'vcard' ? <IdCard /> : <ImageDown />} label={over === 'vcard' ? tr('common.vcard-import') : over ? tr('common.drop-here') : ''} />
       {note && <DropNote {...note} className="fixed bottom-[calc(1rem+var(--safe-b,0px))] left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2" onClose={() => setNote(null)} />}
       {request && <VCardImportDialog request={request} onClose={() => setRequest(null)} onDone={(text) => setNote({ text })} />}
       {files.length > 0 && <WhereDialog key={files[0].name + files.length} files={files} onError={(text) => setNote({ text, error: true })} />}
@@ -95,9 +96,9 @@ export function ScreenDrop() {
 }
 
 const KINDS: { kind: TagKind; add: string }[] = [
-  { kind: KIND.person, add: 'Person hinzufügen' },
-  { kind: KIND.org, add: 'Organisation hinzufügen' },
-  { kind: KIND.place, add: 'Ort hinzufügen' },
+  { kind: KIND.person, add: tr('common.person-add') },
+  { kind: KIND.org, add: tr('common.org-add') },
+  { kind: KIND.place, add: tr('common.place-add') },
 ]
 
 function WhereDialog({ files, onError }: { files: File[]; onError: (text: string) => void }) {
@@ -117,13 +118,13 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
   const close = () => useDropped.setState({ files: [], things: [] })
   const put = (what: () => Promise<unknown>) => {
     close()
-    void what().catch((err: Error) => onError(`Datei konnte nicht gelesen werden (${err.message})`))
+    void what().catch((err: Error) => onError(tr('screenDrop.unreadable', { message: err.message })))
   }
   const targets = [
-    ...(faces ? [{ label: kindOf(getThing(doc, only)) === KIND.org ? 'Logo' : 'Profilbild', icon: CircleUser, run: () => addProfilePhoto(doc, user, only, files[0]) }] : []),
+    ...(faces ? [{ label: kindOf(getThing(doc, only)) === KIND.org ? tr('screenDrop.logo') : tr('screenDrop.profile-picture'), icon: CircleUser, run: () => addProfilePhoto(doc, user, only, files[0]) }] : []),
     ...(pictures
       ? [{
-          label: 'Fotos',
+          label: tr('common.photos'),
           icon: Images,
           run: async () => {
             const ids = await addFiles(files, user, things)
@@ -131,24 +132,24 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
             else if (!things.length) useUi.getState().set({ mainView: 'photos', photoPage: 'all', photoScroll: 0 })
           },
         }]
-      : [{ label: 'Dateien', icon: FileText, run: async () => showAdded(await addDocuments(files, user, things), things) }]),
+      : [{ label: tr('common.files'), icon: FileText, run: async () => showAdded(await addDocuments(files, user, things), things) }]),
   ]
   return (
-    <SheetDialog open onOpenChange={(open) => !open && close()} label="Wohin damit?" className="h-auto max-h-[90dvh] sm:max-w-sm">
+    <SheetDialog open onOpenChange={(open) => !open && close()} label={tr('screenDrop.where-to')} className="h-auto max-h-[90dvh] sm:max-w-sm">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <SheetHeader
           left={
-            <RoundButton title="Abbrechen" onClick={close}>
+            <RoundButton title={tr('common.cancel')} onClick={close}>
               <X className="size-5" />
             </RoundButton>
           }
-          title="Wohin damit?"
-          subtitle={one ? files[0].name : `${files.length} Dateien`}
+          title={tr('screenDrop.where-to')}
+          subtitle={one ? files[0].name : tr('screenDrop.n-files', { n: files.length })}
         />
         {src && one && <img src={src} alt="" className="mx-auto mb-4 max-h-40 max-w-[70%] rounded-xl object-contain" />}
         <Group>
           {things.map((id) => (
-            <button key={id} className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm font-medium" title="Entfernen" onClick={() => setThings(things.filter((x) => x !== id))}>
+            <button key={id} className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm font-medium" title={tr('common.remove')} onClick={() => setThings(things.filter((x) => x !== id))}>
               <ThingIcon id={id} size={28} /> <span className="min-w-0 flex-1 truncate">{thingTitle(doc, id)}</span> <X className="size-4 text-muted-foreground" />
             </button>
           ))}

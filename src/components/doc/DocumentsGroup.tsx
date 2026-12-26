@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { docTitle, documentsWith } from '@/model/documents'
@@ -16,7 +17,7 @@ export function DocumentsGroup({ id }: { id: string }) {
   const list = documentsWith(doc, id)
   if (!list.length && read) return null
   return (
-    <Group title="Dokumente">
+    <Group title={tr('common.documents')}>
       {list.slice(0, all ? undefined : 5).map((m) => (
         <button key={m.id} className={addRowClass} onClick={() => openDocument(m)}>
           <DocThumb m={m} className="size-9 shrink-0 rounded-md" />
@@ -28,10 +29,10 @@ export function DocumentsGroup({ id }: { id: string }) {
       ))}
       {!all && list.length > 5 && (
         <button className={addRowClass} onClick={() => setAll(true)}>
-          Alle {list.length}
+          {tr('common.all-n', { n: list.length })}
         </button>
       )}
-      <AddRow label="Dokument hinzufügen" onClick={() => void pickDocuments(user, [id])} />
+      <AddRow label={tr('documentsGroup.add')} onClick={() => void pickDocuments(user, [id])} />
     </Group>
   )
 }

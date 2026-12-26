@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useEffect, useMemo, useReducer } from 'react'
 import type * as Y from 'yjs'
 import { docTitle } from '@/model/documents'
@@ -44,7 +45,7 @@ export const nameOf = (doc: Y.Doc, id: string) => {
   const media = mediaIn(id)
   if (media) {
     const m = mediaOf(media)
-    return m?.props.title || (!m || isPicture(m) ? 'Foto' : isVideo(m) ? 'Video' : docTitle(m))
+    return m?.props.title || (!m || isPicture(m) ? tr('common.photo') : isVideo(m) ? tr('common.video') : docTitle(m))
   }
   const date = factDate(doc, id)
   if (date) return dateName(doc, date)
@@ -92,5 +93,5 @@ export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>)
   const names = l.ids.map((id) => nameOf(doc, id)).join(', ')
   const date = l.ids.length === 1 ? factDate(doc, l.ids[0]) : undefined
   if (date) return { ...lookOfWhen(date), title: date.label ? `${names}, ${whenText(date)}` : names }
-  return { className: `fact-mark${isAsked(l) ? ' fact-open' : ''}`, title: !l.ids.length ? (l.thing ?? (l.many ? 'Wer sind sie?' : 'Wer ist das?')) : l.guess ? `${names}?` : names, data, style }
+  return { className: `fact-mark${isAsked(l) ? ' fact-open' : ''}`, title: !l.ids.length ? (l.thing ?? (l.many ? tr('factMarks.who-are-they') : tr('common.who-is-this'))) : l.guess ? `${names}?` : names, data, style }
 }

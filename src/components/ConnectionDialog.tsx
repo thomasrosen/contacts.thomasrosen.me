@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, X } from '@/components/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import type { ReactNode } from 'react'
@@ -67,20 +68,20 @@ export function DirectionArrow({
   onChange: (d: Direction) => void
   large?: boolean
 }) {
-  const choice = (d: Direction) => (d === 'ab' ? `von ${a} zu ${b}` : d === 'ba' ? `von ${b} zu ${a}` : `${a} und ${b}, in beide Richtungen`)
+  const choice = (d: Direction) => (d === 'ab' ? `von ${a} zu ${b}` : d === 'ba' ? `von ${b} zu ${a}` : tr('connectionDialog.both-ways', { a, b }))
   const Icon = !cat.directed || value === 'both' ? ArrowLeftRight : value === 'ab' ? ArrowRight : ArrowLeft
   const opts: Direction[] = [...(allowed.ab ? ['ab' as const] : []), ...(allowed.ba ? ['ba' as const] : []), 'both']
   const arrowClass = cn('flex shrink-0 items-center justify-center rounded-full', large ? 'h-10 w-14' : 'h-8 w-12')
   const iconClass = large ? 'size-6' : 'size-5'
   if (!cat.directed)
     return (
-      <span className={cn(arrowClass, 'text-muted-foreground')} title="Gilt für beide gleich">
+      <span className={cn(arrowClass, 'text-muted-foreground')} title={tr('connectionDialog.same-for-both')}>
         <ArrowLeftRight className={iconClass} />
       </span>
     )
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn(arrowClass, 'bg-background text-foreground shadow-sm ring-1 ring-black/10 transition hover:bg-muted active:scale-95 dark:bg-muted dark:ring-white/15')} title="Richtung ändern">
+      <DropdownMenuTrigger className={cn(arrowClass, 'bg-background text-foreground shadow-sm ring-1 ring-black/10 transition hover:bg-muted active:scale-95 dark:bg-muted dark:ring-white/15')} title={tr('connectionDialog.change-direction')}>
         <Icon className={iconClass} bold />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72" align="center">
@@ -131,20 +132,20 @@ export function ConnectionFields({ value: v, onChange, a, b, target }: { value: 
       <DirectionRow a={a} b={b} cat={cat} value={v.dir} allowed={allowedFor(cat)} onChange={(dir) => set({ dir })} />
       <p className="px-3 py-2 text-sm text-muted-foreground">{sentence(v.dir)}</p>
       <div className="flex items-center gap-3 px-3 py-1.5">
-        <span className={captionClass}>Rolle</span>
+        <span className={captionClass}>{tr('common.role')}</span>
         <input
           className="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60"
-          placeholder={target === 'org' ? 'z. B. Frontend Developer' : 'z. B. beste Freundin, Mitbewohner'}
+          placeholder={target === 'org' ? tr('common.example-role') : tr('common.example-connection')}
           value={v.role ?? ''}
           onChange={(e) => set({ role: e.target.value })}
         />
       </div>
       <div className="flex items-center gap-3 px-3 py-1.5">
-        <span className={captionClass}>Von</span>
+        <span className={captionClass}>{tr('common.from')}</span>
         <DateInput value={v.start ?? ''} yearPlaceholder="JJJJ" onChange={(start) => set({ start })} />
       </div>
       <div className="flex items-center gap-3 px-3 py-1.5">
-        <span className={captionClass}>Bis</span>
+        <span className={captionClass}>{tr('common.to')}</span>
         <DateInput value={v.end ?? ''} yearPlaceholder={v.start ? 'heute' : 'JJJJ'} onChange={(end) => set({ end })} />
       </div>
       {period && <p className="px-3 py-1.5 text-xs text-muted-foreground">{period}</p>}
@@ -152,7 +153,7 @@ export function ConnectionFields({ value: v, onChange, a, b, target }: { value: 
         <textarea
           rows={2}
           className="min-h-12 w-full resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
-          placeholder="Kommentar, z. B. wobei, woher, …"
+          placeholder={tr('common.comment-connection-example')}
           value={v.note ?? ''}
           onChange={(e) => set({ note: e.target.value })}
         />
@@ -193,12 +194,12 @@ export function ConnectionDialog({
 }) {
   const close = () => onOpenChange(false)
   return (
-    <SheetDialog open={open} onOpenChange={onOpenChange} label={`Verbindung von ${from}`}>
+    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('connectionDialog.title', { from })}>
       <div className="flex min-w-0 flex-1 flex-col">
         <SheetHeader
           left={
             <RoundButton
-              title={onCancel ? 'Abbrechen' : 'Schließen'}
+              title={onCancel ? tr('common.cancel') : tr('common.close')}
               onClick={() => {
                 onCancel?.()
                 close()
@@ -207,10 +208,10 @@ export function ConnectionDialog({
               <X className="size-5" />
             </RoundButton>
           }
-          title={`Verbindung von ${from}`}
+          title={tr('connectionDialog.title', { from })}
           subtitle={`zu ${to}`}
           right={
-            <RoundButton green title="Fertig" onClick={close}>
+            <RoundButton green title={tr('common.done')} onClick={close}>
               <Check className="size-5" bold />
             </RoundButton>
           }

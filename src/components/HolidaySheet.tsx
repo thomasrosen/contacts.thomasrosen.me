@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ChevronRight, EyeOff, History, RotateCcw, X } from '@/components/icons'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
@@ -33,30 +34,30 @@ export function HolidaySheet({ holiday, onClose }: { holiday: AnyHoliday; onClos
       <div className="flex min-w-0 flex-1 flex-col">
         <SheetHeader
           left={
-            <RoundButton title="Schließen" onClick={onClose}>
+            <RoundButton title={tr('common.close')} onClick={onClose}>
               <X className="size-5" />
             </RoundButton>
           }
           title={name || known.name}
-          subtitle="Feiertag"
+          subtitle={tr('common.holiday')}
         />
         <div className="min-h-0 flex-1 overflow-y-auto pt-2 pb-8">
-          <Group title="Titel">
+          <Group title={tr('common.title')}>
             <div className="px-3 py-2">
-              <Input value={name} placeholder={known.name} aria-label="Titel" onChange={(e) => change('title', e.target.value)} className={cn(fieldBox, 'h-9 border-0 px-2 font-medium shadow-none')} />
+              <Input value={name} placeholder={known.name} aria-label={tr('common.title')} onChange={(e) => change('title', e.target.value)} className={cn(fieldBox, 'h-9 border-0 px-2 font-medium shadow-none')} />
             </div>
           </Group>
-          <Group title="Datum">
+          <Group title={tr('common.date')}>
             <div className="px-3 py-2">
               <DateInput value={date} onChange={move} />
             </div>
           </Group>
           {where && (
-            <Group title="Arbeitsfrei">
+            <Group title={tr('holidaySheet.day-off')}>
               <p className="px-3 py-2.5 text-sm">{where}</p>
             </Group>
           )}
-          <NotesGroup thing={thing} make={() => makeHolidayThing(doc, user, known.name)} placeholder="Notiz" />
+          <NotesGroup thing={thing} make={() => makeHolidayThing(doc, user, known.name)} placeholder={tr('common.note')} />
           <Group>
             <button
               className={addRowClass}
@@ -66,7 +67,7 @@ export function HolidaySheet({ holiday, onClose }: { holiday: AnyHoliday; onClos
               }}
             >
               <History className="size-4" />
-              <span className="flex-1">Rückblick</span>
+              <span className="flex-1">{tr('common.look-back')}</span>
               <ChevronRight className="size-4 text-muted-foreground" />
             </button>
             {(name || val(thing, 'shift')) && (
@@ -79,7 +80,7 @@ export function HolidaySheet({ holiday, onClose }: { holiday: AnyHoliday; onClos
                 }}
               >
                 <RotateCcw className="size-4" />
-                Zurücksetzen
+                {tr('common.reset')}
               </button>
             )}
             <button
@@ -90,7 +91,7 @@ export function HolidaySheet({ holiday, onClose }: { holiday: AnyHoliday; onClos
               }}
             >
               <EyeOff className="size-4" />
-              Ausblenden
+              {tr('common.hide')}
             </button>
           </Group>
         </div>

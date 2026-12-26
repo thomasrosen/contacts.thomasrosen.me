@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
 import { PageTop } from '@/components/PageTop'
 import { Check, Languages } from '@/components/icons'
@@ -27,7 +28,7 @@ function SpeakerRow({ s, showLanguage, onOpen }: { s: Speaker; showLanguage?: bo
       <ThingAvatar thing={s.t} size={36} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{displayName(s.t)}</span>
-        {(sub || !hasLevels) && <span className="block truncate text-xs text-muted-foreground">{sub || 'Noch kein Niveau angegeben'}</span>}
+        {(sub || !hasLevels) && <span className="block truncate text-xs text-muted-foreground">{sub || tr('languagePeople.no-level')}</span>}
         <ol className={cn(s.entries.length > 1 && 'mt-1')}>
           {s.entries.map((p, i) => (
             <li key={i} className={cn('relative', s.entries.length > 1 && 'pb-1.5 pl-5 last:pb-0')}>
@@ -62,7 +63,7 @@ function QuickLevel({ thingId, propId, onDone }: { thingId: string; propId: stri
       </div>
       <LevelPicker value={String(p.get(LEVEL_FIELD) ?? '')} onChange={(l) => set(LEVEL_FIELD, l)} />
       <div className="flex min-w-0 items-center gap-2">
-        <span className="shrink-0 text-sm text-muted-foreground">seit</span>
+        <span className="shrink-0 text-sm text-muted-foreground">{tr('languagePeople.since')}</span>
         <DateInput
           value={String(p.get(START_FIELD) ?? '')}
           onChange={(d) => set(START_FIELD, d)}
@@ -72,7 +73,7 @@ function QuickLevel({ thingId, propId, onDone }: { thingId: string; propId: stri
           className="min-w-0"
         />
         <Button size="sm" variant="secondary" className="ml-auto" onClick={onDone}>
-          <Check /> Fertig
+          <Check /> {tr('common.done')}
         </Button>
       </div>
     </div>
@@ -91,18 +92,18 @@ export function LanguagePeople({ tag, custom, from }: { tag: string; custom?: st
   const [added, setAdded] = useState<{ thingId: string; propId: string } | null>(null)
   return (
     <div className="pb-8">
-      <PageTop icon={Languages} kind="Sprache" title={languageLabel(tag, custom)}>
+      <PageTop icon={Languages} kind={tr('common.language')} title={languageLabel(tag, custom)}>
         {!custom && <p className="text-xs text-muted-foreground tabular-nums">{tag}</p>}
         {fromThing && !(prev?.kind === 'things' && prev.ids.length === 1 && prev.ids[0] === from) && (
           <button className="mt-1 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => select({ kind: 'things', ids: [from!] })}>
-            ← Zurück zu {fromName}
+            {tr('common.back-to-from', { fromName })}
           </button>
         )}
       </PageTop>
       {/* quickly add someone who speaks it too; level and date are asked right after */}
       <Group>
         <PersonPicker
-          label="Person hinzufügen"
+          label={tr('common.person-add')}
           exclude={exact.map((x) => x.id)}
           kinds={[KIND.person]}
           onPick={(id) => setAdded({ thingId: id, propId: addProp(doc, user, getThing(doc, id)!, 'lang', { value: tag, label: custom || undefined }) })}
@@ -119,14 +120,14 @@ export function LanguagePeople({ tag, custom, from }: { tag: string; custom?: st
         />
         {added && <QuickLevel key={added.propId} thingId={added.thingId} propId={added.propId} onDone={() => setAdded(null)} />}
       </Group>
-      <Group title={`${exact.length} ${exact.length === 1 ? 'Person' : 'Personen'}`}>
+      <Group title={tr('common.n-persons-count', { n: exact.length })}>
         {[...exact].sort(byName).map((s) => (
           <SpeakerRow key={s.id} s={s} onOpen={() => clickThing(s.id, false)} />
         ))}
-        {!exact.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">Niemand.</p>}
+        {!exact.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('common.nobody')}</p>}
       </Group>
       {related.length > 0 && (
-        <Group title="Verwandte Varianten und Dialekte">
+        <Group title={tr('languagePeople.variants')}>
           {[...related].sort(byName).map((s) => (
             <SpeakerRow key={s.id} s={s} showLanguage onOpen={() => clickThing(s.id, false)} />
           ))}

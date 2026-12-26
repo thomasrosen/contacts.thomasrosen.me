@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -24,7 +25,7 @@ export const identityPhoto = (doc: ReturnType<typeof useApp>['doc'], id: string,
 export function IdentitySwitch({ id, names, as, onChange }: { id: string; names: string[]; as: string; onChange: (as: string) => void }) {
   const { doc } = useApp()
   return (
-    <div role="radiogroup" aria-label="Spitzname" className="mt-2 flex max-w-full flex-wrap justify-center gap-1 rounded-3xl bg-black/5 p-1 dark:bg-white/10">
+    <div role="radiogroup" aria-label={tr('common.nickname')} className="mt-2 flex max-w-full flex-wrap justify-center gap-1 rounded-3xl bg-black/5 p-1 dark:bg-white/10">
       {['', ...names].map((name) => {
         const pic = identityPhoto(doc, id, name), nick = nickOf(doc, id, name)
         return (

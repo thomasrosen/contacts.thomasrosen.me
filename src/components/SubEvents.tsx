@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { RowText } from '@/components/ListRow'
 import { CalendarClock, ChevronRight, Link, Search } from '@/components/icons'
 import { useState } from 'react'
@@ -25,7 +26,7 @@ export function PartsTimeline({ main, parts, compact }: { main: EventInfo; parts
             <ol className={cn(!compact && 'py-1')}>
               {day.parts.map(({ event: e, time, more }, i) => {
                 const own = compact ? 0 : subEvents(doc, e.id).length
-                const info = compact ? '' : [more, own && `${own} ${own === 1 ? 'Subtermin' : 'Subtermine'}`].filter(Boolean).join(' · ')
+                const info = compact ? '' : [more, own && tr('subEvents.n-parts', { n: own })].filter(Boolean).join(' · ')
                 const open = selection.kind === 'event' && selection.id === e.id
                 const when = timed && <span className={cn('w-[5ch] shrink-0 text-right text-xs leading-5 text-muted-foreground tabular-nums', compact && 'leading-4')}>{time}</span>
                 return (
@@ -69,10 +70,10 @@ function LinkExisting({ main, onDone }: { main: EventInfo; onDone: () => void })
       <div className="flex items-center gap-2">
         <label className={cn(fieldBox, 'flex h-9 min-w-0 flex-1 items-center gap-2 px-2 focus-within:ring-2 focus-within:ring-ring/40')}>
           <Search className="size-4 shrink-0 text-muted-foreground" />
-          <input autoFocus className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60" placeholder="Termin suchen" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input autoFocus className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60" placeholder={tr('subEvents.search')} value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <button className="shrink-0 px-1 text-sm text-primary" onClick={onDone}>
-          Abbrechen
+          {tr('common.cancel')}
         </button>
       </div>
       {hits.map((e) => (
@@ -85,10 +86,10 @@ function LinkExisting({ main, onDone }: { main: EventInfo; onDone: () => void })
           }}
         >
           <span className="block truncate text-sm">{e.title}</span>
-          <span className="block truncate text-xs text-muted-foreground">{whenText(e) || 'Noch kein Datum'}</span>
+          <span className="block truncate text-xs text-muted-foreground">{whenText(e) || tr('common.no-date-yet')}</span>
         </button>
       ))}
-      {!hits.length && <p className="p-2 text-sm text-muted-foreground">Kein passender Termin.</p>}
+      {!hits.length && <p className="p-2 text-sm text-muted-foreground">{tr('subEvents.none-fitting')}</p>}
     </div>
   )
 }
@@ -101,14 +102,14 @@ export function SubEventsGroup({ event }: { event: EventInfo }) {
   const used = new Set(subs.map((s) => s.title.toLowerCase()))
   const add = (title: string) => select({ kind: 'event', id: createSubEvent(doc, user, event, title) })
   return (
-    <Group title={subs.length ? `Subtermine (${subs.length})` : 'Subtermine'}>
+    <Group title={subs.length ? tr('subEvents.title-n', { n: subs.length }) : tr('subEvents.title')}>
       {subs.length > 0 && <PartsTimeline main={event} parts={subs} />}
       {linking ? (
         <LinkExisting main={event} onDone={() => setLinking(false)} />
       ) : (
         <DropdownMenu>
           <DropdownMenuTrigger className={addRowClass}>
-            <AddRowContent label="Subtermin hinzufügen" />
+            <AddRowContent label={tr('subEvents.add')} />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-64">
             {subEventLabels(doc)
@@ -118,10 +119,10 @@ export function SubEventsGroup({ event }: { event: EventInfo }) {
                   {label}
                 </MenuItem>
               ))}
-            <MenuItem onClick={() => add('')}>Eigener …</MenuItem>
+            <MenuItem onClick={() => add('')}>{tr('subEvents.own')}</MenuItem>
             <MenuSeparator />
             <MenuItem onClick={() => setLinking(true)}>
-              <Link /> Vorhandener Termin …
+              <Link /> {tr('subEvents.existing')}
             </MenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -134,12 +135,12 @@ export function SubEventsGroup({ event }: { event: EventInfo }) {
 export function MainEventGroup({ event, main }: { event: EventInfo; main: EventInfo }) {
   const { doc, user, select } = useApp()
   return (
-    <Group title="Gehört zu">
+    <Group title={tr('common.belongs-to')}>
       <div className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 [&>button:first-child]:mt-0">
-        <RemoveButton title="Verknüpfung lösen" onClick={() => unlinkSubEvent(doc, user, event.t)} />
+        <RemoveButton title={tr('subEvents.unlink')} onClick={() => unlinkSubEvent(doc, user, event.t)} />
         <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => select({ kind: 'event', id: main.id })}>
           <CalendarClock className="size-5 shrink-0 text-muted-foreground" />
-          <RowText title={main.title} sub={whenText(main) || 'Noch kein Datum'} />
+          <RowText title={main.title} sub={whenText(main) || tr('common.no-date-yet')} />
           <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" />
         </button>
       </div>

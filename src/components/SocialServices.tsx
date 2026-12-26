@@ -1,3 +1,5 @@
+import { tr } from '@/i18n'
+import { trx } from '@/i18n/rich'
 import { Check, ChevronDown, Plus, Settings2, Trash, X } from '@/components/icons'
 import { useRef, useState } from 'react'
 import type * as Y from 'yjs'
@@ -63,21 +65,21 @@ export function SocialServicePicker({ value, onChange }: { value: string; onChan
       <DropdownMenu>
         <DropdownMenuTrigger
           className="mt-0.5 flex w-24 shrink-0 items-center gap-0.5 py-1 text-left text-sm text-primary outline-none hover:opacity-80"
-          title="Dienst auswählen"
+          title={tr('socialServices.pick')}
         >
-          <span className={cn('truncate', !value && 'text-primary/50')}>{value || 'Auswählen'}</span>
+          <span className={cn('truncate', !value && 'text-primary/50')}>{value || tr('common.select')}</span>
           <ChevronDown className="size-3.5 shrink-0 opacity-50" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56" align="start">
           {services.map((s) => item(s.label, s.id))}
           {value && !known && item(value, 'current')}
-          {!services.length && !value && <p className="px-2 py-1.5 text-xs text-muted-foreground">Noch keine Vorlagen.</p>}
+          {!services.length && !value && <p className="px-2 py-1.5 text-xs text-muted-foreground">{tr('socialServices.empty')}</p>}
           <MenuSeparator />
           <MenuItem onClick={() => setCreating(true)}>
-            <Plus /> Neue Vorlage…
+            <Plus /> {tr('socialServices.new-more')}
           </MenuItem>
           <MenuItem onClick={openSocialServices}>
-            <Settings2 /> Vorlagen verwalten…
+            <Settings2 /> {tr('socialServices.manage')}
           </MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -98,8 +100,8 @@ const GROUP_COLORS: Record<string, string> = {
   L: 'bg-amber-500/20 text-amber-800 dark:text-amber-300',
 }
 const GROUP_NAMES: [string, string, string][] = [
-  ['U', 'Benutzername', USER_GROUP],
-  ['L', 'Sprache', LANG_GROUP],
+  ['U', tr('common.username'), USER_GROUP],
+  ['L', tr('common.language'), LANG_GROUP],
 ]
 
 /** The template as typed: plain text as it is, the patterns coloured by what they stand for. */
@@ -122,15 +124,15 @@ function Preview({ template }: { template: string }) {
   // a pattern can ask for something special (Wikidata: Q and digits)
   const example = [EXAMPLE_USER, 'Q42', '12345'].find((u) => readUrl(template, fillTemplate(template, u) ?? '')?.user === u)
   const url = fillTemplate(template, example ?? EXAMPLE_USER)
-  if (!url || !regex) return <p className="text-xs text-muted-foreground">Ohne Vorlage wird kein Link erzeugt.</p>
+  if (!url || !regex) return <p className="text-xs text-muted-foreground">{tr('socialServices.no-link')}</p>
   return (
     <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
       {example ? (
         <>
-          „{example}“{hasLang && ' auf Deutsch'} ⇄ {url}
+          „{example}“{hasLang && tr('socialServices.in-german')} ⇄ {url}
         </>
       ) : (
-        <>Beispiel: {url}</>
+        <>{tr('socialServices.example', { url })}</>
       )}
     </p>
   )
@@ -157,8 +159,8 @@ function TemplateInput({ value, onChange }: { value: string; onChange: (v: strin
         value={value}
         onValue={onChange}
         highlight={<TemplateText template={value} />}
-        aria-label="Link-Vorlage"
-        placeholder="instagram.com/%"
+        aria-label={tr('socialServices.link-template')}
+        placeholder={tr('socialServices.link-example')}
         className="px-3 py-2 font-mono text-sm leading-5"
         wrapperClassName="rounded-lg bg-muted focus-within:ring-2 focus-within:ring-ring/40"
       />
@@ -178,8 +180,7 @@ function TemplateInput({ value, onChange }: { value: string; onChange: (v: strin
 function TemplateHelp() {
   return (
     <>
-      Normaler Text bleibt, wie er ist. <code className={cn('rounded-sm px-0.5 font-mono', GROUP_COLORS.U)}>%</code> steht für den Benutzernamen. Genauer geht es mit einem Regex-Muster in Klammern:{' '}
-      <code className={cn('rounded-sm px-0.5 font-mono', GROUP_COLORS.U)}>(?&lt;U&gt;…)</code> für den Benutzernamen, <code className={cn('rounded-sm px-0.5 font-mono', GROUP_COLORS.L)}>(?&lt;L&gt;…)</code> für die Sprache.
+      {trx('socialServices.template-about', { x: <code className={cn('rounded-sm px-0.5 font-mono', GROUP_COLORS.U)}>%</code>, x2: <code className={cn('rounded-sm px-0.5 font-mono', GROUP_COLORS.U)}>(?&lt;U&gt;…)</code>, x3: <code className={cn('rounded-sm px-0.5 font-mono', GROUP_COLORS.L)}>(?&lt;L&gt;…)</code> })}
     </>
   )
 }
@@ -191,7 +192,7 @@ export function NewSocialServiceDialog({ open, onOpenChange, onCreate }: { open:
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Neue Vorlage</DialogTitle>
+          <DialogTitle>{tr('socialServices.new')}</DialogTitle>
           <DialogDescription>
             <TemplateHelp />
           </DialogDescription>
@@ -207,10 +208,10 @@ export function NewSocialServiceDialog({ open, onOpenChange, onCreate }: { open:
             onOpenChange(false)
           }}
         >
-          <Input autoFocus value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name, z. B. Instagram" />
+          <Input autoFocus value={label} onChange={(e) => setLabel(e.target.value)} placeholder={tr('socialServices.name-example')} />
           <TemplateInput value={url} onChange={setUrl} />
           <Button type="submit" className="mt-1" disabled={!label.trim() || !!parseTemplate(url).error}>
-            Anlegen
+            {tr('common.create')}
           </Button>
         </form>
       </DialogContent>
@@ -226,38 +227,38 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
   useDocVersion(doc, { enabled: open })
   const services = liveSocialServices(doc)
   return (
-    <SheetDialog open={open} onOpenChange={onOpenChange} label="Vorlagen für Online-Profile" className="sm:max-w-xl">
+    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('common.social-templates')} className="sm:max-w-xl">
       <div className="flex min-w-0 flex-1 flex-col">
         <SheetHeader
           left={
-            <RoundButton title="Schließen" onClick={() => onOpenChange(false)}>
+            <RoundButton title={tr('common.close')} onClick={() => onOpenChange(false)}>
               <X className="size-5" />
             </RoundButton>
           }
-          title="Vorlagen für Online-Profile"
-          subtitle="für das ganze Adressbuch"
+          title={tr('common.social-templates')}
+          subtitle={tr('common.whole-address-book')}
           right={
-            <RoundButton green title="Neue Vorlage" onClick={() => setCreating(true)}>
+            <RoundButton green title={tr('socialServices.new')} onClick={() => setCreating(true)}>
               <Plus className="size-5" bold />
             </RoundButton>
           }
         />
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
           <p className="px-3 pb-1 text-xs text-muted-foreground">
-            Aus einem Namen wird damit ein Link und aus einem Link der Name. <TemplateHelp />
+            {tr('socialServices.about')} <TemplateHelp />
           </p>
-          {!services.length && <p className="px-3 text-sm text-muted-foreground">Noch keine Vorlagen.</p>}
+          {!services.length && <p className="px-3 text-sm text-muted-foreground">{tr('socialServices.empty')}</p>}
           {services.map((s) => {
             const t = getThing(doc, s.id)!
             const used = usage(doc, editing?.id === s.id ? editing.label : s.label)
             return (
               <section key={s.id} aria-label={s.label} className={cn(cardClass, 'divide-y divide-border/70')}>
-                <FormRow label="Name" top>
+                <FormRow label={tr('common.name')} top>
                   <input
                     className={cn(inputClass, 'w-auto flex-1')}
-                    aria-label="Name der Vorlage"
+                    aria-label={tr('socialServices.template-name')}
                     value={s.label}
-                    placeholder="z. B. Instagram"
+                    placeholder={tr('socialServices.example-name')}
                     onFocus={() => setEditing({ id: s.id, label: s.label })}
                     onChange={(e) => setVal(doc, user, t, 'label', e.target.value)}
                     onBlur={(e) => {
@@ -268,17 +269,17 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    title="Vorlage löschen"
+                    title={tr('socialServices.delete')}
                     onClick={() => {
-                      if (used && !confirm(`„${s.label}“ wird ${used}× verwendet. Die Einträge bleiben, verlinken aber nicht mehr. Trotzdem löschen?`)) return
+                      if (used && !confirm(tr('socialServices.delete-confirm', { label: s.label, used }))) return
                       softDeleteThing(doc, user, s.id)
                     }}
                   >
                     <Trash />
                   </Button>
-                  <span className="w-full text-xs text-muted-foreground tabular-nums">{used === 1 ? '1 Profil' : `${used} Profile`}</span>
+                  <span className="w-full text-xs text-muted-foreground tabular-nums">{used === 1 ? '1 Profil' : tr('socialServices.n-profiles', { used })}</span>
                 </FormRow>
-                <FormRow label="Vorlage" top>
+                <FormRow label={tr('socialServices.template')} top>
                   <TemplateInput value={s.url} onChange={(v) => setVal(doc, user, t, 'url', v)} />
                 </FormRow>
               </section>

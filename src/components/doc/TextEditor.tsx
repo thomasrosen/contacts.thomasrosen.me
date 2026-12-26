@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { markdown } from '@codemirror/lang-markdown'
 import { syntaxTree } from '@codemirror/language'
 import { EditorState, Prec, type Range } from '@codemirror/state'
@@ -113,10 +114,10 @@ const linePrefix = (sign: string) => (view: EditorView) => {
   return true
 }
 const TOOLS = [
-  { label: 'Überschrift', icon: Heading, run: linePrefix('# ') },
-  { label: 'Fett', icon: Bold, run: toggleMark('**') },
-  { label: 'Kursiv', icon: Italic, run: toggleMark('_') },
-  { label: 'Liste', icon: List, run: linePrefix('- ') },
+  { label: tr('textEditor.heading'), icon: Heading, run: linePrefix('# ') },
+  { label: tr('textEditor.bold'), icon: Bold, run: toggleMark('**') },
+  { label: tr('textEditor.italic'), icon: Italic, run: toggleMark('_') },
+  { label: tr('common.list'), icon: List, run: linePrefix('- ') },
 ]
 
 /** `seed`: what the text begins with. `onPlay`: a pill was tapped. `bind`: gives a function that writes a line at the end. */
@@ -171,7 +172,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp }: { id: strin
           {stamp && (
             <button
               className="h-10 rounded-full px-3 text-sm font-medium hover:bg-sidebar-accent"
-              title="Zeit einfügen"
+              title={tr('textEditor.time-insert')}
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => {
                 const v = view.current
@@ -181,7 +182,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp }: { id: strin
                 v.focus()
               }}
             >
-              Zeit
+              {tr('textEditor.time')}
             </button>
           )}
         </div>
@@ -201,5 +202,5 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp }: { id: strin
 }
 
 export function TextView({ m }: { m: Media }) {
-  return <TextEditor id={m.id} placeholder="Text" seed={async () => decode(new Uint8Array(await (await mediaFile(m)).arrayBuffer())).replace(/^\uFEFF/, '')} />
+  return <TextEditor id={m.id} placeholder={tr('common.text')} seed={async () => decode(new Uint8Array(await (await mediaFile(m)).arrayBuffer())).replace(/^\uFEFF/, '')} />
 }

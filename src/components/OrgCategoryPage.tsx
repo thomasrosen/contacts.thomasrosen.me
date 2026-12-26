@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { PageTop } from '@/components/PageTop'
 import { ListRow, RowText } from '@/components/ListRow'
 import { Check, ChevronDown, Map as MapIcon, Settings2 } from '@/components/icons'
@@ -15,14 +16,14 @@ import { FactsSection } from './facts/FactsGroup'
 import { ThingAvatar } from './ThingAvatar'
 import { UsageFooter } from './Usage'
 
-const orgsText = (n: number) => (n === 1 ? '1 Organisation' : `${n} Organisationen`)
+const orgsText = (n: number) => (n === 1 ? '1 Organisation' : tr('common.n-orgs', { n }))
 
 /** Every organisation of one category, or only those somebody has among their addresses. */
 export function OrgCategoryPage({ id }: { id: string }) {
   const { doc, clickThing, openPlaceCategories, setMainView } = useApp()
   const [who, setWho] = useState('')
   const t = getThing(doc, id)
-  if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
+  if (!t) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
   const visitors = addressesByOrg(doc)
   const all = orgsByCategory(doc).get(id) ?? []
   const people = [...new Set(all.flatMap((o) => (visitors.get(o.id) ?? []).filter((v) => kindOf(v.t) === KIND.person).map((v) => v.id)))].sort((a, b) => collator.compare(displayName(getThing(doc, a)), displayName(getThing(doc, b))))
@@ -54,7 +55,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
             <MapIcon /> Auf der Karte
           </Button>
           <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={() => openPlaceCategories()}>
-            <Settings2 /> Bearbeiten
+            <Settings2 /> {tr('common.edit')}
           </Button>
         </div>
       </PageTop>
@@ -62,12 +63,12 @@ export function OrgCategoryPage({ id }: { id: string }) {
         <div className="mx-3 mb-2 flex justify-end">
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm text-primary hover:bg-black/5 dark:hover:bg-white/10">
-              {name || 'Alle Personen'}
+              {name || tr('orgCategoryPage.all-persons')}
               <ChevronDown className="size-4 opacity-60" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <MenuItem onClick={() => setWho('')}>
-                <span className="flex-1">Alle Personen</span>
+                <span className="flex-1">{tr('orgCategoryPage.all-persons')}</span>
                 {!who && <Check />}
               </MenuItem>
               {people.map((p) => (
@@ -84,12 +85,12 @@ export function OrgCategoryPage({ id }: { id: string }) {
       {(now.length > 0 || !before.length) && (
         <Group>
           {rows(now)}
-          {!now.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">Noch keine Organisationen.</p>}
+          {!now.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('orgCategoryPage.empty')}</p>}
         </Group>
       )}
       {before.length > 0 && (
         <div className="[&_section>div]:opacity-75">
-          <Group title="Früher">{rows(before)}</Group>
+          <Group title={tr('orgCategoryPage.former')}>{rows(before)}</Group>
         </div>
       )}
       <FactsSection on={[id]} />

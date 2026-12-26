@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { TriangleAlert, CloudDownload, Download, FileJson, Loader, LogOut, RefreshCw, Users } from '@/components/icons'
 import { Component, useState, type ErrorInfo, type ReactNode } from 'react'
 import type * as Y from 'yjs'
@@ -16,15 +17,15 @@ export function BackupButtons({ doc }: { doc: Y.Doc | undefined }) {
   return (
     <div className="grid gap-1.5">
       <Button variant="secondary" className="justify-start" onClick={() => downloadYjs(doc)}>
-        <Download /> Komplett-Backup (.yjs) <span className="ml-auto text-xs text-muted-foreground">empfohlen</span>
+        <Download /> {tr('common.export-backup')} <span className="ml-auto text-xs text-muted-foreground">{tr('recovery.recommended')}</span>
       </Button>
       {newFormat(doc) && (
         <Button variant="secondary" className="justify-start" onClick={() => downloadVcf(doc)}>
-          <Users /> Alle als vCard <span className="ml-auto text-xs text-muted-foreground">für andere Apps</span>
+          <Users /> {tr('common.export-all-vcard')} <span className="ml-auto text-xs text-muted-foreground">{tr('recovery.for-other-apps')}</span>
         </Button>
       )}
       <Button variant="secondary" className="justify-start" onClick={() => downloadJson(doc)}>
-        <FileJson /> JSON <span className="ml-auto text-xs text-muted-foreground">lesbar</span>
+        <FileJson /> {tr('recovery.json')} <span className="ml-auto text-xs text-muted-foreground">{tr('recovery.readable')}</span>
       </Button>
     </div>
   )
@@ -39,7 +40,7 @@ export type ResetMode = 'reload' | 'logout'
 export function ResetDialog({ mode, open, onOpenChange }: { mode: ResetMode; open: boolean; onOpenChange: (o: boolean) => void }) {
   const [phase, setPhase] = useState<'ask' | 'syncing' | 'unsynced' | 'working'>('ask')
   const doc = currentSync()?.doc
-  const title = mode === 'reload' ? 'Daten neu vom Server laden?' : 'Abmelden?'
+  const title = mode === 'reload' ? tr('recovery.reload-title') : tr('recovery.sign-out-title')
   const run = async (force = false) => {
     if (!force) {
       setPhase('syncing')
@@ -64,31 +65,31 @@ export function ResetDialog({ mode, open, onOpenChange }: { mode: ResetMode; ope
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             {mode === 'reload'
-              ? 'Die Kopie auf diesem Gerät wird gelöscht und frisch vom Server geladen. Du bleibst angemeldet.'
-              : 'Alle Daten werden von diesem Gerät gelöscht. Auf dem Server bleibt alles erhalten.'}
+              ? tr('recovery.reload-about')
+              : tr('recovery.sign-out-about')}
           </DialogDescription>
         </DialogHeader>
         {phase === 'unsynced' && (
           <div className="grid gap-3">
             <p className="flex gap-2 rounded-md bg-destructive/10 p-2 text-sm text-destructive">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-              Der Server war nicht erreichbar{unsentFiles() ? ' und es warten noch Fotos' : ''}. Änderungen, die nur auf diesem Gerät sind, gingen verloren. Lade vorher ein Backup herunter:
+              {tr('recovery.unreachable', { x: unsentFiles() ? tr('recovery.photos-waiting') : '' })}
             </p>
             <BackupButtons doc={doc} />
           </div>
         )}
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {tr('common.cancel')}
           </Button>
           {phase === 'unsynced' ? (
             <Button variant="destructive" onClick={() => run(true)}>
-              Trotzdem fortfahren
+              {tr('recovery.continue-anyway')}
             </Button>
           ) : (
             <Button variant={mode === 'logout' ? 'destructive' : 'default'} disabled={phase === 'syncing' || phase === 'working'} onClick={() => run()}>
               {phase === 'syncing' ? <Loader className="animate-spin" /> : mode === 'reload' ? <CloudDownload /> : <LogOut />}
-              {phase === 'syncing' ? 'Synchronisiere…' : mode === 'reload' ? 'Neu laden' : 'Abmelden und lokal löschen'}
+              {phase === 'syncing' ? tr('common.syncing') : mode === 'reload' ? tr('common.reload') : tr('recovery.sign-out-delete')}
             </Button>
           )}
         </DialogFooter>
@@ -104,17 +105,17 @@ export function RecoveryActions({ showBackups = true }: { showBackups?: boolean 
   return (
     <div className="grid w-full max-w-80 gap-2">
       <Button onClick={() => location.reload()}>
-        <RefreshCw /> Seite neu laden
+        <RefreshCw /> {tr('recovery.reload-page')}
       </Button>
       <Button variant="secondary" onClick={() => setMode('reload')}>
-        <CloudDownload /> Daten neu vom Server laden
+        <CloudDownload /> {tr('recovery.reload-data')}
       </Button>
       <Button variant="secondary" onClick={() => setMode('logout')}>
-        <LogOut /> Abmelden und neu starten
+        <LogOut /> {tr('recovery.sign-out-restart')}
       </Button>
       {showBackups && doc && (
         <details className="mt-2 text-left text-sm">
-          <summary className="cursor-pointer text-muted-foreground">Backup dieses Geräts herunterladen</summary>
+          <summary className="cursor-pointer text-muted-foreground">{tr('recovery.download-backup')}</summary>
           <div className="mt-2">
             <BackupButtons doc={doc} />
           </div>
@@ -139,7 +140,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     return (
       <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-muted/30 p-6 text-center">
         <TriangleAlert className="size-8 text-amber-600" />
-        <p className="font-medium">Da ist etwas schiefgegangen</p>
+        <p className="font-medium">{tr('recovery.went-wrong')}</p>
         <p className="max-w-96 text-sm break-words text-muted-foreground">{this.state.error.message}</p>
         <RecoveryActions />
       </div>

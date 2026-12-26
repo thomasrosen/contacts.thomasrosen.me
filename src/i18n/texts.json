@@ -1,0 +1,5621 @@
+{
+  "locales": ["de-DE", "en-GB"],
+  "texts": {
+    "address.comment-for": {
+      "de-DE": "Kommentar zur Adresse",
+      "en-GB": "Comment on the address"
+    },
+    "address.link-reading": {
+      "de-DE": "Link wird gelesen …",
+      "en-GB": "Reading link…"
+    },
+    "address.name-example": {
+      "de-DE": "Name, z. B. Liegewiese",
+      "en-GB": "Name, e.g. sunbathing lawn"
+    },
+    "address.name-or-link": {
+      "de-DE": "Name oder Karten-Link",
+      "en-GB": "Name or map link"
+    },
+    "address.no-country-found": {
+      "de-DE": "Kein Land gefunden.",
+      "en-GB": "No country found."
+    },
+    "address.no-map-load": {
+      "de-DE": "Noch keine Karte – hier laden",
+      "en-GB": "No map yet, load it here"
+    },
+    "address.on-map-who": {
+      "de-DE": "{name} – auf der Karte, wer noch dort ist",
+      "en-GB": "{name}: on the map, who else is there"
+    },
+    "address.open-org": {
+      "de-DE": "{orgThing} öffnen",
+      "en-GB": "Open {orgThing}"
+    },
+    "address.open-place": {
+      "de-DE": "Ort öffnen",
+      "en-GB": "Open Place"
+    },
+    "address.suggestions-by": {
+      "de-DE": "Vorschläge: © OpenStreetMap",
+      "en-GB": "Suggestions: © OpenStreetMap"
+    },
+    "address.who-else": {
+      "de-DE": "{x} · Wer noch?",
+      "en-GB": "{x} · Who else?"
+    },
+    "address.who-else-has": {
+      "de-DE": "{x} · Wer hat noch {wanted}?",
+      "en-GB": "{x} · Who else has {wanted}?"
+    },
+    "addressPeople.n-events": {
+      "de-DE": { "one": "{n} Termin", "other": "{n} Termine" },
+      "en-GB": { "one": "{n} event", "other": "{n} events" }
+    },
+    "addressPeople.only-mentioned": {
+      "de-DE": "Nur im Adresstext erwähnt",
+      "en-GB": "Only mentioned in the address text"
+    },
+    "ai.claude": {
+      "de-DE": "Claude",
+      "en-GB": "Claude"
+    },
+    "ai.claude-hint": {
+      "de-DE": "Wenn Cloudflare nicht kann",
+      "en-GB": "When Cloudflare can’t"
+    },
+    "ai.cloudflare": {
+      "de-DE": "Cloudflare",
+      "en-GB": "Cloudflare"
+    },
+    "ai.cloudflare-hint": {
+      "de-DE": "Kostenlos bis zur Tagesmenge",
+      "en-GB": "Free up to the daily limit"
+    },
+    "ai.facts-here": {
+      "de-DE": "Fakten auf diesem Gerät",
+      "en-GB": "Facts on This Device"
+    },
+    "ai.facts-here-hint": {
+      "de-DE": "Statt Cloudflare und Claude",
+      "en-GB": "Instead of Cloudflare and Claude"
+    },
+    "ai.load-about": {
+      "de-DE": "Ähnliches finden geht dann auch offline. {bytes}.",
+      "en-GB": "Finding similar things then also works offline. {bytes}."
+    },
+    "ai.load-title": {
+      "de-DE": "KI auf dieses Gerät laden?",
+      "en-GB": "Load AI onto this device?"
+    },
+    "ai.needs-webgpu": {
+      "de-DE": "Braucht WebGPU",
+      "en-GB": "Needs WebGPU"
+    },
+    "ai.only-installed": {
+      "de-DE": "Nur in der installierten App",
+      "en-GB": "Only in the installed app"
+    },
+    "ai.ready": {
+      "de-DE": "Bereit",
+      "en-GB": "Ready"
+    },
+    "ai.similar-here": {
+      "de-DE": "Ähnliches auf diesem Gerät",
+      "en-GB": "Similar Things on This Device"
+    },
+    "ai.similar-here-hint": {
+      "de-DE": "Auch offline",
+      "en-GB": "Also offline"
+    },
+    "ai.title": {
+      "de-DE": "KI",
+      "en-GB": "AI"
+    },
+    "ai.used-up-today": {
+      "de-DE": "Heute aufgebraucht",
+      "en-GB": "Used Up for Today"
+    },
+    "aiPlayground.amount": {
+      "de-DE": "Menge",
+      "en-GB": "Amount"
+    },
+    "aiPlayground.answer": {
+      "de-DE": "Antwort",
+      "en-GB": "Answer"
+    },
+    "aiPlayground.ask-something": {
+      "de-DE": "Frag etwas",
+      "en-GB": "Ask something"
+    },
+    "aiPlayground.attitude": {
+      "de-DE": "Haltung: {x} ({sure})",
+      "en-GB": "Attitude: {x} ({sure})"
+    },
+    "aiPlayground.avoid": {
+      "de-DE": "verträgt nicht",
+      "en-GB": "can’t tolerate"
+    },
+    "aiPlayground.claude-can": {
+      "de-DE": "Claude Haiku 5.5 in der Cloud. Antwortet frei auf alles.",
+      "en-GB": "Claude Haiku 5.5 in the cloud. Answers anything freely."
+    },
+    "aiPlayground.claude-context": {
+      "de-DE": "1 Mio. Tokens zusammen",
+      "en-GB": "1 million tokens together"
+    },
+    "aiPlayground.cost-per-million": {
+      "de-DE": "Kosten je 1 Mio. Tokens",
+      "en-GB": "Cost per Million Tokens"
+    },
+    "aiPlayground.cut-off": {
+      "de-DE": "abgeschnitten, weil zu lang",
+      "en-GB": "cut off, too long"
+    },
+    "aiPlayground.device": {
+      "de-DE": "Gerät",
+      "en-GB": "Device"
+    },
+    "aiPlayground.dislike": {
+      "de-DE": "mag nicht",
+      "en-GB": "doesn’t like"
+    },
+    "aiPlayground.embedding-can": {
+      "de-DE": "EmbeddingGemma 2 auf diesem Gerät. Kann nicht frei antworten: Es sortiert nur Texte danach, wie gut sie zur ersten Zeile passen.",
+      "en-GB": "EmbeddingGemma 2 on this device. Can’t answer freely: it only sorts texts by how well they fit the first line."
+    },
+    "aiPlayground.embedding-example": {
+      "de-DE": "Wer isst gern Süßes?\nLea mag Erdbeermarmelade\nJonas arbeitet bei Radwerk\nMira wünscht sich ein Fernrohr",
+      "en-GB": "Who likes sweet things?\nLea likes strawberry jam\nJonas works at Radwerk\nMira wishes for a telescope"
+    },
+    "aiPlayground.embedding-limit": {
+      "de-DE": "{MAX_TEXT} Zeichen je Zeile, der Rest wird abgeschnitten",
+      "en-GB": "{MAX_TEXT} characters per line, the rest is cut off"
+    },
+    "aiPlayground.embedding-placeholder": {
+      "de-DE": "Erste Zeile: wonach gesucht wird\nDarunter: ein Text je Zeile",
+      "en-GB": "First line: what to look for\nBelow: one text per line"
+    },
+    "aiPlayground.embedding-question": {
+      "de-DE": "Wer isst gern Süßes?",
+      "en-GB": "Who likes sweet things?"
+    },
+    "aiPlayground.example-person-1": {
+      "de-DE": "Lea Berg",
+      "en-GB": "Lea Berg"
+    },
+    "aiPlayground.example-person-2": {
+      "de-DE": "Jonas Falk",
+      "en-GB": "Jonas Falk"
+    },
+    "aiPlayground.example-question": {
+      "de-DE": "Was schenke ich jemandem, der gern wandert und Marmelade mag?",
+      "en-GB": "What do I give someone who likes hiking and jam?"
+    },
+    "aiPlayground.example-sentence": {
+      "de-DE": "Lea arbeitet seit Mai 2021 bei Radwerk und mag Erdbeermarmelade",
+      "en-GB": "Lea has worked at Radwerk since May 2021 and likes strawberry jam"
+    },
+    "aiPlayground.example-system": {
+      "de-DE": "Antworte auf Deutsch in höchstens drei Sätzen.",
+      "en-GB": "Answer in English in at most three sentences."
+    },
+    "aiPlayground.example-writer": {
+      "de-DE": "Anna",
+      "en-GB": "Anna"
+    },
+    "aiPlayground.facts-in-app": {
+      "de-DE": "Fakten in der App",
+      "en-GB": "Facts in the App"
+    },
+    "aiPlayground.facts-limit": {
+      "de-DE": "{MAX_FACTS} auf einmal, je {MAX_TEXT} Zeichen",
+      "en-GB": "{MAX_FACTS} at once, {MAX_TEXT} characters each"
+    },
+    "aiPlayground.free-neurons": {
+      "de-DE": "{FREE} Neuronen für die ganze App, etwa 1,1 Mio. Tokens Eingabe oder 366.000 Tokens Antwort",
+      "en-GB": "{FREE} neurons for the whole app, about 1.1 million tokens of input or 366,000 tokens of answer"
+    },
+    "aiPlayground.free-per-day": {
+      "de-DE": "Kostenlos am Tag",
+      "en-GB": "Free per Day"
+    },
+    "aiPlayground.free-question": {
+      "de-DE": "Freie Frage",
+      "en-GB": "Free Question"
+    },
+    "aiPlayground.gemma-can": {
+      "de-DE": "Gemma 4 26B in der Cloud. Antwortet frei auf alles.",
+      "en-GB": "Gemma 4 26B in the cloud. Answers anything freely."
+    },
+    "aiPlayground.gemma-context": {
+      "de-DE": "256.000 Tokens zusammen",
+      "en-GB": "256,000 tokens together"
+    },
+    "aiPlayground.gliner-can": {
+      "de-DE": "GLiNER 2.5 auf diesem Gerät. Kann nicht frei antworten: Es findet im Text nur Personen, Organisationen, Orte und Dinge und eine Haltung wie „mag“.",
+      "en-GB": "GLiNER 2.5 on this device. Can’t answer freely: it only finds people, organisations, places and things in the text, and an attitude such as “likes”."
+    },
+    "aiPlayground.gliner-duration": {
+      "de-DE": "ein Satz 5 Sekunden, 1.000 Zeichen 8, 4.000 Zeichen 33",
+      "en-GB": "one sentence 5 seconds, 1,000 characters 8, 4,000 characters 33"
+    },
+    "aiPlayground.gliner-limit": {
+      "de-DE": "gut bis etwa 1.000 Zeichen, bei längeren Texten übersieht es viel. Höchstens 4.096 Tokens",
+      "en-GB": "good up to about 1,000 characters, misses a lot in longer texts. At most 4,096 tokens"
+    },
+    "aiPlayground.input": {
+      "de-DE": "Eingabe",
+      "en-GB": "Input"
+    },
+    "aiPlayground.input-and-answer": {
+      "de-DE": "Eingabe und Antwort",
+      "en-GB": "Input and Answer"
+    },
+    "aiPlayground.input-here": {
+      "de-DE": "Eingabe hier",
+      "en-GB": "Input Here"
+    },
+    "aiPlayground.instruction": {
+      "de-DE": "Anweisung",
+      "en-GB": "Instruction"
+    },
+    "aiPlayground.instruction-hint": {
+      "de-DE": "Wie das Modell antworten soll (optional)",
+      "en-GB": "How the model should answer (optional)"
+    },
+    "aiPlayground.limits": {
+      "de-DE": "Limits",
+      "en-GB": "Limits"
+    },
+    "aiPlayground.load-once": {
+      "de-DE": "Einmal laden",
+      "en-GB": "Load Once"
+    },
+    "aiPlayground.max-characters": {
+      "de-DE": "höchstens {MAX_PROMPT} Zeichen",
+      "en-GB": "at most {MAX_PROMPT} characters"
+    },
+    "aiPlayground.max-seconds": {
+      "de-DE": "höchstens {x} Sekunden",
+      "en-GB": "at most {x} seconds"
+    },
+    "aiPlayground.max-tokens": {
+      "de-DE": "höchstens {MAX_ANSWER} Tokens",
+      "en-GB": "at most {MAX_ANSWER} tokens"
+    },
+    "aiPlayground.model": {
+      "de-DE": "Modell",
+      "en-GB": "Model"
+    },
+    "aiPlayground.model-here": {
+      "de-DE": "Modell auf diesem Gerät",
+      "en-GB": "Model on This Device"
+    },
+    "aiPlayground.n-characters": {
+      "de-DE": "{length} Zeichen",
+      "en-GB": "{length} characters"
+    },
+    "aiPlayground.needs-webgpu": {
+      "de-DE": "braucht WebGPU",
+      "en-GB": "needs WebGPU"
+    },
+    "aiPlayground.neurons-used": {
+      "de-DE": "etwa {Math} von {FREE} Neuronen",
+      "en-GB": "about {Math} of {FREE} neurons"
+    },
+    "aiPlayground.no-connection": {
+      "de-DE": "Keine Verbindung",
+      "en-GB": "No Connection"
+    },
+    "aiPlayground.one-sentence": {
+      "de-DE": "Ein Satz",
+      "en-GB": "One sentence"
+    },
+    "aiPlayground.search-facts": {
+      "de-DE": "Fakten durchsuchen",
+      "en-GB": "Search Facts"
+    },
+    "aiPlayground.second-line-missing": {
+      "de-DE": "Es fehlt ein Text ab der zweiten Zeile",
+      "en-GB": "A text is missing from the second line on"
+    },
+    "aiPlayground.seconds": {
+      "de-DE": "{x} Sekunden",
+      "en-GB": "{x} seconds"
+    },
+    "aiPlayground.send": {
+      "de-DE": "Senden",
+      "en-GB": "Send"
+    },
+    "aiPlayground.similar": {
+      "de-DE": "Ähnliches",
+      "en-GB": "Similar Things"
+    },
+    "aiPlayground.test-duration": {
+      "de-DE": "Dauer im Test",
+      "en-GB": "Time in the Test"
+    },
+    "aiPlayground.title": {
+      "de-DE": "AI-Playground",
+      "en-GB": "AI Playground"
+    },
+    "aiPlayground.token-about": {
+      "de-DE": "Ein Token sind im Deutschen etwa 3 bis 4 Zeichen.",
+      "en-GB": "One token is about 4 characters in English."
+    },
+    "aiPlayground.tokens-used": {
+      "de-DE": "{tokensIn} Tokens Eingabe, {tokensOut} Antwort",
+      "en-GB": "{tokensIn} tokens of input, {tokensOut} of answer"
+    },
+    "aiPlayground.unlimited": {
+      "de-DE": "unbegrenzt, auch offline",
+      "en-GB": "unlimited, also offline"
+    },
+    "aiPlayground.waiting-time": {
+      "de-DE": "Wartezeit",
+      "en-GB": "Waiting Time"
+    },
+    "aiPlayground.wish": {
+      "de-DE": "wünscht sich",
+      "en-GB": "wishes for"
+    },
+    "app.converting": {
+      "de-DE": "Die Kontakte werden auf dem Server in ein neues Format umgestellt. Bitte mit dem Internet verbinden, dann geht es automatisch weiter.",
+      "en-GB": "The contacts are being converted to a new format on the server. Please connect to the internet, then this continues by itself."
+    },
+    "app.fetching-data": {
+      "de-DE": "Verbunden – die Daten werden gerade vom Server geholt. Falls das hängen bleibt: Daten neu vom Server laden.",
+      "en-GB": "Connected. The data is being fetched from the server. If this gets stuck: reload the data from the server."
+    },
+    "app.map-loading": {
+      "de-DE": "Karte wird geladen…",
+      "en-GB": "Loading map…"
+    },
+    "app.new-format": {
+      "de-DE": "Neues Datenformat",
+      "en-GB": "New Data Format"
+    },
+    "app.password-changed": {
+      "de-DE": "Das gemeinsame Passwort wurde geändert. Bitte das neue eingeben.",
+      "en-GB": "The shared password has changed. Please enter the new one."
+    },
+    "app.password-wrong": {
+      "de-DE": "Passwort falsch.",
+      "en-GB": "Wrong password."
+    },
+    "app.reset-confirm": {
+      "de-DE": "App auf diesem Gerät komplett zurücksetzen (Cache, gespeicherte Daten)?",
+      "en-GB": "Completely reset the app on this device (cache, stored data)?"
+    },
+    "app.sign-in": {
+      "de-DE": "Los",
+      "en-GB": "Continue"
+    },
+    "app.trouble-reset": {
+      "de-DE": "Probleme? App zurücksetzen",
+      "en-GB": "Problems? Reset App"
+    },
+    "appleSync.contacts-about": {
+      "de-DE": "Alle Personen und Organisationen erscheinen in der Kontakte-App auf deinem iPhone oder Mac. Du kannst sie dort auch bearbeiten und neue anlegen.",
+      "en-GB": "All people and organisations appear in the Contacts app on your iPhone or Mac. You can also edit them there and create new ones."
+    },
+    "appleSync.contacts-account": {
+      "de-DE": "Einstellungen → Apps → Kontakte → Kontaktaccounts → Account hinzufügen → Andere → CardDAV-Account hinzufügen",
+      "en-GB": "Settings → Apps → Contacts → Contacts Accounts → Add Account → Other → Add CardDAV Account"
+    },
+    "appleSync.contacts-default": {
+      "de-DE": "Damit neue Kontakte vom iPhone hier landen: Einstellungen → Apps → Kontakte → Standardaccount auf dieses Konto stellen.",
+      "en-GB": "To have new contacts from the iPhone land here: Settings → Apps → Contacts → set Default Account to this account."
+    },
+    "appleSync.contacts-delay": {
+      "de-DE": "Was du auf dem iPhone änderst, ist gleich hier. In die andere Richtung dauert es ein paar Minuten.",
+      "en-GB": "What you change on the iPhone is here right away. The other way round takes a few minutes."
+    },
+    "appleSync.contacts-delete": {
+      "de-DE": "Löschen auf dem iPhone wird ignoriert, der Kontakt kommt zurück.",
+      "en-GB": "Deleting on the iPhone is ignored, the contact comes back."
+    },
+    "appleSync.contacts-title": {
+      "de-DE": "Kontakte in Apples Kontakte-App",
+      "en-GB": "Contacts in Apple’s Contacts App"
+    },
+    "appleSync.copy-link": {
+      "de-DE": "Link kopieren",
+      "en-GB": "Copy Link"
+    },
+    "appleSync.email-first": {
+      "de-DE": "Trag zuerst eine E-Mail-Adresse bei dir selbst ein. Damit meldet sich das iPhone an.",
+      "en-GB": "First add an email address to yourself. The iPhone signs in with it."
+    },
+    "appleSync.events-about": {
+      "de-DE": "Alle Termine erscheinen als Kalender „Termine“ auf deinem iPhone oder Mac. Du kannst sie dort auch verschieben, bearbeiten und neue anlegen.",
+      "en-GB": "All events appear as the calendar “Termine” on your iPhone or Mac. You can also move and edit them there and create new ones."
+    },
+    "appleSync.events-account": {
+      "de-DE": "Einstellungen → Apps → Kalender → Kalenderaccounts → Account hinzufügen → Andere → CalDAV-Account hinzufügen",
+      "en-GB": "Settings → Apps → Calendar → Calendar Accounts → Add Account → Other → Add CalDAV Account"
+    },
+    "appleSync.events-calendar": {
+      "de-DE": "Wähle beim Anlegen den Kalender „Termine“. Dort werden {x}, wer eingeladen ist, wird hier nur als dabei notiert. In einem iCloud-Kalender würde Apple echte Einladungen verschicken.",
+      "en-GB": "When creating an event, choose the calendar “Termine”. There, {x}; whoever is invited is only noted here as being there. In an iCloud calendar, Apple would send real invitations."
+    },
+    "appleSync.events-delete": {
+      "de-DE": "Löschen auf dem iPhone wird ignoriert, der Termin kommt zurück.",
+      "en-GB": "Deleting on the iPhone is ignored, the event comes back."
+    },
+    "appleSync.events-guests": {
+      "de-DE": "Wer dabei war: unter „Teilnehmer“ den Namen eintippen. Das geht auch bei Personen ohne E-Mail-Adresse.",
+      "en-GB": "Who was there: type the name under “Invitees”. This also works for people without an email address."
+    },
+    "appleSync.events-inexact": {
+      "de-DE": "Termine ohne genauen Tag (nur Jahr oder Monat) stehen nur hier. Ohne Ende sind sie auf dem iPhone eine Stunde lang.",
+      "en-GB": "Events without an exact day (only year or month) are only here. Without an end they last one hour on the iPhone."
+    },
+    "appleSync.events-no-invitations": {
+      "de-DE": "keine Einladungen verschickt",
+      "en-GB": "no invitations are sent"
+    },
+    "appleSync.events-older": {
+      "de-DE": "Fehlen ältere Termine: Einstellungen → Apps → Kalender → Synchr. → Alle Ereignisse.",
+      "en-GB": "If older events are missing: Settings → Apps → Calendar → Sync → All Events."
+    },
+    "appleSync.events-title": {
+      "de-DE": "Termine in Apples Kalender-App",
+      "en-GB": "Events in Apple’s Calendar App"
+    },
+    "appleSync.good-to-know": {
+      "de-DE": "Gut zu wissen",
+      "en-GB": "Good to Know"
+    },
+    "appleSync.load-profile": {
+      "de-DE": "Profil laden",
+      "en-GB": "Load Profile"
+    },
+    "appleSync.nothing-opens": {
+      "de-DE": "Öffnet sich nichts? Kopiere den Link und öffne ihn in Safari.",
+      "en-GB": "Nothing opens? Copy the link and open it in Safari."
+    },
+    "appleSync.password-is": {
+      "de-DE": "Passwort: das Passwort für den Abgleich.",
+      "en-GB": "Password: the password for syncing."
+    },
+    "appleSync.profile-loaded": {
+      "de-DE": "„Profil geladen“",
+      "en-GB": "“Profile Downloaded”"
+    },
+    "appleSync.server": {
+      "de-DE": "Server",
+      "en-GB": "Server"
+    },
+    "appleSync.step-install": {
+      "de-DE": "Öffne die Einstellungen des iPhones. Oben steht {x}. Tippe darauf und dann auf „Installieren“.",
+      "en-GB": "Open the iPhone’s settings. At the top it says {x}. Tap it, then “Install”."
+    },
+    "appleSync.step-load": {
+      "de-DE": "Tippe auf „Profil laden“ und dann auf „Zulassen“.",
+      "en-GB": "Tap “Load Profile” and then “Allow”."
+    },
+    "appleSync.step-open": {
+      "de-DE": "Öffne die {app}-App. Beim ersten Mal kann es einen Moment dauern.",
+      "en-GB": "Open the {app} app. The first time can take a moment."
+    },
+    "appleSync.step-password": {
+      "de-DE": "Gib das Passwort für den Abgleich ein. Es ist für Kontakte und Termine dasselbe.",
+      "en-GB": "Enter the password for syncing. It is the same for contacts and events."
+    },
+    "appleSync.without-profile": {
+      "de-DE": "Ohne Profil einrichten",
+      "en-GB": "Set Up Without a Profile"
+    },
+    "area.nothing-here": {
+      "de-DE": "Hier ist nichts.",
+      "en-GB": "There is nothing here."
+    },
+    "area.orgs-n": {
+      "de-DE": "Organisationen · {n}",
+      "en-GB": "Organisations · {n}"
+    },
+    "area.persons-n": {
+      "de-DE": "Personen · {n}",
+      "en-GB": "People · {n}"
+    },
+    "area.photos-n": {
+      "de-DE": "Fotos · {n}",
+      "en-GB": "Photos · {n}"
+    },
+    "area.places-n": {
+      "de-DE": "Orte · {x}",
+      "en-GB": "Places · {x}"
+    },
+    "audio.back-15": {
+      "de-DE": "15 Sekunden zurück",
+      "en-GB": "15 Seconds Back"
+    },
+    "audio.failed": {
+      "de-DE": "Hat nicht geklappt",
+      "en-GB": "Didn’t work"
+    },
+    "audio.forward-15": {
+      "de-DE": "15 Sekunden vor",
+      "en-GB": "15 Seconds Forward"
+    },
+    "audio.needs-internet": {
+      "de-DE": "Geht nur mit Internet",
+      "en-GB": "Only works with internet"
+    },
+    "audio.not-playable": {
+      "de-DE": "Die Aufnahme kann hier nicht abgespielt werden.",
+      "en-GB": "The recording can’t be played here."
+    },
+    "audio.position": {
+      "de-DE": "Stelle",
+      "en-GB": "Position"
+    },
+    "audio.speaker": {
+      "de-DE": " Sprecher {speaker}",
+      "en-GB": " Speaker {speaker}"
+    },
+    "audio.speed": {
+      "de-DE": "Tempo",
+      "en-GB": "Speed"
+    },
+    "audio.transcribe": {
+      "de-DE": "Transkribieren",
+      "en-GB": "Transcribe"
+    },
+    "audio.transcript": {
+      "de-DE": "Transkript",
+      "en-GB": "Transcript"
+    },
+    "audio.used-up": {
+      "de-DE": "Für heute aufgebraucht",
+      "en-GB": "Used up for today"
+    },
+    "audio.who-is": {
+      "de-DE": "Wer ist {s}?",
+      "en-GB": "Who is {s}?"
+    },
+    "audio.with-speakers": {
+      "de-DE": "Mit Sprechern",
+      "en-GB": "With Speakers"
+    },
+    "bulkEdit.language-add": {
+      "de-DE": "Sprache hinzufügen",
+      "en-GB": "Add Language"
+    },
+    "bulkEdit.only-adds": {
+      "de-DE": "Kommt bei allen dazu, nichts wird ersetzt oder gelöscht.",
+      "en-GB": "Added to everyone, nothing is replaced or deleted."
+    },
+    "bulkEdit.org-remove": {
+      "de-DE": "Organisation entfernen",
+      "en-GB": "Remove Organisation"
+    },
+    "bulkEdit.orgs-about": {
+      "de-DE": "Wo sind oder waren alle {count} dabei? Rolle und Zeitraum trägst du danach ein.",
+      "en-GB": "Where are or were all {count} involved? You add the role and period afterwards."
+    },
+    "bulkEdit.save-for-all": {
+      "de-DE": "Bei allen {n} speichern",
+      "en-GB": "Save for All {n}"
+    },
+    "bulkEdit.saved-later": {
+      "de-DE": "Wird erst beim Speichern bei allen eingetragen.",
+      "en-GB": "Only added to everyone when you save."
+    },
+    "calendarFilter.holiday-add": {
+      "de-DE": "Feiertag hinzufügen",
+      "en-GB": "Add Holiday"
+    },
+    "calendarFilter.show-hidden": {
+      "de-DE": "Ausgeblendete zeigen",
+      "en-GB": "Show Hidden"
+    },
+    "category.all": {
+      "de-DE": "alle",
+      "en-GB": "all"
+    },
+    "category.both-ways": {
+      "de-DE": "in beide Richtungen",
+      "en-GB": "both ways"
+    },
+    "category.colour": {
+      "de-DE": "Farbe",
+      "en-GB": "Colour"
+    },
+    "category.connects": {
+      "de-DE": "Verbindet",
+      "en-GB": "Connects"
+    },
+    "category.delete-confirm": {
+      "de-DE": "„{label}“ löschen?",
+      "en-GB": "Delete “{label}”?"
+    },
+    "category.delete-confirm-used": {
+      "de-DE": { "one": "„{label}“ löschen? {used} wird dann ausgeblendet.", "other": "„{label}“ löschen? {used} werden dann ausgeblendet." },
+      "en-GB": { "one": "Delete “{label}”? {used} will then be hidden.", "other": "Delete “{label}”? {used} will then be hidden." }
+    },
+    "category.directed": {
+      "de-DE": "gerichtet",
+      "en-GB": "directed"
+    },
+    "category.directed-reverse": {
+      "de-DE": "gerichtet, umgekehrt „{label}“",
+      "en-GB": "directed, reversed “{label}”"
+    },
+    "category.direction": {
+      "de-DE": "Richtung",
+      "en-GB": "Direction"
+    },
+    "category.example-now": {
+      "de-DE": "z. B. „ist zusammen mit“",
+      "en-GB": "e.g. “is together with”"
+    },
+    "category.example-past": {
+      "de-DE": "optional, z. B. „ist Ex von“",
+      "en-GB": "optional, e.g. “is the ex of”"
+    },
+    "category.kind": {
+      "de-DE": "Art der Kategorie",
+      "en-GB": "Type of Category"
+    },
+    "category.new": {
+      "de-DE": "Neue Kategorie…",
+      "en-GB": "New Category…"
+    },
+    "category.none-means-all": {
+      "de-DE": "Nichts ausgewählt: alle",
+      "en-GB": "Nothing selected: all"
+    },
+    "category.past": {
+      "de-DE": "Vorbei",
+      "en-GB": "Past"
+    },
+    "category.phrasing": {
+      "de-DE": "So formulieren, dass „A … B“ einen Satz ergibt, z. B. „datet“, „ist Elternteil von“, „arbeitet bei“.",
+      "en-GB": "Word it so that “A … B” makes a sentence, e.g. “is dating”, “is a parent of”, “works at”."
+    },
+    "category.phrasing-all": {
+      "de-DE": "So formulieren, dass „A … B“ einen Satz ergibt: „A kennt B“, „A ist Elternteil von B“.",
+      "en-GB": "Word it so that “A … B” makes a sentence: “A knows B”, “A is a parent of B”."
+    },
+    "category.pick-colour": {
+      "de-DE": "Farbe wählen",
+      "en-GB": "Choose Colour"
+    },
+    "category.pick-connection": {
+      "de-DE": "Art der Verbindung wählen…",
+      "en-GB": "Choose type of connection…"
+    },
+    "category.reverse": {
+      "de-DE": "Umgekehrt",
+      "en-GB": "Reversed"
+    },
+    "category.to": {
+      "de-DE": "Zu",
+      "en-GB": "To"
+    },
+    "category.types-about": {
+      "de-DE": "Feste Arten, nach denen sich die App richtet, z. B. im Stammbaum und bei Unterorganisationen.{x}{x2}{x3}",
+      "en-GB": "Fixed types that the app goes by, e.g. in the family tree and for sub-organisations.{x}{x2}{x3}"
+    },
+    "category.types-about-family": {
+      "de-DE": " Elternteil: Start ist Elternteil vom Ziel. Kind: Start ist Kind vom Ziel.",
+      "en-GB": " Parent: the start is a parent of the target. Child: the start is a child of the target."
+    },
+    "category.types-about-loose": {
+      "de-DE": " Lose Organisationsverbindung: haben miteinander zu tun, keine steht über der anderen.",
+      "en-GB": " Loose connection of organisations: they have to do with each other, neither is above the other."
+    },
+    "category.types-about-part": {
+      "de-DE": " Teil von: Start gehört zum Ziel. Dachorganisation: Ziel gehört zum Start.",
+      "en-GB": " Part of: the start belongs to the target. Umbrella organisation: the target belongs to the start."
+    },
+    "common.added": {
+      "de-DE": "Hinzugefügt",
+      "en-GB": "Added"
+    },
+    "common.address": {
+      "de-DE": "Adresse",
+      "en-GB": "Address"
+    },
+    "common.address-example": {
+      "de-DE": "Straße, PLZ Ort",
+      "en-GB": "Street, Postcode Town"
+    },
+    "common.address-extra": {
+      "de-DE": "Adresszusatz",
+      "en-GB": "Address Line 2"
+    },
+    "common.addresses-on-map": {
+      "de-DE": "Adressen auf die Karte setzen",
+      "en-GB": "Put Addresses on the Map"
+    },
+    "common.albums": {
+      "de-DE": "Alben",
+      "en-GB": "Albums"
+    },
+    "common.all": {
+      "de-DE": "Alle",
+      "en-GB": "All"
+    },
+    "common.all-n": {
+      "de-DE": "Alle {n}",
+      "en-GB": "All {n}"
+    },
+    "common.all-photos": {
+      "de-DE": "Alle Fotos ({n})",
+      "en-GB": "All Photos ({n})"
+    },
+    "common.alphabet": {
+      "de-DE": "Alphabet",
+      "en-GB": "Alphabet"
+    },
+    "common.apple-maps": {
+      "de-DE": "Apple Karten",
+      "en-GB": "Apple Maps"
+    },
+    "common.apply": {
+      "de-DE": "Übernehmen",
+      "en-GB": "Apply"
+    },
+    "common.ascending": {
+      "de-DE": "Aufsteigend",
+      "en-GB": "Ascending"
+    },
+    "common.audio": {
+      "de-DE": "Audio",
+      "en-GB": "Audio"
+    },
+    "common.back": {
+      "de-DE": "Zurück",
+      "en-GB": "Back"
+    },
+    "common.back-to": {
+      "de-DE": "← Zurück zu {name}",
+      "en-GB": "← Back to {name}"
+    },
+    "common.back-to-from": {
+      "de-DE": "← Zurück zu {fromName}",
+      "en-GB": "← Back to {fromName}"
+    },
+    "common.back-to-label": {
+      "de-DE": "zurück zu „{label}“",
+      "en-GB": "back to “{label}”"
+    },
+    "common.backups": {
+      "de-DE": "Backups",
+      "en-GB": "Backups"
+    },
+    "common.belongs-to": {
+      "de-DE": "Gehört zu",
+      "en-GB": "Belongs To"
+    },
+    "common.bigger": {
+      "de-DE": "Größer",
+      "en-GB": "Larger"
+    },
+    "common.calendar": {
+      "de-DE": "Kalender",
+      "en-GB": "Calendar"
+    },
+    "common.call": {
+      "de-DE": "Anrufen",
+      "en-GB": "Call"
+    },
+    "common.cancel": {
+      "de-DE": "Abbrechen",
+      "en-GB": "Cancel"
+    },
+    "common.categories": {
+      "de-DE": "Kategorien",
+      "en-GB": "Categories"
+    },
+    "common.categories-manage": {
+      "de-DE": "Kategorien verwalten…",
+      "en-GB": "Manage Categories…"
+    },
+    "common.category-add": {
+      "de-DE": "Kategorie hinzufügen",
+      "en-GB": "Add Category"
+    },
+    "common.category-delete": {
+      "de-DE": "Kategorie löschen",
+      "en-GB": "Delete Category"
+    },
+    "common.category-new": {
+      "de-DE": "Neue Kategorie",
+      "en-GB": "New Category"
+    },
+    "common.changes": {
+      "de-DE": "Änderungen",
+      "en-GB": "Changes"
+    },
+    "common.child-add": {
+      "de-DE": "Kind hinzufügen",
+      "en-GB": "Add Child"
+    },
+    "common.clear-search": {
+      "de-DE": "Suche leeren",
+      "en-GB": "Clear Search"
+    },
+    "common.clear-selection": {
+      "de-DE": "Auswahl aufheben",
+      "en-GB": "Clear Selection"
+    },
+    "common.close": {
+      "de-DE": "Schließen",
+      "en-GB": "Close"
+    },
+    "common.collapse": {
+      "de-DE": "Einklappen",
+      "en-GB": "Collapse"
+    },
+    "common.comment": {
+      "de-DE": "Kommentar",
+      "en-GB": "Comment"
+    },
+    "common.comment-approx-example": {
+      "de-DE": "Kommentar, z. B. „ungefähr“",
+      "en-GB": "Comment, e.g. “roughly”"
+    },
+    "common.comment-connection-example": {
+      "de-DE": "Kommentar, z. B. wobei, woher, …",
+      "en-GB": "Comment, e.g. how you met, …"
+    },
+    "common.comment-example": {
+      "de-DE": "Kommentar, z. B. „nicht sicher, ob aktuell“",
+      "en-GB": "Comment, e.g. “not sure if current”"
+    },
+    "common.company": {
+      "de-DE": "Firma",
+      "en-GB": "Company"
+    },
+    "common.connect": {
+      "de-DE": "Verknüpfen",
+      "en-GB": "Link"
+    },
+    "common.connection": {
+      "de-DE": "Verbindung",
+      "en-GB": "Connection"
+    },
+    "common.connection-add": {
+      "de-DE": "Verbindung hinzufügen",
+      "en-GB": "Add Connection"
+    },
+    "common.connection-remove": {
+      "de-DE": "Verbindung entfernen",
+      "en-GB": "Remove Connection"
+    },
+    "common.connection-view": {
+      "de-DE": "Verbindung anschauen",
+      "en-GB": "View Connection"
+    },
+    "common.connections": {
+      "de-DE": "Verbindungen",
+      "en-GB": "Connections"
+    },
+    "common.contacts": {
+      "de-DE": "Kontakte",
+      "en-GB": "Contacts"
+    },
+    "common.contacts-empty": {
+      "de-DE": "Noch keine Kontakte.",
+      "en-GB": "No contacts yet."
+    },
+    "common.contacts-loading": {
+      "de-DE": "Kontakte werden geladen…",
+      "en-GB": "Loading contacts…"
+    },
+    "common.copied": {
+      "de-DE": "Kopiert",
+      "en-GB": "Copied"
+    },
+    "common.copy": {
+      "de-DE": "Kopieren",
+      "en-GB": "Copy"
+    },
+    "common.countries": {
+      "de-DE": "Länder",
+      "en-GB": "Countries"
+    },
+    "common.country": {
+      "de-DE": "Land",
+      "en-GB": "Country"
+    },
+    "common.county": {
+      "de-DE": "Kreis",
+      "en-GB": "County"
+    },
+    "common.create": {
+      "de-DE": "Anlegen",
+      "en-GB": "Create"
+    },
+    "common.create-named": {
+      "de-DE": "„{name}“ neu anlegen",
+      "en-GB": "Create “{name}”"
+    },
+    "common.date": {
+      "de-DE": "Datum",
+      "en-GB": "Date"
+    },
+    "common.date-add": {
+      "de-DE": "Datum hinzufügen",
+      "en-GB": "Add Date"
+    },
+    "common.date-remove": {
+      "de-DE": "Datum entfernen",
+      "en-GB": "Remove Date"
+    },
+    "common.day": {
+      "de-DE": "Tag",
+      "en-GB": "Day"
+    },
+    "common.delete": {
+      "de-DE": "Löschen",
+      "en-GB": "Delete"
+    },
+    "common.deleted-by": {
+      "de-DE": "Gelöscht (von {t}).",
+      "en-GB": "Deleted (by {t})."
+    },
+    "common.department": {
+      "de-DE": "Abteilung",
+      "en-GB": "Department"
+    },
+    "common.descending": {
+      "de-DE": "Absteigend",
+      "en-GB": "Descending"
+    },
+    "common.details": {
+      "de-DE": "Angaben",
+      "en-GB": "Details"
+    },
+    "common.district": {
+      "de-DE": "Stadtbezirk",
+      "en-GB": "District"
+    },
+    "common.do-not-import": {
+      "de-DE": "Nicht importieren",
+      "en-GB": "Don’t Import"
+    },
+    "common.do-not-load": {
+      "de-DE": "Nicht laden",
+      "en-GB": "Don’t Load"
+    },
+    "common.documents": {
+      "de-DE": "Dokumente",
+      "en-GB": "Documents"
+    },
+    "common.done": {
+      "de-DE": "Fertig",
+      "en-GB": "Done"
+    },
+    "common.drop-here": {
+      "de-DE": "Hier fallen lassen",
+      "en-GB": "Drop Here"
+    },
+    "common.edit": {
+      "de-DE": "Bearbeiten",
+      "en-GB": "Edit"
+    },
+    "common.end": {
+      "de-DE": "Ende",
+      "en-GB": "End"
+    },
+    "common.event": {
+      "de-DE": "Termin",
+      "en-GB": "Event"
+    },
+    "common.event-add": {
+      "de-DE": "Termin hinzufügen",
+      "en-GB": "Add Event"
+    },
+    "common.event-new": {
+      "de-DE": "Neuer Termin",
+      "en-GB": "New Event"
+    },
+    "common.events": {
+      "de-DE": "Termine",
+      "en-GB": "Events"
+    },
+    "common.events-n": {
+      "de-DE": "Termine ({n})",
+      "en-GB": "Events ({n})"
+    },
+    "common.example-connection": {
+      "de-DE": "z. B. beste Freundin, Mitbewohner",
+      "en-GB": "e.g. best friend, flatmate"
+    },
+    "common.example-role": {
+      "de-DE": "z. B. Frontend Developer",
+      "en-GB": "e.g. Frontend Developer"
+    },
+    "common.export": {
+      "de-DE": "Exportieren",
+      "en-GB": "Export"
+    },
+    "common.export-all-vcard": {
+      "de-DE": "Alle als vCard",
+      "en-GB": "All as vCard"
+    },
+    "common.export-backup": {
+      "de-DE": "Komplett-Backup (.yjs)",
+      "en-GB": "Full Backup (.yjs)"
+    },
+    "common.fact": {
+      "de-DE": "Fakt",
+      "en-GB": "Fact"
+    },
+    "common.fact-add": {
+      "de-DE": "Fakt hinzufügen",
+      "en-GB": "Add Fact"
+    },
+    "common.facts": {
+      "de-DE": "Fakten",
+      "en-GB": "Facts"
+    },
+    "common.family-trees": {
+      "de-DE": "Stammbäume",
+      "en-GB": "Family Trees"
+    },
+    "common.field-add": {
+      "de-DE": "Feld hinzufügen",
+      "en-GB": "Add Field"
+    },
+    "common.file": {
+      "de-DE": "Datei",
+      "en-GB": "File"
+    },
+    "common.file-missing": {
+      "de-DE": "Die Datei ist auf diesem Gerät nicht da.",
+      "en-GB": "The file isn’t on this device."
+    },
+    "common.files": {
+      "de-DE": "Dateien",
+      "en-GB": "Files"
+    },
+    "common.filter-by-this": {
+      "de-DE": "Danach filtern",
+      "en-GB": "Filter by This"
+    },
+    "common.find-me": {
+      "de-DE": "Mich finden",
+      "en-GB": "Find Me"
+    },
+    "common.first-name": {
+      "de-DE": "Vorname",
+      "en-GB": "First Name"
+    },
+    "common.from": {
+      "de-DE": "Von",
+      "en-GB": "From"
+    },
+    "common.generation": {
+      "de-DE": "Generation",
+      "en-GB": "Generation"
+    },
+    "common.generations": {
+      "de-DE": "Generationen",
+      "en-GB": "Generations"
+    },
+    "common.github": {
+      "de-DE": "GitHub",
+      "en-GB": "GitHub"
+    },
+    "common.graph": {
+      "de-DE": "Graph",
+      "en-GB": "Graph"
+    },
+    "common.hide": {
+      "de-DE": "Ausblenden",
+      "en-GB": "Hide"
+    },
+    "common.history": {
+      "de-DE": "Verlauf",
+      "en-GB": "History"
+    },
+    "common.holiday": {
+      "de-DE": "Feiertag",
+      "en-GB": "Holiday"
+    },
+    "common.holidays": {
+      "de-DE": "Feiertage",
+      "en-GB": "Holidays"
+    },
+    "common.house-number": {
+      "de-DE": "Nr.",
+      "en-GB": "No."
+    },
+    "common.import": {
+      "de-DE": "Importieren",
+      "en-GB": "Import"
+    },
+    "common.in-days": {
+      "de-DE": "in {days} Tagen",
+      "en-GB": "in {days} days"
+    },
+    "common.language": {
+      "de-DE": "Sprache",
+      "en-GB": "Language"
+    },
+    "common.languages": {
+      "de-DE": "Sprachen",
+      "en-GB": "Languages"
+    },
+    "common.last-name": {
+      "de-DE": "Nachname",
+      "en-GB": "Last Name"
+    },
+    "common.legal-form": {
+      "de-DE": "Rechtsform",
+      "en-GB": "Legal Form"
+    },
+    "common.link": {
+      "de-DE": "Link",
+      "en-GB": "Link"
+    },
+    "common.link-is-list": {
+      "de-DE": "Das ist eine Liste. Listen kommen über Einstellungen → Importieren.",
+      "en-GB": "This is a list. Import lists under Settings → Import."
+    },
+    "common.link-no-place": {
+      "de-DE": "In diesem Link steckt kein Ort.",
+      "en-GB": "This link has no place in it."
+    },
+    "common.link-unreadable": {
+      "de-DE": "Der Link ließ sich nicht lesen.",
+      "en-GB": "The link couldn’t be read."
+    },
+    "common.list": {
+      "de-DE": "Liste",
+      "en-GB": "List"
+    },
+    "common.load": {
+      "de-DE": "Laden",
+      "en-GB": "Load"
+    },
+    "common.load-failed": {
+      "de-DE": "Laden fehlgeschlagen",
+      "en-GB": "Loading Failed"
+    },
+    "common.loading": {
+      "de-DE": "Wird geladen …",
+      "en-GB": "Loading…"
+    },
+    "common.location": {
+      "de-DE": "Standort",
+      "en-GB": "Location"
+    },
+    "common.location-approx": {
+      "de-DE": "Standort ungefähr",
+      "en-GB": "Approximate Location"
+    },
+    "common.location-change": {
+      "de-DE": "Position ändern",
+      "en-GB": "Change Position"
+    },
+    "common.location-denied": {
+      "de-DE": "Standort nicht erlaubt",
+      "en-GB": "Location Not Allowed"
+    },
+    "common.look-back": {
+      "de-DE": "Rückblick",
+      "en-GB": "Look Back"
+    },
+    "common.map": {
+      "de-DE": "Karte",
+      "en-GB": "Map"
+    },
+    "common.mark-spot": {
+      "de-DE": "Stelle markieren",
+      "en-GB": "Mark Spot"
+    },
+    "common.merge": {
+      "de-DE": "Zusammenführen",
+      "en-GB": "Merge"
+    },
+    "common.message": {
+      "de-DE": "Nachricht",
+      "en-GB": "Message"
+    },
+    "common.month": {
+      "de-DE": "Monat",
+      "en-GB": "Month"
+    },
+    "common.more": {
+      "de-DE": "Mehr",
+      "en-GB": "More"
+    },
+    "common.my-location": {
+      "de-DE": "Mein Standort",
+      "en-GB": "My Location"
+    },
+    "common.n-connections": {
+      "de-DE": "{n} Verbindungen",
+      "en-GB": "{n} connections"
+    },
+    "common.n-connections-count": {
+      "de-DE": { "one": "{n} Verbindung", "other": "{n} Verbindungen" },
+      "en-GB": { "one": "{n} connection", "other": "{n} connections" }
+    },
+    "common.n-more": {
+      "de-DE": "{x} weitere",
+      "en-GB": "{x} more"
+    },
+    "common.n-orgs": {
+      "de-DE": "{n} Organisationen",
+      "en-GB": "{n} organisations"
+    },
+    "common.n-orgs-count": {
+      "de-DE": { "one": "{n} Organisation", "other": "{n} Organisationen" },
+      "en-GB": { "one": "{n} organisation", "other": "{n} organisations" }
+    },
+    "common.n-persons": {
+      "de-DE": "{n} Personen",
+      "en-GB": "{n} people"
+    },
+    "common.n-persons-count": {
+      "de-DE": { "one": "{n} Person", "other": "{n} Personen" },
+      "en-GB": { "one": "{n} person", "other": "{n} people" }
+    },
+    "common.n-photos-count": {
+      "de-DE": { "one": "{n} Foto", "other": "{n} Fotos" },
+      "en-GB": { "one": "{n} photo", "other": "{n} photos" }
+    },
+    "common.n-places": {
+      "de-DE": "{n} Orte",
+      "en-GB": "{n} places"
+    },
+    "common.n-selected": {
+      "de-DE": "{n} ausgewählt",
+      "en-GB": "{n} selected"
+    },
+    "common.name": {
+      "de-DE": "Name",
+      "en-GB": "Name"
+    },
+    "common.neighbourhood": {
+      "de-DE": "Kiez / Veedel / Viertel",
+      "en-GB": "Neighbourhood"
+    },
+    "common.next": {
+      "de-DE": "Weiter",
+      "en-GB": "Next"
+    },
+    "common.nickname": {
+      "de-DE": "Spitzname",
+      "en-GB": "Nickname"
+    },
+    "common.no": {
+      "de-DE": "Nein",
+      "en-GB": "No"
+    },
+    "common.no-address": {
+      "de-DE": "Ohne Adresse",
+      "en-GB": "No Address"
+    },
+    "common.no-date": {
+      "de-DE": "Ohne Datum",
+      "en-GB": "No Date"
+    },
+    "common.no-date-yet": {
+      "de-DE": "Noch kein Datum",
+      "en-GB": "No date yet"
+    },
+    "common.no-date-yet-lower": {
+      "de-DE": "noch kein Datum",
+      "en-GB": "no date yet"
+    },
+    "common.no-entries": {
+      "de-DE": "Keine Einträge",
+      "en-GB": "No Entries"
+    },
+    "common.no-face": {
+      "de-DE": "Kein Gesicht",
+      "en-GB": "Not a Face"
+    },
+    "common.no-name": {
+      "de-DE": "Ohne Namen",
+      "en-GB": "No Name"
+    },
+    "common.no-results": {
+      "de-DE": "Keine Treffer",
+      "en-GB": "No Results"
+    },
+    "common.no-results-dot": {
+      "de-DE": "Keine Treffer.",
+      "en-GB": "No results."
+    },
+    "common.nobody": {
+      "de-DE": "Niemand.",
+      "en-GB": "Nobody."
+    },
+    "common.none": {
+      "de-DE": "keine",
+      "en-GB": "none"
+    },
+    "common.nonprofit": {
+      "de-DE": "Gemeinnützig",
+      "en-GB": "Non-profit"
+    },
+    "common.not-found": {
+      "de-DE": "Nicht gefunden.",
+      "en-GB": "Not found."
+    },
+    "common.not-set-up": {
+      "de-DE": "Nicht eingerichtet",
+      "en-GB": "Not Set Up"
+    },
+    "common.note": {
+      "de-DE": "Notiz",
+      "en-GB": "Note"
+    },
+    "common.notes": {
+      "de-DE": "Notizen",
+      "en-GB": "Notes"
+    },
+    "common.nothing-found": {
+      "de-DE": "Nichts gefunden",
+      "en-GB": "Nothing Found"
+    },
+    "common.now": {
+      "de-DE": "Jetzt",
+      "en-GB": "Now"
+    },
+    "common.offline": {
+      "de-DE": "Offline",
+      "en-GB": "Offline"
+    },
+    "common.online-only": {
+      "de-DE": "Das geht nur online.",
+      "en-GB": "This only works online."
+    },
+    "common.online-profile": {
+      "de-DE": "Online-Profil",
+      "en-GB": "Online Profile"
+    },
+    "common.open": {
+      "de-DE": "Öffnen",
+      "en-GB": "Open"
+    },
+    "common.open-large": {
+      "de-DE": "Groß öffnen",
+      "en-GB": "Open Large"
+    },
+    "common.org": {
+      "de-DE": "Organisation",
+      "en-GB": "Organisation"
+    },
+    "common.org-add": {
+      "de-DE": "Organisation hinzufügen",
+      "en-GB": "Add Organisation"
+    },
+    "common.org-charts": {
+      "de-DE": "Organigramme",
+      "en-GB": "Org Charts"
+    },
+    "common.org-new": {
+      "de-DE": "Neue Organisation",
+      "en-GB": "New Organisation"
+    },
+    "common.orgs": {
+      "de-DE": "Organisationen",
+      "en-GB": "Organisations"
+    },
+    "common.other-place": {
+      "de-DE": "Anderer Ort",
+      "en-GB": "Other Place"
+    },
+    "common.part-of": {
+      "de-DE": "Teil von {title}",
+      "en-GB": "Part of {title}"
+    },
+    "common.password": {
+      "de-DE": "Passwort",
+      "en-GB": "Password"
+    },
+    "common.pause": {
+      "de-DE": "Pause",
+      "en-GB": "Pause"
+    },
+    "common.person": {
+      "de-DE": "Person",
+      "en-GB": "Person"
+    },
+    "common.person-add": {
+      "de-DE": "Person hinzufügen",
+      "en-GB": "Add Person"
+    },
+    "common.person-new": {
+      "de-DE": "Neue Person",
+      "en-GB": "New Person"
+    },
+    "common.persons": {
+      "de-DE": "Personen",
+      "en-GB": "People"
+    },
+    "common.phone": {
+      "de-DE": "Telefon",
+      "en-GB": "Phone"
+    },
+    "common.photo": {
+      "de-DE": "Foto",
+      "en-GB": "Photo"
+    },
+    "common.photo-open": {
+      "de-DE": "Foto öffnen",
+      "en-GB": "Open Photo"
+    },
+    "common.photos": {
+      "de-DE": "Fotos",
+      "en-GB": "Photos"
+    },
+    "common.place": {
+      "de-DE": "Ort",
+      "en-GB": "Place"
+    },
+    "common.place-add": {
+      "de-DE": "Ort hinzufügen",
+      "en-GB": "Add Place"
+    },
+    "common.place-categories": {
+      "de-DE": "Ortskategorien",
+      "en-GB": "Place Categories"
+    },
+    "common.place-new": {
+      "de-DE": "Neuer Ort",
+      "en-GB": "New Place"
+    },
+    "common.place-no-name": {
+      "de-DE": "Ort ohne Namen",
+      "en-GB": "Unnamed Place"
+    },
+    "common.places": {
+      "de-DE": "Orte",
+      "en-GB": "Places"
+    },
+    "common.play": {
+      "de-DE": "Abspielen",
+      "en-GB": "Play"
+    },
+    "common.postcode": {
+      "de-DE": "Postleitzahl",
+      "en-GB": "Postcode"
+    },
+    "common.radius": {
+      "de-DE": "Umkreis",
+      "en-GB": "Radius"
+    },
+    "common.recording": {
+      "de-DE": "Aufnahme",
+      "en-GB": "Recording"
+    },
+    "common.relevant-for-you": {
+      "de-DE": "Relevant für dich",
+      "en-GB": "Relevant to You"
+    },
+    "common.reload": {
+      "de-DE": "Neu laden",
+      "en-GB": "Reload"
+    },
+    "common.remove": {
+      "de-DE": "Entfernen",
+      "en-GB": "Remove"
+    },
+    "common.remove-all": {
+      "de-DE": "Alle entfernen",
+      "en-GB": "Remove All"
+    },
+    "common.reset": {
+      "de-DE": "Zurücksetzen",
+      "en-GB": "Reset"
+    },
+    "common.restore": {
+      "de-DE": "Wiederherstellen",
+      "en-GB": "Restore"
+    },
+    "common.role": {
+      "de-DE": "Rolle",
+      "en-GB": "Role"
+    },
+    "common.role-type": {
+      "de-DE": "Art der Rolle",
+      "en-GB": "Type of Role"
+    },
+    "common.roles": {
+      "de-DE": "Rollen",
+      "en-GB": "Roles"
+    },
+    "common.save": {
+      "de-DE": "Speichern",
+      "en-GB": "Save"
+    },
+    "common.search": {
+      "de-DE": "Suchen",
+      "en-GB": "Search"
+    },
+    "common.select": {
+      "de-DE": "Auswählen",
+      "en-GB": "Select"
+    },
+    "common.share": {
+      "de-DE": "Teilen",
+      "en-GB": "Share"
+    },
+    "common.show-all-n": {
+      "de-DE": "Alle {n} anzeigen",
+      "en-GB": "Show All {n}"
+    },
+    "common.show-all-n-short": {
+      "de-DE": "Alle {n} zeigen",
+      "en-GB": "Show All {n}"
+    },
+    "common.show-less": {
+      "de-DE": "Weniger anzeigen",
+      "en-GB": "Show Less"
+    },
+    "common.show-more": {
+      "de-DE": "Mehr anzeigen",
+      "en-GB": "Show More"
+    },
+    "common.show-on-map": {
+      "de-DE": "Auf der Karte zeigen",
+      "en-GB": "Show on Map"
+    },
+    "common.smaller": {
+      "de-DE": "Kleiner",
+      "en-GB": "Smaller"
+    },
+    "common.social-templates": {
+      "de-DE": "Vorlagen für Online-Profile",
+      "en-GB": "Online Profile Templates"
+    },
+    "common.start": {
+      "de-DE": "Beginn",
+      "en-GB": "Start"
+    },
+    "common.state": {
+      "de-DE": "Bundesland",
+      "en-GB": "State"
+    },
+    "common.statistics": {
+      "de-DE": "Statistik",
+      "en-GB": "Statistics"
+    },
+    "common.street": {
+      "de-DE": "Straße",
+      "en-GB": "Street"
+    },
+    "common.suburb": {
+      "de-DE": "Stadtteil",
+      "en-GB": "Suburb"
+    },
+    "common.suggestion": {
+      "de-DE": "Vorschlag",
+      "en-GB": "Suggestion"
+    },
+    "common.suggestions": {
+      "de-DE": "Vorschläge",
+      "en-GB": "Suggestions"
+    },
+    "common.syncing": {
+      "de-DE": "Synchronisiere…",
+      "en-GB": "Syncing…"
+    },
+    "common.table": {
+      "de-DE": "Tabelle",
+      "en-GB": "Table"
+    },
+    "common.taken": {
+      "de-DE": "Aufgenommen",
+      "en-GB": "Taken"
+    },
+    "common.text": {
+      "de-DE": "Text",
+      "en-GB": "Text"
+    },
+    "common.thing": {
+      "de-DE": "Ding",
+      "en-GB": "Thing"
+    },
+    "common.things": {
+      "de-DE": "Dinge und Themen",
+      "en-GB": "Things and Topics"
+    },
+    "common.time": {
+      "de-DE": "Uhrzeit",
+      "en-GB": "Time"
+    },
+    "common.title": {
+      "de-DE": "Titel",
+      "en-GB": "Title"
+    },
+    "common.to": {
+      "de-DE": "Bis",
+      "en-GB": "To"
+    },
+    "common.today": {
+      "de-DE": "Heute",
+      "en-GB": "Today"
+    },
+    "common.tomorrow": {
+      "de-DE": "Morgen",
+      "en-GB": "Tomorrow"
+    },
+    "common.trash-empty": {
+      "de-DE": "Der Papierkorb ist leer",
+      "en-GB": "The Trash Is Empty"
+    },
+    "common.type": {
+      "de-DE": "Art",
+      "en-GB": "Type"
+    },
+    "common.unknown": {
+      "de-DE": "Unbekannt",
+      "en-GB": "Unknown"
+    },
+    "common.unnamed": {
+      "de-DE": "Unbenannt",
+      "en-GB": "Unnamed"
+    },
+    "common.upload": {
+      "de-DE": "Hochladen",
+      "en-GB": "Upload"
+    },
+    "common.uploading": {
+      "de-DE": "Wird hochgeladen",
+      "en-GB": "Uploading"
+    },
+    "common.username": {
+      "de-DE": "Benutzername",
+      "en-GB": "Username"
+    },
+    "common.username-or-link": {
+      "de-DE": "Benutzername oder Link",
+      "en-GB": "Username or Link"
+    },
+    "common.vcard-import": {
+      "de-DE": "vCard importieren",
+      "en-GB": "Import vCard"
+    },
+    "common.video": {
+      "de-DE": "Video",
+      "en-GB": "Video"
+    },
+    "common.week": {
+      "de-DE": "Woche",
+      "en-GB": "Week"
+    },
+    "common.what-happened": {
+      "de-DE": "Was war los? …",
+      "en-GB": "What happened? …"
+    },
+    "common.what-was-there": {
+      "de-DE": "Was war da?",
+      "en-GB": "What was there?"
+    },
+    "common.where": {
+      "de-DE": "Wo",
+      "en-GB": "Where"
+    },
+    "common.who-is-this": {
+      "de-DE": "Wer ist das?",
+      "en-GB": "Who is this?"
+    },
+    "common.whole-address-book": {
+      "de-DE": "für das ganze Adressbuch",
+      "en-GB": "for the whole address book"
+    },
+    "common.year": {
+      "de-DE": "Jahr",
+      "en-GB": "Year"
+    },
+    "common.year-placeholder": {
+      "de-DE": "JJJJ",
+      "en-GB": "YYYY"
+    },
+    "common.years": {
+      "de-DE": "Jahre",
+      "en-GB": "Years"
+    },
+    "common.yes": {
+      "de-DE": "Ja",
+      "en-GB": "Yes"
+    },
+    "common.yesterday": {
+      "de-DE": "Gestern",
+      "en-GB": "Yesterday"
+    },
+    "common.zoom-in": {
+      "de-DE": "Vergrößern",
+      "en-GB": "Zoom In"
+    },
+    "common.zoom-out": {
+      "de-DE": "Verkleinern",
+      "en-GB": "Zoom Out"
+    },
+    "connectionDialog.both-ways": {
+      "de-DE": "{a} und {b}, in beide Richtungen",
+      "en-GB": "{a} and {b}, both ways"
+    },
+    "connectionDialog.change-direction": {
+      "de-DE": "Richtung ändern",
+      "en-GB": "Change Direction"
+    },
+    "connectionDialog.same-for-both": {
+      "de-DE": "Gilt für beide gleich",
+      "en-GB": "Applies to both equally"
+    },
+    "connectionDialog.title": {
+      "de-DE": "Verbindung von {from}",
+      "en-GB": "Connection of {from}"
+    },
+    "connectionEditor.a-department": {
+      "de-DE": "eine Abteilung",
+      "en-GB": "a department"
+    },
+    "connectionEditor.add": {
+      "de-DE": "Beziehung hinzufügen",
+      "en-GB": "Add Relationship"
+    },
+    "connectionEditor.add-to-all": {
+      "de-DE": "Bei allen hinzufügen…",
+      "en-GB": "Add to All…"
+    },
+    "connectionEditor.comment-add": {
+      "de-DE": "Kommentar hinzufügen",
+      "en-GB": "Add Comment"
+    },
+    "connectionEditor.comment-label": {
+      "de-DE": "Kommentar:",
+      "en-GB": "Comment:"
+    },
+    "connectionEditor.connect": {
+      "de-DE": "Verbinden",
+      "en-GB": "Connect"
+    },
+    "connectionEditor.connect-pairs": {
+      "de-DE": "Alle {pairs} Paare: „{label}“{x}",
+      "en-GB": "All {pairs} pairs: “{label}”{x}"
+    },
+    "connectionEditor.delete-all": {
+      "de-DE": "Alle Beziehungen löschen",
+      "en-GB": "Delete All Relationships"
+    },
+    "connectionEditor.direct": {
+      "de-DE": "Direkt verbunden",
+      "en-GB": "Directly connected"
+    },
+    "connectionEditor.edit-together": {
+      "de-DE": "Gemeinsam bearbeiten",
+      "en-GB": "Edit Together"
+    },
+    "connectionEditor.edit-together-about": {
+      "de-DE": "Orte, Sprachen oder Organisationen bei allen {n} hinzufügen.",
+      "en-GB": "Add places, languages or organisations to all {n}."
+    },
+    "connectionEditor.independent": {
+      "de-DE": "eigenständig",
+      "en-GB": "independent"
+    },
+    "connectionEditor.kind-open": {
+      "de-DE": "{aName} und {bName} sind verbunden. Solange die Art offen ist, zählt das z. B. nicht im Stammbaum.",
+      "en-GB": "{aName} and {bName} are connected. While the type is open, this doesn’t count in the family tree, for example."
+    },
+    "connectionEditor.list-collapse": {
+      "de-DE": "Liste einklappen",
+      "en-GB": "Collapse List"
+    },
+    "connectionEditor.list-show-all": {
+      "de-DE": "Alle Ausgewählten anzeigen",
+      "en-GB": "Show All Selected"
+    },
+    "connectionEditor.lower-is": {
+      "de-DE": "{lower} ist",
+      "en-GB": "{lower} is"
+    },
+    "connectionEditor.merge-about": {
+      "de-DE": "Für doppelt angelegte Einträge. Alle Angaben, Fotos und Verbindungen landen in einem.",
+      "en-GB": "For duplicate entries. All details, photos and connections end up in one."
+    },
+    "connectionEditor.merge-confirm": {
+      "de-DE": "Zusammenführen?",
+      "en-GB": "Merge?"
+    },
+    "connectionEditor.merge-differences": {
+      "de-DE": "Unterschiedliche Werte bei {x}: Beide bleiben erhalten – den falschen kannst du danach löschen.",
+      "en-GB": "Different values for {x}: both are kept, you can delete the wrong one afterwards."
+    },
+    "connectionEditor.merge-into-one": {
+      "de-DE": "Zu einem Eintrag zusammenführen",
+      "en-GB": "Merge into One Entry"
+    },
+    "connectionEditor.merge-no-differences": {
+      "de-DE": "Keine widersprüchlichen Angaben. Doppelte Werte werden zusammengefasst.",
+      "en-GB": "No conflicting details. Duplicate values are combined."
+    },
+    "connectionEditor.merge-target": {
+      "de-DE": "Alles wird in {x} (den ältesten Eintrag) übernommen, die anderen kommen in den Papierkorb.",
+      "en-GB": "Everything is moved into {x} (the oldest entry), the others go to the trash."
+    },
+    "connectionEditor.n-steps": {
+      "de-DE": "{x} Schritte: ",
+      "en-GB": "{x} steps: "
+    },
+    "connectionEditor.no-way": {
+      "de-DE": "Keine Verbindung über andere Kontakte.",
+      "en-GB": "No connection through other contacts."
+    },
+    "connectionEditor.remove": {
+      "de-DE": "Beziehung entfernen",
+      "en-GB": "Remove Relationship"
+    },
+    "connectionEditor.way-between": {
+      "de-DE": "Weg zwischen den beiden",
+      "en-GB": "The Way Between Them"
+    },
+    "coupleChildren.also-of": {
+      "de-DE": "Auch von {missing}",
+      "en-GB": "Also of {missing}"
+    },
+    "coupleChildren.only-child-of": {
+      "de-DE": "bisher nur Kind von {parent}",
+      "en-GB": "so far only a child of {parent}"
+    },
+    "coupleChildren.title": {
+      "de-DE": "Gemeinsame Kinder",
+      "en-GB": "Children Together"
+    },
+    "coupleChildren.title-n": {
+      "de-DE": "Gemeinsame Kinder ({n})",
+      "en-GB": "Children Together ({n})"
+    },
+    "dashboard.about": {
+      "de-DE": "Alles über deine {persons} Kontakte auf einen Blick.",
+      "en-GB": "All about your {persons} contacts at a glance."
+    },
+    "dashboard.all-lived": {
+      "de-DE": "Alle, die in {label} gelebt haben",
+      "en-GB": "Everyone who has lived in {label}"
+    },
+    "dashboard.all-speak": {
+      "de-DE": "Alle, die {label} sprechen",
+      "en-GB": "Everyone who speaks {label}"
+    },
+    "dashboard.at-birth": {
+      "de-DE": "bei Geburt",
+      "en-GB": "at birth"
+    },
+    "dashboard.average": {
+      "de-DE": "Durchschnitt",
+      "en-GB": "Average"
+    },
+    "dashboard.average-age": {
+      "de-DE": "Durchschnittsalter",
+      "en-GB": "Average Age"
+    },
+    "dashboard.average-of": {
+      "de-DE": "Jahre im Schnitt ({withYear} bekannt)",
+      "en-GB": "years on average ({withYear} known)"
+    },
+    "dashboard.between-persons": {
+      "de-DE": "zwischen Personen",
+      "en-GB": "between people"
+    },
+    "dashboard.birth-years": {
+      "de-DE": "Geburtsjahre",
+      "en-GB": "Years of Birth"
+    },
+    "dashboard.birthday-month": {
+      "de-DE": "Geburtstag nach Monat",
+      "en-GB": "Birthdays by Month"
+    },
+    "dashboard.birthday-weekday": {
+      "de-DE": "Geburtstag nach Wochentag",
+      "en-GB": "Birthdays by Weekday"
+    },
+    "dashboard.birthdays-names": {
+      "de-DE": "Geburtstage & Namen",
+      "en-GB": "Birthdays & Names"
+    },
+    "dashboard.by-type": {
+      "de-DE": "Verbindungen nach Art",
+      "en-GB": "Connections by Type"
+    },
+    "dashboard.cities": {
+      "de-DE": "Städte",
+      "en-GB": "Cities"
+    },
+    "dashboard.contributors": {
+      "de-DE": "Wer hat beigetragen",
+      "en-GB": "Who Has Contributed"
+    },
+    "dashboard.data": {
+      "de-DE": "Daten",
+      "en-GB": "Data"
+    },
+    "dashboard.generations-manage": {
+      "de-DE": "Generationen verwalten…",
+      "en-GB": "Manage Generations…"
+    },
+    "dashboard.in-steps": {
+      "de-DE": "in Schritten",
+      "en-GB": "in steps"
+    },
+    "dashboard.in-steps-estimated": {
+      "de-DE": "in Schritten, geschätzt",
+      "en-GB": "in steps, estimated"
+    },
+    "dashboard.isolated": {
+      "de-DE": "{isolated} ohne Verbindung zu anderen Personen.",
+      "en-GB": "{isolated} without a connection to other people."
+    },
+    "dashboard.languages-about": {
+      "de-DE": "Jede Person zählt einmal pro Sprache, egal wie viele Stufen eingetragen sind. {withLanguage} von {persons} Personen haben eine Sprache.",
+      "en-GB": "Each person counts once per language, however many levels are entered. {withLanguage} of {persons} people have a language."
+    },
+    "dashboard.languages-dialects": {
+      "de-DE": "Sprachen und Dialekte",
+      "en-GB": "Languages and Dialects"
+    },
+    "dashboard.languages-per-person": {
+      "de-DE": "Sprachen pro Person",
+      "en-GB": "Languages per Person"
+    },
+    "dashboard.longest": {
+      "de-DE": "Längste",
+      "en-GB": "Longest"
+    },
+    "dashboard.most-common": {
+      "de-DE": "am häufigsten:",
+      "en-GB": "most common:"
+    },
+    "dashboard.most-common-tap": {
+      "de-DE": "am häufigsten: {x} · antippen für Namen",
+      "en-GB": "most common: {x} · tap for names"
+    },
+    "dashboard.n-changes": {
+      "de-DE": "{contribTotal} Änderungen",
+      "en-GB": "{contribTotal} changes"
+    },
+    "dashboard.n-countries": {
+      "de-DE": { "one": "{n} Land", "other": "{n} Länder" },
+      "en-GB": { "one": "{n} country", "other": "{n} countries" }
+    },
+    "dashboard.n-languages": {
+      "de-DE": { "one": "{n} Sprache", "other": "{n} Sprachen" },
+      "en-GB": { "one": "{n} language", "other": "{n} languages" }
+    },
+    "dashboard.n-native": {
+      "de-DE": "{n} als Muttersprache",
+      "en-GB": "{n} native"
+    },
+    "dashboard.network": {
+      "de-DE": "Netzwerk",
+      "en-GB": "Network"
+    },
+    "dashboard.next-birthdays": {
+      "de-DE": "Nächste Geburtstage",
+      "en-GB": "Next Birthdays"
+    },
+    "dashboard.no-addresses": {
+      "de-DE": "Noch keine Adressen mit {x}.",
+      "en-GB": "No addresses with {x} yet."
+    },
+    "dashboard.no-birthdays": {
+      "de-DE": "Noch keine Geburtstage eingetragen.",
+      "en-GB": "No birthdays added yet."
+    },
+    "dashboard.no-connections": {
+      "de-DE": "Noch keine Verbindungen.",
+      "en-GB": "No connections yet."
+    },
+    "dashboard.no-first-names": {
+      "de-DE": "Keine Vornamen eingetragen.",
+      "en-GB": "No first names added."
+    },
+    "dashboard.no-languages": {
+      "de-DE": "Noch keine Sprachen eingetragen.",
+      "en-GB": "No languages added yet."
+    },
+    "dashboard.of-all-persons": {
+      "de-DE": "von allen Personen",
+      "en-GB": "of all people"
+    },
+    "dashboard.pairs-reach": {
+      "de-DE": "Paare, die sich erreichen",
+      "en-GB": "Pairs That Can Reach Each Other"
+    },
+    "dashboard.places-about": {
+      "de-DE": "Gezählt wird jede Person einmal pro Ort, an dem sie gewohnt hat, aufgewachsen oder geboren ist (Arbeitsadressen nicht). {withPlace} von {persons} Personen haben so eine Adresse.",
+      "en-GB": "Each person counts once per place where they lived, grew up or were born (not work addresses). {withPlace} of {persons} people have such an address."
+    },
+    "dashboard.popular-names": {
+      "de-DE": "Beliebteste Vornamen",
+      "en-GB": "Most Popular First Names"
+    },
+    "dashboard.separation": {
+      "de-DE": "Grade der Trennung",
+      "en-GB": "Degrees of Separation"
+    },
+    "dashboard.shortest": {
+      "de-DE": "Kürzeste",
+      "en-GB": "Shortest"
+    },
+    "dashboard.to-orgs": {
+      "de-DE": "zu Organisationen",
+      "en-GB": "to organisations"
+    },
+    "dashboard.top-10": {
+      "de-DE": "Top 10",
+      "en-GB": "Top 10"
+    },
+    "dashboard.what-we-know": {
+      "de-DE": "Was wir wissen",
+      "en-GB": "What We Know"
+    },
+    "dashboard.where-lived": {
+      "de-DE": "Wo alle gelebt haben",
+      "en-GB": "Where Everyone Has Lived"
+    },
+    "dashboard.with-year": {
+      "de-DE": "{withYear} mit Geburtsjahr",
+      "en-GB": "{withYear} with year of birth"
+    },
+    "dateInput.date-hint": {
+      "de-DE": "Das echte Datum kann früher oder später liegen.",
+      "en-GB": "The real date may be earlier or later."
+    },
+    "dateInput.day": {
+      "de-DE": "Tag",
+      "en-GB": "day"
+    },
+    "dateInput.day-empty": {
+      "de-DE": "Tag (kann leer bleiben)",
+      "en-GB": "Day (can stay empty)"
+    },
+    "dateInput.days": {
+      "de-DE": "Tage",
+      "en-GB": "days"
+    },
+    "dateInput.dd": {
+      "de-DE": "TT",
+      "en-GB": "DD"
+    },
+    "dateInput.earlier": {
+      "de-DE": "Früher (−)",
+      "en-GB": "Earlier (−)"
+    },
+    "dateInput.exact": {
+      "de-DE": "Genau",
+      "en-GB": "Exact"
+    },
+    "dateInput.exact-or-approx": {
+      "de-DE": "Genau, oder ungefähr?",
+      "en-GB": "Exact, or approximate?"
+    },
+    "dateInput.hh": {
+      "de-DE": "hh",
+      "en-GB": "hh"
+    },
+    "dateInput.hour-empty": {
+      "de-DE": "Stunde (kann leer bleiben)",
+      "en-GB": "Hour (can stay empty)"
+    },
+    "dateInput.hours-short": {
+      "de-DE": "{x} Std.",
+      "en-GB": "{x} h"
+    },
+    "dateInput.later": {
+      "de-DE": "Später (+)",
+      "en-GB": "Later (+)"
+    },
+    "dateInput.minute-empty": {
+      "de-DE": "Minute (kann leer bleiben)",
+      "en-GB": "Minute (can stay empty)"
+    },
+    "dateInput.mm": {
+      "de-DE": "mm",
+      "en-GB": "mm"
+    },
+    "dateInput.month": {
+      "de-DE": "Monat",
+      "en-GB": "month"
+    },
+    "dateInput.month-empty": {
+      "de-DE": "Monat (kann leer bleiben)",
+      "en-GB": "Month (can stay empty)"
+    },
+    "dateInput.month-mm": {
+      "de-DE": "MM",
+      "en-GB": "MM"
+    },
+    "dateInput.months": {
+      "de-DE": "Monate",
+      "en-GB": "months"
+    },
+    "dateInput.n-hours": {
+      "de-DE": { "one": "{n} Stunde", "other": "{n} Stunden" },
+      "en-GB": { "one": "{n} hour", "other": "{n} hours" }
+    },
+    "dateInput.named-month-empty": {
+      "de-DE": "{x} (kann leer bleiben)",
+      "en-GB": "{x} (can stay empty)"
+    },
+    "dateInput.pick": {
+      "de-DE": "Im Kalender auswählen",
+      "en-GB": "Choose in Calendar"
+    },
+    "dateInput.time-hint": {
+      "de-DE": "Die echte Uhrzeit kann früher oder später liegen.",
+      "en-GB": "The real time may be earlier or later."
+    },
+    "dateInput.week": {
+      "de-DE": "Woche",
+      "en-GB": "week"
+    },
+    "dateInput.weeks": {
+      "de-DE": "Wochen",
+      "en-GB": "weeks"
+    },
+    "dateInput.year": {
+      "de-DE": "Jahr",
+      "en-GB": "year"
+    },
+    "dateInput.year-empty": {
+      "de-DE": "Jahr (kann leer bleiben)",
+      "en-GB": "Year (can stay empty)"
+    },
+    "dateInput.year-first": {
+      "de-DE": "Erst das Jahr eintragen",
+      "en-GB": "Enter the year first"
+    },
+    "dateInput.years": {
+      "de-DE": "Jahre",
+      "en-GB": "years"
+    },
+    "decision.open": {
+      "de-DE": "Offen",
+      "en-GB": "Open"
+    },
+    "decision.question": {
+      "de-DE": "Importieren?",
+      "en-GB": "Import?"
+    },
+    "docAdd.no-microphone": {
+      "de-DE": "Kein Zugriff auf das Mikrofon",
+      "en-GB": "No access to the microphone"
+    },
+    "docAdd.recording-file": {
+      "de-DE": "Aufnahme {day} {time}.{end}",
+      "en-GB": "Recording {day} {time}.{end}"
+    },
+    "docAdd.recording-title": {
+      "de-DE": "Aufnahme {time}",
+      "en-GB": "Recording {time}"
+    },
+    "docAdd.text-file": {
+      "de-DE": "Text.md",
+      "en-GB": "Text.md"
+    },
+    "docThumb.n-pages": {
+      "de-DE": "{pages} Seiten",
+      "en-GB": "{pages} pages"
+    },
+    "docThumb.n-rows": {
+      "de-DE": "{rows} Zeilen",
+      "en-GB": "{rows} rows"
+    },
+    "documentPage.as-document": {
+      "de-DE": "Als Dokument ansehen",
+      "en-GB": "View as Document"
+    },
+    "documentPage.as-map": {
+      "de-DE": "Als Karte ansehen",
+      "en-GB": "View as Map"
+    },
+    "documentPage.document": {
+      "de-DE": "Dokument",
+      "en-GB": "Document"
+    },
+    "documents.file-add": {
+      "de-DE": "Datei hinzufügen",
+      "en-GB": "Add File"
+    },
+    "documents.file-types": {
+      "de-DE": "Dateitypen",
+      "en-GB": "File Types"
+    },
+    "documents.others": {
+      "de-DE": "Andere",
+      "en-GB": "Other"
+    },
+    "documents.tables": {
+      "de-DE": "Tabellen",
+      "en-GB": "Tables"
+    },
+    "documents.texts": {
+      "de-DE": "Texte",
+      "en-GB": "Texts"
+    },
+    "documents.videos": {
+      "de-DE": "Videos",
+      "en-GB": "Videos"
+    },
+    "documentsGroup.add": {
+      "de-DE": "Dokument hinzufügen",
+      "en-GB": "Add Document"
+    },
+    "emojiField.emoji": {
+      "de-DE": "Emoji",
+      "en-GB": "Emoji"
+    },
+    "eventDay.title": {
+      "de-DE": "An dem Tag",
+      "en-GB": "On That Day"
+    },
+    "eventEditor.all-parts": {
+      "de-DE": "allen {n} Subterminen",
+      "en-GB": "all {n} sub-events"
+    },
+    "eventEditor.automatic": {
+      "de-DE": "Automatisch",
+      "en-GB": "Automatic"
+    },
+    "eventEditor.delete": {
+      "de-DE": "Termin löschen",
+      "en-GB": "Delete Event"
+    },
+    "eventEditor.delete-only": {
+      "de-DE": "Nur diesen Termin löschen",
+      "en-GB": "Delete Only This Event"
+    },
+    "eventEditor.delete-with": {
+      "de-DE": "Mit {x} löschen",
+      "en-GB": "Delete with {x}"
+    },
+    "eventEditor.earlier": {
+      "de-DE": "nach vorn",
+      "en-GB": "earlier"
+    },
+    "eventEditor.end-before-start": {
+      "de-DE": "Das Ende liegt vor dem Beginn.",
+      "en-GB": "The end is before the start."
+    },
+    "eventEditor.host": {
+      "de-DE": "Veranstalter",
+      "en-GB": "Host"
+    },
+    "eventEditor.host-add": {
+      "de-DE": "Veranstalter hinzufügen",
+      "en-GB": "Add Host"
+    },
+    "eventEditor.i-am-there": {
+      "de-DE": "Ich bin dabei",
+      "en-GB": "I’m Going"
+    },
+    "eventEditor.i-was-there": {
+      "de-DE": "Ich war da",
+      "en-GB": "I Was There"
+    },
+    "eventEditor.km": {
+      "de-DE": "{km} km",
+      "en-GB": "{km} km"
+    },
+    "eventEditor.later": {
+      "de-DE": "nach hinten",
+      "en-GB": "later"
+    },
+    "eventEditor.move-too": {
+      "de-DE": "{x} auch {by} verschieben",
+      "en-GB": "Also move {x} {by}"
+    },
+    "eventEditor.n-days": {
+      "de-DE": { "one": "{n} Tag {x}", "other": "{n} Tage {x}" },
+      "en-GB": { "one": "{n} day {x}", "other": "{n} days {x}" }
+    },
+    "eventEditor.n-parts": {
+      "de-DE": "{n} Subtermine",
+      "en-GB": "{n} sub-events"
+    },
+    "eventEditor.no-contact-yet": {
+      "de-DE": "{x}gehört noch zu keinem Kontakt",
+      "en-GB": "{x}doesn’t belong to a contact yet"
+    },
+    "eventEditor.only-some-persons": {
+      "de-DE": "Nur bestimmte Personen",
+      "en-GB": "Only Certain People"
+    },
+    "eventEditor.other-host": {
+      "de-DE": "Anderer Veranstalter",
+      "en-GB": "Another Host"
+    },
+    "eventEditor.part": {
+      "de-DE": "Subtermin",
+      "en-GB": "sub-event"
+    },
+    "eventEditor.part-delete": {
+      "de-DE": "Subtermin löschen",
+      "en-GB": "Delete Sub-event"
+    },
+    "eventEditor.repeats": {
+      "de-DE": "Wiederholt sich. Hier steht nur das erste Datum.",
+      "en-GB": "Repeats. Only the first date is shown here."
+    },
+    "eventEditor.same-as": {
+      "de-DE": "Wie bei „{title}“: {children}",
+      "en-GB": "Same as “{title}”: {children}"
+    },
+    "eventEditor.search-with": {
+      "de-DE": "Termine mit „{title}“ suchen",
+      "en-GB": "Find Events with “{title}”"
+    },
+    "eventEditor.title-example": {
+      "de-DE": "Name, z. B. Geburtstag von Mara",
+      "en-GB": "Name, e.g. Mara’s Birthday"
+    },
+    "eventEditor.when": {
+      "de-DE": "Wann",
+      "en-GB": "When"
+    },
+    "eventEditor.who-comes": {
+      "de-DE": "Wer kommt",
+      "en-GB": "Who’s Coming"
+    },
+    "eventEditor.who-was-there": {
+      "de-DE": "Wer war da",
+      "en-GB": "Who Was There"
+    },
+    "eventPage.day-n": {
+      "de-DE": "Tag {number}",
+      "en-GB": "Day {number}"
+    },
+    "eventPage.note-add": {
+      "de-DE": "Notiz hinzufügen",
+      "en-GB": "Add Note"
+    },
+    "eventRow.as-host": {
+      "de-DE": "als Veranstalter",
+      "en-GB": "as host"
+    },
+    "eventType.every-year": {
+      "de-DE": "Jedes Jahr",
+      "en-GB": "Every Year"
+    },
+    "eventType.type": {
+      "de-DE": "Typ",
+      "en-GB": "Type"
+    },
+    "events.all-hidden": {
+      "de-DE": "Alles ausgeblendet",
+      "en-GB": "Everything Hidden"
+    },
+    "events.deleted": {
+      "de-DE": "Gelöscht",
+      "en-GB": "Deleted"
+    },
+    "events.empty": {
+      "de-DE": "Noch keine Termine",
+      "en-GB": "No Events Yet"
+    },
+    "events.empty-hint": {
+      "de-DE": "Trag ein, was war oder was kommt: wann, wo, wer veranstaltet hat und wer da war.",
+      "en-GB": "Add what was or what is coming: when, where, who hosted it and who was there."
+    },
+    "events.jump-today": {
+      "de-DE": "Zu heute springen",
+      "en-GB": "Jump to Today"
+    },
+    "events.show-all": {
+      "de-DE": "Alles anzeigen",
+      "en-GB": "Show Everything"
+    },
+    "events.today-is": {
+      "de-DE": "Heute, {today}",
+      "en-GB": "Today, {today}"
+    },
+    "experience.connection-open": {
+      "de-DE": "Verbindung öffnen",
+      "en-GB": "Open Connection"
+    },
+    "experience.org-open": {
+      "de-DE": "{org} öffnen",
+      "en-GB": "Open {org}"
+    },
+    "experience.title-n": {
+      "de-DE": "Experience ({count})",
+      "en-GB": "Experience ({count})"
+    },
+    "factEdit.about-whom": {
+      "de-DE": "Um wen oder was geht es?",
+      "en-GB": "Who or what is this about?"
+    },
+    "factEdit.also-linked": {
+      "de-DE": "Auch verknüpft mit",
+      "en-GB": "Also Linked With"
+    },
+    "factEdit.what-is": {
+      "de-DE": "Was ist",
+      "en-GB": "What is"
+    },
+    "factEdit.who-are": {
+      "de-DE": "Wer sind",
+      "en-GB": "Who are"
+    },
+    "factEdit.who-is": {
+      "de-DE": "Wer ist",
+      "en-GB": "Who is"
+    },
+    "factMarks.who-are-they": {
+      "de-DE": "Wer sind sie?",
+      "en-GB": "Who are they?"
+    },
+    "factPages.all-linked": {
+      "de-DE": "Alles verknüpft",
+      "en-GB": "Everything Linked"
+    },
+    "factPages.found": {
+      "de-DE": "Gefunden",
+      "en-GB": "Found"
+    },
+    "factPages.linked-n": {
+      "de-DE": "Verknüpft {x}",
+      "en-GB": "Linked {x}"
+    },
+    "factPages.new-hint": {
+      "de-DE": "Neuer Fakt, @ für Namen",
+      "en-GB": "New fact, @ for names"
+    },
+    "factPages.open-n": {
+      "de-DE": "Offen {n}",
+      "en-GB": "Open {n}"
+    },
+    "factPages.show-more": {
+      "de-DE": "Mehr zeigen",
+      "en-GB": "Show More"
+    },
+    "factPages.which": {
+      "de-DE": "Welche Fakten",
+      "en-GB": "Which Facts"
+    },
+    "factParts.reading": {
+      "de-DE": "Wird gelesen …",
+      "en-GB": "Reading…"
+    },
+    "factsOffer.about": {
+      "de-DE": "Kein Satz geht mehr an die Cloud · {bytes}",
+      "en-GB": "No sentence goes to the cloud any more · {bytes}"
+    },
+    "factsOffer.loading": {
+      "de-DE": "Wird geladen, {Math} %",
+      "en-GB": "Loading, {Math}%"
+    },
+    "factsOffer.title": {
+      "de-DE": "Fakten auf diesem Gerät lesen",
+      "en-GB": "Read Facts on This Device"
+    },
+    "familyTree.dates": {
+      "de-DE": "Dates",
+      "en-GB": "Dates"
+    },
+    "familyTree.dates-hint": {
+      "de-DE": "Paar-Kategorien mit „date“ im Namen (gepunktet)",
+      "en-GB": "Couple categories with “date” in the name (dotted)"
+    },
+    "familyTree.empty": {
+      "de-DE": "Noch keine Familien",
+      "en-GB": "No Families Yet"
+    },
+    "familyTree.empty-hint": {
+      "de-DE": "Ein Stammbaum entsteht aus Verbindungen, deren Kategorie eine Art hat: Elternteil, Kind, Geschwister, Paar oder Verwandt.",
+      "en-GB": "A family tree comes from connections whose category has a type: parent, child, siblings, couple or related."
+    },
+    "familyTree.gen-short": {
+      "de-DE": "Gen.",
+      "en-GB": "Gen."
+    },
+    "familyTree.generations": {
+      "de-DE": "Generationen…",
+      "en-GB": "Generations…"
+    },
+    "familyTree.highlight-close": {
+      "de-DE": "Nahe Verwandte hervorheben",
+      "en-GB": "Highlight Close Relatives"
+    },
+    "familyTree.highlight-close-hint": {
+      "de-DE": "Bei einer Auswahl sind alle anderen blasser",
+      "en-GB": "With a selection, everyone else is paler"
+    },
+    "familyTree.none-found": {
+      "de-DE": "Keine Familie gefunden.",
+      "en-GB": "No family found."
+    },
+    "familyTree.not-in-family": {
+      "de-DE": "Du bist nicht in dieser Familie",
+      "en-GB": "You’re not in this family"
+    },
+    "familyTree.parent-add": {
+      "de-DE": "Elternteil hinzufügen",
+      "en-GB": "Add Parent"
+    },
+    "familyTree.partner-add": {
+      "de-DE": "Partner hinzufügen",
+      "en-GB": "Add Partner"
+    },
+    "familyTree.past-couples": {
+      "de-DE": "Vergangene Paare",
+      "en-GB": "Past Couples"
+    },
+    "familyTree.past-couples-hint": {
+      "de-DE": "Ex, geschieden (gestrichelt)",
+      "en-GB": "Exes, divorced (dashed)"
+    },
+    "familyTree.search": {
+      "de-DE": "Familie oder Person suchen",
+      "en-GB": "Search family or person"
+    },
+    "familyTree.show-whole": {
+      "de-DE": "Ganze Familie zeigen",
+      "en-GB": "Show Whole Family"
+    },
+    "familyTree.sibling-add": {
+      "de-DE": "Geschwister hinzufügen",
+      "en-GB": "Add Sibling"
+    },
+    "familyTree.step-parents": {
+      "de-DE": "Stiefeltern",
+      "en-GB": "Step-parents"
+    },
+    "familyTree.step-parents-hint": {
+      "de-DE": "Partner eines Elternteils (gestrichelt)",
+      "en-GB": "Partners of a parent (dashed)"
+    },
+    "familyTree.view-connection": {
+      "de-DE": "{title} – Verbindung anschauen",
+      "en-GB": "{title}: View Connection"
+    },
+    "field.at-same-time": {
+      "de-DE": "Gleichzeitig",
+      "en-GB": "At the same time"
+    },
+    "field.changed": {
+      "de-DE": "geändert",
+      "en-GB": "changed"
+    },
+    "field.changed-by": {
+      "de-DE": "Geändert {x} von",
+      "en-GB": "Changed {x} by"
+    },
+    "field.comment-changed": {
+      "de-DE": "Kommentar geändert",
+      "en-GB": "comment changed"
+    },
+    "field.created-by": {
+      "de-DE": "Angelegt {prop} von {prop2}",
+      "en-GB": "Created {prop} by {prop2}"
+    },
+    "field.deleted-by": {
+      "de-DE": "gelöscht {p} von {p2}",
+      "en-GB": "deleted {p} by {p2}"
+    },
+    "field.deleted-entries": {
+      "de-DE": "Gelöschte Einträge",
+      "en-GB": "Deleted Entries"
+    },
+    "field.earlier-values": {
+      "de-DE": "Frühere Werte",
+      "en-GB": "Earlier Values"
+    },
+    "field.empty": {
+      "de-DE": "leer",
+      "en-GB": "empty"
+    },
+    "field.label": {
+      "de-DE": "Label",
+      "en-GB": "Label"
+    },
+    "field.label-changed": {
+      "de-DE": "Label geändert",
+      "en-GB": "label changed"
+    },
+    "field.label-hint": {
+      "de-DE": "Label – auswählen oder frei eingeben",
+      "en-GB": "Label: choose one or type your own"
+    },
+    "field.no-earlier-values": {
+      "de-DE": "Noch keine früheren Werte.",
+      "en-GB": "No earlier values yet."
+    },
+    "field.overwritten": {
+      "de-DE": "{x}, dieser Wert wurde überschrieben · {at}",
+      "en-GB": "{x}, this value was overwritten · {at}"
+    },
+    "field.until-changed-by": {
+      "de-DE": "bis {x} · zuvor geändert von {by}",
+      "en-GB": "until {x} · changed before by {by}"
+    },
+    "fieldPeople.editing": {
+      "de-DE": "{name} bearbeitet das gerade",
+      "en-GB": "{name} is editing this right now"
+    },
+    "generations.about": {
+      "de-DE": "Für Stammbaum und Statistik. Die Jahre dürfen sich überschneiden. Vorgabe nach Pew Research Center, ab Generation Alpha nach McCrindle.",
+      "en-GB": "For the family tree and statistics. The years may overlap. Defaults follow Pew Research Center, from Generation Alpha on McCrindle."
+    },
+    "generations.by-birth-year": {
+      "de-DE": "nach Geburtsjahr",
+      "en-GB": "by year of birth"
+    },
+    "generations.delete": {
+      "de-DE": "Generation löschen",
+      "en-GB": "Delete Generation"
+    },
+    "generations.empty": {
+      "de-DE": "Noch keine Generationen.",
+      "en-GB": "No generations yet."
+    },
+    "generations.four-digits": {
+      "de-DE": "Bitte eine Jahreszahl mit vier Ziffern.",
+      "en-GB": "Please enter a year with four digits."
+    },
+    "generations.from-after-to": {
+      "de-DE": "„Von“ liegt nach „Bis“.",
+      "en-GB": "“From” is after “To”."
+    },
+    "generations.new": {
+      "de-DE": "Neue Generation",
+      "en-GB": "New Generation"
+    },
+    "geo.all-there": {
+      "de-DE": "Alle Adressen sind schon auf der Karte.",
+      "en-GB": "All addresses are on the map already."
+    },
+    "geo.done-of": {
+      "de-DE": "{done} von {total}",
+      "en-GB": "{done} of {total}"
+    },
+    "geo.houses": {
+      "de-DE": "Häuser",
+      "en-GB": "Houses"
+    },
+    "geo.load-about": {
+      "de-DE": "Sucht für jede Adresse, wo sie auf der Karte liegt.",
+      "en-GB": "Finds where each address is on the map."
+    },
+    "geo.load-n": {
+      "de-DE": "{n} Orte laden",
+      "en-GB": "Load {n} Places"
+    },
+    "geo.missing": {
+      "de-DE": "Es fehlen",
+      "en-GB": "Missing"
+    },
+    "geo.n-not-found": {
+      "de-DE": " · {missing} nicht gefunden",
+      "en-GB": " · {missing} not found"
+    },
+    "geo.on-device": {
+      "de-DE": "Auf diesem Gerät: {x} Orte ({bytes})",
+      "en-GB": "On this device: {x} places ({bytes})"
+    },
+    "geo.requests": {
+      "de-DE": { "one": "{requests} Anfragen an OpenStreetMap, etwa {n} Minute", "other": "{requests} Anfragen an OpenStreetMap, etwa {n} Minuten" },
+      "en-GB": { "one": "{requests} requests to OpenStreetMap, about {n} minute", "other": "{requests} requests to OpenStreetMap, about {n} minutes" }
+    },
+    "geo.streets": {
+      "de-DE": "Straßen",
+      "en-GB": "Streets"
+    },
+    "graph.computing": {
+      "de-DE": "Layout wird berechnet…",
+      "en-GB": "Computing layout…"
+    },
+    "graph.core-lines": {
+      "de-DE": "Linien der Kernmitglieder",
+      "en-GB": "Lines of Core Members"
+    },
+    "graph.group-by-traits": {
+      "de-DE": "Nach Merkmalen gruppieren",
+      "en-GB": "Group by Traits"
+    },
+    "graph.group-names": {
+      "de-DE": "Gruppennamen beim Rauszoomen",
+      "en-GB": "Group Names When Zoomed Out"
+    },
+    "graph.highlighted": {
+      "de-DE": "Hervorgehoben",
+      "en-GB": "Highlighted"
+    },
+    "graph.lines": {
+      "de-DE": "Linien",
+      "en-GB": "Lines"
+    },
+    "graph.no-results": {
+      "de-DE": "Keine Treffer für den Filter.",
+      "en-GB": "No results for the filter."
+    },
+    "graph.normal": {
+      "de-DE": "Normal",
+      "en-GB": "Normal"
+    },
+    "graph.off": {
+      "de-DE": "Aus",
+      "en-GB": "Off"
+    },
+    "graph.pale": {
+      "de-DE": "Blass",
+      "en-GB": "Pale"
+    },
+    "graph.show-all-persons": {
+      "de-DE": "Alle Personen zeigen",
+      "en-GB": "Show All People"
+    },
+    "here.allow": {
+      "de-DE": "In den Browser-Einstellungen freigeben",
+      "en-GB": "Allow it in the browser settings"
+    },
+    "holidaySheet.day-off": {
+      "de-DE": "Arbeitsfrei",
+      "en-GB": "Day Off"
+    },
+    "journeyMap.osm": {
+      "de-DE": "© OpenStreetMap",
+      "en-GB": "© OpenStreetMap"
+    },
+    "journeySheet.open-map": {
+      "de-DE": "Karte öffnen",
+      "en-GB": "Open Map"
+    },
+    "kinship.child-together": {
+      "de-DE": "haben ein gemeinsames Kind",
+      "en-GB": "have a child together"
+    },
+    "kinship.couple": {
+      "de-DE": "sind ein Paar",
+      "en-GB": "are a couple"
+    },
+    "kinship.cousin-unknown": {
+      "de-DE": "Cousin/Cousine unbekannten Grades",
+      "en-GB": "Cousin of unknown degree"
+    },
+    "kinship.degree": {
+      "de-DE": "Verwandt im {degree}. Grad ({x})",
+      "en-GB": "Related in the {degree}th degree ({x})"
+    },
+    "kinship.direct-line": {
+      "de-DE": "gerade Linie",
+      "en-GB": "direct line"
+    },
+    "kinship.in-law-through": {
+      "de-DE": "Verschwägert über",
+      "en-GB": "Related by marriage through"
+    },
+    "kinship.is-of": {
+      "de-DE": "ist {x} von",
+      "en-GB": "is {x} of"
+    },
+    "kinship.shared": {
+      "de-DE": " · gemeinsam:",
+      "en-GB": " · shared:"
+    },
+    "kinship.side-line": {
+      "de-DE": "Seitenlinie",
+      "en-GB": "collateral line"
+    },
+    "kinship.title": {
+      "de-DE": "Verwandtschaft",
+      "en-GB": "Relation"
+    },
+    "kinship.were-couple": {
+      "de-DE": "waren ein Paar",
+      "en-GB": "were a couple"
+    },
+    "kinshipCleanup.about": {
+      "de-DE": "Verbindungen, die nur „verwandt“ sagen (Art: Verwandt), genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.",
+      "en-GB": "Make connections that only say “related” (type: Related) more exact: siblings, or parent and child. Siblings also follow from shared parents."
+    },
+    "kinshipCleanup.already-through": {
+      "de-DE": "{x} schon über {x2} {shared}",
+      "en-GB": "{x} already through {x2} {shared}"
+    },
+    "kinshipCleanup.changed-rather": {
+      "de-DE": "Geändert. Doch lieber:",
+      "en-GB": "Changed. Rather:"
+    },
+    "kinshipCleanup.guess-hint": {
+      "de-DE": "Vorschlag nach Alter und Nachname",
+      "en-GB": "Suggested by age and last name"
+    },
+    "kinshipCleanup.half-siblings": {
+      "de-DE": "Halbgeschwister",
+      "en-GB": "Half-siblings"
+    },
+    "kinshipCleanup.known-already": {
+      "de-DE": "Verwandtschaft schon klar",
+      "en-GB": "Relation Already Clear"
+    },
+    "kinshipCleanup.more-exact": {
+      "de-DE": "Genauer:",
+      "en-GB": "More exact:"
+    },
+    "kinshipCleanup.no-category": {
+      "de-DE": "Noch keine Kategorie hat als „Art der Kategorie“ {missing} eingestellt. Das geht unter Einstellungen → Kategorien.",
+      "en-GB": "No category has {missing} set as “Type of Category” yet. You can do that under Settings → Categories."
+    },
+    "kinshipCleanup.no-double-siblings": {
+      "de-DE": "Keine doppelten Geschwister-Verbindungen.",
+      "en-GB": "No duplicate sibling connections."
+    },
+    "kinshipCleanup.nothing-redundant": {
+      "de-DE": "Keine überflüssigen Verbindungen.",
+      "en-GB": "No unnecessary connections."
+    },
+    "kinshipCleanup.nothing-vague": {
+      "de-DE": "Nichts Ungenaues mehr.",
+      "en-GB": "Nothing vague left."
+    },
+    "kinshipCleanup.q-parent-child": {
+      "de-DE": "„Elternteil“ oder „Kind“",
+      "en-GB": "“Parent” or “Child”"
+    },
+    "kinshipCleanup.q-related": {
+      "de-DE": "„Verwandt“",
+      "en-GB": "“Related”"
+    },
+    "kinshipCleanup.q-siblings": {
+      "de-DE": "„Geschwister“",
+      "en-GB": "“Siblings”"
+    },
+    "kinshipCleanup.removed-known": {
+      "de-DE": "Entfernt: das Genauere ist schon eingetragen.",
+      "en-GB": "Removed: the more exact connection exists already."
+    },
+    "kinshipCleanup.siblings": {
+      "de-DE": "Geschwister",
+      "en-GB": "Siblings"
+    },
+    "kinshipCleanup.siblings-through-parents": {
+      "de-DE": "Geschwister schon über Eltern verbunden",
+      "en-GB": "Siblings Already Connected Through Parents"
+    },
+    "kinshipCleanup.the-parent": {
+      "de-DE": "den Elternteil",
+      "en-GB": "the parent"
+    },
+    "kinshipCleanup.the-parents": {
+      "de-DE": "die Eltern",
+      "en-GB": "the parents"
+    },
+    "kinshipCleanup.title": {
+      "de-DE": "Verwandtschaft aufräumen",
+      "en-GB": "Clean Up Relatives"
+    },
+    "kinshipCleanup.undo": {
+      "de-DE": "Rückgängig",
+      "en-GB": "Undo"
+    },
+    "kinshipCleanup.vague": {
+      "de-DE": "Ungenau (Verwandt):",
+      "en-GB": "Vague (Related):"
+    },
+    "languagePeople.no-level": {
+      "de-DE": "Noch kein Niveau angegeben",
+      "en-GB": "No Level Given Yet"
+    },
+    "languagePeople.since": {
+      "de-DE": "seit",
+      "en-GB": "since"
+    },
+    "languagePeople.variants": {
+      "de-DE": "Verwandte Varianten und Dialekte",
+      "en-GB": "Related Variants and Dialects"
+    },
+    "languageRow.add-named": {
+      "de-DE": "„{q}“ hinzufügen",
+      "en-GB": "Add “{q}”"
+    },
+    "languageRow.language-or-dialect": {
+      "de-DE": "Sprache oder Dialekt",
+      "en-GB": "Language or dialect"
+    },
+    "languageRow.level": {
+      "de-DE": "Niveau",
+      "en-GB": "Level"
+    },
+    "languageRow.level-add": {
+      "de-DE": "Stufe hinzufügen",
+      "en-GB": "Add Level"
+    },
+    "languageRow.level-remove": {
+      "de-DE": "Diese Stufe entfernen",
+      "en-GB": "Remove This Level"
+    },
+    "languageRow.none-found": {
+      "de-DE": "Keine Sprache gefunden.",
+      "en-GB": "No language found."
+    },
+    "languageRow.pick-level": {
+      "de-DE": "Niveau wählen",
+      "en-GB": "Choose Level"
+    },
+    "languageRow.remove": {
+      "de-DE": "Sprache entfernen",
+      "en-GB": "Remove Language"
+    },
+    "languageRow.who-else-speaks": {
+      "de-DE": "Wer spricht noch {name}?",
+      "en-GB": "Who else speaks {name}?"
+    },
+    "linkDetails.all-roles": {
+      "de-DE": "Alle Rollen…",
+      "en-GB": "All Roles…"
+    },
+    "linkDetails.example-org": {
+      "de-DE": "z. B. Landesverband, Tochterfirma",
+      "en-GB": "e.g. regional branch, subsidiary"
+    },
+    "linkDetails.for-all-with-role": {
+      "de-DE": "Gilt für alle mit der Rolle „{role}“.",
+      "en-GB": "Applies to everyone with the role “{role}”."
+    },
+    "linkPicker.also-link": {
+      "de-DE": "Auch verknüpfen",
+      "en-GB": "Also Link"
+    },
+    "linkPicker.do-not-link": {
+      "de-DE": "Nicht verknüpfen",
+      "en-GB": "Don’t Link"
+    },
+    "linkPicker.event-create": {
+      "de-DE": "Termin anlegen",
+      "en-GB": "Create Event"
+    },
+    "linkPicker.event-named": {
+      "de-DE": "Termin „{name}“",
+      "en-GB": "Event “{name}”"
+    },
+    "linkPicker.known-dates": {
+      "de-DE": "Bekannte Daten",
+      "en-GB": "Known Dates"
+    },
+    "linkPicker.link-words": {
+      "de-DE": "„{words}“ verknüpfen",
+      "en-GB": "Link “{words}”"
+    },
+    "linkPicker.on": {
+      "de-DE": "Am",
+      "en-GB": "On"
+    },
+    "linkPicker.on-this-day": {
+      "de-DE": "An diesem Tag",
+      "en-GB": "On This Day"
+    },
+    "list.contact": {
+      "de-DE": { "one": "Kontakt", "other": "Kontakte" },
+      "en-GB": { "one": "contact", "other": "contacts" }
+    },
+    "list.create-examples": {
+      "de-DE": "Beispieldaten anlegen",
+      "en-GB": "Create Example Data"
+    },
+    "list.in-trash": {
+      "de-DE": "im Papierkorb",
+      "en-GB": "in the trash"
+    },
+    "list.my-card": {
+      "de-DE": "Meine Karte",
+      "en-GB": "My Card"
+    },
+    "list.trash-empty": {
+      "de-DE": "Der Papierkorb ist leer.",
+      "en-GB": "The trash is empty."
+    },
+    "mapLinks.open-in": {
+      "de-DE": "Öffnen in",
+      "en-GB": "Open in"
+    },
+    "mapLinks.open-in-named": {
+      "de-DE": "In {name} öffnen (Rechtsklick: andere Karten)",
+      "en-GB": "Open in {name} (right-click: other maps)"
+    },
+    "mapOptions.map-pictures": {
+      "de-DE": "Kartenbilder",
+      "en-GB": "Map Pictures"
+    },
+    "mapOptions.on-map": {
+      "de-DE": "Auf der Karte",
+      "en-GB": "On the Map"
+    },
+    "mapOptions.satellite": {
+      "de-DE": "Satellit",
+      "en-GB": "Satellite"
+    },
+    "match.contact": {
+      "de-DE": "Kontakt: {contact}",
+      "en-GB": "Contact: {contact}"
+    },
+    "match.name-only": {
+      "de-DE": "Nur der Name ließ sich vergleichen: gleiche Schreibweise 100 %, sonst je nachdem, wie ähnlich (z. B. „Tom“ und „Thomas“).",
+      "en-GB": "Only the name could be compared: same spelling 100%, otherwise by how similar (e.g. “Tom” and “Thomas”)."
+    },
+    "match.no-same-contact": {
+      "de-DE": "Ohne gleiche E-Mail, Telefonnummer oder gleiches Online-Profil zählt der Name (bis 90 %), minus 15 %, weil beide welche haben, aber keine gleich ist.",
+      "en-GB": "Without a matching email, phone number or online profile the name counts (up to 90%), minus 15% because both have some but none match."
+    },
+    "match.percent-match": {
+      "de-DE": "{Math} % Übereinstimmung",
+      "en-GB": "{Math}% match"
+    },
+    "match.percent-similar": {
+      "de-DE": "{Math} % ähnlich",
+      "en-GB": "{Math}% similar"
+    },
+    "match.same-contact": {
+      "de-DE": "Eine gleiche E-Mail, Telefonnummer oder ein gleiches Online-Profil zählt am meisten (75 %), dazu bis zu 15 % für den Namen und 10 % dafür, wie viele davon übereinstimmen.",
+      "en-GB": "A matching email, phone number or online profile counts most (75%), plus up to 15% for the name and 10% for how many of them match."
+    },
+    "match.same-id": {
+      "de-DE": "Die vCard stammt aus diesem Adressbuch (gleiche ID).",
+      "en-GB": "The vCard comes from this address book (same ID)."
+    },
+    "match.vcard": {
+      "de-DE": "vCard: {card}",
+      "en-GB": "vCard: {card}"
+    },
+    "month.n-more": {
+      "de-DE": "{x} weitere",
+      "en-GB": "{x} more"
+    },
+    "nicknameField.as": {
+      "de-DE": "als",
+      "en-GB": "as"
+    },
+    "nicknameField.as-name": {
+      "de-DE": "als {name}",
+      "en-GB": "as {name}"
+    },
+    "nicknameField.under-nickname": {
+      "de-DE": "Unter speziellem Spitznamen",
+      "en-GB": "Under a specific nickname"
+    },
+    "nicknameField.under-nickname-ask": {
+      "de-DE": "Unter speziellem Spitznamen?",
+      "en-GB": "Under a specific nickname?"
+    },
+    "nicknameField.without": {
+      "de-DE": "Ohne Spitznamen",
+      "en-GB": "Without Nickname"
+    },
+    "notes.note-on": {
+      "de-DE": "Notiz zu",
+      "en-GB": "Note on"
+    },
+    "orgCategories.show-all": {
+      "de-DE": "Alle anzeigen ({n})",
+      "en-GB": "Show All ({n})"
+    },
+    "orgCategoryPage.all-persons": {
+      "de-DE": "Alle Personen",
+      "en-GB": "All People"
+    },
+    "orgCategoryPage.empty": {
+      "de-DE": "Noch keine Organisationen.",
+      "en-GB": "No organisations yet."
+    },
+    "orgCategoryPage.former": {
+      "de-DE": "Früher",
+      "en-GB": "Former"
+    },
+    "orgChart.also-at": {
+      "de-DE": "auch bei {also}",
+      "en-GB": "also at {also}"
+    },
+    "orgChart.empty": {
+      "de-DE": "Noch keine Organigramme",
+      "en-GB": "No Org Charts Yet"
+    },
+    "orgChart.empty-hint": {
+      "de-DE": "Ein Organigramm entsteht, sobald eine Organisation eine Unterorganisation, eine Abteilung oder jemanden mit einer Leitungsfunktion hat. Das trägst du bei der Organisation ein.",
+      "en-GB": "An org chart appears as soon as an organisation has a sub-organisation, a department or someone in a leading role. You add that on the organisation."
+    },
+    "orgChart.former": {
+      "de-DE": "Frühere",
+      "en-GB": "Former"
+    },
+    "orgChart.former-hint": {
+      "de-DE": "Aufgelöste Organisationen, beendete Rollen",
+      "en-GB": "Dissolved organisations, ended roles"
+    },
+    "orgChart.lead": {
+      "de-DE": "Leitung",
+      "en-GB": "Lead"
+    },
+    "orgChart.loose": {
+      "de-DE": "Lose Verbindungen",
+      "en-GB": "Loose Connections"
+    },
+    "orgChart.loose-hint": {
+      "de-DE": "Gestrichelte Linien",
+      "en-GB": "Dashed lines"
+    },
+    "orgChart.more-person": {
+      "de-DE": "weitere Person",
+      "en-GB": "more person"
+    },
+    "orgChart.more-persons": {
+      "de-DE": "weitere Personen",
+      "en-GB": "more people"
+    },
+    "orgChart.none-found": {
+      "de-DE": "Kein Organigramm gefunden.",
+      "en-GB": "No org chart found."
+    },
+    "orgChart.not-in-org": {
+      "de-DE": "Du bist nicht in dieser Organisation",
+      "en-GB": "You’re not in this organisation"
+    },
+    "orgChart.search": {
+      "de-DE": "Organisation oder Person suchen",
+      "en-GB": "Search organisation or person"
+    },
+    "orgChart.show-everything": {
+      "de-DE": "Alles zeigen",
+      "en-GB": "Show Everything"
+    },
+    "orgCleanup.all-clear": {
+      "de-DE": "Bei allen ist klar, wie sie zusammengehören.",
+      "en-GB": "It is clear for all how they belong together."
+    },
+    "orgCleanup.already-there": {
+      "de-DE": "Steht zwischen den beiden schon einmal",
+      "en-GB": "Already exists between the two"
+    },
+    "orgCleanup.already-through": {
+      "de-DE": "Gilt schon über {via}",
+      "en-GB": "Already applies through {via}"
+    },
+    "orgCleanup.changed-rather": {
+      "de-DE": "Geändert. Doch lieber:",
+      "en-GB": "Changed. Rather:"
+    },
+    "orgCleanup.double-n": {
+      "de-DE": "Doppelte Verbindungen ({n})",
+      "en-GB": "Duplicate Connections ({n})"
+    },
+    "orgCleanup.guess-hint": {
+      "de-DE": "Vorschlag nach Name und Richtung",
+      "en-GB": "Suggested by name and direction"
+    },
+    "orgCleanup.maybe-same-n": {
+      "de-DE": "Vielleicht dieselbe Organisation ({n})",
+      "en-GB": "Maybe the Same Organisation ({n})"
+    },
+    "orgCleanup.merge-about": {
+      "de-DE": "Alles kommt zum ältesten Eintrag „{x}“, die anderen in den Papierkorb.",
+      "en-GB": "Everything goes to the oldest entry “{x}”, the others to the trash."
+    },
+    "orgCleanup.more-exact": {
+      "de-DE": "Genauer:",
+      "en-GB": "More exact:"
+    },
+    "orgCleanup.no-category": {
+      "de-DE": "Keine Kategorie hat als „Art der Kategorie“ „Teil von“ eingestellt. Das geht unter Einstellungen → Kategorien.",
+      "en-GB": "No category has “Part of” set as “Type of Category”. You can do that under Settings → Categories."
+    },
+    "orgCleanup.no-doubles": {
+      "de-DE": "Keine doppelten Verbindungen.",
+      "en-GB": "No duplicate connections."
+    },
+    "orgCleanup.no-same-name": {
+      "de-DE": "Keine zwei mit gleichem Namen.",
+      "en-GB": "No two with the same name."
+    },
+    "orgCleanup.same-name": {
+      "de-DE": "Gleicher Name",
+      "en-GB": "Same Name"
+    },
+    "orgCleanup.title": {
+      "de-DE": "Organisationen aufräumen",
+      "en-GB": "Clean Up Organisations"
+    },
+    "orgCleanup.unclear-n": {
+      "de-DE": "Unklare Verbindungen ({n})",
+      "en-GB": "Unclear Connections ({n})"
+    },
+    "orgCleanup.yes-merge": {
+      "de-DE": "Ja, zusammenführen",
+      "en-GB": "Yes, Merge"
+    },
+    "orgDetails.independent": {
+      "de-DE": "Eigenständig",
+      "en-GB": "Independent"
+    },
+    "orgDetails.no-form-found": {
+      "de-DE": "Keine Rechtsform gefunden.",
+      "en-GB": "No legal form found."
+    },
+    "orgDetails.not-given": {
+      "de-DE": "Nicht angegeben",
+      "en-GB": "Not Given"
+    },
+    "orgDetails.not-in-list": {
+      "de-DE": "Steht nicht in der Liste",
+      "en-GB": "Not in the list"
+    },
+    "orgDetails.own": {
+      "de-DE": "Eigene",
+      "en-GB": "Own"
+    },
+    "orgDetails.own-entry": {
+      "de-DE": "Selbst eingetragen",
+      "en-GB": "Entered by Hand"
+    },
+    "orgDetails.use-typed": {
+      "de-DE": "„{short}“ übernehmen",
+      "en-GB": "Use “{short}”"
+    },
+    "orgLinkDialog.about": {
+      "de-DE": "Wo ist oder war {x} dabei? Rolle und Zeitraum trägst du danach ein.",
+      "en-GB": "Where is or was {x} involved? You add the role and period afterwards."
+    },
+    "orgLinkDialog.connected": {
+      "de-DE": "verbunden",
+      "en-GB": "connected"
+    },
+    "orgLinkDialog.empty": {
+      "de-DE": "Noch keine Organisationen – Namen eintippen, um eine anzulegen.",
+      "en-GB": "No organisations yet. Type a name to create one."
+    },
+    "orgLinkDialog.search": {
+      "de-DE": "Organisation suchen oder neu anlegen…",
+      "en-GB": "Search or create organisation…"
+    },
+    "orgStructure.add-all": {
+      "de-DE": "Alle {n} hinzufügen",
+      "en-GB": "Add All {n}"
+    },
+    "orgStructure.also-above": {
+      "de-DE": "Auch in der Organisation darüber?",
+      "en-GB": "Also in the organisation above?"
+    },
+    "orgStructure.connection-edit": {
+      "de-DE": "Verbindung bearbeiten",
+      "en-GB": "Edit Connection"
+    },
+    "orgStructure.end": {
+      "de-DE": "Beenden",
+      "en-GB": "End"
+    },
+    "orgStructure.end-roles": {
+      "de-DE": "Auch alle Rollen beenden?",
+      "en-GB": "Also end all roles?"
+    },
+    "orgStructure.end-roles-about": {
+      "de-DE": "{id} wurde aufgelöst ({day}). {x} hier noch weiter. Verbindungen zu anderen Organisationen ändern sich nicht.",
+      "en-GB": "{id} was dissolved ({day}). {x} on here. Connections to other organisations don’t change."
+    },
+    "orgStructure.end-same-day": {
+      "de-DE": { "one": "Am selben Tag beenden", "other": "Alle am selben Tag beenden" },
+      "en-GB": { "one": "End on the Same Day", "other": "End All on the Same Day" }
+    },
+    "orgStructure.lead": {
+      "de-DE": "Leitung: {leads}",
+      "en-GB": "Lead: {leads}"
+    },
+    "orgStructure.leave": {
+      "de-DE": "So lassen",
+      "en-GB": "Leave As Is"
+    },
+    "orgStructure.n-roles-run": {
+      "de-DE": "{n} Rollen laufen",
+      "en-GB": "{n} roles go"
+    },
+    "orgStructure.one-role-runs": {
+      "de-DE": "Eine Rolle läuft",
+      "en-GB": "One role goes"
+    },
+    "orgStructure.other-connections": {
+      "de-DE": "Weitere Verbindungen zu Organisationen",
+      "en-GB": "Other Connections to Organisations"
+    },
+    "orgStructure.part-add": {
+      "de-DE": "Unterorganisation/Abteilung hinzufügen",
+      "en-GB": "Add Sub-organisation/Department"
+    },
+    "orgStructure.parts-n": {
+      "de-DE": "Unterorganisationen/Abteilungen ({n})",
+      "en-GB": "Sub-organisations/Departments ({n})"
+    },
+    "orgStructure.same-period": {
+      "de-DE": "Mit demselben Zeitraum: {period}",
+      "en-GB": "With the same period: {period}"
+    },
+    "orgStructure.umbrella-add": {
+      "de-DE": "Dachorganisation hinzufügen",
+      "en-GB": "Add Umbrella Organisation"
+    },
+    "orgStructure.view-in-chart": {
+      "de-DE": "Im Organigramm anschauen",
+      "en-GB": "View in Org Chart"
+    },
+    "ownDates.own": {
+      "de-DE": "Eigenes …",
+      "en-GB": "Custom…"
+    },
+    "ownDates.title": {
+      "de-DE": "Wichtige Daten",
+      "en-GB": "Important Dates"
+    },
+    "past.days-ago": {
+      "de-DE": "Vor {days} Tagen",
+      "en-GB": "{days} days ago"
+    },
+    "past.facts-n": {
+      "de-DE": "Fakten ({n})",
+      "en-GB": "Facts ({n})"
+    },
+    "past.holidays-n": {
+      "de-DE": "Feiertage ({n})",
+      "en-GB": "Holidays ({n})"
+    },
+    "past.in-days": {
+      "de-DE": "In {x} Tagen",
+      "en-GB": "In {x} days"
+    },
+    "past.in-years": {
+      "de-DE": "In {x} {x2}",
+      "en-GB": "In {x} {x2}"
+    },
+    "past.moves": {
+      "de-DE": "Umzüge und Reisen",
+      "en-GB": "Moves and Trips"
+    },
+    "past.other-years": {
+      "de-DE": "In anderen Jahren",
+      "en-GB": "In Other Years"
+    },
+    "past.period": {
+      "de-DE": "Zeitraum",
+      "en-GB": "Period"
+    },
+    "past.photos-n": {
+      "de-DE": "Fotos ({n})",
+      "en-GB": "Photos ({n})"
+    },
+    "past.pick-time": {
+      "de-DE": "Zeit wählen",
+      "en-GB": "Choose Time"
+    },
+    "past.show-all": {
+      "de-DE": "Alle {count} anzeigen",
+      "en-GB": "Show All {count}"
+    },
+    "past.special-days": {
+      "de-DE": "Besondere Tage",
+      "en-GB": "Special Days"
+    },
+    "past.year": {
+      "de-DE": "Jahr",
+      "en-GB": "year"
+    },
+    "past.years": {
+      "de-DE": "Jahren",
+      "en-GB": "years"
+    },
+    "past.years-ago": {
+      "de-DE": { "one": "Vor {n} Jahr", "other": "Vor {n} Jahren" },
+      "en-GB": { "one": "{n} year ago", "other": "{n} years ago" }
+    },
+    "past.years-old": {
+      "de-DE": "{age} Jahre alt",
+      "en-GB": "{age} years old"
+    },
+    "past.your-life": {
+      "de-DE": "Damals bei dir",
+      "en-GB": "Your Life Back Then"
+    },
+    "personActions.deselect": {
+      "de-DE": "Abwählen",
+      "en-GB": "Deselect"
+    },
+    "personActions.deselect-all": {
+      "de-DE": "Alle abwählen",
+      "en-GB": "Deselect All"
+    },
+    "personActions.email": {
+      "de-DE": "E-Mail",
+      "en-GB": "Email"
+    },
+    "personActions.open-beside": {
+      "de-DE": "Daneben öffnen",
+      "en-GB": "Open Beside"
+    },
+    "personActions.select-all": {
+      "de-DE": "Alle auswählen",
+      "en-GB": "Select All"
+    },
+    "personActions.work-on-selected": {
+      "de-DE": "Ausgewählte verbinden, zusammenführen oder gemeinsam bearbeiten",
+      "en-GB": "Connect, merge or edit the selected ones together"
+    },
+    "personHistory.about": {
+      "de-DE": "Stände aus den täglichen Server-Backups. Wiederherstellen ersetzt die aktuellen Angaben. Einzelne Felder haben zusätzlich ihren eigenen Verlauf (ⓘ).",
+      "en-GB": "States from the daily server backups. Restoring replaces the current details. Single fields also have their own history (ⓘ)."
+    },
+    "personHistory.no-backups": {
+      "de-DE": "Noch keine Backups – das erste entsteht spätestens heute Nacht.",
+      "en-GB": "No backups yet. The first one is made tonight at the latest."
+    },
+    "personHistory.not-there-yet": {
+      "de-DE": "Diesen Eintrag gab es zu diesem Zeitpunkt noch nicht.",
+      "en-GB": "This entry didn’t exist at that time."
+    },
+    "personHistory.online-only": {
+      "de-DE": "{error} – der Verlauf ist nur online verfügbar.",
+      "en-GB": "{error}. The history is only available online."
+    },
+    "personHistory.restore": {
+      "de-DE": "Diesen Stand wiederherstellen",
+      "en-GB": "Restore This State"
+    },
+    "personHistory.restore-confirm": {
+      "de-DE": "Diesen Stand wiederherstellen? Die aktuellen Angaben werden ersetzt.",
+      "en-GB": "Restore this state? The current details will be replaced."
+    },
+    "personHistory.was-in-trash": {
+      "de-DE": "Damals im Papierkorb.",
+      "en-GB": "Was in the trash then."
+    },
+    "personPicker.create-org": {
+      "de-DE": "„{name}“ als Organisation anlegen",
+      "en-GB": "Create “{name}” as an Organisation"
+    },
+    "personPicker.create-person": {
+      "de-DE": "„{name}“ als Person anlegen",
+      "en-GB": "Create “{name}” as a Person"
+    },
+    "personPicker.search": {
+      "de-DE": "Suchen…",
+      "en-GB": "Search…"
+    },
+    "personPicker.type-name": {
+      "de-DE": "Namen eintippen, um etwas Neues anzulegen.",
+      "en-GB": "Type a name to create something new."
+    },
+    "photoDelete.confirm": {
+      "de-DE": "{what} löschen?",
+      "en-GB": "Delete {what}?"
+    },
+    "photoDelete.goes-to-trash": {
+      "de-DE": "Kommt in den Papierkorb.",
+      "en-GB": "It goes to the trash."
+    },
+    "photoFormat.byte": {
+      "de-DE": "Byte",
+      "en-GB": "bytes"
+    },
+    "photoFormat.oclock": {
+      "de-DE": "{h} Uhr",
+      "en-GB": "{h}:00"
+    },
+    "photoMarks.remove": {
+      "de-DE": "Markierung entfernen",
+      "en-GB": "Remove Mark"
+    },
+    "photoPanel.adjust": {
+      "de-DE": "Anpassen",
+      "en-GB": "Adjust"
+    },
+    "photoPanel.as-profile": {
+      "de-DE": "Als Profilbild",
+      "en-GB": "As Profile Picture"
+    },
+    "photoPanel.at-same-time": {
+      "de-DE": "Gleichzeitig",
+      "en-GB": "At the Same Time"
+    },
+    "photoPanel.belongs": {
+      "de-DE": "Gehört dazu",
+      "en-GB": "Belongs"
+    },
+    "photoPanel.calculated": {
+      "de-DE": "Berechnet",
+      "en-GB": "Calculated"
+    },
+    "photoPanel.checksum": {
+      "de-DE": "Prüfsumme",
+      "en-GB": "Checksum"
+    },
+    "photoPanel.colour-profile": {
+      "de-DE": "Farbprofil",
+      "en-GB": "Colour Profile"
+    },
+    "photoPanel.digitised": {
+      "de-DE": "Digitalisiert",
+      "en-GB": "Digitised"
+    },
+    "photoPanel.dimensions": {
+      "de-DE": "Maße",
+      "en-GB": "Dimensions"
+    },
+    "photoPanel.does-not-belong": {
+      "de-DE": "Gehört nicht dazu",
+      "en-GB": "Doesn’t Belong"
+    },
+    "photoPanel.flash": {
+      "de-DE": "Blitz",
+      "en-GB": "Flash"
+    },
+    "photoPanel.in-trash": {
+      "de-DE": "Im Papierkorb",
+      "en-GB": "In the Trash"
+    },
+    "photoPanel.in-video": {
+      "de-DE": "Im Video",
+      "en-GB": "In the Video"
+    },
+    "photoPanel.less": {
+      "de-DE": "Weniger",
+      "en-GB": "Less"
+    },
+    "photoPanel.made-by": {
+      "de-DE": "Erstellt von",
+      "en-GB": "Created By"
+    },
+    "photoPanel.maker-add": {
+      "de-DE": "Urheber hinzufügen",
+      "en-GB": "Add Creator"
+    },
+    "photoPanel.maker-remove": {
+      "de-DE": "{id} als Urheber entfernen",
+      "en-GB": "Remove {id} as Creator"
+    },
+    "photoPanel.mark-position": {
+      "de-DE": "Position markieren",
+      "en-GB": "Mark Position"
+    },
+    "photoPanel.minutes-apart": {
+      "de-DE": "{minutes} Min. auseinander",
+      "en-GB": "{minutes} min apart"
+    },
+    "photoPanel.n-bytes": {
+      "de-DE": "{n} ({n2} Byte)",
+      "en-GB": "{n} ({n2} bytes)"
+    },
+    "photoPanel.named-in-text": {
+      "de-DE": "Im Text genannt",
+      "en-GB": "Mentioned in the Text"
+    },
+    "photoPanel.no-camera": {
+      "de-DE": "Keine Kamera",
+      "en-GB": "No Camera"
+    },
+    "photoPanel.no-date": {
+      "de-DE": "Kein Datum",
+      "en-GB": "No Date"
+    },
+    "photoPanel.on-photo": {
+      "de-DE": "Auf dem Foto",
+      "en-GB": "In the Photo"
+    },
+    "photoPanel.photoshop": {
+      "de-DE": "Photoshop",
+      "en-GB": "Photoshop"
+    },
+    "photoPanel.position-remove": {
+      "de-DE": "Position entfernen",
+      "en-GB": "Remove Position"
+    },
+    "photoPanel.printed": {
+      "de-DE": "Abgedruckt",
+      "en-GB": "Printed"
+    },
+    "photoPanel.profile-automatic": {
+      "de-DE": "Profilbild automatisch wählen",
+      "en-GB": "Choose Profile Picture Automatically"
+    },
+    "photoPanel.same-place": {
+      "de-DE": "Selber Ort?",
+      "en-GB": "Same Place?"
+    },
+    "photoPanel.saved": {
+      "de-DE": "Gesichert",
+      "en-GB": "Saved"
+    },
+    "photoPanel.show-photo": {
+      "de-DE": "Foto zeigen",
+      "en-GB": "Show Photo"
+    },
+    "photoPanel.similar": {
+      "de-DE": "Ähnlich",
+      "en-GB": "Similar"
+    },
+    "photoPanel.similar-photo": {
+      "de-DE": "Ähnliches Foto",
+      "en-GB": "Similar Photo"
+    },
+    "photoPanel.size": {
+      "de-DE": "Größe",
+      "en-GB": "Size"
+    },
+    "photoPanel.source": {
+      "de-DE": "Quelle",
+      "en-GB": "Source"
+    },
+    "photoPanel.taken-at": {
+      "de-DE": "Aufnahmeort",
+      "en-GB": "Where It Was Taken"
+    },
+    "photoPanel.taken-at-remove": {
+      "de-DE": "Aufnahmeort entfernen",
+      "en-GB": "Remove Where It Was Taken"
+    },
+    "photoPanel.to-be-seen": {
+      "de-DE": "Zu sehen",
+      "en-GB": "Shown Here"
+    },
+    "photoPanel.use-place": {
+      "de-DE": "Ort übernehmen",
+      "en-GB": "Use Place"
+    },
+    "photoSteps.compare-faces": {
+      "de-DE": "Gesichter vergleichen",
+      "en-GB": "Compare Faces"
+    },
+    "photoSteps.find-persons": {
+      "de-DE": "Personen finden",
+      "en-GB": "Find People"
+    },
+    "photoSteps.n-files-uploading": {
+      "de-DE": { "one": "{left} Datei wird hochgeladen", "other": "{left} Dateien werden hochgeladen" },
+      "en-GB": { "one": "{left} file uploading", "other": "{left} files uploading" }
+    },
+    "photoSteps.n-left": {
+      "de-DE": "noch {x}",
+      "en-GB": "{x} left"
+    },
+    "photoSteps.offline-n": {
+      "de-DE": "Offline ·",
+      "en-GB": "Offline ·"
+    },
+    "photoSteps.on-computer": {
+      "de-DE": "Am Computer",
+      "en-GB": "On the Computer"
+    },
+    "photoSteps.other-device": {
+      "de-DE": "Anderes Gerät",
+      "en-GB": "Other Device"
+    },
+    "photoSteps.place-map": {
+      "de-DE": "Karte positionieren",
+      "en-GB": "Position Map"
+    },
+    "photoSteps.read-content": {
+      "de-DE": "Inhalt und Text erkennen",
+      "en-GB": "Recognise Content and Text"
+    },
+    "photoSteps.running": {
+      "de-DE": "Läuft",
+      "en-GB": "Running"
+    },
+    "photoSteps.searching": {
+      "de-DE": "Wird durchsucht",
+      "en-GB": "Searching"
+    },
+    "photoSteps.searching-photos": {
+      "de-DE": "Fotos werden durchsucht",
+      "en-GB": "Searching Photos"
+    },
+    "photoSteps.to-come": {
+      "de-DE": "Kommt noch",
+      "en-GB": "To Come"
+    },
+    "photoThings.add": {
+      "de-DE": "Ding hinzufügen",
+      "en-GB": "Add Thing"
+    },
+    "photoUpload.confirm": {
+      "de-DE": "Dieses Bild hochladen?",
+      "en-GB": "Upload this picture?"
+    },
+    "photoUpload.drop-picture": {
+      "de-DE": "Bild hier fallen lassen",
+      "en-GB": "Drop Picture Here"
+    },
+    "photoUpload.import-vcard": {
+      "de-DE": "vCard zu {thing} importieren",
+      "en-GB": "Import vCard into {thing}"
+    },
+    "photoUpload.new-logo": {
+      "de-DE": "Es wird das neue Logo, die bisherigen bleiben erhalten.",
+      "en-GB": "It becomes the new logo, the earlier ones are kept."
+    },
+    "photoUpload.not-a-picture": {
+      "de-DE": "Das ist kein Bild.",
+      "en-GB": "This isn’t a picture."
+    },
+    "photoUpload.unreadable": {
+      "de-DE": "Bild konnte nicht gelesen werden ({message})",
+      "en-GB": "The picture could not be read ({message})"
+    },
+    "photoViewer.name-it": {
+      "de-DE": "Benennen",
+      "en-GB": "Name"
+    },
+    "photoViewer.remove-from-photo": {
+      "de-DE": "Vom Foto entfernen",
+      "en-GB": "Remove from Photo"
+    },
+    "photoViewer.turn-left": {
+      "de-DE": "Nach links drehen",
+      "en-GB": "Rotate Left"
+    },
+    "photoViewer.turn-right": {
+      "de-DE": "Nach rechts drehen",
+      "en-GB": "Rotate Right"
+    },
+    "photoViewer.unknown-person": {
+      "de-DE": "Unbekannte Person",
+      "en-GB": "Unknown Person"
+    },
+    "photoViewer.unknown-thing": {
+      "de-DE": "Unbekannte Sache",
+      "en-GB": "Unknown Thing"
+    },
+    "photos.add": {
+      "de-DE": "Fotos hinzufügen",
+      "en-GB": "Add Photos"
+    },
+    "photos.all-named": {
+      "de-DE": "Alles benannt",
+      "en-GB": "Everything Named"
+    },
+    "photos.crop-square": {
+      "de-DE": "Quadratisch zuschneiden",
+      "en-GB": "Crop to Squares"
+    },
+    "photos.n-days": {
+      "de-DE": "{Math} Tage",
+      "en-GB": "{Math} days"
+    },
+    "photos.show-in-video": {
+      "de-DE": "Im Video zeigen",
+      "en-GB": "Show in Video"
+    },
+    "photos.show-whole": {
+      "de-DE": "Ganzes Foto zeigen",
+      "en-GB": "Show Whole Photo"
+    },
+    "photos.sort": {
+      "de-DE": "Sortieren",
+      "en-GB": "Sort"
+    },
+    "photos.unassigned": {
+      "de-DE": "Ohne Zuordnung",
+      "en-GB": "Unassigned"
+    },
+    "photos.what-is-this": {
+      "de-DE": "Was ist das?",
+      "en-GB": "What is this?"
+    },
+    "pickSpot.as-source": {
+      "de-DE": "Als Quelle",
+      "en-GB": "As Source"
+    },
+    "placeAdd.clear": {
+      "de-DE": "Leeren",
+      "en-GB": "Clear"
+    },
+    "placeAdd.fill-in": {
+      "de-DE": "Selbst ausfüllen",
+      "en-GB": "Fill In Yourself"
+    },
+    "placeAdd.map-link": {
+      "de-DE": "Karten-Link",
+      "en-GB": "Map Link"
+    },
+    "placeAdd.not-a-link": {
+      "de-DE": "Das ist kein Link aus Google Maps oder Apple Karten.",
+      "en-GB": "This isn’t a link from Google Maps or Apple Maps."
+    },
+    "placeAdd.paste": {
+      "de-DE": "Einfügen",
+      "en-GB": "Paste"
+    },
+    "placeAdd.paste-denied": {
+      "de-DE": "Der Browser erlaubt das nicht. Bitte ins Feld einfügen.",
+      "en-GB": "The browser doesn’t allow this. Please paste into the field."
+    },
+    "placeAdd.pick-on-map": {
+      "de-DE": "Auf der Karte wählen",
+      "en-GB": "Choose on the Map"
+    },
+    "placeAdd.searching": {
+      "de-DE": "Ort wird gesucht …",
+      "en-GB": "Searching place…"
+    },
+    "placeCategories.delete-address-label": {
+      "de-DE": { "one": "„{label}“ löschen? {n} verliert die Bezeichnung, bleibt aber bestehen.", "other": "„{label}“ löschen? {n} verlieren die Bezeichnung, bleiben aber bestehen." },
+      "en-GB": { "one": "Delete “{label}”? {n} loses the label but stays.", "other": "Delete “{label}”? {n} lose the label but stay." }
+    },
+    "placeCategories.delete-org-category": {
+      "de-DE": { "one": "„{label}“ löschen? {n} verliert diese Kategorie, bleibt aber bestehen.", "other": "„{label}“ löschen? {n} verlieren diese Kategorie, bleiben aber bestehen." },
+      "en-GB": { "one": "Delete “{label}”? {n} loses this category but stays.", "other": "Delete “{label}”? {n} lose this category but stay." }
+    },
+    "placeCategories.empty": {
+      "de-DE": "Noch keine Kategorien.",
+      "en-GB": "No categories yet."
+    },
+    "placeCategories.exists": {
+      "de-DE": "Diese Kategorie gibt es schon.",
+      "en-GB": "This category exists already."
+    },
+    "placeCategories.home": {
+      "de-DE": "Wohnen",
+      "en-GB": "Living"
+    },
+    "placeCategories.home-hint": {
+      "de-DE": "zählt als Wohnort",
+      "en-GB": "counts as a home"
+    },
+    "placeCategories.life": {
+      "de-DE": "Lebenslauf",
+      "en-GB": "Life Story"
+    },
+    "placeCategories.life-hint": {
+      "de-DE": "geboren, aufgewachsen, gestorben",
+      "en-GB": "born, grew up, died"
+    },
+    "placeCategories.n-addresses": {
+      "de-DE": "{n} Adressen",
+      "en-GB": "{n} addresses"
+    },
+    "placeCategories.of-persons": {
+      "de-DE": "Adressen von Personen",
+      "en-GB": "Addresses of People"
+    },
+    "placeCategories.same-for-all": {
+      "de-DE": "für alle gleich",
+      "en-GB": "the same for everyone"
+    },
+    "placeCategories.visit": {
+      "de-DE": "Besucht",
+      "en-GB": "Visited"
+    },
+    "placeCategories.visit-hint": {
+      "de-DE": "zählt nicht als Wohnort",
+      "en-GB": "doesn’t count as a home"
+    },
+    "placeCategories.which": {
+      "de-DE": "Welche Kategorien",
+      "en-GB": "Which Categories"
+    },
+    "placeCategories.wish": {
+      "de-DE": "Möchte hin",
+      "en-GB": "Want to Go"
+    },
+    "placeCategories.wish-hint": {
+      "de-DE": "nicht bei den Personen auf der Karte",
+      "en-GB": "not among the people on the map"
+    },
+    "placeCategories.work": {
+      "de-DE": "Arbeiten",
+      "en-GB": "Working"
+    },
+    "placePage.coordinates": {
+      "de-DE": "Standort in Koordinaten",
+      "en-GB": "Location in Coordinates"
+    },
+    "placePage.coordinates-example": {
+      "de-DE": "Breite und Länge, zum Beispiel 50.73743, 7.09820",
+      "en-GB": "Latitude and longitude, for example 50.73743, 7.09820"
+    },
+    "placePage.correct": {
+      "de-DE": "Stimmt so",
+      "en-GB": "This Is Correct"
+    },
+    "placePage.delete": {
+      "de-DE": "Ort löschen",
+      "en-GB": "Delete Place"
+    },
+    "placePage.from-address": {
+      "de-DE": "aus der Adresse",
+      "en-GB": "from the address"
+    },
+    "placePage.move": {
+      "de-DE": "Verschieben",
+      "en-GB": "Move"
+    },
+    "placePage.move-hint": {
+      "de-DE": "Punkt ziehen oder auf die Stelle tippen.",
+      "en-GB": "Drag the point or tap the spot."
+    },
+    "placePage.name-add": {
+      "de-DE": "Name hinzufügen",
+      "en-GB": "Add Name"
+    },
+    "placePage.name-or-address-add": {
+      "de-DE": "Name oder Adresse hinzufügen",
+      "en-GB": "Add Name or Address"
+    },
+    "placePage.orgs-n": {
+      "de-DE": "Organisationen ({n})",
+      "en-GB": "Organisations ({n})"
+    },
+    "placePage.osm-unknown": {
+      "de-DE": "OpenStreetMap kennt diese Adresse nicht.",
+      "en-GB": "OpenStreetMap doesn’t know this address."
+    },
+    "placePage.persons-n": {
+      "de-DE": "Personen ({n})",
+      "en-GB": "People ({n})"
+    },
+    "placePage.pick-spot": {
+      "de-DE": "Standort wählen",
+      "en-GB": "Choose Location"
+    },
+    "placePage.searching": {
+      "de-DE": "Wird gesucht …",
+      "en-GB": "Searching…"
+    },
+    "placePage.use-address": {
+      "de-DE": "Wieder den Standort der Adresse nehmen",
+      "en-GB": "Use the Address’s Location Again"
+    },
+    "placePanel.no-map": {
+      "de-DE": "Noch keine Karte für diesen Ort.",
+      "en-GB": "No map for this place yet."
+    },
+    "placePanel.osm-unknown": {
+      "de-DE": "OpenStreetMap kennt diesen Ort nicht.",
+      "en-GB": "OpenStreetMap doesn’t know this place."
+    },
+    "placePanel.search-again": {
+      "de-DE": "Nochmal suchen",
+      "en-GB": "Search Again"
+    },
+    "placeParts.category-search": {
+      "de-DE": "Kategorie suchen",
+      "en-GB": "Search Category"
+    },
+    "placeParts.create-named": {
+      "de-DE": "„{q}“ anlegen",
+      "en-GB": "Create “{q}”"
+    },
+    "placesImport.all-there": {
+      "de-DE": "Alles war schon da",
+      "en-GB": "Everything was there already"
+    },
+    "placesImport.choose-file": {
+      "de-DE": "Datei auswählen",
+      "en-GB": "Choose File"
+    },
+    "placesImport.completed": {
+      "de-DE": " ergänzt",
+      "en-GB": " completed"
+    },
+    "placesImport.connection-lost": {
+      "de-DE": "Die Verbindung ist abgebrochen. Nochmal importieren ergänzt den Rest.",
+      "en-GB": "The connection was lost. Importing again adds the rest."
+    },
+    "placesImport.file-hint": {
+      "de-DE": "ZIP von Google oder einzelne CSV-Dateien",
+      "en-GB": "ZIP from Google or single CSV files"
+    },
+    "placesImport.lists": {
+      "de-DE": "Listen",
+      "en-GB": "Lists"
+    },
+    "placesImport.locations-about": {
+      "de-DE": "Google exportiert keine genauen Standorte. Sie werden nach dem Import gesucht; was sich nicht findet, bleibt als „ungefähr“ markiert.",
+      "en-GB": "Google doesn’t export exact locations. They are looked up after the import; what isn’t found stays marked as “approximate”."
+    },
+    "placesImport.n-known": {
+      "de-DE": "{known} schon da",
+      "en-GB": "{known} already there"
+    },
+    "placesImport.new-category-named": {
+      "de-DE": "Neue Kategorie „{name}“",
+      "en-GB": "New Category “{name}”"
+    },
+    "placesImport.no-category": {
+      "de-DE": "Ohne Kategorie",
+      "en-GB": "No Category"
+    },
+    "placesImport.no-places": {
+      "de-DE": "In der Datei sind keine Orte aus Google Maps.",
+      "en-GB": "There are no places from Google Maps in the file."
+    },
+    "placesImport.none-option": {
+      "de-DE": "{x} Ohne Kategorie",
+      "en-GB": "{x} No Category"
+    },
+    "placesImport.online-only": {
+      "de-DE": "Der Import geht nur online.",
+      "en-GB": "Importing only works online."
+    },
+    "placesImport.skip-option": {
+      "de-DE": "{skip} Nicht importieren",
+      "en-GB": "{skip} Don’t Import"
+    },
+    "placesImport.take-notes": {
+      "de-DE": "Notizen übernehmen",
+      "en-GB": "Import Notes"
+    },
+    "placesImport.takeout-hint": {
+      "de-DE": "Auswahl aufheben, nur „Gespeichert“ anhaken, exportieren",
+      "en-GB": "Clear the selection, tick only “Saved”, export"
+    },
+    "placesImport.takeout-open": {
+      "de-DE": "Google Takeout öffnen",
+      "en-GB": "Open Google Takeout"
+    },
+    "placesImport.title": {
+      "de-DE": "Orte aus Google Maps",
+      "en-GB": "Places from Google Maps"
+    },
+    "placesImport.unreadable": {
+      "de-DE": "Die Datei ließ sich nicht lesen.",
+      "en-GB": "The file couldn’t be read."
+    },
+    "placesImport.yours": {
+      "de-DE": "Bei dir: {label}",
+      "en-GB": "Yours: {label}"
+    },
+    "placesList.empty": {
+      "de-DE": "Noch keine Orte",
+      "en-GB": "No Places Yet"
+    },
+    "placesList.n-places": {
+      "de-DE": { "one": "{n} Ort", "other": "{n} Orte" },
+      "en-GB": { "one": "{n} place", "other": "{n} places" }
+    },
+    "placesList.save-as-place": {
+      "de-DE": "Als Ort speichern",
+      "en-GB": "Save as Place"
+    },
+    "placesList.search": {
+      "de-DE": "Orte suchen",
+      "en-GB": "Search Places"
+    },
+    "presence.looking": {
+      "de-DE": "{name}{n} schaut gerade hier",
+      "en-GB": "{name}{n} is looking at this"
+    },
+    "presence.n-sessions": {
+      "de-DE": " ({n} Sitzungen)",
+      "en-GB": " ({n} sessions)"
+    },
+    "prints.n-photos": {
+      "de-DE": "{count} Fotos",
+      "en-GB": "{count} photos"
+    },
+    "profileValue.named-username-or-link": {
+      "de-DE": "{x}: Benutzername oder Link",
+      "en-GB": "{x}: username or link"
+    },
+    "profileValue.profile": {
+      "de-DE": "Profil",
+      "en-GB": "Profile"
+    },
+    "recorder.discard": {
+      "de-DE": "Verwerfen",
+      "en-GB": "Discard"
+    },
+    "recovery.continue-anyway": {
+      "de-DE": "Trotzdem fortfahren",
+      "en-GB": "Continue Anyway"
+    },
+    "recovery.download-backup": {
+      "de-DE": "Backup dieses Geräts herunterladen",
+      "en-GB": "Download This Device’s Backup"
+    },
+    "recovery.for-other-apps": {
+      "de-DE": "für andere Apps",
+      "en-GB": "for other apps"
+    },
+    "recovery.json": {
+      "de-DE": "JSON",
+      "en-GB": "JSON"
+    },
+    "recovery.photos-waiting": {
+      "de-DE": " und es warten noch Fotos",
+      "en-GB": " and there are still photos waiting"
+    },
+    "recovery.readable": {
+      "de-DE": "lesbar",
+      "en-GB": "readable"
+    },
+    "recovery.recommended": {
+      "de-DE": "empfohlen",
+      "en-GB": "recommended"
+    },
+    "recovery.reload-about": {
+      "de-DE": "Die Kopie auf diesem Gerät wird gelöscht und frisch vom Server geladen. Du bleibst angemeldet.",
+      "en-GB": "The copy on this device is deleted and loaded fresh from the server. You stay signed in."
+    },
+    "recovery.reload-data": {
+      "de-DE": "Daten neu vom Server laden",
+      "en-GB": "Reload Data from the Server"
+    },
+    "recovery.reload-page": {
+      "de-DE": "Seite neu laden",
+      "en-GB": "Reload Page"
+    },
+    "recovery.reload-title": {
+      "de-DE": "Daten neu vom Server laden?",
+      "en-GB": "Reload data from the server?"
+    },
+    "recovery.sign-out-about": {
+      "de-DE": "Alle Daten werden von diesem Gerät gelöscht. Auf dem Server bleibt alles erhalten.",
+      "en-GB": "All data is deleted from this device. Everything is kept on the server."
+    },
+    "recovery.sign-out-delete": {
+      "de-DE": "Abmelden und lokal löschen",
+      "en-GB": "Sign Out and Delete Locally"
+    },
+    "recovery.sign-out-restart": {
+      "de-DE": "Abmelden und neu starten",
+      "en-GB": "Sign Out and Start Again"
+    },
+    "recovery.sign-out-title": {
+      "de-DE": "Abmelden?",
+      "en-GB": "Sign out?"
+    },
+    "recovery.unreachable": {
+      "de-DE": "Der Server war nicht erreichbar{x}. Änderungen, die nur auf diesem Gerät sind, gingen verloren. Lade vorher ein Backup herunter:",
+      "en-GB": "The server could not be reached{x}. Changes that are only on this device would be lost. Download a backup first:"
+    },
+    "recovery.went-wrong": {
+      "de-DE": "Da ist etwas schiefgegangen",
+      "en-GB": "Something Went Wrong"
+    },
+    "relevantPeople.title-n": {
+      "de-DE": "Relevante Personen ({n})",
+      "en-GB": "Relevant People ({n})"
+    },
+    "roles.about": {
+      "de-DE": "Du kannst jede Rolle frei eintippen, hier oder bei einer Verbindung. Die Art sagt, was dahintersteckt, egal wie die Rolle heißt. Alles unter „Leitung“ steht in der Organisation und im Organigramm oben.",
+      "en-GB": "You can type any role you like, here or on a connection. The type says what is behind it, whatever the role is called. Everything under “Lead” is at the top of the organisation and the org chart."
+    },
+    "roles.delete": {
+      "de-DE": "Rolle löschen",
+      "en-GB": "Delete Role"
+    },
+    "roles.delete-confirm": {
+      "de-DE": { "one": "„{label}“ löschen? {n} hat dann keine Rolle mehr, bleibt aber bestehen.", "other": "„{label}“ löschen? {n} haben dann keine Rolle mehr, bleiben aber bestehen." },
+      "en-GB": { "one": "Delete “{label}”? {n} then has no role any more but stays.", "other": "Delete “{label}”? {n} then have no role any more but stay." }
+    },
+    "roles.empty": {
+      "de-DE": "Noch keine Rollen.",
+      "en-GB": "No roles yet."
+    },
+    "roles.exists": {
+      "de-DE": "Diese Rolle gibt es schon. Beide werden zu einer.",
+      "en-GB": "This role exists already. The two become one."
+    },
+    "roles.name": {
+      "de-DE": "Name der Rolle",
+      "en-GB": "Name of the Role"
+    },
+    "roles.new": {
+      "de-DE": "Neue Rolle",
+      "en-GB": "New Role"
+    },
+    "roles.new-n": {
+      "de-DE": "Neue Rolle {i}",
+      "en-GB": "New Role {i}"
+    },
+    "roles.none-found": {
+      "de-DE": "Keine Rolle gefunden.",
+      "en-GB": "No role found."
+    },
+    "roles.search": {
+      "de-DE": "Rolle oder Art suchen",
+      "en-GB": "Search role or type"
+    },
+    "roles.subtitle": {
+      "de-DE": "von Personen in Organisationen",
+      "en-GB": "of people in organisations"
+    },
+    "screenDrop.logo": {
+      "de-DE": "Logo",
+      "en-GB": "Logo"
+    },
+    "screenDrop.n-files": {
+      "de-DE": "{n} Dateien",
+      "en-GB": "{n} files"
+    },
+    "screenDrop.profile-picture": {
+      "de-DE": "Profilbild",
+      "en-GB": "Profile Picture"
+    },
+    "screenDrop.unreadable": {
+      "de-DE": "Datei konnte nicht gelesen werden ({message})",
+      "en-GB": "The file could not be read ({message})"
+    },
+    "screenDrop.where-to": {
+      "de-DE": "Wohin damit?",
+      "en-GB": "Where should it go?"
+    },
+    "search.all-in-library": {
+      "de-DE": "Alle in der Fotobibliothek",
+      "en-GB": "All in the Photo Library"
+    },
+    "search.core": {
+      "de-DE": "Kernmitglieder",
+      "en-GB": "Core Members"
+    },
+    "search.filter": {
+      "de-DE": "Filter",
+      "en-GB": "Filter"
+    },
+    "search.filter-active": {
+      "de-DE": "Filter (aktiv)",
+      "en-GB": "Filter (active)"
+    },
+    "search.last-added": {
+      "de-DE": "Zuletzt hinzugefügt",
+      "en-GB": "Last Added"
+    },
+    "search.last-changed": {
+      "de-DE": "Zuletzt geändert",
+      "en-GB": "Last Changed"
+    },
+    "search.list-by": {
+      "de-DE": "Liste nach",
+      "en-GB": "Sort List By"
+    },
+    "search.on-photos": {
+      "de-DE": "Auf Fotos",
+      "en-GB": "On Photos"
+    },
+    "search.only": {
+      "de-DE": "Nur {token}",
+      "en-GB": "Only {token}"
+    },
+    "search.only-core": {
+      "de-DE": "Nur Kernmitglieder",
+      "en-GB": "Only Core Members"
+    },
+    "search.only-made": {
+      "de-DE": "Nur erstellt",
+      "en-GB": "Only Created"
+    },
+    "search.only-orgs": {
+      "de-DE": "Nur Organisationen",
+      "en-GB": "Only Organisations"
+    },
+    "search.only-persons": {
+      "de-DE": "Nur Personen",
+      "en-GB": "Only People"
+    },
+    "search.only-seen": {
+      "de-DE": "Nur zu sehen",
+      "en-GB": "Only Seen"
+    },
+    "search.recent": {
+      "de-DE": "Zuletzt",
+      "en-GB": "Recent"
+    },
+    "search.relevant": {
+      "de-DE": "Relevant für dich",
+      "en-GB": "Relevant to You"
+    },
+    "search.search-in": {
+      "de-DE": "In {view} suchen",
+      "en-GB": "Search {view}"
+    },
+    "search.seen-or-made": {
+      "de-DE": "Zu sehen oder erstellt",
+      "en-GB": "Seen or Created"
+    },
+    "search.trash": {
+      "de-DE": "Papierkorb",
+      "en-GB": "Trash"
+    },
+    "settings.addresses-on-map": {
+      "de-DE": "Adressen auf die Karte setzen…",
+      "en-GB": "Put Addresses on the Map…"
+    },
+    "settings.ai": {
+      "de-DE": "KI…",
+      "en-GB": "AI…"
+    },
+    "settings.ai-playground": {
+      "de-DE": "AI-Playground…",
+      "en-GB": "AI Playground…"
+    },
+    "settings.as-file": {
+      "de-DE": "Als Datei",
+      "en-GB": "As a File"
+    },
+    "settings.auto-pictures": {
+      "de-DE": "Profilbilder automatisch wählen",
+      "en-GB": "Choose Profile Pictures Automatically"
+    },
+    "settings.auto-pictures-confirm": {
+      "de-DE": { "one": "{n} festgelegtes Profilbild freigeben? Danach wird das beste Foto automatisch gewählt. Die Fotos bleiben.", "other": "{n} festgelegte Profilbilder freigeben? Danach wird das beste Foto automatisch gewählt. Die Fotos bleiben." },
+      "en-GB": { "one": "Release {n} chosen profile picture? The best photo is then picked automatically. The photos stay.", "other": "Release {n} chosen profile pictures? The best photo is then picked automatically. The photos stay." }
+    },
+    "settings.backup-file": {
+      "de-DE": "Backup (.yjs)…",
+      "en-GB": "Backup (.yjs)…"
+    },
+    "settings.backup-merged": {
+      "de-DE": "Backup zusammengeführt",
+      "en-GB": "Backup merged"
+    },
+    "settings.backups-about": {
+      "de-DE": "Täglich ein Backup; behalten werden die letzten 7 Tage, 4 Wochen, 12 Monate und je eins pro Jahr. Backups können nicht gelöscht werden.",
+      "en-GB": "A backup every day; the last 7 days, 4 weeks, 12 months and one per year are kept. Backups can’t be deleted."
+    },
+    "settings.clean-up": {
+      "de-DE": "Aufräumen",
+      "en-GB": "Clean Up"
+    },
+    "settings.components": {
+      "de-DE": "Components",
+      "en-GB": "Components"
+    },
+    "settings.data-again": {
+      "de-DE": "Daten neu vom Server…",
+      "en-GB": "Data Again from the Server…"
+    },
+    "settings.developer": {
+      "de-DE": "Entwickler-Tools",
+      "en-GB": "Developer Tools"
+    },
+    "settings.find-content": {
+      "de-DE": "Inhalt auf Fotos finden",
+      "en-GB": "Find Content on Photos"
+    },
+    "settings.find-persons": {
+      "de-DE": "Personen auf Fotos finden",
+      "en-GB": "Find People on Photos"
+    },
+    "settings.from-file": {
+      "de-DE": "Aus einer Datei",
+      "en-GB": "From a File"
+    },
+    "settings.google-places": {
+      "de-DE": "Orte aus Google Maps…",
+      "en-GB": "Places from Google Maps…"
+    },
+    "settings.in-apple-calendar": {
+      "de-DE": "in Apples Kalender-App",
+      "en-GB": "in Apple’s Calendar app"
+    },
+    "settings.in-apple-contacts": {
+      "de-DE": "in Apples Kontakte-App",
+      "en-GB": "in Apple’s Contacts app"
+    },
+    "settings.json": {
+      "de-DE": "JSON (lesbar)",
+      "en-GB": "JSON (readable)"
+    },
+    "settings.last-synced": {
+      "de-DE": "Zuletzt synchronisiert: {x}",
+      "en-GB": "Last synced: {x}"
+    },
+    "settings.n-files-uploading": {
+      "de-DE": { "one": "{n} Datei wird hochgeladen", "other": "{n} Dateien werden hochgeladen" },
+      "en-GB": { "one": "{n} file uploading", "other": "{n} files uploading" }
+    },
+    "settings.n-files-uploading-dot": {
+      "de-DE": { "one": "{n} Datei wird hochgeladen.", "other": "{n} Dateien werden hochgeladen." },
+      "en-GB": { "one": "{n} file uploading.", "other": "{n} files uploading." }
+    },
+    "settings.never": {
+      "de-DE": "noch nie",
+      "en-GB": "never"
+    },
+    "settings.no-backups": {
+      "de-DE": "Noch keine Backups.",
+      "en-GB": "No backups yet."
+    },
+    "settings.no-connection": {
+      "de-DE": "Keine Verbindung zum Server",
+      "en-GB": "No Connection to the Server"
+    },
+    "settings.offline-about": {
+      "de-DE": "Alle Änderungen werden auf diesem Gerät gespeichert und übertragen, sobald wieder eine Verbindung besteht{x}.",
+      "en-GB": "All changes are saved on this device and sent as soon as there is a connection again{x}."
+    },
+    "settings.on-iphone": {
+      "de-DE": "Auf iPhone und Mac",
+      "en-GB": "On iPhone and Mac"
+    },
+    "settings.online-now": {
+      "de-DE": "Gerade online: {people}",
+      "en-GB": "Online now: {people}"
+    },
+    "settings.online-only": {
+      "de-DE": "{error} – nur online verfügbar.",
+      "en-GB": "{error}. Only available online."
+    },
+    "settings.own-profile": {
+      "de-DE": "Eigenes Profil öffnen",
+      "en-GB": "Open Own Profile"
+    },
+    "settings.photos-waiting": {
+      "de-DE": "Es warten noch Fotos auf das Hochladen.",
+      "en-GB": "There are still photos waiting to be uploaded."
+    },
+    "settings.reconnect": {
+      "de-DE": "Neu verbinden",
+      "en-GB": "Reconnect"
+    },
+    "settings.relatives": {
+      "de-DE": "Verwandtschaften",
+      "en-GB": "Relatives"
+    },
+    "settings.selection-vcard": {
+      "de-DE": "Auswahl als vCard ({n})",
+      "en-GB": "Selection as vCard ({n})"
+    },
+    "settings.server-backups": {
+      "de-DE": "Server-Backups & Speicher…",
+      "en-GB": "Server Backups & Storage…"
+    },
+    "settings.server-backups-title": {
+      "de-DE": "Server-Backups & Speicher",
+      "en-GB": "Server Backups & Storage"
+    },
+    "settings.sign-out": {
+      "de-DE": "Abmelden",
+      "en-GB": "Sign Out"
+    },
+    "settings.stop": {
+      "de-DE": "Anhalten",
+      "en-GB": "Stop"
+    },
+    "settings.storage": {
+      "de-DE": "{databaseBytes} von {limitBytes} belegt · Daten {document} · {n} Profilbilder ({bytes}) · {n2} Backups ({bytes2})",
+      "en-GB": "{databaseBytes} of {limitBytes} used · Data {document} · {n} profile pictures ({bytes}) · {n2} backups ({bytes2})"
+    },
+    "settings.storage-library": {
+      "de-DE": " · Bibliothek {n} Dateien ({bytes})",
+      "en-GB": " · Library {n} files ({bytes})"
+    },
+    "settings.storage-map": {
+      "de-DE": " · {n} Kartenorte ({bytes})",
+      "en-GB": " · {n} map places ({bytes})"
+    },
+    "settings.subscribe-contacts": {
+      "de-DE": "Kontakte abonnieren…",
+      "en-GB": "Subscribe to Contacts…"
+    },
+    "settings.subscribe-events": {
+      "de-DE": "Termine abonnieren…",
+      "en-GB": "Subscribe to Events…"
+    },
+    "settings.switch-person": {
+      "de-DE": "Person wechseln",
+      "en-GB": "Switch Person"
+    },
+    "settings.synced": {
+      "de-DE": "Synchron",
+      "en-GB": "Synced"
+    },
+    "settings.synced-long": {
+      "de-DE": "Mit dem Server synchronisiert",
+      "en-GB": "Synced with the Server"
+    },
+    "settings.syncing-long": {
+      "de-DE": "Synchronisiere gerade…",
+      "en-GB": "Syncing Now…"
+    },
+    "settings.trying": {
+      "de-DE": " (versuche zu verbinden)",
+      "en-GB": " (trying to connect)"
+    },
+    "settings.vcard-file": {
+      "de-DE": "vCard (.vcf)…",
+      "en-GB": "vCard (.vcf)…"
+    },
+    "settings.view-person": {
+      "de-DE": "Person anschauen",
+      "en-GB": "View Person"
+    },
+    "sheetEditor.at-my-location": {
+      "de-DE": "An meinem Standort",
+      "en-GB": "At My Location"
+    },
+    "sheetEditor.at-photo-place": {
+      "de-DE": "Am Aufnahmeort",
+      "en-GB": "Where the Photo Was Taken"
+    },
+    "sheetEditor.edge-searching": {
+      "de-DE": "Rand wird gesucht …",
+      "en-GB": "Looking for the edge…"
+    },
+    "sheetEditor.hint-1": {
+      "de-DE": "Tippe eine Stelle, die du wiedererkennst, auf dem Bild und auf der Karte an.",
+      "en-GB": "Tap a spot you recognise on the picture and on the map."
+    },
+    "sheetEditor.hint-2": {
+      "de-DE": "Jetzt eine zweite Stelle, möglichst weit weg von der ersten.",
+      "en-GB": "Now a second spot, as far as possible from the first."
+    },
+    "sheetEditor.hint-3": {
+      "de-DE": "Liegt das Bild richtig? Dann fertig. Marker 3 gleicht aus, wenn es gestaucht ist.",
+      "en-GB": "Is the picture right? Then you’re done. Marker 3 corrects it when it is squashed."
+    },
+    "sheetEditor.hint-4": {
+      "de-DE": "Marker 4 gleicht aus, wenn das Foto schräg aufgenommen ist.",
+      "en-GB": "Marker 4 corrects it when the photo was taken at an angle."
+    },
+    "sheetEditor.hint-5": {
+      "de-DE": "Weitere Marker gleichen aus, was gewölbt oder frei gezeichnet ist. Je mehr, desto genauer.",
+      "en-GB": "More markers correct what is curved or drawn freehand. The more, the more exact."
+    },
+    "sheetEditor.marker": {
+      "de-DE": "Marker",
+      "en-GB": "Marker"
+    },
+    "sheetEditor.marker-drag": {
+      "de-DE": "Marker {x} richtig hinziehen",
+      "en-GB": "Drag marker {x} to the right spot"
+    },
+    "sheetEditor.marker-tap": {
+      "de-DE": "Marker {x} hier antippen",
+      "en-GB": "Tap marker {x} here"
+    },
+    "sheetEditor.outline": {
+      "de-DE": "Umriss",
+      "en-GB": "Outline"
+    },
+    "sheetEditor.outline-hint": {
+      "de-DE": "Zieh die Punkte an den Rand der Karte. Pfosten, Schrift und Knöpfe bleiben draußen.",
+      "en-GB": "Drag the points to the edge of the map. Posts, lettering and buttons stay outside."
+    },
+    "sheetEditor.outline-point": {
+      "de-DE": "Punkt am Umriss",
+      "en-GB": "Point on the outline"
+    },
+    "sheetEditor.outline-title": {
+      "de-DE": "Umriss der Karte",
+      "en-GB": "Outline of the Map"
+    },
+    "sheetEditor.page-next": {
+      "de-DE": "Nächste Seite",
+      "en-GB": "Next Page"
+    },
+    "sheetEditor.page-of": {
+      "de-DE": "Seite {page} von {count}",
+      "en-GB": "Page {page} of {count}"
+    },
+    "sheetEditor.page-previous": {
+      "de-DE": "Vorige Seite",
+      "en-GB": "Previous Page"
+    },
+    "sheetEditor.picture": {
+      "de-DE": "Bild",
+      "en-GB": "Picture"
+    },
+    "sheetEditor.picture-hide": {
+      "de-DE": "Bild ausblenden",
+      "en-GB": "Hide Picture"
+    },
+    "sheetEditor.picture-show": {
+      "de-DE": "Bild einblenden",
+      "en-GB": "Show Picture"
+    },
+    "sheetEditor.point-add": {
+      "de-DE": "Punkt hinzufügen",
+      "en-GB": "Add point"
+    },
+    "sheetEditor.point-remove": {
+      "de-DE": "Punkt entfernen",
+      "en-GB": "Remove Point"
+    },
+    "sheetEditor.step-marker": {
+      "de-DE": "Schritt Marker {x}",
+      "en-GB": "Step Marker {x}"
+    },
+    "sheetEditor.steps": {
+      "de-DE": "Schritte",
+      "en-GB": "Steps"
+    },
+    "sheetEditor.title": {
+      "de-DE": "Karte ausrichten",
+      "en-GB": "Align Map"
+    },
+    "sheetEditor.whole-picture": {
+      "de-DE": "Ganzes Bild",
+      "en-GB": "Whole Picture"
+    },
+    "sheetGroup.adjust": {
+      "de-DE": "Karte anpassen",
+      "en-GB": "Adjust Map"
+    },
+    "sheetGroup.lay-on": {
+      "de-DE": "Auf die Karte legen",
+      "en-GB": "Lay on the Map"
+    },
+    "sheetGroup.on-big-map": {
+      "de-DE": "Auf der großen Karte",
+      "en-GB": "On the Big Map"
+    },
+    "sheetGroup.take-off": {
+      "de-DE": "Von der Karte nehmen",
+      "en-GB": "Take Off the Map"
+    },
+    "sheetNav.back-to": {
+      "de-DE": "Zurück zu",
+      "en-GB": "Back to"
+    },
+    "sheetNav.close-esc": {
+      "de-DE": "Schließen (Esc)",
+      "en-GB": "Close (Esc)"
+    },
+    "sheetNav.forward": {
+      "de-DE": "Vor",
+      "en-GB": "Forward"
+    },
+    "sheetNav.forward-to": {
+      "de-DE": "Vor zu",
+      "en-GB": "Forward to"
+    },
+    "sheetPopup.above-all": {
+      "de-DE": "Über alles legen",
+      "en-GB": "Lay Above Everything"
+    },
+    "sheetPopup.below-labels": {
+      "de-DE": "Unter Beschriftungen legen",
+      "en-GB": "Lay Below Labels"
+    },
+    "sheetPopup.show-photo": {
+      "de-DE": "Foto anzeigen",
+      "en-GB": "Show Photo"
+    },
+    "sheetPopup.unfold-above": {
+      "de-DE": "Über allem ausklappen",
+      "en-GB": "Unfold Above Everything"
+    },
+    "sheetPopup.unfold-below": {
+      "de-DE": "Unter Beschriftungen ausklappen",
+      "en-GB": "Unfold Below Labels"
+    },
+    "socialPhoto.current": {
+      "de-DE": "Bisher",
+      "en-GB": "Current"
+    },
+    "socialPhoto.for-thing": {
+      "de-DE": "Für {thing} ({user}",
+      "en-GB": "For {thing} ({user}"
+    },
+    "socialPhoto.from-snapchat": {
+      "de-DE": "Bild von snapchat.com",
+      "en-GB": "Picture from snapchat.com"
+    },
+    "socialPhoto.from-unavatar": {
+      "de-DE": "Bild via unavatar.io",
+      "en-GB": "Picture via unavatar.io"
+    },
+    "socialPhoto.instagram": {
+      "de-DE": "Instagram",
+      "en-GB": "Instagram"
+    },
+    "socialPhoto.is-profile-picture": {
+      "de-DE": "Ist das Profilbild",
+      "en-GB": "Is the Profile Picture"
+    },
+    "socialPhoto.limit": {
+      "de-DE": "Tageslimit erreicht (unavatar: 25 Abrufe pro Tag). Morgen nochmal versuchen.",
+      "en-GB": "Daily limit reached (unavatar: 25 requests per day). Try again tomorrow."
+    },
+    "socialPhoto.linkedin": {
+      "de-DE": "LinkedIn",
+      "en-GB": "LinkedIn"
+    },
+    "socialPhoto.load": {
+      "de-DE": "Bild von {name} laden",
+      "en-GB": "Load Picture from {name}"
+    },
+    "socialPhoto.loading": {
+      "de-DE": "Lade Bild von {name}…",
+      "en-GB": "Loading picture from {name}…"
+    },
+    "socialPhoto.none-found": {
+      "de-DE": "Kein Profilbild gefunden für „{user}“.",
+      "en-GB": "No profile picture found for “{user}”."
+    },
+    "socialPhoto.not-saved": {
+      "de-DE": "Bild konnte nicht gespeichert werden ({message})",
+      "en-GB": "The picture could not be saved ({message})"
+    },
+    "socialPhoto.not-signed-in": {
+      "de-DE": "Nicht angemeldet.",
+      "en-GB": "Not signed in."
+    },
+    "socialPhoto.photo-stays": {
+      "de-DE": "). Das bisherige Foto bleibt erhalten.",
+      "en-GB": "). The current photo is kept."
+    },
+    "socialPhoto.picture-of": {
+      "de-DE": "Bild von {name}",
+      "en-GB": "Picture from {name}"
+    },
+    "socialPhoto.profile-picture-of": {
+      "de-DE": "Profilbild von {name}",
+      "en-GB": "Profile Picture from {name}"
+    },
+    "socialPhoto.same-name-profile": {
+      "de-DE": ", Bild vom gleichnamigen {via}-Profil",
+      "en-GB": ", picture from the {via} profile of the same name"
+    },
+    "socialPhoto.snapchat": {
+      "de-DE": "Snapchat",
+      "en-GB": "Snapchat"
+    },
+    "socialPhoto.threads": {
+      "de-DE": "Threads",
+      "en-GB": "Threads"
+    },
+    "socialPhoto.unreachable": {
+      "de-DE": "Der Dienst ist nicht erreichbar.",
+      "en-GB": "The service can’t be reached."
+    },
+    "socialPhoto.unreachable-status": {
+      "de-DE": "Dienst nicht erreichbar ({status}).",
+      "en-GB": "Service can’t be reached ({status})."
+    },
+    "socialPhoto.use": {
+      "de-DE": "Als Profilbild verwenden",
+      "en-GB": "Use as Profile Picture"
+    },
+    "socialServices.about": {
+      "de-DE": "Aus einem Namen wird damit ein Link und aus einem Link der Name.",
+      "en-GB": "Turns a name into a link and a link into the name."
+    },
+    "socialServices.delete": {
+      "de-DE": "Vorlage löschen",
+      "en-GB": "Delete Template"
+    },
+    "socialServices.delete-confirm": {
+      "de-DE": "„{label}“ wird {used}× verwendet. Die Einträge bleiben, verlinken aber nicht mehr. Trotzdem löschen?",
+      "en-GB": "“{label}” is used {used}×. The entries stay but no longer link. Delete anyway?"
+    },
+    "socialServices.empty": {
+      "de-DE": "Noch keine Vorlagen.",
+      "en-GB": "No templates yet."
+    },
+    "socialServices.example": {
+      "de-DE": "Beispiel: {url}",
+      "en-GB": "Example: {url}"
+    },
+    "socialServices.example-name": {
+      "de-DE": "z. B. Instagram",
+      "en-GB": "e.g. Instagram"
+    },
+    "socialServices.in-german": {
+      "de-DE": " auf Deutsch",
+      "en-GB": " in German"
+    },
+    "socialServices.link-example": {
+      "de-DE": "instagram.com/%",
+      "en-GB": "instagram.com/%"
+    },
+    "socialServices.link-template": {
+      "de-DE": "Link-Vorlage",
+      "en-GB": "Link Template"
+    },
+    "socialServices.manage": {
+      "de-DE": "Vorlagen verwalten…",
+      "en-GB": "Manage Templates…"
+    },
+    "socialServices.n-profiles": {
+      "de-DE": "{used} Profile",
+      "en-GB": "{used} profiles"
+    },
+    "socialServices.name-example": {
+      "de-DE": "Name, z. B. Instagram",
+      "en-GB": "Name, e.g. Instagram"
+    },
+    "socialServices.new": {
+      "de-DE": "Neue Vorlage",
+      "en-GB": "New Template"
+    },
+    "socialServices.new-more": {
+      "de-DE": "Neue Vorlage…",
+      "en-GB": "New Template…"
+    },
+    "socialServices.no-link": {
+      "de-DE": "Ohne Vorlage wird kein Link erzeugt.",
+      "en-GB": "Without a template no link is made."
+    },
+    "socialServices.pick": {
+      "de-DE": "Dienst auswählen",
+      "en-GB": "Choose Service"
+    },
+    "socialServices.template": {
+      "de-DE": "Vorlage",
+      "en-GB": "Template"
+    },
+    "socialServices.template-about": {
+      "de-DE": "Normaler Text bleibt, wie er ist. {x} steht für den Benutzernamen. Genauer geht es mit einem Regex-Muster in Klammern: {x2} für den Benutzernamen, {x3} für die Sprache.",
+      "en-GB": "Normal text stays as it is. {x} stands for the username. A regex pattern in brackets is more exact: {x2} for the username, {x3} for the language."
+    },
+    "socialServices.template-name": {
+      "de-DE": "Name der Vorlage",
+      "en-GB": "Name of the Template"
+    },
+    "sort.relevance": {
+      "de-DE": "Relevanz",
+      "en-GB": "Relevance"
+    },
+    "sort.sorted-by": {
+      "de-DE": "Sortiert nach {x}, {x2}",
+      "en-GB": "Sorted by {x}, {x2}"
+    },
+    "sources.add": {
+      "de-DE": "Quelle hinzufügen",
+      "en-GB": "Add Source"
+    },
+    "sources.deleted-document": {
+      "de-DE": "Gelöschtes Dokument",
+      "en-GB": "Deleted Document"
+    },
+    "sources.deleted-fact": {
+      "de-DE": "Gelöschter Fakt",
+      "en-GB": "Deleted Fact"
+    },
+    "sources.page": {
+      "de-DE": "Seite {page}",
+      "en-GB": "Page {page}"
+    },
+    "sources.remove": {
+      "de-DE": "Quelle entfernen",
+      "en-GB": "Remove Source"
+    },
+    "sources.title": {
+      "de-DE": "Quellen",
+      "en-GB": "Sources"
+    },
+    "sources.upload-file": {
+      "de-DE": "Datei hochladen",
+      "en-GB": "Upload File"
+    },
+    "storage.app": {
+      "de-DE": "App",
+      "en-GB": "App"
+    },
+    "storage.backup": {
+      "de-DE": "Backup",
+      "en-GB": "backup"
+    },
+    "storage.backups": {
+      "de-DE": "Backups",
+      "en-GB": "backups"
+    },
+    "storage.database": {
+      "de-DE": "Datenbank",
+      "en-GB": "Database"
+    },
+    "storage.file": {
+      "de-DE": "Datei",
+      "en-GB": "file"
+    },
+    "storage.files": {
+      "de-DE": "Dateien",
+      "en-GB": "files"
+    },
+    "storage.of": {
+      "de-DE": "von {of}",
+      "en-GB": "of {of}"
+    },
+    "storage.photo": {
+      "de-DE": "Foto",
+      "en-GB": "photo"
+    },
+    "storage.photos": {
+      "de-DE": "Fotos",
+      "en-GB": "photos"
+    },
+    "storage.photos-cloud": {
+      "de-DE": "Fotos in der Cloud",
+      "en-GB": "Photos in the Cloud"
+    },
+    "storage.this-device": {
+      "de-DE": "Dieses Gerät",
+      "en-GB": "This Device"
+    },
+    "subEvents.add": {
+      "de-DE": "Subtermin hinzufügen",
+      "en-GB": "Add Sub-event"
+    },
+    "subEvents.existing": {
+      "de-DE": "Vorhandener Termin …",
+      "en-GB": "Existing Event…"
+    },
+    "subEvents.n-parts": {
+      "de-DE": { "one": "{n} Subtermin", "other": "{n} Subtermine" },
+      "en-GB": { "one": "{n} sub-event", "other": "{n} sub-events" }
+    },
+    "subEvents.none-fitting": {
+      "de-DE": "Kein passender Termin.",
+      "en-GB": "No fitting event."
+    },
+    "subEvents.own": {
+      "de-DE": "Eigener …",
+      "en-GB": "New…"
+    },
+    "subEvents.search": {
+      "de-DE": "Termin suchen",
+      "en-GB": "Search event"
+    },
+    "subEvents.title": {
+      "de-DE": "Subtermine",
+      "en-GB": "Sub-events"
+    },
+    "subEvents.title-n": {
+      "de-DE": "Subtermine ({n})",
+      "en-GB": "Sub-events ({n})"
+    },
+    "subEvents.unlink": {
+      "de-DE": "Verknüpfung lösen",
+      "en-GB": "Unlink"
+    },
+    "tableView.analysis": {
+      "de-DE": "Auswertung",
+      "en-GB": "Analysis"
+    },
+    "tableView.consumption": {
+      "de-DE": "Verbrauch",
+      "en-GB": "Consumption"
+    },
+    "tableView.count": {
+      "de-DE": "Anzahl",
+      "en-GB": "Count"
+    },
+    "tableView.duration": {
+      "de-DE": "Dauer",
+      "en-GB": "Duration"
+    },
+    "tableView.first-row-names": {
+      "de-DE": "Erste Zeile sind Namen",
+      "en-GB": "First Row Is Names"
+    },
+    "tableView.hour-range": {
+      "de-DE": "{i} bis {x} Uhr",
+      "en-GB": "{i}:00 to {x}:00"
+    },
+    "tableView.hours": {
+      "de-DE": "{x} Std.",
+      "en-GB": "{x} h"
+    },
+    "tableView.hours-minutes": {
+      "de-DE": "{Math} Std. {Math2} Min.",
+      "en-GB": "{Math} h {Math2} min"
+    },
+    "tableView.ignore": {
+      "de-DE": "Ignorieren",
+      "en-GB": "Ignore"
+    },
+    "tableView.meter": {
+      "de-DE": "Zählerstand",
+      "en-GB": "Meter Reading"
+    },
+    "tableView.minutes": {
+      "de-DE": "{x} Min.",
+      "en-GB": "{x} min"
+    },
+    "tableView.n-distinct": {
+      "de-DE": "{distinct} verschiedene",
+      "en-GB": "{distinct} different"
+    },
+    "tableView.number": {
+      "de-DE": "Zahl",
+      "en-GB": "Number"
+    },
+    "tableView.open-value": {
+      "de-DE": "{value} öffnen",
+      "en-GB": "Open {value}"
+    },
+    "tableView.unreadable": {
+      "de-DE": "Die Tabelle kann nicht gelesen werden.",
+      "en-GB": "The table can’t be read."
+    },
+    "tableView.weekdays": {
+      "de-DE": "Wochentage",
+      "en-GB": "Weekdays"
+    },
+    "tableView.yes-no": {
+      "de-DE": "Ja/Nein",
+      "en-GB": "Yes/No"
+    },
+    "textEditor.bold": {
+      "de-DE": "Fett",
+      "en-GB": "Bold"
+    },
+    "textEditor.heading": {
+      "de-DE": "Überschrift",
+      "en-GB": "Heading"
+    },
+    "textEditor.italic": {
+      "de-DE": "Kursiv",
+      "en-GB": "Italic"
+    },
+    "textEditor.time": {
+      "de-DE": "Zeit",
+      "en-GB": "Time"
+    },
+    "textEditor.time-insert": {
+      "de-DE": "Zeit einfügen",
+      "en-GB": "Insert Time"
+    },
+    "thing.add-named": {
+      "de-DE": "{label} hinzufügen",
+      "en-GB": "Add {label}"
+    },
+    "thing.core": {
+      "de-DE": "Kern",
+      "en-GB": "Core"
+    },
+    "thing.created-linked": {
+      "de-DE": "Neu angelegt und mit {x} verbunden:",
+      "en-GB": "Newly created and connected with {x}:"
+    },
+    "thing.how-we-met": {
+      "de-DE": "Woher kennen wir die Person? …",
+      "en-GB": "How do we know this person? …"
+    },
+    "thing.import": {
+      "de-DE": "Import",
+      "en-GB": "Import"
+    },
+    "thing.in-trash-by": {
+      "de-DE": "Im Papierkorb (von {t}).",
+      "en-GB": "In the trash (by {t})."
+    },
+    "thing.logo-upload": {
+      "de-DE": "Logo hochladen",
+      "en-GB": "Upload Logo"
+    },
+    "thing.merged-into": {
+      "de-DE": "Zusammengeführt in",
+      "en-GB": "Merged into"
+    },
+    "thing.org-connection": {
+      "de-DE": "Verbindung zu Organisation",
+      "en-GB": "Connection to Organisation"
+    },
+    "thing.photo-upload": {
+      "de-DE": "Foto hochladen",
+      "en-GB": "Upload Photo"
+    },
+    "thing.pick-automatically": {
+      "de-DE": "Automatisch wählen",
+      "en-GB": "Choose Automatically"
+    },
+    "thing.role-period": {
+      "de-DE": "Rolle, Zeitraum, Richtung …",
+      "en-GB": "Role, period, direction…"
+    },
+    "thing.uploading": {
+      "de-DE": "Wird hochgeladen…",
+      "en-GB": "Uploading…"
+    },
+    "thing.vcard": {
+      "de-DE": "vCard",
+      "en-GB": "vCard"
+    },
+    "thing.view-in-tree": {
+      "de-DE": "Person im Stammbaum anschauen",
+      "en-GB": "View Person in Family Tree"
+    },
+    "topics.also": {
+      "de-DE": "Auch",
+      "en-GB": "Also"
+    },
+    "topics.empty": {
+      "de-DE": "Noch keine Dinge und Themen",
+      "en-GB": "No Things and Topics Yet"
+    },
+    "topics.merge": {
+      "de-DE": "Zusammenlegen",
+      "en-GB": "Merge"
+    },
+    "topics.n-facts": {
+      "de-DE": { "one": "{n} Fakt", "other": "{n} Fakten" },
+      "en-GB": { "one": "{n} fact", "other": "{n} facts" }
+    },
+    "treeAdd.already-there": {
+      "de-DE": "Schon im Adressbuch",
+      "en-GB": "Already in the Address Book"
+    },
+    "treeAdd.also-for": {
+      "de-DE": "Auch für {siblings}",
+      "en-GB": "Also for {siblings}"
+    },
+    "treeAdd.child-of": {
+      "de-DE": "Kind von",
+      "en-GB": "Child of"
+    },
+    "treeAdd.create-person": {
+      "de-DE": "Neue Person anlegen",
+      "en-GB": "Create New Person"
+    },
+    "treeAdd.parent": {
+      "de-DE": "Elternteil",
+      "en-GB": "Parent"
+    },
+    "treeAdd.parent-of": {
+      "de-DE": "Elternteil von",
+      "en-GB": "Parent of"
+    },
+    "treeAdd.partner-of": {
+      "de-DE": "Partner von",
+      "en-GB": "Partner of"
+    },
+    "treeAdd.sibling": {
+      "de-DE": "Geschwister",
+      "en-GB": "Sibling"
+    },
+    "treeAdd.sibling-of": {
+      "de-DE": "Geschwister von",
+      "en-GB": "Sibling of"
+    },
+    "treeExport.failed": {
+      "de-DE": "Export fehlgeschlagen",
+      "en-GB": "Export Failed"
+    },
+    "treeExport.high-contrast": {
+      "de-DE": "PDF hoher Kontrast",
+      "en-GB": "PDF High Contrast"
+    },
+    "treeImage.no-room": {
+      "de-DE": "Kein Platz für das Bild.",
+      "en-GB": "No room for the picture."
+    },
+    "treeImage.too-large": {
+      "de-DE": "Das Bild ist zu groß für diesen Browser.",
+      "en-GB": "The picture is too large for this browser."
+    },
+    "treeScene.child-of": {
+      "de-DE": "Kind von {parents}",
+      "en-GB": "Child of {parents}"
+    },
+    "treeScene.generation-n": {
+      "de-DE": "Generation {gen}{x}",
+      "en-GB": "Generation {gen}{x}"
+    },
+    "treeScene.picture-of": {
+      "de-DE": "Bild von {t}",
+      "en-GB": "Picture of {t}"
+    },
+    "treeScene.title": {
+      "de-DE": "Stammbaum {name}",
+      "en-GB": "Family Tree {name}"
+    },
+    "treeScene.together-with": {
+      "de-DE": "zusammen mit {partners}",
+      "en-GB": "together with {partners}"
+    },
+    "update.about": {
+      "de-DE": "Die App wurde aktualisiert. Jetzt neu laden, um die neue Version zu verwenden?",
+      "en-GB": "The app has been updated. Reload now to use the new version?"
+    },
+    "update.available": {
+      "de-DE": "Neue Version verfügbar",
+      "en-GB": "New Version Available"
+    },
+    "update.backup-about": {
+      "de-DE": "Das Komplett-Backup (.yjs) lässt sich jederzeit wieder importieren, auch in neuere Versionen.",
+      "en-GB": "The full backup (.yjs) can be imported again at any time, also into newer versions."
+    },
+    "update.later": {
+      "de-DE": "Später",
+      "en-GB": "Later"
+    },
+    "update.now": {
+      "de-DE": "Jetzt aktualisieren",
+      "en-GB": "Update Now"
+    },
+    "update.photos-waiting": {
+      "de-DE": " und es warten noch Fotos",
+      "en-GB": " and there are still photos waiting"
+    },
+    "update.sync-first": {
+      "de-DE": "Erst synchronisieren",
+      "en-GB": "Sync First"
+    },
+    "update.unreachable": {
+      "de-DE": "Der Server ist gerade nicht erreichbar{x}. Damit beim Aktualisieren nichts verloren geht, lade am besten vorher ein Backup herunter – oder warte, bis du wieder online bist.",
+      "en-GB": "The server can’t be reached right now{x}. So that nothing is lost while updating, best download a backup first, or wait until you’re online again."
+    },
+    "update.update-anyway": {
+      "de-DE": "Trotzdem aktualisieren",
+      "en-GB": "Update Anyway"
+    },
+    "usage.change": {
+      "de-DE": "Änderung",
+      "en-GB": "change"
+    },
+    "usage.changes": {
+      "de-DE": "Änderungen",
+      "en-GB": "changes"
+    },
+    "usage.created": {
+      "de-DE": "Angelegt",
+      "en-GB": "Created"
+    },
+    "usage.stamps": {
+      "de-DE": "{added} {stamps} von {stamps2}{x}Geändert {stamps3} von {stamps4}",
+      "en-GB": "{added} {stamps} by {stamps2}{x}Changed {stamps3} by {stamps4}"
+    },
+    "usage.view": {
+      "de-DE": "Aufruf",
+      "en-GB": "view"
+    },
+    "usage.views": {
+      "de-DE": "Aufrufe",
+      "en-GB": "views"
+    },
+    "vcardImport.added-to": {
+      "de-DE": "„{name}“ aus der vCard wird diesem Kontakt hinzugefügt.",
+      "en-GB": "“{name}” from the vCard is added to this contact."
+    },
+    "vcardImport.all-n": {
+      "de-DE": "Alle ({n})",
+      "en-GB": "All ({n})"
+    },
+    "vcardImport.all-there": {
+      "de-DE": "Alles aus dieser vCard ist schon da.",
+      "en-GB": "Everything in this vCard is already there."
+    },
+    "vcardImport.are-not-imported": {
+      "de-DE": "werden nicht importiert.",
+      "en-GB": "won’t be imported."
+    },
+    "vcardImport.back-to-contact": {
+      "de-DE": "Zurück zum Kontakt",
+      "en-GB": "Back to Contact"
+    },
+    "vcardImport.chosen": {
+      "de-DE": "selbst gewählt",
+      "en-GB": "chosen by you"
+    },
+    "vcardImport.connections-n": {
+      "de-DE": "Verbindungen ({n})",
+      "en-GB": "Connections ({n})"
+    },
+    "vcardImport.counts": {
+      "de-DE": "{yes} Ja · {no} Nein · {open} offen",
+      "en-GB": "{yes} yes · {no} no · {open} open"
+    },
+    "vcardImport.do-not-connect": {
+      "de-DE": "Nicht verbinden",
+      "en-GB": "Don’t Connect"
+    },
+    "vcardImport.experience": {
+      "de-DE": "Experience",
+      "en-GB": "Experience"
+    },
+    "vcardImport.filter": {
+      "de-DE": "Filtern",
+      "en-GB": "Filter"
+    },
+    "vcardImport.for-query": {
+      "de-DE": " für „{query}“",
+      "en-GB": " for “{query}”"
+    },
+    "vcardImport.from-vcard": {
+      "de-DE": "aus der vCard",
+      "en-GB": "from the vCard"
+    },
+    "vcardImport.import-all-n": {
+      "de-DE": "Alle {n} importieren…",
+      "en-GB": "Import All {n}…"
+    },
+    "vcardImport.import-into": {
+      "de-DE": "Importieren zu",
+      "en-GB": "Import Into"
+    },
+    "vcardImport.import-n": {
+      "de-DE": { "one": "{n} Kontakt importieren?", "other": "{n} Kontakte importieren?" },
+      "en-GB": { "one": "Import {n} contact?", "other": "Import {n} contacts?" }
+    },
+    "vcardImport.import-yes": {
+      "de-DE": "{yes} importieren",
+      "en-GB": "Import {yes}"
+    },
+    "vcardImport.in-vcard": {
+      "de-DE": "In der vCard: „{name}“",
+      "en-GB": "In the vCard: “{name}”"
+    },
+    "vcardImport.in-vcard-relation": {
+      "de-DE": "In der vCard: {vcardSays} „{name}“",
+      "en-GB": "In the vCard: {vcardSays} “{name}”"
+    },
+    "vcardImport.instead-of": {
+      "de-DE": "statt „{replaces}“ (bleibt im Verlauf)",
+      "en-GB": "instead of “{replaces}” (stays in the history)"
+    },
+    "vcardImport.is-imported": {
+      "de-DE": { "one": "wird importiert.", "other": "werden importiert." },
+      "en-GB": { "one": "will be imported.", "other": "will be imported." }
+    },
+    "vcardImport.leave-out": {
+      "de-DE": "Nicht übernehmen",
+      "en-GB": "Don’t Import"
+    },
+    "vcardImport.mark-all": {
+      "de-DE": "Alle markieren…",
+      "en-GB": "Mark All…"
+    },
+    "vcardImport.mark-all-as": {
+      "de-DE": "Alle als {x} markieren",
+      "en-GB": "Mark All as {x}"
+    },
+    "vcardImport.n-contacts": {
+      "de-DE": "{n} Kontakte",
+      "en-GB": "{n} contacts"
+    },
+    "vcardImport.n-in-file": {
+      "de-DE": "{n} Kontakte in der Datei",
+      "en-GB": "{n} Contacts in the File"
+    },
+    "vcardImport.n-no": {
+      "de-DE": "{no} mit Nein",
+      "en-GB": "{no} with No"
+    },
+    "vcardImport.n-open": {
+      "de-DE": "{open} noch offen.",
+      "en-GB": "{open} still open."
+    },
+    "vcardImport.n-yes": {
+      "de-DE": "{yes} mit Ja",
+      "en-GB": "{yes} with Yes"
+    },
+    "vcardImport.new": {
+      "de-DE": "neu",
+      "en-GB": "new"
+    },
+    "vcardImport.new-similar": {
+      "de-DE": "Wird neu angelegt · ähnlich: {name}",
+      "en-GB": "Will be created · similar: {name}"
+    },
+    "vcardImport.new-unknown": {
+      "de-DE": "Wird neu angelegt, noch nicht im Adressbuch",
+      "en-GB": "Will be created, not in the address book yet"
+    },
+    "vcardImport.next": {
+      "de-DE": "Nächster (↓)",
+      "en-GB": "Next (↓)"
+    },
+    "vcardImport.no-contacts": {
+      "de-DE": "Keine Kontakte{x}.",
+      "en-GB": "No contacts{x}."
+    },
+    "vcardImport.not-assigned": {
+      "de-DE": "wird nicht zugeordnet",
+      "en-GB": "won’t be assigned"
+    },
+    "vcardImport.not-connected": {
+      "de-DE": "wird nicht verbunden",
+      "en-GB": "won’t be connected"
+    },
+    "vcardImport.not-imported": {
+      "de-DE": "Diese Karte wird nicht importiert.",
+      "en-GB": "This card won’t be imported."
+    },
+    "vcardImport.only-adds": {
+      "de-DE": "Es wird nur hinzugefügt, nichts gelöscht. Was nicht stimmt, lässt sich danach im Kontakt entfernen.",
+      "en-GB": "Things are only added, nothing is deleted. What isn’t right can be removed from the contact afterwards."
+    },
+    "vcardImport.open": {
+      "de-DE": "Offen",
+      "en-GB": "Open"
+    },
+    "vcardImport.open-list": {
+      "de-DE": "Liste öffnen",
+      "en-GB": "Open List"
+    },
+    "vcardImport.other-contact": {
+      "de-DE": "Anderer Kontakt…",
+      "en-GB": "Another Contact…"
+    },
+    "vcardImport.other-org": {
+      "de-DE": "Andere Organisation suchen…",
+      "en-GB": "Search Another Organisation…"
+    },
+    "vcardImport.other-person": {
+      "de-DE": "Andere Person suchen…",
+      "en-GB": "Search Another Person…"
+    },
+    "vcardImport.photo-leave-out": {
+      "de-DE": "Foto nicht übernehmen",
+      "en-GB": "Don’t Import Photo"
+    },
+    "vcardImport.photo-left-out": {
+      "de-DE": "Foto wird nicht übernommen",
+      "en-GB": "Photo won’t be imported"
+    },
+    "vcardImport.photo-old-stays": {
+      "de-DE": " (das bisherige bleibt in der Fotoliste)",
+      "en-GB": " (the current one stays in the list of photos)"
+    },
+    "vcardImport.photo-take": {
+      "de-DE": "Foto übernehmen",
+      "en-GB": "Import Photo"
+    },
+    "vcardImport.photo-taken": {
+      "de-DE": "Foto wird übernommen",
+      "en-GB": "Photo will be imported"
+    },
+    "vcardImport.previous": {
+      "de-DE": "Vorheriger (↑)",
+      "en-GB": "Previous (↑)"
+    },
+    "vcardImport.take-after-all": {
+      "de-DE": "Doch übernehmen",
+      "en-GB": "Import After All"
+    },
+    "vcardImport.tap-to-change": {
+      "de-DE": "{label} – antippen zum Ändern",
+      "en-GB": "{label}: tap to change"
+    },
+    "vcardImport.tap-to-choose": {
+      "de-DE": "Tippen, um einen Kontakt zu wählen",
+      "en-GB": "Tap to Choose a Contact"
+    },
+    "vcardImport.undecided": {
+      "de-DE": "Die hast du noch nicht entschieden, sie werden nicht importiert.",
+      "en-GB": "You haven’t decided on these yet, they won’t be imported."
+    },
+    "vcardImport.unsure": {
+      "de-DE": "unsicher",
+      "en-GB": "unsure"
+    },
+    "vcardImport.vcard-says": {
+      "de-DE": "in der vCard: {vcardSays}",
+      "en-GB": "in the vCard: {vcardSays}"
+    },
+    "vcardImport.view-open": {
+      "de-DE": "Die {open} offenen anschauen",
+      "en-GB": "View the {open} Open Ones"
+    },
+    "vcardImport.which-belongs": {
+      "de-DE": "Welcher gehört zu {contact}? Oder alle importieren, jeder zu seinem passenden Kontakt.",
+      "en-GB": "Which one belongs to {contact}? Or import all, each into its matching contact."
+    },
+    "vcardImport.which-contact": {
+      "de-DE": "Zu welchem Kontakt?",
+      "en-GB": "Which Contact?"
+    },
+    "videoSlide.full-screen": {
+      "de-DE": "Vollbild",
+      "en-GB": "Full Screen"
+    },
+    "videoSlide.position": {
+      "de-DE": "Stelle im Video",
+      "en-GB": "Position in the Video"
+    },
+    "videoSlide.searching-persons": {
+      "de-DE": "Personen suchen, {Math} %",
+      "en-GB": "Looking for people, {Math}%"
+    },
+    "videoSlide.sound-off": {
+      "de-DE": "Ton aus",
+      "en-GB": "Sound Off"
+    },
+    "videoSlide.sound-on": {
+      "de-DE": "Ton an",
+      "en-GB": "Sound On"
+    },
+    "views.add": {
+      "de-DE": "Hinzufügen",
+      "en-GB": "Add"
+    },
+    "views.address-book": {
+      "de-DE": "Adressbuch",
+      "en-GB": "Address Book"
+    },
+    "views.all-places": {
+      "de-DE": "Alle Orte",
+      "en-GB": "All Places"
+    },
+    "views.back-to": {
+      "de-DE": "Zurück zu {to}",
+      "en-GB": "Back to {to}"
+    },
+    "views.hide-sidebar": {
+      "de-DE": "Seitenleiste ausblenden",
+      "en-GB": "Hide Sidebar"
+    },
+    "views.show-contacts": {
+      "de-DE": "Kontakte einblenden",
+      "en-GB": "Show Contacts"
+    },
+    "views.switch": {
+      "de-DE": "Ansicht wechseln",
+      "en-GB": "Switch View"
+    },
+    "views.switch-now": {
+      "de-DE": "Ansicht wechseln (gerade: {title})",
+      "en-GB": "Switch View (now: {title})"
+    },
+    "whoAmI.about": {
+      "de-DE": "Wähl dich aus dem Netzwerk aus. Deine Änderungen werden dann dir zugeordnet.",
+      "en-GB": "Choose yourself from the network. Your changes are then credited to you."
+    },
+    "whoAmI.and-more": {
+      "de-DE": "… und {x} weitere. Namen suchen, um sie zu finden.",
+      "en-GB": "… and {x} more. Search for names to find them."
+    },
+    "whoAmI.create-me": {
+      "de-DE": "Ich bin noch nicht drin – mich anlegen",
+      "en-GB": "I’m not in here yet, create me"
+    },
+    "whoAmI.create-start": {
+      "de-DE": "Anlegen und los",
+      "en-GB": "Create and Start"
+    },
+    "whoAmI.former-username": {
+      "de-DE": "früherer Benutzername",
+      "en-GB": "former username"
+    },
+    "whoAmI.nobody-found": {
+      "de-DE": "Niemand gefunden.",
+      "en-GB": "Nobody found."
+    },
+    "whoAmI.search": {
+      "de-DE": "Namen suchen…",
+      "en-GB": "Search names…"
+    },
+    "whoAmI.title": {
+      "de-DE": "Wer bist du?",
+      "en-GB": "Who are you?"
+    },
+    "worldMap.addresses-searching": {
+      "de-DE": "Adressen werden gesucht … {done}/{total}",
+      "en-GB": "Searching addresses… {done}/{total}"
+    },
+    "worldMap.attribution": {
+      "de-DE": "© OpenStreetMap · OpenMapTiles · OpenFreeMap · {x}",
+      "en-GB": "© OpenStreetMap · OpenMapTiles · OpenFreeMap · {x}"
+    },
+    "worldMap.from-above": {
+      "de-DE": "Von oben",
+      "en-GB": "From Above"
+    },
+    "worldMap.location-denied-hint": {
+      "de-DE": "Standort nicht erlaubt (in den Browser-Einstellungen freigeben)",
+      "en-GB": "Location not allowed (allow it in the browser settings)"
+    },
+    "worldMap.n-addresses-missing": {
+      "de-DE": { "one": "{n} Adresse noch nicht auf der Karte", "other": "{n} Adressen noch nicht auf der Karte" },
+      "en-GB": { "one": "{n} address not on the map yet", "other": "{n} addresses not on the map yet" }
+    },
+    "worldMap.places-searching": {
+      "de-DE": "Orte werden gesucht … {done}/{total}",
+      "en-GB": "Searching places… {done}/{total}"
+    },
+    "worldMap.places-searching-about": {
+      "de-DE": "Sucht die genauen Standorte der importierten Orte, solange die App offen ist",
+      "en-GB": "Looks for the exact locations of the imported places while the app is open"
+    },
+    "worldMap.show-in-photos": {
+      "de-DE": "In Fotos zeigen",
+      "en-GB": "Show in Photos"
+    },
+    "worldMap.stop-search": {
+      "de-DE": "Suche beenden",
+      "en-GB": "Stop Searching"
+    },
+    "worldMap.tap-spot": {
+      "de-DE": "Auf die Stelle tippen",
+      "en-GB": "Tap the spot"
+    },
+    "worldMap.tilted": {
+      "de-DE": "Schräg, mit 3D-Gebäuden",
+      "en-GB": "Tilted, with 3D Buildings"
+    }
+  }
+}

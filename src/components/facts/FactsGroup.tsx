@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ChevronRight } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { useApp } from '@/context'
@@ -31,10 +32,10 @@ export function FactsSection({ on }: { /** its id; two of them: what is about bo
   return (
     <>
       <div className="mx-6 mb-1 flex items-center justify-between gap-3">
-        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Fakten</h3>
+        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('common.facts')}</h3>
         {facts.length > 1 && <FactSortButton />}
       </div>
-      <FactInput placeholder="Fakt hinzufügen" onSubmit={(d) => add({ ...d, on })} />
+      <FactInput placeholder={tr('common.fact-add')} onSubmit={(d) => add({ ...d, on })} />
       {facts.length > 0 && (
         <Group>
           {shown.map((f) => <FactRow key={f.id} fact={f} on={on} />)}
@@ -49,7 +50,7 @@ export function FactsSection({ on }: { /** its id; two of them: what is about bo
                 u.go({ view: 'facts', filter: addToken(EMPTY_FILTER, { k: 'thing', id: on[0] }) })
               }}
             >
-              <span className="flex-1">Alle {facts.length} zeigen</span>
+              <span className="flex-1">{tr('common.show-all-n-short', { n: facts.length })}</span>
               <ChevronRight className="size-4" />
             </button>
           )}

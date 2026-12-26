@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Check, Copy, Quote } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -46,11 +47,11 @@ export function PickSpot({ m }: { m: Media }) {
       {marked && (
         <div className={cn('absolute z-20 flex -translate-x-1/2 rounded-full p-0.5', floatSurface)} style={{ left: marked.x, top: marked.y + 10 }} onPointerDown={(e) => e.preventDefault()}>
           <button className={button} onClick={() => void navigator.clipboard?.writeText(marked.words)}>
-            <Copy /> Kopieren
+            <Copy /> {tr('common.copy')}
           </button>
           {pick && (
             <button className={cn(button, 'bg-primary text-primary-foreground hover:bg-primary/90')} onClick={done}>
-              <Check /> Als Quelle
+              <Check /> {tr('pickSpot.as-source')}
             </button>
           )}
         </div>
@@ -58,9 +59,9 @@ export function PickSpot({ m }: { m: Media }) {
       {pick && !marked && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--edge-b)+0.5rem)] z-20 flex justify-center pr-(--pane-r) pl-(--pane-l)">
           <span className={cn('pointer-events-auto flex h-11 items-center gap-2 rounded-full pr-1.5 pl-4 text-sm font-medium', floatSurface)}>
-            <Quote className="size-4" /> Stelle markieren
+            <Quote className="size-4" /> {tr('common.mark-spot')}
             <button className="h-8 rounded-full bg-foreground/10 px-3 hover:bg-foreground/15" onClick={() => useUi.getState().set({ docPick: null })}>
-              Abbrechen
+              {tr('common.cancel')}
             </button>
           </span>
         </div>

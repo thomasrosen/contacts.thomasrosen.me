@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ListRow, RowText } from '@/components/ListRow'
 import { Check, MapPin, Plus, Settings2 } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
@@ -72,7 +73,7 @@ export function CategoryPicker({ exclude, onPick, className, children }: { exclu
       <DropdownMenuContent className="w-64" align="center">
         {/* the menu would take the letters for its own search */}
         <div className="p-1" onKeyDown={(e) => !['Escape', 'ArrowDown', 'ArrowUp', 'Tab'].includes(e.key) && e.stopPropagation()}>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Kategorie suchen" aria-label="Kategorie suchen" className="h-9" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('placeParts.category-search')} aria-label={tr('placeParts.category-search')} className="h-9" />
         </div>
         {shown.map((c) => (
           <MenuItem key={c.id} disabled={exclude.includes(c.id)} onClick={() => onPick(c.id)}>
@@ -83,12 +84,12 @@ export function CategoryPicker({ exclude, onPick, className, children }: { exclu
         ))}
         {isNew && (
           <MenuItem onClick={() => onPick(createOrgCategory(doc, user, q))}>
-            <Plus /> „{q.trim()}“ anlegen
+            <Plus /> {tr('placeParts.create-named', { q: q.trim() })}
           </MenuItem>
         )}
         <MenuSeparator />
         <MenuItem onClick={() => openPlaceCategories()}>
-          <Settings2 /> Kategorien verwalten…
+          <Settings2 /> {tr('common.categories-manage')}
         </MenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

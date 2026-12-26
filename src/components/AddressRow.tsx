@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Menu } from '@base-ui/react/menu'
 import { Check, ExternalLink, Loader, MapPin, MessageSquare, Pencil, Plus } from '@/components/icons'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -62,19 +63,19 @@ const sameText = (text: string, lines: ReturnType<typeof addressLines>) => {
 /** Behind the small plus: shown once filled or picked there. */
 const MORE_FIELDS: AdrPartKey[] = ['neighbourhood', 'sublocality', 'cityDistrict', 'county', 'region', 'extended']
 const FIELD_LABEL: Record<AdrFieldKey, string> = {
-  street: 'Straße',
-  houseNumber: 'Nr.',
-  extended: 'Adresszusatz',
-  neighbourhood: 'Kiez / Veedel / Viertel',
-  sublocality: 'Stadtteil',
-  cityDistrict: 'Stadtbezirk',
+  street: tr('common.street'),
+  houseNumber: tr('common.house-number'),
+  extended: tr('common.address-extra'),
+  neighbourhood: tr('common.neighbourhood'),
+  sublocality: tr('common.suburb'),
+  cityDistrict: tr('common.district'),
   postalCode: 'PLZ',
-  locality: 'Ort',
-  county: 'Kreis',
-  region: 'Bundesland',
-  country: 'Land',
-  start: 'Von',
-  end: 'Bis',
+  locality: tr('common.place'),
+  county: tr('common.county'),
+  region: tr('common.state'),
+  country: tr('common.country'),
+  start: tr('common.from'),
+  end: tr('common.to'),
 }
 
 type Country = (typeof COUNTRIES)[number]
@@ -90,9 +91,9 @@ function CountryPicker({ value, onChange }: { value: string; onChange: (code: st
       isItemEqualToValue={(a, b) => a.code === b.code}
       autoHighlight
     >
-      <ComboboxInput className="h-10 w-full" placeholder="Land" showClear={!!selected} />
+      <ComboboxInput className="h-10 w-full" placeholder={tr('common.country')} showClear={!!selected} />
       <ComboboxContent>
-        <ComboboxEmpty>Kein Land gefunden.</ComboboxEmpty>
+        <ComboboxEmpty>{tr('address.no-country-found')}</ComboboxEmpty>
         <ComboboxList>
           {(c: Country) => (
             <ComboboxItem key={c.code} value={c}>
@@ -112,7 +113,7 @@ function FieldComment({ value, open, onChange, onClose }: { value: string; open:
     <input
       className="w-full bg-transparent px-2.5 pt-0.5 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
       value={value}
-      placeholder="Kommentar, z. B. „ungefähr“"
+      placeholder={tr('common.comment-approx-example')}
       autoFocus={open && !value}
       onChange={(e) => onChange(e.target.value)}
       onBlur={() => {
@@ -130,7 +131,7 @@ function CommentToggle({ has, onClick, className }: { has: boolean; onClick: () 
       type="button"
       tabIndex={-1}
       className={cn('flex size-5 shrink-0 items-center justify-center rounded hover:text-foreground', has ? 'text-primary' : 'text-muted-foreground/60 opacity-0 group-hover/ff:opacity-100', className)}
-      title="Kommentar"
+      title={tr('common.comment')}
       onClick={onClick}
     >
       <MessageSquare className="size-3" />
@@ -245,7 +246,7 @@ function PlaceField({
                 </AutocompleteItem>
               )}
             </AutocompleteList>
-            {osm.length > 0 && <p className="border-t px-2.5 py-1 text-3xs text-muted-foreground">Vorschläge: © OpenStreetMap</p>}
+            {osm.length > 0 && <p className="border-t px-2.5 py-1 text-3xs text-muted-foreground">{tr('address.suggestions-by')}</p>}
           </AutocompleteContent>
         )}
       </Autocomplete>
@@ -307,7 +308,7 @@ function AddressPreview({ parts, from, query, children }: { parts: AddressParts;
         render={
           <button
             className={cn('absolute inset-0 transition hover:brightness-95', noCallout)}
-            title={at ? `${at.entry.name} – auf der Karte, wer noch dort ist` : 'Noch keine Karte – hier laden'}
+            title={at ? tr('address.on-map-who', { name: at.entry.name }) : tr('address.no-map-load')}
             onClick={() => select({ kind: 'adr', facet: target.facet, parts: target.parts, from })}
           />
         }
@@ -372,7 +373,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     <input
       className="w-full bg-transparent pb-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
       value={comment}
-      placeholder="Kommentar, z. B. „nicht sicher, ob aktuell“"
+      placeholder={tr('common.comment-example')}
       autoFocus={commentOpen && !comment}
       onChange={(e) => set('comment', e.target.value)}
       onBlur={() => setCommentOpen(false)}
@@ -381,7 +382,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const commentButton = (className = 'mt-1.5') => !read && (
     <button
       className={cn(className, 'hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
-      title="Kommentar zur Adresse"
+      title={tr('address.comment-for')}
       onClick={() => setCommentOpen(true)}
     >
       <MessageSquare className="size-3.5" />
@@ -398,7 +399,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         <button
           key={key}
           className="rounded-sm text-left decoration-muted-foreground/50 underline-offset-2 hover:underline"
-          title={`${FIELD_LABEL[field]} · Wer hat noch ${facetLabel(facet, wanted)}?`}
+          title={tr('address.who-else-has', { x: FIELD_LABEL[field], wanted: facetLabel(facet, wanted) })}
           onClick={() => select({ kind: 'adr', facet, parts: wanted, from: thingId })}
         >
           {value}
@@ -411,7 +412,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     const meant = orgThing ?? (kindOf(thing) === KIND.org ? thing : undefined)
     const query = orgQuery(meant, displayName(meant), linked && !hasParts(parts) ? placeQuery(linked) : isPlace ? placeQuery(placeInfo(doc, thingId, thing)) : addressQuery(named ? text : '', parts))
     // only a spot: its name, else where it is
-    const spot = linked && !hasParts(parts) && (linked.rough && !linked.name && !hasParts(linked.parts) ? 'Standort ungefähr' : linked.name || hasParts(linked.parts) ? placeTitle(linked) : linked.geo ? formatGeo(linked.geo).replace(',', ', ') : placeTitle(linked))
+    const spot = linked && !hasParts(parts) && (linked.rough && !linked.name && !hasParts(linked.parts) ? tr('common.location-approx') : linked.name || hasParts(linked.parts) ? placeTitle(linked) : linked.geo ? formatGeo(linked.geo).replace(',', ', ') : placeTitle(linked))
     const address = (asButtons: boolean) => (
       <>
         {named && !orgThing && <p className={cn('break-words whitespace-pre-wrap', hasParts(parts) && 'font-medium')}>{text}</p>}
@@ -455,7 +456,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                 </MapLink>
               )}
               {!read && (
-                <button className={cn(iconClass, 'max-lg:hidden')} title="Bearbeiten" onClick={() => setEditing(true)}>
+                <button className={cn(iconClass, 'max-lg:hidden')} title={tr('common.edit')} onClick={() => setEditing(true)}>
                   <Pencil className="size-3.5" />
                 </button>
               )}
@@ -463,7 +464,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
               {(!hasParts(parts) || isPlace) && info}
             </div>
             {orgThing && (
-              <button className="my-0.5 flex max-w-full items-center gap-2 text-left transition hover:brightness-95" title={`${displayName(orgThing)} öffnen`} onClick={() => select({ kind: 'things', ids: [org!] })}>
+              <button className="my-0.5 flex max-w-full items-center gap-2 text-left transition hover:brightness-95" title={tr('address.open-org', { orgThing: displayName(orgThing) })} onClick={() => select({ kind: 'things', ids: [org!] })}>
                 <ThingAvatar thing={orgThing} size={28} />
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{displayName(orgThing)}</span>
@@ -484,7 +485,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                 </MapMenu>
                 <DropdownMenuContent align="start" className="w-64">
                   <MenuItem onClick={() => setEditing(true)}>
-                    <Pencil /> Bearbeiten
+                    <Pencil /> {tr('common.edit')}
                   </MenuItem>
                   {query &&
                     MAP_SERVICES.map((s) => (
@@ -493,7 +494,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                       </MenuItem>
                     ))}
                   <MenuItem onClick={() => setCommentOpen(true)}>
-                    <MessageSquare /> Kommentar
+                    <MessageSquare /> {tr('common.comment')}
                   </MenuItem>
                   {menuParts.length > 0 && <MenuSeparator />}
                   {menuParts.map(({ field, value }) => {
@@ -503,7 +504,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                       <MenuItem key={field} onClick={() => select({ kind: 'adr', facet, parts: wanted, from: thingId })}>
                         <span className="min-w-0">
                           <span className="block truncate">{value}</span>
-                          <span className="block text-xs text-muted-foreground">{FIELD_LABEL[field]} · Wer noch?</span>
+                          <span className="block text-xs text-muted-foreground">{tr('address.who-else', { x: FIELD_LABEL[field] })}</span>
                         </span>
                       </MenuItem>
                     )
@@ -534,7 +535,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             </AddressPreview>
           )}
           {!hasParts(parts) && linked && (
-            <button className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground transition hover:brightness-95" style={{ width: THUMB, height: THUMB }} title="Ort öffnen" onClick={() => select({ kind: 'place', id: linked.id })}>
+            <button className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground transition hover:brightness-95" style={{ width: THUMB, height: THUMB }} title={tr('address.open-place')} onClick={() => select({ kind: 'place', id: linked.id })}>
               {linked.geo && (
                 <Suspense fallback={null}>
                   <span className="absolute inset-0">
@@ -603,9 +604,9 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     setLinkState('loading')
     const p = await readShared(pasted, accessKey, true).catch(() => undefined)
     if (n !== latestPick.current) return
-    if (p === undefined) return setLinkState(navigator.onLine ? 'Der Link ließ sich nicht lesen.' : 'Das geht nur online.')
-    if (p?.list) return setLinkState('Das ist eine Liste. Listen kommen über Einstellungen → Importieren.')
-    if (!p || !(p.name || p.parts || p.geo)) return setLinkState('In diesem Link steckt kein Ort.')
+    if (p === undefined) return setLinkState(navigator.onLine ? tr('common.link-unreadable') : tr('common.online-only'))
+    if (p?.list) return setLinkState(tr('common.link-is-list'))
+    if (!p || !(p.name || p.parts || p.geo)) return setLinkState(tr('common.link-no-place'))
     setLinkState('')
     doc.transact(() => {
       if (isPlace) {
@@ -665,8 +666,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       {!nameHidden && (
         <PlaceField
           field="name"
-          label="Name"
-          hint={isPlace ? 'Name, z. B. Liegewiese' : 'Name oder Karten-Link'}
+          label={tr('common.name')}
+          hint={isPlace ? tr('address.name-example') : tr('address.name-or-link')}
           value={text}
           onChange={rename}
           onPick={(h) => pick('name', h)}
@@ -678,7 +679,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground" role="status">
           {linkState === 'loading' ? (
             <>
-              <Loader className="size-3 animate-spin" /> Link wird gelesen …
+              <Loader className="size-3 animate-spin" /> {tr('address.link-reading')}
             </>
           ) : (
             linkState
@@ -700,8 +701,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       )}
       {!placeOnly && (
         <div className="mt-1 grid gap-1">
-          <DateRow label="Von" value={start} placeholder="JJJJ" onChange={(v) => set('start', v)} comment={raw(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} approx={get(approxKey('start'))} onApprox={(v) => set(approxKey('start'), v)} />
-          <DateRow label="Bis" value={end} placeholder={start ? 'heute' : 'JJJJ'} onChange={(v) => set('end', v)} comment={raw(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} approx={get(approxKey('end'))} onApprox={(v) => set(approxKey('end'), v)} />
+          <DateRow label={tr('common.from')} value={start} placeholder={tr('common.year-placeholder')} onChange={(v) => set('start', v)} comment={raw(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} approx={get(approxKey('start'))} onApprox={(v) => set(approxKey('start'), v)} />
+          <DateRow label={tr('common.to')} value={end} placeholder={start ? 'heute' : 'JJJJ'} onChange={(v) => set('end', v)} comment={raw(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} approx={get(approxKey('end'))} onApprox={(v) => set(approxKey('end'), v)} />
           {period && <p className="pl-10 text-xs text-muted-foreground">{period}</p>}
         </div>
       )}
@@ -709,10 +710,10 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         {(hidden.length > 0 || nameHidden) && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" />}>
-              <Plus /> Feld hinzufügen
+              <Plus /> {tr('common.field-add')}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
-              {nameHidden && <MenuItem onClick={() => setNameShown(true)}>Name</MenuItem>}
+              {nameHidden && <MenuItem onClick={() => setNameShown(true)}>{tr('common.name')}</MenuItem>}
               {hidden.map((k) => (
                 <MenuItem
                   key={k}
@@ -728,7 +729,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
           </DropdownMenu>
         )}
         <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setEditing(false)}>
-          <Check /> Fertig
+          <Check /> {tr('common.done')}
         </Button>
       </div>
     </div>

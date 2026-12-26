@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { isPicture, isVideo, type Media } from '@/model/media'
@@ -12,9 +13,9 @@ export function useDelete(m: Media, then?: () => void) {
     patchMedia(m.id, { by: user, deleted: !m.deletedAt })
     then?.()
   }
-  const what = isPicture(m) ? 'Foto' : isVideo(m) ? 'Video' : 'Datei'
+  const what = isPicture(m) ? tr('common.photo') : isVideo(m) ? tr('common.video') : tr('common.file')
   return {
     remove: () => (m.deletedAt ? move() : setAsking(true)),
-    asking: <ConfirmDialog open={asking} title={`${what} löschen?`} text="Kommt in den Papierkorb." action="Löschen" onConfirm={move} onClose={() => setAsking(false)} />,
+    asking: <ConfirmDialog open={asking} title={tr('photoDelete.confirm', { what })} text={tr('photoDelete.goes-to-trash')} action={tr('common.delete')} onConfirm={move} onClose={() => setAsking(false)} />,
   }
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { TriangleAlert, RefreshCw } from '@/components/icons'
 import { useEffect, useState } from 'react'
@@ -72,22 +73,21 @@ export function UpdatePrompt() {
                 <TriangleAlert className="size-8" />
               </div>
               <div className="flex flex-col gap-2">
-                <DialogTitle className="text-2xl font-semibold">Erst synchronisieren</DialogTitle>
+                <DialogTitle className="text-2xl font-semibold">{tr('update.sync-first')}</DialogTitle>
                 <DialogDescription className="text-base">
-                  Der Server ist gerade nicht erreichbar{unsentFiles() ? ' und es warten noch Fotos' : ''}. Damit beim Aktualisieren nichts verloren geht,
-                  lade am besten vorher ein Backup herunter – oder warte, bis du wieder online bist.
+                  {tr('update.unreachable', { x: unsentFiles() ? tr('update.photos-waiting') : '' })}
                 </DialogDescription>
               </div>
-              <p className="text-xs text-muted-foreground">Das Komplett-Backup (.yjs) lässt sich jederzeit wieder importieren, auch in neuere Versionen.</p>
+              <p className="text-xs text-muted-foreground">{tr('update.backup-about')}</p>
               <div className="w-full text-left">
                 <BackupButtons doc={currentSync()?.doc} />
               </div>
               <div className="flex w-full flex-col gap-2">
                 <Button size="lg" variant="destructive" className="h-12 w-full text-base" onClick={() => void update(true)}>
-                  Trotzdem aktualisieren
+                  {tr('update.update-anyway')}
                 </Button>
                 <Button size="lg" variant="ghost" className="h-11 w-full text-base" onClick={later}>
-                  Später
+                  {tr('update.later')}
                 </Button>
               </div>
             </>
@@ -97,15 +97,15 @@ export function UpdatePrompt() {
                 <RefreshCw className={updating ? 'size-8 animate-spin' : 'size-8'} />
               </div>
               <div className="flex flex-col gap-2">
-                <DialogTitle className="text-2xl font-semibold">Neue Version verfügbar</DialogTitle>
-                <DialogDescription className="text-base">Die App wurde aktualisiert. Jetzt neu laden, um die neue Version zu verwenden?</DialogDescription>
+                <DialogTitle className="text-2xl font-semibold">{tr('update.available')}</DialogTitle>
+                <DialogDescription className="text-base">{tr('update.about')}</DialogDescription>
               </div>
               <div className="flex w-full flex-col gap-2">
                 <Button size="lg" className="h-12 w-full text-base" disabled={updating} onClick={() => void update()}>
-                  {updating ? 'Synchronisiere…' : 'Jetzt aktualisieren'}
+                  {updating ? tr('common.syncing') : tr('update.now')}
                 </Button>
                 <Button size="lg" variant="ghost" className="h-11 w-full text-base" disabled={updating} onClick={later}>
-                  Später
+                  {tr('update.later')}
                 </Button>
               </div>
             </>

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Candidate } from '@/model/vcardImport'
@@ -82,12 +83,12 @@ function MatchPopover({ anchor, c, pinned, onClose }: { anchor: HTMLElement; c: 
   const ids = c.evidence.filter((e) => e.label !== 'Name')
   const explanation =
     c.evidence[0]?.label === 'ID'
-      ? 'Die vCard stammt aus diesem Adressbuch (gleiche ID).'
+      ? tr('match.same-id')
       : !ids.length
-        ? 'Nur der Name ließ sich vergleichen: gleiche Schreibweise 100 %, sonst je nachdem, wie ähnlich (z. B. „Tom“ und „Thomas“).'
+        ? tr('match.name-only')
         : ids.some((e) => e.match)
-          ? 'Eine gleiche E-Mail, Telefonnummer oder ein gleiches Online-Profil zählt am meisten (75 %), dazu bis zu 15 % für den Namen und 10 % dafür, wie viele davon übereinstimmen.'
-          : 'Ohne gleiche E-Mail, Telefonnummer oder gleiches Online-Profil zählt der Name (bis 90 %), minus 15 %, weil beide welche haben, aber keine gleich ist.'
+          ? tr('match.same-contact')
+          : tr('match.no-same-contact')
   return createPortal(
     <>
       {pinned && (
@@ -107,7 +108,7 @@ function MatchPopover({ anchor, c, pinned, onClose }: { anchor: HTMLElement; c: 
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-sm font-medium">{Math.round(c.score * 100)} % Übereinstimmung</p>
+        <p className="text-sm font-medium">{tr('match.percent-match', { Math: Math.round(c.score * 100) })}</p>
         <ul className="grid gap-1.5">
           {c.evidence.map((e, i) => (
             <li key={i} className="min-w-0">
@@ -115,11 +116,11 @@ function MatchPopover({ anchor, c, pinned, onClose }: { anchor: HTMLElement; c: 
                 {e.label}
                 <span className={cn('font-normal', e.match >= 1 ? 'text-green-600 dark:text-green-400' : e.match > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground')}>
                   {' · '}
-                  {e.match >= 1 ? 'gleich' : e.match > 0 ? `${Math.round(e.match * 100)} % ähnlich` : 'verschieden'}
+                  {e.match >= 1 ? 'gleich' : e.match > 0 ? tr('match.percent-similar', { Math: Math.round(e.match * 100) }) : 'verschieden'}
                 </span>
               </span>
-              <span className="block truncate text-muted-foreground">vCard: {e.card}</span>
-              {e.label !== 'ID' && <span className="block truncate text-muted-foreground">Kontakt: {e.contact}</span>}
+              <span className="block truncate text-muted-foreground">{tr('match.vcard', { card: e.card })}</span>
+              {e.label !== 'ID' && <span className="block truncate text-muted-foreground">{tr('match.contact', { contact: e.contact })}</span>}
             </li>
           ))}
         </ul>

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ExternalLink, Loader, Maximize, Pause, Play, Plus, Volume, VolumeX } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
@@ -163,13 +164,13 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
         {now && src && !started && <MarksLayer m={m} show={show} />}
         {now && stopped !== undefined && <MarksLayer m={m} show at={stopped} />}
         {now && !started && !failed && sources.length > 0 && (
-          <button className="absolute top-1/2 left-1/2 flex size-18 -translate-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/65" title="Abspielen" aria-label="Abspielen" onClick={(e) => (e.stopPropagation(), toggle())}>
+          <button className="absolute top-1/2 left-1/2 flex size-18 -translate-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/65" title={tr('common.play')} aria-label={tr('common.play')} onClick={(e) => (e.stopPropagation(), toggle())}>
             <Play filled className={cn('size-10', playing && 'animate-pulse')} />
           </button>
         )}
         {failed && (
           <a href={fileUrl(m.id)} target="_blank" rel="noreferrer" className={cn('absolute top-1/2 left-1/2 flex h-11 -translate-1/2 items-center gap-2 rounded-full px-5 text-sm font-medium', floatSurface)}>
-            <ExternalLink className="size-4" /> Öffnen
+            <ExternalLink className="size-4" /> {tr('common.open')}
           </a>
         )}
       </div>
@@ -184,13 +185,13 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
         <div
           className={cn('flex h-(--ctl) w-full items-center gap-1.5 rounded-full px-1.5 text-xs tabular-nums', floatSurface)}
         >
-          <button className={round} title={playing ? 'Pause' : 'Abspielen'} aria-label={playing ? 'Pause' : 'Abspielen'} onClick={toggle}>
+          <button className={round} title={playing ? tr('common.pause') : tr('common.play')} aria-label={playing ? tr('common.pause') : tr('common.play')} onClick={toggle}>
             {playing ? <Pause filled /> : <Play filled />}
           </button>
           <span className="shrink-0">{time(at)}</span>
           <input
             type="range"
-            aria-label="Stelle im Video"
+            aria-label={tr('videoSlide.position')}
             min={0}
             max={length || 1}
             step={0.05}
@@ -202,10 +203,10 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
             }}
           />
           <span className="shrink-0 text-muted-foreground">{time(length)}</span>
-          <button className={round} title={muted ? 'Ton an' : 'Ton aus'} aria-label={muted ? 'Ton an' : 'Ton aus'} onClick={() => setMuted(!muted)}>
+          <button className={round} title={muted ? tr('videoSlide.sound-on') : tr('videoSlide.sound-off')} aria-label={muted ? tr('videoSlide.sound-on') : tr('videoSlide.sound-off')} onClick={() => setMuted(!muted)}>
             {muted ? <VolumeX /> : <Volume />}
           </button>
-          <button className={cn(round, '-ml-1.5')} title="Vollbild" aria-label="Vollbild" onClick={full}>
+          <button className={cn(round, '-ml-1.5')} title={tr('videoSlide.full-screen')} aria-label={tr('videoSlide.full-screen')} onClick={full}>
             <Maximize />
           </button>
         </div>
@@ -239,7 +240,7 @@ function WhoIsIn({ m, at, jump }: { m: Media; at?: number; jump: (to: number | u
     <div data-row className="flex max-w-full touch-pan-x gap-2 overflow-x-auto overscroll-contain p-1 [scrollbar-width:none]">
       {everybody.map(({ key, shape, link, face }) => {
         const open = !link || isUnnamed(link), here = sameMoment(shape, { at })
-        const name = open ? 'Wer ist das?' : thingTitle(doc, resolveWho(doc, link.thing))
+        const name = open ? tr('common.who-is-this') : thingTitle(doc, resolveWho(doc, link.thing))
         return (
           <button
             key={key}
@@ -265,7 +266,7 @@ function WhoIsIn({ m, at, jump }: { m: Media; at?: number; jump: (to: number | u
         )
       })}
       {looking && (
-        <span className={cn('flex size-12 shrink-0 items-center justify-center rounded-full', floatSurface)} title={`Personen suchen, ${Math.round(part * 100)} %`}>
+        <span className={cn('flex size-12 shrink-0 items-center justify-center rounded-full', floatSurface)} title={tr('videoSlide.searching-persons', { Math: Math.round(part * 100) })}>
           <Loader className="size-5 animate-spin text-muted-foreground" />
         </span>
       )}

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader, Play, ScanFace, TriangleAlert, X } from '@/components/icons'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
@@ -73,9 +74,9 @@ export function Photos() {
         void addFiles([...e.dataTransfer.files], user, things)
       }}
     >
-      <h1 className="sr-only">Fotos</h1>
+      <h1 className="sr-only">{tr('common.photos')}</h1>
       {page === 'albums' ? <Albums /> : page === 'unnamed' ? <UnnamedSpots /> : <Grid things={things} />}
-      <DropFrame label={over ? 'Hier fallen lassen' : ''} icon={<Images />} className="z-30" />
+      <DropFrame label={over ? tr('common.drop-here') : ''} icon={<Images />} className="z-30" />
     </div>
   )
 }
@@ -168,10 +169,10 @@ function Grid({ things }: { things: string[] }) {
         {/* not padding: some browsers leave it out at the end */}
         <div className={compact ? 'h-[calc(var(--edge-b)+4.25rem)]' : 'h-(--edge-b)'} />
         {!photos.length && (
-          <Empty fill icon={Images} title={view === 'trash' ? 'Der Papierkorb ist leer' : undefined} className="pr-(--pane-r) pl-(--pane-l)">
+          <Empty fill icon={Images} title={view === 'trash' ? tr('common.trash-empty') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
             {view !== 'trash' && (
               <Button className="h-11 rounded-full px-5 text-base" onClick={() => pickPhotos(user, things)}>
-                Fotos hinzufügen
+                {tr('photos.add')}
               </Button>
             )}
           </Empty>
@@ -183,9 +184,9 @@ function Grid({ things }: { things: string[] }) {
         {compact && <StepsButton className="ml-auto" />}
       </div>
       <FilterOptions>
-        <FilterGroup title="Fotos">
+        <FilterGroup title={tr('common.photos')}>
           <LooseRow />
-          <SwitchRow label="Quadratisch zuschneiden" checked={squares} onChange={(photoSquares) => useUi.getState().set({ photoSquares })} />
+          <SwitchRow label={tr('photos.crop-square')} checked={squares} onChange={(photoSquares) => useUi.getState().set({ photoSquares })} />
         </FilterGroup>
       </FilterOptions>
     </>
@@ -195,7 +196,7 @@ function Grid({ things }: { things: string[] }) {
 function LooseRow() {
   const { filter, setFilter } = useApp()
   const on = filter.tokens.some((t) => t.k === 'kind' && t.id === LOOSE)
-  return <SwitchRow label="Ohne Zuordnung" checked={on} onChange={(v) => setFilter({ ...filter, tokens: [...filter.tokens.filter((t) => t.k !== 'kind' || t.id !== LOOSE), ...(v ? [{ k: 'kind' as const, id: LOOSE }] : [])] })} />
+  return <SwitchRow label={tr('photos.unassigned')} checked={on} onChange={(v) => setFilter({ ...filter, tokens: [...filter.tokens.filter((t) => t.k !== 'kind' || t.id !== LOOSE), ...(v ? [{ k: 'kind' as const, id: LOOSE }] : [])] })} />
 }
 
 /** One photo: whole, in a tile of its own shape, or cut to a square. */
@@ -229,7 +230,7 @@ function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.
         )}
       </span>
       {mediaKind(m) !== 'image' && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-3xs leading-none font-semibold text-white">{isVideo(m) ? <span className="flex items-center gap-1 tabular-nums"><Play filled className="size-3" />{length(m.props.video?.seconds) || fileType(m)}</span> : fileType(m)}</span>}
-      {m.deletedAt && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/55 px-1.5 py-1 text-3xs leading-none font-semibold text-white">{Math.max(1, TRASH_DAYS - Math.floor((Date.now() - m.deletedAt) / 864e5))} Tage</span>}
+      {m.deletedAt && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/55 px-1.5 py-1 text-3xs leading-none font-semibold text-white">{tr('photos.n-days', { Math: Math.max(1, TRASH_DAYS - Math.floor((Date.now() - m.deletedAt) / 864e5)) })}</span>}
       <UploadRing id={m.id} className="absolute top-1.5 right-1.5" />
     </button>
   )
@@ -240,8 +241,8 @@ function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.
 type Album = { token: Token; name: string; count: number; cover?: Media; shape?: Shape }
 
 const ALBUM_SORTS = [
-  { key: 'name', label: 'Alphabet' },
-  { key: 'relevant', label: 'Relevant für dich' },
+  { key: 'name', label: tr('common.alphabet') },
+  { key: 'relevant', label: tr('common.relevant-for-you') },
 ] as const
 
 /** All, those nobody is on, spots without a name, and one album for each person and organisation. */
@@ -271,7 +272,7 @@ function Albums() {
       const list = [...by.values()].filter((a) => kindOf(getThing(doc, a.token.id)) === kind && has([a.name]))
       return sort === 'relevant' ? byRelevance(list, (a) => relevance(doc, a.token.id, me), (a) => a.name) : list.sort((a, b) => collator.compare(a.name, b.name))
     }
-    return { loose, unnamed, groups: [['Personen', of(KIND.person)], ['Organisationen', of(KIND.org)]] as [string, Album[]][] }
+    return { loose, unnamed, groups: [[tr('common.persons'), of(KIND.person)], [tr('common.orgs'), of(KIND.org)]] as [string, Album[]][] }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version, media, filter.query, sort, sort === 'relevant' && counted])
   const all = photos()
@@ -280,9 +281,9 @@ function Albums() {
       <div className="h-full overflow-y-auto overscroll-contain pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 1.25rem)' }}>
         <div className="@container mx-auto max-w-[90rem] px-1">
           <div className={cn(albumGrid, 'grid-cols-3')}>
-            <AlbumCard name="Alle" count={all.length} cover={all[0]} onOpen={() => open(null)} />
-            <AlbumCard name="Ohne Zuordnung" count={loose.length} cover={loose[0]} onOpen={() => open({ k: 'kind', id: LOOSE })} />
-            <AlbumCard name="Unbenannt" count={unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().set({ photoPage: 'unnamed' })} />
+            <AlbumCard name={tr('common.all')} count={all.length} cover={all[0]} onOpen={() => open(null)} />
+            <AlbumCard name={tr('photos.unassigned')} count={loose.length} cover={loose[0]} onOpen={() => open({ k: 'kind', id: LOOSE })} />
+            <AlbumCard name={tr('common.unnamed')} count={unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().set({ photoPage: 'unnamed' })} />
           </div>
           {groups.map(([title, list]) =>
             list.length ? (
@@ -302,7 +303,7 @@ function Albums() {
         <span className="pointer-events-none! flex-1" />
         {compact && <StepsButton />}
         <DropdownMenu>
-          <DropdownMenuTrigger className={cn('flex h-(--ctl) items-center gap-2 rounded-full pr-4 pl-3.5 text-sm font-medium hover:bg-sidebar-accent', floatSurface)} title="Sortieren">
+          <DropdownMenuTrigger className={cn('flex h-(--ctl) items-center gap-2 rounded-full pr-4 pl-3.5 text-sm font-medium hover:bg-sidebar-accent', floatSurface)} title={tr('photos.sort')}>
             <ArrowUpDown className="size-4.5" /> {ALBUM_SORTS.find((x) => x.key === sort)!.label}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
@@ -357,21 +358,21 @@ function UnnamedSpots() {
               const name = (id: string) => void nameSpot(doc, s.m, user, s, id)
               return (
                 <div key={s.key} className="group relative min-w-0">
-                  <button className="block w-full" title={isVideo(s.m) ? 'Im Video zeigen' : 'Ganzes Foto zeigen'} onClick={(e) => showPhoto(s.m.id, { at: s.shape.at, list: [...new Set(spots.map((x) => x.m.id))], from: e.currentTarget })}>
+                  <button className="block w-full" title={isVideo(s.m) ? tr('photos.show-in-video') : tr('photos.show-whole')} onClick={(e) => showPhoto(s.m.id, { at: s.shape.at, list: [...new Set(spots.map((x) => x.m.id))], from: e.currentTarget })}>
                     <MediaCrop m={s.m} shape={s.shape} alone size={220} className="aspect-square w-full rounded-2xl transition duration-300 group-hover:brightness-95" />
                   </button>
-                  <button className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/65 focus-visible:opacity-100 pointer-coarse:opacity-100" title="Entfernen" aria-label="Entfernen" onClick={() => dropSpot(s.m, user, s)}>
+                  <button className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/65 focus-visible:opacity-100 pointer-coarse:opacity-100" title={tr('common.remove')} aria-label={tr('common.remove')} onClick={() => dropSpot(s.m, user, s)}>
                     <X className="size-4" />
                   </button>
                   <PersonPicker
-                    label={person ? 'Wer ist das?' : 'Was ist das?'}
+                    label={person ? tr('common.who-is-this') : tr('photos.what-is-this')}
                     kinds={person ? [KIND.person] : [KIND.org, KIND.place]}
                     exclude={placedOn(doc, s.m)}
                     first={() => likelyOn(doc, s.m, person ? KIND.person : KIND.org, s.shape)}
                     triggerClass="mt-2 flex h-10 w-full items-center justify-between gap-2 rounded-xl bg-foreground/[0.06] px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-foreground/10"
                     trigger={
                       <>
-                        <span className="truncate">{person ? 'Wer ist das?' : 'Was ist das?'}</span>
+                        <span className="truncate">{person ? tr('common.who-is-this') : tr('photos.what-is-this')}</span>
                         <ChevronsUpDown className="size-4 shrink-0 opacity-60" />
                       </>
                     }
@@ -385,13 +386,13 @@ function UnnamedSpots() {
           <div ref={end} />
         </div>
         {!spots.length && (
-          <Empty fill icon={ScanFace} title="Alles benannt" className="pr-(--pane-r) pl-(--pane-l)" />
+          <Empty fill icon={ScanFace} title={tr('photos.all-named')} className="pr-(--pane-r) pl-(--pane-l)" />
         )}
       </div>
       <div className={bar}>
         {compact && <AlbumsButton />}
         <span className={cn('flex h-(--ctl) items-center gap-2 rounded-full px-4 text-sm font-medium', floatSurface)}>
-          Unbenannt <span className="text-muted-foreground tabular-nums">{spots.length.toLocaleString('de')}</span>
+          {tr('common.unnamed')} <span className="text-muted-foreground tabular-nums">{spots.length.toLocaleString('de')}</span>
         </span>
         {compact && <StepsButton className="ml-auto" />}
       </div>

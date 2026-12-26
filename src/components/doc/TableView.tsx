@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ArrowDown, ArrowUp, Check, ChevronDown, X } from '@/components/icons'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
@@ -14,17 +15,17 @@ import { ThingIcon } from '../photo/things'
 import { Loading } from './DocumentPage'
 
 const TYPES: { type: ColumnType; label: string }[] = [
-  { type: 'text', label: 'Text' },
-  { type: 'number', label: 'Zahl' },
-  { type: 'date', label: 'Datum' },
-  { type: 'duration', label: 'Dauer' },
-  { type: 'person', label: 'Person' },
-  { type: 'org', label: 'Organisation' },
-  { type: 'yesno', label: 'Ja/Nein' },
-  { type: 'link', label: 'Link' },
-  { type: 'skip', label: 'Ignorieren' },
+  { type: 'text', label: tr('common.text') },
+  { type: 'number', label: tr('tableView.number') },
+  { type: 'date', label: tr('common.date') },
+  { type: 'duration', label: tr('tableView.duration') },
+  { type: 'person', label: tr('common.person') },
+  { type: 'org', label: tr('common.org') },
+  { type: 'yesno', label: tr('tableView.yes-no') },
+  { type: 'link', label: tr('common.link') },
+  { type: 'skip', label: tr('tableView.ignore') },
 ]
-const typeLabel = (c: Column) => (c.meter ? 'Zählerstand' : TYPES.find((t) => t.type === c.type)?.label ?? 'Text')
+const typeLabel = (c: Column) => (c.meter ? tr('tableView.meter') : TYPES.find((t) => t.type === c.type)?.label ?? tr('common.text'))
 const isNumber = (c?: Column) => c?.type === 'number' || c?.type === 'duration'
 
 /** A table: what it says in numbers, and its rows. What a column is was guessed and can be said. */
@@ -52,13 +53,13 @@ export function TableView({ m }: { m: Media }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.id, m.ready, header])
-  if (failed) return <p className="py-24 text-center text-muted-foreground">Die Tabelle kann nicht gelesen werden.</p>
+  if (failed) return <p className="py-24 text-center text-muted-foreground">{tr('tableView.unreadable')}</p>
   if (!table) return <Loading />
   const info = m.props.table ?? table.info
   const setInfo = (p: Partial<TableInfo>) => patchMedia(m.id, { by: user, props: { table: { ...info, ...p } } })
   const setColumn = (i: number, p: Partial<Column>) => setInfo({ columns: info.columns.map((c, n) => (n === i ? { ...c, ...p } : c)) })
   const chip = (label: string, remove: () => void) => (
-    <button key={label} className={cn('flex h-9 max-w-64 items-center gap-1.5 rounded-full pr-2.5 pl-3.5 text-sm font-medium', floatSurface)} title="Entfernen" onClick={remove}>
+    <button key={label} className={cn('flex h-9 max-w-64 items-center gap-1.5 rounded-full pr-2.5 pl-3.5 text-sm font-medium', floatSurface)} title={tr('common.remove')} onClick={remove}>
       <span className="truncate">{label}</span> <X className="size-4 text-muted-foreground" />
     </button>
   )
@@ -66,7 +67,7 @@ export function TableView({ m }: { m: Media }) {
     <div className="mx-auto max-w-[90rem]">
       <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-2">
         <div className={cn('flex h-9 items-center rounded-full p-0.5', floatSurface)}>
-          {['Auswertung', 'Tabelle'].map((label, i) => (
+          {[tr('tableView.analysis'), tr('common.table')].map((label, i) => (
             <button key={label} aria-pressed={rows === !!i} className={cn('h-full rounded-full px-4 text-sm font-medium', rows === !!i ? 'bg-foreground/10' : 'text-muted-foreground')} onClick={() => setRows(!!i)}>
               {label}
             </button>
@@ -85,7 +86,7 @@ export function TableView({ m }: { m: Media }) {
 const NUM = (n: number) => n.toLocaleString('de', { maximumFractionDigits: Math.abs(n) < 100 ? 1 : 0 })
 /** "3 Tage 4 Std.", "12 Std.", "45 Min." */
 function hoursText(s: number) {
-  return s >= 36_000 ? `${NUM(s / 3600)} Std.` : s >= 3600 ? `${Math.floor(s / 3600)} Std. ${Math.round((s % 3600) / 60)} Min.` : `${NUM(s / 60)} Min.`
+  return s >= 36_000 ? tr('tableView.hours', { x: NUM(s / 3600) }) : s >= 3600 ? tr('tableView.hours-minutes', { Math: Math.floor(s / 3600), Math2: Math.round((s % 3600) / 60) }) : tr('tableView.minutes', { x: NUM(s / 60) })
 }
 const keyText = (key: string, long = false) => {
   const [y, m, d] = key.split('-').map(Number)
@@ -112,8 +113,8 @@ function Stats({ table, info, filters, span, onSpan, onFilter }: { table: OpenTa
   const { columns } = info
   const measures = useMemo<Meter[]>(
     () => [
-      ...columns.flatMap((c, col) => (!isNumber(c) ? [] : c.meter ? [{ col, agg: 'sum' as const, label: 'Verbrauch' }] : [{ col, agg: 'sum' as const, label: `${c.name}, Summe` }, { col, agg: 'avg' as const, label: `${c.name}, Durchschnitt` }])),
-      { agg: 'count', label: 'Anzahl' },
+      ...columns.flatMap((c, col) => (!isNumber(c) ? [] : c.meter ? [{ col, agg: 'sum' as const, label: tr('tableView.consumption') }] : [{ col, agg: 'sum' as const, label: `${c.name}, Summe` }, { col, agg: 'avg' as const, label: `${c.name}, Durchschnitt` }])),
+      { agg: 'count', label: tr('tableView.count') },
     ],
     [columns],
   )
@@ -157,7 +158,7 @@ function Stats({ table, info, filters, span, onSpan, onFilter }: { table: OpenTa
       </div>
       <div className="grid gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
         {answer.series.length > 1 && (
-          <Card title="Verlauf" className="col-span-full">
+          <Card title={tr('common.history')} className="col-span-full">
             <Bars tall items={answer.series.map((s) => ({ label: keyText(s.key), full: keyText(s.key, true), n: s.n }))} show={show} onPick={(i) => onSpan(answer.series[i].key)} />
           </Card>
         )}
@@ -172,7 +173,7 @@ function Stats({ table, info, filters, span, onSpan, onFilter }: { table: OpenTa
                     <li key={x.value} className="text-sm">
                       <div className="flex items-center gap-2">
                         {who && (
-                          <button aria-label={`${x.value} öffnen`} onClick={() => clickThing(who, false)}>
+                          <button aria-label={tr('tableView.open-value', { value: x.value })} onClick={() => clickThing(who, false)}>
                             <ThingIcon id={who} size={22} />
                           </button>
                         )}
@@ -188,18 +189,18 @@ function Stats({ table, info, filters, span, onSpan, onFilter }: { table: OpenTa
                   )
                 })}
               </ul>
-              {t.distinct > 8 && <p className="mt-3 text-xs text-muted-foreground">{t.distinct.toLocaleString('de')} verschiedene</p>}
+              {t.distinct > 8 && <p className="mt-3 text-xs text-muted-foreground">{tr('tableView.n-distinct', { distinct: t.distinct.toLocaleString('de') })}</p>}
             </Card>
           )
         })}
         {answer.weekdays && (
-          <Card title="Wochentage">
+          <Card title={tr('tableView.weekdays')}>
             <Bars items={answer.weekdays.map((n, i) => ({ label: DAYS[i], full: DAYS[i], n }))} show={show} />
           </Card>
         )}
         {answer.hours && (
-          <Card title="Uhrzeit">
-            <Bars items={answer.hours.map((n, i) => ({ label: String(i), full: `${i} bis ${i + 1} Uhr`, n }))} show={show} />
+          <Card title={tr('common.time')}>
+            <Bars items={answer.hours.map((n, i) => ({ label: String(i), full: tr('tableView.hour-range', { i, x: i + 1 }), n }))} show={show} />
           </Card>
         )}
       </div>
@@ -286,14 +287,14 @@ function Rows({ table, info, filters, span, setColumn, setHeader }: { table: Ope
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
               <MenuItem onClick={() => setSort({ col: i, desc: false })}>
-                <ArrowUp /> Aufsteigend
+                <ArrowUp /> {tr('common.ascending')}
               </MenuItem>
               <MenuItem onClick={() => setSort({ col: i, desc: true })}>
-                <ArrowDown /> Absteigend
+                <ArrowDown /> {tr('common.descending')}
               </MenuItem>
               <MenuSeparator />
               <MenuGroup>
-                <MenuLabel>Art</MenuLabel>
+                <MenuLabel>{tr('common.type')}</MenuLabel>
                 {TYPES.map((t) => (
                   <MenuItem key={t.type} onClick={() => setColumn(i, { type: t.type, meter: undefined })}>
                     <span className="flex w-4">{c.type === t.type && <Check />}</span> {t.label}
@@ -303,11 +304,11 @@ function Rows({ table, info, filters, span, setColumn, setHeader }: { table: Ope
               <MenuSeparator />
               {c.type === 'number' && (
                 <MenuCheckboxItem checked={!!c.meter} onCheckedChange={(meter) => setColumn(i, { meter: meter || undefined })}>
-                  Zählerstand
+                  {tr('tableView.meter')}
                 </MenuCheckboxItem>
               )}
               <MenuCheckboxItem checked={info.header} onCheckedChange={setHeader}>
-                Erste Zeile sind Namen
+                {tr('tableView.first-row-names')}
               </MenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>

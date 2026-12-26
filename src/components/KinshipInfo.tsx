@@ -1,3 +1,5 @@
+import { tr } from '@/i18n'
+import { trx } from '@/i18n/rich'
 import { Fragment } from 'react'
 import { useApp } from '@/context'
 import { relationOf, type Relation } from '@/model/kinship'
@@ -45,12 +47,12 @@ export function KinshipInfo({ a, b }: { a: string; b: string }) {
   const ab = relationOf(doc, a, b), ba = relationOf(doc, b, a)
   const named = (r: Relation) => (r.kind === 'blood' || r.kind === 'inlaw' ? r.name : '')
   return (
-    <Group title="Verwandtschaft">
+    <Group title={tr('kinship.title')}>
       <div className="grid gap-1 px-3 py-2.5 text-sm">
-        {ab.kind === 'partner' && <Both a={a} b={b} are="sind ein Paar" />}
-        {ab.kind === 'ex' && <Both a={a} b={b} are="waren ein Paar" />}
-        {ab.kind === 'coparent' && <Both a={a} b={b} are="haben ein gemeinsames Kind" />}
-        {ab.kind === 'unknown' && <Both a={a} b={b} are="sind" what="Cousin/Cousine unbekannten Grades" />}
+        {ab.kind === 'partner' && <Both a={a} b={b} are={tr('kinship.couple')} />}
+        {ab.kind === 'ex' && <Both a={a} b={b} are={tr('kinship.were-couple')} />}
+        {ab.kind === 'coparent' && <Both a={a} b={b} are={tr('kinship.child-together')} />}
+        {ab.kind === 'unknown' && <Both a={a} b={b} are="sind" what={tr('kinship.cousin-unknown')} />}
         {ab.kind === 'far' && <Both a={a} b={b} are="sind" what={ab.name} />}
         {named(ab) &&
           (named(ab) === named(ba) ? (
@@ -58,24 +60,23 @@ export function KinshipInfo({ a, b }: { a: string; b: string }) {
           ) : (
             [[a, b, ab] as const, [b, a, ba] as const].map(([x, y, r]) => (
               <p key={x}>
-                <Person id={x} /> ist <span className="font-semibold">{named(r)}</span> von <Person id={y} />
+                <Person id={x} /> {trx('kinship.is-of', { x: <span className="font-semibold">{named(r)}</span> })} <Person id={y} />
               </p>
             ))
           ))}
         {ab.kind === 'blood' && (
           <p className="text-xs text-muted-foreground">
-            Verwandt im {ab.degree}. Grad ({ab.line === 'gerade' ? 'gerade Linie' : 'Seitenlinie'})
+            {tr('kinship.degree', { degree: ab.degree, x: ab.line === 'gerade' ? tr('kinship.direct-line') : tr('kinship.side-line') })}
             {ab.via.length > 0 && (
               <>
-                {' '}
-                · gemeinsam: <People ids={ab.via} />
+                {tr('kinship.shared')} <People ids={ab.via} />
               </>
             )}
           </p>
         )}
         {ab.kind === 'inlaw' && (
           <p className="text-xs text-muted-foreground">
-            Verschwägert über <People ids={ab.via} />
+            {tr('kinship.in-law-through')} <People ids={ab.via} />
           </p>
         )}
         {ab.kind === 'far' &&

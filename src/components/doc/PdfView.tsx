@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import { ZoomIn, ZoomOut } from '@/components/icons'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -45,12 +46,12 @@ export function PdfView({ m }: { m: Media }) {
   const wide = Math.min(width, 900) * zoom
   return (
     <div ref={box}>
-      {failed ? <p className="py-24 text-center text-muted-foreground">Die Datei ist auf diesem Gerät nicht da.</p> : !pages || !width ? <Loading /> : pages.map(({ page, ratio }) => <Page key={page.pageNumber} m={m} page={page} width={wide} height={wide / ratio} />)}
+      {failed ? <p className="py-24 text-center text-muted-foreground">{tr('common.file-missing')}</p> : !pages || !width ? <Loading /> : pages.map(({ page, ratio }) => <Page key={page.pageNumber} m={m} page={page} width={wide} height={wide / ratio} />)}
       <div className={cn(controlColumn, 'fixed')}>
-        <button className="flex items-center justify-center" title="Größer" aria-label="Größer" onClick={() => setZoom((z) => Math.min(4, z * 1.25))}>
+        <button className="flex items-center justify-center" title={tr('common.bigger')} aria-label={tr('common.bigger')} onClick={() => setZoom((z) => Math.min(4, z * 1.25))}>
           <ZoomIn />
         </button>
-        <button className="flex items-center justify-center" title="Kleiner" aria-label="Kleiner" onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))}>
+        <button className="flex items-center justify-center" title={tr('common.smaller')} aria-label={tr('common.smaller')} onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))}>
           <ZoomOut />
         </button>
       </div>
