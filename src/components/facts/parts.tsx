@@ -1,10 +1,10 @@
 import { CalendarDays, Ellipsis, Image as ImageIcon, Lightbulb, Link, MapPin } from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
-import { DropdownMenu, MenuCheckboxItem, DropdownMenuContent, MenuItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
+import { DropdownMenu, DropdownMenuContent, MenuItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, STANCE_GROUPS, suggestionsOf, type Draft, type Fact, type Suggestion } from '@/model/facts'
-import { displayName, getThing, kindOf, setVal, softDeleteThing, val, whoName } from '@/model/ops'
+import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, suggestionsOf, type Draft, type Fact, type Suggestion } from '@/model/facts'
+import { displayName, getThing, kindOf, softDeleteThing, val, whoName } from '@/model/ops'
 import { whenText } from '@/model/factWhen'
 import { formatPartialDate, parseDateParts, toIsoDate } from '@/model/period'
 import { hasPicture } from '@/model/media'
@@ -180,21 +180,6 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
           <MenuItem onClick={() => editFact(fact.id, true)}>Bearbeiten</MenuItem>
-          <MenuSeparator />
-          {STANCE_GROUPS.map((s) => (
-            <MenuCheckboxItem
-              key={s.key}
-              checked={fact.stance === s.key}
-              onCheckedChange={(on) =>
-                doc.transact(() => {
-                  setVal(doc, user, fact.t, 'stance', on ? s.key : '')
-                  setVal(doc, user, fact.t, 'read', 'hand')
-                })
-              }
-            >
-              {s.label}
-            </MenuCheckboxItem>
-          ))}
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => softDeleteThing(doc, user, fact.id)}>
             Löschen
