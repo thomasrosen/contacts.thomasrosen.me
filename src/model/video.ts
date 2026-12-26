@@ -1,4 +1,4 @@
-import { ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, EncodedPacketSink, Input, Mp4OutputFormat, Output, Quality, UrlSource, type InputVideoTrack } from 'mediabunny'
+import { ALL_FORMATS, AudioSampleSink, BlobSource, BufferTarget, CanvasSink, Conversion, EncodedPacketSink, Input, Mp4OutputFormat, Output, Quality, UrlSource, type InputVideoTrack } from 'mediabunny'
 import { TAKEN, type Camera, type MediaProps } from './media'
 import { uid } from './ops'
 
@@ -56,6 +56,29 @@ export async function readVideo(source: VideoSource): Promise<{ props: MediaProp
     if (camera.model) props.camera = camera
     return { props, w: await track.getDisplayWidth(), h: await track.getDisplayHeight() }
   }).catch(() => null)
+}
+
+/** How loud a long recording is at `count` places, without loading or unpacking all of it. */
+export async function soundAt(source: VideoSource, count: number): Promise<{ loud: Float32Array; seconds: number }> {
+  const input = open(source)
+  try {
+    const track = await input.getPrimaryAudioTrack()
+    if (!track || !(await track.canDecode())) throw new Error('no sound that can be read')
+    const start = await track.getFirstTimestamp(), end = await track.computeDuration(), loud = new Float32Array(count)
+    let i = 0
+    for await (const sample of new AudioSampleSink(track).samplesAtTimestamps(Array.from(loud, (_, k) => start + ((k + 0.5) / count) * (end - start)))) {
+      if (sample) {
+        const options = { planeIndex: 0, format: 'f32-planar' } as const, part = new Float32Array(sample.allocationSize(options) / 4)
+        sample.copyTo(part, options)
+        sample.close()
+        loud[i] = Math.sqrt(part.reduce((sum, v) => sum + v * v, 0) / (part.length || 1))
+      }
+      i++
+    }
+    return { loud, seconds: Math.round(end * 10) / 10 }
+  } finally {
+    input.dispose()
+  }
 }
 
 /** A picture that stands for it: from near the beginning, but not a black one. */
