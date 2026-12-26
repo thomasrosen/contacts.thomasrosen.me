@@ -21,6 +21,7 @@
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
+    --color-float: var(--float);
     --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
@@ -79,6 +80,8 @@
     --chart-5: oklch(0.269 0 0);
     --radius: 0.625rem;
     --sidebar: oklch(0.985 0 0);
+    /* buttons and fields that float above a view (floatSurface) */
+    --float: oklch(0.94 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
     --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -115,6 +118,8 @@
     --chart-5: oklch(0.269 0 0);
     /* the list of people: pure black, so OLED screens switch those pixels off */
     --sidebar: #000;
+    /* a soft grey that stands out from the black list and from the dark views */
+    --float: oklch(0.24 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.488 0.243 264.376);
     --sidebar-primary-foreground: oklch(0.985 0 0);

@@ -515,21 +515,22 @@ export function ListSearch() {
   const field = useId()
   return (
     <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-center gap-2 [&>*]:pointer-events-auto">
-      <label htmlFor={field} className={cn('flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-background pr-1.5 pl-3.5 shadow-lg ring-1 ring-foreground/5')}>
+      <label htmlFor={field} className={cn('flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full pr-1.5 pl-3.5', floatSurface)}>
         <Search className="size-4.5 shrink-0 text-muted-foreground" />
         <Chips className="max-w-[65%]" />
         <Input id={field} />
       </label>
-      <FilterMenu className="size-11 bg-background shadow-lg ring-1 ring-foreground/5" />
+      <FilterMenu className={cn('size-11', floatSurface)} />
     </div>
   )
 }
 
-/** Phone, at the bottom of every view: a tap opens the search screen. */
-export function SearchPill() {
+/** Phone, at the bottom of every view: a tap opens the search screen. `children` stand left of it. */
+export function SearchPill({ children }: { children?: ReactNode }) {
   const { filter, view } = useApp()
   return (
     <div className="flex w-full items-center gap-2">
+      {children}
       <div className={cn('flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full pr-2 pl-4 text-base text-muted-foreground', floatSurface)} role="button" tabIndex={0} aria-label={tr('common.search')} onClick={() => useUi.getState().set({ searching: true })}>
         <Search className="size-5 shrink-0" />
         {narrowed(filter, view) ? <Chips /> : filter.query ? <span className="truncate text-foreground">{filter.query}</span> : tr('common.search')}

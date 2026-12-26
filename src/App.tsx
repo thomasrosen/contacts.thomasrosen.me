@@ -652,12 +652,11 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
           >
             {compact && !onList && !page && (
               <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
-                <AppHeader presence={presence} floating onMessage={setNote} />
-                {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
+                <AppHeader />
               </div>
             )}
             {!compact && <TopBar presence={presence} onMessage={setNote} page={shown} />}
-            {!compact && note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
+            {note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
             {/* what lies under a page stays as it is, for the way back */}
             <div className={cn('absolute inset-0 isolate', shown && 'invisible')} inert={!!shown}>
               {mainView === 'contacts' ? (
@@ -702,7 +701,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               {!(compact && onList) && <TopFade className="z-9 h-(--toolbar-top)" />}
             </div>
             {shown && <PageView page={shown} />}
-            <BottomBar />
+            <BottomBar presence={presence} onMessage={setNote} />
             <PersonMenus />
             <PhotoViewer />
             <CountViews />
