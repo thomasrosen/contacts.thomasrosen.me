@@ -31,7 +31,7 @@ export type Selection =
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'contacts' | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'documents' | 'facts'
+export type MainView = 'contacts' | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'documents' | 'facts' | 'topics'
 
 export type Side = 'main' | 'list'
 

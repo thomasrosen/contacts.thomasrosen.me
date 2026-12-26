@@ -12,6 +12,7 @@ import { FamilyTree } from '@/components/FamilyTree'
 import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { ListPanel } from '@/components/ListPanel'
 import { FactsView } from '@/components/facts/FactPages'
+import { TopicsView } from '@/components/facts/Topics'
 import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/components/PageView'
 import { PlacesPanel } from '@/components/PlacesList'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
@@ -501,7 +502,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       const t = getRoots(doc).things.get(id)
       return !!t && !isDeleted(t)
     }
-    useUi.getState().prune((s) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' ? alive(s.id) : true))
+    useUi.getState().prune((s) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' || s.kind === 'topic' ? alive(s.id) : true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localReady])
 
@@ -643,6 +644,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 <Dashboard />
               ) : mainView === 'facts' ? (
                 <FactsView />
+              ) : mainView === 'topics' ? (
+                <TopicsView />
               ) : mainView === 'events' ? (
                 <Suspense>
                   <Calendar />

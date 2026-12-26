@@ -1,4 +1,4 @@
-import { BarChart3, BookUser, Building2, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, FilePlus, Files, FileUp, Globe2, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
+import { BarChart3, BookUser, Building2, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, FilePlus, Files, FileUp, Globe2, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, TreeDeciduous, UserPlus } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -23,7 +23,8 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; g
   { key: 'photos', title: 'Fotos', icon: Images },
   { key: 'documents', title: 'Dateien', icon: Files },
   { key: 'events', title: 'Kalender', icon: CalendarDays },
-  { key: 'facts', title: 'Fakten', icon: Lightbulb },
+  { key: 'facts', title: 'Fakten', icon: MessageSquareText },
+  { key: 'topics', title: 'Dinge', icon: Lightbulb },
   { key: 'graph', title: 'Graph', icon: Network, group: 'Verbindungen' },
   { key: 'tree', title: 'Stammbäume', icon: TreeDeciduous, group: 'Verbindungen' },
   { key: 'orgs', title: 'Organigramme', icon: Building2, group: 'Verbindungen' },

@@ -4,6 +4,7 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { knownNames } from '@/model/factNames'
 import { displayName, getThing } from '@/model/ops'
+import { linkWords, newDraft, type Draft } from '@/model/facts'
 import { fold } from '@/model/text'
 import { appleGreen } from '../Grouped'
 import { MentionIcon } from './parts'
@@ -11,9 +12,9 @@ import { MentionIcon } from './parts'
 type Picked = { words: string; id: string }
 
 /** A sentence, with a list of names after an @. Enter sends it, Shift + Enter does not. */
-export function FactInput({ placeholder, initial = '', autoFocus, onSubmit, onCancel, onText }: { placeholder: string; initial?: string; autoFocus?: boolean; onSubmit: (text: string, picked: Picked[]) => void; onCancel?: () => void; /** while typing */ onText?: (text: string) => void }) {
+export function FactInput({ placeholder, onSubmit, onText }: { placeholder: string; onSubmit: (draft: Draft) => void; /** while typing */ onText?: (text: string) => void }) {
   const { doc } = useApp()
-  const [text, setText] = useState(initial)
+  const [text, setText] = useState('')
   const [at, setAt] = useState<{ from: number; query: string } | null>(null)
   const [active, setActive] = useState(0)
   const [picked, setPicked] = useState<Picked[]>([])
@@ -49,8 +50,15 @@ export function FactInput({ placeholder, initial = '', autoFocus, onSubmit, onCa
   }
   const send = () => {
     if (!text.trim()) return
-    onSubmit(text, picked)
-    if (!initial) change('', 0)
+    let draft = newDraft(text), pos = 0
+    for (const p of picked) {
+      const from = text.indexOf(p.words, pos)
+      if (from < 0) continue
+      pos = from + p.words.length
+      draft = linkWords(draft, { from, to: pos }, [p.id])
+    }
+    onSubmit(draft)
+    change('', 0)
     setPicked([])
   }
   return (
@@ -61,7 +69,6 @@ export function FactInput({ placeholder, initial = '', autoFocus, onSubmit, onCa
           name="search"
           autoComplete="off"
           rows={1}
-          autoFocus={autoFocus}
           value={text}
           placeholder={placeholder}
           aria-label={placeholder}
@@ -78,8 +85,7 @@ export function FactInput({ placeholder, initial = '', autoFocus, onSubmit, onCa
               else send()
             } else if (e.key === 'Escape') {
               e.stopPropagation()
-              if (at) setAt(null)
-              else onCancel?.()
+              setAt(null)
             }
           }}
         />

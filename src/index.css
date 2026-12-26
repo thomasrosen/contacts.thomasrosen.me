@@ -679,3 +679,81 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 [data-doc-text] ::selection {
   background: rgb(0 100 255 / 0.25);
 }
+
+/* words of a fact that are connected, with small pictures before them (components/facts/marks.ts) */
+.fact-mark {
+  position: relative;
+  border-radius: 0.25em;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 25%, transparent);
+  text-underline-offset: 3px;
+}
+.fact-mark:hover {
+  text-decoration-color: currentColor;
+}
+.fact-mark[data-pics='1'] {
+  padding-left: 1.45em;
+}
+.fact-mark[data-pics='2'] {
+  padding-left: 2.25em;
+}
+.fact-open {
+  background: light-dark(rgb(245 158 11 / 0.16), rgb(245 158 11 / 0.24));
+  text-decoration: none;
+}
+.fact-mark[data-a]::before,
+.fact-mark[data-b]::after {
+  content: attr(data-a);
+  position: absolute;
+  top: 0.05em;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  /* the size of the picture in letters of the sentence, those in it are half as big */
+  font-size: 0.5em;
+  width: 2.5em;
+  height: 2.5em;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--a, linear-gradient(#d4d4d8, #71717a)) center / cover;
+  color: white;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.fact-mark[data-b]::after {
+  content: attr(data-b);
+  left: 1.6em;
+  background-image: var(--b, linear-gradient(#d4d4d8, #71717a));
+}
+.fact-mark[data-ak]::before,
+.fact-mark[data-bk]::after {
+  border-radius: 22%;
+}
+.fact-mark[data-ak='org']::before {
+  background-image: var(--a, linear-gradient(#94a3b8, #475569));
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.fact-mark[data-bk='org']::after {
+  background-image: var(--b, linear-gradient(#94a3b8, #475569));
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.fact-mark[data-ak='emoji']::before,
+.fact-mark[data-bk='emoji']::after {
+  background: var(--muted);
+  font-size: 0.7em;
+  width: 1.8em;
+  height: 1.8em;
+}
+.fact-open[data-a='?']::before {
+  background: rgb(245 158 11);
+  font-size: 0.75em;
+  width: 1.67em;
+  height: 1.67em;
+}

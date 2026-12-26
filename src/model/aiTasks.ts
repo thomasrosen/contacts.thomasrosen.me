@@ -33,6 +33,8 @@ export type FactReading = {
     thing?: string
     /** … and what kind of thing it is ("Aufstrich") */
     broader?: string
+    /** somebody who is not one of `known`, also without a name ("Eltern", "Chefin", "er") */
+    person?: boolean
     /** where it differs from the sentence's ("mag Käse, aber hasst Oliven") */
     stance?: Stance
   }[]
@@ -98,9 +100,10 @@ const FACTS_SYSTEM = `Du liest kurze deutsche Sätze aus einem privaten Adressbu
 
 Für jeden Satz:
 - stance: like = mag, liebt, interessiert sich für; dislike = mag nicht; avoid = verträgt nicht, darf nicht, isst oder trinkt grundsätzlich nicht (Allergie, vegan); wish = wünscht sich, möchte; can = kann, spricht, spielt; has = hat, besitzt; does = tut, arbeitet, wohnt, war; sonst leer. Verneinung beachten: „mag keinen Käse“ ist dislike.
-- mentions: jede Person, Organisation, jeder Ort und jedes Ding, um das es geht. words genau so, wie es im Satz steht (gleiche Buchstaben und Endung), ohne Artikel. Keine Verben, keine Zeitangaben, kein „ich“.
+- mentions: jede Person, Organisation, jeder Ort und jedes Ding, um das es geht. Personen auch dann, wenn sie keinen Namen haben: „Eltern“, „Bruder“, „Nachbarin“, „Chefin“, „Kollegen“, „er“, „sein“. words genau so, wie es im Satz steht (gleiche Buchstaben und Endung), ohne Artikel. Keine Verben, keine Zeitangaben, kein „ich“.
   - known: Nummer aus der Liste, wenn eindeutig dieser Eintrag gemeint ist, auch bei Vornamen, Beugung oder Mehrzahl. Sonst 0. Nie raten.
   - thing: nur wenn known 0 ist und es ein Ding, eine Speise, ein Hobby oder ein Thema ist: der Grundname in der Einzahl („Erdbeermarmeladen“: „Erdbeermarmelade“). Bei Personen, Organisationen und Orten leer.
+  - person: ja, wenn damit ein bestimmter Mensch oder mehrere gemeint sind, sonst nein. Nein auch bei Berufen, die nur sagen, was jemand ist („arbeitet als Lehrerin“).
   - broader: die nächste Oberart dazu („Marmelade“: „Aufstrich“, „Klettern“: „Sport“). Sonst leer.
   - stance: nur wenn sie hier anders ist als die des Satzes. „mag Käse, aber hasst Oliven“: Satz like, bei Oliven dislike. Sonst leer.
 - about: die Wörter der Personen, über die der Satz etwas sagt, wie im Satz („ich“ gehört dazu). Nicht die, die nur nebenbei vorkommen.
@@ -111,7 +114,7 @@ const FACTS_SCHEMA = form({
     form({
       n: { type: 'integer', description: 'Nummer des Satzes' },
       stance: { type: 'string', enum: STANCES },
-      mentions: list(form({ words: text('genau wie im Satz'), known: { type: 'integer', description: 'Nummer aus der Liste oder 0' }, thing: text('Grundname oder leer'), broader: text('Oberart oder leer'), stance: { type: 'string', enum: STANCES, description: 'nur wenn anders als beim Satz, sonst leer' } }), 'was der Satz nennt'),
+      mentions: list(form({ words: text('genau wie im Satz'), known: { type: 'integer', description: 'Nummer aus der Liste oder 0' }, thing: text('Grundname oder leer'), broader: text('Oberart oder leer'), person: { type: 'boolean', description: 'ein Mensch oder mehrere' }, stance: { type: 'string', enum: STANCES, description: 'nur wenn anders als beim Satz, sonst leer' } }), 'was der Satz nennt'),
       about: list({ type: 'string' }, 'Wörter der Personen, um die es geht'),
       start: text('Datum oder leer'),
       end: text('Datum oder leer'),
@@ -171,6 +174,7 @@ export function checkFacts(answer: unknown, items: FactToRead[], by: string): Fa
       const thing = str(m.thing), broader = str(m.broader)
       const own = m.stance && m.stance !== f.stance && STANCES.includes(m.stance as Stance) ? { stance: m.stance as Stance } : {}
       if (id && item.known.some((k) => k.id === id)) mentions.push({ words, id, ...own })
+      else if (m.person === true) mentions.push({ words, person: true, ...own })
       else mentions.push({ words, ...(thing ? { thing, ...(broader && broader.toLowerCase() !== thing.toLowerCase() ? { broader } : {}) } : {}), ...own })
     }
     const about = (Array.isArray(f.about) ? f.about : []).flatMap((w) => wordsIn(item.text, str(w)) ?? [])

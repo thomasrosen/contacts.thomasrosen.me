@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link2, Image, ListFilter, MapPin, Search, Users, X } from 'lucide-react'
+import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link2, Image, Lightbulb, ListFilter, MapPin, MessageSquareText, Search, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -14,7 +14,7 @@ import { orgSubInfo } from '@/model/orgTree'
 import { partsText, placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { searchAll } from '@/model/search'
-import { useUi, type Recent } from '@/state/ui'
+import { selectionOf, useUi, type Recent } from '@/state/ui'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { Dot } from './Categories'
 import { floatSurface, MAIN_VIEWS } from './MainViewSwitch'
@@ -23,6 +23,7 @@ import { docTitle } from '@/model/documents'
 import { openDocument } from './doc/Documents'
 import { docSub, DocThumb } from './doc/DocThumb'
 import { showPhoto } from './photo/open'
+import { thingSub } from './photo/things'
 import { SelectionEmoji } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -66,7 +67,7 @@ function useFind(onDone: () => void) {
     setFilter({ ...filter, query: '' })
     // phone: the photo that was open would lie over it
     if (compact && useUi.getState().openPhoto) useUi.getState().goBack()
-    select(kind === KIND.event ? { kind: 'event', id } : kind === KIND.place ? { kind: 'place', id } : { kind: 'things', ids: [id] })
+    select(selectionOf(kind, id))
     onDone()
   }
   return { narrow, open }
@@ -93,6 +94,7 @@ function TokenIcon({ token, size = 36 }: { token: Token; size?: number }) {
   if (token.k === 'links') return icon(<Link2 />)
   if (token.k === 'orgCategory' || kind === KIND.place) return <span className="flex shrink-0 justify-center" style={{ width: size }}><SelectionEmoji id={token.id} /></span>
   if (kind === KIND.event) return icon(<CalendarDays />)
+  if (kind === KIND.topic) return icon(<Lightbulb />)
   return <ThingAvatar thing={t} size={size} />
 }
 
@@ -131,7 +133,7 @@ function ThingRow({ id, active, onDone }: { id: string; active?: boolean; onDone
   const t = getThing(doc, id), kind = kindOf(t)
   if (!t || isDeleted(t)) return null
   const event = kind === KIND.event ? eventOf(id, t) : undefined
-  const sub = event ? [whenText(event), eventPlace(t)].filter(Boolean).join(' · ') : kind === KIND.place ? partsText(placeInfo(doc, id, t).parts).replace(/\s*\n\s*/g, ', ') : kind === KIND.org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
+  const sub = event ? [whenText(event), eventPlace(t)].filter(Boolean).join(' · ') : kind === KIND.place ? partsText(placeInfo(doc, id, t).parts).replace(/\s*\n\s*/g, ', ') : kind === KIND.topic ? thingSub(doc, id) : kind === KIND.org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
   return <Row active={active} icon={<TokenIcon token={{ k: 'thing', id }} />} title={kind === KIND.place ? placeTitle(placeInfo(doc, id, t)) : displayName(t)} sub={sub} onClick={() => open(id)} onNarrow={() => narrow({ k: 'thing', id })} />
 }
 
@@ -164,7 +166,7 @@ function Finds({ onDone }: { onDone: () => void }) {
       </>
     )
   }
-  const { filters, people, orgs, places, events, photos, documents } = found
+  const { filters, people, orgs, places, events, topics, facts, photos, documents } = found
   const photosWith = (token: Token) => {
     remember({ token })
     useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, token) })
@@ -200,6 +202,7 @@ function Finds({ onDone }: { onDone: () => void }) {
         ['Organisationen', orgs],
         ['Orte', places.map((p) => p.id)],
         ['Termine', events.map((e) => e.id)],
+        ['Dinge', topics],
       ].map(([title, list]) =>
         list.length ? (
           <Section key={title as string} title={title as string}>
@@ -208,6 +211,21 @@ function Finds({ onDone }: { onDone: () => void }) {
             ))}
           </Section>
         ) : null,
+      )}
+      {facts.length > 0 && (
+        <Section title="Fakten">
+          {facts.map((f) => (
+            <Row
+              key={f.id}
+              icon={<span className={tile}><MessageSquareText /></span>}
+              title={f.text}
+              onClick={() => {
+                useUi.getState().go({ view: 'facts', filter: addToken(filter, { k: 'text', id: q }) })
+                onDone()
+              }}
+            />
+          ))}
+        </Section>
       )}
       {photos.length > 0 && (
         <Section title="Fotos">
@@ -253,7 +271,7 @@ function Finds({ onDone }: { onDone: () => void }) {
           ))}
         </Section>
       )}
-      {![filters, people, orgs, places, events, photos, documents].some((x) => x.length) && <p className="px-4 pt-3 pb-5 text-center text-sm text-muted-foreground">Keine Treffer</p>}
+      {![filters, people, orgs, places, events, topics, facts, photos, documents].some((x) => x.length) && <p className="px-4 pt-3 pb-5 text-center text-sm text-muted-foreground">Keine Treffer</p>}
     </>
   )
 }

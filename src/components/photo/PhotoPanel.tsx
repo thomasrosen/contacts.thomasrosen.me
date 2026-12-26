@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
-import { useUi } from '@/state/ui'
+import { selectionOf, useUi } from '@/state/ui'
 import { addToken } from '@/model/filter'
 import { cn } from '@/lib/utils'
 import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
@@ -22,6 +22,7 @@ import { livePlaces, parseGeo, placeInfo, placeTitle } from '@/model/places'
 import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
 import { laid } from '@/model/sheetLaid'
+import { unseenTopics } from '@/model/topics'
 import { isUnnamed } from '@/model/unnamed'
 import { DateInput, TimeInput } from '../DateInput'
 import { LabelInput } from '../Fields'
@@ -37,7 +38,7 @@ import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
 import { SheetRows, useShowSheet } from './SheetGroup'
-import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
+import { createSeen, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
 
 /** What is known about a photo or file, next to it: everything can be changed right here. Sharing and deleting are with the open photo or document itself. */
 export function PhotoPanel({ id }: { id: string }) {
@@ -129,7 +130,7 @@ function Words({ m }: { m: Media }) {
   )
 }
 
-/** Persons, organisations and places in the picture. The pointer on a name lights up its spot. */
+/** Persons, organisations, places and things in the picture. The pointer on a name lights up its spot. */
 function OnIt({ m }: { m: Media }) {
   const { doc, user, clickThing, select } = useApp()
   const hot = useMarks((s) => s.hot), edit = useMarks((s) => s.edit)
@@ -139,6 +140,7 @@ function OnIt({ m }: { m: Media }) {
   const links = m.links.filter((l) => !isUnnamed(l)).map((l) => ({ l, id: resolveWho(doc, l.thing) })).sort((a, b) => rank(a.id) - rank(b.id))
   const add = (thing: string) => linkMedia(m.id, user, { id: uid(), thing })
   const [failed, setFailed] = useState('')
+  const unseen = picture ? unseenTopics(doc) : []
   return (
     <Group title={picture ? isVideo(m) ? 'Im Video' : 'Auf dem Foto' : 'Gehört zu'}>
       {links.map(({ l, id }) => {
@@ -153,7 +155,7 @@ function OnIt({ m }: { m: Media }) {
             onPointerLeave={() => setMarks({ hot: '' })}
           >
             <div className="min-w-0 flex-1">
-              <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => (kind === KIND.place ? select({ kind: 'place', id }) : clickThing(id, false))}>
+              <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => (kind === KIND.person || kind === KIND.org ? clickThing(id, false) : select(selectionOf(kind, id)))}>
                 <ThingIcon id={id} size={32} />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{thingTitle(doc, id)}</span>
@@ -177,7 +179,7 @@ function OnIt({ m }: { m: Media }) {
                     <Sparkles /> Profilbild automatisch wählen
                   </DropdownMenuItem>
                 )}
-                {picture && !pinned && kind !== KIND.place && (
+                {picture && !pinned && (kind === KIND.person || kind === KIND.org) && (
                   <DropdownMenuItem onClick={() => void setProfilePhoto(doc, user, id, m.id).catch((err: Error) => setFailed(err.message))}>
                     <CircleUserRound /> Als Profilbild
                   </DropdownMenuItem>
@@ -208,7 +210,7 @@ function OnIt({ m }: { m: Media }) {
       ))}
       {failed && <p className="px-3 py-2 text-sm text-destructive">{failed}</p>}
       {TAG_KINDS.map(({ kind, add: label }) => (
-        <PersonPicker key={kind} label={label} kinds={[kind]} exclude={links.map((x) => x.id)} onPick={add} onCreate={(name) => add(createNamed(doc, user, kind, name))} />
+        <PersonPicker key={kind} label={label} kinds={[kind]} exclude={[...links.map((x) => x.id), ...(kind === KIND.topic ? unseen : [])]} onPick={add} onCreate={(name) => add(createSeen(doc, user, kind, name))} />
       ))}
     </Group>
   )

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { FILES } from '../../src/model/aiLocalFiles'
+import { FACT_FILES, FILES } from '../../src/model/aiLocalFiles'
 import { pieces, RATE, wav } from '../../src/model/aiSound'
 import { checkFacts, EMBED_SIZE, factsTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
 import { ai, type AiEnv } from '../../worker/ai'
@@ -103,5 +103,5 @@ describe('sound', () => {
 
 it('the runtime of the local model fits the installed package', () => {
   const { version } = JSON.parse(readFileSync('node_modules/onnxruntime-web/package.json', 'utf8')) as { version: string }
-  expect(FILES.runtime.url).toContain(`@${version}/`)
+  for (const f of [FILES, FACT_FILES]) expect(f.runtime.url).toContain(`@${version}/`)
 })

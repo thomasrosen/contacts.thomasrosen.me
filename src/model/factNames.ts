@@ -3,6 +3,7 @@ import { displayName, liveThings, memoDoc, nicknamesOf, val } from './ops'
 import { placeInfo } from './places'
 import { KIND } from './schema'
 import { fold } from './text'
+import { topicNames } from './topics'
 
 /** A name that may stand in a fact. Several ids: more than one person goes by it. loose: also in the plural ("Oliven"). */
 export type Known = { name: string; ids: string[]; person?: boolean; loose?: boolean }
@@ -28,6 +29,6 @@ export const knownNames = (doc: Y.Doc): Known[] =>
     for (const [id, t] of liveThings(doc, KIND.org)) if (val(t, 'name').trim()) add(val(t, 'name'), id)
     for (const [id, t] of liveThings(doc, KIND.place)) add(placeInfo(doc, id, t).name, id)
     for (const [id, t] of liveThings(doc, KIND.event)) if (val(t, 'title').trim()) add(val(t, 'title'), id)
-    for (const [id, t] of liveThings(doc, KIND.topic)) add(val(t, 'label'), id, { loose: true })
+    for (const [id, t] of liveThings(doc, KIND.topic)) for (const n of topicNames(t)) add(n, id, { loose: true })
     return [...out.values()].sort((a, b) => b.name.length - a.name.length)
   })

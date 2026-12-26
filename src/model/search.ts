@@ -2,7 +2,8 @@ import type * as Y from 'yjs'
 import { documents, photos } from './documents'
 import { liveEvents, newestFirst, searchEvents, wordSearch, type EventInfo } from './events'
 import type { Token } from './filter'
-import { thingRank } from './fuzzy'
+import { factsOf, liveFacts, type Fact } from './facts'
+import { nameRank, thingRank } from './fuzzy'
 import type { Media } from './media'
 import { searchMedia } from './mediaFilter'
 import { collator, displayName, liveCategories, liveThings, type CategoryInfo } from './ops'
@@ -10,6 +11,7 @@ import { wordsFor } from './photoLook'
 import { livePlaces, orgCategories, orgsByCategory, partsText, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
 import { fold } from './text'
+import { topicNames } from './topics'
 
 /*
  * The one search of the app: whatever is typed is looked for in everything there is, grouped by
@@ -23,6 +25,8 @@ export type Found = {
   orgs: string[]
   places: PlaceInfo[]
   events: EventInfo[]
+  topics: string[]
+  facts: Fact[]
   photos: Media[]
   documents: Media[]
 }
@@ -64,6 +68,15 @@ export function searchAll(doc: Y.Doc, query: string, max = 5): Found {
       .sort((a, b) => rank(a.name, q) - rank(b.name, q) || collator.compare(placeTitle(a), placeTitle(b)))
       .slice(0, max),
     events: searchEvents(doc, liveEvents(doc), query).sort(newestFirst).slice(0, max),
+    topics: liveThings(doc, KIND.topic)
+      .flatMap(([id, t]) => {
+        const r = nameRank(topicNames(t), query)
+        return r === null ? [] : [{ id, r, n: factsOf(doc, id).length }]
+      })
+      .sort((a, b) => a.r - b.r || b.n - a.n)
+      .slice(0, max)
+      .map((x) => x.id),
+    facts: liveFacts(doc).filter((f) => has([f.text])).slice(0, max),
     photos: searchMedia(doc, photos(), query).slice(0, 16),
     documents: searchMedia(doc, documents(), query).slice(0, max),
   }

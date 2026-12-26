@@ -1,5 +1,5 @@
 import { animate } from 'motion'
-import { ArchiveRestore, CircleDashed, Download, Ellipsis, ExternalLink, Info, Loader2, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
+import { ArchiveRestore, CircleDashed, Download, Ellipsis, ExternalLink, Info, Loader2, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, Lightbulb, MapPin, X } from 'lucide-react'
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -862,7 +862,7 @@ function Viewer({ id }: { id: string }) {
             ) : (
               <>
               {TAG_KINDS.map(({ kind, add }) => {
-                const Icon = kind === KIND.person ? UserRound : kind === KIND.org ? Building2 : MapPin
+                const Icon = kind === KIND.person ? UserRound : kind === KIND.org ? Building2 : kind === KIND.topic ? Lightbulb : MapPin
                 return (
                   <ContextMenuItem key={kind} onClick={() => menuAt && setTimeout(() => setMarks({ adding: { kind, shape: spotAt(m, kind, menuAt.x, menuAt.y), key: Date.now() } }), 60)}>
                     <Icon /> {add}
