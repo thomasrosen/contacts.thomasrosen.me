@@ -28,9 +28,11 @@ const boxShadow = 'shadow-[0_1.5px_6px_rgb(0_0_0/0.2)]', drawnShadow = '[filter:
 /** The same edge and rounding for every tile: one pixel inside, light in the dark and dark in the light. */
 const edge = 'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset dark:after:ring-white/25'
 const print = cn('relative block overflow-hidden rounded-[3.6cqw]', boxShadow, edge)
+/** White paper on a light page: a line inside would blur into the shadow, so it ends hard and the hairline is around it. */
+const paper = cn(print, 'bg-white shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_1.5px_6px_rgb(0_0_0/0.2)] after:ring-transparent')
 
 /** That edge along the outline of a drawing; the half that lies outside is cut off. */
-const Edge = ({ d, clip }: { d: string; clip: string }) => <path d={d} clipPath={`url(#${clip})`} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" className="stroke-black/10 dark:stroke-white/25" />
+const Edge = ({ d, clip, className = 'stroke-black/10 dark:stroke-white/25' }: { d: string; clip: string; className?: string }) => <path d={d} clipPath={`url(#${clip})`} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" className={className} />
 
 /** Says that it can be played; the tap opens it. Frosted glass: what is behind it shines through, an even grey, bright at its rim above and below, dark at the sides (measured on the buttons of macOS). */
 const PlaySign = () => (
@@ -138,7 +140,7 @@ const Flap = () => (
 function Pdf({ m }: { m: Media }) {
   const { img, ratio } = usePicture(m, 210 / 297)
   return (
-    <span className={cn(print, 'bg-white')} style={fitted(ratio)}>
+    <span className={paper} style={fitted(ratio)}>
       {img || <Label>PDF</Label>}
       <svg aria-hidden viewBox="0 0 100 100" className="absolute top-0 right-0 size-[23cqw] overflow-visible">
         <path d="M0 0H100V100Z" fill="#000" opacity="0.07" />
@@ -156,13 +158,13 @@ function Sheet({ m, name }: { m: Media; /** what stands on it when nothing could
   return (
     <span className="relative block size-full text-neutral-700">
       <svg aria-hidden viewBox="0 0 100 100" className={cn('absolute inset-0 size-full overflow-visible', drawnShadow)}>
+        <path d={SHEET} fill="none" stroke="#000" strokeOpacity="0.12" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         <path d={SHEET} fill="url(#tile-paper)" />
         <g clipPath="url(#tile-sheet)">
           <g transform="translate(72.5 0) scale(0.275)">
             <Flap />
           </g>
         </g>
-        <Edge d={SHEET} clip="tile-sheet" />
       </svg>
       {text ? <span className="absolute inset-0 overflow-hidden p-[9cqw] pr-[29cqw] text-[5.2cqw] leading-[1.5] break-words whitespace-pre-wrap">{text}</span> : name && <Label>{name}</Label>}
     </span>
@@ -174,7 +176,7 @@ function Table({ m }: { m: Media }) {
   const { table } = m.props
   const rows = table ? [table.columns.map((c) => c.name), ...table.sample] : []
   return (
-    <span className={cn(print, 'size-full bg-background dark:bg-neutral-800')}>
+    <span className={cn(paper, 'size-full dark:bg-neutral-800')}>
       <span className="absolute top-0 left-0 grid w-[122cqw] grid-cols-[11cqw_repeat(3,37cqw)] text-[5.3cqw] leading-none">
         {Array.from({ length: 6 }, (_, i) => [
           <span key={`${i}`} className="flex h-[18cqw] items-center justify-center border-r border-b bg-muted text-[5cqw] dark:bg-neutral-700 text-muted-foreground tabular-nums">{i || ''}</span>,
@@ -208,7 +210,7 @@ function Audio({ m }: { m: Media }) {
           {/* the playhead */}
           <rect x="49.8" width="0.8" height="56" fill="#fff" />
         </g>
-        <Edge d={STRIP} clip="tile-strip-cut" />
+        <Edge d={STRIP} clip="tile-strip-cut" className="stroke-white/16" />
       </svg>
       <PlaySign />
     </span>
