@@ -92,10 +92,17 @@ export function thing(c: Context, id: string, verb: Verb, kinds?: readonly strin
   need(c, `${areaOf(t)}.${verb}` as Permission)
   return t
 }
+/** Whether it may be read. Comments stand where they belong (get_comments); a note is as private as what it is on. */
+export function sees(c: Context, m: Media): boolean {
+  if (m.props.comment || !c.may(`${areaOfMedia(m)}.read`)) return false
+  const t = m.props.noteOf ? getThing(c.doc, m.props.noteOf) : undefined
+  return !m.props.noteOf || (!!t && !isDeleted(t) && c.may(`${areaOf(t)}.read`))
+}
 export async function media(c: Context, id: string, verb: Verb): Promise<Media> {
-  const m = (await c.library.all()).find((x) => x.id === id && !x.purged && !x.props.comment)
-  if (!m || !c.may(`${areaOfMedia(m)}.read` as Permission)) throw new ApiError('missing', `No photo or file with id "${id}". Use "list_media" to find ids.`)
+  const m = (await c.library.all()).find((x) => x.id === id && !x.purged)
+  if (!m || !sees(c, m)) throw new ApiError('missing', `No photo or file with id "${id}". Use "list_media" to find ids.`)
   need(c, `${areaOfMedia(m)}.${verb}` as Permission)
+  if (m.props.noteOf) thing(c, m.props.noteOf, verb)
   return m
 }
 export const mediaName = (m: Media) => m.props.title || m.name || mediaKind(m)

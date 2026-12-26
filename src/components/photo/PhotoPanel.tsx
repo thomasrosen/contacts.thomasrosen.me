@@ -129,6 +129,9 @@ export function useTyped(value: string, save: (v: string) => void) {
   return [text, (v: string) => (setText(v), save(v))] as const
 }
 
+/** The server counts a text only now and then while somebody writes. */
+const sizeNow = (m: Media) => (m.props.written && textNow(m.id) ? new TextEncoder().encode(textNow(m.id)!.parts.map((p) => p.text).join('')).byteLength : m.size)
+
 function Words({ m }: { m: Media }) {
   const { user } = useApp()
   const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
@@ -140,10 +143,10 @@ function Words({ m }: { m: Media }) {
         <span className="w-12 shrink-0 text-muted-foreground">{tr('common.title')}</span>
         <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
-      <label className={row}>
+      {!m.props.noteOf && <label className={row}>
         <span className="w-12 shrink-0 text-muted-foreground">{tr('common.note')}</span>
         <textarea rows={1} className="field-sizing-content max-h-80 min-w-0 flex-1 resize-none bg-transparent outline-none" value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
+      </label>}
     </Group>
   )
 }
@@ -470,7 +473,7 @@ function Camera({ m }: { m: Media }) {
       </div>
       <div className="px-3 py-2 text-sm text-muted-foreground">
         {lens && <p className="truncate">{lens}</p>}
-        <p>{[...size, bytes(m.size)].filter(Boolean).join(' · ')}</p>
+        <p>{[...size, bytes(sizeNow(m))].filter(Boolean).join(' · ')}</p>
       </div>
       {values.length > 0 && (
         <div className="flex divide-x py-2.5 text-center text-xs text-muted-foreground tabular-nums">

@@ -106,6 +106,8 @@ export type MediaProps = {
   written?: boolean
   /** the recording or video it is the transcript of */
   transcriptOf?: string
+  /** a note: the person, event, connection ... it is on. Its id is that of the note there (worker/notes.ts) */
+  noteOf?: string
   /** it is a comment, and this is what on */
   comment?: CommentSpot
   /** the AI that wrote it down for them, by its name; missing: none */

@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { AddComment, Ellipsis, Pencil, Trash } from '@/components/icons'
+import { AddComment, Ellipsis, MessageSquare, Pencil, Trash } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
@@ -11,12 +11,13 @@ import { addComment, changeComment, commentsOn, removeComment, type Comment } fr
 import type { CommentSpot } from '@/model/media'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { useMediaTexts } from '@/model/mediaText'
-import { whoName } from '@/model/ops'
+import { getThing, propsOf, propValue, resolveWho, thingIdOf, whoName } from '@/model/ops'
+import type { YThing } from '@/model/schema'
 import { stampText } from '@/model/writtenText'
 import { Group, useReadOnly } from '../Grouped'
 import { Markdown } from '../Markdown'
 import { ThingIcon } from '../photo/things'
-import { closeComments, newComment, showComments, useCommenting } from './commenting'
+import { closeComments, fieldComments, newComment, showComments, useCommenting } from './commenting'
 
 /*
  * Comments look the same wherever they are: yellow, with the picture of who wrote it, when, and the
@@ -26,9 +27,10 @@ import { closeComments, newComment, showComments, useCommenting } from './commen
 
 /** All comments on something, always as they are now. */
 export function useComments(on: string, prop?: string): Comment[] {
+  const { doc } = useApp()
   useMediaVersion()
   useMediaTexts()
-  return commentsOn(on, prop)
+  return commentsOn(on, prop, doc)
 }
 
 /** Where in it: "1:12", "Seite 3". */
@@ -73,7 +75,9 @@ export function CommentPin({ list, size, className, style }: { list: Comment[]; 
 /** One comment with everything that can be done with it. */
 function CommentRow({ c, onGo, className }: { c: Comment; /** goes to its spot */ onGo?: () => void; className?: string }) {
   const { doc, user } = useApp(), read = useReadOnly()
-  const [editing, setEditing] = useState(false), spot = spotText(c.at)
+  // on one field: what it says
+  const field = c.at.prop ? propsOf(getThing(doc, resolveWho(doc, c.at.on))).find(([id]) => id === c.at.prop)?.[1] : undefined
+  const [editing, setEditing] = useState(false), spot = spotText(c.at) || (field ? propValue(field).slice(0, 40) : '')
   return (
     <div data-comment className={cn('flex items-start gap-2.5 px-3 py-2.5', className)}>
       <CommentFace by={c.m.createdBy} className="mt-0.5" />
@@ -180,13 +184,40 @@ export function CommentWindow() {
   )
 }
 
+/** The bubble next to a field: yellow with who wrote, once somebody did; else it writes one. */
+export function FieldComments({ thing, propId, className }: { thing: YThing; propId: string; className?: string }) {
+  const on = thingIdOf(thing) ?? '', list = useComments(on, propId), read = useReadOnly()
+  if (read && !list.length) return null
+  return (
+    <button
+      type="button"
+      data-field-comments
+      className={cn('shrink-0', list.length ? '-my-0.5' : 'text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-comment focus-visible:opacity-100', className)}
+      title={tr('common.comment')}
+      aria-label={tr('common.comment')}
+      onClick={(e) => fieldComments(on, propId, list.map((c) => c.m.id), e.currentTarget.getBoundingClientRect())}
+    >
+      {list.length ? <CommentFace by={list[0].m.createdBy} size={20} /> : <MessageSquare className="size-3.5" />}
+    </button>
+  )
+}
+
 /** All comments on something, one below the other, and the way to write one on all of it. */
 export function CommentList({ on, prop, onGo, title = tr('comments.title') }: { on: string; prop?: string; onGo?: (at: CommentSpot) => void; title?: ReactNode }) {
-  const { user } = useApp(), read = useReadOnly(), list = useComments(on, prop)
-  const [writing, setWriting] = useState(false)
+  const read = useReadOnly(), list = useComments(on, prop)
   if (read && !list.length) return null
   return (
     <Group title={title}>
+      <Comments on={on} prop={prop} onGo={onGo} />
+    </Group>
+  )
+}
+/** The same as rows, for a group that has more in it. */
+export function Comments({ on, prop, onGo }: { on: string; prop?: string; onGo?: (at: CommentSpot) => void }) {
+  const { user } = useApp(), read = useReadOnly(), list = useComments(on, prop)
+  const [writing, setWriting] = useState(false)
+  return (
+    <>
       {list.map((c) => (
         <CommentRow key={c.m.id} c={c} onGo={onGo && (spotText(c.at) || c.at.x !== undefined || c.at.mark) ? () => onGo(c.at) : undefined} />
       ))}
@@ -197,7 +228,7 @@ export function CommentList({ on, prop, onGo, title = tr('comments.title') }: { 
       ) : (
         !read && <AddCommentRow onClick={() => setWriting(true)} />
       )}
-    </Group>
+    </>
   )
 }
 const AddCommentRow = ({ onClick }: { onClick: () => void }) => (

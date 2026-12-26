@@ -7,7 +7,7 @@ import { aboutToken, EMPTY_FILTER, filteredIds, LOOSE, type Filter } from './fil
 import { identityOn } from './identities'
 import { isPicture, sortTime, takenAt, type Media } from './media'
 import { searchTexts } from './mediaText'
-import { displayName, getThing, isDeleted, kindOf, resolveWho } from './ops'
+import { displayName, getThing, isDeleted, kindOf, resolveWho, val } from './ops'
 import { MONTH_NAMES } from './period'
 import { categoriesOf, parseGeo, type OrgCategory } from './places'
 import { labelId, labelsOn } from './mediaLabels'
@@ -24,8 +24,13 @@ const ALSO: Record<string, string[]> = Object.fromEntries(
   Object.entries({ inside: tr('labelWords.inside'), outside: tr('labelWords.outside'), people: tr('labelWords.people'), portrait: tr('labelWords.portrait'), group: tr('labelWords.group'), receipt: tr('labelWords.receipt'), poster: tr('labelWords.poster'), diary: tr('labelWords.diary'), purple: tr('labelWords.purple'), pink: tr('labelWords.pink'), grey: tr('labelWords.grey') }).map(([key, words]) => [labelId(key), words.split(', ')]),
 )
 
+/** What a note is on; both ends of a connection. */
+const noted = (doc: Y.Doc, m: Media) => {
+  const t = m.props.noteOf ? getThing(doc, m.props.noteOf) : undefined
+  return !t ? [] : kindOf(t) === KIND.link ? [val(t, 'from'), val(t, 'to')] : [m.props.noteOf!]
+}
 /** Everybody and everything on a picture (merged ones by who they are now). */
-export const shownOn = (doc: Y.Doc, m: Media) => [...new Set(m.links.map((l) => resolveWho(doc, l.thing)))].filter(Boolean)
+export const shownOn = (doc: Y.Doc, m: Media) => [...new Set([...m.links.map((l) => l.thing), ...noted(doc, m)].map((id) => resolveWho(doc, id)))].filter(Boolean)
 
 /** Who made it (merged ones by who they are now, without deleted ones). */
 export const makersOf = (doc: Y.Doc, m: Media) => [...new Set((m.props.madeBy ?? []).map((id) => resolveWho(doc, id)))].filter((id) => !isDeleted(getThing(doc, id)))

@@ -52,6 +52,16 @@ export class MediaTexts {
     host.sql.exec(`CREATE INDEX IF NOT EXISTS media_text_history_media ON media_text_history (media, n)`)
   }
 
+  /** Puts one among the versions, as said at some time. */
+  addVersion(id: string, text: string, by: string, at: number) {
+    this.host.sql.exec('INSERT INTO media_text_history (media, at, by, text) VALUES (?, ?, ?, ?)', id, at, by, text)
+  }
+  /** Who wrote it and when, where that is known better. */
+  writtenBy(id: string, by: string, at: number) {
+    this.host.sql.exec('UPDATE media_text SET at = ?, who = ? WHERE media = ?', at, by, id)
+  }
+  seqOf = (id: string) => this.host.sql.exec<{ seq: number }>('SELECT seq FROM media_text WHERE media = ?', id).toArray()[0]?.seq ?? 0
+
   /** counts up with every change */
   last = () => this.host.sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) AS n FROM media_text').toArray()[0].n
   private row = (r: Row): MediaTextRow => ({ media: r.media, seq: r.seq, by: r.by, ...(r.data ? { parts: JSON.parse(r.data) as TextPart[] } : {}), ...(r.state ? { state: toBase64(new Uint8Array(r.state)) } : {}) })

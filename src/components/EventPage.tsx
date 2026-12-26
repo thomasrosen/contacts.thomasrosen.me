@@ -17,14 +17,15 @@ import { journeyOf, WAY_COLORS, type Chapter, type Stop } from '@/model/journey'
 import { laidOn, sheetsOf, type JourneySheet as Sheet } from '@/model/journeySheets'
 import type { Media } from '@/model/media'
 import { library, useMediaVersion } from '@/model/mediaStore'
-import { addProp, displayName, getThing, kindOf, propsOf, propValue, removeProp, val, whoName } from '@/model/ops'
+import { displayName, getThing, kindOf, propsOf, val, whoName } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { laid } from '@/model/sheetLaid'
 import { wideTitleClass } from './Columns'
 import { DateTile, EventRow } from './EventRow'
 import { Group } from './Grouped'
 import { JourneySheet } from './JourneySheet'
-import { NoteDialog, NotePreview } from './Notes'
+import { newNote, NotePreview } from './Notes'
+import { CommentList } from './comments/Comments'
 import { DocumentsGroup } from './doc/DocumentsGroup'
 import { showPhoto } from './photo/open'
 import { PhotoRows } from './photo/PhotoRows'
@@ -60,7 +61,6 @@ export function EventPage({ id }: { id: string }) {
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), geo = useGeoVersion()
   const [by, setBy] = useState('')
   const [day, setDay] = useState<string | null>(null)
-  const [noteOpen, setNoteOpen] = useState<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const t = getThing(doc, id)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,13 +120,7 @@ export function EventPage({ id }: { id: string }) {
   const undated = subEvents(doc, id).filter((e) => !dated.has(e.id))
   const first = splitWhen(event.start).date
   const hasMap = !!journey.area || journey.legs.length > 0 || journey.chapters.some((c) => c.items.some((x) => x.spot))
-  const addNote = (date?: string) => setNoteOpen(addProp(doc, user, t, 'note', { text: true, ...(date ? { extra: { day: date } } : {}) }))
-  const closeNote = () => {
-    // a note left empty is not kept
-    const p = propsOf(t, 'note').find(([nid]) => nid === noteOpen)?.[1]
-    if (noteOpen && p && !propValue(p).trim()) removeProp(doc, user, t, noteOpen)
-    setNoteOpen(null)
-  }
+  const addNote = (date?: string) => void newNote(doc, user, t, date)
   const note = ([propId, prop]: (typeof notes)[number]) => {
     const author = String(prop.get('createdBy') ?? ''), who = getThing(doc, author)
     return (
@@ -137,7 +131,7 @@ export function EventPage({ id }: { id: string }) {
           </button>
         )}
         <div className="min-w-0 flex-1">
-          <NotePreview thing={t} propId={propId} prop={prop} removable={false} placeholder={NOTE} onOpen={() => setNoteOpen(propId)} />
+          <NotePreview thing={t} propId={propId} prop={prop} removable={false} placeholder={NOTE} />
         </div>
       </div>
     )
@@ -205,9 +199,9 @@ export function EventPage({ id }: { id: string }) {
           )}
         </div>
       </div>
+      <CommentList on={id} />
       <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
-      <NoteDialog thing={t} propId={noteOpen} placeholder={NOTE} onClose={closeNote} />
     </div>
   )
 }

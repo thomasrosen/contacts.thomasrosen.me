@@ -86,6 +86,8 @@ const SMALL_DOC = 2 * 1024 * 1024
 const MERGED_MAX = 8 * 1024 * 1024
 /** Pending updates are merged into chunks after this quiet time (and at the latest after MAX). */
 const COMPACT_WAIT = 5000
+/** so long after a note was written its two places are made to say the same; after any other change of the address book */
+const NOTE_WAIT = 1500, NOTE_WAIT_BOOK = 20_000
 const COMPACT_MAX_WAIT = 30000
 
 // y-protocols message types
@@ -243,6 +245,7 @@ export class AddressBook extends Server<Env> {
       broadcast: (data) => {
         for (const c of this.getConnections()) this.sendText(c, `__YPS:${JSON.stringify(data)}`)
       },
+      noted: () => this.noteSoon(NOTE_WAIT),
     })
     this.keys = new KeyRing(sql)
     let secret = this.getMeta('signing')
@@ -343,6 +346,7 @@ export class AddressBook extends Server<Env> {
     this.absorb(update)
     this.saveSv()
     this.scheduleCompaction()
+    this.noteSoon(own ? NOTE_WAIT : NOTE_WAIT_BOOK)
     if (this.warm && !own) Y.applyUpdate(this.warm.doc, update, STORED)
     const msg = syncMessage(SYNC_UPDATE, update)
     for (const c of this.getConnections()) if (c !== from) this.send(c, msg)
@@ -684,6 +688,36 @@ export class AddressBook extends Server<Env> {
     })()
       .catch((err) => console.error('adopt', err))
       .finally(() => (this.adopting = undefined)))
+  }
+
+  private noteTimer?: ReturnType<typeof setTimeout>
+  private noteAt = 0
+  /** Notes and their documents are brought together a little after something was written, not with every letter. */
+  private noteSoon(wait: number) {
+    const at = Date.now() + wait
+    if (this.noteTimer && this.noteAt <= at) return
+    clearTimeout(this.noteTimer)
+    this.noteAt = at
+    this.noteTimer = setTimeout(() => {
+      this.noteTimer = undefined
+      void this.matchNotes()
+    }, wait)
+  }
+  /** See notes.ts. Looks at the document only when it or a note changed since. */
+  private async matchNotes() {
+    const size = this.totalSize(), state = () => `${hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))} ${this.media.noteState()}`
+    const last = this.getMeta('notes')
+    if (this.closed || !size || size > 4 * SMALL_DOC || last === state()) return
+    try {
+      await this.withDocument(async (doc) => {
+        // the first time every note there is becomes a document
+        if (!last) await this.takeBackup()
+        this.media.matchNotes(doc)
+      })
+      this.setMeta('notes', state())
+    } catch (err) {
+      console.error('notes', err)
+    }
   }
 
   private tidied = false
@@ -1075,7 +1109,7 @@ export class AddressBook extends Server<Env> {
     if (path === '/usage') return this.usage.request(request)
 
     if (path === '/media' || path.startsWith('/media/')) {
-      if (path === '/media') this.ctx.waitUntil(this.adoptPhotos().then(() => this.tidyTexts()))
+      if (path === '/media') this.ctx.waitUntil(this.adoptPhotos().then(() => this.tidyTexts()).then(() => this.matchNotes()))
       return this.media.request(request, path)
     }
 

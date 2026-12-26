@@ -4,10 +4,13 @@ import { ListRow, RowText } from '@/components/ListRow'
 import { lazy, Suspense } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { docTitle, files, transcriptsOf } from '@/model/documents'
+import { docTitle, files, noteOn, transcriptsOf } from '@/model/documents'
 import { docKind, isDocument, type Media } from '@/model/media'
 import { mediaOf, patchMedia } from '@/model/mediaStore'
-import { useUi } from '@/state/ui'
+import { getThing, kindOf, val } from '@/model/ops'
+import { KIND } from '@/model/schema'
+import { selectionOf, useUi } from '@/state/ui'
+import { ThingIcon } from '../photo/things'
 import { addRowClass, AddRowContent, Group, useReadOnly } from '../Grouped'
 import { showPhoto } from '../photo/open'
 import { DocThumb } from './DocThumb'
@@ -33,7 +36,19 @@ export function Inside({ m }: { m: Media }) {
 
 /** The recording a text is the transcript of, and the other way round. */
 export function Linked({ m }: { m: Media }) {
-  const { user } = useApp(), read = useReadOnly()
+  const { doc, user, select } = useApp(), read = useReadOnly()
+  const noted = getThing(doc, m.props.noteOf ?? '')
+  if (noted) {
+    const link = kindOf(noted) === KIND.link, [a, b] = [val(noted, 'from'), val(noted, 'to')], id = m.props.noteOf!
+    return (
+      <Group title={tr('docs.note-of')}>
+        <ListRow onClick={() => select(link ? { kind: 'pair', a, b } : selectionOf(kindOf(noted), id))}>
+          <ThingIcon id={link ? a : id} size={32} />
+          <RowText title={noteOn(m)} />
+        </ListRow>
+      </Group>
+    )
+  }
   const of = m.props.transcriptOf ? mediaOf(m.props.transcriptOf) : undefined, said = transcriptsOf(m.id)
   if (said.length)
     return (

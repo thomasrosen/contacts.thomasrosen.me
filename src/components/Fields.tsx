@@ -2,8 +2,8 @@ import { nameOfWord, noteLanguage, wordText } from '@/model/words'
 import { stampText } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { trx } from '@/i18n/rich'
-import { Copy, ExternalLink, Info, MessageSquare, Pencil } from '@/components/icons'
-import { createContext, lazy, Suspense, useContext, useState, type ReactNode } from 'react'
+import { Copy, ExternalLink, Info, Pencil } from '@/components/icons'
+import { createContext, useContext, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { addressText, partsOf } from '@/model/address'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuItem } from '@/components/ui/menu'
@@ -14,7 +14,7 @@ import { useApp } from '@/context'
 import { PERSON_FIELDS, type FieldDef } from '@/model/fields'
 import { labelKey, personLabels } from '@/model/places'
 import { shownValue } from '@/model/legalForms'
-import { whoName, addProp, beforeTextEdit, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, storedLabels } from '@/model/ops'
+import { whoName, addProp, deletedPropsOf, historyOf, propValue, rememberLabel, removeProp, setProp, storedLabels } from '@/model/ops'
 import type { HistoryItem, YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { RemoveButton, useReadOnly } from './Grouped'
@@ -27,13 +27,9 @@ import { SocialServicePicker } from './SocialServices'
 import { TextSuggest } from './TextSuggest'
 import { DateInput } from './DateInput'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
+import { FieldComments } from './comments/Comments'
 import { FieldPeople } from './FieldPeople'
 
-// the editor (CodeMirror) is loaded on demand, so starting the app stays as fast as before
-const loadNoteEditor = () => import('./NoteEditor')
-const NoteEditor = lazy(() => loadNoteEditor().then((m) => ({ default: m.NoteEditor })))
-// fetched in the background shortly after start, so the first note opens without a flash
-setTimeout(() => void loadNoteEditor(), 3000)
 
 export const fmtTime = (t?: unknown) =>
   typeof t === 'number' ? stampText(t) : '–'
@@ -289,7 +285,6 @@ function PropRowEdit({
   const value = prop ? propValue(prop) : ''
   const label = (prop?.get('label') as string) ?? ''
   const comment = (prop?.get('comment') as string) ?? ''
-  const [commentOpen, setCommentOpen] = useState(false)
   const link = linkFor(def.key, value)
 
   const set = (field: 'value' | 'label' | 'comment' | 'approx' | 'lang', v: string) => {
@@ -354,14 +349,12 @@ function PropRowEdit({
           onChange={(e) => set('value', e.target.value)}
         />
         )}
-        {(comment || commentOpen) && propId && (
+        {comment && propId && (
           <input
-            className="w-full bg-transparent pb-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
+            className="w-full border-l-2 border-comment bg-transparent pl-2 text-xs text-muted-foreground outline-none placeholder:text-muted-foreground/50"
             value={comment}
             placeholder={tr('common.comment-example')}
-            autoFocus={commentOpen && !comment}
             onChange={(e) => set('comment', e.target.value)}
-            onBlur={() => setCommentOpen(false)}
           />
         )}
         {def.key === 'social' && propId && prop && <SocialPhotoImport thing={thing} propId={propId} prop={prop} label={label} value={value} />}
@@ -371,41 +364,8 @@ function PropRowEdit({
           <ExternalLink className="size-3.5" />
         </a>
       )}
-      {propId && (
-        <button
-          className={cn('mt-1.5 hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
-          title={tr('common.comment')}
-          onClick={() => setCommentOpen(true)}
-        >
-          <MessageSquare className="size-3.5" />
-        </button>
-      )}
+      {propId && <FieldComments thing={thing} propId={propId} className="mt-1.5" />}
       <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
-    </div>
-  )
-}
-
-/** A note (multi-line, merged character by character). */
-export function NoteRow({ thing, propId, prop, removable, placeholder = tr('common.note'), focusEnd }: { thing: YThing; propId: string; prop: YProp; removable: boolean; placeholder?: string; focusEnd?: boolean }) {
-  const { doc, user } = useApp()
-  const text = prop.get('value')
-  return (
-    <div className="flex items-start gap-2 px-3 py-1">
-      {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
-      {text && typeof text === 'object' ? (
-        <Suspense fallback={<p className="min-h-12 flex-1 py-2 text-sm whitespace-pre-wrap">{(text as Y.Text).toString()}</p>}>
-          <NoteEditor
-            ytext={text as Y.Text}
-            field={propId}
-            placeholder={placeholder}
-            autoFocusEnd={focusEnd}
-            onBeforeLocalEdit={(prev) => beforeTextEdit(doc, user, thing, propId, prev)}
-          />
-        </Suspense>
-      ) : (
-        <p className="flex-1 py-2 text-sm whitespace-pre-wrap"><Markdown text={String(text ?? '')} /></p>
-      )}
-      <InfoButton prop={prop} thing={thing} fieldKey="note" />
     </div>
   )
 }

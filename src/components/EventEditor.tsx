@@ -10,7 +10,7 @@ import { useApp } from '@/context'
 import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endDate, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isFullDate, isUpcoming, isWithin, joinWhen, momentOf, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
 import { RADII } from '@/model/eventArea'
 import type { FieldDef } from '@/model/fields'
-import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, propValue, removeProp, setProp, setVal, val, whoName, setDate } from '@/model/ops'
+import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, removeProp, setProp, setVal, val, whoName, setDate } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { isYearly } from '@/model/ownHolidays'
 import { KIND, type YThing } from '@/model/schema'
@@ -25,10 +25,11 @@ import { EventTypeGroup } from './EventTypeGroup'
 import { DateTile } from './EventRow'
 import { AddRow, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
 import { NicknameField, subWithout } from './NicknameField'
-import { NoteDialog, NotePreview } from './Notes'
+import { newNote, NotePreview } from './Notes'
 import { PersonPicker } from './PersonPicker'
 import { TextSuggest } from './TextSuggest'
 import { ThingAvatar } from './ThingAvatar'
+import { CommentList } from './comments/Comments'
 import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
 
@@ -243,26 +244,18 @@ function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) 
 /** `make`: for something that only becomes a thing with its first note. */
 export function NotesGroup({ thing, make, placeholder = tr('common.what-happened') }: { thing: YThing | undefined; make?: () => YThing; placeholder?: string }) {
   const { doc, user } = useApp()
-  const [open, setOpen] = useState<string | null>(null)
   // those of a single day stand there (EventPage)
   const notes = propsOf(thing, 'note').filter(([, p]) => !p.get('day'))
-  const close = () => {
-    // a note left empty is not kept
-    const p = notes.find(([id]) => id === open)?.[1]
-    if (thing && open && p && !propValue(p).trim()) removeProp(doc, user, thing, open)
-    setOpen(null)
-  }
   return (
     <Group title={tr('common.notes')}>
       {thing && notes.map(([id, p]) => (
-        <NotePreview key={id} thing={thing} propId={id} prop={p} removable={notes.length > 1} placeholder={placeholder} onOpen={() => setOpen(id)} />
+        <NotePreview key={id} thing={thing} propId={id} prop={p} removable={notes.length > 1} placeholder={placeholder} />
       ))}
       {!notes.length && (
-        <button className="w-full cursor-text px-3 py-3 text-left text-sm text-muted-foreground/60" onClick={() => setOpen(addProp(doc, user, (thing ?? make?.())!, 'note', { text: true }))}>
+        <button className="w-full cursor-text px-3 py-3 text-left text-sm text-muted-foreground/60" onClick={() => void newNote(doc, user, (thing ?? make?.())!)}>
           {placeholder}
         </button>
       )}
-      {thing && <NoteDialog thing={thing} propId={open} placeholder={placeholder} onClose={close} />}
     </Group>
   )
 }
@@ -352,6 +345,7 @@ export function EventEditor({ id }: { id: string }) {
           </button>
         )}
       </Group>
+      <CommentList on={id} />
       <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
     </div>

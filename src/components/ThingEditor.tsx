@@ -39,7 +39,6 @@ import {
   personSubInfo,
   propsOf,
   propValue,
-  removeProp,
   setCore,
   setLinkCategory,
   linkPeriodKey,
@@ -66,7 +65,7 @@ import { LinkSummary } from './LinkSummary'
 import { LanguageGroups } from './LanguageRow'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { EditThing, PropRow } from './Fields'
-import { NoteDialog, NotePreview } from './Notes'
+import { newNote, NotePreview } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group, ReadOnly, useReadOnly } from './Grouped'
 import { pageIs, startEditing, useEditing, useWide } from '@/hooks/useEditing'
 import { HistoryDialog } from './PersonDialogs'
@@ -93,6 +92,7 @@ import { RelevantPeople } from './RelevantPeople'
 import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
 import { readVCards, splitFullName, type ImportRequest } from '@/model/vcardImport'
 import { ContactImport } from './VCardImport'
+import { CommentList } from './comments/Comments'
 import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
 
@@ -411,7 +411,6 @@ export function ThingEditor({ id }: { id: string }) {
   const [orgOpen, setOrgOpen] = useState(false)
   /** the organisation a loose connection is being added to */
   const [addingLoose, setAddingLoose] = useState<string | null>(null)
-  const [noteOpen, setNoteOpen] = useState<string | null>(null)
   const vcfRef = useRef<HTMLInputElement>(null)
   const [importReq, setImportReq] = useState<ImportRequest | null>(null)
   const [importNote, setImportNote] = useState('')
@@ -447,18 +446,10 @@ export function ThingEditor({ id }: { id: string }) {
   const shownNotes = editing ? notes : notes.filter(([, n]) => propValue(n).trim())
   const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => {
-    const def = fields[key]
-    const pid = addProp(doc, user, t, key, { label: firstLabel(doc, def), text: def.input === 'note' })
-    if (key === 'note') setNoteOpen(pid)
-    else setLastAdded(pid)
+    if (key === 'note') void newNote(doc, user, t)
+    else setLastAdded(addProp(doc, user, t, key, { label: firstLabel(doc, fields[key]) }))
   }
   const notePlaceholder = isOrg ? tr('common.note') : tr('thing.how-we-met')
-  const closeNote = () => {
-    // a note left empty is not kept
-    const p = notes.find(([nid]) => nid === noteOpen)?.[1]
-    if (noteOpen && p && !propValue(p).trim()) removeProp(doc, user, t, noteOpen)
-    setNoteOpen(null)
-  }
 
   return (
     <ReadOnly value={!editing}>
@@ -579,7 +570,7 @@ export function ThingEditor({ id }: { id: string }) {
 
       {(editing || shownNotes.length > 0) && <Group title={tr('common.notes')}>
         {shownNotes.map(([nid, n]) => (
-          <NotePreview key={nid} thing={t} propId={nid} prop={n} removable={notes.length > 1} placeholder={notePlaceholder} onOpen={() => setNoteOpen(nid)} />
+          <NotePreview key={nid} thing={t} propId={nid} prop={n} removable={notes.length > 1} placeholder={notePlaceholder} />
         ))}
         {/* always visible: a click starts the first note */}
         {!notes.length && (
@@ -634,10 +625,10 @@ export function ThingEditor({ id }: { id: string }) {
       </Column>
       </Columns>
 
+      <CommentList on={id} />
       <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
 
-      <NoteDialog thing={t} propId={noteOpen} placeholder={notePlaceholder} onClose={closeNote} />
       {importReq && <ContactImport request={importReq} contactId={id} onClose={() => setImportReq(null)} onDone={setImportNote} />}
       <HistoryDialog thingId={id} open={historyOpen} onOpenChange={setHistoryOpen} />
       {!isOrg && <OrgLinkDialog personId={id} open={orgOpen} onOpenChange={setOrgOpen} />}
