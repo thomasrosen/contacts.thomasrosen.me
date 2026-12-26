@@ -6,8 +6,8 @@ import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { createEvent } from '@/model/events'
-import { dateSub, factDate, findDates, onSameDay, plainDate, typedDate } from '@/model/factDates'
-import { asPlace, factPlace, factPlaceList, factPlaceSub } from '@/model/factPlaces'
+import { findDates, onSameDay, plainDate, typedDate } from '@/model/factDates'
+import { asPlace, factPlaceList } from '@/model/factPlaces'
 import { nameRank, namesOf } from '@/model/fuzzy'
 import { getThing, kindOf, liveThings, setVal } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -15,8 +15,8 @@ import { topicNames } from '@/model/topics'
 import { relevance } from '@/model/usage'
 import { DateInput } from '../DateInput'
 import { Button } from '../ui/button'
-import { createNamed, thingSub, type TagKind } from '../photo/things'
-import { nameOf } from './marks'
+import { createNamed, type TagKind } from '../photo/things'
+import { nameOf, subOf } from './marks'
 import { MentionIcon } from './parts'
 
 const LINKED: string[] = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic]
@@ -52,10 +52,6 @@ export function findLinks(doc: Y.Doc, user: string, query: string, max = 8): str
 }
 
 const chip = 'flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm hover:bg-muted-foreground/20'
-const subOf = (doc: Y.Doc, id: string) => {
-  const d = factDate(doc, id), place = factPlace(doc, id)
-  return d ? dateSub(d) : place ? factPlaceSub(place) : thingSub(doc, id)
-}
 
 /** A day or a stretch of time: as it is, as somebody's date or an event of that day, or (`name`) for a new event. */
 function DateChoice({ name, people, onPick, onEvent, onBack }: { name?: string; people: string[]; onPick: (id: string) => void; onEvent: (start: string, end: string) => void; onBack: () => void }) {

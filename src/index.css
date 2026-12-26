@@ -727,6 +727,19 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   line-height: 1.8;
   vertical-align: 0.12em;
 }
+/* which suggestion below belongs to these words: written like a letter, so that it is never torn from them */
+.fact-no::before {
+  content: attr(data-no);
+  margin-right: 0.35em;
+  padding: 0.09em 0.42em;
+  border-radius: 1em;
+  background: rgb(245 158 11);
+  color: white;
+  font-size: 0.7em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 0.12em;
+}
 .fact-mark[data-pics='1'] {
   padding-left: 1.45em;
 }
@@ -785,7 +798,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   width: 1.8em;
   height: 1.8em;
 }
-.fact-open[data-a='?']::before {
+.fact-mark[data-ask]::before {
   background: rgb(245 158 11);
   font-size: 0.75em;
   width: 1.67em;

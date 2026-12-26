@@ -5,8 +5,8 @@ import { docTitle } from '@/model/documents'
 import { isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { mediaIn, type FactLink } from '@/model/facts'
-import { dateName, factDate } from '@/model/factDates'
-import { factPlace } from '@/model/factPlaces'
+import { dateName, dateSub, factDate } from '@/model/factDates'
+import { factPlace, factPlaceSub } from '@/model/factPlaces'
 import type { Reading } from '@/model/factRead'
 import { eventOf, splitWhen } from '@/model/events'
 import { whenText } from '@/model/factWhen'
@@ -15,6 +15,7 @@ import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/o
 import { orgEmoji, placeInfo, placeTitle } from '@/model/places'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { KIND } from '@/model/schema'
+import { thingSub } from '../photo/things'
 
 /*
  * How words that are connected look in a fact, with a small picture of whom they mean before them.
@@ -89,11 +90,20 @@ export function lookOfWhen({ start, end }: { start?: string; end?: string }, wor
   const day = /\d/.test(words) ? '' : [...new Set([tiny(from), tiny(to)])].filter(Boolean).join('–')
   return { className: 'fact-mark', title: whenText({ start: from, end: to }), data: day ? { 'data-day': day } : {}, style: {} }
 }
+/** Whether the number stands before the words, and not in place of the question mark. */
+export const numbered = (l: MarkLink) => !isAsked(l) || l.ids.length > 0
+
+/** The line under the name of anything a fact can be connected with. */
+export const subOf = (doc: Y.Doc, id: string) => {
+  const d = factDate(doc, id), place = factPlace(doc, id)
+  return d ? dateSub(d) : place ? factPlaceSub(place) : thingSub(doc, id)
+}
 /** What is on a mark: class, pictures (at most two), and what it says when the pointer is on it. */
-export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>): MarkLook {
+/** `no`: its number, where a suggestion below is about it (factNumbers.ts); in place of the question mark, else before it (`numbered`). */
+export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>, no?: number): MarkLook {
   const data: Record<string, string> = {}, style: Record<string, string> = {}
   const faces = l.ids.map((id) => ({ t: getThing(doc, id) })).filter(({ t }) => kindOf(t) === KIND.person || kindOf(t) === KIND.org).slice(0, 2)
-  if (isAsked(l) && !l.ids.length) Object.assign(data, { 'data-pics': '1', 'data-a': '?' })
+  if (isAsked(l) && !l.ids.length) Object.assign(data, { 'data-pics': '1', 'data-ask': '', 'data-a': String(no ?? '?') })
   else if (faces.length) {
     data['data-pics'] = String(faces.length)
     faces.forEach(({ t }, i) => {
