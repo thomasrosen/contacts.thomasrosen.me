@@ -22,16 +22,18 @@ function usePicture(m: Media, otherwise: number) {
   return { img, ratio: own?.id === m.id ? own.ratio : m.w && m.h ? m.w / m.h : otherwise }
 }
 
+/** The same shadow under every tile, falling a little downwards; twice, for boxes and for drawings (there half the blur says the same). */
+const boxShadow = 'shadow-[0_1.5px_6px_rgb(0_0_0/0.2)]', drawnShadow = '[filter:drop-shadow(0_1.5px_3px_rgb(0_0_0/0.2))]'
+
 /** The edge of pictures and pages: hardly a pixel, light in the dark and dark in the light. */
 const edge = 'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset dark:after:ring-white/25'
-const print = cn('relative block overflow-hidden rounded-[3.6cqw] shadow-[0_1px_4px_rgb(0_0_0/0.22)]', edge)
+const print = cn('relative block overflow-hidden rounded-[3.6cqw]', boxShadow, edge)
 
-/** Says that it can be played; the tap opens it. Frosted glass: what is behind it shines through, light from the upper left makes it dark there and shines out at the other side; the rim is brightest where the light comes from, less so across from it, and dark in between. */
+/** Says that it can be played; the tap opens it. Frosted glass: what is behind it shines through, an even grey, bright at its rim above and below, dark at the sides (measured on the buttons of macOS). */
 const PlaySign = () => (
-  <span className="absolute inset-0 m-auto flex size-[28cqw] items-center justify-center rounded-full shadow-[0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_6px_rgb(0_0_0/0.22)] backdrop-blur-[2.2cqw] backdrop-brightness-[0.78] backdrop-saturate-150">
+  <span className="absolute inset-0 m-auto flex size-[28cqw] items-center justify-center rounded-full bg-[rgb(140_140_140/0.4)] shadow-[0_0_4px_rgb(0_0_0/0.12)] backdrop-blur-[2.8cqw]">
     {/* the middle of its weight lies in the middle of the circle, so all three corners are as far from the rim */}
     <svg aria-hidden viewBox="-14 -14 28 28" className="size-full">
-      <circle r="14" fill="url(#tile-glass)" />
       <circle r="13.7" fill="none" stroke="url(#tile-glass-rim)" strokeWidth="0.6" />
       <path d="M5.8 0L-2.9 5.02V-5.02Z" fill="#fff" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
     </svg>
@@ -69,19 +71,14 @@ export const TileDefs = () => (
       <clipPath id="tile-sheet">
         <path d={SHEET} />
       </clipPath>
-      <radialGradient id="tile-glass" cx="0.6" cy="0.62" r="0.72">
-        <stop offset="0" stopColor="#fff" stopOpacity="0.24" />
-        <stop offset="0.55" stopColor="#fff" stopOpacity="0.1" />
-        <stop offset="0.8" stopColor="#000" stopOpacity="0.08" />
-        <stop offset="1" stopColor="#000" stopOpacity="0.3" />
-      </radialGradient>
-      <linearGradient id="tile-glass-rim" x1="0.27" y1="0.05" x2="0.73" y2="0.95">
-        <stop offset="0" stopColor="#fff" stopOpacity="0.72" />
-        <stop offset="0.24" stopColor="#fff" stopOpacity="0.12" />
-        <stop offset="0.36" stopColor="#000" stopOpacity="0.28" />
-        <stop offset="0.64" stopColor="#000" stopOpacity="0.28" />
-        <stop offset="0.76" stopColor="#fff" stopOpacity="0.1" />
-        <stop offset="1" stopColor="#fff" stopOpacity="0.45" />
+      <linearGradient id="tile-glass-rim" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#fff" stopOpacity="0.6" />
+        <stop offset="0.16" stopColor="#fff" stopOpacity="0.34" />
+        <stop offset="0.36" stopColor="#fff" stopOpacity="0.06" />
+        <stop offset="0.5" stopColor="#000" stopOpacity="0.16" />
+        <stop offset="0.64" stopColor="#fff" stopOpacity="0.06" />
+        <stop offset="0.84" stopColor="#fff" stopOpacity="0.34" />
+        <stop offset="1" stopColor="#fff" stopOpacity="0.6" />
       </linearGradient>
       <linearGradient id="tile-strip" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#3f3f42" />
@@ -141,9 +138,10 @@ function Sheet({ m, name }: { m: Media; /** what stands on it when nothing could
   const text = textNow(m.id)?.parts.map((p) => p.text).join('\n').slice(0, 900).replace(/[*_#]+/g, '').trim()
   return (
     <span className="relative block size-full text-neutral-700">
-      <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 size-full overflow-visible [filter:drop-shadow(0_1px_1.5px_rgb(0_0_0/0.25))]">
-        <path d={SHEET} fill="url(#tile-paper)" stroke="#000" strokeOpacity="0.1" strokeWidth="0.6" />
+      <svg aria-hidden viewBox="0 0 100 100" className={cn('absolute inset-0 size-full overflow-visible', drawnShadow)}>
+        <path d={SHEET} fill="url(#tile-paper)" />
         <g clipPath="url(#tile-sheet)">
+          <path d={SHEET} fill="none" stroke="#000" strokeOpacity="0.1" strokeWidth="1.2" />
           <g transform="translate(72.5 0) scale(0.275)">
             <Flap />
           </g>
@@ -154,7 +152,7 @@ function Sheet({ m, name }: { m: Media; /** what stands on it when nothing could
   )
 }
 
-const card = 'relative block size-full overflow-hidden rounded-xl bg-background shadow-[0_0_0_0.5px_rgb(0_0_0/0.14),0_2px_4px_rgb(0_0_0/0.1)] dark:bg-neutral-800'
+const card = 'relative block size-full overflow-hidden rounded-xl bg-background shadow-[0_0_0_0.5px_rgb(0_0_0/0.14),0_1.5px_6px_rgb(0_0_0/0.2)] dark:bg-neutral-800'
 
 /** The upper left corner of a table; it goes on to the right and below. */
 function Table({ m }: { m: Media }) {
@@ -184,7 +182,7 @@ function Audio({ m }: { m: Media }) {
   const { wave = [] } = m.props, at = (i: number) => Math.round((i * WAVE_BARS) / BARS), bars = Array.from({ length: BARS }, (_, i) => Math.max(0, ...wave.slice(at(i), at(i + 1))))
   return (
     <span className="relative block w-full">
-      <svg aria-hidden viewBox="0 0 100 56" className="block w-full overflow-visible [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.3))]">
+      <svg aria-hidden viewBox="0 0 100 56" className={cn('block w-full overflow-visible', drawnShadow)}>
         <path d={STRIP} fill="url(#tile-strip)" />
         <g clipPath="url(#tile-strip-cut)">
           {bars.map((v, i) => {
@@ -205,7 +203,7 @@ function Audio({ m }: { m: Media }) {
 /** Something packed: a box of cardboard, taped shut. */
 function Box({ name }: { name: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 100 100" className="size-full overflow-visible [filter:drop-shadow(0_1.5px_2px_rgb(0_0_0/0.3))]">
+    <svg aria-hidden viewBox="0 0 100 100" className={cn('size-full overflow-visible', drawnShadow)}>
       <path d="M19.5 14H80.5Q82 14 82.8 15.4L94 35H6L17.2 15.4Q18 14 19.5 14Z" fill="url(#tile-box-top)" />
       {/* the two halves of the lid meet under the tape */}
       <path d="M44.8 14H55.2L57 35H43Z" fill="url(#tile-box-tape)" />
