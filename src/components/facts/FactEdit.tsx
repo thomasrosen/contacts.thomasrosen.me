@@ -6,14 +6,15 @@ import { create } from 'zustand'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { draftOf, likelyFor, linkWords, moveDraft, readDraft, saveFact, type Draft, type Fact } from '@/model/facts'
+import { draftOf, likelyFor, linkWords, moveDraft, readDraft, saveFact, suggestionsOf, type Draft, type Fact } from '@/model/facts'
+import { numbersOf } from '@/model/factNumbers'
 import { getThing, kindOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { appleGreen } from '../Grouped'
 import { createNamed } from '../photo/things'
 import type { EditorHandle } from './FactEditor'
 import { findLinks, LinkPicker } from './LinkPicker'
-import { factTextClass, isAsked, linksIn, lookOf, lookOfWhen, nameOf, usePics, type MarkLink } from './marks'
+import { factTextClass, isAsked, linksIn, lookOf, lookOfWhen, nameOf, numbered, usePics, type MarkLink } from './marks'
 import { MentionIcon } from './parts'
 
 const load = () => import('./FactEditor')
@@ -75,6 +76,8 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
   const news = asks.filter((l) => !asked.includes(l.words)).map((l) => l.words)
   if (news.length) setAsked([...asked, ...news])
   const pic = usePics(doc, links)
+  // the numbers it had when it was opened, so that nothing moves
+  const [numbers] = useState(() => numbersOf(fact, suggestionsOf(doc, fact)))
   useEffect(() => void row.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), [])
 
   const spanOf = (l: MarkLink) => ({ from: l.at, to: l.at + l.words.length })
@@ -127,7 +130,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
               ref={editor}
               initial={draft.text}
               autoFocus={focus}
-              marks={[...links.map((l) => ({ ...spanOf(l), look: lookOf(doc, l, pic) })), ...(when ? [{ from: when.from, to: when.to, look: lookOfWhen(when, draft.text.slice(when.from, when.to)) }] : [])]}
+              marks={[...links.map((l) => ({ ...spanOf(l), look: lookOf(doc, l, pic, numbers.ofLink(l)), ...(numbered(l) ? { no: numbers.ofLink(l) } : {}) })), ...(when ? [{ from: when.from, to: when.to, look: lookOfWhen(when, draft.text.slice(when.from, when.to)) }] : [])]}
               onChange={(next, move, caret) => {
                 setDraft((d) => moveDraft(d, next, move))
                 const typed = /(?:^|\s)@([\p{L}\p{N} -]{0,30})$/u.exec(next.slice(0, caret))?.[1]

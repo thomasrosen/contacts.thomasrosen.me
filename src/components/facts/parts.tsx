@@ -1,12 +1,13 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Ellipsis, Image as ImageIcon, Lightbulb, Link, MapPin } from '@/components/icons'
+import { Building, CalendarDays, Ellipsis, Image as ImageIcon, Lightbulb, Link, MapPin, User } from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, MenuItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, suggestionsOf, type Draft, type Fact, type Suggestion } from '@/model/facts'
+import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, suggestionsOf, type Draft, type Fact, type Suggestion, type SuggestionPart } from '@/model/facts'
 import { displayName, getThing, kindOf, softDeleteThing, val, whoName } from '@/model/ops'
 import { useFactsBeingRead } from '@/model/factAi'
+import { numbersOf, type Numbers } from '@/model/factNumbers'
 import { factDate, isDateId } from '@/model/factDates'
 import { factPlace, isPlaceId } from '@/model/factPlaces'
 import { formatPartialDate, parseDateParts, toIsoDate } from '@/model/period'
@@ -21,7 +22,7 @@ import { selectionOf } from '@/state/ui'
 import { fmtTime } from '../Fields'
 import { Button } from '../ui/button'
 import { editFact, FactEdit, loadFactEditor, useFactEdit } from './FactEdit'
-import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, usePics, type MarkLink } from './marks'
+import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, numbered, subOf, usePics, type MarkLink } from './marks'
 
 /** A photo or a file, small. */
 function MediaIcon({ id, size }: { id: string; size: number }) {
@@ -39,9 +40,13 @@ export function MentionIcon({ id, size }: { id: string; size: number }) {
   if (mediaIn(id)) return <MediaIcon id={mediaIn(id)} size={size} />
   const t = getThing(doc, id), kind = isDateId(id) ? KIND.event : isPlaceId(id) ? KIND.place : kindOf(t)
   if (kind === KIND.person || kind === KIND.org) return <ThingAvatar thing={t} size={size} mark={false} />
-  const Icon = kind === KIND.event ? CalendarDays : kind === KIND.place ? MapPin : Lightbulb
+  return <KindIcon kind={kind} size={size} />
+}
+/** What something is, where there is no picture of it. */
+function KindIcon({ kind, size }: { kind: string; size: number }) {
+  const Icon = kind === KIND.event ? CalendarDays : kind === KIND.place ? MapPin : kind === KIND.person ? User : kind === KIND.org ? Building : Lightbulb
   return (
-    <span className="flex shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground" style={{ width: size, height: size }}>
+    <span className={cn('flex shrink-0 items-center justify-center bg-muted text-muted-foreground', kind === KIND.org ? 'rounded-[22%]' : 'rounded-full')} style={{ width: size, height: size }}>
       <Icon style={{ width: size * 0.55, height: size * 0.55 }} />
     </span>
   )
@@ -81,9 +86,9 @@ const goDay = (date: string) => {
 }
 
 /** Words that are connected: opens whom they mean, or asks who that is. */
-function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType<typeof usePics> }) {
+function Mark({ fact, link, pic, no }: { fact: Fact; link: MarkLink; pic: ReturnType<typeof usePics>; no?: number }) {
   const { doc } = useApp(), open = useOpen()
-  const look = lookOf(doc, link, pic)
+  const look = lookOf(doc, link, pic, no)
   // no real button: that would not break over two lines as the words around it do
   const mark = (onClick?: () => void) => (
     <span
@@ -127,12 +132,15 @@ function WhenMark({ fact, when }: { fact: Fact; when: { from: number; to: number
 }
 
 /** The sentence, with everything named in it to open. */
-export function FactText({ fact }: { fact: Fact }) {
+export function FactText({ fact, numbers }: { fact: Fact; numbers?: Numbers }) {
   const { doc } = useApp()
   const pic = usePics(doc, fact.links)
   const out: ReactNode[] = []
   let pos = 0
-  const marks = fact.links.filter((l) => l.words).map((l) => ({ from: l.at, to: l.at + l.words.length, el: <Mark key={l.at} fact={fact} link={l} pic={pic} /> }))
+  const marks = fact.links.filter((l) => l.words).map((l) => {
+    const no = numbers?.ofLink(l), mark = <Mark key={l.at} fact={fact} link={l} pic={pic} no={no} />
+    return { from: l.at, to: l.at + l.words.length, el: no && numbered(l) ? <span key={l.at} className="fact-no" data-no={no}>{mark}</span> : mark }
+  })
   const when = fact.when
   if (when && !marks.some((m) => m.from < when.to && m.to > when.from)) marks.push({ ...when, el: <WhenMark key="when" fact={fact} when={when} /> })
   for (const m of marks.sort((a, b) => a.from - b.from)) {
@@ -168,7 +176,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   useEffect(loadFactEditor, [])
   if (editing) return <FactEdit fact={fact} focus={focus} onClose={() => editFact('')} />
   const pages = pagesOf(fact).filter((id) => !on.includes(id))
-  const suggestions = suggestionsOf(doc, fact)
+  const suggestions = suggestionsOf(doc, fact), numbers = numbersOf(fact, suggestions)
   const firstName = (id: string) => val(getThing(doc, id), 'givenName') || whoName(doc, id)
   const loose = !fact.links.some((l) => l.words) && !fact.about.length && !pagesOf(fact).length
   return (
@@ -176,7 +184,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
     <div className="flex items-start gap-2 py-2 pr-2 pl-3">
       <div className="min-w-0 flex-1">
         <p className={factTextClass}>
-          <FactText fact={fact} />
+          <FactText fact={fact} numbers={numbers} />
         </p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           {loose && (
@@ -219,27 +227,56 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   )
 }
 
+/** Who or what a suggestion is about, as in every list: picture, name, the line below; with its number in the sentence. */
+function Part({ part, numbers }: { part: SuggestionPart; numbers: Numbers }) {
+  const { doc } = useApp(), open = useOpen()
+  const { id, name, kind } = part, no = numbers.ofPart(part), words = numbers.words(part)
+  // where nothing else is known: how the sentence calls them ("Oma")
+  const sub = part.sub ?? ((id && subOf(doc, id)) || (words && words !== name ? `„${words}“` : ''))
+  const inside = (
+    <>
+      <span className="w-4.5 shrink-0 text-base">{no && <span className="fact-no" data-no={no} />}</span>
+      {id ? <MentionIcon id={id} size={28} /> : <KindIcon kind={kind} size={28} />}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{name}</span>
+        {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+      </span>
+    </>
+  )
+  const row = 'flex w-full items-center gap-2 py-1 text-left'
+  return id ? <button className={cn(row, 'rounded-lg hover:bg-muted')} onClick={() => open(id)}>{inside}</button> : <div className={row}>{inside}</div>
+}
+
 /** What a fact would fill in elsewhere, to say yes or no to. */
 export function SuggestionRow({ s, className }: { s: Suggestion; className?: string }) {
   const { doc, user, select } = useApp()
-  const value = /^[\d-]+$/.test(s.value) ? dateText(s.value) : s.value
+  const numbers = numbersOf(s.fact, suggestionsOf(doc, s.fact))
+  const text = s.text && /^[\d-]+$/.test(s.text) ? dateText(s.text) : s.text
   return (
-    <div className={cn('mx-2 mb-2 flex items-center gap-2 rounded-xl bg-foreground/[0.05] py-1.5 pr-1.5 pl-3 text-sm', className)}>
-      <p className="min-w-0 flex-1">
-        <span className="text-muted-foreground">{s.label}: </span>
-        <span className="font-medium">{value}</span>
-      </p>
-      <Button size="sm" variant="secondary" className="rounded-full" onClick={() => dismissSuggestion(doc, user, s)}>
-        {tr('common.no')}
-      </Button>
-      <Button size="sm" className="rounded-full" 
-        onClick={() => {
-          const rest = s.accept(user)
-          if (rest) select({ kind: 'pair', a: rest.pair[0], b: rest.pair[1] })
-        }}
-      >
-        {tr('common.yes')}
-      </Button>
+    <div data-suggestion={s.key} className={cn('mx-2 mb-2 rounded-xl bg-foreground/[0.05] py-1.5 pr-1.5 pl-2.5 text-sm', className)}>
+      <div className="flex items-center gap-2">
+        <p className="min-w-0 flex-1">
+          <span className="text-muted-foreground">{s.label}{text && ': '}</span>
+          {text && <span className="font-medium">{text}</span>}
+        </p>
+        <Button size="sm" variant="secondary" className="rounded-full" onClick={() => dismissSuggestion(doc, user, s)}>
+          {tr('common.no')}
+        </Button>
+        <Button size="sm" className="rounded-full"
+          onClick={() => {
+            const rest = s.accept(user)
+            if (rest) select({ kind: 'pair', a: rest.pair[0], b: rest.pair[1] })
+          }}
+        >
+          {tr('common.yes')}
+        </Button>
+      </div>
+      {s.parts.map((p, i) => (
+        <div key={i}>
+          {p.says && <p className="pl-15.5 text-xs text-muted-foreground">{p.says}</p>}
+          <Part part={p} numbers={numbers} />
+        </div>
+      ))}
     </div>
   )
 }

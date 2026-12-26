@@ -432,7 +432,10 @@ export function askFacts(doc: Y.Doc, question: string, user: string): { facts: F
 // ---------------------------------------------------------------- suggestions
 
 /** Something a fact says that is not in the address book yet. `accept` gives what to open for the rest, if anything is left to say by hand. */
-export type Suggestion = { key: string; fact: Fact; label: string; value: string; accept: (user: string) => { pair: [string, string] } | void }
+/** Somebody or something a suggestion is about; `id` is missing for what would be new. */
+export type SuggestionPart = { id?: string; name: string; kind: string; sub?: string; /** its words in the sentence */ at?: number; /** what it has to do with the one before it: "Kind von" */ says?: string }
+/** `label` and `value` say it in words; to look at, it is `label`, `text` and the parts. */
+export type Suggestion = { key: string; fact: Fact; label: string; value: string; text?: string; parts: SuggestionPart[]; accept: (user: string) => { pair: [string, string] } | void }
 
 const newKey = (name: string) => `new:${fold(name)}`
 /** What `a` is to `b`, to be read as "Peter: Kind von Thomas". */
@@ -504,7 +507,19 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
     const x = sideOf(doc, f, a), y = sideOf(doc, f, b)
     return x && y ? [{ a: x, kind, b: y }] : []
   })
+  const part = (id: string, says?: string): SuggestionPart => ({ id, name: displayName(getThing(doc, id)), kind: kindOf(getThing(doc, id)), ...(says ? { says } : {}) })
+  const sidePart = (s: Side, says?: string): SuggestionPart => (s.place ? { id: s.id, name: s.place.name, kind: KIND.place, ...(says ? { says } : {}) } : part(s.id, says))
   const says = (r: (typeof relations)[number]) => `${r.a.name}: ${SAYS[r.kind]} ${r.b.name}`
+
+  /** Read from top to bottom: "Anna, arbeitet bei, Velohaus"; the new one first where that is the same. */
+  const newParts = (it: SuggestionPart, all: typeof relations): SuggestionPart[] => {
+    const before = all.find((r) => r.a.id && !MUTUAL.has(r.kind)), after = all.filter((r) => r !== before)
+    return [
+      ...(before ? [sidePart(before.a)] : []),
+      { ...it, ...(before ? { says: SAYS[before.kind] } : {}) },
+      ...after.map((r) => (r.a.id ? sidePart(r.a, MUTUAL.has(r.kind) ? SAYS[r.kind] : `${r.a.name}: ${SAYS[r.kind]} ${it.name}`) : sidePart(r.b, SAYS[r.kind]))),
+    ]
+  }
 
   // somebody or something that is not there yet, with everything it has to do with
   const names = knownNames(doc)
@@ -519,7 +534,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
     // added in the meantime, or known by this name after all
     const same = names.find((k) => fold(k.name) === fold(name) && !!k.person === (kind === 'person') && k.ids.some((id) => kindOf(getThing(doc, id)) === KIND[kind]))?.ids[0]
     if (same) {
-      out.push({ key: `is:${same}`, fact: f, label: tr('facts.means', { words: l.words }), value: kind === 'place' ? name : displayName(getThing(doc, same)), accept: (user) => link(user, same) })
+      out.push({ key: `is:${same}`, fact: f, label: tr('facts.means', { words: l.words }), value: kind === 'place' ? name : displayName(getThing(doc, same)), parts: [{ ...part(same), name: kind === 'place' ? name : displayName(getThing(doc, same)), kind: KIND[kind], at: l.at }], accept: (user) => link(user, same) })
       if (!f.dismissed.has(`is:${same}`)) continue
     }
     const with_ = relations.filter((r) => (!r.a.id && r.a.name === name && r.b.id) || (!r.b.id && r.b.name === name && r.a.id))
@@ -529,6 +544,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
       fact: f,
       label: { person: tr('common.person-new'), org: tr('common.org-new'), place: tr('common.place-new') }[kind],
       value: [name, ...more].join(', '),
+      parts: newParts({ name, kind: KIND[kind], at: l.at }, with_),
       accept: (user) => {
         let open: { pair: [string, string] } | void = undefined
         doc.transact(() => {
@@ -552,7 +568,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
   // two that are both there
   for (const r of relations) {
     if (!r.a.id || !r.b.id || isConnected(doc, r.a.id, r.kind, r.b)) continue
-    out.push({ key: `link:${r.a.id}:${r.b.id}`, fact: f, label: r.kind === 'lives-in' ? tr('common.address') : tr('common.connection'), value: r.kind === 'lives-in' ? `${r.b.name}, ${r.a.name}` : says(r), accept: (user) => connect(doc, user, f.id, r.a.id, r.kind, r.b.id, livingAt(r.b)) })
+    out.push({ key: `link:${r.a.id}:${r.b.id}`, fact: f, label: r.kind === 'lives-in' ? tr('common.address') : tr('common.connection'), value: r.kind === 'lives-in' ? `${r.b.name}, ${r.a.name}` : says(r), parts: [sidePart(r.a), sidePart(r.b, SAYS[r.kind])], accept: (user) => connect(doc, user, f.id, r.a.id, r.kind, r.b.id, livingAt(r.b)) })
   }
 
   const t = getThing(doc, who), birthday = /\bgeburtstag\b|\bgeboren\b/.test(text)
@@ -563,10 +579,10 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
       const id = addProp(doc, user, t, key, { ...(label ? { label } : {}), value }), p = propsOf(t, key).find(([x]) => x === id)?.[1]
       if (p) addSource(doc, user, p, source)
     }
-    if (birthday && day && !dateWithLabel(t, 'Geburtstag')?.[1].get('value')) out.push({ key: `birthday:${day}`, fact: f, label: tr('facts.birthday'), value: day, accept: put('date', day, 'Geburtstag') })
+    if (birthday && day && !dateWithLabel(t, 'Geburtstag')?.[1].get('value')) out.push({ key: `birthday:${day}`, fact: f, label: tr('facts.birthday'), value: day, text: day, parts: [part(who)], accept: put('date', day, 'Geburtstag') })
     for (const { kind, words, value = words } of f.tags) {
       const field = ({ phone: ['tel', tr('common.phone')], email: ['email', tr('common.email')], url: ['url', tr('facts.website')] } as Record<string, [string, string] | undefined>)[kind]
-      if (field && !propsOf(t, field[0]).some(([, p]) => propValue(p).replace(/\s/g, '') === value.replace(/\s/g, ''))) out.push({ key: `${kind}:${value}`, fact: f, label: field[1], value, accept: put(field[0], value, '') })
+      if (field && !propsOf(t, field[0]).some(([, p]) => propValue(p).replace(/\s/g, '') === value.replace(/\s/g, ''))) out.push({ key: `${kind}:${value}`, fact: f, label: field[1], value, text: value, parts: [part(who)], accept: put(field[0], value, '') })
     }
     // what the relations do not say: they know each other somehow
     for (const m of f.mentions) {
@@ -576,7 +592,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
       if (!words.test(text)) continue
       const where = kind !== KIND.org ? undefined : /\bmitglied/.test(text) ? 'member-of' : /\bstudier/.test(text) ? undefined : 'works-at'
       if (where) {
-        out.push({ key: `link:${m.id}`, fact: f, label: tr('common.connection'), value: `${displayName(t)}: ${SAYS[where]} ${displayName(other)}`, accept: (user) => connect(doc, user, f.id, who, where, m.id) })
+        out.push({ key: `link:${m.id}`, fact: f, label: tr('common.connection'), value: `${displayName(t)}: ${SAYS[where]} ${displayName(other)}`, parts: [part(who), part(m.id, SAYS[where])], accept: (user) => connect(doc, user, f.id, who, where, m.id) })
         continue
       }
       out.push({
@@ -584,6 +600,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
         fact: f,
         label: tr('common.connection'),
         value: displayName(other),
+        parts: [part(who), part(m.id)],
         accept: (user) => {
           const link = getThing(doc, addLink(doc, user, who, m.id, UNSET_CATEGORY))
           if (link) addSource(doc, user, link, source)
@@ -608,6 +625,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
       fact: f,
       label: tr('facts.means-one', { text: f.text.slice(from, to) }),
       value: `${dateName(doc, d)}, ${dateSub(d)}`,
+      parts: [{ id, name: dateName(doc, d), kind: KIND.event, ...(there ? { at: there.at } : {}) }],
       accept: (user) =>
         doc.transact(() => {
           for (const m of f.mentions) if (m.words && m.at < to && m.at + m.words.length > from) removeProp(doc, user, f.t, m.propId)
@@ -620,7 +638,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
     for (const id of new Set([f.start, f.end].flatMap((day) => onSameDay(doc, day)))) {
       const d = factDate(doc, id), key = `day:${id}`
       if (out.length > 3 || idsIn(f).includes(id) || out.some((s) => s.key === id)) continue
-      out.push({ key, fact: f, label: tr('facts.same-day'), value: d ? dateName(doc, d) : displayName(getThing(doc, id)), accept: (user) => void addMention(doc, user, f.t, { words: '' }, id) })
+      out.push({ key, fact: f, label: tr('facts.same-day'), value: d ? dateName(doc, d) : displayName(getThing(doc, id)), parts: [d ? { id, name: dateName(doc, d), kind: KIND.event } : part(id)], accept: (user) => void addMention(doc, user, f.t, { words: '' }, id) })
     }
 
   const at = f.dated ? undefined : dayOf(f), title = at && !birthday ? occasion(f) : ''
@@ -631,6 +649,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
       fact: f,
       label: tr('common.event-new'),
       value: `${title}, ${whenText(f)}`,
+      parts: [{ name: title, kind: KIND.event, sub: whenText(f) }],
       accept: (user) =>
         doc.transact(() => {
           const id = createEvent(doc, user, undefined, at), e = getThing(doc, id)!

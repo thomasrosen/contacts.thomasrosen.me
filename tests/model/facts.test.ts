@@ -9,6 +9,8 @@ import { kinName } from '@/model/kinship'
 import { findDates, plainDate, typedDate } from '@/model/factDates'
 import { addLink, addProp, displayName, getThing, kindOf, linksBetween, liveThings, removeProp, propsOf, setProp, setVal } from '@/model/ops'
 import { createPlace } from '@/model/places'
+import type * as Y from 'yjs'
+import { numbersOf } from '@/model/factNumbers'
 import { sourcesOf } from '@/model/sources'
 import { topicFor } from '@/model/topics'
 import { coupleCategory, ME, newBook, org, parent, person } from './book'
@@ -411,5 +413,22 @@ describe('Fakten und Orte aus Adressen', () => {
     expect(again(doc, f).links[1].ids).toEqual(['adr:streetAddress|DE|Köln|Gartenstraße|5'])
     const place = createPlace(doc, ME, { parts: { street: 'Gartenstraße', houseNumber: '5', locality: 'Köln', country: 'DE' } })
     expect(again(doc, f).links[1].ids).toEqual([place])
+  })
+})
+
+describe('Zahlen an Vorschlägen', () => {
+  const told = (doc: Y.Doc, f: Fact) => {
+    const all = suggestionsOf(doc, f), n = numbersOf(f, all)
+    return { words: f.links.flatMap((l) => (n.ofLink(l) ? [`${n.ofLink(l)} ${l.words}`] : [])), rows: all.map((s) => s.parts.map((p) => [n.ofPart(p), p.says, p.name].filter(Boolean).join(' '))) }
+  }
+  it('sagen, welche Wörter gemeint sind, und stehen mehrmals, wo es dieselben sind', async () => {
+    const doc = await book()
+    expect(told(doc, add(doc, 'Anna hat zwei Kinder namens Max und Lea'))).toEqual({
+      words: ['1 Anna', '2 Max', '3 Lea'],
+      rows: [['2 Max', '1 Kind von Anna Berg'], ['3 Lea', '1 Kind von Anna Berg']],
+    })
+    expect(told(doc, add(doc, 'Anna arbeitet bei Velohaus'))).toEqual({ words: ['1 Anna', '2 Velohaus'], rows: [['1 Anna Berg', '2 arbeitet bei Velohaus']] })
+    expect(told(doc, add(doc, 'Mein Sohn Max mag Käse')).rows).toEqual([['2 Max', '1 Kind von Mira Sommer']])
+    expect(told(doc, add(doc, 'Anna mag Käse')).words).toEqual([])
   })
 })
