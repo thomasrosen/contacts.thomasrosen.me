@@ -1,10 +1,10 @@
 import type * as Y from 'yjs'
 import type { Media } from '../model/media'
 import { addFile, library, loadExif, mediaBlob, mediaFile, mediaOf, patchMedia } from '../model/mediaStore'
-import { mediaTextOf, openText } from '../model/mediaText'
+import { mediaTextOf, openText, setMediaText } from '../model/mediaText'
 import { uid } from '../model/ops'
 import { resizePhoto, storePhoto } from '../model/photos'
-import { ACTIONS, runAction, type Library } from './index'
+import { ACTIONS, BATCH, runAction, runSteps, stepsOf, type Library } from './index'
 
 /*
  * The actions on this device: on what it has, offline too, for whoever is signed in and without an API key.
@@ -26,6 +26,7 @@ const port = (by: string): Library => ({
   },
   add: async ({ name, mime, data, props, links }) => there(await addFile(new File([data as Uint8Array<ArrayBuffer>], name, { type: mime }), by, links, props)),
   text: async (id) => (await mediaTextOf(id))?.parts ?? null,
+  read: (id, by, parts) => setMediaText(id, { by, parts }),
   write: async (id, text) => {
     const open = await openText(id)
     open.text.doc!.transact(() => {
@@ -45,6 +46,12 @@ const port = (by: string): Library => ({
   },
 })
 
-export const act = (doc: Y.Doc, user: string, name: string, input?: unknown) => runAction(ACTIONS, { doc, user, library: port(user), may: () => true }, name, input)
+export async function act(doc: Y.Doc, user: string, name: string, input?: unknown): Promise<unknown> {
+  const run = (n: string, i?: unknown) => runAction(ACTIONS, { doc, user, library: port(user), may: () => true }, n, i)
+  if (name !== BATCH) return run(name, input)
+  const steps = stepsOf(ACTIONS, input)
+  if (typeof steps === 'string') throw new Error(steps)
+  return { steps: await runSteps(steps, (s) => run(s.tool, s.input).then((result) => ({ result }), (err: Error) => ({ error: err.message }))) }
+}
 /** What there is, to look it up in the console. */
 export const names = () => [...ACTIONS.values()].map((a) => ({ name: a.name, about: a.about }))

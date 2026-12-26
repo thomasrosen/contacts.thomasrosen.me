@@ -11,4 +11,5 @@ import type { Actions } from './run'
  * tool of the MCP server (worker/mcp.ts) and shows it in the texts.
  */
 export const ACTIONS: Actions = new Map([...reading, ...people, ...facts, ...events, ...lists, ...mediaActions].map((a) => [a.name, a]))
+export { BATCH, batchAbout, batchInput, runSteps, stepsOf, type Done, type Step } from './batch'
 export { ApiError, check, KEYS, runAction, WithPicture, type Action, type Context, type Effect, type Library } from './run'

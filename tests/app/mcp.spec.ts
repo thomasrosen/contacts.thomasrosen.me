@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import * as Y from 'yjs'
-import { USUAL, type Permission } from '@/api/permissions'
+import { ALL, USUAL, type Permission } from '@/api/permissions'
 import { createThing, getThing, isDeleted } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { newName } from './app'
@@ -101,6 +101,70 @@ test.describe('MCP: was damit geht', () => {
     const more = await call(request, secret, 'write_text', { id: file.json.id, text: 'Seit 2020.' })
     expect(more.error, more.text).toBe(false)
     expect((await call(request, secret, 'get_media', { id: file.json.id, with: 'text' })).text).toContain('Seit 2020.')
+  })
+
+  test('ein Label vergeben, danach suchen und es wieder wegnehmen', async ({ request }) => {
+    const { secret } = await newKey(), options = await call(request, secret, 'get_options')
+    const label = (name: string) => options.json.labels.find((l: Any) => l.name === name)
+    const diary = label('Tagebuch')
+    const file = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: 'Liebes Tagebuch', labels: [diary.id], ai: 'Claude' })
+    expect(file.json.labels, file.text).toEqual([{ id: diary.id, name: 'Tagebuch', by: 'Claude' }])
+    expect((await call(request, secret, 'list_media', { label: diary.id })).text).toContain(file.json.id)
+    // only for photos
+    expect((await call(request, secret, 'change_media', { id: file.json.id, labels: [label('Nacht').id] })).error).toBe(true)
+    // taking it off is asked about first
+    const may = await newKey({ permissions: ALL }), off = { id: file.json.id, what: diary.id }
+    const asked = await call(request, may.secret, 'remove_from_media', off)
+    expect(asked.text).toContain('label "Tagebuch"')
+    const done = await call(request, may.secret, 'remove_from_media', { ...off, confirm: /"confirm": "([^"]+)"/.exec(asked.text)![1] })
+    expect(done.error, done.text).toBe(false)
+    expect(done.json.id).toBe(file.json.id)
+    expect(done.json.labels ?? []).toEqual([])
+  })
+
+  test('eine Aufnahme mit Transkript, Sprechenden und der KI, die es aufgeschrieben hat', async ({ request }) => {
+    const { secret, who } = await newKey()
+    const parts = [{ text: 'Wann bist du umgezogen?', speaker: 'Person 1', start: 0, end: 2 }, { text: 'Im Mai.', speaker: 'Anna', start: 2 }]
+    const made = await call(request, secret, 'add_file', { name: `${newName()}.mp3`, type: 'audio/mpeg', base64: Buffer.from(newName()).toString('base64'), transcript: parts, ai: 'Claude' })
+    expect(made.error, made.text).toBe(false)
+    expect(made.json.ai).toBe('Claude')
+    // the words are those of the person, not of the AI
+    expect(made.json.madeBy.map((x: Any) => x.id)).toEqual([who])
+    const read = await call(request, secret, 'get_media', { id: made.json.id, with: 'text' })
+    expect(read.json.text).toMatchObject([{ speaker: 'Person 1', text: 'Wann bist du umgezogen?' }, { speaker: 'Anna', second: 2 }])
+    expect((await call(request, secret, 'add_transcript', { id: made.json.id, transcript: parts })).error).toBe(true)
+  })
+
+  test('mehreres auf einmal: Protokoll, Person und Fakt, und eine Erinnerung nur ab und zu', async ({ request }) => {
+    const { secret } = await newKey({ permissions: [...USUAL, 'people.delete'] }), family = newName()
+    const batch = async (steps: unknown[], more: Any = {}) => ((await (await ask(request, secret, 'tools/call', { name: 'batch', arguments: { steps, ...more } })).json()) as Any).result as Any
+    const done = await batch([
+      { tool: 'add_file', as: 'protocol', input: { name: `${family}.md`, type: 'text/markdown', text: `**Anna:** Ben ${family} mag Oliven.`, ai: 'Claude' } },
+      { tool: 'create_person', as: 'ben', input: { fields: [{ key: 'givenName', value: 'Ben' }, { key: 'familyName', value: family, sources: [{ media: '$protocol' }] }] } },
+      { tool: 'create_person', input: { fields: [{ key: 'date', value: '1990' }] } },
+      { tool: 'create_fact', input: { text: `Ben ${family} mag Oliven`, about: ['$ben'], sources: [{ media: '$protocol', words: 'mag Oliven' }] } },
+      { tool: 'search', input: { query: family } },
+    ])
+    const { steps } = JSON.parse(done.content[0].text) as Any
+    expect(steps.map((s: Any) => !s.error), done.content[0].text).toEqual([true, true, false, true, true])
+    const ben = steps[1].result.created.id
+    expect(JSON.stringify(steps[4].result)).toContain(ben)
+    expect(done.content).toHaveLength(1)
+
+    // without a document: a word about it, once
+    const alone = [{ tool: 'add_fields', input: { id: ben, fields: [{ key: 'nickname', value: 'Benni' }] } }]
+    const first = await batch(alone)
+    expect(first.isError).toBeFalsy()
+    expect(first.content[1].text).toContain('add_file')
+    expect((await batch(alone)).content).toHaveLength(1)
+
+    // something in it takes something away: nothing at all is done before the yes
+    const mixed = [{ tool: 'add_fields', input: { id: ben, fields: [{ key: 'nickname', value: 'Zuerst' }] } }, { tool: 'delete', input: { id: ben } }]
+    const asked = await batch(mixed), confirm = /"confirm": "([^"]+)"/.exec(asked.content[0].text)?.[1]
+    expect((await call(request, secret, 'get', { id: ben })).text).not.toContain('Zuerst')
+    expect((await batch([mixed[1]], { confirm })).isError).toBe(true)
+    expect(JSON.parse((await batch(mixed, { confirm })).content[0].text).steps.map((s: Any) => !s.error)).toEqual([true, true])
+    expect((await call(request, secret, 'search', { query: family })).text).not.toContain(ben)
   })
 
   test('nur, was der Schlüssel darf, auch gleich nach einer Änderung', async ({ request }) => {

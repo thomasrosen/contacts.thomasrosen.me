@@ -149,6 +149,7 @@ export function medium(c: Context, m: Media, full = false) {
     }),
     madeBy: refs(c, m.props.madeBy ?? []),
     labels: labelsOn(c.doc, m).map((l) => ({ id: l.id, name: l.label, by: l.by || 'hand' })),
+    ai: m.props.madeWith,
     note: m.props.note,
     geo: m.props.geo,
     trashed: iso(m.deletedAt),
