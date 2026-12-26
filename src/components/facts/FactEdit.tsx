@@ -11,7 +11,7 @@ import { KIND } from '@/model/schema'
 import { appleGreen } from '../Grouped'
 import type { EditorHandle } from './FactEditor'
 import { findLinks, LinkPicker } from './LinkPicker'
-import { factTextClass, isAsked, linksIn, lookOf, nameOf, usePics, type MarkLink } from './marks'
+import { factTextClass, isAsked, linksIn, lookOf, lookOfWhen, nameOf, usePics, type MarkLink } from './marks'
 import { MentionIcon } from './parts'
 
 const load = () => import('./FactEditor')
@@ -76,6 +76,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
   useEffect(() => void row.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), [])
 
   const spanOf = (l: MarkLink) => ({ from: l.at, to: l.at + l.words.length })
+  const when = reading.when && !links.some((l) => l.at < reading.when!.to && l.at + l.words.length > reading.when!.from) ? reading.when : undefined
   const set = (span: { from: number; to: number }, ids: string[], many?: boolean, ask?: boolean) => {
     if (ids.length || !ask) setDraft((d) => linkWords(d, span, ids, { ...(many ? { many } : {}), ...(ask ? { ask } : {}) }))
     // nobody chosen is a question again
@@ -121,7 +122,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
               ref={editor}
               initial={draft.text}
               autoFocus={focus}
-              marks={links.map((l) => ({ ...spanOf(l), look: lookOf(doc, l, pic) }))}
+              marks={[...links.map((l) => ({ ...spanOf(l), look: lookOf(doc, l, pic) })), ...(when ? [{ from: when.from, to: when.to, look: lookOfWhen(when) }] : [])]}
               onChange={(next, move, caret) => {
                 setDraft((d) => moveDraft(d, next, move))
                 const typed = /(?:^|\s)@([\p{L}\p{N} -]{0,30})$/u.exec(next.slice(0, caret))?.[1]

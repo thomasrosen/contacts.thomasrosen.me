@@ -5,7 +5,7 @@ import { createThing, displayName, findOrCreateOrg, getThing, kindOf, personSubI
 import { orgSubInfo } from '@/model/orgTree'
 import { createPlace, partsText, placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
-import { broaderOf, setObject, topicFor } from '@/model/topics'
+import { topicFor } from '@/model/topics'
 import { eventOf, whenText } from '@/model/events'
 import { splitFullName } from '@/model/vcardImport'
 import { ThingAvatar } from '../ThingAvatar'
@@ -29,7 +29,7 @@ export function thingSub(doc: Y.Doc, id: string) {
   if (!t) return ''
   if (kind === KIND.org) return orgSubInfo(doc, id, t)
   if (kind === KIND.event) return whenText(eventOf(id, t))
-  if (kind === KIND.topic) return broaderOf(doc, t) ? displayName(getThing(doc, broaderOf(doc, t))) : ''
+  if (kind === KIND.topic) return ''
   if (kind !== KIND.place) return personSubInfo(doc, id, t)
   const text = partsText(placeInfo(doc, id, t).parts).replace(/\s*\n\s*/g, ', ')
   return text === placeTitle(placeInfo(doc, id, t)) ? '' : text
@@ -50,10 +50,4 @@ export function createNamed(doc: Y.Doc, user: string, kind: TagKind, name: strin
   if (kind === KIND.place) return createPlace(doc, user, { name })
   if (kind === KIND.topic) return topicFor(doc, user, name)
   return createThing(doc, user, KIND.person, splitFullName(name))
-}
-/** Something new that is on a photo: a thing there can be seen, so it is an object. */
-export function createSeen(doc: Y.Doc, user: string, kind: TagKind, name: string) {
-  const id = createNamed(doc, user, kind, name)
-  if (kind === KIND.topic) setObject(doc, user, id, true)
-  return id
 }

@@ -53,6 +53,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'ThingAvatar#ThingAvatar': () => ({ size: 56 }),
   'Categories#Dot': () => ({ color: '#db2777' }),
   'fieldIcons#FieldIcon': () => ({ field: 'tel' }),
+  'SortButton#SortButton': () => ({ labels: { relevant: 'Relevanz', name: 'Alphabet' }, up: 'name', value: { by: 'relevant', desc: true } }),
   'MatchBadge#MatchBadge': () => ({ c: { id: 'mira', name: 'Mira Sommer', sub: '', score: 0.9, evidence: [{ kind: 'name', text: 'Name' }] } }),
   'PlaceParts#EmojiTile': () => ({ emoji: '🖼️', size: 48 }),
   'PlaceParts#CategoryBadges': (s) => ({ categories: categoriesOf(s.sync.doc, getThing(s.sync.doc, 'sternwarte')) }),

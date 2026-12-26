@@ -24,7 +24,6 @@ import { livePlaces, parseGeo, placeInfo, placeTitle } from '@/model/places'
 import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
 import { laid } from '@/model/sheetLaid'
-import { unseenTopics } from '@/model/topics'
 import { isUnnamed } from '@/model/unnamed'
 import { DateInput, TimeInput } from '../DateInput'
 import { LabelInput } from '../Fields'
@@ -40,7 +39,7 @@ import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
 import { SheetRows, useShowSheet } from './SheetGroup'
-import { createSeen, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
+import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
 
 /** What is known about a photo or file, next to it: everything can be changed right here. Sharing and deleting are with the open photo or document itself. */
 export function PhotoPanel({ id }: { id: string }) {
@@ -142,7 +141,6 @@ function OnIt({ m }: { m: Media }) {
   const links = m.links.filter((l) => !isUnnamed(l)).map((l) => ({ l, id: resolveWho(doc, l.thing) })).sort((a, b) => rank(a.id) - rank(b.id))
   const add = (thing: string) => linkMedia(m.id, user, { id: uid(), thing })
   const [failed, setFailed] = useState('')
-  const unseen = picture ? unseenTopics(doc) : []
   return (
     <Group title={picture ? isVideo(m) ? 'Im Video' : 'Auf dem Foto' : 'Gehört zu'}>
       {links.map(({ l, id }) => {
@@ -212,7 +210,7 @@ function OnIt({ m }: { m: Media }) {
       ))}
       {failed && <p className="px-3 py-2 text-sm text-destructive">{failed}</p>}
       {TAG_KINDS.map(({ kind, add: label }) => (
-        <PersonPicker key={kind} label={label} kinds={[kind]} exclude={[...links.map((x) => x.id), ...(kind === KIND.topic ? unseen : [])]} onPick={add} onCreate={(name) => add(createSeen(doc, user, kind, name))} />
+        <PersonPicker key={kind} label={label} kinds={[kind]} exclude={links.map((x) => x.id)} onPick={add} onCreate={(name) => add(createNamed(doc, user, kind, name))} />
       ))}
     </Group>
   )

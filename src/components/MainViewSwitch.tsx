@@ -24,7 +24,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; g
   { key: 'documents', title: 'Dateien', icon: Files },
   { key: 'events', title: 'Kalender', icon: CalendarDays },
   { key: 'facts', title: 'Fakten', icon: MessageSquareText },
-  { key: 'topics', title: 'Dinge', icon: Lightbulb },
+  { key: 'topics', title: 'Dinge und Themen', icon: Lightbulb },
   { key: 'graph', title: 'Graph', icon: Network, group: 'Verbindungen' },
   { key: 'tree', title: 'Stammbäume', icon: Tree, group: 'Verbindungen' },
   { key: 'orgs', title: 'Organigramme', icon: Building, group: 'Verbindungen' },

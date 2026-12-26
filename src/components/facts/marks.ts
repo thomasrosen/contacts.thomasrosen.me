@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer } from 'react'
 import type * as Y from 'yjs'
 import type { FactLink } from '@/model/facts'
 import type { Reading } from '@/model/factRead'
+import { whenText } from '@/model/factWhen'
 import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/ops'
 import { orgEmoji, placeInfo, placeTitle } from '@/model/places'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
@@ -12,6 +13,9 @@ import { KIND } from '@/model/schema'
  * A shown fact and one that is written in (CodeMirror) use exactly the same, so that nothing moves
  * when it is opened; that is why the pictures are drawn with CSS (.fact-mark in index.css).
  */
+
+/** Written on a screen keyboard, most likely. */
+export const touch = () => matchMedia('(pointer: coarse)').matches
 
 /** `thing`: something new of that name, made when it is saved. */
 export type MarkLink = FactLink & { thing?: string }
@@ -57,6 +61,8 @@ export function usePics(doc: Y.Doc, links: MarkLink[]): (photo: string | undefin
 }
 
 export type MarkLook = { className: string; title: string; data: Record<string, string>; style: Record<string, string> }
+/** Words that say when. */
+export const lookOfWhen = (when: { start?: string; end?: string }): MarkLook => ({ className: 'fact-when', title: whenText(when), data: {}, style: {} })
 /** What is on a mark: class, pictures (at most two), and what it says when the pointer is on it. */
 export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>): MarkLook {
   const data: Record<string, string> = {}, style: Record<string, string> = {}

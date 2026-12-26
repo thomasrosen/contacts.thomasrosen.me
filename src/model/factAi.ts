@@ -60,7 +60,7 @@ export function joinReadings(text: string, rules: Reading, ai: FactReading, isTh
     mentions.push(same?.stance ? { ...rest, stance: same.stance } : rest)
   }
   if (!checked)
-    for (const { person, ...m } of ai.mentions) if ((m.id || m.thing || person) && !mentions.some((x) => meet(text, x, m))) mentions.push({ ...m, at: placeIn(text, m), ...(person ? { ask: true } : {}) })
+    for (const { person, broader: _, ...m } of ai.mentions) if ((m.id || m.thing || person) && !mentions.some((x) => meet(text, x, m))) mentions.push({ ...m, at: placeIn(text, m), ...(person ? { ask: true } : {}) })
   const last = (m: ReadMention) => (m.words ? placeIn(text, m) : text.length)
   mentions.sort((a, b) => last(a) - last(b))
   const about = checked ? [] : [...new Set(ai.about.flatMap((words) => mentions.flatMap((m) => (m.id && meet(text, m, { words }) ? [m.id] : []))))]

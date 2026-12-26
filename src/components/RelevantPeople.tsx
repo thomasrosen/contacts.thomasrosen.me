@@ -7,7 +7,7 @@ import { relevantPeople, sortPeople, togetherText } from '@/model/together'
 import { cn } from '@/lib/utils'
 import { useUi } from '@/state/ui'
 import { addRowClass, Group } from './Grouped'
-import { PeopleSortButton } from './PeopleSortButton'
+import { PeopleSortButton } from './SortButton'
 import { ThingAvatar } from './ThingAvatar'
 
 /** How many are listed until all are asked for: a big organisation has hundreds. */

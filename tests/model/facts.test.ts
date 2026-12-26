@@ -194,6 +194,6 @@ describe('Das Modell auf dem Gerät', () => {
       [],
     )
     expect(r.stance).toBe('does')
-    expect(r.mentions.map((m) => [m.words, m.id ?? m.thing ?? '?', m.broader ?? ''])).toEqual([['Annas', 'anna', ''], ['Kletterfreundin', '?', ''], ['Bande', '?', ''], ['Bonn', 'Bonn', 'Ort']])
+    expect(r.mentions.map((m) => [m.words, m.id ?? m.thing ?? '?'])).toEqual([['Annas', 'anna'], ['Kletterfreundin', '?'], ['Bande', '?'], ['Bonn', 'Bonn']])
   })
 })

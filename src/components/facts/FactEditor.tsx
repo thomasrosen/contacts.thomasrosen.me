@@ -2,7 +2,7 @@ import { EditorState, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { useEffect, useImperativeHandle, useRef } from 'react'
-import type { MarkLook } from './marks'
+import { touch, type MarkLook } from './marks'
 
 export type EditorMark = { from: number; to: number; look: MarkLook }
 export type EditorHandle = {
@@ -85,7 +85,9 @@ export function FactEditor({ ref, initial, marks, autoFocus, ...on }: Props) {
         extensions: [
           history(),
           keymap.of([
-            { key: 'Enter', run: () => (calls.current.onEnter(), true) },
+            // where there is no Shift key, Enter is for a new line; the button is right there
+            ...(touch() ? [] : [{ key: 'Enter', run: () => (calls.current.onEnter(), true) }]),
+            { key: 'Mod-Enter', run: () => (calls.current.onEnter(), true) },
             { key: 'Escape', run: () => (calls.current.onEscape(), true) },
             ...historyKeymap,
             ...defaultKeymap,

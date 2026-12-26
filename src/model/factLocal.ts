@@ -9,8 +9,7 @@ const BEFORE = /^(?:(?:de[rmns]|die|das|ein\p{Ll}*|mein\p{Ll}*|sein\p{Ll}*|ihr\p
 
 /**
  * What the model on this device found (factModel in aiLocal.ts) together with what the rules did.
- * The rules stay as they are; the model adds people nobody recognised, things that were missed, and
- * says what is a place or an organisation. Whose name it is only the address book knows.
+ * The rules stay as they are; the model adds people nobody recognised and things that were missed. Whose name it is only the address book knows.
  */
 export function joinLocal(text: string, rules: Reading, found: LocalReading, known: Known[], checked = false): Reading {
   let mentions: ReadMention[] = [...rules.mentions]
@@ -32,11 +31,6 @@ export function joinLocal(text: string, rules: Reading, found: LocalReading, kno
       const id = known.find((k) => k.loose && k.name.toLowerCase() === words.toLowerCase())?.ids[0]
       mentions.push({ words, at: from, ...(id ? { id } : { thing: words }) })
     }
-    mentions = mentions.map((m) => {
-      if (!m.thing || m.broader || m.at === undefined) return m
-      const kind = found.spans.filter((s) => s.kind !== 'person' && meets(m, s.from, s.to)).sort((a, b) => b.sure - a.sure)[0]?.kind
-      return kind === 'place' || kind === 'org' ? { ...m, broader: kind === 'place' ? 'Ort' : 'Organisation' } : m
-    })
     mentions.sort((a, b) => (a.at ?? text.length) - (b.at ?? text.length))
   }
   return { ...rules, mentions, ...(!rules.stance && found.sure >= 0.9 ? { stance: found.stance as Stance } : {}) }
