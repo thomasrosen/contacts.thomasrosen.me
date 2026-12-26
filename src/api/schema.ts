@@ -76,6 +76,7 @@ export function wrong(s: Schema, v: unknown, at = 'input'): string {
   const props = s.properties ?? {}, given = v as Record<string, unknown>
   for (const k of s.required ?? []) if (given[k] === undefined) return `${at}.${k} is missing`
   for (const [k, x] of Object.entries(given)) {
+    if (!Object.hasOwn(props, k) && s.additionalProperties) continue
     if (!Object.hasOwn(props, k)) return `${at}.${k} is not known. Known: ${Object.keys(props).join(', ')}`
     const e = x === undefined ? '' : wrong(props[k], x, `${at}.${k}`)
     if (e) return e

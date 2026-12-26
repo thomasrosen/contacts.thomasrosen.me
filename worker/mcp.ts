@@ -1,4 +1,4 @@
-import { ACTIONS, ApiError, check, runAction, WithPicture, type Action, type Context } from '../src/api'
+import { ACTIONS, ApiError, BATCH, batchAbout, batchInput, check, runAction, runSteps, stepsOf, WithPicture, type Action, type Context, type Step } from '../src/api'
 import { tr } from '../src/i18n'
 import { hashOf } from '../src/model/apiKeys'
 import type { Signer } from './signed'
@@ -19,6 +19,9 @@ const MAX_BODY = 8_000_000
 /** more is too much for an AI to read at once */
 const MAX_ANSWER = 200_000
 const CONFIRM_TIME = 10 * 60_000
+/** so long nobody is told again that a source is missing */
+const REMIND_TIME = 20 * 60_000
+const FAILED = 'Something went wrong on the server. Nothing in the address book was changed.'
 /** who may call from a web page: nobody but us and the apps this is for */
 const ORIGINS = ['https://claude.ai', 'https://claude.com', 'https://chatgpt.com']
 const SERVER = { name: 'contacts', title: 'Contacts', version: '1.0.0' }
@@ -27,12 +30,22 @@ const META = 'io.modelcontextprotocol/'
 const INSTRUCTIONS = `This is somebody's private address book: people, organisations, how they are connected, facts about them, events, places, photos and documents. Most of it is in German; write into it in the language the person uses with you, German if in doubt.
 
 Taking things in (a document, a transcript, somebody telling you a lot):
-1. If it is a document, put it into the library first (add_file), so that it can be the source.
-2. Look up everybody who is mentioned (search) before you create anyone. The same person must never be there twice.
+1. Always begin with a protocol: before you add anything somebody told, dictated, wrote or gave you, put that into the library (add_file). It is the source of everything that follows.
+   - Spoken, and you can reach the recording: add the audio file with its transcript (transcript).
+   - Only the words, dictated or typed: add them as a Markdown document, named like "Protokoll 2026-10-04.md". All of this conversation that matters for it, word for word, with who said what, also what you were asked to do; do not shorten, correct or sum up.
+   - A document or picture: add the file itself, and the conversation about it as a protocol of its own if that says more.
+   - Several people talking: tell them apart, by name if it is clear who speaks, else "Person 1", "Person 2". Ask rather than guess.
+   - Give it a title, when it was said (taken), whose words they are (madeBy), everybody and everything it is about (shows; add those you create later with change_media), and your own name (ai). The protocol is the only place where you name yourself: everything else is the person's.
+   - If it goes on, add to the same protocol (write_text).
+   - Where somebody writes or speaks about their own life, or it begins like "Dear Diary", it is a diary entry: give it the label "Tagebuch" if files can have labels here, else say so in the title.
+2. Look up everybody and everything that is mentioned (search, all at once with batch) before you create anyone. The same person must never be there twice.
 3. Put everything where it belongs: names, dates, phone numbers and addresses into fields (add_fields); family, jobs and memberships into connections (connect, with role and dates); what happened into events (create_event); everything else into facts (create_fact), one short sentence each.
-4. Give the source of everything (sources): the file with its exact words and page, or in own words who said it and when.
-5. Never invent, guess or complete anything. An incomplete date stays incomplete.
-6. Say in the end what you added, and what was unclear.
+4. Give the source of everything you add (sources): the protocol or document as "media", with the exact words, and the page or second. Do not write who said it into comments or notes; that is in the protocol.
+5. Connect facts as exactly as you can: everybody and everything a sentence names (names), and whose page it belongs to (about).
+6. Never invent, guess or complete anything. An incomplete date stays incomplete.
+7. Say in the end what you added, and what was unclear.
+
+Use batch whenever there is more than one thing to do: it takes any of these tools, does them in order and is much faster.
 
 Asking the person:
 - Ask before you do something whenever it is not clear who or what is meant, when something contradicts what is there, or when you are about to add or change many entries. Show them a short list first.
@@ -78,10 +91,30 @@ function tool(a: Action) {
     annotations: { title: tr(a.title), readOnlyHint: a.effect === 'read', destructiveHint: danger || a.effect === 'change', idempotentHint: a.effect === 'read' || a.effect === 'change', openWorldHint: false },
   }
 }
+/** Several of them at once; it is no action itself, so that it can't be inside another one. */
+const batchTool = () => ({
+  name: BATCH,
+  title: tr('api.batch'),
+  description: `${batchAbout} If a step takes something away, nothing at all is done until the person has agreed.`,
+  inputSchema: { ...batchInput, properties: { ...batchInput.properties, confirm: CONFIRM } },
+  annotations: { title: tr('api.batch'), readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+})
+
+/** Adds something, but names no document or fact it is from. */
+const unsourced = ({ tool: name, input }: Step) => {
+  const a = ACTIONS.get(name)
+  if (!a || (a.effect !== 'add' && a.effect !== 'change') || !JSON.stringify(a.input).includes('"sources":')) return false
+  return !/"(media|fact)":"/.test(JSON.stringify(sourcesIn(input)))
+}
+const sourcesIn = (v: unknown): unknown[] => (v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => (k === 'sources' ? [x] : sourcesIn(x))) : [])
+const REMINDER = 'Recommendation, not an error: everything above was saved. But it names no document as its source. If you are an AI and add this for somebody, put what they told you into the library first, word for word (add_file: the recording with its transcript, or the text as a Markdown document, with madeBy, shows, taken and your name in ai). Then name it as the source of everything: with "sources" from now on, and with add_sources for what you have added already. You are not reminded every time.'
+
 const TOOLS = [...ACTIONS.values()].sort((a, b) => (a.name < b.name ? -1 : 1))
 
 export class McpServer {
   private host: McpHost
+  /** when somebody was last told that a source is missing, by key */
+  private reminded = new Map<string, number>()
   constructor(host: McpHost) {
     this.host = host
   }
@@ -124,31 +157,91 @@ export class McpServer {
     if (m.method === 'server/discover') return good({ supportedVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: SERVER, instructions: INSTRUCTIONS, ttlMs: 3_600_000, cacheScope: 'private' })
     if (m.method === 'tools/list') {
       const may = await this.host.act(keyHash, async (c) => TOOLS.filter((a) => a.needs.every((p) => c.may(p))))
-      return may ? good({ tools: may.value.map(tool), ...(modern ? { ttlMs: 300_000, cacheScope: 'private' } : {}) }) : gone(id)
+      return may ? good({ tools: [batchTool(), ...may.value.map(tool)], ...(modern ? { ttlMs: 300_000, cacheScope: 'private' } : {}) }) : gone(id)
     }
     if (m.method === 'tools/call') {
-      const a = ACTIONS.get(String(params.name))
-      if (!a) return wrong(id, -32602, `Unknown tool: ${String(params.name).slice(0, 100)}`, modern ? 400 : 200)
+      const batch = params.name === BATCH, a = ACTIONS.get(String(params.name))
+      if (!a && !batch) return wrong(id, -32602, `Unknown tool: ${String(params.name).slice(0, 100)}`, modern ? 400 : 200)
       const elicits = modern && !!(meta[`${META}clientCapabilities`] as { elicitation?: unknown }).elicitation
       try {
-        const done = await this.host.act(keyHash, (c) => this.call(a, c, params, keyHash, elicits))
-        return done ? good(done.value) : gone(id)
+        const { confirm: _, ...input } = (params.arguments ?? {}) as Record<string, unknown>
+        const done = a ? (await this.host.act(keyHash, (c) => this.call(a, c, params, keyHash, elicits)))?.value : await this.batch(params, keyHash, elicits)
+        if (!done) return gone(id)
+        return good(a && !done.isError && !done.resultType ? this.remind(done, keyHash, [{ tool: a.name, input }]) : done)
       } catch (err) {
         if (err instanceof ApiError) return good(say(err.message, true))
-        console.error('mcp', a.name, err)
-        return good(say('Something went wrong on the server. Nothing in the address book was changed.', true))
+        console.error('mcp', String(params.name), err)
+        return good(say(FAILED, true))
       }
     }
     return wrong(id, -32601, 'Method not found', modern ? 404 : 200)
   }
 
   private async call(a: Action, c: Context, params: Record<string, unknown>, keyHash: string, elicits: boolean): Promise<Record<string, unknown>> {
-    const { confirm, ...input } = (params.arguments ?? {}) as Record<string, unknown>
+    const { confirm: _, ...input } = (params.arguments ?? {}) as Record<string, unknown>
     if (a.effect !== 'danger') return this.done(await runAction(ACTIONS, c, a.name, params.arguments ?? {}))
     check(ACTIONS, c, a.name, input)
     const would = await a.preview!(c, input as never)
+    return (await this.unconfirmed(a.name, input, would, params, keyHash, elicits)) ?? this.done(await runAction(ACTIONS, c, a.name, input))
+  }
+
+  /** All steps in order, each on its own; undefined if the key is not valid (any more). */
+  private async batch(params: Record<string, unknown>, keyHash: string, elicits: boolean): Promise<Record<string, unknown> | undefined> {
+    const { confirm: _, ...input } = (params.arguments ?? {}) as Record<string, unknown>, steps = stepsOf(ACTIONS, input)
+    if (typeof steps === 'string') return say(steps, true)
+    // whatever takes something away is asked about together, before anything is done
+    const would = await this.host.act(keyHash, async (c) => {
+      const out: string[] = []
+      for (const [n, s] of steps.entries()) {
+        const a = ACTIONS.get(s.tool)!
+        if (a.effect !== 'danger') continue
+        try {
+          check(ACTIONS, c, a.name, s.input ?? {})
+          out.push(await a.preview!(c, (s.input ?? {}) as never))
+        } catch (err) {
+          throw err instanceof ApiError ? new ApiError(err.code, `Nothing was done. Step ${n + 1} (${a.name}): ${err.message}`) : err
+        }
+      }
+      return out
+    })
+    if (!would) return undefined
+    const ask = would.value.length ? await this.unconfirmed(BATCH, input, would.value.join('. '), params, keyHash, elicits) : undefined
+    if (ask) return ask
+
+    const pictures: unknown[] = []
+    let valid = true, room = MAX_ANSWER
+    const done = await runSteps(steps, async (s) => {
+      if (!valid) return { error: 'Not done: the API key is not valid any more' }
+      try {
+        const r = await this.host.act(keyHash, (c) => runAction(ACTIONS, c, s.tool, s.input))
+        if (!r) {
+          valid = false
+          return { error: 'Not done: the API key is not valid any more' }
+        }
+        if (!(r.value instanceof WithPicture)) return { result: r.value }
+        if (pictures.length < 5) pictures.push(image(r.value.picture))
+        return { result: r.value.json }
+      } catch (err) {
+        if (err instanceof ApiError) return { error: err.message }
+        console.error('mcp', BATCH, s.tool, err)
+        return { error: FAILED }
+      }
+    })
+    // what was written must be known, even when something else in it is too long to read
+    const told = done.map((d) => {
+      const { result, ...head } = d, n = JSON.stringify(result)?.length ?? 0
+      if (n > room) return { ...head, done: true, tooLong: `${n} characters. Ask for less, for example with "limit" and "offset".` }
+      room -= n
+      return d
+    })
+    return this.remind({ content: [{ type: 'text', text: JSON.stringify({ steps: told }) }, ...pictures] }, keyHash, steps.filter((_, n) => !done[n].error))
+  }
+
+  /** What to answer as long as the person has not agreed; undefined once they have. */
+  private async unconfirmed(name: string, input: Record<string, unknown>, would: string, params: Record<string, unknown>, keyHash: string, elicits: boolean): Promise<Record<string, unknown> | undefined> {
+    const { confirm } = (params.arguments ?? {}) as { confirm?: unknown }
     // for this key, this input and what it means right now: nothing else can be done with a yes to it
-    const what = await hashOf([keyHash, a.name, stable(input), would].join('\n'))
+    const what = await hashOf([keyHash, name, stable(input), would].join('\n'))
     const fits = async (code: unknown) => {
       const s = typeof code === 'string' ? await this.host.signer.read<{ what: string; until: number }>('confirm', code) : undefined
       return !!s && s.what === what && s.until > Date.now()
@@ -157,16 +250,23 @@ export class McpServer {
     if (elicits) {
       const answer = (params.inputResponses as { confirm?: Asked } | undefined)?.confirm
       if (answer && (await fits(params.requestState))) {
-        if (answer.action === 'accept' && answer.content?.yes === true) return this.done(await runAction(ACTIONS, c, a.name, input))
+        if (answer.action === 'accept' && answer.content?.yes === true) return undefined
         return say('The person did not agree. Nothing was done; do not try it again unless they ask for it.', true)
       }
       return { resultType: 'input_required', inputRequests: { confirm: { method: 'elicitation/create', params: { mode: 'form', message: `${tr('api.confirm')}\n\n${would}.`, requestedSchema: { type: 'object', properties: { yes: { type: 'boolean', title: tr('api.confirm-yes'), default: false } }, required: ['yes'] } } } }, requestState: await code() }
     }
     if (confirm !== undefined) {
-      if (await fits(confirm)) return this.done(await runAction(ACTIONS, c, a.name, input))
+      if (await fits(confirm)) return undefined
       return say(`Nothing was done: the code is too old, or the input or the entry changed. Ask again.\n\nWhat would happen now: ${would}.\nCode: ${await code()}`, true)
     }
-    return say(`Nothing was done yet. This would happen: ${would}.\n\nTell the person exactly that and ask whether they want it. Do not answer for them. Only after their clear yes, call ${a.name} again with the same input and "confirm": "${await code()}" (works for 10 minutes).`)
+    return say(`Nothing was done yet. This would happen: ${would}.\n\nTell the person exactly that and ask whether they want it. Do not answer for them. Only after their clear yes, call ${name} again with the same input and "confirm": "${await code()}" (works for 10 minutes).`)
+  }
+
+  /** Says now and then, not every time, that what was added should have a document as its source. */
+  private remind(answer: Record<string, unknown>, keyHash: string, steps: Step[]): Record<string, unknown> {
+    if (!steps.some(unsourced) || Date.now() - (this.reminded.get(keyHash) ?? 0) < REMIND_TIME) return answer
+    this.reminded.set(keyHash, Date.now())
+    return { ...answer, content: [...(answer.content as unknown[]), { type: 'text', text: REMINDER }] }
   }
 
   private done(result: unknown): Record<string, unknown> {
@@ -174,10 +274,13 @@ export class McpServer {
     if (text.length > MAX_ANSWER) return say(`The answer is too long (${text.length} characters). Ask for less, for example with "limit" and "offset".`, true)
     const out = say(text)
     if (!(result instanceof WithPicture)) return out
-    let bytes = ''
-    for (let i = 0; i < result.picture.data.length; i += 30_000) bytes += String.fromCharCode(...result.picture.data.subarray(i, i + 30_000))
-    return { content: [...out.content, { type: 'image', mimeType: result.picture.mime, data: btoa(bytes) }] }
+    return { content: [...out.content, image(result.picture)] }
   }
+}
+function image({ mime, data }: WithPicture['picture']) {
+  let bytes = ''
+  for (let i = 0; i < data.length; i += 30_000) bytes += String.fromCharCode(...data.subarray(i, i + 30_000))
+  return { type: 'image', mimeType: mime, data: btoa(bytes) }
 }
 const gone = (id: Id | null) => wrong(id, -32001, 'The API key is not valid any more', 401)
 

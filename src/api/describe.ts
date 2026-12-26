@@ -145,6 +145,7 @@ export function medium(c: Context, m: Media, full = false) {
       return r.name ? [filled({ link: l.id, ...r, spot: full ? l.shape : undefined, as: l.as })] : []
     }),
     madeBy: refs(c, m.props.madeBy ?? []),
+    ai: m.props.madeWith,
     note: m.props.note,
     geo: m.props.geo,
     trashed: iso(m.deletedAt),
