@@ -16,7 +16,9 @@ it('zeigt von einer Person, worauf sie ist und was sie gemacht hat', async () =>
   const found = (...tokens: Token[]) => filteredMedia(doc, tokens.reduce(addToken, EMPTY_FILTER), list).map((m) => m.id)
   expect(found({ k: 'thing', id: 'anna' })).toEqual(['auf', 'gemacht'])
   expect(found({ k: 'thing', id: 'anna' }, { k: 'thing', id: 'ben' })).toEqual(['gemacht'])
-  expect(found({ k: 'text', id: 'anna' })).toEqual(['auf', 'gemacht'])
+  expect(found({ k: 'thing', id: 'anna', role: 'on' })).toEqual(['auf'])
+  expect(found({ k: 'thing', id: 'anna', role: 'made' })).toEqual(['gemacht'])
+  expect(found({ k: 'text', id: 'anna' })).toEqual(['auf'])
   // whoever made it is not on it
   expect(found({ k: 'kind', id: LOOSE })).toEqual(['leer', 'alt'])
   expect(found({ k: 'kind', id: KIND.person })).toEqual(['auf', 'gemacht'])

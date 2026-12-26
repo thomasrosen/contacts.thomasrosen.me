@@ -1,14 +1,15 @@
 import { IconButton } from '@/components/IconButton'
 import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link, Image, Lightbulb, ListFilter, MapPin, MessageSquareText, Search, Users, X } from '@/components/icons'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { eventOf, eventPlace, whenText } from '@/model/events'
-import { addToken, dropToken, EMPTY_FILTER, filterActive, LOOSE, sameToken, tokenLabel, VIEW_FILTERS, type Sort, type Token, type ViewFilter } from '@/model/filter'
+import { addToken, dropToken, EMPTY_FILTER, filterActive, LOOSE, sameToken, tokenLabel, VIEW_FILTERS, type MediaRole, type Sort, type Token, type ViewFilter } from '@/model/filter'
 import { useMediaVersion } from '@/model/mediaStore'
 import { categoryOf, displayName, getThing, isDeleted, kindOf, liveCategories, personSubInfo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
@@ -48,6 +49,12 @@ function useViewFilters(): ViewFilter[] {
   return VIEW_FILTERS[side === 'list' ? 'list' : mainView]
 }
 
+/** Whether there are photos or files in the view this search belongs to. */
+function useShowsMedia() {
+  const { side, mainView } = useApp()
+  return side !== 'list' && ['photos', 'documents', 'map'].includes(mainView)
+}
+
 function remember(r: Recent) {
   const { recent, set } = useUi.getState()
   const key = JSON.stringify(r)
@@ -57,9 +64,12 @@ function remember(r: Recent) {
 /** Opens a find, or narrows everything down to it. */
 function useFind(onDone: () => void) {
   const { doc, select, filter, setFilter, compact } = useApp()
+  const showsMedia = useShowsMedia()
   const narrow = (token: Token) => {
     remember({ token })
-    setFilter(addToken(filter, token))
+    // who made something is only known of photos and files
+    if (token.role && !showsMedia) useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, token) })
+    else setFilter(addToken(filter, token))
     onDone()
   }
   const open = (id: string) => {
@@ -138,6 +148,9 @@ function ThingRow({ id, active, onDone }: { id: string; active?: boolean; onDone
   return <Row active={active} icon={<TokenIcon token={{ k: 'thing', id }} />} title={kind === KIND.place ? placeTitle(placeInfo(doc, id, t)) : displayName(t)} sub={sub} onClick={() => open(id)} onNarrow={() => narrow({ k: 'thing', id })} />
 }
 
+const tokenKey = (t: Token) => [t.k, t.id, t.role].join()
+const ROLES: { role?: MediaRole; label: string }[] = [{ label: 'Zu sehen oder erstellt' }, { role: 'on', label: 'Nur zu sehen' }, { role: 'made', label: 'Nur erstellt' }]
+
 function Finds({ onDone }: { onDone: () => void }) {
   const { doc, filter, setFilter } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
@@ -154,7 +167,7 @@ function Finds({ onDone }: { onDone: () => void }) {
       <>
         {known.length > 0 && (
           <Section title="Zuletzt">
-            {known.map((r) => ('open' in r ? <ThingRow key={r.open} id={r.open} onDone={onDone} /> : <Row key={r.token.k + r.token.id} icon={r.token.k === 'text' ? <span className={tile}><History /></span> : <TokenIcon token={r.token} />} title={tokenLabel(doc, r.token)} onClick={() => narrow(r.token)} />))}
+            {known.map((r) => ('open' in r ? <ThingRow key={r.open} id={r.open} onDone={onDone} /> : <Row key={tokenKey(r.token)} icon={r.token.k === 'text' ? <span className={tile}><History /></span> : <TokenIcon token={r.token} />} title={tokenLabel(doc, r.token)} onClick={() => narrow(r.token)} />))}
           </Section>
         )}
         {kinds.length > 0 && (
@@ -182,7 +195,7 @@ function Finds({ onDone }: { onDone: () => void }) {
         <Section title="Filter">
           {filters.map((f) =>
             'token' in f ? (
-              <Row key={f.token.k + f.token.id} icon={<TokenIcon token={f.token} />} title={f.token.k === 'thing' ? `Nur ${tokenLabel(doc, f.token)}` : tokenLabel(doc, f.token)} sub={f.token.k === 'seen' ? 'Auf Fotos' : undefined} onClick={() => (f.token.k === 'seen' ? photosWith(f.token) : narrow(f.token))} />
+              <Row key={tokenKey(f.token)} icon={<TokenIcon token={f.token} />} title={f.token.k === 'thing' && !f.token.role ? `Nur ${tokenLabel(doc, f.token)}` : tokenLabel(doc, f.token)} sub={f.token.k === 'seen' ? 'Auf Fotos' : f.token.role ? ROLES.find((r) => r.role === f.token.role)!.label : undefined} onClick={() => (f.token.k === 'seen' ? photosWith(f.token) : narrow(f.token))} />
             ) : (
               <Row
                 key={f.category.id}
@@ -279,13 +292,50 @@ function Finds({ onDone }: { onDone: () => void }) {
 
 // ---------------------------------------------------------------- the field
 
+/** Of whoever is searched for: what they are on, what they made, or both. */
+function RoleMenu({ token, children }: { token: Token; children: ReactNode }) {
+  const { filter, setFilter } = useApp()
+  const choose = ({ role: _, ...t }: Token, role?: MediaRole) => (role ? { ...t, role } : t)
+  // the field around it would open or take the press
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+  return (
+    <span className="contents" onClick={stop}>
+      <DropdownMenu>
+        <DropdownMenuTrigger className="flex h-full min-w-0 items-center gap-1.5" title="Zu sehen oder erstellt">
+          {children}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-60">
+          <MenuRadioGroup value={token.role ?? ''} onValueChange={(v: string) => setFilter({ ...filter, tokens: filter.tokens.map((t) => (sameToken(t, token) ? choose(t, (v || undefined) as MediaRole | undefined) : t)) })}>
+            {ROLES.map(({ role, label }) => (
+              <MenuRadioItem key={label} value={role ?? ''} closeOnClick>
+                {label}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
+  )
+}
+
 /** What everything is narrowed down to; a tap on the cross takes it away. */
-function Chips({ className }: { className?: string }) {
+function Chips({ className, fixed }: { className?: string; /** they can only be taken away */ fixed?: boolean }) {
   const { doc, filter, setFilter, view, setView } = useApp()
-  const chip = (key: string, icon: ReactNode, label: string, onRemove: () => void) => (
+  const media = useShowsMedia()
+  const chip = (key: string, icon: ReactNode, label: string, onRemove: () => void, refine?: Token) => (
     <span key={key} className="flex h-8 max-w-56 shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.08] pr-1 pl-1.5 text-sm font-medium">
-      {icon}
-      <span className="truncate">{label}</span>
+      {refine ? (
+        <RoleMenu token={refine}>
+          {icon}
+          <span className="truncate">{label}</span>
+          <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+        </RoleMenu>
+      ) : (
+        <>
+          {icon}
+          <span className="truncate">{label}</span>
+        </>
+      )}
       <button
         className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
         title={`${label} entfernen`}
@@ -307,7 +357,10 @@ function Chips({ className }: { className?: string }) {
       const c = categoryOf(doc, id)
       return chip(id, <Dot color={c.color} className="ml-1 size-2.5" />, c.label, () => setFilter({ ...filter, categories: filter.categories.filter((x) => x !== id) }))
     }),
-    ...filter.tokens.map((t) => chip(t.k + t.id, t.k === 'text' || t.k === 'kind' || t.k === 'seen' ? null : <TokenIcon token={t} size={22} />, tokenLabel(doc, t), () => setFilter(dropToken(filter, t)))),
+    ...filter.tokens.map((t) => {
+      const refine = media && !fixed && t.k === 'thing' && t.as === undefined && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, t.id)))
+      return chip(tokenKey(t), t.k === 'text' || t.k === 'kind' || t.k === 'seen' ? null : <TokenIcon token={t} size={22} />, tokenLabel(doc, media ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined)
+    }),
   ]
   if (!all.length) return null
   return <span className={cn('flex min-w-0 items-center gap-1 overflow-x-auto rounded-full [scrollbar-width:none]', className)}>{all}</span>
@@ -315,16 +368,18 @@ function Chips({ className }: { className?: string }) {
 
 const narrowed = (f: ReturnType<typeof useApp>['filter'], view: string) => filterActive(f) || view === 'trash'
 
-function Input({ onEnter, autoFocus, onFocus, inputRef }: { onEnter?: () => void; autoFocus?: boolean; onFocus?: () => void; inputRef?: React.Ref<HTMLInputElement> }) {
+/** Its label names it (`id`): else a press beside the field would press the first button in it. */
+function Input({ id, onEnter, autoFocus, onFocus, inputRef }: { id: string; onEnter?: () => void; autoFocus?: boolean; onFocus?: () => void; inputRef?: React.Ref<HTMLInputElement> }) {
   const { filter, setFilter, view } = useApp()
   const clearAll = useClearAll()
   const last = filter.tokens.at(-1)
   return (
     <>
       <input
+        id={id}
         ref={inputRef}
         autoFocus={autoFocus}
-        className="h-full min-w-16 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+        className={cn('h-full flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground', last ? 'min-w-6' : 'min-w-16')}
         placeholder={narrowed(filter, view) ? '' : 'Suchen'}
         aria-label="Suchen"
         enterKeyHint="search"
@@ -366,6 +421,7 @@ function useCommitText() {
 
 /** Desktop: the search in the top bar. The finds hang under it while it is used; the view behind is already filtered. */
 export function SearchField() {
+  const field = useId()
   const { filter } = useApp()
   const commitText = useCommitText()
   const [open, setOpen] = useState(false)
@@ -424,10 +480,11 @@ export function SearchField() {
         }
       }}
     >
-      <label className={cn('flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full pr-2 pl-4', floatSurface)}>
+      <label htmlFor={field} className={cn('flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full pr-2 pl-4', floatSurface)}>
         <Search className="size-5 shrink-0 text-muted-foreground" />
         <Chips className="max-w-[70%]" />
         <Input
+          id={field}
           inputRef={input}
           onFocus={() => setOpen(true)}
           onEnter={() => {
@@ -449,12 +506,13 @@ export function SearchField() {
 
 /** Desktop, at the bottom of the list: narrows down only the list, right while typing. */
 export function ListSearch() {
+  const field = useId()
   return (
     <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-center gap-2 [&>*]:pointer-events-auto">
-      <label className={cn('flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-background pr-1.5 pl-3.5 shadow-lg ring-1 ring-foreground/5')}>
+      <label htmlFor={field} className={cn('flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-background pr-1.5 pl-3.5 shadow-lg ring-1 ring-foreground/5')}>
         <Search className="size-4.5 shrink-0 text-muted-foreground" />
         <Chips className="max-w-[65%]" />
-        <Input />
+        <Input id={field} />
       </label>
       <FilterMenu className="size-11 bg-background shadow-lg ring-1 ring-foreground/5" />
     </div>
@@ -477,6 +535,7 @@ export function SearchPill() {
 
 /** Phone: the search covers the screen; back leads to where one was. */
 export function SearchScreen() {
+  const field = useId()
   const searching = useUi((u) => u.searching)
   const { filter, setFilter } = useApp()
   const commitText = useCommitText()
@@ -496,9 +555,10 @@ export function SearchScreen() {
         >
           <ArrowLeft className="size-5" />
         </button>
-        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-background pr-1.5 pl-4 shadow-xs">
-          <Chips className="max-w-[65%]" />
+        <label htmlFor={field} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-background pr-1.5 pl-4 shadow-xs">
+          <Chips fixed className="max-w-[65%]" />
           <Input
+            id={field}
             autoFocus
             onEnter={() => {
               commitText()

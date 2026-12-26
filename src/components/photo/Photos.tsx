@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { LOOSE, type Token } from '@/model/filter'
 import { photos } from '@/model/documents'
 import { hasPicture, isPicture, isVideo, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
-import { filteredMedia, isLoose, makersOf, monthTitle } from '@/model/mediaFilter'
+import { filteredMedia, isLoose, monthTitle } from '@/model/mediaFilter'
 import { library, useMediaVersion, useUpload } from '@/model/mediaStore'
 import { collator, displayName, getThing, isDeleted, kindOf, resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -237,14 +237,14 @@ function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.
 
 // ---------------------------------------------------------------- albums
 
-type Album = { token: Token; name: string; count: number; cover?: Media; shape?: Shape; /** the cover shows them */ on?: boolean }
+type Album = { token: Token; name: string; count: number; cover?: Media; shape?: Shape }
 
 const ALBUM_SORTS = [
   { key: 'name', label: 'Alphabet' },
   { key: 'relevant', label: 'Relevant für dich' },
 ] as const
 
-/** All, those nobody is on, spots without a name, and one album for each person and organisation: what they are on or made. */
+/** All, those nobody is on, spots without a name, and one album for each person and organisation. */
 function Albums() {
   const { doc, user, filter, compact } = useApp()
   const open = useOpenAlbum()
@@ -258,14 +258,12 @@ function Albums() {
     for (const m of photos()) {
       if (isLoose(doc, m)) loose.push(m)
       unnamed.push(...unnamedIn(m))
-      // an album opens what somebody is on or made; only the first is a cover worth having
-      const on = new Set(m.links.map((l) => resolveWho(doc, l.thing)))
-      for (const id of new Set([...on, ...makersOf(doc, m)])) {
+      for (const id of new Set(m.links.map((l) => resolveWho(doc, l.thing)))) {
         const t = getThing(doc, id)
         if (isDeleted(t) || !([KIND.person, KIND.org] as string[]).includes(kindOf(t))) continue
         const a = by.get(id)
-        const cover = on.has(id) && !a?.on ? { cover: m, shape: spotOn(doc, m, id), on: true } : a ? {} : { cover: m }
-        by.set(id, { token: { k: 'thing', id }, name: displayName(t), ...a, count: (a?.count ?? 0) + 1, ...cover })
+        if (a) a.count++
+        else by.set(id, { token: { k: 'thing', id, role: 'on' }, name: displayName(t), count: 1, cover: m, shape: spotOn(doc, m, id) })
       }
     }
     const has = wordSearch(filter.query)
