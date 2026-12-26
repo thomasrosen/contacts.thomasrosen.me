@@ -33,17 +33,21 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  *
  * What an organisation is ("Cafés"): `orgCategory` on it, one entry per category with the
  * category's id and start/end (and startApprox/endApprox) like an address, so a club can become a
- * sauna. The categories are things of kind 'orgCategory' (label, emoji, order), the same for
- * everybody.
+ * sauna. The categories are things of kind 'orgCategory' (label, emoji, order, usedFor), the same for
+ * everybody. The app calls them labels: `usedFor` says what one can be given to ("org,media"; missing:
+ * only organisations). People have them like organisations do, photos and files as in mediaLabels.ts.
  *
  * What an address is to a person ("Lived", "Visited"): its label, plain text there; what is known
  * about it is a thing of kind 'addressLabel' (label, emoji, addressType, order), matched by name,
  * like roles.
  */
 
-/** Which of the two sorts of categories: what organisations are, or what addresses are to people. */
-export type CategoryAbout = 'org' | 'person'
-export type OrgCategory = { id: string; label: string; /** what it is kept as */ name: string; emoji: string; order: number }
+/** Which of the two sorts of categories: the labels, or what addresses are to people. */
+export type CategoryAbout = 'label' | 'address'
+/** What a label can be given to. media: photos and videos, file: everything else in the library. */
+export const LABEL_FOR = ['person', 'org', 'media', 'file'] as const
+export type LabelFor = (typeof LABEL_FOR)[number]
+export type OrgCategory = { id: string; label: string; /** what it is kept as */ name: string; emoji: string; order: number; uses: LabelFor[] }
 
 const DEFAULT_ORG_CATEGORIES = [
   ['cafes', '🍰', 'Cafés'],
@@ -80,10 +84,39 @@ const DEFAULT_ADDRESS_LABELS: [string, string, string, AddressType][] = [
   ['died', '🕊️', 'Died', 'origin'],
 ]
 
-/** Fixed ids, so a deleted one stays deleted. */
-const DEFAULTS: { id: string; kind: string; emoji: string; label: string; type?: AddressType }[] = [
+/** What the app finds on photos and in files by itself (mediaLabels.ts), and the colours (photoColors.ts). */
+const DEFAULT_MEDIA_LABELS: [string, string, string, LabelFor[]][] = [
+  ['inside', '🛋️', 'Drinnen', ['media']],
+  ['outside', '🌤️', 'Draußen', ['media']],
+  ['day', '☀️', 'Tag', ['media']],
+  ['night', '🌙', 'Nacht', ['media']],
+  ['nature', '🌿', 'Natur', ['media']],
+  ['city', '🏙️', 'Stadt', ['media']],
+  ['people', '🧍', 'Menschen', ['media']],
+  ['portrait', '👤', 'Porträt', ['media']],
+  ['group', '👥', 'Gruppenfoto', ['media']],
+  ['document', '📄', 'Dokument', ['media', 'file']],
+  ['receipt', '🧾', 'Quittung', ['media', 'file']],
+  ['poster', '🪧', 'Poster', ['media', 'file']],
+  ['diary', '📔', 'Tagebuch', ['media', 'file']],
+  ['red', '🔴', 'Rot', ['media']],
+  ['orange', '🟠', 'Orange', ['media']],
+  ['yellow', '🟡', 'Gelb', ['media']],
+  ['green', '🟢', 'Grün', ['media']],
+  ['blue', '🔵', 'Blau', ['media']],
+  ['purple', '🟣', 'Lila', ['media']],
+  ['pink', '🩷', 'Rosa', ['media']],
+  ['brown', '🟤', 'Braun', ['media']],
+  ['black', '⚫️', 'Schwarz', ['media']],
+  ['white', '⚪️', 'Weiß', ['media']],
+  ['grey', '🩶', 'Grau', ['media']],
+]
+
+/** Fixed ids, so a deleted one stays deleted. New ones at the end: their place here is their order. */
+const DEFAULTS: { id: string; kind: string; emoji: string; label: string; type?: AddressType; uses?: LabelFor[] }[] = [
   ...DEFAULT_ORG_CATEGORIES.map(([id, emoji, label]) => ({ id: `org-category-${id}`, kind: KIND.orgCategory, emoji, label })),
   ...DEFAULT_ADDRESS_LABELS.map(([id, emoji, label, type]) => ({ id: `address-label-${id}`, kind: KIND.addressLabel, emoji, label, type })),
+  ...DEFAULT_MEDIA_LABELS.map(([id, emoji, label, uses]) => ({ id: `org-category-${id}`, kind: KIND.orgCategory, emoji, label, uses })),
 ]
 const missing = (doc: Y.Doc) => DEFAULTS.filter((c) => !getRoots(doc).things.has(c.id))
 export const needsPlaceCategories = (doc: Y.Doc) => missing(doc).length > 0
@@ -96,6 +129,7 @@ export function ensurePlaceCategories(doc: Y.Doc) {
       const t = newThing(c.kind, undefined, now)
       const props = [newProp('label', c.label, 0, s), newProp('emoji', c.emoji, 1, s), newProp('order', String(100 + DEFAULTS.indexOf(c)), 2, s)]
       if (c.type) props.push(newProp('addressType', c.type, 3, s))
+      if (c.uses) props.push(newProp('usedFor', c.uses.join(','), 3, s))
       setProps(t, props)
       getRoots(doc).things.set(c.id, t)
     }
@@ -110,9 +144,9 @@ export const needsLikeRemoved = (doc: Y.Doc) => {
 }
 export const removeLike = (doc: Y.Doc) => softDeleteThing(doc, 'system', LIKE)
 
-// ---------------------------------------------------------------- what organisations are
+// ---------------------------------------------------------------- labels: what organisations and others are
 
-const CATEGORY_KEYS = ['label', 'emoji', 'order', 'addressType']
+const CATEGORY_KEYS = ['label', 'emoji', 'order', 'addressType', 'usedFor']
 
 const categoryInfo = (id: string, t: YThing): OrgCategory => ({
   id,
@@ -120,8 +154,17 @@ const categoryInfo = (id: string, t: YThing): OrgCategory => ({
   name: val(t, 'label').trim(),
   emoji: val(t, 'emoji').trim(),
   order: Number(val(t, 'order')) || ((t.get('createdAt') as number) ?? 0),
+  uses: usesOf(t),
 })
+const usesOf = (t: YThing): LabelFor[] => {
+  const kept = val(t, 'usedFor')
+  return kept ? LABEL_FOR.filter((x) => kept.split(',').includes(x)) : ['org']
+}
+/** Says what a label can be given to. Those who have it keep it. */
+export const setLabelUses = (doc: Y.Doc, user: string, id: string, uses: LabelFor[]) => setVal(doc, user, getThing(doc, id)!, 'usedFor', LABEL_FOR.filter((x) => uses.includes(x)).join(',') || 'none')
 
+/** The labels for something, in the order they were made. */
+export const labelsFor = (doc: Y.Doc, use: LabelFor) => orgCategories(doc).filter((c) => c.uses.includes(use))
 /** All of them, in the order they were made. */
 export const orgCategories = (doc: Y.Doc): OrgCategory[] =>
   memoDoc(doc, 'orgCategories', { keys: CATEGORY_KEYS }, () =>
@@ -135,7 +178,11 @@ const createCategory = (doc: Y.Doc, user: string, kind: string, label: string, e
     { key: 'label', value: label.trim() },
     { key: 'emoji', value: emoji },
   ])
-export const createOrgCategory = (doc: Y.Doc, user: string, label = '', emoji = '') => createCategory(doc, user, KIND.orgCategory, label, emoji)
+export function createOrgCategory(doc: Y.Doc, user: string, label = '', emoji = '', uses: LabelFor[] = ['org']) {
+  const id = createCategory(doc, user, KIND.orgCategory, label, emoji)
+  setLabelUses(doc, user, id, uses)
+  return id
+}
 export const createAddressLabel = (doc: Y.Doc, user: string, label = '', emoji = '') => createCategory(doc, user, KIND.addressLabel, label, emoji)
 
 export type OrgCategoryEntry = OrgCategory & { propId: string; prop: YProp; start: string; end: string; /** no longer */ past: boolean }
@@ -144,7 +191,7 @@ const str = (p: YProp, k: string) => String(p.get(k) ?? '').trim()
 export const entryPeriod = (e: OrgCategoryEntry) =>
   formatPeriod(e.start, e.end, { start: parseApprox(str(e.prop, approxKey('start'))), end: parseApprox(str(e.prop, approxKey('end')), -1) })
 
-/** An organisation's categories: what it is now first, then what it was, newest first. */
+/** The labels of an organisation or person: what it is now first, then what it was, newest first. */
 export function categoriesOf(doc: Y.Doc, t: YThing | undefined): OrgCategoryEntry[] {
   return propsOf(t, 'orgCategory')
     .flatMap(([propId, prop]): OrgCategoryEntry[] => {
@@ -171,10 +218,13 @@ function push<T>(m: Map<string, T[]>, key: string, x: T) {
 
 export type OrgInCategory = { id: string; t: YThing; categories: OrgCategoryEntry[] }
 /** Organisations by category, those that have it now and those that had it, by name. */
-export const orgsByCategory = (doc: Y.Doc) =>
-  memoDoc(doc, 'orgsByCategory', { keys: ['name', 'orgCategory', ...CATEGORY_KEYS] }, () => {
+export const orgsByCategory = (doc: Y.Doc) => byCategory(doc, KIND.org)
+/** The same of people. */
+export const peopleByCategory = (doc: Y.Doc) => byCategory(doc, KIND.person)
+const byCategory = (doc: Y.Doc, kind: 'org' | 'person') =>
+  memoDoc(doc, `${kind}sByCategory`, { keys: ['name', 'givenName', 'familyName', 'nickname', 'orgCategory', ...CATEGORY_KEYS] }, () => {
     const out = new Map<string, OrgInCategory[]>()
-    for (const [id, t] of liveThings(doc, KIND.org)) {
+    for (const [id, t] of liveThings(doc, kind)) {
       const categories = categoriesOf(doc, t)
       for (const c of new Set(categories.map((e) => e.id))) push(out, c, { id, t, categories: categories.filter((e) => e.id === c) })
     }

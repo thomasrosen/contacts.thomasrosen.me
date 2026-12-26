@@ -1,6 +1,7 @@
 import type { FaceAnswer, FaceJob } from './faces.worker'
 import { create } from 'zustand'
-import { isVideo, sameMoment, turnOf, type Circle, type Face, type Media } from './media'
+import { isVideo, sameSpot, turnOf, type Circle, type Face, type Media } from './media'
+export { sameSpot }
 import { MAX_SECONDS, mediaBlob, mediaOf, patchMedia } from './mediaStore'
 
 /*
@@ -123,12 +124,6 @@ export async function rateFaces(m: Media, by: string, spots: Circle[]): Promise<
 
 // ---------------------------------------------------------------- what was found
 
-/** Whether two circles mean the same head (in a picture of that shape). */
-export function sameSpot(a: Circle, b: Circle, m: Pick<Media, 'w' | 'h'>) {
-  if (!sameMoment(a, b)) return false
-  const flat = (m.h ?? 1) / (m.w ?? 1)
-  return Math.hypot(a.x - b.x, (a.y - b.y) * flat) < Math.max(a.r, b.r) * 0.8
-}
 /** Faces nobody is connected with yet. */
 export const openFaces = (m: Media) =>
   (m.props.faces ?? []).map((face, i) => ({ face, i })).filter(({ face }) => !face.off && !m.links.some((l) => l.shape?.t === 'circle' && sameSpot(l.shape, face, m)))

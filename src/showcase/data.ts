@@ -1,3 +1,4 @@
+import { labelId, MODELS } from '@/model/mediaLabels'
 import { USUAL } from '@/api/permissions'
 import { createApiKey } from '@/model/apiKeysEdit'
 import { partsOf } from '@/model/address'
@@ -204,6 +205,8 @@ async function make() {
       // one of them is the picture of a map
       ...(i === 6 && { sheet: { points: [{ x: 10, y: 10, at: [7.155, 50.9665] }, { x: 90, y: 10, at: [7.171, 50.9665] }, { x: 90, y: 90, at: [7.171, 50.9598] }, { x: 10, y: 90, at: [7.155, 50.9598] }] } }),
       madeBy: i % 4 === 1 ? [ME, 'jonas'] : [ME],
+      colors: [[{ hex: '#1b2447', share: 0.58 }, { hex: '#e8a33d', share: 0.21 }, { hex: '#5b6b8c', share: 0.09 }], [{ hex: '#8c8f94', share: 0.44 }, { hex: '#3f7a4a', share: 0.32 }]][i % 2],
+      auto: (i % 2 ? ['outside', 'day', 'city'] : ['outside', 'night']).map((k) => ({ id: labelId(k), by: MODELS.look })),
       faces: [], facesBy: 99, seenBy: 99, sheetBy: 99, looksBy: 99,
     }, [['mira', 'jonas', 'sternwarte'], ['sofia'], ['amir', 'mira'], ['lea', 'emil'], ['mira'], []][i % 6])
   })

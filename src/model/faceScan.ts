@@ -2,11 +2,11 @@ import type * as Y from 'yjs'
 import { create } from 'zustand'
 import { facesOpen, lookForFaces, lookOf, rateFaces } from './faces'
 import { canMatch, describeFaces, loadPrints, namedFaces, unseen } from './faceMatch'
-import { hasPicture, isPicture, isVideo, type Media } from './media'
+import { docKind, hasPicture, isDocument, isPdf, isPicture, isSvg, isVideo, type Media } from './media'
 import { library, loadMedia, mediaOf, onMediaChange, strong } from './mediaStore'
-import { loadTexts, pullTexts } from './mediaText'
+import { hasText, loadTexts, pullTexts } from './mediaText'
 import { liveThings } from './ops'
-import { lookAtPhoto, lookOpen, textOpen } from './photoLook'
+import { labelFile, lookAtPhoto, lookOpen, textOpen } from './photoLook'
 import { placeSheet, sheetOpen } from './sheetFind'
 import { photoTodo, updatePhoto } from './profilePhoto'
 import { currentSync, getSync } from './sync'
@@ -21,14 +21,15 @@ import { currentSync, getSync } from './sync'
  * - how good the faces of named people look (faceLook.ts), to find the best profile picture
  * - profile pictures: the best one, unless somebody chose one, and cut out again when the face in
  *   them was found or marked (profilePhoto.ts)
- * - what is on each photo and written there (photoLook.ts), for the search
+ * - what is on each photo and written there (photoLook.ts), for its labels and the search; of all once
+ *   more when asked for in the settings, files too
  * - when it looks like a map: where on the big map it belongs (sheetFind.ts)
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
  *   only those with a name, and only a few of each person
  */
 
 const SINCE_KEY = 'facesSince'
-/** somebody asked for the contents of all photos on this device */
+/** somebody asked for the labels of all photos and files on this device, and when */
 const SEE_KEY = 'seeAll'
 const DAY = 86_400_000
 /** after somebody did something */
@@ -52,6 +53,10 @@ let working = false
 let timer: ReturnType<typeof setTimeout> | undefined
 
 const usable = (m: Media) => m.ready && hasPicture(m) && (m.preview === 'ok' || m.preview === 'self')
+/** What labels are found on: whatever there is a picture of. A drawing made of shapes is its own. */
+const visible = (m: Media) => m.ready && (usable(m) || (isPdf(m) && m.preview === 'ok') || isSvg(m))
+/** Files that are only known by what they say. */
+const wordy = (m: Media) => isDocument(m) && !visible(m) && ['pdf', 'text', 'file'].includes(docKind(m)) && !!hasText(m.id)
 const resting = (m: { id: string }) => Date.now() - (failed.get(m.id) ?? 0) < AGAIN
 /** A video needs its small version, and who is who in it; a phone only does short ones. */
 const canLook = (m: Media) => !isVideo(m) || (m.props.video?.stream !== undefined && canMatch() && (strong() || m.props.video.seconds <= 60))
@@ -130,7 +135,7 @@ export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
   return steps
 }
 
-type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean } | { map: Media } | { rate: Media } | { cut: string })
+type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean; again?: boolean } | { map: Media } | { rate: Media } | { cut: string })
 function next(): Job | null {
   const all = library().live.filter(usable)
   // just marked by somebody who wants to see it
@@ -150,13 +155,14 @@ function next(): Job | null {
   const own = open.find(isOwn)
   if (own) return { m: own, pause: 300 }
   // a phone does not load the big model by itself, only the one for text; computers do the rest
-  const asked = localStorage.getItem(SEE_KEY) !== null, big = asked || strong()
-  const unread = all.filter((m) => (textOpen(m) || (big && lookOpen(m))) && !resting({ id: `see:${m.id}` }))
+  const asked = Number(localStorage.getItem(SEE_KEY)) || 0, big = strong(), seeable = library().live.filter(visible)
   if (asked) {
-    useFaceScan.setState({ see: unread.length ? { done: all.length - unread.length, total: all.length } : null })
-    if (unread.length) return { see: unread[0], things: true, pause: 0 }
+    const every = library().live.filter((m) => visible(m) || wordy(m)), left = every.filter((m) => (m.props.seenAt ?? 0) < asked && !resting({ id: `see:${m.id}` }))
+    useFaceScan.setState({ see: left.length ? { done: every.length - left.length, total: every.length } : null })
+    if (left.length) return { see: left[0], things: true, again: true, pause: 0 }
     localStorage.removeItem(SEE_KEY)
   }
+  const unread = seeable.filter((m) => (textOpen(m) || (big && lookOpen(m))) && !resting({ id: `see:${m.id}` }))
   const added = unread.find(isOwn)
   if (added) return { see: added, things: big, pause: 300 }
   const maps = all.filter((m) => sheetOpen(m) && !resting({ id: `map:${m.id}` })), map = maps.find(isOwn)
@@ -193,7 +199,9 @@ async function work() {
         return
       }
       if ('see' in job) {
-        if (!(await lookAtPhoto(mediaOf(job.see.id) ?? job.see, me, job.things))) failed.set(`see:${job.see.id}`, Date.now())
+        const m = mediaOf(job.see.id) ?? job.see
+        if (job.again && !visible(m)) return labelFile(m, me)
+        if (!(await lookAtPhoto(m, me, job.things, job.again))) failed.set(`see:${job.see.id}`, Date.now())
         return
       }
       if ('map' in job) {
@@ -234,9 +242,9 @@ export function stopFaceScan() {
   useFaceScan.setState({ run: null })
 }
 
-/** Finds out what is on every photo nobody looked at yet, right away. */
+/** Labels every photo and file anew, right away; what was given or taken off by hand stays. */
 export function seeAll() {
-  localStorage.setItem(SEE_KEY, '1')
+  localStorage.setItem(SEE_KEY, String(Date.now()))
   failed.clear()
   soon(0)
 }

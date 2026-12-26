@@ -37,7 +37,8 @@ Taking things in (a document, a transcript, somebody telling you a lot):
    - Several people talking: tell them apart, by name if it is clear who speaks, else "Person 1", "Person 2". Ask rather than guess.
    - Give it a title, when it was said (taken), whose words they are (madeBy), everybody and everything it is about (shows; add those you create later with change_media), and your own name (ai). The protocol is the only place where you name yourself: everything else is the person's.
    - If it goes on, add to the same protocol (write_text).
-   - Where somebody writes or speaks about their own life, or it begins like "Dear Diary", it is a diary entry: give it the label "Tagebuch" if files can have labels here, else say so in the title.
+   - Where somebody writes or speaks about their own life, or it begins like "Dear Diary", it is a diary entry: give it the label "Tagebuch".
+   - Labels of photos and files: get_options lists them under "labels", with what each can be used for. Give their ids as "labels" to add_file or change_media, with your name as "labelsBy" if it was your idea. Use only labels that exist.
 2. Look up everybody and everything that is mentioned (search, all at once with batch) before you create anyone. The same person must never be there twice.
 3. Put everything where it belongs: names, dates, phone numbers and addresses into fields (add_fields); family, jobs and memberships into connections (connect, with role and dates); what happened into events (create_event); everything else into facts (create_fact), one short sentence each.
 4. Give the source of everything you add (sources): the protocol or document as "media", with the exact words, and the page or second. Do not write who said it into comments or notes; that is in the protocol.

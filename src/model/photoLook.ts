@@ -1,127 +1,113 @@
-import { known as translated } from '../i18n'
 import type * as Y from 'yjs'
-import { isPicture, takenAt, turnOf, type Media, type MediaText, type Seen } from './media'
-import { library, mediaBlob, mediaOf, patchMedia } from './mediaStore'
+import { drawable } from './mediaFile'
+import { isPdf, isPicture, isSvg, takenAt, turnOf, type Media, type MediaText } from './media'
+import { ALGORITHM, foundLabels, isReceipt, MODELS, type AutoKey } from './mediaLabels'
+import { library, mediaBlob, mediaFile, mediaOf, patchMedia } from './mediaStore'
 import { hasText, setMediaText, textNow } from './mediaText'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { OCR_VERSION, readPicture } from './ocr'
-import list from './photoWords.json' with { type: 'json' }
+import { mainColors, type PhotoColor } from './photoColors'
 import { KIND } from './schema'
 import { askSeeing } from './seeing'
 import { fold } from './text'
 
 /*
- * What is in a photo and what is written in it, found on the device (photoLookRun.ts, ocrRead.ts)
- * and then known to all: the search uses it, and a photo without a place is compared with others.
+ * What is on a photo, what is written in it and which colours it has, found on the device
+ * (photoLookRun.ts, ocrRead.ts, photoColors.ts) and then known to all: it gets labels (mediaLabels.ts),
+ * the search uses it, and a photo without a place is compared with others.
  */
 
-/** Counts up with another model or other words: photos are looked at once more. */
-export const LOOK_VERSION = 1
+/** Counts up with another model or other questions. Older ones are looked at again when somebody asks for it (`seeAll`). */
+export const LOOK_VERSION = 2
 
-export const lookOpen = (m: Media) => (m.props.seenBy ?? 0) < LOOK_VERSION
+/** Nobody looked at it yet, or it was turned since. */
+export const lookOpen = (m: Media) => !m.props.seenBy
 /** Text is read once more when the picture is turned: lying on its side it can't be. */
 const textBy = (m: Media) => OCR_VERSION + (turnOf(m) ? ` ${turnOf(m)}°` : '')
-export const textOpen = (m: Media) => hasText(m.id) !== textBy(m)
+export const textOpen = (m: Media) => !isPdf(m) && hasText(m.id) !== textBy(m)
 
-/** Does what nobody did yet; false when it can't be done now. `things`: also what is in it (22 MB to load). */
-export async function lookAtPhoto(m: Media, by: string, things: boolean): Promise<boolean> {
+/** The longest side of what colours are counted on. */
+const COUNTED = 240
+/** The picture as this browser draws it; a drawing made of shapes from the file itself, where its colours are exact. */
+async function pictureOf(m: Media): Promise<ImageBitmap | null> {
+  const blob = isSvg(m) ? new Blob([await (await mediaFile(m)).arrayBuffer()], { type: 'image/svg+xml' }) : await mediaBlob(m, 1600)
+  return blob && drawable(blob, '')
+}
+export function colorsOf(picture: ImageBitmap): PhotoColor[] {
+  const k = Math.min(1, COUNTED / Math.max(picture.width, picture.height)), w = Math.max(1, Math.round(picture.width * k)), h = Math.max(1, Math.round(picture.height * k))
+  const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!
+  // single pixels instead of mixtures of them: a colour stays exactly what it is
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(picture, 0, 0, w, h)
+  return mainColors(ctx.getImageData(0, 0, w, h).data)
+}
+
+/** Only a piece of paper filling the picture is one: street signs have words on them too. */
+const PAPER = 0.02
+/** So many letters are a page, then it may look a little more like a photo. */
+const PAGE = 150, PAGE_PAPER = 0.1
+/** A picture of a few even colours is drawn: it has no surroundings, whatever it looks like. */
+const isFlat = (colors: PhotoColor[], photo: number) => photo < 0.3 && colors.length <= 3 && colors.reduce((sum, c) => sum + c.share, 0) > 0.95
+/** So many letters have to be on it. */
+const LETTERS = { document: 40, receipt: 15, poster: 4 }
+const letters = (text: string) => text.match(/\p{L}/gu)?.length ?? 0
+
+/** Does what nobody did yet, or all of it `again`; false when it can't be done now. `things`: also what is in it (22 MB to load). */
+export async function lookAtPhoto(m: Media, by: string, things: boolean, again = false): Promise<boolean> {
   try {
-    const blob = await mediaBlob(m, 1600)
-    if (!blob) return false
-    if (textOpen(m)) await setMediaText(m.id, { by: textBy(m), parts: await readPicture(blob) })
-    if (things && lookOpen(m)) {
-      const { seen } = await askSeeing(blob, 'things')
-      if (!seen) return false
-      const now = mediaOf(m.id) ?? m, off = now.props.seen?.off
+    const picture = await pictureOf(m)
+    if (!picture) return false
+    try {
+      if (textOpen(m)) await setMediaText(m.id, { by: textBy(m), parts: await readPicture(picture) })
+      const pdf = isPdf(m), see = things && (again || lookOpen(m))
+      const colors = !pdf && (again || !m.props.colors) ? colorsOf(picture) : undefined
+      const look = see ? (await askSeeing(picture, 'things')).look : undefined
+      if (see && !look) return false
+      const now = mediaOf(m.id) ?? m
       // turned in the meantime: it is looked at the way it is now
       if (turnOf(now) !== turnOf(m)) return false
-      patchMedia(m.id, { by, props: { seen: { ...seen, ...(off ? { off } : {}) }, seenBy: LOOK_VERSION } })
+      const found: { key: AutoKey; by: string }[] = []
+      if (look) {
+        const text = fold((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n')), kind = look.else
+        if (isReceipt(text)) found.push({ key: 'receipt', by: MODELS.text })
+        else if ((kind === 'document' || kind === 'receipt' || kind === 'poster') && look.photo < (letters(text) >= PAGE ? PAGE_PAPER : PAPER) && letters(text) >= LETTERS[kind]) found.push({ key: kind, by: MODELS.look })
+        // whatever else a file with pages is, it is a document
+        else if (pdf) found.push({ key: 'document', by: ALGORITHM })
+        // a piece of paper has no surroundings, though the table it lies on is inside
+        if (!found.length && !isFlat(colors ?? now.props.colors ?? [], look.photo)) found.push(...look.labels.map((key) => ({ key, by: MODELS.look })))
+      }
+      if (colors || look) patchMedia(m.id, { by, props: { ...(colors ? { colors } : {}), ...(look ? { seen: look.seen, auto: foundLabels(now, found), seenBy: LOOK_VERSION, seenAt: Date.now() } : {}) } })
+      return true
+    } finally {
+      picture.close()
     }
-    return true
   } catch (err) {
     console.error('look', err)
     return false
   }
 }
 
-// ---------------------------------------------------------------- finding
-
-const INSIDE = 'Drinnen', OUTSIDE = 'Draußen', GROUP = 'Gruppenfoto', TEXT = 'Mit Text', RECEIPT = 'Beleg'
-/** So many heads make a group. */
-const MANY = 3
-const PAPER = ['Fahrplan', 'Etikett', 'Diagramm', 'Plakat']
-/** What every receipt says. */
-const SUMS = /\b(summe|gesamt(betrag)?|zu zahlen|total|mwst|ust|bar|girocard|visa|kasse)\b/, PRICES = /\d+[.,]\d\d\b/g
-
-/** What is on a photo is kept in German; this is how it is shown. */
-export const seenText = (word: string) => translated(word, 'seen')
-
-const parts = (s: string) => fold(s).split(/[\s-]+/).filter(Boolean)
-/** Every word a found word is found by: itself, its synonyms, what it is a kind of. */
-const ALSO = new Map<string, Set<string>>()
-const tokens = ([name, more, wider]: [string, string[], string[]]) => [name, ...more, ...wider].flatMap((w) => [fold(w), ...parts(w)])
-for (const w of list as [string, string[], string[]][]) ALSO.set(w[0], new Set([...tokens(w), ...shown(w)]))
-for (const [name, more] of [[INSIDE, ['innen', 'Innenraum', 'indoor']], [OUTSIDE, ['außen', 'im Freien', 'outdoor']], [GROUP, ['Gruppenbild', 'Gruppe']], [TEXT, []]] as [string, string[]][]) ALSO.set(name, new Set([...tokens([name, more, []]), ...shown([name])]))
-/** The same words in the language of the app. */
-function shown([name, , wider = []]: [string, string[]?, string[]?]) {
-  return [name, ...wider].flatMap((w) => [fold(seenText(w)), ...parts(seenText(w))])
+/** The label of a file that has no picture, by what it says. */
+export function labelFile(m: Media, by: string) {
+  const text = fold((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n'))
+  patchMedia(m.id, { by, props: { auto: foundLabels(m, text.trim() ? [isReceipt(text) ? { key: 'receipt', by: ALGORITHM } : { key: 'document', by: ALGORITHM }] : []), seenBy: LOOK_VERSION, seenAt: Date.now() } })
 }
-const WIDER = new Map((list as [string, string[], string[]][]).map(([name, , wider]) => [name, wider]))
-const KNOWN = new Set([...ALSO.values()].flatMap((s) => [...s]))
 
-const kept = new Map<string, { props: Media['props']; text: MediaText['parts'] | undefined; words: string[]; letters: string; tight: string }>()
-function known(m: Media) {
+const kept = new Map<string, { text: MediaText['parts'] | undefined; letters: string; tight: string }>()
+function written(m: Media) {
   const before = kept.get(m.id), text = textNow(m.id)?.parts
-  if (before?.props === m.props && before.text === text) return before
-  const { seen, faces } = m.props, letters = isPicture(m) ? fold((text ?? []).map((p) => p.text).join(' \n')) : ''
-  const receipt = SUMS.test(letters) && (letters.match(PRICES)?.length ?? 0) > 2
-  const words = [
-    // a receipt looks like any other paper; what it says is surer
-    ...(seen?.words ?? []).filter((w) => w !== RECEIPT && !(receipt && (PAPER.includes(w) || ALSO.get(w)?.has('dokument')))),
-    ...(receipt || seen?.words.includes(RECEIPT) ? [RECEIPT] : []),
-    ...((faces ?? []).filter((f) => !f.off).length >= MANY ? [GROUP] : []),
-    ...(seen && !seen.words.includes('Screenshot') && !receipt ? [seen.inside ? INSIDE : OUTSIDE] : []),
-    ...(letters.length > 3 ? [TEXT] : []),
-  ].filter((w) => !seen?.off?.includes(w))
-  const now = { props: m.props, text, words, letters, /** a word can be torn apart by the reading or by the end of a line */ tight: letters.replace(/[\s-]+/g, '') }
+  if (before && before.text === text) return before
+  const letters = isPicture(m) ? fold((text ?? []).map((p) => p.text).join(' \n')) : ''
+  const now = { text, letters, /** a word can be torn apart by the reading or by the end of a line */ tight: letters.replace(/[\s-]+/g, '') }
   kept.set(m.id, now)
   return now
 }
-/** What is in a photo, the surest first. */
-export const wordsOn = (m: Media) => known(m).words
-export const lettersOn = (m: Media) => known(m).letters
-
-/** Whether a typed word (folded) is for something in the photo. A whole word means just that, others may go on; endings don't matter ("Hunde"). */
-export function shows(m: Media, typed: string) {
-  const { words, letters, tight } = known(m)
-  if ((typed.length > 2 && letters.includes(typed)) || (typed.length > 4 && tight.includes(typed))) return true
-  const whole = KNOWN.has(typed)
-  return words.some((w) => {
-    const all = ALSO.get(w)
-    if (!all || whole) return !!all?.has(typed)
-    return [...all].some((t) => t.startsWith(typed) || (t.length > 2 && typed.startsWith(t) && typed.length - t.length < 3))
-  })
-}
-/** Whether a photo has exactly this. A wider word ("Tier") stands for all of its kind. */
-export const hasWord = (m: Media, word: string) => wordsOn(m).some((w) => w === word || ALSO.get(w)?.has(fold(word)))
-
-/** Words to narrow down to, of what is on some photo, for what was typed. */
-export function wordsFor(query: string, photos: Media[]): string[] {
-  const q = fold(query.trim())
-  if (q.length < 2) return []
-  const count = new Map<string, number>()
-  for (const m of photos) {
-    const on = wordsOn(m).filter((w) => [...(ALSO.get(w) ?? [])].some((t) => t.startsWith(q)))
-    for (const w of new Set([...on, ...on.flatMap((x) => WIDER.get(x) ?? []).filter((x) => [x, seenText(x)].some((t) => fold(t).startsWith(q)))])) count.set(w, (count.get(w) ?? 0) + 1)
-  }
-  return [...count].sort((a, b) => Number(fold(seenText(b[0])).startsWith(q)) - Number(fold(seenText(a[0])).startsWith(q)) || b[1] - a[1]).map(([w]) => w)
-}
-
-/** It is not on the photo: gone, also when the photo is looked at again. */
-export function dropWord(m: Media, by: string, word: string) {
-  const seen: Seen = m.props.seen ?? { words: [], inside: true, print: '' }
-  patchMedia(m.id, { by, props: { seen: { ...seen, off: [...(seen.off ?? []), word] } } })
-}
+/** What is written on a photo, folded. */
+export const lettersOn = (m: Media) => written(m).letters
+/** Whether a typed word (folded) is written on it. */
+export const says = (m: Media, typed: string) => (typed.length > 2 && written(m).letters.includes(typed)) || (typed.length > 4 && written(m).tight.includes(typed))
+/** Whether it looks like a map; before there were labels that was a word on it. */
+export const looksLikeMap = (m: Media) => !!m.props.seen?.map || !!(m.props.seen as { words?: string[] } | undefined)?.words?.includes('Landkarte')
 
 // ---------------------------------------------------------------- where it may have been
 

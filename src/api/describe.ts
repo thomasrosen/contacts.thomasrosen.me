@@ -5,6 +5,7 @@ import { factPlace } from '../model/factPlaces'
 import { factsOf, idsIn, isOpen, mediaPage, type Fact } from '../model/facts'
 import { ORG_FIELDS, PERSON_FIELDS } from '../model/fields'
 import { docKind, mediaKind, sortTime, takenAt, type Media } from '../model/media'
+import { labelsOn } from '../model/mediaLabels'
 import { categoryOf, currentPhoto, dateVal, detailOf, dirRelative, displayName, getThing, historyOf, isDeleted, kindOf, linkEnded, linksOf, personSubInfo, propsOf, propValue, resolveWho, sortByPeriod, val, whoName, type Link } from '../model/ops'
 import { eventType, isYearly } from '../model/ownHolidays'
 import { addressesAt, categoriesOf, linkedPlace, placeInfo, placeTitle, partsText, formatGeo } from '../model/places'
@@ -147,11 +148,12 @@ export function medium(c: Context, m: Media, full = false) {
       return r.name ? [filled({ link: l.id, ...r, spot: full ? l.shape : undefined, as: l.as })] : []
     }),
     madeBy: refs(c, m.props.madeBy ?? []),
+    labels: labelsOn(c.doc, m).map((l) => ({ id: l.id, name: l.label, by: l.by || 'hand' })),
     ai: m.props.madeWith,
     note: m.props.note,
     geo: m.props.geo,
     trashed: iso(m.deletedAt),
-    ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, seen: m.props.seen?.words, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: m.props.table && { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample }, sheet: reads(c, 'maps') ? m.props.sheet : undefined, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),
+    ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, colors: m.props.colors, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: m.props.table && { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample }, sheet: reads(c, 'maps') ? m.props.sheet : undefined, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),
   })
 }
 export const mediaFor = async (c: Context, id: string) => (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && reads(c, areaOfMedia(m)) && m.links.some((l) => resolveWho(c.doc, l.thing) === id))
@@ -176,7 +178,7 @@ export async function everything(c: Context, id: string, t: YThing) {
     core: getRoots(doc).core.has(id),
     portrait: reads(c, 'portraits') ? currentPhoto(t) : undefined,
     fields: reads(c, 'fields') ? propsOf(t).filter(([, p]) => str(p, 'key') in known).map(([pid, p]) => field(c, pid, p)) : undefined,
-    categories: kind === KIND.org && reads(c, 'fields') ? categoriesOf(doc, t).map((x) => filled({ field: x.propId, id: x.id, name: x.label, emoji: x.emoji, from: x.start, to: x.end })) : undefined,
+    labels: reads(c, 'fields') ? categoriesOf(doc, t).map((x) => filled({ field: x.propId, id: x.id, name: x.label, emoji: x.emoji, from: x.start, to: x.end })) : undefined,
     connections: reads(c, 'links') ? sortByPeriod(linksOf(doc, id)).filter((l) => nameOf(c, l.from === id ? l.to : l.from)).map((l) => link(c, l, id)) : undefined,
     experience: kind === KIND.person && reads(c, 'links') && reads(c, 'orgs') ? experienceGroups(doc, id).map((g) => ({ org: ref(c, g.org), entries: g.entries.map((e) => link(c, e.l, id)) })) : undefined,
     events: reads(c, 'events') ? eventsOf(doc, id).map(({ event: e, roles }) => filled({ id: e.id, name: val(e.t, 'title'), when: whenText(e), roles })) : undefined,

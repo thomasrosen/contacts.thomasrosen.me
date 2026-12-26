@@ -70,6 +70,8 @@ const subscribe = (f: () => void) => {
 }
 /** Calls `f` whenever anything in the library changed. */
 export const onMediaChange = subscribe
+/** Something the library is searched by came later: whoever shows it looks again. */
+export const libraryTouched = () => notify()
 /** Re-renders when anything in the library changes (not with every bit that is sent: `useUpload`). */
 export const useMediaVersion = () => useSyncExternalStore(subscribe, () => version)
 

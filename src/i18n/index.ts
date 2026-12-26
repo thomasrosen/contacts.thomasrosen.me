@@ -58,8 +58,8 @@ export const ordinal = (n: number) => form(textOf('common.ordinal'), n, ordinals
 // ---------------------------------------------------------------- words in the address book
 
 const lower = (s: string) => s.trim().toLowerCase()
-/** What a word is about, which is how its keys begin: put into the address book, a holiday, a legal form, family, something on a photo, a language. */
-type Words = 'data' | 'holiday' | 'legal' | 'kin' | 'seen' | 'lang'
+/** What a word is about, which is how its keys begin: put into the address book, a holiday, a legal form, family, a language. */
+type Words = 'data' | 'holiday' | 'legal' | 'kin' | 'lang'
 type Book = { to: Map<string, Key>; from: Map<string, string> }
 const books = new Map<Words, Book>()
 function book(words: Words): Book {

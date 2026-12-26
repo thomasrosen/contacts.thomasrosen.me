@@ -1473,10 +1473,6 @@
       "de-DE": "Kategorien verwalten…",
       "en-GB": "Manage Categories…"
     },
-    "common.category-add": {
-      "de-DE": "Kategorie hinzufügen",
-      "en-GB": "Add Category"
-    },
     "common.category-delete": {
       "de-DE": "Kategorie löschen",
       "en-GB": "Delete Category"
@@ -1813,6 +1809,14 @@
       "de-DE": "in {days} Tagen",
       "en-GB": "in {days} days"
     },
+    "common.label-add": {
+      "de-DE": "Label hinzufügen",
+      "en-GB": "Add Label"
+    },
+    "common.labels": {
+      "de-DE": "Labels",
+      "en-GB": "Labels"
+    },
     "common.language": {
       "de-DE": "Sprache",
       "en-GB": "Language"
@@ -1924,10 +1928,6 @@
     "common.n-of": {
       "de-DE": "{a} von {b}",
       "en-GB": "{a} of {b}"
-    },
-    "common.n-orgs": {
-      "de-DE": { "one": "{n} Organisation", "other": "{n} Organisationen" },
-      "en-GB": { "one": "{n} organisation", "other": "{n} organisations" }
     },
     "common.n-orgs-count": {
       "de-DE": { "one": "{n} Organisation", "other": "{n} Organisationen" },
@@ -2148,10 +2148,6 @@
     "common.place-add": {
       "de-DE": "Ort hinzufügen",
       "en-GB": "Add Place"
-    },
-    "common.place-categories": {
-      "de-DE": "Ortskategorien",
-      "en-GB": "Place Categories"
     },
     "common.place-new": {
       "de-DE": "Neuer Ort",
@@ -2837,9 +2833,17 @@
       "de-DE": "Geburtstag",
       "en-GB": "Birthday"
     },
+    "data.black": {
+      "de-DE": "Schwarz",
+      "en-GB": "Black"
+    },
     "data.blog": {
       "de-DE": "Blog",
       "en-GB": "Blog"
+    },
+    "data.blue": {
+      "de-DE": "Blau",
+      "en-GB": "Blue"
     },
     "data.branch": {
       "de-DE": "Filiale",
@@ -2849,9 +2853,17 @@
       "de-DE": "Niederlassung",
       "en-GB": "Branch Office"
     },
+    "data.brown": {
+      "de-DE": "Braun",
+      "en-GB": "Brown"
+    },
     "data.chair": {
       "de-DE": "Vorsitz",
       "en-GB": "Chair"
+    },
+    "data.city": {
+      "de-DE": "Stadt",
+      "en-GB": "City"
     },
     "data.date": {
       "de-DE": "Datum",
@@ -2860,6 +2872,10 @@
     "data.dated": {
       "de-DE": "hat gedatet",
       "en-GB": "dated"
+    },
+    "data.day": {
+      "de-DE": "Tag",
+      "en-GB": "Day"
     },
     "data.day-of-death": {
       "de-DE": "Todestag",
@@ -2873,6 +2889,10 @@
       "de-DE": "Abteilung",
       "en-GB": "Department"
     },
+    "data.diary": {
+      "de-DE": "Tagebuch",
+      "en-GB": "Diary"
+    },
     "data.dissolution": {
       "de-DE": "Auflösung",
       "en-GB": "Dissolution"
@@ -2884,6 +2904,10 @@
     "data.district-association": {
       "de-DE": "Kreisverband",
       "en-GB": "District Association"
+    },
+    "data.document": {
+      "de-DE": "Dokument",
+      "en-GB": "Document"
     },
     "data.doors": {
       "de-DE": "Einlass",
@@ -2917,6 +2941,18 @@
       "de-DE": "Gründungsmitglied",
       "en-GB": "Founding Member"
     },
+    "data.green": {
+      "de-DE": "Grün",
+      "en-GB": "Green"
+    },
+    "data.grey": {
+      "de-DE": "Grau",
+      "en-GB": "Grey"
+    },
+    "data.group-photo": {
+      "de-DE": "Gruppenfoto",
+      "en-GB": "Group Photo"
+    },
     "data.headquarters": {
       "de-DE": "Headquarter",
       "en-GB": "Headquarters"
@@ -2928,6 +2964,10 @@
     "data.home-2": {
       "de-DE": "Wohnort",
       "en-GB": "Home"
+    },
+    "data.inside": {
+      "de-DE": "Drinnen",
+      "en-GB": "Indoors"
     },
     "data.is-a-child-of": {
       "de-DE": "ist Kind von",
@@ -3017,6 +3057,14 @@
       "de-DE": "Namenstag",
       "en-GB": "Name Day"
     },
+    "data.nature": {
+      "de-DE": "Natur",
+      "en-GB": "Nature"
+    },
+    "data.night": {
+      "de-DE": "Nacht",
+      "en-GB": "Night"
+    },
     "data.no": {
       "de-DE": "nein",
       "en-GB": "No"
@@ -3025,13 +3073,49 @@
       "de-DE": "Geschäftsstelle",
       "en-GB": "Office"
     },
+    "data.orange": {
+      "de-DE": "Orange",
+      "en-GB": "Orange"
+    },
     "data.other": {
       "de-DE": "Sonstige",
       "en-GB": "Other"
     },
+    "data.outside": {
+      "de-DE": "Draußen",
+      "en-GB": "Outdoors"
+    },
+    "data.people": {
+      "de-DE": "Menschen",
+      "en-GB": "People"
+    },
+    "data.pink": {
+      "de-DE": "Rosa",
+      "en-GB": "Pink"
+    },
     "data.po-box": {
       "de-DE": "Postfach",
       "en-GB": "PO Box"
+    },
+    "data.portrait": {
+      "de-DE": "Porträt",
+      "en-GB": "Portrait"
+    },
+    "data.poster": {
+      "de-DE": "Poster",
+      "en-GB": "Poster"
+    },
+    "data.purple": {
+      "de-DE": "Lila",
+      "en-GB": "Purple"
+    },
+    "data.receipt": {
+      "de-DE": "Quittung",
+      "en-GB": "Receipt"
+    },
+    "data.red": {
+      "de-DE": "Rot",
+      "en-GB": "Red"
     },
     "data.registration-deadline": {
       "de-DE": "Anmeldeschluss",
@@ -3117,6 +3201,10 @@
       "de-DE": "Hochzeitstag",
       "en-GB": "Wedding Anniversary"
     },
+    "data.white": {
+      "de-DE": "Weiß",
+      "en-GB": "White"
+    },
     "data.work": {
       "de-DE": "Arbeit",
       "en-GB": "Work"
@@ -3140,6 +3228,10 @@
     "data.works-with": {
       "de-DE": "arbeitet mit",
       "en-GB": "works with"
+    },
+    "data.yellow": {
+      "de-DE": "Gelb",
+      "en-GB": "Yellow"
     },
     "data.yes": {
       "de-DE": "ja",
@@ -4849,6 +4941,66 @@
       "de-DE": "Sprache hinzufügen",
       "en-GB": "Add Language"
     },
+    "labelWords.diary": {
+      "de-DE": "Tagebucheintrag",
+      "en-GB": "diary entry, journal"
+    },
+    "labelWords.grey": {
+      "de-DE": "silber",
+      "en-GB": "gray, silver"
+    },
+    "labelWords.group": {
+      "de-DE": "Gruppe, Gruppenbild",
+      "en-GB": "group, group picture"
+    },
+    "labelWords.inside": {
+      "de-DE": "innen, Innenraum",
+      "en-GB": "inside, interior"
+    },
+    "labelWords.outside": {
+      "de-DE": "außen, im Freien",
+      "en-GB": "outside, open air"
+    },
+    "labelWords.people": {
+      "de-DE": "Personen, Leute",
+      "en-GB": "persons, humans"
+    },
+    "labelWords.pink": {
+      "de-DE": "Pink, magenta",
+      "en-GB": "rose, magenta"
+    },
+    "labelWords.portrait": {
+      "de-DE": "Portrait, Selfie",
+      "en-GB": "headshot, selfie"
+    },
+    "labelWords.poster": {
+      "de-DE": "Plakat, Flyer",
+      "en-GB": "placard, flyer"
+    },
+    "labelWords.purple": {
+      "de-DE": "violett, purpur",
+      "en-GB": "violet"
+    },
+    "labelWords.receipt": {
+      "de-DE": "Beleg, Rechnung, Kassenbon",
+      "en-GB": "bill, invoice"
+    },
+    "labels.by-algorithm": {
+      "de-DE": "Algorithmus",
+      "en-GB": "Algorithm"
+    },
+    "labels.by-hand": {
+      "de-DE": "Von Hand",
+      "en-GB": "Added by Hand"
+    },
+    "labels.show-all": {
+      "de-DE": "Alle anzeigen",
+      "en-GB": "Show All"
+    },
+    "labels.show-colour": {
+      "de-DE": "Alle in {hex}",
+      "en-GB": "All in {hex}"
+    },
     "lang.alsatian": {
       "de-DE": "Elsässisch",
       "en-GB": "Alsatian"
@@ -5770,12 +5922,16 @@
       "en-GB": "All People"
     },
     "orgCategoryPage.empty": {
-      "de-DE": "Noch keine Organisationen.",
-      "en-GB": "No organisations yet."
+      "de-DE": "Keine Organisationen",
+      "en-GB": "No Organisations"
     },
     "orgCategoryPage.former": {
       "de-DE": "Früher",
       "en-GB": "Former"
+    },
+    "orgCategoryPage.media": {
+      "de-DE": { "one": "{n} Foto oder Datei", "other": "{n} Fotos und Dateien" },
+      "en-GB": { "one": "{n} Photo or File", "other": "{n} Photos and Files" }
     },
     "orgChart.also-at": {
       "de-DE": "auch bei {also}",
@@ -6039,7 +6195,7 @@
     },
     "ownLabels.title": {
       "de-DE": "Bezeichnungen",
-      "en-GB": "Labels"
+      "en-GB": "Field Labels"
     },
     "past.born": {
       "de-DE": "Geboren",
@@ -6381,9 +6537,9 @@
       "de-DE": "Aufnahmeort entfernen",
       "en-GB": "Remove Where It Was Taken"
     },
-    "photoPanel.to-be-seen": {
-      "de-DE": "Zu sehen",
-      "en-GB": "Shown Here"
+    "photoPanel.text": {
+      "de-DE": "Text im Bild",
+      "en-GB": "Text in Picture"
     },
     "photoPanel.use-place": {
       "de-DE": "Ort übernehmen",
@@ -6569,21 +6725,25 @@
       "de-DE": "Ort wird gesucht …",
       "en-GB": "Searching place…"
     },
+    "placeCategories.all": {
+      "de-DE": "Alle",
+      "en-GB": "All"
+    },
     "placeCategories.delete-address-label": {
       "de-DE": { "one": "„{label}“ löschen? {n} verliert die Bezeichnung, bleibt aber bestehen.", "other": "„{label}“ löschen? {n} verlieren die Bezeichnung, bleiben aber bestehen." },
       "en-GB": { "one": "Delete “{label}”? {n} loses the label but stays.", "other": "Delete “{label}”? {n} lose the label but stay." }
     },
-    "placeCategories.delete-org-category": {
-      "de-DE": { "one": "„{label}“ löschen? {n} verliert diese Kategorie, bleibt aber bestehen.", "other": "„{label}“ löschen? {n} verlieren diese Kategorie, bleiben aber bestehen." },
-      "en-GB": { "one": "Delete “{label}”? {n} loses this category but stays.", "other": "Delete “{label}”? {n} lose this category but stay." }
+    "placeCategories.delete-label": {
+      "de-DE": { "one": "„{label}“ löschen? {n} verliert das Label, bleibt aber bestehen.", "other": "„{label}“ löschen? {n} verlieren das Label, bleiben aber bestehen." },
+      "en-GB": { "one": "Delete “{label}”? {n} loses the label but stays.", "other": "Delete “{label}”? {n} lose the label but stay." }
     },
     "placeCategories.empty": {
-      "de-DE": "Noch keine Kategorien.",
-      "en-GB": "No categories yet."
+      "de-DE": "Keine Labels",
+      "en-GB": "No Labels"
     },
     "placeCategories.exists": {
-      "de-DE": "Diese Kategorie gibt es schon.",
-      "en-GB": "This category exists already."
+      "de-DE": "Dieses Label gibt es schon.",
+      "en-GB": "This label exists already."
     },
     "placeCategories.home": {
       "de-DE": "Wohnen",
@@ -6593,6 +6753,10 @@
       "de-DE": "zählt als Wohnort",
       "en-GB": "counts as a home"
     },
+    "placeCategories.label-delete": {
+      "de-DE": "Label löschen",
+      "en-GB": "Delete Label"
+    },
     "placeCategories.life": {
       "de-DE": "Lebenslauf",
       "en-GB": "Life Story"
@@ -6601,17 +6765,33 @@
       "de-DE": "geboren, aufgewachsen, gestorben",
       "en-GB": "born, grew up, died"
     },
+    "placeCategories.media": {
+      "de-DE": "Fotos, Videos",
+      "en-GB": "Photos, Videos"
+    },
     "placeCategories.n-addresses": {
       "de-DE": { "one": "{n} Adresse", "other": "{n} Adressen" },
       "en-GB": { "one": "{n} address", "other": "{n} addresses" }
+    },
+    "placeCategories.n-uses": {
+      "de-DE": { "one": "{n} Eintrag", "other": "{n} Einträge" },
+      "en-GB": { "one": "{n} item", "other": "{n} items" }
     },
     "placeCategories.of-persons": {
       "de-DE": "Adressen von Personen",
       "en-GB": "Addresses of People"
     },
+    "placeCategories.orgs-places": {
+      "de-DE": "Organisationen, Orte",
+      "en-GB": "Organisations, Places"
+    },
     "placeCategories.same-for-all": {
       "de-DE": "für alle gleich",
       "en-GB": "the same for everyone"
+    },
+    "placeCategories.used-for": {
+      "de-DE": "Verwendbar für",
+      "en-GB": "Can Be Used For"
     },
     "placeCategories.visit": {
       "de-DE": "Besucht",
@@ -6622,8 +6802,8 @@
       "en-GB": "doesn’t count as a home"
     },
     "placeCategories.which": {
-      "de-DE": "Welche Kategorien",
-      "en-GB": "Which Categories"
+      "de-DE": "Welche Labels",
+      "en-GB": "Which Labels"
     },
     "placeCategories.wish": {
       "de-DE": "Möchte hin",
@@ -6709,13 +6889,17 @@
       "de-DE": "Nochmal suchen",
       "en-GB": "Search Again"
     },
-    "placeParts.category-search": {
-      "de-DE": "Kategorie suchen",
-      "en-GB": "Search Category"
-    },
     "placeParts.create-named": {
       "de-DE": "„{q}“ anlegen",
       "en-GB": "Create “{q}”"
+    },
+    "placeParts.label-search": {
+      "de-DE": "Label suchen",
+      "en-GB": "Search Labels"
+    },
+    "placeParts.labels-manage": {
+      "de-DE": "Labels verwalten…",
+      "en-GB": "Manage Labels…"
     },
     "places.n-photos": {
       "de-DE": { "one": "{n} Foto", "other": "{n} Fotos" },
@@ -7581,1746 +7765,6 @@
       "de-DE": "Papierkorb",
       "en-GB": "Trash"
     },
-    "seen.advent-wreath": {
-      "de-DE": "Adventskranz",
-      "en-GB": "Advent Wreath"
-    },
-    "seen.aerial-view": {
-      "de-DE": "Luftbild",
-      "en-GB": "Aerial View"
-    },
-    "seen.aeroplane": {
-      "de-DE": "Flugzeug",
-      "en-GB": "Aeroplane"
-    },
-    "seen.airport": {
-      "de-DE": "Flughafen",
-      "en-GB": "Airport"
-    },
-    "seen.alcohol": {
-      "de-DE": "Alkohol",
-      "en-GB": "Alcohol"
-    },
-    "seen.ambulance": {
-      "de-DE": "Krankenwagen",
-      "en-GB": "Ambulance"
-    },
-    "seen.amusement-park": {
-      "de-DE": "Freizeitpark",
-      "en-GB": "Amusement Park"
-    },
-    "seen.animal": {
-      "de-DE": "Tier",
-      "en-GB": "Animal"
-    },
-    "seen.apple": {
-      "de-DE": "Apfel",
-      "en-GB": "Apple"
-    },
-    "seen.aquarium": {
-      "de-DE": "Aquarium",
-      "en-GB": "Aquarium"
-    },
-    "seen.art": {
-      "de-DE": "Kunst",
-      "en-GB": "Art"
-    },
-    "seen.autumn": {
-      "de-DE": "Herbst",
-      "en-GB": "Autumn"
-    },
-    "seen.baby": {
-      "de-DE": "Baby",
-      "en-GB": "Baby"
-    },
-    "seen.baking": {
-      "de-DE": "Backen",
-      "en-GB": "Baking"
-    },
-    "seen.balcony": {
-      "de-DE": "Balkon",
-      "en-GB": "Balcony"
-    },
-    "seen.balloon": {
-      "de-DE": "Luftballon",
-      "en-GB": "Balloon"
-    },
-    "seen.banana": {
-      "de-DE": "Banane",
-      "en-GB": "Banana"
-    },
-    "seen.bar": {
-      "de-DE": "Bar",
-      "en-GB": "Bar"
-    },
-    "seen.barbecue": {
-      "de-DE": "Grillen",
-      "en-GB": "Barbecue"
-    },
-    "seen.baseball": {
-      "de-DE": "Baseball",
-      "en-GB": "Baseball"
-    },
-    "seen.basketball": {
-      "de-DE": "Basketball",
-      "en-GB": "Basketball"
-    },
-    "seen.bathroom": {
-      "de-DE": "Badezimmer",
-      "en-GB": "Bathroom"
-    },
-    "seen.bathtub": {
-      "de-DE": "Badewanne",
-      "en-GB": "Bathtub"
-    },
-    "seen.beach": {
-      "de-DE": "Strand",
-      "en-GB": "Beach"
-    },
-    "seen.bear": {
-      "de-DE": "Bär",
-      "en-GB": "Bear"
-    },
-    "seen.bed": {
-      "de-DE": "Bett",
-      "en-GB": "Bed"
-    },
-    "seen.bedroom": {
-      "de-DE": "Schlafzimmer",
-      "en-GB": "Bedroom"
-    },
-    "seen.bee": {
-      "de-DE": "Biene",
-      "en-GB": "Bee"
-    },
-    "seen.beer": {
-      "de-DE": "Bier",
-      "en-GB": "Beer"
-    },
-    "seen.beetle": {
-      "de-DE": "Käfer",
-      "en-GB": "Beetle"
-    },
-    "seen.bicycle": {
-      "de-DE": "Fahrrad",
-      "en-GB": "Bicycle"
-    },
-    "seen.billiards": {
-      "de-DE": "Billard",
-      "en-GB": "Billiards"
-    },
-    "seen.bird": {
-      "de-DE": "Vogel",
-      "en-GB": "Bird"
-    },
-    "seen.birthday": {
-      "de-DE": "Geburtstag",
-      "en-GB": "Birthday"
-    },
-    "seen.birthday-cake": {
-      "de-DE": "Geburtstagskuchen",
-      "en-GB": "Birthday Cake"
-    },
-    "seen.biscuits": {
-      "de-DE": "Kekse",
-      "en-GB": "Biscuits"
-    },
-    "seen.blanket": {
-      "de-DE": "Decke",
-      "en-GB": "Blanket"
-    },
-    "seen.board": {
-      "de-DE": "Tafel",
-      "en-GB": "Board"
-    },
-    "seen.board-game": {
-      "de-DE": "Brettspiel",
-      "en-GB": "Board Game"
-    },
-    "seen.boat": {
-      "de-DE": "Boot",
-      "en-GB": "Boat"
-    },
-    "seen.book": {
-      "de-DE": "Buch",
-      "en-GB": "Book"
-    },
-    "seen.book-page": {
-      "de-DE": "Buchseite",
-      "en-GB": "Book Page"
-    },
-    "seen.bottle": {
-      "de-DE": "Flasche",
-      "en-GB": "Bottle"
-    },
-    "seen.bouquet": {
-      "de-DE": "Blumenstrauß",
-      "en-GB": "Bouquet"
-    },
-    "seen.bowling": {
-      "de-DE": "Bowling",
-      "en-GB": "Bowling"
-    },
-    "seen.bread": {
-      "de-DE": "Brot",
-      "en-GB": "Bread"
-    },
-    "seen.breakfast": {
-      "de-DE": "Frühstück",
-      "en-GB": "Breakfast"
-    },
-    "seen.bridge": {
-      "de-DE": "Brücke",
-      "en-GB": "Bridge"
-    },
-    "seen.broccoli": {
-      "de-DE": "Brokkoli",
-      "en-GB": "Broccoli"
-    },
-    "seen.bubble-tea": {
-      "de-DE": "Bubble Tea",
-      "en-GB": "Bubble Tea"
-    },
-    "seen.buffet": {
-      "de-DE": "Buffet",
-      "en-GB": "Buffet"
-    },
-    "seen.building": {
-      "de-DE": "Gebäude",
-      "en-GB": "Building"
-    },
-    "seen.burger": {
-      "de-DE": "Burger",
-      "en-GB": "Burger"
-    },
-    "seen.bus": {
-      "de-DE": "Bus",
-      "en-GB": "Bus"
-    },
-    "seen.business-card": {
-      "de-DE": "Visitenkarte",
-      "en-GB": "Business Card"
-    },
-    "seen.butterfly": {
-      "de-DE": "Schmetterling",
-      "en-GB": "Butterfly"
-    },
-    "seen.cable": {
-      "de-DE": "Kabel",
-      "en-GB": "Cable"
-    },
-    "seen.cable-car": {
-      "de-DE": "Seilbahn",
-      "en-GB": "Cable Car"
-    },
-    "seen.cactus": {
-      "de-DE": "Kaktus",
-      "en-GB": "Cactus"
-    },
-    "seen.cafe": {
-      "de-DE": "Café",
-      "en-GB": "Café"
-    },
-    "seen.cake": {
-      "de-DE": "Kuchen",
-      "en-GB": "Cake"
-    },
-    "seen.camel": {
-      "de-DE": "Kamel",
-      "en-GB": "Camel"
-    },
-    "seen.camera": {
-      "de-DE": "Kamera",
-      "en-GB": "Camera"
-    },
-    "seen.camper-van": {
-      "de-DE": "Wohnmobil",
-      "en-GB": "Camper Van"
-    },
-    "seen.campfire": {
-      "de-DE": "Lagerfeuer",
-      "en-GB": "Campfire"
-    },
-    "seen.camping": {
-      "de-DE": "Camping",
-      "en-GB": "Camping"
-    },
-    "seen.candle": {
-      "de-DE": "Kerze",
-      "en-GB": "Candle"
-    },
-    "seen.car": {
-      "de-DE": "Auto",
-      "en-GB": "Car"
-    },
-    "seen.car-park": {
-      "de-DE": "Parkplatz",
-      "en-GB": "Car Park"
-    },
-    "seen.card-game": {
-      "de-DE": "Kartenspiel",
-      "en-GB": "Card Game"
-    },
-    "seen.carnival": {
-      "de-DE": "Karneval",
-      "en-GB": "Carnival"
-    },
-    "seen.carpet": {
-      "de-DE": "Teppich",
-      "en-GB": "Carpet"
-    },
-    "seen.carrots": {
-      "de-DE": "Karotten",
-      "en-GB": "Carrots"
-    },
-    "seen.castle": {
-      "de-DE": "Burg",
-      "en-GB": "Castle"
-    },
-    "seen.cat": {
-      "de-DE": "Katze",
-      "en-GB": "Cat"
-    },
-    "seen.cave": {
-      "de-DE": "Höhle",
-      "en-GB": "Cave"
-    },
-    "seen.celebration": {
-      "de-DE": "Feier",
-      "en-GB": "Celebration"
-    },
-    "seen.cellar": {
-      "de-DE": "Keller",
-      "en-GB": "Cellar"
-    },
-    "seen.cemetery": {
-      "de-DE": "Friedhof",
-      "en-GB": "Cemetery"
-    },
-    "seen.chair": {
-      "de-DE": "Stuhl",
-      "en-GB": "Chair"
-    },
-    "seen.cheese": {
-      "de-DE": "Käse",
-      "en-GB": "Cheese"
-    },
-    "seen.cherry-blossom": {
-      "de-DE": "Kirschblüte",
-      "en-GB": "Cherry Blossom"
-    },
-    "seen.chess": {
-      "de-DE": "Schach",
-      "en-GB": "Chess"
-    },
-    "seen.chicken": {
-      "de-DE": "Huhn",
-      "en-GB": "Chicken"
-    },
-    "seen.child": {
-      "de-DE": "Kind",
-      "en-GB": "Child"
-    },
-    "seen.childrens-room": {
-      "de-DE": "Kinderzimmer",
-      "en-GB": "Children’s Room"
-    },
-    "seen.chips": {
-      "de-DE": "Pommes",
-      "en-GB": "Chips"
-    },
-    "seen.chocolate": {
-      "de-DE": "Schokolade",
-      "en-GB": "Chocolate"
-    },
-    "seen.christmas": {
-      "de-DE": "Weihnachten",
-      "en-GB": "Christmas"
-    },
-    "seen.christmas-market": {
-      "de-DE": "Weihnachtsmarkt",
-      "en-GB": "Christmas Market"
-    },
-    "seen.church": {
-      "de-DE": "Kirche",
-      "en-GB": "Church"
-    },
-    "seen.cigarette": {
-      "de-DE": "Zigarette",
-      "en-GB": "Cigarette"
-    },
-    "seen.cinema": {
-      "de-DE": "Kino",
-      "en-GB": "Cinema"
-    },
-    "seen.city": {
-      "de-DE": "Stadt",
-      "en-GB": "City"
-    },
-    "seen.classroom": {
-      "de-DE": "Klassenzimmer",
-      "en-GB": "Classroom"
-    },
-    "seen.climbing": {
-      "de-DE": "Klettern",
-      "en-GB": "Climbing"
-    },
-    "seen.clock": {
-      "de-DE": "Uhr",
-      "en-GB": "Clock"
-    },
-    "seen.close-up": {
-      "de-DE": "Nahaufnahme",
-      "en-GB": "Close-Up"
-    },
-    "seen.clothing": {
-      "de-DE": "Kleidung",
-      "en-GB": "Clothing"
-    },
-    "seen.clouds": {
-      "de-DE": "Wolken",
-      "en-GB": "Clouds"
-    },
-    "seen.cocktail": {
-      "de-DE": "Cocktail",
-      "en-GB": "Cocktail"
-    },
-    "seen.coffee": {
-      "de-DE": "Kaffee",
-      "en-GB": "Coffee"
-    },
-    "seen.computer": {
-      "de-DE": "Computer",
-      "en-GB": "Computer"
-    },
-    "seen.concert": {
-      "de-DE": "Konzert",
-      "en-GB": "Concert"
-    },
-    "seen.construction-site": {
-      "de-DE": "Baustelle",
-      "en-GB": "Construction Site"
-    },
-    "seen.cooking": {
-      "de-DE": "Kochen",
-      "en-GB": "Cooking"
-    },
-    "seen.cosplay": {
-      "de-DE": "Cosplay",
-      "en-GB": "Cosplay"
-    },
-    "seen.cow": {
-      "de-DE": "Kuh",
-      "en-GB": "Cow"
-    },
-    "seen.crisps": {
-      "de-DE": "Chips",
-      "en-GB": "Crisps"
-    },
-    "seen.crowd": {
-      "de-DE": "Menschenmenge",
-      "en-GB": "Crowd"
-    },
-    "seen.curry": {
-      "de-DE": "Curry",
-      "en-GB": "Curry"
-    },
-    "seen.cycling": {
-      "de-DE": "Radfahren",
-      "en-GB": "Cycling"
-    },
-    "seen.deer": {
-      "de-DE": "Reh",
-      "en-GB": "Deer"
-    },
-    "seen.demonstration": {
-      "de-DE": "Demonstration",
-      "en-GB": "Demonstration"
-    },
-    "seen.desert": {
-      "de-DE": "Wüste",
-      "en-GB": "Desert"
-    },
-    "seen.desk": {
-      "de-DE": "Schreibtisch",
-      "en-GB": "Desk"
-    },
-    "seen.diagram": {
-      "de-DE": "Diagramm",
-      "en-GB": "Diagram"
-    },
-    "seen.disco": {
-      "de-DE": "Disco",
-      "en-GB": "Disco"
-    },
-    "seen.dishes": {
-      "de-DE": "Geschirr",
-      "en-GB": "Dishes"
-    },
-    "seen.diving": {
-      "de-DE": "Tauchen",
-      "en-GB": "Diving"
-    },
-    "seen.dj": {
-      "de-DE": "DJ",
-      "en-GB": "DJ"
-    },
-    "seen.document": {
-      "de-DE": "Dokument",
-      "en-GB": "Document"
-    },
-    "seen.dog": {
-      "de-DE": "Hund",
-      "en-GB": "Dog"
-    },
-    "seen.doll": {
-      "de-DE": "Puppe",
-      "en-GB": "Doll"
-    },
-    "seen.dolphin": {
-      "de-DE": "Delfin",
-      "en-GB": "Dolphin"
-    },
-    "seen.donkey": {
-      "de-DE": "Esel",
-      "en-GB": "Donkey"
-    },
-    "seen.doughnut": {
-      "de-DE": "Donut",
-      "en-GB": "Doughnut"
-    },
-    "seen.drag": {
-      "de-DE": "Drag",
-      "en-GB": "Drag"
-    },
-    "seen.drawing": {
-      "de-DE": "Zeichnung",
-      "en-GB": "Drawing"
-    },
-    "seen.dress": {
-      "de-DE": "Kleid",
-      "en-GB": "Dress"
-    },
-    "seen.drink": {
-      "de-DE": "Getränk",
-      "en-GB": "Drink"
-    },
-    "seen.drone": {
-      "de-DE": "Drohne",
-      "en-GB": "Drone"
-    },
-    "seen.drums": {
-      "de-DE": "Schlagzeug",
-      "en-GB": "Drums"
-    },
-    "seen.duck": {
-      "de-DE": "Ente",
-      "en-GB": "Duck"
-    },
-    "seen.easter": {
-      "de-DE": "Ostern",
-      "en-GB": "Easter"
-    },
-    "seen.egg": {
-      "de-DE": "Ei",
-      "en-GB": "Egg"
-    },
-    "seen.electricity-meter": {
-      "de-DE": "Stromzähler",
-      "en-GB": "Electricity Meter"
-    },
-    "seen.elephant": {
-      "de-DE": "Elefant",
-      "en-GB": "Elephant"
-    },
-    "seen.farm": {
-      "de-DE": "Bauernhof",
-      "en-GB": "Farm"
-    },
-    "seen.ferris-wheel": {
-      "de-DE": "Riesenrad",
-      "en-GB": "Ferris Wheel"
-    },
-    "seen.festival": {
-      "de-DE": "Festival",
-      "en-GB": "Festival"
-    },
-    "seen.field": {
-      "de-DE": "Feld",
-      "en-GB": "Field"
-    },
-    "seen.fire-brigade": {
-      "de-DE": "Feuerwehr",
-      "en-GB": "Fire Brigade"
-    },
-    "seen.fish": {
-      "de-DE": "Fisch",
-      "en-GB": "Fish"
-    },
-    "seen.fishing": {
-      "de-DE": "Angeln",
-      "en-GB": "Fishing"
-    },
-    "seen.flag": {
-      "de-DE": "Fahne",
-      "en-GB": "Flag"
-    },
-    "seen.floor-plan": {
-      "de-DE": "Bauplan",
-      "en-GB": "Floor Plan"
-    },
-    "seen.flower": {
-      "de-DE": "Blume",
-      "en-GB": "Flower"
-    },
-    "seen.fog": {
-      "de-DE": "Nebel",
-      "en-GB": "Fog"
-    },
-    "seen.food": {
-      "de-DE": "Essen",
-      "en-GB": "Food"
-    },
-    "seen.football": {
-      "de-DE": "Fußball",
-      "en-GB": "Football"
-    },
-    "seen.forest": {
-      "de-DE": "Wald",
-      "en-GB": "Forest"
-    },
-    "seen.fountain": {
-      "de-DE": "Brunnen",
-      "en-GB": "Fountain"
-    },
-    "seen.fox": {
-      "de-DE": "Fuchs",
-      "en-GB": "Fox"
-    },
-    "seen.fridge": {
-      "de-DE": "Kühlschrank",
-      "en-GB": "Fridge"
-    },
-    "seen.frisbee": {
-      "de-DE": "Frisbee",
-      "en-GB": "Frisbee"
-    },
-    "seen.frog": {
-      "de-DE": "Frosch",
-      "en-GB": "Frog"
-    },
-    "seen.fruit": {
-      "de-DE": "Obst",
-      "en-GB": "Fruit"
-    },
-    "seen.furniture": {
-      "de-DE": "Möbel",
-      "en-GB": "Furniture"
-    },
-    "seen.game": {
-      "de-DE": "Spiel",
-      "en-GB": "Game"
-    },
-    "seen.games-console": {
-      "de-DE": "Spielkonsole",
-      "en-GB": "Games Console"
-    },
-    "seen.garden": {
-      "de-DE": "Garten",
-      "en-GB": "Garden"
-    },
-    "seen.giraffe": {
-      "de-DE": "Giraffe",
-      "en-GB": "Giraffe"
-    },
-    "seen.glasses": {
-      "de-DE": "Brille",
-      "en-GB": "Glasses"
-    },
-    "seen.goat": {
-      "de-DE": "Ziege",
-      "en-GB": "Goat"
-    },
-    "seen.golf": {
-      "de-DE": "Golf",
-      "en-GB": "Golf"
-    },
-    "seen.graduation": {
-      "de-DE": "Abschluss",
-      "en-GB": "Graduation"
-    },
-    "seen.graffiti": {
-      "de-DE": "Graffiti",
-      "en-GB": "Graffiti"
-    },
-    "seen.grapes": {
-      "de-DE": "Trauben",
-      "en-GB": "Grapes"
-    },
-    "seen.group-photo": {
-      "de-DE": "Gruppenfoto",
-      "en-GB": "Group Photo"
-    },
-    "seen.guitar": {
-      "de-DE": "Gitarre",
-      "en-GB": "Guitar"
-    },
-    "seen.gym": {
-      "de-DE": "Fitnessstudio",
-      "en-GB": "Gym"
-    },
-    "seen.gymnastics": {
-      "de-DE": "Turnen",
-      "en-GB": "Gymnastics"
-    },
-    "seen.hairstyle": {
-      "de-DE": "Frisur",
-      "en-GB": "Hairstyle"
-    },
-    "seen.half-timbered-house": {
-      "de-DE": "Fachwerkhaus",
-      "en-GB": "Half-Timbered House"
-    },
-    "seen.halloween": {
-      "de-DE": "Halloween",
-      "en-GB": "Halloween"
-    },
-    "seen.hallway": {
-      "de-DE": "Flur",
-      "en-GB": "Hallway"
-    },
-    "seen.hamster": {
-      "de-DE": "Hamster",
-      "en-GB": "Hamster"
-    },
-    "seen.handbag": {
-      "de-DE": "Handtasche",
-      "en-GB": "Handbag"
-    },
-    "seen.handicrafts": {
-      "de-DE": "Basteln",
-      "en-GB": "Handicrafts"
-    },
-    "seen.handwriting": {
-      "de-DE": "Handschrift",
-      "en-GB": "Handwriting"
-    },
-    "seen.harbour": {
-      "de-DE": "Hafen",
-      "en-GB": "Harbour"
-    },
-    "seen.hat": {
-      "de-DE": "Hut",
-      "en-GB": "Hat"
-    },
-    "seen.headphones": {
-      "de-DE": "Kopfhörer",
-      "en-GB": "Headphones"
-    },
-    "seen.heating": {
-      "de-DE": "Heizung",
-      "en-GB": "Heating"
-    },
-    "seen.hedgehog": {
-      "de-DE": "Igel",
-      "en-GB": "Hedgehog"
-    },
-    "seen.helicopter": {
-      "de-DE": "Hubschrauber",
-      "en-GB": "Helicopter"
-    },
-    "seen.high-rise": {
-      "de-DE": "Hochhaus",
-      "en-GB": "High-Rise"
-    },
-    "seen.hiking": {
-      "de-DE": "Wandern",
-      "en-GB": "Hiking"
-    },
-    "seen.hill": {
-      "de-DE": "Hügel",
-      "en-GB": "Hill"
-    },
-    "seen.holding-hands": {
-      "de-DE": "Händchen halten",
-      "en-GB": "Holding Hands"
-    },
-    "seen.horse": {
-      "de-DE": "Pferd",
-      "en-GB": "Horse"
-    },
-    "seen.hospital": {
-      "de-DE": "Krankenhaus",
-      "en-GB": "Hospital"
-    },
-    "seen.hot-air-balloon": {
-      "de-DE": "Heißluftballon",
-      "en-GB": "Hot-Air Balloon"
-    },
-    "seen.hot-dog": {
-      "de-DE": "Hotdog",
-      "en-GB": "Hot Dog"
-    },
-    "seen.hotel": {
-      "de-DE": "Hotel",
-      "en-GB": "Hotel"
-    },
-    "seen.house": {
-      "de-DE": "Haus",
-      "en-GB": "House"
-    },
-    "seen.houseplant": {
-      "de-DE": "Zimmerpflanze",
-      "en-GB": "Houseplant"
-    },
-    "seen.ice": {
-      "de-DE": "Eis",
-      "en-GB": "Ice"
-    },
-    "seen.ice-cream": {
-      "de-DE": "Eiscreme",
-      "en-GB": "Ice Cream"
-    },
-    "seen.ice-skating": {
-      "de-DE": "Schlittschuhlaufen",
-      "en-GB": "Ice Skating"
-    },
-    "seen.id-card": {
-      "de-DE": "Ausweis",
-      "en-GB": "ID Card"
-    },
-    "seen.indoors": {
-      "de-DE": "Drinnen",
-      "en-GB": "Indoors"
-    },
-    "seen.insect": {
-      "de-DE": "Insekt",
-      "en-GB": "Insect"
-    },
-    "seen.island": {
-      "de-DE": "Insel",
-      "en-GB": "Island"
-    },
-    "seen.jacket": {
-      "de-DE": "Jacke",
-      "en-GB": "Jacket"
-    },
-    "seen.jam": {
-      "de-DE": "Marmelade",
-      "en-GB": "Jam"
-    },
-    "seen.jewellery": {
-      "de-DE": "Schmuck",
-      "en-GB": "Jewellery"
-    },
-    "seen.jigsaw": {
-      "de-DE": "Puzzle",
-      "en-GB": "Jigsaw"
-    },
-    "seen.juice": {
-      "de-DE": "Saft",
-      "en-GB": "Juice"
-    },
-    "seen.kangaroo": {
-      "de-DE": "Känguru",
-      "en-GB": "Kangaroo"
-    },
-    "seen.kebab": {
-      "de-DE": "Döner",
-      "en-GB": "Kebab"
-    },
-    "seen.key": {
-      "de-DE": "Schlüssel",
-      "en-GB": "Key"
-    },
-    "seen.keyboard": {
-      "de-DE": "Tastatur",
-      "en-GB": "Keyboard"
-    },
-    "seen.kitchen": {
-      "de-DE": "Küche",
-      "en-GB": "Kitchen"
-    },
-    "seen.kite": {
-      "de-DE": "Drachen",
-      "en-GB": "Kite"
-    },
-    "seen.label": {
-      "de-DE": "Etikett",
-      "en-GB": "Label"
-    },
-    "seen.lake": {
-      "de-DE": "See",
-      "en-GB": "Lake"
-    },
-    "seen.lamp": {
-      "de-DE": "Lampe",
-      "en-GB": "Lamp"
-    },
-    "seen.laptop": {
-      "de-DE": "Laptop",
-      "en-GB": "Laptop"
-    },
-    "seen.lego": {
-      "de-DE": "Lego",
-      "en-GB": "Lego"
-    },
-    "seen.library": {
-      "de-DE": "Bibliothek",
-      "en-GB": "Library"
-    },
-    "seen.lighthouse": {
-      "de-DE": "Leuchtturm",
-      "en-GB": "Lighthouse"
-    },
-    "seen.lion": {
-      "de-DE": "Löwe",
-      "en-GB": "Lion"
-    },
-    "seen.living-room": {
-      "de-DE": "Wohnzimmer",
-      "en-GB": "Living Room"
-    },
-    "seen.lizard": {
-      "de-DE": "Eidechse",
-      "en-GB": "Lizard"
-    },
-    "seen.logo": {
-      "de-DE": "Logo",
-      "en-GB": "Logo"
-    },
-    "seen.lorry": {
-      "de-DE": "Lastwagen",
-      "en-GB": "Lorry"
-    },
-    "seen.make-up": {
-      "de-DE": "Make-up",
-      "en-GB": "Make-Up"
-    },
-    "seen.map": {
-      "de-DE": "Landkarte",
-      "en-GB": "Map"
-    },
-    "seen.market": {
-      "de-DE": "Markt",
-      "en-GB": "Market"
-    },
-    "seen.martial-arts": {
-      "de-DE": "Kampfsport",
-      "en-GB": "Martial Arts"
-    },
-    "seen.meadow": {
-      "de-DE": "Wiese",
-      "en-GB": "Meadow"
-    },
-    "seen.meat": {
-      "de-DE": "Fleisch",
-      "en-GB": "Meat"
-    },
-    "seen.medicine": {
-      "de-DE": "Medikamente",
-      "en-GB": "Medicine"
-    },
-    "seen.meeting": {
-      "de-DE": "Besprechung",
-      "en-GB": "Meeting"
-    },
-    "seen.meme": {
-      "de-DE": "Meme",
-      "en-GB": "Meme"
-    },
-    "seen.menu": {
-      "de-DE": "Speisekarte",
-      "en-GB": "Menu"
-    },
-    "seen.microphone": {
-      "de-DE": "Mikrofon",
-      "en-GB": "Microphone"
-    },
-    "seen.mirror": {
-      "de-DE": "Spiegel",
-      "en-GB": "Mirror"
-    },
-    "seen.mobile-phone": {
-      "de-DE": "Handy",
-      "en-GB": "Mobile Phone"
-    },
-    "seen.money": {
-      "de-DE": "Geld",
-      "en-GB": "Money"
-    },
-    "seen.monkey": {
-      "de-DE": "Affe",
-      "en-GB": "Monkey"
-    },
-    "seen.monument": {
-      "de-DE": "Denkmal",
-      "en-GB": "Monument"
-    },
-    "seen.moon": {
-      "de-DE": "Mond",
-      "en-GB": "Moon"
-    },
-    "seen.mosque": {
-      "de-DE": "Moschee",
-      "en-GB": "Mosque"
-    },
-    "seen.motorbike": {
-      "de-DE": "Motorrad",
-      "en-GB": "Motorbike"
-    },
-    "seen.motorway": {
-      "de-DE": "Autobahn",
-      "en-GB": "Motorway"
-    },
-    "seen.mountain": {
-      "de-DE": "Berg",
-      "en-GB": "Mountain"
-    },
-    "seen.mouse": {
-      "de-DE": "Maus",
-      "en-GB": "Mouse"
-    },
-    "seen.moving-house": {
-      "de-DE": "Umzug",
-      "en-GB": "Moving House"
-    },
-    "seen.muffin": {
-      "de-DE": "Muffin",
-      "en-GB": "Muffin"
-    },
-    "seen.museum": {
-      "de-DE": "Museum",
-      "en-GB": "Museum"
-    },
-    "seen.mushroom": {
-      "de-DE": "Pilz",
-      "en-GB": "Mushroom"
-    },
-    "seen.music": {
-      "de-DE": "Musik",
-      "en-GB": "Music"
-    },
-    "seen.nail-polish": {
-      "de-DE": "Nagellack",
-      "en-GB": "Nail Polish"
-    },
-    "seen.nature": {
-      "de-DE": "Natur",
-      "en-GB": "Nature"
-    },
-    "seen.new-years-eve": {
-      "de-DE": "Silvester",
-      "en-GB": "New Year’s Eve"
-    },
-    "seen.newspaper": {
-      "de-DE": "Zeitung",
-      "en-GB": "Newspaper"
-    },
-    "seen.night": {
-      "de-DE": "Nacht",
-      "en-GB": "Night"
-    },
-    "seen.northern-lights": {
-      "de-DE": "Polarlicht",
-      "en-GB": "Northern Lights"
-    },
-    "seen.office": {
-      "de-DE": "Büro",
-      "en-GB": "Office"
-    },
-    "seen.old-building": {
-      "de-DE": "Altbau",
-      "en-GB": "Old Building"
-    },
-    "seen.old-photo": {
-      "de-DE": "Altes Foto",
-      "en-GB": "Old Photo"
-    },
-    "seen.orange": {
-      "de-DE": "Orange",
-      "en-GB": "Orange"
-    },
-    "seen.outdoors": {
-      "de-DE": "Draußen",
-      "en-GB": "Outdoors"
-    },
-    "seen.oven": {
-      "de-DE": "Ofen",
-      "en-GB": "Oven"
-    },
-    "seen.owl": {
-      "de-DE": "Eule",
-      "en-GB": "Owl"
-    },
-    "seen.painting": {
-      "de-DE": "Gemälde",
-      "en-GB": "Painting"
-    },
-    "seen.palm-tree": {
-      "de-DE": "Palme",
-      "en-GB": "Palm Tree"
-    },
-    "seen.pancakes": {
-      "de-DE": "Pfannkuchen",
-      "en-GB": "Pancakes"
-    },
-    "seen.panda": {
-      "de-DE": "Panda",
-      "en-GB": "Panda"
-    },
-    "seen.panorama": {
-      "de-DE": "Panorama",
-      "en-GB": "Panorama"
-    },
-    "seen.parcel": {
-      "de-DE": "Paket",
-      "en-GB": "Parcel"
-    },
-    "seen.park": {
-      "de-DE": "Park",
-      "en-GB": "Park"
-    },
-    "seen.parrot": {
-      "de-DE": "Papagei",
-      "en-GB": "Parrot"
-    },
-    "seen.party": {
-      "de-DE": "Party",
-      "en-GB": "Party"
-    },
-    "seen.pasta": {
-      "de-DE": "Nudeln",
-      "en-GB": "Pasta"
-    },
-    "seen.penguin": {
-      "de-DE": "Pinguin",
-      "en-GB": "Penguin"
-    },
-    "seen.pet": {
-      "de-DE": "Haustier",
-      "en-GB": "Pet"
-    },
-    "seen.petrol-station": {
-      "de-DE": "Tankstelle",
-      "en-GB": "Petrol Station"
-    },
-    "seen.piano": {
-      "de-DE": "Klavier",
-      "en-GB": "Piano"
-    },
-    "seen.picnic": {
-      "de-DE": "Picknick",
-      "en-GB": "Picnic"
-    },
-    "seen.pig": {
-      "de-DE": "Schwein",
-      "en-GB": "Pig"
-    },
-    "seen.pigeon": {
-      "de-DE": "Taube",
-      "en-GB": "Pigeon"
-    },
-    "seen.pizza": {
-      "de-DE": "Pizza",
-      "en-GB": "Pizza"
-    },
-    "seen.plane-window": {
-      "de-DE": "Flugzeugfenster",
-      "en-GB": "Plane Window"
-    },
-    "seen.plant": {
-      "de-DE": "Pflanze",
-      "en-GB": "Plant"
-    },
-    "seen.playground": {
-      "de-DE": "Spielplatz",
-      "en-GB": "Playground"
-    },
-    "seen.polar-bear": {
-      "de-DE": "Eisbär",
-      "en-GB": "Polar Bear"
-    },
-    "seen.police": {
-      "de-DE": "Polizei",
-      "en-GB": "Police"
-    },
-    "seen.postcard": {
-      "de-DE": "Postkarte",
-      "en-GB": "Postcard"
-    },
-    "seen.poster": {
-      "de-DE": "Plakat",
-      "en-GB": "Poster"
-    },
-    "seen.pram": {
-      "de-DE": "Kinderwagen",
-      "en-GB": "Pram"
-    },
-    "seen.present": {
-      "de-DE": "Geschenk",
-      "en-GB": "Present"
-    },
-    "seen.pride": {
-      "de-DE": "Pride",
-      "en-GB": "Pride"
-    },
-    "seen.pumpkin": {
-      "de-DE": "Kürbis",
-      "en-GB": "Pumpkin"
-    },
-    "seen.qr-code": {
-      "de-DE": "QR-Code",
-      "en-GB": "QR Code"
-    },
-    "seen.rabbit": {
-      "de-DE": "Hase",
-      "en-GB": "Rabbit"
-    },
-    "seen.railway-station": {
-      "de-DE": "Bahnhof",
-      "en-GB": "Railway Station"
-    },
-    "seen.rain": {
-      "de-DE": "Regen",
-      "en-GB": "Rain"
-    },
-    "seen.rainbow": {
-      "de-DE": "Regenbogen",
-      "en-GB": "Rainbow"
-    },
-    "seen.rainbow-flag": {
-      "de-DE": "Regenbogenflagge",
-      "en-GB": "Rainbow Flag"
-    },
-    "seen.ramen": {
-      "de-DE": "Ramen",
-      "en-GB": "Ramen"
-    },
-    "seen.reading": {
-      "de-DE": "Lesen",
-      "en-GB": "Reading"
-    },
-    "seen.receipt": {
-      "de-DE": "Beleg",
-      "en-GB": "Receipt"
-    },
-    "seen.record": {
-      "de-DE": "Schallplatte",
-      "en-GB": "Record"
-    },
-    "seen.restaurant": {
-      "de-DE": "Restaurant",
-      "en-GB": "Restaurant"
-    },
-    "seen.rice": {
-      "de-DE": "Reis",
-      "en-GB": "Rice"
-    },
-    "seen.river": {
-      "de-DE": "Fluss",
-      "en-GB": "River"
-    },
-    "seen.road-sign": {
-      "de-DE": "Straßenschild",
-      "en-GB": "Road Sign"
-    },
-    "seen.robot": {
-      "de-DE": "Roboter",
-      "en-GB": "Robot"
-    },
-    "seen.rocket": {
-      "de-DE": "Rakete",
-      "en-GB": "Rocket"
-    },
-    "seen.rocks": {
-      "de-DE": "Felsen",
-      "en-GB": "Rocks"
-    },
-    "seen.room": {
-      "de-DE": "Zimmer",
-      "en-GB": "Room"
-    },
-    "seen.rose": {
-      "de-DE": "Rose",
-      "en-GB": "Rose"
-    },
-    "seen.rubbish-bin": {
-      "de-DE": "Mülleimer",
-      "en-GB": "Rubbish Bin"
-    },
-    "seen.rucksack": {
-      "de-DE": "Rucksack",
-      "en-GB": "Rucksack"
-    },
-    "seen.ruin": {
-      "de-DE": "Ruine",
-      "en-GB": "Ruin"
-    },
-    "seen.running": {
-      "de-DE": "Laufen",
-      "en-GB": "Running"
-    },
-    "seen.sailing-boat": {
-      "de-DE": "Segelboot",
-      "en-GB": "Sailing Boat"
-    },
-    "seen.salad": {
-      "de-DE": "Salat",
-      "en-GB": "Salad"
-    },
-    "seen.sandwich": {
-      "de-DE": "Sandwich",
-      "en-GB": "Sandwich"
-    },
-    "seen.sauna": {
-      "de-DE": "Sauna",
-      "en-GB": "Sauna"
-    },
-    "seen.scarf": {
-      "de-DE": "Schal",
-      "en-GB": "Scarf"
-    },
-    "seen.screenshot": {
-      "de-DE": "Screenshot",
-      "en-GB": "Screenshot"
-    },
-    "seen.sea": {
-      "de-DE": "Meer",
-      "en-GB": "Sea"
-    },
-    "seen.seafood": {
-      "de-DE": "Meeresfrüchte",
-      "en-GB": "Seafood"
-    },
-    "seen.seagull": {
-      "de-DE": "Möwe",
-      "en-GB": "Seagull"
-    },
-    "seen.selfie": {
-      "de-DE": "Selfie",
-      "en-GB": "Selfie"
-    },
-    "seen.sewing": {
-      "de-DE": "Nähen",
-      "en-GB": "Sewing"
-    },
-    "seen.shark": {
-      "de-DE": "Hai",
-      "en-GB": "Shark"
-    },
-    "seen.sheep": {
-      "de-DE": "Schaf",
-      "en-GB": "Sheep"
-    },
-    "seen.shelf": {
-      "de-DE": "Regal",
-      "en-GB": "Shelf"
-    },
-    "seen.ship": {
-      "de-DE": "Schiff",
-      "en-GB": "Ship"
-    },
-    "seen.shoes": {
-      "de-DE": "Schuhe",
-      "en-GB": "Shoes"
-    },
-    "seen.shop": {
-      "de-DE": "Laden",
-      "en-GB": "Shop"
-    },
-    "seen.shopping": {
-      "de-DE": "Einkaufen",
-      "en-GB": "Shopping"
-    },
-    "seen.shopping-trolley": {
-      "de-DE": "Einkaufswagen",
-      "en-GB": "Shopping Trolley"
-    },
-    "seen.sign": {
-      "de-DE": "Schild",
-      "en-GB": "Sign"
-    },
-    "seen.skateboard": {
-      "de-DE": "Skateboard",
-      "en-GB": "Skateboard"
-    },
-    "seen.skiing": {
-      "de-DE": "Skifahren",
-      "en-GB": "Skiing"
-    },
-    "seen.sky": {
-      "de-DE": "Himmel",
-      "en-GB": "Sky"
-    },
-    "seen.skyline": {
-      "de-DE": "Skyline",
-      "en-GB": "Skyline"
-    },
-    "seen.sledge": {
-      "de-DE": "Schlitten",
-      "en-GB": "Sledge"
-    },
-    "seen.sleeping": {
-      "de-DE": "Schlafen",
-      "en-GB": "Sleeping"
-    },
-    "seen.snake": {
-      "de-DE": "Schlange",
-      "en-GB": "Snake"
-    },
-    "seen.snow": {
-      "de-DE": "Schnee",
-      "en-GB": "Snow"
-    },
-    "seen.snowboard": {
-      "de-DE": "Snowboard",
-      "en-GB": "Snowboard"
-    },
-    "seen.snowman": {
-      "de-DE": "Schneemann",
-      "en-GB": "Snowman"
-    },
-    "seen.sofa": {
-      "de-DE": "Sofa",
-      "en-GB": "Sofa"
-    },
-    "seen.soup": {
-      "de-DE": "Suppe",
-      "en-GB": "Soup"
-    },
-    "seen.sparkling-wine": {
-      "de-DE": "Sekt",
-      "en-GB": "Sparkling Wine"
-    },
-    "seen.spider": {
-      "de-DE": "Spinne",
-      "en-GB": "Spider"
-    },
-    "seen.sport": {
-      "de-DE": "Sport",
-      "en-GB": "Sport"
-    },
-    "seen.squirrel": {
-      "de-DE": "Eichhörnchen",
-      "en-GB": "Squirrel"
-    },
-    "seen.stadium": {
-      "de-DE": "Stadion",
-      "en-GB": "Stadium"
-    },
-    "seen.stars": {
-      "de-DE": "Sterne",
-      "en-GB": "Stars"
-    },
-    "seen.strawberries": {
-      "de-DE": "Erdbeeren",
-      "en-GB": "Strawberries"
-    },
-    "seen.street": {
-      "de-DE": "Straße",
-      "en-GB": "Street"
-    },
-    "seen.suit": {
-      "de-DE": "Anzug",
-      "en-GB": "Suit"
-    },
-    "seen.suitcase": {
-      "de-DE": "Koffer",
-      "en-GB": "Suitcase"
-    },
-    "seen.sunflower": {
-      "de-DE": "Sonnenblume",
-      "en-GB": "Sunflower"
-    },
-    "seen.sunglasses": {
-      "de-DE": "Sonnenbrille",
-      "en-GB": "Sunglasses"
-    },
-    "seen.sunset": {
-      "de-DE": "Sonnenuntergang",
-      "en-GB": "Sunset"
-    },
-    "seen.supermarket": {
-      "de-DE": "Supermarkt",
-      "en-GB": "Supermarket"
-    },
-    "seen.surfing": {
-      "de-DE": "Surfen",
-      "en-GB": "Surfing"
-    },
-    "seen.sushi": {
-      "de-DE": "Sushi",
-      "en-GB": "Sushi"
-    },
-    "seen.swan": {
-      "de-DE": "Schwan",
-      "en-GB": "Swan"
-    },
-    "seen.sweet-things": {
-      "de-DE": "Süßes",
-      "en-GB": "Sweet Things"
-    },
-    "seen.sweets": {
-      "de-DE": "Süßigkeiten",
-      "en-GB": "Sweets"
-    },
-    "seen.swimming": {
-      "de-DE": "Schwimmen",
-      "en-GB": "Swimming"
-    },
-    "seen.swimming-pool": {
-      "de-DE": "Schwimmbad",
-      "en-GB": "Swimming Pool"
-    },
-    "seen.t-shirt": {
-      "de-DE": "T-Shirt",
-      "en-GB": "T-Shirt"
-    },
-    "seen.table": {
-      "de-DE": "Tisch",
-      "en-GB": "Table"
-    },
-    "seen.table-tennis": {
-      "de-DE": "Tischtennis",
-      "en-GB": "Table Tennis"
-    },
-    "seen.talk": {
-      "de-DE": "Vortrag",
-      "en-GB": "Talk"
-    },
-    "seen.tattoo": {
-      "de-DE": "Tattoo",
-      "en-GB": "Tattoo"
-    },
-    "seen.taxi": {
-      "de-DE": "Taxi",
-      "en-GB": "Taxi"
-    },
-    "seen.tea": {
-      "de-DE": "Tee",
-      "en-GB": "Tea"
-    },
-    "seen.technology": {
-      "de-DE": "Technik",
-      "en-GB": "Technology"
-    },
-    "seen.teddy": {
-      "de-DE": "Teddy",
-      "en-GB": "Teddy"
-    },
-    "seen.television": {
-      "de-DE": "Fernseher",
-      "en-GB": "Television"
-    },
-    "seen.temple": {
-      "de-DE": "Tempel",
-      "en-GB": "Temple"
-    },
-    "seen.tennis": {
-      "de-DE": "Tennis",
-      "en-GB": "Tennis"
-    },
-    "seen.thunderstorm": {
-      "de-DE": "Gewitter",
-      "en-GB": "Thunderstorm"
-    },
-    "seen.ticket": {
-      "de-DE": "Fahrkarte",
-      "en-GB": "Ticket"
-    },
-    "seen.tiger": {
-      "de-DE": "Tiger",
-      "en-GB": "Tiger"
-    },
-    "seen.timetable": {
-      "de-DE": "Fahrplan",
-      "en-GB": "Timetable"
-    },
-    "seen.toilet": {
-      "de-DE": "Toilette",
-      "en-GB": "Toilet"
-    },
-    "seen.tomatoes": {
-      "de-DE": "Tomaten",
-      "en-GB": "Tomatoes"
-    },
-    "seen.tools": {
-      "de-DE": "Werkzeug",
-      "en-GB": "Tools"
-    },
-    "seen.tower": {
-      "de-DE": "Turm",
-      "en-GB": "Tower"
-    },
-    "seen.toy": {
-      "de-DE": "Spielzeug",
-      "en-GB": "Toy"
-    },
-    "seen.tractor": {
-      "de-DE": "Traktor",
-      "en-GB": "Tractor"
-    },
-    "seen.traffic-light": {
-      "de-DE": "Ampel",
-      "en-GB": "Traffic Light"
-    },
-    "seen.train": {
-      "de-DE": "Zug",
-      "en-GB": "Train"
-    },
-    "seen.tram": {
-      "de-DE": "Straßenbahn",
-      "en-GB": "Tram"
-    },
-    "seen.travel": {
-      "de-DE": "Reise",
-      "en-GB": "Travel"
-    },
-    "seen.tree": {
-      "de-DE": "Baum",
-      "en-GB": "Tree"
-    },
-    "seen.trumpet": {
-      "de-DE": "Trompete",
-      "en-GB": "Trumpet"
-    },
-    "seen.turtle": {
-      "de-DE": "Schildkröte",
-      "en-GB": "Turtle"
-    },
-    "seen.umbrella": {
-      "de-DE": "Regenschirm",
-      "en-GB": "Umbrella"
-    },
-    "seen.underground": {
-      "de-DE": "U-Bahn",
-      "en-GB": "Underground"
-    },
-    "seen.underwater": {
-      "de-DE": "Unterwasser",
-      "en-GB": "Underwater"
-    },
-    "seen.valley": {
-      "de-DE": "Tal",
-      "en-GB": "Valley"
-    },
-    "seen.vegetables": {
-      "de-DE": "Gemüse",
-      "en-GB": "Vegetables"
-    },
-    "seen.vehicle": {
-      "de-DE": "Fahrzeug",
-      "en-GB": "Vehicle"
-    },
-    "seen.vintage-car": {
-      "de-DE": "Oldtimer",
-      "en-GB": "Vintage Car"
-    },
-    "seen.violin": {
-      "de-DE": "Geige",
-      "en-GB": "Violin"
-    },
-    "seen.volcano": {
-      "de-DE": "Vulkan",
-      "en-GB": "Volcano"
-    },
-    "seen.volleyball": {
-      "de-DE": "Volleyball",
-      "en-GB": "Volleyball"
-    },
-    "seen.wardrobe": {
-      "de-DE": "Schrank",
-      "en-GB": "Wardrobe"
-    },
-    "seen.washbasin": {
-      "de-DE": "Waschbecken",
-      "en-GB": "Washbasin"
-    },
-    "seen.washing-machine": {
-      "de-DE": "Waschmaschine",
-      "en-GB": "Washing Machine"
-    },
-    "seen.water": {
-      "de-DE": "Wasser",
-      "en-GB": "Water"
-    },
-    "seen.waterfall": {
-      "de-DE": "Wasserfall",
-      "en-GB": "Waterfall"
-    },
-    "seen.watermelon": {
-      "de-DE": "Wassermelone",
-      "en-GB": "Watermelon"
-    },
-    "seen.weapon": {
-      "de-DE": "Waffe",
-      "en-GB": "Weapon"
-    },
-    "seen.weather": {
-      "de-DE": "Wetter",
-      "en-GB": "Weather"
-    },
-    "seen.wedding": {
-      "de-DE": "Hochzeit",
-      "en-GB": "Wedding"
-    },
-    "seen.wedding-cake": {
-      "de-DE": "Hochzeitstorte",
-      "en-GB": "Wedding Cake"
-    },
-    "seen.wheelchair": {
-      "de-DE": "Rollstuhl",
-      "en-GB": "Wheelchair"
-    },
-    "seen.wig": {
-      "de-DE": "Perücke",
-      "en-GB": "Wig"
-    },
-    "seen.wind-turbine": {
-      "de-DE": "Windrad",
-      "en-GB": "Wind Turbine"
-    },
-    "seen.window-view": {
-      "de-DE": "Fensterblick",
-      "en-GB": "Window View"
-    },
-    "seen.wine": {
-      "de-DE": "Wein",
-      "en-GB": "Wine"
-    },
-    "seen.winter": {
-      "de-DE": "Winter",
-      "en-GB": "Winter"
-    },
-    "seen.with-text": {
-      "de-DE": "Mit Text",
-      "en-GB": "With Text"
-    },
-    "seen.wolf": {
-      "de-DE": "Wolf",
-      "en-GB": "Wolf"
-    },
-    "seen.working": {
-      "de-DE": "Arbeiten",
-      "en-GB": "Working"
-    },
-    "seen.wristwatch": {
-      "de-DE": "Armbanduhr",
-      "en-GB": "Wristwatch"
-    },
-    "seen.yoga": {
-      "de-DE": "Yoga",
-      "en-GB": "Yoga"
-    },
-    "seen.zebra": {
-      "de-DE": "Zebra",
-      "en-GB": "Zebra"
-    },
-    "seen.zoo": {
-      "de-DE": "Zoo",
-      "en-GB": "Zoo"
-    },
     "settings.addresses-on-map": {
       "de-DE": "Adressen auf die Karte setzen…",
       "en-GB": "Put Addresses on the Map…"
@@ -9378,8 +7822,8 @@
       "en-GB": "Developer Tools"
     },
     "settings.find-content": {
-      "de-DE": "Inhalt auf Fotos finden",
-      "en-GB": "Find Content on Photos"
+      "de-DE": "Labels neu vergeben",
+      "en-GB": "Assign Labels Again"
     },
     "settings.find-persons": {
       "de-DE": "Personen auf Fotos finden",
@@ -10498,8 +8942,8 @@
       "en-GB": "Category"
     },
     "thing.category-unnamed": {
-      "de-DE": "Kategorie ohne Namen",
-      "en-GB": "Unnamed category"
+      "de-DE": "Label ohne Namen",
+      "en-GB": "Unnamed label"
     },
     "thing.connected": {
       "de-DE": "ist verbunden mit",

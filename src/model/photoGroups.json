@@ -1,0 +1,28 @@
+{
+  "kind": {
+    "photo": "a photo of a place;a photo of people;a photo of an animal;a photo of food;a photo of an object;an outdoor photo;an indoor photo;a close-up photo;a photo of a vehicle;a street sign",
+    "document": "a scanned document;a letter on paper;a printed form;a page full of text;a contract;a certificate",
+    "receipt": "a receipt from a shop;a bill;a cash register receipt;an invoice",
+    "poster": "a poster;an advertising poster;a flyer for an event;a concert poster on a wall",
+    "map": "a map;a city map;a hiking map on a board",
+    "screen": "a screenshot of a phone app;a screenshot of a website;a screenshot of a computer program",
+    "drawing": "a drawing;a logo;a diagram;clip art;an icon"
+  },
+  "place": {
+    "inside": "an indoor photo;inside a room;inside a building",
+    "outside": "an outdoor photo;outside in the open air;a street or landscape outside"
+  },
+  "light": {
+    "day": "a photo taken outside during the day;a sunny day;a cloudy day;daylight",
+    "night": "a photo taken outside at night;a dark night sky;street lights at night;a city at night"
+  },
+  "land": {
+    "nature": "nature;a landscape;a forest;a beach and the sea;waves in the ocean;mountains;a meadow with trees;a lake;wild animals in nature;flowers and plants",
+    "city": "a city;a street with buildings;houses;a town square;traffic in a city;a train station;an urban scene",
+    "other": "a sports field;a close-up of an object;a vehicle;an airport;a plate of food;a person"
+  },
+  "people": {
+    "people": "a person;people;a man;a woman;a child;a group of people;a portrait of a person",
+    "none": "an empty place without people;an animal;a toy;an object;a landscape without people;food;a building"
+  }
+}

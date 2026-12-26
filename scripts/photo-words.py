@@ -1,13 +1,16 @@
-"""Makes what the app needs to find photos by what is in them (src/model/photoLook.ts):
+"""Makes what the app needs to tell what is on photos (src/model/photoLookRun.ts, photoMeaning.ts):
 
   src/assets/look.onnx         the picture side of ViTamin-S (MIT, github.com/Beckschen/ViTamin), weights as one byte each
-  src/assets/look-words.bin    one vector per word of photo-words.txt, float32: [mean and spread of its likeness on
-                               ordinary photos, 384 numbers], then "inside", "outside", then the middle of all photos
-  src/model/photoWords.json    the words with their synonyms and wider words
+  src/assets/look-groups.bin   float32: one vector per entry of src/model/photoGroups.json, in its order (what labels are
+                               told by), then the middle of all photos
+  src/assets/look-words.bin    for the search, per word of photo-words.txt: float32 [mean and spread of its likeness on
+                               ordinary photos, scale], then for all words 384 numbers as int8
+  src/model/photoWords.json    everything each of these words is searched by, in German and English
 
-  python photo-words.py <folder with some thousand ordinary photos, e.g. COCO val2017>
+  python photo-words.py <folder with some thousand ordinary photos, e.g. COCO val2017> [--model]
 
-Needs torch, open_clip_torch, onnx, onnxruntime, pillow. Counts up LOOK_VERSION when words or model change.
+--model also makes look.onnx, which only changes with another model; that and other groups count up LOOK_VERSION.
+Needs torch, open_clip_torch, onnx, onnxruntime, pillow.
 """
 import glob, json, os, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -20,8 +23,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', 'src')
 MEAN, STD = np.array([0.48145466, 0.4578275, 0.40821073]), np.array([0.26862954, 0.26130258, 0.27577711])
 SAID = ['a photo of {}.', '{}', 'a snapshot of {}, taken with a phone.', 'a picture that shows {}.', 'there is {} in this photo.']
-INSIDE = 'an indoor photo; inside a room; inside a building'
-OUTSIDE = 'an outdoor photo; outside in the open air; a street or landscape outside'
 
 model, _, _ = open_clip.create_model_and_transforms('ViTamin-S', pretrained='datacomp1b')
 model.eval()
@@ -82,15 +83,29 @@ def bytes_only(src, dst):
     onnx.save(m, dst)
 
 
+def packed(seen, middle):
+    """As the app keeps it with a photo: how far from the middle, 15 steps per number."""
+    off = seen - middle
+    steps = np.round(off / np.abs(off).max(1, keepdims=True) * 7)
+    return steps / np.linalg.norm(steps, axis=1, keepdims=True)
+
+
 if __name__ == '__main__':
     lines = [l.rstrip('\n').split('|') for l in open(os.path.join(HERE, 'photo-words.txt'), encoding='utf8') if l.strip() and l[0] != '#']
     split = lambda s: [x for x in s.split(',') if x]
-    words = np.stack([said(l[2]) for l in lines])
     seen = pictures(sorted(glob.glob(os.path.join(sys.argv[1], '*.jpg')))[:1800])
-    like = seen @ words.T
-    rows = np.concatenate([like.mean(0)[:, None], like.std(0)[:, None], words], axis=1)
-    np.concatenate([rows.ravel(), said(INSIDE), said(OUTSIDE), seen.mean(0)]).astype('<f4').tofile(os.path.join(SRC, 'assets/look-words.bin'))
-    json.dump([[l[0], split(l[1]), split(l[3])] for l in lines], open(os.path.join(SRC, 'model/photoWords.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    middle = seen.mean(0)
+    groups = json.load(open(os.path.join(SRC, 'model/photoGroups.json'), encoding='utf8'))
+    np.concatenate([said(p) for g in groups.values() for p in g.values()] + [middle]).astype('<f4').tofile(os.path.join(SRC, 'assets/look-groups.bin'))
+    words = np.stack([said(l[2]) for l in lines])
+    scale = np.abs(words).max(1, keepdims=True) / 127
+    small = np.round(words / scale).astype(np.int8)
+    like = packed(seen, middle) @ (small * scale).T
+    with open(os.path.join(SRC, 'assets/look-words.bin'), 'wb') as f:
+        f.write(np.stack([like.mean(0), like.std(0), scale[:, 0]], 1).astype('<f4').tobytes() + small.tobytes())
+    json.dump([[l[0], *split(l[1]), *split(l[3]), *split(l[4])] for l in lines], open(os.path.join(SRC, 'model/photoWords.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    if '--model' not in sys.argv:
+        sys.exit()
     for part in model.modules():
         if hasattr(part, 'fused_attn'):
             part.fused_attn = False

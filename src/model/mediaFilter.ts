@@ -5,14 +5,24 @@ import { photoTest } from './eventArea'
 import { eventOf } from './events'
 import { aboutToken, EMPTY_FILTER, filteredIds, LOOSE, type Filter } from './filter'
 import { identityOn } from './identities'
-import { sortTime, takenAt, type Media } from './media'
+import { isPicture, sortTime, takenAt, type Media } from './media'
 import { searchTexts } from './mediaText'
 import { displayName, getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { MONTH_NAMES } from './period'
-import { categoriesOf, parseGeo } from './places'
-import { hasWord, shows } from './photoLook'
+import { categoriesOf, parseGeo, type OrgCategory } from './places'
+import { labelId, labelsOn } from './mediaLabels'
+import { hasColor, parseColor } from './photoColors'
+import { says } from './photoLook'
+import { isLike } from './photoMeaning'
 import { KIND } from './schema'
 import { fold } from './text'
+import { tr } from '../i18n'
+import { textsOf } from './words'
+
+/** Other words for labels the app came with, separated by commas. */
+const ALSO: Record<string, string[]> = Object.fromEntries(
+  Object.entries({ inside: tr('labelWords.inside'), outside: tr('labelWords.outside'), people: tr('labelWords.people'), portrait: tr('labelWords.portrait'), group: tr('labelWords.group'), receipt: tr('labelWords.receipt'), poster: tr('labelWords.poster'), diary: tr('labelWords.diary'), purple: tr('labelWords.purple'), pink: tr('labelWords.pink'), grey: tr('labelWords.grey') }).map(([key, words]) => [labelId(key), words.split(', ')]),
+)
 
 /** Everybody and everything on a picture (merged ones by who they are now). */
 export const shownOn = (doc: Y.Doc, m: Media) => [...new Set(m.links.map((l) => resolveWho(doc, l.thing)))].filter(Boolean)
@@ -28,13 +38,17 @@ function textOf(doc: Y.Doc, m: Media) {
   const [y, mo] = takenAt(m).split('-')
   return [m.props.title ?? '', m.props.note ?? '', m.name, m.props.camera?.model ?? '', m.props.camera?.make ?? '', y ?? '', mo ? (MONTH_NAMES[Number(mo) - 1] ?? '') : '', ...shownOn(doc, m).map((id) => displayName(getThing(doc, id)))]
 }
-/** Whether every word is in what is known about it, on it to be seen, or in what is written or said in it. */
+/** Whether a typed word (folded) is for one of its labels, in any language. Endings don't matter ("gelbe"). */
+const labelled = (doc: Y.Doc, m: Media, typed: string) => typed.length > 1 && labelsOn(doc, m).some((l) => labelWords(doc, l).some((w) => w.startsWith(typed) || (w.length > 2 && typed.startsWith(w) && typed.length - w.length < 3)))
+/** Everything a label is found by. */
+export const labelWords = (doc: Y.Doc, l: OrgCategory) => [...Object.values(textsOf(doc, l.name)), ...(ALSO[l.id] ?? [])].flatMap((x) => [fold(x), ...fold(x).split(/[^\p{L}\p{N}]+/u)]).filter(Boolean)
+/** Whether every word is in what is known about it, on it to be seen, or in what is written or said in it. A colour code is also looked for as a colour. */
 function finder(doc: Y.Doc, query: string) {
-  const words = fold(query).split(/\s+/).filter(Boolean), inside = searchTexts(query)
+  const words = fold(query).split(/\s+/).filter(Boolean), colors = words.map(parseColor), inside = searchTexts(query)
   return (m: Media) => {
     if (inside.has(m.id)) return true
     const text = fold(textOf(doc, m).join(' \n'))
-    return words.every((w) => text.includes(w) || shows(m, w))
+    return words.every((w, i) => text.includes(w) || labelled(doc, m, w) || says(m, w) || (!!colors[i] && hasColor(m.props.colors, colors[i])) || (isPicture(m) && isLike(m, w)))
   }
 }
 export const searchMedia = (doc: Y.Doc, list: Media[], query: string) => (query.trim() ? list.filter(finder(doc, query)) : list)
@@ -42,10 +56,10 @@ export const searchMedia = (doc: Y.Doc, list: Media[], query: string) => (query.
 /** The pictures the filter leaves: everyone chosen is on them or made them, as the search says (of a family: at least one is on them). */
 export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[] {
   const tests: ((m: Media, on: string[]) => boolean)[] = []
-  const kinds: string[] = [], orgCategories: string[] = []
+  const kinds: string[] = []
   for (const t of filter.tokens) {
     if (t.k === 'text') tests.push(finder(doc, t.id))
-    else if (t.k === 'seen') tests.push((m) => hasWord(m, t.id))
+    else if (t.k === 'color') tests.push((m) => hasColor(m.props.colors, t.id))
     else if (t.k === 'area') {
       const area = parseArea(t.id)
       tests.push((m) => {
@@ -53,7 +67,7 @@ export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[
         return !!at && inArea(area, at)
       })
     } else if (t.k === 'kind') kinds.push(t.id)
-    else if (t.k === 'orgCategory') orgCategories.push(t.id)
+    else if (t.k === 'orgCategory') tests.push((m, on) => labelsOn(doc, m).some((l) => l.id === t.id) || on.some((id) => categoriesOf(doc, getThing(doc, id)).some((c) => c.id === t.id)))
     else if (t.k === 'thing') {
       const thing = getThing(doc, t.id)
       if (kindOf(thing) === KIND.event) {
@@ -66,7 +80,6 @@ export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[
     }
   }
   if (kinds.length) tests.push((m, on) => (kinds.includes(LOOSE) && isLoose(doc, m)) || on.some((id) => kinds.includes(kindOf(getThing(doc, id)))))
-  if (orgCategories.length) tests.push((_, on) => on.some((id) => categoriesOf(doc, getThing(doc, id)).some((c) => orgCategories.includes(c.id))))
   if (filter.categories.length || filter.coreOnly) {
     const who = new Set(filteredIds(doc, { ...EMPTY_FILTER, categories: filter.categories, coreOnly: filter.coreOnly }, { map: true }))
     tests.push((_, on) => on.some((id) => who.has(id)))

@@ -9,8 +9,11 @@ import { nameRank, thingRank } from './fuzzy'
 import type { Media } from './media'
 import { searchMedia } from './mediaFilter'
 import { collator, displayName, liveCategories, liveThings, type CategoryInfo } from './ops'
-import { wordsFor } from './photoLook'
-import { livePlaces, orgCategories, orgsByCategory, partsText, placeTitle, type PlaceInfo } from './places'
+import { labelCounts } from './mediaLabels'
+import { labelWords } from './mediaFilter'
+import { library } from './mediaStore'
+import { parseColor } from './photoColors'
+import { livePlaces, orgCategories, orgsByCategory, peopleByCategory, partsText, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
 import { fold } from './text'
 import { topicNames } from './topics'
@@ -53,10 +56,11 @@ export function searchAll(doc: Y.Doc, query: string, max = 5): Found {
   const filters: Found['filters'] = []
   if (q) {
     for (const [id, label] of [[KIND.person, tr('common.persons')], [KIND.org, tr('common.orgs')]]) if (fold(label).startsWith(q)) filters.push({ token: { k: 'kind', id } })
-    const used = orgsByCategory(doc)
-    for (const c of orgCategories(doc)) if (used.has(c.id) && has([c.label, ...Object.values(textsOf(doc, c.name))])) filters.push({ token: { k: 'orgCategory', id: c.id } })
+    const color = parseColor(q)
+    if (color) filters.push({ token: { k: 'color', id: color } })
+    const ofOrgs = orgsByCategory(doc), ofPeople = peopleByCategory(doc), ofMedia = labelCounts(doc, library().live)
+    for (const c of orgCategories(doc)) if ((ofOrgs.has(c.id) || ofPeople.has(c.id) || ofMedia.has(c.id)) && (has([c.label, ...Object.values(textsOf(doc, c.name))]) || labelWords(doc, c).some((w) => w.startsWith(q)))) filters.push({ token: { k: 'orgCategory', id: c.id } })
     for (const c of liveCategories(doc)) if (has([c.label, c.labelPast, ...Object.values({ ...textsOf(doc, c.name), ...textsOf(doc, c.namePast) })])) filters.push({ category: c })
-    for (const id of wordsFor(query, photos()).slice(0, 3)) filters.push({ token: { k: 'seen', id } })
     // about whoever is meant most likely
     for (const id of people.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'thing', id, role: 'on' } }, { token: { k: 'thing', id, role: 'made' } }, { token: { k: 'family', id } }, { token: { k: 'links', id } })
     if (!people.length) for (const id of orgs.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'thing', id, role: 'on' } }, { token: { k: 'thing', id, role: 'made' } }, { token: { k: 'links', id } })

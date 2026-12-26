@@ -5,7 +5,7 @@ import { fieldsFor } from '../model/fields'
 import { canonicalTag, LEVELS } from '../model/languages'
 import { legalFormByCode } from '../model/legalForms'
 import { addProp, getThing, isDeleted, kindOf, propsOf, rememberLabel, storedLabels } from '../model/ops'
-import { linkTo, linkToOrg, parseGeo, placeInfo } from '../model/places'
+import { linkTo, linkToOrg, orgCategories, parseGeo, placeInfo } from '../model/places'
 import { KIND, type YProp, type YThing } from '../model/schema'
 import { addSource } from '../model/sources'
 import { nameOfWord } from '../model/words'
@@ -77,7 +77,7 @@ const about = {
 }
 export const FIELD_KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'prefix', 'suffix', 'name', 'orgKind', 'legalForm', 'nonprofit', 'category', 'social', 'tel', 'email', 'url', 'adr', 'date', 'lang', 'note'] as const
 export const newField = object({
-  key: oneOf(FIELD_KEYS, 'Which field. date with a label for birthday ("Geburtstag"), day of death ("Todestag") and all others. Organisations: name, orgKind ("department" if it is part of another one), legalForm, nonprofit ("1"), category (id of an organisation category as value).'),
+  key: oneOf(FIELD_KEYS, 'Which field. date with a label for birthday ("Geburtstag"), day of death ("Todestag") and all others. Organisations: name, orgKind ("department" if it is part of another one), legalForm, nonprofit ("1"), category (a label of a person or organisation: its id from get_options as value).'),
   ...about,
   sources,
 })
@@ -140,7 +140,9 @@ export function keptLabel(c: Context, kind: string, key: string, label: string):
 
 export async function addField(c: Context, t: YThing, f: Of<typeof newField>): Promise<string> {
   const kind = kindOf(t), key = f.key === 'category' ? 'orgCategory' : f.key
-  if (f.key === 'category' ? kind !== KIND.org : !(f.key in fieldsFor(kind))) throw bad(`A ${kind === KIND.org ? 'organisation' : 'person'} has no field "${f.key}"`)
+  const use = kind === KIND.org ? 'org' : 'person'
+  if (f.key === 'category' && f.value && !orgCategories(c.doc).some((l) => l.id === f.value && l.uses.includes(use))) throw bad(`No label "${f.value}" for a ${kind === KIND.org ? 'organisation' : 'person'}. get_options lists them.`)
+  if (f.key !== 'category' && !(f.key in fieldsFor(kind))) throw bad(`A ${kind === KIND.org ? 'organisation' : 'person'} has no field "${f.key}"`)
   const there = SINGLE.includes(key) && propsOf(t, key).find(([, p]) => String(p.get('value') ?? '').trim())
   if (there) throw bad(`${key} is there already. Change it with change_field, field "${there[0]}"`)
   const extra = extras(c, f.key, f)

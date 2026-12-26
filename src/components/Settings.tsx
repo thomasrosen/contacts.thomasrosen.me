@@ -211,7 +211,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
                 <Tags /> {tr('common.categories')}
               </MenuItem>
               <MenuItem onClick={() => openPlaceCategories()}>
-                <MapPinned /> {tr('common.place-categories')}
+                <MapPinned /> {tr('common.labels')}
               </MenuItem>
               <MenuItem onClick={openRoles}>
                 <Briefcase /> {tr('common.roles')}

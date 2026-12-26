@@ -1,420 +1,420 @@
 # What photos can be found by (scripts/photo-words.py makes src/model/photoWords.json of it).
-# German word | other words for it | what the model is asked, in English | wider words
+# German word | other words for it | what the model is asked, in English | wider words | English words
 # -- Natur
-Strand|Sandstrand,Küste|a beach;a sandy beach by the sea|Natur
-Meer|Ozean,See|the sea;the ocean|Natur,Wasser
-See|Seeufer,Badesee|a lake|Natur,Wasser
-Fluss|Bach,Ufer|a river;a stream|Natur,Wasser
-Wasserfall||a waterfall|Natur,Wasser
-Hafen|Kai|a harbor with boats|Wasser
-Berg|Gebirge,Alpen,Gipfel|mountains;a mountain peak|Natur
-Hügel||rolling hills|Natur
-Tal|Schlucht|a valley;a canyon|Natur
-Wald|Bäume|a forest;the woods|Natur
-Baum||a tree|Natur,Pflanze
-Wiese|Gras|a meadow;a grassy field|Natur
-Feld|Acker|a farm field with crops|Natur
-Wüste|Dünen|a desert with sand dunes|Natur
-Schnee|verschneit|snow;a snowy landscape|Winter
-Eis|Eiszapfen,zugefroren|ice;a frozen lake|Winter
-Felsen|Klippe,Steine|rocks;a cliff|Natur
-Höhle||a cave|Natur
-Vulkan||a volcano|Natur
-Insel||an island in the sea|Natur
-Himmel||the sky|Natur
-Wolken||clouds in the sky|Natur,Himmel
-Sonnenuntergang|Abendrot,Sonnenaufgang|a sunset;a sunrise|Himmel
-Regenbogen||a rainbow in the sky|Himmel
-Gewitter|Blitz|lightning in a stormy sky|Wetter,Himmel
-Regen|nass|rain;people in the rain|Wetter
-Nebel||fog;a foggy landscape|Wetter
-Mond|Vollmond|the moon in the night sky|Himmel
-Sterne|Sternenhimmel,Milchstraße|a starry night sky|Himmel
-Polarlicht|Nordlicht|the northern lights|Himmel
-Nacht|nachts,dunkel|a photo taken at night outdoors|
-Herbst|Herbstlaub|autumn leaves|
-Garten|Beet|a garden|
-Park|Stadtpark|a city park|
-Blume|Blüten,Tulpe|flowers;a flower|Pflanze
-Rose||a rose|Pflanze,Blume
-Sonnenblume||sunflowers|Pflanze,Blume
-Blumenstrauß|Strauß|a bouquet of flowers|Blume
-Kirschblüte||cherry blossoms|Pflanze,Blume
-Zimmerpflanze|Topfpflanze|a potted plant|Pflanze
-Kaktus||a cactus|Pflanze
-Palme||palm trees|Pflanze
-Pilz||a mushroom growing in the woods|Natur
+Strand|Sandstrand,Küste|a beach;a sandy beach by the sea|Natur|beach,nature
+Meer|Ozean,See|the sea;the ocean|Natur,Wasser|sea,nature,water
+See|Seeufer,Badesee|a lake|Natur,Wasser|lake,nature,water
+Fluss|Bach,Ufer|a river;a stream|Natur,Wasser|river,nature,water
+Wasserfall||a waterfall|Natur,Wasser|waterfall,nature,water
+Hafen|Kai|a harbor with boats|Wasser|harbour,water
+Berg|Gebirge,Alpen,Gipfel|mountains;a mountain peak|Natur|mountain,nature
+Hügel||rolling hills|Natur|hill,nature
+Tal|Schlucht|a valley;a canyon|Natur|valley,nature
+Wald|Bäume|a forest;the woods|Natur|forest,nature
+Baum||a tree|Natur,Pflanze|tree,nature,plant
+Wiese|Gras|a meadow;a grassy field|Natur|meadow,nature
+Feld|Acker|a farm field with crops|Natur|field,nature
+Wüste|Dünen|a desert with sand dunes|Natur|desert,nature
+Schnee|verschneit|snow;a snowy landscape|Winter|snow,winter
+Eis|Eiszapfen,zugefroren|ice;a frozen lake|Winter|ice,winter
+Felsen|Klippe,Steine|rocks;a cliff|Natur|rocks,nature
+Höhle||a cave|Natur|cave,nature
+Vulkan||a volcano|Natur|volcano,nature
+Insel||an island in the sea|Natur|island,nature
+Himmel||the sky|Natur|sky,nature
+Wolken||clouds in the sky|Natur,Himmel|clouds,nature,sky
+Sonnenuntergang|Abendrot,Sonnenaufgang|a sunset;a sunrise|Himmel|sunset,sky
+Regenbogen||a rainbow in the sky|Himmel|rainbow,sky
+Gewitter|Blitz|lightning in a stormy sky|Wetter,Himmel|thunderstorm,weather,sky
+Regen|nass|rain;people in the rain|Wetter|rain,weather
+Nebel||fog;a foggy landscape|Wetter|fog,weather
+Mond|Vollmond|the moon in the night sky|Himmel|moon,sky
+Sterne|Sternenhimmel,Milchstraße|a starry night sky|Himmel|stars,sky
+Polarlicht|Nordlicht|the northern lights|Himmel|northern lights,sky
+Nacht|nachts,dunkel|a photo taken at night outdoors||night
+Herbst|Herbstlaub|autumn leaves||autumn
+Garten|Beet|a garden||garden
+Park|Stadtpark|a city park||park
+Blume|Blüten,Tulpe|flowers;a flower|Pflanze|flower,plant
+Rose||a rose|Pflanze,Blume|rose,plant,flower
+Sonnenblume||sunflowers|Pflanze,Blume|sunflower,plant,flower
+Blumenstrauß|Strauß|a bouquet of flowers|Blume|bouquet,flower
+Kirschblüte||cherry blossoms|Pflanze,Blume|cherry blossom,plant,flower
+Zimmerpflanze|Topfpflanze|a potted plant|Pflanze|houseplant,plant
+Kaktus||a cactus|Pflanze|cactus,plant
+Palme||palm trees|Pflanze|palm tree,plant
+Pilz||a mushroom growing in the woods|Natur|mushroom,nature
 # -- Tiere
-Hund|Welpe|a dog;a puppy|Tier,Haustier
-Katze|Kater,Kätzchen|a cat;a kitten|Tier,Haustier
-Hase|Kaninchen|a rabbit|Tier,Haustier
-Hamster|Meerschweinchen|a hamster;a guinea pig|Tier,Haustier
-Pferd|Pony,Reiten|a horse;people riding horses|Tier
-Kuh|Rind|a cow;cattle|Tier
-Schaf|Lamm|sheep|Tier
-Ziege||a goat|Tier
-Schwein|Ferkel|a pig|Tier
-Esel||a donkey|Tier
-Huhn|Hahn,Küken|a chicken;a rooster|Tier,Vogel
-Ente|Gans|a duck;a goose|Tier,Vogel
-Schwan||a swan|Tier,Vogel
-Vogel||a bird|Tier
-Papagei|Sittich|a parrot|Tier,Vogel
-Eule||an owl|Tier,Vogel
-Taube||a pigeon|Tier,Vogel
-Möwe||a seagull|Tier,Vogel
-Pinguin||a penguin|Tier,Vogel
-Fisch|Fische|a fish swimming|Tier
-Aquarium||an aquarium with fish|Tier
-Hai||a shark|Tier
-Delfin|Wal|a dolphin;a whale|Tier
-Schildkröte||a turtle|Tier
-Schlange||a snake|Tier
-Eidechse|Echse|a lizard|Tier
-Frosch||a frog|Tier
-Schmetterling||a butterfly|Tier,Insekt
-Biene|Wespe|a bee on a flower|Tier,Insekt
-Käfer|Insekt|a beetle;an insect|Tier,Insekt
-Spinne|Spinnennetz|a spider;a spider web|Tier
-Löwe||a lion|Tier
-Tiger||a tiger|Tier
-Bär||a bear|Tier
-Eisbär||a polar bear|Tier
-Panda||a panda|Tier
-Elefant||an elephant|Tier
-Giraffe||a giraffe|Tier
-Zebra||a zebra|Tier
-Affe||a monkey|Tier
-Reh|Hirsch|a deer|Tier
-Fuchs||a fox|Tier
-Wolf||a wolf|Tier
-Eichhörnchen||a squirrel|Tier
-Igel||a hedgehog|Tier
-Maus|Ratte|a mouse, the animal|Tier
-Känguru||a kangaroo|Tier
-Kamel||a camel|Tier
-Zoo|Tierpark|animals in a zoo enclosure|
+Hund|Welpe|a dog;a puppy|Tier,Haustier|dog,animal,pet
+Katze|Kater,Kätzchen|a cat;a kitten|Tier,Haustier|cat,animal,pet
+Hase|Kaninchen|a rabbit|Tier,Haustier|rabbit,animal,pet
+Hamster|Meerschweinchen|a hamster;a guinea pig|Tier,Haustier|hamster,animal,pet
+Pferd|Pony,Reiten|a horse;people riding horses|Tier|horse,animal
+Kuh|Rind|a cow;cattle|Tier|cow,animal
+Schaf|Lamm|sheep|Tier|sheep,animal
+Ziege||a goat|Tier|goat,animal
+Schwein|Ferkel|a pig|Tier|pig,animal
+Esel||a donkey|Tier|donkey,animal
+Huhn|Hahn,Küken|a chicken;a rooster|Tier,Vogel|chicken,animal,bird
+Ente|Gans|a duck;a goose|Tier,Vogel|duck,animal,bird
+Schwan||a swan|Tier,Vogel|swan,animal,bird
+Vogel||a bird|Tier|bird,animal
+Papagei|Sittich|a parrot|Tier,Vogel|parrot,animal,bird
+Eule||an owl|Tier,Vogel|owl,animal,bird
+Taube||a pigeon|Tier,Vogel|pigeon,animal,bird
+Möwe||a seagull|Tier,Vogel|seagull,animal,bird
+Pinguin||a penguin|Tier,Vogel|penguin,animal,bird
+Fisch|Fische|a fish swimming|Tier|fish,animal
+Aquarium||an aquarium with fish|Tier|aquarium,animal
+Hai||a shark|Tier|shark,animal
+Delfin|Wal|a dolphin;a whale|Tier|dolphin,animal
+Schildkröte||a turtle|Tier|turtle,animal
+Schlange||a snake|Tier|snake,animal
+Eidechse|Echse|a lizard|Tier|lizard,animal
+Frosch||a frog|Tier|frog,animal
+Schmetterling||a butterfly|Tier,Insekt|butterfly,animal,insect
+Biene|Wespe|a bee on a flower|Tier,Insekt|bee,animal,insect
+Käfer|Insekt|a beetle;an insect|Tier,Insekt|beetle,animal,insect
+Spinne|Spinnennetz|a spider;a spider web|Tier|spider,animal
+Löwe||a lion|Tier|lion,animal
+Tiger||a tiger|Tier|tiger,animal
+Bär||a bear|Tier|bear,animal
+Eisbär||a polar bear|Tier|polar bear,animal
+Panda||a panda|Tier|panda,animal
+Elefant||an elephant|Tier|elephant,animal
+Giraffe||a giraffe|Tier|giraffe,animal
+Zebra||a zebra|Tier|zebra,animal
+Affe||a monkey|Tier|monkey,animal
+Reh|Hirsch|a deer|Tier|deer,animal
+Fuchs||a fox|Tier|fox,animal
+Wolf||a wolf|Tier|wolf,animal
+Eichhörnchen||a squirrel|Tier|squirrel,animal
+Igel||a hedgehog|Tier|hedgehog,animal
+Maus|Ratte|a mouse, the animal|Tier|mouse,animal
+Känguru||a kangaroo|Tier|kangaroo,animal
+Kamel||a camel|Tier|camel,animal
+Zoo|Tierpark|animals in a zoo enclosure||zoo
 # -- Essen und Trinken
-Essen|Mahlzeit,Gericht|a plate of food;a meal|
-Frühstück|Brunch|a breakfast table|Essen
-Buffet||a buffet with food|Essen
-Picknick||a picnic|Essen
-Grillen|Grill,Barbecue|grilling food on a barbecue|Essen
-Pizza||a pizza|Essen
-Nudeln|Pasta,Spaghetti|pasta;spaghetti|Essen
-Burger|Hamburger|a hamburger|Essen
-Pommes||french fries|Essen
-Döner|Wrap,Kebab|a kebab;a wrap|Essen
-Hotdog|Bratwurst,Wurst|a hot dog;a sausage|Essen
-Sushi||sushi|Essen
-Ramen|Nudelsuppe|a bowl of ramen|Essen,Suppe
-Suppe|Eintopf|a bowl of soup|Essen
-Salat||a salad|Essen
-Reis||a rice dish|Essen
-Curry||a curry dish|Essen
-Fleisch|Steak,Braten|a steak;roast meat|Essen
-Meeresfrüchte|Garnelen,Muscheln|seafood on a plate|Essen
-Brot|Brötchen,Laugenbrezel|bread;bread rolls|Essen
-Sandwich|Toast|a sandwich|Essen
-Käse||cheese on a board|Essen
-Ei|Eier,Spiegelei|fried eggs|Essen
-Pfannkuchen|Waffeln,Crêpe|pancakes;waffles|Essen,Süßes
-Obst|Früchte|fruit|Essen
-Apfel||an apple|Essen,Obst
-Banane||a banana|Essen,Obst
-Orange|Mandarine,Zitrone|an orange, the fruit;lemons|Essen,Obst
-Erdbeeren|Beeren|strawberries;berries|Essen,Obst
-Trauben||grapes|Essen,Obst
-Wassermelone||a watermelon|Essen,Obst
-Gemüse||vegetables|Essen
-Karotten|Möhren|carrots|Essen,Gemüse
-Brokkoli||broccoli|Essen,Gemüse
-Tomaten||tomatoes|Essen,Gemüse
-Kürbis||a pumpkin|Essen,Gemüse
-Kuchen|Torte|a cake|Essen,Süßes
-Geburtstagskuchen|Geburtstagstorte,Kerzen|a birthday cake with candles|Kuchen,Geburtstag,Süßes
-Hochzeitstorte||a wedding cake|Kuchen,Hochzeit,Süßes
-Muffin|Cupcake|muffins;cupcakes|Essen,Süßes
-Kekse|Plätzchen|cookies|Essen,Süßes
-Donut||donuts|Essen,Süßes
-Eiscreme|Eis,Eisbecher|ice cream|Essen,Süßes
-Schokolade|Pralinen|chocolate|Essen,Süßes
-Süßigkeiten|Bonbons|candy|Essen,Süßes
-Marmelade|Konfitüre,Aufstrich|a jar of jam|Essen
-Chips|Popcorn,Snacks|potato chips;popcorn|Essen
-Backen|Teig|baking in the kitchen;dough|Essen
-Kochen||someone cooking in a kitchen|Essen
-Kaffee|Cappuccino,Espresso|a cup of coffee|Getränk
-Tee|Teekanne|a cup of tea;a teapot|Getränk
-Bier||a glass of beer|Getränk,Alkohol
-Wein|Rotwein,Weißwein|a glass of wine;a bottle of wine|Getränk,Alkohol
-Sekt|Champagner,Anstoßen|champagne glasses;people making a toast|Getränk,Alkohol
-Cocktail|Drink|a cocktail|Getränk,Alkohol
-Saft|Limonade,Cola|a glass of juice;a soft drink|Getränk
-Flasche||a bottle|
-Bubble Tea||bubble tea|Getränk
+Essen|Mahlzeit,Gericht|a plate of food;a meal||food
+Frühstück|Brunch|a breakfast table|Essen|breakfast,food
+Buffet||a buffet with food|Essen|buffet,food
+Picknick||a picnic|Essen|picnic,food
+Grillen|Grill,Barbecue|grilling food on a barbecue|Essen|barbecue,food
+Pizza||a pizza|Essen|pizza,food
+Nudeln|Pasta,Spaghetti|pasta;spaghetti|Essen|pasta,food
+Burger|Hamburger|a hamburger|Essen|burger,food
+Pommes||french fries|Essen|chips,food
+Döner|Wrap,Kebab|a kebab;a wrap|Essen|kebab,food
+Hotdog|Bratwurst,Wurst|a hot dog;a sausage|Essen|hot dog,food
+Sushi||sushi|Essen|sushi,food
+Ramen|Nudelsuppe|a bowl of ramen|Essen,Suppe|ramen,food,soup
+Suppe|Eintopf|a bowl of soup|Essen|soup,food
+Salat||a salad|Essen|salad,food
+Reis||a rice dish|Essen|rice,food
+Curry||a curry dish|Essen|curry,food
+Fleisch|Steak,Braten|a steak;roast meat|Essen|meat,food
+Meeresfrüchte|Garnelen,Muscheln|seafood on a plate|Essen|seafood,food
+Brot|Brötchen,Laugenbrezel|bread;bread rolls|Essen|bread,food
+Sandwich|Toast|a sandwich|Essen|sandwich,food
+Käse||cheese on a board|Essen|cheese,food
+Ei|Eier,Spiegelei|fried eggs|Essen|egg,food
+Pfannkuchen|Waffeln,Crêpe|pancakes;waffles|Essen,Süßes|pancakes,food,sweet things
+Obst|Früchte|fruit|Essen|fruit,food
+Apfel||an apple|Essen,Obst|apple,food,fruit
+Banane||a banana|Essen,Obst|banana,food,fruit
+Orange|Mandarine,Zitrone|an orange, the fruit;lemons|Essen,Obst|orange,food,fruit
+Erdbeeren|Beeren|strawberries;berries|Essen,Obst|strawberries,food,fruit
+Trauben||grapes|Essen,Obst|grapes,food,fruit
+Wassermelone||a watermelon|Essen,Obst|watermelon,food,fruit
+Gemüse||vegetables|Essen|vegetables,food
+Karotten|Möhren|carrots|Essen,Gemüse|carrots,food,vegetables
+Brokkoli||broccoli|Essen,Gemüse|broccoli,food,vegetables
+Tomaten||tomatoes|Essen,Gemüse|tomatoes,food,vegetables
+Kürbis||a pumpkin|Essen,Gemüse|pumpkin,food,vegetables
+Kuchen|Torte|a cake|Essen,Süßes|cake,food,sweet things
+Geburtstagskuchen|Geburtstagstorte,Kerzen|a birthday cake with candles|Kuchen,Geburtstag,Süßes|birthday cake,cake,birthday,sweet things
+Hochzeitstorte||a wedding cake|Kuchen,Hochzeit,Süßes|wedding cake,cake,wedding,sweet things
+Muffin|Cupcake|muffins;cupcakes|Essen,Süßes|muffin,food,sweet things
+Kekse|Plätzchen|cookies|Essen,Süßes|biscuits,food,sweet things
+Donut||donuts|Essen,Süßes|doughnut,food,sweet things
+Eiscreme|Eis,Eisbecher|ice cream|Essen,Süßes|ice cream,food,sweet things
+Schokolade|Pralinen|chocolate|Essen,Süßes|chocolate,food,sweet things
+Süßigkeiten|Bonbons|candy|Essen,Süßes|sweets,food,sweet things
+Marmelade|Konfitüre,Aufstrich|a jar of jam|Essen|jam,food
+Chips|Popcorn,Snacks|potato chips;popcorn|Essen|crisps,food
+Backen|Teig|baking in the kitchen;dough|Essen|baking,food
+Kochen||someone cooking in a kitchen|Essen|cooking,food
+Kaffee|Cappuccino,Espresso|a cup of coffee|Getränk|coffee,drink
+Tee|Teekanne|a cup of tea;a teapot|Getränk|tea,drink
+Bier||a glass of beer|Getränk,Alkohol|beer,drink,alcohol
+Wein|Rotwein,Weißwein|a glass of wine;a bottle of wine|Getränk,Alkohol|wine,drink,alcohol
+Sekt|Champagner,Anstoßen|champagne glasses;people making a toast|Getränk,Alkohol|sparkling wine,drink,alcohol
+Cocktail|Drink|a cocktail|Getränk,Alkohol|cocktail,drink,alcohol
+Saft|Limonade,Cola|a glass of juice;a soft drink|Getränk|juice,drink
+Flasche||a bottle||bottle
+Bubble Tea||bubble tea|Getränk|bubble tea,drink
 # -- Orte und Gebäude
-Stadt|Innenstadt|a city;a city street|
-Skyline||a city skyline|Stadt
-Hochhaus|Wolkenkratzer|a skyscraper|Gebäude,Stadt
-Haus|Wohnhaus|a house from the outside|Gebäude
-Altbau|Fassade|an old building facade|Gebäude
-Fachwerkhaus||a half-timbered house|Gebäude
-Kirche|Dom,Kathedrale|a church;a cathedral|Gebäude
-Tempel|Pagode,Schrein|a temple;a pagoda|Gebäude
-Moschee||a mosque|Gebäude
-Burg|Schloss,Festung|a castle;a palace|Gebäude
-Ruine||ancient ruins|Gebäude
-Turm|Fernsehturm|a tower|Gebäude
-Leuchtturm||a lighthouse|Gebäude
-Windrad|Windmühle|wind turbines;a windmill|
-Brücke||a bridge|
-Straße||a street with cars|
-Autobahn||a highway|Straße
-Straßenschild|Verkehrsschild|a street sign|Schild
-Ampel||a traffic light|
-Schild|Beschilderung|a sign with text|
-Denkmal|Statue,Skulptur|a statue;a monument|
-Brunnen||a fountain|
-Graffiti|Streetart,Wandbild|graffiti on a wall|Kunst
-Baustelle|Kran|a construction site;a crane|
-Friedhof|Grab|a cemetery;a gravestone|
-Spielplatz|Rutsche,Schaukel|a playground|
-Schwimmbad|Pool,Freibad|a swimming pool|
-Sauna||the inside of a sauna|
-Stadion||a stadium|Sport
-Freizeitpark|Achterbahn,Karussell,Kirmes|an amusement park;a roller coaster|
-Riesenrad||a ferris wheel|
-Markt|Marktstand,Flohmarkt|a market with stalls|Einkaufen
-Weihnachtsmarkt||a christmas market|Weihnachten
-Supermarkt|Regal|the inside of a supermarket|Einkaufen
-Laden|Geschäft,Schaufenster|a store;a shop window|Einkaufen
-Restaurant||people in a restaurant|
-Café|Bäckerei|a café|
-Bar|Kneipe,Club|a bar with drinks|
-Hotel|Hotelzimmer|a hotel room|Zimmer
-Büro|Arbeitsplatz|an office|
-Klassenzimmer|Schule,Hörsaal|a classroom|
-Bibliothek|Bücherei|a library with bookshelves|
-Museum|Ausstellung,Galerie|a museum exhibition|
-Krankenhaus|Arzt|a hospital room|
-Kino|Theater|a cinema;a theater|
-Fitnessstudio||a gym|Sport
-Bahnhof|Bahnsteig,Gleis|a train station platform|
-Flughafen|Terminal|an airport terminal|
-Parkplatz||a parking lot|
-Tankstelle||a gas station|
-Bauernhof|Scheune|a farm;a barn|
-Balkon|Terrasse|a balcony;a terrace|
-Camping|Zelt|camping;a tent|
-Lagerfeuer|Feuer|a campfire|
+Stadt|Innenstadt|a city;a city street||city
+Skyline||a city skyline|Stadt|skyline,city
+Hochhaus|Wolkenkratzer|a skyscraper|Gebäude,Stadt|high-rise,building,city
+Haus|Wohnhaus|a house from the outside|Gebäude|house,building
+Altbau|Fassade|an old building facade|Gebäude|old building,building
+Fachwerkhaus||a half-timbered house|Gebäude|half-timbered house,building
+Kirche|Dom,Kathedrale|a church;a cathedral|Gebäude|church,building
+Tempel|Pagode,Schrein|a temple;a pagoda|Gebäude|temple,building
+Moschee||a mosque|Gebäude|mosque,building
+Burg|Schloss,Festung|a castle;a palace|Gebäude|castle,building
+Ruine||ancient ruins|Gebäude|ruin,building
+Turm|Fernsehturm|a tower|Gebäude|tower,building
+Leuchtturm||a lighthouse|Gebäude|lighthouse,building
+Windrad|Windmühle|wind turbines;a windmill||wind turbine
+Brücke||a bridge||bridge
+Straße||a street with cars||street
+Autobahn||a highway|Straße|motorway,street
+Straßenschild|Verkehrsschild|a street sign|Schild|road sign,sign
+Ampel||a traffic light||traffic light
+Schild|Beschilderung|a sign with text||sign
+Denkmal|Statue,Skulptur|a statue;a monument||monument
+Brunnen||a fountain||fountain
+Graffiti|Streetart,Wandbild|graffiti on a wall|Kunst|graffiti,art
+Baustelle|Kran|a construction site;a crane||construction site
+Friedhof|Grab|a cemetery;a gravestone||cemetery
+Spielplatz|Rutsche,Schaukel|a playground||playground
+Schwimmbad|Pool,Freibad|a swimming pool||swimming pool
+Sauna||the inside of a sauna||sauna
+Stadion||a stadium|Sport|stadium,sport
+Freizeitpark|Achterbahn,Karussell,Kirmes|an amusement park;a roller coaster||amusement park
+Riesenrad||a ferris wheel||ferris wheel
+Markt|Marktstand,Flohmarkt|a market with stalls|Einkaufen|market,shopping
+Weihnachtsmarkt||a christmas market|Weihnachten|christmas market,christmas
+Supermarkt|Regal|the inside of a supermarket|Einkaufen|supermarket,shopping
+Laden|Geschäft,Schaufenster|a store;a shop window|Einkaufen|shop,shopping
+Restaurant||people in a restaurant||restaurant
+Café|Bäckerei|a café||café
+Bar|Kneipe,Club|a bar with drinks||bar
+Hotel|Hotelzimmer|a hotel room|Zimmer|hotel,room
+Büro|Arbeitsplatz|an office||office
+Klassenzimmer|Schule,Hörsaal|a classroom||classroom
+Bibliothek|Bücherei|a library with bookshelves||library
+Museum|Ausstellung,Galerie|a museum exhibition||museum
+Krankenhaus|Arzt|a hospital room||hospital
+Kino|Theater|a cinema;a theater||cinema
+Fitnessstudio||a gym|Sport|gym,sport
+Bahnhof|Bahnsteig,Gleis|a train station platform||railway station
+Flughafen|Terminal|an airport terminal||airport
+Parkplatz||a parking lot||car park
+Tankstelle||a gas station||petrol station
+Bauernhof|Scheune|a farm;a barn||farm
+Balkon|Terrasse|a balcony;a terrace||balcony
+Camping|Zelt|camping;a tent||camping
+Lagerfeuer|Feuer|a campfire||campfire
 # -- Wohnen
-Küche||a kitchen|Zimmer
-Wohnzimmer||a living room|Zimmer
-Schlafzimmer||a bedroom|Zimmer
-Badezimmer|Bad|a bathroom|Zimmer
-Kinderzimmer||a nursery;a child's room|Zimmer
-Flur|Treppenhaus,Treppe|a staircase;a hallway|
-Keller|Dachboden|a basement;an attic|
-Umzug|Umzugskartons|moving boxes|
-Bett||a bed|Möbel
-Sofa|Couch|a couch|Möbel
-Stuhl|Sessel|a chair|Möbel
-Tisch|Esstisch|a dining table|Möbel
-Schreibtisch||a desk with a computer|Möbel
-Regal|Bücherregal|a bookshelf|Möbel
-Schrank||a wardrobe|Möbel
-Lampe||a lamp|
-Kerze||a burning candle|
-Spiegel||a mirror|
-Toilette|Klo|a toilet|
-Badewanne|Dusche|a bathtub;a shower|
-Waschbecken|Spüle|a sink|
-Waschmaschine|Wäsche|a washing machine;laundry|
-Kühlschrank||a refrigerator|
-Ofen|Herd|an oven;a stove|
-Geschirr|Tassen,Teller|dishes and cups|
-Mülleimer|Müll|a trash can;garbage|
-Heizung|Thermostat|a radiator heater;a thermostat|
-Stromzähler|Zähler,Zählerstand|an electricity meter|
-Werkzeug|Bohrmaschine,Hammer|tools;a power drill|
-Schlüssel||a key|
-Uhr|Wecker|a clock|
-Teppich||a carpet|
-Decke|Kissen|pillows and blankets|
+Küche||a kitchen|Zimmer|kitchen,room
+Wohnzimmer||a living room|Zimmer|living room,room
+Schlafzimmer||a bedroom|Zimmer|bedroom,room
+Badezimmer|Bad|a bathroom|Zimmer|bathroom,room
+Kinderzimmer||a nursery;a child's room|Zimmer|children’s room,room
+Flur|Treppenhaus,Treppe|a staircase;a hallway||hallway
+Keller|Dachboden|a basement;an attic||cellar
+Umzug|Umzugskartons|moving boxes||moving house
+Bett||a bed|Möbel|bed,furniture
+Sofa|Couch|a couch|Möbel|sofa,furniture
+Stuhl|Sessel|a chair|Möbel|chair,furniture
+Tisch|Esstisch|a dining table|Möbel|table,furniture
+Schreibtisch||a desk with a computer|Möbel|desk,furniture
+Regal|Bücherregal|a bookshelf|Möbel|shelf,furniture
+Schrank||a wardrobe|Möbel|wardrobe,furniture
+Lampe||a lamp||lamp
+Kerze||a burning candle||candle
+Spiegel||a mirror||mirror
+Toilette|Klo|a toilet||toilet
+Badewanne|Dusche|a bathtub;a shower||bathtub
+Waschbecken|Spüle|a sink||washbasin
+Waschmaschine|Wäsche|a washing machine;laundry||washing machine
+Kühlschrank||a refrigerator||fridge
+Ofen|Herd|an oven;a stove||oven
+Geschirr|Tassen,Teller|dishes and cups||dishes
+Mülleimer|Müll|a trash can;garbage||rubbish bin
+Heizung|Thermostat|a radiator heater;a thermostat||heating
+Stromzähler|Zähler,Zählerstand|an electricity meter||electricity meter
+Werkzeug|Bohrmaschine,Hammer|tools;a power drill||tools
+Schlüssel||a key||key
+Uhr|Wecker|a clock||clock
+Teppich||a carpet||carpet
+Decke|Kissen|pillows and blankets||blanket
 # -- Dinge
-Handy|Smartphone,Telefon|a mobile phone|Technik
-Laptop|Notebook|a laptop|Technik
-Computer|Monitor,Bildschirm|a computer monitor|Technik
-Tastatur||a computer keyboard|Technik
-Fernseher|TV|a television|Technik
-Kamera|Fotoapparat|a camera|Technik
-Kopfhörer||headphones|Technik
-Spielkonsole|Videospiel,Controller|a video game controller;people playing video games|Technik,Spiel
-Drohne||a drone|Technik
-Roboter||a robot|Technik
-Kabel|Elektronik,Platine|cables;a circuit board|Technik
-Buch|Bücher|a book;books|
-Zeitung|Zeitschrift|a newspaper;a magazine|
-Brettspiel|Gesellschaftsspiel|a board game|Spiel
-Kartenspiel|Spielkarten|playing cards|Spiel
-Puzzle||a jigsaw puzzle|Spiel
-Schach||a chess board|Spiel
-Spielzeug||toys|Spiel
-Lego||lego bricks|Spiel
-Teddy|Kuscheltier,Plüschtier|a teddy bear;stuffed animals|Spiel
-Puppe||a doll|Spiel
-Luftballon|Ballons|balloons|Feier
-Geschenk|Geschenke|wrapped gifts|Feier
-Koffer|Gepäck|a suitcase;luggage|Reise
-Rucksack||a backpack|
-Handtasche|Tasche|a handbag|
-Regenschirm|Schirm|an umbrella|
-Brille||eyeglasses|
-Sonnenbrille||a person wearing sunglasses|
-Hut|Mütze,Cap|a hat;a person wearing a cap|Kleidung
-Schuhe|Sneaker,Stiefel|shoes;sneakers|Kleidung
-Kleid||a dress|Kleidung
-Anzug|Krawatte|a person in a suit and tie|Kleidung
-Jacke|Mantel|a jacket;a coat|Kleidung
-T-Shirt|Shirt|a t-shirt|Kleidung
-Schal||a scarf|Kleidung
-Schmuck|Kette,Ring|jewelry;a ring|
-Armbanduhr||a wristwatch|
-Tattoo|Tätowierung|a tattoo|
-Make-up|Schminke,Kosmetik|makeup products;a face with makeup|
-Nagellack|Fingernägel|painted fingernails|
-Perücke||a wig|
-Frisur|Haare,Friseur|a new haircut;a hairdresser|
-Fahne|Flagge|a flag|
-Regenbogenflagge|Pride-Flagge|a rainbow pride flag|Pride
-Waffe|Schwert|a sword;a weapon|
-Medikamente|Tabletten,Pflaster|medicine;pills|
-Geld|Münzen,Geldscheine|money;coins|
-Paket|Karton|a cardboard package|
-Zigarette|Rauchen|a cigarette;someone smoking|
+Handy|Smartphone,Telefon|a mobile phone|Technik|mobile phone,technology
+Laptop|Notebook|a laptop|Technik|laptop,technology
+Computer|Monitor,Bildschirm|a computer monitor|Technik|computer,technology
+Tastatur||a computer keyboard|Technik|keyboard,technology
+Fernseher|TV|a television|Technik|television,technology
+Kamera|Fotoapparat|a camera|Technik|camera,technology
+Kopfhörer||headphones|Technik|headphones,technology
+Spielkonsole|Videospiel,Controller|a video game controller;people playing video games|Technik,Spiel|games console,technology,game
+Drohne||a drone|Technik|drone,technology
+Roboter||a robot|Technik|robot,technology
+Kabel|Elektronik,Platine|cables;a circuit board|Technik|cable,technology
+Buch|Bücher|a book;books||book
+Zeitung|Zeitschrift|a newspaper;a magazine||newspaper
+Brettspiel|Gesellschaftsspiel|a board game|Spiel|board game,game
+Kartenspiel|Spielkarten|playing cards|Spiel|card game,game
+Puzzle||a jigsaw puzzle|Spiel|jigsaw,game
+Schach||a chess board|Spiel|chess,game
+Spielzeug||toys|Spiel|toy,game
+Lego||lego bricks|Spiel|lego,game
+Teddy|Kuscheltier,Plüschtier|a teddy bear;stuffed animals|Spiel|teddy,game
+Puppe||a doll|Spiel|doll,game
+Luftballon|Ballons|balloons|Feier|balloon,celebration
+Geschenk|Geschenke|wrapped gifts|Feier|present,celebration
+Koffer|Gepäck|a suitcase;luggage|Reise|suitcase,travel
+Rucksack||a backpack||rucksack
+Handtasche|Tasche|a handbag||handbag
+Regenschirm|Schirm|an umbrella||umbrella
+Brille||eyeglasses||glasses
+Sonnenbrille||a person wearing sunglasses||sunglasses
+Hut|Mütze,Cap|a hat;a person wearing a cap|Kleidung|hat,clothing
+Schuhe|Sneaker,Stiefel|shoes;sneakers|Kleidung|shoes,clothing
+Kleid||a dress|Kleidung|dress,clothing
+Anzug|Krawatte|a person in a suit and tie|Kleidung|suit,clothing
+Jacke|Mantel|a jacket;a coat|Kleidung|jacket,clothing
+T-Shirt|Shirt|a t-shirt|Kleidung|t-shirt,clothing
+Schal||a scarf|Kleidung|scarf,clothing
+Schmuck|Kette,Ring|jewelry;a ring||jewellery
+Armbanduhr||a wristwatch||wristwatch
+Tattoo|Tätowierung|a tattoo||tattoo
+Make-up|Schminke,Kosmetik|makeup products;a face with makeup||make-up
+Nagellack|Fingernägel|painted fingernails||nail polish
+Perücke||a wig||wig
+Frisur|Haare,Friseur|a new haircut;a hairdresser||hairstyle
+Fahne|Flagge|a flag||flag
+Regenbogenflagge|Pride-Flagge|a rainbow pride flag|Pride|rainbow flag,pride
+Waffe|Schwert|a sword;a weapon||weapon
+Medikamente|Tabletten,Pflaster|medicine;pills||medicine
+Geld|Münzen,Geldscheine|money;coins||money
+Paket|Karton|a cardboard package||parcel
+Zigarette|Rauchen|a cigarette;someone smoking||cigarette
 # -- Fahrzeuge
-Auto|Wagen|a car|Fahrzeug
-Oldtimer||a vintage car|Fahrzeug,Auto
-Fahrrad|Rad|a bicycle|Fahrzeug
-Motorrad|Roller|a motorcycle;a scooter|Fahrzeug
-Bus||a bus|Fahrzeug
-Zug|Eisenbahn,ICE|a train|Fahrzeug
-Straßenbahn|Tram|a tram|Fahrzeug
-U-Bahn|Metro|a subway train|Fahrzeug
-Lastwagen|LKW,Transporter|a truck|Fahrzeug
-Traktor||a tractor|Fahrzeug
-Wohnmobil|Camper,Wohnwagen|a camper van|Fahrzeug
-Feuerwehr|Feuerwehrauto|a fire truck|Fahrzeug
-Polizei||a police car|Fahrzeug
-Krankenwagen||an ambulance|Fahrzeug
-Taxi||a taxi|Fahrzeug,Auto
-Boot|Ruderboot,Kanu|a small boat;a canoe|Fahrzeug,Wasser
-Segelboot|Segeln|a sailboat|Fahrzeug,Boot,Wasser
-Schiff|Fähre,Kreuzfahrtschiff|a ship;a cruise ship|Fahrzeug,Wasser
-Flugzeug||an airplane|Fahrzeug
-Hubschrauber||a helicopter|Fahrzeug
-Heißluftballon||a hot air balloon|Fahrzeug
-Rakete||a rocket|Fahrzeug
-Seilbahn|Gondel|a cable car|Fahrzeug
-Kinderwagen||a baby stroller|
-Rollstuhl||a wheelchair|
-Einkaufswagen||a shopping cart|Einkaufen
+Auto|Wagen|a car|Fahrzeug|car,vehicle
+Oldtimer||a vintage car|Fahrzeug,Auto|vintage car,vehicle,car
+Fahrrad|Rad|a bicycle|Fahrzeug|bicycle,vehicle
+Motorrad|Roller|a motorcycle;a scooter|Fahrzeug|motorbike,vehicle
+Bus||a bus|Fahrzeug|bus,vehicle
+Zug|Eisenbahn,ICE|a train|Fahrzeug|train,vehicle
+Straßenbahn|Tram|a tram|Fahrzeug|tram,vehicle
+U-Bahn|Metro|a subway train|Fahrzeug|underground,vehicle
+Lastwagen|LKW,Transporter|a truck|Fahrzeug|lorry,vehicle
+Traktor||a tractor|Fahrzeug|tractor,vehicle
+Wohnmobil|Camper,Wohnwagen|a camper van|Fahrzeug|camper van,vehicle
+Feuerwehr|Feuerwehrauto|a fire truck|Fahrzeug|fire brigade,vehicle
+Polizei||a police car|Fahrzeug|police,vehicle
+Krankenwagen||an ambulance|Fahrzeug|ambulance,vehicle
+Taxi||a taxi|Fahrzeug,Auto|taxi,vehicle,car
+Boot|Ruderboot,Kanu|a small boat;a canoe|Fahrzeug,Wasser|boat,vehicle,water
+Segelboot|Segeln|a sailboat|Fahrzeug,Boot,Wasser|sailing boat,vehicle,boat,water
+Schiff|Fähre,Kreuzfahrtschiff|a ship;a cruise ship|Fahrzeug,Wasser|ship,vehicle,water
+Flugzeug||an airplane|Fahrzeug|aeroplane,vehicle
+Hubschrauber||a helicopter|Fahrzeug|helicopter,vehicle
+Heißluftballon||a hot air balloon|Fahrzeug|hot-air balloon,vehicle
+Rakete||a rocket|Fahrzeug|rocket,vehicle
+Seilbahn|Gondel|a cable car|Fahrzeug|cable car,vehicle
+Kinderwagen||a baby stroller||pram
+Rollstuhl||a wheelchair||wheelchair
+Einkaufswagen||a shopping cart|Einkaufen|shopping trolley,shopping
 # -- Menschen und Anlässe
-Baby|Säugling|a baby|Kind
-Kind|Kinder|a child;children playing|
-Menschenmenge|Publikum|a crowd of people|
-Selfie||a selfie|
-Händchen halten|Umarmung,Kuss|people hugging;people kissing|
-Geburtstag|Geburtstagsfeier|a birthday party|Feier
-Hochzeit|Braut,Bräutigam|a wedding;a bride and groom|Feier
-Party|Feier,Feiern|a party;people celebrating|Feier
-Disco|Tanzen,Discokugel|people dancing in a nightclub|Feier
-Abschluss|Zeugnis,Absolventen|a graduation ceremony|Feier
-Weihnachten|Weihnachtsbaum,Christbaum|a christmas tree;christmas decorations|Feier
-Adventskranz||an advent wreath with candles|Weihnachten
-Ostern|Ostereier|easter eggs|Feier
-Halloween||halloween decorations;a jack-o'-lantern|Feier
-Karneval|Fasching,Kostüm,Verkleidung|people in carnival costumes;a costume|Feier
-Silvester|Feuerwerk|fireworks in the night sky|Feier
-Pride|CSD,Christopher Street Day|a pride parade|Feier
-Drag|Dragqueen|a drag queen performer|
-Cosplay|Fursuit|a person in cosplay;a fursuit costume|
-Demonstration|Protest,Demo|a protest with signs|
-Konzert|Band,Bühne|a concert;a band on stage|Musik
-Festival||a music festival|Musik
-Vortrag|Präsentation,Konferenz|a person giving a presentation|
-Besprechung|Meeting|a business meeting|
-Gitarre||a guitar|Musik
-Klavier|Keyboard|a piano|Musik
-Schlagzeug|Trommel|a drum kit|Musik
-Geige|Cello|a violin|Musik
-Trompete|Saxophon|a trumpet;a saxophone|Musik
-Mikrofon|Singen,Karaoke|a person singing into a microphone|Musik
-DJ|Mischpult|a dj at a mixing desk|Musik
-Schallplatte|Vinyl|a vinyl record|Musik
-Lesen||a person reading a book|
-Schlafen||a person sleeping|
-Arbeiten||a person working on a computer|
-Basteln|Handarbeit,Stricken|arts and crafts;knitting|
-Nähen|Nähmaschine|a sewing machine|
+Baby|Säugling|a baby|Kind|baby,child
+Kind|Kinder|a child;children playing||child
+Menschenmenge|Publikum|a crowd of people||crowd
+Selfie||a selfie||selfie
+Händchen halten|Umarmung,Kuss|people hugging;people kissing||holding hands
+Geburtstag|Geburtstagsfeier|a birthday party|Feier|birthday,celebration
+Hochzeit|Braut,Bräutigam|a wedding;a bride and groom|Feier|wedding,celebration
+Party|Feier,Feiern|a party;people celebrating|Feier|party,celebration
+Disco|Tanzen,Discokugel|people dancing in a nightclub|Feier|disco,celebration
+Abschluss|Zeugnis,Absolventen|a graduation ceremony|Feier|graduation,celebration
+Weihnachten|Weihnachtsbaum,Christbaum|a christmas tree;christmas decorations|Feier|christmas,celebration
+Adventskranz||an advent wreath with candles|Weihnachten|advent wreath,christmas
+Ostern|Ostereier|easter eggs|Feier|easter,celebration
+Halloween||halloween decorations;a jack-o'-lantern|Feier|halloween,celebration
+Karneval|Fasching,Kostüm,Verkleidung|people in carnival costumes;a costume|Feier|carnival,celebration
+Silvester|Feuerwerk|fireworks in the night sky|Feier|new year’s eve,celebration
+Pride|CSD,Christopher Street Day|a pride parade|Feier|pride,celebration
+Drag|Dragqueen|a drag queen performer||drag
+Cosplay|Fursuit|a person in cosplay;a fursuit costume||cosplay
+Demonstration|Protest,Demo|a protest with signs||demonstration
+Konzert|Band,Bühne|a concert;a band on stage|Musik|concert,music
+Festival||a music festival|Musik|festival,music
+Vortrag|Präsentation,Konferenz|a person giving a presentation||talk
+Besprechung|Meeting|a business meeting||meeting
+Gitarre||a guitar|Musik|guitar,music
+Klavier|Keyboard|a piano|Musik|piano,music
+Schlagzeug|Trommel|a drum kit|Musik|drums,music
+Geige|Cello|a violin|Musik|violin,music
+Trompete|Saxophon|a trumpet;a saxophone|Musik|trumpet,music
+Mikrofon|Singen,Karaoke|a person singing into a microphone|Musik|microphone,music
+DJ|Mischpult|a dj at a mixing desk|Musik|dj,music
+Schallplatte|Vinyl|a vinyl record|Musik|record,music
+Lesen||a person reading a book||reading
+Schlafen||a person sleeping||sleeping
+Arbeiten||a person working on a computer||working
+Basteln|Handarbeit,Stricken|arts and crafts;knitting||handicrafts
+Nähen|Nähmaschine|a sewing machine||sewing
 # -- Sport
-Fußball||people playing soccer|Sport
-Basketball||people playing basketball|Sport
-Volleyball||people playing volleyball|Sport
-Tennis||a person playing tennis|Sport
-Tischtennis||table tennis|Sport
-Baseball||a baseball game|Sport
-Golf|Minigolf|people playing golf|Sport
-Bowling|Kegeln|a bowling alley|Sport
-Billard||a pool table|Sport
-Schwimmen||people swimming|Sport
-Tauchen|Schnorcheln|a scuba diver underwater|Sport
-Surfen||a surfer riding a wave|Sport
-Skifahren|Ski,Piste|people skiing|Sport,Winter
-Snowboard||a snowboarder|Sport,Winter
-Schlittschuhlaufen|Eislaufen|people ice skating|Sport,Winter
-Schlitten|Rodeln|a sled in the snow|Sport,Winter
-Schneemann||a snowman|Winter
-Skateboard|Inliner|a skateboarder|Sport
-Klettern|Bouldern|a person rock climbing|Sport
-Wandern|Wanderung|people hiking on a trail|Sport
-Laufen|Joggen,Marathon|people running a race|Sport
-Radfahren||people riding bicycles|Sport
-Yoga||people doing yoga|Sport
-Turnen||a gymnast|Sport
-Kampfsport|Boxen,Judo|martial arts;boxing|Sport
-Angeln||a person fishing|Sport
-Drachen|Drachensteigen|a kite flying in the sky|
-Frisbee||people playing frisbee|Sport
+Fußball||people playing soccer|Sport|football,sport
+Basketball||people playing basketball|Sport|basketball,sport
+Volleyball||people playing volleyball|Sport|volleyball,sport
+Tennis||a person playing tennis|Sport|tennis,sport
+Tischtennis||table tennis|Sport|table tennis,sport
+Baseball||a baseball game|Sport|baseball,sport
+Golf|Minigolf|people playing golf|Sport|golf,sport
+Bowling|Kegeln|a bowling alley|Sport|bowling,sport
+Billard||a pool table|Sport|billiards,sport
+Schwimmen||people swimming|Sport|swimming,sport
+Tauchen|Schnorcheln|a scuba diver underwater|Sport|diving,sport
+Surfen||a surfer riding a wave|Sport|surfing,sport
+Skifahren|Ski,Piste|people skiing|Sport,Winter|skiing,sport,winter
+Snowboard||a snowboarder|Sport,Winter|snowboard,sport,winter
+Schlittschuhlaufen|Eislaufen|people ice skating|Sport,Winter|ice skating,sport,winter
+Schlitten|Rodeln|a sled in the snow|Sport,Winter|sledge,sport,winter
+Schneemann||a snowman|Winter|snowman,winter
+Skateboard|Inliner|a skateboarder|Sport|skateboard,sport
+Klettern|Bouldern|a person rock climbing|Sport|climbing,sport
+Wandern|Wanderung|people hiking on a trail|Sport|hiking,sport
+Laufen|Joggen,Marathon|people running a race|Sport|running,sport
+Radfahren||people riding bicycles|Sport|cycling,sport
+Yoga||people doing yoga|Sport|yoga,sport
+Turnen||a gymnast|Sport|gymnastics,sport
+Kampfsport|Boxen,Judo|martial arts;boxing|Sport|martial arts,sport
+Angeln||a person fishing|Sport|fishing,sport
+Drachen|Drachensteigen|a kite flying in the sky||kite
+Frisbee||people playing frisbee|Sport|frisbee,sport
 # -- Bilder von etwas
-Beleg|Kassenbon,Quittung,Rechnung,Bon|a receipt from a store|Dokument
-Dokument|Brief,Formular,Unterlagen|a document;a printed letter|
-Handschrift|Notizzettel,handgeschrieben|a handwritten note|Dokument
-Ausweis|Personalausweis,Führerschein,Reisepass|an identity card;a passport|Dokument
-Visitenkarte||a business card|Dokument
-Speisekarte|Menü|a restaurant menu|Dokument
-Fahrkarte|Ticket,Eintrittskarte|a ticket|Dokument
-Plakat|Poster,Flyer|a poster|
-Tafel|Whiteboard,Flipchart|a whiteboard with writing;a blackboard|Dokument
-Landkarte|Stadtplan|a map|
-Fahrplan||a timetable|
-QR-Code|Barcode|a qr code|
-Screenshot|Bildschirmfoto|a screenshot of a phone app;a screenshot of a website|
-Diagramm|Grafik,Tabelle|a chart;a diagram|
-Bauplan|Grundriss|a floor plan|
-Etikett|Verpackung|a product label|
-Buchseite||a page of a book|Dokument
-Logo||a logo|
-Meme||a meme with text|
-Zeichnung|Skizze,Comic|a drawing;a cartoon|Kunst
-Gemälde|Malerei,Bild|a painting|Kunst
-Kunst|Kunstwerk,Installation|an art installation|
-Postkarte||a postcard|
-Altes Foto|schwarzweiß|an old black and white photograph|
-Luftbild|Drohnenfoto|an aerial view from above|
-Unterwasser||an underwater photo|
-Nahaufnahme|Makro|a macro close-up photo|
-Panorama||a panoramic landscape view|
-Fensterblick|Aussicht|a view from a window|
-Flugzeugfenster||the view from an airplane window|Reise
+Beleg|Kassenbon,Quittung,Rechnung,Bon|a receipt from a store|Dokument|receipt,document
+Dokument|Brief,Formular,Unterlagen|a document;a printed letter||document
+Handschrift|Notizzettel,handgeschrieben|a handwritten note|Dokument|handwriting,document
+Ausweis|Personalausweis,Führerschein,Reisepass|an identity card;a passport|Dokument|id card,document
+Visitenkarte||a business card|Dokument|business card,document
+Speisekarte|Menü|a restaurant menu|Dokument|menu,document
+Fahrkarte|Ticket,Eintrittskarte|a ticket|Dokument|ticket,document
+Plakat|Poster,Flyer|a poster||poster
+Tafel|Whiteboard,Flipchart|a whiteboard with writing;a blackboard|Dokument|board,document
+Landkarte|Stadtplan|a map||map
+Fahrplan||a timetable||timetable
+QR-Code|Barcode|a qr code||qr code
+Screenshot|Bildschirmfoto|a screenshot of a phone app;a screenshot of a website||screenshot
+Diagramm|Grafik,Tabelle|a chart;a diagram||diagram
+Bauplan|Grundriss|a floor plan||floor plan
+Etikett|Verpackung|a product label||label
+Buchseite||a page of a book|Dokument|book page,document
+Logo||a logo||logo
+Meme||a meme with text||meme
+Zeichnung|Skizze,Comic|a drawing;a cartoon|Kunst|drawing,art
+Gemälde|Malerei,Bild|a painting|Kunst|painting,art
+Kunst|Kunstwerk,Installation|an art installation||art
+Postkarte||a postcard||postcard
+Altes Foto|schwarzweiß|an old black and white photograph||old photo
+Luftbild|Drohnenfoto|an aerial view from above||aerial view
+Unterwasser||an underwater photo||underwater
+Nahaufnahme|Makro|a macro close-up photo||close-up
+Panorama||a panoramic landscape view||panorama
+Fensterblick|Aussicht|a view from a window||window view
+Flugzeugfenster||the view from an airplane window|Reise|plane window,travel

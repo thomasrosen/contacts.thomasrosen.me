@@ -40,7 +40,8 @@ import * as Y from 'yjs'
  * Places are things of kind 'place' with props adr (its value is the name), geo and note: only where
  * something is. What is there are the people, organisations and events with that address (`adr` with
  * `place`, on people and events also `org`). What an organisation is: one prop `orgCategory` per
- * category, with its period; the categories are things too (kind 'orgCategory'), and so are the
+ * category, with its period; the categories are things too (kind 'orgCategory'; `usedFor` says
+ * whether people, photos and files can have one as well, see mediaLabels.ts), and so are the
  * labels of people's addresses (kind 'addressLabel'); see places.ts.
  *
  * Facts are sentences (kind 'fact': "Thomas mag Marmelade") with one prop `mention` per person,

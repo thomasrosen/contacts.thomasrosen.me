@@ -7,8 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { selectionOf, useUi } from '@/state/ui'
-import { addToken } from '@/model/filter'
+import { selectionOf } from '@/state/ui'
 import { cn } from '@/lib/utils'
 import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
@@ -23,7 +22,7 @@ import { makersOf, shownOn } from '@/model/mediaFilter'
 import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox } from '@/model/period'
-import { dropWord, placeHint, seenText, wordsOn } from '@/model/photoLook'
+import { placeHint } from '@/model/photoLook'
 import { livePlaces, parseGeo, placeInfo, placeTitle } from '@/model/places'
 import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
@@ -43,12 +42,15 @@ import { bytes, clock, dayWords, length, number } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
+import { LabelsGroup } from './LabelsGroup'
 import { SheetRows, useShowSheet } from './SheetGroup'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
 
 /** What is known about a photo or file, next to it: everything can be changed right here. Sharing and deleting are with the open photo or document itself. */
 export function PhotoPanel({ id }: { id: string }) {
   useMediaVersion()
+  // the names of the labels
+  useDocVersion(useApp().doc)
   const m = mediaOf(id)
   if (!m) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
   return (
@@ -59,12 +61,13 @@ export function PhotoPanel({ id }: { id: string }) {
         <Dates m={m} />
         <Camera m={m} />
       </Group>
+      <LabelsGroup m={m} />
       <OnIt m={m} />
       <MadeBy m={m} />
       <FactsSection on={[mediaPage(id)]} />
       <Named m={m} />
       <Where key={`where-${id}`} m={m} />
-      <Seen m={m} />
+      <Written m={m} />
       <Everything m={m} />
       <UsageFooter id={id} added={tr('common.added')} stamps={{ get: (key) => m[key as 'createdAt'] }} />
     </div>
@@ -360,45 +363,22 @@ function Dates({ m }: { m: Media }) {
   )
 }
 
-/** What a device found on it, for the search: a click shows all photos with it, the cross takes away what is wrong. */
-function Seen({ m }: { m: Media }) {
-  const { user, filter } = useApp()
+/** What is written on it. */
+function Written({ m }: { m: Media }) {
   useMediaTexts()
   const [whole, setWhole] = useState(false)
-  if (!isPicture(m)) return null
-  const words = wordsOn(m), text = (textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n')
-  if (!words.length && !text) return null
+  const text = isPicture(m) ? (textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n') : ''
+  if (!text) return null
   return (
-    <Group title={tr('photoPanel.to-be-seen')}>
-      {words.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 px-3 py-2.5">
-          {words.map((w) => (
-            <span key={w} className="group/word flex h-7 items-center rounded-full bg-foreground/[0.07] text-sm">
-              <button
-                className="h-full rounded-l-full pl-2.5 hover:text-blue-600"
-                onClick={() => {
-                  useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, { k: 'seen', id: w }) })
-                }}
-              >
-                {seenText(w)}
-              </button>
-              <button className="flex h-full w-6 items-center justify-center rounded-r-full text-muted-foreground opacity-40 group-hover/word:opacity-100 hover:text-foreground" title={tr('common.remove-named', { name: seenText(w) })} aria-label={tr('common.remove-named', { name: seenText(w) })} onClick={() => dropWord(m, user, w)}>
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-      {text && (
-        <div className="px-3 py-2.5 text-sm">
-          <p className={cn('leading-snug break-words whitespace-pre-line select-text', !whole && 'line-clamp-3')}>{text}</p>
-          {text.split('\n').length > 3 && (
-            <button className="mt-1 font-medium text-blue-600" onClick={() => setWhole(!whole)}>
-              {whole ? tr('photoPanel.less') : tr('common.more')}
-            </button>
-          )}
-        </div>
-      )}
+    <Group title={tr('photoPanel.text')}>
+      <div className="px-3 py-2.5 text-sm">
+        <p className={cn('leading-snug break-words whitespace-pre-line select-text', !whole && 'line-clamp-3')}>{text}</p>
+        {text.split('\n').length > 3 && (
+          <button className="mt-1 font-medium text-blue-600" onClick={() => setWhole(!whole)}>
+            {whole ? tr('photoPanel.less') : tr('common.more')}
+          </button>
+        )}
+      </div>
     </Group>
   )
 }

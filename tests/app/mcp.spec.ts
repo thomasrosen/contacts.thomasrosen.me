@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import * as Y from 'yjs'
-import { USUAL, type Permission } from '@/api/permissions'
+import { ALL, USUAL, type Permission } from '@/api/permissions'
 import { createThing, getThing, isDeleted } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { newName } from './app'
@@ -101,6 +101,25 @@ test.describe('MCP: was damit geht', () => {
     const more = await call(request, secret, 'write_text', { id: file.json.id, text: 'Seit 2020.' })
     expect(more.error, more.text).toBe(false)
     expect((await call(request, secret, 'get_media', { id: file.json.id, with: 'text' })).text).toContain('Seit 2020.')
+  })
+
+  test('ein Label vergeben, danach suchen und es wieder wegnehmen', async ({ request }) => {
+    const { secret } = await newKey(), options = await call(request, secret, 'get_options')
+    const label = (name: string) => options.json.labels.find((l: Any) => l.name === name)
+    const diary = label('Tagebuch')
+    const file = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: 'Liebes Tagebuch', labels: [diary.id], ai: 'Claude' })
+    expect(file.json.labels, file.text).toEqual([{ id: diary.id, name: 'Tagebuch', by: 'Claude' }])
+    expect((await call(request, secret, 'list_media', { label: diary.id })).text).toContain(file.json.id)
+    // only for photos
+    expect((await call(request, secret, 'change_media', { id: file.json.id, labels: [label('Nacht').id] })).error).toBe(true)
+    // taking it off is asked about first
+    const may = await newKey({ permissions: ALL }), off = { id: file.json.id, what: diary.id }
+    const asked = await call(request, may.secret, 'remove_from_media', off)
+    expect(asked.text).toContain('label "Tagebuch"')
+    const done = await call(request, may.secret, 'remove_from_media', { ...off, confirm: /"confirm": "([^"]+)"/.exec(asked.text)![1] })
+    expect(done.error, done.text).toBe(false)
+    expect(done.json.id).toBe(file.json.id)
+    expect(done.json.labels ?? []).toEqual([])
   })
 
   test('eine Aufnahme mit Transkript, Sprechenden und der KI, die es aufgeschrieben hat', async ({ request }) => {

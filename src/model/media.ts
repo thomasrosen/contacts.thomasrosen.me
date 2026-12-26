@@ -9,6 +9,8 @@
  * had is only stored here.
  */
 
+import type { PhotoColor } from './photoColors'
+
 /** Positions and sizes in percent: x and widths of the picture's width, y and heights of its height; the radius of its width. */
 export type Circle = { t: 'circle'; x: number; y: number; r: number } & Moment
 export type Rect = { t: 'rect'; x: number; y: number; w: number; h: number } & Moment
@@ -23,8 +25,10 @@ export type MediaDate = { id: string; label?: string; value: string; approx?: st
 /** A face found in the picture. `off`: it is none, or nobody one wants to name; never shown again. */
 export type Face = Circle & { off?: boolean }
 export type Look = { x: number; y: number; r: number; q: number }
-/** What a device found in a picture (photoLook.ts). `print`: 384 bits, alike for photos that look alike. `off`: said to be wrong. */
-export type Seen = { words: string[]; inside: boolean; print: string; off?: string[] }
+/** What a device made of a picture (photoLook.ts). `print`: 384 bits, alike for photos that look alike. `vector`: the same finer, compared with words by the search (photoMeaning.ts). `map`: it shows one. `nobody`: it shows no people, whatever looks like a head. */
+export type Seen = { print: string; vector?: string; map?: boolean; nobody?: boolean }
+/** A label nobody gave by hand: which one, and who found it (mediaLabels.ts). */
+export type AutoLabel = { id: string; by: string }
 export type Camera = { make?: string; model?: string; lens?: string; focal?: number; focal35?: number; aperture?: number; exposure?: string; iso?: number; flash?: boolean }
 
 export type Turn = 0 | 90 | 180 | 270
@@ -69,6 +73,14 @@ export type MediaProps = {
   seen?: Seen
   /** which version found it (`LOOK_VERSION`) */
   seenBy?: number
+  /** when it was looked at last */
+  seenAt?: number
+  /** labels given by hand, found by themselves, and taken off by hand; see mediaLabels.ts */
+  labels?: string[]
+  auto?: AutoLabel[]
+  labelsOff?: string[]
+  /** what it is made of, at most five, the most frequent first; empty: nothing to be seen */
+  colors?: PhotoColor[]
   /** photos that were taken somewhere else, though it looks the same */
   notAt?: string[]
   /** how long a video is, and how big its small version is (0: the file itself is good enough; missing: there is none yet) */
@@ -198,6 +210,7 @@ export function mediaKind({ name, mime }: { name: string; mime: string }): Media
   return 'file'
 }
 export const isHeic = ({ name, mime }: { name: string; mime: string }) => /^image\/hei[cf]/.test(mime) || HEIC.test(name)
+export const isSvg = ({ name, mime }: { name: string; mime: string }) => mime === 'image/svg+xml' || /\.svg$/i.test(name)
 export const isPdf = ({ name, mime }: { name: string; mime: string }) => mime === 'application/pdf' || /\.pdf$/i.test(name)
 /** Several files in one. */
 export const isPacked = ({ name, mime }: { name: string; mime: string }) => /\.(zip|rar|7z|tar|gz|tgz|bz2|xz)$/i.test(name) || /^application\/(x-)?(zip|zip-compressed|7z-compressed|rar-compressed|vnd\.rar|gzip|tar)$/.test(mime)
@@ -285,12 +298,12 @@ export function turnPatch(m: Media, by: string, degrees: number): MediaPatch {
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seen', 'video', 'wave'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>
   for (const [k, v] of Object.entries(p.props ?? {})) {
-    if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length && k !== 'faces')) delete props[k]
+    if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length && !['faces', 'colors'].includes(k))) delete props[k]
     else props[k] = v
   }
   let links = m.links
@@ -318,6 +331,12 @@ export function sortTime(m: Media): number {
 export const circleOf = ({ x, y, r, at, frame }: Circle): Circle => ({ t: 'circle', x, y, r, ...(at === undefined ? {} : { at }), ...(frame === undefined ? {} : { frame }) })
 /** On the same picture of a video (always, in a photo). */
 export const sameMoment = (a: Moment | undefined, b: Moment | undefined) => (a?.at === undefined || b?.at === undefined ? a?.at === b?.at : Math.abs(a.at - b.at) < 0.011)
+/** Whether two circles mean the same head (in a picture of that shape). */
+export function sameSpot(a: Circle, b: Circle, m: Pick<Media, 'w' | 'h'>) {
+  if (!sameMoment(a, b)) return false
+  const flat = (m.h ?? 1) / (m.w ?? 1)
+  return Math.hypot(a.x - b.x, (a.y - b.y) * flat) < Math.max(a.r, b.r) * 0.8
+}
 /** Every head and other spot known in a picture. */
 export const spotsOf = (m: Media): Shape[] => [...m.links.flatMap((l) => l.shape ?? []), ...(m.props.faces ?? []).filter((f) => !f.off).map(circleOf)]
 

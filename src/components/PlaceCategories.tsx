@@ -9,7 +9,9 @@ import { useApp } from '@/context'
 import { useOrder } from '@/hooks/useOrder'
 import { useDocVersion } from '@/hooks/useY'
 import { getThing, setVal, softDeleteThing, type AddressType } from '@/model/ops'
-import { createAddressLabel, createOrgCategory, deletePersonLabel, labelKey, orgCategories, orgsByCategory, personLabels, renamePersonLabel, setPersonLabel, type CategoryAbout, type OrgCategory, type PersonLabel } from '@/model/places'
+import { labelCounts } from '@/model/mediaLabels'
+import { library, useMediaVersion } from '@/model/mediaStore'
+import { createAddressLabel, createOrgCategory, deletePersonLabel, LABEL_FOR, labelKey, orgCategories, orgsByCategory, peopleByCategory, personLabels, renamePersonLabel, setLabelUses, setPersonLabel, type CategoryAbout, type LabelFor, type OrgCategory, type PersonLabel } from '@/model/places'
 import { cn } from '@/lib/utils'
 import { Segmented } from './calendar/segmented'
 import { EmojiField } from './EmojiField'
@@ -26,7 +28,9 @@ const TYPES: { key: AddressType; label: string; hint: string }[] = [
   { key: '', label: tr('category.none'), hint: '' },
 ]
 
-const orgsText = (n: number) => tr('common.n-orgs', { n })
+/** What a label can be given to. */
+const USES: Record<LabelFor, string> = { person: tr('common.persons'), org: tr('placeCategories.orgs-places'), media: tr('placeCategories.media'), file: tr('common.files') }
+const usesText = (n: number) => tr('placeCategories.n-uses', { n })
 const addressesText = (n: number) => tr('placeCategories.n-addresses', { n })
 
 function DeleteAsk({ text, onCancel, onDelete }: { text: string; onCancel: () => void; onDelete: () => void }) {
@@ -44,7 +48,7 @@ function DeleteAsk({ text, onCancel, onDelete }: { text: string; onCancel: () =>
 }
 
 /** Emoji, name, how often it is used, delete. The name is saved when the field is left. */
-function Row({ emoji, onEmoji, label, onLabel, fresh, usage, onUsage, taken, ask, onDelete, children }: { emoji: string; onEmoji: (e: string) => void; label: string; onLabel: (v: string) => void; fresh: boolean; usage: string; onUsage?: () => void; taken: (name: string) => boolean; /** asked before deleting; empty: deleted right away */ ask: string; onDelete: () => void; children?: React.ReactNode }) {
+function Row({ emoji, onEmoji, label, onLabel, fresh, usage, onUsage, taken, ask, onDelete, below, children }: { emoji: string; onEmoji: (e: string) => void; label: string; onLabel: (v: string) => void; fresh: boolean; usage: string; onUsage?: () => void; taken: (name: string) => boolean; /** asked before deleting; empty: deleted right away */ ask: string; onDelete: () => void; below?: React.ReactNode; children?: React.ReactNode }) {
   const [asking, setAsking] = useState(false)
   return (
     <div className={cardClass}>
@@ -52,10 +56,11 @@ function Row({ emoji, onEmoji, label, onLabel, fresh, usage, onUsage, taken, ask
         <EmojiField value={emoji} onChange={onEmoji} />
         <LabelField required={!!label} label={tr('common.name')} placeholder={tr('common.name')} autoFocus={fresh} value={label} onChange={onLabel} note={(name) => taken(name) && tr('placeCategories.exists')} />
         {children}
-        <Button variant="ghost" size="icon-sm" title={tr('common.category-delete')} onClick={() => (ask ? setAsking(true) : onDelete())}>
+        <Button variant="ghost" size="icon-sm" title={tr('placeCategories.label-delete')} onClick={() => (ask ? setAsking(true) : onDelete())}>
           <Trash />
         </Button>
       </div>
+      {below}
       <div className="-mt-1 pr-3 pb-2 pl-13 text-xs text-muted-foreground tabular-nums">
         {onUsage ? (
           <button className="rounded-sm px-1 text-primary hover:underline" onClick={onUsage}>
@@ -70,9 +75,26 @@ function Row({ emoji, onEmoji, label, onLabel, fresh, usage, onUsage, taken, ask
   )
 }
 
-function OrgCategoryRow({ c, fresh, onShow }: { c: OrgCategory; fresh: boolean; onShow: () => void }) {
+/** What a label can be given to: any number of them, switched on and off with a tap. */
+function Uses({ c }: { c: OrgCategory }) {
   const { doc, user } = useApp()
-  const n = orgsByCategory(doc).get(c.id)?.length ?? 0
+  return (
+    <div className="-mt-1 flex flex-wrap gap-1.5 pr-3 pb-2 pl-13" role="group" aria-label={tr('placeCategories.used-for')}>
+      {LABEL_FOR.map((u) => {
+        const on = c.uses.includes(u)
+        return (
+          <button key={u} aria-pressed={on} className={cn('h-7 rounded-full px-2.5 text-xs font-medium transition', on ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground')} onClick={() => setLabelUses(doc, user, c.id, on ? c.uses.filter((x) => x !== u) : [...c.uses, u])}>
+            {USES[u]}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function LabelRow({ c, media, fresh, onShow }: { c: OrgCategory; /** photos and files that have it */ media: number; fresh: boolean; onShow: () => void }) {
+  const { doc, user } = useApp()
+  const n = (orgsByCategory(doc).get(c.id)?.length ?? 0) + (peopleByCategory(doc).get(c.id)?.length ?? 0) + media
   const set = (key: string) => (v: string) => setVal(doc, user, getThing(doc, c.id)!, key, v)
   return (
     <Row
@@ -81,11 +103,12 @@ function OrgCategoryRow({ c, fresh, onShow }: { c: OrgCategory; fresh: boolean; 
       label={c.name}
       onLabel={set('label')}
       fresh={fresh}
-      usage={orgsText(n)}
+      usage={usesText(n)}
       onUsage={n ? onShow : undefined}
       taken={(name) => orgCategories(doc).some((x) => x.id !== c.id && labelKey(x.name) === labelKey(name))}
-      ask={n ? tr('placeCategories.delete-org-category', { label: c.label, n: orgsText(n) }) : ''}
+      ask={n ? tr('placeCategories.delete-label', { label: c.label, n: usesText(n) }) : ''}
       onDelete={() => softDeleteThing(doc, user, c.id)}
+      below={<Uses c={c} />}
     />
   )
 }
@@ -135,10 +158,10 @@ function PersonLabelRow({ l, fresh, onKey }: { l: PersonLabel; fresh: boolean; o
   )
 }
 
-/** Settings → "Ortskategorien verwalten": what organisations are, and what addresses are to people. */
+/** Settings → "Labels": those for people, organisations, photos and files, and what addresses are to people. */
 export function PlaceCategoriesDialog({ open, about, onOpenChange }: { open: boolean; about: CategoryAbout; onOpenChange: (o: boolean) => void }) {
   return (
-    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('common.place-categories')}>
+    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('common.labels')}>
       {open && <Content about={about} onClose={() => onOpenChange(false)} />}
     </SheetDialog>
   )
@@ -153,9 +176,12 @@ function Content({ about, onClose }: { about: CategoryAbout; onClose: () => void
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const [order, setOrder] = useOrder(useMemo(() => personLabels(doc).map((l) => l.key), []))
   const at = (key: string) => order.indexOf(key)
-  const orgs = orgCategories(doc)
+  useMediaVersion()
+  // '' : all of them
+  const [use, setUse] = useState<LabelFor | ''>('')
+  const labels = orgCategories(doc).filter((c) => !use || c.id === fresh || c.uses.includes(use)), media = labelCounts(doc, library().live)
   const add = () => {
-    const id = (tab === 'org' ? createOrgCategory : createAddressLabel)(doc, user)
+    const id = tab === 'label' ? createOrgCategory(doc, user, '', '', [use || 'org']) : createAddressLabel(doc, user)
     setFresh(id)
   }
   return (
@@ -166,10 +192,10 @@ function Content({ about, onClose }: { about: CategoryAbout; onClose: () => void
             <X className="size-5" />
           </RoundButton>
         }
-        title={tr('common.place-categories')}
+        title={tr('common.labels')}
         subtitle={tr('placeCategories.same-for-all')}
         right={
-          <RoundButton green title={tr('common.category-add')} onClick={add}>
+          <RoundButton green title={tr('common.label-add')} onClick={add}>
             <Plus className="size-5" bold />
           </RoundButton>
         }
@@ -179,20 +205,28 @@ function Content({ about, onClose }: { about: CategoryAbout; onClose: () => void
           label={tr('placeCategories.which')}
           value={tab}
           options={[
-            { value: 'org', label: tr('common.orgs') },
-            { value: 'person', label: tr('placeCategories.of-persons') },
+            { value: 'label', label: tr('common.labels') },
+            { value: 'address', label: tr('placeCategories.of-persons') },
           ]}
           onChange={setTab}
           className="bg-black/5 dark:bg-white/10"
         />
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
-        {tab === 'org' ? (
+        {tab === 'label' ? (
           <>
-            {[...orgs].sort((a, b) => Number(b.id === fresh) - Number(a.id === fresh)).map((c) => (
-              <OrgCategoryRow
+            <div className="flex flex-wrap gap-1.5 px-1" role="group" aria-label={tr('placeCategories.used-for')}>
+              {(['', ...LABEL_FOR] as const).map((u) => (
+                <button key={u} aria-pressed={use === u} className={cn('h-8 rounded-full px-3 text-sm font-medium transition', use === u ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground shadow-xs hover:text-foreground')} onClick={() => setUse(u)}>
+                  {u ? USES[u] : tr('placeCategories.all')}
+                </button>
+              ))}
+            </div>
+            {[...labels].sort((a, b) => Number(b.id === fresh) - Number(a.id === fresh)).map((c) => (
+              <LabelRow
                 key={c.id}
                 c={c}
+                media={media.get(c.id) ?? 0}
                 fresh={c.id === fresh}
                 onShow={() => {
                   onClose()
@@ -200,7 +234,7 @@ function Content({ about, onClose }: { about: CategoryAbout; onClose: () => void
                 }}
               />
             ))}
-            {!orgs.length && <p className="px-3 text-sm text-muted-foreground">{tr('placeCategories.empty')}</p>}
+            {!labels.length && <p className="px-3 text-sm text-muted-foreground">{tr('placeCategories.empty')}</p>}
           </>
         ) : (
           [...personLabels(doc)]
