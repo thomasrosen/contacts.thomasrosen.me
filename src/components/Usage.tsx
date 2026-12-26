@@ -1,6 +1,7 @@
 import { locale, tr } from '@/i18n'
 import { trx } from '@/i18n/rich'
 import { useEffect, useRef, useState } from 'react'
+import { Check, Copy } from '@/components/icons'
 import { useApp, type Selection } from '@/context'
 import { cn } from '@/lib/utils'
 import { displayName, getThing, resolveWho, whoName } from '@/model/ops'
@@ -49,9 +50,34 @@ export function UsageFooter({ id, stamps, changes = [id], added = tr('usage.crea
         {button('views', amount(total(views), tr('usage.view'), tr('usage.views')))}
         {button('changes', amount(total(changed), tr('usage.change'), tr('usage.changes')))}
       </div>
+      <CopyId id={changes.length === 1 ? changes[0] : id} />
       {list && list.size > 0 && <Who counts={list} />}
       {[...new Set([id, ...changes])].map((x) => sourcesOf(getThing(doc, x)).length > 0 && <Sources key={x} of={getThing(doc, x)} className="mt-2 justify-center" />)}
     </div>
+  )
+}
+
+/** What this is called in texts, `@{ID}`: to be marked, or copied with the small button. */
+function CopyId({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false)
+  // two at once have none of their own
+  if (!id || id.includes('|')) return null
+  return (
+    <p className="mt-1 flex items-center justify-center text-2xs text-muted-foreground/70">
+      <span className="truncate font-mono select-all">{id}</span>
+      <button
+        className="flex size-7 shrink-0 items-center justify-center rounded-full hover:bg-foreground/5 hover:text-foreground [&_svg]:size-3.5"
+        title={tr('usage.copy-id')}
+        aria-label={tr('usage.copy-id')}
+        onClick={async () => {
+          await navigator.clipboard.writeText(id)
+          setCopied(true)
+          setTimeout(() => setCopied(false), 2000)
+        }}
+      >
+        {copied ? <Check /> : <Copy />}
+      </button>
+    </p>
   )
 }
 
