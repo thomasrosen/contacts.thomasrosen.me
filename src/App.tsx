@@ -602,7 +602,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             className="relative min-w-0 flex-1"
             style={
               {
-                '--ground': shown ? 'var(--muted)' : viewGround(mainView, calendar),
+                '--ground': viewGround(mainView, calendar),
                 // what a view has on top of its own: below the header
                 '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'calc(var(--edge-t) + 3.75rem)',
                 // desktop: the list floats above the left part; what is in the view starts next to it
@@ -614,7 +614,6 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               } as React.CSSProperties
             }
           >
-            {!(compact && (onList || page)) && <TopFade className="z-9 h-(--toolbar-top)" />}
             {compact && !onList && !page && (
               <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
                 <AppHeader presence={presence} floating onMessage={setNote} />
@@ -661,6 +660,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                   <Graph presence={presence} />
                 </div>
               )}
+              {/* over what scrolls, under the buttons a view has itself (z-10) */}
+              {!(compact && onList) && <TopFade className="z-9 h-(--toolbar-top)" />}
             </div>
             {shown && <PageView page={shown} />}
             <BottomBar />

@@ -161,7 +161,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp }: { id: strin
   }, [id, placeholder])
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="sticky top-0 z-5 mb-3 flex justify-center">
+      <div className="sticky top-0 z-10 mb-3 flex justify-center">
         <div className={cn('flex rounded-full p-0.5', floatSurface)}>
           {TOOLS.map((t) => (
             <button key={t.label} className="flex size-10 items-center justify-center rounded-full hover:bg-sidebar-accent [&_svg]:size-4.5" title={t.label} aria-label={t.label} onPointerDown={(e) => e.preventDefault()} onClick={() => view.current && t.run(view.current) && view.current.focus()}>
