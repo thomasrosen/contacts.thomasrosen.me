@@ -1,3 +1,4 @@
+import { wordText } from '@/model/words'
 import { locale, tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { ChevronDown, ChevronRight, Download, History, Link as LinkIcon, Mail, MessageCircle, Phone, Star, Trash, Tree, Undo, Upload } from '@/components/icons'
@@ -148,7 +149,7 @@ function FoldedPlaces({ label, props, id, thing, def }: { label: string; props: 
     <>
       <button className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50" aria-expanded={shown > 0} onClick={() => setShown(shown ? 0 : PAGE)}>
         <EmojiTile emoji={emoji} size={28} />
-        <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">{wordText(doc, label)}</span>
         <span className="text-xs text-muted-foreground tabular-nums">{tr('common.n-places', { n: props.length.toLocaleString(locale) })}</span>
         <ChevronDown className={cn('size-4 text-muted-foreground transition', shown > 0 && 'rotate-180')} />
       </button>
@@ -438,7 +439,7 @@ export function ThingEditor({ id }: { id: string }) {
   const reach = [
     { label: tr('common.message'), icon: MessageCircle, entries: isOrg ? [] : entriesOf(doc, id, 'tel', 'sms') },
     { label: tr('common.call'), icon: Phone, entries: entriesOf(doc, id, 'tel', 'tel') },
-    { label: 'E-Mail', icon: Mail, entries: entriesOf(doc, id, 'email', 'mailto') },
+    { label: tr('personActions.email'), icon: Mail, entries: entriesOf(doc, id, 'email', 'mailto') },
   ].filter((r) => r.entries.length)
   const sub = isOrg ? orgSubInfo(doc, id, t, false) : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')

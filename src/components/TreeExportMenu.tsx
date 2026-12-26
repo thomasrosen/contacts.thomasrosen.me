@@ -12,9 +12,9 @@ import { floatPill } from './MainViewSwitch'
 /** What there is to save, and what the file is called after the name of the family. */
 const FILES = {
   pdf: { label: 'PDF', Icon: FileText, end: '.pdf' },
-  contrast: { label: tr('treeExport.high-contrast'), Icon: Contrast, end: '-kontrast.pdf' },
-  light: { label: 'JPG hell', Icon: Sun, end: '-hell.jpg' },
-  dark: { label: 'JPG dunkel', Icon: Moon, end: '-dunkel.jpg' },
+  contrast: { label: tr('treeExport.high-contrast'), Icon: Contrast, end: `-${tr('treeExport.end-contrast')}.pdf` },
+  light: { label: tr('treeExport.light'), Icon: Sun, end: `-${tr('treeExport.end-light')}.jpg` },
+  dark: { label: tr('treeExport.dark'), Icon: Moon, end: `-${tr('treeExport.end-dark')}.jpg` },
 }
 
 /** Save the family tree as it is drawn (all of it) as a file. */

@@ -1,3 +1,4 @@
+import { wordText } from '@/model/words'
 import { tr } from '@/i18n'
 import { Check, ChevronRight, Network } from '@/components/icons'
 import { useState } from 'react'
@@ -35,7 +36,7 @@ function OrgRow({ id, other, links }: { id: string; other: string; links: Link[]
           // above and below are said by the heading already: only what it is there, and since when
           const order = orgOrder(doc, l)
           if (!order) return <LinkSummary key={l.id} l={l} id={id} />
-          const role = val(l.t, 'role').trim()
+          const role = wordText(doc, val(l.t, 'role').trim())
           const text = [role && (order.child === id ? tr('linkDetails.as', { name: role }) : role), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
           return text ? (
             <span key={l.id} className="mt-0.5 block text-xs text-muted-foreground">
@@ -227,7 +228,7 @@ export function DissolvedRoles({ id }: { id: string }) {
           <ThingAvatar thing={getThing(doc, person)} size={32} />
           <button className="min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: person, b: id })} title={tr('orgStructure.connection-edit')}>
             <span className="block text-sm font-medium">{displayName(getThing(doc, person))}</span>
-            <span className="block text-xs text-muted-foreground">{[categoryOf(doc, l.category).label, val(l.t, 'role').trim()].filter(Boolean).join(' · ')}</span>
+            <span className="block text-xs text-muted-foreground">{[categoryOf(doc, l.category).label, wordText(doc, val(l.t, 'role').trim())].filter(Boolean).join(' · ')}</span>
           </button>
           <Button size="sm" variant="secondary" onClick={() => endOnDissolved(doc, user, date, [l])}>
             {tr('orgStructure.end')}

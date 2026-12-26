@@ -120,7 +120,7 @@ const REGION_TYPES: Record<string, string> = {
   do_si: tr('address.do-si'),
   district: tr('address.district'),
 }
-const ZIP_TYPES: Record<string, string> = { postal: 'PLZ', zip: 'ZIP-Code', pin: 'PIN-Code', eircode: tr('address.eircode') }
+const ZIP_TYPES: Record<string, string> = { postal: tr('address.postcode-short'), zip: tr('address.zip-code'), pin: tr('address.pin-code'), eircode: tr('address.eircode') }
 const LOCALITY_TYPES: Record<string, string> = { city: tr('common.place'), district: tr('address.city-district'), post_town: tr('address.post-town'), suburb: tr('address.suburb') }
 const SUBLOCALITY_TYPES: Record<string, string> = { suburb: tr('common.suburb'), neighborhood: tr('address.quarter'), district: tr('address.city-district'), townland: tr('address.townland'), village_township: tr('address.village') }
 
@@ -177,7 +177,7 @@ export function addressFormat(country: string | undefined): AddressFormat {
       sublocality: SUBLOCALITY_TYPES[types.d ?? 'suburb'] ?? tr('common.suburb'),
       cityDistrict: tr('common.district'),
       county: tr('common.county'),
-      postalCode: ZIP_TYPES[types.z ?? 'postal'] ?? 'PLZ',
+      postalCode: ZIP_TYPES[types.z ?? 'postal'] ?? tr('address.postcode-short'),
       locality: LOCALITY_TYPES[types.l ?? 'city'] ?? tr('common.place'),
       region: EXTRA_REGION[code] ?? REGION_TYPES[types.s ?? 'province'] ?? tr('address.region'),
       country: tr('common.country'),

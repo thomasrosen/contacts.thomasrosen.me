@@ -71,7 +71,7 @@ export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; o
     const { created, updated, queue, complete } = await importPlaces(doc, user, lists!.map((list, i) => ({ list, target: targets[i] })), notes, sent)
     enqueuePlaces(queue)
     if (!complete) return setState('cut')
-    onDone([created && count(created) + ' importiert', updated && count(updated) + tr('placesImport.completed')].filter(Boolean).join(', ') || tr('placesImport.all-there'))
+    onDone([created && tr('placesImport.imported', { places: count(created) }), updated && tr('placesImport.completed', { places: count(updated) })].filter(Boolean).join(', ') || tr('placesImport.all-there'))
     onClose()
   }
   const busy = state === 'reading' || state === 'importing'

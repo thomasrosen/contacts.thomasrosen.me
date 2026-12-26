@@ -67,7 +67,7 @@ export function LoadAllDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               <p className="flex items-center gap-2 text-muted-foreground">
                 <Loader className="size-4 animate-spin" /> {tr('geo.done-of', { done: progress.done, total: progress.total })}
                 {progress.current && ` · ${progress.current}`}
-                {progress.failed > 0 && ` · ${progress.failed} fehlgeschlagen`}
+                {progress.failed > 0 && ` · ${tr('geo.n-failed', { n: progress.failed })}`}
               </p>
             </div>
           ) : missing.length ? (

@@ -211,7 +211,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className={cn('relative flex shrink-0 items-center justify-center rounded-full', className)} title={`${myName} · Einstellungen`}>
+        <DropdownMenuTrigger className={cn('relative flex shrink-0 items-center justify-center rounded-full', className)} title={tr('settings.title', { name: myName })}>
           <ThingAvatar thing={me} size={40} />
           <SyncBadge />
         </DropdownMenuTrigger>
@@ -463,7 +463,7 @@ function ServerDialog({ open, onOpenChange, accessKey }: { open: boolean; onOpen
               key={b.id}
               className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-muted"
               href={`/parties/address-book/${ROOM}/backups/${b.id}?key=${encodeURIComponent(accessKey)}`}
-              download={`kontakte-backup-${new Date(b.createdAt).toISOString().slice(0, 10)}.yjs`}
+              download={`${tr('backup.file')}-backup-${new Date(b.createdAt).toISOString().slice(0, 10)}.yjs`}
             >
               <span>{fmtTime(b.createdAt)}</span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">

@@ -116,7 +116,7 @@ function MatchPopover({ anchor, c, pinned, onClose }: { anchor: HTMLElement; c: 
                 {e.label}
                 <span className={cn('font-normal', e.match >= 1 ? 'text-green-600 dark:text-green-400' : e.match > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground')}>
                   {' · '}
-                  {e.match >= 1 ? 'gleich' : e.match > 0 ? tr('match.percent-similar', { Math: Math.round(e.match * 100) }) : 'verschieden'}
+                  {e.match >= 1 ? tr('match.same') : e.match > 0 ? tr('match.percent-similar', { Math: Math.round(e.match * 100) }) : tr('match.different')}
                 </span>
               </span>
               <span className="block truncate text-muted-foreground">{tr('match.vcard', { card: e.card })}</span>

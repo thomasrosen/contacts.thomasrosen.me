@@ -339,8 +339,8 @@ function Chips({ className, fixed }: { className?: string; /** they can only be 
       )}
       <button
         className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-        title={`${label} entfernen`}
-        aria-label={`${label} entfernen`}
+        title={tr('common.remove-named', { name: label })}
+        aria-label={tr('common.remove-named', { name: label })}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation()

@@ -23,7 +23,7 @@ export const TEXTS = file.texts as unknown as Record<Key, Texts>
 
 const plural = new Intl.PluralRules(locale), ordinals = new Intl.PluralRules(locale, { type: 'ordinal' })
 /** This language first, then English and German, then whatever there is. */
-const ORDER = [locale, ...['en-GB', FIRST_LOCALE, ...LOCALES].filter((l) => l !== locale)]
+export const ORDER = [locale, ...['en-GB', FIRST_LOCALE, ...LOCALES].filter((l) => l !== locale)]
 
 const words = new Map<Key, Text>()
 export function textOf(key: Key): Text {
@@ -81,6 +81,11 @@ export function known(word: string, words: Words = 'data', n = 1): string {
   if (locale === FIRST_LOCALE) return word
   const key = book(words).to.get(lower(word))
   return key ? tr(key, { n }) : word
+}
+/** The same in a certain language; undefined for a word that isn't the app's. */
+export function knownIn(word: string, language: string, words: Words = 'data'): string | undefined {
+  const key = book(words).to.get(lower(word)), text = key && TEXTS[key][language]
+  return text ? form(text, 1) : undefined
 }
 /** The other way round: what is stored for a word that was picked or typed. */
 export function stored(word: string, words: Words = 'data'): string {

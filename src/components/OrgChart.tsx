@@ -205,7 +205,7 @@ function Lines({ paths, width, height }: { paths: OrgPath[]; width: number; heig
       {paths.map((p, i) =>
         p.pair ? (
           <path key={'hit' + i} data-line d={p.d} fill="none" stroke="transparent" strokeWidth={14} className="pointer-events-auto cursor-pointer hover:stroke-foreground/10" onClick={() => select({ kind: 'pair', a: p.pair![0], b: p.pair![1] })}>
-            <title>{p.title ? `${p.title}: Verbindung anschauen` : tr('common.connection-view')}</title>
+            <title>{p.title ? tr('orgChart.view-connection', { title: p.title }) : tr('common.connection-view')}</title>
           </path>
         ) : null,
       )}

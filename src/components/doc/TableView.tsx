@@ -113,7 +113,7 @@ function Stats({ table, info, filters, span, onSpan, onFilter }: { table: OpenTa
   const { columns } = info
   const measures = useMemo<Meter[]>(
     () => [
-      ...columns.flatMap((c, col) => (!isNumber(c) ? [] : c.meter ? [{ col, agg: 'sum' as const, label: tr('tableView.consumption') }] : [{ col, agg: 'sum' as const, label: `${c.name}, Summe` }, { col, agg: 'avg' as const, label: `${c.name}, Durchschnitt` }])),
+      ...columns.flatMap((c, col) => (!isNumber(c) ? [] : c.meter ? [{ col, agg: 'sum' as const, label: tr('tableView.consumption') }] : [{ col, agg: 'sum' as const, label: tr('tableView.sum', { name: c.name }) }, { col, agg: 'avg' as const, label: tr('tableView.average', { name: c.name }) }])),
       { agg: 'count', label: tr('tableView.count') },
     ],
     [columns],

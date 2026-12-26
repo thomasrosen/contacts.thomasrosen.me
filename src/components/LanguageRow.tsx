@@ -223,7 +223,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
                 onChange={(d) => set(pid, START_FIELD, d)}
                 approx={String(p.get(START_APPROX_FIELD) ?? '')}
                 onApprox={(a) => set(pid, START_APPROX_FIELD, a)}
-                yearPlaceholder="JJJJ"
+                yearPlaceholder={tr('common.year-placeholder')}
                 className="min-w-0"
               />
             </div>

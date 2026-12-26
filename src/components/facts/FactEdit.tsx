@@ -217,7 +217,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
             <span key={id} className="flex max-w-full items-center gap-1.5 rounded-full bg-muted py-1 pr-1 pl-1 text-sm">
               <MentionIcon id={id} size={22} />
               <span className="truncate">{nameOf(doc, id)}</span>
-              <IconButton size="sm" title={`${nameOf(doc, id)} entfernen`} onClick={() => setDraft({ ...draft, on: draft.on.filter((x) => x !== id) })}>
+              <IconButton size="sm" title={tr('common.remove-named', { name: nameOf(doc, id) })} onClick={() => setDraft({ ...draft, on: draft.on.filter((x) => x !== id) })}>
                 <X className="size-3.5" />
               </IconButton>
             </span>

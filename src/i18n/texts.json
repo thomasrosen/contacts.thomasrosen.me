@@ -93,9 +93,17 @@
       "de-DE": "Parish",
       "en-GB": "Parish"
     },
+    "address.pin-code": {
+      "de-DE": "PIN-Code",
+      "en-GB": "PIN Code"
+    },
     "address.post-town": {
       "de-DE": "Post Town",
       "en-GB": "Post Town"
+    },
+    "address.postcode-short": {
+      "de-DE": "PLZ",
+      "en-GB": "Postcode"
     },
     "address.prefecture": {
       "de-DE": "Präfektur",
@@ -140,6 +148,10 @@
     "address.who-else-has": {
       "de-DE": "{x} · Wer hat noch {wanted}?",
       "en-GB": "{x} · Who else has {wanted}?"
+    },
+    "address.zip-code": {
+      "de-DE": "ZIP-Code",
+      "en-GB": "ZIP Code"
     },
     "addressPeople.n-events": {
       "de-DE": { "one": "{n} Termin", "other": "{n} Termine" },
@@ -252,6 +264,10 @@
     "aiPlayground.claude-context": {
       "de-DE": "1 Mio. Tokens zusammen",
       "en-GB": "1 million tokens together"
+    },
+    "aiPlayground.claude-cost": {
+      "de-DE": "0,10 $ Eingabe, 0,50 $ Antwort",
+      "en-GB": "$0.10 input, $0.50 answer"
     },
     "aiPlayground.cost-per-million": {
       "de-DE": "Kosten je 1 Mio. Tokens",
@@ -700,6 +716,14 @@
     "audio.with-speakers": {
       "de-DE": "Mit Sprechern",
       "en-GB": "With Speakers"
+    },
+    "backup.file": {
+      "de-DE": "kontakte",
+      "en-GB": "contacts"
+    },
+    "backup.file-selection": {
+      "de-DE": "auswahl",
+      "en-GB": "selection"
     },
     "bulkEdit.language-add": {
       "de-DE": "Sprache hinzufügen",
@@ -1213,6 +1237,10 @@
       "de-DE": "Bearbeiten",
       "en-GB": "Edit"
     },
+    "common.edit-named": {
+      "de-DE": "{name} bearbeiten",
+      "en-GB": "Edit {name}"
+    },
     "common.empty-parens": {
       "de-DE": "(leer)",
       "en-GB": "(empty)"
@@ -1454,8 +1482,8 @@
       "en-GB": "My Location"
     },
     "common.n-connections": {
-      "de-DE": "{n} Verbindungen",
-      "en-GB": "{n} connections"
+      "de-DE": { "one": "{n} Verbindung", "other": "{n} Verbindungen" },
+      "en-GB": { "one": "{n} connection", "other": "{n} connections" }
     },
     "common.n-connections-count": {
       "de-DE": { "one": "{n} Verbindung", "other": "{n} Verbindungen" },
@@ -1470,8 +1498,8 @@
       "en-GB": "{a} of {b}"
     },
     "common.n-orgs": {
-      "de-DE": "{n} Organisationen",
-      "en-GB": "{n} organisations"
+      "de-DE": { "one": "{n} Organisation", "other": "{n} Organisationen" },
+      "en-GB": { "one": "{n} organisation", "other": "{n} organisations" }
     },
     "common.n-orgs-count": {
       "de-DE": { "one": "{n} Organisation", "other": "{n} Organisationen" },
@@ -1490,8 +1518,8 @@
       "en-GB": { "one": "{n} photo", "other": "{n} photos" }
     },
     "common.n-places": {
-      "de-DE": "{n} Orte",
-      "en-GB": "{n} places"
+      "de-DE": { "one": "{n} Ort", "other": "{n} Orte" },
+      "en-GB": { "one": "{n} place", "other": "{n} places" }
     },
     "common.n-selected": {
       "de-DE": "{n} ausgewählt",
@@ -1736,6 +1764,10 @@
     "common.remove-all": {
       "de-DE": "Alle entfernen",
       "en-GB": "Remove All"
+    },
+    "common.remove-named": {
+      "de-DE": "{name} entfernen",
+      "en-GB": "Remove {name}"
     },
     "common.reset": {
       "de-DE": "Zurücksetzen",
@@ -3101,6 +3133,10 @@
       "de-DE": "Tag {number}",
       "en-GB": "Day {number}"
     },
+    "eventPage.host": {
+      "de-DE": "{name} (Veranstalter)",
+      "en-GB": "{name} (Host)"
+    },
     "eventPage.note-add": {
       "de-DE": "Notiz hinzufügen",
       "en-GB": "Add Note"
@@ -3373,6 +3409,10 @@
       "de-DE": "Bei einer Auswahl sind alle anderen blasser",
       "en-GB": "With a selection, everyone else is paler"
     },
+    "familyTree.n-entered": {
+      "de-DE": "{n} eingetragen",
+      "en-GB": "{n} entered"
+    },
     "familyTree.none-found": {
       "de-DE": "Keine Familie gefunden.",
       "en-GB": "No family found."
@@ -3597,6 +3637,10 @@
       "de-DE": "Es fehlen",
       "en-GB": "Missing"
     },
+    "geo.n-failed": {
+      "de-DE": "{n} fehlgeschlagen",
+      "en-GB": "{n} failed"
+    },
     "geo.n-not-found": {
       "de-DE": " · {missing} nicht gefunden",
       "en-GB": " · {missing} not found"
@@ -3712,6 +3756,10 @@
     "here.allow": {
       "de-DE": "In den Browser-Einstellungen freigeben",
       "en-GB": "Allow it in the browser settings"
+    },
+    "here.away": {
+      "de-DE": "{x} entfernt",
+      "en-GB": "{x} away"
     },
     "holiday.1st-sunday-of-advent": {
       "de-DE": "1. Advent",
@@ -4128,6 +4176,10 @@
     "kin.parent-in-law": {
       "de-DE": "Schwiegerelternteil",
       "en-GB": { "one": "parent-in-law", "other": "parents-in-law" }
+    },
+    "kin.related": {
+      "de-DE": "verwandt",
+      "en-GB": "related"
     },
     "kin.related-by-marriage": {
       "de-DE": "verschwägert",
@@ -5121,6 +5173,10 @@
       "de-DE": "Kontakt: {contact}",
       "en-GB": "Contact: {contact}"
     },
+    "match.different": {
+      "de-DE": "verschieden",
+      "en-GB": "different"
+    },
     "match.name-only": {
       "de-DE": "Nur der Name ließ sich vergleichen: gleiche Schreibweise 100 %, sonst je nachdem, wie ähnlich (z. B. „Tom“ und „Thomas“).",
       "en-GB": "Only the name could be compared: same spelling 100%, otherwise by how similar (e.g. “Tom” and “Thomas”)."
@@ -5136,6 +5192,10 @@
     "match.percent-similar": {
       "de-DE": "{Math} % ähnlich",
       "en-GB": "{Math}% similar"
+    },
+    "match.same": {
+      "de-DE": "gleich",
+      "en-GB": "the same"
     },
     "match.same-contact": {
       "de-DE": "Eine gleiche E-Mail, Telefonnummer oder ein gleiches Online-Profil zählt am meisten (75 %), dazu bis zu 15 % für den Namen und 10 % dafür, wie viele davon übereinstimmen.",
@@ -5248,6 +5308,10 @@
     "orgChart.show-everything": {
       "de-DE": "Alles zeigen",
       "en-GB": "Show Everything"
+    },
+    "orgChart.view-connection": {
+      "de-DE": "{title}: Verbindung anschauen",
+      "en-GB": "{title}: View Connection"
     },
     "orgCleanup.all-clear": {
       "de-DE": "Bei allen ist klar, wie sie zusammengehören.",
@@ -6002,8 +6066,8 @@
       "en-GB": "born, grew up, died"
     },
     "placeCategories.n-addresses": {
-      "de-DE": "{n} Adressen",
-      "en-GB": "{n} addresses"
+      "de-DE": { "one": "{n} Adresse", "other": "{n} Adressen" },
+      "en-GB": { "one": "{n} address", "other": "{n} addresses" }
     },
     "placeCategories.of-persons": {
       "de-DE": "Adressen von Personen",
@@ -6117,6 +6181,10 @@
       "de-DE": "„{q}“ anlegen",
       "en-GB": "Create “{q}”"
     },
+    "places.n-photos": {
+      "de-DE": { "one": "{n} Foto", "other": "{n} Fotos" },
+      "en-GB": { "one": "{n} photo", "other": "{n} photos" }
+    },
     "placesImport.all-there": {
       "de-DE": "Alles war schon da",
       "en-GB": "Everything was there already"
@@ -6126,8 +6194,8 @@
       "en-GB": "Choose File"
     },
     "placesImport.completed": {
-      "de-DE": " ergänzt",
-      "en-GB": " completed"
+      "de-DE": "{places} ergänzt",
+      "en-GB": "{places} completed"
     },
     "placesImport.connection-lost": {
       "de-DE": "Die Verbindung ist abgebrochen. Nochmal importieren ergänzt den Rest.",
@@ -6136,6 +6204,10 @@
     "placesImport.file-hint": {
       "de-DE": "ZIP von Google oder einzelne CSV-Dateien",
       "en-GB": "ZIP from Google or single CSV files"
+    },
+    "placesImport.imported": {
+      "de-DE": "{places} importiert",
+      "en-GB": "{places} imported"
     },
     "placesImport.lists": {
       "de-DE": "Listen",
@@ -8545,6 +8617,10 @@
       "de-DE": "Synchronisiere gerade…",
       "en-GB": "Syncing Now…"
     },
+    "settings.title": {
+      "de-DE": "{name} · Einstellungen",
+      "en-GB": "{name} · Settings"
+    },
     "settings.trying": {
       "de-DE": " (versuche zu verbinden)",
       "en-GB": " (trying to connect)"
@@ -8733,6 +8809,10 @@
       "de-DE": "Unter Beschriftungen legen",
       "en-GB": "Lay Below Labels"
     },
+    "sheetPopup.show-pdf": {
+      "de-DE": "PDF anzeigen",
+      "en-GB": "Show PDF"
+    },
     "sheetPopup.show-photo": {
       "de-DE": "Foto anzeigen",
       "en-GB": "Show Photo"
@@ -8869,6 +8949,10 @@
       "de-DE": "z. B. Instagram",
       "en-GB": "e.g. Instagram"
     },
+    "socialServices.example-user": {
+      "de-DE": "benutzername",
+      "en-GB": "username"
+    },
     "socialServices.in-german": {
       "de-DE": " auf Deutsch",
       "en-GB": " in German"
@@ -8886,8 +8970,8 @@
       "en-GB": "Manage Templates…"
     },
     "socialServices.n-profiles": {
-      "de-DE": "{used} Profile",
-      "en-GB": "{used} profiles"
+      "de-DE": { "one": "{n} Profil", "other": "{n} Profile" },
+      "en-GB": { "one": "{n} profile", "other": "{n} profiles" }
     },
     "socialServices.name-example": {
       "de-DE": "Name, z. B. Instagram",
@@ -8960,6 +9044,10 @@
     "sources.upload-file": {
       "de-DE": "Datei hochladen",
       "en-GB": "Upload File"
+    },
+    "steps.uploaded": {
+      "de-DE": "{n} % hochgeladen",
+      "en-GB": "{n}% uploaded"
     },
     "storage.app": {
       "de-DE": "App",
@@ -9057,6 +9145,10 @@
       "de-DE": "Auswertung",
       "en-GB": "Analysis"
     },
+    "tableView.average": {
+      "de-DE": "{name}, Durchschnitt",
+      "en-GB": "{name}, Average"
+    },
     "tableView.column-n": {
       "de-DE": "Spalte {x}",
       "en-GB": "Column {x}"
@@ -9120,6 +9212,10 @@
     "tableView.open-value": {
       "de-DE": "{value} öffnen",
       "en-GB": "Open {value}"
+    },
+    "tableView.sum": {
+      "de-DE": "{name}, Summe",
+      "en-GB": "{name}, Total"
     },
     "tableView.unreadable": {
       "de-DE": "Die Tabelle kann nicht gelesen werden.",
@@ -9357,6 +9453,22 @@
       "de-DE": "mit {name}",
       "en-GB": "with {name}"
     },
+    "treeExport.dark": {
+      "de-DE": "JPG dunkel",
+      "en-GB": "JPG Dark"
+    },
+    "treeExport.end-contrast": {
+      "de-DE": "kontrast",
+      "en-GB": "contrast"
+    },
+    "treeExport.end-dark": {
+      "de-DE": "dunkel",
+      "en-GB": "dark"
+    },
+    "treeExport.end-light": {
+      "de-DE": "hell",
+      "en-GB": "light"
+    },
     "treeExport.failed": {
       "de-DE": "Export fehlgeschlagen",
       "en-GB": "Export Failed"
@@ -9364,6 +9476,10 @@
     "treeExport.high-contrast": {
       "de-DE": "PDF hoher Kontrast",
       "en-GB": "PDF High Contrast"
+    },
+    "treeExport.light": {
+      "de-DE": "JPG hell",
+      "en-GB": "JPG Light"
     },
     "treeImage.no-room": {
       "de-DE": "Kein Platz für das Bild.",
@@ -9524,6 +9640,10 @@
     "vcardImport.import-all-n": {
       "de-DE": "Alle {n} importieren…",
       "en-GB": "Import All {n}…"
+    },
+    "vcardImport.import-button": {
+      "de-DE": "{n} importieren",
+      "en-GB": "Import {n}"
     },
     "vcardImport.import-into": {
       "de-DE": "Importieren zu",
@@ -9906,7 +10026,7 @@
       "en-GB": "Looks for the exact locations of the imported places while the app is open"
     },
     "worldMap.show-all": {
-      "de-DE": "Alle zeigen",
+      "de-DE": "Alle anzeigen",
       "en-GB": "Show All"
     },
     "worldMap.show-in-photos": {

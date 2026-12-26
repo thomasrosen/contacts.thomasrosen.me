@@ -69,7 +69,7 @@ const FIELD_LABEL: Record<AdrFieldKey, string> = {
   neighbourhood: tr('common.neighbourhood'),
   sublocality: tr('common.suburb'),
   cityDistrict: tr('common.district'),
-  postalCode: 'PLZ',
+  postalCode: tr('address.postcode-short'),
   locality: tr('common.place'),
   county: tr('common.county'),
   region: tr('common.state'),

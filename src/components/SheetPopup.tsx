@@ -15,7 +15,7 @@ type Actions = { /** it is a page of a PDF */ pdf: boolean; /** how it lies on t
 export function SheetActions({ pdf, lies, onPhoto, onLay, item }: Actions & { item: (icon: ReactNode, label: string, onClick: () => void) => ReactNode }) {
   return (
     <>
-      {item(pdf ? <FileText /> : <Image />, pdf ? 'PDF anzeigen' : tr('sheetPopup.show-photo'), onPhoto)}
+      {item(pdf ? <FileText /> : <Image />, pdf ? tr('sheetPopup.show-pdf') : tr('sheetPopup.show-photo'), onPhoto)}
       {lies !== 'over' && item(<ArrowUpToLine />, lies ? tr('sheetPopup.above-all') : tr('sheetPopup.unfold-above'), () => onLay('over'))}
       {lies !== 'under' && item(<ArrowDownToLine />, lies ? tr('sheetPopup.below-labels') : tr('sheetPopup.unfold-below'), () => onLay('under'))}
       {lies && item(<Fold />, tr('common.collapse'), () => onLay(null))}

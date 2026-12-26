@@ -1,3 +1,4 @@
+import { nameOfWord, wordText } from '@/model/words'
 import { tr } from '@/i18n'
 import { Fragment, useState } from 'react'
 import { useApp } from '@/context'
@@ -38,7 +39,7 @@ const LINK_FIELDS: LinkField[] = [
     key: 'start',
     label: tr('common.from'),
     input: 'partialDate',
-    placeholder: () => 'JJJJ',
+    placeholder: () => tr('common.year-placeholder'),
   },
   {
     key: 'end',
@@ -58,7 +59,7 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
   const value = detailVal(l.t, field.key)
   /** the type of a suggested role, when its name doesn't say it already */
   const markOf = (role: string) => {
-    const label = roleTypeOf(doc, role)?.label
+    const label = roleTypeOf(doc, nameOfWord(doc, role))?.label
     return label?.toLowerCase() === role.toLowerCase() ? undefined : label
   }
   const set = (v: string) => setDetail(doc, user, l.t, field.key, v)
@@ -79,7 +80,7 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
             approxUnsigned={field.key === 'start' ? 1 : -1}
           />
         ) : (
-          <TextSuggest placeholder={field.placeholder(target, l)} value={value} onChange={set} suggestions={roleSuggestions(doc, l)} mark={(r) => (target === 'org' ? markOf(r) : undefined)} />
+          <TextSuggest placeholder={field.placeholder(target, l)} value={wordText(doc, value)} onChange={(v) => set(nameOfWord(doc, v))} suggestions={roleSuggestions(doc, l).map((g) => ({ ...g, items: g.items.map((r) => wordText(doc, r)) }))} mark={(r) => (target === 'org' ? markOf(r) : undefined)} />
         )}
         {(comment || commentOpen) && (
           <input
@@ -116,7 +117,7 @@ function RoleTypeRow({ role }: { role: string }) {
           <RoleTypeSelect value={roleTypeOf(doc, role)} onChange={(type) => setRoleType(doc, user, role, type)} />
         </div>
         <span className="text-xs text-muted-foreground">
-          {tr('linkDetails.for-all-with-role', { role })}{' '}
+          {tr('linkDetails.for-all-with-role', { role: wordText(doc, role) })}{' '}
           <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={openRoles}>
             {tr('linkDetails.all-roles')}
           </button>

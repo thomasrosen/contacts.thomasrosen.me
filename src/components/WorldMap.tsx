@@ -385,7 +385,7 @@ export default function WorldMap() {
   const stackMenu = (area: string, count: number) => (
     <MenuGroup>
       <MenuItem onClick={() => select({ kind: 'area', id: area })}>
-        <List /> Alle anzeigen
+        <List /> {tr('worldMap.show-all')}
       </MenuItem>
       {count > 0 && (
         <MenuItem onClick={() => areaPhotos(area)}>

@@ -137,6 +137,6 @@ export function duplicateOrgs(doc: Y.Doc): string[][] {
 /** "5 Verbindungen": how much hangs on an organisation, to tell two of the same name apart. */
 export const linkCount = (doc: Y.Doc, id: string) => {
   const n = linksOf(doc, id).length
-  return n === 1 ? '1 Verbindung' : tr('common.n-connections', { n })
+  return tr('common.n-connections', { n })
 }
 

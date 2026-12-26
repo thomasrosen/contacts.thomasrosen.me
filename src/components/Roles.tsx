@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { cardClass, FormRow, inputClass, selectClass } from './FormRows'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
-const usageText = (n: number) => (n === 1 ? '1 Verbindung' : tr('common.n-connections', { n }))
+const usageText = (n: number) => tr('common.n-connections', { n })
 
 /** The type of a role: one of the fixed ones, or none. */
 export function RoleTypeSelect({ value, onChange }: { value?: RoleType; onChange: (key: string) => void }) {

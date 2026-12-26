@@ -1,3 +1,4 @@
+import { wordText } from '@/model/words'
 import { stampText } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { Loader } from '@/components/icons'
@@ -38,7 +39,7 @@ function SnapshotPreview({ thing }: { thing: YThing }) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         {rows.map(([id, p]) => {
           const key = p.get('key') as string
-          const label = p.get('label') as string | undefined
+          const label = wordText(thing.doc, String(p.get('label') ?? ''))
           return (
             <div key={id} className="contents">
               <dt className="text-muted-foreground">

@@ -1,3 +1,4 @@
+import { wordText } from '@/model/words'
 import { tr } from '@/i18n'
 import { Check } from '@/components/icons'
 import { useState } from 'react'
@@ -53,7 +54,7 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
         ) : (
           <button className="block w-full rounded-sm text-left" title={read ? undefined : tr('common.edit')} disabled={read} onClick={() => onEdit(true)}>
             <span className="flex items-center gap-2">
-              <span className="min-w-0 truncate font-medium">{dateLabel(date.label) || def.label}</span>
+              <span className="min-w-0 truncate font-medium">{wordText(doc, dateLabel(date.label)) || def.label}</span>
               {words.soon && <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs leading-none font-medium text-primary">{words.soon}</span>}
             </span>
             <span className="block text-muted-foreground">{[words.date || tr('common.no-date-yet-lower'), words.note].filter(Boolean).join(' · ')}</span>
@@ -109,7 +110,7 @@ export function OwnDates({ thing, def, lastAdded }: { thing: YThing; def: FieldD
             .filter((label) => label && !used.has(label.toLowerCase()))
             .map((label) => (
               <MenuItem key={label} onClick={() => add(label)}>
-                {label}
+                {wordText(doc, label)}
               </MenuItem>
             ))}
           <MenuSeparator />

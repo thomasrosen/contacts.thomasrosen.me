@@ -216,7 +216,7 @@ export function FamilyTree() {
       <MenuItem onClick={() => setTimeout(() => addAt(r, n.x, n.y + TREE.R), 0)}>
         <Icon /> <span className="whitespace-nowrap">{label}</span>
         {count > 0 && (
-          <Badge variant="secondary" className="ml-auto min-w-5 bg-foreground/10 px-1.5 tabular-nums" aria-label={`${count} eingetragen`}>
+          <Badge variant="secondary" className="ml-auto min-w-5 bg-foreground/10 px-1.5 tabular-nums" aria-label={tr('familyTree.n-entered', { n: count })}>
             {count}
           </Badge>
         )}

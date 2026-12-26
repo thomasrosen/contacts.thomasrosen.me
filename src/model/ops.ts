@@ -1,3 +1,4 @@
+import { wordText } from './words'
 import { locale, tr } from '../i18n'
 import * as Y from 'yjs'
 import { addressLines, addressPeriod, approxKey, countryName, extraOf, hasParts, linesToText, partsOf } from './address'
@@ -333,17 +334,18 @@ export function countByKind(doc: Y.Doc, ids: string[]): string {
 
 function computeDisplayName(t: YThing): string {
   const kind = kindOf(t)
+  const word = () => wordText(t.doc, val(t, 'label').trim())
   if (kind === KIND.org) return val(t, 'name') || tr('thing.org-unnamed')
-  if (kind === KIND.category) return val(t, 'label') || tr('thing.category')
-  if (kind === KIND.role) return val(t, 'label') || tr('common.role')
-  if (kind === KIND.generation) return val(t, 'label') || tr('common.generation')
-  if (kind === KIND.orgCategory || kind === KIND.addressLabel) return val(t, 'label').trim() || tr('thing.category-unnamed')
+  if (kind === KIND.category) return word() || tr('thing.category')
+  if (kind === KIND.role) return word() || tr('common.role')
+  if (kind === KIND.generation) return word() || tr('common.generation')
+  if (kind === KIND.orgCategory || kind === KIND.addressLabel) return word() || tr('thing.category-unnamed')
   if (kind === KIND.place) {
     const adr = propsOf(t, 'adr')[0]?.[1]
     return (adr && propValue(adr).trim()) || linesToText(addressLines(partsOf(adr)).slice(0, 1)) || tr('common.place-no-name')
   }
   if (kind === KIND.event) return val(t, 'title').trim() || tr('thing.event-unnamed')
-  if (kind === KIND.topic) return val(t, 'label').trim() || tr('thing.thing-unnamed')
+  if (kind === KIND.topic) return word() || tr('thing.thing-unnamed')
   if (kind === KIND.fact) return val(t, 'text') || tr('thing.fact-unnamed')
   if (kind === KIND.socialService) return val(t, 'label') || tr('common.online-profile')
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
@@ -680,6 +682,9 @@ export type CategoryInfo = {
   color: string
   muted: string
   vcard?: string
+  /** what `label` and `labelPast` are kept as; everything that compares goes by it */
+  name: string
+  namePast: string
   directed: boolean
   reverse?: CategoryRef
   /** its type, if any (see CategoryType) */
@@ -700,23 +705,26 @@ const colorOfCat = (t: YThing | undefined) => (t && (val(t, 'colorProminent') ||
 export const UNSET_CATEGORY = 'unset'
 
 export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
-  if (id === UNSET_CATEGORY) return { id, label: tr('thing.connected'), labelPast: tr('thing.connected-past'), color: '#94a3b8', muted: mutedOf('#94a3b8'), directed: false, fromKinds: [], toKinds: [], deleted: false }
+  if (id === UNSET_CATEGORY) return { id, label: tr('thing.connected'), labelPast: tr('thing.connected-past'), name: '', namePast: '', color: '#94a3b8', muted: mutedOf('#94a3b8'), directed: false, fromKinds: [], toKinds: [], deleted: false }
   const t = getThing(doc, id)
   const color = colorOfCat(t)
-  if (!t) return { id, label: id, labelPast: '', color, muted: mutedOf(color), directed: false, fromKinds: [], toKinds: [], deleted: true }
+  if (!t) return { id, label: id, labelPast: '', name: id, namePast: '', color, muted: mutedOf(color), directed: false, fromKinds: [], toKinds: [], deleted: true }
   // older categories got these fields written once (src/model/categoryFields.ts)
   const directed = val(t, 'directed') === '1'
   const fromKinds = kindsOf(val(t, 'fromKinds'))
   const toKinds = kindsOf(val(t, 'toKinds'))
   const rid = val(t, 'reverse')
   const rt = rid && rid !== id ? getThing(doc, rid) : undefined
-  const reverse = directed && rt && !isDeleted(rt) ? { id: rid, label: val(rt, 'label') || rid, labelPast: val(rt, 'labelPast').trim(), color: colorOfCat(rt), vcard: val(rt, 'vcard') || undefined } : undefined
+  const reverse = directed && rt && !isDeleted(rt) ? { id: rid, label: wordText(doc, val(rt, 'label')) || rid, labelPast: wordText(doc, val(rt, 'labelPast').trim()), color: colorOfCat(rt), vcard: val(rt, 'vcard') || undefined } : undefined
+  const name = val(t, 'label'), namePast = val(t, 'labelPast').trim()
   const typeRaw = val(t, 'categoryType').trim() as CategoryType
   const type = typeRaw && CATEGORY_TYPES.includes(typeRaw) && categoryTypeFits(typeRaw, directed, fromKinds, directed ? toKinds : fromKinds) ? typeRaw : undefined
   return {
     id,
-    label: val(t, 'label') || id,
-    labelPast: val(t, 'labelPast').trim(),
+    label: wordText(doc, name) || id,
+    labelPast: wordText(doc, namePast),
+    name,
+    namePast,
     color,
     muted: mutedOf(color),
     vcard: val(t, 'vcard') || undefined,
@@ -1094,6 +1102,11 @@ function docIndex(doc: Y.Doc): DocIndex | null {
       }
     }
     for (const id of changed) refresh(id)
+  })
+  // a name in another language: every name may read differently now
+  getRoots(doc).words.observe(() => {
+    index.names = new WeakMap()
+    index.structure++
   })
   getRoots(doc).core.observe(() => bumpKey('@core'))
   indexes.set(doc, (ix = index))

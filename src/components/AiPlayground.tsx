@@ -58,7 +58,7 @@ const MODELS: Record<Which, Model> = {
   claude: {
     label: 'Claude',
     can: tr('aiPlayground.claude-can'),
-    limits: [[tr('aiPlayground.input-and-answer'), tr('aiPlayground.claude-context')], ...asked, [tr('aiPlayground.cost-per-million'), '0,10 $ Eingabe, 0,50 $ Antwort']],
+    limits: [[tr('aiPlayground.input-and-answer'), tr('aiPlayground.claude-context')], ...asked, [tr('aiPlayground.cost-per-million'), tr('aiPlayground.claude-cost')]],
     placeholder: tr('aiPlayground.ask-something'),
     templates: cloudTemplates,
   },

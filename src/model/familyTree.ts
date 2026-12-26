@@ -37,8 +37,8 @@ const yearOf = (iso: string) => iso.match(/^(\d{4})/)?.[1] ?? ''
 export function shortCoupleLabel(label: string) {
   const s = label
     .trim()
-    .replace(/^(ist|sind)\s+/i, '')
-    .replace(/\s+(mit|von)$/i, '')
+    .replace(/^(ist|sind|is|are)\s+/i, '')
+    .replace(/\s+(mit|von|with|to|of)$/i, '')
   return s || label
 }
 
@@ -94,7 +94,7 @@ function kinOf(doc: Y.Doc): Kin {
       const info = ls.map((l) => {
         const c = categoryOf(doc, l.category)
         const ended = linkEnded(l)
-        const dating = datingName(c.label) || datingName(c.labelPast)
+        const dating = datingName(c.name) || datingName(c.namePast)
         const kind: CoupleKind = dating ? 'date' : ended ? 'past' : 'current'
         const label = (ended && c.labelPast) || c.label
         // approximate dates (≈): the year, marked as roughly
@@ -362,9 +362,9 @@ function whoIsShown(doc: Y.Doc, family: Family, opts: TreeOptions): Shown {
   // siblings with known parents but none shared (half siblings whose other parent is missing)
   for (const [a, b] of sibPairs) {
     const pa = parentsOf(a), pb = parentsOf(b)
-    if (pa.length && pb.length && !pa.some((p) => pb.includes(p))) extras.push({ a, b, label: 'Geschwister' })
+    if (pa.length && pb.length && !pa.some((p) => pb.includes(p))) extras.push({ a, b, label: tr('kin.sibling') })
   }
-  for (const [a, b] of kin.relatives) if (shown.has(a) && shown.has(b)) extras.push({ a, b, label: 'verwandt' })
+  for (const [a, b] of kin.relatives) if (shown.has(a) && shown.has(b)) extras.push({ a, b, label: tr('kin.related') })
 
   // older ones first; who has no birth year stays in the order they were added, so that typing a
   // name doesn't move anyone
@@ -385,8 +385,8 @@ function whoIsShown(doc: Y.Doc, family: Family, opts: TreeOptions): Shown {
   const input: ArrangeInput = {
     ids,
     parents: parentEdges.map(({ parent, child }) => ({ parent, child })),
-    same: [...pairs(couples.filter((c) => c.kind === 'current')), ...coParents, ...pairs(extras.filter((e) => e.label === 'Geschwister'))],
-    near: [...pairs(couples.filter((c) => c.kind === 'past')), ...pairs(couples.filter((c) => c.kind === 'date')), ...pairs(extras.filter((e) => e.label !== 'Geschwister'))],
+    same: [...pairs(couples.filter((c) => c.kind === 'current')), ...coParents, ...pairs(extras.filter((e) => e.label === tr('kin.sibling')))],
+    near: [...pairs(couples.filter((c) => c.kind === 'past')), ...pairs(couples.filter((c) => c.kind === 'date')), ...pairs(extras.filter((e) => e.label !== tr('kin.sibling')))],
     born,
   }
   input.circles = circlesIn(couples)
@@ -834,7 +834,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     }
     paths.push({ id: `blob:${key}`, pts: [[x, y], ...tips], blob: true, style: 'solid', kind: 'couple', pairs: [], from: own, to: own })
     // that they are together is plain to see
-    const says = [same('label'), same('years')].filter((t) => t && t !== 'zusammen')
+    const says = [same('label'), same('years')].filter((t) => t && !/^(zusammen|together)$/i.test(t))
     if (says.length) texts.push({ id: `ring:${key}`, x: x - 46, y: y - 10, text: says[0], sub: says[1], width: 66, title, pair: [own[0], own[1]] })
   }
   const assumed = new Set(parentEdges.filter((e) => e.assumed).map((e) => e.parent + '>' + e.child))

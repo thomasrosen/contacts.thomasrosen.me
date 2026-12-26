@@ -1,3 +1,4 @@
+import { wordText } from '@/model/words'
 import { locale, tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { ListRow, RowText } from '@/components/ListRow'
@@ -22,7 +23,7 @@ import { makersOf, shownOn } from '@/model/mediaFilter'
 import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox } from '@/model/period'
-import { dropWord, placeHint, wordsOn } from '@/model/photoLook'
+import { dropWord, placeHint, seenText, wordsOn } from '@/model/photoLook'
 import { livePlaces, parseGeo, placeInfo, placeTitle } from '@/model/places'
 import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
@@ -269,7 +270,7 @@ function approxWords(d: MediaDate, all: OwnDate[]) {
 
 /** When, and the name of the file. „Anpassen“ opens all dates for changing. */
 function Dates({ m }: { m: Media }) {
-  const { user } = useApp()
+  const { doc, user } = useApp()
   const [adjust, setAdjust] = useState(false)
   const [editing, setEditing] = useState('')
   const dates = m.props.dates ?? []
@@ -291,7 +292,7 @@ function Dates({ m }: { m: Media }) {
         </div>
         {others.map((d) => (
           <p key={d.id} className="text-muted-foreground">
-            {d.label || DATE.label} · {whenWords(d, own)}
+            {wordText(doc, d.label ?? '') || DATE.label} · {whenWords(d, own)}
           </p>
         ))}
         <p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
@@ -328,7 +329,7 @@ function Dates({ m }: { m: Media }) {
                 </div>
               ) : (
                 <button className="block w-full rounded-sm text-left" title={tr('common.edit')} onClick={() => setEditing(id)}>
-                  <span className="block font-medium">{d.label || DATE.label}</span>
+                  <span className="block font-medium">{wordText(doc, d.label ?? '') || DATE.label}</span>
                   <span className="block text-muted-foreground">{whenWords(d, own)}</span>
                 </button>
               )}
@@ -368,9 +369,9 @@ function Seen({ m }: { m: Media }) {
                   useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, { k: 'seen', id: w }) })
                 }}
               >
-                {w}
+                {seenText(w)}
               </button>
-              <button className="flex h-full w-6 items-center justify-center rounded-r-full text-muted-foreground opacity-40 group-hover/word:opacity-100 hover:text-foreground" title={`${w} entfernen`} aria-label={`${w} entfernen`} onClick={() => dropWord(m, user, w)}>
+              <button className="flex h-full w-6 items-center justify-center rounded-r-full text-muted-foreground opacity-40 group-hover/word:opacity-100 hover:text-foreground" title={tr('common.remove-named', { name: seenText(w) })} aria-label={tr('common.remove-named', { name: seenText(w) })} onClick={() => dropWord(m, user, w)}>
                 <X className="size-3" />
               </button>
             </span>

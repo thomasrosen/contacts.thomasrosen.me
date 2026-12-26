@@ -92,7 +92,7 @@ export function SpecialDayRow({ day }: { day: SpecialDay }) {
       <DateTile event={day} />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium wrap-anywhere">{day.title}</span>
-        <span className="block truncate text-xs text-muted-foreground">{dayText(day.what)}</span>
+        <span className="block truncate text-xs text-muted-foreground">{dayText(doc, day.what)}</span>
         <span className="block truncate text-xs text-muted-foreground">{whenText(day)}</span>
       </span>
       {/* in the middle beside the day, also when the name takes several lines */}

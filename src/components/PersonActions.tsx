@@ -1,3 +1,4 @@
+import { wordText } from '@/model/words'
 import { tr } from '@/i18n'
 import { CircleCheck, Circle, Eye, Mail, Expand, MessageCircle, PanelRight, Phone, X } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
@@ -53,7 +54,7 @@ export type Entry = { label: string; value: string; href: string }
 
 export function entriesOf(doc: ReturnType<typeof useApp>['doc'], id: string, key: 'tel' | 'email', scheme: 'tel' | 'sms' | 'mailto'): Entry[] {
   return propsOf(getThing(doc, id), key)
-    .map(([, p]) => ({ label: String(p.get('label') ?? ''), value: propValue(p).trim() }))
+    .map(([, p]) => ({ label: wordText(doc, String(p.get('label') ?? '')), value: propValue(p).trim() }))
     .filter((e) => e.value)
     .map((e) => ({ ...e, href: scheme === 'mailto' ? `mailto:${e.value}` : `${scheme}:${e.value.replace(/[^\d+]/g, '')}` }))
 }

@@ -39,7 +39,7 @@ export function UploadRing({ id, className }: { id: string; className?: string }
   const part = useUpload(id)
   if (part === undefined) return null
   return (
-    <span className={cn('flex size-6 items-center justify-center rounded-full bg-black/55 text-white', className)} title={`${Math.round(part * 100)} % hochgeladen`}>
+    <span className={cn('flex size-6 items-center justify-center rounded-full bg-black/55 text-white', className)} title={tr('steps.uploaded', { n: Math.round(part * 100) })}>
       <Circle part={part} className="size-4" />
     </span>
   )

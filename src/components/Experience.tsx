@@ -1,3 +1,4 @@
+import { wordText } from '@/model/words'
 import { tr } from '@/i18n'
 import { useApp } from '@/context'
 import { experienceGroups } from '@/model/experience'
@@ -14,7 +15,7 @@ const lineClass = 'block text-sm text-muted-foreground'
 /** Role (or, without one, how they are connected), period and comment of one connection. */
 function Entry({ l, orgName, onOpen }: { l: Link; orgName?: string; onOpen: () => void }) {
   const { doc } = useApp()
-  const role = val(l.t, 'role').trim()
+  const role = wordText(doc, val(l.t, 'role').trim())
   const viewer = kindOf(getThing(doc, l.from)) === KIND.org ? l.to : l.from
   const cat = linkLabel(categoryOf(doc, l.category), l, viewer).text
   const period = formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))

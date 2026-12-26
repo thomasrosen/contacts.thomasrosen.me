@@ -581,7 +581,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
       onClick={() => setConfirm(true)}
       disabled={busy || counts.yes === 0}
     >
-      {busy ? <Loader className="size-5 animate-spin" /> : `${counts.yes} importieren`}
+      {busy ? <Loader className="size-5 animate-spin" /> : tr('vcardImport.import-button', { n: counts.yes })}
     </button>
   )
 
@@ -753,7 +753,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>
-              {tr('vcardImport.import-n', { n: counts.yes })}
+              {tr('vcardImport.import-button', { n: counts.yes })}
             </DialogTitle>
           </DialogHeader>
           <ul className="grid gap-2.5 text-sm">

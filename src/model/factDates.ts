@@ -1,3 +1,4 @@
+import { wordText } from './words'
 import { known, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { dateLabel } from './dates'
@@ -63,10 +64,10 @@ const allDates = (doc: Y.Doc) =>
           const value = valueOf(propValue(p))
           if (!value) continue
           const own = dateLabel(String(p.get('label') ?? '')) || 'Datum', called = CALLED[fold(own)]
-          add({ id: `${DATE}${id}|${prop}`, label: known(called?.label ?? own), who: [id], start: value, end: value, words: called ? called.words.split(' ') : [fold(own)] })
+          add({ id: `${DATE}${id}|${prop}`, label: wordText(doc, called?.label ?? own), who: [id], start: value, end: value, words: called ? called.words.split(' ') : [fold(own)] })
         }
     for (const l of liveLinks(doc)) {
-      const c = categoryOf(doc, l.category), couple = c.type === 'couple' && !datingName(c.label), married = couple && MARRIED.test(c.label)
+      const c = categoryOf(doc, l.category), couple = c.type === 'couple' && !datingName(c.name), married = couple && MARRIED.test(c.name)
       for (const which of ['start', 'end'] as const) {
         const value = valueOf(dateVal(l.t, which))
         if (!value) continue

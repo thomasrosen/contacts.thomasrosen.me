@@ -17,7 +17,7 @@ import { cardClass, FormRow, inputClass } from './FormRows'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { WrapInput } from './WrapInput'
 
-const EXAMPLE_USER = 'benutzername'
+const EXAMPLE_USER = tr('socialServices.example-user')
 
 /** How many entries (of people and organisations) use this service. */
 function usage(doc: Y.Doc, label: string) {
@@ -277,7 +277,7 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
                   >
                     <Trash />
                   </Button>
-                  <span className="w-full text-xs text-muted-foreground tabular-nums">{used === 1 ? '1 Profil' : tr('socialServices.n-profiles', { used })}</span>
+                  <span className="w-full text-xs text-muted-foreground tabular-nums">{tr('socialServices.n-profiles', { n: used })}</span>
                 </FormRow>
                 <FormRow label={tr('socialServices.template')} top>
                   <TemplateInput value={s.url} onChange={(v) => setVal(doc, user, t, 'url', v)} />

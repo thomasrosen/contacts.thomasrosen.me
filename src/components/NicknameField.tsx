@@ -1,3 +1,4 @@
+import { wordText } from '@/model/words'
 import { tr } from '@/i18n'
 import { X } from '@/components/icons'
 import { useState } from 'react'
@@ -47,7 +48,7 @@ export function NicknameField({ who, nick, onChange, className }: { who: string;
         title={tr('nicknameField.under-nickname')}
         value={typed ?? nick?.name ?? ''}
         suggestions={all.map((n) => n.name)}
-        mark={(name) => all.find((n) => n.name === name)?.label || undefined}
+        mark={(name) => wordText(doc, all.find((n) => n.name === name)?.label ?? '') || undefined}
         onChange={setTyped}
         onPick={save}
         onBlur={(name) => {

@@ -61,7 +61,7 @@ export function HerePill({ state, away, locate, className }: ReturnType<typeof u
   return (
     <button className={cn('flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap tabular-nums', floatSurface, className)} title={denied ? tr('here.allow') : undefined} onClick={locate}>
       {state === 'asking' ? <Loader className="size-4 animate-spin" /> : <LocateFixed className={cn('size-4', denied ? 'text-muted-foreground' : 'text-[#0a84ff]')} />}
-      {denied ? tr('common.location-denied') : away > 0 ? `${metresText(rough(away))} entfernt` : tr('common.my-location')}
+      {denied ? tr('common.location-denied') : away > 0 ? tr('here.away', { x: metresText(rough(away)) }) : tr('common.my-location')}
     </button>
   )
 }

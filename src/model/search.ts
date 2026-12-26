@@ -1,3 +1,4 @@
+import { textsOf } from './words'
 import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { documents, photos } from './documents'
@@ -53,8 +54,8 @@ export function searchAll(doc: Y.Doc, query: string, max = 5): Found {
   if (q) {
     for (const [id, label] of [[KIND.person, tr('common.persons')], [KIND.org, tr('common.orgs')]]) if (fold(label).startsWith(q)) filters.push({ token: { k: 'kind', id } })
     const used = orgsByCategory(doc)
-    for (const c of orgCategories(doc)) if (used.has(c.id) && has([c.label])) filters.push({ token: { k: 'orgCategory', id: c.id } })
-    for (const c of liveCategories(doc)) if (has([c.label, c.labelPast])) filters.push({ category: c })
+    for (const c of orgCategories(doc)) if (used.has(c.id) && has([c.label, ...Object.values(textsOf(doc, c.name))])) filters.push({ token: { k: 'orgCategory', id: c.id } })
+    for (const c of liveCategories(doc)) if (has([c.label, c.labelPast, ...Object.values({ ...textsOf(doc, c.name), ...textsOf(doc, c.namePast) })])) filters.push({ category: c })
     for (const id of wordsFor(query, photos()).slice(0, 3)) filters.push({ token: { k: 'seen', id } })
     // about whoever is meant most likely
     for (const id of people.slice(0, 1)) filters.push({ token: { k: 'thing', id } }, { token: { k: 'thing', id, role: 'on' } }, { token: { k: 'thing', id, role: 'made' } }, { token: { k: 'family', id } }, { token: { k: 'links', id } })

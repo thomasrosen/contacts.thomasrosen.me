@@ -69,7 +69,7 @@ function QuickLevel({ thingId, propId, onDone }: { thingId: string; propId: stri
           onChange={(d) => set(START_FIELD, d)}
           approx={String(p.get(START_APPROX_FIELD) ?? '')}
           onApprox={(a) => set(START_APPROX_FIELD, a)}
-          yearPlaceholder="JJJJ"
+          yearPlaceholder={tr('common.year-placeholder')}
           className="min-w-0"
         />
         <Button size="sm" variant="secondary" className="ml-auto" onClick={onDone}>

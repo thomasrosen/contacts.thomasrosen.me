@@ -104,6 +104,9 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
 
 export const PALETTE = ['#64748b', '#2563eb', '#16a34a', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#dc2626', '#ca8a04', '#0d9488']
 
+/** A name in more than one language, see words.ts: `text` is in `lang`, the others are in `more`, by code. */
+export type Word = { text: string; lang: string; more: Record<string, string> }
+
 export function getRoots(doc: Y.Doc) {
   return {
     meta: doc.getMap<unknown>('meta'),
@@ -113,5 +116,6 @@ export function getRoots(doc: Y.Doc) {
     core: doc.getMap<boolean>('coreMembers'),
     /** field key → (label text → addedAt): label suggestions shared by the whole address book */
     labels: doc.getMap<Y.Map<number>>('labels'),
+    words: doc.getMap<Word>('words'),
   }
 }

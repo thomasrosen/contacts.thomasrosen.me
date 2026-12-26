@@ -4,6 +4,7 @@
  *
  * A date counts as exactly as it is known: "2015" is only in the year, "2015-07" in the year and in July.
  */
+import { wordText } from './words'
 import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addressText, partsOf } from './address'
@@ -70,7 +71,7 @@ function connections(doc: Y.Doc, user: string, s: Stretch, about: (ids: string[]
     const mine = l.from === user || l.to === user
     const [a, b] = l.dir === 'ba' ? [l.to, l.from] : [l.from, l.to]
     const who = mine ? [l.from === user ? l.to : l.from] : [a, b]
-    const c = categoryOf(doc, l.category), what = [linkLabel(c, l, mine ? user : a).text, val(l.t, 'role').trim()].filter(Boolean).join(', ')
+    const c = categoryOf(doc, l.category), what = [linkLabel(c, l, mine ? user : a).text, wordText(doc, val(l.t, 'role').trim())].filter(Boolean).join(', ')
     const start = dateVal(l.t, 'start'), end = dateVal(l.t, 'end')
     const line = (at: string, word: string, key: string): Moment[] =>
       isIn(at, s) ? [{ id: `${l.id}:${key}`, at, who, title: names(doc, who), text: [`${word}${dateIn(at) && s.span !== 'day' ? ` ${dateIn(at)}` : ''}`, what].filter(Boolean).join(' · '), best: (mine ? 10 : 0) + (c.type === 'couple' ? 5 : 0), open: 'pair' }] : []
@@ -109,7 +110,7 @@ function lives(doc: Y.Doc, user: string, s: Stretch, about: (ids: string[]) => b
       const counted = /^\d+\. /.test(d.what)
       if (!about(d.who) || !isIn(d.start, s) || (s.span === 'year' && (counted || d.what === 'Geburtstag' || d.what === 'Todestag'))) continue
       known.add(d.id.split(':')[0])
-      const what = d.what === 'Geburt' ? tr('past.born') : d.what === 'Gründung' ? tr('past.founded') : dayText(d.what)
+      const what = d.what === 'Geburt' ? tr('past.born') : d.what === 'Gründung' ? tr('past.founded') : dayText(doc, d.what)
       add(d.id, d.start, d.who, what)
     }
   // of which only the year or the month is known
@@ -222,7 +223,7 @@ export function lifeThen(doc: Y.Doc, user: string, s: Stretch): Then[] {
   const links = linksOf(doc, id).filter((l) => wasIn(dateVal(l.t, 'start'), dateVal(l.t, 'end'), s))
   const other = (l: Link) => (l.from === id ? l.to : l.from)
   const line = (l: Link): Then => {
-    const role = val(l.t, 'role').trim(), text = linkLabel(categoryOf(doc, l.category), l, id).text
+    const role = wordText(doc, val(l.t, 'role').trim()), text = linkLabel(categoryOf(doc, l.category), l, id).text
     return { id: l.id, who: other(l), title: displayName(getThing(doc, other(l))), text: role || text }
   }
   return [...homes, ...links.filter((l) => categoryOf(doc, l.category).type === 'couple').map(line), ...links.filter((l) => kindOf(getThing(doc, other(l))) === KIND.org).map(line)]

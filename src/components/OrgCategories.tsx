@@ -41,7 +41,7 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
     )
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={chipClass} title={`${entry.label} bearbeiten`}>
+      <PopoverTrigger className={chipClass} title={tr('common.edit-named', { name: entry.label })}>
         {chip}
       </PopoverTrigger>
       <PopoverContent className="w-80 max-w-[calc(100vw-1.5rem)] gap-0 p-0">

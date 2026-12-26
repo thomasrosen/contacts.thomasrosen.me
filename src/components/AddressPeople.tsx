@@ -1,3 +1,4 @@
+import { wordText } from '@/model/words'
 import { locale, tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
 import { PageTop } from '@/components/PageTop'
@@ -28,7 +29,7 @@ const lineClass = 'block truncate text-xs text-muted-foreground'
 /** What one address says besides the place: label ("Lived"), period, the address itself. */
 function MatchLines({ m, where }: { m: AddressMatch; where: boolean }) {
   const { doc } = useApp()
-  const label = (m.prop.get('label') as string) ?? ''
+  const label = wordText(doc, (m.prop.get('label') as string) ?? '')
   const period = adrPeriod(doc, m.prop)
   return (
     <>
@@ -98,7 +99,7 @@ function NamedPlaces({ facet, parts }: { facet: AdrFacet; parts: AddressParts })
   if (!places.length) return null
   const shown = all ? places : places.slice(0, FIRST)
   return (
-    <Group title={places.length === 1 ? '1 Ort' : tr('common.n-places', { n: places.length })}>
+    <Group title={tr('common.n-places', { n: places.length })}>
       {shown.map((p) => (
         <PlaceRow key={p.id} place={p} />
       ))}

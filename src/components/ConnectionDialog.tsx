@@ -142,7 +142,7 @@ export function ConnectionFields({ value: v, onChange, a, b, target }: { value: 
       </div>
       <div className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>{tr('common.from')}</span>
-        <DateInput value={v.start ?? ''} yearPlaceholder="JJJJ" onChange={(start) => set({ start })} />
+        <DateInput value={v.start ?? ''} yearPlaceholder={tr('common.year-placeholder')} onChange={(start) => set({ start })} />
       </div>
       <div className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>{tr('common.to')}</span>

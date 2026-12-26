@@ -43,7 +43,7 @@ export const Dot = ({ color, className }: { color: string; className?: string })
 const DirIcon = ({ directed }: { directed: boolean }) => {
   const Icon = directed ? ArrowRight : ArrowLeftRight
   return (
-    <span title={directed ? 'gerichtet' : tr('category.both-ways')} className="-mx-0.5 shrink-0 text-muted-foreground">
+    <span title={directed ? tr('category.directed') : tr('category.both-ways')} className="-mx-0.5 shrink-0 text-muted-foreground">
       <Icon className="size-3.5" />
     </span>
   )
@@ -411,7 +411,7 @@ function CategoryTile({ c, open, onToggle }: { c: CategoryInfo; open: boolean; o
   const { doc, user } = useApp()
   const used = categoryUsage(doc, c.id)
   const [deleting, setDeleting] = useState(false)
-  const summary = [c.directed ? (c.reverse ? tr('category.directed-reverse', { label: c.reverse.label }) : 'gerichtet') : tr('category.both-ways'), c.type && CATEGORY_TYPE_LABELS[c.type]].filter(Boolean).join(' · ')
+  const summary = [c.directed ? (c.reverse ? tr('category.directed-reverse', { label: c.reverse.label }) : tr('category.directed')) : tr('category.both-ways'), c.type && CATEGORY_TYPE_LABELS[c.type]].filter(Boolean).join(' · ')
   return (
     <div className={cardClass}>
       <div className="flex items-center gap-2 py-1 pr-1.5 pl-3">

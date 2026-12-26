@@ -256,7 +256,7 @@ function People({ hosts, guests }: { hosts: string[]; guests: string[] }) {
   return (
     <div className="mx-3 mb-4 flex flex-wrap gap-x-1 gap-y-2">
       {shown.map((id) => (
-        <button key={id} className="flex w-16 flex-col items-center gap-1 rounded-xl py-1 transition hover:bg-black/5 dark:hover:bg-white/10" title={hosts.includes(id) ? `${displayName(getThing(doc, id))} (Veranstalter)` : displayName(getThing(doc, id))} onClick={() => clickThing(id, false)}>
+        <button key={id} className="flex w-16 flex-col items-center gap-1 rounded-xl py-1 transition hover:bg-black/5 dark:hover:bg-white/10" title={hosts.includes(id) ? tr('eventPage.host', { name: displayName(getThing(doc, id)) }) : displayName(getThing(doc, id))} onClick={() => clickThing(id, false)}>
           <ThingAvatar thing={getThing(doc, id)} size={44} />
           <span className={cn('w-full truncate px-0.5 text-center text-xs', hosts.includes(id) && 'font-semibold')}>{firstName(doc, id)}</span>
         </button>

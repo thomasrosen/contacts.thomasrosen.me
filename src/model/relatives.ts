@@ -15,7 +15,7 @@ export type Relative = { kind: 'parent'; children: string[] } | { kind: 'child';
 
 const siblingCategory = (doc: Y.Doc): CategoryInfo | undefined => categoriesOfType(doc, 'sibling')[0]
 /** "ist zusammen mit" rather than "datet". */
-const coupleCategory = (doc: Y.Doc): CategoryInfo | undefined => categoriesOfType(doc, 'couple').find((c) => !datingName(c.label)) ?? categoriesOfType(doc, 'couple')[0]
+const coupleCategory = (doc: Y.Doc): CategoryInfo | undefined => categoriesOfType(doc, 'couple').find((c) => !datingName(c.name)) ?? categoriesOfType(doc, 'couple')[0]
 
 /** Which relatives can be added: only those a category stands for. */
 export const canAdd = (doc: Y.Doc) =>

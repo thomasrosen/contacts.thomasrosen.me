@@ -24,8 +24,8 @@ const TYPES: { key: AddressType; label: string; hint: string }[] = [
   { key: '', label: tr('category.none'), hint: '' },
 ]
 
-const orgsText = (n: number) => (n === 1 ? '1 Organisation' : tr('common.n-orgs', { n }))
-const addressesText = (n: number) => (n === 1 ? '1 Adresse' : tr('placeCategories.n-addresses', { n }))
+const orgsText = (n: number) => tr('common.n-orgs', { n })
+const addressesText = (n: number) => tr('placeCategories.n-addresses', { n })
 
 function DeleteAsk({ text, onCancel, onDelete }: { text: string; onCancel: () => void; onDelete: () => void }) {
   return (

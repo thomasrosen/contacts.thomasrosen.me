@@ -1,3 +1,4 @@
+import { seenText } from './photoLook'
 import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import type { MainView } from '@/context'
@@ -160,7 +161,7 @@ export function filteredEvents(doc: Y.Doc, filter: Filter, events: EventInfo[]):
 /** What a chip says. */
 export function tokenLabel(doc: Y.Doc, { k, id, as, role }: Token): string {
   if (k === 'text') return `„${id}“`
-  if (k === 'seen') return id
+  if (k === 'seen') return seenText(id)
   if (k === 'area') return areaText(id)
   if (k === 'kind') return id === LOOSE ? tr('filter.unassigned') : id === KIND.org ? tr('common.orgs') : tr('common.persons')
   const name = displayName(getThing(doc, id))

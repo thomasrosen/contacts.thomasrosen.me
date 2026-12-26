@@ -140,7 +140,7 @@ function UnknownGuest({ event, propId, mail, name, exclude }: { event: EventInfo
   return (
     <>
       <div className="flex items-center gap-2 px-3 py-2 [&>button:first-child]:mt-0">
-        <RemoveButton title={`${name || mail} entfernen`} onClick={() => removeProp(doc, user, event.t, propId)} />
+        <RemoveButton title={tr('common.remove-named', { name: name || mail })} onClick={() => removeProp(doc, user, event.t, propId)} />
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <Mail className="size-4" />
         </span>
@@ -176,7 +176,7 @@ function PeopleGroup({ event, above, role, title, add }: { event: EventInfo; abo
         const sub = kindOf(p) === KIND.org ? orgSubInfo(doc, id, p) : subWithout(personSubInfo(doc, id, p), nick)
         return (
           <div key={id} data-person-menu={id} className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 [&>button:first-child]:mt-0">
-            <RemoveButton title={`${displayName(p)} entfernen`} onClick={() => removeFromEvent(doc, user, event.t, role, id)} />
+            <RemoveButton title={tr('common.remove-named', { name: displayName(p) })} onClick={() => removeFromEvent(doc, user, event.t, role, id)} />
             <div className="min-w-0 flex-1">
               <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => clickThing(id, false)}>
                 <ThingAvatar thing={p} size={36} />

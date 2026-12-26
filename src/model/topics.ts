@@ -1,3 +1,4 @@
+import { textsOf } from './words'
 import type * as Y from 'yjs'
 import { createThing, liveThings, propsOf, propValue } from './ops'
 import { KIND, type YThing } from './schema'
@@ -13,7 +14,7 @@ import { fold } from './text'
 export const stem = (s: string) => fold(s.trim()).replace(/(?<=.{3})(?:en|n|e|s)$/, '')
 
 /** Every name a thing goes by. */
-export const topicNames = (t: YThing) => propsOf(t, 'label').map(([, p]) => propValue(p)).filter((x) => x.trim())
+export const topicNames = (t: YThing) => propsOf(t, 'label').map(([, p]) => propValue(p)).filter((x) => x.trim()).flatMap((x) => Object.values(textsOf(t.doc, x)))
 
 /** The thing of that name; made if there is none. */
 export const topicFor = (doc: Y.Doc, user: string, name: string): string =>

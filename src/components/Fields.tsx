@@ -1,3 +1,4 @@
+import { nameOfWord, noteLanguage, wordText } from '@/model/words'
 import { stampText } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { trx } from '@/i18n/rich'
@@ -84,7 +85,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
               {history.map((h, i) => (
                 <li key={i} className="rounded-md bg-muted px-2 py-1">
                   <span className="block break-words whitespace-pre-wrap">
-                    {h.label && <span className="mr-1 text-muted-foreground">{h.label}:</span>}
+                    {h.label && <span className="mr-1 text-muted-foreground">{wordText(doc, h.label)}:</span>}
                     {shownText(prop?.get('key'), h.value, h.extra) || <i className="text-muted-foreground">{tr('field.empty')}</i>}
                     {h.extra && (h.extra.start || h.extra.end) && <span className="block text-muted-foreground">{formatPeriod(h.extra.start ?? '', h.extra.end ?? '')}</span>}
                   </span>
@@ -112,7 +113,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
               {removed.map(([id, p]) => (
                 <li key={id} className="rounded-md bg-muted px-2 py-1">
                   <span className="block break-words">
-                    {p.get('label') ? <span className="mr-1 text-muted-foreground">{String(p.get('label'))}:</span> : null}
+                    {p.get('label') ? <span className="mr-1 text-muted-foreground">{wordText(doc, String(p.get('label')))}:</span> : null}
                     {shownText(p.get('key'), propValue(p), partsOf(p)) || shownText(p.get('key'), historyOf(p)[0]?.value ?? '') || '–'}
                   </span>
                   <span className="text-3xs text-muted-foreground">
@@ -158,20 +159,25 @@ export function LabelInput({
 }) {
   const { doc } = useApp()
   const read = useReadOnly()
-  if (read) return value ? <span className="block truncate text-xs text-muted-foreground">{value}</span> : null
-  const emoji = def === PERSON_FIELDS.adr ? (l: string) => personLabels(doc).find((x) => x.key === labelKey(l))?.emoji : undefined
+  if (read) return value ? <span className="block truncate text-xs text-muted-foreground">{wordText(doc, value)}</span> : null
+  const emoji = def === PERSON_FIELDS.adr ? (l: string) => personLabels(doc).find((x) => x.key === labelKey(nameOfWord(doc, l)))?.emoji : undefined
   return (
     <TextSuggest
       mark={emoji}
       className={className ?? 'mt-0.5 w-24 shrink-0'}
       inputClassName={cn('truncate text-primary placeholder:text-primary/50', inputClassName)}
-      suggestions={labelSuggestions(doc, def)}
-      value={value}
+      suggestions={labelSuggestions(doc, def).map((l) => wordText(doc, l))}
+      value={wordText(doc, value)}
       placeholder={placeholder}
       showTrigger={showTrigger}
       title={tr('field.label-hint')}
-      onChange={onChange}
-      onBlur={(v) => rememberLabel(doc, def.key, v)}
+      onChange={(v) => onChange(nameOfWord(doc, v))}
+      onBlur={(v) => {
+        const name = nameOfWord(doc, v)
+        // one that nobody had before is in the language it was typed in
+        if (!labelSuggestions(doc, def).includes(name)) noteLanguage(doc, name)
+        rememberLabel(doc, def.key, name)
+      }}
     />
   )
 }
@@ -223,7 +229,7 @@ function ShownProp({ def, prop, label }: { def: FieldDef; prop: YProp; label: st
   const text = def.input === 'date' ? formatApproxDate(parseDateParts(value), parseApprox(String(prop.get('approx') ?? ''))) : (profile?.user ?? value)
   const body = (
     <>
-      {label && <span className="block truncate text-xs text-muted-foreground">{label}</span>}
+      {label && <span className="block truncate text-xs text-muted-foreground">{wordText(doc, label)}</span>}
       <span className={cn('block text-sm break-words', href && 'text-primary')}>{text}</span>
       {comment && <span className="block text-xs break-words text-muted-foreground italic">{comment}</span>}
     </>
