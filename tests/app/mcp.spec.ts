@@ -1,0 +1,229 @@
+import { createHash, randomBytes } from 'node:crypto'
+import { expect, test, type APIRequestContext } from '@playwright/test'
+import * as Y from 'yjs'
+import { USUAL, type Permission } from '@/api/permissions'
+import { createThing, getThing, isDeleted } from '@/model/ops'
+import { KIND } from '@/model/schema'
+import { newName } from './app'
+import { api, device, PASSWORD, URL as SERVER } from './server'
+
+/* What reaches the address book from outside: the MCP server and signing in to it. */
+
+const sha = (s: string) => createHash('sha256').update(s).digest()
+const DAY = 86_400_000
+type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** A key as the app makes it, for a new person. */
+async function newKey({ permissions = USUAL, created = 0, ends = 30 }: { permissions?: readonly Permission[]; /** days from now */ created?: number; ends?: number } = {}) {
+  const secret = `contacts_${randomBytes(32).toString('base64url')}`, id = crypto.randomUUID(), family = newName()
+  const d = await device()
+  const who = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Anna' }, { key: 'familyName', value: family }])
+  const m = new Y.Map<unknown>()
+  for (const [k, v] of Object.entries({ title: 'Test', note: '', hash: sha(secret).toString('hex'), hint: secret.slice(-4), actsAs: who, permissions: [...permissions], createdAt: Date.now() + created * DAY, createdBy: who, expiresAt: Date.now() + ends * DAY })) m.set(k, v)
+  d.doc.getMap('apiKeys').set(id, m)
+  await d.close()
+  const change = async (f: (m: Y.Map<unknown>) => void) => {
+    const e = await device()
+    f(e.doc.getMap<Y.Map<unknown>>('apiKeys').get(id)!)
+    await e.close()
+  }
+  return { id, secret, who, family, change }
+}
+
+const ask = (request: APIRequestContext, key: string | undefined, method: string, params: unknown = {}, headers: Record<string, string> = {}) =>
+  request.post('/mcp', { data: { jsonrpc: '2.0', id: 1, method, params }, headers: { accept: 'application/json, text/event-stream', ...(key ? { authorization: `Bearer ${key}` } : {}), ...headers } })
+async function call(request: APIRequestContext, key: string, name: string, args: unknown = {}): Promise<{ error: boolean; text: string; json: Any }> {
+  const res = await ask(request, key, 'tools/call', { name, arguments: args })
+  expect(res.status(), await res.text()).toBe(200)
+  const { result } = (await res.json()) as Any, text = result.content[0].text as string
+  return { error: !!result.isError, text, json: text.startsWith('{') ? JSON.parse(text) : {} }
+}
+
+test.describe('MCP: wer hineinkommt', () => {
+  test('niemand ohne gültigen Schlüssel, auch nicht mit dem Passwort', async ({ request }) => {
+    const none = await ask(request, undefined, 'tools/list')
+    expect(none.status()).toBe(401)
+    expect(none.headers()['www-authenticate']).toContain(`${SERVER}/.well-known/oauth-protected-resource/mcp`)
+    for (const key of ['falsch', PASSWORD, `contacts_${randomBytes(32).toString('base64url')}`]) expect((await ask(request, key, 'tools/list')).status(), key).toBe(401)
+    expect((await request.post(`/mcp?key=${PASSWORD}`, { data: {} })).status()).toBe(401)
+    expect((await request.get('/mcp')).status()).toBe(401)
+  })
+
+  test('nicht mehr mit einem abgelaufenen, abgeschalteten oder zu alten Schlüssel', async ({ request }) => {
+    const over = await newKey({ ends: -1 }), old = await newKey({ created: -93, ends: 30 }), k = await newKey()
+    expect((await ask(request, over.secret, 'tools/list')).status()).toBe(401)
+    expect((await ask(request, old.secret, 'tools/list')).status()).toBe(401)
+    expect((await ask(request, k.secret, 'tools/list')).status()).toBe(200)
+    await k.change((m) => m.set('revokedAt', Date.now()))
+    expect((await ask(request, k.secret, 'tools/list')).status()).toBe(401)
+    // switched off is for good
+    await k.change((m) => m.delete('revokedAt'))
+    expect((await ask(request, k.secret, 'tools/list')).status()).toBe(401)
+  })
+
+  test('mit einem Schlüssel nirgends sonst hin', async ({ request }) => {
+    const { secret } = await newKey()
+    for (const path of ['/backup', '/media', '/api-keys', '/usage']) {
+      expect((await request.get(api(path, secret))).status(), path).toBe(401)
+      expect((await request.get(api(path, ''), { headers: { authorization: `Bearer ${secret}` } })).status(), path).toBe(401)
+    }
+    expect((await request.get(api('/api-keys', ''))).status()).toBe(401)
+    expect((await ask(request, secret, 'tools/list', {}, { origin: 'https://example.com' })).status()).toBe(403)
+  })
+})
+
+test.describe('MCP: was damit geht', () => {
+  test('eintragen und lesen, unter dem Namen der Person, und jedes Gerät bekommt es', async ({ request }) => {
+    const { secret, who, id } = await newKey(), family = newName()
+    const made = await call(request, secret, 'create_person', { fields: [{ key: 'givenName', value: 'Ben' }, { key: 'familyName', value: family }] })
+    expect(made.error, made.text).toBe(false)
+    const d = await device()
+    expect(getThing(d.doc, made.json.created.id)?.get('createdBy')).toBe(who)
+    // and the other way: what a device changes is there at once
+    const cleo = createThing(d.doc, who, KIND.person, [{ key: 'givenName', value: 'Cleo' }, { key: 'familyName', value: family }])
+    await d.close()
+    expect((await call(request, secret, 'search', { query: family })).text).toContain(cleo)
+    // several at once do not get into each other's way
+    const all = await Promise.all(Array.from({ length: 5 }, (_, n) => call(request, secret, 'add_fields', { id: cleo, fields: [{ key: 'nickname', value: `Spitzname ${n}` }] })))
+    expect(all.filter((x) => x.error)).toEqual([])
+    const now = (await call(request, secret, 'get', { id: cleo })).text
+    for (let n = 0; n < 5; n++) expect(now).toContain(`Spitzname ${n}`)
+    expect((await (await request.get(api('/api-keys'))).json())[id]).toBeGreaterThan(Date.now() - 60_000)
+  })
+
+  test('ein Dokument ablegen und als Quelle nennen', async ({ request }) => {
+    const { secret, who } = await newKey()
+    const file = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: 'Anna wohnt in Musterstadt.', shows: [{ id: who }] })
+    expect(file.error, file.text).toBe(false)
+    const fact = await call(request, secret, 'create_fact', { text: `Anna wohnt in Musterstadt ${newName()}`, about: [who], sources: [{ media: file.json.id, words: 'wohnt in Musterstadt' }] })
+    expect(fact.error, fact.text).toBe(false)
+    expect((await call(request, secret, 'get_media', { id: file.json.id, with: 'text' })).text).toContain('wohnt in Musterstadt')
+    const more = await call(request, secret, 'write_text', { id: file.json.id, text: 'Seit 2020.' })
+    expect(more.error, more.text).toBe(false)
+    expect((await call(request, secret, 'get_media', { id: file.json.id, with: 'text' })).text).toContain('Seit 2020.')
+  })
+
+  test('nur, was der Schlüssel darf, auch gleich nach einer Änderung', async ({ request }) => {
+    const k = await newKey({ permissions: ['people.read'] })
+    const names = (((await (await ask(request, k.secret, 'tools/list')).json()) as Any).result.tools as Any[]).map((t) => t.name)
+    expect(names).toContain('search')
+    expect(names).not.toContain('create_person')
+    const no = await call(request, k.secret, 'create_person', { fields: [{ key: 'givenName', value: 'Dora' }] })
+    expect(no.error).toBe(true)
+    expect(no.text).toContain('people.write')
+    await k.change((m) => m.set('permissions', ['people.read', 'people.write', 'fields.write', 'fields.read']))
+    expect((await call(request, k.secret, 'create_person', { fields: [{ key: 'givenName', value: 'Dora' }] })).error).toBe(false)
+  })
+
+  test('an die Schlüssel selbst kommt nichts heran', async ({ request }) => {
+    const k = await newKey({ permissions: [...USUAL, 'people.delete', 'lists.delete', 'fields.delete'] }), hash = sha(k.secret).toString('hex')
+    for (const [name, args] of [['get', { id: k.id }], ['delete', { id: k.id }], ['restore', { id: k.id }], ['get', { id: 'apiKeys' }]] as const) expect((await call(request, k.secret, name, args)).error, name).toBe(true)
+    for (const [name, args] of [['export', { format: 'json' }], ['get', { id: k.who, history: true }], ['get_trash', {}]] as const) expect((await call(request, k.secret, name, args)).text, name).not.toContain(hash)
+  })
+
+  test('gelöscht wird erst nach einer Bestätigung, die nur dafür gilt', async ({ request }) => {
+    const k = await newKey({ permissions: [...USUAL, 'people.delete', 'fields.delete'] }), other = await newKey({ permissions: [...USUAL, 'people.delete'] })
+    const make = async (name: string) => (await call(request, k.secret, 'create_person', { fields: [{ key: 'givenName', value: name }] })).json.created.id as string
+    const a = await make('Emil'), b = await make('Frieda')
+    const there = async (id: string) => {
+      const d = await device(), gone = isDeleted(getThing(d.doc, id)!)
+      await d.close()
+      return !gone
+    }
+    const asked = await call(request, k.secret, 'delete', { id: a }), code = /"confirm": "([^"]+)"/.exec(asked.text)?.[1]
+    expect(asked.text).toContain('Emil')
+    expect(await there(a)).toBe(true)
+    // not for somebody else, not with another key, not made up
+    expect((await call(request, k.secret, 'delete', { id: b, confirm: code })).error).toBe(true)
+    expect((await call(request, other.secret, 'delete', { id: a, confirm: code })).error).toBe(true)
+    expect((await call(request, k.secret, 'delete', { id: a, confirm: 'ja' })).error).toBe(true)
+    expect([await there(a), await there(b)]).toEqual([true, true])
+    expect((await call(request, k.secret, 'delete', { id: a, confirm: code })).error).toBe(false)
+    expect(await there(a)).toBe(false)
+  })
+
+  test('die neue Fassung fragt die Person über das Programm', async ({ request }) => {
+    const k = await newKey({ permissions: [...USUAL, 'people.delete'] })
+    const id = (await call(request, k.secret, 'create_person', { fields: [{ key: 'givenName', value: 'Gustav' }] })).json.created.id
+    const V = '2026-07-28', P = 'io.modelcontextprotocol/'
+    const send = async (more: Any = {}, headers: Record<string, string> = {}) => ask(request, k.secret, 'tools/call', { name: 'delete', arguments: { id }, _meta: { [`${P}protocolVersion`]: V, [`${P}clientCapabilities`]: { elicitation: {} } }, ...more }, { 'mcp-protocol-version': V, 'mcp-method': 'tools/call', 'mcp-name': 'delete', ...headers })
+    expect((await send({}, { 'mcp-name': 'search' })).status()).toBe(400)
+    const { result } = (await (await send()).json()) as Any
+    expect(result.resultType).toBe('input_required')
+    const no = (await (await send({ requestState: result.requestState, inputResponses: { confirm: { action: 'decline' } } })).json()) as Any
+    expect(no.result.isError).toBe(true)
+    const forged = (await (await send({ requestState: 'x.y', inputResponses: { confirm: { action: 'accept', content: { yes: true } } } })).json()) as Any
+    expect(forged.result.resultType).toBe('input_required')
+    const yes = (await (await send({ requestState: result.requestState, inputResponses: { confirm: { action: 'accept', content: { yes: true } } } })).json()) as Any
+    expect(yes.result.isError).toBeFalsy()
+    expect(yes.result.content[0].text).toContain('restorable')
+  })
+
+  test('das Protokoll: anfangen, Nachrichten ohne Antwort, Unbekanntes', async ({ request }) => {
+    const { secret } = await newKey()
+    const start = (await (await ask(request, secret, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } })).json()) as Any
+    expect(start.result.protocolVersion).toBe('2025-06-18')
+    expect(start.result.instructions).toContain('ask')
+    expect((await request.post('/mcp', { data: { jsonrpc: '2.0', method: 'notifications/initialized' }, headers: { authorization: `Bearer ${secret}` } })).status()).toBe(202)
+    expect(((await (await ask(request, secret, 'gibt/es/nicht')).json()) as Any).error.code).toBe(-32601)
+    expect((await ask(request, secret, 'tools/list', {}, { 'mcp-protocol-version': '1999-01-01' })).status()).toBe(400)
+    const list = ((await (await ask(request, secret, 'tools/list')).json()) as Any).result.tools as Any[]
+    expect(list.length).toBeGreaterThan(30)
+  })
+})
+
+test.describe('MCP: anmelden mit OAuth', () => {
+  const BACK = 'https://claude.ai/api/mcp/auth_callback', verifier = randomBytes(32).toString('base64url'), challenge = sha(verifier).toString('base64url')
+  const register = async (request: APIRequestContext, back = BACK) => request.post('/oauth/register', { data: { client_name: 'Claude <b>', redirect_uris: [back] } })
+  const page = (client: string, more: Record<string, string> = {}) => `/oauth/authorize?${new URLSearchParams({ response_type: 'code', client_id: client, redirect_uri: BACK, code_challenge: challenge, code_challenge_method: 'S256', state: 'abc', ...more })}`
+  const enter = (request: APIRequestContext, url: string, key: string, origin = SERVER) => request.post(url, { form: { key }, headers: { origin }, maxRedirects: 0 })
+
+  test('der ganze Weg, und mit dem Schlüssel ist auch die Anmeldung weg', async ({ request }) => {
+    const k = await newKey(), meta = (await (await request.get('/.well-known/oauth-authorization-server')).json()) as Any
+    expect(meta.code_challenge_methods_supported).toEqual(['S256'])
+    // here the server goes by the name it has on the web
+    const { resource } = (await (await request.get('/.well-known/oauth-protected-resource/mcp')).json()) as Any
+    expect(resource).toBe(`${meta.issuer}/mcp`)
+    const client = ((await (await register(request)).json()) as Any).client_id as string, url = page(client, { resource })
+    expect((await request.get(page(client, { resource: 'https://example.com/mcp' }), { maxRedirects: 0 })).headers().location).toContain('error=invalid_target')
+    const shown = await request.get(url)
+    expect(shown.status()).toBe(200)
+    expect(shown.headers()['content-security-policy']).toContain("frame-ancestors 'none'")
+    expect(await shown.text()).toContain('<b>Claude b</b>')
+    expect((await enter(request, url, 'contacts_falsch')).status()).toBe(401)
+    expect((await enter(request, url, k.secret, 'https://example.com')).status()).toBe(403)
+    const done = await enter(request, url, k.secret), to = new URL(done.headers().location)
+    expect(done.status()).toBe(303)
+    expect([to.origin + to.pathname, to.searchParams.get('state')]).toEqual([BACK, 'abc'])
+    const code = to.searchParams.get('code')!
+    const token = (form: Record<string, string>) => request.post('/oauth/token', { form: { client_id: client, ...form } })
+    // somebody who only has the code gets nothing, and it is spent then
+    expect((await token({ grant_type: 'authorization_code', code, redirect_uri: BACK, code_verifier: randomBytes(32).toString('base64url') })).status()).toBe(400)
+    expect((await token({ grant_type: 'authorization_code', code, redirect_uri: BACK, code_verifier: verifier })).status()).toBe(400)
+    const again = new URL((await enter(request, url, k.secret)).headers().location).searchParams.get('code')!
+    const got = await token({ grant_type: 'authorization_code', code: again, redirect_uri: BACK, code_verifier: verifier }), t = (await got.json()) as Any
+    expect(got.status()).toBe(200)
+    expect((await ask(request, t.access_token, 'tools/list')).status()).toBe(200)
+    expect((await ask(request, t.refresh_token, 'tools/list')).status()).toBe(401)
+    const next = (await (await token({ grant_type: 'refresh_token', refresh_token: t.refresh_token })).json()) as Any
+    expect((await ask(request, next.access_token, 'tools/list')).status()).toBe(200)
+    await k.change((m) => m.set('revokedAt', Date.now()))
+    expect((await ask(request, next.access_token, 'tools/list')).status()).toBe(401)
+    expect((await token({ grant_type: 'refresh_token', refresh_token: next.refresh_token })).status()).toBe(400)
+  })
+
+  test('schickt niemanden zu fremden Adressen', async ({ request }) => {
+    for (const back of ['https://example.com/callback', 'https://claude.ai.example.com/api/mcp/auth_callback', 'http://localhost.example.com/x', 'javascript:alert(1)']) expect((await register(request, back)).status(), back).toBe(400)
+    const client = ((await (await register(request)).json()) as Any).client_id as string
+    for (const url of [page(client, { redirect_uri: 'https://example.com/' }), page('erfunden'), page(`${client}x`)]) {
+      const res = await request.get(url, { maxRedirects: 0 })
+      expect(res.status()).toBe(400)
+      expect(res.headers().location).toBeUndefined()
+    }
+    // without PKCE it goes back at once, with an error
+    expect((await request.get(page(client, { code_challenge: '' }), { maxRedirects: 0 })).headers().location).toContain('error=invalid_request')
+    // a program on this computer, on whatever port
+    const own = ((await (await register(request, 'http://localhost:1234/callback')).json()) as Any).client_id as string
+    expect((await request.get(page(own, { redirect_uri: 'http://localhost:5678/callback' }))).status()).toBe(200)
+  })
+})

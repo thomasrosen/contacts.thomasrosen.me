@@ -7,24 +7,15 @@ import { getRoots, KIND, type YThing } from './schema'
 import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, liveThings, nickOf, propsOf, propValue, type Link } from './ops'
 import { eventPeople, eventPlace, monthOf, wordSearch, type EventInfo } from './events'
 import { usualName } from './identities'
+import type { Scoped } from './stats'
+import type { Token, TokenKind } from './token'
 import { familyMembers } from './kinship'
 import { peoplePlaces, placeOf } from './geoPeople'
 import { addressesAt, categoriesOf, linkedPlace, placeInfo, whereIs } from './places'
 
-/**
- * One thing the search narrows everything down to; shown as a chip in the search field.
- * thing: a person, organisation, place or event. family: a person's relatives and the person.
- * links: everyone connected with them. kind: only people, only organisations. orgCategory:
- * organisations of a category. text: whatever contains these words. area: whatever is in a circle
- * on the map (area.ts). seen: photos with this on them (photoLook.ts); other views leave it out.
- */
 /** As a kind: photos that show no person and no organisation. */
 export const LOOSE = 'loose'
-export type TokenKind = 'thing' | 'family' | 'links' | 'kind' | 'orgCategory' | 'text' | 'seen' | 'area'
-/** `as`: only photos of a person in this identity (identities.ts), '' for none. */
-export type Token = { k: TokenKind; id: string; as?: string; role?: MediaRole }
-/** Of photos and files: only those somebody is on, or only those they made; without: both. Other views leave it out. */
-export type MediaRole = 'on' | 'made'
+export type { MediaRole, Token, TokenKind } from './token'
 export const sameToken = (a: Token, b: Token) => a.k === b.k && a.id === b.id && a.as === b.as && a.role === b.role
 export const addToken = (f: Filter, t: Token): Filter => ({ ...f, query: '', tokens: [...f.tokens.filter((x) => !sameToken(x, t) && !(t.k === 'area' && x.k === 'area')), t] })
 export const dropToken = (f: Filter, t: Token): Filter => ({ ...f, tokens: f.tokens.filter((x) => !sameToken(x, t)) })
@@ -167,4 +158,11 @@ export function tokenLabel(doc: Y.Doc, { k, id, as, role }: Token): string {
   const name = displayName(getThing(doc, id))
   if (role) return role === 'on' ? tr('filter.with', { name }) : tr('filter.made-by', { name })
   return k === 'family' ? tr('filter.family-of', { name }) : k === 'links' ? tr('filter.connections-of', { name }) : as === undefined ? name : `${name} · ${nickOf(doc, id, as)?.name ?? usualName(doc, id)}`
+}
+
+/** Who the statistics are about: everyone, or those the filter leaves (stats.ts). */
+export function scopeOf(doc: Y.Doc, filter: Filter = EMPTY_FILTER): Scoped {
+  const things = getRoots(doc).things
+  const ids = new Set(filteredIds(doc, filter, { map: true }).filter((id) => kindOf(things.get(id)) === KIND.person))
+  return { ids, links: filteredLinks(doc, filter).filter((l) => ids.has(l.from) || ids.has(l.to)), all: !filterActive(filter) }
 }

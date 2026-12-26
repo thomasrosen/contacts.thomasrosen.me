@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { mediaOf } from './mediaStore'
-import { collator, getThing, resolveWho, uid } from './ops'
+import { collator, getThing, uid } from './ops'
+import { addChanges, addCount as add, countElsewhere, type Counts } from './relevance'
 import { ROOM } from './room'
-import type { HistoryItem, YProp, YThing } from './schema'
+
+export { relevance, type Counts } from './relevance'
 
 /*
  * How often who opened something, and how often who changed it.
@@ -14,8 +16,6 @@ import type { HistoryItem, YProp, YThing } from './schema'
  *   deletion counts once. Those of photos and files come from the server like the views.
  */
 
-/** person id → how often */
-export type Counts = Map<string, number>
 type Row = { views: number; changes: number }
 
 const KEY = 'usage'
@@ -116,13 +116,6 @@ export function syncUsage(key: string): Promise<void> {
 }
 const row = (thing: string, who: string) => ((known[thing] ??= {})[who] ??= { views: 0, changes: 0 })
 
-const add = (doc: Y.Doc, m: Counts, by: unknown, n = 1) => {
-  if (typeof by !== 'string' || !by || by === 'system' || !n) return
-  // former names and merged people count for the same person
-  const id = resolveWho(doc, by)
-  m.set(id, (m.get(id) ?? 0) + n)
-}
-
 export function viewsOf(doc: Y.Doc, thing: string): Counts {
   const out: Counts = new Map()
   for (const [who, r] of Object.entries(known[thing] ?? {})) add(doc, out, who, r.views)
@@ -130,16 +123,6 @@ export function viewsOf(doc: Y.Doc, thing: string): Counts {
   return out
 }
 
-/** Adds every change of a thing in the document to `out`. */
-export function addChanges(doc: Y.Doc, t: YThing, out: Counts) {
-  add(doc, out, t.get('createdBy'))
-  if (t.get('deletedAt')) add(doc, out, t.get('deletedBy'))
-  for (const p of (t.get('props') as Y.Map<YProp> | undefined)?.values() ?? []) {
-    for (const h of (p.get('history') as Y.Array<HistoryItem> | undefined)?.toArray() ?? []) add(doc, out, h.by)
-    add(doc, out, p.get('updatedBy'))
-    if (p.get('deletedAt')) add(doc, out, p.get('deletedBy'))
-  }
-}
 export function changesOf(doc: Y.Doc, thing: string): Counts {
   const out: Counts = new Map(), t = getThing(doc, thing)
   if (t) addChanges(doc, t, out)
@@ -150,8 +133,7 @@ export function changesOf(doc: Y.Doc, thing: string): Counts {
   return out
 }
 
-/** How much something is about you: your changes to it and how often you opened it, added up. */
-export const relevance = (doc: Y.Doc, thing: string, me: string) => (changesOf(doc, thing).get(me) ?? 0) + (viewsOf(doc, thing).get(me) ?? 0)
+countElsewhere((doc, thing, me) => (viewsOf(doc, thing).get(me) ?? 0) + (getThing(doc, thing) ? 0 : (changesOf(doc, thing).get(me) ?? 0)))
 /** What one has most to do with first; the same much: by name. */
 export function byRelevance<T>(list: T[], of: (x: T) => number, name: (x: T) => string): T[] {
   return list

@@ -1,0 +1,146 @@
+import { hasParts } from '../../model/address'
+import { addToEvent, createEvent, eventsAbove, eventOf, linkSubEvent } from '../../model/events'
+import { addProp, dateOf, getThing, propsOf, setDate, setProp, setVal } from '../../model/ops'
+import { changeHoliday, holidaysIn, setEventType, setYearly } from '../../model/ownHolidays'
+import { createPlace, linkTo, linkToOrg, parseGeo, placeInfo, placesAt, setSpot } from '../../model/places'
+import { KIND, type YThing } from '../../model/schema'
+import { event, everything } from '../describe'
+import { address, addressParts, addSources, geo, spot, sources } from '../given'
+import { action, bad, thing, type Context } from '../run'
+import { approx, id, list, maybe, moment, object, oneOf, text, whole, yes, type Of } from '../schema'
+
+/* Events, places and public holidays. */
+
+const PEOPLE = [KIND.person, KIND.org] as const
+const where = object({ place: maybe(id('Id of a place.')), org: maybe(id('Id of an organisation: it is there.')), name: maybe(text('Name of the place, if it is not in the address book.', { maxLength: 200 })), address: maybe(address) }, 'Where it is.')
+const eventFields = {
+  start: maybe(moment('When it begins.')),
+  startApprox: maybe(approx('For the start.')),
+  end: maybe(moment('When it ends.')),
+  endApprox: maybe(approx('For the end.')),
+  type: maybe(oneOf(['event', 'trip', 'holiday'], 'event, trip, or holiday (a day of its own such as a personal holiday).')),
+  yearly: maybe(yes('Comes every year on that date.')),
+  hosts: maybe(list(id('Id of a person or organisation.'), 'Who hosts it.')),
+  guests: maybe(list(id('Id of a person or organisation.'), 'Who was or will be there.')),
+  places: maybe(list(where, 'Where it is.', 20)),
+  partOf: maybe(id('Id of the bigger event it is part of.')),
+  note: maybe(text('A note, added to those already there.', { minLength: 1, maxLength: 100_000 })),
+  sources,
+}
+async function fill(c: Context, x: string, t: YThing, i: { [K in keyof typeof eventFields]?: Of<(typeof eventFields)[K]> }) {
+  const { doc, user } = c
+  for (const k of ['start', 'end'] as const) {
+    if (i[k] !== undefined) setDate(doc, user, t, k, i[k])
+    const a = i[`${k}Approx`], p = dateOf(t, k)
+    if (a !== undefined && p) setProp(doc, user, t, p[0], 'approx', a)
+  }
+  if (i.type) setEventType(doc, user, t, i.type === 'event' ? '' : i.type)
+  if (i.yearly !== undefined) setYearly(doc, user, t, i.yearly)
+  for (const [role, ids] of [['host', i.hosts], ['guest', i.guests]] as const)
+    for (const p of ids ?? []) {
+      thing(c, p, 'read', PEOPLE)
+      addToEvent(doc, user, t, role, p)
+    }
+  for (const w of i.places ?? []) {
+    if (w.place) thing(c, w.place, 'read', [KIND.place])
+    if (w.org) thing(c, w.org, 'read', [KIND.org])
+    const { value = '', ...extra } = w.place ? linkTo(placeInfo(doc, w.place)) : w.org ? { ...linkToOrg(doc, w.org), org: w.org } : { value: w.name?.trim() ?? '' }
+    const parts = { ...extra, ...(w.address ? (addressParts(w.address) as Record<string, string>) : {}) }
+    if (!value && !hasParts(parts) && !w.place && !w.org) throw bad('A place needs "place", "org", "name" or "address"')
+    addProp(doc, user, t, 'adr', { value, extra: parts })
+  }
+  if (i.partOf) {
+    const main = thing(c, i.partOf, 'read', [KIND.event])
+    if (i.partOf === x || eventsAbove(doc, eventOf(i.partOf, main)).some((e) => e.id === x)) throw bad('An event cannot be part of itself')
+    linkSubEvent(doc, user, i.partOf, t)
+  }
+  if (i.note) addProp(doc, user, t, 'note', { value: i.note, text: true })
+  await addSources(c, t, i.sources)
+}
+const placeFields = { name: maybe(text('Name, if it has one.', { minLength: 1, maxLength: 200 })), address: maybe(address), geo: maybe(geo), rough: maybe(yes('The position is only a rough one.')), note: maybe(text('A note, added to those already there.', { minLength: 1, maxLength: 100_000 })), sources }
+
+export const events = [
+  action({
+    name: 'create_event',
+    title: 'api.create-event',
+    about: 'Adds an event: something that happened or will happen, with date, people and place. Look with get_calendar first whether it is there already. Birthdays belong in the person\'s fields, not here.',
+    effect: 'add',
+    needs: ['events.write', 'events.read'],
+    input: object({ title: text('What it is.', { minLength: 1, maxLength: 500 }), ...eventFields, start: moment('When it begins.') }),
+    run: async (c, i) => {
+      const x = createEvent(c.doc, c.user, undefined, { start: i.start, end: i.end ?? '' }), t = getThing(c.doc, x)!
+      setVal(c.doc, c.user, t, 'title', i.title.trim())
+      await fill(c, x, t, i)
+      return event(c, x, t, true)
+    },
+  }),
+  action({
+    name: 'change_event',
+    title: 'api.change-event',
+    about: 'Changes an event, or adds people, places and notes to it. People, places and notes are taken away with remove_field.',
+    effect: 'change',
+    needs: ['events.write', 'events.read'],
+    input: object({ id: id('Id of the event.'), title: maybe(text('New title.', { minLength: 1, maxLength: 500 })), ...eventFields }),
+    run: async (c, i) => {
+      const t = thing(c, i.id, 'write', [KIND.event])
+      if (i.title) setVal(c.doc, c.user, t, 'title', i.title.trim())
+      await fill(c, i.id, t, i)
+      return event(c, i.id, t, true)
+    },
+  }),
+  action({
+    name: 'create_place',
+    title: 'api.create-place',
+    about: 'Adds a place that is no organisation: a park, a viewpoint, a house. Never guess a position.',
+    effect: 'add',
+    needs: ['places.write', 'places.read'],
+    input: object(placeFields),
+    run: async (c, i) => {
+      const parts = i.address ? addressParts(i.address) : {}
+      if (!i.name && !hasParts(parts) && !i.geo) throw bad('A place needs a name, an address or a position')
+      const there = hasParts(parts) && parts.houseNumber ? placesAt(c.doc, parts)[0] : undefined
+      if (there) throw bad(`There is a place at this address already (${there.id})`)
+      const x = createPlace(c.doc, c.user, { name: i.name, parts, geo: i.geo ? parseGeo(spot(i.geo)) : undefined, rough: i.rough }), t = getThing(c.doc, x)!
+      if (i.note) addProp(c.doc, c.user, t, 'note', { value: i.note, text: true })
+      await addSources(c, t, i.sources)
+      return everything(c, x, t)
+    },
+  }),
+  action({
+    name: 'change_place',
+    title: 'api.change-place',
+    about: 'Changes the name, address or position of a place, or adds a note.',
+    effect: 'change',
+    needs: ['places.write', 'places.read'],
+    input: object({ id: id('Id of the place.'), ...placeFields }),
+    run: async (c, i) => {
+      const t = thing(c, i.id, 'write', [KIND.place])
+      if (i.name || i.address) {
+        const x = propsOf(t, 'adr')[0]?.[0] ?? addProp(c.doc, c.user, t, 'adr')
+        if (i.name) setProp(c.doc, c.user, t, x, 'value', i.name.trim())
+        for (const [k, v] of Object.entries(i.address ? addressParts(i.address) : {})) setProp(c.doc, c.user, t, x, k, v)
+      }
+      if (i.geo) setSpot(c.doc, c.user, t, spot(i.geo))
+      if (i.rough !== undefined && propsOf(t, 'geo')[0]) setProp(c.doc, c.user, t, propsOf(t, 'geo')[0][0], 'rough', i.rough ? '1' : '')
+      if (i.note) addProp(c.doc, c.user, t, 'note', { value: i.note, text: true })
+      await addSources(c, t, i.sources)
+      return everything(c, i.id, t)
+    },
+  }),
+  action({
+    name: 'change_holiday',
+    title: 'api.change-holiday',
+    about: 'Changes how a public holiday is shown in the calendar: another name, moved by some days, or hidden. The original is the name get_calendar gives as "holiday".',
+    effect: 'change',
+    needs: ['events.write'],
+    input: object({ holiday: text('Original name of the holiday.', { minLength: 1 }), name: maybe(text('Own name; empty: the original again.')), days: maybe(whole('Moved by so many days; 0: not at all.', -365, 365)), hidden: maybe(yes('Do not show it.')) }),
+    run: (c, i) => {
+      const y = new Date().getFullYear()
+      if (!holidaysIn(c.doc, `${y - 1}-01-01`, `${y + 1}-12-31`).some((h) => (h.original?.name ?? h.name) === i.holiday) && !i.hidden && i.hidden !== false) throw bad(`There is no holiday "${i.holiday}"`)
+      if (i.name !== undefined) changeHoliday(c.doc, c.user, i.holiday, 'title', i.name.trim())
+      if (i.days !== undefined) changeHoliday(c.doc, c.user, i.holiday, 'shift', i.days ? String(i.days) : '')
+      if (i.hidden !== undefined) changeHoliday(c.doc, c.user, i.holiday, 'hidden', i.hidden ? '1' : '')
+      return { changed: i.holiday }
+    },
+  }),
+]

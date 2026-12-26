@@ -1,9 +1,10 @@
-import type * as Y from 'yjs'
-import { applyPatch, hasPreview, isVideo, MAX_SERVER_PREVIEW, mediaKind, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
+import { applyPatch, asShown, asStored, cropSquare, hasPreview, isVideo, MAX_SERVER_PREVIEW, mediaKind, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
+import type { Library } from '../src/api'
 import { displayName } from '../src/model/ops'
+import * as Y from 'yjs'
 import { getRoots, type YThing } from '../src/model/schema'
 import { backupsToKeep, DAY } from './backups'
-import { MediaTexts } from './mediaText'
+import { fromBase64, MediaTexts } from './mediaText'
 
 /*
  * The library of photos and files (see src/model/media.ts): entries in tables of the Durable
@@ -385,6 +386,84 @@ export class MediaLibrary {
       return json({ entry: size === 1600 ? this.change(id, (x) => ({ ...x, preview: 'ok', ...(w && h ? { w, h } : {}) })) : this.get(id) })
     }
     return fail(404, 'Not found')
+  }
+
+  // ---------------------------------------------------------------- for the actions (src/api)
+
+  /** The library as the actions see it: positions as in the picture people see. `store`: keeps a profile picture. */
+  port(by: string, store: (data: Uint8Array, mime: string) => string | null): Library {
+    const there = (id: string) => {
+      const m = this.get(id)
+      if (!m || m.purged) throw new Error(`no media ${id}`)
+      return m
+    }
+    return {
+      all: () => this.rows('WHERE purged = 0').map(asShown),
+      change: async (id, patch) => {
+        const m = there(id), out = this.change(id, (x) => applyPatch(x, { ...asStored(patch, m), by }, Date.now()))
+        this.host.changed(id, by)
+        return asShown(out!)
+      },
+      add: async ({ name, mime, data, props, links }) => {
+        const hash = hex(await crypto.subtle.digest('SHA-256', data as Uint8Array<ArrayBuffer>))
+        const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', hash)[0]
+        if (same) {
+          const more = links.filter((l) => !same.links.some((x) => x.thing === l.thing))
+          return asShown(more.length || same.deletedAt ? this.change(same.id, (m) => applyPatch(m, { by, links: more, deleted: false }, Date.now()))! : same)
+        }
+        const id = crypto.randomUUID()
+        await this.host.bucket.put(id, data as Uint8Array<ArrayBuffer>, { httpMetadata: { contentType: mime } })
+        this.create(id, { by, at: Date.now(), name, mime, size: data.byteLength, hash, props, links })
+        this.host.changed(id, by)
+        return asShown((await this.arrived(id, data.byteLength))!)
+      },
+      text: async (id) => {
+        const row = this.texts.of(id)
+        if (!row?.state) return row?.parts ?? null
+        const doc = new Y.Doc()
+        Y.applyUpdate(doc, fromBase64(row.state))
+        const text = doc.getText('text').toString()
+        doc.destroy()
+        return [{ text }]
+      },
+      write: async (id, text) => {
+        there(id)
+        const doc = new Y.Doc(), row = this.texts.of(id)
+        if (row?.state) Y.applyUpdate(doc, fromBase64(row.state))
+        const before = Y.encodeStateVector(doc), now = doc.getText('text')
+        doc.transact(() => {
+          now.delete(0, now.length)
+          now.insert(0, text)
+        })
+        const update = Y.encodeStateAsUpdate(doc, before)
+        doc.destroy()
+        const res = await this.texts.request(new Request('https://text', { method: 'POST', body: update as Uint8Array<ArrayBuffer> }), id)
+        if (!res.ok) throw new Error(await res.text())
+        this.change(id, (m) => ({ ...m, updatedAt: Date.now(), updatedBy: by }))
+        this.host.changed(id, by)
+      },
+      exif: async (id) => JSON.parse(this.host.sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', id).toArray()[0]?.data ?? '[]') as ExifTag[],
+      data: async (m, size) => {
+        const preview = size !== 'original' && there(m.id).preview !== 'self', file = await this.host.bucket.get(preview ? previewKey(m.id, size) : m.id)
+        return file && file.size <= MAX_SERVER_PREVIEW ? { mime: preview ? (file.httpMetadata?.contentType ?? 'image/webp') : m.mime, data: new Uint8Array(await file.arrayBuffer()) } : null
+      },
+      cut: async (shown, at) => {
+        const m = there(shown.id), file = await this.host.bucket.get(m.preview === 'self' ? m.id : previewKey(m.id, 1600))
+        if (!file) throw new Error('no picture to cut from')
+        const data = await file.arrayBuffer(), info = await this.host.images.info(new Blob([data]).stream())
+        if (!('width' in info)) throw new Error('not a picture')
+        // where it is in the picture as it is stored
+        const spot = at && asStored({ by, links: [{ id: '', thing: '', shape: { t: 'circle', ...at } }] }, m).links![0], shape = spot && 'shape' in spot ? spot.shape : undefined
+        const { width: w, height: h } = info, side = Math.min(w, h), c = shape ? cropSquare(shape, w, h) : { x: (w - side) / 2, y: (h - side) / 2, side }
+        const turn = m.props.edits?.turn, size = Math.max(1, Math.round(Math.min(512, c.side)))
+        let out = this.host.images.input(new Blob([data]).stream()).transform({ trim: { left: Math.round(c.x), top: Math.round(c.y), width: Math.floor(c.side), height: Math.floor(c.side) } })
+        if (turn) out = out.transform({ rotate: turn })
+        const picture = await (await out.transform({ width: size, height: size, fit: 'cover' }).output({ format: 'image/webp', quality: 74 })).response().arrayBuffer()
+        const id = store(new Uint8Array(picture), 'image/webp')
+        if (!id) throw new Error('the picture could not be kept')
+        return id
+      },
+    }
   }
 
   // ---------------------------------------------------------------- profile pictures

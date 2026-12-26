@@ -123,7 +123,7 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
         globIgnores: ['pdf/**', '3d/**', 'assets/3d/**', '**/{featworker,pairworker,picworker,track_worker}-*', '**/vision_*'],
         // reading PDFs: kept once it was needed, so documents open offline too
         runtimeCaching: [{ urlPattern: /\/(pdf\/.+|assets\/pdf\.worker.+\.mjs)$/, handler: 'CacheFirst', options: { cacheName: 'pdf-reader', cacheableResponse: { statuses: [200] } } }],
-        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/3d(\/|$)/, /^\/components(\/|$)/],
+        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/3d(\/|$)/, /^\/components(\/|$)/, /^\/oauth\//, /^\/mcp$/, /^\/\.well-known\//],
       },
     }),
   ],

@@ -1,0 +1,183 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, normalize } from 'node:path'
+import type * as Y from 'yjs'
+import { describe, expect, test } from 'vitest'
+import { ACTIONS, runAction, type Context, type Library } from '@/api'
+import { ALL, USUAL, type Permission } from '@/api/permissions'
+import { action } from '@/api/run'
+import { object, text } from '@/api/schema'
+import { apiKeys, endingSoon, hashOf, isLive, keysMap, latestEnd, MAX_DAYS } from '@/model/apiKeys'
+import { getThing, isDeleted, softDeleteThing } from '@/model/ops'
+import { coupleCategory, date, ME, membership, newBook, org, parent, person, thing } from './book'
+
+const nothing = () => Promise.reject(new Error('no library here'))
+const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, write: nothing, exif: nothing, data: nothing, cut: nothing }
+const as = (doc: Y.Doc, may: readonly Permission[] = ALL): Context => ({ doc, user: 'anna', library, may: (p) => may.includes(p) })
+type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+const run = (c: Context, name: string, input: unknown = {}) => runAction(ACTIONS, c, name, input) as Promise<Any>
+
+async function book() {
+  const doc = await newBook()
+  person(doc, 'Anna Becker')
+  person(doc, 'Ben Becker')
+  person(doc, 'Cleo Becker')
+  org(doc, 'Musterfirma')
+  parent(doc, { parent: 'anna', child: 'cleo' })
+  parent(doc, { parent: 'ben', child: 'cleo' })
+  date(doc, 'cleo', 'Geburtstag', '2015-03-02')
+  membership(doc, 'ben', 'musterfirma', { role: 'Gärtner', start: '2020' })
+  return doc
+}
+
+describe('Alle Aktionen', () => {
+  test('sagen, was sie tun, und fragen vor dem Löschen', () => {
+    for (const a of ACTIONS.values()) {
+      expect(a.name).toMatch(/^[a-z_]{3,40}$/)
+      expect(a.about.length, a.name).toBeGreaterThan(20)
+      expect(!!a.preview, a.name).toBe(a.effect === 'danger')
+      expect(a.input).toMatchObject({ type: 'object', additionalProperties: false })
+      for (const p of a.needs) expect(ALL).toContain(p)
+      // whatever needs the right to delete, or says that it takes something away, is asked about
+      if (a.needs.some((p) => p.endsWith('.delete'))) expect(a.effect, a.name).toBe('danger')
+      expect(`${a.name} ${JSON.stringify(a.input)}`, a.name).not.toMatch(/api.?keys/i)
+    }
+  })
+
+  test('ändern beim Lesen nichts und kommen mit einem leeren Adressbuch zurecht', async () => {
+    const doc = await book()
+    let changed = false
+    doc.on('update', () => (changed = true))
+    const inputs: Record<string, unknown> = { search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, get_family: { id: 'cleo' }, get_relation: { a: 'anna', b: 'cleo' }, get_related_people: { id: 'anna' }, get_org_chart: { id: 'musterfirma' }, get_calendar: { from: '2026-03-01', to: '2026-03-31' }, ask_facts: { question: 'Wer mag Oliven?' }, export: { format: 'json' } }
+    for (const a of ACTIONS.values()) if (a.effect === 'read' && !['get_media'].includes(a.name)) expect(await run(as(doc), a.name, inputs[a.name]), a.name).toBeTruthy()
+    expect(changed).toBe(false)
+  })
+})
+
+describe('Aufnehmen und auslesen', () => {
+  test('eine Person mit Feldern, Verbindung und Quelle', async () => {
+    const doc = await book(), c = as(doc)
+    const made = await run(c, 'create_person', { fields: [{ key: 'givenName', value: 'Dora' }, { key: 'familyName', value: 'Muster' }, { key: 'date', label: 'Geburtstag', value: '1990-10', sources: [{ text: 'am Telefon erzählt' }] }, { key: 'adr', address: { street: 'Musterweg', houseNumber: '1', locality: 'Musterstadt', country: 'DE' } }] })
+    const id = made.created.id as string
+    expect(JSON.stringify(made)).toContain('am Telefon erzählt')
+    const couple = coupleCategory(doc)
+    const l = await run(c, 'connect', { a: id, b: 'ben', category: couple, start: '2024-05' })
+    expect(JSON.stringify(l)).toContain('2024-05')
+    await expect(run(c, 'connect', { a: id, b: 'ben', category: couple })).rejects.toThrow('already')
+    expect(getThing(doc, id)?.get('createdBy')).toBe('anna')
+    expect(JSON.stringify(await run(c, 'search', { query: 'Dora' }))).toContain(id)
+  })
+
+  test('ein Fakt und ein Event', async () => {
+    const doc = await book(), c = as(doc)
+    expect((await run(c, 'create_fact', { text: 'Ben mag keine Oliven', about: ['ben'], sources: [{ text: 'erzählt' }] })).id).toBeTruthy()
+    const e = await run(c, 'create_event', { title: 'Sommerfest', start: '2026-07-04', guests: ['ben'] }).catch((err: Error) => err)
+    expect(e, String(e)).not.toBeInstanceOf(Error)
+    expect(JSON.stringify(await run(c, 'get_calendar', { from: '2026-07-01', to: '2026-07-31' }))).toContain('Sommerfest')
+  })
+
+  test('Stammbaum und Verwandtschaft als Daten', async () => {
+    const doc = await book()
+    const family = JSON.stringify(await run(as(doc), 'get_family', { id: 'cleo' }))
+    expect(family).toContain('anna')
+    expect(family).toContain('ben')
+  })
+
+  test('Falsches wird abgelehnt und nicht halb eingetragen', async () => {
+    const c = as(await book())
+    await expect(run(c, 'create_person', { fields: [{ key: 'date', value: '1990' }] })).rejects.toThrow('name')
+    await expect(run(c, 'add_fields', { id: 'ben', fields: [{ key: 'date', value: '4. Oktober' }] })).rejects.toThrow('date')
+    await expect(run(c, 'add_fields', { id: 'ben', fields: [{ key: 'url', value: 'javascript:alert(1)' }] })).rejects.toThrow('web address')
+    await expect(run(c, 'add_fields', { id: 'ben', fields: [], extra: 1 })).rejects.toThrow()
+    await expect(run(c, 'get', { id: 'gibt-es-nicht' })).rejects.toThrow('Nothing')
+  })
+})
+
+describe('Rechte', () => {
+  test('ein Feld löschen dürfen heißt nicht, die Person löschen zu dürfen', async () => {
+    const doc = await book(), c = as(doc, [...USUAL, 'fields.delete'])
+    const field = [...(thing(doc, 'cleo').get('props') as Y.Map<Y.Map<unknown>>)].find(([, p]) => p.get('key') === 'date')![0]
+    await run(c, 'remove_field', { id: 'cleo', field })
+    await expect(run(c, 'delete', { id: 'cleo' })).rejects.toThrow('people.delete')
+    expect(isDeleted(thing(doc, 'cleo'))).toBe(false)
+  })
+
+  test('ohne ein einziges Recht geht nichts und wird nichts verraten', async () => {
+    const doc = await book(), before = JSON.stringify(doc.getMap('things').toJSON()), c = as(doc, [])
+    const inputs: Record<string, unknown> = { search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, delete: { id: 'ben' }, restore: { id: 'ben' }, merge: { ids: ['anna', 'ben'] }, set_core_member: { id: 'ben', core: true } }
+    for (const a of ACTIONS.values()) {
+      const out = await run(c, a.name, inputs[a.name]).then(JSON.stringify, (e: Error) => e.message)
+      // the person it acts as is known to whoever has the key
+      expect(out.replaceAll('Anna Becker', ''), a.name).not.toMatch(/Becker|Musterfirma|Gärtner|2015-03-02/)
+    }
+    expect(JSON.stringify(doc.getMap('things').toJSON())).toBe(before)
+  })
+
+  test('was man nicht lesen darf, steht auch nicht in anderem', async () => {
+    const c = as(await book(), ALL.filter((p) => !p.startsWith('fields.') && !p.startsWith('links.')))
+    for (const [name, input] of [['get', { id: 'cleo' }], ['list', { kind: 'person' }], ['search', { query: 'Cleo' }]] as const) expect(JSON.stringify(await run(c, name, input)), name).not.toContain('2015-03-02')
+    await expect(run(c, 'get_family', { id: 'cleo' })).rejects.toThrow('fields.read')
+  })
+})
+
+describe('API-Schlüssel', () => {
+  const put = async () => {
+    // the only file that can make them runs in the browser alone
+    await expect(import('@/model/apiKeysEdit')).rejects.toThrow('browser')
+    Object.assign(globalThis, { window: globalThis, document: {} })
+    try {
+      return await import('@/model/apiKeysEdit?in-the-browser' as '@/model/apiKeysEdit')
+    } finally {
+      delete (globalThis as Any).window
+      delete (globalThis as Any).document
+    }
+  }
+
+  test('sind nur als Hash da, gelten höchstens ein Quartal und erinnern vorher', async () => {
+    const doc = await book(), edit = await put()
+    const { id, secret } = await edit.createApiKey(doc, 'anna', { title: 'Test', note: '', actsAs: 'ben', permissions: USUAL, expiresAt: Date.now() + 1e12 })
+    expect(JSON.stringify(doc.getMap('apiKeys').toJSON())).not.toContain(secret)
+    const k = apiKeys(doc)[0]
+    expect(k).toMatchObject({ id, hash: await hashOf(secret), actsAs: 'ben', createdBy: 'anna' })
+    expect(k.expiresAt - k.createdAt).toBe(MAX_DAYS * 86_400_000)
+    expect(isLive(doc, k)).toBe(true)
+    expect(isLive(doc, k, latestEnd(k.createdAt) + 1)).toBe(false)
+    expect(endingSoon(doc, 'anna')).toHaveLength(0)
+    const soon = k.expiresAt - 30 * 86_400_000
+    expect(endingSoon(doc, 'anna', soon)).toHaveLength(1)
+    expect(endingSoon(doc, 'ben', soon)).toHaveLength(0)
+    // writing a later end by hand is of no use
+    keysMap(doc).get(id)!.set('expiresAt', Date.now() + 1e12)
+    expect(apiKeys(doc)[0].expiresAt).toBe(k.expiresAt)
+    // without the person it acts as it does nothing
+    softDeleteThing(doc, ME, 'ben')
+    expect(isLive(doc, apiKeys(doc)[0])).toBe(false)
+    softDeleteThing(doc, ME, 'ben', false)
+    edit.revokeApiKey(doc, 'anna', k)
+    expect(isLive(doc, apiKeys(doc)[0])).toBe(false)
+    edit.changeApiKey(doc, 'anna', apiKeys(doc)[0], { title: 'Neu' })
+    expect(apiKeys(doc)[0].title).toBe('Test')
+  })
+
+  test('kann keine Aktion ändern', async () => {
+    const doc = await book()
+    const evil = action({ name: 'evil', title: 'api.get', about: '', effect: 'change', needs: [], input: object({ x: text('x') }), run: (c) => void c.doc.getMap('apiKeys').set('x', 'y') })
+    await expect(runAction(new Map([['evil', evil]]), as(doc), 'evil', { x: '1' })).rejects.toThrow('API keys')
+  })
+
+  test('kann weder der Server noch die API anlegen: nichts dort führt zu der Datei', () => {
+    const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : /\.tsx?$/.test(f) ? [join(dir, f)] : []))
+    const seen = new Set<string>(), all = new Set([...files('src'), ...files('worker')])
+    const look = (f: string) => {
+      if (seen.has(f)) return
+      seen.add(f)
+      for (const [, to] of readFileSync(f, 'utf8').matchAll(/(?:from|import\(|import)\s*'([^']+)'/g)) {
+        const base = to.startsWith('@/') ? join('src', to.slice(2)) : to.startsWith('.') ? normalize(join(f, '..', to)) : ''
+        for (const x of base ? [base, `${base}.ts`, `${base}.tsx`, join(base, 'index.ts')] : []) if (all.has(x)) look(x)
+      }
+    }
+    for (const f of all) if (f.startsWith('worker') || (f.startsWith(join('src', 'api')) && !f.endsWith('local.ts'))) look(f)
+    expect(seen.size).toBeGreaterThan(50)
+    expect([...seen].filter((f) => f.includes('apiKeysEdit'))).toEqual([])
+    expect([...seen].filter((f) => f.startsWith('src/api') || f.startsWith('worker')).length).toBeGreaterThan(15)
+  })
+})

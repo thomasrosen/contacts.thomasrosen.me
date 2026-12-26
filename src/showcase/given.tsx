@@ -1,3 +1,4 @@
+import { USUAL } from '@/api/permissions'
 import { Bell, Heart, MapPin, Star } from '@/components/icons'
 import { ThingAvatar } from '@/components/ThingAvatar'
 import { liveFacts } from '@/model/facts'
@@ -228,6 +229,9 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'Categories#CategoryPicker': () => ({ value: 'parent', ends: ['person', 'person'] }),
   'ConfirmDialog#ConfirmDialog': () => ({ title: 'Foto löschen?', text: 'Es bleibt 30 Tage im Papierkorb.', action: 'Löschen' }),
   'HolidaySheet#HolidaySheet': () => ({ holiday: holidaysOf(2026)[0] }),
+  'ApiKeys#PermissionTable': () => ({ value: USUAL }),
+  'ApiKeys#ApiKeyEndingDialog': () => ({ k: { title: 'Claude auf dem Handy', expiresAt: Date.now() + 20 * 86_400_000 } }),
+  'ApiKeys#ApiKeyEnding': null,
   'AppleSync#AppleSyncDialog': () => ({ which: 'contacts' }),
   'VCardImport#VCardImportDialog': (s) => ({ request: cards(s) }),
   'VCardImport#ContactImport': (s) => ({ request: cards(s), contactId: 'mira' }),

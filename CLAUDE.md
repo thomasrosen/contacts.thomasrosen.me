@@ -7,7 +7,7 @@ Vor jedem Test fragen: Kann diese Änderung das kaputt machen, was er prüft? We
 | Nur Aussehen (Farben, Ränder, Abstände, Icons, Texte) | `npm run typecheck`. Keine Klicktests. Ein Bildschirmfoto zum Ansehen genügt |
 | Logik ohne Oberfläche (`src/model`) | `npm run typecheck` und der passende Test: `npx vitest run <thema>` |
 | Was beim Klicken, Wischen oder Tippen passiert | dazu nur der Klicktest für genau diese Sache: `npx playwright test <datei> -g "<name>" --project=computer` (oder `phone`, wenn es ums Handy geht) |
-| Server, Anmeldung, Passwort, Freigaben, Sicherungen, Abgleich, CardDAV/CalDAV | `npm run test:server`. Das hat Vorrang und wird nie ausgelassen |
+| Server, Anmeldung, Passwort, API-Schlüssel, MCP, Freigaben, Sicherungen, Abgleich, CardDAV/CalDAV | `npm run test:server`. Das hat Vorrang und wird nie ausgelassen |
 | Nur Texte wie README | nichts |
 
 - Alle Klicktests (`npm run test:app`) nur bei großen Umbauten, die viele Ansichten betreffen, oder wenn es ausdrücklich gewünscht ist.
@@ -37,3 +37,13 @@ Bei jeder Änderung an Components:
 - Nur benannte Schriftgrößen (`text-3xs` bis `text-4xl`), keine Pixelwerte.
 - `npx vitest run components` prüft das und sagt, was fehlt.
 - In die Beispiele kommt nie etwas aus dem echten Adressbuch.
+
+# API und MCP
+
+Alles, was man in der App von Hand tun kann, gibt es auch als Aktion in `src/api/actions` und damit von selbst als MCP-Werkzeug (README, „API und MCP“).
+
+- Neue oder geänderte Fähigkeit: im selben Zug die Aktion anlegen oder anpassen. Die Logik steht in `src/model`, Ansicht und Aktion rufen dieselbe Funktion auf.
+- Jede Aktion nennt ihre Rechte (`needs`, `thing`, `media`). Was etwas wegnimmt oder unwiederbringlich ersetzt, ist `danger` und hat `preview`.
+- API-Schlüssel kommen nie in die API oder den MCP-Server. Sie ändert nur `apiKeysEdit.ts` im Browser.
+- `src/api` läuft auch auf dem Server: keine Importe mit `@/`, nichts aus dem Browser (außer `local.ts`).
+- `npx vitest run api` prüft das, `npm run test:server` den Zugang.

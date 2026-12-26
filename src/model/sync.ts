@@ -83,6 +83,12 @@ export async function listBackups(key: string): Promise<BackupInfo[]> {
   return res.json()
 }
 
+/** When each API key was last used, by its id. */
+export async function apiKeyUse(key: string): Promise<Record<string, number>> {
+  const res = await fetch(api(key, '/api-keys'))
+  return res.ok ? res.json() : {}
+}
+
 /** Load a server backup into a separate, read-only Y.Doc. */
 export async function loadBackup(key: string, id: number): Promise<Y.Doc> {
   const res = await fetch(api(key, `/backups/${id}`))

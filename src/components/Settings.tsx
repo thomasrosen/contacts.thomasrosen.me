@@ -2,7 +2,7 @@ import { OwnLabelsDialog } from './OwnLabels'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
 import { locale, number, tr } from '@/i18n'
-import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, IdCard, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
+import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, IdCard, Key, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -26,6 +26,7 @@ import { VCardImportDialog } from './VCardImport'
 import { fmtTime } from './Fields'
 import { AiDialog } from './Ai'
 import { AiPlayground } from './AiPlayground'
+import { AiConnectDialog, ApiKeyEnding, ApiKeysDialog } from './ApiKeys'
 import { AppleSyncDialog, type AppleSync } from './AppleSync'
 import { ResetDialog, type ResetMode } from './Recovery'
 import { LoadAllDialog } from './GeoDialogs'
@@ -160,6 +161,9 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
   const [placesOpen, setPlacesOpen] = useState(false)
   const [mapsOpen, setMapsOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
+  const [connectOpen, setConnectOpen] = useState(false)
+  const [keysOpen, setKeysOpen] = useState(false)
+  const [keyId, setKeyId] = useState<string>()
   const [playOpen, setPlayOpen] = useState(false)
   const [textsOpen, setTextsOpen] = useState(false)
   const [labelsOpen, setLabelsOpen] = useState(false)
@@ -301,6 +305,9 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
           <MenuItem onClick={() => setAiOpen(true)}>
             <Brain /> {tr('settings.ai')}
           </MenuItem>
+          <MenuItem onClick={() => setConnectOpen(true)}>
+            <Cable /> {tr('settings.connect-ai')}
+          </MenuItem>
           <MenuSub>
             <MenuSubTrigger>
               <Code /> {tr('settings.developer')}
@@ -314,6 +321,14 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               </MenuItem>
               <MenuItem onClick={() => setPlayOpen(true)}>
                 <Flask /> {tr('settings.ai-playground')}
+              </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  setKeyId(undefined)
+                  setKeysOpen(true)
+                }}
+              >
+                <Key /> {tr('apiKeys.title')}
               </MenuItem>
               <MenuItem render={<a href="https://github.com/thomasrosen/contacts.thomasrosen.me" target="_blank" rel="noreferrer" />}>
                 <ExternalLink /> {tr('common.github')}
@@ -371,6 +386,14 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
       {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={onMessage} />}
       {placesOpen && <PlacesImportDialog onClose={() => setPlacesOpen(false)} onDone={onMessage} />}
       <AiDialog open={aiOpen} onOpenChange={setAiOpen} />
+      <AiConnectDialog open={connectOpen} onOpenChange={setConnectOpen} />
+      <ApiKeysDialog open={keysOpen} onOpenChange={setKeysOpen} first={keyId} />
+      <ApiKeyEnding
+        onRenew={(id) => {
+          setKeyId(id)
+          setKeysOpen(true)
+        }}
+      />
       <AiPlayground open={playOpen} onOpenChange={setPlayOpen} />
       <TextsDialog open={textsOpen} onOpenChange={setTextsOpen} />
       <OwnLabelsDialog open={labelsOpen} onOpenChange={setLabelsOpen} />

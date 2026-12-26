@@ -1,3 +1,5 @@
+import { USUAL } from '@/api/permissions'
+import { createApiKey } from '@/model/apiKeysEdit'
 import { partsOf } from '@/model/address'
 import { saveGeo } from '@/model/geoCache'
 import { GEO_VERSION, targetsOf } from '@/model/geoData'
@@ -180,6 +182,8 @@ async function make() {
 
   // what was made a moment ago would open to be filled in
   doc.transact(() => getRoots(doc).things.forEach((t) => t.set('createdAt', now - 400 * DAY)))
+  // keys nobody has: only their hashes are kept
+  for (const [title, note, actsAs] of [['Claude auf dem Handy', 'Zum Diktieren', ME], ['Claude Code', '', ME], ['Claude für die Sternfreunde', '', 'jonas']]) await createApiKey(doc, ME, { title, note, actsAs, permissions: USUAL, expiresAt: now + 80 * DAY })
 
   // ---- the library: one picture for all photos
   let seq = 0

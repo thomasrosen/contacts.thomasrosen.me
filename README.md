@@ -294,6 +294,17 @@ Zum Ausprobieren gibt es das AI-Playground (Einstellungen, Entwickler-Tools; `sr
 
 Lokal läuft Workers AI nicht mit. Mit `wrangler login` und `CLOUDFLARE_AI=1 npm run dev` wird das echte benutzt, auf Kosten der Tagesmenge.
 
+## API und MCP
+
+Eine KI wie Claude kann über MCP im Adressbuch nachschlagen und eintragen: Einstellungen > „Mit KI verbinden“ erstellt einen API-Schlüssel und zeigt, wie es geht. Die Adresse ist `/mcp`.
+
+- **Eine API für alles** (`src/api`): Jede Fähigkeit der App ist dort eine Aktion mit Name, Eingaben und nötigen Rechten. Auf dem Gerät läuft sie ohne Schlüssel und offline (`await contacts('search', { query: 'Anna' })` in der Konsole, `src/api/local.ts`), auf dem Server für einen Schlüssel. Von außen ist sie nicht erreichbar, nur über MCP: `worker/mcp.ts` macht aus jeder Aktion von selbst ein Werkzeug.
+- **API-Schlüssel** (Entwickler-Tools > API-Schlüssel): höchstens ein Quartal gültig, Rechte je Bereich (lesen, schreiben, löschen), handeln als eine Person. Gespeichert wird nur der Hash. Wer einen erstellt hat, wird einen Monat vor dem Ende erinnert.
+- **Schlüssel ändert nur die App**: `src/model/apiKeysEdit.ts` läuft nur im Browser, also nach der Anmeldung mit dem Passwort. Weder API noch MCP kennen die Schlüssel; ein Test prüft, dass nichts auf dem Server die Datei benutzt.
+- **Löschen und Ersetzen** passiert erst im zweiten Schritt: Der erste sagt nur, was passieren würde, und gibt einen Code, der zehn Minuten und nur dafür gilt. Programme, die selbst fragen können, zeigen der Person die Frage direkt. Ob eine KI ohne diese Möglichkeit wirklich gefragt hat, kann der Server nicht wissen: Deshalb darf ein neuer Schlüssel nicht löschen.
+- **Anmelden** geht mit dem Schlüssel im Kopf (`Authorization: Bearer …`) oder über OAuth (`worker/oauth.ts`), so macht es Claude im Web und auf dem Handy. Zurückgeleitet wird nur zu Claude, ChatGPT und Programmen auf dem eigenen Computer.
+- **Nicht dabei**: API-Schlüssel, Sicherungen zurückspielen, Einstellungen des Geräts, Gesichter erkennen, Dateien über 5 MB und Bilder von Ansichten.
+
 ## Lokal
 
 ```bash

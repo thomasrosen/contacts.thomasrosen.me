@@ -1,0 +1,373 @@
+import { computeDashboard } from '../../model/dashboard'
+import { liveEvents, splitWhen, startsAt, type EventInfo } from '../../model/events'
+import { askFacts, liveFacts } from '../../model/facts'
+import { fieldsFor } from '../../model/fields'
+import { thingRank } from '../../model/fuzzy'
+import { namedGenerations } from '../../model/generations'
+import { birthYear, familyMembers, kinName, parentsByChild, relationOf, stepText } from '../../model/kinship'
+import { LEVELS } from '../../model/languages'
+import { sortTime } from '../../model/media'
+import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
+import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
+import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
+import { categoriesOf, orgCategories, personLabels } from '../../model/places'
+import { orgRoles, ROLE_TYPE_GROUPS } from '../../model/roles'
+import { getRoots, KIND } from '../../model/schema'
+import { dayText, specialDaysOf } from '../../model/specialDays'
+import { adjacency, computeStats, shortestPath } from '../../model/stats'
+import { fold } from '../../model/text'
+import { relevantPeople, togetherText } from '../../model/together'
+import { exportVCards } from '../../model/vcard'
+import { everything, event, fact, field, filled, iso, KINDS, link, medium, nameOf, ref, refs } from '../describe'
+import { AREAS, areaOfKind, areaOfMedia, type Permission } from '../permissions'
+import { action, areaOf, bad, media, mediaName, need, thing, WithPicture, type Context } from '../run'
+import { id, list, maybe, object, oneOf, text, whole, yes } from '../schema'
+
+/* Everything that only looks. */
+
+const PEOPLE = [KIND.person, KIND.org] as const
+const paging = { limit: maybe(whole('How many at most. Default 50.', 1, 500)), offset: maybe(whole('Skip this many, for the next page.', 0, 1_000_000)) }
+const page = <T>(all: T[], { limit = 50, offset = 0 }: { limit?: number; offset?: number }) => ({ total: all.length, items: all.slice(offset, offset + limit), ...(offset + limit < all.length ? { nextOffset: offset + limit } : {}) })
+
+const short = (c: Context, x: string) => {
+  const t = getThing(c.doc, x)
+  const people = kindOf(t) === KIND.person && c.may('fields.read') && c.may('links.read') && c.may('orgs.read')
+  return filled({ ...ref(c, x), about: people ? personSubInfo(c.doc, x, t, 'short') : undefined })
+}
+const category = (c: Context, x: CategoryInfo) =>
+  filled({ id: x.id, name: x.label, nameWhenEnded: x.labelPast, directed: x.directed, reverse: x.reverse?.id, reverseName: x.reverse?.label, type: x.type, from: x.fromKinds, to: x.toKinds, used: liveLinks(c.doc).filter((l) => l.category === x.id).length })
+
+export const reading = [
+  action({
+    name: 'overview',
+    title: 'api.overview',
+    about: 'What is in the address book, how much of it, who you act as and what this API key may do. A good first call.',
+    effect: 'read',
+    needs: [],
+    input: object({}),
+    run: async (c) => {
+      const files = (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && c.may(`${areaOfMedia(m)}.read`))
+      return {
+        today: new Date().toISOString().slice(0, 10),
+        actingAs: { id: c.user, name: displayName(getThing(c.doc, c.user)) },
+        counts: { ...Object.fromEntries(KINDS.flatMap((k) => (c.may(`${areaOfKind(k)}.read`) ? [[k, k === 'link' ? liveLinks(c.doc).length : liveThings(c.doc, k).length]] : []))), media: files.length },
+        permissions: Object.fromEntries(AREAS.map((a) => [a, (['read', 'write', 'delete'] as const).filter((v) => c.may(`${a}.${v}` as Permission))])),
+      }
+    },
+  }),
+  action({
+    name: 'search',
+    title: 'api.search',
+    about: 'Finds people, organisations, events, places, facts and things by name, phone number, email, address, note or any other text; tolerates typing mistakes in names. Always search before creating somebody, so that nobody ends up in the address book twice.',
+    effect: 'read',
+    needs: [],
+    input: object({ query: text('What to look for.', { minLength: 1, maxLength: 200 }), kinds: maybe(list(oneOf(KINDS.filter((k) => k !== 'link'), 'kind'), 'Only these kinds.')), ...paging }),
+    run: (c, i) => {
+      const words = fold(i.query).split(/\s+/).filter(Boolean), found: { id: string; rank: number; where?: string }[] = []
+      for (const kind of i.kinds?.length ? i.kinds : KINDS.filter((k) => k !== 'link')) {
+        if (!c.may(`${areaOfKind(kind)}.read`)) continue
+        for (const [x, t] of liveThings(c.doc, kind)) {
+          const rank = kind === KIND.person || kind === KIND.org ? thingRank(t, i.query) : words.every((w) => fold(nameOf(c, x)).includes(w)) ? 1 : null
+          if (rank !== null) found.push({ id: x, rank })
+          else if (c.may('fields.read') || (kind !== KIND.person && kind !== KIND.org)) {
+            const hit = propsOf(t).find(([, p]) => {
+              const s = fold([propValue(p), p.get('label'), p.get('comment'), p.get('street'), p.get('houseNumber'), p.get('postalCode'), p.get('locality')].filter(Boolean).join(' '))
+              return words.every((w) => s.includes(w)) || (/^[+\d][\d ()/-]{4,}$/.test(i.query) && s.replace(/\D/g, '').includes(i.query.replace(/\D/g, '').replace(/^0+/, '')))
+            })
+            if (hit) found.push({ id: x, rank: 1000, where: String(hit[1].get('key')) })
+          }
+        }
+      }
+      const out = page(found.sort((a, b) => a.rank - b.rank), i)
+      return { ...out, items: out.items.map((f) => filled({ ...short(c, f.id), foundIn: f.where })) }
+    },
+  }),
+  action({
+    name: 'get',
+    title: 'api.get',
+    about: 'Everything about one entry by its id: a person, organisation, event, place, fact, thing or connection, with all fields, connections, events, facts, photos and sources. The "field" ids in it are what change_field and remove_field take. With history: also what fields said before.',
+    effect: 'read',
+    needs: [],
+    input: object({ id: id('Id of the entry.'), history: maybe(yes('Also earlier values of the fields and removed fields.')) }),
+    run: async (c, i) => {
+      const t = thing(c, i.id, 'read')
+      const all = await everything(c, i.id, t)
+      if (!i.history || (PEOPLE.includes(kindOf(t) as 'person') && !c.may('fields.read'))) return all
+      const removed = Object.keys(fieldsFor(kindOf(t))).flatMap((k) => deletedPropsOf(t, k))
+      return { ...all, history: propsOf(t).map(([x, p]) => field(c, x, p, true)).filter((f) => f.history), removedFields: removed.map(([x, p]) => ({ ...field(c, x, p, true), removed: iso(p.get('deletedAt')), removedBy: whoName(c.doc, p.get('deletedBy')) })) }
+    },
+  }),
+  action({
+    name: 'list',
+    title: 'api.list',
+    about: 'Lists all entries of one kind, sorted by name (events and facts: newest first).',
+    effect: 'read',
+    needs: [],
+    input: object({ kind: oneOf(KINDS, 'What to list.'), category: maybe(id('Only connections of this category, or organisations with this category (ids from get_options).')), about: maybe(id('Only events, facts or connections of this person, organisation or place.')), core: maybe(yes('Only the core members of the address book.')), ...paging }),
+    run: (c, i) => {
+      need(c, `${areaOfKind(i.kind)}.read`)
+      const { doc } = c
+      if (i.about) thing(c, i.about, 'read')
+      if (i.kind === 'link') {
+        const out = page((i.about ? linksOf(doc, i.about) : liveLinks(doc)).filter((l) => (!i.category || l.category === i.category) && nameOf(c, l.from) && nameOf(c, l.to)), i)
+        return { ...out, items: out.items.map((l) => link(c, l)) }
+      }
+      if (i.kind === 'fact') {
+        const out = page(liveFacts(doc).filter((f) => !i.about || f.about.includes(i.about) || f.links.some((l) => l.ids.includes(i.about!))), i)
+        return { ...out, items: out.items.map((f) => fact(c, f)) }
+      }
+      if (i.kind === 'event') {
+        const out = page(liveEvents(doc).filter((e) => !i.about || propsOf(e.t).some(([, p]) => propValue(p) === i.about || p.get('place') === i.about || p.get('org') === i.about)).sort((a, b) => (startsAt(b) ?? 0) - (startsAt(a) ?? 0)), i)
+        return { ...out, items: out.items.map((e) => event(c, e.id, e.t)) }
+      }
+      const all = liveThings(doc, i.kind).filter(([x, t]) => (!i.core || getRoots(doc).core.has(x)) && (!i.category || categoriesOf(doc, t).some((k) => k.id === i.category)))
+      const out = page(all.map(([x]) => ({ id: x, name: nameOf(c, x) })).sort((a, b) => a.name.localeCompare(b.name, 'de')), i)
+      return { ...out, items: out.items.map((x) => short(c, x.id)) }
+    },
+  }),
+  action({
+    name: 'get_options',
+    title: 'api.get-options',
+    about: 'The lists the address book works with: categories of connections (what connect takes), roles, labels, generations, categories of organisations, online services, fields and language levels. Give two people or organisations to get only the connection categories that fit between them.',
+    effect: 'read',
+    needs: ['lists.read'],
+    input: object({ between: maybe(list(id('Id of a person or organisation.'), 'Two ids: only categories that fit from the first to the second.', 2)) }),
+    run: (c, i) => {
+      const { doc } = c
+      if (i.between) {
+        if (i.between.length !== 2) throw bad('"between" needs two ids')
+        const [a, b] = i.between.map((x) => thing(c, x, 'read', PEOPLE))
+        return { connectionCategories: fittingCategories(doc, endKindOf(a), endKindOf(b)).map((x) => category(c, x)) }
+      }
+      const known = (key: string, labels: string[] = []) => [...new Set([...labels, ...storedLabels(doc, key)])]
+      const fields = (kind: string) => Object.values(fieldsFor(kind)).filter((f) => !['org', 'title'].includes(f.key)).map((f) => filled({ key: f.key, name: f.label, labels: f.labels && known(f.key, f.key === 'adr' && kind === KIND.person ? [] : f.labels) }))
+      return {
+        connectionCategories: liveCategories(doc).map((x) => category(c, x)),
+        connectionCategoryTypes: CATEGORY_TYPES,
+        roles: orgRoles(doc).map((r) => filled({ id: r.id, name: r.label, type: r.type?.key, used: r.links.length })),
+        roleTypes: ROLE_TYPE_GROUPS.flatMap((g) => g.items.map((x) => ({ key: x.key, name: x.label }))),
+        organisationCategories: orgCategories(doc).map((x) => ({ id: x.id, name: x.label, emoji: x.emoji })),
+        addressLabels: personLabels(doc).filter((l) => l.label).map((l) => filled({ id: l.id, name: l.label, emoji: l.emoji, type: l.type })),
+        onlineServices: liveSocialServices(doc),
+        generations: namedGenerations(doc).map((g) => filled({ id: g.id, name: g.label, from: g.from, to: g.to })),
+        personFields: fields(KIND.person),
+        organisationFields: fields(KIND.org),
+        languageLevels: LEVELS.map((l) => ({ key: l.key, name: l.label })),
+        eventTypes: EVENT_TYPES.map((x) => ({ key: x.value || 'event', name: x.label })),
+      }
+    },
+  }),
+  action({
+    name: 'get_family',
+    title: 'api.family',
+    about: 'The family of a person as data for a family tree: everybody related by blood or marriage, with what they are to the person, their parents, partners, birth and death.',
+    effect: 'read',
+    needs: ['people.read', 'links.read', 'fields.read'],
+    input: object({ id: id('Id of the person.') }),
+    run: (c, i) => {
+      thing(c, i.id, 'read', [KIND.person])
+      const parents = parentsByChild(c.doc)
+      const members = [...new Set([i.id, ...familyMembers(c.doc, i.id)])]
+      return {
+        of: ref(c, i.id),
+        members: members.map((x) => {
+          const t = getThing(c.doc, x), date = (label: string) => dateWithLabel(t, label)?.[1]
+          return filled({
+            ...ref(c, x),
+            is: x === i.id ? undefined : kinName(c.doc, x, i.id),
+            parents: [...(parents.get(x) ?? [])],
+            partners: linksOf(c.doc, x).filter((l) => categoryOf(c.doc, l.category).type === 'couple').map((l) => link(c, l, x)),
+            siblings: linksOf(c.doc, x).filter((l) => categoryOf(c.doc, l.category).type === 'sibling').map((l) => (l.from === x ? l.to : l.from)),
+            born: date('Geburtstag') && propValue(date('Geburtstag')!),
+            birthYear: birthYear(c.doc, x),
+            died: date('Todestag') && propValue(date('Todestag')!),
+          })
+        }),
+      }
+    },
+  }),
+  action({
+    name: 'get_relation',
+    title: 'api.relation',
+    about: 'How two people or organisations belong together: kinship, direct connections, the shortest way over others, and what they share (organisations, photos, events).',
+    effect: 'read',
+    needs: ['people.read', 'orgs.read', 'links.read'],
+    input: object({ a: id('The first.'), b: id('The second.') }),
+    run: async (c, { a, b }) => {
+      const kinds = [a, b].map((x) => kindOf(thing(c, x, 'read', PEOPLE))), { doc } = c
+      const r = kinds.every((k) => k === KIND.person) ? relationOf(doc, a, b) : undefined
+      const name = r && ('name' in r ? r.name : r.kind === 'unknown' ? undefined : r.kind)
+      const way = shortestPath(adjacency(liveLinks(doc).map((l) => ({ a: l.from, b: l.to }))), a, b)
+      const all = kinds[0] === KIND.person ? await visibleMedia(c) : []
+      const shared = relevantPeople(doc, a, all.filter((m) => m.links.some((l) => l.thing === a))).find((x) => x.id === b)?.together
+      return filled({
+        a: ref(c, a),
+        b: ref(c, b),
+        kinship: name && `${nameOf(c, a)}: ${name} (${nameOf(c, b)})`,
+        kinshipSteps: r?.kind === 'far' ? r.steps.map((s) => `${nameOf(c, s.from)}: ${stepText(s)} ${nameOf(c, s.to)}`) : undefined,
+        connections: linksBetween(doc, a, b).map((l) => link(c, l)),
+        shortestWay: way && refs(c, way),
+        shared: shared && filled({ organisations: refs(c, shared.orgs), photos: shared.photos, events: c.may('events.read') ? shared.events : undefined }),
+      })
+    },
+  }),
+  action({
+    name: 'get_related_people',
+    title: 'api.related-people',
+    about: 'People who have most in common with a person without necessarily being connected: shared organisations, photos and events.',
+    effect: 'read',
+    needs: ['people.read', 'orgs.read', 'links.read', 'events.read'],
+    input: object({ id: id('Id of the person.') }),
+    run: async (c, i) => {
+      thing(c, i.id, 'read', [KIND.person])
+      const all = (await visibleMedia(c)).filter((m) => m.links.some((l) => l.thing === i.id))
+      return { people: relevantPeople(c.doc, i.id, all).map((x) => ({ ...ref(c, x.id), because: togetherText(c.doc, i.id, x.id, x.together) })) }
+    },
+  }),
+  action({
+    name: 'get_org_chart',
+    title: 'api.org-chart',
+    about: 'An organisation as data for an organisation chart: the organisations above and below it, with everybody in them and their roles.',
+    effect: 'read',
+    needs: ['orgs.read', 'people.read', 'links.read'],
+    input: object({ id: id('Id of the organisation.'), former: maybe(yes('Also what has ended.')) }),
+    run: (c, i) => {
+      thing(c, i.id, 'read', [KIND.org])
+      const above = orgsAbove(c.doc, i.id, i.former), below = orgsBelow(c.doc, i.id, i.former)
+      return {
+        of: ref(c, i.id),
+        above: refs(c, above),
+        organisations: [i.id, ...below].map((x) => ({
+          ...ref(c, x),
+          partOf: (orgStructure(c.doc).above.get(x) ?? []).map((s) => s.id),
+          people: linksOf(c.doc, x).filter((l) => kindOf(getThing(c.doc, l.from === x ? l.to : l.from)) === KIND.person).map((l) => link(c, l, x)).filter((l) => i.former || !l.ended),
+        })),
+      }
+    },
+  }),
+  action({
+    name: 'get_calendar',
+    title: 'api.calendar',
+    about: 'What is on between two days: events, birthdays and other yearly days, public holidays, and facts with a time.',
+    effect: 'read',
+    needs: ['events.read'],
+    input: object({ from: text('First day, like "2026-01-01".', { pattern: String.raw`^\d{4}-\d{2}-\d{2}$` }), to: text('Last day.', { pattern: String.raw`^\d{4}-\d{2}-\d{2}$` }), holidays: maybe(yes('Also public holidays.')) }),
+    run: (c, { from, to, holidays }) => {
+      const years = Number(to.slice(0, 4)) - Number(from.slice(0, 4))
+      if (from > to || years > 10) throw bad('"to" must be after "from", at most 10 years')
+      const first = Date.parse(`${from}T00:00`), last = Date.parse(`${to}T23:59`)
+      const span = Array.from({ length: years + 1 }, (_, n) => Number(from.slice(0, 4)) + n)
+      const on = (e: EventInfo) => {
+        const a = startsAt(e)
+        if (a === null) return false
+        if (isYearly(e.t)) {
+          const day = splitWhen(e.start || e.end).date.slice(4)
+          return span.some((y) => `${y}${day}` >= from && `${y}${day}` <= to && `${y}` >= e.start.slice(0, 4))
+        }
+        const end = startsAt({ ...e, start: e.end }) ?? a
+        return a <= last && Math.max(a, end) >= first
+      }
+      return filled({
+        events: liveEvents(c.doc).filter(on).sort((a, b) => startsAt(a)! - startsAt(b)!).map((e) => event(c, e.id, e.t)),
+        specialDays: c.may('people.read') && c.may('fields.read') ? span.flatMap((y) => specialDaysOf(c.doc, y)).filter((d) => d.start >= from && d.start <= to && (d.kind !== 'anniversary' || c.may('links.read'))).sort((a, b) => a.start.localeCompare(b.start)).map((d) => ({ date: d.start, kind: d.kind, title: d.title, what: dayText(c.doc, d.what), who: refs(c, d.who) })) : undefined,
+        holidays: holidays ? holidaysIn(c.doc, from, to).map((h) => filled({ date: h.date, name: h.name, holiday: h.original?.name ?? h.name, places: h.places })) : undefined,
+        facts: c.may('facts.read') ? liveFacts(c.doc).filter((f) => f.start && startsAt({ start: f.start, end: f.end, startApprox: '', endApprox: '' })! <= last && (startsAt({ start: f.end || f.start, end: '', startApprox: '', endApprox: '' }) ?? 0) >= first).map((f) => fact(c, f)) : undefined,
+      })
+    },
+  }),
+  action({
+    name: 'get_statistics',
+    title: 'api.statistics',
+    about: 'The numbers behind the statistics views: counts, connections per category, degrees of separation, how much is known, ages, generations, names, languages and where people live. Long lists of ids are given as their number.',
+    effect: 'read',
+    needs: ['people.read', 'orgs.read', 'links.read', 'fields.read'],
+    input: object({}),
+    run: (c) => counted({ network: computeStats(c.doc), people: computeDashboard(c.doc) }),
+  }),
+  action({
+    name: 'ask_facts',
+    title: 'api.ask-facts',
+    about: 'Finds facts that answer a short German question such as "Wer mag Oliven?", or that contain all given words. For anything more, read the facts with list or get and work it out yourself.',
+    effect: 'read',
+    needs: ['facts.read', 'people.read'],
+    input: object({ question: text('The question or words.', { minLength: 1 }) }),
+    run: (c, i) => {
+      const r = askFacts(c.doc, i.question, c.user)
+      return { people: refs(c, r.people), facts: r.facts.slice(0, 200).map((f) => fact(c, f)) }
+    },
+  }),
+  action({
+    name: 'get_trash',
+    title: 'api.trash',
+    about: 'What was deleted, newest first; restore brings it back.',
+    effect: 'read',
+    needs: [],
+    input: object(paging),
+    run: async (c, i) => {
+      const things = [...getRoots(c.doc).things].filter(([, t]) => t.get('deletedAt') && !t.get('mergedInto') && c.may(`${areaOf(t)}.read`) && nameOf(c, t._item!.parentSub!)).map(([x, t]) => ({ ...ref(c, x), at: Number(t.get('deletedAt')), by: whoName(c.doc, t.get('deletedBy')) }))
+      const files = (await c.library.all()).filter((m) => m.deletedAt && !m.purged && c.may(`${areaOfMedia(m)}.read`)).map((m) => ({ id: m.id, kind: 'media', name: mediaName(m), at: m.deletedAt!, by: '' }))
+      const out = page([...things, ...files].sort((a, b) => b.at - a.at), i)
+      return { ...out, items: out.items.map(({ at, ...x }) => filled({ ...x, deleted: iso(at) })) }
+    },
+  }),
+  action({
+    name: 'export',
+    title: 'api.export',
+    about: 'Exports people and organisations as data: "vcard" (for contacts apps) or "json" (everything known about them, readable). Without ids: all of them, in pages.',
+    effect: 'read',
+    needs: ['export.read', 'people.read', 'orgs.read', 'fields.read', 'links.read'],
+    input: object({ format: oneOf(['json', 'vcard'], 'Which form.'), ids: maybe(list(id('Id of a person or organisation.'), 'Only these.', 500)), ...paging }),
+    run: async (c, i) => {
+      const all = i.ids ?? [...liveThings(c.doc, KIND.person), ...liveThings(c.doc, KIND.org)].map(([x]) => x)
+      const out = page(all, { limit: 100, ...i }), { items, ...rest } = out
+      const things = items.map((x) => [x, thing(c, x, 'read', PEOPLE)] as const)
+      return i.format === 'vcard' ? { ...rest, vcard: exportVCards(c.doc, items) } : { ...rest, items: await Promise.all(things.map(([x, t]) => everything(c, x, t))) }
+    },
+  }),
+  action({
+    name: 'list_media',
+    title: 'api.list-media',
+    about: 'Photos, videos, documents, tables and recordings of the library, newest first, with who and what is on them.',
+    effect: 'read',
+    needs: [],
+    input: object({ shows: maybe(id('Only those that show or belong to this person, organisation, place, event or thing.')), madeBy: maybe(id('Only those made by this person.')), query: maybe(text('Words in the name or note, or something seen in the picture.')), area: maybe(oneOf(['photos', 'videos', 'files'], 'Only these.')), ...paging }),
+    run: async (c, i) => {
+      const q = fold(i.query ?? '').split(/\s+/).filter(Boolean)
+      const all = (await visibleMedia(c)).filter((m) => (!i.area || areaOfMedia(m) === i.area) && (!i.shows || m.links.some((l) => l.thing === i.shows)) && (!i.madeBy || m.props.madeBy?.includes(i.madeBy)) && q.every((w) => fold([m.name, m.props.title, m.props.note, ...(m.props.seen?.words ?? [])].join(' ')).includes(w)))
+      const out = page(all.sort((a, b) => sortTime(b) - sortTime(a)), i)
+      return { ...out, items: out.items.map((m) => medium(c, m)) }
+    },
+  }),
+  action({
+    name: 'get_media',
+    title: 'api.get-media',
+    about: 'One photo, video or file with all its details. "text": what is written or said in it, page by page. "picture": also the picture itself, so that you can look at it.',
+    effect: 'read',
+    needs: [],
+    input: object({ id: id('Id of the photo or file.'), with: maybe(oneOf(['details', 'text', 'picture', 'camera-data'], 'What to give besides the details.')) }),
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'read'), all = medium(c, m, true)
+      if (i.with === 'camera-data') return { ...all, tags: await c.library.exif(m.id) }
+      if (i.with === 'text') {
+        const parts = await c.library.text(m.id)
+        const own = !parts && /^text\//.test(m.mime) && m.size < 500_000 ? await c.library.data(m, 'original') : null
+        return { ...all, text: parts?.map((p) => filled({ text: p.text, page: p.page, second: p.start, speaker: p.speaker })) ?? (own ? new TextDecoder().decode(own.data) : 'Nothing was read in it yet.') }
+      }
+      const picture = i.with === 'picture' && (await c.library.data(m, 1600))
+      return picture ? new WithPicture(all, picture) : all
+    },
+  }),
+]
+
+/** Not in the trash and readable, with the ids of those merged into others brought up to date. */
+export async function visibleMedia(c: Context) {
+  return (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && c.may(`${areaOfMedia(m)}.read`)).map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, thing: resolve(c, l.thing) })) }))
+}
+const resolve = (c: Context, x: string): string => {
+  const to = getThing(c.doc, x)?.get('mergedInto')
+  return typeof to === 'string' ? to : x
+}
+
+/** Who is behind a number is only said for small ones: "list" has them all. */
+const counted = (v: unknown): unknown =>
+  Array.isArray(v) ? (v.length > 30 && v.every((x) => typeof x === 'string') ? v.length : v.map(counted)) : v instanceof Set ? counted([...v]) : v && typeof v === 'object' ? Object.fromEntries((v instanceof Map ? [...v] : Object.entries(v)).map(([k, x]) => [k, counted(x)])) : v
