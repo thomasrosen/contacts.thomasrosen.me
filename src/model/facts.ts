@@ -28,6 +28,12 @@ import { relevance } from './usage'
  * "Ich" is whoever wrote it (createdBy). Things (kind `topic`) come into being by being named.
  */
 
+/** A photo, a video or a file of the library as something a fact is about: they are no things of the document, so their id says what it is. */
+const MEDIA = 'media:'
+export const mediaPage = (id: string) => MEDIA + id
+/** The photo or file such an id means, '' for anything else. */
+export const mediaIn = (id: string) => (id.startsWith(MEDIA) ? id.slice(MEDIA.length) : '')
+
 export type Mention = { propId: string; id: string; words: string; /** -1: not in the sentence */ at: number; guess: boolean; many: boolean; stance: Stance }
 /** The same words with everybody they mean. */
 export type FactLink = { words: string; at: number; ids: string[]; guess: boolean; many: boolean }
@@ -45,6 +51,7 @@ function whenOf(text: string, at: number) {
 
 function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
   const alive = (x: string) => {
+    if (mediaIn(x)) return x
     const now = x && resolveWho(doc, x)
     return now && !isDeleted(getThing(doc, now)) ? now : ''
   }
@@ -180,7 +187,7 @@ export const newDraft = (text = '', on: string[] = []): Draft => ({ text, fixed:
 /** Whom the last fact this person wrote is about, if that was just now: "sein" may mean them. */
 function justBefore(doc: Y.Doc, writer: string, at: number, not = '') {
   const last = liveFacts(doc).find((f) => f.id !== not && f.by === writer && f.at <= at && f.about.length)
-  return last && at - last.at < 3_600_000 && last.about.length === 1 && last.about[0] !== writer ? last.about[0] : ''
+  return last && at - last.at < 3_600_000 && last.about.length === 1 && last.about[0] !== writer && !mediaIn(last.about[0]) ? last.about[0] : ''
 }
 /** Relatives of somebody by what they are called; 'partner': a couple now. */
 const relativesCalled = (doc: Y.Doc) => (owner: string, name: string) =>
@@ -369,7 +376,7 @@ export function askFacts(doc: Y.Doc, question: string, user: string): { facts: F
     const named = f.mentions.filter((m) => !f.about.includes(m.id) && wanted.some((w) => w.has(m.id)))
     return named.length ? named.some((m) => fits(m.stance || f.stance)) : fits(f.stance) || f.mentions.some((m) => m.stance && fits(m.stance))
   })
-  return { facts, people: /^\s*we[rmn](?![\p{L}])/iu.test(question) ? [...new Set(facts.flatMap((f) => f.about))] : [] }
+  return { facts, people: /^\s*we[rmn](?![\p{L}])/iu.test(question) ? [...new Set(facts.flatMap((f) => f.about))].filter((id) => !mediaIn(id)) : [] }
 }
 
 // ---------------------------------------------------------------- suggestions

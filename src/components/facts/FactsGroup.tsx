@@ -1,5 +1,5 @@
 import { ChevronRight } from '@/components/icons'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { factsOf, opinionsOf, STANCE_GROUPS, suggestionsOf, type Opinion } from '@/model/facts'
@@ -17,6 +17,7 @@ import { useFactEdit } from './FactEdit'
 import { Chip, FactRow, SuggestionRow, useNewFact } from './parts'
 
 const FIRST = 5
+const SEARCHED: string[] = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic]
 
 /** What they like, don't like, wish for …: one line per attitude. people: also shows whose it is. */
 function Opinions({ list, people }: { list: Opinion[]; people?: boolean }) {
@@ -45,13 +46,14 @@ function Opinions({ list, people }: { list: Opinion[]; people?: boolean }) {
 }
 
 /** Writing a fact down on the page of somebody or something, and those that matter most now; the others are in the list of all. */
-export function FactsSection({ id, children }: { id: string; /** above the facts */ children?: ReactNode }) {
+export function FactsSection({ on, children }: { /** its id; two of them: what is about both */ on: string[]; /** above the facts */ children?: ReactNode }) {
   const { doc, user } = useApp()
   const { add, fresh, onTop } = useNewFact(), edited = useFactEdit((s) => s.id), sort = useUi((u) => u.factOrder)
   const version = useDocVersion(doc, { throttleMs: 150 }), usage = useUsageLoaded()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const facts = useMemo(() => sortedFactsOf(doc, id, sort, user), [doc, id, sort, user, version, usage])
-  const first = FIRST + fresh.length
+  const facts = useMemo(() => sortedFactsOf(doc, on, sort, user), [doc, on.join(), sort, user, version, usage])
+  const [all, setAll] = useState(false)
+  const first = all ? Infinity : FIRST + fresh.length
   const shown = onTop(facts).filter((f, i) => i < first || f.id === edited)
   return (
     <>
@@ -59,18 +61,20 @@ export function FactsSection({ id, children }: { id: string; /** above the facts
         <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Fakten</h3>
         {facts.length > 1 && <FactSortButton />}
       </div>
-      <FactInput placeholder="Fakt hinzufügen" onSubmit={(d) => add({ ...d, on: [id] })} />
+      <FactInput placeholder="Fakt hinzufügen" onSubmit={(d) => add({ ...d, on })} />
       {(facts.length > 0 || children) && (
         <Group>
           {children}
-          {shown.map((f) => <FactRow key={f.id} fact={f} on={id} />)}
+          {shown.map((f) => <FactRow key={f.id} fact={f} on={on} />)}
           {facts.length > shown.length && (
             <button
               className="flex w-full items-center px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-muted/50"
               onClick={() => {
+                // the list of all can only be narrowed down to what has a name to search for
+                if (on.length > 1 || !SEARCHED.includes(kindOf(getThing(doc, on[0])))) return setAll(true)
                 const u = useUi.getState()
                 u.set({ factShow: 'all' })
-                u.go({ view: 'facts', filter: addToken(EMPTY_FILTER, { k: 'thing', id }) })
+                u.go({ view: 'facts', filter: addToken(EMPTY_FILTER, { k: 'thing', id: on[0] }) })
               }}
             >
               <span className="flex-1">Alle {facts.length} zeigen</span>
@@ -92,7 +96,7 @@ export function FactsGroup({ id, guests = [] }: { id: string; /** who is at the 
   const suggestions = factsOf(doc, id).flatMap((f) => (f.about.includes(id) ? suggestionsOf(doc, f) : []))
   return (
     <>
-      <FactsSection id={id}>
+      <FactsSection on={[id]}>
         {kind !== KIND.event && opinions.length > 0 && <Opinions list={opinions} />}
         {suggestions.map((s) => <SuggestionRow key={s.fact.id + s.key} s={s} />)}
       </FactsSection>

@@ -77,10 +77,10 @@ describe('Fakten nach Relevanz', () => {
     for (const text of ['Jonas mag Narnia', 'Jonas kennt Anna aus der Schule', `Jonas will am ${d} den Film Narnia schauen`, 'Jonas mag Käse', 'Jonas mochte 2019 Techno', 'Jonas kennt Ben']) createFact(doc, ME, { text })
     const event = createThing(doc, ME, KIND.event, [{ key: 'title', value: 'Brunch' }, { key: 'guest', value: ME }, { key: 'guest', value: 'anna' }, { key: 'guest', value: 'jonas' }], 'e')
     date(doc, event, 'Beginn', iso(2))
-    const order = sortedFactsOf(doc, 'jonas', { by: 'relevant', desc: true }, ME).map((f) => f.text)
+    const order = sortedFactsOf(doc, ['jonas'], { by: 'relevant', desc: true }, ME).map((f) => f.text)
     expect(order.slice(0, 3).sort()).toEqual(['Jonas kennt Anna aus der Schule', 'Jonas mag Narnia', `Jonas will am ${d} den Film Narnia schauen`].sort())
     expect(sortFacts(doc, liveFacts(doc), { by: 'text', desc: false }, ME).map((f) => f.text)).toEqual(by(doc).sort((a, b) => a.localeCompare(b, 'de')))
-    expect(sortedFactsOf(doc, 'jonas', { by: 'relevant', desc: false }, ME).map((f) => f.text)).toEqual(order.reverse())
+    expect(sortedFactsOf(doc, ['jonas'], { by: 'relevant', desc: false }, ME).map((f) => f.text)).toEqual(order.reverse())
   })
 
   it('zeigt vor einem Geburtstag, was sich jemand wünscht', async () => {

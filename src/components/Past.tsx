@@ -4,7 +4,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
+import { calendarFilter } from '@/model/calendarFilter'
 import { mainEventOf, type EventInfo } from '@/model/events'
+import { FactCalendar } from '@/model/factCalendar'
 import { EMPTY_FILTER } from '@/model/filter'
 import { holidayWhere } from '@/model/holidays'
 import { holidaysIn, type AnyHoliday } from '@/model/ownHolidays'
@@ -23,6 +25,7 @@ import { Segmented } from './calendar/segmented'
 import { WeekStrip } from './calendar/week-strip'
 import { dayIn, goCalendar, periodOf, periodTitle, todayIso, turnCalendar, turned, weekdayName, type Period } from './calendarPlace'
 import { EventRow } from './EventRow'
+import { FactRow } from './facts/parts'
 import { addRowClass, Group } from './Grouped'
 import { floatSurface } from './MainViewSwitch'
 import { MediaCrop } from './photo/MediaView'
@@ -54,7 +57,7 @@ function ago({ span, from, to }: Period) {
 export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: AnyHoliday) => void }) {
   const { doc, user, filter, select } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
-  const place = useUi((u) => u.calendar), choice = useUi((u) => u.holidays), { span } = place
+  const place = useUi((u) => u.calendar), choice = useUi((u) => u.holidays), hidden = useUi((u) => u.eventsHidden), { span } = place
   const day = dayIn(place), period = useMemo(() => periodOf(span, day), [span, day])
   const me = resolveWho(doc, user)
   /* eslint-disable react-hooks/exhaustive-deps */
@@ -63,6 +66,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
   const past = useMemo(() => lookBack(doc, me, filter, photos, period), [doc, version, me, filter, photos, period])
   const then = useMemo(() => (period.to < todayIso() ? lifeThen(doc, me, period) : []), [doc, version, me, period])
   const holidays = useMemo(() => holidaysIn(doc, period.from, period.to, span === 'day' ? undefined : choice), [doc, version, span, period, choice])
+  const facts = useMemo(() => new FactCalendar(calendarFilter(doc, filter, hidden).facts()).within(period.from, period.to, span === 'day' || span === 'week'), [doc, version, filter, hidden, period, span])
   /* eslint-enable react-hooks/exhaustive-deps */
   const [picking, setPicking] = useState(false)
   const open = (next: CalendarSpan, to: string) => goCalendar({ mode: 'past', span: next, day: to })
@@ -70,7 +74,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
   const age = ageIn(doc, me, period)
   const line = [span === 'day' && weekdayName(day), ago(period), age && `${age} Jahre alt`].filter(Boolean).join(' · ')
   const key = `${span}${period.from}`
-  const nothing = !past.photos.length && !past.events.length && !past.connections.length && !past.moves.length && !past.lives.length
+  const nothing = !facts.length && !past.photos.length && !past.events.length && !past.connections.length && !past.moves.length && !past.lives.length
   return (
     <div className="absolute inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200">
       <div className="@container/past h-full overflow-y-auto overscroll-contain" key={key}>
@@ -108,6 +112,11 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
           {/* on a wide page two columns, each group in one piece */}
           <div className="gap-0 @3xl/past:columns-2 [&>*]:break-inside-avoid">
             {span === 'month' && <Days period={period} photos={past.photos} onOpen={(d) => open('day', d)} />}
+            {facts.length > 0 && (
+              <Group title={`Fakten (${facts.length})`}>
+                {facts.map((f) => <FactRow key={f.id} fact={f} />)}
+              </Group>
+            )}
             {past.events.length > 0 && <EventsOf title="Termine" list={past.events} />}
             <Moments title="Besondere Tage" list={past.lives} />
             <Moments title="Verbindungen" list={past.connections} />

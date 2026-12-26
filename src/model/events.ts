@@ -267,10 +267,12 @@ export function eventsOnDay(doc: Y.Doc, date: string): EventInfo[] {
   return timed.filter((e) => splitWhen(e.start).date <= date && (splitWhen(endOf(e)).date || splitWhen(e.start).date) >= date)
 }
 
+/** The date it is sorted by, as far as it is known. */
+export const sortedBy = (e: Dated) => parseDateParts(splitWhen(span(e.start) || !span(e.end) ? e.start || e.end : e.end).date)
+
 /** The month an event stands under: "Dezember 2026", only "2015" when the month is not known. */
 export function monthOf(e: Dated) {
-  // the same date it is sorted by
-  const { y, m } = parseDateParts(splitWhen(span(e.start) || !span(e.end) ? e.start || e.end : e.end).date)
+  const { y, m } = sortedBy(e)
   return !y ? (yearless(e.start || e.end) ? 'Ohne Jahr' : 'Ohne Datum') : m ? `${MONTH_NAMES[m - 1]} ${y}` : String(y)
 }
 

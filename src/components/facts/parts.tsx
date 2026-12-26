@@ -1,14 +1,18 @@
-import { CalendarDays, Ellipsis, Lightbulb, Link, MapPin } from '@/components/icons'
+import { CalendarDays, Ellipsis, Image as ImageIcon, Lightbulb, Link, MapPin } from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { DropdownMenu, MenuCheckboxItem, DropdownMenuContent, MenuItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { createFact, dismissSuggestion, isOpen, liveFacts, pagesOf, STANCE_GROUPS, type Draft, type Fact, type Suggestion } from '@/model/facts'
+import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, STANCE_GROUPS, type Draft, type Fact, type Suggestion } from '@/model/facts'
 import { displayName, getThing, kindOf, setVal, softDeleteThing, whoName } from '@/model/ops'
 import { whenText } from '@/model/factWhen'
 import { formatPartialDate, parseDateParts, toIsoDate } from '@/model/period'
+import { hasPicture } from '@/model/media'
+import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { KIND } from '@/model/schema'
 import { goCalendar } from '../calendarPlace'
+import { MediaCrop } from '../photo/MediaView'
+import { showPhoto } from '../photo/open'
 import { ThingAvatar } from '../ThingAvatar'
 import { selectionOf } from '@/state/ui'
 import { fmtTime } from '../Fields'
@@ -16,8 +20,20 @@ import { Button } from '../ui/button'
 import { editFact, FactEdit, loadFactEditor, useFactEdit } from './FactEdit'
 import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, usePics, type MarkLink } from './marks'
 
+/** A photo or a file, small. */
+function MediaIcon({ id, size }: { id: string; size: number }) {
+  useMediaVersion()
+  const m = mediaOf(id)
+  return (
+    <span data-media={id} className="flex shrink-0 items-center justify-center overflow-hidden rounded-[22%] bg-muted text-muted-foreground" style={{ width: size, height: size }}>
+      {m && hasPicture(m) ? <MediaCrop m={m} size={size} className="size-full" /> : <ImageIcon style={{ width: size * 0.55, height: size * 0.55 }} />}
+    </span>
+  )
+}
+
 export function MentionIcon({ id, size }: { id: string; size: number }) {
   const { doc } = useApp()
+  if (mediaIn(id)) return <MediaIcon id={mediaIn(id)} size={size} />
   const t = getThing(doc, id), kind = kindOf(t)
   if (kind === KIND.person || kind === KIND.org) return <ThingAvatar thing={t} size={size} mark={false} />
   const Icon = kind === KIND.event ? CalendarDays : kind === KIND.place ? MapPin : Lightbulb
@@ -123,13 +139,13 @@ export function useNewFact() {
 }
 
 const dateText = (s: string) => (s ? formatPartialDate(parseDateParts(s)) : '')
-/** `on`: the page it is shown on, which needs not be named again. */
-export function FactRow({ fact, on }: { fact: Fact; on?: string }) {
+/** `on`: the pages it is shown on, which need not be named again. */
+export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   const { doc, user, select } = useApp()
   const editing = useFactEdit((s) => s.id === fact.id), focus = useFactEdit((s) => s.focus)
   useEffect(loadFactEditor, [])
   if (editing) return <FactEdit fact={fact} focus={focus} onClose={() => editFact('')} />
-  const pages = pagesOf(fact).filter((id) => id !== on)
+  const pages = pagesOf(fact).filter((id) => !on.includes(id))
   const sub = [whenText(fact), fact.by !== user && whoName(doc, fact.by)].filter(Boolean).join(' · ')
   const loose = !fact.links.some((l) => l.words) && !fact.about.length && !pagesOf(fact).length
   return (
@@ -145,7 +161,7 @@ export function FactRow({ fact, on }: { fact: Fact; on?: string }) {
             </button>
           )}
           {pages.map((id) => (
-            <button key={id} className="flex max-w-full items-center gap-1 hover:text-foreground" onClick={() => select(selectionOf(kindOf(getThing(doc, id)), id))}>
+            <button key={id} className="flex max-w-full items-center gap-1 hover:text-foreground" onClick={() => (mediaIn(id) ? showPhoto(mediaIn(id)) : select(selectionOf(kindOf(getThing(doc, id)), id)))}>
               <MentionIcon id={id} size={16} />
               <span className="truncate">{nameOf(doc, id)}</span>
             </button>

@@ -25,7 +25,7 @@ const partOf = (module: Record<string, ComponentType<Props>>, c: Component) => m
 
 /** What opens over everything needs a page of its own to be looked at, and a screen the size of one. */
 const FLOATS = /^(ui\/(menu|popover|dialog|drawer))$/
-const opens = (c: Component) => /(Dialog|HolidaySheet|ContactImport|SheetEditor|MainViewSwitch|UpdatePrompt)$/.test(c.name) || (c.name !== 'Reveal' && c.props.some((p) => p.name === 'open' && p.type === 'boolean' && !p.optional))
+const opens = (c: Component) => /(Dialog|HolidaySheet|FactSheet|ContactImport|SheetEditor|MainViewSwitch|UpdatePrompt)$/.test(c.name) || (c.name !== 'Reveal' && c.props.some((p) => p.name === 'open' && p.type === 'boolean' && !p.optional))
 /** Parts of the app that need a room of a certain height around them. */
 const TALL: Record<string, string> = { DocumentPage: 'relative h-120', JourneyMap: 'relative h-80', PlaceMap: 'relative h-64', SpotMap: 'relative h-64', PlacesList: 'relative h-120', SheetHeader: 'relative h-20', FileTile: 'w-32' }
 

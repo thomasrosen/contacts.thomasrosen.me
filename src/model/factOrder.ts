@@ -120,4 +120,5 @@ export function sortFacts(doc: Y.Doc, facts: Fact[], { by, desc }: FactSort, me:
   return desc ? out : out.reverse()
 }
 
-export const sortedFactsOf = (doc: Y.Doc, id: string, sort: FactSort, me: string) => sortFacts(doc, factsOf(doc, id), sort, me, id)
+/** The facts that name all of `on`: the page of one, or of a couple. */
+export const sortedFactsOf = (doc: Y.Doc, [id, ...others]: string[], sort: FactSort, me: string) => sortFacts(doc, factsOf(doc, id).filter((f) => others.every((x) => idsIn(f).includes(x))), sort, me, id)

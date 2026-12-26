@@ -4,7 +4,7 @@ import { DAY, dayFrom, HOUR, minutesFrom } from './calendar/lib/time'
 import type { Occurrence } from './calendar/lib/types'
 
 /** Events by their type; what comes round by itself has others. */
-export const COLORS = { event: '#2962FF', birthday: '#FF1F7A', anniversary: '#C724F2', death: '#52525B', other: '#B9772E', holiday: '#00C853', trip: '#FF8A00' }
+export const COLORS = { event: '#2962FF', birthday: '#FF1F7A', anniversary: '#C724F2', death: '#52525B', other: '#B9772E', holiday: '#00C853', trip: '#FF8A00', fact: '#7C4DFF' }
 
 /** Beside a time only hours count; days or years may still be noted from before it was given. */
 const hoursOff = (approx: string) => {

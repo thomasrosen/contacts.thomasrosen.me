@@ -68,7 +68,7 @@ export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 
 
 /** Where something opens, by its kind. */
 export const selectionOf = (kind: string, id: string): Selection =>
-  kind === KIND.topic ? { kind: 'topic', id } : kind === KIND.event ? { kind: 'event', id } : kind === KIND.place ? { kind: 'place', id } : { kind: 'things', ids: [id] }
+  kind === KIND.topic ? { kind: 'topic', id } : kind === KIND.event ? { kind: 'event', id } : kind === KIND.place ? { kind: 'place', id } : kind === KIND.orgCategory ? { kind: 'orgCategory', id } : { kind: 'things', ids: [id] }
 
 type Persisted = {
   mainView: MainView

@@ -1,18 +1,20 @@
 import type * as Y from 'yjs'
 import { calendarFilter } from '@/model/calendarFilter'
 import { wordSearch } from '@/model/events'
+import { FactCalendar } from '@/model/factCalendar'
+import type { Fact } from '@/model/facts'
 import type { Filter } from '@/model/filter'
 import type { HolidayChoice } from '@/model/holidays'
 import { val } from '@/model/ops'
 import { changedHolidays, type AnyHoliday } from '@/model/ownHolidays'
 import { specialDaysOf, type ListKind, type SpecialDay } from '@/model/specialDays'
 import { byStart, expand } from './calendar/lib/recurrence'
-import { addMonths, DAY, dayOf, isoDay, monthStart } from './calendar/lib/time'
+import { addMonths, DAY, dayFrom, dayOf, isoDay, monthStart } from './calendar/lib/time'
 import type { Occurrence } from './calendar/lib/types'
 import { COLORS, occurrenceOf, wholeDays } from './eventOccurrence'
 
 /** Whose or what an entry is, to open it. */
-export type Item = { kind: 'event'; id: string; /** its own date can be changed by carrying it */ movable: boolean } | { kind: 'day'; day: SpecialDay } | { kind: 'holiday'; holiday: AnyHoliday }
+export type Item = { kind: 'event'; id: string; /** its own date can be changed by carrying it */ movable: boolean } | { kind: 'day'; day: SpecialDay } | { kind: 'holiday'; holiday: AnyHoliday } | { kind: 'fact'; fact: Fact }
 
 /**
  * Everything the calendar shows, asked for by days and worked out month by month: events of which the day
@@ -26,12 +28,14 @@ export class CalendarItems {
   private doc: Y.Doc
   private keep: ReturnType<typeof calendarFilter>
   private query: string
+  readonly facts: FactCalendar
   private holidays: HolidayChoice
 
   constructor(doc: Y.Doc, filter: Filter, hidden: ListKind[], holidays: HolidayChoice) {
     this.doc = doc
     this.keep = calendarFilter(doc, filter, hidden)
     this.query = filter.query
+    this.facts = new FactCalendar(this.keep.facts())
     this.holidays = holidays
     for (const e of this.keep.events()) {
       const o = occurrenceOf(e), rrule = val(e.t, 'rrule').trim()
@@ -80,6 +84,13 @@ export class CalendarItems {
       this.items.set(d.id, { kind: 'day', day: d })
       list.push(wholeDays(d.id, title, COLORS[d.kind], d.start))
     }
+    const year = Number(from.slice(0, 4))
+    // those that began in the year before may go on
+    for (const f of [...this.facts.daysOf(year - 1), ...this.facts.daysOf(year)]) {
+      if (f.start > to || (f.end || f.start) < from) continue
+      this.items.set(f.id, { kind: 'fact', fact: f.fact })
+      list.push(wholeDays(f.id, f.title, COLORS.fact, f.start, f.end || f.start))
+    }
     if (!this.keep.narrowed) {
       const found = wordSearch(this.query)
       for (const h of changedHolidays(this.doc, from, to, this.holidays)) {
@@ -90,6 +101,18 @@ export class CalendarItems {
     }
     this.months.set(m, list)
     return list
+  }
+
+  /** What is about whole months, by the first day of the month; what is about a year stands at its January. */
+  notes(): Map<number, { key: string; title: string }[]> {
+    const out = new Map<number, { key: string; title: string }[]>()
+    const add = (month: string, facts: Fact[]) => {
+      const m = dayFrom(`${month}-01`)
+      out.set(m, [...(out.get(m) ?? []), ...facts.map((f) => ({ key: f.id, title: f.text }))])
+    }
+    for (const [y, facts] of this.facts.byYear) add(`${y}-01`, facts)
+    for (const [m, facts] of this.facts.byMonth) add(m, facts)
+    return out
   }
 
   days(first: number, last = first): Occurrence[] {

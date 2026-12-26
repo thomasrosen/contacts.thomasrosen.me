@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useReducer } from 'react'
 import type * as Y from 'yjs'
-import type { FactLink } from '@/model/facts'
+import { docTitle } from '@/model/documents'
+import { isPicture, isVideo } from '@/model/media'
+import { mediaOf } from '@/model/mediaStore'
+import { mediaIn, type FactLink } from '@/model/facts'
 import type { Reading } from '@/model/factRead'
 import { whenText } from '@/model/factWhen'
 import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/ops'
@@ -37,6 +40,11 @@ export function linksIn(r: Reading): MarkLink[] {
 }
 
 export const nameOf = (doc: Y.Doc, id: string) => {
+  const media = mediaIn(id)
+  if (media) {
+    const m = mediaOf(media)
+    return m?.props.title || (!m || isPicture(m) ? 'Foto' : isVideo(m) ? 'Video' : docTitle(m))
+  }
   const t = getThing(doc, id)
   return t && kindOf(t) === KIND.place ? placeTitle(placeInfo(doc, id, t)) : displayName(t)
 }
