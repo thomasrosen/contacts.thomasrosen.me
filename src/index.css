@@ -228,7 +228,8 @@ html, body, #root { height: 100%; }
 .app-frame { position: fixed; inset: 0; }
 @supports (-webkit-touch-callout: none) {
   @media not all and (display-mode: standalone) {
-    html, body { overflow: hidden; }
+    /* not the page /components/, which is longer than the screen (src/showcase/page.tsx) */
+    html:not([data-scrolls]), html:not([data-scrolls]) body { overflow: hidden; }
     :root { --below: max(0px, calc(100lvh - 100dvh)); }
     .app-frame { position: absolute; inset: 0 0 auto 0; height: 100lvh; }
   }
