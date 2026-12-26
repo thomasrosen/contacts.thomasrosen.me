@@ -6,7 +6,7 @@ import { aboutToken, EMPTY_FILTER, filteredIds, LOOSE, type Filter } from './fil
 import { identityOn } from './identities'
 import { sortTime, takenAt, type Media } from './media'
 import { searchTexts } from './mediaText'
-import { displayName, getThing, kindOf, resolveWho } from './ops'
+import { displayName, getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { MONTH_NAMES } from './period'
 import { categoriesOf, parseGeo } from './places'
 import { hasWord, shows } from './photoLook'
@@ -16,13 +16,16 @@ import { fold } from './text'
 /** Everybody and everything on a picture (merged ones by who they are now). */
 export const shownOn = (doc: Y.Doc, m: Media) => [...new Set(m.links.map((l) => resolveWho(doc, l.thing)))].filter(Boolean)
 
+/** Who made it (merged ones by who they are now, without deleted ones). */
+export const makersOf = (doc: Y.Doc, m: Media) => [...new Set((m.props.madeBy ?? []).map((id) => resolveWho(doc, id)))].filter((id) => !isDeleted(getThing(doc, id)))
+
 /** No person and no organisation is on it. */
 export const isLoose = (doc: Y.Doc, m: Media) => !m.links.some((l) => ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, resolveWho(doc, l.thing)))))
 
 /** Everything a picture can be found by. */
 function textOf(doc: Y.Doc, m: Media) {
   const [y, mo] = takenAt(m).split('-')
-  return [m.props.title ?? '', m.props.note ?? '', m.name, m.props.camera?.model ?? '', m.props.camera?.make ?? '', y ?? '', mo ? (MONTH_NAMES[Number(mo) - 1] ?? '') : '', ...shownOn(doc, m).map((id) => displayName(getThing(doc, id)))]
+  return [m.props.title ?? '', m.props.note ?? '', m.name, m.props.camera?.model ?? '', m.props.camera?.make ?? '', y ?? '', mo ? (MONTH_NAMES[Number(mo) - 1] ?? '') : '', ...new Set([...shownOn(doc, m), ...makersOf(doc, m)].map((id) => displayName(getThing(doc, id))))]
 }
 /** Whether every word is in what is known about it, on it to be seen, or in what is written or said in it. */
 function finder(doc: Y.Doc, query: string) {
@@ -35,7 +38,7 @@ function finder(doc: Y.Doc, query: string) {
 }
 export const searchMedia = (doc: Y.Doc, list: Media[], query: string) => (query.trim() ? list.filter(finder(doc, query)) : list)
 
-/** The pictures the filter leaves: everyone chosen is on them (of a family: at least one). */
+/** The pictures the filter leaves: everyone chosen is on them or made them (of a family: at least one is on them). */
 export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[] {
   const tests: ((m: Media, on: string[]) => boolean)[] = []
   const kinds: string[] = [], orgCategories: string[] = []
@@ -55,7 +58,7 @@ export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[
       if (kindOf(thing) === KIND.event) {
         const belongs = photoTest(doc, eventOf(t.id, thing!))
         tests.push((m) => belongs(m))
-      } else tests.push((m, on) => on.includes(t.id) && (t.as === undefined || identityOn(doc, m, t.id) === t.as))
+      } else tests.push((m, on) => (t.as === undefined ? on.includes(t.id) || makersOf(doc, m).includes(t.id) : on.includes(t.id) && identityOn(doc, m, t.id) === t.as))
     } else {
       const who = new Set(aboutToken(doc, t))
       tests.push((_, on) => on.some((id) => who.has(id)))

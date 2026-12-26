@@ -151,8 +151,8 @@ export async function choosePhotoAlone(doc: Y.Doc, thing: string) {
  * A new picture of somebody: into the library, and as their profile picture. For a person it only
  * becomes that when asked for (`select`) or when there is none; otherwise the best one is found.
  */
-export async function addProfilePhoto(doc: Y.Doc, user: string, thing: string, file: File, opts: { select?: boolean; source?: MediaProps['source'] } = {}) {
-  const id = await addFile(file, user, [{ id: uid(), thing }], opts.source ? { source: opts.source } : {})
+export async function addProfilePhoto(doc: Y.Doc, user: string, thing: string, file: File, opts: { select?: boolean; source?: MediaProps['source']; /** who made it is not known (it came with a contact) */ found?: boolean } = {}) {
+  const id = await addFile(file, user, [{ id: uid(), thing }], { ...(opts.source && { source: opts.source }), ...(opts.found && { madeBy: undefined }) })
   const t = getThing(doc, thing), person = kindOf(t) === KIND.person
   if (opts.select ?? (!person || !currentPhoto(t))) await setProfilePhoto(doc, user, thing, id, { file, auto: person && !opts.select })
   return id

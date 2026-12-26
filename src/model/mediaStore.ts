@@ -271,7 +271,7 @@ export const turnedMedia = (m: Media, degrees: number) => {
 export const linkMedia = (id: string, by: string, link: MediaLink) => patchMedia(id, { by, links: [link] })
 export const unlinkMedia = (id: string, by: string, linkId: string) => patchMedia(id, { by, links: [{ id: linkId, gone: true }] })
 
-/** Adds a file: shows at once, is read and sent in the background. Gives its entry's id (that of the known one if it is here already). */
+/** Adds a file: shows at once, is read and sent in the background. Whoever adds it is taken to have made it, unless `extra` says otherwise or it comes from a profile in the web. Gives its entry's id (that of the known one if it is here already). */
 export async function addFile(file: File, by: string, links: MediaLink[] = [], extra: Partial<Media['props']> = {}, { fresh = false }: { /** a new one even if the same file is there already (an empty text) */ fresh?: boolean } = {}): Promise<string> {
   const id = uid()
   const [hash, info] = await Promise.all([fresh ? id : fileHash(file), readFileInfo(file)])
@@ -294,7 +294,7 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
     if (mediaKind({ name: file.name, mime: file.type }) !== 'image') await cachePut(id, 1600, await shrink(bitmap, 1600))
   }
   const now = Date.now()
-  const body: MediaCreate = { by, at: now, name: file.name || 'Foto.jpg', mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...extra }, links, exif: info.exif }
+  const body: MediaCreate = { by, at: now, name: file.name || 'Foto.jpg', mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...(by && !extra.source ? { madeBy: [by] } : {}), ...extra }, links, exif: info.exif }
   bitmap?.close()
   const { exif: _exif, by: _by, at: _at, ...shown } = body
   const entry: Media = { ...shown, id, seq: 0, ready: false, preview: hasPreview(body) ? 'wait' : 'none', createdAt: now, createdBy: by, updatedAt: now, updatedBy: by }

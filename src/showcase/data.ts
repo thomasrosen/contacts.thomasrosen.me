@@ -199,6 +199,7 @@ async function make() {
       note: i === 0 ? 'Belichtet mit dem kleinen Teleskop.' : undefined,
       // one of them is the picture of a map
       ...(i === 6 && { sheet: { points: [{ x: 10, y: 10, at: [7.155, 50.9665] }, { x: 90, y: 10, at: [7.171, 50.9665] }, { x: 90, y: 90, at: [7.171, 50.9598] }, { x: 10, y: 90, at: [7.155, 50.9598] }] } }),
+      madeBy: i % 4 === 1 ? [ME, 'jonas'] : [ME],
       faces: [], facesBy: 99, seenBy: 99, sheetBy: 99, looksBy: 99,
     }, [['mira', 'jonas', 'sternwarte'], ['sofia'], ['amir', 'mira'], ['lea', 'emil'], ['mira'], []][i % 6])
   })
