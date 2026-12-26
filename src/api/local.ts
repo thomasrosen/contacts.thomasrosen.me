@@ -24,7 +24,7 @@ const port = (by: string): Library => ({
     patchMedia(id, { ...patch, by })
     return there(id)
   },
-  add: async ({ name, mime, data, props, links }) => there(await addFile(new File([data as Uint8Array<ArrayBuffer>], name, { type: mime }), by, links, props)),
+  add: async ({ name, mime, data, props, links }) => there(await addFile(new File([data as Uint8Array<ArrayBuffer>], name, { type: mime }), by, links, props, { fresh: !!(props.comment || props.transcriptOf) })),
   text: async (id) => (await mediaTextOf(id))?.parts ?? null,
   versions: textVersions,
   write: setText,

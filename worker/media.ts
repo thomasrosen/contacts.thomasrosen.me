@@ -457,7 +457,8 @@ export class MediaLibrary {
         return asShown(out!)
       },
       add: async ({ name, mime, data, props, links }) => {
-        const hash = hex(await crypto.subtle.digest('SHA-256', data as Uint8Array<ArrayBuffer>))
+        // the same words can be said twice: only files are known by what is in them
+        const hash = props?.comment || props?.transcriptOf ? crypto.randomUUID() : hex(await crypto.subtle.digest('SHA-256', data as Uint8Array<ArrayBuffer>))
         const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', hash)[0]
         if (same) {
           const more = links.filter((l) => !same.links.some((x) => x.thing === l.thing))
