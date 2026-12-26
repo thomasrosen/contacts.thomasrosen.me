@@ -1,13 +1,12 @@
+import type * as Y from 'yjs'
 import { Ellipsis } from '@/components/icons'
 import { useApp } from '@/context'
 import { useWide } from '@/hooks/useEditing'
 import { cn } from '@/lib/utils'
 import { isDocument, hasPicture } from '@/model/media'
 import { identityOn } from '@/model/identities'
-import { photos } from '@/model/documents'
 import { mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { EMPTY_FILTER, type Filter } from '@/model/filter'
-import { filteredMedia } from '@/model/mediaFilter'
 import { getThing } from '@/model/ops'
 import { spotOn } from '@/model/faceOf'
 import { profileMedia } from '@/model/profilePhoto'
@@ -16,13 +15,16 @@ import { identityPhoto } from '../Identities'
 import { MediaCrop } from './MediaView'
 import { showPhoto } from './open'
 
-/** Without `photo` the photos view with what shows this person, organisation or place; else that photo, over what is open. */
+/** The photos this person, organisation or place is on; `as`: only in this identity. */
+const showing = (doc: Y.Doc, id: string, as?: string) => mediaWith(doc, id).filter((m) => !isDocument(m) && (as === undefined || identityOn(doc, m, id) === as))
+
+/** Without `photo` the photos view with everything they are on or made; else that photo, over what is open, among those they are on. */
 export function useThingPhotos(id: string) {
   const { doc, filter, setView } = useApp()
   /** `as`: only in this identity */
   return (photo?: string, from?: HTMLElement, as?: string) => {
+    if (photo) return showPhoto(photo, { from, list: showing(doc, id, as).map((m) => m.id) })
     const only: Filter = { ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs, tokens: [{ k: 'thing', id, ...(as === undefined ? {} : { as }) }] }
-    if (photo) return showPhoto(photo, { from, list: filteredMedia(doc, only, photos()).map((m) => m.id) })
     setView('all')
     useUi.getState().go({ view: 'photos', photoPage: 'all', filter: only })
   }
@@ -33,7 +35,7 @@ export function PhotoStrip({ id, as, className }: { id: string; /** only in this
   const { doc } = useApp()
   useMediaVersion()
   const open = useThingPhotos(id), wide = useWide()
-  const all = mediaWith(doc, id).filter((m) => !isDocument(m)).filter((m) => as === undefined || identityOn(doc, m, id) === as)
+  const all = showing(doc, id, as)
   if (!all.length) return null
   const profile = as ? identityPhoto(doc, id, as)?.m.id : profileMedia(getThing(doc, id))
   const shown = all.filter((m) => m.id !== profile && hasPicture(m)).slice(0, wide ? 7 : 3)
@@ -44,7 +46,7 @@ export function PhotoStrip({ id, as, className }: { id: string; /** only in this
           <MediaCrop m={m} shape={spotOn(doc, m, id)} size={wide ? 160 : 96} className="size-full" />
         </button>
       ))}
-      <button className="flex aspect-square items-center justify-center rounded-xl bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" title={`Alle Fotos (${all.length})`} aria-label={`Alle Fotos (${all.length})`} onClick={() => open(undefined, undefined, as)}>
+      <button className="flex aspect-square items-center justify-center rounded-xl bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" title="Alle Fotos" aria-label="Alle Fotos" onClick={() => open(undefined, undefined, as)}>
         <Ellipsis className="size-6" />
       </button>
     </div>

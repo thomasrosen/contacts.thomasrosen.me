@@ -17,6 +17,7 @@ import { docTitle, namedIn, notOn, similarTo } from '@/model/documents'
 import { useMediaTexts, textNow } from '@/model/mediaText'
 import { useDocVersion } from '@/hooks/useY'
 import { hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { makersOf, shownOn } from '@/model/mediaFilter'
 import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox } from '@/model/period'
@@ -57,6 +58,7 @@ export function PhotoPanel({ id }: { id: string }) {
         <Camera m={m} />
       </Group>
       <OnIt m={m} />
+      <MadeBy m={m} />
       <FactsSection on={[mediaPage(id)]} />
       <Named m={m} />
       <Where key={`where-${id}`} m={m} />
@@ -219,6 +221,38 @@ function OnIt({ m }: { m: Media }) {
   )
 }
 const round = 'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors'
+
+/** Who took the photo, filmed the video, wrote the document: one or several. */
+function MadeBy({ m }: { m: Media }) {
+  const { doc, user, clickThing } = useApp()
+  const makers = makersOf(doc, m)
+  const save = (madeBy: string[]) => patchMedia(m.id, { by: user, props: { madeBy } })
+  const add = (id: string) => save([...makers, id])
+  return (
+    <Group title="Erstellt von">
+      {makers.map((id) => (
+        <div key={id} className="flex items-center gap-3 px-3 py-2">
+          <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => clickThing(id, false)}>
+            <ThingIcon id={id} size={32} />
+            <RowText title={thingTitle(doc, id)} sub={thingSub(doc, id)} />
+          </button>
+          <button className={cn(round, '-mr-1.5 text-muted-foreground hover:bg-muted')} title="Entfernen" aria-label={`${thingTitle(doc, id)} als Urheber entfernen`} onClick={() => save(makers.filter((x) => x !== id))}>
+            <X className="size-4" />
+          </button>
+        </div>
+      ))}
+      <PersonPicker
+        label="Urheber hinzufügen"
+        kinds={[KIND.person, KIND.org]}
+        exclude={makers}
+        first={() => [resolveWho(doc, user), ...shownOn(doc, m)]}
+        onPick={add}
+        onCreate={(name) => add(createNamed(doc, user, KIND.person, name))}
+        onCreateOrg={(name) => add(createNamed(doc, user, KIND.org, name))}
+      />
+    </Group>
+  )
+}
 
 const DATE: FieldDef = { key: 'mediaDate', label: 'Datum', input: 'date', labels: [TAKEN, 'Digitalisiert', 'Abgedruckt'], ownLabelsOnly: true }
 /** "Sonntag · 6. Dezember 2026 · 15:42" */
