@@ -1,6 +1,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Files } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -106,14 +106,15 @@ export function Documents() {
                       <FileTile m={m} />
                       <UploadRing id={m.id} className="absolute top-2 right-2" />
                     </span>
-                    <span className="mt-2.5 line-clamp-2 text-[15px] leading-5 font-medium break-words">{docTitle(m)}</span>
-                    {/* what does not fit goes to the next line as a whole; the dot in front of it is then outside and cut off */}
-                    <span className="block overflow-hidden text-sm text-muted-foreground">
-                      <span className="-ml-3 flex flex-wrap">
-                        {docFacts(m).map((fact) => (
-                          <span key={fact} className="relative max-w-full truncate pl-3 before:absolute before:left-1 before:content-['·']">{fact}</span>
-                        ))}
-                      </span>
+                    <span className="mt-2.5 line-clamp-2 text-center text-[15px] leading-5 font-medium break-words">{docTitle(m)}</span>
+                    {/* what does not fit goes to the next line as a whole. The dot is painted on the space between: at the end of a line that has no width, so the dot is gone too */}
+                    <span className="block text-center text-sm text-muted-foreground">
+                      {docFacts(m).map((fact, i) => (
+                        <Fragment key={fact}>
+                          {i > 0 && <span className="bg-[radial-gradient(circle,currentColor_0.7px,transparent_1.2px)] [word-spacing:0.5em]"> </span>}
+                          <span className="inline-block max-w-full truncate align-bottom">{fact}</span>
+                        </Fragment>
+                      ))}
                     </span>
                   </button>
                 ))}
