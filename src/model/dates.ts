@@ -14,6 +14,9 @@ const FIRST = ['geburtstag', 'gegründet'], LAST = ['todestag', 'aufgelöst']
 const YEARLY = ['geburtstag', 'hochzeitstag', 'jahrestag', 'jubiläum']
 const SOON_DAYS = 30
 
+/** How a date's label reads; imported contacts bring "nameday" along. */
+export const dateLabel = (label: string) => (/^name[ -]?day$/i.test(label.trim()) ? 'Namenstag' : label.trim())
+
 const keyOf = (d: OwnDate) => d.label.trim().toLowerCase()
 /** 1604 is Apple's marker for "year left out" */
 const partsOf = (d: OwnDate): DateParts => {
@@ -34,6 +37,11 @@ function bounds({ p, approx }: { p: PartialDate; approx: Approx }): [Date, Date]
   const from = new Date(p.y, (p.m ?? 1) - 1 - before.months, (p.d ?? 1) - before.days)
   const to = p.d ? new Date(p.y, p.m! - 1 + after.months, p.d + after.days) : new Date(p.y, (p.m ?? 12) + after.months, 0)
   return [from, to]
+}
+/** The first day a date can mean ("≈" included) as "1990-10-04", '' without a year. */
+export function firstDay(value: string, approx: Approx): string {
+  const d = dated({ id: '', label: '', value, approx }), from = d && bounds(d)[0]
+  return from ? `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}` : ''
 }
 const fullYears = (a: Date, b: Date) => b.getFullYear() - a.getFullYear() - (b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate()) ? 1 : 0)
 

@@ -5,12 +5,15 @@
  *
  * - Days that come round every year appear twice: the last time and the next time. Only those of
  *   which day and month are known. The calendar asks for them year by year instead (specialDaysOf).
+ * - Those of a person only while they live, those of a couple while one of the two lives and they
+ *   haven't separated. Only the day of death goes on.
  * - All others ("Umbenannt", own labels) appear once, when they were.
  */
 import type * as Y from 'yjs'
 import { addDays, monthOf, wordSearch, type Dated } from './events'
+import { dateLabel, firstDay } from './dates'
 import { datingName } from './kinship'
-import { categoryOf, dateVal, dateWithLabel, displayName, getThing, linkApprox, liveLinks, liveThings, memoDoc, pairKey, propsOf, propValue, VISIBLE_KEYS, type Link } from './ops'
+import { categoryOf, dateVal, dateWithLabel, displayName, getThing, kindOf, linkApprox, liveLinks, liveThings, memoDoc, pairKey, propsOf, propValue, VISIBLE_KEYS, type Link } from './ops'
 import { EXACT, parseApprox, parseDateParts, type Approx } from './period'
 import { KIND, type YThing } from './schema'
 
@@ -30,16 +33,19 @@ export const LIST_KINDS: { id: ListKind; label: string }[] = [
 ]
 
 /** Days that come round every year: how they are called then, and (`first`) on the day itself. */
-const YEARLY: Record<string, { kind: DayKind; name: string; first?: string; uncounted?: boolean }> = {
+const YEARLY: Record<string, { kind: DayKind; name: string; first?: string; uncounted?: boolean; /** a year noted with it says nothing */ yearless?: boolean }> = {
   geburtstag: { kind: 'birthday', name: 'Geburtstag', first: 'Geburt' },
   hochzeitstag: { kind: 'anniversary', name: 'Hochzeitstag', first: 'Hochzeit' },
   jahrestag: { kind: 'anniversary', name: 'Jahrestag' },
+  namenstag: { kind: 'other', name: 'Namenstag', yearless: true },
   todestag: { kind: 'death', name: 'Todestag' },
   gegründet: { kind: 'other', name: 'Gründungstag', first: 'Gründung' },
   jubiläum: { kind: 'other', name: 'Jubiläum', uncounted: true },
 }
 /** 1604 is Apple's marker for "year left out" */
 const NO_YEAR = 1604
+/** Without a year of birth: how long before today (or their death) someone can have lived. */
+const LONG_LIFE = 100
 const MARRIED = /heirat|\behe|gatt(e|in)/i
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -58,19 +64,24 @@ function aroundNow(today: string): Wanted {
   return { years: [now - 1, now, now + 1], ok: (start) => start > from && start <= to, once: () => true }
 }
 
-/** When a day comes round, but not after `until` ("2023", "2023-10-04"). */
-function rounds(value: string, approx: Approx, until: string, { years, ok }: Wanted): { start: string; years?: number }[] {
+/** From when to when a day comes round: `from` a day (counts for days without a year), `until` also "2023"; '' = open */
+type Span = { from: string; until: string }
+
+/** When a day comes round within `span`. */
+function rounds(value: string, approx: Approx, { from, until }: Span, { years, ok }: Wanted): { start: string; years?: number }[] {
   const { y, m, d } = parseDateParts(value)
   const since = y && y !== NO_YEAR ? y : undefined
   // without a year there is no ≈ (it can't be seen or changed then)
   if (!m || !d || (since && !dayKnown(approx))) return []
   return years
     .map((year) => ({ start: dayIn(year, m, d), years: since && year - since }))
-    .filter(({ start, years }) => ok(start) && (years ?? 0) >= 0 && (!until || start.slice(0, until.length) <= until))
+    .filter(({ start }) => ok(start) && (since ? start >= dayIn(since, m, d) : start >= from) && (!until || start.slice(0, until.length) <= until))
     .map(({ start, years }) => ({ start, years: approx.later || approx.earlier ? undefined : years }))
 }
 
-const earliest = (dates: string[]) => dates.filter(Boolean).sort()[0] ?? ''
+/** In order of when they are over: "2020" after "2020-05", '0' first. */
+const byEnd = (a: string, b: string) => (`${a}~` < `${b}~` ? -1 : 1)
+const earliest = (dates: string[]) => dates.filter(Boolean).sort(byEnd)[0] ?? ''
 
 /** When someone died or an organisation was dissolved; '0' when only that is known, '' while they are there. */
 function overSince(t: YThing | undefined): string {
@@ -81,13 +92,38 @@ function overSince(t: YThing | undefined): string {
   return earliest(ends)
 }
 
+/** From when to when a person lives or an organisation exists. */
+function lifeOf(t: YThing | undefined): Span {
+  const until = overSince(t)
+  for (const label of ['Geburtstag', 'Gegründet']) {
+    const p = dateWithLabel(t, label)?.[1], value = p ? propValue(p).trim() : ''
+    const from = parseDateParts(value).y !== NO_YEAR && firstDay(value, parseApprox(String(p?.get('approx') ?? '')))
+    if (from) return { from, until }
+  }
+  if (!t || kindOf(t) !== KIND.person) return { from: '', until }
+  return { from: `${(Number(until.slice(0, 4)) || new Date().getFullYear()) - LONG_LIFE}-01-01`, until }
+}
+
+/** From when to when a couple has its days: while one of them lives and they haven't separated. */
+function coupleSpan(doc: Y.Doc, l: Link): Span {
+  const [a, b] = [l.from, l.to].map((id) => lifeOf(getThing(doc, id)))
+  const end = dateVal(l.t, 'end').trim()
+  // a connection that ends with a death is no separation
+  const byDeath = [a.until, b.until].some((over) => {
+    const n = Math.min(over.length, end.length)
+    return over.length > 1 && end.slice(0, n) >= over.slice(0, n)
+  })
+  const lastDeath = a.until && b.until && [a.until, b.until].sort(byEnd)[1]
+  return { from: a.from > b.from ? a.from : b.from, until: earliest([byDeath ? '' : end, lastDeath]) }
+}
+
 function compute(doc: Y.Doc, wanted: Wanted): SpecialDay[] {
   const out: SpecialDay[] = [], couplesDone = new Set<string>()
   const add = (id: string, kind: DayKind, who: string[], what: string, start: string, startApprox = '') =>
     out.push({ id: `${id}:${start}`, kind, who, title: who.map((w) => displayName(getThing(doc, w))).join(' & '), what, start, startApprox, end: '', endApprox: '' })
-  const addYearly = (id: string, key: string, who: string[], value: string, approx: Approx, until: string) => {
+  const addYearly = (id: string, key: string, who: string[], value: string, approx: Approx, span: Span) => {
     const { kind, name, first = name, uncounted } = YEARLY[key]
-    for (const { start, years } of rounds(value, approx, until, wanted)) add(id, kind, who, years === 0 ? first : years && !uncounted ? `${years}. ${name}` : name, start)
+    for (const { start, years } of rounds(value, approx, span, wanted)) add(id, kind, who, years === 0 ? first : years && !uncounted ? `${years}. ${name}` : name, start)
   }
 
   const couples = new Map<string, Link[]>()
@@ -100,9 +136,9 @@ function compute(doc: Y.Doc, wanted: Wanted): SpecialDay[] {
 
   for (const kind of [KIND.person, KIND.org])
     for (const [id, t] of liveThings(doc, kind)) {
-      const over = overSince(t), seen = new Set<string>()
+      const life = lifeOf(t), seen = new Set<string>()
       for (const [propId, p] of propsOf(t, 'date')) {
-        const value = propValue(p).trim(), label = String(p.get('label') ?? '').trim(), key = label.toLowerCase()
+        const value = propValue(p).trim(), label = dateLabel(String(p.get('label') ?? '')), key = label.toLowerCase()
         const { y, m, d } = parseDateParts(value), stored = String(p.get('approx') ?? '')
         // noted twice, e.g. after merging two contacts
         if ((!y && !m) || seen.has(`${key}|${value}`)) continue
@@ -114,22 +150,21 @@ function compute(doc: Y.Doc, wanted: Wanted): SpecialDay[] {
           const pair = l && `${pairKey(l.from, l.to)}|${value}`
           if (pair && couplesDone.has(pair)) continue
           if (pair) couplesDone.add(pair)
-          const until = l ? earliest([dateVal(l.t, 'end'), overSince(getThing(doc, l.from)), overSince(getThing(doc, l.to))]) : over
-          addYearly(propId, key, l ? [l.from, l.to] : [id], value, parseApprox(stored), until)
-        } else if (yearly) addYearly(propId, key, [id], value, parseApprox(stored, yearly.kind === 'death' ? -1 : 1), yearly.kind === 'death' ? '' : over)
+          addYearly(propId, key, l ? [l.from, l.to] : [id], value, parseApprox(stored), l ? coupleSpan(doc, l) : life)
+        } else if (yearly?.yearless) addYearly(propId, key, [id], m && d ? `--${pad(m)}-${pad(d)}` : '', EXACT, life)
+        else if (yearly) addYearly(propId, key, [id], value, parseApprox(stored, yearly.kind === 'death' ? -1 : 1), yearly.kind === 'death' ? { from: '', until: '' } : life)
         else if (y && y !== NO_YEAR) {
           if (wanted.once(y)) add(propId, 'other', [id], label || 'Datum', value, stored)
         }
         // without a year it can only be one that comes round
-        else if (m && d) for (const { start } of rounds(value, EXACT, over, wanted)) add(propId, 'other', [id], label || 'Datum', start)
+        else if (m && d) for (const { start } of rounds(value, EXACT, life, wanted)) add(propId, 'other', [id], label || 'Datum', start)
       }
     }
 
   for (const l of new Set([...couples.values()].flat())) {
     const value = dateVal(l.t, 'start').trim()
     if (couplesDone.has(`${pairKey(l.from, l.to)}|${value}`)) continue
-    const until = earliest([dateVal(l.t, 'end'), overSince(getThing(doc, l.from)), overSince(getThing(doc, l.to))])
-    addYearly(l.id, MARRIED.test(categoryOf(doc, l.category).label) ? 'hochzeitstag' : 'jahrestag', [l.from, l.to], value, linkApprox(l).start ?? EXACT, until)
+    addYearly(l.id, MARRIED.test(categoryOf(doc, l.category).label) ? 'hochzeitstag' : 'jahrestag', [l.from, l.to], value, linkApprox(l).start ?? EXACT, coupleSpan(doc, l))
   }
   return out
 }

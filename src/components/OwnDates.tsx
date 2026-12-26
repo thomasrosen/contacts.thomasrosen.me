@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
-import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
+import { dateInWords, dateLabel, sortDates, type OwnDate } from '@/model/dates'
 import type { FieldDef } from '@/model/fields'
 import { addProp, propsOf, propValue, removeProp, setProp } from '@/model/ops'
 import { parseApprox } from '@/model/period'
@@ -52,7 +52,7 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
         ) : (
           <button className="block w-full rounded-sm text-left" title={read ? undefined : 'Bearbeiten'} disabled={read} onClick={() => onEdit(true)}>
             <span className="flex items-center gap-2">
-              <span className="min-w-0 truncate font-medium">{date.label || def.label}</span>
+              <span className="min-w-0 truncate font-medium">{dateLabel(date.label) || def.label}</span>
               {words.soon && <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs leading-none font-medium text-primary">{words.soon}</span>}
             </span>
             <span className="block text-muted-foreground">{[words.date || 'noch kein Datum', words.note].filter(Boolean).join(' · ')}</span>
