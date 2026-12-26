@@ -2,13 +2,13 @@ import { StrictMode, Suspense, useEffect, useMemo, useRef, useState, useSyncExte
 import { createRoot } from 'react-dom/client'
 import '../index.css'
 import '../components/calendar/calendar.css'
-import { CalendarDays, CircleUser, Contact, Contrast, Files, Images, Lightbulb, List, Map, Network, Pencil, Play, Search, Table, Tags, Tree, Type, Blocks, Smile, Star, X, type IconType } from '@/components/icons'
+import { CalendarDays, CircleUser, Contact, Contrast, Files, Images, Lightbulb, List, Map, Network, Pencil, Play, Search, Table, Tags, Tree, Type, Blocks, Smile, Star, UsersThree, X, type IconType } from '@/components/icons'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { noAutofill } from '@/lib/noAutofill'
 import { cn } from '@/lib/utils'
 import { ENTRIES, entryOf, LISTED, type Entry, type Shape } from './catalog'
 import { Example, useShown } from './example'
-import { AnimationsPage, ColorsPage, IconsPage, TypePage } from './basics'
+import { AnimationsPage, AppIconPage, ColorsPage, IconsPage, TypePage } from './basics'
 import { Overview } from './overview'
 import { Stage } from './stage'
 
@@ -34,6 +34,7 @@ const BASICS: { id: string; name: string; icon: IconType; Page: () => ReactNode;
   { id: '', name: 'Übersicht', icon: Star, Page: Overview },
   { id: 'farben', name: 'Farben', icon: Contrast, Page: ColorsPage, code: 'src/index.css' },
   { id: 'schrift', name: 'Schrift', icon: Type, Page: TypePage, code: 'src/index.css' },
+  { id: 'app-icon', name: 'App-Icon', icon: UsersThree, Page: AppIconPage, code: 'scripts/app-icon.mjs' },
   { id: 'icons', name: 'Icons', icon: Smile, Page: IconsPage, code: 'src/components/icons.ts' },
   { id: 'animationen', name: 'Animationen', icon: Play, Page: AnimationsPage, code: 'src/index.css' },
 ]

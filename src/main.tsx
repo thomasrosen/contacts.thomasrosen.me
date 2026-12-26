@@ -4,6 +4,8 @@ import './index.css'
 import './components/calendar/calendar.css'
 import App from './App.tsx'
 import { noAutofill } from './lib/noAutofill'
+import { endSplash } from './lib/splash'
+import { watchForUpdates } from './model/appUpdate'
 
 // Like an installed app: the page itself never zooms (the graph handles its own zoom and calls
 // preventDefault first). Blocks Ctrl/Cmd+wheel (trackpad pinch), Ctrl/Cmd +/−/0 and Safari's gestures.
@@ -31,6 +33,9 @@ installed.addEventListener('change', markFullscreen)
 document.addEventListener('fullscreenchange', markFullscreen)
 
 noAutofill()
+if (import.meta.env.PROD) void watchForUpdates()
+// whatever keeps the app from getting ready: what there is can be seen then
+setTimeout(endSplash, 20_000)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

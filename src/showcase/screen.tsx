@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '../index.css'
 import '../components/calendar/calendar.css'
 import App from '../App'
+import { useAppUpdate } from '@/model/appUpdate'
 import { noAutofill } from '@/lib/noAutofill'
 import { EMPTY_FILTER } from '@/model/filter'
 import { liveThings } from '@/model/ops'
@@ -56,6 +57,8 @@ if (window !== window.top) {
 }
 
 noAutofill()
+// the message itself, while the new version is on its way
+if (new URLSearchParams(location.search).get('example') === 'UpdatePrompt') useAppUpdate.setState({ phase: 'downloading', loaded: 2_900_000, total: 4_800_000 })
 const name = new URLSearchParams(location.search).get('screen')
 const root = createRoot(document.getElementById('root')!)
 if (name === null) {
