@@ -7,12 +7,17 @@ on:
       - 'worker/**'
       - 'wrangler.jsonc'
       - 'package-lock.json'
+      - 'src/api/**'
+      - 'src/model/apiKeys*.ts'
+      - 'src/model/ops.ts'
       - 'src/model/room.ts'
       - 'src/model/updates.ts'
       - 'src/model/carddav.ts'
       - 'src/model/caldav.ts'
       - 'src/model/migrations.ts'
       - 'tests/app/server*'
+      - 'tests/app/mcp*'
+      - 'playwright.config.ts'
       - '.github/workflows/security.yml'
 
 permissions:

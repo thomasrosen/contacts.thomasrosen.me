@@ -1,0 +1,166 @@
+import { ADR_PART_KEYS, countryCodeOf, hasParts, type AddressParts } from '../model/address'
+import { mediaPage } from '../model/facts'
+import { fieldsFor } from '../model/fields'
+import { canonicalTag, LEVELS } from '../model/languages'
+import { legalFormByCode } from '../model/legalForms'
+import { addProp, getThing, isDeleted, kindOf, propsOf, rememberLabel, storedLabels } from '../model/ops'
+import { linkTo, linkToOrg, parseGeo, placeInfo } from '../model/places'
+import { KIND, type YProp, type YThing } from '../model/schema'
+import { addSource } from '../model/sources'
+import { nameOfWord } from '../model/words'
+import { bad, media, thing, type Context } from './run'
+import { approx, date, id, list, maybe, object, oneOf, text, whole, type Of } from './schema'
+
+/* What several actions take, and how it gets into the address book. */
+
+export const address = object(
+  {
+    street: maybe(text('Street without the number.')),
+    houseNumber: maybe(text('House number.')),
+    extended: maybe(text('Flat, floor, building.')),
+    neighbourhood: maybe(text('Neighbourhood.')),
+    sublocality: maybe(text('Part of the city.')),
+    cityDistrict: maybe(text('District of the city.')),
+    postalCode: maybe(text('Postcode.')),
+    locality: maybe(text('City, town or village.')),
+    county: maybe(text('County.')),
+    region: maybe(text('State or region.')),
+    country: maybe(text('Country, best as a two-letter code such as "DE".')),
+  },
+  'An address in parts. Only fill in what is known.',
+)
+export function addressParts(a: Of<typeof address>): AddressParts {
+  const out: AddressParts = {}
+  for (const k of ADR_PART_KEYS) if (a[k]?.trim()) out[k] = k === 'country' ? countryCodeOf(a[k]!) || a[k]!.trim() : a[k]!.trim()
+  return out
+}
+
+export const source = object(
+  {
+    media: maybe(id('Id of the document, photo or recording in the library that says it.')),
+    fact: maybe(id('Id of the fact that says it.')),
+    words: maybe(text('The exact words that say it there.')),
+    page: maybe(whole('Page of the document, from 1.', 1, 100_000)),
+    second: maybe(whole('Second in the recording.', 0, 1_000_000)),
+    text: maybe(text('In own words where it is from, if it is no document or fact ("told on the phone, 4 October 2026").')),
+  },
+  'Where a piece of information is from.',
+)
+export const sources = maybe(list(source, 'Where this is from. Always give it when you read it in a document of the library or took it from a fact.', 20))
+export async function addSources(c: Context, y: YThing | YProp, all: Of<typeof source>[] | undefined) {
+  const out: string[] = []
+  for (const s of all ?? []) {
+    if (!s.media && !s.fact && !s.text?.trim()) throw bad('A source needs "media", "fact" or "text"')
+    if (s.media) await media(c, s.media, 'read')
+    if (s.fact) thing(c, s.fact, 'read', [KIND.fact])
+    const at = { ...(s.page ? { page: s.page } : {}), ...(s.second !== undefined ? { start: s.second } : {}) }
+    out.push(addSource(c.doc, c.user, y, { ...(s.media ? { media: s.media } : {}), ...(s.fact ? { fact: s.fact } : {}), ...(s.words ? { words: s.words } : {}), ...(s.text ? { text: s.text } : {}), ...(Object.keys(at).length ? { at } : {}) }))
+  }
+  return out
+}
+
+const LEVEL_KEYS = LEVELS.map((l) => l.key)
+const about = {
+  value: maybe(text('The value. date: ISO like "1990-10-04", or cut off, "1990-10", "1990", without a year "--10-04". lang: the language as code ("de") or name. social: username or link. legalForm: code. note: text. adr: a name for the place, usually empty.', { maxLength: 100_000 })),
+  label: maybe(text('What kind it is: "Mobil", "Arbeit", "Geburtstag", "Todestag", "Lived", "Instagram" … Take one from get_options where one fits.', { maxLength: 200 })),
+  comment: maybe(text('A remark about this value.')),
+  from: maybe(date('Since when it holds (addresses, languages, categories).')),
+  fromApprox: maybe(approx('For "from".')),
+  to: maybe(date('Until when it held.')),
+  toApprox: maybe(approx('For "to".')),
+  approx: maybe(approx('For the value of a date.')),
+  address: maybe(address),
+  place: maybe(id('adr: id of a place of the address book that this is.')),
+  org: maybe(id('adr: id of an organisation that is there.')),
+  level: maybe(oneOf(LEVEL_KEYS, 'lang: how well.')),
+}
+export const FIELD_KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'prefix', 'suffix', 'name', 'orgKind', 'legalForm', 'nonprofit', 'category', 'social', 'tel', 'email', 'url', 'adr', 'date', 'lang', 'note'] as const
+export const newField = object({
+  key: oneOf(FIELD_KEYS, 'Which field. date with a label for birthday ("Geburtstag"), day of death ("Todestag") and all others. Organisations: name, orgKind ("department" if it is part of another one), legalForm, nonprofit ("1"), category (id of an organisation category as value).'),
+  ...about,
+  sources,
+})
+export const fieldChange = object(about, 'Only what changes.')
+/** The keys only one of can be there. */
+export const SINGLE = ['givenName', 'familyName', 'additionalName', 'prefix', 'suffix', 'name', 'orgKind', 'legalForm', 'nonprofit']
+
+const DATE = /^(\d{4}(-(\d{2}|XX)(-\d{2})?)?|--\d{2}(-\d{2})?|---\d{2})$/
+/** A value as it is kept; says what is wrong with it. */
+export function checkedValue(c: Context, kind: string, key: string, v: string): string {
+  const s = key === 'note' ? v : v.trim()
+  if (key === 'date' && !DATE.test(s)) throw bad(`"${s}" is not a date like "1990-10-04", "1990-10", "1990" or "--10-04"`)
+  if (key === 'email' && !/^\S+@\S+$/.test(s)) throw bad(`"${s}" is not an email address`)
+  if (key === 'url' && /^\s*(javascript|data|vbscript):/i.test(s)) throw bad('That is not a web address')
+  if (key === 'legalForm' && !legalFormByCode(s)) throw bad(`"${s}" is not the code of a legal form`)
+  if (key === 'nonprofit' && !['1', '0'].includes(s)) throw bad('nonprofit is "1" or "0"')
+  if (key === 'orgKind' && s !== 'department') throw bad('orgKind is "department" or nothing')
+  if (key === 'category') return thing(c, s, 'read', [KIND.orgCategory]) && s
+  if (key === 'lang') {
+    const tag = canonicalTag(s)
+    if (!tag) throw bad(`"${s}" is not a known language. Use a code such as "de"`)
+    return tag
+  }
+  if (!s.trim() && !(key === 'adr' && kind)) throw bad(`The value of ${key} is empty`)
+  return s
+}
+/** What stands next to the value, as the app keeps it. */
+export function extras(c: Context, key: string, f: Of<typeof fieldChange>): Record<string, string> {
+  const out: Record<string, string> = {}
+  const only = (keys: string[], ...given: [string, string | undefined][]) => {
+    for (const [k, v] of given) {
+      if (v === undefined) continue
+      if (!keys.includes(key)) throw bad(`"${k}" does not go with ${key}`)
+      out[k] = v
+    }
+  }
+  only(['adr', 'lang', 'category'], ['start', f.from], ['startApprox', f.fromApprox], ['end', f.to], ['endApprox', f.toApprox])
+  only(['date'], ['approx', f.approx])
+  only(['lang'], ['level', f.level])
+  if ((f.address || f.place || f.org) && key !== 'adr') throw bad(`An address does not go with ${key}`)
+  if (f.place) {
+    const { value: _, ...place } = linkTo(placeInfo(c.doc, f.place, thing(c, f.place, 'read', [KIND.place])))
+    Object.assign(out, place)
+  }
+  if (f.org) {
+    thing(c, f.org, 'read', [KIND.org])
+    const { value: _, ...org } = linkToOrg(c.doc, f.org)
+    Object.assign(out, org, { org: f.org })
+  }
+  if (f.address) Object.assign(out, addressParts(f.address))
+  return out
+}
+/** A label as it is kept; a new one is offered to everybody from now on. */
+export function keptLabel(c: Context, kind: string, key: string, label: string): string {
+  const name = nameOfWord(c.doc, label.trim())
+  const def = fieldsFor(kind)[key]
+  if (def?.labels && !def.ownLabelsOnly && key !== 'social' && name && !def.labels.includes(name) && !storedLabels(c.doc, key).includes(name)) rememberLabel(c.doc, key, name)
+  return name
+}
+
+export async function addField(c: Context, t: YThing, f: Of<typeof newField>): Promise<string> {
+  const kind = kindOf(t), key = f.key === 'category' ? 'orgCategory' : f.key
+  if (f.key === 'category' ? kind !== KIND.org : !(f.key in fieldsFor(kind))) throw bad(`A ${kind === KIND.org ? 'organisation' : 'person'} has no field "${f.key}"`)
+  const there = SINGLE.includes(key) && propsOf(t, key).find(([, p]) => String(p.get('value') ?? '').trim())
+  if (there) throw bad(`${key} is there already. Change it with change_field, field "${there[0]}"`)
+  const extra = extras(c, f.key, f)
+  if (f.key === 'adr' && !f.value?.trim() && !hasParts(extra) && !extra.place && !extra.org) throw bad('An address needs parts, a place or a name')
+  const value = f.value === undefined && f.key === 'adr' ? '' : checkedValue(c, kind, f.key, f.value ?? '')
+  const x = addProp(c.doc, c.user, t, key, { value, label: f.label && keptLabel(c, kind, key, f.label), comment: f.comment, text: key === 'note', extra })
+  await addSources(c, propsOf(t).find(([p]) => p === x)![1], f.sources)
+  return x
+}
+
+/** Whom or what a fact may name: anything readable, also photos and files. */
+export async function pageOf(c: Context, x: string): Promise<string> {
+  const t = getThing(c.doc, x)
+  if (t && !isDeleted(t)) {
+    thing(c, x, 'read')
+    return x
+  }
+  return mediaPage((await media(c, x.replace(/^media:/, ''), 'read')).id)
+}
+export function spot(s: string): string {
+  if (!parseGeo(s)) throw bad(`"${s}" is not a position like "52.51628,13.37771" (latitude, longitude)`)
+  return s
+}
+export const geo = text('Exact position as "latitude,longitude", like "52.51628,13.37771".', { maxLength: 60 })

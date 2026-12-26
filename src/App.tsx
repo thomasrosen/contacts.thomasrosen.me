@@ -467,6 +467,13 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   }, [localReady, doc, provider])
   useEffect(() => watchServer(sync), [sync])
   useEffect(() => (user && localReady ? readFactsWithAi(doc, user) : undefined), [doc, user, localReady])
+  // the API (src/api) for the console and scripts on this device: await contacts('search', { query: 'Anna' })
+  useEffect(() => {
+    if (!user || !localReady) return
+    const api = (name?: string, input?: unknown) => import('@/api/local').then((m) => (name ? m.act(doc, user, name, input) : m.names()))
+    Object.assign(window, { contacts: api })
+    return () => void Object.assign(window, { contacts: undefined })
+  }, [doc, user, localReady])
 
 
   // what others see of this session; fields only, so the note editors' cursors stay untouched

@@ -1,0 +1,218 @@
+import { circleOf, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
+import { addPhoto, resolveWho } from '../../model/ops'
+import { parseGeo } from '../../model/places'
+import { KIND } from '../../model/schema'
+import { medium, nameOf, ref } from '../describe'
+import { geo, spot } from '../given'
+import { areaOfMedia } from '../permissions'
+import { action, ApiError, bad, media, mediaName, need, thing, type Context } from '../run'
+import { approx, id, list, maybe, moment, number, object, oneOf, text, whole, yes, type Of } from '../schema'
+
+/* Photos, videos, documents, tables and recordings. */
+
+const round = number('Percent', 0, 100)
+const shows = maybe(
+  list(
+    object({
+      id: id('Id of the person, organisation, place, event or thing.'),
+      circle: maybe(object({ x: round, y: round, r: number('Radius in percent of the width.', 0.1, 100) }, 'Where the person is: middle and radius, in percent of the picture as it is shown.')),
+      rect: maybe(object({ x: round, y: round, w: number('Width in percent.', 0.1, 100), h: number('Height in percent.', 0.1, 100) }, 'Where something else is.')),
+    }),
+    'Who or what is on it or belongs to it. Only name people you were told about: never guess who somebody is by their looks.',
+    100,
+  ),
+)
+const about = {
+  title: maybe(text('Title.', { maxLength: 500 })),
+  note: maybe(text('Note.', { maxLength: 50_000 })),
+  taken: maybe(moment('When it was taken, written or recorded.')),
+  takenApprox: maybe(approx('For "taken".')),
+  geo: maybe(geo),
+  shows,
+  madeBy: maybe(list(id('Id of a person or organisation.'), 'Who took, filmed or wrote it.', 20)),
+}
+type About = { [K in keyof typeof about]?: Of<(typeof about)[K]> }
+
+function patchOf(c: Context, i: About, m?: Media): MediaPatch {
+  const links: MediaLink[] = (i.shows ?? []).map((s) => {
+    thing(c, s.id, 'read', [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic])
+    const known = m?.links.find((l) => resolveWho(c.doc, l.thing) === s.id), shape: Shape | undefined = s.circle ? circleOf({ t: 'circle', ...s.circle }) : s.rect ? { t: 'rect', ...s.rect } : known?.shape
+    return { ...known, id: known?.id ?? crypto.randomUUID(), thing: s.id, ...(shape ? { shape } : {}) }
+  })
+  for (const x of i.madeBy ?? []) thing(c, x, 'read', [KIND.person, KIND.org])
+  const dates = m?.props.dates ?? [], old = dates.find((d) => d.label === TAKEN)
+  const taken = i.taken || i.takenApprox ? { ...(old ?? { id: crypto.randomUUID(), label: TAKEN }), value: i.taken ?? old?.value ?? '', ...(i.takenApprox !== undefined ? { approx: i.takenApprox } : {}) } : undefined
+  return {
+    by: c.user,
+    props: {
+      ...(i.title ? { title: i.title.trim() } : {}),
+      ...(i.note ? { note: i.note } : {}),
+      ...(i.geo ? { geo: spot(i.geo) } : {}),
+      ...(taken ? { dates: [...dates.filter((d) => d !== old), taken] } : {}),
+      ...(i.madeBy ? { madeBy: i.madeBy } : {}),
+    },
+    ...(links.length ? { links } : {}),
+  }
+}
+const written = async (c: Context, x: string) => {
+  const m = await media(c, x, 'write')
+  if (!/^text\/(plain|markdown)$/.test(m.mime)) throw bad('Only text files can be written in')
+  return m
+}
+const textNow = async (c: Context, m: Media) => {
+  const parts = await c.library.text(m.id)
+  if (parts) return parts.map((p) => p.text).join('\n')
+  const file = await c.library.data(m, 'original')
+  return file ? new TextDecoder().decode(file.data) : ''
+}
+
+const MIMES = ['text/markdown', 'text/plain', 'text/csv', 'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'audio/mpeg', 'audio/mp4', 'video/mp4'] as const
+const MAX_FILE = 5_000_000
+
+export const mediaActions = [
+  action({
+    name: 'add_file',
+    title: 'api.add-file',
+    about: 'Puts a document, photo or recording into the library: as text (notes, a transcript, a table as CSV) or as base64, up to 5 MB. Do this first with a document you were given, then name it as the source of everything you take from it.',
+    effect: 'add',
+    needs: [],
+    input: object({ name: text('File name with ending, like "Brief.pdf".', { minLength: 1, maxLength: 300 }), type: oneOf(MIMES, 'What kind of file.'), text: maybe(text('What is in it, for text files.', { maxLength: 1_500_000 })), base64: maybe(text('The file, for all others.', { maxLength: 7_000_000 })), ...about }),
+    run: async (c, i) => {
+      const area = areaOfMedia({ name: i.name, mime: i.type })
+      need(c, `${area}.write`, `${area}.read`)
+      if ((i.text === undefined) === (i.base64 === undefined)) throw bad('Give either "text" or "base64"')
+      let data: Uint8Array
+      try {
+        data = i.text !== undefined ? new TextEncoder().encode(i.text) : Uint8Array.from(atob(i.base64!.replace(/\s/g, '')), (x) => x.charCodeAt(0))
+      } catch {
+        throw bad('"base64" is not valid')
+      }
+      if (!data.length) throw bad('The file is empty')
+      if (data.length > MAX_FILE) throw bad('The file is bigger than 5 MB. The person can add it in the app.')
+      const patch = patchOf(c, i)
+      const m = await c.library.add({ name: i.name, mime: i.type, data, props: patch.props as Media['props'], links: (patch.links ?? []) as MediaLink[] })
+      return medium(c, m, true)
+    },
+  }),
+  action({
+    name: 'change_media',
+    title: 'api.change-media',
+    about: 'Changes what is known about a photo, video or file: title, note, date, position, who is on it, who made it; or turns a picture. The file itself never changes. "shows" adds to those already named.',
+    effect: 'change',
+    needs: [],
+    input: object({ id: id('Id of the photo or file.'), ...about, turn: maybe(oneOf(['90', '180', '270'], 'Turn the picture further by so many degrees clockwise.')) }),
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'write')
+      let out = await c.library.change(m.id, patchOf(c, i, m))
+      if (i.turn) {
+        if (!isPicture(m)) throw bad('Only pictures can be turned')
+        out = await c.library.change(m.id, turnPatch(m, c.user, Number(i.turn)))
+      }
+      return medium(c, out, true)
+    },
+  }),
+  action({
+    name: 'remove_from_media',
+    title: 'api.remove-from-media',
+    about: 'Takes something off a photo or file: somebody who is on it, or its title, note, date, position or makers.',
+    effect: 'danger',
+    needs: [],
+    input: object({ id: id('Id of the photo or file.'), what: text('The "link" id from get_media of who or what is on it, or one of: title, note, dates, geo, madeBy.', { minLength: 1 }) }),
+    preview: async (c, i) => {
+      const m = await media(c, i.id, 'delete')
+      return `Takes ${taken(c, m, i.what)} off "${mediaName(m)}"`
+    },
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'delete')
+      taken(c, m, i.what)
+      return medium(c, await c.library.change(m.id, PROPS.includes(i.what) ? { by: c.user, props: { [i.what]: null } } : { by: c.user, links: [{ id: i.what, gone: true }] }), true)
+    },
+  }),
+  action({
+    name: 'write_text',
+    title: 'api.write-text',
+    about: 'Adds text at the end of a text file of the library (Markdown or plain).',
+    effect: 'change',
+    needs: ['files.write', 'files.read'],
+    input: object({ id: id('Id of the text file.'), text: text('What to add, on a new line.', { minLength: 1, maxLength: 500_000 }) }),
+    run: async (c, i) => {
+      const m = await written(c, i.id), now = await textNow(c, m), all = now ? `${now.replace(/\n$/, '')}\n${i.text}` : i.text
+      await c.library.write(m.id, all)
+      return { id: m.id, characters: all.length }
+    },
+  }),
+  action({
+    name: 'replace_text',
+    title: 'api.replace-text',
+    about: 'Replaces the whole text of a text file of the library, or one passage of it. The old text is gone then.',
+    effect: 'danger',
+    needs: ['files.write', 'files.read', 'files.delete'],
+    input: object({ id: id('Id of the text file.'), text: text('The new text.', { maxLength: 1_500_000 }), instead: maybe(text('Only replace this passage; it must be in the text exactly once.', { minLength: 1, maxLength: 200_000 })) }),
+    preview: async (c, i) => {
+      const m = await written(c, i.id)
+      return i.instead ? `Replaces "${i.instead.slice(0, 200)}" with "${i.text.slice(0, 200)}" in "${mediaName(m)}"` : `Replaces the whole text of "${mediaName(m)}" (${(await textNow(c, m)).length} characters)`
+    },
+    run: async (c, i) => {
+      const m = await written(c, i.id), now = await textNow(c, m)
+      if (i.instead && now.split(i.instead).length !== 2) throw bad('The passage is not in the text exactly once')
+      const all = i.instead ? now.split(i.instead).join(i.text) : i.text
+      await c.library.write(m.id, all)
+      return { id: m.id, characters: all.length }
+    },
+  }),
+  action({
+    name: 'set_portrait',
+    title: 'api.set-portrait',
+    about: 'Makes a photo of the library the profile picture of a person or organisation, cut out around where they are on it.',
+    effect: 'change',
+    needs: ['portraits.write', 'photos.read'],
+    input: object({ id: id('Id of the person or organisation.'), media: id('Id of the photo.') }),
+    run: async (c, i) => {
+      const t = thing(c, i.id, 'read', [KIND.person, KIND.org]), m = await media(c, i.media, 'read')
+      if (!isPicture(m) || !m.ready) throw bad('That is no picture')
+      const mine = m.links.find((l) => resolveWho(c.doc, l.thing) === i.id), at = mine?.shape?.t === 'circle' ? mine.shape : undefined
+      if (!mine) {
+        need(c, 'photos.write')
+        await c.library.change(m.id, { by: c.user, links: [{ id: crypto.randomUUID(), thing: i.id }] })
+      }
+      const cut = await c.library.cut(m, at)
+      addPhoto(c.doc, c.user, t, cut, { media: m.id, spot: [at ? [at.x, at.y, at.r].map((n) => n.toFixed(1)).join(',') : m.props.edits?.turn ? ',,' : '', m.props.edits?.turn].filter(Boolean).join(',') })
+      return { ...ref(c, i.id), portrait: cut }
+    },
+  }),
+  action({
+    name: 'set_map_sheet',
+    title: 'api.set-map-sheet',
+    about: 'Lays a picture or PDF of a map onto the big map, by at least three spots whose real position is known; or hides it there.',
+    effect: 'change',
+    needs: ['maps.write', 'maps.read'],
+    input: object({ id: id('Id of the picture or PDF.'), points: maybe({ ...list(object({ x: round, y: round, geo }), 'Spots in the picture (percent) and where they are.', 50), minItems: 3 }), page: maybe(whole('Page of a PDF.', 1, 10_000)), hidden: maybe(yes('Do not show it on the big map.')) }),
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'read')
+      if (!i.points && !m.props.sheet) throw bad('"points" are missing')
+      const points = i.points?.map(({ x, y, geo: g }) => ({ x, y, at: parseGeo(spot(g))! }))
+      return medium(c, await c.library.change(m.id, { by: c.user, props: { ...(points ? { sheet: { ...m.props.sheet, points, auto: undefined, ...(i.page ? { page: i.page } : {}) } } : {}), ...(i.hidden !== undefined ? { sheetOff: i.hidden || null } : {}) } }), true)
+    },
+  }),
+  action({
+    name: 'remove_map_sheet',
+    title: 'api.remove-map-sheet',
+    about: 'Takes a picture off the big map and forgets where it lay. The picture stays in the library.',
+    effect: 'danger',
+    needs: ['maps.delete', 'maps.read'],
+    input: object({ id: id('Id of the picture or PDF.') }),
+    preview: async (c, i) => `Takes "${mediaName(await media(c, i.id, 'read'))}" off the map`,
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'read')
+      return medium(c, await c.library.change(m.id, { by: c.user, props: { sheet: null } }), true)
+    },
+  }),
+]
+
+const PROPS = ['title', 'note', 'dates', 'geo', 'madeBy']
+function taken(c: Context, m: Media, what: string): string {
+  if (PROPS.includes(what)) return what
+  const l = m.links.find((x) => x.id === what)
+  if (!l) throw new ApiError('missing', 'Nothing like that on it')
+  return nameOf(c, resolveWho(c.doc, l.thing)) || 'somebody'
+}

@@ -15,6 +15,7 @@ import badgeSvg from '@material-symbols/svg-400/rounded/badge.svg?raw'
 import badgeSvgFill from '@material-symbols/svg-400/rounded/badge-fill.svg?raw'
 import barChartSvg from '@material-symbols/svg-400/rounded/bar_chart.svg?raw'
 import blockSvg from '@material-symbols/svg-400/rounded/block.svg?raw'
+import cableSvg from '@material-symbols/svg-400/rounded/cable.svg?raw'
 import calendarAddOnSvg from '@material-symbols/svg-400/rounded/calendar_add_on.svg?raw'
 import calendarClockSvg from '@material-symbols/svg-400/rounded/calendar_clock.svg?raw'
 import calendarMonthSvg from '@material-symbols/svg-400/rounded/calendar_month.svg?raw'
@@ -88,6 +89,7 @@ import imageSearchSvg from '@material-symbols/svg-400/rounded/image_search.svg?r
 import infoSvg from '@material-symbols/svg-400/rounded/info.svg?raw'
 import infoSvgFill from '@material-symbols/svg-400/rounded/info-fill.svg?raw'
 import iosShareSvg from '@material-symbols/svg-400/rounded/ios_share.svg?raw'
+import keySvg from '@material-symbols/svg-400/rounded/key.svg?raw'
 import keyboardArrowDownSvg from '@material-symbols/svg-400/rounded/keyboard_arrow_down.svg?raw'
 import keyboardArrowUpSvg from '@material-symbols/svg-400/rounded/keyboard_arrow_up.svg?raw'
 import leftPanelCloseSvg from '@material-symbols/svg-400/rounded/left_panel_close.svg?raw'
@@ -214,6 +216,7 @@ export const Box = /* @__PURE__ */ icon('deployed_code', deployedCodeSvg)
 export const Brain = /* @__PURE__ */ icon('neurology', neurologySvg)
 export const Briefcase = /* @__PURE__ */ icon('work', workSvg)
 export const Building = /* @__PURE__ */ icon('apartment', apartmentSvg, apartmentSvgFill)
+export const Cable = /* @__PURE__ */ icon('cable', cableSvg)
 export const CalendarClock = /* @__PURE__ */ icon('calendar_clock', calendarClockSvg)
 export const CalendarDay = /* @__PURE__ */ icon('calendar_view_day', calendarViewDaySvg)
 export const CalendarDays = /* @__PURE__ */ icon('calendar_month', calendarMonthSvg, calendarMonthSvgFill)
@@ -273,6 +276,7 @@ export const ImagePlus = /* @__PURE__ */ icon('add_photo_alternate', addPhotoAlt
 export const Images = /* @__PURE__ */ icon('photo_library', photoLibrarySvg)
 export const Info = /* @__PURE__ */ icon('info', infoSvg, infoSvgFill)
 export const Italic = /* @__PURE__ */ icon('format_italic', formatItalicSvg)
+export const Key = /* @__PURE__ */ icon('key', keySvg)
 export const Languages = /* @__PURE__ */ icon('translate', translateSvg, translateSvgFill)
 export const Lightbulb = /* @__PURE__ */ icon('lightbulb', lightbulbSvg)
 export const Link = /* @__PURE__ */ icon('link', linkSvg, linkSvgFill)

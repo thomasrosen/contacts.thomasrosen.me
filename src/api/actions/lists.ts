@@ -1,0 +1,170 @@
+import { createGeneration, namedGenerations } from '../../model/generations'
+import { CATEGORY_TYPES, categoryTypeFits, categoryOf, createCategory, createSocialService, END_KINDS, getThing, kindOf, liveCategories, liveSocialServices, setCategoryDirected, setCategoryKinds, setCategoryReverse, setCategoryType, setVal, val } from '../../model/ops'
+import { createAddressLabel, createOrgCategory, orgCategories, personLabels, renamePersonLabel, setPersonLabel } from '../../model/places'
+import { createRole, orgRoles, renameRole, setRoleType, ROLE_TYPE_GROUPS } from '../../model/roles'
+import { KIND } from '../../model/schema'
+import { ownLabels, renameOwnLabel } from '../../model/ownLabels'
+import { nameOfWord, setTexts, textsOf } from '../../model/words'
+import { filled } from '../describe'
+import { action, ApiError, bad, thing, type Context } from '../run'
+import { id, list, maybe, object, oneOf, text, whole, yes, type Of } from '../schema'
+
+/* The lists the address book works with: categories, roles, labels, generations, online services. */
+
+const LISTS = { 'connection-category': KIND.category, role: KIND.role, 'organisation-category': KIND.orgCategory, 'address-label': KIND.addressLabel, generation: KIND.generation, 'online-service': KIND.socialService } as const
+type List = keyof typeof LISTS
+const ROLE_TYPES = ROLE_TYPE_GROUPS.flatMap((g) => g.items.map((x) => x.key))
+const ADDRESS_TYPES = ['home', 'work', 'origin', 'visit', 'wish'] as const
+
+const settings = {
+  emoji: maybe(text('organisation-category, address-label: an emoji.', { maxLength: 20 })),
+  type: maybe(text(`What it means. connection-category: ${CATEGORY_TYPES.join(', ')}. role: ${ROLE_TYPES.join(', ')}. address-label: ${ADDRESS_TYPES.join(', ')}. "none": nothing special.`, { minLength: 1 })),
+  url: maybe(text('online-service: address of a profile, with {username} where the name goes, like "https://www.instagram.com/{username}".', { maxLength: 500 })),
+  from: maybe(whole('generation: first year of birth.', 1, 9999)),
+  to: maybe(whole('generation: last year of birth.', 1, 9999)),
+  color: maybe(text('connection-category: colour like "#2563eb".', { pattern: '^#[0-9a-fA-F]{6}$' })),
+  nameWhenEnded: maybe(text('connection-category: how it reads once it is over ("war Mitglied von").')),
+  directed: maybe(yes('connection-category: whether it reads differently from the other side ("ist Elternteil von").')),
+  reverse: maybe(id('connection-category: id of the one it is from the other side.')),
+  fromKinds: maybe(list(oneOf(END_KINDS, 'kind'), 'connection-category: what can stand first. Empty: anything.', 2)),
+  toKinds: maybe(list(oneOf(END_KINDS, 'kind'), 'connection-category: what can stand second. Empty: anything.', 2)),
+}
+type Settings = { [K in keyof typeof settings]?: Of<(typeof settings)[K]> }
+const FITS: Record<List, (keyof Settings)[]> = {
+  'connection-category': ['type', 'color', 'nameWhenEnded', 'directed', 'reverse', 'fromKinds', 'toKinds'],
+  role: ['type'],
+  'organisation-category': ['emoji'],
+  'address-label': ['emoji', 'type'],
+  generation: ['from', 'to'],
+  'online-service': ['url'],
+}
+function fits(of: List, i: Settings) {
+  const odd = (Object.keys(settings) as (keyof Settings)[]).find((k) => i[k] !== undefined && !FITS[of].includes(k))
+  if (odd) throw bad(`"${odd}" does not go with ${of}`)
+  const types: readonly string[] | undefined = of === 'connection-category' ? CATEGORY_TYPES : of === 'role' ? ROLE_TYPES : of === 'address-label' ? ADDRESS_TYPES : undefined
+  if (i.type && i.type !== 'none' && !types?.includes(i.type)) throw bad(`"type" of ${of} is one of: ${types?.join(', ')}, none`)
+  if (i.url && !/^https?:\/\//i.test(i.url)) throw bad('"url" must begin with https://')
+  if (i.from && i.to && i.from > i.to) throw bad('"from" is after "to"')
+}
+const typeOf = (s: string | undefined) => (s === 'none' ? '' : s)
+
+/** How the entries of a list are called now, to say that one is there already. */
+const namesIn = (c: Context, of: List): [string, string][] =>
+  of === 'connection-category' ? liveCategories(c.doc).map((x) => [x.label, x.id])
+  : of === 'role' ? orgRoles(c.doc).flatMap((x) => (x.id ? [[x.label, x.id] as [string, string]] : []))
+  : of === 'organisation-category' ? orgCategories(c.doc).map((x) => [x.name, x.id])
+  : of === 'address-label' ? personLabels(c.doc).flatMap((x) => (x.id ? [[x.label, x.id] as [string, string]] : []))
+  : of === 'generation' ? namedGenerations(c.doc).map((x) => [x.name, x.id])
+  : liveSocialServices(c.doc).map((x) => [x.label, x.id])
+
+function set(c: Context, x: string, of: List, i: Settings) {
+  const { doc, user } = c, t = getThing(doc, x)!
+  if (of === 'connection-category') {
+    if (i.directed !== undefined) setCategoryDirected(doc, user, x, i.directed)
+    const now = categoryOf(doc, x)
+    if (i.fromKinds || i.toKinds) setCategoryKinds(doc, user, x, i.fromKinds ?? now.fromKinds, now.directed ? (i.toKinds ?? now.toKinds) : (i.fromKinds ?? now.fromKinds))
+    if (i.type !== undefined) {
+      const type = typeOf(i.type) as (typeof CATEGORY_TYPES)[number] | ''
+      if (type && !categoryTypeFits(type, now.directed)) throw bad(`Type "${type}" needs a directed category`)
+      setCategoryType(doc, user, x, type)
+    }
+    if (i.color) setVal(doc, user, t, 'color', i.color)
+    if (i.nameWhenEnded !== undefined) setVal(doc, user, t, 'labelPast', i.nameWhenEnded.trim())
+    if (i.reverse !== undefined) {
+      if (i.reverse) thing(c, i.reverse, 'write', [KIND.category])
+      if (!categoryOf(doc, x).directed) throw bad('Only a directed category has a reverse')
+      setCategoryReverse(doc, user, x, i.reverse)
+    }
+  } else if (of === 'role' && i.type !== undefined) setRoleType(doc, user, val(t, 'label'), typeOf(i.type)!)
+  else if (of === 'organisation-category' && i.emoji !== undefined) setVal(doc, user, t, 'emoji', i.emoji)
+  else if (of === 'address-label') {
+    const label = personLabels(doc).find((l) => l.id === x)!
+    if (i.emoji !== undefined) setPersonLabel(doc, user, label, 'emoji', i.emoji)
+    if (i.type !== undefined) setPersonLabel(doc, user, label, 'addressType', i.type)
+  } else if (of === 'generation') {
+    if (i.from) setVal(doc, user, t, 'fromYear', String(i.from))
+    if (i.to) setVal(doc, user, t, 'toYear', String(i.to))
+  } else if (of === 'online-service' && i.url) setVal(doc, user, t, 'url', i.url)
+}
+const shown = (c: Context, x: string, of: List) => {
+  const t = getThing(c.doc, x)
+  return filled({ id: x, list: of, name: val(t, 'label'), emoji: val(t, 'emoji'), url: val(t, 'url'), from: val(t, 'fromYear'), to: val(t, 'toYear'), type: val(t, 'categoryType') || val(t, 'roleType') || val(t, 'addressType') })
+}
+
+export const lists = [
+  action({
+    name: 'create_list_entry',
+    title: 'api.create-list-entry',
+    about: 'Adds an entry to one of the lists: a connection category, role, organisation category, address label, generation or online service. Look at get_options first and only add what is really missing.',
+    effect: 'add',
+    needs: ['lists.write', 'lists.read'],
+    input: object({ list: oneOf(Object.keys(LISTS) as List[], 'Which list.'), name: text('The name. A connection category reads "A <name> B": "ist verheiratet mit".', { minLength: 1, maxLength: 200 }), ...settings }),
+    run: (c, i) => {
+      fits(i.list, i)
+      const name = nameOfWord(c.doc, i.name.trim()), { doc, user } = c
+      const there = namesIn(c, i.list).find(([n]) => n.trim().toLowerCase() === name.toLowerCase())
+      if (there) throw bad(`"${there[0]}" is there already (${there[1]})`)
+      if (i.reverse) thing(c, i.reverse, 'write', [KIND.category])
+      const x =
+        i.list === 'connection-category' ? createCategory(doc, user, { label: name, color: i.color, labelPast: i.nameWhenEnded, directed: i.directed, reverse: i.reverse, fromKinds: i.fromKinds, toKinds: i.toKinds })
+        : i.list === 'role' ? createRole(doc, user, name, typeOf(i.type) ?? '')
+        : i.list === 'organisation-category' ? createOrgCategory(doc, user, name, i.emoji)
+        : i.list === 'address-label' ? createAddressLabel(doc, user, name, i.emoji)
+        : i.list === 'generation' ? createGeneration(doc, user)
+        : createSocialService(doc, user, name, i.url ?? '')
+      if (i.list === 'generation') setVal(doc, user, getThing(doc, x)!, 'label', name)
+      if (['generation', 'address-label'].includes(i.list) || (i.list === 'connection-category' && i.type)) set(c, x, i.list, i.list === 'connection-category' ? { type: i.type } : i)
+      return shown(c, x, i.list)
+    },
+  }),
+  action({
+    name: 'change_list_entry',
+    title: 'api.change-list-entry',
+    about: 'Changes an entry of a list, everywhere it is used: its name, type, emoji and so on (ids from get_options).',
+    effect: 'change',
+    needs: ['lists.write', 'lists.read'],
+    input: object({ id: id('Id of the entry.'), name: maybe(text('New name.', { minLength: 1, maxLength: 200 })), ...settings }),
+    run: (c, i) => {
+      const t = thing(c, i.id, 'write', Object.values(LISTS)), of = (Object.keys(LISTS) as List[]).find((k) => LISTS[k] === kindOf(t))!
+      fits(of, i)
+      set(c, i.id, of, i)
+      if (i.name) {
+        const name = i.name.trim(), role = of === 'role' && orgRoles(c.doc).find((r) => r.id === i.id), label = of === 'address-label' && personLabels(c.doc).find((l) => l.id === i.id)
+        if (namesIn(c, of).some(([n, x]) => x !== i.id && n.trim().toLowerCase() === name.toLowerCase())) throw bad(`There is another entry called "${name}"`)
+        if (role) renameRole(c.doc, c.user, role, name)
+        else if (label) renamePersonLabel(c.doc, c.user, label, name)
+        else setVal(c.doc, c.user, t, 'label', name)
+      }
+      return shown(c, i.id, of)
+    },
+  }),
+  action({
+    name: 'translate_name',
+    title: 'api.translate-name',
+    about: 'Says how a name that somebody gave in the address book (a category, role, label, generation) is called in other languages. It is shown like that to those who use the app in that language.',
+    effect: 'change',
+    needs: ['lists.write', 'lists.read'],
+    input: object({ name: text('The name as it is.', { minLength: 1, maxLength: 200 }), texts: { ...list(object({ language: text('Language code such as "en-GB" or "de-DE".', { pattern: String.raw`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$` }), text: text('The name in it.', { minLength: 1, maxLength: 200 }) }), 'The translations.', 20), minItems: 1 } }),
+    run: (c, i) => {
+      const now = textsOf(c.doc, i.name), main = Object.keys(now)[0]
+      // the name itself stays: everything that has it goes by it
+      const texts = { ...now, ...Object.fromEntries(i.texts.filter((x) => x.language !== main).map((x) => [x.language, x.text.trim()])) }
+      setTexts(c.doc, texts, main)
+      return { name: i.name, texts: textsOf(c.doc, i.name) }
+    },
+  }),
+  action({
+    name: 'rename_label',
+    title: 'api.rename-label',
+    about: 'Renames a label somebody typed, everywhere it is used: of phone numbers, emails, dates, nicknames ("Büro 2").',
+    effect: 'change',
+    needs: ['lists.write', 'fields.write', 'lists.read'],
+    input: object({ label: text('The label as it is.', { minLength: 1 }), to: text('The new one.', { minLength: 1, maxLength: 200 }) }),
+    run: (c, i) => {
+      const l = ownLabels(c.doc).find((x) => x.name.toLowerCase() === i.label.trim().toLowerCase())
+      if (!l) throw new ApiError('missing', `Nobody uses the label "${i.label}", or it comes with the app`)
+      renameOwnLabel(c.doc, c.user, l, i.to.trim())
+      return { renamed: l.name, to: i.to.trim(), uses: l.uses.length }
+    },
+  }),
+]

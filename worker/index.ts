@@ -11,8 +11,14 @@ import { placeLink } from './placeLink'
 import { appleProfile, PROFILES } from './profiles'
 import { snapchatPhoto } from './snapchat'
 import { MediaLibrary } from './media'
+import { KeyRing, looksLikeKey } from './apiKeys'
+import { badOrigin, McpServer, signInAt } from './mcp'
+import { MCP_PATH, OAuth } from './oauth'
+import { randomText, Signer } from './signed'
 import { fingerprint, movedIn, moveIn, plan, readBatch, type MoveCursor, type MoveSource } from './move'
 import { Usage } from './usage'
+import type { Context } from '../src/api'
+import { hashOf } from '../src/model/apiKeys'
 import { runMigrations } from '../src/model/migrations'
 import { currentPhoto, displayName, propsOf, propValue, softDeleteThing } from '../src/model/ops'
 import { ROOM } from '../src/model/room'
@@ -89,6 +95,10 @@ const MSG_QUERY_AWARENESS = 3
 const SYNC_STEP1 = 0
 const SYNC_STEP2 = 1
 const SYNC_UPDATE = 2
+/** Where a change comes from that is stored already. */
+const STORED = 'stored'
+/** so long the document stays in memory after a request over MCP */
+const WARM_TIME = 30_000
 const EMPTY_UPDATE = new Uint8Array([0, 0])
 
 async function gzip(data: Uint8Array) {
@@ -152,6 +162,13 @@ export class AddressBook extends Server<Env> {
   private media!: MediaLibrary
   private usage!: Usage
   private adopting?: Promise<void>
+  private keys!: KeyRing
+  private oauth!: OAuth
+  private mcp!: McpServer
+  /** one at a time: whoever has the whole document in memory */
+  private busy: Promise<unknown> = Promise.resolve()
+  /** the document as the last request over MCP left it: the next one usually follows within seconds */
+  private warm?: { doc: Y.Doc; timer?: ReturnType<typeof setTimeout> }
   /** this is the old version: its data was moved, nothing may change here anymore */
   private closed = false
 
@@ -227,6 +244,12 @@ export class AddressBook extends Server<Env> {
         for (const c of this.getConnections()) this.sendText(c, `__YPS:${JSON.stringify(data)}`)
       },
     })
+    this.keys = new KeyRing(sql)
+    let secret = this.getMeta('signing')
+    if (!secret) this.setMeta('signing', (secret = randomText()))
+    const signer = new Signer(secret)
+    this.oauth = new OAuth({ sql, signer, valid: async (h) => !!(await this.act(h, async () => true)), blocked: (ip) => this.keys.blocked(ip), failed: (ip) => this.keys.failed(ip) })
+    this.mcp = new McpServer({ signer, act: (h, f) => this.act(h, f) })
     this.convertOldStorage()
 
     const saved = this.getMeta('sv')
@@ -313,13 +336,14 @@ export class AddressBook extends Server<Env> {
   }
 
   /** Store an incoming update and pass it on to the other devices. */
-  private append(update: Uint8Array, from?: Connection) {
+  private append(update: Uint8Array, from?: Connection, own = false) {
     if (this.closed) throw new Error('This address book has moved')
     if (bytesEqual(update, EMPTY_UPDATE)) return
     this.db().exec('INSERT INTO pending (created_at, data) VALUES (?, ?)', Date.now(), update)
     this.absorb(update)
     this.saveSv()
     this.scheduleCompaction()
+    if (this.warm && !own) Y.applyUpdate(this.warm.doc, update, STORED)
     const msg = syncMessage(SYNC_UPDATE, update)
     for (const c of this.getConnections()) if (c !== from) this.send(c, msg)
   }
@@ -376,15 +400,87 @@ export class AddressBook extends Server<Env> {
    * Runs `f` on the whole document loaded into memory, and stores the changes it makes. Only for
    * small address books (or when the schema version changed); big ones would not fit.
    */
-  private async withDocument(f: (doc: Y.Doc) => void | Promise<void>) {
+  private withDocument(f: (doc: Y.Doc) => void | Promise<void>) {
+    return this.alone(async () => {
+      this.cool()
+      const doc = this.load()
+      doc.on('update', (u: Uint8Array) => this.append(u))
+      try {
+        await f(doc)
+      } finally {
+        doc.destroy()
+      }
+    })
+  }
+  private load() {
     const doc = new Y.Doc()
-    for (const u of this.allUpdates()) Y.applyUpdate(doc, u)
-    doc.on('update', (u: Uint8Array) => this.append(u))
-    try {
-      await f(doc)
-    } finally {
-      doc.destroy()
+    for (const u of this.allUpdates()) Y.applyUpdate(doc, u, STORED)
+    return doc
+  }
+  private alone<T>(f: () => Promise<T>): Promise<T> {
+    const run = this.busy.then(f, f)
+    this.busy = run.catch(() => {})
+    return run
+  }
+
+  // ---------------------------------------------------------------- API keys and MCP (see apiKeys.ts, mcp.ts, oauth.ts)
+
+  private cool() {
+    clearTimeout(this.warm?.timer)
+    this.warm?.doc.destroy()
+    this.warm = undefined
+  }
+  /**
+   * Does something with the whole document as the person a key acts as; undefined if the key is not valid (any
+   * more). What it changes is stored at the end, all of it, or nothing if it fails.
+   */
+  private act<T>(keyHash: string, f: (c: Context) => Promise<T>): Promise<{ value: T } | undefined> {
+    return this.alone(async () => {
+      if (this.closed) return undefined
+      const warm = (this.warm ??= { doc: this.load() }), { doc } = warm, updates: Uint8Array[] = []
+      clearTimeout(warm.timer)
+      const keep = (u: Uint8Array, origin: unknown) => void (origin === STORED || updates.push(u))
+      doc.on('update', keep)
+      try {
+        // looked up every time: a key may have been switched off a moment ago
+        const who = this.keys.find(doc, keyHash)
+        if (!who) return undefined
+        const { actsAs, permissions } = who.key
+        const value = await f({ doc, user: actsAs, may: (p) => permissions.includes(p), library: this.media.port(actsAs, this.storePhoto) })
+        if (updates.length) this.append(updates.length === 1 ? updates[0] : Y.mergeUpdates(updates), undefined, true)
+        return { value }
+      } catch (err) {
+        // nothing of what it did half is kept
+        this.cool()
+        throw err
+      } finally {
+        doc.off('update', keep)
+        if (this.warm) this.warm.timer = setTimeout(() => this.cool(), WARM_TIME)
+      }
+    })
+  }
+
+  /** Requests from outside with an API key or a token that stands for one. */
+  private async outside(request: Request, path: string): Promise<Response> {
+    const ip = request.headers.get('cf-connecting-ip') ?? ''
+    if (path !== MCP_PATH) return (await this.oauth.request(request, path, ip)) ?? new Response('Not found', { status: 404 })
+    if (badOrigin(request)) return new Response('Forbidden', { status: 403 })
+    const no = (error = '') => new Response(error ? 'The API key is not valid' : 'An API key is needed', { status: 401, headers: { 'www-authenticate': signInAt(request, error) } })
+    const token = /^Bearer +(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]
+    if (!token) return no()
+    const key = looksLikeKey(token) ? await hashOf(token) : await this.oauth.keyOf(token)
+    if (!key) return no('invalid_token')
+    if (!this.keys.known(key)) {
+      if (this.keys.blocked(ip)) return new Response('Too many wrong keys', { status: 429, headers: { 'retry-after': '600' } })
+      if (!this.keys.worthLooking(this.davState()) || !(await this.act(key, async () => true))) {
+        this.keys.failed(ip)
+        return no('invalid_token')
+      }
     }
+    if (this.keys.tooMany(key)) return new Response('Too many requests', { status: 429, headers: { 'retry-after': '60' } })
+    // before anything is read: an old key gets no further than here
+    if (!(await this.act(key, async () => true))) return no('invalid_token')
+    return this.mcp.request(request, key)
   }
 
   /**
@@ -918,6 +1014,7 @@ export class AddressBook extends Server<Env> {
     const url = new URL(request.url)
     if (url.pathname.startsWith(CAL_ROOT)) return this.caldav(request)
     if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.dav(request)
+    if (OUTSIDE.test(url.pathname)) return this.outside(request, url.pathname)
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
 
@@ -959,6 +1056,9 @@ export class AddressBook extends Server<Env> {
         return new Response(null, { status: 204 })
       }
     }
+
+    // when each API key was last used; the keys themselves are only in the address book
+    if (path === '/api-keys' && request.method === 'GET') return json(this.keys.usage())
 
     if (path === '/usage') return this.usage.request(request)
 
@@ -1014,6 +1114,9 @@ export class AddressBook extends Server<Env> {
   }
 }
 
+/** Reached with an API key instead of the password. */
+const OUTSIDE = /^\/(mcp$|oauth\/|\.well-known\/oauth-)/
+
 function authorized(request: Request, env: Env) {
   if (!env.ACCESS_KEY) return true
   const url = new URL(request.url)
@@ -1032,6 +1135,9 @@ export default {
     // events in the iPhone's calendar (CalDAV): signs in itself, see AddressBook.caldav
     if (CAL_FIND.test(url.pathname) || url.pathname === '/caldav') return Response.redirect(new URL(CAL_PRINCIPAL, url).toString(), 301)
     if (url.pathname.startsWith(CAL_ROOT)) return (await getServerByName(env.AddressBook, ROOM, region(env))).fetch(request)
+
+    // for AI programs (MCP): an API key or a token for one, see AddressBook.outside
+    if (OUTSIDE.test(url.pathname)) return (await getServerByName(env.AddressBook, ROOM, region(env))).fetch(request)
 
     // the profiles that add both to an iPhone or a Mac
     if (url.pathname.startsWith(PROFILES)) return appleProfile(url)

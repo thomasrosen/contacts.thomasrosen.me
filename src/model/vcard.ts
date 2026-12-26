@@ -142,16 +142,3 @@ export function exportVCards(doc: Y.Doc, ids?: string[]): string {
   }
   return cards.join('\r\n') + '\r\n'
 }
-
-// ------------------------------------------------------------------ helpers
-
-export function download(name: string, data: BlobPart, type: string) {
-  const url = URL.createObjectURL(new Blob([data], { type }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-export const fileSafe = (s: string) => s.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-') || 'kontakt'

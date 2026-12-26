@@ -54,7 +54,8 @@ import { addAddress, addressesByOrg, labelChoices, linkToOrg } from '@/model/pla
 import { addToOrg, isLead, orgSubInfo } from '@/model/orgTree'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
 import { byTogether, sortPeople, togetherWith } from '@/model/together'
-import { download, exportVCards, fileSafe } from '@/model/vcard'
+import { download, fileSafe } from '@/lib/download'
+import { exportVCards } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
 import { Column, Columns, Hero, titleClass, wideTitleClass } from './Columns'
@@ -76,7 +77,7 @@ import { FactsSection } from './facts/FactsGroup'
 import { PhotoStrip, useThingPhotos } from './photo/PhotoStrip'
 import { entriesOf, type Entry } from './PersonActions'
 import { choosePhotoAlone, isPinned, profileMedia } from '@/model/profilePhoto'
-import { mediaOf, useMediaVersion } from '@/model/mediaStore'
+import { mediaOf, mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { EventsGroup } from './EventRow'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
@@ -225,7 +226,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   // whom a person has most to do with first; the same much, and in an organisation: newest
   // connection first (ongoing on top), undated ones after, then by name
   const isOrg = kindOf(thing) === KIND.org
-  const closer = isOrg ? () => 0 : byTogether(doc, id, togetherWith(doc, id), [...byOther.keys()])
+  const closer = isOrg ? () => 0 : byTogether(doc, id, togetherWith(doc, id, mediaWith(doc, id)), [...byOther.keys()])
   const sort = useUi((u) => u.connectionSort)
   const byCloseness = [...byOther.entries()]
     .map(([other, links]) => ({ other, links: sortByPeriod(links), name: displayName(getThing(doc, other)) }))

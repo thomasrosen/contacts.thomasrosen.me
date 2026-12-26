@@ -493,6 +493,418 @@
       "de-DE": "wünscht sich",
       "en-GB": "wishes for"
     },
+    "api.add-fields": {
+      "de-DE": "Felder hinzufügen",
+      "en-GB": "Add fields"
+    },
+    "api.add-file": {
+      "de-DE": "Datei hinzufügen",
+      "en-GB": "Add file"
+    },
+    "api.add-sources": {
+      "de-DE": "Quellen hinzufügen",
+      "en-GB": "Add sources"
+    },
+    "api.answer-suggestion": {
+      "de-DE": "Vorschlag beantworten",
+      "en-GB": "Answer suggestion"
+    },
+    "api.ask-facts": {
+      "de-DE": "Fakten befragen",
+      "en-GB": "Ask the facts"
+    },
+    "api.calendar": {
+      "de-DE": "Kalender lesen",
+      "en-GB": "Read calendar"
+    },
+    "api.change-connection": {
+      "de-DE": "Verbindung ändern",
+      "en-GB": "Change connection"
+    },
+    "api.change-event": {
+      "de-DE": "Event ändern",
+      "en-GB": "Change event"
+    },
+    "api.change-fact": {
+      "de-DE": "Fakt ändern",
+      "en-GB": "Change fact"
+    },
+    "api.change-field": {
+      "de-DE": "Feld ändern",
+      "en-GB": "Change field"
+    },
+    "api.change-holiday": {
+      "de-DE": "Feiertag ändern",
+      "en-GB": "Change holiday"
+    },
+    "api.change-list-entry": {
+      "de-DE": "Listeneintrag ändern",
+      "en-GB": "Change list entry"
+    },
+    "api.change-media": {
+      "de-DE": "Foto oder Datei ändern",
+      "en-GB": "Change photo or file"
+    },
+    "api.change-place": {
+      "de-DE": "Ort ändern",
+      "en-GB": "Change place"
+    },
+    "api.confirm": {
+      "de-DE": "Wirklich ausführen?",
+      "en-GB": "Do this?"
+    },
+    "api.confirm-yes": {
+      "de-DE": "Ja, ausführen",
+      "en-GB": "Yes, do it"
+    },
+    "api.connect": {
+      "de-DE": "Verbinden",
+      "en-GB": "Connect"
+    },
+    "api.create-event": {
+      "de-DE": "Event anlegen",
+      "en-GB": "Create event"
+    },
+    "api.create-fact": {
+      "de-DE": "Fakt anlegen",
+      "en-GB": "Create fact"
+    },
+    "api.create-list-entry": {
+      "de-DE": "Listeneintrag anlegen",
+      "en-GB": "Create list entry"
+    },
+    "api.create-org": {
+      "de-DE": "Organisation anlegen",
+      "en-GB": "Create organisation"
+    },
+    "api.create-person": {
+      "de-DE": "Person anlegen",
+      "en-GB": "Create person"
+    },
+    "api.create-place": {
+      "de-DE": "Ort anlegen",
+      "en-GB": "Create place"
+    },
+    "api.delete": {
+      "de-DE": "Löschen",
+      "en-GB": "Delete"
+    },
+    "api.export": {
+      "de-DE": "Daten exportieren",
+      "en-GB": "Export data"
+    },
+    "api.family": {
+      "de-DE": "Stammbaum lesen",
+      "en-GB": "Read family tree"
+    },
+    "api.get": {
+      "de-DE": "Eintrag lesen",
+      "en-GB": "Read entry"
+    },
+    "api.get-media": {
+      "de-DE": "Foto oder Datei lesen",
+      "en-GB": "Read photo or file"
+    },
+    "api.get-options": {
+      "de-DE": "Auswahllisten lesen",
+      "en-GB": "Read options"
+    },
+    "api.get-suggestions": {
+      "de-DE": "Vorschläge lesen",
+      "en-GB": "Read suggestions"
+    },
+    "api.list": {
+      "de-DE": "Einträge auflisten",
+      "en-GB": "List entries"
+    },
+    "api.list-media": {
+      "de-DE": "Fotos und Dateien auflisten",
+      "en-GB": "List photos and files"
+    },
+    "api.merge": {
+      "de-DE": "Zusammenlegen",
+      "en-GB": "Merge"
+    },
+    "api.org-chart": {
+      "de-DE": "Organigramm lesen",
+      "en-GB": "Read organisation chart"
+    },
+    "api.overview": {
+      "de-DE": "Überblick",
+      "en-GB": "Overview"
+    },
+    "api.related-people": {
+      "de-DE": "Relevante Personen lesen",
+      "en-GB": "Read relevant people"
+    },
+    "api.relation": {
+      "de-DE": "Verwandtschaft lesen",
+      "en-GB": "Read relationship"
+    },
+    "api.remove-field": {
+      "de-DE": "Feld entfernen",
+      "en-GB": "Remove field"
+    },
+    "api.remove-from-media": {
+      "de-DE": "Von Foto oder Datei entfernen",
+      "en-GB": "Remove from photo or file"
+    },
+    "api.remove-map-sheet": {
+      "de-DE": "Karte entfernen",
+      "en-GB": "Remove map"
+    },
+    "api.remove-source": {
+      "de-DE": "Quelle entfernen",
+      "en-GB": "Remove source"
+    },
+    "api.rename-label": {
+      "de-DE": "Bezeichnung umbenennen",
+      "en-GB": "Rename label"
+    },
+    "api.rename-thing": {
+      "de-DE": "Ding oder Thema umbenennen",
+      "en-GB": "Rename thing or topic"
+    },
+    "api.replace-text": {
+      "de-DE": "Text ersetzen",
+      "en-GB": "Replace text"
+    },
+    "api.restore": {
+      "de-DE": "Wiederherstellen",
+      "en-GB": "Restore"
+    },
+    "api.search": {
+      "de-DE": "Suchen",
+      "en-GB": "Search"
+    },
+    "api.set-core": {
+      "de-DE": "Zu den eigenen Leuten zählen",
+      "en-GB": "Set core member"
+    },
+    "api.set-map-sheet": {
+      "de-DE": "Karte auflegen",
+      "en-GB": "Place map"
+    },
+    "api.set-portrait": {
+      "de-DE": "Profilbild setzen",
+      "en-GB": "Set profile picture"
+    },
+    "api.statistics": {
+      "de-DE": "Statistik lesen",
+      "en-GB": "Read statistics"
+    },
+    "api.translate-name": {
+      "de-DE": "Bezeichnung übersetzen",
+      "en-GB": "Translate label"
+    },
+    "api.trash": {
+      "de-DE": "Papierkorb lesen",
+      "en-GB": "Read bin"
+    },
+    "api.write-text": {
+      "de-DE": "Text schreiben",
+      "en-GB": "Write text"
+    },
+    "apiKeys.acts-as": {
+      "de-DE": "Handelt als",
+      "en-GB": "Acts as"
+    },
+    "apiKeys.changed": {
+      "de-DE": "Geändert {date} von {who}",
+      "en-GB": "Changed {date} by {who}"
+    },
+    "apiKeys.claude-add": {
+      "de-DE": "Öffne in Claude „Customize“ > „Connectors“ und füge einen eigenen Connector hinzu.",
+      "en-GB": "In Claude, open “Customize” > “Connectors” and add a custom connector."
+    },
+    "apiKeys.claude-address": {
+      "de-DE": "Trag die Adresse ein und verbinde.",
+      "en-GB": "Enter the address and connect."
+    },
+    "apiKeys.claude-key": {
+      "de-DE": "Füg auf der Seite, die sich öffnet, den Schlüssel ein.",
+      "en-GB": "Paste the key on the page that opens."
+    },
+    "apiKeys.connect-about": {
+      "de-DE": "Claude und andere KIs können im Adressbuch nachschlagen und Neues eintragen. Dafür brauchen sie einen API-Schlüssel.",
+      "en-GB": "Claude and other AIs can look things up in the address book and add to it. For this they need an API key."
+    },
+    "apiKeys.connect-may": {
+      "de-DE": "Darf lesen, anlegen und ändern, aber nicht löschen. Gilt bis {date}. Beides änderst du unter Entwickler-Tools > API-Schlüssel.",
+      "en-GB": "Can read, create and change, but not delete. Valid until {date}. Change both in Developer Tools > API Keys."
+    },
+    "apiKeys.connect-title": {
+      "de-DE": "Mit KI verbinden",
+      "en-GB": "Connect to AI"
+    },
+    "apiKeys.create": {
+      "de-DE": "Schlüssel erstellen",
+      "en-GB": "Create Key"
+    },
+    "apiKeys.created": {
+      "de-DE": "Erstellt {date} von {who}",
+      "en-GB": "Created {date} by {who}"
+    },
+    "apiKeys.empty": {
+      "de-DE": "Keine API-Schlüssel",
+      "en-GB": "No API Keys"
+    },
+    "apiKeys.ending-about": {
+      "de-DE": "„{title}“ gilt bis {date}. Danach braucht die KI einen neuen Schlüssel.",
+      "en-GB": "“{title}” is valid until {date}. After that, the AI needs a new key."
+    },
+    "apiKeys.ending-title": {
+      "de-DE": "API-Schlüssel läuft ab",
+      "en-GB": "API Key Expiring"
+    },
+    "apiKeys.ends-with": {
+      "de-DE": "Endet auf {hint}",
+      "en-GB": "Ends in {hint}"
+    },
+    "apiKeys.fields": {
+      "de-DE": "Felder",
+      "en-GB": "Fields"
+    },
+    "apiKeys.have-key": {
+      "de-DE": "Ich habe schon einen Schlüssel",
+      "en-GB": "I already have a key"
+    },
+    "apiKeys.header": {
+      "de-DE": "Kopfzeile",
+      "en-GB": "Header"
+    },
+    "apiKeys.in-terminal": {
+      "de-DE": "Im Terminal",
+      "en-GB": "In Terminal"
+    },
+    "apiKeys.is-off": {
+      "de-DE": "Abgeschaltet",
+      "en-GB": "Turned off"
+    },
+    "apiKeys.is-over": {
+      "de-DE": "Abgelaufen am {date}",
+      "en-GB": "Expired {date}"
+    },
+    "apiKeys.key": {
+      "de-DE": "Schlüssel",
+      "en-GB": "Key"
+    },
+    "apiKeys.lists": {
+      "de-DE": "Kategorien und Listen",
+      "en-GB": "Categories and lists"
+    },
+    "apiKeys.longest": {
+      "de-DE": "Höchstens bis {date}",
+      "en-GB": "Until {date} at most"
+    },
+    "apiKeys.maps": {
+      "de-DE": "Aufgelegte Karten",
+      "en-GB": "Placed maps"
+    },
+    "apiKeys.may": {
+      "de-DE": "Rechte",
+      "en-GB": "Permissions"
+    },
+    "apiKeys.never-used": {
+      "de-DE": "Noch nicht benutzt",
+      "en-GB": "Not used yet"
+    },
+    "apiKeys.new": {
+      "de-DE": "Neuer API-Schlüssel",
+      "en-GB": "New API Key"
+    },
+    "apiKeys.nobody": {
+      "de-DE": "Person fehlt",
+      "en-GB": "Person missing"
+    },
+    "apiKeys.note": {
+      "de-DE": "Beschreibung",
+      "en-GB": "Description"
+    },
+    "apiKeys.note-optional": {
+      "de-DE": "Beschreibung (optional)",
+      "en-GB": "Description (optional)"
+    },
+    "apiKeys.off-since": {
+      "de-DE": "Abgeschaltet {date} von {who}",
+      "en-GB": "Turned off {date} by {who}"
+    },
+    "apiKeys.other-app": {
+      "de-DE": "Andere",
+      "en-GB": "Other"
+    },
+    "apiKeys.over-title": {
+      "de-DE": "API-Schlüssel abgelaufen",
+      "en-GB": "API Key Expired"
+    },
+    "apiKeys.portraits": {
+      "de-DE": "Profilbilder",
+      "en-GB": "Profile pictures"
+    },
+    "apiKeys.provider-reads": {
+      "de-DE": "Was die KI liest, geht an ihren Anbieter. Geh mit dem Schlüssel um wie mit dem Passwort.",
+      "en-GB": "What the AI reads goes to its provider. Treat the key like the password."
+    },
+    "apiKeys.read": {
+      "de-DE": "Lesen",
+      "en-GB": "Read"
+    },
+    "apiKeys.renew": {
+      "de-DE": "Erneuern",
+      "en-GB": "Renew"
+    },
+    "apiKeys.replace": {
+      "de-DE": "Neuen Schlüssel mit diesen Rechten erstellen",
+      "en-GB": "Create New Key with These Permissions"
+    },
+    "apiKeys.shown-once": {
+      "de-DE": "Kopier den Schlüssel jetzt. Er wird nur dieses eine Mal gezeigt.",
+      "en-GB": "Copy the key now. It is only shown this once."
+    },
+    "apiKeys.switch-off": {
+      "de-DE": "Abschalten",
+      "en-GB": "Turn Off"
+    },
+    "apiKeys.switch-off-about": {
+      "de-DE": "Was ihn benutzt, kommt sofort nicht mehr ins Adressbuch. Das lässt sich nicht rückgängig machen.",
+      "en-GB": "Whatever uses it loses access to the address book at once. This can’t be undone."
+    },
+    "apiKeys.switch-off-confirm": {
+      "de-DE": "Schlüssel abschalten?",
+      "en-GB": "Turn Off Key?"
+    },
+    "apiKeys.title": {
+      "de-DE": "API-Schlüssel",
+      "en-GB": "API Keys"
+    },
+    "apiKeys.title-example": {
+      "de-DE": "z. B. Claude auf dem Handy",
+      "en-GB": "e.g. Claude on my phone"
+    },
+    "apiKeys.until": {
+      "de-DE": "Gilt bis",
+      "en-GB": "Valid until"
+    },
+    "apiKeys.until-date": {
+      "de-DE": "Gilt bis {date}",
+      "en-GB": "Valid until {date}"
+    },
+    "apiKeys.used": {
+      "de-DE": "Zuletzt benutzt {date}",
+      "en-GB": "Last used {date}"
+    },
+    "apiKeys.which-app": {
+      "de-DE": "Womit verbinden",
+      "en-GB": "Connect to"
+    },
+    "apiKeys.write": {
+      "de-DE": "Schreiben",
+      "en-GB": "Write"
+    },
+    "apiKeys.your-key": {
+      "de-DE": "DEIN_SCHLÜSSEL",
+      "en-GB": "YOUR_KEY"
+    },
     "app.converting": {
       "de-DE": "Die Kontakte werden auf dem Server in ein neues Format umgestellt. Bitte mit dem Internet verbinden, dann geht es automatisch weiter.",
       "en-GB": "The contacts are being converted to a new format on the server. Please connect to the internet, then this continues by itself."
@@ -1968,6 +2380,10 @@
     "common.video": {
       "de-DE": "Video",
       "en-GB": "Video"
+    },
+    "common.videos": {
+      "de-DE": "Videos",
+      "en-GB": "Videos"
     },
     "common.view-label": {
       "de-DE": "Ansicht",
@@ -5300,6 +5716,42 @@
     "notes.note-on": {
       "de-DE": "Notiz zu",
       "en-GB": "Note on"
+    },
+    "oauth.about": {
+      "de-DE": "{who} möchte sich mit dem Adressbuch verbinden. Danach geht es zurück zu {where}.",
+      "en-GB": "{who} wants to connect to the address book. You will then return to {where}."
+    },
+    "oauth.allow": {
+      "de-DE": "Verbinden",
+      "en-GB": "Connect"
+    },
+    "oauth.key": {
+      "de-DE": "API-Schlüssel",
+      "en-GB": "API key"
+    },
+    "oauth.this-computer": {
+      "de-DE": "diesem Computer",
+      "en-GB": "this computer"
+    },
+    "oauth.title": {
+      "de-DE": "Mit Contacts verbinden",
+      "en-GB": "Connect to Contacts"
+    },
+    "oauth.too-often": {
+      "de-DE": "Zu viele Versuche. Probier es in zehn Minuten noch einmal.",
+      "en-GB": "Too many attempts. Try again in ten minutes."
+    },
+    "oauth.where-key": {
+      "de-DE": "Einen Schlüssel erstellst du in der App unter Einstellungen > Mit KI verbinden.",
+      "en-GB": "Create a key in the app under Settings > Connect to AI."
+    },
+    "oauth.wrong-key": {
+      "de-DE": "Dieser Schlüssel gilt nicht.",
+      "en-GB": "This key is not valid."
+    },
+    "oauth.wrong-link": {
+      "de-DE": "Dieser Link gilt nicht. Starte die Verbindung noch einmal.",
+      "en-GB": "This link is not valid. Start connecting again."
     },
     "orgCategories.show-all": {
       "de-DE": "Alle anzeigen ({n})",
@@ -8900,6 +9352,10 @@
     "settings.components": {
       "de-DE": "Components",
       "en-GB": "Components"
+    },
+    "settings.connect-ai": {
+      "de-DE": "Mit KI verbinden…",
+      "en-GB": "Connect to AI…"
     },
     "settings.data-again": {
       "de-DE": "Daten neu vom Server…",

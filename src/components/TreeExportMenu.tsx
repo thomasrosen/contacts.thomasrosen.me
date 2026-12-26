@@ -6,7 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import type { TreeLayout } from '@/model/familyTree'
-import { download, fileSafe } from '@/model/vcard'
+import { download, fileSafe } from '@/lib/download'
 import { floatPill } from './MainViewSwitch'
 
 /** What there is to save, and what the file is called after the name of the family. */

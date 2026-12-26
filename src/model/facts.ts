@@ -5,7 +5,7 @@ import { dateName, dateSub, factDate, isDateId, occasionsIn, onSameDay, whenLink
 import { knownNames } from './factNames'
 import { POSSESSIVE, readFact, type Reading, type ReadMention, type ReadOptions, type Span, type Stance, type Tag } from './factRead'
 import type { End, NameKind, Relation, RelationKind } from './factRelations'
-import type { Token } from './filter'
+import type { Token } from './token'
 import { familyMembers, kinName, relationOf } from './kinship'
 import { addLink, addProp, createThing, dateVal, dateWithLabel, displayName, getThing, isDeleted, kindOf, linksBetween, liveCategories, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setProp, setVal, UNSET_CATEGORY, val, type CategoryInfo } from './ops'
 import { readWhen, whenText, type When } from './factWhen'
@@ -14,7 +14,7 @@ import { KIND, type YThing } from './schema'
 import { addSource } from './sources'
 import { fold } from './text'
 import { stem, topicFor } from './topics'
-import { relevance } from './usage'
+import { relevance } from './relevance'
 
 /*
  * Facts: what is known about somebody or something, as plain sentences ("Thomas mag Marmelade").

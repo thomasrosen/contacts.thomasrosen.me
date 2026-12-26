@@ -25,10 +25,10 @@ export default defineConfig({
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
   projects: [
-    { name: 'server', testMatch: 'server.spec.ts' },
-    { name: 'computer', testIgnore: 'server.spec.ts', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    { name: 'server', testMatch: /(server|mcp)\.spec\.ts/ },
+    { name: 'computer', testIgnore: /(server|mcp)\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     // the size and touch of an iPhone, in Chromium
-    { name: 'phone', testIgnore: 'server.spec.ts', use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium' } },
+    { name: 'phone', testIgnore: /(server|mcp)\.spec\.ts/, use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium' } },
   ],
   webServer: {
     command: `rm -rf ${STATE} && npx vite build && npx wrangler dev --local -c dist/contacts/wrangler.json --port ${PORT} --persist-to ${STATE} --show-interactive-dev-session=false ${vars}`,

@@ -1,9 +1,8 @@
 import { locale, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { getRoots, KIND } from './schema'
-import { addChanges, type Counts } from './usage'
-import { EMPTY_FILTER, filterActive, filteredIds, filteredLinks, type Filter } from './filter'
-import { categoryOf, linkLabel as catLinkLabel, displayName, kindOf, liveCategories, liveThings, orgLinksOf, propsOf, propValue, val, whoName, type Link } from './ops'
+import { addChanges, type Counts } from './relevance'
+import { categoryOf, linkLabel as catLinkLabel, displayName, kindOf, liveCategories, liveLinks, liveThings, orgLinksOf, propsOf, propValue, val, whoName, type Link } from './ops'
 
 /** Shortest path (as node ids) in an undirected graph given by adjacency, or null. */
 export function shortestPath(adj: Map<string, Set<string>>, from: string, to: string): string[] | null {
@@ -49,17 +48,13 @@ const SEPARATION_EXACT = 1500
 const SEPARATION_SAMPLE = 300
 
 /**
- * Which people the statistics are about: everyone, or those the filter leaves.
+ * Which people the statistics are about (scopeOf in filter.ts).
  * ids: the people; links: the connections that count (of the chosen kinds, touching one of them).
  */
-export function scopeOf(doc: Y.Doc, filter: Filter = EMPTY_FILTER) {
-  const things = getRoots(doc).things
-  const ids = new Set(filteredIds(doc, filter, { map: true }).filter((id) => kindOf(things.get(id)) === KIND.person))
-  return { ids, links: filteredLinks(doc, filter).filter((l) => ids.has(l.from) || ids.has(l.to)), all: !filterActive(filter) }
-}
-export type Scoped = ReturnType<typeof scopeOf>
+export type Scoped = { ids: Set<string>; links: Link[]; all: boolean }
+const everybody = (doc: Y.Doc): Scoped => ({ ids: new Set(liveThings(doc, KIND.person).map(([id]) => id)), links: liveLinks(doc), all: true })
 
-export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc)) {
+export function computeStats(doc: Y.Doc, scoped: Scoped = everybody(doc)) {
   const { things } = getRoots(doc)
   const persons = liveThings(doc, KIND.person).filter(([id]) => scoped.ids.has(id))
   const isOrg = (id: string) => kindOf(things.get(id)) === KIND.org

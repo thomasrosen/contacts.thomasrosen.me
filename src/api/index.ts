@@ -1,0 +1,14 @@
+import { events } from './actions/events'
+import { facts } from './actions/facts'
+import { lists } from './actions/lists'
+import { mediaActions } from './actions/media'
+import { people } from './actions/people'
+import { reading } from './actions/read'
+import type { Actions } from './run'
+
+/**
+ * Everything the app can do, by name. Whatever is new in the app goes here too: that alone makes it a
+ * tool of the MCP server (worker/mcp.ts) and shows it in the texts.
+ */
+export const ACTIONS: Actions = new Map([...reading, ...people, ...facts, ...events, ...lists, ...mediaActions].map((a) => [a.name, a]))
+export { ApiError, check, KEYS, runAction, WithPicture, type Action, type Context, type Effect, type Library } from './run'

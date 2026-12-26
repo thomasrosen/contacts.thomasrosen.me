@@ -2,8 +2,7 @@ import { number, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { eventOf, eventPeople, eventsAbove } from './events'
 import { isFamily, kinName, kinText } from './kinship'
-import { isDocument } from './media'
-import { mediaWith } from './mediaStore'
+import { isDocument, type Media } from './media'
 import { categoryOf, collator, dateVal, displayName, getThing, isDeleted, kindOf, linkApprox, linkEnded, linksBetween, linksOf, liveThings, memoDoc, resolveWho, type Link } from './ops'
 import { periodRange } from './period'
 import { KIND } from './schema'
@@ -52,8 +51,8 @@ function inDocument(doc: Y.Doc, id: string) {
   })
 }
 
-/** Everyone a person has something in common with. */
-export function togetherWith(doc: Y.Doc, id: string): Map<string, Together> {
+/** Everyone a person has something in common with; `media`: the pictures they are on. */
+export function togetherWith(doc: Y.Doc, id: string, media: Media[]): Map<string, Together> {
   const { orgs, events } = inDocument(doc, id)
   const out = new Map<string, Together>()
   const of = (other: string) => {
@@ -63,7 +62,7 @@ export function togetherWith(doc: Y.Doc, id: string): Map<string, Together> {
   }
   for (const [other, ids] of orgs) of(other).orgs = [...ids]
   for (const [other, ids] of events) of(other).events = ids.size
-  for (const m of mediaWith(doc, id).filter((m) => !isDocument(m)))
+  for (const m of media.filter((m) => !isDocument(m)))
     for (const other of new Set(m.links.map((l) => resolveWho(doc, l.thing)))) {
       const t = getThing(doc, other)
       if (other !== id && kindOf(t) === KIND.person && !isDeleted(t)) of(other).photos++
@@ -86,8 +85,8 @@ export function byTogether(doc: Y.Doc, id: string, all: Map<string, Together>, o
 }
 
 /** People a person has something in common with but no connection to, those with the most first. */
-export function relevantPeople(doc: Y.Doc, id: string): { id: string; together: Together }[] {
-  const all = togetherWith(doc, id)
+export function relevantPeople(doc: Y.Doc, id: string, media: Media[]): { id: string; together: Together }[] {
+  const all = togetherWith(doc, id, media)
   const connected = new Set(linksOf(doc, id).map((l) => otherEnd(l, id)))
   const ids = [...all.keys()].filter((x) => !connected.has(x))
   const order = byTogether(doc, id, all, ids)

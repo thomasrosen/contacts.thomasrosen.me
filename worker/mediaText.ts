@@ -20,6 +20,7 @@ const LIVE_BYTES = 200_000
 
 type Row = { media: string; seq: number; by: string; data: string | null; state: ArrayBuffer | null }
 
+export const fromBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 export const toBase64 = (b: Uint8Array) => {
   let s = ''
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
