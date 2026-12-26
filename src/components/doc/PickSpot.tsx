@@ -44,7 +44,8 @@ export function PickSpot({ m }: { m: Media }) {
   const button = 'flex h-10 items-center gap-2 rounded-full px-3.5 text-sm font-medium hover:bg-sidebar-accent [&_svg]:size-4'
   return (
     <>
-      {marked && (
+      {/* while writing there is the bar of the editor, and the keyboard to copy */}
+      {marked && (pick || !document.activeElement?.closest('.cm-editor')) && (
         <div className={cn('absolute z-20 flex -translate-x-1/2 rounded-full p-0.5', floatSurface)} style={{ left: marked.x, top: marked.y + 10 }} onPointerDown={(e) => e.preventDefault()}>
           <button className={button} onClick={() => void navigator.clipboard?.writeText(marked.words)}>
             <Copy /> {tr('common.copy')}

@@ -3,8 +3,8 @@ import { markdown } from '@codemirror/lang-markdown'
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, type Range, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, placeholder as placeholderExt, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
-import { AddComment, Bold, Heading, Italic, List, ListOrdered, type IconType } from '@/components/icons'
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { AddComment, Clock } from '@/components/icons'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import type { Awareness } from 'y-protocols/awareness'
 import * as Y from 'yjs'
@@ -20,8 +20,9 @@ import { decode, findMark, MARK, markText, newMark } from '@/model/writtenText'
 import { findWords } from '@/model/documents'
 import { useUi } from '@/state/ui'
 import { PostIt } from '../PostIt'
-import { floatSurface } from '../MainViewSwitch'
 import { Loading } from './DocumentPage'
+import { BarButton, EditorBar } from './EditorBar'
+import { LINE_TOOLS, stylesAt, toggleMark, WORD_TOOLS } from './textTools'
 
 /*
  * The editor of every text: Markdown stays as it is typed and all of it can be seen, its signs are
@@ -97,6 +98,7 @@ function looks(view: EditorView): DecorationSet {
         if (heading) out.push(Decoration.line({ class: LINES[heading[1]] ?? 'font-semibold' }).range(state.doc.lineAt(n.from).from))
         else if (n.name === 'StrongEmphasis') out.push(Decoration.mark({ class: 'font-semibold' }).range(n.from, n.to))
         else if (n.name === 'Emphasis') out.push(Decoration.mark({ class: 'italic' }).range(n.from, n.to))
+        else if (n.name === 'Blockquote') for (let at = n.from; at <= n.to; at = state.doc.lineAt(at).to + 1) out.push(Decoration.line({ class: 'border-l-3 border-foreground/20 pl-3!' }).range(state.doc.lineAt(at).from))
         else if (n.name === 'ListItem') out.push(Decoration.line({ class: 'pl-5! -indent-4' }).range(state.doc.lineAt(n.from).from))
         else if (n.name === 'URL') out.push(Decoration.mark({ class: 'text-blue-600 dark:text-blue-400 underline decoration-current/40 underline-offset-2 [.cm-editor:not(.cm-focused)_&]:cursor-pointer', attributes: { 'data-href': state.sliceDoc(n.from, n.to) } }).range(n.from, n.to))
         else if (['HeaderMark', 'EmphasisMark', 'ListMark', 'QuoteMark'].includes(n.name)) out.push(SIGN.range(n.from, n.to))
@@ -148,102 +150,6 @@ function cursorsIn(aw: Awareness, id: string) {
     getStates: () => new Map([...aw.getStates()].map(([n, s]) => [n, mine(s)])),
     setLocalStateField: (key: string, v: unknown) => (key === 'cursor' ? aw.setLocalStateField('textCursor', v && { id, at: v }) : aw.setLocalStateField(key, v)),
   }
-}
-
-/** number of `c` characters right before / after a position */
-const runBefore = (s: EditorState, pos: number, c: string) => {
-  let n = 0
-  while (pos - n > 0 && s.sliceDoc(pos - n - 1, pos - n) === c) n++
-  return n
-}
-const runAfter = (s: EditorState, pos: number, c: string) => {
-  let n = 0
-  while (pos + n < s.doc.length && s.sliceDoc(pos + n, pos + n + 1) === c) n++
-  return n
-}
-
-/** ⌘B / ⌘I: wrap the selection in `**` (bold) / `_` (italic), or unwrap it if it already is */
-export function toggleMark(m: '**' | '_') {
-  const len = m.length
-  const c = m[0]
-  return (view: EditorView) => {
-    const s = view.state
-    view.dispatch(
-      s.changeByRange((range) => {
-        let { from, to } = range
-        // markers must touch the text: leave surrounding spaces outside
-        const text = s.sliceDoc(from, to)
-        from += text.length - text.trimStart().length
-        to -= text.length - text.trimEnd().length
-        if (to < from) to = from
-        const inner = s.sliceDoc(from, to)
-        // markers right outside the selection: remove them
-        if (runBefore(s, from, c) >= len && runAfter(s, to, c) >= len)
-          return {
-            changes: [
-              { from: from - len, to: from },
-              { from: to, to: to + len },
-            ],
-            range: EditorSelection.range(from - len, to - len),
-          }
-        // selection includes the markers: remove them
-        if (inner.length >= 2 * len + 1 && runAfter(s, from, c) >= len && runBefore(s, to, c) >= len)
-          return {
-            changes: [
-              { from, to: from + len },
-              { from: to - len, to },
-            ],
-            range: EditorSelection.range(from, to - 2 * len),
-          }
-        return {
-          changes: [
-            { from, insert: m },
-            { from: to, insert: m },
-          ],
-          range: EditorSelection.range(from + len, to + len),
-        }
-      }),
-      { scrollIntoView: true, userEvent: 'input' },
-    )
-    return true
-  }
-}
-
-const linesOf = ({ state }: EditorView) => {
-  const { from, to } = state.selection.main, lines = []
-  for (let i = state.doc.lineAt(from).number; i <= state.doc.lineAt(to).number; i++) lines.push(state.doc.line(i))
-  return lines
-}
-/** What a line begins with: a heading, a list. */
-const BEGINS = /^(#{1,6} |[-*+] |\d+[.)] )?/
-/** Puts a sign before every marked line instead of the one it has, or takes it away. */
-const linePrefix = (sign: (n: number) => string, has: RegExp) => (view: EditorView) => {
-  const lines = linesOf(view), on = lines.every((l) => has.test(l.text))
-  view.dispatch({ changes: lines.map((l, n) => ({ from: l.from, to: l.from + BEGINS.exec(l.text)![0].length, insert: on ? '' : sign(n) })), userEvent: 'input' })
-  return true
-}
-/** Text, large heading, smaller one, text again. */
-const heading = (view: EditorView) => {
-  const now = /^#+ /.exec(linesOf(view)[0].text)?.[0], next = now === undefined ? '# ' : now === '# ' ? '## ' : ''
-  view.dispatch({ changes: linesOf(view).map((l) => ({ from: l.from, to: l.from + BEGINS.exec(l.text)![0].length, insert: next })), userEvent: 'input' })
-  return true
-}
-type Tool = { key: string; label: string; icon: IconType; run: (view: EditorView) => boolean }
-const TOOLS: Tool[][] = [
-  [{ key: 'heading', label: tr('textEditor.heading'), icon: Heading, run: heading }, { key: 'bold', label: tr('textEditor.bold'), icon: Bold, run: toggleMark('**') }, { key: 'italic', label: tr('textEditor.italic'), icon: Italic, run: toggleMark('_') }],
-  [{ key: 'list', label: tr('common.list'), icon: List, run: linePrefix(() => '- ', /^[-*+] /) }, { key: 'numbers', label: tr('textEditor.numbered'), icon: ListOrdered, run: linePrefix((n) => `${n + 1}. `, /^\d+[.)] /) }],
-]
-/** What the cursor stands in. */
-function stylesAt(state: EditorState): string {
-  const { head } = state.selection.main, line = state.doc.lineAt(head).text, on = new Set<string>()
-  for (let n: ReturnType<ReturnType<typeof syntaxTree>['resolveInner']> | null = syntaxTree(state).resolveInner(head, -1); n; n = n.parent) {
-    if (n.name === 'StrongEmphasis') on.add('bold')
-    if (n.name === 'Emphasis') on.add('italic')
-  }
-  if (/^#+ /.test(line)) on.add('heading')
-  if (/^[-*+] /.test(line)) on.add('list')
-  if (/^\d+[.)] /.test(line)) on.add('numbers')
-  return [...on].join(' ')
 }
 
 export type TextEditorProps = {
@@ -299,7 +205,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
             placeholderExt(placeholder),
             theme,
             EditorView.updateListener.of((u) => {
-              if (u.docChanged || u.selectionSet || u.focusChanged) setOn(u.view.hasFocus ? stylesAt(u.state) : '')
+              if (u.docChanged || u.selectionSet || u.focusChanged) setOn(u.view.hasFocus ? `${stylesAt(u.state)}${u.state.selection.main.empty ? '' : ' marked'}` : '')
               if (!u.focusChanged) return
               setWriting(u.view.hasFocus)
               if (u.view.hasFocus) enterField(aw, field)
@@ -356,57 +262,24 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
     }
   }, [ready, spot])
 
-  const tool = 'flex size-9 items-center justify-center rounded-full transition-colors hover:bg-foreground/8 [&_svg]:size-5'
+  const has = (key: string) => on.split(' ').includes(key), marked = has('marked')
+  const run = (f: (v: EditorView) => unknown) => () => {
+    const v = view.current
+    if (!v) return
+    f(v)
+    v.focus()
+  }
+  const insertTime = (v: EditorView) => {
+    const line = v.state.doc.lineAt(v.state.selection.main.head), insert = `${line.text ? '\n' : ''}[${stamp!()}] `, at = line.text ? line.to : line.from
+    v.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length }, userEvent: 'input' })
+  }
+  const insertNote = (v: EditorView) => {
+    const mark = newMark(), at = v.state.selection.main.to
+    v.dispatch({ changes: { from: at, insert: markText(mark) }, selection: EditorSelection.cursor(at + markText(mark).length), scrollIntoView: true, userEvent: 'input' })
+    requestAnimationFrame(() => onMark!(mark, (host.current?.querySelector(`[data-mark="${mark}"]`) ?? host.current!).getBoundingClientRect(), true))
+  }
   return (
     <div className="mx-auto max-w-3xl">
-      <div className={cn('sticky top-0 z-10 flex justify-center', plain ? 'mb-1' : 'mb-3')}>
-        <div role="toolbar" aria-label={tr('textEditor.format')} className={cn('flex items-center rounded-full p-1', floatSurface)}>
-          {!raw && TOOLS.map((group, i) => (
-            <Fragment key={i}>
-              {i > 0 && <span className="mx-1 h-5 w-px bg-foreground/12" />}
-              {group.map((t) => (
-                <button key={t.key} className={cn(tool, on.split(' ').includes(t.key) && 'bg-foreground/12')} title={t.label} aria-label={t.label} aria-pressed={on.split(' ').includes(t.key)} onPointerDown={(e) => e.preventDefault()} onClick={() => view.current && t.run(view.current) && view.current.focus()}>
-                  <t.icon />
-                </button>
-              ))}
-            </Fragment>
-          ))}
-          {!raw && (stamp || onMark) && <span className="mx-1 h-5 w-px bg-foreground/12" />}
-          {stamp && (
-            <button
-              className="h-9 rounded-full px-3 text-sm font-medium hover:bg-foreground/8"
-              title={tr('textEditor.time-insert')}
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={() => {
-                const v = view.current
-                if (!v) return
-                const line = v.state.doc.lineAt(v.state.selection.main.head), insert = `${line.text ? '\n' : ''}[${stamp()}] `, at = line.text ? line.to : line.from
-                v.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length }, userEvent: 'input' })
-                v.focus()
-              }}
-            >
-              {tr('textEditor.time')}
-            </button>
-          )}
-          {onMark && (
-            <button
-              className={cn(tool, 'text-comment')}
-              title={tr('notes.add')}
-              aria-label={tr('notes.add')}
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={() => {
-                const v = view.current
-                if (!v) return
-                const mark = newMark(), at = v.state.selection.main.to
-                v.dispatch({ changes: { from: at, insert: markText(mark) }, selection: EditorSelection.cursor(at + markText(mark).length), scrollIntoView: true, userEvent: 'input' })
-                requestAnimationFrame(() => onMark(mark, (host.current?.querySelector(`[data-mark="${mark}"]`) ?? host.current!).getBoundingClientRect(), true))
-              }}
-            >
-              <AddComment />
-            </button>
-          )}
-        </div>
-      </div>
       {!ready && <Loading />}
       <Paper id={id} note={note} plain={plain}>
         <div
@@ -429,6 +302,26 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
           }}
         />
       </Paper>
+      {writing && !(raw && marked) && (!raw || onMark) && (
+        <EditorBar view={view} over={host}>
+          {!raw &&
+            (marked ? WORD_TOOLS : LINE_TOOLS).map((t) => (
+              <BarButton key={t.key} label={t.label} on={has(t.key)} onClick={run(t.run)}>
+                <t.icon />
+              </BarButton>
+            ))}
+          {stamp && !marked && (
+            <BarButton label={tr('textEditor.time-insert')} onClick={run(insertTime)}>
+              <Clock />
+            </BarButton>
+          )}
+          {onMark && !marked && (
+            <BarButton label={tr('notes.add')} className="text-comment" onClick={run(insertNote)}>
+              <AddComment />
+            </BarButton>
+          )}
+        </EditorBar>
+      )}
     </div>
   )
 }

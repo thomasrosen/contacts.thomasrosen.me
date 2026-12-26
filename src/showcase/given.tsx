@@ -213,6 +213,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'doc/PdfView#PdfView': () => ({ m: mediaOf('doc-pdf') }),
   'doc/PickSpot#PickSpot': null,
   'doc/TableView#TableView': () => ({ m: mediaOf('doc-table') }),
+  'doc/EditorBar#EditorBar': null,
   'doc/TextEditor#TextEditor': null,
   'doc/TextView#TextView': () => ({ m: mediaOf('doc-text') }),
 

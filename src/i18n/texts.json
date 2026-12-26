@@ -9017,9 +9017,9 @@
       "de-DE": "Nummerierte Liste",
       "en-GB": "Numbered list"
     },
-    "textEditor.time": {
-      "de-DE": "Zeit",
-      "en-GB": "Time"
+    "textEditor.quote": {
+      "de-DE": "Zitat",
+      "en-GB": "Quote"
     },
     "textEditor.time-insert": {
       "de-DE": "Zeit einfügen",
@@ -9560,6 +9560,10 @@
     "usage.changes": {
       "de-DE": "Änderungen",
       "en-GB": "changes"
+    },
+    "usage.copy-id": {
+      "de-DE": "ID kopieren",
+      "en-GB": "Copy ID"
     },
     "usage.created": {
       "de-DE": "Angelegt",

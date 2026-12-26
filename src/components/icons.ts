@@ -72,6 +72,7 @@ import fileJsonSvg from '@material-symbols/svg-400/rounded/file_json.svg?raw'
 import filterListSvg from '@material-symbols/svg-400/rounded/filter_list.svg?raw'
 import formatBoldSvg from '@material-symbols/svg-400/rounded/format_bold.svg?raw'
 import formatH1Svg from '@material-symbols/svg-400/rounded/format_h1.svg?raw'
+import formatH2Svg from '@material-symbols/svg-400/rounded/format_h2.svg?raw'
 import formatItalicSvg from '@material-symbols/svg-400/rounded/format_italic.svg?raw'
 import formatListBulletedSvg from '@material-symbols/svg-400/rounded/format_list_bulleted.svg?raw'
 import formatListNumberedSvg from '@material-symbols/svg-400/rounded/format_list_numbered.svg?raw'
@@ -147,6 +148,7 @@ import rotate90DegreesCwSvg from '@material-symbols/svg-400/rounded/rotate_90_de
 import rotateRightSvg from '@material-symbols/svg-400/rounded/rotate_right.svg?raw'
 import schoolSvg from '@material-symbols/svg-400/rounded/school.svg?raw'
 import schoolSvgFill from '@material-symbols/svg-400/rounded/school-fill.svg?raw'
+import scheduleSvg from '@material-symbols/svg-400/rounded/schedule.svg?raw'
 import scienceSvg from '@material-symbols/svg-400/rounded/science.svg?raw'
 import searchSvg from '@material-symbols/svg-400/rounded/search.svg?raw'
 import selectSvg from '@material-symbols/svg-400/rounded/select.svg?raw'
@@ -241,6 +243,7 @@ export const CircleUser = /* @__PURE__ */ icon('account_circle', accountCircleSv
 export const CircleX = /* @__PURE__ */ icon('cancel', cancelSvg, cancelSvgFill)
 export const ClipboardPaste = /* @__PURE__ */ icon('content_paste', contentPasteSvg)
 export const CloudCheck = /* @__PURE__ */ icon('cloud_done', cloudDoneSvg)
+export const Clock = /* @__PURE__ */ icon('schedule', scheduleSvg)
 export const CloudDownload = /* @__PURE__ */ icon('cloud_download', cloudDownloadSvg)
 export const CloudOff = /* @__PURE__ */ icon('cloud_off', cloudOffSvg)
 export const CloudUpload = /* @__PURE__ */ icon('cloud_upload', cloudUploadSvg)
@@ -270,6 +273,7 @@ export const Gantt = /* @__PURE__ */ icon('view_timeline', viewTimelineSvg)
 export const Globe = /* @__PURE__ */ icon('public', publicSvg)
 export const GraduationCap = /* @__PURE__ */ icon('school', schoolSvg, schoolSvgFill)
 export const Heading = /* @__PURE__ */ icon('format_h1', formatH1Svg)
+export const Heading2 = /* @__PURE__ */ icon('format_h2', formatH2Svg)
 export const Heart = /* @__PURE__ */ icon('favorite', favoriteSvg, favoriteSvgFill)
 export const History = /* @__PURE__ */ icon('history', historySvg)
 export const House = /* @__PURE__ */ icon('home', homeSvg)
