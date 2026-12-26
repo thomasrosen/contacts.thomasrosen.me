@@ -1,3 +1,4 @@
+import { locale } from '@/i18n'
 import type { Photo } from './photos'
 
 /** A point in time with photos of its own. */
@@ -7,7 +8,7 @@ export type Stop = { at: number; label: string; ids: string[] }
 const MOST = 12
 
 const format = (options: Intl.DateTimeFormatOptions) => {
-  const f = new Intl.DateTimeFormat('de-DE', options)
+  const f = new Intl.DateTimeFormat(locale, options)
   return (at: number) => f.format(at)
 }
 /** From coarse to fine. */

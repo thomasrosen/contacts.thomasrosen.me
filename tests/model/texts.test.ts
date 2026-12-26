@@ -13,7 +13,7 @@ const WORDS = ['data', 'holiday', 'legal', 'kin', 'seen', 'lang']
 const formsOf = (t: Text | undefined) => (t === undefined ? [] : typeof t === 'string' ? [t] : Object.values(t))
 const areaOf = (key: string) => key.split('.')[0]
 
-const files = globSync('{src,worker}/**/*.{ts,tsx}').filter((f) => !/^src\/showcase\/|\.d\.ts$/.test(f))
+const files = globSync('{src,worker}/**/*.{ts,tsx}').filter((f) => !f.endsWith('.d.ts'))
 const code = files.map((f) => ({ f, text: readFileSync(f, 'utf8') }))
 
 describe('texts', () => {
@@ -51,6 +51,7 @@ describe('texts', () => {
   })
 
   it('stand nowhere in the code of the views', () => {
+    // (the examples on /components/ are made up and stay as they are)
     // German words the English texts don't have
     const wordsOf = (l: string) => new Set(KEYS.flatMap((k) => formsOf(TEXTS[k][l]).flatMap((t) => t.toLowerCase().match(/\p{L}{3,}/gu) ?? [])))
     const english = wordsOf('en-GB'), german = wordsOf('de-DE')
@@ -59,7 +60,7 @@ describe('texts', () => {
     const SEEN = new Set(['title', 'label', 'placeholder', 'aria-label', 'alt', 'text', 'subtitle', 'hint', 'yearPlaceholder'])
     const found: string[] = []
     type Node = { type: string; [k: string]: unknown }
-    for (const { f, text } of code.filter((c) => c.f.endsWith('.tsx') && c.f.startsWith('src/'))) {
+    for (const { f, text } of code.filter((c) => /^src\/(?!showcase\/).*\.tsx$/.test(c.f))) {
       const visit = (node: Node, seen: boolean) => {
         if (node.type === 'CallExpression' && ['tr', 'trx', 'known', 'cn'].includes(String((node.callee as Node).name))) return
         const name = node.type === 'JSXAttribute' ? String((node.name as Node).name) : node.type === 'Property' ? String((node.key as Node).name ?? '') : ''

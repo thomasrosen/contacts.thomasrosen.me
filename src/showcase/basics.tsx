@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useMemo, useState } from 'react'
 import css from '../index.css?raw'
 import * as icons from '@/components/icons'
@@ -12,7 +13,7 @@ import type { IconType } from '@/components/icons'
 
 /* The pages about what all components have in common. Everything on them is counted in the code. */
 
-const Files = ({ files }: { files: string[] }) => <span className="text-xs text-muted-foreground" title={files.map(idOf).join('\n')}>{files.length} {files.length === 1 ? 'Datei' : 'Dateien'}</span>
+const Files = ({ files }: { files: string[] }) => <span className="text-xs text-muted-foreground" title={files.map(idOf).join('\n')}>{tr('showcase.n-files', { n: files.length })}</span>
 const Heading = ({ children }: { children: string }) => <h2 className="text-2xl font-semibold">{children}</h2>
 
 // ---------------------------------------------------------------- colours
@@ -30,9 +31,9 @@ export function ColorsPage() {
   return (
     <>
       <div className={swatches}>{COLORS.map((c) => <Swatch key={c} color={`var(--${c})`} name={c} />)}</div>
-      <Heading>Personen</Heading>
+      <Heading>{tr('showcase.persons')}</Heading>
       <div className={swatches}>{COLOR_PAIRS.map((c) => <Swatch key={c.name} color={`linear-gradient(90deg, ${c.vivid} 50%, ${c.muted} 50%)`} name={c.name} />)}</div>
-      <Heading>Kategorien</Heading>
+      <Heading>{tr('showcase.categories')}</Heading>
       <div className={swatches}>{PALETTE.map((c) => <Swatch key={c} color={c} name={c} />)}</div>
     </>
   )
@@ -74,7 +75,7 @@ export function TypePage() {
           </div>
         ))}
       </div>
-      <Heading>Wächst mit der Umgebung</Heading>
+      <Heading>{tr('showcase.relative')}</Heading>
       <div className="grid gap-2">
         {relative.map((t) => <div key={t.size} className="flex flex-wrap items-baseline gap-x-4 border-t pt-2 text-sm"><span className="font-mono">{t.size.slice(6, -1)}</span><span className="text-muted-foreground">{t.count}×</span><span className="text-muted-foreground">{t.files.map(idOf).join(', ')}</span></div>)}
       </div>
@@ -96,9 +97,9 @@ export function AppIconPage() {
           </figure>
         ))}
       </div>
-      <Heading>Einfarbig</Heading>
+      <Heading>{tr('showcase.plain')}</Heading>
       <div className="flex flex-wrap items-end gap-6">{['size-28', 'size-12', 'size-6'].map((size) => <icons.UsersThree key={size} filled className={size} />)}</div>
-      <Heading>Geräte</Heading>
+      <Heading>{tr('showcase.devices')}</Heading>
       <div className="flex flex-wrap gap-6">
         {[['iPhone, iPad, Mac', '/apple-touch-icon.png', 'rounded-[22%]'], ['Android', '/icons/maskable.png', 'rounded-full']].map(([name, src, shape]) => (
           <figure key={name} className="grid justify-items-center gap-2">
@@ -120,7 +121,7 @@ export function IconsPage() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-4">
-        <Input value={words} onChange={(e) => setWords(e.target.value)} placeholder="Suchen" aria-label="Icons suchen" className="max-w-72" />
+        <Input value={words} onChange={(e) => setWords(e.target.value)} placeholder={tr('showcase.search')} aria-label={tr('showcase.search-icons')} className="max-w-72" />
         <span className="text-sm text-muted-foreground">{shown.length} Material Symbols</span>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
