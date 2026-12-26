@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import * as Y from 'yjs'
 import type { MediaText, MediaTextRow, TextPart } from './media'
-import { hasPendingFiles, mediaOf, onMediaText, send } from './mediaStore'
+import { hasPendingFiles, mediaOf, onMediaText, send, uploadOf } from './mediaStore'
 import { fold } from './text'
+import { reasonOf, type SendError } from './transfer'
 
 /*
  * Text that belongs to a file of the library, on this device (the server: worker/mediaText.ts).
@@ -282,6 +283,9 @@ function flushSoon(ms = 700) {
   timer = setTimeout(() => void flushTexts(), ms)
 }
 let flushing: Promise<void> | null = null
+/** why the text of a file was not sent yet */
+const faults = new Map<string, string>()
+export const textFault = (id: string) => faults.get(id)
 /** Sends what is waiting. The file's entry has to be there first: until then it is refused and tried again. */
 export const flushTexts = (): Promise<void> =>
   (flushing ??= (async () => {
@@ -304,12 +308,18 @@ export const flushTexts = (): Promise<void> =>
           await keep({ ...now, partsUnsent: now.parts === row.parts ? undefined : now.partsUnsent })
         }
         retry = 2000
+        faults.delete(id)
       } catch (err) {
-        const { status } = err as { status?: number }
+        const { status } = err as SendError
         // refused for good
         if (status === 413 || status === 400) await keep({ ...rows.get(id)!, unsent: undefined, partsUnsent: undefined })
+        // what was found in a file that is gone for good
+        else if (status === 404 && !row.unsent && !mediaOf(id)) await keep({ ...rows.get(id)!, partsUnsent: undefined })
         else {
           again = true
+          // no entry yet: that comes first
+          if (status !== 404 || uploadOf(id) === undefined) faults.set(id, reasonOf(err))
+          notify()
           retry = Math.min(retry * 2, 120_000)
         }
       }

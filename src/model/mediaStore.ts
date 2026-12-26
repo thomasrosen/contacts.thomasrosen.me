@@ -6,6 +6,7 @@ import { fmtBytes } from '@/lib/bytes'
 import { resolveWho, uid } from './ops'
 import { hasPendingPhotos } from './photos'
 import { ROOM } from './room'
+import { atMost, failed, isReadable, isTemporary, putBody as putTo, reasonOf, request, stopStalled, type SendError } from './transfer'
 
 /*
  * The library of photos and files on this device (what it is: media.ts, the server: worker/media.ts).
@@ -38,6 +39,14 @@ let ops: Op[] = []
 const waiting = new Map<string, File>()
 /** how far their upload is, 0 to 1 */
 const progress = new Map<string, number>()
+/** what is being done with a file right now; not in it: it waits for its turn */
+const stages = new Map<string, 'sending' | 'preview'>()
+/** why the last try with a file, or with a change to an entry, did not work, and how many did not */
+const faults = new Map<string, { text: string; tries: number }>()
+const failedAt = (id: string, err: unknown) => {
+  faults.set(id, { text: reasonOf(err), tries: (faults.get(id)?.tries ?? 0) + 1 })
+  notifySending()
+}
 
 let version = 0
 const listeners = new Set<() => void>()
@@ -138,12 +147,25 @@ export const mediaOf = (id: string) => {
 export const uploadOf = (id: string) => (waiting.has(id) ? (progress.get(id) ?? 0) : undefined)
 /** Photos, files or changes to them that the server does not have yet. */
 export const hasPendingFiles = () => ops.length > 0 || waiting.size > 0 || hasPendingPhotos()
-export const pendingFiles = () => waiting.size
 /** The same, one by one. */
 export const pendingMedia = () => [
   ...[...waiting].map(([id, file]) => ({ id, name: entries.get(id)?.name ?? file.name, what: `Datei, ${fmtBytes(file.size)}` })),
   ...ops.filter((op) => !waiting.has(op.id)).map((op) => ({ id: op.id, name: entries.get(op.id)?.name ?? 'Datei', what: 'Angaben' })),
 ]
+/** One file on its way to the server. `part`: 0 to 1; `fault`: why it did not work so far. */
+export type Transfer = { id: string; name: string; size: number; stage: 'waiting' | 'sending' | 'preview'; part: number; fault?: string; tries: number }
+/** All files still to be sent: first those being sent, then those with a problem. */
+export function transfers(): Transfer[] {
+  const rank = (t: Transfer) => (t.stage !== 'waiting' ? 0 : t.fault ? 1 : 2)
+  return [...waiting]
+    .map(([id, file]): Transfer => ({ id, name: entries.get(id)?.name ?? file.name, size: file.size, stage: stages.get(id) ?? 'waiting', part: progress.get(id) ?? 0, fault: faults.get(id)?.text, tries: faults.get(id)?.tries ?? 0 }))
+    .sort((a, b) => rank(a) - rank(b))
+}
+/** Why a change to this entry was not sent yet. */
+export const mediaFault = (id: string) => faults.get(id)
+/** Chosen files that are still being read. */
+export const readingFiles = () => reading
+export const pendingChanges = () => ops.length
 /** Stores again what waits, in case it is not on this device; false: it can't be stored here. */
 export async function keepMedia(): Promise<boolean> {
   // chosen files are read first
@@ -208,9 +230,11 @@ export function mediaWith(doc: Y.Doc, thing: string): Media[] {
  */
 const sendingListeners = new Set<() => void>()
 let sendingTimer: ReturnType<typeof setTimeout> | undefined
+let sendingVersion = 0
 const notifySending = () => {
   sendingTimer ??= setTimeout(() => {
     sendingTimer = undefined
+    sendingVersion++
     uploads = readUploads()
     sendingListeners.forEach((f) => f())
   }, 200)
@@ -225,6 +249,9 @@ const subscribeSending = (f: () => void) => {
 }
 /** How far the upload of one file is, 0 to 1; undefined: it is not waiting for one. */
 export const useUpload = (id: string) => useSyncExternalStore(subscribeSending, () => uploadOf(id))
+
+/** Re-renders whenever anything about what is being sent changes (`transfers`). */
+export const useSending = () => useSyncExternalStore(subscribeSending, () => sendingVersion)
 
 /** `left` of `total` files are still to be sent, `part` of the work is done (0 to 1). */
 export type Uploads = { left: number; total: number; part: number }
@@ -256,7 +283,11 @@ const nextOp = () => Math.max(Date.now(), (ops[ops.length - 1]?.n ?? 0) + 1)
 
 function put(list: Media[]) {
   for (const m of list) {
-    if (m.purged) entries.delete(m.id)
+    if (m.purged) {
+      entries.delete(m.id)
+      // deleted for good: nothing of it is to be sent any more
+      if (waiting.has(m.id)) sentFile(m.id)
+    }
     // what is still on its way to the server stays on top
     else entries.set(m.id, ops.reduce((x, op) => (op.kind === 'patch' && op.id === m.id ? applyPatch(x, op.body, op.n) : x), m))
   }
@@ -358,11 +389,8 @@ function flushSoon() {
   flushTimer = setTimeout(() => void flushMedia(), 400)
 }
 
-export async function send(path: string, init?: RequestInit) {
-  const res = await fetch(api(path), init)
-  if (!res.ok) throw Object.assign(new Error(String(res.status)), { status: res.status })
-  return res
-}
+export const send = (path: string, init?: RequestInit) => request(api(path), init)
+const putBody = (path: string, body: Blob, type: string, onProgress?: (sent: number) => void) => putTo(api(path), body, type, onProgress)
 const answer = async (res: Response) => ((await res.json()) as { entry: Media }).entry
 
 /** Sends what waits, in order; stops when offline and goes on when called again. */
@@ -370,28 +398,9 @@ export function flushMedia(): Promise<void> {
   return (flushing ??= (async () => {
     await loaded
     if (!navigator.onLine) return
-    try {
-      while (ops.length) {
-        const op = ops[0]
-        sending = op
-        let entry: Media | undefined
-        try {
-          entry = await answer(await send(`/media/${op.id}`, { method: op.kind === 'create' ? 'POST' : 'PATCH', body: JSON.stringify(op.body), headers: { 'content-type': 'application/json' } }))
-        } catch (err) {
-          const { status } = err as { status?: number }
-          // offline or the server is down: later. Refused: it would never work.
-          if (!status || status >= 500 || status === 401) throw err
-          console.error('media', op.id, status)
-        }
-        ops = ops.filter((x) => x.n !== op.n)
-        sending = null
-        await write(['ops'], (tx) => tx.objectStore('ops').delete(op.n))
-        if (entry && entry.id !== op.id) await becameSame(op.id, entry)
-        if (entry) put([entry])
-      }
-      await Promise.all([1, 2, 3].map(uploadNext))
-      retry = 2000
-    } catch {
+    const changes = await sendOps(), files = await sendFiles()
+    if (changes && files) retry = 2000
+    else {
       // try again, less and less often
       clearTimeout(flushTimer)
       flushTimer = setTimeout(() => void flushMedia(), retry)
@@ -400,8 +409,48 @@ export function flushMedia(): Promise<void> {
   })().finally(() => {
     sending = null
     flushing = null
-    if (ops.length && retry === 2000) flushSoon()
+    // something new came meanwhile
+    if (retry === 2000 && (ops.length || waiting.size) && navigator.onLine) flushSoon()
   }))
+}
+/** Tries again now what did not work, and gives up what hangs. */
+export async function retryMedia() {
+  retry = 2000
+  stopStalled()
+  await flushing
+  await flushMedia()
+}
+
+/** The changes to entries, in order. A problem with one entry doesn't hold up the others. false: not all are sent. */
+async function sendOps(): Promise<boolean> {
+  const held = new Set<string>()
+  for (;;) {
+    const op = ops.find((x) => !held.has(x.id))
+    if (!op) return !held.size
+    sending = op
+    let entry: Media | undefined
+    try {
+      entry = await answer(await send(`/media/${op.id}`, { method: op.kind === 'create' ? 'POST' : 'PATCH', body: JSON.stringify(op.body), headers: { 'content-type': 'application/json' } }))
+      if (!waiting.has(op.id)) faults.delete(op.id)
+    } catch (err) {
+      const { status } = err as SendError
+      if (isTemporary(err as SendError)) {
+        failedAt(op.id, err)
+        // no connection: it would be the same with all others
+        if (!status || status === 401) return false
+        held.add(op.id)
+        continue
+      }
+      // refused: it would never work
+      console.error('media', op.id, status)
+    }
+    ops = ops.filter((x) => x.n !== op.n)
+    sending = null
+    await write(['ops'], (tx) => tx.objectStore('ops').delete(op.n))
+    if (entry && entry.id !== op.id) await becameSame(op.id, entry)
+    if (entry) put([entry])
+    else notify()
+  }
 }
 
 /** The server knows this file already: what was meant for the new entry goes to the known one. */
@@ -410,6 +459,7 @@ async function becameSame(id: string, known: Media) {
   const file = known.ready ? undefined : waiting.get(id)
   entries.delete(id)
   waiting.delete(id)
+  faults.delete(id)
   if (file) waiting.set(known.id, file)
   ops = ops.map((op) => (op.id === id ? { ...op, id: known.id } : op))
   await write(['entries', 'ops', 'files'], (tx) => {
@@ -421,31 +471,66 @@ async function becameSame(id: string, known: Media) {
   notify()
 }
 
-const taken = new Set<string>()
-async function uploadNext(): Promise<void> {
-  for (;;) {
-    const id = [...waiting.keys()].find((x) => !taken.has(x) && !ops.some((op) => op.id === x && op.kind === 'create'))
-    if (!id) return
-    taken.add(id)
-    try {
-      await upload(id, waiting.get(id)!)
-    } finally {
-      taken.delete(id)
+/** so many at once */
+const LANES = 3
+/** The files, each on its own: one with a problem doesn't hold up the others. false: not all are sent. */
+async function sendFiles(): Promise<boolean> {
+  const tried = new Set<string>()
+  /** so often there was no connection: the others would not get through either */
+  let lost = 0, all = true
+  const lane = async () => {
+    while (lost < LANES) {
+      const free = [...waiting.keys()].filter((x) => !tried.has(x) && !ops.some((op) => op.id === x && op.kind === 'create'))
+      if (!free.length) return
+      // those that never failed first
+      const id = free.reduce((a, b) => ((faults.get(b)?.tries ?? 0) < (faults.get(a)?.tries ?? 0) ? b : a)), file = waiting.get(id)!
+      tried.add(id)
+      stages.set(id, 'sending')
+      notifySending()
+      try {
+        await upload(id, file)
+      } catch (err) {
+        all = false
+        const { status, kind } = err as SendError
+        // a file that can't be read looks like a lost connection
+        const gone = kind === 'offline' && navigator.onLine && !(await isReadable(file))
+        if (status === 401 || (kind && kind !== 'unreadable' && !gone)) lost++
+        if (status === 404) await createAgain(id, file)
+        console.error('upload', id, status ?? (gone ? 'unreadable' : kind ?? err))
+        failedAt(id, gone ? failed('unreadable') : err)
+      } finally {
+        stages.delete(id)
+        progress.delete(id)
+        notifySending()
+      }
     }
   }
+  await Promise.all(Array.from({ length: LANES }, lane))
+  // still waiting for its entry, or never tried
+  return all && ![...waiting.keys()].some((id) => !tried.has(id))
 }
 
-/** Sends a body and tells how far it is (fetch can't). */
-const putBody = (path: string, body: Blob, type: string, onProgress: (sent: number) => void) =>
-  new Promise<string>((resolve, reject) => {
-    const x = new XMLHttpRequest()
-    x.open('PUT', api(path))
-    x.setRequestHeader('content-type', type || 'application/octet-stream')
-    x.upload.onprogress = (e) => onProgress(e.loaded)
-    x.onload = () => (x.status < 300 ? resolve(x.responseText) : reject(Object.assign(new Error(String(x.status)), { status: x.status })))
-    x.onerror = () => reject(new Error('offline'))
-    x.send(body)
-  })
+const createdAgain = new Set<string>()
+/** The server has no entry for this file (it was refused or got lost): made anew from what is known here, once. */
+async function createAgain(id: string, file: File) {
+  if (createdAgain.has(id)) return
+  createdAgain.add(id)
+  const m = entries.get(id)
+  const body: MediaCreate = m
+    ? { by: m.createdBy, at: m.createdAt, name: m.name, mime: m.mime, size: m.size, hash: m.hash, w: m.w, h: m.h, props: m.props, links: m.links }
+    : { by: '', at: Date.now(), name: file.name || 'Datei', mime: file.type || guessMime(file.name), size: file.size, hash: await fileHash(file), props: {}, links: [] }
+  const op: Op = { n: nextOp(), id, kind: 'create', body }
+  ops = [...ops, op, ...(m?.deletedAt ? [{ n: op.n + 1, id, kind: 'patch', body: { by: m.updatedBy, deleted: true } } satisfies Op] : [])]
+  await write(['ops'], (tx) => ops.forEach((x) => tx.objectStore('ops').put(x)))
+}
+
+/** Nothing of this file waits any more. */
+function sentFile(id: string) {
+  waiting.delete(id)
+  progress.delete(id)
+  faults.delete(id)
+  void write(['files'], (tx) => tx.objectStore('files').delete(id))
+}
 
 /** Previews made here and sent to the server; null: this browser can't read the file either. */
 async function makePreviews(id: string, file: Blob, name: string): Promise<Media | null> {
@@ -456,7 +541,7 @@ async function sendPreviews(id: string, bitmap: ImageBitmap): Promise<Media> {
   let entry: Media
   for (const px of PREVIEW_SIZES) {
     const blob = await shrink(bitmap, px)
-    entry = (JSON.parse(await putBody(`/media/${id}/preview/${px}?w=${bitmap.width}&h=${bitmap.height}`, blob, blob.type, () => {})) as { entry: Media }).entry
+    entry = (JSON.parse(await putBody(`/media/${id}/preview/${px}?w=${bitmap.width}&h=${bitmap.height}`, blob, blob.type)) as { entry: Media }).entry
   }
   bitmap.close()
   return entry!
@@ -534,7 +619,7 @@ function makeStream(m: Media, file?: File): Promise<void> {
     if (!small) return void unreadable.add(m.id)
     if (small === 'same') return patchMedia(m.id, { by: m.createdBy, props: { video: { seconds: 0, ...entries.get(m.id)?.props.video, stream: 0 } } })
     const run = `of=stream&run=${uid()}`
-    for (let n = 1; (n - 1) * PART_BYTES < small.size; n++) await putBody(`/media/${m.id}/parts/${n}?${run}`, small.slice((n - 1) * PART_BYTES, n * PART_BYTES), 'application/octet-stream', () => {})
+    for (let n = 1; (n - 1) * PART_BYTES < small.size; n++) await putBody(`/media/${m.id}/parts/${n}?${run}`, small.slice((n - 1) * PART_BYTES, n * PART_BYTES), 'application/octet-stream')
     put([await answer(await send(`/media/${m.id}/parts?${run}`, { method: 'POST' }))])
   }
   const done = line.then(run).finally(() => making.delete(m.id))
@@ -573,7 +658,29 @@ async function mendVideos() {
   }
 }
 
+/** The server can't make previews of it (RAW, very big): this browser does, if it can. The file is there already, so nothing but a lost connection may hold it up. */
+async function previewsFor(id: string, file: File): Promise<Media | null> {
+  // still there: the app was closed or crashed on it last time
+  const mark = `previewTrying:${id}`
+  if (localStorage.getItem(mark)) return void localStorage.removeItem(mark), null
+  stages.set(id, 'preview')
+  notifySending()
+  localStorage.setItem(mark, '1')
+  try {
+    return await atMost(PREVIEW_MOST, makePreviews(id, file, file.name), null)
+  } catch (err) {
+    if ((err as SendError).kind) throw err
+    console.error('preview', id, err)
+    return null
+  } finally {
+    localStorage.removeItem(mark)
+  }
+}
+const PREVIEW_MOST = 90_000
+
 async function upload(id: string, file: File) {
+  // Safari lost what was in it
+  if (!file.size && entries.get(id)?.size) throw failed('unreadable')
   const at = (sent: number) => {
     progress.set(id, Math.min(0.99, sent / Math.max(1, file.size)))
     notifySending()
@@ -581,7 +688,7 @@ async function upload(id: string, file: File) {
   let entry: Media
   if (file.size <= PART_BYTES * 2) entry = (JSON.parse(await putBody(`/media/${id}/file`, file, file.type, at)) as { entry: Media }).entry
   else {
-    const state = (await (await send(`/media/${id}/parts`)).json()) as { parts: number[]; entry?: Media }
+    const state = (await (await send(`/media/${id}/parts`, { method: 'GET' })).json()) as { parts: number[]; entry?: Media }
     if (state.entry) entry = state.entry
     else {
       const count = Math.ceil(file.size / PART_BYTES)
@@ -593,13 +700,10 @@ async function upload(id: string, file: File) {
       entry = await answer(await send(`/media/${id}/parts`, { method: 'POST' }))
     }
   }
-  // the server can't make previews of it (RAW, very big): this browser does, if it can
-  if (entry.preview === 'client') entry = (await makePreviews(id, file, file.name)) ?? entry
+  if (entry.preview === 'client') entry = (await previewsFor(id, file)) ?? entry
   if (isVideo(entry) && (strong() || (entry.props.video?.seconds ?? 0) <= PHONE_SECONDS)) void makeStream(entry, file)
-  waiting.delete(id)
-  progress.delete(id)
   arrived++
-  await write(['files'], (tx) => tx.objectStore('files').delete(id))
+  sentFile(id)
   put([entry])
 }
 

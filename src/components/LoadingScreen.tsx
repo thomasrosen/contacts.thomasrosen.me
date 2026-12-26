@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 import { UsersThree } from '@/components/icons'
 
 /** How far something is, `progress` from 0 to 1; in the colour of the text around it. */
-export const ProgressBar = ({ progress, label }: { progress: number; /** what is going on, for screen readers */ label: string }) => (
-  <div className="splash-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+export const ProgressBar = ({ progress, label, wide }: { progress: number; /** what is going on, for screen readers */ label: string; /** as wide as there is room */ wide?: boolean }) => (
+  <div className="splash-bar" style={wide ? { width: '100%' } : undefined} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
     <i style={{ '--done': progress } as React.CSSProperties} />
   </div>
 )

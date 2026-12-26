@@ -321,6 +321,11 @@ export class MediaLibrary {
     if (what === 'file' && method === 'PUT') {
       if (m.ready) return json({ entry: m })
       const length = Number(request.headers.get('content-length'))
+      // a new text has nothing in it yet
+      if (!length && m.size === 0) {
+        await bucket.put(id, new Uint8Array(0), meta)
+        return json({ entry: await this.arrived(id, 0) })
+      }
       if (!request.body || !length) return fail(411, 'Length required')
       const fixed = new FixedLengthStream(length)
       const [file] = await Promise.all([bucket.put(id, fixed.readable, meta), request.body.pipeTo(fixed.writable)])

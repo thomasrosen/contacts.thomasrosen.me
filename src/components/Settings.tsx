@@ -1,20 +1,18 @@
-import { AtSign, Baby, Blocks, BookUser, Brain, Briefcase, Building, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, IdCard, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, Upload, User, Users, Wifi } from '@/components/icons'
+import { AtSign, Baby, Blocks, BookUser, Brain, Briefcase, Building, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, IdCard, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
-import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { KinshipCleanupDialog } from './KinshipCleanup'
 import { OrgCleanupDialog } from './OrgCleanup'
 import { cn } from '@/lib/utils'
-import { onlinePeople, useDocVersion, type PresenceState } from '@/hooks/useY'
+import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
-import { pendingFiles, useMediaVersion } from '@/model/mediaStore'
 import { scanAllFaces, seeAll, stopFaceScan, stopSeeing, useFaceScan, wakeFaceScan } from '@/model/faceScan'
 import { searchUpdate, updateProgress, useAppUpdate } from '@/model/appUpdate'
 import { pinnedPeople, unpinAll } from '@/model/profilePhoto'
-import { hasPendingPhotos } from '@/model/photos'
+import { useSendingNow } from '@/model/sending'
 import { fmtBytes } from '@/lib/bytes'
 import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
@@ -28,7 +26,7 @@ import { AppleSyncDialog, type AppleSync } from './AppleSync'
 import { ResetDialog, type ResetMode } from './Recovery'
 import { LoadAllDialog } from './GeoDialogs'
 import { ThingAvatar } from './ThingAvatar'
-import { onlineList, PresenceDots } from './PresenceDots'
+import { SyncDialog } from './SyncOverview'
 
 /** Looks for people in all photos; shows how far it is, a click stops it. */
 function FaceScanItem() {
@@ -111,78 +109,35 @@ export function useSyncStatus() {
   return { status, synced, online: status === 'connected' }
 }
 
-
-/** Short state of the connection, with its icon (green when everything is on the server). */
-export function SyncLabel({ className }: { className?: string }) {
+/** The connection and everything that still has to be sent (address book, files, texts, pictures), in one word. */
+export function useSyncState(): { is: 'offline' | 'stuck' | 'busy' | 'done'; label: string } {
   const { synced, online } = useSyncStatus()
+  const { files, stuck, other } = useSendingNow()
+  if (!online) return { is: 'offline', label: 'Offline' }
+  if (stuck) return { is: 'stuck', label: stuck === 1 ? '1 Datei hängt' : `${stuck} Dateien hängen` }
+  if (files) return { is: 'busy', label: files === 1 ? '1 Datei wird hochgeladen' : `${files.toLocaleString('de')} Dateien werden hochgeladen` }
+  return synced && !other ? { is: 'done', label: 'Synchron' } : { is: 'busy', label: 'Synchronisiere…' }
+}
+
+/** Opens the overview of what is being sent; says how it stands. */
+function SyncItem({ onClick }: { onClick: () => void }) {
+  const { is, label } = useSyncState()
   return (
-    <span className={cn('inline-flex items-center gap-1', className)}>
-      {online && synced ? (
-        <Wifi className="size-3 text-green-600 dark:text-green-400" />
-      ) : online ? (
-        <Loader className="size-3 animate-spin" />
-      ) : (
-        <CloudOff className="size-3 text-amber-600" />
-      )}
-      {online && synced ? 'Synchron' : online ? 'Synchronisiere…' : 'Offline'}
-    </span>
+    <MenuItem onClick={onClick}>
+      {is === 'done' ? <Wifi className="text-green-600 dark:text-green-400" /> : is === 'busy' ? <Loader className="animate-spin" /> : is === 'stuck' ? <TriangleAlert className="text-amber-600" /> : <CloudOff className="text-amber-600" />}
+      {label}
+    </MenuItem>
   )
 }
 
 /** The same on the edge of the own picture. */
 function SyncBadge() {
-  const { synced, online } = useSyncStatus()
-  useMediaVersion()
-  const files = pendingFiles()
-  const Icon = !online ? CloudOff : synced && !files ? Check : Loader
-  const label = !online ? 'Offline' : files ? `${files} ${files === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen` : synced ? 'Synchron' : 'Synchronisiere…'
+  const { is, label } = useSyncState()
+  const Icon = { offline: CloudOff, stuck: TriangleAlert, busy: Loader, done: Check }[is]
   return (
-    <span className={cn('absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full text-white ring-2 ring-sidebar', !online ? 'bg-amber-600' : synced && !files ? 'bg-[#34C759]' : 'bg-[#0a84ff]')} title={label} aria-label={label}>
-      <Icon className={cn('size-2.5', Icon === Loader && 'animate-spin')} bold />
+    <span className={cn('absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full text-white ring-2 ring-sidebar', is === 'done' ? 'bg-[#34C759]' : is === 'busy' ? 'bg-[#0a84ff]' : 'bg-amber-600')} title={label} aria-label={label}>
+      <Icon className={cn('size-2.5', is === 'busy' && 'animate-spin')} bold />
     </span>
-  )
-}
-
-/** Details of the sync (last sync, problems, who is online, reconnect); in the settings menu. */
-export function SyncDetails({ presence }: { presence: PresenceState[] }) {
-  const { provider, doc, status: info } = useApp()
-  const people = onlinePeople(doc, presence)
-  const { status, synced, online } = useSyncStatus()
-  useMediaVersion()
-  const pending = hasPendingPhotos(), files = pendingFiles()
-  return (
-    <>
-      <p className="font-medium">{online ? (synced ? 'Mit dem Server synchronisiert' : 'Synchronisiere gerade…') : 'Keine Verbindung zum Server'}</p>
-      <p className="mt-1 text-xs text-muted-foreground">Zuletzt synchronisiert: {info.lastSyncAt ? fmtTime(info.lastSyncAt) : 'noch nie'}</p>
-      {!online && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Alle Änderungen werden auf diesem Gerät gespeichert und übertragen, sobald wieder eine Verbindung besteht
-          {status === 'connecting' ? ' (versuche zu verbinden)' : ''}.
-        </p>
-      )}
-      {pending && <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">Es warten noch Fotos auf das Hochladen.</p>}
-      {files > 0 && (
-        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-          {files} {files === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen.
-        </p>
-      )}
-      {people.length > 0 && (
-        <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-          <PresenceDots who={presence} /> Gerade online: {onlineList(people)}
-        </p>
-      )}
-      <Button
-        size="sm"
-        variant="secondary"
-        className="mt-3 w-full"
-        onClick={() => {
-          provider.disconnect()
-          provider.connect()
-        }}
-      >
-        <RefreshCw /> Neu verbinden
-      </Button>
-    </>
   )
 }
 
@@ -197,6 +152,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
   const vcfRef = useRef<HTMLInputElement>(null)
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
+  const [syncOpen, setSyncOpen] = useState(false)
   const [placesOpen, setPlacesOpen] = useState(false)
   const [mapsOpen, setMapsOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
@@ -232,14 +188,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
             <User /> Person wechseln
           </MenuItem>
           <MenuSeparator />
-          <MenuSub>
-            <MenuSubTrigger>
-              <SyncLabel className="gap-2 [&_svg]:size-4!" />
-            </MenuSubTrigger>
-            <MenuSubContent className="w-72 p-3 text-sm">
-              <SyncDetails presence={presence} />
-            </MenuSubContent>
-          </MenuSub>
+          <SyncItem onClick={() => setSyncOpen(true)} />
           <UpdateItem />
           <MenuSeparator />
           <MenuSub>
@@ -377,6 +326,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
           </MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <SyncDialog open={syncOpen} onOpenChange={setSyncOpen} presence={presence} />
 
       <input
         ref={vcfRef}

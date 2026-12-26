@@ -57,6 +57,19 @@ test.describe('Das Adressbuch auf dem Server', () => {
     expect((await request.put(api(`/photos/${id}`), { data, headers: { 'content-type': 'image/webp' } })).status()).toBe(204)
     expect(await (await request.get(api(`/photos/${id}`))).body()).toEqual(data)
   })
+
+  test('nimmt auch leere Dateien an, aber keine, von der nur der Inhalt fehlt', async ({ request }) => {
+    const send = async (size: number) => {
+      const id = newId()
+      expect((await request.post(api(`/media/${id}`), { data: { by: 'test', at: Date.now(), name: 'Text.md', mime: 'text/markdown', size, hash: id, props: {}, links: [] } })).ok()).toBe(true)
+      return [id, await request.put(api(`/media/${id}/file`), { data: Buffer.alloc(0) })] as const
+    }
+    const [id, empty] = await send(0)
+    expect(empty.status()).toBe(200)
+    expect((await empty.json()).entry.ready).toBe(true)
+    expect((await (await request.get(api(`/media/${id}/original`))).body()).length).toBe(0)
+    expect((await send(5))[1].status()).toBe(411)
+  })
 })
 
 test.describe('Das iPhone', () => {
