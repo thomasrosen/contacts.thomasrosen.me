@@ -156,7 +156,7 @@ const Label = ({ children }: { children: string }) => <span className="absolute 
 /** A square sheet without its upper right corner. */
 const SHEET = 'M3.6 0H70C72 0 73.6 0.7 75 2.1L97.9 25C99.3 26.4 100 28 100 30V96.4A3.6 3.6 0 0 1 96.4 100H3.6A3.6 3.6 0 0 1 0 96.4V3.6A3.6 3.6 0 0 1 3.6 0Z'
 /** The words in it, as they stand on a small sheet. */
-const wordsIn = (m: Media) => withoutMarks((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n').slice(0, 900)).replace(/[*_#]+/g, '').trim()
+const wordsIn = (m: Media) => withoutMarks((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n').slice(0, 5000)).slice(0, 900).replace(/[*_#]+/g, '').trim()
 /** A note: the yellow sheet it is everywhere, square. */
 const Note = ({ m }: { m: Media }) => (
   <PostIt id={m.id} size="13cqw" className="block size-[92%]">

@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { addProp, getThing, propsOf, propValue, removeProp, setProp, softDeleteThing } from '@/model/ops'
-import { seedUpdate, textIn } from '@/model/writtenText'
+import { marksOut, seedUpdate, textIn, withoutMarks } from '@/model/writtenText'
 import { newBook, person } from './book'
 
 /* What the server does with texts that were files before (worker/media.ts), with a small database in memory. */
@@ -79,6 +79,27 @@ describe('Texte ziehen aus den Dateien in die Datenbank', () => {
     expect(all('SELECT id FROM media WHERE name = ?', 'Notiz.md')).toHaveLength(2)
   })
 
+  test('die alten Zeichen für Notizen im Text werden zu den neuen', async () => {
+    library.texts.change(TEXT, seedUpdate(TEXT, 'Eins<!--abc234--> zwei<!--def567-->, <!--kein--> Ende'), 'ben')
+    for (const mark of ['abc234', 'def567']) library.create(crypto.randomUUID(), { by: 'ben', at: 1, name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: mark, text: 'x', props: { comment: { on: TEXT, mark } }, links: [] })
+    await library.tidy()
+    expect(said(TEXT)).toBe('Eins%{c|abc234} zwei%{c|def567}, <!--kein--> Ende')
+  })
+
+  test('ein exportierter Text bringt seine Notizen wieder mit', async () => {
+    const says: Record<string, string> = { abc234: 'Wer sagt das? {Ben}\nOder \\\\ Anna', def567: '' }
+    const raw = 'Mag Tee%{c|abc234} und Kaffee%{c|def567}.', out = marksOut(raw, (m) => says[m])
+    expect(out).toBe('Mag Tee%{c|abc234|Wer sagt das? {Ben\\}\\nOder \\\\\\\\ Anna} und Kaffee%{c|def567}.')
+    expect(withoutMarks(out)).toBe('Mag Tee und Kaffee.')
+    const id = crypto.randomUUID()
+    await library.request(new Request(`https://x/media/${id}`, { method: 'POST', body: JSON.stringify({ by: 'anna', at: 1, name: 'Tee.md', mime: 'text/markdown', size: 9, hash: 'tee', text: out, props: {}, links: [] }) }), `/media/${id}`)
+    expect(said(id)).toBe(raw)
+    const notes = all('SELECT id, props FROM media WHERE name = ?', 'Notiz.md')
+    expect(notes).toHaveLength(1)
+    expect(JSON.parse(notes[0].props).comment).toEqual({ on: id, mark: 'abc234' })
+    expect(said(notes[0].id)).toBe(says.abc234)
+  })
+
   test('das Transkript einer Aufnahme wird ein Dokument, das zu ihr gehört', async () => {
     library.texts.change(AUDIO, seedUpdate(AUDIO, '[0:01 Anna] Hallo'), 'ben')
     await library.tidy()
@@ -121,12 +142,12 @@ describe('Notizen sind Dokumente', () => {
     match()
     expect(note()).toEqual(['Mag Tee und Kaffee'])
     // changed on the iPhone, which knows only the address book: the sign of a comment stays
-    await write(id, 'Mag Tee<!--abc234--> und Kaffee')
+    await write(id, 'Mag Tee%{c|abc234} und Kaffee')
     match()
     expect(note()).toEqual(['Mag Tee und Kaffee'])
     setProp(doc, 'ben', anna, id, 'value', 'Mag Tee und Kakao')
     match()
-    expect(said(id)).toBe('Mag Tee<!--abc234--> und Kakao')
+    expect(said(id)).toBe('Mag Tee%{c|abc234} und Kakao')
     // both at once: the document wins, the other is among the versions
     setProp(doc, 'ben', anna, id, 'value', 'vom iPhone')
     await write(id, 'im Dokument')

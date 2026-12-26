@@ -3,11 +3,10 @@ import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader, Map as 
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { docTitle } from '@/model/documents'
+import { docTitle, exported } from '@/model/documents'
 import { docKind, type Media } from '@/model/media'
 import { downloadUrl, fileUrl, patchMedia } from '@/model/mediaStore'
-import { textNow, useMediaTexts, writtenText } from '@/model/mediaText'
-import { withoutMarks } from '@/model/writtenText'
+import { textNow, useMediaTexts } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
 import { floatSurface } from '../MainViewSwitch'
@@ -65,8 +64,8 @@ export function DocumentPage({ m }: { m: Media }) {
   const way = sendWay(m), { busy, share } = useShare(m)
   /** a text as it is now, not as it was uploaded */
   const written = () => {
-    const text = kind === 'text' || kind === 'table' ? writtenText(m.id) : undefined
-    return text === undefined ? undefined : new File([withoutMarks(text)], `${docTitle(m)}.${m.name.split('.').at(-1)}`, { type: m.mime })
+    const text = exported(m)
+    return text === undefined ? undefined : new File([text], `${docTitle(m)}.${m.name.split('.').at(-1)}`, { type: m.mime })
   }
   const download = (e: React.MouseEvent) => {
     const file = written()

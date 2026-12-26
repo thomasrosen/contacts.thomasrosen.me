@@ -1,9 +1,10 @@
 import type * as Y from 'yjs'
 import { tr } from '../i18n'
+import { commentsOn } from './comments'
 import { unzipText } from './unzip'
 import { docKind, isDocument, isNote, sortTime, type Media, type TextPart } from './media'
 import { library, linkMedia, mediaFile, videoSource, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
-import { hasText, loadTexts, pullTexts, setWriter, setMediaText, textNow } from './mediaText'
+import { hasText, loadTexts, pullTexts, setWriter, setMediaText, textNow, writtenText } from './mediaText'
 import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
 import { displayName, getThing, isDeleted, kindOf, liveThings, resolveWho, uid, val } from './ops'
@@ -12,7 +13,7 @@ import { parseDateParts } from './period'
 import { readPdf } from './pdf'
 import { KIND } from './schema'
 import type { SourceSpot } from './sources'
-import { decode, withoutMarks } from './writtenText'
+import { decode, marksOut, withoutMarks } from './writtenText'
 import { studyTable } from './tableFile'
 import { fold } from './text'
 import { WAVE_MOST, waveOf, waveOfLarge } from './wave'
@@ -56,6 +57,13 @@ export function docTitle(m: Media): string {
   }
   const of = !m.props.title && m.props.transcriptOf ? mediaOf(m.props.transcriptOf) : undefined
   return m.props.title || (of ? tr('docs.transcript-of', { title: docTitle(of) }) : m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name)
+}
+/** A text as it leaves the app: exactly as it is kept, with what the notes in it say in their signs. Not in tables, where that would tear the cells apart. */
+export function exported(m: Media): string | undefined {
+  const text = ['text', 'table'].includes(docKind(m)) ? writtenText(m.id) : undefined
+  if (text === undefined || docKind(m) === 'table') return text
+  const says = new Map(commentsOn(m.id).map((c) => [c.at.mark, c.text]))
+  return marksOut(text, (mark) => says.get(mark))
 }
 /** What was said in a recording or video, written down as documents of their own. */
 export const transcriptsOf = (id: string) => library().live.filter((m) => m.props.transcriptOf === id).sort((a, b) => a.createdAt - b.createdAt)

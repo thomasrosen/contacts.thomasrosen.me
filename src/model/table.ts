@@ -165,7 +165,7 @@ export class Table {
   constructor(text: string, header?: boolean) {
     this.text = text
     this.sep = separatorOf(text)
-    this.marked = text.includes('<!--')
+    this.marked = /%\{c\||<!--/.test(text)
     const starts: number[] = [], widths: number[] = [], end = { at: 0 }
     const { sep } = this
     const quoted = text.includes('"')

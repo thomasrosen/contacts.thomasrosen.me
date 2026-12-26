@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { getThing, propsOf, propValue } from '@/model/ops'
 import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
 import { device } from './server'
@@ -78,7 +79,7 @@ test('Eine Audiodatei zeigt ihren eigenen Ton', async ({ page }) => {
   await expect.poll(async () => { const b = await bars('leiser'); return b[17] < b[0] / 4 }, { timeout: 15000 }).toBe(true)
 })
 
-test('Ein Text wird geschrieben und an einer Stelle mit einer Notiz versehen, und beides ist nach dem Neuladen da', async ({ page }) => {
+test('Ein Text wird geschrieben und an einer Stelle mit einer Notiz versehen, und beides ist nach dem Neuladen da und wird mit exportiert', async ({ page }, info) => {
   const name = newName()
   await newPhoto(name, [7, 51], Buffer.from('# Einkauf\n\nBrot und Käse'), { w: 0, h: 0 }, {}, 'text/markdown')
   await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
@@ -96,6 +97,10 @@ test('Ein Text wird geschrieben und an einer Stelle mit einer Notiz versehen, un
   await expect(text).toContainText('Brot und Käse und Milch')
   await text.getByRole('button', { name: 'Notiz', exact: true }).click()
   await expect(page.getByText('Hafermilch').last()).toBeVisible()
+  if (info.project.name === 'phone') return // there it is the menu of the device
+  await page.keyboard.press('Escape')
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Laden' }).first().click()])
+  expect(await readFile((await file.path())!, 'utf8')).toMatch(/Brot und Käse und Milch%\{c\|[a-z0-9]{6}\|Hafermilch\}/)
 })
 
 test('In einer Tabelle wird eine Zelle geändert', async ({ page }) => {

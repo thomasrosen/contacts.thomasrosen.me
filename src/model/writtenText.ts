@@ -66,12 +66,33 @@ export function transcriptText(parts: TextPart[]) {
 export type TextVersion = { n: number; at: number; by: string; text: string }
 
 /*
- * A comment inside a text stands somewhere else (comments.ts); in the text there is only a small
- * sign with its id. As a remark of HTML nobody sees it elsewhere, and it moves along whatever is
- * done with the text, also by another program or an AI.
+ * A note inside a text stands somewhere else (comments.ts); in the text there is only a small sign
+ * with its id: `%{c|a1b2c3}`. It moves along whatever is done with the text, also by another program
+ * or an AI. Where the text leaves the app, what the note says stands in the sign too:
+ * `%{c|a1b2c3|Says who?}`, with `\` before `}` and `\`, and `\n` for a new line. Until PR 221 the
+ * sign was `<!--a1b2c3-->`; that is still understood.
  */
-export const MARK = /<!--([a-z0-9]{6})-->/g
-export const markText = (mark: string) => `<!--${mark}-->`
+export const MARK = /(?:%\{c\||<!--)([a-z0-9]{6})(?:(?:\|((?:\\[^]|[^\\}])*))?\}|-->)/g
+export const markText = (mark: string) => `%{c|${mark}}`
+/** Without the sign of one note. */
+export const withoutMark = (text: string, mark: string) => text.replace(MARK, (sign, id: string) => (id === mark ? '' : sign))
+/** Where the sign of a note stands. */
+export const findMark = (text: string, mark: string) => [...text.matchAll(MARK)].find((m) => m[1] === mark)
+/** As it leaves the app: what each note says stands in its sign. */
+export const marksOut = (text: string, says: (mark: string) => string | undefined) =>
+  text.replace(MARK, (_, mark: string) => {
+    const said = says(mark)
+    return said ? `%{c|${mark}|${said.replace(/[\\}]/g, '\\$&').replace(/\n/g, '\\n')}}` : markText(mark)
+  })
+/** As it comes back: the signs alone, and what the notes in them said. */
+export function marksIn(text: string) {
+  const notes: { mark: string; text: string }[] = []
+  const plain = text.replace(MARK, (_, mark: string, said?: string) => {
+    if (said?.trim()) notes.push({ mark, text: said.replace(/\\([^])/g, (_, c: string) => (c === 'n' ? '\n' : c)) })
+    return markText(mark)
+  })
+  return { text: plain, notes }
+}
 export const newMark = () => [...crypto.getRandomValues(new Uint8Array(6))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n & 31]).join('')
 export const withoutMarks = (text: string) => text.replace(MARK, '')
 
