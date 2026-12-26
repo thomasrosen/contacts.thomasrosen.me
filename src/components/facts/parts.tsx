@@ -165,6 +165,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   if (editing) return <FactEdit fact={fact} focus={focus} onClose={() => editFact('')} />
   const pages = pagesOf(fact).filter((id) => !on.includes(id))
   const suggestions = suggestionsOf(doc, fact)
+  const firstName = (id: string) => val(getThing(doc, id), 'givenName') || whoName(doc, id)
   const loose = !fact.links.some((l) => l.words) && !fact.about.length && !pagesOf(fact).length
   return (
     <div data-fact={fact.id}>
@@ -186,8 +187,13 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
             </button>
           ))}
           <time className="text-3xs tabular-nums opacity-55" dateTime={new Date(fact.at).toISOString()}>
-            {fmtTime(fact.at)} · {val(getThing(doc, fact.by), 'givenName') || whoName(doc, fact.by)}
+            {fmtTime(fact.at)} · {firstName(fact.by)}
           </time>
+          {fact.changed && (
+            <time className="text-3xs tabular-nums opacity-55" dateTime={new Date(fact.changed.at).toISOString()}>
+              Geändert {fmtTime(fact.changed.at)}{fact.changed.by !== fact.by && ` · ${firstName(fact.changed.by)}`}
+            </time>
+          )}
           {reading && <span role="status" className="animate-pulse text-3xs">Wird gelesen …</span>}
         </div>
       </div>
