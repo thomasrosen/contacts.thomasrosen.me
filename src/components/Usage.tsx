@@ -5,6 +5,8 @@ import { displayName, getThing, resolveWho, whoName } from '@/model/ops'
 import { changesOf, countView, useUsageVersion, viewsOf, type Counts } from '@/model/usage'
 import { useSelection, useUi } from '@/state/ui'
 import { fmtTime } from './Fields'
+import { sourcesOf } from '@/model/sources'
+import { Sources } from './Sources'
 import { ThingAvatar } from './ThingAvatar'
 
 const pairKey = (a: string, b: string) => [a, b].sort().join('|')
@@ -48,6 +50,7 @@ export function UsageFooter({ id, stamps, changes = [id], added = 'Angelegt', cl
         {button('changes', amount(total(changed), 'Änderung', 'Änderungen'))}
       </div>
       {list && list.size > 0 && <Who counts={list} />}
+      {[...new Set([id, ...changes])].map((x) => sourcesOf(getThing(doc, x)).length > 0 && <Sources key={x} of={getThing(doc, x)} className="mt-2 justify-center" />)}
     </div>
   )
 }

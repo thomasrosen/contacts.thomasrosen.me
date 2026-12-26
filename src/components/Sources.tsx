@@ -1,5 +1,5 @@
 import { IconButton } from '@/components/IconButton'
-import { FileUp, Quote, Search, Trash } from '@/components/icons'
+import { FileUp, Lightbulb, Quote, Search, Trash } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import type * as Y from 'yjs'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -7,9 +7,12 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { docTitle, findValue } from '@/model/documents'
+import { liveFacts, type Fact } from '@/model/facts'
+import { addToken, EMPTY_FILTER } from '@/model/filter'
 import { docKind, isDocument, isPicture, type Media } from '@/model/media'
 import { searchMedia } from '@/model/mediaFilter'
 import { library, mediaOf, useMediaVersion } from '@/model/mediaStore'
+import { fold } from '@/model/text'
 import { addSource, changeSource, removeSource, sourcesOf, type Source } from '@/model/sources'
 import { useUi } from '@/state/ui'
 import { addDocuments, pickFiles } from './doc/add'
@@ -25,7 +28,17 @@ import { showPhoto } from './photo/open'
  */
 
 type Entry = Y.Map<unknown>
-export function openSource(s: Source) {
+/** The text of the fact a source is, '' for any other. */
+const factText = (doc: Y.Doc, s: Source) => (s.fact ? (liveFacts(doc).find((f) => f.id === s.fact)?.text ?? 'Gelöschter Fakt') : '')
+/** Shows a fact in the list of all, on its own. */
+function openFact(text: string) {
+  const u = useUi.getState()
+  u.set({ factShow: 'all' })
+  u.go({ view: 'facts', filter: addToken(EMPTY_FILTER, { k: 'text', id: text }) })
+}
+const canOpen = (doc: Y.Doc, s: Source) => (s.fact ? liveFacts(doc).some((f) => f.id === s.fact) : !!s.media && !!mediaOf(s.media))
+export function openSource(doc: Y.Doc, s: Source) {
+  if (s.fact) return openFact(factText(doc, s))
   const m = s.media ? mediaOf(s.media) : undefined
   if (!m) return
   useUi.getState().set({ docSpot: { media: m.id, words: s.words, ...s.at }, docPick: null })
@@ -42,15 +55,15 @@ function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
     <div className="group/source flex items-center gap-1 rounded-lg hover:bg-muted/60">
       <button
         className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left"
-        disabled={!m}
+        disabled={!canOpen(doc, s)}
         onClick={() => {
-          openSource(s)
+          openSource(doc, s)
           onDone()
         }}
       >
-        {m ? <DocThumb m={m} className="size-8 shrink-0 rounded-md" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />}
+        {m ? <DocThumb m={m} className="size-8 shrink-0 rounded-md" /> : s.fact ? <Lightbulb className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0">
-          <span className={cn('block text-sm', m ? 'truncate' : 'break-words whitespace-pre-wrap')}>{m ? docTitle(m) : (s.text ?? 'Gelöschtes Dokument')}</span>
+          <span className={cn('block text-sm', m ? 'truncate' : 'break-words whitespace-pre-wrap')}>{m ? docTitle(m) : factText(doc, s) || (s.text ?? 'Gelöschtes Dokument')}</span>
           {m && spotText(s) && <span className="block truncate text-xs text-muted-foreground">{spotText(s)}</span>}
         </span>
       </button>
@@ -60,7 +73,7 @@ function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
           title="Stelle markieren"
           aria-label="Stelle markieren"
           onClick={() => {
-            openSource(s)
+            openSource(doc, s)
             useUi.getState().set({ docPick: { done: (spot) => changeSource(doc, y, s.id, spot) } })
             onDone()
           }}
@@ -92,6 +105,8 @@ function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => vo
     return all.toSorted((a, b) => Number(says.get(b.id) ?? false) - Number(says.get(a.id) ?? false)).slice(0, 5).map((m) => ({ m, says: says.get(m.id) }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, q, version, value, read])
+  // facts that say it, or that are looked for
+  const words = fold(q.trim() || value), facts: Fact[] = !read && words.length > 2 ? liveFacts(doc).filter((f) => fold(f.text).includes(words)).slice(0, 3) : []
   const add = (m: Pick<Media, 'id'>) => addSource(doc, user, y, { media: m.id, ...(value ? findValue(m.id, value) : null) })
   const row = 'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted/60'
   return (
@@ -112,6 +127,11 @@ function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => vo
                 <span className="block truncate">{docTitle(m)}</span>
                 {says && <span className="block truncate text-xs text-muted-foreground">„{findValue(m.id, value)?.words}“</span>}
               </span>
+            </button>
+          ))}
+          {facts.filter((f) => !list.some((s) => s.fact === f.id)).map((f) => (
+            <button key={f.id} className={row} onClick={() => addSource(doc, user, y, { fact: f.id })}>
+              <Lightbulb className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> <span className="min-w-0 flex-1 truncate">{f.text}</span>
             </button>
           ))}
           {q.trim() && (
@@ -174,9 +194,9 @@ export function Sources({ of, value = '', className }: { of: Entry | undefined; 
       {list.map((s) => {
         const m = s.media ? mediaOf(s.media) : undefined
         return (
-          <button key={s.id} disabled={!m} className="flex h-7 max-w-56 items-center gap-1.5 rounded-full bg-foreground/[0.06] pr-2.5 pl-1.5 text-xs font-medium enabled:hover:bg-foreground/10" title={spotText(s) || undefined} onClick={() => openSource(s)}>
-            {m ? <DocThumb m={m} className="size-4.5 shrink-0 rounded" /> : <Quote className="size-3.5 shrink-0" />}
-            <span className="truncate">{m ? docTitle(m) : s.text}</span>
+          <button key={s.id} disabled={!canOpen(doc, s)} className="flex h-7 max-w-56 items-center gap-1.5 rounded-full bg-foreground/[0.06] pr-2.5 pl-1.5 text-xs font-medium enabled:hover:bg-foreground/10" title={spotText(s) || undefined} onClick={() => openSource(doc, s)}>
+            {m ? <DocThumb m={m} className="size-4.5 shrink-0 rounded" /> : s.fact ? <Lightbulb className="size-3.5 shrink-0" /> : <Quote className="size-3.5 shrink-0" />}
+            <span className="truncate">{m ? docTitle(m) : factText(doc, s) || s.text}</span>
           </button>
         )
       })}

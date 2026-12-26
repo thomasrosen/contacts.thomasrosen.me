@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { checkFacts } from '@/model/aiTasks'
 import { joinLocal } from '@/model/factLocal'
 import { joinReadings, openFacts, toRead } from '@/model/factAi'
-import { askAboutOld, askFacts, createFact, draftOf, isOpen, linkWords, liveFacts, moveDraft, newDraft, opinionsOf, readByRules, saveFact, suggestionsOf, type Fact } from '@/model/facts'
-import { addLink, displayName, getThing, removeProp, propsOf } from '@/model/ops'
+import { eventPeople } from '@/model/events'
+import { applyReading, askAboutOld, askFacts, createFact, dismissSuggestion, draftOf, isOpen, linkWords, liveFacts, moveDraft, newDraft, opinionsOf, saveFact, suggestionsOf, type Fact } from '@/model/facts'
+import { kinName } from '@/model/kinship'
+import { addLink, displayName, getThing, linksBetween, removeProp, propsOf, setProp, setVal } from '@/model/ops'
+import { sourcesOf } from '@/model/sources'
+import { topicFor } from '@/model/topics'
 import { coupleCategory, ME, newBook, org, parent, person } from './book'
 
 async function book() {
@@ -44,16 +48,7 @@ describe('Fakten lesen ohne AI', () => {
       const f = add(doc, text)
       expect(f.about).toEqual([who])
       expect(opinions(doc, who)).toEqual(expected)
-      expect(readByRules(doc, f).unsure).toBeUndefined()
     })
-
-  it('weiß, wann ein Satz unklar ist', async () => {
-    const doc = await book()
-    for (const text of ['Anna isst lieber Reis als Nudeln', 'Früher mochte Anna Techno', 'Anna kocht gern', 'Ich weiß nicht, ob Anna Käse mag', 'Anna verzichtet auf Zucker', 'Anna isst alles außer Fisch']) add(doc, text)
-    for (const text of ['Anna mag Käse', 'Jonas arbeitet seit 2021 bei Radwerkstatt Nord', 'Anna hat am 3. Mai 1990 Geburtstag', 'Ben mag Kuchen']) add(doc, text)
-    expect(openFacts(doc, ME).map((o) => o.fact.text).sort()).toEqual(['Anna isst alles außer Fisch', 'Anna isst lieber Reis als Nudeln', 'Anna kocht gern', 'Anna verzichtet auf Zucker', 'Früher mochte Anna Techno', 'Ich weiß nicht, ob Anna Käse mag'])
-    expect(openFacts(doc, 'anna')).toEqual([])
-  })
 
   it('nimmt bei gleichen Namen den wahrscheinlichsten und fragt nach', async () => {
     const doc = await book()
@@ -78,7 +73,7 @@ describe('Fakten lesen ohne AI', () => {
 
 describe('Personen ohne Namen', () => {
   const open: [string, string[]][] = [
-    ['Seine Eltern wohnen in Köln', ['Seine: ', 'Eltern: ', 'Köln: Köln']],
+    ['Seine Eltern wohnen in Köln', ['Seine: ', 'Eltern: ', 'Köln: ']],
     ['Der Chef mag Kaffee', ['Chef: ', 'Kaffee: Kaffee']],
     ['Annas Nachbarin spielt Klavier', ['Annas: Anna Berg', 'Nachbarin: ', 'Klavier: Klavier']],
     ['Die beste Freundin von Jonas mag Tee', ['Freundin: ', 'Jonas: Jonas Winter', 'Tee: Tee']],
@@ -157,29 +152,119 @@ describe('Personen ohne Namen', () => {
 })
 
 describe('Antworten der AI', () => {
+  /** What comes of a sentence when a model labels it like that. */
+  const labelled = async (doc: Doc, text: string, answer: string) => {
+    const f = add(doc, text), [open] = openFacts(doc, ME).filter((o) => o.fact.id === f.id), item = toRead(doc, open)
+    const [ai] = checkFacts(`1. ${answer}`, [item], 'x')
+    applyReading(doc, ME, f.id, joinReadings(text, open.rules, ai, (id) => ({ anna: 'person', ben1: 'person', jonas: 'person', [ME]: 'person' } as const)[id] ?? 'thing'), 'ai')
+    return again(doc, f)
+  }
   it('schickt nur Namen mit, die im Satz stehen', async () => {
     const doc = await book()
     add(doc, 'Anna isst lieber Reis als Nudeln')
     const item = toRead(doc, openFacts(doc, ME)[0])
     expect(item.writer).toBe('Mira Sommer')
     expect(item.known.map((k) => k.name).sort()).toEqual(['Anna Berg', 'Nudeln', 'Reis'])
+    expect(openFacts(doc, 'anna')).toEqual([])
   })
 
-  it('verbindet beides: Personen von den Regeln, Bedeutung von der AI', async () => {
+  it('nimmt Personen von den Regeln und den Rest von den Etiketten', async () => {
     const doc = await book()
-    const f = add(doc, 'Ben und Anna essen lieber Reis als Nudeln')
-    const rules = readByRules(doc, f)
-    const [answer] = checkFacts({ facts: [{ n: 1, stance: 'like', mentions: [{ words: 'Ben', known: 0, thing: 'Ben' }, { words: 'Reis', known: 0, thing: 'Reis', broader: 'Getreide' }, { words: 'Nudeln', known: 0, thing: 'Nudel', stance: 'dislike' }], about: ['Ben', 'Anna'], start: '', end: '' }] }, [{ id: f.id, text: f.text, writer: '', known: [] }], 'x')
-    const r = joinReadings(f.text, rules, answer, (id) => !['anna', 'ben1'].includes(id))
-    expect(r.about).toEqual(['ben1', 'anna'])
-    expect(r.mentions.map((m) => [m.words, m.thing ?? m.id ?? 'offen', m.stance ?? ''])).toEqual([['Ben', 'ben1', ''], ['Anna', 'anna', ''], ['Reis', 'Reis', ''], ['Nudeln', 'Nudel', 'dislike']])
+    const f = await labelled(doc, 'Ben und Anna essen lieber Reis als Nudeln', '[Ben|person] und [Anna|person] [essen lieber|like] [Reis|thing] als [Nudeln|thing|Nudel]')
+    expect(links(f)).toEqual(['Ben: Ben Klein ?', 'Anna: Anna Berg', 'Reis: Reis', 'Nudeln: Nudeln'])
+    expect([f.stance, f.about]).toEqual(['like', ['ben1', 'anna']])
   })
 
-  it('fragt nach Personen, die nur die AI erkannt hat', () => {
-    const text = 'Annas liebster Yogalehrer mag Tee'
-    const [answer] = checkFacts({ facts: [{ n: 1, stance: 'like', mentions: [{ words: 'Annas', known: 0, person: true }, { words: 'Yogalehrer', known: 0, thing: '', person: true }], about: ['Yogalehrer'] }] }, [{ id: 'x', text, writer: '', known: [] }], 'x')
-    const r = joinReadings(text, { stance: '', about: [], mentions: [{ words: 'Annas', at: 0, id: 'anna' }] }, answer)
-    expect(r.mentions.map((m) => [m.words, m.id ?? '', !!m.ask])).toEqual([['Annas', 'anna', false], ['Yogalehrer', '', true]])
+  it('fragt nach Personen, die nur die AI erkannt hat', async () => {
+    const f = await labelled(await book(), 'Annas liebster Yogalehrer mag Tee', '[Annas|person|1] liebster [Yogalehrer|people] [mag|like] [Tee|thing]')
+    expect(links(f)).toEqual(['Annas: Anna Berg', 'Yogalehrer: ', 'Tee: Tee'])
+  })
+
+  const said: [string, string, string[]][] = [
+    ['Peter ist seit gestern Annas neuer Sohn', '[Peter|person] ist seit [gestern|date|2026-12-25/] [Annas|person|1] neuer [Sohn|child].', ['Neue Person: Peter, Kind von Anna Berg']],
+    ['Anna hat jetzt einen Bruder, der heißt Kai Berg', '[Anna|person|1] [hat|has] jetzt einen [Bruder|sibling], der [heißt|does] [Kai Berg|person]', ['Neue Person: Kai Berg, Geschwister von Anna Berg']],
+    ['Annas Mutter besucht Jonas', '[Annas|person|1] [Mutter|parent] [besucht|does] [Jonas|person|2]', []],
+    ['Jonas schraubt im Velohaus', '[Jonas|person|1] [schraubt|works-at] im [Velohaus|org]', ['Neue Organisation: Velohaus, Jonas Winter: arbeitet bei Velohaus']],
+    ['Annas Hund heißt Peter', '[Annas|person|1] [Hund|thing] heißt [Peter|animal]', []],
+    ['Anna hat die Nummer 0221 123456', '[Anna|person|1] hat die Nummer [0221 123456|phone]', ['Telefon: 0221 123456']],
+  ]
+  for (const [text, answer, expected] of said)
+    it(text, async () => {
+      const doc = await book()
+      expect(suggestionsOf(doc, await labelled(doc, text, answer)).map((s) => `${s.label}: ${s.value}`)).toEqual(expected)
+    })
+})
+
+describe('Vorschläge aus Fakten', () => {
+  const now = `${new Date().getFullYear() + 1}`
+  const all: [string, string[]][] = [
+    ['Anna hat ein Kind namens Peter', ['Neue Person: Peter, Kind von Anna Berg']],
+    ['Annas Bruder heißt Kai', ['Neue Person: Kai, Geschwister von Anna Berg']],
+    ['Mein Sohn Max mag Käse', ['Neue Person: Max, Kind von Mira Sommer']],
+    ['Ich habe eine Schwester namens Eva Sommer', ['Neue Person: Eva Sommer, Geschwister von Mira Sommer']],
+    ['Der Sohn von Jonas heißt Tim', ['Neue Person: Tim, Kind von Jonas Winter']],
+    ['Anna hat zwei Kinder namens Max und Lea', ['Neue Person: Max, Kind von Anna Berg', 'Neue Person: Lea, Kind von Anna Berg']],
+    ['Tim ist der Bruder von Anna', ['Neue Person: Tim, Geschwister von Anna Berg']],
+    ['Jonas ist mit Klara verheiratet', ['Neue Person: Klara, zusammen mit Jonas Winter']],
+    ['Jonas ist Annas Bruder', ['Verbindung: Jonas Winter: Geschwister von Anna Berg']],
+    ['Anna arbeitet bei Velohaus', ['Neue Organisation: Velohaus, Anna Berg: arbeitet bei Velohaus']],
+    ['Anna arbeitet bei Radwerkstatt Nord', ['Verbindung: Anna Berg: arbeitet bei Radwerkstatt Nord']],
+    ['Anna wohnt in Bonn', ['Neuer Ort: Bonn, Anna Berg: wohnt in Bonn']],
+    [`Anna kommt am 3. Mai ${now} zu Besuch`, [`Neuer Termin: Anna kommt zu Besuch, 3. Mai ${now}`]],
+    ['Anna hat ein Auto namens Rudi', []],
+    ['Annas Bruder ist Arzt', []],
+    ['Anna mag Käse seit dem 3. Mai 2020', []],
+    ['Anna hat keine Kinder', []],
+    ['Annas Mutter mag Käse', []],
+  ]
+  for (const [text, expected] of all)
+    it(text, async () => {
+      const doc = await book()
+      expect(suggestionsOf(doc, add(doc, text)).map((s) => `${s.label}: ${s.value}`)).toEqual(expected)
+    })
+
+  it('legen an, verbinden und nennen den Fakt als Quelle', async () => {
+    const doc = await book()
+    const f = add(doc, 'Anna hat ein Kind namens Peter'), other = add(doc, 'Annas Sohn Peter mag Käse')
+    expect(isOpen(f)).toBe(true)
+    suggestionsOf(doc, f)[0].accept(ME)
+    const now = again(doc, f), peter = now.links.find((l) => l.words === 'Peter')!.ids[0], t = getThing(doc, peter)!
+    expect([displayName(t), isOpen(now), suggestionsOf(doc, now)]).toEqual(['Peter', false, []])
+    const [link] = linksBetween(doc, 'anna', peter)
+    for (const y of [t, propsOf(t, 'givenName')[0][1], link.t]) expect(sourcesOf(y).map((s) => s.fact)).toEqual([f.id])
+    expect(kinName(doc, peter, 'anna')).toBe('Kind')
+    // the other one means the same, and does not make a second one
+    const [same] = suggestionsOf(doc, again(doc, other))
+    expect(`${same.label}: ${same.value}`).toBe('„Peter“ ist: Peter')
+    same.accept(ME)
+    expect(suggestionsOf(doc, again(doc, other))).toEqual([])
+  })
+
+  it('merken sich ein Nein', async () => {
+    const doc = await book()
+    const f = add(doc, 'Anna hat ein Kind namens Peter')
+    dismissSuggestion(doc, ME, suggestionsOf(doc, f)[0])
+    expect([suggestionsOf(doc, again(doc, f)), isOpen(again(doc, f)), links(again(doc, f))]).toEqual([[], false, ['Anna: Anna Berg']])
+  })
+
+  it('legen einen Termin mit den Personen an', async () => {
+    const doc = await book()
+    const f = add(doc, `Anna kommt am 3. Mai ${now} zu Besuch`)
+    suggestionsOf(doc, f)[0].accept(ME)
+    const id = again(doc, f).links.find((l) => !l.words)!.ids[0], e = getThing(doc, id)!
+    expect([displayName(e), eventPeople(doc, e, 'guest').map((g) => g.id), sourcesOf(e).map((s) => s.fact)]).toEqual(['Anna kommt zu Besuch', ['anna'], [f.id]])
+    expect(suggestionsOf(doc, again(doc, f))).toEqual([])
+  })
+
+  it('kommen auch bei Fakten, in denen ein Name früher ein Ding war', async () => {
+    const doc = await book()
+    const f = add(doc, 'Anna hat ein Kind namens Peter'), peter = f.mentions.find((m) => m.words === 'Peter')!
+    setProp(doc, ME, f.t, peter.propId, 'value', topicFor(doc, ME, 'Peter'))
+    for (const [id] of propsOf(f.t, 'relation')) removeProp(doc, ME, f.t, id)
+    setVal(doc, ME, f.t, 'asks', '1')
+    expect(suggestionsOf(doc, again(doc, f))).toEqual([])
+    askAboutOld(doc, ME)
+    expect(suggestionsOf(doc, again(doc, f))).toHaveLength(1)
   })
 })
 
@@ -194,6 +279,6 @@ describe('Das Modell auf dem Gerät', () => {
       [],
     )
     expect(r.stance).toBe('does')
-    expect(r.mentions.map((m) => [m.words, m.id ?? m.thing ?? '?'])).toEqual([['Annas', 'anna'], ['Kletterfreundin', '?'], ['Bande', '?'], ['Bonn', 'Bonn']])
+    expect(r.mentions.map((m) => [m.words, m.id ?? m.thing ?? (m.name ? `Neu: ${m.name}` : '?')])).toEqual([['Annas', 'anna'], ['Kletterfreundin', '?'], ['Bande', '?'], ['Bonn', 'Neu: Bonn']])
   })
 })

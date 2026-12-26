@@ -1,11 +1,12 @@
 import type { Known } from './factNames'
+import { findRelations, type End, type NameKind, type Relation } from './factRelations'
 import { readWhen, type When } from './factWhen'
 import { fold } from './text'
 
 /*
  * Reads a sentence without AI, on the device: who and what is named in it, what the person thinks
  * of it, and when. Rules for German everyday sentences; they rather leave something out than guess.
- * A sentence it is not sure about (`unsure`) is read again by an AI, see factAi.ts.
+ * An AI labels the words of each sentence afterwards, see factAi.ts.
  */
 
 /** avoid: allergies, intolerances, diets, fears. has/does: said about somebody, without an opinion. */
@@ -27,11 +28,16 @@ export type ReadMention = {
   /** … and it is more than one */
   many?: boolean
   thing?: string
+  /** somebody or something new, not in the address book yet: what it is and its name */
+  kind?: NameKind
+  name?: string
   stance?: Stance
 }
 /** Words that are settled already, by hand or as they were read before. Without ids: still open. */
-export type Span = { from: number; to: number; ids: string[]; person?: boolean; guess?: boolean; ask?: boolean; many?: boolean; maybe?: string[] }
-export type Reading = { stance: Stance; mentions: ReadMention[]; /** ids of whom it is about */ about: string[]; start?: string; end?: string; /** the words that say when */ when?: When; /** the rules may have got it wrong */ unsure?: boolean }
+export type Span = { from: number; to: number; ids: string[]; person?: boolean; guess?: boolean; ask?: boolean; many?: boolean; maybe?: string[]; kind?: NameKind; name?: string }
+/** What an AI said that other words are: a date, an occasion, a job, an amount, a phone number … `value`: what they mean. */
+export type Tag = { kind: string; words: string; at: number; value?: string }
+export type Reading = { stance: Stance; mentions: ReadMention[]; /** ids of whom it is about */ about: string[]; start?: string; end?: string; /** the words that say when */ when?: When; /** who has to do with whom */ relations?: Relation[]; tags?: Tag[] }
 
 const L = '\\p{L}\\p{N}'
 const word = (src: string, flags = 'iu') => new RegExp(`(?<![${L}])(?:${src})(?![${L}])`, flags)
@@ -48,14 +54,9 @@ const STANCES: [Stance, RegExp][] = [
 ]
 const stanceOf = (s: string): Stance => STANCES.find(([, r]) => r.test(s))?.[0] ?? ''
 
-/** Verbs that say what somebody does and nothing more; any other verb may mean more than that. */
-const PLAIN = word('ist|war|bin|sind|arbeite\\w*|studier\\p{L}*|macht\\w*|wohnt\\w*|lebt\\w*|hat|habe|haben|hatte\\w*|heißt|kommt|zieht|zog|heiratet\\w*')
-/** Words the rules cannot weigh: doubt, exceptions, comparisons, what used to be. */
-const HARD = word('ob|weil|wenn|obwohl|dass|damit|außer|statt|anstatt|lieber|kaum|fast|früher|damals|mittlerweile|inzwischen|nicht mehr|nicht nur|nicht so|weder|angeblich|vielleicht|wahrscheinlich|vermutlich|wohl|glaube?|glaubt|soll|sollte|abgesehen|eigentlich|je|einzige\\w*|deren|dessen')
 /** What a name can be of: "der Narnia-Film" is about Narnia. */
 const KIND_OF = '(?:film|filme|films|kinofilm|buch|bücher|buchs|roman|serie|spiel|konzert|album|musical|hörbuch|podcast)'
 const KIND_AFTER = new RegExp(`(?<=\\p{L}{2})[ -]${KIND_OF}$`, 'iu'), KIND_BEFORE = new RegExp(`^${KIND_OF} (?=\\S)`, 'iu')
-const MANY_WORDS = 14
 
 /** Nouns that say when or how much, not what it is about. */
 const NO_THING = new Set(
@@ -126,13 +127,15 @@ const KIN_WORDS = KIN.map(([name, words, many]) => ({ name, many: !!many, is: ne
 const LOOSE_KIN = /^(?:kinder|söhne|töchter|enkel|partner|ehe|mann|frau|verlobt)/iu
 const ROLES = '\\p{L}*(?:freund(?:e[sn]?|in(?:nen)?)?|kumpels?|kolleg(?:en?|in(?:nen)?)|chef(?:s|in(?:nen)?)?|vorgesetzten?|nachbar(?:n|s|in(?:nen)?)?|(?:mit)?bewohner(?:n|s|in(?:nen)?)?|mitbewohner(?:in)?|(?:ver)?mieter(?:n|s|in(?:nen)?)?|lehrer(?:n|s|in(?:nen)?)?|[aä]rzt(?:e[sn]?|in(?:nen)?)?|trainer(?:n|s|in(?:nen)?)?|therapeut(?:en|in(?:nen)?)?|professor(?:en|in(?:nen)?)?|patenkind(?:er|ern|s)?|patenonkel|patentante|zwillinge?n?|mitschüler(?:n|s|in(?:nen)?)?|kommiliton(?:en?|in(?:nen)?)|babysitter(?:s|in)?|stiefmutter|stiefvater|stiefeltern|familie)'
 const SOMEBODY = new RegExp(`(?<![${L}])(?:${[...KIN.map((k) => k[1]), ROLES].join('|')})(?![${L}])`, 'giu')
+/** Such a word and nothing else. */
+export const SOMEBODY_WORD = new RegExp(`^(?:${[...KIN.map((k) => k[1]), ROLES].join('|')})$`, 'iu')
 /** plural of the words in ROLES */
 const MANY_PEOPLE = /(?:innen|freunden?|kumpels|kollegen|chefs|vorgesetzten|nachbarn|bewohnern?|ärzten?|therapeuten|professoren|kinder|kindern|zwillingen?|kommilitonen|eltern|familie)$/iu
 const MANY_BEFORE = /(?<!\p{L})(?:die|den|alle[nr]?|beiden?|meine|seine|ihre|unsere|deren|dessen|zwei|drei|vier) (?:\p{Ll}+ )?$/iu
 /** "Anna ist meine Schwester", "arbeitet als Lehrerin": says what somebody is. */
 const IS_ONE = /(?<!\p{L})(?:ist|sind|war|waren|wird|wurde|werden|bin|als|heißt)(?: (?:der|die|das|ein|eine|mein|meine|sein|seine|ihr|ihre|unser|unsere|auch|jetzt|noch|bald|\p{L}+s))*(?: \p{Ll}+)?\s$/iu
 const DEFINITE = /(?<!\p{L})(?:de[rmns]|die|das|vom|zum|zur|beim|(?:mein|dein|sein|ihr|unser|deren|dessen)\p{Ll}*) (?:\p{Ll}+ )?$/iu
-const POSSESSIVE = /(?<!\p{L})(mein|unser|sein|ihr|deren|dessen)(?:e[mnrs]?)? (?:\p{Ll}+ )?$/iu
+export const POSSESSIVE = /(?<!\p{L})(mein|unser|sein|ihr|deren|dessen)(?:e[mnrs]?)? (?:\p{Ll}+ )?$/iu
 
 type Around = { writer: string; on: string; /** `on` is a person */ onPerson: boolean; before: string; kin: (owner: string, name: string) => string[]; free: (from: number, to: number) => boolean; /** "Annas", but not "Thomas" */ genitive: (words: string) => boolean }
 
@@ -153,7 +156,7 @@ function findNameless(text: string, found: Found[], { writer, on, onPerson, befo
     const from = m.index, to = from + m[0].length, pre = text.slice(0, from), post = text.slice(to)
     if (!/^\p{Lu}/u.test(m[0]) || !free(from, to) || IS_ONE.test(pre)) continue
     // "Bruder Jonas", "Tante Emma": the name says who it is
-    if (/^ \p{Lu}/u.test(post)) continue
+    if (/^(?: namens| mit (?:dem )?(?:Vorn|N)amen| heißt| heißen)?:? \p{Lu}/u.test(post)) continue
     const relative = KIN_WORDS.find((k) => k.is.test(m[0]))
     const owner = found.find((f) => f.person && f.to <= from && /^ (?:\p{Ll}+ )?$/u.test(text.slice(f.to, from)) && (genitive(f.words) || (f.to === from - 1 && /s$/.test(f.words))))
     const of = owner ? undefined : found.find((f) => f.person && f.from > to && /^ von $/u.test(text.slice(to, f.from)))
@@ -206,6 +209,15 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
   if (mine && writer && free(mine.index, mine.index + mine[0].length)) found.push({ words: mine[0], ids: [writer], person: true, from: mine.index, to: mine.index + mine[0].length })
 
   const when = readWhen(text, today)
+  // whom "mein", "sein" … before a word means
+  const whose = (at: number): End | undefined => {
+    const w = POSSESSIVE.exec(text.slice(0, at))?.[1].toLowerCase()
+    if (!w) return undefined
+    if (w === 'mein' || w === 'unser') return 'me'
+    return (found.find((f) => f.person && f.ask && f.to <= at && f.from >= at - 25) ?? found.find((f) => f.person && f.to <= at))?.from ?? (on && known.some((k) => k.person && k.ids.includes(on)) ? on : undefined)
+  }
+  const { names, relations } = findRelations(text, found, whose, (w) => NO_THING.has(fold(w)))
+  for (const { from, to, words, name, kind } of names) if (free(from, to)) found.push({ words, name, kind, ids: [], ...(kind === 'person' ? { person: true, ask: true } : {}), from, to })
   // things: quoted words, and nouns (written with a capital) that are nobody's name
   for (const m of text.matchAll(/[„"“]([^„“”"]{2,60})[“”"]/gu)) {
     if (free(m.index, m.index + m[0].length)) found.push({ words: m[1], ids: [], thing: m[1], from: m.index + 1, to: m.index + 1 + m[1].length })
@@ -270,10 +282,6 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
   found.sort((a, b) => a.from - b.from)
 
   const stance = clauses.find((c) => c.stance && c.stance !== 'does' && c.stance !== 'has')?.stance ?? clauses.find((c) => c.stance)?.stance ?? ''
-  // who somebody is is for people to say, no reason to ask an AI
-  const others = found.filter((f) => !f.maybe && !f.ask && !f.ids.some((id) => about.includes(id)))
-  const opinion = !!stance && stance !== 'has' && stance !== 'does'
-  const unsure = !stance || HARD.test(text) || text.split(/\s+/).length > MANY_WORDS || (!about.length && !persons.length) || (opinion ? !others.length : !PLAIN.test(text))
   return {
     stance,
     about: [...new Set(about)],
@@ -282,6 +290,6 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
       return ids.length ? ids.map((id) => ({ ...one, id })) : [one]
     }),
     ...(when ? { start: when.start, end: when.end, when } : {}),
-    ...(unsure ? { unsure } : {}),
+    ...(relations.length ? { relations } : {}),
   }
 }

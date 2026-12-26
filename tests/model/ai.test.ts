@@ -9,17 +9,12 @@ const items: FactToRead[] = [
   { id: 'f1', text: 'Thomas mag Erdbeermarmelade', writer: 'Anna', known: [{ id: 'p-thomas', name: 'Thomas Muster' }] },
   { id: 'f2', text: 'Ich war 2019 in Taiwan', writer: 'Anna', known: [{ id: 'o-taiwan', name: 'Taiwan' }], at: '2025-01-02' },
 ]
-const answer = {
-  facts: [
-    { n: 1, stance: 'like', mentions: [{ words: 'thomas', known: 1, thing: '', broader: '' }, { words: 'Erdbeermarmelade', known: 0, thing: 'Erdbeermarmelade', broader: 'Marmelade' }, { words: 'Käse', known: 0, thing: 'Käse', broader: '' }], about: ['Thomas'], start: '', end: '' },
-    { n: 2, stance: 'does', mentions: [{ words: 'Taiwan', known: 2, thing: '', broader: '' }], about: ['Ich'], start: '2019', end: '2019' },
-  ],
-}
+const answer = '1. [thomas|person|1] [mag|like] [Erdbeermarmelade|thing] und [Käse|thing]\n2. [Ich|people] [war|does] [2019|date|2019] in [Taiwan|place|2]'
 const post = (job: string, body: BodyInit, type = 'application/json') => new Request(`https://app.test/api/ai/${job}`, { method: 'POST', body, headers: { 'content-type': type } })
 const env = (run?: (model: string, input: never) => unknown, key?: string) => ({ ...(run ? { AI: { run: vi.fn(async (m: string, i: never) => run(m, i)) } } : {}), ANTHROPIC_API_KEY: key, MEDIA: {} }) as unknown as AiEnv
-const chat = (content: unknown) => ({ choices: [{ message: { content: JSON.stringify(content) } }] })
+const chat = (content: unknown) => ({ choices: [{ message: { content } }] })
 const claude = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }))
-const claudeSays = { id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: JSON.stringify(answer) }] }
+const claudeSays = { id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: answer }] }
 
 afterEach(() => {
   vi.useRealTimers()
@@ -35,13 +30,18 @@ describe('reading sentences', () => {
   })
   it('keeps only what fits the sentence', () => {
     expect(checkFacts(answer, items, 'x')).toEqual([
-      { id: 'f1', by: 'x', stance: 'like', mentions: [{ words: 'Thomas', id: 'p-thomas' }, { words: 'Erdbeermarmelade', thing: 'Erdbeermarmelade', broader: 'Marmelade' }], about: ['Thomas'] },
-      { id: 'f2', by: 'x', stance: 'does', mentions: [{ words: 'Taiwan', id: 'o-taiwan' }], about: ['Ich'], start: '2019', end: '2019' },
+      { id: 'f1', by: 'x', stance: 'like', mentions: [{ words: 'Thomas', at: 0, id: 'p-thomas' }, { words: 'Erdbeermarmelade', at: 11, thing: 'Erdbeermarmelade' }], tags: [{ kind: 'like', words: 'mag', at: 7 }] },
+      { id: 'f2', by: 'x', stance: 'does', mentions: [{ words: 'Ich', at: 0, person: true }, { words: 'Taiwan', at: 16, id: 'o-taiwan' }], tags: [{ kind: 'does', words: 'war', at: 4 }, { kind: 'date', words: '2019', at: 8 }], start: '2019', end: '2019' },
     ])
   })
+  it('knows what is thought of each thing', () => {
+    const text = 'Anna mag Käse, aber hasst Oliven und Tee'
+    const [f] = checkFacts('1. [Anna|person] [mag|like] [Käse|thing], aber [hasst|dislike] [Oliven|thing|Olive] und [Tee|thing]', [{ id: 'a', text, writer: '', known: [] }], 'x')
+    expect([f.stance, f.mentions.map((m) => `${m.thing ?? m.name} ${m.stance ?? ''}`)]).toEqual(['like', ['Anna ', 'Käse ', 'Olive dislike', 'Tee dislike']])
+  })
   it('drops ids of other sentences, wrong dates and nonsense', () => {
-    const [f] = checkFacts({ facts: [{ n: 1, stance: 'love', mentions: [{ words: 'Thomas', known: 2 }], about: ['Peter'], start: '2019-13', end: 'bald' }, { n: 9 }, null] }, items, 'x')
-    expect(f).toEqual({ id: 'f1', by: 'x', stance: '', mentions: [{ words: 'Thomas' }], about: [] })
+    const [f] = checkFacts('Gern!\n1. [Thomas|person|2] [mag|love] [Peter|person] [Erdbeermarmelade|date|2019-13]\n9. [x|thing]', items, 'x')
+    expect(f).toEqual({ id: 'f1', by: 'x', stance: '', mentions: [{ words: 'Thomas', at: 0, person: true, kind: 'person', name: 'Thomas' }], tags: [{ kind: 'date', words: 'Erdbeermarmelade', at: 11, value: '2019-13' }] })
     expect(checkFacts('?', items, 'x')).toEqual([])
   })
 })

@@ -223,6 +223,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'PhotoUpload#PhotoDropArea': null,
   'SocialPhotoImport#SocialPhotoImport': null,
   'Sources#SourceMark': null,
+  'Sources#Sources': (s) => ({ of: getThing(s.sync.doc, 'mira') }),
   'SheetDialog#SheetDialog': () => ({ label: 'Beispiel', children: <p className="p-4 text-sm">Inhalt</p> }),
   'SheetDialog#SheetHeader': () => ({ title: 'Kategorien', subtitle: '12' }),
   'SheetDialog#RoundButton': () => ({ title: 'Merken', children: <MapPin /> }),
