@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import type { Media } from '../model/media'
 import { addFile, library, loadExif, mediaBlob, mediaFile, mediaOf, patchMedia } from '../model/mediaStore'
-import { mediaTextOf, openText, setMediaText } from '../model/mediaText'
+import { mediaTextOf, setText, textVersions } from '../model/mediaText'
 import { uid } from '../model/ops'
 import { resizePhoto, storePhoto } from '../model/photos'
 import { ACTIONS, BATCH, runAction, runSteps, stepsOf, type Library } from './index'
@@ -19,22 +19,15 @@ const there = (id: string): Media => {
 const bytes = async (b: Blob | null) => b && { mime: b.type, data: new Uint8Array(await b.arrayBuffer()) }
 
 const port = (by: string): Library => ({
-  all: () => [...library().live, ...library().trash],
+  all: () => [...library().live, ...library().trash, ...library().comments],
   change: async (id, patch) => {
     patchMedia(id, { ...patch, by })
     return there(id)
   },
   add: async ({ name, mime, data, props, links }) => there(await addFile(new File([data as Uint8Array<ArrayBuffer>], name, { type: mime }), by, links, props)),
   text: async (id) => (await mediaTextOf(id))?.parts ?? null,
-  read: (id, by, parts) => setMediaText(id, { by, parts }),
-  write: async (id, text) => {
-    const open = await openText(id)
-    open.text.doc!.transact(() => {
-      open.text.delete(0, open.text.length)
-      open.text.insert(0, text)
-    })
-    open.close()
-  },
+  versions: textVersions,
+  write: setText,
   exif: loadExif,
   data: async (m, size) => bytes(size === 'original' ? await mediaFile(m) : await mediaBlob(m, size)),
   cut: async (m, at) => {

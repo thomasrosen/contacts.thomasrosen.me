@@ -1,19 +1,29 @@
 import { locale, tr } from '@/i18n'
-import { ArrowDown, ArrowUp, Check, ChevronDown, X } from '@/components/icons'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AddComment, ArrowDown, ArrowUp, Check, ChevronDown, MessageCircle, Plus, X } from '@/components/icons'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import type { Column, ColumnType, Media, TableInfo } from '@/model/media'
-import { patchMedia } from '@/model/mediaStore'
+import { removeMark } from '@/model/comments'
+import { mediaOf, patchMedia } from '@/model/mediaStore'
+import { useMediaTexts, writtenText } from '@/model/mediaText'
+import { MARK, markText, newMark, withoutMarks } from '@/model/writtenText'
+import type { TableRow } from '@/model/table.worker'
 import { dateText, dropYear, MONTH_NAMES, monthText, MONTHS_TINY, WEEKDAYS_TINY } from '@/i18n/when'
 import type { Agg, Answer, Filter } from '@/model/table'
-import { nameIndex, rereadTable, studyTable, whoIn, type OpenTable } from '@/model/tableFile'
+import { addRow, nameIndex, rereadTable, studyTable, whoIn, writeCell, type OpenTable } from '@/model/tableFile'
 import { Segmented } from '../calendar/segmented'
+import { useComments } from '../comments/Comments'
+import { newComment, showComments } from '../comments/commenting'
+import { useReadOnly } from '../Grouped'
 import { floatSurface } from '../MainViewSwitch'
 import { ThingIcon } from '../photo/things'
 import { Loading } from './DocumentPage'
+import type { TextEditorProps } from './TextEditor'
+
+const TextEditor = lazy(() => import('./TextEditor').then((m) => ({ default: m.TextEditor })))
 
 const TYPES: { type: ColumnType; label: string }[] = [
   { type: 'text', label: tr('common.text') },
@@ -29,32 +39,48 @@ const TYPES: { type: ColumnType; label: string }[] = [
 const typeLabel = (c: Column) => (c.meter ? tr('tableView.meter') : TYPES.find((t) => t.type === c.type)?.label ?? tr('common.text'))
 const isNumber = (c?: Column) => c?.type === 'number' || c?.type === 'duration'
 
-/** A table: what it says in numbers, and its rows. What a column is was guessed and can be said. */
+type Shown = 'rows' | 'stats' | 'text'
+/** A table: its rows, to change right there, and what it says in numbers. What a column is was guessed and can be said. */
 export function TableView({ m }: { m: Media }) {
   const { doc, user } = useApp()
+  useMediaTexts()
   const [table, setTable] = useState<OpenTable | null>(null)
   const [failed, setFailed] = useState('')
-  const [rows, setRows] = useState(false)
+  const [shown, setShown] = useState<Shown>('rows')
   const [filters, setFilters] = useState<Filter[]>([])
   const [span, setSpan] = useState('')
-  const header = m.props.table?.header
+  const header = m.props.table?.header, text = m.props.written ? writtenText(m.id) : undefined
+  /** changed by whoever sits here, who then also keeps what is told about the table */
+  const changed = useRef(false), comments = useComments(m.id)
   useEffect(() => {
-    let t: OpenTable | undefined, on = true
-    studyTable(doc, user, m).then(
-      (x) => {
-        t = x
-        if (on) setTable(x)
-        else x.close()
-      },
-      (err: Error) => on && setFailed(err.message),
-    )
+    let on = true
+    const read = () =>
+      studyTable(doc, user, m).then(
+        (x) => {
+          if (!on) return x.close()
+          setTable(x)
+          setFailed('')
+          const now = mediaOf(m.id)?.props.table
+          if (changed.current && now) patchMedia(m.id, { by: user, props: { table: { ...now, rows: x.fresh.rows, sample: x.fresh.sample, columns: x.fresh.columns.map((c, i) => ({ ...c, ...now.columns[i], name: c.name })) } } })
+          changed.current = false
+        },
+        (err: Error) => on && setFailed(err.message),
+      )
+    // not with every letter somebody types
+    const timer = setTimeout(() => void read(), table ? 150 : 0)
     return () => {
       on = false
-      t?.close()
+      clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m.id, m.ready, header])
-  if (failed) return <p className="py-24 text-center text-muted-foreground">{tr('tableView.unreadable')}</p>
+  }, [m.id, m.ready, header, text])
+  useEffect(() => () => table?.close(), [table])
+  const onMark: TextEditorProps['onMark'] = (mark, at, isNew) => {
+    const ids = comments.filter((c) => c.at.mark === mark).map((c) => c.m.id)
+    if (isNew || !ids.length) newComment({ on: m.id, mark }, at, () => void removeMark(m.id, mark))
+    else showComments(ids, at)
+  }
+  if (failed && shown !== 'text') return <p className="py-24 text-center text-muted-foreground">{tr('tableView.unreadable')}</p>
   if (!table) return <Loading />
   const info = m.props.table ?? table.info
   const setInfo = (p: Partial<TableInfo>) => patchMedia(m.id, { by: user, props: { table: { ...info, ...p } } })
@@ -66,12 +92,20 @@ export function TableView({ m }: { m: Media }) {
   )
   return (
     <div className="mx-auto max-w-[90rem]">
-      <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-2">
-        <Segmented fit label={tr('common.view-label')} value={rows ? 'rows' : 'stats'} options={[{ value: 'stats', label: tr('tableView.analysis') }, { value: 'rows', label: tr('common.table') }]} onChange={(v) => setRows(v === 'rows')} thumb="bg-foreground/10" className={floatSurface} itemClass="px-4!" />
-        {span && chip(keyText(span, true), () => setSpan(''))}
-        {filters.map((f) => chip(f.value, () => setFilters(filters.filter((x) => x !== f))))}
+      <div className="sticky top-0 left-0 z-10 mb-4 flex w-fit flex-wrap items-center gap-2">
+        <Segmented<Shown> fit label={tr('common.view-label')} value={shown} options={[{ value: 'rows', label: tr('common.table') }, { value: 'stats', label: tr('tableView.analysis') }, ...(m.props.written ? [{ value: 'text' as const, label: tr('common.text') }] : [])]} onChange={setShown} thumb="bg-foreground/10" className={floatSurface} itemClass="px-4!" />
+        {shown !== 'text' && span && chip(keyText(span, true), () => setSpan(''))}
+        {shown !== 'text' && filters.map((f) => chip(f.value, () => setFilters(filters.filter((x) => x !== f))))}
       </div>
-      {rows ? <Rows table={table} info={info} filters={filters} span={span} setColumn={setColumn} setHeader={(header) => void rereadTable(doc, user, m, header)} /> : <Stats table={table} info={info} filters={filters} span={span} onSpan={setSpan} onFilter={(f) => setFilters((all) => (all.some((x) => x.col === f.col && x.value === f.value) ? all : [...all.filter((x) => x.col !== f.col), f]))} />}
+      {shown === 'text' ? (
+        <Suspense fallback={<Loading />}>
+          <TextEditor id={m.id} raw placeholder={tr('common.text')} onMark={onMark} />
+        </Suspense>
+      ) : shown === 'rows' ? (
+        <Rows m={m} table={table} info={info} filters={filters} span={span} setColumn={setColumn} setHeader={(header) => void rereadTable(doc, user, m, header)} onChanged={() => (changed.current = true)} onMark={onMark} />
+      ) : (
+        <Stats table={table} info={info} filters={filters} span={span} onSpan={setSpan} onFilter={(f) => setFilters((all) => (all.some((x) => x.col === f.col && x.value === f.value) ? all : [...all.filter((x) => x.col !== f.col), f]))} />
+      )}
     </div>
   )
 }
@@ -234,17 +268,22 @@ function Bars({ items, show, onPick, tall }: { items: { label: string; full: str
 
 // ---------------------------------------------------------------- rows
 
+/** a cell that is being changed */
+type Cell = { i: number; col: number }
 const HIGH = 36, PAGE = 100
-function Rows({ table, info, filters, span, setColumn, setHeader }: { table: OpenTable; info: TableInfo; filters: Filter[]; span: string; setColumn: (i: number, p: Partial<Column>) => void; setHeader: (on: boolean) => void }) {
+function Rows({ m, table, info, filters, span, setColumn, setHeader, onChanged, onMark }: { m: Media; onChanged: () => void; onMark: NonNullable<TextEditorProps['onMark']>; table: OpenTable; info: TableInfo; filters: Filter[]; span: string; setColumn: (i: number, p: Partial<Column>) => void; setHeader: (on: boolean) => void }) {
   const { columns } = info
   const [sort, setSort] = useState<{ col: number; desc: boolean }>()
   const [total, setTotal] = useState(info.rows)
-  const [got, setGot] = useState<{ key: string; pages: Map<number, string[][]> }>({ key: '', pages: new Map() })
+  const [got, setGot] = useState<{ key: string; table?: OpenTable; sep: string; pages: Map<number, TableRow[]> }>({ key: '', sep: ',', pages: new Map() })
+  const [cell, setCell] = useState<Cell | null>(null), read = useReadOnly(), edits = !!m.props.written && !read
   const [first, setFirst] = useState(0)
   const box = useRef<HTMLDivElement>(null)
   const date = columns.findIndex((c) => c.type === 'date')
   const how = useMemo(() => ({ columns, filters, span: span || undefined, date: date < 0 ? undefined : date, sort }), [columns, filters, span, date, sort])
-  const key = JSON.stringify(how), pages = got.key === key ? got.pages : new Map<number, string[][]>()
+  const key = JSON.stringify(how), same = got.key === key && got.table === table
+  // what was there stays until the changed table was read
+  const pages = got.key === key ? got.pages : new Map<number, TableRow[]>()
   useEffect(() => {
     // the whole page scrolls, not the table in it
     const scroller = box.current!.closest('[data-doc-scroll]')!
@@ -253,7 +292,7 @@ function Rows({ table, info, filters, span, setColumn, setHeader }: { table: Ope
     return () => scroller.removeEventListener('scroll', read)
   }, [])
   const from = Math.max(0, first - 20), to = Math.min(total, first + 80)
-  const need = [Math.floor(from / PAGE), Math.floor(Math.max(from, to - 1) / PAGE)].filter((p, i, a) => a.indexOf(p) === i && !pages.has(p)).join()
+  const need = [Math.floor(from / PAGE), Math.floor(Math.max(from, to - 1) / PAGE)].filter((p, i, a) => a.indexOf(p) === i && !(same && pages.has(p))).join()
   useEffect(() => {
     if (!need) return
     let on = true
@@ -261,16 +300,30 @@ function Rows({ table, info, filters, span, setColumn, setHeader }: { table: Ope
       void table.rows({ ...how, from: p * PAGE, to: (p + 1) * PAGE }).then((r) => {
         if (!on) return
         setTotal(r.total)
-        setGot((g) => ({ key, pages: new Map([...(g.key === key ? g.pages : []), [p, r.rows]]) }))
+        setGot((g) => ({ key, table, sep: r.sep, pages: new Map([...(g.key === key && g.table === table ? g.pages : []), [p, r.rows]]) }))
       })
     return () => {
       on = false
     }
   }, [need, key, table, how])
-  const grid = { gridTemplateColumns: columns.map((c) => (isNumber(c) || c.type === 'date' || c.type === 'yesno' ? 'minmax(9rem,0.7fr)' : 'minmax(12rem,1.4fr)')).join(' ') }
+  const rowAt = (i: number) => pages.get(Math.floor(i / PAGE))?.[i % PAGE]
+  const save = async (at: Cell, value: string) => {
+    const row = rowAt(at.i), was = row?.cells[at.col] ?? ''
+    if (!row || value === withoutMarks(was)) return
+    onChanged()
+    // the comments of a cell stay with it
+    await writeCell(m.id, row, got.sep, at.col, value + (was.match(MARK) ?? []).join(''))
+  }
+  const comment = async (at: Cell, value: string, box: DOMRect) => {
+    const row = rowAt(at.i), mark = newMark()
+    setCell(null)
+    if (row && (await writeCell(m.id, row, got.sep, at.col, value + (row.cells[at.col].match(MARK) ?? []).join('') + markText(mark)))) onMark(mark, box, true)
+  }
+  const grid = { gridTemplateColumns: `3rem ${columns.map((c) => (isNumber(c) || c.type === 'date' || c.type === 'yesno' ? 'minmax(9rem,0.7fr)' : 'minmax(12rem,1.4fr)')).join(' ')}` }
   return (
     <div ref={box} className="w-max min-w-full rounded-2xl bg-card text-sm shadow-xs ring-1 ring-foreground/[0.07]">
-      <div className="grid border-b" style={grid}>
+      <div className="sticky top-13 z-5 grid rounded-t-2xl border-b bg-card" style={grid}>
+        <span className="border-r border-border/60" />
         {columns.map((c, i) => (
           <DropdownMenu key={i}>
             <DropdownMenuTrigger className="flex min-w-0 items-center gap-1.5 px-3 py-2 text-left hover:bg-muted/60">
@@ -311,25 +364,85 @@ function Rows({ table, info, filters, span, setColumn, setHeader }: { table: Ope
       </div>
       <div className="relative" style={{ height: total * HIGH }}>
         {Array.from({ length: Math.max(0, to - from) }, (_, n) => from + n).map((i) => {
-          const row = pages.get(Math.floor(i / PAGE))?.[i % PAGE]
+          const row = rowAt(i)
           return (
-            <div key={i} className="absolute inset-x-0 grid items-center border-b border-border/60" style={{ ...grid, top: i * HIGH, height: HIGH }}>
+            <div key={i} data-table-row className="absolute inset-x-0 grid border-b border-border/60 hover:bg-foreground/2" style={{ ...grid, top: i * HIGH, height: HIGH }}>
+              <span className="flex items-center justify-end border-r border-border/60 px-2 text-xs text-muted-foreground/70 tabular-nums">{row && (row.n + 1).toLocaleString(locale)}</span>
               {row &&
-                columns.map((c, j) => (
-                  <span key={j} className={cn('truncate px-3 select-text', isNumber(c) && 'text-right tabular-nums', c.type === 'skip' && 'text-muted-foreground/60')} title={row[j]}>
-                    {c.type === 'link' && /^https?:/.test(row[j]) ? (
-                      <a className="text-primary" href={row[j]} target="_blank" rel="noreferrer">
-                        {row[j]}
-                      </a>
-                    ) : (
-                      row[j]
-                    )}
-                  </span>
-                ))}
+                columns.map((c, j) => {
+                  const raw = row.cells[j] ?? '', value = withoutMarks(raw), marks = raw === value ? [] : [...raw.matchAll(MARK)].map((x) => x[1])
+                  if (cell?.i === i && cell.col === j)
+                    return (
+                      <CellInput
+                        key={j}
+                        start={value}
+                        right={isNumber(c)}
+                        onDone={(v, step) => {
+                          if (v !== null) void save(cell, v)
+                          const next = step === 'down' ? { i: i + 1, col: j } : step === 'next' ? (j + 1 < columns.length ? { i, col: j + 1 } : { i: i + 1, col: 0 }) : step === 'back' && j > 0 ? { i, col: j - 1 } : null
+                          setCell((now) => (now === cell ? (next && next.i < total ? next : null) : now))
+                        }}
+                        onComment={(v, box) => void comment(cell, v, box)}
+                      />
+                    )
+                  return (
+                    <div key={j} className={cn('flex min-w-0 items-center gap-1 px-3 select-text', isNumber(c) && 'justify-end tabular-nums', c.type === 'skip' && 'text-muted-foreground/60', edits && 'cursor-text')} title={value} onClick={(e) => edits && !(e.target as HTMLElement).closest('a,button') && !getSelection()?.toString() && setCell({ i, col: j })}>
+                      {c.type === 'link' && /^https?:/.test(value) ? (
+                        <a className="truncate text-blue-600 dark:text-blue-400" href={value} target="_blank" rel="noreferrer">
+                          {value}
+                        </a>
+                      ) : (
+                        <span className="truncate">{value}</span>
+                      )}
+                      {marks.map((x) => (
+                        <button key={x} className="shrink-0 text-comment" title={tr('common.comment')} aria-label={tr('common.comment')} onClick={(e) => onMark(x, e.currentTarget.getBoundingClientRect(), false)}>
+                          <MessageCircle filled className="size-4" />
+                        </button>
+                      ))}
+                    </div>
+                  )
+                })}
             </div>
           )
         })}
       </div>
+      {edits && !filters.length && !span && (
+        <button className="sticky left-0 flex items-center gap-2 px-3 py-2.5 text-sm font-medium" onClick={() => (onChanged(), void addRow(m.id, got.sep, columns.length))}>
+          <Plus className="size-4" /> {tr('tableView.row-add')}
+        </button>
+      )}
     </div>
+  )
+}
+
+/** One cell to write in: Return goes down, Tab to the next one, Escape leaves it as it was. */
+function CellInput({ start, right, onDone, onComment }: { start: string; right: boolean; onDone: (value: string | null, step?: 'down' | 'next' | 'back') => void; onComment: (value: string, box: DOMRect) => void }) {
+  const [value, setValue] = useState(start), done = useRef(false)
+  const end = (v: string | null, step?: 'down' | 'next' | 'back') => {
+    if (done.current) return
+    done.current = true
+    onDone(v, step)
+  }
+  return (
+    <span className="relative z-1 flex bg-background ring-2 ring-blue-500">
+      <input
+        autoFocus
+        aria-label={tr('tableView.cell')}
+        className={cn('min-w-0 flex-1 bg-transparent px-3 outline-none', right && 'text-right tabular-nums')}
+        value={value}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => end(value)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
+          if (e.key === 'Escape') (e.preventDefault(), end(null))
+          else if (e.key === 'Enter') (e.preventDefault(), end(value, 'down'))
+          else if (e.key === 'Tab') (e.preventDefault(), end(value, e.shiftKey ? 'back' : 'next'))
+        }}
+      />
+      <button className="flex w-8 shrink-0 items-center justify-center text-comment" title={tr('comments.add')} aria-label={tr('comments.add')} onPointerDown={(e) => e.preventDefault()} onClick={(e) => ((done.current = true), onComment(value, e.currentTarget.getBoundingClientRect()))}>
+        <AddComment className="size-4.5" />
+      </button>
+    </span>
   )
 }

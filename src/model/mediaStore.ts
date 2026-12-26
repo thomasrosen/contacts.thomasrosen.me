@@ -197,15 +197,15 @@ export async function keepMedia(): Promise<boolean> {
   }
 }
 
-let sorted: { version: number; live: Media[]; trash: Media[] } | null = null
-/** Everything, newest first (by when it was taken). */
+let sorted: { version: number; live: Media[]; trash: Media[]; comments: Media[] } | null = null
+/** Everything, newest first (by when it was taken). Comments are texts like others, but only shown where they belong (comments.ts). */
 export function library() {
   if (sorted?.version !== version) {
     const at = new Map<string, number>()
     const all = [...entries.values()].filter((m) => !m.purged).map(shown)
     for (const m of all) at.set(m.id, sortTime(m))
     all.sort((a, b) => at.get(b.id)! - at.get(a.id)! || b.createdAt - a.createdAt)
-    sorted = { version, live: all.filter((m) => !m.deletedAt), trash: all.filter((m) => m.deletedAt) }
+    sorted = { version, live: all.filter((m) => !m.deletedAt && !m.props.comment), trash: all.filter((m) => m.deletedAt && !m.props.comment), comments: all.filter((m) => m.props.comment && !m.deletedAt) }
   }
   return sorted
 }
@@ -377,6 +377,20 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
   notify()
   flushSoon()
   return id
+}
+/** Adds a text written here (mediaText.ts, `addText`): there is no file, its first words go with the entry. */
+export async function addWritten(id: string, body: MediaCreate & { text: string }) {
+  const { exif: _exif, by, at, text: _text, ...rest } = body
+  const entry: Media = { ...rest, props: { ...rest.props, written: true }, id, seq: 0, ready: true, preview: 'none', createdAt: at, createdBy: by, updatedAt: at, updatedBy: by }
+  const op: Op = { n: nextOp(), id, kind: 'create', body }
+  ops = [...ops, op]
+  entries.set(id, entry)
+  await write(['entries', 'ops'], (tx) => {
+    tx.objectStore('entries').put(entry)
+    tx.objectStore('ops').put(op)
+  })
+  notify()
+  flushSoon()
 }
 const MIMES: Record<string, string> = { pdf: 'application/pdf', csv: 'text/csv', tsv: 'text/tab-separated-values', md: 'text/markdown', txt: 'text/plain' }
 const guessMime = (name: string) => (isHeic({ name, mime: '' }) ? 'image/heic' : mediaKind({ name, mime: '' }) === 'raw' ? 'image/x-raw' : (MIMES[name.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream'))
@@ -731,6 +745,9 @@ export function pullMedia(): Promise<void> {
 /** Texts of files have a store of their own (mediaText.ts), which hears of them here. */
 let textListener: ((row: MediaTextRow) => void) | null = null
 export const onMediaText = (f: typeof textListener) => void (textListener = f)
+/** What a text says that is not kept as a file; also from there. */
+let written: ((id: string) => Promise<string | undefined>) | null = null
+export const onWritten = (f: typeof written) => void (written = f)
 
 /** A change made on another device, sent over the open connection. */
 export function onMediaMessage(text: string) {
@@ -922,6 +939,10 @@ export function keepSheets(): Promise<void> {
 export async function mediaFile(m: Media, keep = m.size <= KEEP_FILE): Promise<Blob> {
   const file = waiting.get(m.id)
   if (file) return file
+  if (m.props.written) {
+    const text = await written?.(m.id)
+    return text === undefined ? (await send(`/media/${m.id}/original`)).blob() : new Blob([text], { type: m.mime })
+  }
   const key = cacheKey(m.id, 'file')
   const kept = await caches.match(key).catch(() => undefined)
   if (kept) return kept.blob()

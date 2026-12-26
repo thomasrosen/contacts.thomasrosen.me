@@ -2,6 +2,7 @@ import { tr } from '@/i18n'
 import { create } from 'zustand'
 import { docKind } from '@/model/media'
 import { addFile, expectFiles, mediaOf } from '@/model/mediaStore'
+import { addText } from '@/model/mediaText'
 import { uid } from '@/model/ops'
 import { useUi } from '@/state/ui'
 import { showPhoto } from '../photo/open'
@@ -54,7 +55,7 @@ export function showAdded(ids: string[], things: string[]) {
   if (ids.length && !things.length) useUi.getState().set({ mainView: 'documents', docsHidden: [], docScroll: 0 })
 }
 export async function newText(user: string, things: string[] = []) {
-  openNew(await addFile(new File([''], tr('docAdd.text-file'), { type: 'text/markdown' }), user, links(things), {}, { fresh: true }))
+  openNew(await addText({ name: tr('docAdd.text-file'), by: user, links: links(things) }))
 }
 
 // ---------------------------------------------------------------- recording

@@ -1,5 +1,6 @@
 import * as Y from 'yjs'
 import type { MediaTextRow, TextPart } from '../src/model/media'
+import { seedUpdate, textIn, type TextVersion } from '../src/model/writtenText'
 import type { MediaHost } from './media'
 
 /*
@@ -9,6 +10,9 @@ import type { MediaHost } from './media'
  *
  * - `data`:  text a device read, as JSON (TextPart[]); reading it again replaces it
  * - `state`: a text people edit, as Yjs update; changes are merged, so two can write at once
+ *
+ * media_text_history has what such a text said before: one version for each time somebody sat
+ * down to write in it.
  */
 
 /** SQLite here takes 2 MB in one row. */
@@ -17,8 +21,12 @@ const MAX = 1_800_000
 const PAGE_BYTES = 2_000_000
 /** more is not sent around, only that there is something new */
 const LIVE_BYTES = 200_000
+/** Whoever goes on within this time still writes the same version. */
+const SITTING = 10 * 60_000
+/** so much of it is kept per text, the newest */
+const VERSIONS = 200, VERSION_BYTES = 5_000_000
 
-type Row = { media: string; seq: number; by: string; data: string | null; state: ArrayBuffer | null }
+type Row = { media: string; seq: number; by: string; data: string | null; state: ArrayBuffer | null; at: number | null; who: string | null }
 
 export const fromBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 export const toBase64 = (b: Uint8Array) => {
@@ -34,6 +42,14 @@ export class MediaTexts {
     this.host = host
     host.sql.exec(`CREATE TABLE IF NOT EXISTS media_text (media TEXT PRIMARY KEY, seq INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '', data TEXT, state BLOB)`)
     host.sql.exec(`CREATE INDEX IF NOT EXISTS media_text_seq ON media_text (seq)`)
+    // who wrote in it last, and since when
+    if (!host.sql.exec<{ name: string }>(`PRAGMA table_info(media_text)`).toArray().some((c) => c.name === 'who')) {
+      host.sql.exec(`ALTER TABLE media_text ADD COLUMN at INTEGER`)
+      host.sql.exec(`ALTER TABLE media_text ADD COLUMN who TEXT`)
+      host.sql.exec(`UPDATE media_text SET at = (SELECT updated_at FROM media WHERE id = media), who = (SELECT updated_by FROM media WHERE id = media) WHERE state IS NOT NULL`)
+    }
+    host.sql.exec(`CREATE TABLE IF NOT EXISTS media_text_history (n INTEGER PRIMARY KEY AUTOINCREMENT, media TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL, text TEXT NOT NULL)`)
+    host.sql.exec(`CREATE INDEX IF NOT EXISTS media_text_history_media ON media_text_history (media, n)`)
   }
 
   /** counts up with every change */
@@ -42,6 +58,30 @@ export class MediaTexts {
   of(id: string): MediaTextRow | undefined {
     const r = this.host.sql.exec<Row>('SELECT * FROM media_text WHERE media = ?', id).toArray()[0]
     return r && this.row(r)
+  }
+
+  /** What people wrote in it; undefined: nobody did. */
+  written(id: string): string | undefined {
+    const state = this.host.sql.exec<Row>('SELECT * FROM media_text WHERE media = ?', id).toArray()[0]?.state
+    return state ? textIn(new Uint8Array(state)) : undefined
+  }
+  /** What a text begins with; one that is there already stays. */
+  seed(id: string, text: string, by: string) {
+    if (this.written(id) === undefined) this.change(id, seedUpdate(id, text), by)
+  }
+  history(id: string): TextVersion[] {
+    return this.host.sql.exec<TextVersion>('SELECT n, at, by, text FROM media_text_history WHERE media = ? ORDER BY n DESC', id).toArray()
+  }
+  /** Keeps what it said, when somebody else goes on with it, or somebody after a while. */
+  private remember(known: Row, by: string, now: number) {
+    if (!known.state || !known.at || (known.who === by && now - known.at < SITTING)) return false
+    const { sql } = this.host, text = textIn(new Uint8Array(known.state))
+    if (!text || sql.exec<{ text: string }>('SELECT text FROM media_text_history WHERE media = ? ORDER BY n DESC LIMIT 1', known.media).toArray()[0]?.text === text) return true
+    sql.exec('INSERT INTO media_text_history (media, at, by, text) VALUES (?, ?, ?, ?)', known.media, known.at, known.who ?? '', text)
+    let bytes = 0, count = 0
+    for (const v of sql.exec<{ n: number; size: number }>('SELECT n, LENGTH(text) AS size FROM media_text_history WHERE media = ? ORDER BY n DESC', known.media).toArray())
+      if (++count > VERSIONS || (bytes += v.size) > VERSION_BYTES) sql.exec('DELETE FROM media_text_history WHERE n = ?', v.n)
+    return true
   }
 
   since(since: number) {
@@ -83,28 +123,38 @@ export class MediaTexts {
       return json({ seq })
     }
     if (request.method === 'POST') {
-      const update = new Uint8Array(await request.arrayBuffer())
-      const known = this.host.sql.exec<Row>('SELECT * FROM media_text WHERE media = ?', id).toArray()[0]
-      const doc = new Y.Doc()
-      try {
-        if (known?.state) Y.applyUpdate(doc, new Uint8Array(known.state))
-        Y.applyUpdate(doc, update)
-      } catch {
-        return new Response('Bad update', { status: 400 })
-      }
-      const state = Y.encodeStateAsUpdate(doc)
-      doc.destroy()
-      if (state.byteLength > MAX) return new Response('Too long', { status: 413 })
-      const seq = this.store(id, known?.by ?? '', known?.data ?? null, state)
-      const row: MediaTextRow = { media: id, seq, by: known?.by ?? '' }
-      this.host.broadcast({ mediaText: update.byteLength > LIVE_BYTES ? { ...row, more: true } : { ...row, update: toBase64(update) } })
-      return json({ seq })
+      const seq = this.change(id, new Uint8Array(await request.arrayBuffer()), (new URL(request.url).searchParams.get('by') ?? '').slice(0, 60))
+      return typeof seq === 'number' ? json({ seq }) : seq
     }
     return new Response('Not allowed', { status: 405 })
   }
 
+  /** A change of a text that is edited: its number, or why it can't be. */
+  change(id: string, update: Uint8Array, by: string): number | Response {
+    const { sql } = this.host, known = sql.exec<Row>('SELECT * FROM media_text WHERE media = ?', id).toArray()[0], now = Date.now()
+    const doc = new Y.Doc()
+    try {
+      if (known?.state) Y.applyUpdate(doc, new Uint8Array(known.state))
+      Y.applyUpdate(doc, update)
+    } catch {
+      return new Response('Bad update', { status: 400 })
+    }
+    const state = Y.encodeStateAsUpdate(doc)
+    doc.destroy()
+    if (state.byteLength > MAX) return new Response('Too long', { status: 413 })
+    const fresh = !known?.at || this.remember(known, by, now)
+    const seq = this.store(id, known?.by ?? '', known?.data ?? null, state)
+    if (fresh) sql.exec('UPDATE media_text SET at = ?, who = ? WHERE media = ?', now, by, id)
+    const row: MediaTextRow = { media: id, seq, by: known?.by ?? '' }
+    this.host.broadcast({ mediaText: update.byteLength > LIVE_BYTES ? { ...row, more: true } : { ...row, update: toBase64(update) } })
+    return seq
+  }
+
   /** The file is gone for good; the row stays, so that the devices hear of it. */
   drop(id: string) {
-    if (this.of(id)) this.store(id, '', null, null)
+    if (!this.of(id)) return
+    const seq = this.store(id, '', null, null)
+    this.host.sql.exec('DELETE FROM media_text_history WHERE media = ?', id)
+    this.host.broadcast({ mediaText: { media: id, seq, by: '' } })
   }
 }

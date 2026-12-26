@@ -686,6 +686,18 @@ export class AddressBook extends Server<Env> {
       .finally(() => (this.adopting = undefined)))
   }
 
+  private tidied = false
+  /** Texts that were kept as files move into the database (MediaLibrary.tidy); looked at once after every start. */
+  private async tidyTexts() {
+    if (this.tidied) return
+    this.tidied = true
+    try {
+      this.tidied = !(await this.media.tidy())
+    } catch (err) {
+      console.error('tidy', err)
+    }
+  }
+
   // ---------------------------------------------------------------- CardDAV (contacts on the iPhone, see carddav.ts)
 
   /**
@@ -1063,7 +1075,7 @@ export class AddressBook extends Server<Env> {
     if (path === '/usage') return this.usage.request(request)
 
     if (path === '/media' || path.startsWith('/media/')) {
-      if (path === '/media') this.ctx.waitUntil(this.adoptPhotos())
+      if (path === '/media') this.ctx.waitUntil(this.adoptPhotos().then(() => this.tidyTexts()))
       return this.media.request(request, path)
     }
 

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { selectionOf } from '@/state/ui'
+import { selectionOf, useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
 import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
@@ -42,6 +42,9 @@ import { bytes, clock, dayWords, length, number } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
+import { CommentList } from '../comments/Comments'
+import { Inside, Linked } from '../doc/Inside'
+import { Versions } from '../doc/Versions'
 import { LabelsGroup } from './LabelsGroup'
 import { SheetRows, useShowSheet } from './SheetGroup'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
@@ -56,6 +59,7 @@ export function PhotoPanel({ id }: { id: string }) {
   return (
     <div className="pb-8">
       {m.deletedAt && <Notice tone="danger" className="mx-3 mb-4">{tr('photoPanel.in-trash')}</Notice>}
+      <Inside m={m} />
       <Words m={m} />
       <Group>
         <Dates m={m} />
@@ -64,10 +68,13 @@ export function PhotoPanel({ id }: { id: string }) {
       <LabelsGroup m={m} />
       <OnIt m={m} />
       <MadeBy m={m} />
+      <Linked m={m} />
+      <CommentList on={id} onGo={(at) => useUi.getState().set({ docSpot: { media: id, ...at } })} />
       <FactsSection on={[mediaPage(id)]} />
       <Named m={m} />
       <Where key={`where-${id}`} m={m} />
       <Written m={m} />
+      <Versions key={`versions-${id}`} m={m} />
       <Everything m={m} />
       <UsageFooter id={id} added={tr('common.added')} stamps={{ get: (key) => m[key as 'createdAt'] }} />
     </div>

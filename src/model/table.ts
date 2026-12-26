@@ -1,6 +1,7 @@
 import { locale, tr } from '../i18n'
 import type { Column, ColumnType, TableInfo } from './media'
 import { unzipText } from './unzip'
+import { decode, withoutMarks } from './writtenText'
 
 /*
  * Tables from files (CSV, TSV, Excel, JSON lists): reading them, finding out what their columns
@@ -9,17 +10,6 @@ import { unzipText } from './unzip'
  */
 
 // ---------------------------------------------------------------- reading
-
-/** The text of a file: UTF-8, UTF-16 with its mark, else what old Windows programs write. */
-export function decode(bytes: Uint8Array): string {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes)
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes)
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-  } catch {
-    return new TextDecoder('windows-1252').decode(bytes)
-  }
-}
 
 const quote = (v: string) => (/[\t\n\r"]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
 const toTsv = (rows: string[][]) => rows.map((r) => r.map(quote).join('\t')).join('\n')
@@ -123,6 +113,25 @@ export function cellsAt(text: string, at: number, sep: string, end?: { at: numbe
   }
 }
 
+/** Where a cell of the line at `at` stands in the text; what a line has too few is added at its end (`before`). */
+export function cellRange(text: string, at: number, sep: string, col: number): { from: number; to: number; before: string } {
+  let i = at
+  for (let c = 0; ; c++) {
+    const from = i
+    if (text[i] === '"') {
+      let q = text.indexOf('"', i + 1)
+      while (q >= 0 && text[q + 1] === '"') q = text.indexOf('"', q + 2)
+      i = q < 0 ? text.length : q + 1
+    }
+    while (i < text.length && text[i] !== sep && text[i] !== '\n' && text[i] !== '\r') i++
+    if (c === col) return { from, to: i, before: '' }
+    if (text[i] !== sep) return { from: i, to: i, before: sep.repeat(col - c) }
+    i++
+  }
+}
+/** A cell as it has to be written between others. */
+export const cellText = (value: string, sep: string) => (/["\n\r]/.test(value) || value.includes(sep) || /^\s|\s$/.test(value) ? `"${value.replace(/"/g, '""')}"` : value)
+
 /** The character between the cells: the one that cuts most lines into the same number of them. */
 export function separatorOf(text: string): string {
   let best = ',', score = 0
@@ -150,10 +159,13 @@ export class Table {
   starts: Uint32Array
   width: number
   header: boolean
+  /** there are comments in it */
+  marked: boolean
   private kept = new Map<number, Coded>()
   constructor(text: string, header?: boolean) {
     this.text = text
     this.sep = separatorOf(text)
+    this.marked = text.includes('<!--')
     const starts: number[] = [], widths: number[] = [], end = { at: 0 }
     const { sep } = this
     const quoted = text.includes('"')
@@ -186,10 +198,17 @@ export class Table {
     return Math.max(0, this.starts.length - (this.header ? 1 : 0))
   }
   row(i: number): string[] {
+    const cells = this.raw(i)
+    return this.marked ? cells.map(withoutMarks) : cells
+  }
+  /** With the signs of comments that stand in the cells. */
+  raw(i: number): string[] {
     const cells = this.line(i + (this.header ? 1 : 0))
     while (cells.length < this.width) cells.push('')
     return cells
   }
+  /** Where a row begins in the text. */
+  at = (i: number) => this.starts[i + (this.header ? 1 : 0)]
   names(): string[] {
     const first = this.header && this.starts.length ? this.line(0).map((c) => c.trim()) : []
     return Array.from({ length: this.width }, (_, i) => first[i] || tr('tableView.column-n', { x: i + 1 }))

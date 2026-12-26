@@ -1,6 +1,6 @@
 import { tr } from '@/i18n'
 import { animate } from 'motion'
-import { ArchiveRestore, FaceUnknown, Download, Ellipsis, ExternalLink, Info, Loader, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash, User, UserX, Building, Lightbulb, MapPin, X } from '@/components/icons'
+import { AddComment, ArchiveRestore, FaceUnknown, Download, Ellipsis, ExternalLink, Info, Loader, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash, User, UserX, Building, Lightbulb, MapPin, X } from '@/components/icons'
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
@@ -18,6 +18,8 @@ import { floatSurface, roundButton } from '../MainViewSwitch'
 import { MainNav } from '../SheetNav'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
 import { bytes, clock, dayWords } from './format'
+import { CommentLayer } from '../comments/Comments'
+import { newComment } from '../comments/commenting'
 import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
 import { HereDot, HerePill, useHere } from './Here'
 import { FileIcon, fileType } from './MediaView'
@@ -60,7 +62,7 @@ export function PhotoViewer() {
   useMediaVersion()
   const shown = selection.kind === 'photo' ? selection.id : ''
   useEffect(() => {
-    if (shown && shown !== useUi.getState().openPhoto && mediaOf(shown)) useUi.getState().set({ openPhoto: shown })
+    if (shown && shown !== useUi.getState().openPhoto && shown !== useUi.getState().aside && mediaOf(shown)) useUi.getState().set({ openPhoto: shown })
   }, [shown])
   const m = id ? mediaOf(id) : undefined
   return !m ? null : isDocument(m) ? <DocumentPage key={id} m={m} /> : <Viewer id={id} />
@@ -875,6 +877,14 @@ function Viewer({ id }: { id: string }) {
                 </MenuItem>
               )}
               <MenuSeparator />
+              <MenuItem
+                onClick={() => {
+                  const box = stage.current?.querySelector('[data-now]')?.getBoundingClientRect()
+                  if (menuAt && box) setTimeout(() => newComment({ on: id, x: Math.round(menuAt.x * 100) / 100, y: Math.round(menuAt.y * 100) / 100, ...(spotAt(m, KIND.org, 0, 0).at === undefined ? {} : { start: spotAt(m, KIND.org, 0, 0).at }) }, new DOMRect(box.x + (menuAt.x / 100) * box.width, box.y + (menuAt.y / 100) * box.height, 1, 1)), 60)
+                }}
+              >
+                <AddComment className="text-comment" /> {tr('common.comment')}
+              </MenuItem>
               <MenuItem onClick={() => menuAt && markUnnamed(m, user, true, menuAt.x, menuAt.y)}>
                 <FaceUnknown /> {tr('photoViewer.unknown-person')}
               </MenuItem>
@@ -930,6 +940,7 @@ function Viewer({ id }: { id: string }) {
               <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} onClick={() => showInfo(!info)}>
                 <Info filled={info} />
               </button>
+              {!m.deletedAt && <CommentButton onStart={() => open && showInfo(false)} />}
               {isPicture(m) && !m.deletedAt && (
                 <button title={tr('photoViewer.turn-left')} aria-label={tr('photoViewer.turn-left')} onClick={() => (open && showInfo(false), turn(-90))}>
                   <RotateCcwSquare />
@@ -949,6 +960,7 @@ function Viewer({ id }: { id: string }) {
           )}
           <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
             <PhotoStepsButton m={m} />
+            {!m.deletedAt && <CommentButton />}
             <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={() => showInfo(!info)}>
               <Info />
             </button>
@@ -987,7 +999,7 @@ function fitWidth(m: Media, w: number, h: number, ratio = m.w && m.h ? m.w / m.h
 
 /** One picture in the row: as big as it fits, above it who is on it. */
 function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w: number; h: number; left: number; zoomed: boolean; show: boolean }) {
-  const picture = isPicture(m)
+  const picture = isPicture(m), commenting = useMarks((s) => s.commenting)
   const big = useMediaSrc(m, 1600, picture), small = useMediaSrc(m, 400, picture && !big)
   const turn = turnOf(m), [whole, setWhole] = useState({ turn, src: '' })
   const full = whole.turn === turn ? whole.src : ''
@@ -1044,10 +1056,21 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
           style={{ width: `calc(${fw}px * var(--z, 1))`, height: `calc(${fw / ratio}px * var(--z, 1))`, transform: 'translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px)))' }}
         >
           <MarksLayer m={m} show={show} />
+          <CommentLayer on={m.id} adding={commenting} onAdded={() => setMarks({ commenting: false })} />
           <HereDot m={m} />
         </div>
       )}
     </div>
+  )
+}
+
+/** Then a tap into the picture says where the comment is. */
+function CommentButton({ onStart }: { onStart?: () => void }) {
+  const on = useMarks((s) => s.commenting)
+  return (
+    <button title={on ? tr('comments.tap-spot') : tr('comments.add')} aria-label={tr('comments.add')} aria-pressed={on} className={cn(on && 'bg-comment/30')} onClick={() => (onStart?.(), setMarks({ commenting: !on }))}>
+      <AddComment className="text-comment" />
+    </button>
   )
 }
 

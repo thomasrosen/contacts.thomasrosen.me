@@ -3,6 +3,7 @@ import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { docKind, isPacked, type Media } from '@/model/media'
 import { textNow } from '@/model/mediaText'
+import { withoutMarks } from '@/model/writtenText'
 import { WAVE_BARS } from '@/model/wave'
 import { fileType } from '../photo/MediaView'
 
@@ -154,7 +155,7 @@ const Label = ({ children }: { children: string }) => <span className="absolute 
 /** A square sheet without its upper right corner. */
 const SHEET = 'M3.6 0H70C72 0 73.6 0.7 75 2.1L97.9 25C99.3 26.4 100 28 100 30V96.4A3.6 3.6 0 0 1 96.4 100H3.6A3.6 3.6 0 0 1 0 96.4V3.6A3.6 3.6 0 0 1 3.6 0Z'
 function Sheet({ m, name }: { m: Media; /** what stands on it when nothing could be read */ name?: string }) {
-  const text = textNow(m.id)?.parts.map((p) => p.text).join('\n').slice(0, 900).replace(/[*_#]+/g, '').trim()
+  const text = withoutMarks((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n').slice(0, 900)).replace(/[*_#]+/g, '').trim()
   return (
     <span className="relative block size-full text-neutral-700">
       <svg aria-hidden viewBox="0 0 100 100" className={cn('absolute inset-0 size-full overflow-visible', drawnShadow)}>

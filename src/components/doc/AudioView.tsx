@@ -1,160 +1,104 @@
-import { locale, tr } from '@/i18n'
-import { AudioLines, Loader, Pause, Play, RotateCcw, RotateCw, Users } from '@/components/icons'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { tr } from '@/i18n'
+import { AudioLines, FileText, Loader, Plus, Users } from '@/components/icons'
+import { ListRow, RowText } from '@/components/ListRow'
+import { useMemo, useRef, useState, type RefObject } from 'react'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
 import { transcribe } from '@/model/ai'
-import type { Media } from '@/model/media'
-import { linkMedia, mediaFile, patchMedia } from '@/model/mediaStore'
-import { openText, useMediaTexts, writtenText } from '@/model/mediaText'
+import { docTitle, documents, transcriptsOf } from '@/model/documents'
+import { docKind, type Media } from '@/model/media'
+import { linkMedia, mediaFile, patchMedia, useMediaVersion } from '@/model/mediaStore'
+import { addText, openText, useMediaTexts, writtenText } from '@/model/mediaText'
 import { displayName, getThing, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { useUi } from '@/state/ui'
-import { roundButton } from '../MainViewSwitch'
+import { transcriptText, withoutMarks } from '@/model/writtenText'
+import { CommentList } from '../comments/Comments'
+import { Markdown } from '../Markdown'
 import { PersonPicker } from '../PersonPicker'
 import { createNamed } from '../photo/things'
-import { Loading } from './DocumentPage'
-import { timeText } from './format'
+import { DocThumb } from './DocThumb'
+import { openDocument } from './Documents'
+import { WavePlayer, type Player } from './WavePlayer'
 
-const TextEditor = lazy(() => import('./TextEditor').then((m) => ({ default: m.TextEditor })))
-const RATES = [1, 1.25, 1.5, 2]
+const secondsOf = (t: string) => t.split(':').reduce((n, x) => n * 60 + Number(x), 0)
 
-/** A recording: the player on top, below it what is said there, to write and change. */
-export function AudioView({ m }: { m: Media }) {
-  const { user } = useApp()
-  const audio = useRef<HTMLAudioElement>(null)
-  const [src, setSrc] = useState('')
+/** A recording: the player, below it what is said there (a document of its own) and the comments. */
+export function AudioView({ m, side }: { m: Media; /** in the side pane, which shows the comments itself */ side?: boolean }) {
+  const player = useRef<Player>(null)
   const [now, setNow] = useState(0)
-  const [on, setOn] = useState(false)
-  const [rate, setRate] = useState(1)
-  const [failed, setFailed] = useState(false)
-  const [long, setLong] = useState(m.props.seconds ?? 0)
-  const spot = useUi((u) => (u.docSpot?.media === m.id ? u.docSpot.start : undefined))
-  useEffect(() => {
-    let url = '', alive = true
-    void mediaFile(m).then(
-      (f) => {
-        if (!alive) return
-        url = URL.createObjectURL(f)
-        setSrc(url)
-      },
-      () => alive && setFailed(true),
-    )
-    return () => {
-      alive = false
-      URL.revokeObjectURL(url)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m.id, m.ready])
-  const seek = (s: number) => {
-    const a = audio.current
-    if (!a) return
-    a.currentTime = Math.max(0, long ? Math.min(s, long) : s)
-    setNow(a.currentTime)
-  }
-  const play = (s: number) => {
-    seek(s)
-    void audio.current?.play()
-  }
   return (
-    <div className="mx-auto max-w-3xl">
-      <audio
-        ref={audio}
-        src={src || undefined}
-        onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
-        onPlay={() => setOn(true)}
-        onPause={() => setOn(false)}
-        onError={() => src && setFailed(true)}
-        onLoadedMetadata={(e) => {
-          const { duration } = e.currentTarget
-          // recordings of some browsers do not say how long they are
-          if (Number.isFinite(duration)) {
-            setLong(duration)
-            if (!m.props.seconds) patchMedia(m.id, { by: user, props: { seconds: Math.round(duration * 10) / 10 } })
-          }
-          if (spot !== undefined) seek(spot)
-        }}
-      />
-      <div className="mb-6 rounded-3xl bg-background p-5 shadow-xs">
-        {failed ? (
-          <p className="py-6 text-center text-muted-foreground">{tr('audio.not-playable')}</p>
-        ) : (
-          <>
-            <input type="range" aria-label={tr('audio.position')} className="w-full accent-blue-500" min={0} max={long || 1} step={0.1} value={Math.min(now, long || 1)} onChange={(e) => seek(Number(e.target.value))} />
-            <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
-              <span>{timeText(now)}</span>
-              <span>{timeText(long)}</span>
-            </div>
-            <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-center">
-              <span />
-              <div className="flex items-center gap-3">
-                <button className={cn(roundButton, 'hover:bg-muted')} title={tr('audio.back-15')} aria-label={tr('audio.back-15')} onClick={() => seek(now - 15)}>
-                  <RotateCcw className="size-5" />
-                </button>
-                <button className={cn(roundButton, 'size-14 bg-foreground text-background')} disabled={!src} title={on ? tr('common.pause') : tr('common.play')} aria-label={on ? tr('common.pause') : tr('common.play')} onClick={() => (on ? audio.current?.pause() : void audio.current?.play())}>
-                  {on ? <Pause filled className="size-7" /> : <Play filled className="size-7" />}
-                </button>
-                <button className={cn(roundButton, 'hover:bg-muted')} title={tr('audio.forward-15')} aria-label={tr('audio.forward-15')} onClick={() => seek(now + 15)}>
-                  <RotateCw className="size-5" />
-                </button>
-              </div>
-              <button
-                className="h-9 w-14 justify-self-end rounded-full text-sm font-medium tabular-nums hover:bg-muted"
-                title={tr('audio.speed')}
-                onClick={() => {
-                  const next = RATES[(RATES.indexOf(rate) + 1) % RATES.length]
-                  setRate(next)
-                  if (audio.current) audio.current.playbackRate = next
-                }}
-              >
-                {rate.toLocaleString(locale)}×
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-      <Transcribe m={m} />
-      <Suspense fallback={<Loading />}>
-        <TextEditor id={m.id} placeholder={tr('audio.transcript')} onPlay={play} stamp={() => timeText(audio.current?.currentTime ?? 0)} />
-      </Suspense>
+    <div className="mx-auto grid max-w-3xl gap-4">
+      <WavePlayer m={m} ref={player} small={side} onTime={setNow} />
+      <Transcripts m={m} now={now} player={player} />
+      {!side && (
+        <div className="-mx-3 [--card:var(--background)]">
+          <CommentList on={m.id} onGo={(at) => at.start !== undefined && player.current?.play(at.start)} />
+        </div>
+      )}
     </div>
   )
 }
 
-const SPEAKER = /^\[(\d+(?::\d\d){1,2}) ([^\]\n]+)\]/gm
-const NOBODY = /^Sprecher \d+$/
+/** What is said in a recording or video: its transcripts to read along, and the ways to get one. */
+export function Transcripts({ m, now, player }: { m: Media; now?: number; player?: RefObject<Player | null> }) {
+  useMediaVersion()
+  const list = transcriptsOf(m.id)
+  return (
+    <>
+      {list.map((t) => (
+        <Transcript key={t.id} t={t} now={now} onPlay={(s) => player?.current?.play(s)} />
+      ))}
+      {!list.length && <NewTranscript m={m} />}
+    </>
+  )
+}
 
-/** Lets the recording be written down, and says who the speakers are. */
-function Transcribe({ m }: { m: Media }) {
-  const { doc, user } = useApp()
+const LINE = /^\[(\d+(?::\d\d){1,2})(?: ([^\]\n]+))?\] ?(.*)$/s
+/** A transcript as the document it is: its title opens it, a time plays from there. */
+function Transcript({ t, now, onPlay }: { t: Media; now?: number; onPlay: (seconds: number) => void }) {
   useMediaTexts()
-  const [part, setPart] = useState<number | null>(null)
-  const [error, setError] = useState('')
-  const text = writtenText(m.id) ?? ''
-  const unknown = [...new Set([...text.matchAll(SPEAKER)].map((x) => x[2]))].filter((s) => NOBODY.test(s))
-  const run = async (speakers: boolean) => {
-    setPart(0)
-    setError('')
-    try {
-      const { parts } = await transcribe(await mediaFile(m), { speakers, onProgress: setPart })
-      const lines: { start: number; speaker?: string; text: string }[] = []
-      for (const p of parts) {
-        const last = lines.at(-1)
-        // a new paragraph when somebody else speaks, or after a while
-        if (last && last.speaker === p.speaker && p.start - last.start < 60) last.text += ` ${p.text.trim()}`
-        else lines.push({ start: p.start, speaker: p.speaker, text: p.text.trim() })
-      }
-      const o = await openText(m.id)
-      o.text.insert(o.text.length, (o.text.length ? '\n\n' : '') + lines.map((l) => `[${timeText(l.start)}${l.speaker ? tr('audio.speaker', { speaker: l.speaker }) : ''}] ${l.text}`).join('\n\n'))
-      o.close()
-    } catch (err) {
-      setError((err as { reason?: string }).reason === 'offline' ? tr('audio.needs-internet') : (err as { reason?: string }).reason === 'limit' ? tr('audio.used-up') : tr('audio.failed'))
-    }
-    setPart(null)
-  }
+  const text = withoutMarks(writtenText(t.id) ?? '')
+  const parts = useMemo(() => text.split(/\n(?=\[\d)|\n{2,}/).filter((p) => p.trim()).map((p) => {
+    const x = LINE.exec(p.trim())
+    return x ? { start: secondsOf(x[1]), time: x[1], who: x[2], text: x[3] } : { text: p.trim() }
+  }), [text])
+  const here = now ? parts.findLastIndex((p) => p.start !== undefined && p.start <= now) : -1
+  return (
+    <section data-transcript className="overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-foreground/8">
+      <ListRow className="border-b py-3" onClick={() => openDocument(t)}>
+        <DocThumb m={t} className="size-9 shrink-0 rounded-md" />
+        <RowText title={docTitle(t)} sub={tr('documentPage.document')} />
+      </ListRow>
+      <Speakers t={t} />
+      <div data-doc-text className="grid gap-1 p-3 text-sm leading-relaxed select-text">
+        {parts.map((p, i) => (
+          <p key={i} className={cn('rounded-lg px-2 py-1 whitespace-pre-wrap wrap-anywhere transition-colors', i === here && 'bg-comment/15')}>
+            {p.start !== undefined && (
+              <button className="mr-1.5 font-semibold text-blue-600 tabular-nums dark:text-blue-400" onClick={() => onPlay(p.start)}>
+                {[p.who, p.time].filter(Boolean).join(' · ')}
+              </button>
+            )}
+            <Markdown text={p.text} />
+          </p>
+        ))}
+        {!parts.length && <p className="px-2 py-1 text-muted-foreground">{tr('audio.nothing-yet')}</p>}
+      </div>
+    </section>
+  )
+}
+
+const SPEAKER = /^\[(\d+(?::\d\d){1,2}) ([^\]\n]+)\]/gm
+const NOBODY = /^(Sprecher|Person|Speaker) \d+$/
+
+/** Says who the speakers are that the transcript only knows by a number. */
+function Speakers({ t }: { t: Media }) {
+  const { doc, user } = useApp()
+  const unknown = [...new Set([...(writtenText(t.id) ?? '').matchAll(SPEAKER)].map((x) => x[2]))].filter((s) => NOBODY.test(s))
+  if (!unknown.length) return null
   const name = async (speaker: string, id: string) => {
-    const o = await openText(m.id), who = displayName(getThing(doc, id))
+    const o = await openText(t.id), who = displayName(getThing(doc, id))
     o.text.doc!.transact(() => {
       for (const x of [...o.text.toString().matchAll(SPEAKER)].reverse())
         if (x[2] === speaker) {
@@ -164,27 +108,63 @@ function Transcribe({ m }: { m: Media }) {
         }
     })
     o.close()
-    if (!m.links.some((l) => l.thing === id)) linkMedia(m.id, user, { id: uid(), thing: id })
+    for (const f of [t.id, t.props.transcriptOf!]) linkMedia(f, user, { id: uid(), thing: id })
   }
-  if (text.trim() && !unknown.length) return null
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
-      {part !== null ? (
-        <span className="flex h-10 items-center gap-2 text-sm text-muted-foreground tabular-nums">
-          <Loader className="size-4 animate-spin" /> {Math.round(part * 100)} %
-        </span>
-      ) : !text.trim() ? (
-        <>
-          <Button variant="secondary" className="h-10 rounded-full px-4" onClick={() => void run(false)}>
+    <div className="flex flex-wrap gap-2 px-3 pt-3">
+      {unknown.map((s) => <PersonPicker key={s} label={s} kinds={[KIND.person]} exclude={[]} triggerClass="h-9 rounded-full bg-muted px-3.5 text-sm font-medium" trigger={tr('audio.who-is', { s })} onPick={(id) => void name(s, id)} onCreate={(n) => void name(s, createNamed(doc, user, KIND.person, n))} />)}
+    </div>
+  )
+}
+
+/** Writes the words down here, begins an empty transcript, or takes a text that is there already. */
+function NewTranscript({ m }: { m: Media }) {
+  const { user } = useApp()
+  const [part, setPart] = useState<number | null>(null), [error, setError] = useState('')
+  const texts = documents().filter((x) => docKind(x) === 'text' && !x.props.transcriptOf).slice(0, 12)
+  const make = (text: string) => addText({ name: 'Transkript.md', text, by: user, props: { transcriptOf: m.id, ...(m.props.madeBy ? { madeBy: m.props.madeBy } : {}), ...(m.props.dates ? { dates: m.props.dates } : {}) }, links: m.links.map((l) => ({ id: uid(), thing: l.thing })) })
+  const run = async (speakers: boolean) => {
+    setPart(0)
+    setError('')
+    try {
+      const { parts } = await transcribe(await mediaFile(m), { speakers, onProgress: setPart })
+      await make(transcriptText(parts.map((p) => ({ text: p.text, start: p.start, ...(p.speaker ? { speaker: tr('audio.speaker', { speaker: p.speaker }).trim() } : {}) }))))
+    } catch (err) {
+      const { reason } = err as { reason?: string }
+      setError(reason === 'offline' ? tr('audio.needs-internet') : reason === 'limit' ? tr('audio.used-up') : tr('audio.failed'))
+    }
+    setPart(null)
+  }
+  if (part !== null)
+    return (
+      <p className="flex h-10 items-center justify-center gap-2 text-sm text-muted-foreground tabular-nums">
+        <Loader className="size-4 animate-spin" /> {Math.round(part * 100)} %
+      </p>
+    )
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="secondary" className="h-10 rounded-full px-4" />}>
+          <Plus /> {tr('audio.transcript-add')}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-72">
+          <MenuItem onClick={() => void run(false)}>
             <AudioLines /> {tr('audio.transcribe')}
-          </Button>
-          <Button variant="secondary" className="h-10 rounded-full px-4" onClick={() => void run(true)}>
+          </MenuItem>
+          <MenuItem onClick={() => void run(true)}>
             <Users /> {tr('audio.with-speakers')}
-          </Button>
-        </>
-      ) : (
-        unknown.map((s) => <PersonPicker key={s} label={s} kinds={[KIND.person]} exclude={[]} triggerClass="h-10 rounded-full bg-background px-4 text-sm font-medium shadow-xs" trigger={tr('audio.who-is', { s })} onPick={(id) => void name(s, id)} onCreate={(n) => void name(s, createNamed(doc, user, KIND.person, n))} />)
-      )}
+          </MenuItem>
+          <MenuItem onClick={() => void make('')}>
+            <FileText /> {tr('audio.write-self')}
+          </MenuItem>
+          {texts.length > 0 && <MenuSeparator />}
+          {texts.map((x) => (
+            <MenuItem key={x.id} onClick={() => patchMedia(x.id, { by: user, props: { transcriptOf: m.id } })}>
+              <DocThumb m={x} className="size-5 shrink-0 rounded-sm" /> <span className="truncate">{docTitle(x)}</span>
+            </MenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {error && <span className="text-sm text-destructive">{error}</span>}
     </div>
   )

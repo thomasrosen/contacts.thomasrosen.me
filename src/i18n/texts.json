@@ -493,6 +493,10 @@
       "de-DE": "wünscht sich",
       "en-GB": "wishes for"
     },
+    "api.add-comment": {
+      "de-DE": "Kommentar schreiben",
+      "en-GB": "Write a comment"
+    },
     "api.add-fields": {
       "de-DE": "Felder hinzufügen",
       "en-GB": "Add fields"
@@ -524,6 +528,10 @@
     "api.calendar": {
       "de-DE": "Kalender lesen",
       "en-GB": "Read calendar"
+    },
+    "api.change-comment": {
+      "de-DE": "Kommentar ändern",
+      "en-GB": "Change a comment"
     },
     "api.change-connection": {
       "de-DE": "Verbindung ändern",
@@ -609,6 +617,10 @@
       "de-DE": "Eintrag lesen",
       "en-GB": "Read entry"
     },
+    "api.get-comments": {
+      "de-DE": "Kommentare lesen",
+      "en-GB": "Read comments"
+    },
     "api.get-media": {
       "de-DE": "Foto oder Datei lesen",
       "en-GB": "Read photo or file"
@@ -648,6 +660,10 @@
     "api.relation": {
       "de-DE": "Verwandtschaft lesen",
       "en-GB": "Read relationship"
+    },
+    "api.remove-comment": {
+      "de-DE": "Kommentar löschen",
+      "en-GB": "Delete a comment"
     },
     "api.remove-field": {
       "de-DE": "Feld entfernen",
@@ -1105,9 +1121,17 @@
       "de-DE": "Die Aufnahme kann hier nicht abgespielt werden.",
       "en-GB": "The recording can’t be played here."
     },
+    "audio.nothing-yet": {
+      "de-DE": "Noch nichts geschrieben",
+      "en-GB": "Nothing written yet"
+    },
     "audio.position": {
       "de-DE": "Stelle",
       "en-GB": "Position"
+    },
+    "audio.recording-link": {
+      "de-DE": "Aufnahme verknüpfen",
+      "en-GB": "Link recording"
     },
     "audio.speaker": {
       "de-DE": " Sprecher {speaker}",
@@ -1125,6 +1149,14 @@
       "de-DE": "Transkript",
       "en-GB": "Transcript"
     },
+    "audio.transcript-add": {
+      "de-DE": "Transkript hinzufügen",
+      "en-GB": "Add transcript"
+    },
+    "audio.transcript-of": {
+      "de-DE": "Transkript von",
+      "en-GB": "Transcript of"
+    },
     "audio.used-up": {
       "de-DE": "Für heute aufgebraucht",
       "en-GB": "Used up for today"
@@ -1136,6 +1168,10 @@
     "audio.with-speakers": {
       "de-DE": "Mit Sprechern",
       "en-GB": "With Speakers"
+    },
+    "audio.write-self": {
+      "de-DE": "Selbst schreiben",
+      "en-GB": "Write it yourself"
     },
     "backup.file": {
       "de-DE": "kontakte",
@@ -1360,6 +1396,26 @@
     "color.yellow": {
       "de-DE": "Gelb",
       "en-GB": "Yellow"
+    },
+    "comments.add": {
+      "de-DE": "Kommentar hinzufügen",
+      "en-GB": "Add comment"
+    },
+    "comments.add-here": {
+      "de-DE": "Hier kommentieren",
+      "en-GB": "Comment here"
+    },
+    "comments.page": {
+      "de-DE": "Seite {page}",
+      "en-GB": "Page {page}"
+    },
+    "comments.tap-spot": {
+      "de-DE": "Auf eine Stelle tippen",
+      "en-GB": "Tap a spot"
+    },
+    "comments.title": {
+      "de-DE": "Kommentare",
+      "en-GB": "Comments"
     },
     "common.a-to-b": {
       "de-DE": "{a} bis {b}",
@@ -3505,6 +3561,14 @@
       "de-DE": "{rows} Zeilen",
       "en-GB": "{rows} rows"
     },
+    "docs.comment-on": {
+      "de-DE": "Kommentar: {title}",
+      "en-GB": "Comment: {title}"
+    },
+    "docs.transcript-of": {
+      "de-DE": "Transkript: {title}",
+      "en-GB": "Transcript: {title}"
+    },
     "documentPage.as-document": {
       "de-DE": "Als Dokument ansehen",
       "en-GB": "View as Document"
@@ -3516,6 +3580,18 @@
     "documentPage.document": {
       "de-DE": "Dokument",
       "en-GB": "Document"
+    },
+    "documentPage.in-side-pane": {
+      "de-DE": "In der Seitenleiste öffnen",
+      "en-GB": "Open in sidebar"
+    },
+    "documentPage.open-large": {
+      "de-DE": "Groß öffnen",
+      "en-GB": "Open large"
+    },
+    "documents.comments": {
+      "de-DE": "Kommentare",
+      "en-GB": "Comments"
     },
     "documents.file-add": {
       "de-DE": "Datei hinzufügen",
@@ -8333,6 +8409,10 @@
       "de-DE": "Kontakte",
       "en-GB": "Contacts"
     },
+    "showcase.screen-document": {
+      "de-DE": "Dokument",
+      "en-GB": "Document"
+    },
     "showcase.screen-documents": {
       "de-DE": "Dokumente",
       "en-GB": "Documents"
@@ -8849,6 +8929,10 @@
       "de-DE": "{name}, Durchschnitt",
       "en-GB": "{name}, Average"
     },
+    "tableView.cell": {
+      "de-DE": "Zelle",
+      "en-GB": "Cell"
+    },
     "tableView.column-n": {
       "de-DE": "Spalte {x}",
       "en-GB": "Column {x}"
@@ -8913,6 +8997,10 @@
       "de-DE": "{value} öffnen",
       "en-GB": "Open {value}"
     },
+    "tableView.row-add": {
+      "de-DE": "Zeile hinzufügen",
+      "en-GB": "Add row"
+    },
     "tableView.sum": {
       "de-DE": "{name}, Summe",
       "en-GB": "{name}, Total"
@@ -8933,6 +9021,10 @@
       "de-DE": "Fett",
       "en-GB": "Bold"
     },
+    "textEditor.format": {
+      "de-DE": "Format",
+      "en-GB": "Format"
+    },
     "textEditor.heading": {
       "de-DE": "Überschrift",
       "en-GB": "Heading"
@@ -8940,6 +9032,10 @@
     "textEditor.italic": {
       "de-DE": "Kursiv",
       "en-GB": "Italic"
+    },
+    "textEditor.numbered": {
+      "de-DE": "Nummerierte Liste",
+      "en-GB": "Numbered list"
     },
     "textEditor.time": {
       "de-DE": "Zeit",
@@ -9832,6 +9928,18 @@
     "vcardImport.which-contact": {
       "de-DE": "Zu welchem Kontakt?",
       "en-GB": "Which Contact?"
+    },
+    "versions.none": {
+      "de-DE": "Noch keine früheren Fassungen",
+      "en-GB": "No earlier versions yet"
+    },
+    "versions.offline": {
+      "de-DE": "Geht nur mit Internet",
+      "en-GB": "Needs internet"
+    },
+    "versions.show": {
+      "de-DE": "Frühere Fassungen zeigen",
+      "en-GB": "Show earlier versions"
     },
     "videoSlide.full-screen": {
       "de-DE": "Vollbild",

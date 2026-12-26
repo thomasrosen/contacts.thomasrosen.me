@@ -10,14 +10,15 @@ import { createFact } from '@/model/facts'
 import { parseCsvInfo } from './table'
 import type { Media, MediaProps } from '@/model/media'
 import { loadMedia, onMediaMessage } from '@/model/mediaStore'
-import { setMediaText } from '@/model/mediaText'
+import { addComment } from '@/model/comments'
+import { addText, setMediaText } from '@/model/mediaText'
 import { addLink, addPhoto, addProp, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
 import { addOrgCategory, createPlace } from '@/model/places'
 import { setPhotoKey } from '@/model/photos'
 import { getRoots, KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
 import { getSync } from '@/model/sync'
-import { LETTER, TEXT } from './files'
+import { LETTER, TABLE, TALK, TEXT } from './files'
 
 /*
  * The address book of the examples: a family, their friends, an observatory. All of it is invented,
@@ -212,16 +213,20 @@ async function make() {
   })
   const documents = [
     entry('doc-pdf', 'Einladung.pdf', 'application/pdf', now - 5 * DAY, { title: 'Einladung zur Nacht der Galaxien', pages: 1 }, ['mira', 'sternfreunde'], { size: 48_000, preview: 'none', w: undefined, h: undefined }),
-    entry('doc-table', 'Beobachtungen.csv', 'text/csv', now - 8 * DAY, { table: parseCsvInfo() }, ['sternwarte'], { size: 2_100, preview: 'none', w: undefined, h: undefined }),
-    entry('doc-text', 'Packliste.md', 'text/markdown', now - 2 * DAY, {}, [ids.trip], { size: 140, preview: 'none', w: undefined, h: undefined }),
-    entry('doc-audio', 'Interview.wav', 'audio/wav', now - 12 * DAY, { title: 'Interview mit Karl', seconds: 3, wave: [8, 20, 42, 60, 85, 70, 90, 64, 75, 50, 62, 38, 55, 30, 44, 22, 30, 12] }, ['karl'], { size: 24_044, preview: 'none', w: undefined, h: undefined }),
+    entry('doc-audio', 'Interview.wav', 'audio/wav', now - 12 * DAY, { title: 'Interview mit Karl', seconds: 24, wave: [8, 20, 42, 60, 85, 70, 90, 64, 75, 50, 62, 38, 55, 30, 44, 22, 30, 12] }, ['karl'], { size: 192_044, preview: 'none', w: undefined, h: undefined }),
   ]
   setPhotoKey(KEY)
   await loadMedia(KEY)
   onMediaMessage(JSON.stringify({ media: [...photos, ...documents] }))
   await setMediaText('doc-pdf', { by: 'beispiel', parts: LETTER.filter(Boolean).map((text, i) => ({ text, page: 1, at: [10, 8 + i * 4, 60, 3] })) })
-  await setMediaText('doc-text', { by: 'beispiel', parts: [{ text: TEXT }] })
-  await setMediaText('doc-audio', { by: 'beispiel', parts: [{ text: 'Damals gab es hier noch kein Licht.', start: 0, end: 1.5, speaker: 'Karl' }, { text: 'Da sah man jeden Stern.', start: 1.5, end: 3, speaker: 'Karl' }] })
+  await addText({ id: 'doc-table', name: 'Beobachtungen.csv', mime: 'text/csv', by: ME, text: TABLE, props: { table: parseCsvInfo() }, links: [{ id: 'on-table', thing: 'sternwarte' }] })
+  await addText({ id: 'doc-text', name: 'Packliste.md', by: ME, text: TEXT, links: [{ id: 'on-text', thing: ids.trip }] })
+  await addText({ id: 'doc-transcript', name: 'Transkript.md', by: ME, text: TALK, props: { transcriptOf: 'doc-audio' }, links: [{ id: 'on-transcript', thing: 'karl' }] })
+  await addComment('mira', { on: 'doc-audio', start: 7 }, 'Das würde ich gern einmal sehen.', 'comment-1')
+  await addComment('jonas', { on: 'doc-audio', start: 16.5 }, 'Hier lacht er **sehr** laut.', 'comment-2')
+  await addComment('jonas', { on: 'doc-text', mark: 'decke1' }, 'Die rote liegt im Auto.', 'comment-3')
+  await addComment('mira', { on: 'photo-1', x: 62, y: 38 }, 'Das ist der helle Kern.', 'comment-4')
+  await addComment('mira', { on: 'doc-pdf', page: 1, x: 58, y: 16 }, 'Beginnt schon um halb acht.', 'comment-5')
   return { ids, sync }
 }
 export type Seeded = Awaited<ReturnType<typeof make>>

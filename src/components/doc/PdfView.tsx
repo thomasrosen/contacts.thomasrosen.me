@@ -1,6 +1,6 @@
 import { tr } from '@/i18n'
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
-import { ZoomIn, ZoomOut } from '@/components/icons'
+import { AddComment, ZoomIn, ZoomOut } from '@/components/icons'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { findWords } from '@/model/documents'
@@ -9,6 +9,7 @@ import { mediaFile } from '@/model/mediaStore'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { openPdf, pdfjs } from '@/model/pdf'
 import { useUi } from '@/state/ui'
+import { CommentLayer } from '../comments/Comments'
 import { controlColumn } from '../MainViewSwitch'
 import { Loading } from './DocumentPage'
 
@@ -18,7 +19,7 @@ type Rect = [x: number, y: number, w: number, h: number]
 export function PdfView({ m }: { m: Media }) {
   const [pages, setPages] = useState<{ page: PDFPageProxy; ratio: number }[] | null>(null)
   const [failed, setFailed] = useState(false)
-  const [zoom, setZoom] = useState(1)
+  const [zoom, setZoom] = useState(1), [commenting, setCommenting] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   useEffect(() => {
@@ -46,8 +47,11 @@ export function PdfView({ m }: { m: Media }) {
   const wide = Math.min(width, 900) * zoom
   return (
     <div ref={box}>
-      {failed ? <p className="py-24 text-center text-muted-foreground">{tr('common.file-missing')}</p> : !pages || !width ? <Loading /> : pages.map(({ page, ratio }) => <Page key={page.pageNumber} m={m} page={page} width={wide} height={wide / ratio} />)}
+      {failed ? <p className="py-24 text-center text-muted-foreground">{tr('common.file-missing')}</p> : !pages || !width ? <Loading /> : pages.map(({ page, ratio }) => <Page key={page.pageNumber} m={m} page={page} width={wide} height={wide / ratio} commenting={commenting} onCommented={() => setCommenting(false)} />)}
       <div className={cn(controlColumn, 'fixed')}>
+        <button className={cn('flex items-center justify-center text-comment', commenting && 'bg-comment/30')} title={commenting ? tr('comments.tap-spot') : tr('comments.add')} aria-label={tr('comments.add')} aria-pressed={commenting} onClick={() => setCommenting(!commenting)}>
+          <AddComment />
+        </button>
         <button className="flex items-center justify-center" title={tr('common.bigger')} aria-label={tr('common.bigger')} onClick={() => setZoom((z) => Math.min(4, z * 1.25))}>
           <ZoomIn />
         </button>
@@ -59,7 +63,7 @@ export function PdfView({ m }: { m: Media }) {
   )
 }
 
-function Page({ m, page, width, height }: { m: Media; page: PDFPageProxy; width: number; height: number }) {
+function Page({ m, page, width, height, commenting, onCommented }: { m: Media; page: PDFPageProxy; width: number; height: number; commenting: boolean; onCommented: () => void }) {
   const n = page.pageNumber
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), layer = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(n === 1)
@@ -146,6 +150,7 @@ function Page({ m, page, width, height }: { m: Media; page: PDFPageProxy; width:
           ))}
         </div>
       )}
+      <CommentLayer on={m.id} spot={{ page: n }} filter={(at) => at.page === n} adding={commenting} onAdded={onCommented} />
     </div>
   )
 }

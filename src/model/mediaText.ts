@@ -1,10 +1,12 @@
 import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import * as Y from 'yjs'
-import type { MediaText, MediaTextRow, TextPart } from './media'
-import { hasPendingFiles, mediaOf, onMediaText, send, uploadOf } from './mediaStore'
+import type { MediaLink, MediaProps, MediaText, MediaTextRow, TextPart } from './media'
+import { addWritten, hasPendingFiles, mediaOf, onMediaText, onWritten, send, uploadOf } from './mediaStore'
+import { uid } from './ops'
 import { fold } from './text'
 import { reasonOf, type SendError } from './transfer'
+import { FIELD, seedUpdate, textIn, type TextVersion } from './writtenText'
 
 /*
  * Text that belongs to a file of the library, on this device (the server: worker/mediaText.ts).
@@ -17,8 +19,6 @@ import { reasonOf, type SendError } from './transfer'
 
 const DB = 'mediaTexts'
 const SINCE_KEY = 'mediaTextSince'
-/** the shared type inside such a document */
-const FIELD = 'text'
 
 type Row = {
   id: string
@@ -102,13 +102,6 @@ export const loadTexts = () =>
 
 // ---------------------------------------------------------------- reading
 
-const textIn = (state: Uint8Array) => {
-  const doc = new Y.Doc()
-  Y.applyUpdate(doc, state)
-  const text = doc.getText(FIELD).toString()
-  doc.destroy()
-  return text
-}
 /** The text people wrote; undefined when nobody did. */
 export function writtenText(id: string): string | undefined {
   const row = rows.get(id)
@@ -165,19 +158,33 @@ export async function setMediaText(id: string, text: MediaText) {
 
 // ---------------------------------------------------------------- writing
 
+let writer = ''
+/** Who uses this device: their name stands with what they write. */
+export const setWriter = (user: string) => void (writer = user)
+
+/** What a text said before, the newest first; only asked for when somebody wants to see it. */
+export const textVersions = async (id: string) => ((await (await send(`/media/${id}/history`)).json()) as { versions: TextVersion[] }).versions
+
+/** A new text, on this device at once. Gives its id. */
+export async function addText({ id = uid(), name, text = '', mime = 'text/markdown', by, props = {}, links = [] }: { id?: string; name: string; text?: string; mime?: string; by: string; props?: MediaProps; links?: MediaLink[] }): Promise<string> {
+  await loadTexts()
+  await keep({ id, seq: 0, by: '', state: seedUpdate(id, text) })
+  await addWritten(id, { by, at: Date.now(), name, mime, size: new TextEncoder().encode(text).byteLength, hash: id, props: { ...(by ? { madeBy: [by] } : {}), ...props }, links, text })
+  return id
+}
+
+/** Puts a whole text into it, as one change. */
+export async function setText(id: string, text: string) {
+  const o = await openText(id)
+  o.text.doc!.transact(() => {
+    o.text.delete(0, o.text.length)
+    o.text.insert(0, text)
+  })
+  o.close()
+}
+
 type Open = { doc: Y.Doc; users: number }
 const open = new Map<string, Open>()
-
-/** Always the same number for the same file: whoever puts the same beginning into it makes the same change. */
-const seedClient = (id: string) => parseInt(id.replace(/-/g, '').slice(0, 8), 16) >>> 1
-export function seedUpdate(id: string, text: string) {
-  const doc = new Y.Doc()
-  doc.clientID = seedClient(id)
-  doc.getText(FIELD).insert(0, text)
-  const update = Y.encodeStateAsUpdate(doc)
-  doc.destroy()
-  return update
-}
 
 /**
  * The text of a file to edit. `seed`: what the file itself says; it is the beginning when nobody
@@ -201,7 +208,7 @@ export async function openText(id: string, seed?: () => Promise<string>): Promis
     })
     if (!row?.state && seed) {
       const text = await seed().catch(() => '')
-      if (text && !rows.get(id)?.state) Y.applyUpdate(doc, seedUpdate(id, text.replace(/\r\n?/g, '\n')))
+      if (text && !rows.get(id)?.state) Y.applyUpdate(doc, seedUpdate(id, text))
     }
   }
   o.users++
@@ -245,7 +252,8 @@ const bytesOf = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(
 function take(t: MediaTextRow) {
   const now = rows.get(t.media) ?? { id: t.media, seq: 0, by: '' }
   const update = t.state ?? t.update
-  const state = update ? merge(now, bytesOf(update)) : now.state
+  // nothing at all: the text is gone, it is kept elsewhere now
+  const state = update ? merge(now, bytesOf(update)) : t.by || t.parts || now.unsent ? now.state : undefined
   const read = now.partsUnsent || (t.update && !t.parts) ? { by: now.by, parts: now.parts } : { by: t.by, parts: t.parts ?? now.parts }
   // `rows` again: the open document stored itself meanwhile
   void keep({ ...now, ...rows.get(t.media), ...read, state, seq: t.seq })
@@ -267,6 +275,10 @@ export const pullTexts = (): Promise<void> =>
     .catch(() => {})
     .finally(() => (pulling = null)))
 
+onWritten(async (id) => {
+  await loadTexts()
+  return writtenText(id)
+})
 onMediaText((t) => {
   void loadTexts().then(() => {
     const since = Number(localStorage.getItem(SINCE_KEY)) || 0
@@ -297,7 +309,7 @@ export const flushTexts = (): Promise<void> =>
       const row = rows.get(id)!
       try {
         if (row.unsent) {
-          await send(`/media/${id}/text`, { method: 'POST', body: row.unsent as BodyInit, headers: { 'content-type': 'application/octet-stream' } })
+          await send(`/media/${id}/text?by=${encodeURIComponent(writer)}`, { method: 'POST', body: row.unsent as BodyInit, headers: { 'content-type': 'application/octet-stream' } })
           const now = rows.get(id)!
           // typed meanwhile: that is still to be sent (sending something twice does no harm)
           await keep({ ...now, unsent: now.unsent === row.unsent ? undefined : now.unsent })

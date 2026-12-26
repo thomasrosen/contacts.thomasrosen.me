@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { docTitle, files } from '@/model/documents'
-import { docKind, hasPicture, type DocKind, type Media } from '@/model/media'
+import { docKind, hasPicture, sortTime, type DocKind, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
-import { useMediaVersion } from '@/model/mediaStore'
+import { library, useMediaVersion } from '@/model/mediaStore'
 import { searchTexts, textNow, useMediaTexts } from '@/model/mediaText'
 import { useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
@@ -48,10 +48,10 @@ const WORDS = 118
 /** Every file there is, of all kinds together, the newest first; the filter leaves kinds out. Files can be dropped anywhere. */
 export function Documents() {
   const { doc, user, filter, view } = useApp()
-  const hidden = useUi((u) => u.docsHidden)
+  const hidden = useUi((u) => u.docsHidden), withComments = useUi((u) => u.docsComments)
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const all = useMemo(() => filteredMedia(doc, filter, files(view === 'trash')), [doc, filter, view, version, media, texts])
+  const all = useMemo(() => filteredMedia(doc, filter, withComments && view !== 'trash' ? [...files(), ...library().comments].sort((a, b) => sortTime(b) - sortTime(a)) : files(view === 'trash')), [doc, filter, view, version, media, texts, withComments])
   const shown = useMemo(() => (hidden.length ? all.filter((m) => !hidden.includes(docKind(m))) : all), [all, hidden])
   const counts = useMemo(() => {
     const n = new Map<DocKind, number>()
@@ -157,6 +157,12 @@ export function Documents() {
               onChange={(on) => useUi.getState().set({ docsHidden: on ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })}
             />
           ))}
+          <SwitchRow
+            label={tr('documents.comments')}
+            extra={<span className="text-xs text-muted-foreground tabular-nums">{library().comments.length.toLocaleString(locale)}</span>}
+            checked={withComments}
+            onChange={(docsComments) => useUi.getState().set({ docsComments, docScroll: 0 })}
+          />
         </FilterGroup>
       </FilterOptions>
       <DropFrame label={over ? tr('common.drop-here') : ''} icon={<Files />} className="z-30" />

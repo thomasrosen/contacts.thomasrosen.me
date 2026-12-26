@@ -5,18 +5,21 @@ import { linkMedia, mediaFile, mediaOf, patchMedia } from './mediaStore'
 import { isDeleted, liveThings, resolveWho, getThing, displayName, uid } from './ops'
 import { namesOf } from './fuzzy'
 import { KIND } from './schema'
-import type { Answer, Ask } from './table'
-import type { Page, TableCall } from './table.worker'
+import { openText } from './mediaText'
+import { cellRange, cellsAt, cellText, type Answer, type Ask } from './table'
+import type { Page, Rows, TableCall, TableRow } from './table.worker'
 import { fold } from './text'
 
 /* A table that is open: its worker, and the names in it that are people or organisations here. */
 
 export type OpenTable = {
   info: TableInfo
+  /** how it reads right now, whatever was said about it before */
+  fresh: TableInfo
   /** what stands in its text columns, the most frequent first */
   values: string[][]
   ask: (q: Ask) => Promise<Answer>
-  rows: (p: Page) => Promise<{ total: number; rows: string[][] }>
+  rows: (p: Page) => Promise<Rows>
   close: () => void
 }
 
@@ -41,7 +44,7 @@ export async function openTable(file: Blob, name: string, header?: boolean): Pro
     })
   try {
     const { info, values } = await call<{ info: TableInfo; values: string[][] }>({ do: 'open', file, name, header })
-    return { info, values, ask: (ask) => call({ do: 'ask', ask }), rows: (page) => call({ do: 'rows', page }), close: () => worker.terminate() }
+    return { info, fresh: info, values, ask: (ask) => call({ do: 'ask', ask }), rows: (page) => call({ do: 'rows', page }), close: () => worker.terminate() }
   } catch (err) {
     worker.terminate()
     throw err
@@ -88,6 +91,28 @@ export async function rereadTable(doc: Y.Doc, user: string, m: Media, header: bo
   patchMedia(m.id, { by: user, props: { table: withNames(doc, t.info, t.values) } })
 }
 
+/** Changes one cell of a table that is kept as text; false: somebody changed that row meanwhile. */
+export async function writeCell(id: string, row: TableRow, sep: string, col: number, value: string): Promise<boolean> {
+  const o = await openText(id), text = o.text.toString()
+  const same = cellsAt(text, row.at, sep).every((c, i) => c === (row.cells[i] ?? ''))
+  if (same) {
+    const { from, to, before } = cellRange(text, row.at, sep, col)
+    o.text.doc!.transact(() => {
+      if (to > from) o.text.delete(from, to - from)
+      o.text.insert(from, before + cellText(value, sep))
+    })
+  }
+  o.close()
+  return same
+}
+/** An empty row at the end. */
+export async function addRow(id: string, sep: string, width: number) {
+  const o = await openText(id), text = o.text.toString()
+  // a row without anything would not be one
+  o.text.insert(text.length, `${text && !text.endsWith('\n') ? '\n' : ''}${width > 1 ? sep.repeat(width - 1) : '""'}\n`)
+  o.close()
+}
+
 /** Few enough to say that a table is about them. */
 const ABOUT = 12
 /** Reads a new table once: what its columns are, and who it is about. */
@@ -105,5 +130,5 @@ export async function studyTable(doc: Y.Doc, user: string, m: Media, file?: Blob
       }
     })
   }
-  return { ...t, info }
+  return { ...t, info, fresh: info }
 }

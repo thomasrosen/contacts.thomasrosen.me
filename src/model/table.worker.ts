@@ -13,7 +13,10 @@ export type TableCall =
   | { do: 'open'; file: Blob; name: string; header?: boolean }
   | { do: 'ask'; ask: Ask }
   | { do: 'rows'; page: Page }
-export type TableAnswer = { info: TableInfo; values: string[][] } | ReturnType<Counter['ask']> | { total: number; rows: string[][] }
+/** `at`: where the row begins in the text, `n`: which one it is there. */
+export type TableRow = { n: number; at: number; cells: string[] }
+export type Rows = { total: number; rows: TableRow[]; /** what stands between the cells */ sep: string }
+export type TableAnswer = { info: TableInfo; values: string[][] } | ReturnType<Counter['ask']> | Rows
 
 async function run(call: TableCall): Promise<TableAnswer> {
   if (call.do === 'open') {
@@ -27,7 +30,7 @@ async function run(call: TableCall): Promise<TableAnswer> {
   const { from, to, ...how } = call.page, key = JSON.stringify(how)
   if (shown?.key !== key) shown = { key, rows: counter.order(how) }
   const t = table
-  return { total: shown.rows.length, rows: [...shown.rows.subarray(from, to)].map((i) => t.row(i)) }
+  return { total: shown.rows.length, rows: [...shown.rows.subarray(from, to)].map((i) => ({ n: i, at: t.at(i), cells: t.raw(i) })), sep: t.sep }
 }
 
 self.onmessage = async (e: MessageEvent<{ id: number; call: TableCall }>) => {

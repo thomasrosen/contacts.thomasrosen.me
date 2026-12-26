@@ -103,6 +103,26 @@ test.describe('MCP: was damit geht', () => {
     expect((await call(request, secret, 'get_media', { id: file.json.id, with: 'text' })).text).toContain('Seit 2020.')
   })
 
+  test('Kommentare an einer Stelle im Text, auch wieder weg', async ({ request }) => {
+    const { secret } = await newKey({ permissions: ALL })
+    const { id } = (await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: 'Rot oder blau? Rot.' })).json
+    const text = async () => (await call(request, secret, 'get_media', { id, with: 'text' })).json.text[0].text as string
+    const made = await call(request, secret, 'add_comment', { on: id, text: 'Lieber blau', after: 'oder blau?' })
+    expect(made.error, made.text).toBe(false)
+    expect(await text()).toBe(`Rot oder blau?${made.json.inText} Rot.`)
+    expect((await call(request, secret, 'add_comment', { on: id, text: 'x', after: 'Rot' })).error).toBe(true)
+    await call(request, secret, 'change_comment', { id: made.json.id, text: 'Lieber grün' })
+    expect((await call(request, secret, 'get_comments', { on: id })).json.comments).toMatchObject([{ id: made.json.id, text: 'Lieber grün' }])
+    // it is no file among the others
+    expect((await call(request, secret, 'list_media', {})).text).not.toContain(made.json.id)
+    const asked = await call(request, secret, 'remove_comment', { id: made.json.id })
+    expect(asked.text).toContain('Lieber grün')
+    const gone = await call(request, secret, 'remove_comment', { id: made.json.id, confirm: /"confirm": "([^"]+)"/.exec(asked.text)![1] })
+    expect(gone.error, gone.text).toBe(false)
+    expect((await call(request, secret, 'get_comments', { on: id })).json.comments ?? []).toEqual([])
+    expect(await text()).toBe('Rot oder blau? Rot.')
+  })
+
   test('ein Label vergeben, danach suchen und es wieder wegnehmen', async ({ request }) => {
     const { secret } = await newKey(), options = await call(request, secret, 'get_options')
     const label = (name: string) => options.json.labels.find((l: Any) => l.name === name)
@@ -131,8 +151,14 @@ test.describe('MCP: was damit geht', () => {
     // the words are those of the person, not of the AI
     expect(made.json.madeBy.map((x: Any) => x.id)).toEqual([who])
     const read = await call(request, secret, 'get_media', { id: made.json.id, with: 'text' })
-    expect(read.json.text).toMatchObject([{ speaker: 'Person 1', text: 'Wann bist du umgezogen?' }, { speaker: 'Anna', second: 2 }])
-    expect((await call(request, secret, 'add_transcript', { id: made.json.id, transcript: parts })).error).toBe(true)
+    expect(read.json.text[0].text).toBe('[0:00 Person 1] Wann bist du umgezogen?\n\n[0:02 Anna] Im Mai.')
+    // a document of its own, with its earlier versions once somebody goes on with it
+    expect(read.json.transcripts).toEqual([made.json.transcript])
+    const words = await call(request, secret, 'get_media', { id: made.json.transcript })
+    expect(words.json).toMatchObject({ kind: 'text', transcriptOf: made.json.id, ai: 'Claude' })
+    // written first, the recording comes later
+    const before = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: `[0:01 Anna] ${newName()}` })
+    expect((await call(request, secret, 'change_media', { id: before.json.id, transcriptOf: made.json.id })).json.transcriptOf).toBe(made.json.id)
   })
 
   test('mehreres auf einmal: Protokoll, Person und Fakt, und eine Erinnerung nur ab und zu', async ({ request }) => {

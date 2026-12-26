@@ -102,10 +102,32 @@ export type MediaProps = {
   table?: TableInfo
   /** who took, filmed or wrote it (people, organisations), not who is on it; missing: nobody said so yet */
   madeBy?: string[]
+  /** what it says is kept in the database, not as a file (writtenText.ts) */
+  written?: boolean
+  /** the recording or video it is the transcript of */
+  transcriptOf?: string
+  /** it is a comment, and this is what on */
+  comment?: CommentSpot
   /** the AI that wrote it down for them, by its name; missing: none */
   madeWith?: string
   /** whose name is in it, but who it has nothing to do with */
   notOn?: string[]
+}
+
+/** What a comment is on, and where in it: positions in percent of the picture or page. Only spots, no areas. */
+export type CommentSpot = {
+  /** a file, or a person, event or whatever else of the address book */
+  on: string
+  /** of something of the address book: which of its entries (prop) */
+  prop?: string
+  /** recordings and videos: second */
+  start?: number
+  x?: number
+  y?: number
+  /** PDF: which page, from 1 */
+  page?: number
+  /** texts and cells of tables: the sign that stands in it (writtenText.ts) */
+  mark?: string
 }
 
 export type ColumnType = 'text' | 'number' | 'date' | 'duration' | 'person' | 'org' | 'place' | 'yesno' | 'link' | 'skip'
@@ -186,6 +208,8 @@ export type MediaCreate = {
   links: MediaLink[]
   /** every tag found in the file */
   exif?: ExifTag[]
+  /** a text written in the app: there is no file, only this */
+  text?: string
 }
 export type ExifTag = [group: string, name: string, value: string]
 
@@ -246,10 +270,10 @@ function roundNumbers<T extends object>(s: T): T {
 
 /** Degrees clockwise the picture is turned by. */
 export const turnOf = (m: { props: MediaProps }): Turn => m.props.edits?.turn ?? 0
-const turnBy = (turn: number) => ((((Math.round(turn / 90) * 90) % 360) + 360) % 360) as Turn
+export const turnBy = (turn: number) => ((((Math.round(turn / 90) * 90) % 360) + 360) % 360) as Turn
 
 /** Where a spot of a picture of w × h px is once that is turned clockwise. */
-function turnSpot<T extends { x: number; y: number; r: number } | Rect>(s: T, turn: Turn, w = 1, h = 1): T {
+export function turnSpot<T extends { x: number; y: number; r: number } | Rect>(s: T, turn: Turn, w = 1, h = 1): T {
   for (let left = turn; left > 0; left -= 90) {
     // the radius is measured by the width, which is the height now
     s = 'r' in s ? { ...s, x: 100 - s.y, y: s.x, r: (s.r * w) / h } : { ...s, x: 100 - s.y - s.h, y: s.x, w: s.h, h: s.w }
