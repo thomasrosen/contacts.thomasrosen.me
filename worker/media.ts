@@ -4,12 +4,14 @@ import { displayName } from '../src/model/ops'
 import * as Y from 'yjs'
 import { getRoots, type YThing } from '../src/model/schema'
 import { backupsToKeep, DAY } from './backups'
+import { decode, isPlain, MAX_WRITTEN, transcriptText } from '../src/model/writtenText'
 import { fromBase64, MediaTexts } from './mediaText'
 
 /*
  * The library of photos and files (see src/model/media.ts): entries in tables of the Durable
  * Object, files in the R2 bucket: the original as `<id>`, its previews as `preview/<px>/<id>`, the
- * small version of a video as `stream/<id>`.
+ * small version of a video as `stream/<id>`. Texts and simple tables are no files: what they say is
+ * in media_text (props.written, see src/model/writtenText.ts).
  *
  * - media:         one row per file, free props as JSON
  * - media_links:   who or what is in it, optionally where
@@ -47,6 +49,8 @@ const PAGE = 500
 /** what Cloudflare stores without charge (R2, all buckets of the account together) */
 const BUCKET_FREE = 10_000_000_000
 const BACKUPS = 'backup/media/'
+/** files of texts that are in the database now */
+const MOVED = 'moved/'
 /** a picture up to this size is its own preview (the profile pictures from before the library) */
 const SELF_PREVIEW = 60_000
 /** pictures taken over into the library per request */
@@ -77,7 +81,6 @@ export class MediaLibrary {
   private texts: MediaTexts
   constructor(host: MediaHost) {
     this.host = host
-    this.texts = new MediaTexts(host)
     const { sql } = host
     sql.exec(`CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, hash TEXT NOT NULL,
       w INTEGER, h INTEGER, ready INTEGER NOT NULL DEFAULT 0, preview TEXT NOT NULL DEFAULT 'wait', props TEXT NOT NULL DEFAULT '{}',
@@ -91,6 +94,7 @@ export class MediaLibrary {
     sql.exec(`CREATE TABLE IF NOT EXISTS media_previews (media TEXT NOT NULL, px INTEGER NOT NULL, size INTEGER NOT NULL, PRIMARY KEY (media, px))`)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_exif (media TEXT PRIMARY KEY, data TEXT NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_uploads (media TEXT PRIMARY KEY, upload TEXT NOT NULL, parts TEXT NOT NULL DEFAULT '[]')`)
+    this.texts = new MediaTexts(host)
   }
 
   // ---------------------------------------------------------------- entries
@@ -183,10 +187,50 @@ export class MediaLibrary {
       updatedBy: String(c.by ?? ''),
     })
     if (c.exif?.length) sql.exec('INSERT OR REPLACE INTO media_exif (media, data) VALUES (?, ?)', id, JSON.stringify(c.exif))
-    return m
+    return typeof c.text === 'string' && isPlain(m) ? this.writtenIn(id, c.text.slice(0, MAX_WRITTEN)) : m
+  }
+
+  /** Somebody wrote in the text of an entry; said once a minute, not with every letter. */
+  private wrote(id: string, by: string, now = false) {
+    const m = this.get(id)
+    if (!m || (!now && m.updatedBy === by && Date.now() - m.updatedAt < 60_000)) return
+    this.change(id, (x) => ({ ...x, updatedAt: Date.now(), updatedBy: by, ...(x.props.written ? { size: new TextEncoder().encode(this.texts.written(id) ?? '').byteLength } : {}) }))
+    if (by) this.host.changed(id, by)
   }
 
   // ---------------------------------------------------------------- files
+
+  /** A text has arrived, which is kept in the database. */
+  private writtenIn(id: string, text: string): Media {
+    this.texts.seed(id, text, this.get(id)?.createdBy ?? '')
+    return this.change(id, (m) => ({ ...m, ready: true, size: new TextEncoder().encode(text).byteLength, props: { ...m.props, written: true } }))!
+  }
+
+  /**
+   * Texts that still lie in the bucket as files move into the database, and what was written below
+   * a recording becomes a document of its own. The files stay in the bucket under `moved/`.
+   * True: there is more to do.
+   */
+  async tidy(): Promise<boolean> {
+    const { bucket } = this.host
+    const all = this.rows(`WHERE purged = 0 AND ready = 1 AND size <= ${MAX_WRITTEN} AND props NOT LIKE '%"written":true%' AND (mime LIKE 'text/%' OR name LIKE '%.md' OR name LIKE '%.markdown' OR name LIKE '%.txt' OR name LIKE '%.csv' OR name LIKE '%.tsv' OR name LIKE '%.tab')`).filter(isPlain)
+    for (const m of all.slice(0, 50)) {
+      const file = await bucket.get(m.id)
+      if (!file && this.texts.written(m.id) === undefined) continue
+      const data = file ? await file.arrayBuffer() : undefined
+      if (data) await bucket.put(MOVED + m.id, data, { httpMetadata: { contentType: m.mime } })
+      this.texts.seed(m.id, data ? decode(new Uint8Array(data)) : '', m.createdBy)
+      this.save({ ...(this.get(m.id) ?? m), props: { ...(this.get(m.id) ?? m).props, written: true } })
+      await bucket.delete(m.id)
+    }
+    const spoken = this.host.sql.exec<{ media: string }>(`SELECT media FROM media_text WHERE (state IS NOT NULL OR data IS NOT NULL) AND media IN (SELECT id FROM media WHERE purged = 0 AND (mime LIKE 'audio/%' OR mime LIKE 'video/%'))`).toArray()
+    for (const { media } of spoken) {
+      const text = this.texts.written(media) || transcriptText(this.texts.of(media)?.parts ?? []), m = this.get(media)
+      if (m && text?.trim()) this.create(crypto.randomUUID(), { by: m.createdBy, at: m.createdAt, name: 'Transkript.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text, props: { transcriptOf: media, ...(m.props.madeBy ? { madeBy: m.props.madeBy } : {}), ...(m.props.madeWith ? { madeWith: m.props.madeWith } : {}), ...(m.props.dates ? { dates: m.props.dates } : {}) }, links: m.links.map((l) => ({ ...l, id: crypto.randomUUID() })) })
+      this.texts.drop(media)
+    }
+    return all.length > 50
+  }
 
   /** The file is in the bucket: make what the devices show of it. */
   private async arrived(id: string, size: number): Promise<Media | undefined> {
@@ -236,6 +280,10 @@ export class MediaLibrary {
     const { bucket } = this.host
     const m = this.get(id)
     if (!m || m.purged) return fail(404, 'Not found')
+    if (what === 'original' && m.props.written) {
+      const headers = { 'content-type': `${m.mime.split(';')[0]}; charset=utf-8`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "sandbox; default-src 'none'", 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(m.name)}` }
+      return new Response(this.texts.written(id) ?? '', { headers })
+    }
     const size = Number(what) as PreviewSize
     const preview = PREVIEW_SIZES.includes(size) && m.preview !== 'self'
     const stream = what === 'stream'
@@ -316,16 +364,20 @@ export class MediaLibrary {
 
     const m = this.get(id)
     if (!m || m.purged) return fail(404, 'Not found')
-    if (what === 'text' && !n) return this.texts.request(request, id)
+    if (what === 'history' && method === 'GET') return json({ versions: this.texts.history(id) })
+    if (what === 'text' && !n) {
+      const res = await this.texts.request(request, id)
+      if (method === 'POST' && res.ok) this.wrote(id, (url.searchParams.get('by') ?? '').slice(0, 60))
+      return res
+    }
     const meta = { httpMetadata: { contentType: m.mime } }
     // the whole file in one go
     if (what === 'file' && method === 'PUT') {
       if (m.ready) return json({ entry: m })
       const length = Number(request.headers.get('content-length'))
-      // a new text has nothing in it yet
-      if (!length && m.size === 0) {
-        await bucket.put(id, new Uint8Array(0), meta)
-        return json({ entry: await this.arrived(id, 0) })
+      if (isPlain(m) && m.size <= MAX_WRITTEN && (length || m.size === 0)) {
+        const data = await request.arrayBuffer()
+        if (data.byteLength <= MAX_WRITTEN) return json({ entry: this.writtenIn(id, decode(new Uint8Array(data))) })
       }
       if (!request.body || !length) return fail(411, 'Length required')
       const fixed = new FixedLengthStream(length)
@@ -405,13 +457,19 @@ export class MediaLibrary {
         return asShown(out!)
       },
       add: async ({ name, mime, data, props, links }) => {
-        const hash = hex(await crypto.subtle.digest('SHA-256', data as Uint8Array<ArrayBuffer>))
+        // the same words can be said twice: only files are known by what is in them
+        const hash = props?.comment || props?.transcriptOf ? crypto.randomUUID() : hex(await crypto.subtle.digest('SHA-256', data as Uint8Array<ArrayBuffer>))
         const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', hash)[0]
         if (same) {
           const more = links.filter((l) => !same.links.some((x) => x.thing === l.thing))
           return asShown(more.length || same.deletedAt ? this.change(same.id, (m) => applyPatch(m, { by, links: more, deleted: false }, Date.now()))! : same)
         }
-        const id = crypto.randomUUID()
+        const id = crypto.randomUUID(), plain = isPlain({ name, mime }) && data.byteLength <= MAX_WRITTEN
+        if (plain) {
+          const m = this.create(id, { by, at: Date.now(), name, mime, size: data.byteLength, hash, props, links, text: decode(data) })
+          this.host.changed(id, by)
+          return asShown(m)
+        }
         await this.host.bucket.put(id, data as Uint8Array<ArrayBuffer>, { httpMetadata: { contentType: mime } })
         this.create(id, { by, at: Date.now(), name, mime, size: data.byteLength, hash, props, links })
         this.host.changed(id, by)
@@ -426,11 +484,7 @@ export class MediaLibrary {
         doc.destroy()
         return [{ text }]
       },
-      read: async (id, by, parts) => {
-        there(id)
-        const res = await this.texts.request(new Request('https://text', { method: 'PUT', body: JSON.stringify({ by, parts }) }), id)
-        if (!res.ok) throw new Error(await res.text())
-      },
+      versions: async (id) => this.texts.history(there(id).id),
       write: async (id, text) => {
         there(id)
         const doc = new Y.Doc(), row = this.texts.of(id)
@@ -442,13 +496,13 @@ export class MediaLibrary {
         })
         const update = Y.encodeStateAsUpdate(doc, before)
         doc.destroy()
-        const res = await this.texts.request(new Request('https://text', { method: 'POST', body: update as Uint8Array<ArrayBuffer> }), id)
+        const res = await this.texts.request(new Request(`https://text/?by=${encodeURIComponent(by)}`, { method: 'POST', body: update as Uint8Array<ArrayBuffer> }), id)
         if (!res.ok) throw new Error(await res.text())
-        this.change(id, (m) => ({ ...m, updatedAt: Date.now(), updatedBy: by }))
-        this.host.changed(id, by)
+        this.wrote(id, by, true)
       },
       exif: async (id) => JSON.parse(this.host.sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', id).toArray()[0]?.data ?? '[]') as ExifTag[],
       data: async (m, size) => {
+        if (size === 'original' && m.props.written) return { mime: m.mime, data: new TextEncoder().encode(this.texts.written(m.id) ?? '') }
         const preview = size !== 'original' && there(m.id).preview !== 'self', file = await this.host.bucket.get(preview ? previewKey(m.id, size) : m.id)
         return file && file.size <= MAX_SERVER_PREVIEW ? { mime: preview ? (file.httpMetadata?.contentType ?? 'image/webp') : m.mime, data: new Uint8Array(await file.arrayBuffer()) } : null
       },

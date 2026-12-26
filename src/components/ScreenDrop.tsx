@@ -10,6 +10,7 @@ import { KIND } from '@/model/schema'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { useUi } from '@/state/ui'
 import { addDocuments, showAdded } from './doc/add'
+import { CommentWindow } from './comments/Comments'
 import { Recorder } from './doc/Recorder'
 import { DropFrame, DropNote } from './DropFrame'
 import { dragEnd, dragKind, dragLeft, dragOver, hasFiles, isVCard, useDragOver } from './fileDrag'
@@ -91,6 +92,7 @@ export function ScreenDrop() {
       {request && <VCardImportDialog request={request} onClose={() => setRequest(null)} onDone={(text) => setNote({ text })} />}
       {files.length > 0 && <WhereDialog key={files[0].name + files.length} files={files} onError={(text) => setNote({ text, error: true })} />}
       <Recorder />
+      <CommentWindow />
     </>
   )
 }

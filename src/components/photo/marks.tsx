@@ -29,8 +29,10 @@ type Marks = {
   edit: string
   /** somebody is being chosen for this spot */
   adding: { kind: TagKind; shape: Shape; key: number; /** marked already, without a name */ link?: MediaLink; /** found by the device: its number */ face?: number } | null
+  /** the next tap says where a comment is */
+  commenting: boolean
 }
-const NOTHING: Marks = { hot: '', edit: '', adding: null }
+const NOTHING: Marks = { hot: '', edit: '', adding: null, commenting: false }
 export const useMarks = create<Marks>(() => NOTHING)
 export const setMarks = (m: Partial<Marks>) => useMarks.setState(m)
 export const clearMarks = () => useMarks.setState(NOTHING)

@@ -1,0 +1,82 @@
+import { tr } from '@/i18n'
+import { Maximize, X } from '@/components/icons'
+import { ListRow, RowText } from '@/components/ListRow'
+import { lazy, Suspense } from 'react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
+import { useApp } from '@/context'
+import { docTitle, files, transcriptsOf } from '@/model/documents'
+import { docKind, isDocument, type Media } from '@/model/media'
+import { mediaOf, patchMedia } from '@/model/mediaStore'
+import { useUi } from '@/state/ui'
+import { addRowClass, AddRowContent, Group, useReadOnly } from '../Grouped'
+import { showPhoto } from '../photo/open'
+import { DocThumb } from './DocThumb'
+import { openDocument } from './Documents'
+
+const TextView = lazy(() => import('./TextView').then((m) => ({ default: m.TextView })))
+const AudioView = lazy(() => import('./AudioView').then((m) => ({ default: m.AudioView })))
+const open = (m: Media) => (isDocument(m) ? openDocument(m) : showPhoto(m.id, { list: [m.id] }))
+
+/** A text or recording to work with in the side pane, as long as it is not open in the main view. */
+export function Inside({ m }: { m: Media }) {
+  const main = useUi((u) => u.openPhoto), kind = docKind(m)
+  if (main === m.id || !['text', 'audio'].includes(kind) || m.deletedAt) return null
+  return (
+    <div className="mx-3 mb-4">
+      <button className="mb-2 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-foreground/5 text-sm font-medium hover:bg-foreground/10" onClick={() => open(m)}>
+        <Maximize className="size-4" /> {tr('documentPage.open-large')}
+      </button>
+      <Suspense>{kind === 'text' ? <div className="rounded-xl bg-(--card) pt-1.5"><TextView m={m} side /></div> : <AudioView m={m} side />}</Suspense>
+    </div>
+  )
+}
+
+/** The recording a text is the transcript of, and the other way round. */
+export function Linked({ m }: { m: Media }) {
+  const { user } = useApp(), read = useReadOnly()
+  const of = m.props.transcriptOf ? mediaOf(m.props.transcriptOf) : undefined, said = transcriptsOf(m.id)
+  if (said.length)
+    return (
+      <Group title={tr('audio.transcript')}>
+        {said.map((t) => (
+          <Row key={t.id} m={t} />
+        ))}
+      </Group>
+    )
+  if (docKind(m) !== 'text' || (read && !of)) return null
+  const spoken = of ? [] : files().filter((x) => ['audio', 'video'].includes(docKind(x))).slice(0, 20)
+  if (!of && !spoken.length) return null
+  return (
+    <Group title={tr('audio.transcript-of')}>
+      {of ? (
+        <Row m={of} onRemove={() => patchMedia(m.id, { by: user, props: { transcriptOf: null } })} />
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger className={addRowClass}>
+            <AddRowContent label={tr('audio.recording-link')} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-h-80 w-72">
+            {spoken.map((x) => (
+              <MenuItem key={x.id} onClick={() => patchMedia(m.id, { by: user, props: { transcriptOf: x.id } })}>
+                <DocThumb m={x} className="size-5 shrink-0 rounded-sm" /> <span className="truncate">{docTitle(x)}</span>
+              </MenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </Group>
+  )
+}
+const Row = ({ m, onRemove }: { m: Media; onRemove?: () => void }) => (
+  <div className="flex items-center">
+    <ListRow className="min-w-0 flex-1" onClick={() => open(m)}>
+      <DocThumb m={m} className="size-8 shrink-0 rounded-md" />
+      <RowText title={docTitle(m)} />
+    </ListRow>
+    {onRemove && (
+      <button className="mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" title={tr('common.remove')} aria-label={tr('common.remove')} onClick={onRemove}>
+        <X className="size-4" />
+      </button>
+    )}
+  </div>
+)

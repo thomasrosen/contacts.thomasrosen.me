@@ -48,7 +48,7 @@ export const reading = [
     needs: [],
     input: object({}),
     run: async (c) => {
-      const files = (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && c.may(`${areaOfMedia(m)}.read`))
+      const files = (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && !m.props.comment && c.may(`${areaOfMedia(m)}.read`))
       return {
         today: new Date().toISOString().slice(0, 10),
         actingAs: { id: c.user, name: displayName(getThing(c.doc, c.user)) },
@@ -307,7 +307,7 @@ export const reading = [
     input: object(paging),
     run: async (c, i) => {
       const things = [...getRoots(c.doc).things].filter(([, t]) => t.get('deletedAt') && !t.get('mergedInto') && c.may(`${areaOf(t)}.read`) && nameOf(c, t._item!.parentSub!)).map(([x, t]) => ({ ...ref(c, x), at: Number(t.get('deletedAt')), by: whoName(c.doc, t.get('deletedBy')) }))
-      const files = (await c.library.all()).filter((m) => m.deletedAt && !m.purged && c.may(`${areaOfMedia(m)}.read`)).map((m) => ({ id: m.id, kind: 'media', name: mediaName(m), at: m.deletedAt!, by: '' }))
+      const files = (await c.library.all()).filter((m) => m.deletedAt && !m.purged && !m.props.comment && c.may(`${areaOfMedia(m)}.read`)).map((m) => ({ id: m.id, kind: 'media', name: mediaName(m), at: m.deletedAt!, by: '' }))
       const out = page([...things, ...files].sort((a, b) => b.at - a.at), i)
       return { ...out, items: out.items.map(({ at, ...x }) => filled({ ...x, deleted: iso(at) })) }
     },
@@ -346,15 +346,16 @@ export const reading = [
     about: 'One photo, video or file with all its details. "text": what is written or said in it, page by page. "picture": also the picture itself, so that you can look at it.',
     effect: 'read',
     needs: [],
-    input: object({ id: id('Id of the photo or file.'), with: maybe(oneOf(['details', 'text', 'picture', 'camera-data'], 'What to give besides the details.')) }),
+    input: object({ id: id('Id of the photo or file.'), with: maybe(oneOf(['details', 'text', 'picture', 'camera-data', 'versions'], 'What to give besides the details. "versions": what a text said before, the newest first.')) }),
     run: async (c, i) => {
-      const m = await media(c, i.id, 'read'), all = medium(c, m, true)
+      const m = await media(c, i.id, 'read'), said = (await visibleMedia(c)).filter((x) => x.props.transcriptOf === m.id), all = { ...medium(c, m, true), ...(said.length ? { transcripts: said.map((x) => x.id) } : {}) }
       if (i.with === 'camera-data') return { ...all, tags: await c.library.exif(m.id) }
       if (i.with === 'text') {
-        const parts = await c.library.text(m.id)
+        const parts = (await c.library.text(m.id)) ?? (said[0] ? await c.library.text(said[0].id) : null)
         const own = !parts && /^text\//.test(m.mime) && m.size < 500_000 ? await c.library.data(m, 'original') : null
         return { ...all, text: parts?.map((p) => filled({ text: p.text, page: p.page, second: p.start, speaker: p.speaker })) ?? (own ? new TextDecoder().decode(own.data) : 'Nothing was read in it yet.') }
       }
+      if (i.with === 'versions') return { ...all, versions: (await c.library.versions(m.id)).map((v) => ({ written: iso(v.at), by: whoName(c.doc, v.by), text: v.text })) }
       const picture = i.with === 'picture' && (await c.library.data(m, 1600))
       return picture ? new WithPicture(all, picture) : all
     },
@@ -363,7 +364,7 @@ export const reading = [
 
 /** Not in the trash and readable, with the ids of those merged into others brought up to date. */
 export async function visibleMedia(c: Context) {
-  return (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && c.may(`${areaOfMedia(m)}.read`)).map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, thing: resolve(c, l.thing) })) }))
+  return (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && !m.props.comment && c.may(`${areaOfMedia(m)}.read`)).map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, thing: resolve(c, l.thing) })) }))
 }
 const resolve = (c: Context, x: string): string => {
   const to = getThing(c.doc, x)?.get('mergedInto')

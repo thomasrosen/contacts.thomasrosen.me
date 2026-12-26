@@ -7,6 +7,7 @@ import { EMPTY_FILTER, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
 import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
 import type { DocKind } from '@/model/media'
+import type { CommentSpot } from '@/model/media'
 import type { SourceSpot } from '@/model/sources'
 import type { ListKind } from '@/model/specialDays'
 import { KIND } from '@/model/schema'
@@ -125,6 +126,8 @@ type Persisted = {
   photoScroll: number
   /** documents: kinds that are left out */
   docsHidden: DocKind[]
+  /** comments stand among the files too */
+  docsComments: boolean
   docScroll: number
   /** the photo that is open (over whatever view it was opened from) */
   openPhoto: string
@@ -146,7 +149,7 @@ export type MapShow = { people: boolean; orgs: boolean; categories: string[]; ph
 export type Recent = { open: string } | { token: Token }
 
 /** Where in a document or recording, and the words there. */
-export type DocSpot = { media: string; words?: string } & SourceSpot
+export type DocSpot = { media: string; words?: string } & SourceSpot & Partial<Omit<CommentSpot, 'on' | 'prop'>>
 
 /** only until the app is closed */
 type Session = {
@@ -154,6 +157,8 @@ type Session = {
   photoList: string[] | null
   /** the spot a document opens at */
   docSpot: DocSpot | null
+  /** a document that is only to be in the side pane */
+  aside: string
   /** a source that waits for its spot: the words marked next */
   docPick: { done: (spot: { words: string; at: SourceSpot }) => void } | null
   /** phone: the search covers the screen */
@@ -280,6 +285,7 @@ const defaults: Persisted = {
   relevantSort: { by: 'relevant', desc: true },
   photoScroll: 0,
   docsHidden: [],
+  docsComments: false,
   docScroll: 0,
   openPhoto: '',
   photoInfo: true,
@@ -329,6 +335,7 @@ export const useUi = create<UiState>()(
       ...legacy(),
       photoList: null,
       docSpot: null,
+      aside: '',
       docPick: null,
       searching: false,
       editThing: '',
@@ -367,6 +374,7 @@ export const useUi = create<UiState>()(
         set({ ...move(u, to, 1, to.narrowed || between.some((s) => s.narrowed)), past: [...u.past, stepOf(u), ...between], future: u.future.slice(index + 1) })
       },
       show: (id, list) => {
+        set({ aside: '' })
         const u = get(), wide = matchMedia('(min-width: 1024px)').matches
         if (u.openPhoto === id) set({ photoList: list, searching: false })
         // phone: what was open over the photo before does not lie over this one
@@ -427,7 +435,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsComments, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -466,6 +474,7 @@ export const useUi = create<UiState>()(
         relevantSort,
         photoScroll,
         docsHidden,
+        docsComments,
         docScroll,
         openPhoto,
         photoInfo,

@@ -150,13 +150,14 @@ export function medium(c: Context, m: Media, full = false) {
     madeBy: refs(c, m.props.madeBy ?? []),
     labels: labelsOn(c.doc, m).map((l) => ({ id: l.id, name: l.label, by: l.by || 'hand' })),
     ai: m.props.madeWith,
+    transcriptOf: m.props.transcriptOf,
     note: m.props.note,
     geo: m.props.geo,
     trashed: iso(m.deletedAt),
     ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, colors: m.props.colors, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: m.props.table && { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample }, sheet: reads(c, 'maps') ? m.props.sheet : undefined, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),
   })
 }
-export const mediaFor = async (c: Context, id: string) => (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && reads(c, areaOfMedia(m)) && m.links.some((l) => resolveWho(c.doc, l.thing) === id))
+export const mediaFor = async (c: Context, id: string) => (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && !m.props.comment && reads(c, areaOfMedia(m)) && m.links.some((l) => resolveWho(c.doc, l.thing) === id))
 
 /** Everything about one person, organisation, event, place, fact, thing or connection. */
 export async function everything(c: Context, id: string, t: YThing) {

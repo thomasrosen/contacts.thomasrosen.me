@@ -1,5 +1,6 @@
 import accountCircleSvg from '@material-symbols/svg-400/rounded/account_circle.svg?raw'
 import addSvg from '@material-symbols/svg-400/rounded/add.svg?raw'
+import addCommentSvg from '@material-symbols/svg-400/rounded/add_comment.svg?raw'
 import addLocationSvg from '@material-symbols/svg-400/rounded/add_location.svg?raw'
 import addPhotoAlternateSvg from '@material-symbols/svg-400/rounded/add_photo_alternate.svg?raw'
 import alternateEmailSvg from '@material-symbols/svg-400/rounded/alternate_email.svg?raw'
@@ -72,6 +73,7 @@ import formatBoldSvg from '@material-symbols/svg-400/rounded/format_bold.svg?raw
 import formatH1Svg from '@material-symbols/svg-400/rounded/format_h1.svg?raw'
 import formatItalicSvg from '@material-symbols/svg-400/rounded/format_italic.svg?raw'
 import formatListBulletedSvg from '@material-symbols/svg-400/rounded/format_list_bulleted.svg?raw'
+import formatListNumberedSvg from '@material-symbols/svg-400/rounded/format_list_numbered.svg?raw'
 import formatQuoteSvg from '@material-symbols/svg-400/rounded/format_quote.svg?raw'
 import framePersonSvg from '@material-symbols/svg-400/rounded/frame_person.svg?raw'
 import fullscreenSvg from '@material-symbols/svg-400/rounded/fullscreen.svg?raw'
@@ -194,6 +196,7 @@ import { icon } from '@/components/icon'
  */
 export type { IconType } from '@/components/icon'
 
+export const AddComment = /* @__PURE__ */ icon('add_comment', addCommentSvg)
 export const ArchiveRestore = /* @__PURE__ */ icon('restore_from_trash', restoreFromTrashSvg)
 export const ArrowDown = /* @__PURE__ */ icon('arrow_downward', arrowDownwardSvg)
 export const ArrowDownToLine = /* @__PURE__ */ icon('vertical_align_bottom', verticalAlignBottomSvg)
@@ -282,6 +285,7 @@ export const Lightbulb = /* @__PURE__ */ icon('lightbulb', lightbulbSvg)
 export const Link = /* @__PURE__ */ icon('link', linkSvg, linkSvgFill)
 export const List = /* @__PURE__ */ icon('format_list_bulleted', formatListBulletedSvg)
 export const ListFilter = /* @__PURE__ */ icon('filter_list', filterListSvg)
+export const ListOrdered = /* @__PURE__ */ icon('format_list_numbered', formatListNumberedSvg)
 export const ListPlus = /* @__PURE__ */ icon('playlist_add', playlistAddSvg)
 export const Loader = /* @__PURE__ */ icon('progress_activity', progressActivitySvg)
 export const LocateFixed = /* @__PURE__ */ icon('my_location', myLocationSvg)

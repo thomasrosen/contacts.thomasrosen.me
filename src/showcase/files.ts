@@ -15,24 +15,23 @@ function pdf(lines: string[]) {
   return `${out}xref\n0 6\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`
 }
 
-/** Three seconds of a quiet tone. */
+/** Something that goes up and down like somebody speaking. */
 function tone() {
-  const rate = 8000, n = rate * 3, data = new DataView(new ArrayBuffer(44 + n))
+  const rate = 8000, n = rate * 24, data = new DataView(new ArrayBuffer(44 + n))
   const word = (at: number, s: string) => [...s].forEach((c, i) => data.setUint8(at + i, c.charCodeAt(0)))
   word(0, 'RIFF'), data.setUint32(4, 36 + n, true), word(8, 'WAVEfmt ')
   data.setUint32(16, 16, true), data.setUint16(20, 1, true), data.setUint16(22, 1, true), data.setUint32(24, rate, true), data.setUint32(28, rate, true), data.setUint16(32, 1, true), data.setUint16(34, 8, true)
   word(36, 'data'), data.setUint32(40, n, true)
-  for (let i = 0; i < n; i++) data.setUint8(44 + i, 128 + 30 * Math.sin((i / rate) * 440 * 2 * Math.PI) * Math.sin((i / n) * Math.PI))
+  for (let i = 0; i < n; i++) data.setUint8(44 + i, 128 + 60 * Math.sin((i / rate) * 220 * 2 * Math.PI) * Math.abs(Math.sin((i / rate) * 5.3) * Math.sin((i / rate) * 1.9) * Math.sin((i / rate) * 0.55 + 0.4)))
   return data.buffer
 }
 
 export const TABLE = 'Datum;Objekt;Dauer in Minuten;Beobachtet von\n03.10.2026;Andromedagalaxie;45;Mira Sommer\n17.10.2026;Orionnebel;30;Jonas Sommer\n07.11.2026;Plejaden;25;Amir Haddad\n21.11.2026;Ringnebel;40;Mira Sommer\n'
 export const LETTER = ['Sternfreunde Bergheim e. V.', '', 'Einladung zur Nacht der Galaxien', 'am 12. Dezember 2026 um 20 Uhr', '', 'Mira Sommer, Vorsitzende']
-export const TEXT = '# Packliste\n\n- Fernglas\n- **Warme** Decke\n- Tee\n\nTreffpunkt ist der Parkplatz an der Sternwarte.\n'
+export const TALK = '[0:00 Karl] Damals gab es hier noch **kein** Licht.\n\n[0:06 Karl] Da sah man jeden Stern, und die Milchstraße von einem Berg zum anderen.\n\n[0:15 Mira] Und heute?\n\n[0:17 Karl] Heute fahren wir dafür eine Stunde.\n'
+export const TEXT = '# Packliste\n\n- Fernglas\n- **Warme** Decke<!--decke1-->\n- Tee\n\n## Unterwegs\n\nTreffpunkt ist der Parkplatz _an der Sternwarte_: https://sternwarte.example/anfahrt\n'
 
 export const FILES: Record<string, () => Blob> = {
   'doc-pdf': text('application/pdf', pdf(LETTER)),
-  'doc-table': text('text/csv', TABLE),
-  'doc-text': text('text/markdown', TEXT),
   'doc-audio': () => new Blob([tone()], { type: 'audio/wav' }),
 }

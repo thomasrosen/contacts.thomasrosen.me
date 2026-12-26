@@ -1,8 +1,9 @@
 import type * as Y from 'yjs'
+import { tr } from '../i18n'
 import { unzipText } from './unzip'
 import { docKind, isDocument, type Media, type TextPart } from './media'
 import { library, linkMedia, mediaFile, videoSource, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
-import { hasText, loadTexts, pullTexts, setMediaText, textNow } from './mediaText'
+import { hasText, loadTexts, pullTexts, setWriter, setMediaText, textNow } from './mediaText'
 import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
 import { displayName, getThing, isDeleted, liveThings, resolveWho, uid, val } from './ops'
@@ -11,7 +12,7 @@ import { parseDateParts } from './period'
 import { readPdf } from './pdf'
 import { KIND } from './schema'
 import type { SourceSpot } from './sources'
-import { decode } from './table'
+import { decode, withoutMarks } from './writtenText'
 import { studyTable } from './tableFile'
 import { fold } from './text'
 import { WAVE_MOST, waveOf, waveOfLarge } from './wave'
@@ -29,7 +30,14 @@ export const photos = (trash = false): Media[] => (trash ? library().trash : lib
 export const files = (trash = false): Media[] => (trash ? library().trash : library().live)
 export const documents = (trash = false): Media[] => (trash ? library().trash : library().live).filter(isDocument)
 export const documentsWith = (doc: Y.Doc, thing: string) => mediaWith(doc, thing).filter(isDocument)
-export const docTitle = (m: Media) => m.props.title || m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name
+export function docTitle(m: Media): string {
+  const on = m.props.comment && mediaOf(m.props.comment.on)
+  if (m.props.comment) return on ? tr('docs.comment-on', { title: docTitle(on) }) : tr('common.comment')
+  const of = !m.props.title && m.props.transcriptOf ? mediaOf(m.props.transcriptOf) : undefined
+  return m.props.title || (of ? tr('docs.transcript-of', { title: docTitle(of) }) : m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name)
+}
+/** What was said in a recording or video, written down as documents of their own. */
+export const transcriptsOf = (id: string) => library().live.filter((m) => m.props.transcriptOf === id).sort((a, b) => a.createdAt - b.createdAt)
 
 // ---------------------------------------------------------------- names in a text
 
@@ -60,7 +68,7 @@ export function namesIn(doc: Y.Doc, text: string): { people: string[]; orgs: str
   }
   return { people, orgs }
 }
-export const wholeText = (id: string) => (textNow(id)?.parts ?? []).map((p) => p.text).join('\n')
+export const wholeText = (id: string) => withoutMarks((textNow(id)?.parts ?? []).map((p) => p.text).join('\n'))
 /** Who is named in a file and not linked with it. */
 export function namedIn(doc: Y.Doc, m: Media): string[] {
   const { people, orgs } = namesIn(doc, wholeText(m.id))
@@ -98,6 +106,8 @@ async function readText(m: Media): Promise<{ by: string; parts: TextPart[]; page
     const { pages, parts, scanned } = await readPdf(await mediaFile(m), readPicture)
     return scanned ? null : { by: parts.some((p) => p.at) ? `pdf ${OCR_VERSION}` : 'pdf', parts, pages }
   }
+  // what is written in the app is searched as it is now
+  if (kind === 'text' && m.props.written) return { by: 'written', parts: [] }
   if (kind === 'text') return m.size > MAX_TEXT ? null : { by: 'file', parts: [{ text: decode(new Uint8Array(await (await mediaFile(m)).arrayBuffer())) }] }
   if (kind === 'file') {
     const text = await officeText(m, await mediaFile(m))
@@ -117,6 +127,7 @@ let busy = false
 
 /** Reads whatever nobody read yet, one after the other, whenever something came. */
 export function watchDocuments(doc: Y.Doc, user: string) {
+  setWriter(user)
   let timer: ReturnType<typeof setTimeout> | undefined, on = true
   const next = () => {
     clearTimeout(timer)
@@ -145,7 +156,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
             if (read.pages) patchMedia(m.id, { by: user, props: { pages: read.pages } })
             // a PDF is looked at too, once there is a picture of it (faceScan.ts)
             if (docKind(m) !== 'pdf') labelFile(mediaOf(m.id) ?? m, user)
-            linkNamed(doc, user, m.id, read.parts.map((p) => p.text).join('\n'))
+            linkNamed(doc, user, m.id, wholeText(m.id))
           }
         } catch (err) {
           console.warn(m.name, err)
@@ -199,11 +210,14 @@ export function findWords(text: string, words: string): { from: number; to: numb
 }
 /** Where a file says a value: the words there, with page, place or second. */
 export function findValue(id: string, value: string): { words: string; at?: SourceSpot } | null {
-  const parts = textNow(id)?.parts ?? []
+  const parts = textNow(id)?.parts ?? transcriptsOf(id).flatMap((t) => textNow(t.id)?.parts ?? [])
   for (const w of writings(value))
     if (w.length > 1)
       for (const p of parts) {
         const hit = findWords(p.text, w)
+        // in a transcript the time stands before what was said
+        const said = hit && p.start === undefined ? [...p.text.slice(0, hit.from).matchAll(/^\[(\d+(?::\d\d){1,2})(?: [^\]\n]+)?\]/gm)].at(-1)?.[1] : undefined
+        if (hit && said) return { words: p.text.slice(hit.from, hit.to), at: { start: said.split(':').reduce((n, x) => n * 60 + Number(x), 0) } }
         if (hit) return { words: p.text.slice(hit.from, hit.to), ...(p.page || p.start !== undefined ? { at: { ...(p.page ? { page: p.page } : {}), ...(p.at ? { rects: [p.at] } : {}), ...(p.start !== undefined ? { start: p.start } : {}) } } : {}) }
       }
   return null

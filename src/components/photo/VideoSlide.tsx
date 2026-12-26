@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { ExternalLink, Loader, Maximize, Pause, Play, Plus, Volume, VolumeX } from '@/components/icons'
+import { AddComment, ExternalLink, Loader, Maximize, Pause, Play, Plus, Volume, VolumeX } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
@@ -11,6 +11,9 @@ import { fileUrl, mediaOf, videoSources } from '@/model/mediaStore'
 import { resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { isUnnamed } from '@/model/unnamed'
+import { useUi } from '@/state/ui'
+import { CommentFace, CommentLayer, CommentPin, together, useComments } from '../comments/Comments'
+import { newComment, showComments } from '../comments/commenting'
 import { floatSurface } from '../MainViewSwitch'
 import { time } from './format'
 import { MarksLayer, nameLink, setMarks, setMoment, useMarks } from './marks'
@@ -18,6 +21,8 @@ import { FileIcon, MediaCrop } from './MediaView'
 import { takeSecond } from './open'
 import { thingTitle } from './things'
 
+/** how long a comment is shown while its time goes by */
+const SHOWN = 5
 /** One video in the row: its picture with who is on it, until it plays. Nothing of it is loaded before, and then only what is watched. */
 export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compact }: { m: Media; now: boolean; w: number; h: number; left: number; show: boolean; /** nothing over it */ bare: boolean; /** how far above the end the controls are */ foot: string; compact: boolean }) {
   const big = useMediaSrc(m, 1600), small = useMediaSrc(m, 400, !big), src = big || small
@@ -95,6 +100,18 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
     setAt(0)
   }
 
+  const commenting = useMarks((s) => s.commenting), timed = useComments(m.id).filter((c) => c.at.start !== undefined)
+  /** a comment on the whole picture, while its time goes by */
+  const said = playing ? timed.findLast((c) => c.at.x === undefined && at >= c.at.start! && at < c.at.start! + SHOWN) : undefined
+  // gone to from the list of comments
+  const wanted = useUi((u) => (now && u.docSpot?.media === m.id ? u.docSpot : null)), came = useRef<unknown>(null)
+  useEffect(() => {
+    if (!ready || !wanted || wanted.start === undefined || came.current === wanted) return
+    came.current = wanted
+    jump(wanted.start)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, wanted])
+
   const toggle = () => {
     const el = video.current
     if (!el) return
@@ -163,7 +180,14 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
         )}
         {now && src && !started && <MarksLayer m={m} show={show} />}
         {now && stopped !== undefined && <MarksLayer m={m} show at={stopped} />}
-        {now && !started && !failed && sources.length > 0 && (
+        {now && <CommentLayer on={m.id} spot={stopped === undefined ? {} : { start: stopped }} adding={commenting} onAdded={() => setMarks({ commenting: false })} filter={(c) => (c.start === undefined ? !started : started && (playing ? at >= c.start && at < c.start + SHOWN : sameMoment({ at: c.start }, { at: stopped })))} />}
+        {now && said && (
+          <button className="absolute bottom-3 left-1/2 z-2 flex max-w-[80%] -translate-x-1/2 animate-in items-center gap-2 rounded-full bg-black/70 py-1 pr-3 pl-1 text-left text-xs text-white fade-in-0" onClick={(e) => (e.stopPropagation(), showComments([said.m.id], e.currentTarget.getBoundingClientRect()))}>
+            <CommentFace by={said.m.createdBy} size={22} />
+            <span className="truncate">{said.text}</span>
+          </button>
+        )}
+        {now && !started && !failed && sources.length > 0 && !commenting && (
           <button className="absolute top-1/2 left-1/2 flex size-18 -translate-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/65" title={tr('common.play')} aria-label={tr('common.play')} onClick={(e) => (e.stopPropagation(), toggle())}>
             <Play filled className={cn('size-10', playing && 'animate-pulse')} />
           </button>
@@ -189,6 +213,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
             {playing ? <Pause filled /> : <Play filled />}
           </button>
           <span className="shrink-0">{time(at)}</span>
+          <span className="relative flex min-w-0 flex-1">
           <input
             type="range"
             aria-label={tr('videoSlide.position')}
@@ -196,13 +221,26 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
             max={length || 1}
             step={0.05}
             value={Math.min(at, length || 1)}
-            className="h-9 min-w-0 flex-1 cursor-pointer accent-foreground"
+            className="h-9 w-full min-w-0 cursor-pointer accent-foreground"
             onChange={(e) => {
               setAt(Number(e.target.value))
               if (video.current) video.current.currentTime = Number(e.target.value)
             }}
           />
+          {length > 0 && together(timed, (a, b) => Math.abs(a.start! - b.start!) < length / 25).map((g) => <CommentPin key={g[0].m.id} list={g} size={22} className="-top-1" style={{ left: `${(g[0].at.start! / length) * 100}%` }} />)}
+          </span>
           <span className="shrink-0 text-muted-foreground">{time(length)}</span>
+          <button
+            className={cn(round, 'text-comment')}
+            title={tr('comments.add-here')}
+            aria-label={tr('comments.add-here')}
+            onClick={(e) => {
+              video.current?.pause()
+              newComment({ on: m.id, start: Math.round(at * 100) / 100 }, e.currentTarget.getBoundingClientRect())
+            }}
+          >
+            <AddComment />
+          </button>
           <button className={round} title={muted ? tr('videoSlide.sound-on') : tr('videoSlide.sound-off')} aria-label={muted ? tr('videoSlide.sound-on') : tr('videoSlide.sound-off')} onClick={() => setMuted(!muted)}>
             {muted ? <VolumeX /> : <Volume />}
           </button>
