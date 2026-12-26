@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, normalize } from 'node:path'
 import type * as Y from 'yjs'
 import { describe, expect, test } from 'vitest'
-import { ACTIONS, runAction, type Context, type Library } from '@/api'
+import { ACTIONS, runAction, runSteps, stepsOf, type Context, type Library } from '@/api'
 import { ALL, USUAL, type Permission } from '@/api/permissions'
 import { action } from '@/api/run'
 import { object, text } from '@/api/schema'
@@ -11,7 +11,7 @@ import { getThing, isDeleted, softDeleteThing } from '@/model/ops'
 import { coupleCategory, date, ME, membership, newBook, org, parent, person, thing } from './book'
 
 const nothing = () => Promise.reject(new Error('no library here'))
-const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, write: nothing, exif: nothing, data: nothing, cut: nothing }
+const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, read: nothing, write: nothing, exif: nothing, data: nothing, cut: nothing }
 const as = (doc: Y.Doc, may: readonly Permission[] = ALL): Context => ({ doc, user: 'anna', library, may: (p) => may.includes(p) })
 type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 const run = (c: Context, name: string, input: unknown = {}) => runAction(ACTIONS, c, name, input) as Promise<Any>
@@ -89,6 +89,37 @@ describe('Aufnehmen und auslesen', () => {
     await expect(run(c, 'add_fields', { id: 'ben', fields: [{ key: 'url', value: 'javascript:alert(1)' }] })).rejects.toThrow('web address')
     await expect(run(c, 'add_fields', { id: 'ben', fields: [], extra: 1 })).rejects.toThrow()
     await expect(run(c, 'get', { id: 'gibt-es-nicht' })).rejects.toThrow('Nothing')
+  })
+})
+
+describe('Mehreres auf einmal', () => {
+  test('geht der Reihe nach, mit Namen für das, was dabei entsteht, und Fehler halten den Rest nicht auf', async () => {
+    const doc = await book(), c = as(doc)
+    const steps = stepsOf(ACTIONS, {
+      steps: [
+        { tool: 'create_person', as: 'dora', input: { fields: [{ key: 'givenName', value: 'Dora' }] } },
+        { tool: 'create_person', as: 'emil', input: { fields: [{ key: 'date', value: '1990' }] } },
+        { tool: 'connect', input: { a: 'ben', b: '$dora', category: 'parent' } },
+        { tool: 'connect', input: { a: 'ben', b: '$emil', category: 'parent' } },
+        { tool: 'search', input: { query: 'Dora' } },
+        { tool: 'create_fact', input: { text: 'Ben zahlte $dora', about: ['$dora'] } },
+      ],
+    })
+    if (typeof steps === 'string') throw new Error(steps)
+    const done = await runSteps(steps, (s) => run(c, s.tool, s.input).then((result) => ({ result }), (e: Error) => ({ error: e.message })))
+    expect(done.map((d) => !d.error)).toEqual([true, false, true, false, true, true])
+    expect(done[3].error).toContain('$emil')
+    expect(JSON.stringify(done[4].result)).toContain((done[0].result as Any).created.id)
+    expect(JSON.stringify(done[5].result)).toContain('zahlte $dora')
+  })
+
+  test('nimmt nichts Falsches an', () => {
+    const wrong = (...steps: unknown[]) => expect(typeof stepsOf(ACTIONS, { steps })).toBe('string')
+    wrong()
+    wrong({ tool: 'batch', input: { steps: [] } })
+    wrong({ tool: 'gibt_es_nicht' })
+    wrong({ tool: 'create_person', as: 'x', input: {} }, { tool: 'delete', input: { id: '$x' } })
+    wrong(...Array.from({ length: 51 }, () => ({ tool: 'overview' })))
   })
 })
 

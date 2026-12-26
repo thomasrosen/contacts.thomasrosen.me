@@ -90,6 +90,8 @@ export type MediaProps = {
   table?: TableInfo
   /** who took, filmed or wrote it (people, organisations), not who is on it; missing: nobody said so yet */
   madeBy?: string[]
+  /** the AI that wrote it down for them, by its name; missing: none */
+  madeWith?: string
   /** whose name is in it, but who it has nothing to do with */
   notOn?: string[]
 }

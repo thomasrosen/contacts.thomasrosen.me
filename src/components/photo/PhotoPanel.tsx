@@ -243,6 +243,17 @@ function MadeBy({ m }: { m: Media }) {
           </button>
         </div>
       ))}
+      {m.props.madeWith && (
+        <div className="flex items-center gap-3 px-3 py-2">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
+            <Sparkles className="size-4" />
+          </span>
+          <RowText title={m.props.madeWith} sub={tr('photoPanel.made-with')} />
+          <button className={cn(round, '-mr-1.5 text-muted-foreground hover:bg-muted')} title={tr('common.remove')} aria-label={tr('photoPanel.maker-remove', { id: m.props.madeWith })} onClick={() => patchMedia(m.id, { by: user, props: { madeWith: null } })}>
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
       <PersonPicker
         label={tr('photoPanel.maker-add')}
         kinds={[KIND.person, KIND.org]}

@@ -505,6 +505,10 @@
       "de-DE": "Quellen hinzufügen",
       "en-GB": "Add sources"
     },
+    "api.add-transcript": {
+      "de-DE": "Transkript hinzufügen",
+      "en-GB": "Add transcript"
+    },
     "api.answer-suggestion": {
       "de-DE": "Vorschlag beantworten",
       "en-GB": "Answer suggestion"
@@ -512,6 +516,10 @@
     "api.ask-facts": {
       "de-DE": "Fakten befragen",
       "en-GB": "Ask the facts"
+    },
+    "api.batch": {
+      "de-DE": "Mehreres nacheinander",
+      "en-GB": "Several at once"
     },
     "api.calendar": {
       "de-DE": "Kalender lesen",
@@ -6280,6 +6288,10 @@
     "photoPanel.made-by": {
       "de-DE": "Erstellt von",
       "en-GB": "Created By"
+    },
+    "photoPanel.made-with": {
+      "de-DE": "Aufgeschrieben von KI",
+      "en-GB": "Written down by AI"
     },
     "photoPanel.maker-add": {
       "de-DE": "Urheber hinzufügen",

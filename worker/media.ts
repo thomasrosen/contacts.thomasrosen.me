@@ -426,6 +426,11 @@ export class MediaLibrary {
         doc.destroy()
         return [{ text }]
       },
+      read: async (id, by, parts) => {
+        there(id)
+        const res = await this.texts.request(new Request('https://text', { method: 'PUT', body: JSON.stringify({ by, parts }) }), id)
+        if (!res.ok) throw new Error(await res.text())
+      },
       write: async (id, text) => {
         there(id)
         const doc = new Y.Doc(), row = this.texts.of(id)

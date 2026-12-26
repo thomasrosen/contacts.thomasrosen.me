@@ -29,7 +29,8 @@ const about = {
   takenApprox: maybe(approx('For "taken".')),
   geo: maybe(geo),
   shows,
-  madeBy: maybe(list(id('Id of a person or organisation.'), 'Who took, filmed or wrote it.', 20)),
+  madeBy: maybe(list(id('Id of a person or organisation.'), 'Who took, filmed, spoke or wrote it: the people whose words it holds.', 20)),
+  ai: maybe(text('Your own name, such as "Claude", if you are an AI and wrote this down. Only documents name you, nothing else in the address book does.', { minLength: 1, maxLength: 60 })),
 }
 type About = { [K in keyof typeof about]?: Of<(typeof about)[K]> }
 
@@ -50,6 +51,7 @@ function patchOf(c: Context, i: About, m?: Media): MediaPatch {
       ...(i.geo ? { geo: spot(i.geo) } : {}),
       ...(taken ? { dates: [...dates.filter((d) => d !== old), taken] } : {}),
       ...(i.madeBy ? { madeBy: i.madeBy } : {}),
+      ...(i.ai ? { madeWith: i.ai.trim() } : {}),
     },
     ...(links.length ? { links } : {}),
   }
@@ -66,17 +68,36 @@ const textNow = async (c: Context, m: Media) => {
   return file ? new TextDecoder().decode(file.data) : ''
 }
 
-const MIMES = ['text/markdown', 'text/plain', 'text/csv', 'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'audio/mpeg', 'audio/mp4', 'video/mp4'] as const
+const MIMES = ['text/markdown', 'text/plain', 'text/csv', 'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/wav', 'audio/ogg', 'audio/webm', 'video/mp4'] as const
 const MAX_FILE = 5_000_000
+const transcript = {
+  ...list(
+    object({
+      text: text('What was said, word for word.', { minLength: 1, maxLength: 100_000 }),
+      speaker: maybe(text('Who said it: their name if it is known, else "Person 1", "Person 2".', { minLength: 1, maxLength: 200 })),
+      start: maybe(number('Second it begins at.', 0, 1_000_000)),
+      end: maybe(number('Second it ends at.', 0, 1_000_000)),
+    }),
+    'The transcript, one part for every change of speaker. Tell the speakers apart if several people talk. Leave out times you do not know.',
+    5000,
+  ),
+  minItems: 1,
+}
+/** Keeps a transcript with a recording, unless there is one. */
+async function transcribed(c: Context, m: Media, parts: Of<typeof transcript>, ai?: string) {
+  if (!['audio', 'video'].includes(m.mime.split('/')[0])) throw bad('Only recordings and videos have a transcript. Give the text of a document as "text".')
+  if ((await c.library.text(m.id))?.length) throw bad(`There is a transcript already (${m.id}). Read it with get_media.`)
+  await c.library.read(m.id, ai?.trim() || 'API', parts)
+}
 
 export const mediaActions = [
   action({
     name: 'add_file',
     title: 'api.add-file',
-    about: 'Puts a document, photo or recording into the library: as text (notes, a transcript, a table as CSV) or as base64, up to 5 MB. Do this first with a document you were given, then name it as the source of everything you take from it.',
+    about: 'Puts a document, photo or recording into the library: as text (a transcript or protocol of what you were told, notes, a table as CSV) or as base64, up to 5 MB. Always do this first, before you add anything you were told or given, then name it as the source of everything you take from it. If you have the recording itself, add that with its transcript; if you only have the words, add them as a Markdown document. Never shorten or improve what was said. Name who is in it (shows), who said or wrote it (madeBy), when (taken), and yourself (ai).',
     effect: 'add',
     needs: [],
-    input: object({ name: text('File name with ending, like "Brief.pdf".', { minLength: 1, maxLength: 300 }), type: oneOf(MIMES, 'What kind of file.'), text: maybe(text('What is in it, for text files.', { maxLength: 1_500_000 })), base64: maybe(text('The file, for all others.', { maxLength: 7_000_000 })), ...about }),
+    input: object({ name: text('File name with ending, like "Brief.pdf".', { minLength: 1, maxLength: 300 }), type: oneOf(MIMES, 'What kind of file.'), text: maybe(text('What is in it, for text files.', { maxLength: 1_500_000 })), base64: maybe(text('The file, for all others.', { maxLength: 7_000_000 })), transcript: maybe(transcript), ...about }),
     run: async (c, i) => {
       const area = areaOfMedia({ name: i.name, mime: i.type })
       need(c, `${area}.write`, `${area}.read`)
@@ -89,9 +110,25 @@ export const mediaActions = [
       }
       if (!data.length) throw bad('The file is empty')
       if (data.length > MAX_FILE) throw bad('The file is bigger than 5 MB. The person can add it in the app.')
-      const patch = patchOf(c, i)
+      if (i.transcript && !/^(audio|video)\//.test(i.type)) throw bad('Only recordings and videos have a "transcript". Give the text of a document as "text".')
+      // written down by an AI: the words are somebody's all the same
+      const patch = patchOf(c, i.ai && !i.madeBy ? { ...i, madeBy: [c.user] } : i)
       const m = await c.library.add({ name: i.name, mime: i.type, data, props: patch.props as Media['props'], links: (patch.links ?? []) as MediaLink[] })
+      if (i.transcript && !(await c.library.text(m.id))?.length) await transcribed(c, m, i.transcript, i.ai)
       return medium(c, m, true)
+    },
+  }),
+  action({
+    name: 'add_transcript',
+    title: 'api.add-transcript',
+    about: 'Adds the transcript to a recording or video that is in the library already and has none, with who said what.',
+    effect: 'add',
+    needs: [],
+    input: object({ id: id('Id of the recording or video.'), transcript, ai: about.ai }),
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'write')
+      await transcribed(c, m, i.transcript, i.ai)
+      return { id: m.id, parts: i.transcript.length }
     },
   }),
   action({
@@ -117,7 +154,7 @@ export const mediaActions = [
     about: 'Takes something off a photo or file: somebody who is on it, or its title, note, date, position or makers.',
     effect: 'danger',
     needs: [],
-    input: object({ id: id('Id of the photo or file.'), what: text('The "link" id from get_media of who or what is on it, or one of: title, note, dates, geo, madeBy.', { minLength: 1 }) }),
+    input: object({ id: id('Id of the photo or file.'), what: text('The "link" id from get_media of who or what is on it, or one of: title, note, dates, geo, madeBy, ai.', { minLength: 1 }) }),
     preview: async (c, i) => {
       const m = await media(c, i.id, 'delete')
       return `Takes ${taken(c, m, i.what)} off "${mediaName(m)}"`
@@ -125,7 +162,7 @@ export const mediaActions = [
     run: async (c, i) => {
       const m = await media(c, i.id, 'delete')
       taken(c, m, i.what)
-      return medium(c, await c.library.change(m.id, PROPS.includes(i.what) ? { by: c.user, props: { [i.what]: null } } : { by: c.user, links: [{ id: i.what, gone: true }] }), true)
+      return medium(c, await c.library.change(m.id, PROPS.includes(i.what) ? { by: c.user, props: { [i.what === 'ai' ? 'madeWith' : i.what]: null } } : { by: c.user, links: [{ id: i.what, gone: true }] }), true)
     },
   }),
   action({
@@ -209,7 +246,7 @@ export const mediaActions = [
   }),
 ]
 
-const PROPS = ['title', 'note', 'dates', 'geo', 'madeBy']
+const PROPS = ['title', 'note', 'dates', 'geo', 'madeBy', 'ai']
 function taken(c: Context, m: Media, what: string): string {
   if (PROPS.includes(what)) return what
   const l = m.links.find((x) => x.id === what)

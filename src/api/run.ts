@@ -22,6 +22,8 @@ export type Library = {
   add(file: { name: string; mime: string; data: Uint8Array; props: MediaProps; links: MediaLink[] }): Promise<Media>
   /** what was written in it, else what was read or said in it */
   text(id: string): Promise<TextPart[] | null>
+  /** keeps what was said or is written in it; `by`: who or what found that out */
+  read(id: string, by: string, parts: TextPart[]): Promise<void>
   /** replaces what is written in a text file */
   write(id: string, text: string): Promise<void>
   exif(id: string): Promise<ExifTag[]>
