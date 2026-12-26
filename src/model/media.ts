@@ -195,6 +195,8 @@ export function mediaKind({ name, mime }: { name: string; mime: string }): Media
 }
 export const isHeic = ({ name, mime }: { name: string; mime: string }) => /^image\/hei[cf]/.test(mime) || HEIC.test(name)
 export const isPdf = ({ name, mime }: { name: string; mime: string }) => mime === 'application/pdf' || /\.pdf$/i.test(name)
+/** Several files in one. */
+export const isPacked = ({ name, mime }: { name: string; mime: string }) => /\.(zip|rar|7z|tar|gz|tgz|bz2|xz)$/i.test(name) || /^application\/(x-)?(zip|zip-compressed|7z-compressed|rar-compressed|vnd\.rar|gzip|tar)$/.test(mime)
 const TABLE = /\.(csv|tsv|tab|xlsx|json)$/i, TABLE_MIME = /^text\/(csv|tab-separated-values)|spreadsheetml|^application\/json$/
 const TEXT = /\.(md|markdown|txt)$/i
 export type DocKind = 'pdf' | 'table' | 'text' | 'audio' | 'image' | 'video' | 'file'

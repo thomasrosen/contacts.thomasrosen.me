@@ -18,7 +18,7 @@ import { showInPhotos, showPhoto } from '../photo/open'
 import { UploadRing } from '../photo/Steps'
 import { addDocuments, pickDocuments, unhide } from './add'
 import { docSub } from './DocThumb'
-import { FileTile } from './FileTile'
+import { FileTile, TileDefs } from './FileTile'
 
 const KINDS: { kind: DocKind; label: string }[] = [
   { kind: 'image', label: 'Fotos' },
@@ -94,6 +94,7 @@ export function Documents() {
       }}
     >
       <h1 className="sr-only">Dateien</h1>
+      <TileDefs />
       <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]">
         <div className="mx-auto max-w-[90rem] px-1">
           <div ref={grid} className="relative" style={{ height: rows.getTotalSize() }}>

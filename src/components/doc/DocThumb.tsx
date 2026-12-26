@@ -1,7 +1,7 @@
-import { FileText, Film, Image, Mic, Table2, Type } from 'lucide-react'
+import { FileText, Film, Image, Mic, Package, Table2, Type } from 'lucide-react'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { docKind, takenAt, type DocKind, type Media } from '@/model/media'
+import { docKind, isPacked, takenAt, type DocKind, type Media } from '@/model/media'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 import { splitWhen } from '@/model/events'
 import { fileType } from '../photo/MediaView'
@@ -9,7 +9,7 @@ import { timeText } from './format'
 
 const ICONS: Record<DocKind, typeof FileText> = { pdf: FileText, table: Table2, text: Type, audio: Mic, image: Image, video: Film, file: FileText }
 export const DocIcon = ({ m, className }: { m: Media; className?: string }) => {
-  const Icon = ICONS[docKind(m)]
+  const Icon = isPacked(m) ? Package : ICONS[docKind(m)]
   return <Icon className={className} strokeWidth={1.5} />
 }
 
