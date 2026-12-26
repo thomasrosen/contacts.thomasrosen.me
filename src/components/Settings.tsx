@@ -84,7 +84,7 @@ export function UpdateItem() {
   const there = phase === 'ready' || phase === 'downloading'
   const note = phase === 'downloading' ? `${Math.round(updateProgress({ phase, ...bytes }) * 100)} %` : phase === 'failed' ? 'Nicht geladen' : found === 'current' ? 'Aktuell' : found === 'offline' ? 'Offline' : ''
   return (
-    <MenuItem closeOnClick={there} onClick={() => (there ? useAppUpdate.setState({ wanted: true }) : void searchUpdate(true))}>
+    <MenuItem closeOnClick={there} onClick={() => (there ? useAppUpdate.setState({ snoozed: false }) : void searchUpdate(true))}>
       {phase === 'checking' ? <Loader className="animate-spin" /> : there ? <Download className="text-blue-600 dark:text-blue-400" /> : <RefreshCw />}
       {phase === 'checking' ? 'Suche nach Update…' : there ? 'Update installieren' : 'Nach Update suchen'}
       {note && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{note}</span>}
