@@ -13,7 +13,7 @@ test('Dateien stehen alle zusammen, der Filter lässt Dateitypen weg; ein Foto �
   await expect(page.getByText(`${name} Bild`)).toBeVisible()
 
   await page.getByRole('button', { name: 'Filter' }).click()
-  await page.getByText('Audio', { exact: true }).click()
+  await page.getByRole('switch', { name: 'Audio' }).click()
   await expect(sound).toHaveCount(0)
   await expect(paper).toBeVisible()
   await page.getByRole('button', { name: 'Zurücksetzen' }).click()
