@@ -46,6 +46,7 @@ import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
 import { isDocument } from '@/model/media'
 import { flushMedia, loadMedia, mediaOf, onMediaMessage, pullMedia } from '@/model/mediaStore'
+import { retryAll } from '@/model/sending'
 import { flushTexts, pullTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
@@ -289,12 +290,15 @@ function PhotoSync() {
     return () => provider.off('custom-message', onMediaMessage)
   }, [provider, accessKey])
   useEffect(() => {
-    const f = () => {
-      void flushPendingPhotos()
-      void flushMedia().then(flushTexts)
-    }
+    const f = () => void retryAll()
+    // an iPhone stops everything while the app is not to be seen, and what was on its way then never ends
+    const seen = () => document.visibilityState === 'visible' && f()
     window.addEventListener('online', f)
-    return () => window.removeEventListener('online', f)
+    document.addEventListener('visibilitychange', seen)
+    return () => {
+      window.removeEventListener('online', f)
+      document.removeEventListener('visibilitychange', seen)
+    }
   }, [])
   return null
 }

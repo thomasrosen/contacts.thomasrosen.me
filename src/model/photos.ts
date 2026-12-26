@@ -10,6 +10,7 @@
  */
 import { cropSquare, type Shape } from './media'
 import { ROOM } from './room'
+import { reasonOf, request } from './transfer'
 
 const CACHE = 'contact-photos-v1'
 const PENDING_KEY = 'pendingPhotos'
@@ -79,10 +80,17 @@ export async function storePhoto(id: string, blob: Blob) {
   void flushPendingPhotos()
 }
 
+let fault = ''
+/** Why they are not on the server yet, '' when nothing went wrong. */
+export const photoFault = () => (hasPendingPhotos() ? fault : '')
+
 let flushing = false
+let timer: ReturnType<typeof setTimeout> | undefined
 export async function flushPendingPhotos() {
-  if (flushing) return
+  if (flushing || !hasPendingPhotos()) return
   flushing = true
+  clearTimeout(timer)
+  fault = ''
   try {
     const cache = await caches.open(CACHE)
     for (const id of pending()) {
@@ -93,14 +101,18 @@ export async function flushPendingPhotos() {
       }
       const blob = await res.blob()
       try {
-        const up = await fetch(serverUrl(id), { method: 'PUT', body: blob, headers: { 'content-type': blob.type } })
-        if (up.ok) setPending(pending().filter((x) => x !== id))
-      } catch {
-        return // offline – try again later
+        await request(serverUrl(id), { method: 'PUT', body: blob, headers: { 'content-type': blob.type } })
+        setPending(pending().filter((x) => x !== id))
+      } catch (err) {
+        fault = reasonOf(err)
+        // no connection: the others would not get through either
+        if (!(err as { status?: number }).status) break
       }
     }
   } finally {
     flushing = false
+    if (hasPendingPhotos()) timer = setTimeout(() => void flushPendingPhotos(), 60_000)
+    notify()
   }
 }
 

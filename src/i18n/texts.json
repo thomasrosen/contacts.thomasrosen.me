@@ -8949,41 +8949,21 @@
       "de-DE": "JSON (lesbar)",
       "en-GB": "JSON (readable)"
     },
-    "settings.last-synced": {
-      "de-DE": "Zuletzt synchronisiert: {x}",
-      "en-GB": "Last synced: {x}"
+    "settings.n-files-stuck": {
+      "de-DE": { "one": "{n} Datei hängt", "other": "{n} Dateien hängen" },
+      "en-GB": { "one": "{n} file stuck", "other": "{n} files stuck" }
     },
     "settings.n-files-uploading": {
       "de-DE": { "one": "{n} Datei wird hochgeladen", "other": "{n} Dateien werden hochgeladen" },
       "en-GB": { "one": "{n} file uploading", "other": "{n} files uploading" }
     },
-    "settings.n-files-uploading-dot": {
-      "de-DE": { "one": "{n} Datei wird hochgeladen.", "other": "{n} Dateien werden hochgeladen." },
-      "en-GB": { "one": "{n} file uploading.", "other": "{n} files uploading." }
-    },
-    "settings.never": {
-      "de-DE": "noch nie",
-      "en-GB": "never"
-    },
     "settings.no-backups": {
       "de-DE": "Noch keine Backups.",
       "en-GB": "No backups yet."
     },
-    "settings.no-connection": {
-      "de-DE": "Keine Verbindung zum Server",
-      "en-GB": "No Connection to the Server"
-    },
-    "settings.offline-about": {
-      "de-DE": "Alle Änderungen werden auf diesem Gerät gespeichert und übertragen, sobald wieder eine Verbindung besteht{x}.",
-      "en-GB": "All changes are saved on this device and sent as soon as there is a connection again{x}."
-    },
     "settings.on-iphone": {
       "de-DE": "Auf iPhone und Mac",
       "en-GB": "On iPhone and Mac"
-    },
-    "settings.online-now": {
-      "de-DE": "Gerade online: {people}",
-      "en-GB": "Online now: {people}"
     },
     "settings.online-only": {
       "de-DE": "{error} – nur online verfügbar.",
@@ -8992,14 +8972,6 @@
     "settings.own-profile": {
       "de-DE": "Eigenes Profil öffnen",
       "en-GB": "Open Own Profile"
-    },
-    "settings.photos-waiting": {
-      "de-DE": "Es warten noch Fotos auf das Hochladen.",
-      "en-GB": "There are still photos waiting to be uploaded."
-    },
-    "settings.reconnect": {
-      "de-DE": "Neu verbinden",
-      "en-GB": "Reconnect"
     },
     "settings.relatives": {
       "de-DE": "Verwandtschaften",
@@ -9053,14 +9025,6 @@
       "de-DE": "Synchron",
       "en-GB": "Synced"
     },
-    "settings.synced-long": {
-      "de-DE": "Mit dem Server synchronisiert",
-      "en-GB": "Synced with the Server"
-    },
-    "settings.syncing-long": {
-      "de-DE": "Synchronisiere gerade…",
-      "en-GB": "Syncing Now…"
-    },
     "settings.texts": {
       "de-DE": "Texte",
       "en-GB": "Texts"
@@ -9068,10 +9032,6 @@
     "settings.title": {
       "de-DE": "{name} · Einstellungen",
       "en-GB": "{name} · Settings"
-    },
-    "settings.trying": {
-      "de-DE": " (versuche zu verbinden)",
-      "en-GB": " (trying to connect)"
     },
     "settings.update-current": {
       "de-DE": "Aktuell",
@@ -9849,6 +9809,86 @@
       "de-DE": "Nicht erreichbar ({status})",
       "en-GB": "Can’t be reached ({status})"
     },
+    "syncOverview.all-sent": {
+      "de-DE": "Alles übertragen",
+      "en-GB": "Everything Synced"
+    },
+    "syncOverview.app-update": {
+      "de-DE": "App-Update",
+      "en-GB": "App Update"
+    },
+    "syncOverview.changes": {
+      "de-DE": "Änderungen",
+      "en-GB": "Changes"
+    },
+    "syncOverview.files": {
+      "de-DE": "Dateien",
+      "en-GB": "Files"
+    },
+    "syncOverview.find-content": {
+      "de-DE": "Inhalt auf Fotos finden",
+      "en-GB": "Find Content on Photos"
+    },
+    "syncOverview.find-people": {
+      "de-DE": "Personen auf Fotos finden",
+      "en-GB": "Find People on Photos"
+    },
+    "syncOverview.last-synced": {
+      "de-DE": "Zuletzt synchronisiert: {when}",
+      "en-GB": "Last synced: {when}"
+    },
+    "syncOverview.n-files-reading": {
+      "de-DE": { "one": "{n} Datei wird gelesen", "other": "{n} Dateien werden gelesen" },
+      "en-GB": { "one": "Reading {n} file", "other": "Reading {n} files" }
+    },
+    "syncOverview.n-more": {
+      "de-DE": "und {n} weitere",
+      "en-GB": "and {n} more"
+    },
+    "syncOverview.never": {
+      "de-DE": "noch nie",
+      "en-GB": "never"
+    },
+    "syncOverview.offline-about": {
+      "de-DE": "Keine Verbindung zum Server. Alles ist auf diesem Gerät gespeichert.",
+      "en-GB": "No connection to the server. Everything is stored on this device."
+    },
+    "syncOverview.online-now": {
+      "de-DE": "Gerade online: {people}",
+      "en-GB": "Online now: {people}"
+    },
+    "syncOverview.preview": {
+      "de-DE": "Vorschau wird erstellt",
+      "en-GB": "Creating preview"
+    },
+    "syncOverview.reconnect": {
+      "de-DE": "Neu verbinden",
+      "en-GB": "Reconnect"
+    },
+    "syncOverview.retry": {
+      "de-DE": "Nochmal versuchen",
+      "en-GB": "Try Again"
+    },
+    "syncOverview.retrying": {
+      "de-DE": "Neuer Versuch folgt",
+      "en-GB": "Will try again"
+    },
+    "syncOverview.running": {
+      "de-DE": "Läuft gerade",
+      "en-GB": "In Progress"
+    },
+    "syncOverview.storing": {
+      "de-DE": "Wird gespeichert",
+      "en-GB": "Saving"
+    },
+    "syncOverview.title": {
+      "de-DE": "Synchronisierung",
+      "en-GB": "Sync"
+    },
+    "syncOverview.waiting": {
+      "de-DE": "Wartet",
+      "en-GB": "Waiting"
+    },
     "tableView.analysis": {
       "de-DE": "Auswertung",
       "en-GB": "Analysis"
@@ -10136,6 +10176,46 @@
     "topics.n-facts": {
       "de-DE": { "one": "{n} Fakt", "other": "{n} Fakten" },
       "en-GB": { "one": "{n} fact", "other": "{n} facts" }
+    },
+    "transfer.offline": {
+      "de-DE": "Keine Verbindung zum Server",
+      "en-GB": "No connection to the server"
+    },
+    "transfer.password": {
+      "de-DE": "Der Server nimmt das Passwort nicht an",
+      "en-GB": "The server doesn’t accept the password"
+    },
+    "transfer.rejected": {
+      "de-DE": "Vom Server abgelehnt ({status})",
+      "en-GB": "Rejected by the server ({status})"
+    },
+    "transfer.server-error": {
+      "de-DE": "Fehler auf dem Server ({status})",
+      "en-GB": "Error on the server ({status})"
+    },
+    "transfer.timeout": {
+      "de-DE": "Zeitüberschreitung, der Server antwortet nicht",
+      "en-GB": "Timed out, the server isn’t responding"
+    },
+    "transfer.too-big": {
+      "de-DE": "Zu groß für den Server",
+      "en-GB": "Too big for the server"
+    },
+    "transfer.too-many": {
+      "de-DE": "Zu viele Anfragen, es geht gleich weiter",
+      "en-GB": "Too many requests, continuing shortly"
+    },
+    "transfer.unexpected": {
+      "de-DE": "Unerwarteter Fehler",
+      "en-GB": "Unexpected error"
+    },
+    "transfer.unknown-file": {
+      "de-DE": "Der Server kennt die Datei nicht",
+      "en-GB": "The server doesn’t know the file"
+    },
+    "transfer.unreadable": {
+      "de-DE": "Dieses Gerät kann die Datei nicht mehr lesen",
+      "en-GB": "This device can no longer read the file"
     },
     "treeAdd.already-there": {
       "de-DE": "Schon im Adressbuch",
