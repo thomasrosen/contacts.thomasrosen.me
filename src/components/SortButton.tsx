@@ -41,7 +41,7 @@ export function PeopleSortButton({ list }: { list: 'connectionSort' | 'relevantS
   return <SortButton labels={PEOPLE} up="name" value={value} onChange={(next) => useUi.getState().set({ [list]: next })} />
 }
 
-const FACTS: Record<FactSort['by'], string> = { relevant: tr('sort.relevance'), created: tr('common.added'), text: tr('common.alphabet') }
+const FACTS: Record<FactSort['by'], string> = { relevant: tr('sort.relevance'), created: tr('common.added'), changed: tr('common.changed'), text: tr('common.alphabet') }
 export function FactSortButton() {
   const value = useUi((u) => u.factOrder)
   return <SortButton labels={FACTS} up="text" value={value} onChange={(factOrder) => useUi.getState().set({ factOrder })} />

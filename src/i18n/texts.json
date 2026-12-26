@@ -1065,6 +1065,14 @@
       "de-DE": "Neue Kategorie",
       "en-GB": "New Category"
     },
+    "common.changed": {
+      "de-DE": "Geändert",
+      "en-GB": "Changed"
+    },
+    "common.changed-at": {
+      "de-DE": "Geändert {at}",
+      "en-GB": "Changed {at}"
+    },
     "common.changes": {
       "de-DE": "Änderungen",
       "en-GB": "Changes"
@@ -1777,6 +1785,10 @@
       "de-DE": "Wiederherstellen",
       "en-GB": "Restore"
     },
+    "common.retry": {
+      "de-DE": "Nochmal versuchen",
+      "en-GB": "Try Again"
+    },
     "common.role": {
       "de-DE": "Rolle",
       "en-GB": "Role"
@@ -1956,6 +1968,10 @@
     "common.video": {
       "de-DE": "Video",
       "en-GB": "Video"
+    },
+    "common.view-label": {
+      "de-DE": "Ansicht",
+      "en-GB": "View"
     },
     "common.week": {
       "de-DE": "Woche",
@@ -2356,6 +2372,10 @@
     "dashboard.where-lived": {
       "de-DE": "Wo alle gelebt haben",
       "en-GB": "Where Everyone Has Lived"
+    },
+    "dashboard.which-birthday": {
+      "de-DE": "Welcher Geburtstag",
+      "en-GB": "Which Birthday"
     },
     "dashboard.with-year": {
       "de-DE": "{withYear} mit Geburtsjahr",
@@ -6329,9 +6349,9 @@
       "de-DE": "JSON",
       "en-GB": "JSON"
     },
-    "recovery.photos-waiting": {
-      "de-DE": " und es warten noch Fotos",
-      "en-GB": " and there are still photos waiting"
+    "recovery.lost-listed": {
+      "de-DE": "{changes}. Sie sind nur auf diesem Gerät und gehen dabei verloren.",
+      "en-GB": "{changes}. They are only on this device and will be lost."
     },
     "recovery.readable": {
       "de-DE": "lesbar",
@@ -6374,8 +6394,8 @@
       "en-GB": "Sign out?"
     },
     "recovery.unreachable": {
-      "de-DE": "Der Server war nicht erreichbar{x}. Änderungen, die nur auf diesem Gerät sind, gingen verloren. Lade vorher ein Backup herunter:",
-      "en-GB": "The server could not be reached{x}. Changes that are only on this device would be lost. Download a backup first:"
+      "de-DE": "Der Server ist nicht erreichbar. Was nur auf diesem Gerät ist, geht dabei verloren.",
+      "en-GB": "The server can’t be reached. What is only on this device will be lost."
     },
     "recovery.went-wrong": {
       "de-DE": "Da ist etwas schiefgegangen",
@@ -9441,6 +9461,10 @@
       "de-DE": "Partner von",
       "en-GB": "Partner of"
     },
+    "treeAdd.second-parent": {
+      "de-DE": "Zweiter Elternteil",
+      "en-GB": "Second Parent"
+    },
     "treeAdd.sibling": {
       "de-DE": "Geschwister",
       "en-GB": "Sibling"
@@ -9448,6 +9472,10 @@
     "treeAdd.sibling-of": {
       "de-DE": "Geschwister von",
       "en-GB": "Sibling of"
+    },
+    "treeAdd.who": {
+      "de-DE": "Wer",
+      "en-GB": "Who"
     },
     "treeAdd.with": {
       "de-DE": "mit {name}",
@@ -9509,17 +9537,169 @@
       "de-DE": "zusammen mit {partners}",
       "en-GB": "together with {partners}"
     },
+    "unsent.deleted": {
+      "de-DE": "Gelöscht",
+      "en-GB": "Deleted"
+    },
+    "unsent.details": {
+      "de-DE": "Angaben",
+      "en-GB": "Details"
+    },
+    "unsent.download": {
+      "de-DE": "Änderungen herunterladen",
+      "en-GB": "Download Changes"
+    },
+    "unsent.field-colour": {
+      "de-DE": "Farbe",
+      "en-GB": "Colour"
+    },
+    "unsent.field-guest": {
+      "de-DE": "Gast",
+      "en-GB": "Guest"
+    },
+    "unsent.field-hidden": {
+      "de-DE": "Ausgeblendet",
+      "en-GB": "Hidden"
+    },
+    "unsent.field-host": {
+      "de-DE": "Organisiert von",
+      "en-GB": "Organised by"
+    },
+    "unsent.field-label": {
+      "de-DE": "Name",
+      "en-GB": "Name"
+    },
+    "unsent.field-mention": {
+      "de-DE": "Erwähnt",
+      "en-GB": "Mentioned"
+    },
+    "unsent.field-part-of": {
+      "de-DE": "Teil von",
+      "en-GB": "Part of"
+    },
+    "unsent.field-position": {
+      "de-DE": "Position",
+      "en-GB": "Position"
+    },
+    "unsent.field-role": {
+      "de-DE": "Rolle",
+      "en-GB": "Role"
+    },
+    "unsent.field-text": {
+      "de-DE": "Text",
+      "en-GB": "Text"
+    },
+    "unsent.field-title": {
+      "de-DE": "Titel",
+      "en-GB": "Title"
+    },
+    "unsent.file": {
+      "de-DE": "Datei",
+      "en-GB": "File"
+    },
+    "unsent.file-size": {
+      "de-DE": "Datei, {size}",
+      "en-GB": "File, {size}"
+    },
+    "unsent.found-text": {
+      "de-DE": "Erkannter Text",
+      "en-GB": "Recognised Text"
+    },
+    "unsent.kind-category": {
+      "de-DE": "Kategorie",
+      "en-GB": "Category"
+    },
+    "unsent.kind-event": {
+      "de-DE": "Termin",
+      "en-GB": "Event"
+    },
+    "unsent.kind-fact": {
+      "de-DE": "Fakt",
+      "en-GB": "Fact"
+    },
+    "unsent.kind-generation": {
+      "de-DE": "Generation",
+      "en-GB": "Generation"
+    },
+    "unsent.kind-holiday": {
+      "de-DE": "Feiertag",
+      "en-GB": "Holiday"
+    },
+    "unsent.kind-link": {
+      "de-DE": "Verbindung",
+      "en-GB": "Connection"
+    },
+    "unsent.kind-org": {
+      "de-DE": "Organisation",
+      "en-GB": "Organisation"
+    },
+    "unsent.kind-person": {
+      "de-DE": "Person",
+      "en-GB": "Person"
+    },
+    "unsent.kind-place": {
+      "de-DE": "Ort",
+      "en-GB": "Place"
+    },
+    "unsent.kind-role": {
+      "de-DE": "Rolle",
+      "en-GB": "Role"
+    },
+    "unsent.kind-topic": {
+      "de-DE": "Ding",
+      "en-GB": "Thing"
+    },
+    "unsent.merged": {
+      "de-DE": "Zusammengeführt",
+      "en-GB": "Merged"
+    },
+    "unsent.n-more": {
+      "de-DE": "und {n} weitere",
+      "en-GB": "and {n} more"
+    },
+    "unsent.n-pictures": {
+      "de-DE": { "one": "{n} Profilbild", "other": "{n} Profilbilder" },
+      "en-GB": { "one": "{n} profile picture", "other": "{n} profile pictures" }
+    },
+    "unsent.new": {
+      "de-DE": "Neu",
+      "en-GB": "New"
+    },
+    "unsent.other-details": {
+      "de-DE": "Weitere Angaben",
+      "en-GB": "Other Details"
+    },
+    "unsent.others": {
+      "de-DE": "Vorschläge und Einstellungen",
+      "en-GB": "Suggestions and Settings"
+    },
+    "unsent.profile-picture": {
+      "de-DE": "Profilbild",
+      "en-GB": "Profile Picture"
+    },
+    "unsent.removed": {
+      "de-DE": "{name} entfernt",
+      "en-GB": "{name} removed"
+    },
+    "unsent.text": {
+      "de-DE": "Text",
+      "en-GB": "Text"
+    },
+    "unsent.title": {
+      "de-DE": { "one": "{n} Änderung noch nicht übertragen", "other": "{n} Änderungen noch nicht übertragen" },
+      "en-GB": { "one": "{n} change not sent yet", "other": "{n} changes not sent yet" }
+    },
     "update.about": {
       "de-DE": "Danach startet die App neu.",
       "en-GB": "The app then restarts."
     },
+    "update.all-sent": {
+      "de-DE": "Alles übertragen",
+      "en-GB": "Everything Sent"
+    },
     "update.available": {
       "de-DE": "Update verfügbar",
       "en-GB": "Update Available"
-    },
-    "update.backup-about": {
-      "de-DE": "Das Komplett-Backup (.yjs) lässt sich jederzeit wieder importieren, auch in neuere Versionen.",
-      "en-GB": "The full backup (.yjs) can be imported again at any time, also into newer versions."
     },
     "update.failed": {
       "de-DE": "Update nicht geladen",
@@ -9537,21 +9717,21 @@
       "de-DE": "Jetzt aktualisieren",
       "en-GB": "Update Now"
     },
-    "update.photos-waiting": {
-      "de-DE": " und es warten noch Fotos",
-      "en-GB": " and there are still photos waiting"
+    "update.safe-offline": {
+      "de-DE": "Nichts geht verloren: Sie sind auf diesem Gerät gespeichert und werden übertragen, sobald der Server erreichbar ist.",
+      "en-GB": "Nothing gets lost: they are stored on this device and will be sent as soon as the server can be reached."
     },
-    "update.sync-first": {
-      "de-DE": "Erst synchronisieren",
-      "en-GB": "Sync First"
+    "update.safe-online": {
+      "de-DE": "Nichts geht verloren: Sie sind auf diesem Gerät gespeichert und werden nach dem Update übertragen.",
+      "en-GB": "Nothing gets lost: they are stored on this device and will be sent after the update."
     },
     "update.title": {
       "de-DE": "Update",
       "en-GB": "Update"
     },
-    "update.unreachable": {
-      "de-DE": "Der Server ist gerade nicht erreichbar{x}. Damit beim Aktualisieren nichts verloren geht, lade am besten vorher ein Backup herunter – oder warte, bis du wieder online bist.",
-      "en-GB": "The server can’t be reached right now{x}. So that nothing is lost while updating, best download a backup first, or wait until you’re online again."
+    "update.unsafe": {
+      "de-DE": "Dieses Gerät kann sie nicht speichern. Beim Aktualisieren gehen sie verloren.",
+      "en-GB": "This device can’t store them. They will be lost when you update."
     },
     "update.update-anyway": {
       "de-DE": "Trotzdem aktualisieren",

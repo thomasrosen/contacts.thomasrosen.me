@@ -48,6 +48,7 @@ import { flushTexts, pullTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
+import { watchServer } from '@/model/unsent'
 import { endSplash } from '@/lib/splash'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
@@ -458,6 +459,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       provider.off('connection-error', endSplash)
     }
   }, [localReady, doc, provider])
+  useEffect(() => watchServer(sync), [sync])
   useEffect(() => (user && localReady ? readFactsWithAi(doc, user) : undefined), [doc, user, localReady])
 
 

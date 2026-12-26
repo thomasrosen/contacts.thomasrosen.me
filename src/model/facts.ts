@@ -47,7 +47,7 @@ export const mediaIn = (id: string) => (id.startsWith(MEDIA) ? id.slice(MEDIA.le
 export type Mention = { propId: string; id: string; words: string; /** -1: not in the sentence */ at: number; guess: boolean; many: boolean; stance: Stance; kind?: NameKind; name?: string }
 /** The same words with everybody they mean. */
 export type FactLink = { words: string; at: number; ids: string[]; guess: boolean; many: boolean; /** new: not in the address book */ kind?: NameKind; name?: string }
-export type Fact = { id: string; t: YThing; text: string; stance: Stance; about: string[]; mentions: Mention[]; links: FactLink[]; checked: boolean; start: string; end: string; /** the words that say when */ when?: When; by: string; at: number; read: string; relations: Relation[]; tags: Tag[]; dismissed: Set<string>; /** the dates that are connected (factDates.ts) */ dates: FactDate[]; /** its time is that of what is connected */ dated: boolean }
+export type Fact = { id: string; t: YThing; text: string; stance: Stance; about: string[]; mentions: Mention[]; links: FactLink[]; checked: boolean; start: string; end: string; /** the words that say when */ when?: When; by: string; at: number; /** when and by whom the sentence was changed last */ changed?: { at: number; by: string }; read: string; relations: Relation[]; tags: Tag[]; dismissed: Set<string>; /** the dates that are connected (factDates.ts) */ dates: FactDate[]; /** its time is that of what is connected */ dated: boolean }
 
 const FACT_KEYS = ['text', 'about', 'mention', 'stance', 'date', 'read', 'dismissed', 'checked', 'asks', 'relation', 'tag']
 
@@ -102,6 +102,7 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
   }
   // a day somebody chose counts more than the words, these more than what an AI understood
   const linked = whenLinked(doc, text, links.filter((l) => !l.guess)), by = linked && (linked.plain || !when) ? linked : when
+  const words = propsOf(t, 'text')[0]?.[1], changedAt = Number(words?.get('updatedAt') ?? 0)
   return {
     id,
     t,
@@ -117,6 +118,7 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
     ...(when ? { when } : {}),
     by: resolveWho(doc, t.get('createdBy')),
     at,
+    ...(changedAt > at + 1000 ? { changed: { at: changedAt, by: resolveWho(doc, words!.get('updatedBy')) } } : {}),
     read: val(t, 'read'),
     relations: propsOf(t, 'relation').map(([, p]) => ({ a: endFrom(p.get('a')), kind: propValue(p) as RelationKind, b: endFrom(p.get('b')) })),
     tags,

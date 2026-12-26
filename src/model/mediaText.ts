@@ -1,7 +1,8 @@
+import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import * as Y from 'yjs'
 import type { MediaText, MediaTextRow, TextPart } from './media'
-import { hasPendingFiles, onMediaText, send } from './mediaStore'
+import { hasPendingFiles, mediaOf, onMediaText, send } from './mediaStore'
 import { fold } from './text'
 
 /*
@@ -317,7 +318,20 @@ export const flushTexts = (): Promise<void> =>
     if (again) flushSoon(retry)
   })().finally(() => (flushing = null)))
 
-const hasPendingTexts = () => [...rows.values()].some((r) => r.unsent || r.partsUnsent)
+const waiting = () => [...rows.values()].filter((r) => r.unsent || r.partsUnsent)
+export const pendingTexts = () => waiting().flatMap((r) => [...(r.unsent ? [tr('unsent.text')] : []), ...(r.partsUnsent ? [tr('unsent.found-text')] : [])].map((what) => ({ id: r.id, name: mediaOf(r.id)?.name ?? tr('unsent.file'), what })))
+/** Stores them again, in case they are not on this device; false: they can't be stored here. */
+export async function keepTexts(): Promise<boolean> {
+  const list = waiting(), d = await db()
+  if (!list.length) return true
+  if (!d) return false
+  return new Promise((resolve) => {
+    const tx = d.transaction('texts', 'readwrite')
+    for (const row of list) tx.objectStore('texts').put(row)
+    tx.oncomplete = () => resolve(true)
+    tx.onerror = tx.onabort = () => resolve(false)
+  })
+}
 
 /** Files or their texts that are only on this device yet. */
-export const unsentFiles = () => hasPendingFiles() || hasPendingTexts()
+export const hasUnsentFiles = () => hasPendingFiles() || waiting().length > 0

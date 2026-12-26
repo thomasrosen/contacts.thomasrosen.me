@@ -7,7 +7,7 @@ import { ORG_FIELDS } from '@/model/fields'
 import { LEGAL_FORMS, legalFormByCode, legalFormLabel, NO_LEGAL_FORM, type LegalForm } from '@/model/legalForms'
 import { isDepartment, propsOf, setVal, val } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
-import { cn } from '@/lib/utils'
+import { Segmented } from './calendar/segmented'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton } from './Fields'
 import { Group, useReadOnly } from './Grouped'
@@ -78,25 +78,6 @@ function LegalFormPicker({ value, onPick }: { value: string; onPick: (o: Option 
   )
 }
 
-/** A few fixed choices side by side. `clearable`: tapping the chosen one again takes it back (not known). */
-export function Choice({ value, onChange, label, options, clearable }: { value: string; onChange: (v: string) => void; label: string; options: [string, string][]; clearable?: boolean }) {
-  return (
-    <div className="inline-flex rounded-lg bg-muted p-0.5" role="group" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={value === v}
-          className={cn('h-7 min-w-14 rounded-md px-3 text-sm transition', value === v ? 'bg-background font-medium shadow-xs dark:bg-white/20' : 'text-muted-foreground hover:text-foreground')}
-          onClick={() => onChange(clearable && value === v ? '' : v)}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 function Row({ thing, label, fieldKey, entry, children }: { thing: YThing; label: string; fieldKey: string; entry?: [string, YProp]; children: ReactNode }) {
   const focus = useFieldFocus(entry?.[0])
   return (
@@ -134,13 +115,14 @@ export function OrgDetails({ thing }: { thing: YThing }) {
   return (
     <Group>
       <Row thing={thing} label={ORG_FIELDS.orgKind.label} fieldKey="orgKind" entry={propsOf(thing, 'orgKind')[0]}>
-        <Choice
+        <Segmented
+          fit
           label={tr('common.type')}
           value={department ? 'department' : ''}
           onChange={(v) => setVal(doc, user, thing, 'orgKind', v)}
           options={[
-            ['', tr('orgDetails.independent')],
-            ['department', tr('common.department')],
+            { value: '', label: tr('orgDetails.independent') },
+            { value: 'department', label: tr('common.department') },
           ]}
         />
       </Row>
@@ -152,12 +134,14 @@ export function OrgDetails({ thing }: { thing: YThing }) {
       )}
       {(!department || nonprofit) && (
         <Row thing={thing} label={ORG_FIELDS.nonprofit.label} fieldKey="nonprofit" entry={propsOf(thing, 'nonprofit')[0]}>
-          <Choice
+          <Segmented
+            fit
             label={tr('common.nonprofit')}
             clearable
+            itemClass="min-w-14"
             options={[
-              ['1', tr('common.yes')],
-              ['0', tr('common.no')],
+              { value: '1', label: tr('common.yes') },
+              { value: '0', label: tr('common.no') },
             ]}
             value={nonprofit} onChange={(v) => setVal(doc, user, thing, 'nonprofit', v)} />
         </Row>

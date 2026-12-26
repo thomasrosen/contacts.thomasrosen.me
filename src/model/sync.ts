@@ -131,6 +131,35 @@ export function waitForSync(timeoutMs = 6000): Promise<boolean> {
   })
 }
 
+/**
+ * Every change is stored on this device as it is made. This checks it, and stores what may be missing;
+ * false: it can't be stored here (no IndexedDB, no room left).
+ */
+export async function keepDocument(): Promise<boolean> {
+  const s = current
+  if (!s) return true
+  const db = s.local.db as IDBDatabase | null
+  if (!db) return false
+  try {
+    const stored = await new Promise<Uint8Array[]>((resolve, reject) => {
+      const req = db.transaction('updates').objectStore('updates').getAll() as IDBRequest<Uint8Array[]>
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    const has = stored.length ? Y.encodeStateVectorFromUpdate(Y.mergeUpdates(stored)) : undefined
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('updates', 'readwrite')
+      // also all deletions, which the state vector says nothing about
+      tx.objectStore('updates').add(Y.encodeStateAsUpdate(s.doc, has))
+      tx.oncomplete = () => resolve()
+      tx.onerror = tx.onabort = () => reject(tx.error)
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function deleteLocalDocument() {
   if (current) {
     current.provider.destroy()

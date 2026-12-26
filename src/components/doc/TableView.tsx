@@ -10,6 +10,7 @@ import { patchMedia } from '@/model/mediaStore'
 import { dateText, dropYear, MONTH_NAMES, monthText, MONTHS_TINY, WEEKDAYS_TINY } from '@/i18n/when'
 import type { Agg, Answer, Filter } from '@/model/table'
 import { nameIndex, rereadTable, studyTable, whoIn, type OpenTable } from '@/model/tableFile'
+import { Segmented } from '../calendar/segmented'
 import { floatSurface } from '../MainViewSwitch'
 import { ThingIcon } from '../photo/things'
 import { Loading } from './DocumentPage'
@@ -66,13 +67,7 @@ export function TableView({ m }: { m: Media }) {
   return (
     <div className="mx-auto max-w-[90rem]">
       <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-2">
-        <div className={cn('flex h-9 items-center rounded-full p-0.5', floatSurface)}>
-          {[tr('tableView.analysis'), tr('common.table')].map((label, i) => (
-            <button key={label} aria-pressed={rows === !!i} className={cn('h-full rounded-full px-4 text-sm font-medium', rows === !!i ? 'bg-foreground/10' : 'text-muted-foreground')} onClick={() => setRows(!!i)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented fit label={tr('common.view-label')} value={rows ? 'rows' : 'stats'} options={[{ value: 'stats', label: tr('tableView.analysis') }, { value: 'rows', label: tr('common.table') }]} onChange={(v) => setRows(v === 'rows')} thumb="bg-foreground/10" className={floatSurface} itemClass="px-4!" />
         {span && chip(keyText(span, true), () => setSpan(''))}
         {filters.map((f) => chip(f.value, () => setFilters(filters.filter((x) => x !== f))))}
       </div>

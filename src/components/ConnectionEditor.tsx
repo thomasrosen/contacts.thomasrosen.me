@@ -46,6 +46,7 @@ import {
 import { KIND, type Direction, type YThing } from '@/model/schema'
 import { orgOrder } from '@/model/orgTree'
 import { adjacency, shortestPath } from '@/model/stats'
+import { Segmented } from './calendar/segmented'
 import { CategoryPicker } from './Categories'
 import { CoupleChildren } from './CoupleChildren'
 import { DirectionArrow, DirectionRow } from './ConnectionDialog'
@@ -55,7 +56,6 @@ import { NicknameField } from './NicknameField'
 import { AddRow, Group, RemoveButton } from './Grouped'
 import { AvatarCluster, BulkEditDialog } from './BulkEdit'
 import { KinshipInfo } from './KinshipInfo'
-import { Choice } from './OrgDetails'
 import { ParentMemberships } from './OrgStructure'
 import { FactsSection } from './facts/FactsGroup'
 import { ThingAvatar } from './ThingAvatar'
@@ -98,13 +98,14 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
       {lower && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
           <span>{tr('connectionEditor.lower-is', { lower: displayName(lower) })}</span>
-          <Choice
+          <Segmented
+            fit
             label={tr('common.type')}
             value={isDepartment(lower) ? 'department' : ''}
             onChange={(v) => setVal(doc, user, lower, 'orgKind', v)}
             options={[
-              ['', tr('connectionEditor.independent')],
-              ['department', tr('connectionEditor.a-department')],
+              { value: '', label: tr('connectionEditor.independent') },
+              { value: 'department', label: tr('connectionEditor.a-department') },
             ]}
           />
         </div>

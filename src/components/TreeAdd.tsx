@@ -11,6 +11,7 @@ import { thingRank } from '@/model/fuzzy'
 import { collator, displayName, liveThings, personSubInfo } from '@/model/ops'
 import { aboutOf, addRelative, canAdd, nameList, parentsOf, partnersOf, shortName, type Relative } from '@/model/relatives'
 import { KIND } from '@/model/schema'
+import { Segmented } from './calendar/segmented'
 import { appleGreen } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -34,18 +35,6 @@ export function TreeAdd({ adding, anchor, onClose, onAdded }: { adding: Adding |
 }
 
 /** Two or more choices next to each other. */
-function Choices<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <div className="mb-2 flex flex-wrap gap-0.5 rounded-lg bg-muted p-0.5">
-      {options.map(([v, label]) => (
-        <button key={v} className={cn('min-w-0 flex-1 truncate rounded-md px-2.5 py-1.5 text-sm text-muted-foreground', v === value && 'bg-background text-foreground shadow-xs')} onClick={() => onChange(v)}>
-          {label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 
 function AddForm({ start, onClose, onAdded }: { start: Relative; onClose: () => void; onAdded: (id: string) => void }) {
@@ -92,16 +81,18 @@ function AddForm({ start, onClose, onAdded }: { start: Relative; onClose: () => 
         {TITLE[what.kind]} {nameList(doc, about)}
       </p>
       {single && !known.length && can.sibling && (
-        <Choices
+        <Segmented
+          label={tr('treeAdd.who')}
+          className="mb-2"
           value={r.kind}
           options={[
-            ['parent', tr('treeAdd.parent')],
-            ['sibling', tr('treeAdd.sibling')],
+            { value: 'parent', label: tr('treeAdd.parent') },
+            { value: 'sibling', label: tr('treeAdd.sibling') },
           ]}
           onChange={(k) => setR(k === 'sibling' ? { kind: 'sibling', of: single } : start)}
         />
       )}
-      {alone && partners.length > 0 && <Choices value={other} options={[...partners.map((p): [string, string] => [p, tr('treeAdd.with', { name: shortName(doc, p) })]), ['', tr('treeAdd.only', { name: shortName(doc, alone) })]]} onChange={setOther} />}
+      {alone && partners.length > 0 && <Segmented label={tr('treeAdd.second-parent')} className="mb-2" value={other} options={[...partners.map((p) => ({ value: p, label: tr('treeAdd.with', { name: shortName(doc, p) }) })), { value: '', label: tr('treeAdd.only', { name: shortName(doc, alone) }) }]} onChange={setOther} />}
       {siblings.length > 0 && (
         <label className="mb-2 flex cursor-pointer items-center justify-between gap-3 px-1 text-sm">
           <span className="min-w-0">{tr('treeAdd.also-for', { siblings: nameList(doc, siblings) })}</span>

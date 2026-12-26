@@ -1,15 +1,16 @@
 import { tr } from '@/i18n'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
-import { TriangleAlert } from '@/components/icons'
+import { CircleCheck } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog'
 import { fmtBytes } from '@/lib/bytes'
 import { installUpdate, searchUpdate, updateProgress, useAppUpdate } from '@/model/appUpdate'
-import { unsentFiles } from '@/model/mediaText'
-import { currentSync, waitForSync } from '@/model/sync'
+import { currentSync } from '@/model/sync'
+import { keepAll } from '@/model/unsent'
 import { LoadingScreen, ProgressBar } from './LoadingScreen'
-import { BackupButtons } from './Recovery'
+import { useRecording } from './doc/add'
+import { DownloadChanges, UnsentList, unsentTitle, useUnsent } from './Unsent'
 
 const HOUR = 60 * 60 * 1000
 
@@ -24,11 +25,15 @@ const Amount = () => {
  * with a bar while it is downloaded. Nothing else can be used until a choice is made: Escape and
  * clicks outside do nothing. "Später" hides it; it comes back after an hour or on the next page load
  * (or from the settings). Taken, the loading screen stands over everything until the new version runs.
- * Before updating it makes sure everything is synced; if not, it stays open and offers backups.
+ * It lists what the server doesn't have yet. That stays on this device and is sent after the update;
+ * before the page reloads it is checked that all of it is stored (`keepAll`). Only where the browser
+ * can't store it, the dialog says that it would be lost.
  */
 export function UpdatePrompt() {
   const { phase, snoozed, wanted, ...bytes } = useAppUpdate()
-  const [unsynced, setUnsynced] = useState(false)
+  const [unsafe, setUnsafe] = useState(false)
+  // a recording is only stored once it is finished
+  const recording = useRecording((r) => !!r.state)
   const loading = phase === 'downloading', progress = updateProgress({ phase, ...bytes })
 
   useEffect(() => {
@@ -41,16 +46,16 @@ export function UpdatePrompt() {
   useEffect(() => {
     if (!wanted) return
     if (phase === 'failed') return useAppUpdate.setState({ wanted: false, snoozed: false })
-    if (phase !== 'ready') return
+    if (phase !== 'ready' || recording) return
     let alive = true
-    void waitForSync().then((synced) => {
+    void keepAll().then((kept) => {
       if (!alive) return
-      if (synced && !unsentFiles()) return installUpdate()
+      if (kept) return installUpdate()
       useAppUpdate.setState({ wanted: false, snoozed: false })
-      setUnsynced(true)
+      setUnsafe(true)
     })
     return () => void (alive = false)
-  }, [wanted, phase])
+  }, [wanted, phase, recording])
 
   const [forced, setForced] = useState(false)
   const force = () => {
@@ -58,10 +63,14 @@ export function UpdatePrompt() {
     installUpdate()
   }
   const later = () => {
-    setUnsynced(false)
+    setUnsafe(false)
     useAppUpdate.setState({ snoozed: true })
   }
 
+  const open = (loading || phase === 'ready' || phase === 'failed') && !snoozed && !recording
+  const { list, online, inBook } = useUnsent(open && !wanted && !forced), waiting = !!list?.length, doc = currentSync()?.doc
+
+  if (recording) return null
   if (wanted || forced)
     return (
       <div className="relative z-[100]">
@@ -73,60 +82,53 @@ export function UpdatePrompt() {
 
   return (
     // Only the buttons close it: onOpenChange ignores Escape and clicks on the backdrop.
-    <DialogPrimitive.Root open={(loading || phase === 'ready' || phase === 'failed') && !snoozed} onOpenChange={() => {}} modal disablePointerDismissal>
+    <DialogPrimitive.Root open={open} onOpenChange={() => {}} modal disablePointerDismissal>
       <DialogPortal>
         <DialogOverlay className="z-[100] bg-black/25 supports-backdrop-filter:backdrop-blur-[3px]" />
         <DialogPrimitive.Popup
           role="alertdialog"
           className="fixed top-1/2 left-1/2 z-[100] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-5 overflow-y-auto rounded-3xl bg-popover px-6 pt-8 pb-6 text-center text-popover-foreground shadow-2xl ring-1 ring-foreground/10 outline-none duration-200 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-90 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
         >
-          {unsynced ? (
-            <>
-              <div className="flex size-16 items-center justify-center rounded-full bg-amber-500/15 text-amber-600">
-                <TriangleAlert className="size-8" />
-              </div>
-              <div className="flex flex-col gap-2">
-                <DialogTitle className="text-2xl font-semibold">{tr('update.sync-first')}</DialogTitle>
-                <DialogDescription className="text-base">
-                  {tr('update.unreachable', { x: unsentFiles() ? tr('update.photos-waiting') : '' })}
-                </DialogDescription>
-              </div>
-              <p className="text-xs text-muted-foreground">{tr('update.backup-about')}</p>
-              <div className="w-full text-left">
-                <BackupButtons doc={currentSync()?.doc} />
-              </div>
-              <div className="flex w-full flex-col gap-2">
-                <Button size="lg" variant="destructive" className="h-12 w-full text-base" onClick={force}>
-                  {tr('update.update-anyway')}
-                </Button>
-                <Button size="lg" variant="ghost" className="h-11 w-full text-base" onClick={later}>
-                  {tr('update.later')}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              <img src="/icon.svg" alt="" className="size-20" />
-              <div className="flex flex-col gap-2">
-                <DialogTitle className="text-2xl font-semibold">{phase === 'failed' ? tr('update.failed') : tr('update.available')}</DialogTitle>
-                <DialogDescription className="text-base">{phase === 'failed' ? tr('update.interrupted') : tr('update.about')}</DialogDescription>
-              </div>
-              {loading && (
-                <div className="grid justify-items-center gap-2 text-muted-foreground">
-                  <ProgressBar progress={progress} label={tr('update.title')} />
-                  <Amount />
-                </div>
-              )}
-              <div className="flex w-full flex-col gap-2">
-                <Button size="lg" className="h-12 w-full text-base" onClick={() => (phase === 'failed' ? void searchUpdate(true) : useAppUpdate.setState({ wanted: true }))}>
-                  {phase === 'failed' ? tr('common.try-again') : tr('update.now')}
-                </Button>
-                <Button size="lg" variant="ghost" className="h-11 w-full text-base" onClick={later}>
-                  {tr('update.later')}
-                </Button>
-              </div>
-            </>
+          <img src="/icon.svg" alt="" className="size-20 shrink-0" />
+          <div className="flex flex-col gap-2">
+            <DialogTitle className="text-2xl font-semibold">{phase === 'failed' ? tr('update.failed') : tr('update.available')}</DialogTitle>
+            <DialogDescription className="text-base">{phase === 'failed' ? tr('update.interrupted') : tr('update.about')}</DialogDescription>
+          </div>
+          {loading && (
+            <div className="grid justify-items-center gap-2 text-muted-foreground">
+              <ProgressBar progress={progress} label={tr('update.title')} />
+              <Amount />
+            </div>
           )}
+          {waiting ? (
+            <div className="flex w-full flex-col gap-2">
+              <p className="font-medium">{unsentTitle(list)}</p>
+              <p className="text-sm text-muted-foreground">
+                {unsafe
+                  ? tr('update.unsafe')
+                  : online
+                    ? tr('update.safe-online')
+                    : tr('update.safe-offline')}
+              </p>
+              <UnsentList list={list} className="max-h-[32dvh]" />
+              {inBook && doc && <DownloadChanges doc={doc} />}
+            </div>
+          ) : (
+            list &&
+            online && (
+              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <CircleCheck className="size-4" /> {tr('update.all-sent')}
+              </p>
+            )
+          )}
+          <div className="flex w-full flex-col gap-2">
+            <Button size="lg" className="h-12 w-full text-base" onClick={() => (phase === 'failed' ? void searchUpdate(true) : unsafe ? force() : useAppUpdate.setState({ wanted: true }))}>
+              {phase === 'failed' ? tr('common.retry') : unsafe ? tr('update.update-anyway') : tr('update.now')}
+            </Button>
+            <Button size="lg" variant="ghost" className="h-11 w-full text-base" onClick={later}>
+              {tr('update.later')}
+            </Button>
+          </div>
         </DialogPrimitive.Popup>
       </DialogPortal>
     </DialogPrimitive.Root>

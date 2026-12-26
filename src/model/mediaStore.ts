@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
 import { drawable, fileHash, readFileInfo, shrink, turned } from './mediaFile'
+import { fmtBytes } from '@/lib/bytes'
 import { resolveWho, uid } from './ops'
 import { hasPendingPhotos } from './photos'
 import { ROOM } from './room'
@@ -139,6 +140,38 @@ export const uploadOf = (id: string) => (waiting.has(id) ? (progress.get(id) ?? 
 /** Photos, files or changes to them that the server does not have yet. */
 export const hasPendingFiles = () => ops.length > 0 || waiting.size > 0 || hasPendingPhotos()
 export const pendingFiles = () => waiting.size
+/** The same, one by one. */
+export const pendingMedia = () => [
+  ...[...waiting].map(([id, file]) => ({ id, name: entries.get(id)?.name ?? file.name, what: tr('unsent.file-size', { size: fmtBytes(file.size) }) })),
+  ...ops.filter((op) => !waiting.has(op.id)).map((op) => ({ id: op.id, name: entries.get(op.id)?.name ?? tr('unsent.file'), what: tr('unsent.details') })),
+]
+/** Stores again what waits, in case it is not on this device; false: it can't be stored here. */
+export async function keepMedia(): Promise<boolean> {
+  // chosen files are read first
+  for (let i = 0; reading > 0 && i < 600; i++) await new Promise((resolve) => setTimeout(resolve, 100))
+  if (reading > 0) return false
+  if (!ops.length && !waiting.size) return true
+  try {
+    const d = await db()
+    await new Promise<void>((resolve, reject) => {
+      const tx = d.transaction(['ops', 'files', 'entries'], 'readwrite'), files = tx.objectStore('files')
+      for (const op of ops) {
+        tx.objectStore('ops').put(op)
+        const m = entries.get(op.id)
+        if (m) tx.objectStore('entries').put(m)
+      }
+      const known = files.getAllKeys()
+      known.onsuccess = () => {
+        for (const [id, file] of waiting) if (!known.result.includes(id)) files.put(file, id)
+      }
+      tx.oncomplete = () => resolve()
+      tx.onerror = tx.onabort = () => reject(tx.error)
+    })
+    return true
+  } catch {
+    return false
+  }
+}
 
 let sorted: { version: number; live: Media[]; trash: Media[] } | null = null
 /** Everything, newest first (by when it was taken). */

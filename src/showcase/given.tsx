@@ -16,6 +16,7 @@ import { laid } from '@/model/sheetLaid'
 import { specialDays } from '@/model/specialDays'
 import { DEFAULT_TREE_OPTIONS, familiesOf, treeLayout } from '@/model/familyTree'
 import { prepareImport } from '@/model/vcardImport'
+import type { Unsent } from '@/model/unsentIn'
 import type { Seeded } from './data'
 import type { Props } from './fill'
 
@@ -38,6 +39,12 @@ const cards = (s: Seeded) => {
   if (typeof request === 'string') throw new Error(request)
   return request
 }
+
+const UNSENT: Unsent[] = [
+  { id: 'a', title: 'Mira Sommer', kind: 'Person', what: ['Telefon: +49 221 5550123', 'Geburtstag: 12. April 1988'], n: 2 },
+  { id: 'b', title: 'Mira Sommer arbeitet bei Sternwarte Bergheim', kind: 'Verbindung', what: ['Neu'], n: 1 },
+  { id: 'c', title: 'Andromeda.jpg', kind: 'Datei', what: ['Datei, 2,1 MB'], n: 1 },
+]
 
 export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   // ---- small ones
@@ -64,6 +71,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'CleanupParts#Pair': () => ({ top: 'ruth', bottom: 'mira', middle: 'ist Elternteil von' }),
   'LoadingScreen#LoadingScreen': () => ({ progress: 0.6, label: 'Laden' }),
   'LoadingScreen#ProgressBar': () => ({ progress: 0.6, label: 'Laden' }),
+  'Unsent#UnsentList': () => ({ list: UNSENT }),
+  'Unsent#DownloadChanges': (s) => ({ doc: s.sync.doc }),
   'TopFade#TopFade': () => ({ className: 'h-20' }),
   'photo/things#ThingIcon': () => ({ size: 40 }),
   'photo/Here#HereDot': null,
@@ -147,7 +156,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'ThingEditor#ListGroup': null,
   'OrgCategories#OrgCategoriesRow': (s) => ({ thing: getThing(s.sync.doc, 'sternwarte') }),
   'OrgDetails#OrgDetails': (s) => ({ thing: getThing(s.sync.doc, 'sternwarte') }),
-  'OrgDetails#Choice': () => ({ value: 'a', label: 'Rechtsform', options: [['a', 'e. V.'], ['b', 'GmbH']] }),
   'OrgStructure#OrgLinksGroup': () => ({ id: 'sternwarte' }),
   'OrgStructure#ParentMemberships': () => ({ person: 'mira', org: 'fuehrungen' }),
   'OrgStructure#DissolvedRoles': null,

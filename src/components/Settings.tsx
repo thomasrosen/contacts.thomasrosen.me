@@ -85,7 +85,7 @@ export function UpdateItem() {
   const there = phase === 'ready' || phase === 'downloading'
   const note = phase === 'downloading' ? `${Math.round(updateProgress({ phase, ...bytes }) * 100)} %` : phase === 'failed' ? tr('settings.update-failed') : found === 'current' ? tr('settings.update-current') : found === 'offline' ? tr('common.offline') : ''
   return (
-    <MenuItem closeOnClick={there} onClick={() => (there ? useAppUpdate.setState({ wanted: true }) : void searchUpdate(true))}>
+    <MenuItem closeOnClick={there} onClick={() => (there ? useAppUpdate.setState({ snoozed: false }) : void searchUpdate(true))}>
       {phase === 'checking' ? <Loader className="animate-spin" /> : there ? <Download className="text-blue-600 dark:text-blue-400" /> : <RefreshCw />}
       {phase === 'checking' ? tr('settings.update-searching') : there ? tr('settings.update-install') : tr('settings.update-search')}
       {note && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{note}</span>}

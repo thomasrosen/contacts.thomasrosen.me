@@ -753,7 +753,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>
-              {tr('vcardImport.import-button', { n: counts.yes })}
+              {tr('vcardImport.import-n', { n: counts.yes })}
             </DialogTitle>
           </DialogHeader>
           <ul className="grid gap-2.5 text-sm">
