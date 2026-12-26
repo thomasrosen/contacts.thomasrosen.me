@@ -310,7 +310,7 @@ function Dates({ m }: { m: Media }) {
 
 /** What a device found on it, for the search: a click shows all photos with it, the cross takes away what is wrong. */
 function Seen({ m }: { m: Media }) {
-  const { user, setFilter, filter } = useApp()
+  const { user, filter } = useApp()
   useMediaTexts()
   const [whole, setWhole] = useState(false)
   if (!isPicture(m)) return null
@@ -325,8 +325,7 @@ function Seen({ m }: { m: Media }) {
               <button
                 className="h-full rounded-l-full pl-2.5 hover:text-blue-600"
                 onClick={() => {
-                  setFilter(addToken(filter, { k: 'seen', id: w }))
-                  useUi.getState().set({ photoPage: 'all', openPhoto: '', photoScroll: 0 })
+                  useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, { k: 'seen', id: w }) })
                 }}
               >
                 {w}

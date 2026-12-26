@@ -14,7 +14,7 @@ import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
 import { SwitchRow } from '../calendar/setting-row'
 import { FilterGroup, FilterOptions } from '../Search'
-import { showInPhotos, showPhoto } from '../photo/open'
+import { setReveal, showPhoto, tileOf } from '../photo/open'
 import { UploadRing } from '../photo/Steps'
 import { addDocuments, pickDocuments, unhide } from './add'
 import { docFacts } from './DocThumb'
@@ -43,7 +43,7 @@ const GAP = 20
 /** the name in up to two lines, what is below it in up to two, and room */
 const WORDS = 118
 
-/** Every file there is, of all kinds together, the newest first; the filter leaves kinds out. Pictures open among the photos. Files can be dropped anywhere. */
+/** Every file there is, of all kinds together, the newest first; the filter leaves kinds out. Files can be dropped anywhere. */
 export function Documents() {
   const { doc, user, filter, view } = useApp()
   const hidden = useUi((u) => u.docsHidden)
@@ -72,6 +72,18 @@ export function Documents() {
   const rows = useVirtualizer({ count: width ? Math.ceil(shown.length / columns) : 0, getScrollElement: () => box.current, estimateSize: () => side + WORDS, overscan: 3 })
   useEffect(() => rows.measure(), [rows, side])
   useKeptScroll(box, 'docScroll')
+  // a picture that was paged to flies back to its own place
+  const look = useRef({ shown, columns, rows })
+  useEffect(() => {
+    look.current = { shown, columns, rows }
+  })
+  useEffect(() => {
+    setReveal((id) => {
+      const { shown, columns, rows } = look.current, i = shown.findIndex((m) => m.id === id)
+      if (i >= 0 && !tileOf(id)) rows.scrollToIndex(Math.floor(i / columns), { align: 'center' })
+    })
+    return () => setReveal(null)
+  }, [])
   const zone = useId(), over = useDragOver(zone)
   const onDrag = (e: DragEvent) => {
     if (!hasFiles(e.dataTransfer) || !e.currentTarget.contains(e.target as Node)) return
@@ -101,7 +113,7 @@ export function Documents() {
             {rows.getVirtualItems().map((row) => (
               <div key={row.key} className="absolute inset-x-0 top-0 grid" style={{ transform: `translateY(${row.start}px)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, columnGap: GAP }}>
                 {shown.slice(row.index * columns, (row.index + 1) * columns).map((m) => (
-                  <button key={m.id} className="min-w-0 self-start text-left" onClick={(e) => (hasPicture(m) ? showInPhotos(m.id, e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined) : openDocument(m, query))}>
+                  <button key={m.id} className="min-w-0 self-start text-left" onClick={(e) => (hasPicture(m) ? showPhoto(m.id, { list: shown.filter(hasPicture).map((x) => x.id), from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined }) : openDocument(m, query))}>
                     <span className="relative block">
                       <FileTile m={m} />
                       <UploadRing id={m.id} className="absolute top-2 right-2" />

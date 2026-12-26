@@ -1,6 +1,6 @@
 import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
 
-test('Dateien stehen alle zusammen, der Filter lässt Dateitypen weg; ein Foto öffnet sich in den Fotos', async ({ page }) => {
+test('Dateien stehen alle zusammen, der Filter lässt Dateitypen weg; von einem Foto geht es zurück zu den Dateien und wieder vor', async ({ page }) => {
   const name = newName(), at: [number, number] = [7, 51], text = Buffer.from('Hallo'), none = { w: 0, h: 0 }
   await newPhoto(`${name} Zettel`, at, text, none, {}, 'text/plain')
   await newPhoto(`${name} Ton`, at, text, none, {}, 'audio/mp4')
@@ -22,13 +22,18 @@ test('Dateien stehen alle zusammen, der Filter lässt Dateitypen weg; ein Foto �
 
   await page.getByText(`${name} Bild`).click()
   await expect(page.locator('[data-frame][data-now]')).toBeVisible()
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state)).toMatchObject({ mainView: 'photos', openPhoto: photo })
-  // closed again, the photos are there; a step back leads to the files
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state)).toMatchObject({ mainView: 'documents', openPhoto: photo })
+  const viewer = page.locator('[data-photo-viewer]')
+  await viewer.getByRole('button', { name: 'Zurück zu Dateien' }).click()
+  await expect(viewer).toHaveCount(0)
+  await expect(paper).toBeVisible()
+  await page.getByRole('button', { name: `Vor zu ${name} Bild` }).click()
+  await expect(viewer).toBeVisible()
+  // the same way with the keyboard, and after the app was loaded again
+  await page.reload()
+  await expect(page.locator('[data-frame][data-now]')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.locator('[data-photo-grid]')).toBeVisible()
-  await expect(page.locator('[data-photo-viewer]')).toHaveCount(0)
-  await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur())
-  await page.getByRole('button', { name: /^Zurück/ }).first().click()
+  await expect(viewer).toHaveCount(0)
   await expect(paper).toBeVisible()
 })
 

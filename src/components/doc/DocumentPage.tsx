@@ -8,8 +8,8 @@ import { downloadUrl, fileUrl, patchMedia } from '@/model/mediaStore'
 import { textNow, useMediaTexts, writtenText } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
-import { BackTo, floatSurface } from '../MainViewSwitch'
-import { useViewName } from '../Search'
+import { floatSurface } from '../MainViewSwitch'
+import { MainNav } from '../SheetNav'
 import { useTyped } from '../photo/PhotoPanel'
 import { sendWay, useShare } from '../photo/share'
 import { useDelete } from '../photo/useDelete'
@@ -30,13 +30,14 @@ export const Loading = () => (
 /** One document, over whatever view it was opened from. */
 export function DocumentPage({ m }: { m: Media }) {
   const { user, compact, selection, select, setSheetSnap } = useApp()
-  const view = useViewName(), kind = docKind(m), info = selection.kind === 'photo'
+  const kind = docKind(m), info = selection.kind === 'photo'
   // a map is looked at as one; whoever comes for a certain spot in it wants to read
   const [asMap, setAsMap] = useState(() => !useUi.getState().docSpot), isMap = kind === 'pdf' && !!fitOfMedia(m)
   const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
   const close = () => {
     const ui = useUi.getState()
-    ui.set({ openPhoto: '', photoList: null, docSpot: null, docPick: null, history: ui.history.filter((s) => s.kind !== 'photo'), dir: -1 })
+    ui.set({ docSpot: null, docPick: null })
+    ui.goBack()
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -86,7 +87,7 @@ export function DocumentPage({ m }: { m: Media }) {
         </div>
       )}
       <div className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
-        <BackTo to={view} title={`Zurück zu ${view} (Esc)`} className={cn(compact && 'w-(--ctl) justify-center p-0 [&>span]:hidden')} onClick={close} />
+        <MainNav forward={!compact} onBack={close} className={cn('h-(--ctl)', floatSurface)} />
         <input aria-label="Titel" className={cn('field-sizing-content h-(--ctl) max-w-[28rem] min-w-16 shrink rounded-full px-4 text-center text-[15px] font-semibold text-ellipsis outline-none placeholder:text-sidebar-foreground', floatSurface)} placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*:hover]:bg-sidebar-accent [&_svg]:size-5')}>
           {isMap && (

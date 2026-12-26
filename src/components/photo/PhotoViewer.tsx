@@ -1,5 +1,5 @@
 import { animate } from 'motion'
-import { ArchiveRestore, ChevronLeft, CircleDashed, Download, Ellipsis, ExternalLink, Info, Loader2, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
+import { ArchiveRestore, CircleDashed, Download, Ellipsis, ExternalLink, Info, Loader2, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash2, UserRound, UserRoundX, Building2, MapPin, X } from 'lucide-react'
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -14,9 +14,8 @@ import { openFaces } from '@/model/faces'
 import { dropSpot, isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
 import { DocumentPage } from '../doc/DocumentPage'
-import { BackTo, floatSurface, roundButton } from '../MainViewSwitch'
-import { useViewName } from '../Search'
-import { usePhotoPage } from './albums'
+import { floatSurface, roundButton } from '../MainViewSwitch'
+import { MainNav } from '../SheetNav'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
 import { bytes, clock, dayWords } from './format'
 import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
@@ -95,9 +94,7 @@ const REST: Pose = { off: 0, x: 0, y: 0, s: 1, gone: 0 }
 type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number }
 
 function Viewer({ id }: { id: string }) {
-  const { doc, user, compact, selection, history, select, mainView } = useApp()
-  const view = useViewName(), page = usePhotoPage()
-  const under = mainView === 'photos' && page === 'unnamed' ? 'Unbenannt' : view
+  const { doc, user, compact, selection, history, select } = useApp()
   const photos = usePhotos()
   const own = useUi((u) => u.photoList)
   const list = useMemo(() => {
@@ -290,6 +287,9 @@ function Viewer({ id }: { id: string }) {
   const leaving = useRef(false)
   const close = async () => {
     if (leaving.current) return
+    // from one photo to another: this one goes on to it
+    const { past, goBack } = useUi.getState()
+    if (past[past.length - 1]?.photo) return goBack()
     leaving.current = true
     clearMarks()
     stop()
@@ -318,7 +318,7 @@ function Viewer({ id }: { id: string }) {
     } else await new Promise((r) => setTimeout(r, calm() ? 0 : 200))
     leaving.current = false
     // another one was opened meanwhile
-    if (useUi.getState().openPhoto === id) useUi.getState().set({ openPhoto: '', photoList: null })
+    if (useUi.getState().openPhoto === id) useUi.getState().goBack()
   }
 
   // ---- fingers, mouse, keys
@@ -906,9 +906,7 @@ function Viewer({ id }: { id: string }) {
         <>
           <div data-fades className="pointer-events-none absolute inset-x-0 top-[calc(var(--safe-t)+0.5rem)] z-10">
             <div className={cn('grid grid-cols-[1fr_auto_1fr] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-              <button className={cn(roundButton, glass, 'size-(--ctl)')} title="Zurück" aria-label="Zurück" onClick={() => void close()}>
-                <ChevronLeft className="size-6" />
-              </button>
+              <MainNav onBack={() => void close()} className={cn('h-(--ctl) w-fit', glass)} />
               {takenAt(m) ? (
                 <span className={cn('flex h-(--ctl) min-w-38 flex-col items-center justify-center rounded-full px-5 text-center text-[15px] leading-tight font-semibold whitespace-nowrap', glass)}>
                   {dayWords(takenAt(m), true)}
@@ -942,7 +940,7 @@ function Viewer({ id }: { id: string }) {
         </>
       ) : (
         <div className={cn('pointer-events-none absolute inset-x-0 top-(--edge-t) z-10 flex items-center justify-between gap-2 pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-          <BackTo to={under} title={`Zurück zu ${under} (Esc)`} onClick={() => void close()} />
+          <MainNav forward onBack={() => void close()} className={cn('h-(--ctl)', floatSurface)} />
           {takenAt(m) && (
             <span className={cn('flex h-(--ctl) min-w-0 flex-col items-center justify-center rounded-full px-4 text-center text-sm leading-tight font-medium whitespace-nowrap', floatSurface)}>
               {dayWords(takenAt(m), true)}
