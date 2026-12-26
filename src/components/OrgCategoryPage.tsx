@@ -1,12 +1,15 @@
 import { tr } from '@/i18n'
 import { PageTop } from '@/components/PageTop'
 import { ListRow, RowText } from '@/components/ListRow'
-import { Check, ChevronDown, Map as MapIcon, Settings2 } from '@/components/icons'
+import { Check, ChevronDown, Images, Map as MapIcon, Settings2 } from '@/components/icons'
 import { useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { collator, displayName, getThing, kindOf, val } from '@/model/ops'
-import { addressesByOrg, entryPeriod, orgAddress, orgsByCategory, partsText, whereIs, type OrgInCategory } from '@/model/places'
+import { labelCounts } from '@/model/mediaLabels'
+import { library, useMediaVersion } from '@/model/mediaStore'
+import { addToken } from '@/model/filter'
+import { addressesByOrg, entryPeriod, orgAddress, orgsByCategory, peopleByCategory, partsText, whereIs, type OrgInCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
 import { Button } from './ui/button'
@@ -16,17 +19,17 @@ import { FactsSection } from './facts/FactsGroup'
 import { ThingAvatar } from './ThingAvatar'
 import { UsageFooter } from './Usage'
 
-const orgsText = (n: number) => tr('common.n-orgs', { n })
-
-/** Every organisation of one category, or only those somebody has among their addresses. */
+/** Everything with one label: people, organisations (or only those somebody has among their addresses), photos and files. */
 export function OrgCategoryPage({ id }: { id: string }) {
-  const { doc, clickThing, openPlaceCategories, setMainView } = useApp()
+  const { doc, filter, clickThing, openPlaceCategories, setMainView } = useApp()
+  useMediaVersion()
   const [who, setWho] = useState('')
   const t = getThing(doc, id)
   if (!t) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
   const visitors = addressesByOrg(doc)
   const all = orgsByCategory(doc).get(id) ?? []
   const people = [...new Set(all.flatMap((o) => (visitors.get(o.id) ?? []).filter((v) => kindOf(v.t) === KIND.person).map((v) => v.id)))].sort((a, b) => collator.compare(displayName(getThing(doc, a)), displayName(getThing(doc, b))))
+  const labelled = peopleByCategory(doc).get(id) ?? [], media = labelCounts(doc, library().live).get(id) ?? 0
   const shown = who ? all.filter((o) => visitors.get(o.id)?.some((v) => v.id === who)) : all
   const now = shown.filter((o) => o.categories.some((c) => !c.past)), before = shown.filter((o) => !now.includes(o))
   const rows = (list: OrgInCategory[]) =>
@@ -49,11 +52,18 @@ export function OrgCategoryPage({ id }: { id: string }) {
   return (
     <div className="pb-8">
       <PageTop picture={<EmojiTile emoji={val(t, 'emoji')} size={80} className="bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10" />} title={displayName(t)}>
-        <p className="text-sm text-muted-foreground">{orgsText(all.length)}</p>
+        <p className="text-sm text-muted-foreground">{tr('placeCategories.n-uses', { n: all.length + labelled.length + media })}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
-          <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={showOnMap}>
-            <MapIcon /> {tr('common.show-on-map')}
-          </Button>
+          {all.length > 0 && (
+            <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={showOnMap}>
+              <MapIcon /> {tr('common.show-on-map')}
+            </Button>
+          )}
+          {media > 0 && (
+            <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={() => useUi.getState().go({ view: 'documents', filter: addToken(filter, { k: 'orgCategory', id }) })}>
+              <Images /> {tr('orgCategoryPage.media', { n: media })}
+            </Button>
+          )}
           <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={() => openPlaceCategories()}>
             <Settings2 /> {tr('common.edit')}
           </Button>
@@ -82,7 +92,8 @@ export function OrgCategoryPage({ id }: { id: string }) {
           </DropdownMenu>
         </div>
       )}
-      {(now.length > 0 || !before.length) && (
+      {labelled.length > 0 && <Group title={tr('common.persons')}>{rows(labelled)}</Group>}
+      {(now.length > 0 || (!before.length && !labelled.length && !media)) && (
         <Group>
           {rows(now)}
           {!now.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('orgCategoryPage.empty')}</p>}

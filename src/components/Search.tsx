@@ -1,6 +1,6 @@
-import { tr } from '@/i18n'
+import { number, tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
-import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link, Image, Lightbulb, ListFilter, MapPin, MessageSquareText, Search, Users, X } from '@/components/icons'
+import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link, Lightbulb, ListFilter, MapPin, MessageSquareText, Search, Users, X } from '@/components/icons'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -14,7 +14,10 @@ import { addToken, dropToken, EMPTY_FILTER, filterActive, LOOSE, sameToken, toke
 import { useMediaVersion } from '@/model/mediaStore'
 import { categoryOf, displayName, getThing, isDeleted, kindOf, liveCategories, personSubInfo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
-import { partsText, placeInfo, placeTitle } from '@/model/places'
+import { labelCounts } from '@/model/mediaLabels'
+import { isDocument } from '@/model/media'
+import { library } from '@/model/mediaStore'
+import { orgCategories, orgsByCategory, partsText, peopleByCategory, placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { searchAll } from '@/model/search'
 import { selectionOf, useUi, type Recent } from '@/state/ui'
@@ -98,7 +101,7 @@ function TokenIcon({ token, size = 36 }: { token: Token; size?: number }) {
     </span>
   )
   if (token.k === 'text') return icon(<Search />)
-  if (token.k === 'seen') return icon(<Image />)
+  if (token.k === 'color') return <span className="shrink-0 rounded-full ring-1 ring-foreground/15 ring-inset" style={{ width: size, height: size, background: token.id }} />
   if (token.k === 'kind' && token.id === LOOSE) return icon(<Images />)
   if (token.k === 'kind') return icon(token.id === KIND.org ? <Contact /> : <Users />)
   if (token.k === 'area') return icon(<MapPin />)
@@ -156,14 +159,14 @@ function Finds({ onDone }: { onDone: () => void }) {
   const { doc, filter, setFilter } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   const view = useViewName(), fits = useViewFilters()
-  const { narrow } = useFind(onDone)
+  const { narrow } = useFind(onDone), showsMedia = useShowsMedia()
   const recent = useUi((u) => u.recent)
   const q = filter.query.trim()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const found = useMemo(() => (q ? searchAll(doc, q) : null), [doc, q, version, media])
   if (!found) {
     const kinds = ([{ k: 'kind', id: KIND.person }, { k: 'kind', id: KIND.org }] as Token[]).filter((t) => fits.includes(t.id as ViewFilter))
-    const known = recent.filter((r) => ('open' in r ? !isDeleted(getThing(doc, r.open)) : ['text', 'kind', 'seen'].includes(r.token.k) || !isDeleted(getThing(doc, r.token.id))))
+    const known = recent.filter((r) => ('open' in r ? !isDeleted(getThing(doc, r.open)) : ['text', 'kind', 'color'].includes(r.token.k) || !isDeleted(getThing(doc, r.token.id))))
     return (
       <>
         {known.length > 0 && (
@@ -182,6 +185,8 @@ function Finds({ onDone }: { onDone: () => void }) {
     )
   }
   const { filters, people, orgs, places, events, topics, facts, photos, documents } = found
+  /** People and organisations can't have it. */
+  const onlyMedia = (t: Token) => t.k === 'color' || (t.k === 'orgCategory' && !orgCategories(doc).some((c) => c.id === t.id && c.uses.some((u) => u === 'person' || u === 'org')))
   const photosWith = (token: Token) => {
     remember({ token })
     useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, token) })
@@ -196,7 +201,7 @@ function Finds({ onDone }: { onDone: () => void }) {
         <Section title={tr('search.filter')}>
           {filters.map((f) =>
             'token' in f ? (
-              <Row key={tokenKey(f.token)} icon={<TokenIcon token={f.token} />} title={f.token.k === 'thing' && !f.token.role ? tr('search.only', { token: tokenLabel(doc, f.token) }) : tokenLabel(doc, f.token)} sub={f.token.k === 'seen' ? tr('search.on-photos') : f.token.role ? ROLES.find((r) => r.role === f.token.role)!.label : undefined} onClick={() => (f.token.k === 'seen' ? photosWith(f.token) : narrow(f.token))} />
+              <Row key={tokenKey(f.token)} icon={<TokenIcon token={f.token} />} title={f.token.k === 'thing' && !f.token.role ? tr('search.only', { token: tokenLabel(doc, f.token) }) : tokenLabel(doc, f.token)} sub={onlyMedia(f.token) ? tr('search.on-photos') : f.token.role ? ROLES.find((r) => r.role === f.token.role)!.label : undefined} onClick={() => (onlyMedia(f.token) && !showsMedia ? photosWith(f.token) : narrow(f.token))} />
             ) : (
               <Row
                 key={f.category.id}
@@ -360,7 +365,7 @@ function Chips({ className, fixed }: { className?: string; /** they can only be 
     }),
     ...filter.tokens.map((t) => {
       const refine = media && !fixed && t.k === 'thing' && t.as === undefined && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, t.id)))
-      return chip(tokenKey(t), t.k === 'text' || t.k === 'kind' || t.k === 'seen' ? null : <TokenIcon token={t} size={22} />, tokenLabel(doc, media ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined)
+      return chip(tokenKey(t), t.k === 'text' || t.k === 'kind' ? null : <TokenIcon token={t} size={22} />, tokenLabel(doc, media ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined)
     }),
   ]
   if (!all.length) return null
@@ -623,6 +628,37 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'created', label: tr('search.last-added') },
 ]
 
+/** Every label something in this view has, to tap: the ones chosen narrow it down. */
+function LabelChoice() {
+  const { doc, filter, setFilter, side, mainView } = useApp()
+  useMediaVersion()
+  const view = side === 'list' ? 'list' : mainView
+  const media = view === 'photos' || view === 'map' ? library().live.filter((m) => !isDocument(m)) : view === 'documents' ? library().live : []
+  const counts = labelCounts(doc, media)
+  // the map has its organisations by label already (MapOptions)
+  if (['list', 'contacts', 'graph'].includes(view)) for (const by of [orgsByCategory(doc), peopleByCategory(doc)]) for (const [id, all] of by) counts.set(id, (counts.get(id) ?? 0) + all.length)
+  const chosen = (id: string) => filter.tokens.some((t) => t.k === 'orgCategory' && t.id === id)
+  const labels = orgCategories(doc).filter((c) => counts.has(c.id) || chosen(c.id))
+  if (!labels.length) return null
+  return (
+    <section>
+      <h3 className="px-3 pb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('common.labels')}</h3>
+      <div className="flex flex-wrap gap-1.5">
+        {labels.map((c) => {
+          const on = chosen(c.id), token: Token = { k: 'orgCategory', id: c.id }
+          return (
+            <button key={c.id} aria-pressed={on} className={cn('flex h-8 max-w-full items-center gap-1.5 rounded-full px-2.5 text-sm transition', on ? 'bg-primary text-primary-foreground' : 'bg-background shadow-xs hover:brightness-95 dark:bg-white/[0.08]')} onClick={() => setFilter(on ? dropToken(filter, token) : { ...addToken(filter, token), query: filter.query })}>
+              <span className="leading-none">{c.emoji}</span>
+              <span className="truncate">{c.label}</span>
+              <span className={cn('text-xs tabular-nums', on ? 'opacity-70' : 'text-muted-foreground')}>{number(counts.get(c.id) ?? 0)}</span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 /** The same button in every view; its menu has what the view can be narrowed down by, the rest is greyed out under „Mehr“. */
 export function FilterMenu({ className }: { className?: string }) {
   const { doc, filter, setFilter, view, setView, side, compact, mainView } = useApp()
@@ -668,6 +704,7 @@ export function FilterMenu({ className }: { className?: string }) {
         </div>
         <div className="grid gap-4">
           {side === 'main' && <div ref={setSlot} className="grid gap-4 empty:hidden" />}
+          <LabelChoice />
           {(plain.length > 0 || fits.includes('sort')) && (
             <FilterGroup>
               {rows(plain)}

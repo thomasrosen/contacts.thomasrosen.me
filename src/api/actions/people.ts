@@ -307,7 +307,7 @@ export const people = [
   }),
 ]
 
-const KIND_WORDS: Record<string, string> = { person: 'person', org: 'organisation', link: 'connection', event: 'event', place: 'place', fact: 'fact', topic: 'thing', category: 'connection category', role: 'role', generation: 'generation', orgCategory: 'organisation category', addressLabel: 'address label', socialService: 'online service' }
+const KIND_WORDS: Record<string, string> = { person: 'person', org: 'organisation', link: 'connection', event: 'event', place: 'place', fact: 'fact', topic: 'thing', category: 'connection category', role: 'role', generation: 'generation', orgCategory: 'label', addressLabel: 'address label', socialService: 'online service' }
 
 function mayDelete(c: Context, x: string, t: YThing) {
   if (!DELETABLE.includes(kindOf(t))) throw bad('That cannot be deleted')

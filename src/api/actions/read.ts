@@ -10,6 +10,8 @@ import { sortTime } from '../../model/media'
 import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
 import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
+import { labelsOn } from '../../model/mediaLabels'
+import { hasColor, parseColor } from '../../model/photoColors'
 import { categoriesOf, orgCategories, personLabels } from '../../model/places'
 import { orgRoles, ROLE_TYPE_GROUPS } from '../../model/roles'
 import { getRoots, KIND } from '../../model/schema'
@@ -103,7 +105,7 @@ export const reading = [
     about: 'Lists all entries of one kind, sorted by name (events and facts: newest first).',
     effect: 'read',
     needs: [],
-    input: object({ kind: oneOf(KINDS, 'What to list.'), category: maybe(id('Only connections of this category, or organisations with this category (ids from get_options).')), about: maybe(id('Only events, facts or connections of this person, organisation or place.')), core: maybe(yes('Only the core members of the address book.')), ...paging }),
+    input: object({ kind: oneOf(KINDS, 'What to list.'), category: maybe(id('Only connections of this category, or people and organisations with this label (ids from get_options).')), about: maybe(id('Only events, facts or connections of this person, organisation or place.')), core: maybe(yes('Only the core members of the address book.')), ...paging }),
     run: (c, i) => {
       need(c, `${areaOfKind(i.kind)}.read`)
       const { doc } = c
@@ -128,7 +130,7 @@ export const reading = [
   action({
     name: 'get_options',
     title: 'api.get-options',
-    about: 'The lists the address book works with: categories of connections (what connect takes), roles, labels, generations, categories of organisations, online services, fields and language levels. Give two people or organisations to get only the connection categories that fit between them.',
+    about: 'The lists the address book works with: categories of connections (what connect takes), roles, labels, generations, labels of people, organisations, photos and files (what each can be given to), online services, fields and language levels. Give two people or organisations to get only the connection categories that fit between them.',
     effect: 'read',
     needs: ['lists.read'],
     input: object({ between: maybe(list(id('Id of a person or organisation.'), 'Two ids: only categories that fit from the first to the second.', 2)) }),
@@ -146,7 +148,7 @@ export const reading = [
         connectionCategoryTypes: CATEGORY_TYPES,
         roles: orgRoles(doc).map((r) => filled({ id: r.id, name: r.label, type: r.type?.key, used: r.links.length })),
         roleTypes: ROLE_TYPE_GROUPS.flatMap((g) => g.items.map((x) => ({ key: x.key, name: x.label }))),
-        organisationCategories: orgCategories(doc).map((x) => ({ id: x.id, name: x.label, emoji: x.emoji })),
+        labels: orgCategories(doc).map((x) => ({ id: x.id, name: x.label, emoji: x.emoji, usedFor: x.uses })),
         addressLabels: personLabels(doc).filter((l) => l.label).map((l) => filled({ id: l.id, name: l.label, emoji: l.emoji, type: l.type })),
         onlineServices: liveSocialServices(doc),
         generations: namedGenerations(doc).map((g) => filled({ id: g.id, name: g.label, from: g.from, to: g.to })),
@@ -330,10 +332,10 @@ export const reading = [
     about: 'Photos, videos, documents, tables and recordings of the library, newest first, with who and what is on them.',
     effect: 'read',
     needs: [],
-    input: object({ shows: maybe(id('Only those that show or belong to this person, organisation, place, event or thing.')), madeBy: maybe(id('Only those made by this person.')), query: maybe(text('Words in the name or note, or something seen in the picture.')), area: maybe(oneOf(['photos', 'videos', 'files'], 'Only these.')), ...paging }),
+    input: object({ shows: maybe(id('Only those that show or belong to this person, organisation, place, event or thing.')), madeBy: maybe(id('Only those made by this person.')), query: maybe(text('Words in the name or note, or one of its labels.')), label: maybe(id('Only those with this label (ids from get_options).')), color: maybe(text('Only those with this colour or one that is very close, like "#ffcc00".', { pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$' })), area: maybe(oneOf(['photos', 'videos', 'files'], 'Only these.')), ...paging }),
     run: async (c, i) => {
       const q = fold(i.query ?? '').split(/\s+/).filter(Boolean)
-      const all = (await visibleMedia(c)).filter((m) => (!i.area || areaOfMedia(m) === i.area) && (!i.shows || m.links.some((l) => l.thing === i.shows)) && (!i.madeBy || m.props.madeBy?.includes(i.madeBy)) && q.every((w) => fold([m.name, m.props.title, m.props.note, ...(m.props.seen?.words ?? [])].join(' ')).includes(w)))
+      const all = (await visibleMedia(c)).filter((m) => (!i.area || areaOfMedia(m) === i.area) && (!i.shows || m.links.some((l) => l.thing === i.shows)) && (!i.madeBy || m.props.madeBy?.includes(i.madeBy)) && (!i.label || labelsOn(c.doc, m).some((l) => l.id === i.label)) && (!i.color || hasColor(m.props.colors, parseColor(i.color)!)) && q.every((w) => fold([m.name, m.props.title, m.props.note, ...labelsOn(c.doc, m).map((l) => l.label)].join(' ')).includes(w)))
       const out = page(all.sort((a, b) => sortTime(b) - sortTime(a)), i)
       return { ...out, items: out.items.map((m) => medium(c, m)) }
     },

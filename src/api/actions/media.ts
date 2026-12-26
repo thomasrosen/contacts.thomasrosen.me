@@ -1,6 +1,7 @@
 import { circleOf, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
 import { addPhoto, resolveWho } from '../../model/ops'
-import { parseGeo } from '../../model/places'
+import { labelPatch, labelsOn, mediaUse, unlabelPatch } from '../../model/mediaLabels'
+import { orgCategories, parseGeo } from '../../model/places'
 import { KIND } from '../../model/schema'
 import { medium, nameOf, ref } from '../describe'
 import { geo, spot } from '../given'
@@ -29,11 +30,13 @@ const about = {
   takenApprox: maybe(approx('For "taken".')),
   geo: maybe(geo),
   shows,
+  labels: maybe(list(id('Id of a label.'), 'Labels to add, only from get_options (those with "media" or "file" in usedFor).', 50)),
+  labelsBy: maybe(text('Who decided on the labels: the name of the AI model, like "claude-opus". Leave out when a person said it.', { minLength: 1, maxLength: 60 })),
   madeBy: maybe(list(id('Id of a person or organisation.'), 'Who took, filmed or wrote it.', 20)),
 }
 type About = { [K in keyof typeof about]?: Of<(typeof about)[K]> }
 
-function patchOf(c: Context, i: About, m?: Media): MediaPatch {
+function patchOf(c: Context, i: About, m?: Media, file?: { name: string; mime: string }): MediaPatch {
   const links: MediaLink[] = (i.shows ?? []).map((s) => {
     thing(c, s.id, 'read', [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic])
     const known = m?.links.find((l) => resolveWho(c.doc, l.thing) === s.id), shape: Shape | undefined = s.circle ? circleOf({ t: 'circle', ...s.circle }) : s.rect ? { t: 'rect', ...s.rect } : known?.shape
@@ -42,9 +45,15 @@ function patchOf(c: Context, i: About, m?: Media): MediaPatch {
   for (const x of i.madeBy ?? []) thing(c, x, 'read', [KIND.person, KIND.org])
   const dates = m?.props.dates ?? [], old = dates.find((d) => d.label === TAKEN)
   const taken = i.taken || i.takenApprox ? { ...(old ?? { id: crypto.randomUUID(), label: TAKEN }), value: i.taken ?? old?.value ?? '', ...(i.takenApprox !== undefined ? { approx: i.takenApprox } : {}) } : undefined
+  const all = i.labels?.length ? orgCategories(c.doc) : [], use = mediaUse(m ?? file!)
+  for (const x of i.labels ?? []) if (!all.some((l) => l.id === x && l.uses.includes(use))) throw bad(`No label "${x}" for this. get_options lists them.`)
+  let labelled: Pick<Media, 'props'> = m ?? { props: {} }
+  for (const x of i.labels ?? []) labelled = { props: { ...labelled.props, ...labelPatch(labelled as Media, c.user, x, i.labelsBy).props } as Media['props'] }
+  const { labels, auto, labelsOff } = labelled.props
   return {
     by: c.user,
     props: {
+      ...(i.labels?.length ? { ...(i.labelsBy ? { auto } : { labels, ...(m?.props.labelsOff ? { labelsOff: labelsOff ?? [] } : {}) }) } : {}),
       ...(i.title ? { title: i.title.trim() } : {}),
       ...(i.note ? { note: i.note } : {}),
       ...(i.geo ? { geo: spot(i.geo) } : {}),
@@ -89,7 +98,7 @@ export const mediaActions = [
       }
       if (!data.length) throw bad('The file is empty')
       if (data.length > MAX_FILE) throw bad('The file is bigger than 5 MB. The person can add it in the app.')
-      const patch = patchOf(c, i)
+      const patch = patchOf(c, i, undefined, { name: i.name, mime: i.type })
       const m = await c.library.add({ name: i.name, mime: i.type, data, props: patch.props as Media['props'], links: (patch.links ?? []) as MediaLink[] })
       return medium(c, m, true)
     },
@@ -97,7 +106,7 @@ export const mediaActions = [
   action({
     name: 'change_media',
     title: 'api.change-media',
-    about: 'Changes what is known about a photo, video or file: title, note, date, position, who is on it, who made it; or turns a picture. The file itself never changes. "shows" adds to those already named.',
+    about: 'Changes what is known about a photo, video or file: title, note, date, position, labels, who is on it, who made it; or turns a picture. The file itself never changes. "shows" and "labels" add to those already named.',
     effect: 'change',
     needs: [],
     input: object({ id: id('Id of the photo or file.'), ...about, turn: maybe(oneOf(['90', '180', '270'], 'Turn the picture further by so many degrees clockwise.')) }),
@@ -114,10 +123,10 @@ export const mediaActions = [
   action({
     name: 'remove_from_media',
     title: 'api.remove-from-media',
-    about: 'Takes something off a photo or file: somebody who is on it, or its title, note, date, position or makers.',
+    about: 'Takes something off a photo or file: somebody who is on it, a label, or its title, note, date, position or makers.',
     effect: 'danger',
     needs: [],
-    input: object({ id: id('Id of the photo or file.'), what: text('The "link" id from get_media of who or what is on it, or one of: title, note, dates, geo, madeBy.', { minLength: 1 }) }),
+    input: object({ id: id('Id of the photo or file.'), what: text('The "link" id from get_media of who or what is on it, the id of a label it has, or one of: title, note, dates, geo, madeBy.', { minLength: 1 }) }),
     preview: async (c, i) => {
       const m = await media(c, i.id, 'delete')
       return `Takes ${taken(c, m, i.what)} off "${mediaName(m)}"`
@@ -125,7 +134,7 @@ export const mediaActions = [
     run: async (c, i) => {
       const m = await media(c, i.id, 'delete')
       taken(c, m, i.what)
-      return medium(c, await c.library.change(m.id, PROPS.includes(i.what) ? { by: c.user, props: { [i.what]: null } } : { by: c.user, links: [{ id: i.what, gone: true }] }), true)
+      return medium(c, await c.library.change(m.id, PROPS.includes(i.what) ? { by: c.user, props: { [i.what]: null } } : labelsOn(c.doc, m).some((l) => l.id === i.what) ? unlabelPatch(m, c.user, i.what) : { by: c.user, links: [{ id: i.what, gone: true }] }), true)
     },
   }),
   action({
@@ -212,6 +221,8 @@ export const mediaActions = [
 const PROPS = ['title', 'note', 'dates', 'geo', 'madeBy']
 function taken(c: Context, m: Media, what: string): string {
   if (PROPS.includes(what)) return what
+  const label = labelsOn(c.doc, m).find((x) => x.id === what)
+  if (label) return `the label "${label.label}"`
   const l = m.links.find((x) => x.id === what)
   if (!l) throw new ApiError('missing', 'Nothing like that on it')
   return nameOf(c, resolveWho(c.doc, l.thing)) || 'somebody'

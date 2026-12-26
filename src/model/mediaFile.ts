@@ -1,4 +1,4 @@
-import { isPdf, isPicture, isVideo, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize, type Turn } from './media'
+import { isPdf, isSvg, isPicture, isVideo, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize, type Turn } from './media'
 import { uid } from './ops'
 
 /*
@@ -103,12 +103,30 @@ async function jpegInRaw(file: Blob): Promise<Blob | null> {
   return best && best.w >= 400 ? new Blob([bytes.slice(best.at, best.end)], { type: 'image/jpeg' }) : null
 }
 
+/** A drawing made of shapes has no pixels yet: it is drawn this large. */
+const DRAWN = 1200
+async function drawnSvg(file: Blob): Promise<ImageBitmap> {
+  const url = URL.createObjectURL(file.type === 'image/svg+xml' ? file : new Blob([file], { type: 'image/svg+xml' }))
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const w = img.naturalWidth || DRAWN, h = img.naturalHeight || DRAWN, k = DRAWN / Math.max(w, h)
+    const canvas = new OffscreenCanvas(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)))
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+    return await createImageBitmap(canvas)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 /** The file as something this browser can draw (of a video one picture), or null. */
 export async function drawable(file: Blob, name: string): Promise<ImageBitmap | null> {
   if (isVideo({ name, mime: file.type })) return (await import('./video')).videoPicture(file)
   const raw = mediaKind({ name, mime: file.type }) === 'raw'
   try {
     if (isPdf({ name, mime: file.type })) return await (await import('./pdf')).firstPage(file)
+    if (isSvg({ name, mime: file.type })) return await drawnSvg(file)
     const source = raw ? await jpegInRaw(file) : file
     return source && (await createImageBitmap(source, { imageOrientation: 'from-image' }))
   } catch {

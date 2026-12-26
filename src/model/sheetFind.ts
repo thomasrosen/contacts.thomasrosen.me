@@ -5,7 +5,8 @@ import { hasText, textNow } from './mediaText'
 import { drawable } from './mediaFile'
 import { readPicture, type Line } from './ocr'
 import { ask, distance, type Hit } from './placeFind'
-import { lettersOn, lookOpen, wordsOn } from './photoLook'
+import { isReceipt } from './mediaLabels'
+import { lettersOn, lookOpen, looksLikeMap } from './photoLook'
 import { apply, boxOf, fromWorld, matrixFor, metresAt, toWorld, WHOLE, type LngLat, type Matrix, type XY } from './sheetFit'
 import type { RawTile, SheetAnswer, SheetJob } from './sheet.worker'
 import type { Label } from './sheetMatch'
@@ -25,12 +26,10 @@ const LAID_VERSION = 2
 /** Found by an older version, and nobody changed it. */
 const laidBefore = (m: Media) => !!m.props.sheet?.auto && (m.props.sheetBy ?? 0) < LAID_VERSION
 
-const MAP = 'Landkarte'
 /** So many lines of text may be the names on a map. */
 const ENOUGH = 6
-export const looksLikeMap = (m: Media) => wordsOn(m).includes(MAP)
 /** Worth looking: it looks like a map, or a lot is written on it and it is known where that was. */
-const maybe = (m: Media) => isPicture(m) && (looksLikeMap(m) || (!!m.props.geo && (textNow(m.id)?.parts.length ?? 0) >= ENOUGH && !wordsOn(m).includes('Beleg')))
+const maybe = (m: Media) => isPicture(m) && (looksLikeMap(m) || (!!m.props.geo && (textNow(m.id)?.parts.length ?? 0) >= ENOUGH && !isReceipt(lettersOn(m))))
 /** With so many it is looked at closely, though nobody knows yet that it is a map (phones don't look what is on a photo). */
 const MANY = 12
 /** Once it is known what is on it, it gets another chance. */

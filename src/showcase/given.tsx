@@ -67,7 +67,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'MatchBadge#MatchBadge': () => ({ c: { id: 'mira', name: 'Mira Sommer', sub: '', score: 0.9, evidence: [{ kind: 'name', text: 'Name' }] } }),
   'PlaceParts#EmojiTile': () => ({ emoji: '🖼️', size: 48 }),
   'PlaceParts#CategoryBadges': (s) => ({ categories: categoriesOf(s.sync.doc, getThing(s.sync.doc, 'sternwarte')) }),
-  'PlaceParts#CategoryPicker': () => ({ children: 'Kategorie hinzufügen' }),
+  'PlaceParts#CategoryPicker': () => ({ children: 'Label hinzufügen', use: 'org' }),
   'PlaceParts#SelectionEmoji': (s) => ({ id: s.ids.hill }),
   'CleanupParts#CleanupEntry': () => ({ id: 'mira' }),
   'CleanupParts#CategoryBadge': () => ({ id: 'parent' }),
@@ -175,6 +175,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
 
   // ---- photos and documents
   'photo/FoldedMap#FoldedMap': () => ({ l: map(), size: 140 }),
+  'photo/LabelsGroup#LabelsGroup': () => ({ m: mediaOf('photo-1') }),
   'photo/MediaView#FileIcon': () => ({ m: mediaOf('doc-pdf'), className: 'size-8' }),
   'photo/MediaView#MediaCrop': () => ({ m: mediaOf('photo-1'), size: 140, className: 'size-36', shape: { t: 'circle', x: 45, y: 46, r: 22 } }),
   'photo/PhotoPanel#PhotoPanel': () => ({ id: 'photo-1' }),
@@ -235,7 +236,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'AppleSync#AppleSyncDialog': () => ({ which: 'contacts' }),
   'VCardImport#VCardImportDialog': (s) => ({ request: cards(s) }),
   'VCardImport#ContactImport': (s) => ({ request: cards(s), contactId: 'mira' }),
-  'PlaceCategories#PlaceCategoriesDialog': () => ({ about: 'org' }),
+  'PlaceCategories#PlaceCategoriesDialog': () => ({ about: 'label' }),
   'OrgLinkDialog#OrgLinkDialog': () => ({ personId: 'mira' }),
   'PersonDialogs#HistoryDialog': () => ({ thingId: 'mira' }),
   'PhotoUpload#PhotoDropArea': null,

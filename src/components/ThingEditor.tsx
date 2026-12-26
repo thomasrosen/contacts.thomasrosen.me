@@ -494,7 +494,7 @@ export function ThingEditor({ id }: { id: string }) {
       >
         <h2 className={wide ? wideTitleClass : titleClass}>{name}</h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
-        {isOrg && <OrgCategoriesRow thing={t} />}
+        <OrgCategoriesRow thing={t} />
         {identity.as !== undefined && <IdentitySwitch id={id} names={identity.names} as={identity.as} onChange={identity.setAs} />}
         {(editing || deleted || reach.length > 0) && (
           <div className={cn('mt-3 flex gap-1 sm:gap-2', wide && '@2xl/page:-ml-3')}>

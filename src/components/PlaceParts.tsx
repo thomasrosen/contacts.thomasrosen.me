@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { getThing, val } from '@/model/ops'
-import { createOrgCategory, entryPeriod, labelKey, orgCategories, partsText, placeTitle, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
+import { createOrgCategory, entryPeriod, labelKey, labelsFor, orgCategories, setLabelUses, partsText, placeTitle, type LabelFor, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
 import { cn } from '@/lib/utils'
 import { Input } from './ui/input'
 
@@ -53,12 +53,12 @@ export function PlaceRow({ place }: { place: PlaceInfo }) {
   )
 }
 
-/** Menu to add a category: all of them, searchable, a new one from what is typed, and the way to edit them. */
-export function CategoryPicker({ exclude, onPick, className, children }: { exclude: string[]; onPick: (id: string) => void; className?: string; children: ReactNode }) {
+/** Menu to add a label: all there are for such a thing (`use`), searchable, a new one from what is typed, and the way to edit them. */
+export function CategoryPicker({ use, exclude, onPick, className, children }: { use: LabelFor; exclude: string[]; onPick: (id: string) => void; className?: string; children: ReactNode }) {
   const { doc, user, openPlaceCategories } = useApp()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
-  const all = orgCategories(doc)
+  const all = labelsFor(doc, use)
   const shown = all.filter((c) => c.label && c.label.toLowerCase().includes(labelKey(q)))
   const isNew = q.trim() && !all.some((c) => labelKey(c.label) === labelKey(q))
   return (
@@ -73,7 +73,7 @@ export function CategoryPicker({ exclude, onPick, className, children }: { exclu
       <DropdownMenuContent className="w-64" align="center">
         {/* the menu would take the letters for its own search */}
         <div className="p-1" onKeyDown={(e) => !['Escape', 'ArrowDown', 'ArrowUp', 'Tab'].includes(e.key) && e.stopPropagation()}>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('placeParts.category-search')} aria-label={tr('placeParts.category-search')} className="h-9" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('placeParts.label-search')} aria-label={tr('placeParts.label-search')} className="h-9" />
         </div>
         {shown.map((c) => (
           <MenuItem key={c.id} disabled={exclude.includes(c.id)} onClick={() => onPick(c.id)}>
@@ -83,13 +83,20 @@ export function CategoryPicker({ exclude, onPick, className, children }: { exclu
           </MenuItem>
         ))}
         {isNew && (
-          <MenuItem onClick={() => onPick(createOrgCategory(doc, user, q))}>
+          <MenuItem
+            onClick={() => {
+              // it may be there for something else
+              const there = orgCategories(doc).find((c) => labelKey(c.label) === labelKey(q))
+              if (there) setLabelUses(doc, user, there.id, [...there.uses, use])
+              onPick(there?.id ?? createOrgCategory(doc, user, q, '', [use]))
+            }}
+          >
             <Plus /> {tr('placeParts.create-named', { q: q.trim() })}
           </MenuItem>
         )}
         <MenuSeparator />
         <MenuItem onClick={() => openPlaceCategories()}>
-          <Settings2 /> {tr('common.categories-manage')}
+          <Settings2 /> {tr('placeParts.labels-manage')}
         </MenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -444,7 +444,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   }, [note])
   const [socialOpen, setSocialOpen] = useState(false)
   const [rolesOpen, setRolesOpen] = useState(false)
-  const [placeCategories, setPlaceCategories] = useState<{ open: boolean; about: CategoryAbout }>({ open: false, about: 'org' })
+  const [placeCategories, setPlaceCategories] = useState<{ open: boolean; about: CategoryAbout }>({ open: false, about: 'label' })
   const [generationsOpen, setGenerationsOpen] = useState(false)
   // only the few checks below; list, graph and editors listen to the document themselves
   useDocVersion(doc, { throttleMs: 300 })
@@ -566,7 +566,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     openSocialServices: () => setSocialOpen(true),
     openRoles: () => setRolesOpen(true),
     openGenerations: () => setGenerationsOpen(true),
-    openPlaceCategories: (about: CategoryAbout = 'org') => setPlaceCategories({ open: true, about }),
+    openPlaceCategories: (about: CategoryAbout = 'label') => setPlaceCategories({ open: true, about }),
     switchUser: () => pickUser(null),
     compact,
     listOpen,

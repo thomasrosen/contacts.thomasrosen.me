@@ -9,7 +9,7 @@ import type { Text, Texts } from '../../src/i18n'
 const TEXTS = file.texts as unknown as Record<string, Texts>
 const KEYS = Object.keys(TEXTS)
 /** Words the address book keeps in German: asked for by the word, not by the key. */
-const WORDS = ['data', 'holiday', 'legal', 'kin', 'seen', 'lang']
+const WORDS = ['data', 'holiday', 'legal', 'kin', 'lang']
 const formsOf = (t: Text | undefined) => (t === undefined ? [] : typeof t === 'string' ? [t] : Object.values(t))
 const areaOf = (key: string) => key.split('.')[0]
 

@@ -38,7 +38,9 @@ Eine Adresse gehört zum Ort im selben Haus (`placesAt`) oder zu dem, der beim N
 
 Was eine **Adresse für eine Person** ist („Lived“, „Born“, „Visited“, „Want to go“), sagt ihr Label. „Person hinzufügen“ an Organisation und Ort fragt nach dem Label und trägt die Adresse bei der Person ein. Umbenennen ändert das Label überall. Die Art daneben sagt, was es bedeutet: Besuchte und gewünschte Orte zählen nicht als Wohnort, gewünschte stehen nicht bei den Personen auf der Karte.
 
-Beides ist für alle gleich und unter Einstellungen → Kategorien → „Ortskategorien“ zu bearbeiten (Dinge der Art `orgCategory` und `addressLabel` mit Emoji und Name). Das Emoji ist ein Textfeld für ein einziges Zeichen, gezeigt wird es mit den Emojis des Betriebssystems.
+In der App heißen die Kategorien **Labels**. Wofür es eines gibt, steht an ihm (`usedFor`: Personen, Organisationen und Orte, Fotos und Videos, Dateien; ohne Angabe Organisationen), und nur dort wird es angeboten.
+
+Beides ist für alle gleich und unter Einstellungen → Kategorien → „Labels“ zu bearbeiten (Dinge der Art `orgCategory` und `addressLabel` mit Emoji und Name). Das Emoji ist ein Textfeld für ein einziges Zeichen, gezeigt wird es mit den Emojis des Betriebssystems.
 
 Auf der Karte stehen die Organisationen mit ihrem Icon. MapLibre zeichnet sie selbst (`src/components/mapThings.ts`), damit auch Tausende gehen; mehrere im selben Haus teilen sich ein Schild, das den Ort öffnet. Orte, an denen nichts ist, sind kleine Punkte mit ihrem Icon.
 
@@ -253,14 +255,15 @@ Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilb
 
 ## Was auf Fotos ist
 
-Fotos findet man nach dem, was auf ihnen zu sehen ist und was darauf steht. Alles davon macht das Gerät selbst, kein Bild geht dafür irgendwohin (`src/model/photoLook.ts`, Worker `seeing.worker.ts`):
+Bilder und Dateien haben Labels, wenige und dieselben wie Orte und Personen (Dinge der Art `orgCategory`, siehe „Orte und Kategorien“; `usedFor` sagt, wofür es eines gibt). Alles davon macht das Gerät selbst, kein Bild geht dafür irgendwohin (`src/model/photoLook.ts`, Worker `seeing.worker.ts`):
 
-- Dinge: ViTamin-S (MIT, 22 MB) macht aus einem Foto 384 Zahlen, verglichen mit den 408 Begriffen aus `scripts/photo-words.txt` samt Synonymen und Oberbegriffen („Tier“ findet Hunde). Neue Begriffe: Datei ändern, `scripts/photo-words.py` laufen lassen, `LOOK_VERSION` hochzählen. Gemessen an 1800 Fotos (COCO): 78 von 100 Begriffen stimmen, von größeren Dingen werden 44 von 100 gefunden; drinnen/draußen stimmt bei etwa 98 von 100
+- Von selbst (`src/model/mediaLabels.ts`): Drinnen/Draußen, Tag/Nacht, Natur/Stadt, Menschen, Porträt, Gruppenfoto, Dokument, Quittung, Poster und die Farben. ViTamin-S (MIT, 22 MB) macht aus einem Bild 384 Zahlen, verglichen mit den Fragen in `src/model/photoGroups.json`; was unsicher ist, bekommt kein Label. Porträt (ein großer Kopf) und Gruppenfoto (ab drei) kommen aus den gefundenen Gesichtern, Quittung aus Summe und Preisen im Text. Neue Fragen: Datei ändern, `scripts/photo-words.py` laufen lassen, `LOOK_VERSION` hochzählen
+- Jedes Label weiß, von wem es ist: von Hand (`labels`), von einem Modell, einem Algorithmus oder über die API (`by`). Am Foto sagt es ein Tipp darauf. Was von Hand dazukam oder wegkam (`labelsOff`), bleibt auch nach einem neuen Durchlauf
+- Alle neu: Einstellungen, „Labels neu vergeben“ (`seeAll` in `faceScan.ts`). Neue Bilder kommen von selbst dran: eigene gleich, alle übrigen am Computer nebenbei. Ein Handy lädt von selbst nur das Modell für Text
+- Hauptfarben (`src/model/photoColors.ts`): höchstens fünf, mit Anteil, als Hex (`colors`); hinter einem steilen Abfall wird abgeschnitten. Die Namen (Gelb, Grün, …) werden daraus beim Lesen gemacht. SVGs werden dafür gezeichnet. Die Suche findet `#fc0` und `ffcc00` samt fast gleichen Farben, und „gelb“ über das Label
+- Ähnlich wie der Text: Wörter ohne Label („Hund“, „Strand“) werden mit den 384 Zahlen des Bildes verglichen (`src/model/photoMeaning.ts`, Wörter in `scripts/photo-words.txt`). Es steht nirgends am Foto. Gemessen an 2200 Fotos (COCO): 83 von 100 Treffern stimmen
 - Text: PP-OCRv6 tiny (Apache 2.0, 6 MB, `ocr.ts`), gespeichert bei den Texten der Dateien (`mediaText.ts`)
-- Gruppenfoto (ab drei Köpfen), Beleg (Summe und Preise im Text), Mit Text werden daraus abgeleitet und nicht gespeichert
-- Falsches lässt sich am Foto wegnehmen und kommt nicht wieder (`seen.off`)
 - Aufnahmeort: Hat ein Foto keinen, wird der eines anderen vorgeschlagen, das höchstens eine Stunde davor oder danach entstand oder fast gleich aussieht (`placeHint`). Übernommen wird er nur mit einem Klick
-- Gesucht wird wie nach Gesichtern (`faceScan.ts`): eigene neue Fotos gleich, alle übrigen am Computer nebenbei. Ein Handy lädt von selbst nur das Modell für Text; „Inhalt auf Fotos finden“ im Menü macht alles auch dort
 
 ## Dokumente, Tabellen und Quellen
 

@@ -3,6 +3,7 @@ import { unzipText } from './unzip'
 import { docKind, isDocument, type Media, type TextPart } from './media'
 import { library, linkMedia, mediaFile, videoSource, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
 import { hasText, loadTexts, pullTexts, setMediaText, textNow } from './mediaText'
+import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
 import { displayName, getThing, isDeleted, liveThings, resolveWho, uid, val } from './ops'
 import { MONTHS_EVERYWHERE } from '../i18n/when'
@@ -142,6 +143,8 @@ export function watchDocuments(doc: Y.Doc, user: string) {
             if (!read) continue
             await setMediaText(m.id, { by: read.by, parts: read.parts })
             if (read.pages) patchMedia(m.id, { by: user, props: { pages: read.pages } })
+            // a PDF is looked at too, once there is a picture of it (faceScan.ts)
+            if (docKind(m) !== 'pdf') labelFile(mediaOf(m.id) ?? m, user)
             linkNamed(doc, user, m.id, read.parts.map((p) => p.text).join('\n'))
           }
         } catch (err) {
