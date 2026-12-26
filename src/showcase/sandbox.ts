@@ -9,15 +9,26 @@ import picture from './example.webp'
  * the server is played here, with one picture for all photos.
  */
 
-function memory(): Storage {
-  const kept = new Map<string, string>()
+/** The language and dates of the app on this device hold here too; the made-up person who uses the example has no say. */
+const OF_PERSON = 'languageOfPerson'
+const LANGUAGE = ['language', 'dateStyle', OF_PERSON].flatMap((key): [string, string][] => {
+  const value = localStorage.getItem(key)
+  return value ? [[key, value]] : []
+})
+
+function memory(start: [string, string][] = []): Storage {
+  const kept = new Map(start)
   return {
     get length() {
       return kept.size
     },
     key: (i) => [...kept.keys()][i] ?? null,
     getItem: (key) => kept.get(key) ?? null,
-    setItem: (key, value) => void kept.set(key, String(value)),
+    setItem: (key, value) => {
+      // refused as when the memory is full: else the page would load again and again to follow them
+      if (key === OF_PERSON) throw new DOMException(key, 'QuotaExceededError')
+      kept.set(key, String(value))
+    },
     removeItem: (key) => void kept.delete(key),
     clear: () => kept.clear(),
   }
@@ -62,7 +73,7 @@ class Silent extends EventTarget {
 }
 
 const put = (on: object, name: string, value: unknown) => Object.defineProperty(on, name, { value, configurable: true, writable: true })
-put(window, 'localStorage', memory())
+put(window, 'localStorage', memory(LANGUAGE))
 put(window, 'sessionStorage', memory())
 put(window, 'caches', cacheMemory())
 put(window, 'WebSocket', Silent)

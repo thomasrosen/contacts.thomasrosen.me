@@ -431,7 +431,7 @@ export type Suggestion = { key: string; fact: Fact; label: string; value: string
 
 const newKey = (name: string) => `new:${fold(name)}`
 /** What `a` is to `b`, to be read as "Peter: Kind von Thomas". */
-const SAYS: Record<RelationKind, string> = { child: tr('facts.says-child'), parent: tr('facts.says-parent'), sibling: tr('facts.says-sibling'), partner: tr('facts.says-partner'), friend: tr('facts.says-friend'), relative: tr('facts.says-relative'), colleague: tr('facts.says-colleague'), knows: 'kennt', 'works-at': tr('facts.says-works-at'), 'worked-at': tr('facts.says-worked-at'), 'member-of': tr('facts.says-member-of'), 'volunteers-at': tr('facts.says-volunteers-at'), founded: tr('facts.says-founded'), 'lives-in': tr('facts.says-lives-in') }
+const SAYS: Record<RelationKind, string> = { child: tr('facts.says-child'), parent: tr('facts.says-parent'), sibling: tr('facts.says-sibling'), partner: tr('facts.says-partner'), friend: tr('facts.says-friend'), relative: tr('facts.says-relative'), colleague: tr('facts.says-colleague'), knows: tr('facts.says-knows'), 'works-at': tr('facts.says-works-at'), 'worked-at': tr('facts.says-worked-at'), 'member-of': tr('facts.says-member-of'), 'volunteers-at': tr('facts.says-volunteers-at'), founded: tr('facts.says-founded'), 'lives-in': tr('facts.says-lives-in') }
 /** The same said the other way round. */
 const MUTUAL = new Set<RelationKind>(['sibling', 'partner', 'friend', 'relative', 'colleague', 'knows'])
 const LABEL: Partial<Record<RelationKind, RegExp>> = { friend: /freund/, colleague: /kolleg|arbeitet mit/, knows: /kennt/, partner: /zusammen mit|verheiratet/ }
@@ -553,7 +553,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
     }
     if (birthday && day && !dateWithLabel(t, 'Geburtstag')?.[1].get('value')) out.push({ key: `birthday:${day}`, fact: f, label: tr('facts.birthday'), value: day, accept: put('date', day, 'Geburtstag') })
     for (const { kind, words, value = words } of f.tags) {
-      const field = ({ phone: ['tel', tr('common.phone')], email: ['email', 'E-Mail'], url: ['url', tr('facts.website')] } as Record<string, [string, string] | undefined>)[kind]
+      const field = ({ phone: ['tel', tr('common.phone')], email: ['email', tr('common.email')], url: ['url', tr('facts.website')] } as Record<string, [string, string] | undefined>)[kind]
       if (field && !propsOf(t, field[0]).some(([, p]) => propValue(p).replace(/\s/g, '') === value.replace(/\s/g, ''))) out.push({ key: `${kind}:${value}`, fact: f, label: field[1], value, accept: put(field[0], value, '') })
     }
     // what the relations do not say: they know each other somehow

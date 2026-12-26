@@ -85,7 +85,7 @@ export async function reconstruct(photos: Photo[], lens: Lens, quality: Quality,
     const toDo = stop ? (stop.of - stop.index) * stopRounds - (done - before) : rounds - done + (stops?.length ?? 0) * stopRounds
     const left = metrics?.itersPerSec ? Math.ceil(toDo / metrics.itersPerSec / 60) : 0
     const detail = stage === 'train' ? (metrics ? tr('scene.time-left', { left }) : undefined) : step.unit && total > 1 ? tr('scene.n-of', { done: number.format(done), total: number.format(total), unit: step.unit }) : undefined
-    onProgress({ label: stop ? `${stop.label} herausarbeiten` : step.label, detail, part, stop: !!stop })
+    onProgress({ label: stop ? tr('scene.train-stop', { label: stop.label }) : step.label, detail, part, stop: !!stop })
   }
 
   const { framed, exact } = await alike(photos, lens, (done) => {

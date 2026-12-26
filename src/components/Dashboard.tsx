@@ -495,7 +495,7 @@ export function Dashboard() {
           </Group>
 
           <Group title={tr('dashboard.network')}>
-            <Card title={tr('common.connections')} meta={`${fmt(s.links)} insgesamt`}>
+            <Card title={tr('common.connections')} meta={tr('dashboard.n-total', { n: fmt(s.links) })}>
               <BarList
                 max={s.links || 1}
                 items={[

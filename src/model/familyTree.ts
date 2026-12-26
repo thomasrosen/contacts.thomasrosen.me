@@ -860,7 +860,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
       pts.push([pts[pts.length - 1][0], yOf(c) - R - 4])
       if (u.kin) {
         const guessed = u.parents.some((p) => assumed.has(p + '>' + c))
-        paths.push({ id: above.get(c)!.filter((o) => o.kin).length < 2 ? `child:${c}` : `child:${c}:${u.id}`, pts, style: guessed ? 'dashed' : 'solid', kind: 'child', title: guessed ? 'vermutet' : undefined, pairs: real.map((p) => [p, c]), from: u.parents, to: [c] })
+        paths.push({ id: above.get(c)!.filter((o) => o.kin).length < 2 ? `child:${c}` : `child:${c}:${u.id}`, pts, style: guessed ? 'dashed' : 'solid', kind: 'child', title: guessed ? tr('familyTree.guessed') : undefined, pairs: real.map((p) => [p, c]), from: u.parents, to: [c] })
         continue
       }
       if (u.step) {

@@ -93,7 +93,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                   {h.conflict ? (
                     <span className="text-3xs text-amber-700 dark:text-amber-400">
                       {tr('field.at-same-time')} {CONFLICT_FIELD[h.field ?? 'value'] ?? tr('field.changed')}
-                      {tr('field.overwritten', { x: h.by ? ` von ${whoName(doc, h.by)}` : '', at: fmtTime(h.at) })}
+                      {h.by ? <> {tr('field.overwritten-by', { by: whoName(doc, h.by), at: fmtTime(h.at) })}</> : tr('field.overwritten', { at: fmtTime(h.at) })}
                     </span>
                   ) : (
                     <span className="text-3xs text-muted-foreground">

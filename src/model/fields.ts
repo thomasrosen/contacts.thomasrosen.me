@@ -42,7 +42,7 @@ export const PERSON_FIELDS: Record<string, FieldDef> = {
   // online profiles: a username or a link; the label is one of the address book's templates (see SocialServicePicker)
   social: { key: 'social', label: tr('common.online-profile'), input: 'text', labels: [], placeholder: tr('common.username-or-link') },
   tel: { key: 'tel', label: tr('common.phone'), input: 'tel', labels: ['Mobil', ...HOME_WORK] },
-  email: { key: 'email', label: 'E-Mail', input: 'email', labels: HOME_WORK },
+  email: { key: 'email', label: tr('common.email'), input: 'email', labels: HOME_WORK },
   url: { key: 'url', label: tr('field.website'), input: 'url', labels: [...HOME_WORK.slice(0, 2), 'Blog', 'Sonstige'], placeholder: 'https://' },
   adr: { key: 'adr', label: tr('common.address'), input: 'text', labels: ['Lived', 'Work', 'Born', 'Grew-Up'], ownLabelsOnly: true, placeholder: tr('common.address-example') },
   date: { key: 'date', label: tr('common.date'), input: 'date', labels: ['Geburtstag', 'Jahrestag', 'Hochzeitstag', 'Todestag'] },
@@ -82,7 +82,7 @@ export const ORG_FIELDS: Record<string, FieldDef> = {
   url: { key: 'url', label: tr('field.website'), input: 'url', labels: ['Webseite', 'Sonstige'], placeholder: 'https://' },
   social: PERSON_FIELDS.social,
   tel: { key: 'tel', label: tr('common.phone'), input: 'tel', labels: ['Arbeit', 'Mobil', 'Sonstige'] },
-  email: { key: 'email', label: 'E-Mail', input: 'email', labels: ['Arbeit', 'Sonstige'] },
+  email: { key: 'email', label: tr('common.email'), input: 'email', labels: ['Arbeit', 'Sonstige'] },
   // where an organisation is: like a person's addresses, with its own suggestions for what is there
   adr: { key: 'adr', label: tr('common.location'), input: 'text', labels: ['Headquarter', 'Geschäftsstelle', 'Hauptgebäude', 'Sekretariat', 'Filiale', 'Impressum', 'Postfach'], ownLabelsOnly: true, optionalLabel: true, placeholder: tr('common.address-example') },
   note: { key: 'note', label: tr('common.note'), input: 'note' },

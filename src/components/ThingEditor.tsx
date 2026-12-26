@@ -439,7 +439,7 @@ export function ThingEditor({ id }: { id: string }) {
   const reach = [
     { label: tr('common.message'), icon: MessageCircle, entries: isOrg ? [] : entriesOf(doc, id, 'tel', 'sms') },
     { label: tr('common.call'), icon: Phone, entries: entriesOf(doc, id, 'tel', 'tel') },
-    { label: tr('personActions.email'), icon: Mail, entries: entriesOf(doc, id, 'email', 'mailto') },
+    { label: tr('common.email'), icon: Mail, entries: entriesOf(doc, id, 'email', 'mailto') },
   ].filter((r) => r.entries.length)
   const sub = isOrg ? orgSubInfo(doc, id, t, false) : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')

@@ -351,7 +351,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
             onChange={setDir}
           />
         )}
-        <p className="px-3 py-2 text-sm text-muted-foreground">{two ? sentence(dir) : tr('connectionEditor.connect-pairs', { pairs, label: cat.label, x: cat.directed ? ', gegenseitig' : '' })}</p>
+        <p className="px-3 py-2 text-sm text-muted-foreground">{two ? sentence(dir) : tr(cat.directed ? 'connectionEditor.connect-pairs-mutual' : 'connectionEditor.connect-pairs', { pairs, label: cat.label })}</p>
         <div className="px-3 py-2.5">
           <Button
             className="w-full"

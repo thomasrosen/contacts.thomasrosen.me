@@ -150,7 +150,7 @@ function UnknownGuest({ event, propId, mail, name, exclude }: { event: EventInfo
         </span>
       </div>
       <PersonPicker
-        label={`${name || mail} zuordnen`}
+        label={tr('eventEditor.assign', { name: name || mail })}
         exclude={exclude}
         kinds={[KIND.person, KIND.org]}
         onPick={assign}

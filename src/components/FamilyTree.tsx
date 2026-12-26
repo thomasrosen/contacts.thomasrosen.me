@@ -495,7 +495,8 @@ function Generations({ layout, cam, height, short }: { layout: TreeLayout; cam: 
       {rows.map(({ y, gen, years, names }, r) => {
         const top = cam.y + y * cam.k
         if (gen % every || top < 40 || top > height - 20) return null
-        const name = `${short ? tr('familyTree.gen-short') : tr('common.generation')} ${generationName(gen)}${!gen && !short ? ' · neueste' : ''}`
+        const plain = `${short ? tr('familyTree.gen-short') : tr('common.generation')} ${generationName(gen)}`
+        const name = !gen && !short ? tr('common.newest-generation', { generation: plain }) : plain
         const born = years && (years[0] === years[1] ? String(years[0]) : `${years[0]}–${years[1]}`)
         return (
           <div key={r} className="absolute left-2 -translate-y-1/2 rounded-xl bg-background/80 px-2 py-1 text-2xs leading-[15px] whitespace-nowrap text-muted-foreground shadow-xs backdrop-blur" style={{ top }}>

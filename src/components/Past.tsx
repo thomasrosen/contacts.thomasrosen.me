@@ -49,7 +49,7 @@ function ago({ span, from, to }: Period) {
   const today = todayIso()
   if (from <= today && to >= today) return span === 'day' ? tr('common.today') : ''
   const years = Number(today.slice(0, 4)) - Number(from.slice(0, 4))
-  if (Math.abs(years) > 1 || (span === 'year' && years)) return years > 0 ? tr('past.years-ago', { n: years }) : tr('past.in-years', { x: -years, x2: years === -1 ? tr('past.year') : tr('past.years') })
+  if (Math.abs(years) > 1 || (span === 'year' && years)) return years > 0 ? tr('past.years-ago', { n: years }) : tr('past.in-years', { n: -years })
   if (span !== 'day') return ''
   const days = dayFrom(today) - dayFrom(from)
   return days === 1 ? tr('common.yesterday') : days === -1 ? tr('common.tomorrow') : days > 0 ? tr('past.days-ago', { days }) : tr('past.in-days', { x: -days })

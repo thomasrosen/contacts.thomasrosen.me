@@ -204,7 +204,7 @@ const NORM: Partial<Record<ListKey, (v: string) => string>> = {
   email: (v) => v.trim().toLowerCase(),
   social: (v) => v.trim().toLowerCase().replace(/^@/, ''),
 }
-const ID_LABELS: Partial<Record<ListKey, string>> = { email: 'E-Mail', tel: tr('common.phone'), social: tr('common.online-profile') }
+const ID_LABELS: Partial<Record<ListKey, string>> = { email: tr('common.email'), tel: tr('common.phone'), social: tr('common.online-profile') }
 
 const subOf = (doc: Y.Doc, id: string, t: YThing) => (kindOf(t) === KIND.person ? personSubInfo(doc, id, t, 'short') : tr('common.org'))
 

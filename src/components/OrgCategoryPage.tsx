@@ -16,7 +16,7 @@ import { FactsSection } from './facts/FactsGroup'
 import { ThingAvatar } from './ThingAvatar'
 import { UsageFooter } from './Usage'
 
-const orgsText = (n: number) => (n === 1 ? '1 Organisation' : tr('common.n-orgs', { n }))
+const orgsText = (n: number) => tr('common.n-orgs', { n })
 
 /** Every organisation of one category, or only those somebody has among their addresses. */
 export function OrgCategoryPage({ id }: { id: string }) {

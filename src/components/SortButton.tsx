@@ -12,7 +12,7 @@ export function SortButton<K extends string>({ labels, up, value: { by, desc }, 
   return (
     <DropdownMenu>
       {/* the padding only makes it easier to hit */}
-      <DropdownMenuTrigger className="-my-2 -mr-2 flex shrink-0 items-center gap-1 rounded-md p-2 text-xs font-medium text-muted-foreground transition hover:text-foreground" aria-label={tr('sort.sorted-by', { x: labels[by], x2: desc ? 'absteigend' : 'aufsteigend' })}>
+      <DropdownMenuTrigger className="-my-2 -mr-2 flex shrink-0 items-center gap-1 rounded-md p-2 text-xs font-medium text-muted-foreground transition hover:text-foreground" aria-label={tr('sort.sorted-by', { by: labels[by], direction: desc ? tr('sort.descending') : tr('sort.ascending') })}>
         {labels[by]}
         <Icon className="size-3" />
       </DropdownMenuTrigger>
