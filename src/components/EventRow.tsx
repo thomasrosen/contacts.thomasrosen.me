@@ -1,3 +1,4 @@
+import { ListRow } from '@/components/ListRow'
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { createEvent, eventPeople, eventPlace, eventsOf, mainEventOf, splitWhen, subEvents, whenText, weekday, type Dated, type EventInfo, type EventRole } from '@/model/events'
@@ -48,7 +49,7 @@ export function EventRow({ event, roles, who, people, parts }: { event: EventInf
     return g.nick?.name || (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
   })
   const row = (
-    <button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', open && 'bg-primary/5')} aria-current={open || undefined} onClick={() => select({ kind: 'event', id: event.id })}>
+    <ListRow top current={open} onClick={() => select({ kind: 'event', id: event.id })}>
       <DateTile event={event} />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium wrap-anywhere">{event.title}</span>
@@ -68,7 +69,7 @@ export function EventRow({ event, roles, who, people, parts }: { event: EventInf
           </span>
         )}
       </span>
-    </button>
+    </ListRow>
   )
   if (!subs.length) return row
   return (
@@ -85,7 +86,7 @@ export function SpecialDayRow({ day }: { day: SpecialDay }) {
   const [a, b] = day.who
   const open = b ? selection.kind === 'pair' && pairKey(selection.a, selection.b) === pairKey(a, b) : selection.kind === 'things' && selection.ids.length === 1 && selection.ids[0] === a
   return (
-    <button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', open && 'bg-primary/5')} aria-current={open || undefined} onClick={() => select(b ? { kind: 'pair', a, b } : { kind: 'things', ids: [a] })}>
+    <ListRow top current={open} onClick={() => select(b ? { kind: 'pair', a, b } : { kind: 'things', ids: [a] })}>
       <DateTile event={day} />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium wrap-anywhere">{day.title}</span>
@@ -98,7 +99,7 @@ export function SpecialDayRow({ day }: { day: SpecialDay }) {
           <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-background" />
         ))}
       </span>
-    </button>
+    </ListRow>
   )
 }
 

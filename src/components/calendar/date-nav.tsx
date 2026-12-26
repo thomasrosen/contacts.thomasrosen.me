@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,7 @@ export function DateNav({ onStep, onToday, here, className }: { onStep: (by: -1 
       <Button variant="ghost" className={button} aria-label={t.previous} onClick={() => onStep(-1)}>
         <ChevronLeft />
       </Button>
-      <Button variant="ghost" className={cn('h-10 rounded-full px-3 text-[15px] transition-colors duration-300 hover:bg-sidebar-accent', here ? 'text-muted-foreground' : 'text-red-500 hover:text-red-500')} onClick={onToday}>
+      <Button variant="ghost" className={cn('h-10 rounded-full px-3 text-base transition-colors duration-300 hover:bg-sidebar-accent', here ? 'text-muted-foreground' : 'text-red-500 hover:text-red-500')} onClick={onToday}>
         {t.today}
       </Button>
       <Button variant="ghost" className={button} aria-label={t.next} onClick={() => onStep(1)}>
@@ -40,7 +40,7 @@ export function DateTitle({ day, range = 1, onDay, picker, className }: { day: n
   if (shown.name !== name) setShown({ day, name, way: day > shown.day ? 1 : -1 })
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger data-slot="date-title" className={cn('flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-sidebar pr-3.5 pl-5 text-[17px] font-semibold text-sidebar-foreground shadow-lg transition-colors hover:bg-sidebar-accent', className)}>
+      <PopoverTrigger data-slot="date-title" className={cn('flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-sidebar pr-3.5 pl-5 text-lg font-semibold text-sidebar-foreground shadow-lg transition-colors hover:bg-sidebar-accent', className)}>
         <span className="relative flex overflow-hidden">
           <AnimatePresence initial={false} mode="popLayout" custom={shown.way}>
             <motion.span
@@ -60,7 +60,7 @@ export function DateTitle({ day, range = 1, onDay, picker, className }: { day: n
         <span className="font-normal text-muted-foreground tabular-nums">{year}</span>
         <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-(--cal-ease)', open && 'rotate-180')} />
       </PopoverTrigger>
-      <PopoverContent className="w-80 rounded-2xl p-2">
+      <PopoverContent className="w-80 p-2">
         {picker ? picker(pick) : <MiniMonth day={day} range={range} onDay={pick} />}
       </PopoverContent>
     </Popover>

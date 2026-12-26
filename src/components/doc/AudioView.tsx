@@ -1,4 +1,4 @@
-import { AudioLines, Loader2, Pause, Play, RotateCcw, RotateCw, UsersRound } from 'lucide-react'
+import { AudioLines, Loader, Pause, Play, RotateCcw, RotateCw, Users } from '@/components/icons'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -92,7 +92,7 @@ export function AudioView({ m }: { m: Media }) {
                   <RotateCcw className="size-5" />
                 </button>
                 <button className={cn(roundButton, 'size-14 bg-foreground text-background')} disabled={!src} title={on ? 'Pause' : 'Abspielen'} aria-label={on ? 'Pause' : 'Abspielen'} onClick={() => (on ? audio.current?.pause() : void audio.current?.play())}>
-                  {on ? <Pause className="size-6 fill-current" /> : <Play className="size-6 fill-current" />}
+                  {on ? <Pause filled className="size-7" /> : <Play filled className="size-7" />}
                 </button>
                 <button className={cn(roundButton, 'hover:bg-muted')} title="15 Sekunden vor" aria-label="15 Sekunden vor" onClick={() => seek(now + 15)}>
                   <RotateCw className="size-5" />
@@ -170,7 +170,7 @@ function Transcribe({ m }: { m: Media }) {
     <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
       {part !== null ? (
         <span className="flex h-10 items-center gap-2 text-sm text-muted-foreground tabular-nums">
-          <Loader2 className="size-4 animate-spin" /> {Math.round(part * 100)} %
+          <Loader className="size-4 animate-spin" /> {Math.round(part * 100)} %
         </span>
       ) : !text.trim() ? (
         <>
@@ -178,7 +178,7 @@ function Transcribe({ m }: { m: Media }) {
             <AudioLines /> Transkribieren
           </Button>
           <Button variant="secondary" className="h-10 rounded-full px-4" onClick={() => void run(true)}>
-            <UsersRound /> Mit Sprechern
+            <Users /> Mit Sprechern
           </Button>
         </>
       ) : (

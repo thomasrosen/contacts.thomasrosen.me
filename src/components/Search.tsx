@@ -1,4 +1,5 @@
-import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link2, Image, Lightbulb, ListFilter, MapPin, MessageSquareText, Search, Users, X } from 'lucide-react'
+import { IconButton } from '@/components/IconButton'
+import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link, Image, Lightbulb, ListFilter, MapPin, MessageSquareText, Search, Users, X } from '@/components/icons'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -91,7 +92,7 @@ function TokenIcon({ token, size = 36 }: { token: Token; size?: number }) {
   if (token.k === 'kind') return icon(token.id === KIND.org ? <Contact /> : <Users />)
   if (token.k === 'area') return icon(<MapPin />)
   if (token.k === 'family') return icon(<Users />)
-  if (token.k === 'links') return icon(<Link2 />)
+  if (token.k === 'links') return icon(<Link />)
   if (token.k === 'orgCategory' || kind === KIND.place) return <span className="flex shrink-0 justify-center" style={{ width: size }}><SelectionEmoji id={token.id} /></span>
   if (kind === KIND.event) return icon(<CalendarDays />)
   if (kind === KIND.topic) return icon(<Lightbulb />)
@@ -105,14 +106,14 @@ function Row({ icon, title, sub, active, onClick, onNarrow }: { icon: ReactNode;
       <button className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-2 text-left" onClick={onClick}>
         {icon}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] leading-5">{title}</span>
+          <span className="block truncate text-base leading-5">{title}</span>
           {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
         </span>
       </button>
       {onNarrow && (
-        <button className="mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground" title="Danach filtern" aria-label="Danach filtern" onClick={onNarrow}>
+        <IconButton className="mr-1.5" title="Danach filtern" onClick={onNarrow}>
           <ListFilter className="size-4.5" />
-        </button>
+        </IconButton>
       )}
     </div>
   )
@@ -337,9 +338,9 @@ function Input({ onEnter, autoFocus, onFocus, inputRef }: { onEnter?: () => void
         }}
       />
       {(filter.query || narrowed(filter, view)) && (
-        <button className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground" title="Suche leeren" aria-label="Suche leeren" onClick={clearAll}>
-          <CircleX className="size-[18px] fill-muted-foreground/40 text-sidebar" />
-        </button>
+        <IconButton title="Suche leeren" onClick={clearAll}>
+          <CircleX filled className="size-[18px] text-muted-foreground/40" />
+        </IconButton>
       )}
     </>
   )

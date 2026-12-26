@@ -1,4 +1,5 @@
-import { Ellipsis, ListFilter, MapPin } from 'lucide-react'
+import { ListRow, RowText } from '@/components/ListRow'
+import { Ellipsis, ListFilter, MapPin } from '@/components/icons'
 import { useMemo } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -59,13 +60,10 @@ export function AreaPage({ id }: { id: string }) {
     ids.map((x) => {
       const t = getThing(doc, x), sub = kindOf(t) === KIND.org ? orgSubInfo(doc, x, t) : personSubInfo(doc, x, t)
       return (
-        <button key={x} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => select({ kind: 'things', ids: [x] })}>
+        <ListRow key={x} onClick={() => select({ kind: 'things', ids: [x] })}>
           <ThingAvatar thing={t} size={36} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{displayName(t)}</span>
-            {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-          </span>
-        </button>
+          <RowText title={displayName(t)} sub={sub} />
+        </ListRow>
       )
     })
   return (
@@ -108,10 +106,10 @@ export function AreaPage({ id }: { id: string }) {
             <PlaceRow key={p.id} place={p} />
           ))}
           {addresses.map((p) => (
-            <button key={p.key} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => select({ kind: 'adr', facet: p.target!.facet, parts: p.target!.parts })}>
+            <ListRow key={p.key} onClick={() => select({ kind: 'adr', facet: p.target!.facet, parts: p.target!.parts })}>
               <EmojiTile />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
-            </button>
+            </ListRow>
           ))}
         </Group>
       )}

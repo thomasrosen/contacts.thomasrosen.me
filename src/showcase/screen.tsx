@@ -1,0 +1,79 @@
+import { StrictMode, Suspense } from 'react'
+import { createRoot } from 'react-dom/client'
+import '../index.css'
+import '../components/calendar/calendar.css'
+import App from '../App'
+import { noAutofill } from '@/lib/noAutofill'
+import { EMPTY_FILTER } from '@/model/filter'
+import { liveThings } from '@/model/ops'
+import { KIND } from '@/model/schema'
+import { useUi, type UiState } from '@/state/ui'
+import { KEY, ME, seed, type Seeded } from './data'
+import { Alone } from './example'
+
+/*
+ * What stands in a frame of the page: the app itself with the example address book (`?screen=karte`),
+ * or one example alone (`?example=ui/dialog`).
+ */
+
+const today = () => ({ day: '', span: 'month' as const })
+const SCREEN: Record<string, (s: Seeded) => Partial<UiState>> = {
+  kontakte: () => ({ mainView: 'contacts' }),
+  person: () => ({ mainView: 'contacts', page: { kind: 'things', ids: ['mira'] } }),
+  organisation: () => ({ mainView: 'contacts', page: { kind: 'things', ids: ['sternwarte'] } }),
+  termin: (s) => ({ mainView: 'events', page: { kind: 'event', id: s.ids.night } }),
+  bearbeiten: () => ({ mainView: 'contacts', page: { kind: 'things', ids: ['mira'] }, history: [{ kind: 'things', ids: ['mira'] }], editThing: 'mira', sheetSnap: 'full' }),
+  netzwerk: () => ({ mainView: 'graph' }),
+  karte: () => ({ mainView: 'map', mapCamera: { center: [7.05, 50.93], zoom: 9.6, bearing: 0 } }),
+  stammbaum: () => ({ mainView: 'tree', treeAnchor: 'mira' }),
+  organigramm: () => ({ mainView: 'orgs', orgAnchor: 'sternwarte', orgOptions: { ...useUi.getState().orgOptions, people: true } }),
+  kalender: () => ({ mainView: 'events', calendar: { mode: 'month', ...today() } }),
+  termine: () => ({ mainView: 'events', calendar: { mode: 'list', ...today() } }),
+  rueckblick: () => ({ mainView: 'events', calendar: { mode: 'past', ...today() } }),
+  fotos: () => ({ mainView: 'photos', photoPage: 'all' }),
+  alben: () => ({ mainView: 'photos', photoPage: 'albums' }),
+  foto: () => ({ mainView: 'photos', openPhoto: 'photo-1', photoInfo: true }),
+  dokumente: () => ({ mainView: 'documents' }),
+  fakten: () => ({ mainView: 'facts' }),
+  themen: () => ({ mainView: 'topics' }),
+  thema: (s) => ({ mainView: 'topics', page: { kind: 'topic', id: liveThings(s.sync.doc, KIND.topic)[0]?.[0] } }),
+  statistik: () => ({ mainView: 'stats' }),
+  suche: () => ({ mainView: 'contacts', searching: true, filter: { ...EMPTY_FILTER, query: 'Sternw' } }),
+  anmelden: () => ({}),
+}
+
+// nothing in a frame moves the page around it
+if (window !== window.top) {
+  let used = false
+  addEventListener('pointerdown', () => (used = true), true)
+  const focus = HTMLElement.prototype.focus, show = Element.prototype.scrollIntoView
+  HTMLElement.prototype.focus = function (options) {
+    if (used) focus.call(this, { ...options, preventScroll: true })
+  }
+  Element.prototype.scrollIntoView = function (options) {
+    if (used) show.call(this, options)
+  }
+}
+
+noAutofill()
+const name = new URLSearchParams(location.search).get('screen')
+const root = createRoot(document.getElementById('root')!)
+if (name === null) {
+  root.render(
+    <StrictMode>
+      <Suspense>
+        <Alone />
+      </Suspense>
+    </StrictMode>,
+  )
+} else {
+  const seeded = await seed()
+  localStorage.setItem('key', KEY)
+  if (name !== 'anmelden') localStorage.setItem('userId', ME)
+  useUi.getState().set(SCREEN[name]?.(seeded) ?? {})
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}

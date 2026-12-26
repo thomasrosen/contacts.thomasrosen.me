@@ -1,4 +1,4 @@
-import { GitMerge, Trash2 } from 'lucide-react'
+import { Merge, Trash } from '@/components/icons'
 import { useMemo } from 'react'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
@@ -128,11 +128,11 @@ export function TopicPage({ id }: { id: string }) {
           kinds={[KIND.topic]}
           exclude={liveThings(doc, KIND.topic).flatMap(([x]) => (x === id || !used.has(x) ? [x] : []))}
           triggerClass={cn(row, 'w-full text-left hover:bg-muted/50')}
-          trigger={<><GitMerge className="size-4 text-muted-foreground" /> Zusammenlegen</>}
+          trigger={<><Merge className="size-4 text-muted-foreground" /> Zusammenlegen</>}
           onPick={(x) => select({ kind: 'topic', id: mergeThings(doc, user, [id, x]) })}
         />
         <button className={cn(row, 'w-full text-left text-destructive hover:bg-muted/50')} onClick={() => softDeleteThing(doc, user, id)}>
-          <Trash2 className="size-4" /> Löschen
+          <Trash className="size-4" /> Löschen
         </button>
       </Group>
       <UsageFooter id={id} />

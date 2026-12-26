@@ -1,5 +1,6 @@
+import { IconButton } from '@/components/IconButton'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { CircleX, MapPinPlus, Search } from 'lucide-react'
+import { CircleX, MapPinPlus, Search } from '@/components/icons'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp, type Selection } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
@@ -126,7 +127,7 @@ function Places({ query, top, className }: { query: string; top?: ReactNode; cla
           const open = row.k === 'place' && selectionKey(row.e.open) === openKey
           return (
             <div key={v.key} className={cn('absolute inset-x-1.5 top-0 flex items-center rounded-lg', open ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')} style={style}>
-              <button className="flex h-full min-w-0 flex-1 items-center gap-3 px-2 text-left text-[15px]" onClick={() => (row.k === 'place' ? show(row.e.at, row.e.open) : show(row.s.at))}>
+              <button className="flex h-full min-w-0 flex-1 items-center gap-3 px-2 text-left text-base" onClick={() => (row.k === 'place' ? show(row.e.at, row.e.open) : show(row.s.at))}>
                 {row.k === 'place' ? <EmojiTile emoji={row.e.emoji} size={38} /> : <MediaCrop m={row.s.photos[0]} size={38} className="size-[38px] shrink-0 rounded-lg" />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{row.k === 'place' ? row.e.title : `${row.s.photos.length.toLocaleString('de')} Fotos`}</span>
@@ -134,9 +135,9 @@ function Places({ query, top, className }: { query: string; top?: ReactNode; cla
                 </span>
               </button>
               {row.k === 'photos' && (
-                <button className="mr-1 flex size-10 shrink-0 items-center justify-center rounded-full text-primary hover:bg-foreground/5" title="Als Ort speichern" aria-label="Als Ort speichern" onClick={() => show(row.s.at, { kind: 'place', id: createPlace(doc, user, { geo: row.s.at }) })}>
+                <IconButton size="lg" className="mr-1 text-primary" title="Als Ort speichern" onClick={() => show(row.s.at, { kind: 'place', id: createPlace(doc, user, { geo: row.s.at }) })}>
                   <MapPinPlus className="size-5" />
-                </button>
+                </IconButton>
               )}
             </div>
           )
@@ -153,7 +154,7 @@ function Field({ query, onChange, className }: { query: string; onChange: (q: st
       <input className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" placeholder="Suchen" aria-label="Orte suchen" enterKeyHint="search" autoComplete="off" value={query} onChange={(e) => onChange(e.target.value)} />
       {query && (
         <button className="flex size-8 shrink-0 items-center justify-center text-muted-foreground" title="Suche leeren" aria-label="Suche leeren" onClick={() => onChange('')}>
-          <CircleX className="size-[18px] fill-muted-foreground/40 text-background" />
+          <CircleX filled className="size-[18px] text-muted-foreground/40" />
         </button>
       )}
     </label>

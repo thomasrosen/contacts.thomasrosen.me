@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, House } from 'lucide-react'
+import { ChevronDown, ChevronRight, House } from '@/components/icons'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
@@ -82,7 +82,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
                   <h1 className={cn('font-bold tracking-tight tabular-nums', span === 'year' ? 'text-4xl' : 'text-2xl @3xl/past:text-3xl')}>{periodTitle(period)}</h1>
                   <ChevronDown className="size-5 shrink-0 text-muted-foreground" />
                 </PopoverTrigger>
-                <PopoverContent align="start" className="w-80 rounded-2xl p-2">
+                <PopoverContent align="start" className="w-80 p-2">
                   <TimePicker
                     span={span}
                     day={day}
@@ -179,7 +179,7 @@ function Days({ period, photos, onOpen }: { period: Period; photos: Media[]; onO
         const iso = isoDay(first + i), [cover] = pickPhotos(doc, photos.filter((m) => takenAt(m).slice(0, 10) === iso), user, 1)
         const colors = [...new Set(index.days(first + i).filter((o) => !o.rank).map((o) => o.color))].slice(0, 3)
         return (
-          <button key={iso} type="button" style={i ? undefined : { gridColumnStart: weekdayOf(first) + 1 }} onClick={() => onOpen(iso)} className={cn('relative flex aspect-square items-center justify-center overflow-hidden rounded-xl text-[15px] tabular-nums transition hover:scale-105 active:scale-95', cover ? 'font-semibold text-white' : 'hover:bg-foreground/5', !cover && !colors.length && 'text-muted-foreground')}>
+          <button key={iso} type="button" style={i ? undefined : { gridColumnStart: weekdayOf(first) + 1 }} onClick={() => onOpen(iso)} className={cn('relative flex aspect-square items-center justify-center overflow-hidden rounded-xl text-sm tabular-nums transition hover:scale-105 active:scale-95', cover ? 'font-semibold text-white' : 'hover:bg-foreground/5', !cover && !colors.length && 'text-muted-foreground')}>
             {cover && (
               <>
                 <MediaCrop m={cover} size={72} className="absolute inset-0 size-full" />

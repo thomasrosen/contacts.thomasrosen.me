@@ -1,8 +1,8 @@
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
-import { Download, Images, List, Loader2, LocateFixed, MapPinned, Users, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Download, Images, List, Loader, LocateFixed, MapPinned, Users, X, ZoomIn, ZoomOut } from '@/components/icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { ContextMenuGroup, ContextMenuItem } from '@/components/ui/context-menu'
+import { MenuGroup, MenuItem } from '@/components/ui/menu'
 import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { areaAround, areaId } from '@/model/area'
@@ -373,25 +373,25 @@ export default function WorldMap() {
   }
   const sheetActions = (l: Laid, el?: HTMLElement) => ({ pdf: isPdf(l.m), lies: openSheets[l.m.id] ?? null, onPhoto: () => (setAsked(null), showPhoto(l.m.id, { from: el, list: [l.m.id] })), onLay: (lies: SheetLies | null) => void turnSheet(l, lies, el) })
   const sheetMenu = (l: Laid, el?: HTMLElement) => (
-    <ContextMenuGroup>
+    <MenuGroup>
       <SheetActions {...sheetActions(l, el)} item={(icon, label, onClick) => (
-        <ContextMenuItem key={label} onClick={onClick}>
+        <MenuItem key={label} onClick={onClick}>
           {icon} {label}
-        </ContextMenuItem>
+        </MenuItem>
       )} />
-    </ContextMenuGroup>
+    </MenuGroup>
   )
   const stackMenu = (area: string, count: number) => (
-    <ContextMenuGroup>
-      <ContextMenuItem onClick={() => select({ kind: 'area', id: area })}>
+    <MenuGroup>
+      <MenuItem onClick={() => select({ kind: 'area', id: area })}>
         <List /> Alle anzeigen
-      </ContextMenuItem>
+      </MenuItem>
       {count > 0 && (
-        <ContextMenuItem onClick={() => areaPhotos(area)}>
+        <MenuItem onClick={() => areaPhotos(area)}>
           <Images /> In Fotos zeigen
-        </ContextMenuItem>
+        </MenuItem>
       )}
-    </ContextMenuGroup>
+    </MenuGroup>
   )
 
   return (
@@ -415,11 +415,11 @@ export default function WorldMap() {
           </button>
         ) : progress.total > 0 ? (
           <span className={cn('flex items-center gap-2', floatPill)}>
-            <Loader2 className="size-4 animate-spin" /> Adressen werden gesucht … {progress.done}/{progress.total}
+            <Loader className="size-4 animate-spin" /> Adressen werden gesucht … {progress.done}/{progress.total}
           </span>
         ) : search.total > 0 ? (
           <span className={cn('flex items-center gap-2 tabular-nums', floatPill)} title="Sucht die genauen Standorte der importierten Orte, solange die App offen ist">
-            <Loader2 className="size-4 animate-spin" /> Orte werden gesucht … {search.done}/{search.total}
+            <Loader className="size-4 animate-spin" /> Orte werden gesucht … {search.done}/{search.total}
             <button title="Suche beenden" aria-label="Suche beenden" onClick={stopPlaceQueue}>
               <X className="size-4" />
             </button>
@@ -446,16 +446,16 @@ export default function WorldMap() {
           title={locState === 'denied' ? 'Standort nicht erlaubt (in den Browser-Einstellungen freigeben)' : 'Mein Standort'}
           onClick={() => locRef.current?.locate()}
         >
-          {locState === 'asking' ? <Loader2 className="animate-spin" /> : <LocateFixed />}
+          {locState === 'asking' ? <Loader className="animate-spin" /> : <LocateFixed />}
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none text-[15px] font-semibold" title={tilted ? 'Von oben' : 'Schräg, mit 3D-Gebäuden'} aria-pressed={tilted} onClick={tilt}>
+        <Button variant="ghost" size="icon" className="rounded-none text-base font-semibold" title={tilted ? 'Von oben' : 'Schräg, mit 3D-Gebäuden'} aria-pressed={tilted} onClick={tilt}>
           {tilted ? '2D' : '3D'}
         </Button>
         <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
           <Users />
         </Button>
       </div>
-      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] rounded-full bg-background/60 px-1.5 text-[10px] text-foreground/70" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
+      <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] rounded-full bg-background/60 px-1.5 text-3xs text-foreground/70" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         © OpenStreetMap · OpenMapTiles · OpenFreeMap · {satellite ? 'MapTiler' : 'Mapterhorn'}
       </span>
       <MapOptions />

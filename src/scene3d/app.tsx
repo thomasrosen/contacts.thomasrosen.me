@@ -1,5 +1,5 @@
 import type { Session } from 'splat.js'
-import { Box, Download, RotateCcw } from 'lucide-react'
+import { Box, Download, RotateCcw } from '@/components/icons'
 import { useMemo, useRef, useState } from 'react'
 import { Segmented } from '@/components/calendar/segmented'
 import { Button } from '@/components/ui/button'

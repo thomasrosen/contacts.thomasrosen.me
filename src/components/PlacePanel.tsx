@@ -1,4 +1,4 @@
-import { Globe2, Loader2, MapPinOff, RefreshCw } from 'lucide-react'
+import { Globe, Loader, MapPinOff, RefreshCw } from '@/components/icons'
 import type { Map as MLMap } from 'maplibre-gl'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -63,14 +63,14 @@ export function PlacePanel({ facet, parts }: { facet: AdrFacet; parts: AddressPa
           </button>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center text-sm text-muted-foreground">
-            {entry?.missing ? <MapPinOff className="size-6" /> : <Globe2 className="size-6" />}
+            {entry?.missing ? <MapPinOff className="size-6" /> : <Globe className="size-6" />}
             {entry?.missing ? 'OpenStreetMap kennt diesen Ort nicht.' : 'Noch keine Karte für diesen Ort.'}
             {entry?.missing && !loading && <SearchAgain target={target} />}
           </div>
         )}
         {loading && (
           <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-background/85 py-1.5 text-xs backdrop-blur">
-            <Loader2 className="size-3.5 animate-spin" /> Wird geladen …
+            <Loader className="size-3.5 animate-spin" /> Wird geladen …
           </span>
         )}
       </div>

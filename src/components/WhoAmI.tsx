@@ -1,4 +1,4 @@
-import { Loader2, UserPlus } from 'lucide-react'
+import { Loader, UserPlus } from '@/components/icons'
 import { useState } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
@@ -55,7 +55,7 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
               {people.length > MAX_SHOWN && <p className="px-2 py-2 text-xs text-muted-foreground">… und {people.length - MAX_SHOWN} weitere. Namen suchen, um sie zu finden.</p>}
               {loading && !people.length && (
                 <p className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" /> Kontakte werden geladen…
+                  <Loader className="size-4 animate-spin" /> Kontakte werden geladen…
                 </p>
               )}
               {!loading && !people.length && <p className="px-2 py-3 text-sm text-muted-foreground">Niemand gefunden.</p>}

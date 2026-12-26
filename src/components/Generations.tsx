@@ -1,4 +1,4 @@
-import { Plus, Trash2, X } from 'lucide-react'
+import { Plus, Trash, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -38,7 +38,7 @@ function Row({ g, fresh }: { g: NamedGeneration; fresh: boolean }) {
         <Field aria-label="Von" placeholder="Von" value={String(g.from ?? '')} onSave={save('fromYear')} {...year} />
         <Field aria-label="Bis" placeholder="Bis" value={String(g.to ?? '')} onSave={save('toYear')} {...year} />
         <Button variant="ghost" size="icon-sm" title="Generation löschen" onClick={() => softDeleteThing(doc, user, g.id)}>
-          <Trash2 />
+          <Trash />
         </Button>
       </div>
       {hint && <p className="px-1 pt-1.5 text-xs text-destructive">{hint}</p>}
@@ -69,7 +69,7 @@ export function GenerationsDialog({ open, onOpenChange }: { open: boolean; onOpe
           subtitle="nach Geburtsjahr"
           right={
             <RoundButton green title="Neue Generation" onClick={() => setFresh(createGeneration(doc, user))}>
-              <Plus className="size-5" strokeWidth={3} />
+              <Plus className="size-5" bold />
             </RoundButton>
           }
         />

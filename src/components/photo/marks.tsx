@@ -1,4 +1,4 @@
-import { Check, UserRoundX, X } from 'lucide-react'
+import { Check, UserX, X } from '@/components/icons'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react'
 import { create } from 'zustand'
 import { useApp } from '@/context'
@@ -189,7 +189,7 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
             link || face !== undefined
               ? {
                   label: face === undefined ? 'Markierung entfernen' : 'Kein Gesicht',
-                  icon: face === undefined ? <X /> : <UserRoundX />,
+                  icon: face === undefined ? <X /> : <UserX />,
                   run: () => {
                     dropSpot(m, user, { link, shape })
                     setMarks({ adding: null, hot: '' })

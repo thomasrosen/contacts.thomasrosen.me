@@ -1,7 +1,7 @@
-import { Check, ChevronDown, Plus, Search, Trash2, X } from 'lucide-react'
+import { Check, ChevronDown, Plus, Search, Trash, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useOrder } from '@/hooks/useOrder'
 import { useDocVersion } from '@/hooks/useY'
@@ -21,21 +21,21 @@ export function RoleTypeSelect({ value, onChange }: { value?: RoleType; onChange
         <ChevronDown className="size-4 shrink-0 opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72">
-        <DropdownMenuItem onClick={() => onChange('')}>
+        <MenuItem onClick={() => onChange('')}>
           <span className="flex-1 text-muted-foreground">keine</span>
           {!value && <Check />}
-        </DropdownMenuItem>
+        </MenuItem>
         {ROLE_TYPE_GROUPS.map((g) => (
-          <DropdownMenuGroup key={g.label}>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>{g.label}</DropdownMenuLabel>
+          <MenuGroup key={g.label}>
+            <MenuSeparator />
+            <MenuLabel>{g.label}</MenuLabel>
             {g.items.map((t) => (
-              <DropdownMenuItem key={t.key} onClick={() => onChange(t.key)}>
+              <MenuItem key={t.key} onClick={() => onChange(t.key)}>
                 <span className="flex-1">{t.label}</span>
                 {t.key === value?.key && <Check />}
-              </DropdownMenuItem>
+              </MenuItem>
             ))}
-          </DropdownMenuGroup>
+          </MenuGroup>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -68,7 +68,7 @@ function RoleTile({ r, fresh, onKey }: { r: RoleInfo; fresh: boolean; onKey: (ke
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
         <Button variant="ghost" size="icon-sm" title="Rolle löschen" onClick={() => (r.links.length ? setDeleting(true) : deleteRole(doc, user, r))}>
-          <Trash2 />
+          <Trash />
         </Button>
         <span className="w-full text-xs text-muted-foreground tabular-nums">{taken ? 'Diese Rolle gibt es schon. Beide werden zu einer.' : usageText(r.links.length)}</span>
       </FormRow>
@@ -124,7 +124,7 @@ export function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
           subtitle="von Personen in Organisationen"
           right={
             <RoundButton green title="Neue Rolle" onClick={add}>
-              <Plus className="size-5" strokeWidth={3} />
+              <Plus className="size-5" bold />
             </RoundButton>
           }
         />

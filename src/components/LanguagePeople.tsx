@@ -1,4 +1,6 @@
-import { Check, Languages } from 'lucide-react'
+import { ListRow } from '@/components/ListRow'
+import { PageTop } from '@/components/PageTop'
+import { Check, Languages } from '@/components/icons'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -21,7 +23,7 @@ function SpeakerRow({ s, showLanguage, onOpen }: { s: Speaker; showLanguage?: bo
   const sub = personSubInfo(doc, s.id, s.t)
   const hasLevels = s.entries.some((p) => showLanguage || levelOf(p) || String(p.get(START_FIELD) ?? ''))
   return (
-    <PersonContextMenu ids={[s.id]} render={<button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', noCallout)} onClick={onOpen} />}>
+    <PersonContextMenu ids={[s.id]} render={<ListRow top className={noCallout} onClick={onOpen} />}>
       <ThingAvatar thing={s.t} size={36} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{displayName(s.t)}</span>
@@ -89,19 +91,14 @@ export function LanguagePeople({ tag, custom, from }: { tag: string; custom?: st
   const [added, setAdded] = useState<{ thingId: string; propId: string } | null>(null)
   return (
     <div className="pb-8">
-      <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
-        <span className="flex size-16 items-center justify-center rounded-full bg-background text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
-          <Languages className="size-7" />
-        </span>
-        <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Sprache</p>
-        <h2 className="text-2xl font-semibold tracking-tight">{languageLabel(tag, custom)}</h2>
+      <PageTop icon={Languages} kind="Sprache" title={languageLabel(tag, custom)}>
         {!custom && <p className="text-xs text-muted-foreground tabular-nums">{tag}</p>}
         {fromThing && !(prev?.kind === 'things' && prev.ids.length === 1 && prev.ids[0] === from) && (
           <button className="mt-1 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => select({ kind: 'things', ids: [from!] })}>
             ← Zurück zu {fromName}
           </button>
         )}
-      </div>
+      </PageTop>
       {/* quickly add someone who speaks it too; level and date are asked right after */}
       <Group>
         <PersonPicker

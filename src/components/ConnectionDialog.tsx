@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, X } from 'lucide-react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, X } from '@/components/icons'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import type { ReactNode } from 'react'
 import { useApp } from '@/context'
 import { categoryFits, categoryOf, catSentence, endedBy, fitDir, type CategoryInfo } from '@/model/ops'
@@ -81,17 +81,17 @@ export function DirectionArrow({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={cn(arrowClass, 'bg-background text-foreground shadow-sm ring-1 ring-black/10 transition hover:bg-muted active:scale-95 dark:bg-muted dark:ring-white/15')} title="Richtung ändern">
-        <Icon className={iconClass} strokeWidth={2.5} />
+        <Icon className={iconClass} bold />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72" align="center">
         {opts.map((d) => {
           const I = d === 'ab' ? ArrowRight : d === 'ba' ? ArrowLeft : ArrowLeftRight
           return (
-            <DropdownMenuItem key={d} onClick={() => onChange(d)}>
+            <MenuItem key={d} onClick={() => onChange(d)}>
               <I />
               <span className="min-w-0 flex-1">{choice(d)}</span>
               {d === value && <Check />}
-            </DropdownMenuItem>
+            </MenuItem>
           )
         })}
       </DropdownMenuContent>
@@ -211,7 +211,7 @@ export function ConnectionDialog({
           subtitle={`zu ${to}`}
           right={
             <RoundButton green title="Fertig" onClick={close}>
-              <Check className="size-5" strokeWidth={3} />
+              <Check className="size-5" bold />
             </RoundButton>
           }
         />

@@ -2,7 +2,7 @@ import { markdown } from '@codemirror/lang-markdown'
 import { syntaxTree } from '@codemirror/language'
 import { EditorState, Prec, type Range } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, placeholder as placeholderExt, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
-import { Bold, Heading, Italic, List } from 'lucide-react'
+import { Bold, Heading, Italic, List } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import * as Y from 'yjs'
@@ -190,7 +190,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp }: { id: strin
       <div
         ref={host}
         data-doc-text
-        className={cn('rounded-2xl bg-background p-6 text-[16px] leading-relaxed shadow-xs sm:p-10', !ready && 'hidden')}
+        className={cn('rounded-2xl bg-background p-6 text-base leading-relaxed shadow-xs sm:p-10', !ready && 'hidden')}
         onClick={(e) => {
           const t = (e.target as HTMLElement).closest<HTMLElement>('[data-play]')?.dataset.play
           if (t) onPlay?.(secondsOf(t))

@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Plus } from '@/components/icons'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -28,7 +28,7 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
         <span className="text-base leading-none">{entry.emoji}</span>
         <span className="truncate">{entry.label}</span>
       </span>
-      {span && <span className="mt-1 text-[11px] leading-none text-muted-foreground tabular-nums">{span}</span>}
+      {span && <span className="mt-1 text-2xs leading-none text-muted-foreground tabular-nums">{span}</span>}
     </>
   )
   const chipClass = cn('flex max-w-full flex-col items-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/40', entry.past && 'opacity-60')

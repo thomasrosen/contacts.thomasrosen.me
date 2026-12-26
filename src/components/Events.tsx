@@ -1,4 +1,5 @@
-import { CalendarDays, ChevronRight } from 'lucide-react'
+import { Empty } from '@/components/Empty'
+import { CalendarDays, ChevronRight } from '@/components/icons'
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -96,20 +97,14 @@ export function Events({ views }: { views: ReactNode }) {
           style={{ paddingTop: 'calc(var(--toolbar-top) + 4.25rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}
         >
           {!any && !withEvents && (
-            <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-              <CalendarDays className="size-10 text-muted-foreground" />
-              <p className="font-medium">{hidden.length === LIST_KINDS.length ? 'Alles ausgeblendet' : 'Keine Einträge'}</p>
+            <Empty icon={CalendarDays} title={hidden.length === LIST_KINDS.length ? 'Alles ausgeblendet' : 'Keine Einträge'}>
               <Button variant="secondary" onClick={() => setHidden([])}>
                 Alles anzeigen
               </Button>
-            </div>
+            </Empty>
           )}
           {!any && withEvents && (
-            <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-              <CalendarDays className="size-10 text-muted-foreground" />
-              <p className="font-medium">Noch keine Termine</p>
-              <p className="max-w-96 text-sm text-muted-foreground">Trag ein, was war oder was kommt: wann, wo, wer veranstaltet hat und wer da war.</p>
-            </div>
+            <Empty icon={CalendarDays} title="Noch keine Termine" text="Trag ein, was war oder was kommt: wann, wo, wer veranstaltet hat und wer da war." />
           )}
           {any && !found.length && <p className="px-6 py-16 text-center text-sm text-muted-foreground">Keine Treffer</p>}
           {months.map((g) => group(g, g.title))}

@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { Loader } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
@@ -105,7 +105,7 @@ export function HistoryDialog({ thingId: personId, open, onOpenChange }: { thing
                 }}
               >
                 {new Date(b.createdAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}
-                {loading === b.id && <Loader2 className="ml-1 inline size-3 animate-spin" />}
+                {loading === b.id && <Loader className="ml-1 inline size-3 animate-spin" />}
               </button>
             ))}
             {backups && !backups.length && <p className="text-sm text-muted-foreground">Noch keine Backups – das erste entsteht spätestens heute Nacht.</p>}

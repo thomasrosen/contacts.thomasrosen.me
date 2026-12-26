@@ -1,4 +1,5 @@
-import { Merge, Trash2, Undo2, X } from 'lucide-react'
+import { Notice } from '@/components/Notice'
+import { Merge, Trash, Undo, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -61,7 +62,7 @@ function VagueRow({ linkId, original, dir }: { linkId: string; original: string;
                 })
               }
             >
-              <Undo2 /> zurück zu „{categoryOf(doc, original).label}“
+              <Undo /> zurück zu „{categoryOf(doc, original).label}“
             </Button>
           )}
         </div>
@@ -78,7 +79,7 @@ function RedundantRow({ l, via }: RedundantOrgLink) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 flex-1 text-xs text-muted-foreground">{via.length ? `Gilt schon über ${via.map((x) => displayName(getThing(doc, x))).join(' und ')}` : 'Steht zwischen den beiden schon einmal'}</span>
         <Button size="sm" variant="secondary" className="h-7 text-xs" onClick={() => softDeleteThing(doc, user, l.id)}>
-          <Trash2 /> Verbindung entfernen
+          <Trash /> Verbindung entfernen
         </Button>
       </div>
     </div>
@@ -134,7 +135,7 @@ export function OrgCleanupDialog({ open, onOpenChange }: { open: boolean; onOpen
         />
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
           {!structure && (
-            <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">Keine Kategorie hat als „Art der Kategorie“ „Teil von“ eingestellt. Das geht unter Einstellungen → Kategorien.</p>
+            <Notice>Keine Kategorie hat als „Art der Kategorie“ „Teil von“ eingestellt. Das geht unter Einstellungen → Kategorien.</Notice>
           )}
           <section className="grid gap-2">
             <h3 className="px-1 text-sm font-medium">Unklare Verbindungen ({rows.length})</h3>

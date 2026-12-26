@@ -1,4 +1,4 @@
-import { CloudOff, Loader2 } from 'lucide-react'
+import { CloudOff, Loader } from '@/components/icons'
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
 import { GenerationsDialog } from '@/components/Generations'
@@ -64,7 +64,7 @@ const WorldMap = lazy(() => import('@/components/WorldMap'))
 const Calendar = lazy(() => import('@/components/Calendar').then((m) => ({ default: m.Calendar })))
 const MapLoading = () => (
   <div className="flex h-full items-center justify-center gap-2 bg-[#03050c] text-sm text-white/70">
-    <Loader2 className="size-4 animate-spin" /> Karte wird geladen…
+    <Loader className="size-4 animate-spin" /> Karte wird geladen…
   </div>
 )
 

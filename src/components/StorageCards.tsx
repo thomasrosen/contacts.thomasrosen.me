@@ -25,7 +25,7 @@ function StorageCard({ title, used, of, segments, children, className }: { title
   return (
     <section className={cn('rounded-2xl bg-card px-4 py-3.5 text-card-foreground ring-1 ring-foreground/[0.07] sm:px-5 sm:py-4', className)}>
       <header className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="truncate text-[15px] font-semibold tracking-tight">{title}</h2>
+        <h2 className="truncate text-base font-semibold tracking-tight">{title}</h2>
         <span className="shrink-0 text-sm tabular-nums">
           {used ?? '–'}
           {used && of && <span className="text-muted-foreground"> von {of}</span>}

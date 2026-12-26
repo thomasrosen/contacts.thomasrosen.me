@@ -1,11 +1,11 @@
 import type { Map as MLMap } from 'maplibre-gl'
-import { ArrowDownToLine, ArrowUpToLine, FileText, FoldVertical, Image } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, FileText, Fold, Image } from '@/components/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { menuRow, menuSurface } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import type { LngLat } from '@/model/geoData'
 import type { SheetLies } from '@/state/ui'
-import { floatSurface } from './MainViewSwitch'
 import { maplibregl } from './mapEngine'
 
 type Actions = { /** it is a page of a PDF */ pdf: boolean; /** how it lies on the map now; null: folded */ lies: SheetLies | null; onPhoto: () => void; onLay: (lies: SheetLies | null) => void }
@@ -17,7 +17,7 @@ export function SheetActions({ pdf, lies, onPhoto, onLay, item }: Actions & { it
       {item(pdf ? <FileText /> : <Image />, pdf ? 'PDF anzeigen' : 'Foto anzeigen', onPhoto)}
       {lies !== 'over' && item(<ArrowUpToLine />, lies ? 'Über alles legen' : 'Über allem ausklappen', () => onLay('over'))}
       {lies !== 'under' && item(<ArrowDownToLine />, lies ? 'Unter Beschriftungen legen' : 'Unter Beschriftungen ausklappen', () => onLay('under'))}
-      {lies && item(<FoldVertical />, 'Einklappen', () => onLay(null))}
+      {lies && item(<Fold />, 'Einklappen', () => onLay(null))}
     </>
   )
 }
@@ -47,11 +47,11 @@ export function SheetPopup({ map, at, icon, title, onClose, ...actions }: Action
     }
   }, [map, at, icon, box])
   return createPortal(
-    <div role="menu" aria-label={title || 'Karte'} className={cn('min-w-60 animate-in rounded-2xl p-1.5 text-sm duration-150 fade-in-0 zoom-in-95', floatSurface)}>
+    <div role="menu" aria-label={title || 'Karte'} className={cn(menuSurface, 'min-w-60 animate-in p-1.5 fade-in-0 zoom-in-95')}>
       <SheetActions
         {...actions}
         item={(icon, label, onClick) => (
-          <button key={label} role="menuitem" className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-medium whitespace-nowrap transition-colors hover:bg-sidebar-accent [&_svg]:size-4.5" onClick={onClick}>
+          <button key={label} role="menuitem" className={cn(menuRow, 'whitespace-nowrap hover:bg-accent')} onClick={onClick}>
             {icon} {label}
           </button>
         )}

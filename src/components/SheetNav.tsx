@@ -1,7 +1,7 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Image, Languages, Lightbulb, MapPin, MapPinned, Maximize2, Users, X } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Image, Languages, Lightbulb, MapPin, MapPinned, Expand, Users, X } from '@/components/icons'
 import { useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type AppCtx, type Selection } from '@/context'
 import { editedId, startEditing, stopEditing, useEditing, usePageIs } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
@@ -123,24 +123,24 @@ function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 
         {back ? <ChevronLeft className="size-6 shrink-0" /> : <ChevronRight className="size-6 shrink-0" />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{word}</DropdownMenuLabel>
+        <MenuGroup>
+          <MenuLabel>{word}</MenuLabel>
           {entries.map((e, i) => (
-            <DropdownMenuItem key={i} className="py-2" onClick={() => onGo(i + 1)}>
+            <MenuItem key={i} onClick={() => onGo(i + 1)}>
               {e.icon}
               <span className="min-w-0 flex-1 truncate">{e.title}</span>
-            </DropdownMenuItem>
+            </MenuItem>
           ))}
-        </DropdownMenuGroup>
+        </MenuGroup>
         {onClose && (
           <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="py-2" onClick={onClose}>
+            <MenuSeparator />
+            <MenuItem onClick={onClose}>
               <span className="flex size-6 items-center justify-center">
                 <X className="size-4.5" />
               </span>
               Schließen
-            </DropdownMenuItem>
+            </MenuItem>
           </>
         )}
       </DropdownMenuContent>
@@ -175,7 +175,7 @@ export function MainNav({ className, forward, onBack }: { className?: string; fo
 }
 
 const softButton = 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15'
-const wordButton = 'h-11 shrink-0 rounded-full px-4 text-[15px] font-medium transition active:scale-95'
+const wordButton = 'h-11 shrink-0 rounded-full px-4 text-base font-medium transition active:scale-95'
 
 /** „Bearbeiten“ of the page in the big area: the panel comes for it. */
 export function EditPageButton({ page, className }: { page: Selection | null; className?: string }) {
@@ -198,7 +198,7 @@ export function PageHeader({ page, className }: { page: Selection; className?: s
     <div className={cn('absolute inset-x-0 top-0 z-10 grid grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3', className)}>
       <TopFade className="-z-1 h-full" />
       <MainNav className={cn('h-11 w-fit', softButton, 'hover:bg-black/5 dark:hover:bg-white/10')} />
-      <span className="min-w-0 truncate px-1 text-center text-[17px] font-semibold">{selectionTitle(doc, page)}</span>
+      <span className="min-w-0 truncate px-1 text-center text-lg font-semibold">{selectionTitle(doc, page)}</span>
       <span className="flex justify-end">
         <EditPageButton page={page} />
       </span>
@@ -246,7 +246,7 @@ export function SheetHeader({ className }: { className?: string }) {
           </button>
         )}
       </span>
-      <span className="min-w-0 truncate px-1 text-center text-[17px] font-semibold">{selectionTitle(doc, selection)}</span>
+      <span className="min-w-0 truncate px-1 text-center text-lg font-semibold">{selectionTitle(doc, selection)}</span>
       <span className="flex justify-end gap-2">
         {/* a connection is only ever edited */}
         {selection.kind === 'pair' && (
@@ -261,7 +261,7 @@ export function SheetHeader({ className }: { className?: string }) {
         )}
         {!compact && !mirrors && isPage(selection) && (
           <button className={cn(roundButton, softButton)} title="Groß öffnen" aria-label="Groß öffnen" onClick={() => open(selection, 'page')}>
-            <Maximize2 className="size-4.5" />
+            <Expand className="size-4.5" />
           </button>
         )}
       </span>

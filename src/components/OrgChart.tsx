@@ -1,4 +1,5 @@
-import { Building2, LocateFixed, Maximize, ZoomIn, ZoomOut } from 'lucide-react'
+import { Empty } from '@/components/Empty'
+import { Building, LocateFixed, Maximize, ZoomIn, ZoomOut } from '@/components/icons'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -143,17 +144,13 @@ export function OrgChart() {
               ))}
           </div>
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
-            <Building2 className="size-10 text-muted-foreground" />
-            <p className="font-medium">{only ? 'Keine Treffer' : 'Noch keine Organigramme'}</p>
-            <p className={cn('max-w-96 text-sm text-muted-foreground', only && 'hidden')}>Ein Organigramm entsteht, sobald eine Organisation eine Unterorganisation, eine Abteilung oder jemanden mit einer Leitungsfunktion hat. Das trägst du bei der Organisation ein.</p>
-          </div>
+          <Empty fill icon={Building} title={only ? 'Keine Treffer' : 'Noch keine Organigramme'} text={only ? undefined : "Ein Organigramm entsteht, sobald eine Organisation eine Unterorganisation, eine Abteilung oder jemanden mit einer Leitungsfunktion hat. Das trägst du bei der Organisation ein."} />
         )}
 
         <div data-tree-ui className={cn('pointer-events-none absolute left-(--edge-l) z-10 flex gap-2 [&>*]:pointer-events-auto', compact ? 'flex-nowrap' : 'flex-wrap', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
           {chart && (
             <DrawingPicker
-              icon={Building2}
+              icon={Building}
               label={chart.root.name}
               current={chart.id}
               placeholder="Organisation oder Person suchen"
@@ -228,19 +225,19 @@ function Card({ card: c, selected, onOpen, onMore }: { card: OrgCard; selected: 
       <button data-person={n.id} className="flex w-full items-center gap-2.5 px-3 text-left hover:bg-muted/60" style={{ height: c.head }} onClick={(e) => onOpen(n.id, e)} title={n.name}>
         <ThingAvatar thing={t} size={34} />
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-3 text-[14px] leading-[18px] font-semibold break-words">{n.name}</span>
-          <span className="block truncate text-[11px] leading-[14px] text-muted-foreground" title={n.text}>
+          <span className="line-clamp-3 text-sm leading-[18px] font-semibold break-words">{n.name}</span>
+          <span className="block truncate text-2xs leading-[14px] text-muted-foreground" title={n.text}>
             {n.text}
           </span>
           {n.also.length > 0 && (
-            <span className="block truncate text-[11px] leading-[14px] text-muted-foreground" title={n.also.join(', ')}>
+            <span className="block truncate text-2xs leading-[14px] text-muted-foreground" title={n.also.join(', ')}>
               auch bei {n.also.join(', ')}
             </span>
           )}
         </span>
       </button>
       {c.leads > 0 && (
-        <span className="absolute inset-x-3 text-[10px] leading-[14px] font-medium tracking-wide text-muted-foreground uppercase" style={{ top: c.head + 4 }}>
+        <span className="absolute inset-x-3 text-3xs leading-[14px] font-medium tracking-wide text-muted-foreground uppercase" style={{ top: c.head + 4 }}>
           Leitung
         </span>
       )}
@@ -251,11 +248,11 @@ function Card({ card: c, selected, onOpen, onMore }: { card: OrgCard; selected: 
             <ThingAvatar thing={getThing(doc, p.id)} size={26} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="line-clamp-2 text-[13px] leading-[17px] break-words">{p.name}</span>
-            {p.sub && <span className="line-clamp-2 text-[11px] leading-[14px] break-words text-muted-foreground">{p.sub}</span>}
+            <span className="line-clamp-2 text-sm leading-[17px] break-words">{p.name}</span>
+            {p.sub && <span className="line-clamp-2 text-2xs leading-[14px] break-words text-muted-foreground">{p.sub}</span>}
             {p.roles.map((role) => (
               <span key={role} className="mt-0.5 flex">
-                <span className="line-clamp-3 rounded-lg bg-muted px-1.5 py-px text-[11px] leading-[14px] break-words text-muted-foreground">{role}</span>
+                <span className="line-clamp-3 rounded-lg bg-muted px-1.5 py-px text-2xs leading-[14px] break-words text-muted-foreground">{role}</span>
               </span>
             ))}
           </span>

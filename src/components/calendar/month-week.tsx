@@ -66,7 +66,7 @@ export const MonthWeek = memo(function MonthWeek({ start, first = start, last = 
             className={cn('absolute inset-y-0 border-t border-foreground/10 pt-0.5 transition-colors duration-300', isWeekend(d) && 'bg-muted/40 dark:bg-white/[0.025]', target === d && 'bg-foreground/8')}
             style={{ left: left(d), width: `${100 / 7}%` }}
           >
-            <button type="button" aria-label={longDay(d)} onClick={() => onDay?.(d)} className="flex w-full flex-col items-center rounded-md text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+            <button type="button" aria-label={longDay(d)} onClick={() => onDay?.(d)} className="flex w-full flex-col items-center rounded-md text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
               <DayNumber day={d} today={d === today} />
               {detail === 'dots' && (
                 <span className="cal-pop flex h-1.5 gap-0.5">
@@ -76,7 +76,7 @@ export const MonthWeek = memo(function MonthWeek({ start, first = start, last = 
                 </span>
               )}
             </button>
-            {hidden > 0 && <MoreCount count={hidden} onClick={() => onDay?.(d)} className={cn('absolute right-0', roomy ? 'top-1.5' : 'top-0 px-0.5 text-[9px]')} />}
+            {hidden > 0 && <MoreCount count={hidden} onClick={() => onDay?.(d)} className={cn('absolute right-0', roomy ? 'top-1.5' : 'top-0 px-0.5 text-3xs')} />}
           </div>
         )
       })}
@@ -96,7 +96,7 @@ export const MonthWeek = memo(function MonthWeek({ start, first = start, last = 
       </div>
       {/* the week's number stands on the line, out of the way of what is in the day */}
       <span className="pointer-events-none absolute -top-px h-px" style={{ left: left(first) }}>
-        <span className="absolute -translate-y-1/2 bg-background pr-1 text-[10px] leading-none whitespace-nowrap text-muted-foreground/70 tabular-nums">{t.week(weekNumber(start))}</span>
+        <span className="absolute -translate-y-1/2 bg-background pr-1 text-3xs leading-none whitespace-nowrap text-muted-foreground/70 tabular-nums">{t.week(weekNumber(start))}</span>
       </span>
     </div>
   )

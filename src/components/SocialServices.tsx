@@ -1,9 +1,9 @@
-import { Check, ChevronDown, Plus, Settings2, Trash2, X } from 'lucide-react'
+import { Check, ChevronDown, Plus, Settings2, Trash, X } from '@/components/icons'
 import { useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -53,10 +53,10 @@ export function SocialServicePicker({ value, onChange }: { value: string; onChan
   const services = liveSocialServices(doc)
   const known = services.some((s) => s.label === value)
   const item = (label: string, key: string) => (
-    <DropdownMenuItem key={key} onClick={() => onChange(label)}>
+    <MenuItem key={key} onClick={() => onChange(label)}>
       <span className="flex-1 truncate">{label}</span>
       {label === value && <Check />}
-    </DropdownMenuItem>
+    </MenuItem>
   )
   return (
     <>
@@ -72,13 +72,13 @@ export function SocialServicePicker({ value, onChange }: { value: string; onChan
           {services.map((s) => item(s.label, s.id))}
           {value && !known && item(value, 'current')}
           {!services.length && !value && <p className="px-2 py-1.5 text-xs text-muted-foreground">Noch keine Vorlagen.</p>}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setCreating(true)}>
+          <MenuSeparator />
+          <MenuItem onClick={() => setCreating(true)}>
             <Plus /> Neue Vorlage…
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={openSocialServices}>
+          </MenuItem>
+          <MenuItem onClick={openSocialServices}>
             <Settings2 /> Vorlagen verwalten…
-          </DropdownMenuItem>
+          </MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <NewSocialServiceDialog
@@ -159,7 +159,7 @@ function TemplateInput({ value, onChange }: { value: string; onChange: (v: strin
         highlight={<TemplateText template={value} />}
         aria-label="Link-Vorlage"
         placeholder="instagram.com/%"
-        className="px-3 py-2 font-mono text-[13px] leading-5"
+        className="px-3 py-2 font-mono text-sm leading-5"
         wrapperClassName="rounded-lg bg-muted focus-within:ring-2 focus-within:ring-ring/40"
       />
       <div className="flex flex-wrap gap-1.5 empty:hidden">
@@ -238,7 +238,7 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
           subtitle="für das ganze Adressbuch"
           right={
             <RoundButton green title="Neue Vorlage" onClick={() => setCreating(true)}>
-              <Plus className="size-5" strokeWidth={3} />
+              <Plus className="size-5" bold />
             </RoundButton>
           }
         />
@@ -274,7 +274,7 @@ export function SocialServicesDialog({ open, onOpenChange }: { open: boolean; on
                       softDeleteThing(doc, user, s.id)
                     }}
                   >
-                    <Trash2 />
+                    <Trash />
                   </Button>
                   <span className="w-full text-xs text-muted-foreground tabular-nums">{used === 1 ? '1 Profil' : `${used} Profile`}</span>
                 </FormRow>

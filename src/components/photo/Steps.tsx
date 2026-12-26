@@ -1,4 +1,4 @@
-import { Check, CloudUpload, Loader2, Map as MapIcon, Scan, ScanFace, ScanText, type LucideIcon } from 'lucide-react'
+import { Check, CloudUpload, Loader, Map as MapIcon, Scan, ScanFace, ScanText, type IconType } from '@/components/icons'
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
@@ -16,7 +16,7 @@ import { floatSurface, roundButton } from '../MainViewSwitch'
  * it goes away when everything is done.
  */
 
-const STEPS: Record<StepKey, { label: string; icon: LucideIcon }> = {
+const STEPS: Record<StepKey, { label: string; icon: IconType }> = {
   faces: { label: 'Personen finden', icon: Scan },
   compare: { label: 'Gesichter vergleichen', icon: ScanFace },
   see: { label: 'Inhalt und Text erkennen', icon: ScanText },
@@ -54,14 +54,14 @@ const listenOnline = (f: () => void) => {
 }
 const useOnline = () => useSyncExternalStore(listenOnline, () => navigator.onLine)
 
-const Row = ({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) => (
+const Row = ({ icon: Icon, label, children }: { icon: IconType; label: string; children: ReactNode }) => (
   <li className="flex h-9 items-center gap-3 px-1.5">
     <Icon className="size-4.5 shrink-0 text-muted-foreground" />
     <span className="min-w-0 flex-1 truncate">{label}</span>
     <span className="flex shrink-0 items-center gap-2 text-muted-foreground tabular-nums">{children}</span>
   </li>
 )
-const Done = () => <Check className="size-4.5 text-[#34C759]" strokeWidth={2.5} aria-label="Fertig" />
+const Done = () => <Check className="size-4.5 text-[#34C759]" bold aria-label="Fertig" />
 const count = (n: number) => n.toLocaleString('de')
 
 /** Next to "Hinzufügen": how far all uploads are, and in how many photos people are still looked for. */
@@ -136,7 +136,7 @@ export function PhotoStepsButton({ m }: { m: Media }) {
               if (!step && (k === 'compare' || k === 'map')) return null
               return (
                 <Row key={k} icon={STEPS[k].icon} label={STEPS[k].label}>
-                  {!step ? <Done /> : now === (k === 'compare' ? 'faces' : k) ? <Loader2 className="size-4.5 animate-spin" aria-label="Läuft" /> : step.here ? 'Kommt noch' : 'Am Computer'}
+                  {!step ? <Done /> : now === (k === 'compare' ? 'faces' : k) ? <Loader className="size-4.5 animate-spin" aria-label="Läuft" /> : step.here ? 'Kommt noch' : 'Am Computer'}
                 </Row>
               )
             })}

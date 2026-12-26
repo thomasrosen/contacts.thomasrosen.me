@@ -1,4 +1,4 @@
-import { Ellipsis } from 'lucide-react'
+import { Ellipsis } from '@/components/icons'
 import { useApp } from '@/context'
 import { useWide } from '@/hooks/useEditing'
 import { cn } from '@/lib/utils'

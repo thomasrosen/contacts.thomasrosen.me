@@ -203,7 +203,7 @@ const theme = EditorView.theme({
     top: '-1.35em',
     left: '-2px',
     fontFamily: 'inherit',
-    fontSize: '10px',
+    fontSize: 'var(--text-3xs)',
     fontWeight: '600',
     lineHeight: '1.4',
     padding: '0 4px',

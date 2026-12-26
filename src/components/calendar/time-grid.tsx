@@ -1,5 +1,5 @@
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons'
 import { animate } from 'motion/react'
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { cn } from '@/lib/utils'
@@ -320,7 +320,7 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
                 disabled={rows <= FOLDED}
                 aria-expanded={rows > FOLDED ? unfolded : undefined}
                 onClick={() => setUnfolded(!unfolded)}
-                className="flex h-[21px] items-center justify-end gap-0.5 self-end pr-1.5 text-[10px] tracking-tight whitespace-nowrap text-muted-foreground transition-colors enabled:hover:text-foreground"
+                className="flex h-[21px] items-center justify-end gap-0.5 self-end pr-1.5 text-3xs tracking-tight whitespace-nowrap text-muted-foreground transition-colors enabled:hover:text-foreground"
                 style={{ marginBottom: laneHeight - LANE + 5 }}
               >
                 {rows > FOLDED ? <ChevronDown aria-label={t.allDay} className={cn('size-3.5 transition-transform duration-300 ease-(--cal-ease)', unfolded && 'rotate-180')} /> : t.allDay}

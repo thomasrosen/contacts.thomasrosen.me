@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, MapPin, X } from 'lucide-react'
+import { Bell, CalendarDays, MapPin, X } from '@/components/icons'
 import { fieldBox, Group } from '@/components/Grouped'
 import { cn } from '@/lib/utils'
 import { CalendarDot } from './calendar-dot'

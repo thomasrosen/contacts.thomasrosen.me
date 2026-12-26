@@ -1,4 +1,4 @@
-import { ChevronRight, EyeOff, History, RotateCcw, X } from 'lucide-react'
+import { ChevronRight, EyeOff, History, RotateCcw, X } from '@/components/icons'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'

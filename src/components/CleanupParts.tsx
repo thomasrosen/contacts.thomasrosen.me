@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'

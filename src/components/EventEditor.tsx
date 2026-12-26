@@ -1,6 +1,9 @@
-import { ChevronDown, Mail, Search, Trash2, Undo2 } from 'lucide-react'
+import { PageTop } from '@/components/PageTop'
+import { Notice } from '@/components/Notice'
+import { RowText } from '@/components/ListRow'
+import { ChevronDown, Mail, Search, Trash, Undo } from '@/components/icons'
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endDate, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isFullDate, isUpcoming, isWithin, joinWhen, momentOf, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
 import { RADII } from '@/model/eventArea'
@@ -175,10 +178,7 @@ function PeopleGroup({ event, above, role, title, add }: { event: EventInfo; abo
             <div className="min-w-0 flex-1">
               <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => clickThing(id, false)}>
                 <ThingAvatar thing={p} size={36} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{displayName(p)}</span>
-                  {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-                </span>
+                <RowText title={displayName(p)} sub={sub} />
               </button>
               {kindOf(p) === KIND.person && <NicknameField className="pl-12" who={id} nick={nick} onChange={(as) => setProp(doc, user, event.t, propId, 'as', as)} />}
             </div>
@@ -223,14 +223,14 @@ function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) 
             <ChevronDown className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuRadioGroup value={radius} onValueChange={(km) => setProp(doc, user, event.t, place[0], 'radius', String(km))}>
-              <DropdownMenuRadioItem value="">Automatisch</DropdownMenuRadioItem>
+            <MenuRadioGroup value={radius} onValueChange={(km) => setProp(doc, user, event.t, place[0], 'radius', String(km))}>
+              <MenuRadioItem value="">Automatisch</MenuRadioItem>
               {RADII.map((km) => (
-                <DropdownMenuRadioItem key={km} value={String(km)}>
+                <MenuRadioItem key={km} value={String(km)}>
                   {km} km
-                </DropdownMenuRadioItem>
+                </MenuRadioItem>
               ))}
-            </DropdownMenuRadioGroup>
+            </MenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       )}
@@ -285,16 +285,14 @@ export function EventEditor({ id }: { id: string }) {
   }
   return (
     <div className="pb-8">
-      <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
-        <span className="rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10 [&>span]:bg-transparent">
+      <PageTop picture={<span className="rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10 [&>span]:bg-transparent">
           <DateTile event={event} size={80} />
-        </span>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight">{event.title}</h2>
+        </span>} title={event.title}>
         <p className="text-sm text-muted-foreground">{whenText(event) || 'Noch kein Datum'}</p>
         {main && <p className="text-sm text-muted-foreground">Teil von {main.title}</p>}
         {place && <p className="text-sm text-muted-foreground">{place}</p>}
-      </div>
-      {deleted && <p className="mx-3 mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Gelöscht (von {whoName(doc, t.get('deletedBy'))}).</p>}
+      </PageTop>
+      {deleted && <Notice tone="danger" className="mx-3 mb-4">Gelöscht (von {whoName(doc, t.get('deletedBy'))}).</Notice>}
       <Group title="Titel">
         <div className="px-3 py-2">
           <TextSuggest
@@ -336,7 +334,7 @@ export function EventEditor({ id }: { id: string }) {
             leave()
           }}
         >
-          {deleted ? <Undo2 className="size-4" /> : <Trash2 className="size-4" />}
+          {deleted ? <Undo className="size-4" /> : <Trash className="size-4" />}
           {deleted ? 'Wiederherstellen' : subs.length ? 'Nur diesen Termin löschen' : main ? 'Subtermin löschen' : 'Termin löschen'}
         </button>
         {!deleted && subs.length > 0 && (
@@ -347,7 +345,7 @@ export function EventEditor({ id }: { id: string }) {
               leave()
             }}
           >
-            <Trash2 className="size-4" />
+            <Trash className="size-4" />
             Mit {subs.length === 1 ? 'Subtermin' : `allen ${subs.length} Subterminen`} löschen
           </button>
         )}

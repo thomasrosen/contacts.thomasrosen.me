@@ -12,11 +12,11 @@ export function HourAxis({ hourHeight, now, mark, from = 0, to = 24, className }
   const near = (HOUR * 14) / hourHeight
   const times = Array.from({ length: Math.ceil(((to - from) * HOUR) / step) - 1 }, (_, i) => from * HOUR + (i + 1) * step)
   return (
-    <div data-slot="hour-axis" aria-hidden className={cn('relative text-[11px] leading-none text-muted-foreground tabular-nums', className)} style={{ height: hours((to - from) * HOUR) }}>
+    <div data-slot="hour-axis" aria-hidden className={cn('relative text-2xs leading-none text-muted-foreground tabular-nums', className)} style={{ height: hours((to - from) * HOUR) }}>
       {times.map((m) => {
         const full = m % HOUR === 0
         return (
-          <span key={m} className={cn('absolute right-2 -translate-y-1/2 transition-opacity duration-300', !full && 'cal-pop text-[10px] opacity-60', (Math.abs(at - m) < near || (mark !== undefined && Math.abs(mark - m) < near && mark !== m)) && 'opacity-0')} style={{ top: hours(m - from * HOUR) }}>
+          <span key={m} className={cn('absolute right-2 -translate-y-1/2 transition-opacity duration-300', !full && 'cal-pop text-3xs opacity-60', (Math.abs(at - m) < near || (mark !== undefined && Math.abs(mark - m) < near && mark !== m)) && 'opacity-0')} style={{ top: hours(m - from * HOUR) }}>
             {full ? clock(m) : clock(m).slice(2)}
           </span>
         )

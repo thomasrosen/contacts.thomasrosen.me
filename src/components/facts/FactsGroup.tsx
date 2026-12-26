@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight } from '@/components/icons'
 import { useMemo, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'

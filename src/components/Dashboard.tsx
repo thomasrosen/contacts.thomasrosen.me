@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons'
 import { useKeptScroll } from '@/state/ui'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
@@ -84,7 +84,7 @@ function Card({ title, meta, children, className }: { title: ReactNode; meta?: R
   return (
     <section className={cn('mb-4 break-inside-avoid rounded-2xl bg-card p-4 text-card-foreground ring-1 ring-foreground/[0.07] sm:p-5', className)}>
       <header className="mb-4 flex items-baseline justify-between gap-3">
-        <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
         {meta && <div className="shrink-0 text-xs text-muted-foreground">{meta}</div>}
       </header>
       {children}
@@ -243,7 +243,7 @@ function Columns({ items, short, ticks, values = true, height = 'h-36' }: { item
               onBlur={() => setHover(null)}
               onClick={() => setPicked(picked === i ? null : i)}
             >
-              {values && !many && n > 0 && <span className={cn('mb-1 text-[11px] font-medium tabular-nums transition-opacity', dim && 'opacity-40')}>{n}</span>}
+              {values && !many && n > 0 && <span className={cn('mb-1 text-2xs font-medium tabular-nums transition-opacity', dim && 'opacity-40')}>{n}</span>}
               <span
                 className={cn('w-full transition-opacity', many ? 'rounded-t-[2px]' : 'rounded-t-[4px]', n ? BAR : '', dim && 'opacity-30', !many && 'max-w-10')}
                 style={{ height: n ? `${Math.max(3, (n / top) * (values && !many ? 82 : 100))}%` : 0 }}
@@ -254,7 +254,7 @@ function Columns({ items, short, ticks, values = true, height = 'h-36' }: { item
           )
         })}
       </div>
-      <div className={cn('relative mt-1.5 flex text-[11px] text-muted-foreground', many ? 'h-4 gap-px' : 'gap-1.5 sm:gap-2')}>
+      <div className={cn('relative mt-1.5 flex text-2xs text-muted-foreground', many ? 'h-4 gap-px' : 'gap-1.5 sm:gap-2')}>
         {items.map((b, i) =>
           many ? (
             <span key={b.key} className="relative min-w-0 flex-1">
@@ -315,8 +315,8 @@ function UpcomingCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
             {list.map((u) => (
               <li key={u.id} className="flex items-center gap-3 text-sm">
                 <span className="flex w-11 shrink-0 flex-col items-center rounded-lg bg-foreground/[0.06] py-1 leading-none">
-                  <span className="text-[15px] font-semibold tabular-nums">{u.date.getDate()}</span>
-                  <span className="mt-0.5 text-[10px] text-muted-foreground uppercase">{month.format(u.date).replace('.', '')}</span>
+                  <span className="text-base font-semibold tabular-nums">{u.date.getDate()}</span>
+                  <span className="mt-0.5 text-3xs text-muted-foreground uppercase">{month.format(u.date).replace('.', '')}</span>
                 </span>
                 <span className="min-w-0 flex-1">
                   <PersonLink id={u.id} className="block max-w-full" />
@@ -409,7 +409,7 @@ function GenerationsCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
 function Kpi({ value, label }: { value: ReactNode; label: string }) {
   return (
     <div className="rounded-2xl bg-card px-4 py-3.5 ring-1 ring-foreground/[0.07] sm:px-5 sm:py-4">
-      <div className="text-[28px] leading-none font-semibold tracking-tight tabular-nums sm:text-[32px]">{value}</div>
+      <div className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{value}</div>
       <div className="mt-1.5 text-xs text-muted-foreground">{label}</div>
     </div>
   )

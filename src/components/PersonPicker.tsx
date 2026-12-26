@@ -1,4 +1,5 @@
-import { Plus } from 'lucide-react'
+import { PickRow } from '@/components/ListRow'
+import { Plus } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -75,15 +76,14 @@ export function PersonPicker({
   const name = q.trim().replace(/\s+/g, ' ')
   const exact = items.some((i) => i.name.toLowerCase() === name.toLowerCase())
   const createRow = (label: string, create: (name: string, choice?: string) => void) => (
-    <button
-      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
+    <PickRow
       onClick={() => finish(name, (choice) => create(name, choice))}
     >
       <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${appleGreen}`}>
         <Plus className="size-4" />
       </span>
       <span className="min-w-0 break-words">{label}</span>
-    </button>
+    </PickRow>
   )
   return (
     <Popover

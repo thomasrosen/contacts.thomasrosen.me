@@ -1,4 +1,4 @@
-import { CalendarDays, MonitorSmartphone } from 'lucide-react'
+import { CalendarDays, MonitorSmartphone } from '@/components/icons'
 import { useRef, useState } from 'react'
 import { DatePart, parseDay, parseMonth, parseYear } from '@/components/DatePart'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -55,7 +55,7 @@ export function DateFields({ value, onChange, label, wrong, className }: { /** "
         <PopoverTrigger aria-label={t.date.pick} title={t.date.pick} className={cn('flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', open && 'bg-muted text-foreground')}>
           <CalendarDays className="size-4" />
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-80 gap-1 rounded-2xl p-2">
+        <PopoverContent align="end" className="w-80 gap-1 p-2">
           <MiniMonth day={day} onDay={(d) => pick(isoDay(d))} />
           <span className="relative border-t pt-1">
             <button

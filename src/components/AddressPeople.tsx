@@ -1,4 +1,6 @@
-import { MapPin } from 'lucide-react'
+import { ListRow } from '@/components/ListRow'
+import { PageTop } from '@/components/PageTop'
+import { MapPin } from '@/components/icons'
 import { useState } from 'react'
 import { useApp, type Selection } from '@/context'
 import { facetLabel, FACET_TITLE, type AddressParts, type AdrFacet } from '@/model/address'
@@ -48,7 +50,7 @@ export function PersonRow({ matches, where = true, onOpen }: { matches: AddressM
   const sub = personSubInfo(doc, matches[0].id, t)
   const span = matches.length > 1 ? totalSpan(matches.map((m) => ({ start: (m.prop.get('start') as string) ?? '', end: (m.prop.get('end') as string) ?? '' }))) : ''
   return (
-    <PersonContextMenu ids={[matches[0].id]} render={<button className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50', noCallout)} onClick={onOpen} />}>
+    <PersonContextMenu ids={[matches[0].id]} render={<ListRow top className={noCallout} onClick={onOpen} />}>
       <ThingAvatar thing={t} size={36} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{displayName(t)}</span>
@@ -143,15 +145,10 @@ function FacetPeople({ facet, parts, from }: { facet: AdrFacet; parts: AddressPa
   const textOnly = byPerson(text.filter((m) => !all.some((g) => g[0].id === m.id)))
   return (
     <div className="pb-8">
-      <div className="flex flex-col items-center gap-1 px-4 pt-2 pb-4 text-center">
-        <span className="flex size-16 items-center justify-center rounded-full bg-background text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10">
-          <MapPin className="size-7" />
-        </span>
-        <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{FACET_TITLE[facet]}</p>
-        <h2 className="text-2xl font-semibold tracking-tight">{facetLabel(facet, parts)}</h2>
+      <PageTop icon={MapPin} kind={FACET_TITLE[facet]} title={facetLabel(facet, parts)}>
         <MapButtons query={facetQuery(facet, parts)} className="mt-2" />
         <BackTo from={from} />
-      </div>
+      </PageTop>
       <PlacePanel facet={facet} parts={parts} />
       <NamedPlaces facet={facet} parts={parts} />
       {orgs.length > 0 && (

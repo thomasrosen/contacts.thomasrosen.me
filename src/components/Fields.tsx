@@ -1,8 +1,8 @@
-import { Copy, ExternalLink, Info, MessageSquare, Pencil } from 'lucide-react'
+import { Copy, ExternalLink, Info, MessageSquare, Pencil } from '@/components/icons'
 import { createContext, lazy, Suspense, useContext, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { addressText, partsOf } from '@/model/address'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { formatApproxDate, formatPeriod, parseApprox, parseDateParts } from '@/model/period'
 import { profileOf } from '@/model/ops'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -87,12 +87,12 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                   </span>
                   {h.comment && <span className="block text-muted-foreground italic"><Markdown text={h.comment} /></span>}
                   {h.conflict ? (
-                    <span className="text-[10px] text-amber-700 dark:text-amber-400">
+                    <span className="text-3xs text-amber-700 dark:text-amber-400">
                       Gleichzeitig {CONFLICT_FIELD[h.field ?? 'value'] ?? 'geändert'}
                       {h.by ? ` von ${whoName(doc, h.by)}` : ''}, dieser Wert wurde überschrieben · {fmtTime(h.at)}
                     </span>
                   ) : (
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-3xs text-muted-foreground">
                       bis {fmtTime(until(history, i) ?? prop?.get('updatedAt'))} · zuvor geändert von {whoName(doc, h.by)}
                     </span>
                   )}
@@ -112,7 +112,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
                     {p.get('label') ? <span className="mr-1 text-muted-foreground">{String(p.get('label'))}:</span> : null}
                     {shownText(p.get('key'), propValue(p), partsOf(p)) || shownText(p.get('key'), historyOf(p)[0]?.value ?? '') || '–'}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-3xs text-muted-foreground">
                     gelöscht {fmtTime(p.get('deletedAt'))} von {whoName(doc, p.get('deletedBy'))}
                   </span>
                 </li>
@@ -193,14 +193,14 @@ export function RowMenu({ copy, children }: { copy: string; children: ReactNode 
       <ContextMenuTrigger render={<div className={cn('relative', noCallout)} />}>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-52">
         {copy && (
-          <ContextMenuItem onClick={() => void navigator.clipboard?.writeText(copy)}>
+          <MenuItem onClick={() => void navigator.clipboard?.writeText(copy)}>
             <Copy /> Kopieren
-          </ContextMenuItem>
+          </MenuItem>
         )}
         {editThing && (
-          <ContextMenuItem onClick={editThing}>
+          <MenuItem onClick={editThing}>
             <Pencil /> Bearbeiten
-          </ContextMenuItem>
+          </MenuItem>
         )}
       </ContextMenuContent>
     </ContextMenu>
@@ -301,7 +301,7 @@ function PropRowEdit({
     <div className="group flex items-start gap-2 px-3 py-1.5" {...focus}>
       {removable && propId ? <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} /> : indent ? <span className="w-5 shrink-0" /> : null}
       {captionAbove ? null : fixedLabel ? (
-        <span className="mt-2 w-24 shrink-0 truncate text-[11px] text-muted-foreground">{fixedLabel}</span>
+        <span className="mt-2 w-24 shrink-0 truncate text-2xs text-muted-foreground">{fixedLabel}</span>
       ) : def.key === 'social' ? (
         <SocialServicePicker value={propId ? label : (defaultLabel ?? '')} onChange={(v) => set('label', v)} />
       ) : def.labels ? (
@@ -318,10 +318,10 @@ function PropRowEdit({
             placeholder={fixedLabel ?? def.label}
             showTrigger={false}
             className="-mb-1 w-40 max-w-full pt-0.5"
-            inputClassName="h-auto py-0 text-[10px] leading-none text-muted-foreground/60 placeholder:text-muted-foreground/60 hover:text-muted-foreground focus:text-foreground"
+            inputClassName="h-auto py-0 text-3xs leading-none text-muted-foreground/60 placeholder:text-muted-foreground/60 hover:text-muted-foreground focus:text-foreground"
           />
         ) : (
-          captionAbove && fixedLabel && value && <span className="-mb-1 block pt-0.5 text-[10px] leading-none text-muted-foreground/60">{fixedLabel}</span>
+          captionAbove && fixedLabel && value && <span className="-mb-1 block pt-0.5 text-3xs leading-none text-muted-foreground/60">{fixedLabel}</span>
         )}
         {def.input === 'date' ? (
           <DateInput value={value} onChange={(v) => set('value', v)} approx={(prop?.get('approx') as string) ?? ''} onApprox={(v) => set('approx', v)} autoFocus={autoFocus} className="py-0.5" />

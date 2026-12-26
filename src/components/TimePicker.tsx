@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { de } from 'react-day-picker/locale'
 import { cn } from '@/lib/utils'
@@ -9,7 +9,7 @@ import { MiniMonth } from './calendar/mini-month'
 import { todayIso, turned } from './calendarPlace'
 
 const FIRST = 1800, AHEAD = 100
-const cell = 'flex h-10 items-center justify-center rounded-full text-[15px] tabular-nums transition-colors hover:bg-foreground/6'
+const cell = 'flex h-10 items-center justify-center rounded-full text-sm tabular-nums transition-colors hover:bg-foreground/6'
 const chosen = 'bg-foreground font-semibold text-background hover:bg-foreground'
 
 /**
@@ -40,7 +40,7 @@ export function TimePicker({ span, day, known, onPick }: { span: CalendarSpan; d
       </div>
     )
   const years = (
-    <button type="button" className="flex h-9 items-center gap-1 rounded-full px-3 text-[15px] font-semibold tabular-nums hover:bg-foreground/6" onClick={() => setStep('year')}>
+    <button type="button" className="flex h-9 items-center gap-1 rounded-full px-3 text-base font-semibold tabular-nums hover:bg-foreground/6" onClick={() => setStep('year')}>
       {year} <ChevronDown className="size-4 text-muted-foreground" />
     </button>
   )

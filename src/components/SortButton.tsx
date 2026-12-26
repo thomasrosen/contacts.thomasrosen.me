@@ -1,5 +1,5 @@
-import { ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { SortDown, SortUp } from '@/components/icons'
+import { DropdownMenu, DropdownMenuContent, MenuRadioGroup, MenuRadioItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
 import type { FactSort } from '@/model/factOrder'
 import { useUi, type PeopleSort } from '@/state/ui'
 
@@ -7,7 +7,7 @@ type Sort<K extends string> = { by: K; desc: boolean }
 
 /** At the right of a list's heading, as small as the heading itself: what the list is sorted by, and which way. `up`: starts with the smallest (A before Z). */
 export function SortButton<K extends string>({ labels, up, value: { by, desc }, onChange }: { labels: Record<K, string>; up: K; value: Sort<K>; onChange: (next: Sort<K>) => void }) {
-  const Icon = desc ? ArrowDownWideNarrow : ArrowUpNarrowWide
+  const Icon = desc ? SortDown : SortUp
   return (
     <DropdownMenu>
       {/* the padding only makes it easier to hit */}
@@ -17,18 +17,18 @@ export function SortButton<K extends string>({ labels, up, value: { by, desc }, 
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
         {/* each starts the way one expects: most relevant first, A before Z */}
-        <DropdownMenuRadioGroup value={by} onValueChange={(v: K) => v !== by && onChange({ by: v, desc: v !== up })}>
+        <MenuRadioGroup value={by} onValueChange={(v: K) => v !== by && onChange({ by: v, desc: v !== up })}>
           {(Object.keys(labels) as K[]).map((v) => (
-            <DropdownMenuRadioItem key={v} value={v}>
+            <MenuRadioItem key={v} value={v}>
               {labels[v]}
-            </DropdownMenuRadioItem>
+            </MenuRadioItem>
           ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup value={desc ? 'desc' : 'asc'} onValueChange={(v: string) => onChange({ by, desc: v === 'desc' })}>
-          <DropdownMenuRadioItem value="desc">Absteigend</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="asc">Aufsteigend</DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
+        </MenuRadioGroup>
+        <MenuSeparator />
+        <MenuRadioGroup value={desc ? 'desc' : 'asc'} onValueChange={(v: string) => onChange({ by, desc: v === 'desc' })}>
+          <MenuRadioItem value="desc">Absteigend</MenuRadioItem>
+          <MenuRadioItem value="asc">Aufsteigend</MenuRadioItem>
+        </MenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

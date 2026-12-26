@@ -1,4 +1,4 @@
-import { ChevronRight, ClipboardPaste, Loader2, MapPin, Pencil, X } from 'lucide-react'
+import { ChevronRight, ClipboardPaste, Loader, MapPin, Pencil, X } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -90,7 +90,7 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
           <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
             {state === 'loading' ? (
               <>
-                <Loader2 className="size-4 animate-spin" /> Ort wird gesucht …
+                <Loader className="size-4 animate-spin" /> Ort wird gesucht …
               </>
             ) : (
               state

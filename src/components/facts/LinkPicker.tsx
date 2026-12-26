@@ -1,4 +1,5 @@
-import { Building2, Check, Lightbulb, MapPin, Plus, Unlink, UserRound } from 'lucide-react'
+import { IconButton } from '@/components/IconButton'
+import { Building, Check, Lightbulb, MapPin, Plus, Unlink, User } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
@@ -14,8 +15,8 @@ import { MentionIcon } from './parts'
 
 const LINKED: string[] = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic]
 const NEW: { kind: TagKind; label: string; icon: typeof MapPin }[] = [
-  { kind: KIND.person, label: 'Person', icon: UserRound },
-  { kind: KIND.org, label: 'Organisation', icon: Building2 },
+  { kind: KIND.person, label: 'Person', icon: User },
+  { kind: KIND.org, label: 'Organisation', icon: Building },
   { kind: KIND.place, label: 'Ort', icon: MapPin },
   { kind: KIND.topic, label: 'Ding', icon: Lightbulb },
 ]
@@ -90,9 +91,9 @@ export function LinkPicker({ words, ids, many, likely, linked, typed, onChange, 
               </button>
               {/* somebody else as well, where words that sound like one mean several */}
               {!many && !on && ids.length > 0 && kindOf(getThing(doc, id)) === KIND.person && (
-                <button className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10" title="Auch verknüpfen" aria-label="Auch verknüpfen" onClick={() => pick(id, true)}>
+                <IconButton className="mr-1" title="Auch verknüpfen" onClick={() => pick(id, true)}>
                   <Plus className="size-4" />
-                </button>
+                </IconButton>
               )}
             </div>
           )

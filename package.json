@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --mode components",
     "lint": "oxlint",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
@@ -36,9 +36,9 @@
     "d3-force": "^3.0.1",
     "date-fns": "^4.4.0",
     "exifreader": "^4.58.0",
+    "fake-indexeddb": "^6.2.9",
     "feiertagejs": "^1.5.1",
     "lib0": "^0.2.120",
-    "lucide-react": "^1.89.0",
     "maplibre-gl": "^6.22.0",
     "mediabunny": "^1.66.8",
     "motion": "^15.0.3",
@@ -68,6 +68,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
+    "@material-symbols/svg-400": "^0.51.0",
     "@playwright/test": "1.63.0",
     "@types/d3-force": "^3.0.10",
     "@types/geojson": "^7946.0.16",

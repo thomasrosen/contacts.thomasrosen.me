@@ -71,14 +71,15 @@ test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page }) => 
 })
 
 test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in derselben Reihenfolge', async ({ page }) => {
-  const me = await newPerson('Mira'), jonas = await newPerson('Jonas')
+  // at the top of the list: with everybody the other tests made, it doesn't draw the ones further down
+  const me = await newPerson('Mira'), aaron = await newPerson('Aaron')
   const d = await device(), mark = newName()
-  for (const what of ['Käse', 'Tee', 'Rudern', 'Schach', 'Oliven', 'Narnia']) createFact(d.doc, me.id, { text: `${jonas.name} mag ${what} ${mark}` })
+  for (const what of ['Käse', 'Tee', 'Rudern', 'Schach', 'Oliven', 'Narnia']) createFact(d.doc, me.id, { text: `${aaron.name} mag ${what} ${mark}` })
   const soon = new Date(Date.now() + 5 * 86_400_000)
-  createFact(d.doc, me.id, { text: `${jonas.name} will am ${soon.getDate()}.${soon.getMonth() + 1}.${soon.getFullYear()} den Narnia-Film schauen ${mark}` })
+  createFact(d.doc, me.id, { text: `${aaron.name} will am ${soon.getDate()}.${soon.getMonth() + 1}.${soon.getFullYear()} den Narnia-Film schauen ${mark}` })
   await d.close()
   await openApp(page, me.id, { view: 'contacts' })
-  await page.getByRole('button', { name: jonas.name }).first().click()
+  await page.getByRole('button', { name: aaron.name }).first().click()
   const rows = page.locator('p', { hasText: mark })
   await expect(rows).toHaveCount(5)
   await expect(rows.first()).toContainText('Narnia-Film schauen')
@@ -87,7 +88,7 @@ test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in der
 
   // a line of its own stays one
   const input = page.getByRole('textbox', { name: 'Fakt hinzufügen' })
-  await input.fill(`${jonas.name} kocht gern\nund oft ${mark}`)
+  await input.fill(`${aaron.name} kocht gern\nund oft ${mark}`)
   await page.getByRole('button', { name: 'Speichern' }).click()
   await expect(rows.first()).toContainText('und oft')
   await expect(rows).toHaveCount(6)

@@ -1,7 +1,7 @@
-import { Contrast, Download, FileText, Loader2, Moon, Sun } from 'lucide-react'
+import { Contrast, Download, FileText, Loader, Moon, Sun } from '@/components/icons'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import type { TreeLayout } from '@/model/familyTree'
@@ -39,16 +39,16 @@ export function TreeExportMenu({ layout }: { layout: TreeLayout }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="secondary" className={cn(floatPill, compact && 'w-12 shrink-0 px-0')} title={failed || 'Exportieren'} disabled={busy} />}>
-        {busy ? <Loader2 className="animate-spin" /> : <Download />}
+        {busy ? <Loader className="animate-spin" /> : <Download />}
         {!compact && (failed || 'Exportieren')}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-52">
         {(Object.keys(FILES) as (keyof typeof FILES)[]).map((as) => {
           const { label, Icon } = FILES[as]
           return (
-            <DropdownMenuItem key={as} onClick={() => save(as)}>
+            <MenuItem key={as} onClick={() => save(as)}>
               <Icon /> {label}
-            </DropdownMenuItem>
+            </MenuItem>
           )
         })}
       </DropdownMenuContent>

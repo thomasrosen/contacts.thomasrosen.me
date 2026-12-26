@@ -1,6 +1,7 @@
-import { Check, MapPin, Plus, Settings2 } from 'lucide-react'
+import { ListRow, RowText } from '@/components/ListRow'
+import { Check, MapPin, Plus, Settings2 } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { getThing, val } from '@/model/ops'
 import { createOrgCategory, entryPeriod, labelKey, orgCategories, partsText, placeTitle, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
@@ -44,13 +45,10 @@ export function PlaceRow({ place }: { place: PlaceInfo }) {
   const { select } = useApp()
   const sub = place.name && partsText(place.parts)
   return (
-    <button className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => select({ kind: 'place', id: place.id })}>
+    <ListRow onClick={() => select({ kind: 'place', id: place.id })}>
       <EmojiTile />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{placeTitle(place)}</span>
-        {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-      </span>
-    </button>
+      <RowText title={placeTitle(place)} sub={sub} />
+    </ListRow>
   )
 }
 
@@ -77,21 +75,21 @@ export function CategoryPicker({ exclude, onPick, className, children }: { exclu
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Kategorie suchen" aria-label="Kategorie suchen" className="h-9" />
         </div>
         {shown.map((c) => (
-          <DropdownMenuItem key={c.id} disabled={exclude.includes(c.id)} onClick={() => onPick(c.id)}>
+          <MenuItem key={c.id} disabled={exclude.includes(c.id)} onClick={() => onPick(c.id)}>
             <span className="w-5 text-center text-base leading-none">{c.emoji}</span>
             <span className="flex-1">{c.label}</span>
             {exclude.includes(c.id) && <Check />}
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
         {isNew && (
-          <DropdownMenuItem onClick={() => onPick(createOrgCategory(doc, user, q))}>
+          <MenuItem onClick={() => onPick(createOrgCategory(doc, user, q))}>
             <Plus /> „{q.trim()}“ anlegen
-          </DropdownMenuItem>
+          </MenuItem>
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => openPlaceCategories()}>
+        <MenuSeparator />
+        <MenuItem onClick={() => openPlaceCategories()}>
           <Settings2 /> Kategorien verwalten…
-        </DropdownMenuItem>
+        </MenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

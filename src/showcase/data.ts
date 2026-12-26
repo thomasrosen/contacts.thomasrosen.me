@@ -1,0 +1,221 @@
+import { partsOf } from '@/model/address'
+import { saveGeo } from '@/model/geoCache'
+import { GEO_VERSION, targetsOf } from '@/model/geoData'
+import { runMigrations } from '@/model/migrations'
+import { createEvent, addToEvent } from '@/model/events'
+import { createFact } from '@/model/facts'
+import { parseCsvInfo } from './table'
+import type { Media, MediaProps } from '@/model/media'
+import { loadMedia, onMediaMessage } from '@/model/mediaStore'
+import { setMediaText } from '@/model/mediaText'
+import { addLink, addPhoto, addProp, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
+import { addOrgCategory, createPlace } from '@/model/places'
+import { setPhotoKey } from '@/model/photos'
+import { getRoots, KIND } from '@/model/schema'
+import { getSync } from '@/model/sync'
+import { LETTER, TEXT } from './files'
+
+/*
+ * The address book of the examples: a family, their friends, an observatory. All of it is invented,
+ * and it is made anew in memory each time the page is opened. Dates lie around today where it
+ * matters, so nothing looks old.
+ */
+
+/** the password of the examples: there is none */
+export const KEY = 'beispiel'
+/** whoever looks at the examples */
+export const ME = 'mira'
+
+const DAY = 86_400_000
+const now = Date.now()
+const day = (by: number) => {
+  const d = new Date(now + by * DAY)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+async function make() {
+  const sync = getSync(KEY)
+  const { doc, provider, local } = sync
+  await local.whenSynced
+  // there is no server: it looks as if everything was sent
+  provider.connect = async () => {}
+  provider.wsconnected = true
+  provider.synced = true
+  sync.status.lastSyncAt = now
+  await runMigrations(doc)
+
+  const add = (id: string, key: string, value: string, label?: string, extra?: Record<string, string>) => addProp(doc, ME, getThing(doc, id)!, key, { value, label, extra })
+  const person = (id: string, name: string, birthday?: string, photo = false) => {
+    const [given, ...family] = name.split(' ')
+    createThing(doc, ME, KIND.person, [{ key: 'givenName', value: given }, { key: 'familyName', value: family.join(' ') }], id)
+    if (birthday) add(id, 'date', birthday, 'Geburtstag')
+    if (photo) addPhoto(doc, ME, getThing(doc, id)!, `photo-${id}`)
+  }
+  const org = (id: string, name: string, category: string, photo = false) => {
+    createThing(doc, ME, KIND.org, [{ key: 'name', value: name }], id)
+    if (category) addOrgCategory(doc, ME, getThing(doc, id)!, `org-category-${category}`)
+    if (photo) addPhoto(doc, ME, getThing(doc, id)!, `photo-${id}`)
+  }
+  const link = (a: string, b: string, category: string, details: { role?: string; start?: string; end?: string } = {}, dir: 'ab' | 'both' = 'ab') => {
+    const id = addLink(doc, ME, a, b, category, dir)
+    for (const key of ['role', 'start', 'end'] as const) if (details[key]) setDetail(doc, ME, getThing(doc, id)!, key, details[key])
+    return id
+  }
+  const street = (street: string, houseNumber: string, postalCode: string, locality: string, lat: number, lon: number) => ({ street, houseNumber, postalCode, locality, country: 'DE', lat: String(lat), lon: String(lon) })
+  const HOME = street('Sternstraße', '12', '50667', 'Köln', 50.9402, 6.9561)
+  const WATCH = street('Am Hügel', '1', '51429', 'Bergisch Gladbach', 50.9621, 7.1602)
+
+  // ---- people
+  person('mira', 'Mira Sommer', '1988-04-12', true)
+  person('jonas', 'Jonas Sommer', '1986-11-03', true)
+  person('lea', 'Lea Sommer', '2014-06-21')
+  person('emil', 'Emil Sommer', '2018-02-09', true)
+  person('ruth', 'Ruth Winter', '1957-08-30', true)
+  person('karl', 'Karl Winter', '1955-01-17')
+  person('nora', 'Nora Winter', '1991-12-28')
+  person('amir', 'Amir Haddad', '1987-09-05', true)
+  person('sofia', 'Sofia Lindqvist', day(3).replace(/^\d+/, '1990'), true)
+  person('ben', 'Ben Okafor', '1985')
+  person('yuki', 'Yuki Tanaka', '1993-03-14')
+  person('clara', 'Clara Berg')
+
+  const couple = createCategory(doc, ME, { label: 'ist zusammen mit', labelPast: 'war zusammen mit', type: 'couple', color: '#db2777', fromKinds: ['person'], toKinds: ['person'] })
+  const friends = createCategory(doc, ME, { label: 'ist befreundet mit', labelPast: 'war befreundet mit', color: '#7c3aed', fromKinds: ['person'], toKinds: ['person'] })
+  link('mira', 'jonas', couple, { start: '2009-05-16' }, 'both')
+  link('ruth', 'karl', couple, { start: '1982' }, 'both')
+  for (const child of ['lea', 'emil']) for (const parent of ['mira', 'jonas']) link(parent, child, 'parent')
+  for (const child of ['mira', 'nora']) for (const parent of ['ruth', 'karl']) link(parent, child, 'parent')
+  link('lea', 'emil', 'sibling', {}, 'both')
+  link('mira', 'amir', friends, { start: '2012' }, 'both')
+  link('mira', 'sofia', friends, { start: '2016-09' }, 'both')
+  link('amir', 'ben', friends, {}, 'both')
+  link('sofia', 'yuki', 'knows', {}, 'both')
+  link('nora', 'clara', 'knows', { start: '2020', end: '2024' }, 'both')
+  setCore(doc, 'mira', true)
+  setCore(doc, 'jonas', true)
+
+  setVal(doc, ME, getThing(doc, 'mira')!, 'nickname', 'Mimi')
+  add('mira', 'tel', '+49 221 5550123', 'Mobil')
+  add('mira', 'email', 'mira@example.org', 'Privat')
+  add('mira', 'url', 'https://example.org', 'Blog')
+  createSocialService(doc, ME, 'Mastodon', 'https://example.social/@%')
+  add('mira', 'social', 'mira_schaut_hoch', 'Mastodon')
+  for (const id of ['mira', 'jonas', 'lea', 'emil']) add(id, 'adr', '', 'Lived', { ...HOME, start: '2015-03' })
+  add('mira', 'adr', '', 'Born', { locality: 'Hamburg', country: 'DE', lat: '53.5503', lon: '9.9920' })
+  add('ruth', 'adr', '', 'Lived', street('Lindenweg', '4', '53111', 'Bonn', 50.7374, 7.0982))
+  add('karl', 'adr', '', 'Lived', street('Lindenweg', '4', '53111', 'Bonn', 50.7374, 7.0982))
+  add('amir', 'adr', '', 'Lived', street('Hafenallee', '20', '20457', 'Hamburg', 53.5438, 9.9966))
+  add('sofia', 'adr', '', 'Lived', { locality: 'Stockholm', country: 'SE', lat: '59.3293', lon: '18.0686' })
+  add('yuki', 'adr', '', 'Lived', { locality: 'Kyoto', country: 'JP', lat: '35.0116', lon: '135.7681' })
+  add('mira', 'lang', 'de', undefined, { level: 'native' })
+  add('mira', 'lang', 'sv', undefined, { level: 'A2', start: '2019-10' })
+  add('mira', 'lang', 'sv', undefined, { level: 'B1', start: '2022-06' })
+  add('jonas', 'lang', 'de', undefined, { level: 'native' })
+  add('sofia', 'lang', 'sv', undefined, { level: 'native' })
+  addProp(doc, ME, getThing(doc, 'mira')!, 'note', { text: true, value: 'Baut gerade ein **Teleskop** aus alten Linsen.\n\nMag Tee lieber als Kaffee.' })
+
+  // ---- organisations
+  org('sternwarte', 'Sternwarte Bergheim', 'museum', true)
+  org('technik', 'Technik', '')
+  org('fuehrungen', 'Führungen', '')
+  org('sternfreunde', 'Sternfreunde Bergheim', '')
+  org('cafe', 'Café Andromeda', 'cafes')
+  org('verlag', 'Kometen-Verlag', '')
+  for (const id of ['technik', 'fuehrungen']) {
+    setVal(doc, ME, getThing(doc, id)!, 'orgKind', 'department')
+    link(id, 'sternwarte', 'part-of')
+  }
+  setVal(doc, ME, getThing(doc, 'sternfreunde')!, 'legalForm', 'e. V.')
+  add('sternwarte', 'date', '1974', 'Gegründet')
+  add('sternwarte', 'adr', '', 'Hauptgebäude', WATCH)
+  add('sternwarte', 'url', 'https://example.org/sternwarte', 'Webseite')
+  add('cafe', 'adr', '', 'Filiale', street('Ringstraße', '31', '50674', 'Köln', 50.9345, 6.9390))
+  link('mira', 'fuehrungen', 'works-at', { role: 'Leitung', start: '2017-08' })
+  link('ben', 'technik', 'works-at', { role: 'Ingenieurin', start: '2019' })
+  link('yuki', 'technik', 'works-at', { start: '2023-02' })
+  link('jonas', 'verlag', 'works-at', { role: 'Lektor', start: '2013' })
+  link('jonas', 'cafe', 'worked-at', { start: '2007', end: '2010' })
+  for (const id of ['mira', 'amir', 'karl']) link(id, 'sternfreunde', 'member-of', { ...(id === 'mira' && { role: 'Vorsitz' }), start: '2014' })
+
+  // ---- places
+  const hill = createPlace(doc, ME, { name: 'Aussichtspunkt', geo: [7.1688, 50.9655] })
+  createPlace(doc, ME, { name: 'Bootssteg', geo: [6.9712, 50.9289] })
+
+  // ---- events
+  const event = (id: string, title: string, start: string, end: string, hosts: string[], guests: string[], where?: Record<string, string>) => {
+    const made = createEvent(doc, ME, undefined, { start, end }), t = getThing(doc, made)!
+    setVal(doc, ME, t, 'title', title)
+    for (const h of hosts) addToEvent(doc, ME, t, 'host', h)
+    for (const g of guests) addToEvent(doc, ME, t, 'guest', g)
+    if (where) addProp(doc, ME, t, 'adr', { extra: where })
+    ids[id] = made
+    return t
+  }
+  const ids: Record<string, string> = { hill }
+  event('night', 'Nacht der Galaxien', `${day(2)}T20:00`, 'T01:00', ['mira', 'sternwarte'], ['jonas', 'amir', 'sofia', 'ben', 'yuki'], WATCH)
+  const tour = event('tour', 'Führung durch die Kuppel', `${day(2)}T20:30`, 'T21:15', ['mira'], ['amir', 'sofia'])
+  const talk = event('talk', 'Vortrag: Was leuchtet da?', `${day(2)}T21:30`, 'T22:30', ['ben'], [])
+  for (const t of [tour, talk]) setVal(doc, ME, t, 'partOf', ids.night)
+  addProp(doc, ME, getThing(doc, ids.night)!, 'note', { text: true, value: 'Warm anziehen, die Kuppel ist offen.' })
+  event('dinner', 'Abendessen', `${day(0)}T19:00`, 'T22:00', ['jonas'], ['mira', 'ruth', 'karl'], HOME)
+  event('breakfast', 'Frühstück im Café Andromeda', `${day(-4)}T09:30`, 'T11:00', [], ['mira', 'nora'], street('Ringstraße', '31', '50674', 'Köln', 50.9345, 6.9390))
+  event('meeting', 'Vereinstreffen', `${day(6)}T18:00`, 'T19:30', ['sternfreunde'], ['mira', 'amir', 'karl'], WATCH)
+  const trip = event('trip', 'Reise nach Stockholm', day(-34), day(-30), [], ['mira', 'jonas', 'lea', 'emil'], { locality: 'Stockholm', country: 'SE', lat: '59.3293', lon: '18.0686' })
+  setVal(doc, ME, trip, 'eventType', 'trip')
+  const wedding = event('wedding', 'Hochzeit von Ruth und Karl', '1984-06-02', '', ['ruth', 'karl'], [])
+  setDate(doc, ME, wedding, 'end', '1984-06-03')
+
+  // ---- where all of it is on the map
+  const REACH = { country: 3, region: 1, area: 0.05, city: 0.09, street: 0.003, house: 0.0004 }
+  for (const thing of getRoots(doc).things.values())
+    for (const [, adr] of propsOf(thing, 'adr')) {
+      const lat = Number(adr.get('lat')), lon = Number(adr.get('lon'))
+      if (lat) for (const { key, kind, label } of targetsOf(partsOf(adr))) void saveGeo({ v: GEO_VERSION, key, kind, name: label, center: [lon, lat], bbox: [lon - REACH[kind], lat - REACH[kind], lon + REACH[kind], lat + REACH[kind]], p: 1, f: [], at: now })
+    }
+
+  // ---- facts
+  for (const text of ['Mira mag Sternbilder', 'Jonas mag keine Rosinen', 'Emil und Lea mögen Pfannkuchen', 'Amir kennt Ben von der Sternwarte Bergheim', 'Sofia mag Sternbilder']) createFact(doc, ME, { text })
+
+  // what was made a moment ago would open to be filled in
+  doc.transact(() => getRoots(doc).things.forEach((t) => t.set('createdAt', now - 400 * DAY)))
+
+  // ---- the library: one picture for all photos
+  let seq = 0
+  const entry = (id: string, name: string, mime: string, at: number, props: MediaProps, things: string[], more: Partial<Media> = {}): Media => ({
+    id, seq: ++seq, name, mime, size: 2_400_000, hash: id, w: 1200, h: 800, ready: true, preview: 'ok', props, createdAt: at, createdBy: ME, updatedAt: at, updatedBy: ME,
+    links: things.map((thing, i) => ({ id: `${id}-${thing}`, thing, ...(getThing(doc, thing)?.get('kind') === KIND.person ? { shape: { t: 'circle' as const, x: 30 + i * 22, y: 48 - i * 6, r: 9 } } : {}) })),
+    ...more,
+  })
+  const SPOTS: [number, number][] = [[50.9621, 7.1602], [50.9655, 7.1688], [50.9402, 6.9561], [59.3293, 18.0686], [59.3251, 18.071], [53.5438, 9.9966]]
+  const photos = SPOTS.concat(SPOTS).map(([lat, lon], i) => {
+    const back = [1, 1, 4, 31, 32, 60, 1, 9, 4, 33, 33, 61][i]
+    return entry(`photo-${i + 1}`, `IMG_${2040 + i}.jpg`, 'image/jpeg', now - back * DAY - i * 60_000, {
+      ...(i % 3 === 0 && { title: ['Andromeda über Bergheim', 'Abend in Stockholm', 'Blick aus der Kuppel', 'Über den Dächern'][i / 3] }),
+      dates: [{ id: `date-${i}`, value: `${day(-back)}T${21 - (i % 4)}:${10 + i}` }],
+      geo: `${lat + i / 9000},${lon + i / 7000}`,
+      camera: { make: 'Beispiel', model: 'Kamera X1', lens: '50 mm f/1.8', focal: 50, aperture: 1.8, exposure: '1/60', iso: 800 },
+      note: i === 0 ? 'Belichtet mit dem kleinen Teleskop.' : undefined,
+      // one of them is the picture of a map
+      ...(i === 6 && { sheet: { points: [{ x: 10, y: 10, at: [7.155, 50.9665] }, { x: 90, y: 10, at: [7.171, 50.9665] }, { x: 90, y: 90, at: [7.171, 50.9598] }, { x: 10, y: 90, at: [7.155, 50.9598] }] } }),
+      faces: [], facesBy: 99, seenBy: 99, sheetBy: 99, looksBy: 99,
+    }, [['mira', 'jonas', 'sternwarte'], ['sofia'], ['amir', 'mira'], ['lea', 'emil'], ['mira'], []][i % 6])
+  })
+  const documents = [
+    entry('doc-pdf', 'Einladung.pdf', 'application/pdf', now - 5 * DAY, { title: 'Einladung zur Nacht der Galaxien', pages: 1 }, ['mira', 'sternfreunde'], { size: 48_000, preview: 'none', w: undefined, h: undefined }),
+    entry('doc-table', 'Beobachtungen.csv', 'text/csv', now - 8 * DAY, { table: parseCsvInfo() }, ['sternwarte'], { size: 2_100, preview: 'none', w: undefined, h: undefined }),
+    entry('doc-text', 'Packliste.md', 'text/markdown', now - 2 * DAY, {}, [ids.trip], { size: 140, preview: 'none', w: undefined, h: undefined }),
+    entry('doc-audio', 'Interview.wav', 'audio/wav', now - 12 * DAY, { title: 'Interview mit Karl', seconds: 3, wave: [8, 20, 42, 60, 85, 70, 90, 64, 75, 50, 62, 38, 55, 30, 44, 22, 30, 12] }, ['karl'], { size: 24_044, preview: 'none', w: undefined, h: undefined }),
+  ]
+  setPhotoKey(KEY)
+  await loadMedia(KEY)
+  onMediaMessage(JSON.stringify({ media: [...photos, ...documents] }))
+  await setMediaText('doc-pdf', { by: 'beispiel', parts: LETTER.filter(Boolean).map((text, i) => ({ text, page: 1, at: [10, 8 + i * 4, 60, 3] })) })
+  await setMediaText('doc-text', { by: 'beispiel', parts: [{ text: TEXT }] })
+  await setMediaText('doc-audio', { by: 'beispiel', parts: [{ text: 'Damals gab es hier noch kein Licht.', start: 0, end: 1.5, speaker: 'Karl' }, { text: 'Da sah man jeden Stern.', start: 1.5, end: 3, speaker: 'Karl' }] })
+  return { ids, sync }
+}
+export type Seeded = Awaited<ReturnType<typeof make>>
+
+let made: Promise<Seeded> | undefined
+/** The address book, made the first time it is asked for. */
+export const seed = () => (made ??= make())

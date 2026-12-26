@@ -1,3 +1,4 @@
+import { ListRow } from '@/components/ListRow'
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { useMediaVersion } from '@/model/mediaStore'
@@ -29,14 +30,14 @@ export function RelevantPeople({ id }: { id: string }) {
         const shared = together.orgs.length === 1 ? displayName(getThing(doc, together.orgs[0])) : ''
         const sub = personSubInfoParts(doc, other, t).filter((x) => x !== shared).join(' • ')
         return (
-          <button key={other} data-person-menu={other} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => clickThing(other, false)}>
+          <ListRow key={other} data-person-menu={other} onClick={() => clickThing(other, false)}>
             <ThingAvatar thing={t} size={36} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{displayName(t)}</span>
               {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
               <span className="block text-xs text-muted-foreground">{togetherText(doc, id, other, together)}</span>
             </span>
-          </button>
+          </ListRow>
         )
       })}
       {shown.length < people.length && (

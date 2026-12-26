@@ -127,7 +127,7 @@ export default function JourneyMap({ journey, title, day, sheets, onEvent, onPho
   return (
     <div className="absolute inset-0" data-base-ui-swipe-ignore="">
       <div ref={ref} className="h-full w-full" />
-      <span className="pointer-events-none absolute bottom-1 left-2 rounded-full bg-background/60 px-1.5 text-[10px] text-foreground/70">© OpenStreetMap</span>
+      <span className="pointer-events-none absolute bottom-1 left-2 rounded-full bg-background/60 px-1.5 text-3xs text-foreground/70">© OpenStreetMap</span>
     </div>
   )
 }

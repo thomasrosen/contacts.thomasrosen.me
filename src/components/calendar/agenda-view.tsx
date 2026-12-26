@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { CalendarX2 } from 'lucide-react'
+import { CalendarX } from '@/components/icons'
 import { useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { cn } from '@/lib/utils'
 import { AgendaRow } from './agenda-row'
@@ -105,7 +105,7 @@ export function AgendaView({ day, onDay, query = '', top = 0, bottom = 0, ref, c
     <div ref={scroller} data-slot="agenda-view" onScroll={() => gliding() || report()} className={cn('h-full overflow-y-auto overscroll-contain bg-[#fafafa] dark:bg-background', className)}>
       {days.length === 0 && (
         <div className="cal-pop flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
-          <CalendarX2 className="size-10" strokeWidth={1.5} />
+          <CalendarX className="size-10" />
           <p className="font-medium">{t.noEvents}</p>
         </div>
       )}

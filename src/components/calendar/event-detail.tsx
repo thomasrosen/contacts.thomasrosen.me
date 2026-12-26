@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, Link } from 'lucide-react'
+import { Bell, CalendarDays, Link } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { Group } from '@/components/Grouped'
 import { useCalendar } from './calendar-context'

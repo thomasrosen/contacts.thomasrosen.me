@@ -1,6 +1,6 @@
-import { Copy, ExternalLink } from 'lucide-react'
+import { Copy, ExternalLink } from '@/components/icons'
 import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
-import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { MAP_SERVICES, type MapQuery } from '@/model/mapLinks'
 import { cn } from '@/lib/utils'
 import { holdMenu, noCallout } from './PersonActions'
@@ -18,19 +18,19 @@ export function MapMenu({ query, render, children }: { query: MapQuery | null; r
     <ContextMenu onOpenChange={(open) => (open ? (release.current ??= holdMenu()) : close())}>
       <ContextMenuTrigger render={render}>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-52 pointer-coarse:w-64">
-        <ContextMenuGroup>
-          <ContextMenuLabel>Öffnen in</ContextMenuLabel>
+        <MenuGroup>
+          <MenuLabel>Öffnen in</MenuLabel>
           {MAP_SERVICES.map((s) => (
-            <ContextMenuItem key={s.name} render={<a href={s.href(query)} target="_blank" rel="noreferrer" />}>
+            <MenuItem key={s.name} render={<a href={s.href(query)} target="_blank" rel="noreferrer" />}>
               <ExternalLink /> {s.name}
-            </ContextMenuItem>
+            </MenuItem>
           ))}
-        </ContextMenuGroup>
-        <ContextMenuSeparator />
+        </MenuGroup>
+        <MenuSeparator />
         {/* this menu takes the place of the browser's own */}
-        <ContextMenuItem onClick={() => void navigator.clipboard?.writeText(query.text)}>
+        <MenuItem onClick={() => void navigator.clipboard?.writeText(query.text)}>
           <Copy /> Kopieren
-        </ContextMenuItem>
+        </MenuItem>
       </ContextMenuContent>
     </ContextMenu>
   )

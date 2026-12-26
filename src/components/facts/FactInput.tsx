@@ -1,4 +1,4 @@
-import { ArrowUp } from 'lucide-react'
+import { ArrowUp } from '@/components/icons'
 import { useRef, useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -91,7 +91,7 @@ export function FactInput({ placeholder, onSubmit, onText }: { placeholder: stri
           }}
         />
         <button className={cn('flex size-8 shrink-0 items-center justify-center rounded-full transition-opacity', appleGreen, !text.trim() && 'opacity-30')} disabled={!text.trim()} title="Speichern" aria-label="Speichern" onClick={send}>
-          <ArrowUp className="size-4.5" strokeWidth={2.5} />
+          <ArrowUp className="size-4.5" bold />
         </button>
       </div>
       {hits.length > 0 && (

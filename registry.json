@@ -113,13 +113,81 @@
       ]
     },
     {
+      "name": "menu",
+      "type": "registry:component",
+      "title": "Menu",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "icons",
+        "surface"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/menu.tsx",
+          "type": "registry:component",
+          "target": "components/ui/menu.tsx"
+        }
+      ]
+    },
+    {
+      "name": "surface",
+      "type": "registry:component",
+      "title": "Surface",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/components/ui/surface.ts",
+          "type": "registry:component",
+          "target": "components/ui/surface.ts"
+        }
+      ]
+    },
+    {
+      "name": "icons",
+      "type": "registry:component",
+      "title": "Icons",
+      "dependencies": [
+        "@material-symbols/svg-400"
+      ],
+      "registryDependencies": [
+        "icon"
+      ],
+      "files": [
+        {
+          "path": "src/components/icons.ts",
+          "type": "registry:component",
+          "target": "components/icons.ts"
+        }
+      ]
+    },
+    {
+      "name": "icon",
+      "type": "registry:component",
+      "title": "Icon",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/components/icon.tsx",
+          "type": "registry:component",
+          "target": "components/icon.tsx"
+        }
+      ]
+    },
+    {
       "name": "grouped",
       "type": "registry:component",
       "title": "Grouped",
-      "dependencies": [
-        "lucide-react"
+      "dependencies": [],
+      "registryDependencies": [
+        "icons"
       ],
-      "registryDependencies": [],
       "files": [
         {
           "path": "src/components/Grouped.tsx",
@@ -150,13 +218,12 @@
       "type": "registry:component",
       "title": "Agenda row",
       "description": "An event in the list: its colour, name, when, where and who. The open one stands on its colour, nothing moves.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "calendar-lib",
         "event-time",
-        "face-stack"
+        "face-stack",
+        "icons"
       ],
       "files": [
         {
@@ -172,14 +239,14 @@
       "title": "Agenda view",
       "description": "All events one below the other, the latest on top, day by day in cards for each month. query leaves only those that match.",
       "dependencies": [
-        "@tanstack/react-virtual",
-        "lucide-react"
+        "@tanstack/react-virtual"
       ],
       "registryDependencies": [
         "agenda-row",
         "calendar-context",
         "calendar-lib",
         "day-tile",
+        "icons",
         "phase-list"
       ],
       "files": [
@@ -214,11 +281,10 @@
       "type": "registry:component",
       "title": "Approx menu",
       "description": "How exact a date or time is: a picture of it on top, below it how much earlier and later it may be. The colour runs from where it can begin to where it surely has begun; of an end (end) it runs out.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
-        "dropdown-menu"
+        "icons",
+        "menu"
       ],
       "files": [
         {
@@ -284,12 +350,11 @@
       "type": "registry:component",
       "title": "Calendar picker",
       "description": "Which calendars are shown. onAll shows or hides all of them at once.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "calendar-lib",
-        "grouped"
+        "grouped",
+        "icons"
       ],
       "files": [
         {
@@ -304,12 +369,11 @@
       "type": "registry:component",
       "title": "Date fields",
       "description": "A date in single fields for day, month and year, in the order of the language. Day and month may stay empty. The button opens a small month, and from there the picker of the device.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "calendar-lib",
         "date-part",
+        "icons",
         "mini-month",
         "popover"
       ],
@@ -327,12 +391,12 @@
       "title": "Date nav",
       "description": "Back, today, forward.",
       "dependencies": [
-        "lucide-react",
         "motion"
       ],
       "registryDependencies": [
         "button",
         "calendar-lib",
+        "icons",
         "mini-month",
         "popover"
       ],
@@ -461,13 +525,12 @@
       "type": "registry:component",
       "title": "Event block",
       "description": "An event among the hours of a day; fills the box it is put into. What it shows depends on room, the height in px that nothing covers. fadeTop/fadeBottom (parts of the height): start or end are only roughly known, the colour runs out softly.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "calendar-lib",
         "event-time",
-        "face-stack"
+        "face-stack",
+        "icons"
       ],
       "files": [
         {
@@ -482,12 +545,11 @@
       "type": "registry:component",
       "title": "Event chip",
       "description": "An event in a day of the month or on the timeline: its colour and title, and with time a second line that says when. An open event (selected) is shown in its full colour, here and in every other view.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "calendar-lib",
-        "event-time"
+        "event-time",
+        "icons"
       ],
       "files": [
         {
@@ -502,9 +564,7 @@
       "type": "registry:component",
       "title": "Event detail",
       "description": "Everything about an event, to read. onNote: its note can be written here, as everywhere.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "calendar-context",
         "calendar-dot",
@@ -513,6 +573,7 @@
         "event-header",
         "grouped",
         "guest-list",
+        "icons",
         "note-card",
         "phase-list",
         "place-card",
@@ -531,14 +592,13 @@
       "type": "registry:component",
       "title": "Event form",
       "description": "An event to fill in. Every change counts at once, so the calendar beside it follows while typing.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "calendar-dot",
         "calendar-lib",
         "grouped",
         "guest-list",
+        "icons",
         "note-card",
         "repeat-row",
         "setting-row",
@@ -557,12 +617,11 @@
       "type": "registry:component",
       "title": "Event header",
       "description": "What an event is and when, like the head of a person or a place: its picture (the day), its name, the rest below.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "calendar-lib",
-        "day-tile"
+        "day-tile",
+        "icons"
       ],
       "files": [
         {
@@ -630,13 +689,13 @@
       "title": "Guest list",
       "description": "Who is invited or was there. With onChange people can be added (from everyone) and removed.",
       "dependencies": [
-        "lucide-react",
         "motion"
       ],
       "registryDependencies": [
         "calendar-lib",
         "face-stack",
         "grouped",
+        "icons",
         "input",
         "popover"
       ],
@@ -754,12 +813,11 @@
       "type": "registry:component",
       "title": "Note card",
       "description": "A note: its first lines, and a tap opens all of it. With onChange it is written there. about: what it belongs to.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "calendar-lib",
-        "dialog"
+        "dialog",
+        "icons"
       ],
       "files": [
         {
@@ -808,11 +866,10 @@
       "type": "registry:component",
       "title": "Place card",
       "description": "Where it takes place, like an address of a person: its name, the address in lines, a small map at the right. A tap opens the map.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
-        "calendar-lib"
+        "calendar-lib",
+        "icons"
       ],
       "files": [
         {
@@ -851,11 +908,10 @@
       "type": "registry:component",
       "title": "Repeat row",
       "description": "How often an event repeats: the usual ones to pick at once, all others through onCustom.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "calendar-lib",
+        "icons",
         "setting-row"
       ],
       "files": [
@@ -889,11 +945,10 @@
       "name": "search-field",
       "type": "registry:component",
       "title": "Search field",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
-        "calendar-lib"
+        "calendar-lib",
+        "icons"
       ],
       "files": [
         {
@@ -928,11 +983,10 @@
       "type": "registry:component",
       "title": "Setting row",
       "description": "A name at the left and what is set at the right.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
-        "dropdown-menu",
+        "icons",
+        "menu",
         "switch"
       ],
       "files": [
@@ -949,12 +1003,12 @@
       "title": "Side panel",
       "description": "What is open stands beside or above the calendar, never instead of it.",
       "dependencies": [
-        "lucide-react",
         "motion"
       ],
       "registryDependencies": [
         "calendar-lib",
-        "drawer"
+        "drawer",
+        "icons"
       ],
       "files": [
         {
@@ -969,11 +1023,10 @@
       "type": "registry:component",
       "title": "Stepper",
       "description": "A small number to count up and down.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
-        "button"
+        "button",
+        "icons"
       ],
       "files": [
         {
@@ -990,7 +1043,6 @@
       "description": "Days side by side with their hours. Scrolls through the days without an end and settles on whole days (with seven: on whole weeks). day is where it starts; later ref.goTo moves it. Events are carried to another time or day; the open one is made longer or shorter at its two dots. Zooming makes the hours taller, so more can be read, or shows the whole day at once. All of this also works while an event is carried: at the sides, or with the swipe of a second finger, other days come.",
       "dependencies": [
         "@tanstack/react-virtual",
-        "lucide-react",
         "motion"
       ],
       "registryDependencies": [
@@ -1001,6 +1053,7 @@
         "day-heading",
         "event-block",
         "hour-axis",
+        "icons",
         "now-line"
       ],
       "files": [
@@ -1105,12 +1158,11 @@
       "type": "registry:component",
       "title": "Timeline zoom",
       "description": "Closer, further away, or everything at once.",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "button",
-        "calendar-lib"
+        "calendar-lib",
+        "icons"
       ],
       "files": [
         {
@@ -1148,12 +1200,12 @@
       "title": "View switch",
       "description": "Which view of the calendar is shown. menu: one button with a menu, for narrow windows; else all views side by side, with a mark that slides to the chosen one.",
       "dependencies": [
-        "lucide-react",
         "motion"
       ],
       "registryDependencies": [
         "calendar-lib",
-        "dropdown-menu",
+        "icons",
+        "menu",
         "toggle-group"
       ],
       "files": [

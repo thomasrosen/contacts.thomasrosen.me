@@ -1,4 +1,4 @@
-import { CalendarDays, Lightbulb } from 'lucide-react'
+import { CalendarDays, Lightbulb } from '@/components/icons'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { createThing, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, val } from '@/model/ops'

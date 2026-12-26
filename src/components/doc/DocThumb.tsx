@@ -1,4 +1,4 @@
-import { FileText, Film, Image, Mic, Package, Table2, Type } from 'lucide-react'
+import { FileText, Film, Image, Mic, Package, Table, Type } from '@/components/icons'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { docKind, isPacked, takenAt, type DocKind, type Media } from '@/model/media'
@@ -7,10 +7,10 @@ import { splitWhen } from '@/model/events'
 import { fileType } from '../photo/MediaView'
 import { timeText } from './format'
 
-const ICONS: Record<DocKind, typeof FileText> = { pdf: FileText, table: Table2, text: Type, audio: Mic, image: Image, video: Film, file: FileText }
+const ICONS: Record<DocKind, typeof FileText> = { pdf: FileText, table: Table, text: Type, audio: Mic, image: Image, video: Film, file: FileText }
 export const DocIcon = ({ m, className }: { m: Media; className?: string }) => {
   const Icon = isPacked(m) ? Package : ICONS[docKind(m)]
-  return <Icon className={className} strokeWidth={1.5} />
+  return <Icon className={className} />
 }
 
 const WORDS: Partial<Record<DocKind, string>> = { image: 'Foto', video: 'Video', audio: 'Audio', text: 'Text', table: 'Tabelle', pdf: 'PDF' }

@@ -1,5 +1,6 @@
+import { Empty } from '@/components/Empty'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Files } from 'lucide-react'
+import { Files } from '@/components/icons'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -118,7 +119,7 @@ export function Documents() {
                       <FileTile m={m} />
                       <UploadRing id={m.id} className="absolute top-2 right-2" />
                     </span>
-                    <span className="mt-2.5 line-clamp-2 text-center text-[15px] leading-5 font-medium break-words">{docTitle(m)}</span>
+                    <span className="mt-2.5 line-clamp-2 text-center text-base leading-5 font-medium break-words">{docTitle(m)}</span>
                     {/* what does not fit goes to the next line as a whole. The dot is painted on the space between: at the end of a line that has no width, so the dot is gone too */}
                     <span className="block text-center text-sm text-muted-foreground">
                       {docFacts(m).map((fact, i) => (
@@ -135,18 +136,13 @@ export function Documents() {
           </div>
         </div>
         {!shown.length && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 pr-(--pane-r) pl-(--pane-l)">
-            <Files className="size-12 text-muted-foreground" strokeWidth={1.25} />
-            {view === 'trash' ? (
-              <p className="font-medium">Der Papierkorb ist leer</p>
-            ) : all.length || query ? (
-              <p className="font-medium">Keine Treffer</p>
-            ) : (
+          <Empty fill icon={Files} title={view === 'trash' ? 'Der Papierkorb ist leer' : all.length || query ? 'Keine Treffer' : undefined} className="pr-(--pane-r) pl-(--pane-l)">
+            {view !== 'trash' && !all.length && !query && (
               <Button className="h-11 rounded-full px-5 text-base" onClick={() => void pickDocuments(user, things)}>
                 Datei hinzufügen
               </Button>
             )}
-          </div>
+          </Empty>
         )}
       </div>
       <FilterOptions>

@@ -1,4 +1,4 @@
-import { MapPin, Repeat } from 'lucide-react'
+import { MapPin, Repeat } from '@/components/icons'
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 import { EventTime } from './event-time'
@@ -41,16 +41,16 @@ export function EventBlock({ o, room, selected, past, fadeTop = 0, fadeBottom = 
       <span className={cn('absolute inset-x-0 top-0 flex min-w-0 flex-col overflow-hidden pr-1 pl-2 transition-colors duration-300', oneLine ? 'justify-center' : 'pt-1', selected ? 'text-(--cal-on)' : cal.ink, pale ? 'opacity-60' : past && !selected && 'opacity-80')} style={{ height: Math.min(room, indent + inner), maxHeight: '100%', paddingTop: indent ? indent + (oneLine ? 0 : 4) : undefined }}>
         <span className={cn('flex min-w-0 items-start gap-1 font-semibold', oneLine && 'items-center leading-none')}>
           <span className={cn('min-w-0 flex-1', lines === 1 ? 'cal-fade' : lines === 2 ? 'line-clamp-2 hyphens-auto' : 'line-clamp-3 hyphens-auto')}>{event.title}</span>
-          {o.recurring && <Repeat aria-label={t.repeats} className="hidden size-3 shrink-0 opacity-55 @min-[6rem]/block:block" strokeWidth={2.5} />}
+          {o.recurring && <Repeat aria-label={t.repeats} className="hidden size-3 shrink-0 opacity-55 @min-[6rem]/block:block" bold />}
         </span>
-        {!oneLine && <EventTime o={o} className="cal-fade mt-px shrink-0 text-[11px] opacity-85" />}
+        {!oneLine && <EventTime o={o} className="cal-fade mt-px shrink-0 text-2xs opacity-85" />}
         {inner > 66 && event.place && (
-          <span className="mt-0.5 flex min-w-0 shrink-0 items-center gap-1 text-[11px] opacity-85">
+          <span className="mt-0.5 flex min-w-0 shrink-0 items-center gap-1 text-2xs opacity-85">
             <MapPin className="size-3 shrink-0" /> <span className="cal-fade min-w-0">{event.place.name}</span>
           </span>
         )}
         {inner > 104 && !!event.people?.length && <FaceStack people={event.people} size={20} max={3} className="mt-1.5 shrink-0" />}
-        {inner > 150 && event.note && <span className="mt-1.5 line-clamp-4 text-[11px] whitespace-pre-line opacity-85">{event.note}</span>}
+        {inner > 150 && event.note && <span className="mt-1.5 line-clamp-4 text-2xs whitespace-pre-line opacity-85">{event.note}</span>}
       </span>
       {children}
     </button>

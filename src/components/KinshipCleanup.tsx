@@ -1,4 +1,5 @@
-import { Trash2, Undo2, X } from 'lucide-react'
+import { Notice } from '@/components/Notice'
+import { Trash, Undo, X } from '@/components/icons'
 import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -28,7 +29,7 @@ function VagueRow({ linkId, original }: { linkId: string; original: string }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">Entfernt: das Genauere ist schon eingetragen.</span>
           <Button size="sm" variant="ghost" className="text-xs" onClick={() => softDeleteThing(doc, user, l.id, false)}>
-            <Undo2 /> Rückgängig
+            <Undo /> Rückgängig
           </Button>
         </div>
       </div>
@@ -69,7 +70,7 @@ function VagueRow({ linkId, original }: { linkId: string; original: string }) {
             ))}
           {changed && (
             <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setLinkCategory(doc, user, l, original)}>
-              <Undo2 /> zurück zu „{categoryOf(doc, original).label}“
+              <Undo /> zurück zu „{categoryOf(doc, original).label}“
             </Button>
           )}
         </div>
@@ -87,7 +88,7 @@ function RedundantRow({ l, why }: { l: Link; why: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 flex-1 text-xs text-muted-foreground">{why}</span>
         <Button size="sm" variant="secondary" className="h-7 text-xs" onClick={() => softDeleteThing(doc, user, l.id)}>
-          <Trash2 /> Verbindung entfernen
+          <Trash /> Verbindung entfernen
         </Button>
       </div>
     </div>
@@ -156,9 +157,9 @@ export function KinshipCleanupDialog({ open, onOpenChange }: { open: boolean; on
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
           <p className="px-1 text-xs text-muted-foreground">Verbindungen, die nur „verwandt“ sagen (Art: Verwandt), genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.</p>
           {missing.length > 0 && (
-            <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">
+            <Notice>
               Noch keine Kategorie hat als „Art der Kategorie“ {missing.join(', ')} eingestellt. Das geht unter Einstellungen → Kategorien.
-            </p>
+            </Notice>
           )}
           <section className="grid gap-2">
             {relative.length > 0 && (

@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { X } from '@/components/icons'
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'

@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { Loader } from '@/components/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -64,7 +64,7 @@ export function LoadAllDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 <div className="h-full bg-primary transition-all" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
               </div>
               <p className="flex items-center gap-2 text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" /> {progress.done} von {progress.total}
+                <Loader className="size-4 animate-spin" /> {progress.done} von {progress.total}
                 {progress.current && ` · ${progress.current}`}
                 {progress.failed > 0 && ` · ${progress.failed} fehlgeschlagen`}
               </p>

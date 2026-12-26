@@ -1,4 +1,4 @@
-import { CircleUserRound, FileText, IdCard, ImageDown, Images, X } from 'lucide-react'
+import { CircleUser, FileText, IdCard, ImageDown, Images, X } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { useApp } from '@/context'
@@ -120,7 +120,7 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
     void what().catch((err: Error) => onError(`Datei konnte nicht gelesen werden (${err.message})`))
   }
   const targets = [
-    ...(faces ? [{ label: kindOf(getThing(doc, only)) === KIND.org ? 'Logo' : 'Profilbild', icon: CircleUserRound, run: () => addProfilePhoto(doc, user, only, files[0]) }] : []),
+    ...(faces ? [{ label: kindOf(getThing(doc, only)) === KIND.org ? 'Logo' : 'Profilbild', icon: CircleUser, run: () => addProfilePhoto(doc, user, only, files[0]) }] : []),
     ...(pictures
       ? [{
           label: 'Fotos',
@@ -159,7 +159,7 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
         <div className={cn('grid gap-2 px-3 pb-4', targets.length === 3 ? 'grid-cols-3' : targets.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
           {targets.map((t) => (
             <button key={t.label} className="flex flex-col items-center gap-1.5 rounded-2xl bg-primary px-3 py-3.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 active:scale-95" onClick={() => put(t.run)}>
-              <t.icon className="size-6" strokeWidth={1.75} /> {t.label}
+              <t.icon className="size-6" /> {t.label}
             </button>
           ))}
         </div>

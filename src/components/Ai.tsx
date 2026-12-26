@@ -1,4 +1,4 @@
-import { BrainCircuit, Loader2 } from 'lucide-react'
+import { Brain, Loader } from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -57,7 +57,7 @@ export function AiDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
       .catch(() => !stop.signal.aborted && setStatus('offline'))
     return () => stop.abort()
   }, [open])
-  const online = (of: keyof AiStatus) => (status === null ? <Loader2 className="size-4 animate-spin" /> : status === 'offline' ? 'Offline' : LABEL[status[of]])
+  const online = (of: keyof AiStatus) => (status === null ? <Loader className="size-4 animate-spin" /> : status === 'offline' ? 'Offline' : LABEL[status[of]])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -87,7 +87,7 @@ export function AiOffer() {
     <Dialog open={offer} onOpenChange={(o) => !o && similarModel.refuse()}>
       <DialogContent className="sm:max-w-sm" showCloseButton={false}>
         <DialogHeader className="items-center text-center">
-          <BrainCircuit className="mb-1 size-10 text-primary" strokeWidth={1.5} />
+          <Brain className="mb-1 size-10 text-primary" />
           <DialogTitle>KI auf dieses Gerät laden?</DialogTitle>
           <DialogDescription>Ähnliches finden geht dann auch offline. {fmtBytes(similarModel.bytes)}.</DialogDescription>
         </DialogHeader>

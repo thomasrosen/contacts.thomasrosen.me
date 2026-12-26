@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, Check, ChevronDown, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, X } from '@/components/icons'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
@@ -97,7 +97,7 @@ const BAR = 'bg-blue-500 dark:bg-blue-400'
 function Card({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn('min-w-0 rounded-2xl bg-card p-4 shadow-xs ring-1 ring-foreground/[0.07] sm:p-5', className)}>
-      <h2 className="mb-4 text-[15px] font-semibold tracking-tight">{title}</h2>
+      <h2 className="mb-4 text-base font-semibold tracking-tight">{title}</h2>
       {children}
     </section>
   )
@@ -147,9 +147,9 @@ function Stats({ table, info, filters, span, onSpan, onFilter }: { table: OpenTa
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               {measures.map((x, i) => (
-                <DropdownMenuItem key={x.label} className="py-2" onClick={() => setChosen(i)}>
+                <MenuItem key={x.label} onClick={() => setChosen(i)}>
                   <span className="flex w-4">{x === by && <Check />}</span> {x.label}
-                </DropdownMenuItem>
+                </MenuItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -225,7 +225,7 @@ function Bars({ items, show, onPick, tall }: { items: { label: string; full: str
           </button>
         ))}
       </div>
-      <div className="mt-1.5 flex h-4 text-[11px] text-muted-foreground tabular-nums">
+      <div className="mt-1.5 flex h-4 text-2xs text-muted-foreground tabular-nums">
         {items.map((x, i) => (
           <span key={i} className="relative min-w-0 flex-1">
             {i % every === 0 && <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{x.label}</span>}
@@ -285,30 +285,30 @@ function Rows({ table, info, filters, span, setColumn, setHeader }: { table: Ope
               {sort?.col === i ? sort.desc ? <ArrowDown className="size-4" /> : <ArrowUp className="size-4" /> : <ChevronDown className="size-4 text-muted-foreground" />}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
-              <DropdownMenuItem onClick={() => setSort({ col: i, desc: false })}>
+              <MenuItem onClick={() => setSort({ col: i, desc: false })}>
                 <ArrowUp /> Aufsteigend
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setSort({ col: i, desc: true })}>
+              </MenuItem>
+              <MenuItem onClick={() => setSort({ col: i, desc: true })}>
                 <ArrowDown /> Absteigend
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Art</DropdownMenuLabel>
+              </MenuItem>
+              <MenuSeparator />
+              <MenuGroup>
+                <MenuLabel>Art</MenuLabel>
                 {TYPES.map((t) => (
-                  <DropdownMenuItem key={t.type} onClick={() => setColumn(i, { type: t.type, meter: undefined })}>
+                  <MenuItem key={t.type} onClick={() => setColumn(i, { type: t.type, meter: undefined })}>
                     <span className="flex w-4">{c.type === t.type && <Check />}</span> {t.label}
-                  </DropdownMenuItem>
+                  </MenuItem>
                 ))}
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
+              </MenuGroup>
+              <MenuSeparator />
               {c.type === 'number' && (
-                <DropdownMenuCheckboxItem checked={!!c.meter} onCheckedChange={(meter) => setColumn(i, { meter: meter || undefined })}>
+                <MenuCheckboxItem checked={!!c.meter} onCheckedChange={(meter) => setColumn(i, { meter: meter || undefined })}>
                   Zählerstand
-                </DropdownMenuCheckboxItem>
+                </MenuCheckboxItem>
               )}
-              <DropdownMenuCheckboxItem checked={info.header} onCheckedChange={setHeader}>
+              <MenuCheckboxItem checked={info.header} onCheckedChange={setHeader}>
                 Erste Zeile sind Namen
-              </DropdownMenuCheckboxItem>
+              </MenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
         ))}

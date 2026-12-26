@@ -1,4 +1,4 @@
-import { ExternalLink, Loader2, Maximize, Pause, Play, Plus, Volume2, VolumeX } from 'lucide-react'
+import { ExternalLink, Loader, Maximize, Pause, Play, Plus, Volume, VolumeX } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
 import { useMediaSrc } from '@/hooks/useMedia'
@@ -164,7 +164,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
         {now && stopped !== undefined && <MarksLayer m={m} show at={stopped} />}
         {now && !started && !failed && sources.length > 0 && (
           <button className="absolute top-1/2 left-1/2 flex size-18 -translate-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/65" title="Abspielen" aria-label="Abspielen" onClick={(e) => (e.stopPropagation(), toggle())}>
-            <Play className={cn('ml-1 size-8 fill-current', playing && 'animate-pulse')} />
+            <Play filled className={cn('size-10', playing && 'animate-pulse')} />
           </button>
         )}
         {failed && (
@@ -185,7 +185,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
           className={cn('flex h-(--ctl) w-full items-center gap-1.5 rounded-full px-1.5 text-xs tabular-nums', floatSurface)}
         >
           <button className={round} title={playing ? 'Pause' : 'Abspielen'} aria-label={playing ? 'Pause' : 'Abspielen'} onClick={toggle}>
-            {playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
+            {playing ? <Pause filled /> : <Play filled />}
           </button>
           <span className="shrink-0">{time(at)}</span>
           <input
@@ -203,7 +203,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
           />
           <span className="shrink-0 text-muted-foreground">{time(length)}</span>
           <button className={round} title={muted ? 'Ton an' : 'Ton aus'} aria-label={muted ? 'Ton an' : 'Ton aus'} onClick={() => setMuted(!muted)}>
-            {muted ? <VolumeX /> : <Volume2 />}
+            {muted ? <VolumeX /> : <Volume />}
           </button>
           <button className={cn(round, '-ml-1.5')} title="Vollbild" aria-label="Vollbild" onClick={full}>
             <Maximize />
@@ -258,7 +258,7 @@ function WhoIsIn({ m, at, jump }: { m: Media; at?: number; jump: (to: number | u
             <MediaCrop m={m} shape={shape} alone size={48} className="size-full rounded-full" />
             {open && (
               <span className="absolute -right-0.5 -bottom-0.5 flex size-4.5 items-center justify-center rounded-full bg-green-500 text-white shadow">
-                <Plus className="size-3" strokeWidth={3} />
+                <Plus className="size-3" bold />
               </span>
             )}
           </button>
@@ -266,7 +266,7 @@ function WhoIsIn({ m, at, jump }: { m: Media; at?: number; jump: (to: number | u
       })}
       {looking && (
         <span className={cn('flex size-12 shrink-0 items-center justify-center rounded-full', floatSurface)} title={`Personen suchen, ${Math.round(part * 100)} %`}>
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          <Loader className="size-5 animate-spin text-muted-foreground" />
         </span>
       )}
     </div>

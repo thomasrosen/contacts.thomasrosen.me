@@ -4,10 +4,11 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 const DIR = 'src/components/calendar'
-const packages = JSON.parse(readFileSync('package.json', 'utf8')).dependencies
+const { dependencies, devDependencies } = JSON.parse(readFileSync('package.json', 'utf8'))
+const packages = { ...devDependencies, ...dependencies }
 const files = (dir, end) => readdirSync(dir).filter((f) => end.test(f)).map((f) => `${dir}/${f}`)
 /** Parts of the app that the calendar uses, too. */
-const SHARED = { 'src/components/Grouped.tsx': 'grouped', 'src/components/DatePart.tsx': 'date-part' }
+const SHARED = { 'src/components/ui/menu.tsx': 'menu', 'src/components/ui/surface.ts': 'surface', 'src/components/icons.ts': 'icons', 'src/components/icon.tsx': 'icon', 'src/components/Grouped.tsx': 'grouped', 'src/components/DatePart.tsx': 'date-part' }
 const LIB = files(`${DIR}/lib`, /\.ts$/)
 const nameOf = (file) => (file.startsWith(`${DIR}/lib/`) ? 'calendar-lib' : (SHARED[file] ?? path.basename(file).replace(/\.tsx?$/, '')))
 const titleOf = (name) => name[0].toUpperCase() + name.slice(1).replaceAll('-', ' ')
@@ -24,9 +25,9 @@ function needs(own, sources) {
   const npm = new Set(), registry = new Set()
   for (const file of sources) {
     for (const [, from] of readFileSync(file, 'utf8').matchAll(/from '([^']+)'/g)) {
-      if (from.startsWith('@/components/ui/')) registry.add(from.slice(16))
+      if (from.startsWith('@/components/ui/') && !SHARED[`src/${from.slice(2)}.tsx`]) registry.add(from.slice(16))
       else if (from.startsWith('@/components/') && !from.includes('/calendar/')) {
-        const name = SHARED[`src/${from.slice(2)}.tsx`]
+        const name = SHARED[`src/${from.slice(2)}.tsx`] ?? SHARED[`src/${from.slice(2)}.ts`]
         if (!name) throw new Error(`${file}: ${from} isn't part of the registry`)
         registry.add(name)
       }

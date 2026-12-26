@@ -1,4 +1,5 @@
-import { X } from 'lucide-react'
+import { IconButton } from '@/components/IconButton'
+import { X } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { fmtBytes } from '@/lib/bytes'
@@ -29,9 +30,9 @@ export function FactsOffer() {
             Laden
           </Button>
         )}
-        <button className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" title={loading ? 'Abbrechen' : 'Nicht laden'} aria-label={loading ? 'Abbrechen' : 'Nicht laden'} onClick={() => (loading ? void factModel.remove() : factModel.refuse())}>
+        <IconButton title={loading ? 'Abbrechen' : 'Nicht laden'} onClick={() => (loading ? void factModel.remove() : factModel.refuse())}>
           <X className="size-4" />
-        </button>
+        </IconButton>
       </div>
     </Group>
   )

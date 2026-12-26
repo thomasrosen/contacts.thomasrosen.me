@@ -1,7 +1,7 @@
-import { Check, ChevronDown, Plus, Trash2, X } from 'lucide-react'
+import { Check, ChevronDown, Plus, Trash, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useOrder } from '@/hooks/useOrder'
 import { useDocVersion } from '@/hooks/useY'
@@ -60,7 +60,7 @@ function Row({ emoji, onEmoji, label, onLabel, fresh, usage, onUsage, taken, ask
         <input className={cn(inputClass, 'flex-1')} aria-label="Name" placeholder="Name" autoFocus={fresh} value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
         {children}
         <Button variant="ghost" size="icon-sm" title="Kategorie löschen" onClick={() => (ask ? setAsking(true) : onDelete())}>
-          <Trash2 />
+          <Trash />
         </Button>
       </div>
       <div className="-mt-1 pr-3 pb-2 pl-13 text-xs text-muted-foreground tabular-nums">
@@ -108,13 +108,13 @@ function TypeSelect({ value, onChange }: { value: AddressType; onChange: (t: Add
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64" align="end">
         {TYPES.map((t) => (
-          <DropdownMenuItem key={t.key} onClick={() => onChange(t.key)}>
+          <MenuItem key={t.key} onClick={() => onChange(t.key)}>
             <span className="flex-1">
               <span className="block">{t.label}</span>
               {t.hint && <span className="block text-xs text-muted-foreground">{t.hint}</span>}
             </span>
             {t.key === value && <Check />}
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -179,7 +179,7 @@ function Content({ about, onClose }: { about: CategoryAbout; onClose: () => void
         subtitle="für alle gleich"
         right={
           <RoundButton green title="Kategorie hinzufügen" onClick={add}>
-            <Plus className="size-5" strokeWidth={3} />
+            <Plus className="size-5" bold />
           </RoundButton>
         }
       />

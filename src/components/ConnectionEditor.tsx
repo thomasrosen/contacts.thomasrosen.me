@@ -1,4 +1,6 @@
-import { ChevronDown, ChevronRight, ChevronUp, ListPlus, Merge, Trash2, X } from 'lucide-react'
+import { Notice } from '@/components/Notice'
+import { ListRow, RowText } from '@/components/ListRow'
+import { ChevronDown, ChevronRight, ChevronUp, ListPlus, Merge, Trash, X } from '@/components/icons'
 import { Fragment, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -190,7 +192,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
               select({ kind: 'none' })
             }}
           >
-            <Trash2 /> Alle Beziehungen löschen
+            <Trash /> Alle Beziehungen löschen
           </Button>
         </div>
       )}
@@ -300,14 +302,11 @@ export function MultiPanel({ ids }: { ids: string[] }) {
               const t = getThing(doc, id)
               const sub = kindOf(t) === KIND.org ? 'Organisation' : personSubInfo(doc, id, t)
               return (
-                <button key={id} data-person-menu={id} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => clickThing(id, false)}>
+                <ListRow key={id} data-person-menu={id} onClick={() => clickThing(id, false)}>
                   <ThingAvatar thing={t} size={36} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{displayName(t)}</span>
-                    {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-                  </span>
+                  <RowText title={displayName(t)} sub={sub} />
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                </button>
+                </ListRow>
               )
             })}
             <button className="flex w-full items-center justify-center gap-1 px-3 py-2.5 text-sm font-medium text-primary hover:bg-muted/50" onClick={() => setListOpen(false)}>
@@ -383,9 +382,9 @@ export function MultiPanel({ ids }: { ids: string[] }) {
             </DialogDescription>
           </DialogHeader>
           {conflicts.size > 0 ? (
-            <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300">
+            <Notice>
               Unterschiedliche Werte bei {[...conflicts].join(', ')}: Beide bleiben erhalten – den falschen kannst du danach löschen.
-            </p>
+            </Notice>
           ) : (
             <p className="text-sm text-muted-foreground">Keine widersprüchlichen Angaben. Doppelte Werte werden zusammengefasst.</p>
           )}

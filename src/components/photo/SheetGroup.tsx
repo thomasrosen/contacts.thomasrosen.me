@@ -1,4 +1,4 @@
-import { Map as MapIcon, Move, X } from 'lucide-react'
+import { Map as MapIcon, Move, X } from '@/components/icons'
 import { lazy, Suspense, useState } from 'react'
 import { useApp } from '@/context'
 import { isPdf, isPicture, type Media } from '@/model/media'

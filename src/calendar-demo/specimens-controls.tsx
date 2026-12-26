@@ -1,4 +1,4 @@
-import { Bell, Repeat, Users } from 'lucide-react'
+import { Bell, Repeat, Users } from '@/components/icons'
 import { useMemo, useState, type ReactNode } from 'react'
 import { AgendaView } from '@/components/calendar/agenda-view'
 import { ApproxSelect } from '@/components/calendar/approx-select'

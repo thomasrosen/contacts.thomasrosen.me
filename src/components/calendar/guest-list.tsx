@@ -1,4 +1,4 @@
-import { Check, CircleHelp, X } from 'lucide-react'
+import { Check, CircleHelp, X } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { AddRowContent, addRowClass, Group, RemoveButton } from '@/components/Grouped'
@@ -23,7 +23,7 @@ export function PersonRow({ person, onRemove, detail }: { person: CalendarPerson
         <Face person={person} size={32} />
         {status && (
           <span className={cn('absolute -right-0.5 -bottom-0.5 flex size-3.5 items-center justify-center rounded-full text-white ring-2 ring-background', status.look)}>
-            <status.icon className="size-2.5" strokeWidth={3.5} />
+            <status.icon className="size-2.5" bold />
           </span>
         )}
       </span>
@@ -66,7 +66,7 @@ export function GuestList({ people, host, everyone = [], onChange }: { people: C
           <PopoverTrigger className={addRowClass}>
             <AddRowContent label={t.event.addGuest} />
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-72 gap-1.5 rounded-2xl">
+          <PopoverContent align="start" className="w-72 gap-1.5">
             <Input autoFocus value={q} placeholder={t.search} aria-label={t.search} className="h-9 border-0 bg-muted/60 text-base shadow-none" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && free[0] && add(free[0])} />
             <div className="max-h-64 overflow-y-auto overscroll-contain">
               {free.map((p) => (
