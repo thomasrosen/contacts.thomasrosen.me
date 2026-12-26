@@ -1,10 +1,10 @@
-import { applyPatch, asShown, asStored, cropSquare, hasPreview, isVideo, MAX_SERVER_PREVIEW, mediaKind, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
+import { applyPatch, asShown, asStored, cropSquare, docKind, hasPreview, isVideo, MAX_SERVER_PREVIEW, mediaKind, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
 import type { Library } from '../src/api'
 import { displayName } from '../src/model/ops'
 import * as Y from 'yjs'
 import { getRoots, type YThing } from '../src/model/schema'
 import { backupsToKeep, DAY } from './backups'
-import { changeOf, decode, isPlain, keepMarks, MAX_WRITTEN, transcriptText, withoutMarks } from '../src/model/writtenText'
+import { changeOf, decode, isPlain, keepMarks, marksIn, markText, MAX_WRITTEN, transcriptText, withoutMarks } from '../src/model/writtenText'
 import { fromBase64, MediaTexts } from './mediaText'
 import { matchNotes, notesTable } from './notes'
 
@@ -252,9 +252,23 @@ export class MediaLibrary {
 
   // ---------------------------------------------------------------- files
 
+  /** The signs of notes in texts used to be `<!--a1b2c3-->`. One change for each, so that nothing around them moves. */
+  private newMarks() {
+    for (const { props, updatedBy } of this.rows(`WHERE purged = 0 AND props LIKE '%"mark":%'`)) {
+      const { on, mark } = props.comment ?? {}, old = `<!--${mark}-->`, text = on && mark ? this.texts.written(on) : undefined
+      if (on && mark && text?.includes(old)) this.rewrite(on, text.replace(old, markText(mark)), updatedBy)
+    }
+  }
   /** A text has arrived, which is kept in the database. */
   private writtenIn(id: string, text: string): Media {
-    this.texts.seed(id, text, this.get(id)?.createdBy ?? '')
+    const m = this.get(id), by = m?.createdBy ?? ''
+    this.texts.seed(id, text, by)
+    // exported from here once: what the notes in it say is in their signs
+    const back = m && docKind(m) === 'text' ? marksIn(this.texts.written(id) ?? '') : undefined
+    if (back?.notes.length) {
+      this.rewrite(id, back.text, by)
+      for (const n of back.notes) this.create(crypto.randomUUID(), { by, at: Date.now(), name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text: n.text, props: { comment: { on: id, mark: n.mark } }, links: [] })
+    }
     return this.change(id, (m) => ({ ...m, ready: true, size: new TextEncoder().encode(text).byteLength, props: { ...m.props, written: true } }))!
   }
 
@@ -266,6 +280,7 @@ export class MediaLibrary {
   async tidy(): Promise<boolean> {
     const { bucket } = this.host
     for (const m of this.rows(`WHERE purged = 0 AND props LIKE '%"note":%'`)) this.unfold(m)
+    this.newMarks()
     const all = this.rows(`WHERE purged = 0 AND ready = 1 AND size <= ${MAX_WRITTEN} AND props NOT LIKE '%"written":true%' AND (mime LIKE 'text/%' OR name LIKE '%.md' OR name LIKE '%.markdown' OR name LIKE '%.txt' OR name LIKE '%.csv' OR name LIKE '%.tsv' OR name LIKE '%.tab')`).filter(isPlain)
     for (const m of all.slice(0, 50)) {
       const file = await bucket.get(m.id)

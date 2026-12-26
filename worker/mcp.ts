@@ -37,7 +37,7 @@ Taking things in (a document, a transcript, somebody telling you a lot):
    - Several people talking: tell them apart, by name if it is clear who speaks, else "Person 1", "Person 2". Ask rather than guess.
    - Give it a title, when it was said (taken), whose words they are (madeBy), everybody and everything it is about (shows; add those you create later with change_media), and your own name (ai). The protocol is the only place where you name yourself: everything else is the person's.
    - If it goes on, add to the same protocol (write_text).
-   - Signs like <!--a1b2c3--> in a text mark where a note belongs (get_notes, add_note). Never remove, change or invent them; if you replace a text, keep each at its passage.
+   - Signs like %{c|a1b2c3} in a text mark where a note belongs (get_notes, add_note). Never remove, change or invent them; if you replace a text, keep each at its passage.
    - Where somebody writes or speaks about their own life, or it begins like "Dear Diary", it is a diary entry: give it the label "Tagebuch".
    - Labels of photos and files: get_options lists them under "labels", with what each can be used for. Give their ids as "labels" to add_file or change_media, with your name as "labelsBy" if it was your idea. Use only labels that exist.
 2. Look up everybody and everything that is mentioned (search, all at once with batch) before you create anyone. The same person must never be there twice.

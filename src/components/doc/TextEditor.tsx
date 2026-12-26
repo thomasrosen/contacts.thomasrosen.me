@@ -16,7 +16,7 @@ import type { Media } from '@/model/media'
 import { mediaFile } from '@/model/mediaStore'
 import { openText } from '@/model/mediaText'
 import { fold } from '@/model/text'
-import { decode, MARK, markText, newMark } from '@/model/writtenText'
+import { decode, findMark, MARK, markText, newMark } from '@/model/writtenText'
 import { findWords } from '@/model/documents'
 import { useUi } from '@/state/ui'
 import { PostIt } from '../PostIt'
@@ -348,7 +348,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
   useEffect(() => {
     const v = view.current
     if (!ready || !v || !spot) return
-    const at = spot.mark ? v.state.doc.toString().indexOf(markText(spot.mark)) : -1
+    const at = spot.mark ? (findMark(v.state.doc.toString(), spot.mark)?.index ?? -1) : -1
     if (at >= 0) v.dispatch({ effects: EditorView.scrollIntoView(at, { y: 'center' }) })
     else if (spot.words) {
       const hit = findWords(v.state.doc.toString(), spot.words)

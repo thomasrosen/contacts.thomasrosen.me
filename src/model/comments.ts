@@ -3,7 +3,7 @@ import { resolveWho } from './ops'
 import { turnBy, turnOf, turnSpot, type CommentSpot, type Media } from './media'
 import { library, mediaOf, patchMedia } from './mediaStore'
 import { addText, openText, setText, writtenText } from './mediaText'
-import { keepMarks, markText, withoutMarks } from './writtenText'
+import { findMark, keepMarks, withoutMarks } from './writtenText'
 
 /*
  * Notes on a file, or on one field or spot of something (in the app only called notes): each is a small text of its own in the library (props.comment says what it is on), with
@@ -46,7 +46,7 @@ export function removeComment(id: string, user: string) {
 }
 /** Takes the sign of a comment out of a text. */
 export async function removeMark(id: string, mark: string) {
-  const o = await openText(id), sign = markText(mark), i = o.text.toString().indexOf(sign)
-  if (i >= 0) o.text.delete(i, sign.length)
+  const o = await openText(id), sign = findMark(o.text.toString(), mark)
+  if (sign) o.text.delete(sign.index, sign[0].length)
   o.close()
 }

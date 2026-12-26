@@ -1,4 +1,4 @@
-import { markText, newMark } from '../../model/writtenText'
+import { markText, newMark, withoutMark } from '../../model/writtenText'
 import type { CommentSpot, Media } from '../../model/media'
 import { addProp, liveThings, propsOf, propValue, removeProp, setProp, whoName } from '../../model/ops'
 import type { YProp, YThing } from '../../model/schema'
@@ -123,7 +123,7 @@ export const notes = [
       const at = mark && (await c.library.all()).find((x) => x.id === on)
       if (at && mark) {
         need(c, 'files.write')
-        await c.library.write(on, (await textOf(c, at)).replace(markText(mark), ''))
+        await c.library.write(on, withoutMark(await textOf(c, at), mark))
       }
       await c.library.change(m.id, { by: c.user, deleted: true })
       return { id: m.id, removed: true }
