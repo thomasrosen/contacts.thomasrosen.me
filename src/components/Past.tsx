@@ -52,7 +52,7 @@ function ago({ span, from, to }: Period) {
 
 /** What was in a year, a month, a week or on a day; from the year one goes on into its months and their days. */
 export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: AnyHoliday) => void }) {
-  const { doc, user, filter, compact, select } = useApp()
+  const { doc, user, filter, select } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   const place = useUi((u) => u.calendar), choice = useUi((u) => u.holidays), { span } = place
   const day = dayIn(place), period = useMemo(() => periodOf(span, day), [span, day])
@@ -72,7 +72,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
   const key = `${span}${period.from}`
   const nothing = !past.photos.length && !past.events.length && !past.connections.length && !past.moves.length && !past.lives.length
   return (
-    <div className="absolute inset-0 bg-[#fafafa] pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200 dark:bg-background">
+    <div className="absolute inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200">
       <div className="@container/past h-full overflow-y-auto overscroll-contain" key={key}>
         <div className="mx-auto max-w-5xl animate-in pr-(--safe-r) pl-(--safe-l) duration-300 fade-in-0 @3xl/past:px-3" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 1rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}>
           <header className="mx-3 mb-4 flex flex-wrap items-center gap-x-3 px-3">
@@ -119,7 +119,6 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
           </div>
         </div>
       </div>
-      {compact && <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(var(--toolbar-top)-0.5rem)] bg-gradient-to-b from-[#fafafa] via-[#fafafa]/85 to-transparent dark:from-background dark:via-background/85" />}
       <div className="pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto">
         <Segmented label="Zeitraum" value={span} options={SPANS} onChange={(s) => open(s, day)} className={cn('h-(--ctl) max-w-88 min-w-0 flex-1 p-1 [&>*]:h-full!', floatSurface)} />
         {views}

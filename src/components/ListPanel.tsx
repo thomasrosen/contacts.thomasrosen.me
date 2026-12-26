@@ -17,6 +17,7 @@ import { noCallout, PersonContextMenu } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
 import { ListSearch } from './Search'
 import { ThingAvatar } from './ThingAvatar'
+import { TopFade } from './TopFade'
 
 /** first letter for the A–Z sections (accents folded, other characters under #) */
 const initialOf = (name: string) => {
@@ -85,8 +86,9 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   )
 
   return (
-    <div className="relative flex h-full flex-col bg-sidebar pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground">
-      <div className="grid gap-2.5 border-b px-3 pt-[calc(var(--safe-t)+0.5rem)] pb-3">
+    <div className="relative flex h-full flex-col bg-(--ground) pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground [--ground:var(--sidebar)] [--head:calc(var(--safe-t)+4rem)]">
+      <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 pr-[calc(var(--safe-r)+0.75rem)] pl-[calc(var(--safe-l)+0.75rem)] pt-[calc(var(--safe-t)+0.5rem)] pb-3">
+        <TopFade className="-z-1 h-full" />
         {compact ? <AppHeader presence={presence} onMessage={setMessage} /> : <ListHeader presence={presence} title={`${items.length.toLocaleString('de')} ${trash ? 'im Papierkorb' : items.length === 1 ? 'Kontakt' : 'Kontakte'}`} onMessage={setMessage} />}
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </div>
@@ -242,7 +244,7 @@ function VirtualList({ items, mine, sections, renderItem, footer }: { items: Ite
   const push = next ? Math.min(0, next.top - scroll.top - HEADER_H) : 0 // the next letter pushes it out
 
   return (
-    <div ref={ref} className="relative min-h-0 flex-1 overflow-y-auto pb-[calc(var(--safe-b)+5rem)]">
+    <div ref={ref} className="relative min-h-0 flex-1 overflow-y-auto pt-(--head) pb-[calc(var(--safe-b)+5rem)]">
       {pinned && scroll.top > 0 && (
         <div className="pointer-events-none sticky top-0 z-20 h-0">
           <div className="flex h-7 items-center bg-sidebar/95 px-4 text-xs font-semibold text-muted-foreground backdrop-blur" style={{ transform: `translateY(${push}px)` }}>

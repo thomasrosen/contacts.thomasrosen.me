@@ -94,7 +94,7 @@ export function Documents() {
   }
   return (
     <div
-      className="absolute inset-0 bg-muted dark:bg-background"
+      className="absolute inset-0 bg-(--ground)"
       onDragEnter={onDrag}
       onDragOver={onDrag}
       onDrop={(e) => {

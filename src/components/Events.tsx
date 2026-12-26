@@ -88,7 +88,7 @@ export function Events({ views }: { views: ReactNode }) {
   )
 
   return (
-    <div className="absolute inset-0 bg-[#fafafa] pl-(--pane-l) dark:bg-background">
+    <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
       <h1 className="sr-only">Termine</h1>
       <div ref={scroller} className="h-full overflow-y-auto overscroll-contain">
         <div
@@ -131,8 +131,6 @@ export function Events({ views }: { views: ReactNode }) {
           )}
         </div>
       </div>
-      {/* phone: the page scrolls under the floating header; a soft fade keeps the header readable */}
-      {compact && <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(var(--toolbar-top)-0.5rem)] bg-gradient-to-b from-[#fafafa] via-[#fafafa]/85 to-transparent dark:from-background dark:via-background/85" />}
       <div
         ref={bar}
         className="pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] flex gap-2 transition-[right] duration-200 [&>*]:pointer-events-auto"

@@ -20,6 +20,7 @@ import { SelectionEmoji } from './PlaceParts'
 import { MAIN_VIEWS, roundButton } from './MainViewSwitch'
 import { noCallout } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
+import { TopFade } from './TopFade'
 
 /** The name of what the sheet or a page shows: in its header and in the lists of the back and forward buttons. */
 export function selectionTitle(doc: Y.Doc, s: Selection): string {
@@ -194,7 +195,8 @@ export function PageHeader({ page, className }: { page: Selection; className?: s
   const { doc } = useApp()
   useDocVersion(doc, { throttleMs: 200 })
   return (
-    <div className={cn('grid shrink-0 grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3', className)}>
+    <div className={cn('absolute inset-x-0 top-0 z-10 grid grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3', className)}>
+      <TopFade className="-z-1 h-full" />
       <MainNav className={cn('h-11 w-fit', softButton, 'hover:bg-black/5 dark:hover:bg-white/10')} />
       <span className="min-w-0 truncate px-1 text-center text-[17px] font-semibold">{selectionTitle(doc, page)}</span>
       <span className="flex justify-end">
@@ -224,7 +226,8 @@ export function SheetHeader({ className }: { className?: string }) {
     else useUi.getState().set({ history: history.slice(0, photo + 1), ahead: [], dir: -1 })
   }
   return (
-    <div className={cn('grid shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2', className)}>
+    <div className={cn('absolute inset-x-0 top-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2', className)}>
+      <TopFade className="-z-1 h-full" />
       <span className="flex">
         {earlier.length + later.length > 0 ? (
           <span className={cn('flex h-11 items-center rounded-full', softButton, 'hover:bg-black/5 dark:hover:bg-white/10')}>
@@ -245,11 +248,6 @@ export function SheetHeader({ className }: { className?: string }) {
       </span>
       <span className="min-w-0 truncate px-1 text-center text-[17px] font-semibold">{selectionTitle(doc, selection)}</span>
       <span className="flex justify-end gap-2">
-        {!compact && !mirrors && isPage(selection) && (
-          <button className={cn(roundButton, softButton)} title="Groß öffnen" aria-label="Groß öffnen" onClick={() => open(selection, 'page')}>
-            <Maximize2 className="size-4.5" />
-          </button>
-        )}
         {/* a connection is only ever edited */}
         {selection.kind === 'pair' && (
           <button className={cn(wordButton, 'bg-primary text-primary-foreground hover:opacity-90')} onClick={() => (history.length > 1 ? back() : close())}>
@@ -259,6 +257,11 @@ export function SheetHeader({ className }: { className?: string }) {
         {editable && (
           <button className={cn(wordButton, editing ? 'bg-primary text-primary-foreground hover:opacity-90' : softButton)} onClick={() => (editing ? stopEditing(one) : startEditing(one, false))}>
             {editing ? 'Fertig' : 'Bearbeiten'}
+          </button>
+        )}
+        {!compact && !mirrors && isPage(selection) && (
+          <button className={cn(roundButton, softButton)} title="Groß öffnen" aria-label="Groß öffnen" onClick={() => open(selection, 'page')}>
+            <Maximize2 className="size-4.5" />
           </button>
         )}
       </span>

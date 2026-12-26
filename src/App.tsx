@@ -54,6 +54,7 @@ import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, listShown, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
 import { SheetHeader, useShownPage } from '@/components/SheetNav'
+import { TopFade, viewGround } from '@/components/TopFade'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import { useDark } from '@/hooks/useDark'
 
@@ -161,7 +162,8 @@ function EditorBody({ className }: { className?: string }) {
         key={key}
         ref={ref}
         className={cn(
-          'absolute inset-0 overflow-y-auto overscroll-contain',
+          // it scrolls up under the header, which is --head high
+          'absolute inset-0 scroll-pt-(--head) overflow-y-auto overscroll-contain pt-(--head)',
           animate && 'animate-in duration-300 ease-out fade-in-0',
           animate && (dir > 0 ? 'slide-in-from-right-16' : 'slide-in-from-left-16'),
           className,
@@ -178,7 +180,7 @@ const EditorPanel = memo(function EditorPanel() {
   const { selection } = useApp()
   if (selection.kind === 'none') return null
   return (
-    <SelectionDrop selection={selection} className="h-full bg-muted">
+    <SelectionDrop selection={selection} className="h-full bg-(--ground) [--ground:var(--muted)] [--head:4rem]">
       <SheetHeader className="px-3 pt-3 pb-2" />
       <EditorBody />
     </SelectionDrop>
@@ -252,7 +254,7 @@ function EditorSheet() {
       >
         {/* the grip, drawn over the header so the buttons keep the same distance to top and sides */}
         <span aria-hidden className="pointer-events-none absolute top-1.5 left-1/2 z-10 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/25" />
-        <SelectionDrop selection={selection} className="min-h-0 flex-1">
+        <SelectionDrop selection={selection} className="min-h-0 flex-1 [--ground:var(--muted)] [--head:4.25rem]">
           <SheetHeader className="p-3" />
           <EditorBody className="pb-(--safe-b)" />
         </SelectionDrop>
@@ -364,6 +366,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const listOpen = useUi(listShown) && !compact
   const page = useUi((u) => u.page)
   const mainView = useUi((u) => u.mainView)
+  const calendar = useUi((u) => u.calendar)
   const sheetSnap = useUi((u) => u.sheetSnap)
   const setView = (v: View) => setUi({ view: v })
   const setFilter = (f: Filter) => setUi({ filter: f })
@@ -599,6 +602,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             className="relative min-w-0 flex-1"
             style={
               {
+                '--ground': shown ? 'var(--muted)' : viewGround(mainView, calendar),
                 // what a view has on top of its own: below the header
                 '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'calc(var(--edge-t) + 3.75rem)',
                 // desktop: the list floats above the left part; what is in the view starts next to it
@@ -610,9 +614,9 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
               } as React.CSSProperties
             }
           >
+            {!(compact && (onList || page)) && <TopFade className="z-9 h-(--toolbar-top)" />}
             {compact && !onList && !page && (
               <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
-                {/* graph and map run up under the status bar, edge to edge, without a band over them */}
                 <AppHeader presence={presence} floating onMessage={setNote} />
                 {note && <p className="mx-auto mt-2 w-fit rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
               </div>
@@ -644,16 +648,16 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                   <Calendar />
                 </Suspense>
               ) : mainView === 'tree' ? (
-                <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
+                <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
                   <FamilyTree />
                 </div>
               ) : mainView === 'orgs' ? (
-                <div className="absolute inset-0 bg-(--chart-ground) pl-(--pane-l)">
+                <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
                   <OrgChart />
                 </div>
               ) : (
                 // the graph only uses the space next to the list (the map reaches under it)
-                <div className="absolute inset-0 bg-muted/30 pl-(--pane-l)">
+                <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
                   <Graph presence={presence} />
                 </div>
               )}
