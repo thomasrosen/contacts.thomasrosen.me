@@ -1,3 +1,5 @@
+import type * as Y from 'yjs'
+import { resolveWho } from './ops'
 import { turnBy, turnOf, turnSpot, type CommentSpot, type Media } from './media'
 import { library, mediaOf, patchMedia } from './mediaStore'
 import { addText, openText, setText, writtenText } from './mediaText'
@@ -20,14 +22,16 @@ function turned(at: CommentSpot, back = false): CommentSpot {
 const order = (a: CommentSpot, b: CommentSpot) => (a.page ?? 0) - (b.page ?? 0) || (a.start ?? -1) - (b.start ?? -1)
 let known: { list: Media[]; by: Map<string, Media[]> } | null = null
 /** All comments on something, in the order of their spots, then of time. */
-export function commentsOn(on: string, prop?: string): Comment[] {
+export function commentsOn(on: string, prop?: string, doc?: Y.Doc): Comment[] {
   const { comments } = library()
   if (known?.list !== comments) {
     const by = new Map<string, Media[]>()
     for (const m of comments) by.set(m.props.comment!.on, [...(by.get(m.props.comment!.on) ?? []), m])
     known = { list: comments, by }
   }
-  return (known.by.get(on) ?? [])
+  // also those on somebody who was merged into this one
+  const merged = doc ? [...known.by.keys()].filter((k) => k !== on && resolveWho(doc, k) === on) : []
+  return [on, ...merged].flatMap((k) => known!.by.get(k) ?? [])
     .filter((m) => prop === undefined || m.props.comment!.prop === prop)
     .map((m) => ({ m, at: turned(m.props.comment!), text: writtenText(m.id) ?? '' }))
     .sort((a, b) => order(a.at, b.at) || a.m.createdAt - b.m.createdAt)

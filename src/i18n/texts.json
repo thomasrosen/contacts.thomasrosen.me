@@ -13,10 +13,6 @@
       "de-DE": "Bezirk",
       "en-GB": "District"
     },
-    "address.comment-for": {
-      "de-DE": "Kommentar zur Adresse",
-      "en-GB": "Comment on the address"
-    },
     "address.county": {
       "de-DE": "County",
       "en-GB": "County"
@@ -2529,14 +2525,6 @@
       "de-DE": "Bei allen hinzufügen…",
       "en-GB": "Add to All…"
     },
-    "connectionEditor.comment-add": {
-      "de-DE": "Kommentar hinzufügen",
-      "en-GB": "Add Comment"
-    },
-    "connectionEditor.comment-label": {
-      "de-DE": "Kommentar:",
-      "en-GB": "Comment:"
-    },
     "connectionEditor.connect": {
       "de-DE": "Verbinden",
       "en-GB": "Connect"
@@ -3564,6 +3552,14 @@
     "docs.comment-on": {
       "de-DE": "Kommentar: {title}",
       "en-GB": "Comment: {title}"
+    },
+    "docs.note-of": {
+      "de-DE": "Notiz zu",
+      "en-GB": "Note on"
+    },
+    "docs.note-on": {
+      "de-DE": "Notiz: {title}",
+      "en-GB": "Note: {title}"
     },
     "docs.transcript-of": {
       "de-DE": "Transkript: {title}",
@@ -5988,10 +5984,6 @@
     "nicknameField.without": {
       "de-DE": "Ohne Spitznamen",
       "en-GB": "Without Nickname"
-    },
-    "notes.note-on": {
-      "de-DE": "Notiz zu",
-      "en-GB": "Note on"
     },
     "oauth.about": {
       "de-DE": "{who} möchte sich mit dem Adressbuch verbinden. Danach geht es zurück zu {where}.",

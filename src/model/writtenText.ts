@@ -74,3 +74,31 @@ export const MARK = /<!--([a-z0-9]{6})-->/g
 export const markText = (mark: string) => `<!--${mark}-->`
 export const newMark = () => [...crypto.getRandomValues(new Uint8Array(6))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n & 31]).join('')
 export const withoutMarks = (text: string) => text.replace(MARK, '')
+
+/** What has to be replaced so that one text becomes another; everything around it stays, and with it the cursors there. */
+export function changeOf(was: string, now: string) {
+  let from = 0, end = 0
+  const most = Math.min(was.length, now.length)
+  while (from < most && was[from] === now[from]) from++
+  while (end < most - from && was[was.length - 1 - end] === now[now.length - 1 - end]) end++
+  // not into the middle of an emoji
+  if (from && /[\uD800-\uDBFF]/.test(was[from - 1])) from--
+  if (end && /[\uDC00-\uDFFF]/.test(was[was.length - end])) end--
+  return { from, to: was.length - end, insert: now.slice(from, now.length - end) }
+}
+/** The text with its signs for comments, changed to what somebody wrote who does not see them. */
+export function keepMarks(raw: string, next: string) {
+  const { from, to, insert } = changeOf(withoutMarks(raw), next)
+  /** where a letter stands with the signs; `after`: also behind those standing there */
+  const place = (n: number, after: boolean) => {
+    let at = 0, left = n
+    for (const m of raw.matchAll(MARK)) {
+      if (m.index - at > left || (m.index - at === left && !after)) break
+      left -= m.index - at
+      at = m.index + m[0].length
+    }
+    return at + left
+  }
+  const a = place(from, true), b = Math.max(a, place(to, false))
+  return raw.slice(0, a) + insert + raw.slice(b)
+}

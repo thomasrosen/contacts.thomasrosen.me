@@ -10,7 +10,6 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import {
   addDefaultLink,
-  addProp,
   categoryFits,
   categoryOf,
   catSentence,
@@ -50,7 +49,8 @@ import { Segmented } from './calendar/segmented'
 import { CategoryPicker } from './Categories'
 import { CoupleChildren } from './CoupleChildren'
 import { DirectionArrow, DirectionRow } from './ConnectionDialog'
-import { NoteRow } from './Fields'
+import { Comments } from './comments/Comments'
+import { NotePreview } from './Notes'
 import { LinkDetailRows } from './LinkDetails'
 import { NicknameField } from './NicknameField'
 import { AddRow, Group, RemoveButton } from './Grouped'
@@ -59,7 +59,6 @@ import { KinshipInfo } from './KinshipInfo'
 import { ParentMemberships } from './OrgStructure'
 import { FactsSection } from './facts/FactsGroup'
 import { ThingAvatar } from './ThingAvatar'
-import { Markdown } from './Markdown'
 import { pairId, UsageFooter } from './Usage'
 
 const shortName = (t: YThing | undefined) => (kindOf(t) === KIND.person && val(t, 'givenName')) || displayName(t)
@@ -120,14 +119,8 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
             </div>
           ),
       )}
-      {note && typeof note[1].get('value') === 'object' ? (
-        <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder={tr('common.comment-connection-example')} />
-      ) : (
-        <AddRow
-          label={note ? <span className="min-w-0 whitespace-pre-wrap">{tr('connectionEditor.comment-label')} <Markdown text={propValue(note[1])} /></span> : tr('connectionEditor.comment-add')}
-          onClick={() => addProp(doc, user, l.t, 'note', { value: note ? propValue(note[1]) : '', text: true })}
-        />
-      )}
+      {note && propValue(note[1]).trim() && <NotePreview thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder={tr('common.note')} />}
+      <Comments on={l.id} />
     </Group>
   )
 }

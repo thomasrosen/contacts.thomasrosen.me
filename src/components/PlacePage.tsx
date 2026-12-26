@@ -38,6 +38,7 @@ import { SearchAgain, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
 import { PhotoRows } from './photo/PhotoRows'
 import { PhotoStrip } from './photo/PhotoStrip'
+import { CommentList } from './comments/Comments'
 import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
 
@@ -337,6 +338,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
               {deleted ? tr('common.restore') : tr('placePage.delete')}
             </button>
           </Group>
+          <CommentList on={info!.id} />
           <DocumentsGroup id={info!.id} />
           <UsageFooter id={info!.id} stamps={t} />
         </>

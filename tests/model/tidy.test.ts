@@ -1,6 +1,8 @@
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, test } from 'vitest'
+import { addProp, getThing, propsOf, propValue, removeProp, setProp, softDeleteThing } from '@/model/ops'
 import { seedUpdate, textIn } from '@/model/writtenText'
+import { newBook, person } from './book'
 
 /* What the server does with texts that were files before (worker/media.ts), with a small database in memory. */
 
@@ -26,7 +28,7 @@ beforeEach(async () => {
   // only its types need those of the server
   const path = '../../worker/media'
   const { MediaLibrary } = (await import(/* @vite-ignore */ path)) as Any
-  library = new MediaLibrary({ sql, bucket, images: {}, transaction: (f: Any) => f(), changed: () => {}, broadcast: () => {} })
+  library = new MediaLibrary({ sql, bucket, images: {}, transaction: (f: Any) => f(), changed: () => {}, broadcast: () => {}, noted: () => {} })
   const add = (id: string, name: string, mime: string, body: string, props = {}) => {
     files.set(id, new TextEncoder().encode(body))
     db.prepare("INSERT INTO media (id, seq, name, mime, size, hash, ready, preview, props, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, 1, 'none', ?, 5, 'anna', 6, 'ben')").run(id, files.size, name, mime, body.length, id, JSON.stringify(props))
@@ -80,5 +82,94 @@ describe('Texte ziehen aus den Dateien in die Datenbank', () => {
     await library.port('anna', () => null).write(TEXT, 'Vierte')
     expect((await library.port('anna', () => null).versions(TEXT)).map((v: Any) => [v.by, v.text])).toEqual([['ben', 'Zweite'], ['anna', '# Hallo\nWelt']])
     expect(said(TEXT)).toBe('Vierte')
+  })
+})
+
+describe('Notizen sind Dokumente', () => {
+  const setup = async () => {
+    const doc = await newBook()
+    person(doc, 'Anna Becker')
+    const anna = getThing(doc, 'anna')!, id = addProp(doc, 'ben', anna, 'note', { value: 'Mag Tee', text: true })
+    const note = () => propsOf(anna, 'note').map(([, p]) => propValue(p)), row = (x = id) => all('SELECT * FROM media WHERE id = ?', x)[0]
+    const match = () => library.matchNotes(doc)
+    match()
+    return { doc, anna, id, note, row, match }
+  }
+  const write = (id: string, text: string, by = 'anna') => library.port(by, () => null).write(id, text)
+
+  test('jede bekommt eines, mit ihrem Verlauf, und beide sagen immer dasselbe', async () => {
+    const { doc, anna, id, note, row, match } = await setup()
+    expect(said(id)).toBe('Mag Tee')
+    expect(entry(id)).toMatchObject({ noteOf: 'anna', written: true, madeBy: ['ben'] })
+    // written in the document
+    await write(id, 'Mag Tee und Kaffee')
+    match()
+    expect(note()).toEqual(['Mag Tee und Kaffee'])
+    // changed on the iPhone, which knows only the address book: the sign of a comment stays
+    await write(id, 'Mag Tee<!--abc234--> und Kaffee')
+    match()
+    expect(note()).toEqual(['Mag Tee und Kaffee'])
+    setProp(doc, 'ben', anna, id, 'value', 'Mag Tee und Kakao')
+    match()
+    expect(said(id)).toBe('Mag Tee<!--abc234--> und Kakao')
+    // both at once: the document wins, the other is among the versions
+    setProp(doc, 'ben', anna, id, 'value', 'vom iPhone')
+    await write(id, 'im Dokument')
+    match()
+    expect(note()).toEqual(['im Dokument'])
+    expect((await library.port('anna', () => null).versions(id)).map((v: Any) => v.text)).toContain('vom iPhone')
+    // nothing to do: nothing is written
+    const seq = row().seq
+    match()
+    expect(row().seq).toBe(seq)
+  })
+
+  test('was früher darin stand, ist in den Fassungen', async () => {
+    const { doc, anna, match } = await setup()
+    const id = addProp(doc, 'ben', anna, 'note', { value: 'alt', text: true })
+    setProp(doc, 'cleo', anna, id, 'value', 'neu')
+    match()
+    expect(said(id)).toBe('neu')
+    expect(await library.port('anna', () => null).versions(id)).toMatchObject([{ text: 'alt', by: 'ben' }])
+  })
+
+  test('löschen und zurückholen geht auf beiden Seiten', async () => {
+    const { doc, anna, id, note, row, match } = await setup()
+    removeProp(doc, 'cleo', anna, id)
+    match()
+    expect(row()).toMatchObject({ updated_by: 'cleo' })
+    expect(row().deleted_at).toBeTruthy()
+    match()
+    // out of the trash again
+    await library.port('anna', () => null).change(id, { deleted: false })
+    match()
+    expect(note()).toEqual(['Mag Tee'])
+    match()
+    expect(row().deleted_at).toBeNull()
+    await library.port('anna', () => null).change(id, { deleted: true })
+    match()
+    expect(note()).toEqual([])
+    // a person in the trash keeps theirs
+    const other = addProp(doc, 'ben', anna, 'note', { value: 'bleibt', text: true })
+    match()
+    softDeleteThing(doc, 'ben', 'anna')
+    match()
+    expect(row(other).deleted_at).toBeNull()
+  })
+
+  test('eine Notiz, die das Gerät als Dokument anlegt, wartet auf ihre Person', async () => {
+    const { doc, anna, match } = await setup()
+    const id = '55555555-5555-4555-8555-555555555555'
+    const res = await library.request(new Request(`https://x/media/${id}`, { method: 'POST', body: JSON.stringify({ by: 'anna', at: 1, name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: id, text: '', props: { noteOf: 'anna' }, links: [] }) }), `/media/${id}`)
+    expect(res.ok).toBe(true)
+    await write(id, 'schnell getippt')
+    match()
+    expect(all('SELECT deleted_at FROM media WHERE id = ?', id)[0].deleted_at).toBeNull()
+    const made = addProp(doc, 'anna', anna, 'note', { text: true }), props = anna.get('props') as Any
+    // under the id of the document
+    props.set(id, props.get(made).clone())
+    props.delete(made)
+    match()
+    expect(propValue(props.get(id))).toBe('schnell getippt')
   })
 })

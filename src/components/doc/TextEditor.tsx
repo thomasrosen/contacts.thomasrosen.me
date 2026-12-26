@@ -303,8 +303,15 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
         }),
       }))
       if (start.current.autoFocus ?? !o.text.length) {
-        v.focus()
         v.dispatch({ selection: { anchor: v.state.doc.length } })
+        // while the page still comes in it can't be written in
+        const until = performance.now() + 1500
+        const enter = () => {
+          if (view.current !== v || v.hasFocus) return
+          v.focus()
+          if (!v.hasFocus && performance.now() < until) setTimeout(enter, 60)
+        }
+        enter()
       }
       setReady(true)
       close = () => {

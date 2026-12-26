@@ -29,7 +29,7 @@ import {
 import { bookHits } from '@/model/addressSearch'
 import type { FieldDef } from '@/model/fields'
 import { partsAround, placeDetails, searchPlaces, type PlaceHit } from '@/model/geocode'
-import { addProp, addressTypeOf, adrPeriod, displayName, getThing, kindOf, propsOf, propValue, removeProp, setProp, setVal, val } from '@/model/ops'
+import { addProp, addressTypeOf, adrPeriod, displayName, getThing, kindOf, propsOf, propValue, removeProp, setProp, setVal, val, thingIdOf } from '@/model/ops'
 import { readShared } from '@/model/placeFind'
 import { mapLinkIn } from '@/model/placeLinks'
 import { addShared, mapLabel } from '@/model/placesImport'
@@ -42,6 +42,8 @@ import { KIND, type YProp, type YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { useCompact } from '@/hooks/useCompact'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
+import { FieldComments, useComments } from './comments/Comments'
+import { fieldComments } from './comments/commenting'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
 import { CategoryBadges, EmojiTile } from './PlaceParts'
@@ -111,7 +113,7 @@ function FieldComment({ value, open, onChange, onClose }: { value: string; open:
   if (!value && !open) return null
   return (
     <input
-      className="w-full bg-transparent px-2.5 pt-0.5 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
+      className="w-full bg-transparent px-2.5 pt-0.5 text-xs text-muted-foreground outline-none placeholder:text-muted-foreground/50"
       value={value}
       placeholder={tr('common.comment-approx-example')}
       autoFocus={open && !value}
@@ -130,7 +132,7 @@ function CommentToggle({ has, onClick, className }: { has: boolean; onClick: () 
     <button
       type="button"
       tabIndex={-1}
-      className={cn('flex size-5 shrink-0 items-center justify-center rounded hover:text-foreground', has ? 'text-primary' : 'text-muted-foreground/60 opacity-0 group-hover/ff:opacity-100', className)}
+      className={cn('flex size-5 shrink-0 items-center justify-center rounded hover:text-foreground', has ? 'text-comment' : 'text-muted-foreground/60 opacity-0 group-hover/ff:opacity-100', className)}
       title={tr('common.comment')}
       onClick={onClick}
     >
@@ -339,7 +341,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const end = (prop.get('end') as string) ?? ''
   const [editing, setEditing] = useState(() => !!autoFocus || (!text.trim() && !hasParts(parts) && !prop.get('place')))
   const [nameShown, setNameShown] = useState(!!autoFocus)
-  const [commentOpen, setCommentOpen] = useState(false)
+  const comments = useComments(thingIdOf(thing) ?? '', propId)
   const [tapMenu] = useState(() => Menu.createHandle())
   const [tapped, setTapped] = useState(false)
   const [shown, setShown] = useState<AdrPartKey[]>([])
@@ -369,25 +371,15 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const areas = areaParts(parts)
   const period = adrPeriod(doc, prop)
 
-  const commentInput = read ? comment && <p className="text-xs text-muted-foreground italic">{comment}</p> : (comment || commentOpen) && (
+  const commentInput = read ? comment && <p className="border-l-2 border-comment pl-2 text-xs text-muted-foreground">{comment}</p> : comment && (
     <input
-      className="w-full bg-transparent pb-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
+      className="w-full border-l-2 border-comment bg-transparent pl-2 text-xs text-muted-foreground outline-none placeholder:text-muted-foreground/50"
       value={comment}
       placeholder={tr('common.comment-example')}
-      autoFocus={commentOpen && !comment}
       onChange={(e) => set('comment', e.target.value)}
-      onBlur={() => setCommentOpen(false)}
     />
   )
-  const commentButton = (className = 'mt-1.5') => !read && (
-    <button
-      className={cn(className, 'hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
-      title={tr('address.comment-for')}
-      onClick={() => setCommentOpen(true)}
-    >
-      <MessageSquare className="size-3.5" />
-    </button>
-  )
+  const commentButton = (className = 'mt-1.5') => <FieldComments thing={thing} propId={propId} className={className} />
 
   if (!editing || read) {
     const partComments = (Object.keys(FIELD_LABEL) as AdrFieldKey[]).map((k) => [k, get(commentKey(k))] as const).filter(([, c]) => c)
@@ -460,7 +452,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                   <Pencil className="size-3.5" />
                 </button>
               )}
-              {commentButton(cn('shrink-0', !comment && 'max-lg:hidden'))}
+              {commentButton(cn('shrink-0', !comments.length && 'max-lg:hidden'))}
               {(!hasParts(parts) || isPlace) && info}
             </div>
             {orgThing && (
@@ -493,7 +485,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                         <ExternalLink /> {s.name}
                       </MenuItem>
                     ))}
-                  <MenuItem onClick={() => setCommentOpen(true)}>
+                  <MenuItem onClick={(e) => fieldComments(thingIdOf(thing) ?? '', propId, comments.map((c) => c.m.id), e.currentTarget.getBoundingClientRect())}>
                     <MessageSquare /> {tr('common.comment')}
                   </MenuItem>
                   {menuParts.length > 0 && <MenuSeparator />}

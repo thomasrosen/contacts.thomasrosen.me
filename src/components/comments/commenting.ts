@@ -8,3 +8,5 @@ export const showComments = (ids: string[], at: DOMRect) => useCommenting.setSta
 /** `cancel`: nothing was written after all. */
 export const newComment = (draft: CommentSpot, at: DOMRect, cancel?: () => void) => useCommenting.setState({ ids: [], draft, at, cancel })
 export const closeComments = () => useCommenting.setState({ at: null, cancel: undefined })
+/** Those of a field, or the first one. */
+export const fieldComments = (on: string, prop: string, ids: string[], at: DOMRect) => (ids.length ? showComments(ids, at) : newComment({ on, prop }, at))

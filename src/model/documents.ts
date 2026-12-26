@@ -6,7 +6,7 @@ import { library, linkMedia, mediaFile, videoSource, mediaOf, mediaWith, onMedia
 import { hasText, loadTexts, pullTexts, setWriter, setMediaText, textNow } from './mediaText'
 import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
-import { displayName, getThing, isDeleted, liveThings, resolveWho, uid, val } from './ops'
+import { displayName, getThing, isDeleted, kindOf, liveThings, resolveWho, uid, val } from './ops'
 import { MONTHS_EVERYWHERE } from '../i18n/when'
 import { parseDateParts } from './period'
 import { readPdf } from './pdf'
@@ -30,7 +30,15 @@ export const photos = (trash = false): Media[] => (trash ? library().trash : lib
 export const files = (trash = false): Media[] => (trash ? library().trash : library().live)
 export const documents = (trash = false): Media[] => (trash ? library().trash : library().live).filter(isDocument)
 export const documentsWith = (doc: Y.Doc, thing: string) => mediaWith(doc, thing).filter(isDocument)
+let book: Y.Doc | undefined
+/** What a note is on: a name, those of two for a connection. */
+export function noteOn(m: Media) {
+  const t = book && m.props.noteOf ? getThing(book, m.props.noteOf) : undefined
+  return !t ? '' : kindOf(t) === KIND.link ? ['from', 'to'].map((k) => displayName(getThing(book!, val(t, k)))).join(' – ') : displayName(t)
+}
 export function docTitle(m: Media): string {
+  const noted = m.props.title ? '' : noteOn(m)
+  if (noted) return tr('docs.note-on', { title: noted })
   const on = m.props.comment && mediaOf(m.props.comment.on)
   if (m.props.comment) return on ? tr('docs.comment-on', { title: docTitle(on) }) : tr('common.comment')
   const of = !m.props.title && m.props.transcriptOf ? mediaOf(m.props.transcriptOf) : undefined
@@ -128,6 +136,7 @@ let busy = false
 /** Reads whatever nobody read yet, one after the other, whenever something came. */
 export function watchDocuments(doc: Y.Doc, user: string) {
   setWriter(user)
+  book = doc
   let timer: ReturnType<typeof setTimeout> | undefined, on = true
   const next = () => {
     clearTimeout(timer)
@@ -156,7 +165,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
             if (read.pages) patchMedia(m.id, { by: user, props: { pages: read.pages } })
             // a PDF is looked at too, once there is a picture of it (faceScan.ts)
             if (docKind(m) !== 'pdf') labelFile(mediaOf(m.id) ?? m, user)
-            linkNamed(doc, user, m.id, wholeText(m.id))
+            if (!m.props.noteOf) linkNamed(doc, user, m.id, wholeText(m.id))
           }
         } catch (err) {
           console.warn(m.name, err)

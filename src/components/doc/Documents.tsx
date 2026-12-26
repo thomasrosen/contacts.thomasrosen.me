@@ -1,4 +1,5 @@
 import { locale, tr } from '@/i18n'
+import type * as Y from 'yjs'
 import { Empty } from '@/components/Empty'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Files } from '@/components/icons'
@@ -11,6 +12,7 @@ import { docKind, hasPicture, sortTime, type DocKind, type Media } from '@/model
 import { filteredMedia } from '@/model/mediaFilter'
 import { library, useMediaVersion } from '@/model/mediaStore'
 import { searchTexts, textNow, useMediaTexts } from '@/model/mediaText'
+import { getThing, isDeleted } from '@/model/ops'
 import { useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
@@ -45,13 +47,16 @@ const GAP = 20
 /** the name in up to two lines, what is below it in up to two, and room */
 const WORDS = 118
 
+/** Without the notes of somebody who is in the trash. */
+const notesThere = (doc: Y.Doc, list: Media[]) => list.filter((m) => !m.props.noteOf || !isDeleted(getThing(doc, m.props.noteOf)))
+
 /** Every file there is, of all kinds together, the newest first; the filter leaves kinds out. Files can be dropped anywhere. */
 export function Documents() {
   const { doc, user, filter, view } = useApp()
   const hidden = useUi((u) => u.docsHidden), withComments = useUi((u) => u.docsComments)
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const all = useMemo(() => filteredMedia(doc, filter, withComments && view !== 'trash' ? [...files(), ...library().comments].sort((a, b) => sortTime(b) - sortTime(a)) : files(view === 'trash')), [doc, filter, view, version, media, texts, withComments])
+  const all = useMemo(() => notesThere(doc, filteredMedia(doc, filter, withComments && view !== 'trash' ? [...files(), ...library().comments].sort((a, b) => sortTime(b) - sortTime(a)) : files(view === 'trash'))), [doc, filter, view, version, media, texts, withComments])
   const shown = useMemo(() => (hidden.length ? all.filter((m) => !hidden.includes(docKind(m))) : all), [all, hidden])
   const counts = useMemo(() => {
     const n = new Map<DocKind, number>()

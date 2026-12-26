@@ -1,4 +1,6 @@
+import { getThing, propsOf, propValue } from '@/model/ops'
 import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
+import { device } from './server'
 
 test('Dateien stehen alle zusammen, der Filter lässt Dateitypen weg; von einem Foto geht es zurück zu den Dateien und wieder vor', async ({ page }) => {
   const name = newName(), at: [number, number] = [7, 51], text = Buffer.from('Hallo'), none = { w: 0, h: 0 }
@@ -87,7 +89,7 @@ test('Ein Text wird geschrieben und an einer Stelle kommentiert, und beides ist 
   await page.keyboard.type(' und Milch')
   await page.getByRole('button', { name: 'Kommentar hinzufügen' }).first().click()
   await page.getByRole('textbox', { name: 'Kommentar', exact: true }).last().fill('Hafermilch')
-  await page.keyboard.press('Control+Enter')
+  await page.getByRole('button', { name: 'Speichern' }).last().click()
   await expect(text.getByRole('button', { name: 'Kommentar' })).toBeVisible()
   await page.waitForTimeout(1500)
   await page.reload()
@@ -110,4 +112,22 @@ test('In einer Tabelle wird eine Zelle geändert', async ({ page }) => {
   await page.reload()
   await expect(page.getByText('Hafer; milch').last()).toBeVisible()
   await expect(page.getByText('Brot', { exact: true }).last()).toBeVisible()
+})
+
+test('Eine Notiz an einer Person ist ein Dokument, und beides sagt dasselbe', async ({ page }, info) => {
+  const { id, name } = await newPerson('Mira')
+  await openApp(page, id)
+  if (info.project.name === 'phone') await page.getByText(name).first().click()
+  await page.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await page.getByText('Woher kennen wir die Person').filter({ visible: true }).first().click()
+  // written in right away
+  const text = page.locator('.cm-content').first()
+  await expect(text).toBeFocused()
+  await page.keyboard.type('Baut Teleskope')
+  await page.waitForTimeout(4000) // the server carries it over
+  const d = await device(), notes = propsOf(getThing(d.doc, id), 'note').map(([, p]) => propValue(p))
+  await d.close()
+  expect(notes).toEqual(['Baut Teleskope'])
+  await page.getByRole('button', { name: /^Zurück/ }).filter({ visible: true }).last().click()
+  await expect(page.locator('p.line-clamp-5').filter({ visible: true }).first()).toHaveText('Baut Teleskope')
 })

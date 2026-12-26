@@ -1,8 +1,8 @@
 import { nameOfWord, wordText } from '@/model/words'
 import { tr } from '@/i18n'
-import { Fragment, useState } from 'react'
+import { Fragment } from 'react'
 import { useApp } from '@/context'
-import { MessageSquare } from '@/components/icons'
+import { FieldComments } from './comments/Comments'
 import { addDetail, detailOf, detailVal, linkApprox, setDetail, setProp, val, type Link, type LinkDetailKey, dateVal } from '@/model/ops'
 import { formatPeriod } from '@/model/period'
 import { roleSuggestions } from '@/model/orgTree'
@@ -52,7 +52,6 @@ const LINK_FIELDS: LinkField[] = [
 /** caption · input · comment button · info (who changed it when, earlier values) */
 function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: LinkTarget }) {
   const { doc, user } = useApp()
-  const [commentOpen, setCommentOpen] = useState(false)
   const entry = detailOf(l.t, field.key)
   const prop = entry?.[1]
   const comment = (prop?.get('comment') as string) ?? ''
@@ -82,24 +81,16 @@ function DetailRow({ l, field, target }: { l: Link; field: LinkField; target: Li
         ) : (
           <TextSuggest placeholder={field.placeholder(target, l)} value={wordText(doc, value)} onChange={(v) => set(nameOfWord(doc, v))} suggestions={roleSuggestions(doc, l).map((g) => ({ ...g, items: g.items.map((r) => wordText(doc, r)) }))} mark={(r) => (target === 'org' ? markOf(r) : undefined)} />
         )}
-        {(comment || commentOpen) && (
+        {comment && (
           <input
-            className="w-full bg-transparent pt-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
+            className="mt-1 w-full border-l-2 border-comment bg-transparent pl-2 text-xs text-muted-foreground outline-none placeholder:text-muted-foreground/50"
             value={comment}
             placeholder={tr('common.comment-approx-example')}
-            autoFocus={commentOpen && !comment}
             onChange={(e) => setAttr('comment', e.target.value)}
-            onBlur={() => setCommentOpen(false)}
           />
         )}
       </div>
-      <button
-        className={cn('mt-1.5 hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
-        title={tr('common.comment')}
-        onClick={() => setCommentOpen(true)}
-      >
-        <MessageSquare className="size-3.5" />
-      </button>
+      {entry && <FieldComments thing={l.t} propId={entry[0]} className="mt-1.5" />}
       <InfoButton prop={prop} thing={l.t} fieldKey={field.key} />
     </div>
   )

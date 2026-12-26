@@ -22,7 +22,7 @@ import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
 import { everything, event, fact, field, filled, iso, KINDS, link, medium, nameOf, ref, refs } from '../describe'
 import { AREAS, areaOfKind, areaOfMedia, type Permission } from '../permissions'
-import { action, areaOf, bad, media, mediaName, need, thing, WithPicture, type Context } from '../run'
+import { action, areaOf, bad, media, mediaName, need, sees, thing, WithPicture, type Context } from '../run'
 import { id, list, maybe, object, oneOf, text, whole, yes } from '../schema'
 
 /* Everything that only looks. */
@@ -48,7 +48,7 @@ export const reading = [
     needs: [],
     input: object({}),
     run: async (c) => {
-      const files = (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && !m.props.comment && c.may(`${areaOfMedia(m)}.read`))
+      const files = (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && sees(c, m))
       return {
         today: new Date().toISOString().slice(0, 10),
         actingAs: { id: c.user, name: displayName(getThing(c.doc, c.user)) },
@@ -307,7 +307,7 @@ export const reading = [
     input: object(paging),
     run: async (c, i) => {
       const things = [...getRoots(c.doc).things].filter(([, t]) => t.get('deletedAt') && !t.get('mergedInto') && c.may(`${areaOf(t)}.read`) && nameOf(c, t._item!.parentSub!)).map(([x, t]) => ({ ...ref(c, x), at: Number(t.get('deletedAt')), by: whoName(c.doc, t.get('deletedBy')) }))
-      const files = (await c.library.all()).filter((m) => m.deletedAt && !m.purged && !m.props.comment && c.may(`${areaOfMedia(m)}.read`)).map((m) => ({ id: m.id, kind: 'media', name: mediaName(m), at: m.deletedAt!, by: '' }))
+      const files = (await c.library.all()).filter((m) => m.deletedAt && !m.purged && sees(c, m)).map((m) => ({ id: m.id, kind: 'media', name: mediaName(m), at: m.deletedAt!, by: '' }))
       const out = page([...things, ...files].sort((a, b) => b.at - a.at), i)
       return { ...out, items: out.items.map(({ at, ...x }) => filled({ ...x, deleted: iso(at) })) }
     },
@@ -364,7 +364,7 @@ export const reading = [
 
 /** Not in the trash and readable, with the ids of those merged into others brought up to date. */
 export async function visibleMedia(c: Context) {
-  return (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && !m.props.comment && c.may(`${areaOfMedia(m)}.read`)).map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, thing: resolve(c, l.thing) })) }))
+  return (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && sees(c, m)).map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, thing: resolve(c, l.thing) })) }))
 }
 const resolve = (c: Context, x: string): string => {
   const to = getThing(c.doc, x)?.get('mergedInto')
