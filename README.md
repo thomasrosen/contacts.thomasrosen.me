@@ -285,14 +285,17 @@ Offline/PWA testen: `npm run build && npm run preview`, Seite laden, Server stop
 
 ```bash
 npm test           # Logik, wenige Sekunden (Vitest)
-npm run test:app   # fertige App im Browser und der Server, unter einer Minute (Playwright)
+npm run test:server # Zugang und Server, ohne Browser (Playwright)
+npm run test:app   # alle Klicktests im Browser und der Server, einige Minuten (Playwright)
 ```
+
+Wann welche laufen, steht in `CLAUDE.md`: so wenige wie nötig, Sicherheit zuerst.
 
 - `tests/model/<thema>.test.ts` – Logik aus `src/model` und `worker`, ohne Browser; Helfer in `tests/model/book.ts` (`newBook`, `person`, `org`, `twoDevices` …)
 - `tests/app/*.spec.ts` – echter Browser (Computer- und iPhone-Größe) gegen den echten Worker, der dafür lokal mit leerem Adressbuch startet; Helfer in `tests/app/app.ts` und `tests/app/server.ts`. Nichts davon geht ins Internet
 - Tests hängen möglichst nicht am Layout: Daten kommen über ein zweites „Gerät“ (`device()`), Ansichten öffnet `openApp()`
 - Nur erfundene Namen, keine echten KI- oder Kartendienste
-- GitHub prüft bei jedem Pull Request Typen, Lint und beide Arten von Tests (`.github/workflows/checks.yml`)
+- GitHub prüft bei Pull Requests Typen, Lint und Logik (`checks.yml`), bei Änderungen am Server dazu den Zugang (`security.yml`). Klicktests laufen dort nur von Hand
 
 ## Deploy (Cloudflare Workers Free)
 
