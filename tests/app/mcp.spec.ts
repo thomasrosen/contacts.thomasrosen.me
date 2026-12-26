@@ -103,28 +103,28 @@ test.describe('MCP: was damit geht', () => {
     expect((await call(request, secret, 'get_media', { id: file.json.id, with: 'text' })).text).toContain('Seit 2020.')
   })
 
-  test('Kommentare an einer Stelle im Text, auch wieder weg', async ({ request }) => {
+  test('Notizen an einer Stelle im Text, auch wieder weg', async ({ request }) => {
     const { secret } = await newKey({ permissions: ALL })
     const { id } = (await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: 'Rot oder blau? Rot.' })).json
     const text = async () => (await call(request, secret, 'get_media', { id, with: 'text' })).json.text[0].text as string
-    const made = await call(request, secret, 'add_comment', { on: id, text: 'Lieber blau', after: 'oder blau?' })
+    const made = await call(request, secret, 'add_note', { on: id, text: 'Lieber blau', after: 'oder blau?' })
     expect(made.error, made.text).toBe(false)
     expect(await text()).toBe(`Rot oder blau?${made.json.inText} Rot.`)
-    expect((await call(request, secret, 'add_comment', { on: id, text: 'x', after: 'Rot' })).error).toBe(true)
-    await call(request, secret, 'change_comment', { id: made.json.id, text: 'Lieber grün' })
-    expect((await call(request, secret, 'get_comments', { on: id })).json.comments).toMatchObject([{ id: made.json.id, text: 'Lieber grün' }])
+    expect((await call(request, secret, 'add_note', { on: id, text: 'x', after: 'Rot' })).error).toBe(true)
+    await call(request, secret, 'change_note', { id: made.json.id, text: 'Lieber grün' })
+    expect((await call(request, secret, 'get_notes', { on: id })).json.notes).toMatchObject([{ id: made.json.id, text: 'Lieber grün' }])
     // the same words again are another one
     const second = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: newName() }), again = [id, second.json.id]
-    const twice = await Promise.all(again.map((on) => call(request, secret, 'add_comment', { on, text: 'Ja' })))
+    const twice = await Promise.all(again.map((on) => call(request, secret, 'add_note', { on, text: 'Ja' })))
     expect(twice[0].json.id).not.toBe(twice[1].json.id)
-    await call(request, secret, 'remove_comment', { id: twice[0].json.id, confirm: /"confirm": "([^"]+)"/.exec((await call(request, secret, 'remove_comment', { id: twice[0].json.id })).text)![1] })
+    await call(request, secret, 'remove_note', { id: twice[0].json.id, confirm: /"confirm": "([^"]+)"/.exec((await call(request, secret, 'remove_note', { id: twice[0].json.id })).text)![1] })
     // it is no file among the others
     expect((await call(request, secret, 'list_media', {})).text).not.toContain(made.json.id)
-    const asked = await call(request, secret, 'remove_comment', { id: made.json.id })
+    const asked = await call(request, secret, 'remove_note', { id: made.json.id })
     expect(asked.text).toContain('Lieber grün')
-    const gone = await call(request, secret, 'remove_comment', { id: made.json.id, confirm: /"confirm": "([^"]+)"/.exec(asked.text)![1] })
+    const gone = await call(request, secret, 'remove_note', { id: made.json.id, confirm: /"confirm": "([^"]+)"/.exec(asked.text)![1] })
     expect(gone.error, gone.text).toBe(false)
-    expect((await call(request, secret, 'get_comments', { on: id })).json.comments ?? []).toEqual([])
+    expect((await call(request, secret, 'get_notes', { on: id })).json.notes ?? []).toEqual([])
     expect(await text()).toBe('Rot oder blau? Rot.')
   })
 

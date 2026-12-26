@@ -1,44 +1,29 @@
 import { tr } from '@/i18n'
-import { AddComment, Ellipsis, MessageSquare, Pencil, Trash } from '@/components/icons'
-import { useState, type ReactNode } from 'react'
-import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
+import { MessageSquare } from '@/components/icons'
 import { Popover, PopoverContent } from '@/components/ui/popover'
 import { useApp } from '@/context'
-import { stampText as when } from '@/i18n/when'
 import { cn } from '@/lib/utils'
-import { addComment, changeComment, commentsOn, removeComment, type Comment } from '@/model/comments'
+import { addComment, COMMENT_FILE, type Comment } from '@/model/comments'
 import type { CommentSpot } from '@/model/media'
-import { mediaOf, useMediaVersion } from '@/model/mediaStore'
-import { useMediaTexts } from '@/model/mediaText'
-import { getThing, propsOf, propValue, resolveWho, thingIdOf, whoName } from '@/model/ops'
+import { mediaOf } from '@/model/mediaStore'
+import { addText } from '@/model/mediaText'
+import { thingIdOf, whoName } from '@/model/ops'
 import type { YThing } from '@/model/schema'
-import { stampText } from '@/model/writtenText'
-import { Group, useReadOnly } from '../Grouped'
+import { useReadOnly } from '../Grouped'
 import { Markdown } from '../Markdown'
+import { NoteInput, notePad } from '../NoteCard'
+import { SpotNote } from '../Notes'
 import { ThingIcon } from '../photo/things'
+import { PostIt } from '../PostIt'
 import { closeComments, fieldComments, newComment, showComments, useCommenting } from './commenting'
+import { spotText, together, useComments } from './spots'
 
 /*
- * Comments look the same wherever they are: yellow, with the picture of who wrote it, when, and the
- * spot they are on. In a list below something (`CommentList`), as a pin at their spot (`CommentPin`)
- * and in the small window a pin opens (`CommentWindow`).
+ * Notes on a spot. Where there is room they are yellow sheets (NoteCard.tsx): in lists and in the
+ * small window (`CommentWindow`). On a picture, page or recording a yellow speech bubble with the
+ * picture of who wrote it stands at the spot (`CommentPin`); at a field there is a small bubble with
+ * the words next to it (`FieldNotes`).
  */
-
-/** All comments on something, always as they are now. */
-export function useComments(on: string, prop?: string): Comment[] {
-  const { doc } = useApp()
-  useMediaVersion()
-  useMediaTexts()
-  return commentsOn(on, prop, doc)
-}
-
-/** Where in it: "1:12", "Seite 3". */
-export function spotText(at: CommentSpot) {
-  if (at.start !== undefined) return stampText(at.start)
-  if (at.page !== undefined) return tr('comments.page', { page: at.page })
-  return ''
-}
 
 /** A yellow speech bubble with the picture of whoever wrote it. */
 export function CommentFace({ by, size = 28, className }: { by: string; size?: number; className?: string }) {
@@ -49,10 +34,10 @@ export function CommentFace({ by, size = 28, className }: { by: string; size?: n
   )
 }
 
-/** A comment at its spot; `style` says where. */
+/** A note at its spot; `style` says where. */
 export function CommentPin({ list, size, className, style }: { list: Comment[]; size?: number; className?: string; style?: React.CSSProperties }) {
   const { doc } = useApp()
-  const label = `${tr('common.comment')}, ${whoName(doc, list[0].m.createdBy)}`
+  const label = `${tr('common.note')}, ${whoName(doc, list[0].m.createdBy)}`
   return (
     <button
       data-comment-pin
@@ -72,81 +57,6 @@ export function CommentPin({ list, size, className, style }: { list: Comment[]; 
   )
 }
 
-/** One comment with everything that can be done with it. */
-function CommentRow({ c, onGo, className }: { c: Comment; /** goes to its spot */ onGo?: () => void; className?: string }) {
-  const { doc, user } = useApp(), read = useReadOnly()
-  // on one field: what it says
-  const field = c.at.prop ? propsOf(getThing(doc, resolveWho(doc, c.at.on))).find(([id]) => id === c.at.prop)?.[1] : undefined
-  const [editing, setEditing] = useState(false), spot = spotText(c.at) || (field ? propValue(field).slice(0, 40) : '')
-  return (
-    <div data-comment className={cn('flex items-start gap-2.5 px-3 py-2.5', className)}>
-      <CommentFace by={c.m.createdBy} className="mt-0.5" />
-      <div className="min-w-0 flex-1 text-sm">
-        <div className="flex items-baseline gap-1.5 text-xs text-muted-foreground">
-          <span className="truncate font-medium text-foreground">{whoName(doc, c.m.createdBy)}</span>
-          <span className="shrink-0 tabular-nums">{when(c.m.createdAt)}</span>
-        </div>
-        {editing ? (
-          <CommentInput start={c.text} onDone={(text) => (text !== null && void changeComment(c.m.id, text), setEditing(false))} />
-        ) : (
-          <button className="block w-full text-left wrap-anywhere whitespace-pre-wrap select-text" disabled={!onGo} onClick={onGo}>
-            {spot && <span className="mr-1.5 rounded-full bg-comment/25 px-1.5 py-px text-xs font-medium tabular-nums">{spot}</span>}
-            <Markdown text={c.text} />
-          </button>
-        )}
-      </div>
-      {!read && !editing && (
-        <DropdownMenu>
-          <DropdownMenuTrigger className="-mr-1.5 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" aria-label={tr('common.more')}>
-            <Ellipsis className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <MenuItem onClick={() => setEditing(true)}>
-              <Pencil /> {tr('common.edit')}
-            </MenuItem>
-            <MenuItem variant="destructive" onClick={() => removeComment(c.m.id, user)}>
-              <Trash /> {tr('common.delete')}
-            </MenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-    </div>
-  )
-}
-
-/** Writes a comment; `null`: rather not. Return sends it, with Shift it is a new line. */
-function CommentInput({ start = '', onDone }: { start?: string; onDone: (text: string | null) => void }) {
-  const [text, setText] = useState(start)
-  const send = () => onDone(text.trim() || null)
-  return (
-    <div className="grid gap-2">
-      <textarea
-        autoFocus
-        rows={2}
-        aria-label={tr('common.comment')}
-        placeholder={tr('common.comment')}
-        className="field-sizing-content max-h-60 w-full resize-none rounded-lg bg-foreground/5 px-2.5 py-2 text-sm outline-none"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') return e.stopPropagation(), onDone(null)
-          if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || matchMedia('(pointer: coarse)').matches) return
-          e.preventDefault()
-          send()
-        }}
-      />
-      <div className="flex justify-end gap-1.5">
-        <Button size="sm" variant="ghost" onClick={() => onDone(null)}>
-          {tr('common.cancel')}
-        </Button>
-        <Button size="sm" className="bg-comment text-black hover:bg-comment/85" disabled={!text.trim()} onClick={send}>
-          {tr('common.save')}
-        </Button>
-      </div>
-    </div>
-  )
-}
-
 /** The small window at a spot; stands once in the app. */
 export function CommentWindow() {
   const { user } = useApp()
@@ -160,95 +70,66 @@ export function CommentWindow() {
   const open = !!at && (!!draft || list.length > 0)
   return (
     <Popover open={open} onOpenChange={(o) => !o && close()}>
-      <PopoverContent anchor={at ? { getBoundingClientRect: () => at } : undefined} side="top" sideOffset={8} className="max-h-80 w-80 gap-0 overflow-y-auto p-0">
+      {/* the sheets lie on the page by themselves: the window around them can't be seen */}
+      <PopoverContent anchor={at ? { getBoundingClientRect: () => at } : undefined} side="top" sideOffset={2} className="max-h-96 w-72 gap-3 overflow-y-auto bg-transparent p-3 shadow-none ring-0">
         {draft ? (
-          <div className="flex items-start gap-2.5 p-3">
-            <CommentFace by={user} className="mt-0.5" />
-            <div className="min-w-0 flex-1">
-              {spotText(draft) && <p className="mb-1 text-xs font-medium text-muted-foreground tabular-nums">{spotText(draft)}</p>}
-              <CommentInput
-                key={JSON.stringify(draft)}
-                onDone={(text) => {
-                  if (text === null) return close()
-                  void addComment(user, draft, text)
-                  closeComments()
-                }}
-              />
-            </div>
-          </div>
+          <PostIt id="new" className={notePad}>
+            {spotText(draft) && <p className="mb-1 text-xs font-medium text-muted-foreground tabular-nums">{spotText(draft)}</p>}
+            <NoteInput
+              key={JSON.stringify(draft)}
+              onDone={(text) => {
+                if (text === null) return close()
+                void (draft.on ? addComment(user, draft, text) : addText({ name: COMMENT_FILE, text, by: user, props: { sticky: true } }))
+                closeComments()
+              }}
+            />
+          </PostIt>
         ) : (
-          list.map((c, i) => <CommentRow key={c.m.id} c={c} className={cn(i > 0 && 'border-t')} />)
+          list.map((c) => <SpotNote key={c.m.id} c={c} />)
         )}
       </PopoverContent>
     </Popover>
   )
 }
 
-/** The bubble next to a field: yellow with who wrote, once somebody did; else it writes one. */
+/** Small, where there is no room for a sheet: a yellow bubble, and the words like all others. */
+export const MiniNote = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <span className={cn('flex items-start gap-1.5 text-xs', className)}>
+    <MessageSquare filled className="mt-px size-3.5 shrink-0 text-comment" />
+    {children}
+  </span>
+)
+/** The notes on a field, below what it says. */
+export function FieldNotes({ thing, propId, className }: { thing: YThing; propId: string; className?: string }) {
+  const list = useComments(thingIdOf(thing) ?? '', propId)
+  return list.map((c) => (
+    <button key={c.m.id} type="button" data-field-note className={cn('mt-0.5 block w-full text-left', className)} title={tr('common.note')} onClick={(e) => showComments([c.m.id], e.currentTarget.getBoundingClientRect())}>
+      <MiniNote>
+        <span className="line-clamp-2 min-w-0 wrap-anywhere">
+          <Markdown text={c.text} />
+        </span>
+      </MiniNote>
+    </button>
+  ))
+}
+/** Next to a field: writes a note on it. */
 export function FieldComments({ thing, propId, className }: { thing: YThing; propId: string; className?: string }) {
-  const on = thingIdOf(thing) ?? '', list = useComments(on, propId), read = useReadOnly()
-  if (read && !list.length) return null
+  if (useReadOnly()) return null
   return (
     <button
       type="button"
       data-field-comments
-      className={cn('shrink-0', list.length ? '-my-0.5' : 'text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-comment focus-visible:opacity-100', className)}
-      title={tr('common.comment')}
-      aria-label={tr('common.comment')}
-      onClick={(e) => fieldComments(on, propId, list.map((c) => c.m.id), e.currentTarget.getBoundingClientRect())}
+      className={cn('shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-comment focus-visible:opacity-100', className)}
+      title={tr('notes.add')}
+      aria-label={tr('notes.add')}
+      onClick={(e) => fieldComments(thingIdOf(thing) ?? '', propId, e.currentTarget.getBoundingClientRect())}
     >
-      {list.length ? <CommentFace by={list[0].m.createdBy} size={20} /> : <MessageSquare className="size-3.5" />}
+      <MessageSquare className="size-3.5" />
     </button>
   )
 }
 
-/** All comments on something, one below the other, and the way to write one on all of it. */
-export function CommentList({ on, prop, onGo, title = tr('comments.title') }: { on: string; prop?: string; onGo?: (at: CommentSpot) => void; title?: ReactNode }) {
-  const read = useReadOnly(), list = useComments(on, prop)
-  if (read && !list.length) return null
-  return (
-    <Group title={title}>
-      <Comments on={on} prop={prop} onGo={onGo} />
-    </Group>
-  )
-}
-/** The same as rows, for a group that has more in it. */
-export function Comments({ on, prop, onGo }: { on: string; prop?: string; onGo?: (at: CommentSpot) => void }) {
-  const { user } = useApp(), read = useReadOnly(), list = useComments(on, prop)
-  const [writing, setWriting] = useState(false)
-  return (
-    <>
-      {list.map((c) => (
-        <CommentRow key={c.m.id} c={c} onGo={onGo && (spotText(c.at) || c.at.x !== undefined || c.at.mark) ? () => onGo(c.at) : undefined} />
-      ))}
-      {writing ? (
-        <div className="p-3">
-          <CommentInput onDone={(text) => (text !== null && void addComment(user, { on, ...(prop ? { prop } : {}) }, text), setWriting(false))} />
-        </div>
-      ) : (
-        !read && <AddCommentRow onClick={() => setWriting(true)} />
-      )}
-    </>
-  )
-}
-const AddCommentRow = ({ onClick }: { onClick: () => void }) => (
-  <button className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-medium hover:bg-muted/50" onClick={onClick}>
-    <AddComment className="size-5 text-comment" /> {tr('comments.add')}
-  </button>
-)
-
-/** Pins that would lie on each other stand together as one. */
-export function together(list: Comment[], near: (a: CommentSpot, b: CommentSpot) => boolean): Comment[][] {
-  const out: Comment[][] = []
-  for (const c of list) {
-    const same = out.find((g) => near(g[0].at, c.at))
-    if (same) same.push(c)
-    else out.push([c])
-  }
-  return out
-}
-
-/** The comments on a picture or page, in percent of it. `adding`: the next tap says where a new one is. */
+/** The notes on a picture or page, in percent of it. `adding`: the next tap says where a new one is. */
 export function CommentLayer({ on, spot = {}, adding, onAdded, show = true, filter }: { on: string; /** what else a new one gets: page, second */ spot?: Partial<CommentSpot>; adding: boolean; onAdded: () => void; show?: boolean; filter?: (at: CommentSpot) => boolean }) {
   const list = useComments(on).filter((c) => c.at.x !== undefined && (!filter || filter(c.at)))
   const draft = useCommenting((s) => (s.at && s.draft?.on === on && s.draft.x !== undefined && s.draft.page === spot.page ? s.draft : null))

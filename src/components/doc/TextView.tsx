@@ -1,9 +1,9 @@
 import { tr } from '@/i18n'
 import { useRef } from 'react'
 import { removeMark } from '@/model/comments'
-import type { Media } from '@/model/media'
+import { isNote, type Media } from '@/model/media'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
-import { useComments } from '../comments/Comments'
+import { useComments } from '../comments/spots'
 import { newComment, showComments } from '../comments/commenting'
 import { timeText } from './format'
 import { seedOf, TextEditor } from './TextEditor'
@@ -24,6 +24,7 @@ export function TextView({ m, side }: { m: Media; /** in the side pane */ side?:
       <TextEditor
         id={m.id}
         plain={side}
+        note={isNote(m)}
         placeholder={tr('common.text')}
         seed={m.props.written ? undefined : seedOf(m)}
         {...(heard ? { onPlay: (s: number) => player.current?.play(s), stamp: () => timeText(player.current?.now() ?? 0) } : {})}

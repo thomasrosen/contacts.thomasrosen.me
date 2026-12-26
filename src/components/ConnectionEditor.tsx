@@ -49,8 +49,7 @@ import { Segmented } from './calendar/segmented'
 import { CategoryPicker } from './Categories'
 import { CoupleChildren } from './CoupleChildren'
 import { DirectionArrow, DirectionRow } from './ConnectionDialog'
-import { Comments } from './comments/Comments'
-import { NotePreview } from './Notes'
+import { Notes } from './Notes'
 import { LinkDetailRows } from './LinkDetails'
 import { NicknameField } from './NicknameField'
 import { AddRow, Group, RemoveButton } from './Grouped'
@@ -68,7 +67,6 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
   const { doc, user } = useApp()
   const cat = categoryOf(doc, l.category)
   const dir = dirRelative(l, a)
-  const note = propsOf(l.t, 'note')[0]
   const ka = endKindOf(getThing(doc, a)), kb = endKindOf(getThing(doc, b))
   const past = linkEnded(l)
   // one organisation below another: a department of it, or one of its own
@@ -76,6 +74,7 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
   const lower = order && getThing(doc, order.child)
   const sentence = (d: Direction) => catSentence(cat, past, aName, bName, d)
   return (
+    <>
     <Group>
       <div className="flex items-center gap-2 px-3 py-2.5">
         <RemoveButton title={tr('connectionEditor.remove')} onClick={() => softDeleteThing(doc, user, l.id)} />
@@ -119,9 +118,9 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
             </div>
           ),
       )}
-      {note && propValue(note[1]).trim() && <NotePreview thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder={tr('common.note')} />}
-      <Comments on={l.id} />
     </Group>
+    <Notes thing={l.t} />
+    </>
   )
 }
 

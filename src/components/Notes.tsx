@@ -1,52 +1,100 @@
 import { tr } from '@/i18n'
-import { useLayoutEffect, useRef, useState } from 'react'
-import type * as Y from 'yjs'
+import { AddComment, Play } from '@/components/icons'
+import { useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
+import { addComment, changeComment, removeComment, type Comment } from '@/model/comments'
+import type { CommentSpot } from '@/model/media'
 import { useMediaTexts } from '@/model/mediaText'
-import { addNote, noteDocument, noteText } from '@/model/notes'
-import { removeProp } from '@/model/ops'
+import { addNote, changeNote, noteDocument, noteText } from '@/model/notes'
+import { getThing, propsOf, propValue, removeProp, resolveWho, thingIdOf } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
-import { InfoButton } from './Fields'
-import { RemoveButton, useReadOnly } from './Grouped'
-import { Markdown } from './Markdown'
-import { showPhoto } from './photo/open'
+import { spotText, useComments } from './comments/spots'
+import { Group, useReadOnly } from './Grouped'
+import { NoteCard, NoteInput, notePad, openNote } from './NoteCard'
+import { PostIt } from './PostIt'
 
-const open = (id: string) => showPhoto(id, { list: [id] })
-const openNote = async (user: string, t: YThing, propId: string, prop: YProp) => open(await noteDocument(user, t, propId, prop))
-/** A new note, open to be written. */
-export const newNote = async (doc: Y.Doc, user: string, t: YThing, day?: string) => open(await addNote(doc, user, t, day))
-
-/**
- * A note in the person's card: only its first five lines, never editable here. A click opens
- * it as the document it is, in the main view.
- */
-export function NotePreview({ thing, propId, prop, removable, placeholder }: { thing: YThing; propId: string; prop: YProp; removable: boolean; placeholder: string }) {
+/** A note of a person, event, place or connection: the document the address book keeps too. */
+export function ThingNote({ thing, propId, prop }: { thing: YThing; propId: string; prop: YProp }) {
   const { doc, user } = useApp()
   useMediaTexts()
   const text = noteText(propId, prop)
-  const box = useRef<HTMLParagraphElement>(null)
-  const [cut, setCut] = useState(false)
-  const read = useReadOnly()
-  useLayoutEffect(() => {
-    const el = box.current
-    if (!el) return
-    const check = () => setCut(el.scrollHeight > el.clientHeight + 1)
-    check()
-    const ro = new ResizeObserver(check)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [text])
-  if (read && !text.trim()) return null
+  if (!text.trim()) return null
   return (
-    <div className="flex items-start gap-2 px-3 py-1">
-      {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
-      <button className="group min-w-0 flex-1 py-2 text-left text-sm" onClick={() => void openNote(user, thing, propId, prop)}>
-        <p ref={box} className={text.trim() ? 'line-clamp-5 break-words whitespace-pre-wrap' : 'text-muted-foreground/60'}>
-          {text.trim() ? <Markdown text={text} /> : placeholder}
-        </p>
-        {cut && <span className="mt-2 inline-block cursor-pointer text-xs font-medium text-primary opacity-60 transition-opacity group-hover:opacity-100">{tr('common.show-more')}</span>}
-      </button>
-      <InfoButton prop={prop} thing={thing} fieldKey="note" />
-    </div>
+    <NoteCard
+      id={propId}
+      text={text}
+      by={String(prop.get('createdBy') ?? '')}
+      at={Number(prop.get('createdAt')) || Date.now()}
+      onOpen={() => void noteDocument(user, thing, propId, prop).then(openNote)}
+      onChange={(now) => void changeNote(user, thing, propId, prop, now)}
+      onRemove={() => removeProp(doc, user, thing, propId)}
+    />
+  )
+}
+
+/** A note on a file, or on a spot or field of something. */
+export function SpotNote({ c, onGo }: { c: Comment; /** goes to its spot */ onGo?: (at: CommentSpot) => void }) {
+  const { doc, user } = useApp()
+  const field = c.at.prop ? propsOf(getThing(doc, resolveWho(doc, c.at.on))).find(([id]) => id === c.at.prop)?.[1] : undefined
+  const where = spotText(c.at) || (field ? propValue(field).slice(0, 60) : ''), somewhere = !!where || c.at.x !== undefined || !!c.at.mark
+  return (
+    <NoteCard
+      id={c.m.id}
+      text={c.text}
+      by={c.m.createdBy}
+      at={c.m.createdAt}
+      spot={(where || (somewhere && onGo)) && (
+        <>
+          {c.at.start !== undefined && <Play filled />}
+          <span className="truncate">{where || tr('notes.spot')}</span>
+        </>
+      )}
+      onSpot={onGo && somewhere && !c.at.prop ? () => onGo(c.at) : undefined}
+      onChange={(text) => void changeComment(c.m.id, text)}
+      onRemove={() => removeComment(c.m.id, user)}
+    />
+  )
+}
+
+/** An empty sheet to write on; `null`: rather not. */
+export const NewNote = ({ onDone, placeholder }: { onDone: (text: string | null) => void; placeholder?: string }) => (
+  <PostIt id="new" className={notePad}>
+    <NoteInput placeholder={placeholder} onDone={onDone} />
+  </PostIt>
+)
+
+/** Below notes: another one. There is none before something is written into it. */
+export function AddNote({ onAdd, placeholder }: { onAdd: (text: string) => void; placeholder?: string }) {
+  const [writing, setWriting] = useState(false)
+  if (useReadOnly()) return null
+  if (writing) return <NewNote placeholder={placeholder} onDone={(text) => (text !== null && onAdd(text), setWriting(false))} />
+  return (
+    <button className="flex w-full items-center gap-3 rounded-2xl bg-background px-3 py-2.5 text-left text-sm font-medium shadow-xs ring-1 ring-black/5 hover:bg-muted/50 dark:ring-white/10" onClick={() => setWriting(true)}>
+      <AddComment className="size-5 text-comment" /> {tr('notes.add')}
+    </button>
+  )
+}
+
+/**
+ * All notes on something, and the way to write one. `thing`: something of the address book (`make`:
+ * it only becomes one with its first note), whose notes the iPhone has too; `on`: a file.
+ * Those on a field stand at the field (FieldComments).
+ */
+export function Notes({ thing, make, on, onGo, title = tr('common.notes'), placeholder }: { thing?: YThing; make?: () => YThing; on?: string; onGo?: (at: CommentSpot) => void; title?: ReactNode; placeholder?: string }) {
+  const { doc, user } = useApp(), read = useReadOnly()
+  useMediaTexts()
+  // those of a single day stand there (EventPage)
+  const own = propsOf(thing, 'note').filter(([id, p]) => !p.get('day') && noteText(id, p).trim())
+  const fields = new Set(propsOf(thing).map(([id]) => id))
+  const spots = useComments(on ?? thingIdOf(thing) ?? '').filter((c) => !c.at.prop || !fields.has(c.at.prop))
+  if (read && !own.length && !spots.length) return null
+  return (
+    <Group title={title} bare>
+      {thing && own.map(([id, p]) => <ThingNote key={id} thing={thing} propId={id} prop={p} />)}
+      {spots.map((c) => (
+        <SpotNote key={c.m.id} c={c} onGo={onGo} />
+      ))}
+      <AddNote placeholder={placeholder} onAdd={(text) => void (on ? addComment(user, { on }, text) : addNote(doc, user, (thing ?? make?.())!, text))} />
+    </Group>
   )
 }

@@ -5,12 +5,13 @@ import { lazy, Suspense } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { docTitle, files, noteOn, transcriptsOf } from '@/model/documents'
-import { docKind, isDocument, type Media } from '@/model/media'
+import { docKind, isDocument, isNote, type Media } from '@/model/media'
 import { mediaOf, patchMedia } from '@/model/mediaStore'
-import { getThing, kindOf, val } from '@/model/ops'
+import { displayName, getThing, kindOf, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { selectionOf, useUi } from '@/state/ui'
 import { ThingIcon } from '../photo/things'
+import { spotText } from '../comments/spots'
 import { addRowClass, AddRowContent, Group, useReadOnly } from '../Grouped'
 import { showPhoto } from '../photo/open'
 import { DocThumb } from './DocThumb'
@@ -29,7 +30,7 @@ export function Inside({ m }: { m: Media }) {
       <button className="mb-2 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-foreground/5 text-sm font-medium hover:bg-foreground/10" onClick={() => open(m)}>
         <Maximize className="size-4" /> {tr('documentPage.open-large')}
       </button>
-      <Suspense>{kind === 'text' ? <div className="rounded-xl bg-(--card) pt-1.5"><TextView m={m} side /></div> : <AudioView m={m} side />}</Suspense>
+      <Suspense>{kind === 'text' ? <div className={isNote(m) ? undefined : 'rounded-xl bg-(--card) pt-1.5'}><TextView m={m} side /></div> : <AudioView m={m} side />}</Suspense>
     </div>
   )
 }
@@ -37,14 +38,23 @@ export function Inside({ m }: { m: Media }) {
 /** The recording a text is the transcript of, and the other way round. */
 export function Linked({ m }: { m: Media }) {
   const { doc, user, select } = useApp(), read = useReadOnly()
-  const noted = getThing(doc, m.props.noteOf ?? '')
+  const noted = getThing(doc, m.props.noteOf ?? '') ?? getThing(doc, m.props.comment?.on ?? ''), at = m.props.comment, file = at && mediaOf(at.on)
+  if (file)
+    return (
+      <Group title={tr('docs.note-of')}>
+        <ListRow onClick={() => (useUi.getState().set({ docSpot: { media: file.id, ...at } }), showPhoto(file.id, { list: [file.id] }))}>
+          <DocThumb m={file} className="size-8 shrink-0 rounded-md" />
+          <RowText title={docTitle(file)} sub={spotText(at) || undefined} />
+        </ListRow>
+      </Group>
+    )
   if (noted) {
-    const link = kindOf(noted) === KIND.link, [a, b] = [val(noted, 'from'), val(noted, 'to')], id = m.props.noteOf!
+    const link = kindOf(noted) === KIND.link, [a, b] = [val(noted, 'from'), val(noted, 'to')], id = (m.props.noteOf ?? at?.on)!
     return (
       <Group title={tr('docs.note-of')}>
         <ListRow onClick={() => select(link ? { kind: 'pair', a, b } : selectionOf(kindOf(noted), id))}>
           <ThingIcon id={link ? a : id} size={32} />
-          <RowText title={noteOn(m)} />
+          <RowText title={m.props.noteOf ? noteOn(m) : displayName(noted)} />
         </ListRow>
       </Group>
     )
@@ -58,7 +68,7 @@ export function Linked({ m }: { m: Media }) {
         ))}
       </Group>
     )
-  if (docKind(m) !== 'text' || (read && !of)) return null
+  if (docKind(m) !== 'text' || isNote(m) || (read && !of)) return null
   const spoken = of ? [] : files().filter((x) => ['audio', 'video'].includes(docKind(x))).slice(0, 20)
   if (!of && !spoken.length) return null
   return (

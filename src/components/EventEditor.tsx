@@ -13,7 +13,7 @@ import type { FieldDef } from '@/model/fields'
 import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, removeProp, setProp, setVal, val, whoName, setDate } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { isYearly } from '@/model/ownHolidays'
-import { KIND, type YThing } from '@/model/schema'
+import { KIND } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
 import { useUi } from '@/state/ui'
 import { pageIs } from '@/hooks/useEditing'
@@ -25,11 +25,10 @@ import { EventTypeGroup } from './EventTypeGroup'
 import { DateTile } from './EventRow'
 import { AddRow, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
 import { NicknameField, subWithout } from './NicknameField'
-import { newNote, NotePreview } from './Notes'
+import { Notes } from './Notes'
 import { PersonPicker } from './PersonPicker'
 import { TextSuggest } from './TextSuggest'
 import { ThingAvatar } from './ThingAvatar'
-import { CommentList } from './comments/Comments'
 import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
 
@@ -241,25 +240,6 @@ function PlaceGroup({ event, above }: { event: EventInfo; above: EventInfo[] }) 
   )
 }
 
-/** `make`: for something that only becomes a thing with its first note. */
-export function NotesGroup({ thing, make, placeholder = tr('common.what-happened') }: { thing: YThing | undefined; make?: () => YThing; placeholder?: string }) {
-  const { doc, user } = useApp()
-  // those of a single day stand there (EventPage)
-  const notes = propsOf(thing, 'note').filter(([, p]) => !p.get('day'))
-  return (
-    <Group title={tr('common.notes')}>
-      {thing && notes.map(([id, p]) => (
-        <NotePreview key={id} thing={thing} propId={id} prop={p} removable={notes.length > 1} placeholder={placeholder} />
-      ))}
-      {!notes.length && (
-        <button className="w-full cursor-text px-3 py-3 text-left text-sm text-muted-foreground/60" onClick={() => void newNote(doc, user, (thing ?? make?.())!)}>
-          {placeholder}
-        </button>
-      )}
-    </Group>
-  )
-}
-
 /** An event in the sheet: its name, when and where, who organised it and who was there. */
 export function EventEditor({ id }: { id: string }) {
   const { doc, user, select } = useApp()
@@ -319,7 +299,7 @@ export function EventEditor({ id }: { id: string }) {
       <PlaceGroup event={event} above={above} />
       <PeopleGroup event={event} above={above} role="host" title={tr('eventEditor.host')} add={tr('eventEditor.host-add')} />
       <PeopleGroup event={event} above={above} role="guest" title={(isUpcoming(event) ? tr('eventEditor.who-comes') : tr('eventEditor.who-was-there')) + (guests || !main ? ` (${guests})` : '')} add={tr('common.person-add')} />
-      <NotesGroup thing={t} />
+      <Notes thing={t} placeholder={tr('common.what-happened')} />
       <Group>
         <button
           className={cn('flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50', !deleted && 'text-destructive')}
@@ -345,7 +325,6 @@ export function EventEditor({ id }: { id: string }) {
           </button>
         )}
       </Group>
-      <CommentList on={id} />
       <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
     </div>

@@ -11,7 +11,7 @@ import { val } from '@/model/ops'
 import { changeHoliday, holidayThing, makeHolidayThing, type AnyHoliday } from '@/model/ownHolidays'
 import { goCalendar } from './calendarPlace'
 import { DateInput } from './DateInput'
-import { NotesGroup } from './EventEditor'
+import { Notes } from './Notes'
 import { addRowClass, fieldBox, Group } from './Grouped'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
@@ -57,7 +57,7 @@ export function HolidaySheet({ holiday, onClose }: { holiday: AnyHoliday; onClos
               <p className="px-3 py-2.5 text-sm">{where}</p>
             </Group>
           )}
-          <NotesGroup thing={thing} make={() => makeHolidayThing(doc, user, known.name)} placeholder={tr('common.note')} />
+          <Notes thing={thing} make={() => makeHolidayThing(doc, user, known.name)} />
           <Group>
             <button
               className={addRowClass}

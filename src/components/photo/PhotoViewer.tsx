@@ -883,7 +883,7 @@ function Viewer({ id }: { id: string }) {
                   if (menuAt && box) setTimeout(() => newComment({ on: id, x: Math.round(menuAt.x * 100) / 100, y: Math.round(menuAt.y * 100) / 100, ...(spotAt(m, KIND.org, 0, 0).at === undefined ? {} : { start: spotAt(m, KIND.org, 0, 0).at }) }, new DOMRect(box.x + (menuAt.x / 100) * box.width, box.y + (menuAt.y / 100) * box.height, 1, 1)), 60)
                 }}
               >
-                <AddComment className="text-comment" /> {tr('common.comment')}
+                <AddComment className="text-comment" /> {tr('common.note')}
               </MenuItem>
               <MenuItem onClick={() => menuAt && markUnnamed(m, user, true, menuAt.x, menuAt.y)}>
                 <FaceUnknown /> {tr('photoViewer.unknown-person')}
@@ -1068,7 +1068,7 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
 function CommentButton({ onStart }: { onStart?: () => void }) {
   const on = useMarks((s) => s.commenting)
   return (
-    <button title={on ? tr('comments.tap-spot') : tr('comments.add')} aria-label={tr('comments.add')} aria-pressed={on} className={cn(on && 'bg-comment/30')} onClick={() => (onStart?.(), setMarks({ commenting: !on }))}>
+    <button title={on ? tr('comments.tap-spot') : tr('notes.add')} aria-label={tr('notes.add')} aria-pressed={on} className={cn(on && 'bg-comment/30')} onClick={() => (onStart?.(), setMarks({ commenting: !on }))}>
       <AddComment className="text-comment" />
     </button>
   )

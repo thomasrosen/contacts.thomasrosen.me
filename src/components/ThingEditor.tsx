@@ -65,7 +65,7 @@ import { LinkSummary } from './LinkSummary'
 import { LanguageGroups } from './LanguageRow'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { EditThing, PropRow } from './Fields'
-import { newNote, NotePreview } from './Notes'
+import { Notes } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group, ReadOnly, useReadOnly } from './Grouped'
 import { pageIs, startEditing, useEditing, useWide } from '@/hooks/useEditing'
 import { HistoryDialog } from './PersonDialogs'
@@ -92,7 +92,6 @@ import { RelevantPeople } from './RelevantPeople'
 import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
 import { readVCards, splitFullName, type ImportRequest } from '@/model/vcardImport'
 import { ContactImport } from './VCardImport'
-import { CommentList } from './comments/Comments'
 import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
 
@@ -442,14 +441,8 @@ export function ThingEditor({ id }: { id: string }) {
     { label: tr('common.email'), icon: Mail, entries: entriesOf(doc, id, 'email', 'mailto') },
   ].filter((r) => r.entries.length)
   const sub = isOrg ? orgSubInfo(doc, id, t, false) : personSubInfo(doc, id, t)
-  const notes = propsOf(t, 'note')
-  const shownNotes = editing ? notes : notes.filter(([, n]) => propValue(n).trim())
   const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
-  const add = (key: string) => {
-    if (key === 'note') void newNote(doc, user, t)
-    else setLastAdded(addProp(doc, user, t, key, { label: firstLabel(doc, fields[key]) }))
-  }
-  const notePlaceholder = isOrg ? tr('common.note') : tr('thing.how-we-met')
+  const add = (key: string) => setLastAdded(addProp(doc, user, t, key, { label: firstLabel(doc, fields[key]) }))
 
   return (
     <ReadOnly value={!editing}>
@@ -568,17 +561,7 @@ export function ThingEditor({ id }: { id: string }) {
         ),
       )}
 
-      {(editing || shownNotes.length > 0) && <Group title={tr('common.notes')}>
-        {shownNotes.map(([nid, n]) => (
-          <NotePreview key={nid} thing={t} propId={nid} prop={n} removable={notes.length > 1} placeholder={notePlaceholder} />
-        ))}
-        {/* always visible: a click starts the first note */}
-        {!notes.length && (
-          <button className="w-full cursor-text px-3 py-3 text-left text-sm text-muted-foreground/60" onClick={() => add('note')}>
-            {notePlaceholder}
-          </button>
-        )}
-      </Group>}
+      <Notes thing={t} placeholder={isOrg ? undefined : tr('thing.how-we-met')} />
 
       {/* quick adds only for kinds not yet filled (a filled one has its plus row under its own
           group), followed by the menu for all other fields */}
@@ -594,7 +577,7 @@ export function ThingEditor({ id }: { id: string }) {
             {layout.addable.map((keys, gi) => (
               <Fragment key={gi}>
                 {gi > 0 && <MenuSeparator />}
-                {keys.map((key) => (
+                {keys.filter((key) => key !== 'note').map((key) => (
                   <MenuItem key={key} onClick={() => add(key)}>
                     <FieldIcon field={key} />
                     {fields[key].label}
@@ -625,7 +608,6 @@ export function ThingEditor({ id }: { id: string }) {
       </Column>
       </Columns>
 
-      <CommentList on={id} />
       <DocumentsGroup id={id} />
       <UsageFooter id={id} stamps={t} />
 

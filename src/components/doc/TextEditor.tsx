@@ -4,7 +4,7 @@ import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, type Range, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, placeholder as placeholderExt, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
 import { AddComment, Bold, Heading, Italic, List, ListOrdered, type IconType } from '@/components/icons'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import type { Awareness } from 'y-protocols/awareness'
 import * as Y from 'yjs'
@@ -19,6 +19,7 @@ import { fold } from '@/model/text'
 import { decode, MARK, markText, newMark } from '@/model/writtenText'
 import { findWords } from '@/model/documents'
 import { useUi } from '@/state/ui'
+import { PostIt } from '../PostIt'
 import { floatSurface } from '../MainViewSwitch'
 import { Loading } from './DocumentPage'
 
@@ -50,7 +51,7 @@ class Mark extends WidgetType {
     const el = document.createElement('button')
     el.dataset.mark = this.mark
     el.className = 'mx-0.5 inline-flex size-5 items-center justify-center rounded-full align-[-3px] text-comment hover:scale-110'
-    el.setAttribute('aria-label', tr('common.comment'))
+    el.setAttribute('aria-label', tr('common.note'))
     el.innerHTML = `<svg viewBox="0 0 24 24" class="size-4.5" fill="currentColor"><path d="${BUBBLE}"/></svg>`
     return el
   }
@@ -258,12 +259,17 @@ export type TextEditorProps = {
   onMark?: (mark: string, at: DOMRect, isNew: boolean) => void
   /** where there is little room: no paper around it */
   plain?: boolean
+  /** written on a yellow sheet */
+  note?: boolean
   autoFocus?: boolean
   /** no Markdown: a table */
   raw?: boolean
 }
 
-export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain, autoFocus, raw }: TextEditorProps) {
+/** What is written on: a note is a yellow sheet, everything else as it is. */
+const Paper = ({ id, note, plain, children }: { id: string; note?: boolean; plain?: boolean; children: ReactNode }) => (note ? <PostIt id={id} flat={!plain} size={plain ? undefined : '3rem'} className={plain ? 'pb-3' : undefined}>{children}</PostIt> : children)
+
+export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain, note, autoFocus, raw }: TextEditorProps) {
   const { provider, filter } = useApp()
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null)
   const [ready, setReady] = useState(false), [on, setOn] = useState(''), [writing, setWriting] = useState(false)
@@ -385,8 +391,8 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
           {onMark && (
             <button
               className={cn(tool, 'text-comment')}
-              title={tr('comments.add')}
-              aria-label={tr('comments.add')}
+              title={tr('notes.add')}
+              aria-label={tr('notes.add')}
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => {
                 const v = view.current
@@ -402,25 +408,27 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
         </div>
       </div>
       {!ready && <Loading />}
-      <div
-        ref={host}
-        data-doc-text
-        className={cn('leading-relaxed', raw ? 'font-mono text-sm' : 'text-base', plain ? 'px-3 py-2 [--text-min:3rem]' : 'rounded-2xl bg-background p-6 shadow-xs sm:p-10', !ready && 'hidden')}
-        onMouseDownCapture={(e) => {
-          const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark]')
-          // these are pressed, not written in
-          if (at && (!writing || at.dataset.mark || e.metaKey || e.ctrlKey)) (e.preventDefault(), e.stopPropagation())
-        }}
-        onClick={(e) => {
-          const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark]')
-          if (!at) return
-          const { href, play, mark } = at.dataset
-          if (mark) return onMark?.(mark, at.getBoundingClientRect(), false)
-          if (writing && !e.metaKey && !e.ctrlKey) return
-          if (play) onPlay?.(secondsOf(play))
-          if (href) window.open(/^[a-z][a-z0-9+.-]*:/i.test(href) ? href : href.includes('@') && !href.includes('/') ? `mailto:${href}` : `https://${href}`, '_blank', 'noopener')
-        }}
-      />
+      <Paper id={id} note={note} plain={plain}>
+        <div
+          ref={host}
+          data-doc-text
+          className={cn('leading-relaxed', raw ? 'font-mono text-sm' : 'text-base', plain ? 'px-3 py-2 [--text-min:3rem]' : note ? 'min-h-[min(36rem,70vh)] p-6 pb-16 sm:p-10 sm:pb-20' : 'rounded-2xl bg-background p-6 shadow-xs sm:p-10', !ready && 'hidden')}
+          onMouseDownCapture={(e) => {
+            const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark]')
+            // these are pressed, not written in
+            if (at && (!writing || at.dataset.mark || e.metaKey || e.ctrlKey)) (e.preventDefault(), e.stopPropagation())
+          }}
+          onClick={(e) => {
+            const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark]')
+            if (!at) return
+            const { href, play, mark } = at.dataset
+            if (mark) return onMark?.(mark, at.getBoundingClientRect(), false)
+            if (writing && !e.metaKey && !e.ctrlKey) return
+            if (play) onPlay?.(secondsOf(play))
+            if (href) window.open(/^[a-z][a-z0-9+.-]*:/i.test(href) ? href : href.includes('@') && !href.includes('/') ? `mailto:${href}` : `https://${href}`, '_blank', 'noopener')
+          }}
+        />
+      </Paper>
     </div>
   )
 }

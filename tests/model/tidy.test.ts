@@ -64,6 +64,21 @@ describe('Texte ziehen aus den Dateien in die Datenbank', () => {
     expect(said(TEXT)).toBe('Neuer')
   })
 
+  test('die Notiz an einem Foto wird ein Dokument an ihm, einmal und ohne ein Wort zu verlieren', async () => {
+    db.prepare('UPDATE media SET props = ? WHERE id = ?').run(JSON.stringify({ title: 'See', note: 'Am Ufer\nmit Ben' }), PICTURE)
+    await library.tidy()
+    await library.tidy()
+    const found = all('SELECT id, props, created_by, created_at FROM media WHERE name = ?', 'Notiz.md')
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ created_by: 'anna', created_at: 5 })
+    expect(JSON.parse(found[0].props)).toEqual({ comment: { on: PICTURE }, written: true })
+    expect(said(found[0].id)).toBe('Am Ufer\nmit Ben')
+    expect(entry(PICTURE)).toEqual({ title: 'See' })
+    // an older version of the app writes one more
+    await library.request(new Request(`https://x/media/${PICTURE}`, { method: 'PATCH', body: JSON.stringify({ by: 'ben', props: { note: 'Noch eine' } }) }), `/media/${PICTURE}`)
+    expect(all('SELECT id FROM media WHERE name = ?', 'Notiz.md')).toHaveLength(2)
+  })
+
   test('das Transkript einer Aufnahme wird ein Dokument, das zu ihr gehört', async () => {
     library.texts.change(AUDIO, seedUpdate(AUDIO, '[0:01 Anna] Hallo'), 'ben')
     await library.tidy()

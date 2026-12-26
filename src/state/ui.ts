@@ -126,8 +126,8 @@ type Persisted = {
   photoScroll: number
   /** documents: kinds that are left out */
   docsHidden: DocKind[]
-  /** comments stand among the files too */
-  docsComments: boolean
+  /** documents: the notes are shown, not the files */
+  docsNotes: boolean
   docScroll: number
   /** the photo that is open (over whatever view it was opened from) */
   openPhoto: string
@@ -285,7 +285,7 @@ const defaults: Persisted = {
   relevantSort: { by: 'relevant', desc: true },
   photoScroll: 0,
   docsHidden: [],
-  docsComments: false,
+  docsNotes: false,
   docScroll: 0,
   openPhoto: '',
   photoInfo: true,
@@ -435,7 +435,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsComments, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsNotes, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -474,7 +474,7 @@ export const useUi = create<UiState>()(
         relevantSort,
         photoScroll,
         docsHidden,
-        docsComments,
+        docsNotes,
         docScroll,
         openPhoto,
         photoInfo,

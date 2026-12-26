@@ -11,6 +11,7 @@ import { parseCsvInfo } from './table'
 import type { Media, MediaProps } from '@/model/media'
 import { loadMedia, onMediaMessage } from '@/model/mediaStore'
 import { addComment } from '@/model/comments'
+import { noteDocument } from '@/model/notes'
 import { addText, setMediaText } from '@/model/mediaText'
 import { addLink, addPhoto, addProp, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
 import { addOrgCategory, createPlace } from '@/model/places'
@@ -202,7 +203,6 @@ async function make() {
       dates: [{ id: `date-${i}`, value: `${day(-back)}T${21 - (i % 4)}:${10 + i}` }],
       geo: `${lat + i / 9000},${lon + i / 7000}`,
       camera: { make: 'Beispiel', model: 'Kamera X1', lens: '50 mm f/1.8', focal: 50, aperture: 1.8, exposure: '1/60', iso: 800 },
-      note: i === 0 ? 'Belichtet mit dem kleinen Teleskop.' : undefined,
       // one of them is the picture of a map
       ...(i === 6 && { sheet: { points: [{ x: 10, y: 10, at: [7.155, 50.9665] }, { x: 90, y: 10, at: [7.171, 50.9665] }, { x: 90, y: 90, at: [7.171, 50.9598] }, { x: 10, y: 90, at: [7.155, 50.9598] }] } }),
       madeBy: i % 4 === 1 ? [ME, 'jonas'] : [ME],
@@ -225,8 +225,15 @@ async function make() {
   await addComment('mira', { on: 'doc-audio', start: 7 }, 'Das würde ich gern einmal sehen.', 'comment-1')
   await addComment('jonas', { on: 'doc-audio', start: 16.5 }, 'Hier lacht er **sehr** laut.', 'comment-2')
   await addComment('jonas', { on: 'doc-text', mark: 'decke1' }, 'Die rote liegt im Auto.', 'comment-3')
+  await addComment('jonas', { on: 'photo-1' }, 'Belichtet mit dem kleinen Teleskop.', 'comment-6')
   await addComment('mira', { on: 'photo-1', x: 62, y: 38 }, 'Das ist der helle Kern.', 'comment-4')
   await addComment('mira', { on: 'doc-pdf', page: 1, x: 58, y: 16 }, 'Beginnt schon um halb acht.', 'comment-5')
+  for (const [t, id] of [['mira', 'mira'], ['jonas', ids.night]]) {
+    const [note, p] = propsOf(getThing(doc, id), 'note')[0]
+    await noteDocument(t, getThing(doc, id)!, note, p)
+  }
+  await addComment('jonas', { on: 'mira', prop: propsOf(getThing(doc, 'mira'), 'givenName')[0][0] }, 'Eigentlich Miranda, so nennt sie aber niemand.', 'comment-7')
+  await addText({ id: 'note-free', name: 'Notiz.md', by: ME, text: 'Ideen fürs Sommerfest:\n\n- Lichterketten\n- Limonade\n- großer Tisch im Hof', props: { sticky: true } })
   return { ids, sync }
 }
 export type Seeded = Awaited<ReturnType<typeof make>>

@@ -1,9 +1,9 @@
 import type * as Y from 'yjs'
 import { mediaOf } from './mediaStore'
-import { addText, writtenText } from './mediaText'
+import { addText, setText, writtenText } from './mediaText'
 import { addProp, propValue, thingIdOf } from './ops'
 import type { YProp, YThing } from './schema'
-import { withoutMarks } from './writtenText'
+import { keepMarks, withoutMarks } from './writtenText'
 
 /*
  * A note is a document (worker/notes.ts): written in like every other one, and with the id the note
@@ -21,9 +21,14 @@ export async function noteDocument(user: string, t: YThing, propId: string, prop
   if (on && !mediaOf(propId)) await addText({ id: propId, name: 'Notiz.md', text: propValue(prop), by: (prop.get('createdBy') as string) || user, props: { noteOf: on } })
   return propId
 }
-/** A new note, still empty. `day`: only for that day of an event. */
-export async function addNote(doc: Y.Doc, user: string, t: YThing, day?: string): Promise<string> {
-  const id = addProp(doc, user, t, 'note', { text: true, ...(day ? { extra: { day } } : {}) })
-  await addText({ id, name: 'Notiz.md', by: user, props: { noteOf: thingIdOf(t)! } })
+/** A new note; there is none without words. `day`: only for that day of an event. */
+export async function addNote(doc: Y.Doc, user: string, t: YThing, text: string, day?: string): Promise<string> {
+  const id = addProp(doc, user, t, 'note', { value: text, text: true, ...(day ? { extra: { day } } : {}) })
+  await addText({ id, name: 'Notiz.md', text, by: user, props: { noteOf: thingIdOf(t)! } })
   return id
+}
+/** Writes something else into it. */
+export const changeNote = async (user: string, t: YThing, propId: string, prop: YProp, text: string) => {
+  const id = await noteDocument(user, t, propId, prop)
+  await setText(id, keepMarks(writtenText(id) ?? '', text))
 }

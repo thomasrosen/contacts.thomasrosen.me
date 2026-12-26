@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { tr } from '../i18n'
 import { unzipText } from './unzip'
-import { docKind, isDocument, type Media, type TextPart } from './media'
+import { docKind, isDocument, isNote, sortTime, type Media, type TextPart } from './media'
 import { library, linkMedia, mediaFile, videoSource, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
 import { hasText, loadTexts, pullTexts, setWriter, setMediaText, textNow } from './mediaText'
 import { labelFile } from './photoLook'
@@ -26,8 +26,18 @@ import { WAVE_MOST, waveOf, waveOfLarge } from './wave'
 
 /** What is not a document: pictures and films. */
 export const photos = (trash = false): Media[] => (trash ? library().trash : library().live).filter((m) => !isDocument(m))
-/** Really every file: pictures and films as well. */
-export const files = (trash = false): Media[] => (trash ? library().trash : library().live)
+/** Every file, pictures and films as well, but no notes. */
+export const files = (trash = false): Media[] => (trash ? library().trash : library().live).filter((m) => !isNote(m))
+/** Every note there is, also those on a spot of something; without those on something that is in the trash. */
+export function notes(trash = false): Media[] {
+  const { live, trash: old, comments, gone } = library()
+  if (trash) return [...old.filter(isNote), ...gone].sort((a, b) => sortTime(b) - sortTime(a))
+  const there = (id: string) => {
+    const t = book && getThing(book, id)
+    return !mediaOf(id)?.deletedAt && !(t && isDeleted(t))
+  }
+  return [...live.filter((m) => isNote(m) && (!m.props.noteOf || there(m.props.noteOf))), ...comments.filter((m) => there(m.props.comment!.on))].sort((a, b) => sortTime(b) - sortTime(a))
+}
 export const documents = (trash = false): Media[] => (trash ? library().trash : library().live).filter(isDocument)
 export const documentsWith = (doc: Y.Doc, thing: string) => mediaWith(doc, thing).filter(isDocument)
 let book: Y.Doc | undefined
@@ -40,7 +50,10 @@ export function docTitle(m: Media): string {
   const noted = m.props.title ? '' : noteOn(m)
   if (noted) return tr('docs.note-on', { title: noted })
   const on = m.props.comment && mediaOf(m.props.comment.on)
-  if (m.props.comment) return on ? tr('docs.comment-on', { title: docTitle(on) }) : tr('common.comment')
+  if (m.props.comment && !m.props.title) {
+    const t = !on && book ? getThing(book, m.props.comment.on) : undefined, title = on ? docTitle(on) : t ? displayName(t) : ''
+    return title ? tr('docs.note-on', { title }) : tr('common.note')
+  }
   const of = !m.props.title && m.props.transcriptOf ? mediaOf(m.props.transcriptOf) : undefined
   return m.props.title || (of ? tr('docs.transcript-of', { title: docTitle(of) }) : m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name)
 }

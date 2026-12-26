@@ -106,9 +106,11 @@ export type MediaProps = {
   written?: boolean
   /** the recording or video it is the transcript of */
   transcriptOf?: string
+  /** a note that is on nothing (or only linked like any other file) */
+  sticky?: boolean
   /** a note: the person, event, connection ... it is on. Its id is that of the note there (worker/notes.ts) */
   noteOf?: string
-  /** it is a comment, and this is what on */
+  /** a note on a file, or on one field or spot of something: this is what on. Called comment everywhere in the code */
   comment?: CommentSpot
   /** the AI that wrote it down for them, by its name; missing: none */
   madeWith?: string
@@ -243,6 +245,8 @@ export const isPacked = ({ name, mime }: { name: string; mime: string }) => /\.(
 const TABLE = /\.(csv|tsv|tab|xlsx|json)$/i, TABLE_MIME = /^text\/(csv|tab-separated-values)|spreadsheetml|^application\/json$/
 const TEXT = /\.(md|markdown|txt)$/i
 export type DocKind = 'pdf' | 'table' | 'text' | 'audio' | 'image' | 'video' | 'file'
+/** Notes are documents too, but look like a yellow sheet and stand apart from the other files. */
+export const isNote = (m: { props: MediaProps }) => !!(m.props.comment || m.props.noteOf || m.props.sticky)
 export function docKind(m: { name: string; mime: string }): DocKind {
   const kind = mediaKind(m)
   if (kind === 'audio' || kind === 'video') return kind

@@ -27,7 +27,7 @@ import { SocialServicePicker } from './SocialServices'
 import { TextSuggest } from './TextSuggest'
 import { DateInput } from './DateInput'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
-import { FieldComments } from './comments/Comments'
+import { FieldComments, FieldNotes, MiniNote } from './comments/Comments'
 import { FieldPeople } from './FieldPeople'
 
 
@@ -350,13 +350,14 @@ function PropRowEdit({
         />
         )}
         {comment && propId && (
-          <input
-            className="w-full border-l-2 border-comment bg-transparent pl-2 text-xs text-muted-foreground outline-none placeholder:text-muted-foreground/50"
+          <MiniNote className="mt-0.5"><input
+            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/50"
             value={comment}
             placeholder={tr('common.comment-example')}
             onChange={(e) => set('comment', e.target.value)}
-          />
+          /></MiniNote>
         )}
+        {propId && <FieldNotes thing={thing} propId={propId} />}
         {def.key === 'social' && propId && prop && <SocialPhotoImport thing={thing} propId={propId} prop={prop} label={label} value={value} />}
       </div>
       {link && (

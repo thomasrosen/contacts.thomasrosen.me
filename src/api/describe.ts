@@ -4,7 +4,7 @@ import { experienceGroups } from '../model/experience'
 import { factPlace } from '../model/factPlaces'
 import { factsOf, idsIn, isOpen, mediaPage, type Fact } from '../model/facts'
 import { ORG_FIELDS, PERSON_FIELDS } from '../model/fields'
-import { docKind, mediaKind, sortTime, takenAt, type Media } from '../model/media'
+import { docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
 import { labelsOn } from '../model/mediaLabels'
 import { categoryOf, currentPhoto, dateVal, detailOf, dirRelative, displayName, getThing, historyOf, isDeleted, kindOf, linkEnded, linksOf, personSubInfo, propsOf, propValue, resolveWho, sortByPeriod, val, whoName, type Link } from '../model/ops'
 import { eventType, isYearly } from '../model/ownHolidays'
@@ -152,7 +152,7 @@ export function medium(c: Context, m: Media, full = false) {
     ai: m.props.madeWith,
     transcriptOf: m.props.transcriptOf,
     noteOn: m.props.noteOf && ref(c, m.props.noteOf),
-    note: m.props.note,
+    isNote: isNote(m) || undefined,
     geo: m.props.geo,
     trashed: iso(m.deletedAt),
     ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, colors: m.props.colors, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: m.props.table && { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample }, sheet: reads(c, 'maps') ? m.props.sheet : undefined, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),

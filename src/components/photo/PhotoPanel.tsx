@@ -17,7 +17,7 @@ import { setIdentity } from '@/model/identities'
 import { docTitle, namedIn, notOn, similarTo } from '@/model/documents'
 import { useMediaTexts, textNow } from '@/model/mediaText'
 import { useDocVersion } from '@/hooks/useY'
-import { hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { docKind, hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { makersOf, shownOn } from '@/model/mediaFilter'
 import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
@@ -42,7 +42,8 @@ import { bytes, clock, dayWords, length, number } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
-import { CommentList } from '../comments/Comments'
+import { SwitchRow } from '../calendar/setting-row'
+import { Notes } from '../Notes'
 import { Inside, Linked } from '../doc/Inside'
 import { Versions } from '../doc/Versions'
 import { LabelsGroup } from './LabelsGroup'
@@ -69,7 +70,7 @@ export function PhotoPanel({ id }: { id: string }) {
       <OnIt m={m} />
       <MadeBy m={m} />
       <Linked m={m} />
-      <CommentList on={id} onGo={(at) => useUi.getState().set({ docSpot: { media: id, ...at } })} />
+      <Notes on={id} onGo={(at) => useUi.getState().set({ docSpot: { media: id, ...at } })} />
       <FactsSection on={[mediaPage(id)]} />
       <Named m={m} />
       <Where key={`where-${id}`} m={m} />
@@ -135,7 +136,6 @@ const sizeNow = (m: Media) => (m.props.written && textNow(m.id) ? new TextEncode
 function Words({ m }: { m: Media }) {
   const { user } = useApp()
   const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
-  const [note, setNote] = useTyped(m.props.note ?? '', (note) => patchMedia(m.id, { by: user, props: { note } }))
   const row = 'flex cursor-text items-start gap-3 px-3 py-2.5 text-sm'
   return (
     <Group>
@@ -143,10 +143,7 @@ function Words({ m }: { m: Media }) {
         <span className="w-12 shrink-0 text-muted-foreground">{tr('common.title')}</span>
         <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
-      {!m.props.noteOf && <label className={row}>
-        <span className="w-12 shrink-0 text-muted-foreground">{tr('common.note')}</span>
-        <textarea rows={1} className="field-sizing-content max-h-80 min-w-0 flex-1 resize-none bg-transparent outline-none" value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>}
+      {docKind(m) === 'text' && !m.props.noteOf && !m.props.comment && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
     </Group>
   )
 }
