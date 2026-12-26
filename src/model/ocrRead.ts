@@ -1,5 +1,5 @@
 import * as ort from 'onnxruntime-web/wasm'
-import lettersOf from '@/assets/letters.json'
+import lettersOf from '@/assets/letters.json' with { type: 'json' }
 import letters from '@/assets/letters.onnx?url'
 import lines from '@/assets/lines.onnx?url'
 import type { Line } from './ocr'

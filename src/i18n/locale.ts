@@ -1,4 +1,4 @@
-import file from './texts.json'
+import file from './texts.json' with { type: 'json' }
 
 /*
  * Which language the app is in and how it writes dates. Both are read once, while the app starts: every

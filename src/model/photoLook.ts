@@ -5,7 +5,7 @@ import { library, mediaBlob, mediaOf, patchMedia } from './mediaStore'
 import { hasText, setMediaText, textNow } from './mediaText'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { OCR_VERSION, readPicture } from './ocr'
-import list from './photoWords.json'
+import list from './photoWords.json' with { type: 'json' }
 import { KIND } from './schema'
 import { askSeeing } from './seeing'
 import { fold } from './text'

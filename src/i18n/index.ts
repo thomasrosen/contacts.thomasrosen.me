@@ -1,4 +1,4 @@
-import file from './texts.json'
+import file from './texts.json' with { type: 'json' }
 import { bestOf, FIRST_LOCALE, locale, LOCALES } from './locale'
 
 /*
