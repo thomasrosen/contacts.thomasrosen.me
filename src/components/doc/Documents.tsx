@@ -17,7 +17,7 @@ import { FilterGroup, FilterOptions } from '../Search'
 import { showInPhotos, showPhoto } from '../photo/open'
 import { UploadRing } from '../photo/Steps'
 import { addDocuments, pickDocuments, unhide } from './add'
-import { docSub } from './DocThumb'
+import { docFacts } from './DocThumb'
 import { FileTile, TileDefs } from './FileTile'
 
 const KINDS: { kind: DocKind; label: string }[] = [
@@ -40,8 +40,8 @@ export function openDocument(m: Media, query = '') {
 /** How many stand next to each other in a width. */
 const columnsIn = (w: number) => (w >= 1152 ? 7 : w >= 896 ? 5 : w >= 672 ? 4 : w >= 512 ? 3 : 2)
 const GAP = 20
-/** the name in up to two lines, the line below it, and room */
-const WORDS = 98
+/** the name in up to two lines, what is below it in up to two, and room */
+const WORDS = 118
 
 /** Every file there is, of all kinds together, the newest first; the filter leaves kinds out. Pictures open among the photos. Files can be dropped anywhere. */
 export function Documents() {
@@ -107,7 +107,14 @@ export function Documents() {
                       <UploadRing id={m.id} className="absolute top-2 right-2" />
                     </span>
                     <span className="mt-2.5 line-clamp-2 text-[15px] leading-5 font-medium break-words">{docTitle(m)}</span>
-                    <span className="block truncate text-sm text-muted-foreground">{docSub(m)}</span>
+                    {/* what does not fit goes to the next line as a whole; the dot in front of it is then outside and cut off */}
+                    <span className="block overflow-hidden text-sm text-muted-foreground">
+                      <span className="-ml-3 flex flex-wrap">
+                        {docFacts(m).map((fact) => (
+                          <span key={fact} className="relative max-w-full truncate pl-3 before:absolute before:left-1 before:content-['·']">{fact}</span>
+                        ))}
+                      </span>
+                    </span>
                   </button>
                 ))}
               </div>

@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { unzipText } from './unzip'
 import { docKind, isDocument, type Media, type TextPart } from './media'
-import { library, linkMedia, mediaFile, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
+import { library, linkMedia, mediaFile, videoSource, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
 import { hasText, loadTexts, pullTexts, setMediaText, textNow } from './mediaText'
 import { OCR_VERSION, readPicture } from './ocr'
 import { displayName, getThing, isDeleted, liveThings, resolveWho, uid, val } from './ops'
@@ -12,7 +12,7 @@ import type { SourceSpot } from './sources'
 import { decode } from './table'
 import { studyTable } from './tableFile'
 import { fold } from './text'
-import { WAVE_MOST, waveOf } from './wave'
+import { WAVE_MOST, waveOf, waveOfLarge } from './wave'
 
 /*
  * The documents among the files: PDFs, tables, texts and recordings. They are entries of the
@@ -107,7 +107,7 @@ async function readText(m: Media): Promise<{ by: string; parts: TextPart[]; page
 const kinds = ['pdf', 'text', 'file']
 const toRead = (m: Media) => isDocument(m) && !m.deletedAt && !hasText(m.id) && kinds.includes(docKind(m)) && (docKind(m) !== 'file' || /\.(docx|odt)$/i.test(m.name))
 const toStudy = (m: Media) => docKind(m) === 'table' && !m.deletedAt && !m.props.table
-const toHear = (m: Media) => docKind(m) === 'audio' && !m.deletedAt && !m.props.wave && m.size > 0 && m.size <= WAVE_MOST
+const toHear = (m: Media) => docKind(m) === 'audio' && !m.deletedAt && !m.props.wave && m.size > 0
 /** Tried here since the app was opened: not again and again. */
 const tried = new Set<string>()
 const here = (m: Media) => m.ready || uploadOf(m.id) !== undefined
@@ -134,7 +134,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
         try {
           if (toStudy(m)) (await studyTable(doc, user, m)).close()
           else if (toHear(m)) {
-            const { wave, seconds } = await waveOf(await mediaFile(m))
+            const { wave, seconds } = m.size > WAVE_MOST ? await waveOfLarge(videoSource(m)) : await waveOf(await mediaFile(m))
             patchMedia(m.id, { by: user, props: { wave, ...(m.props.seconds ? {} : { seconds }) } })
           } else {
             const read = await readText(m)

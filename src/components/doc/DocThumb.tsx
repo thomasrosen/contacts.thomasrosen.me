@@ -14,17 +14,18 @@ export const DocIcon = ({ m, className }: { m: Media; className?: string }) => {
 }
 
 const WORDS: Partial<Record<DocKind, string>> = { image: 'Foto', video: 'Video', audio: 'Audio', text: 'Text', table: 'Tabelle', pdf: 'PDF' }
-/** "PDF · 3 Seiten · 4. März 1990" */
-export function docSub(m: Media) {
+/** When it is from, and what it is: "4. März 1990" and "PDF · 3 Seiten". */
+export function docFacts(m: Media): [when: string, what: string] {
   const { pages, table, seconds = m.props.video?.seconds } = m.props, kind = docKind(m)
-  return [
+  const what = [
     WORDS[kind] ?? fileType(m),
     pages && pages > 1 && `${pages} Seiten`,
     table && `${table.rows.toLocaleString('de')} Zeilen`,
     seconds && timeText(seconds),
-    formatPartialDate(parseDateParts(splitWhen(takenAt(m)).date || new Date(m.createdAt).toISOString().slice(0, 10))),
-  ].filter(Boolean).join(' · ')
+  ]
+  return [formatPartialDate(parseDateParts(splitWhen(takenAt(m)).date || new Date(m.createdAt).toISOString().slice(0, 10))), what.filter(Boolean).join(' · ')]
 }
+export const docSub = (m: Media) => docFacts(m).join(' · ')
 
 /** A file very small, in a line of a list: its picture or first page, else a sign for its kind. */
 export function DocThumb({ m, className }: { m: Media; className?: string }) {

@@ -1,4 +1,3 @@
-import { Play } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
@@ -27,10 +26,15 @@ function usePicture(m: Media, otherwise: number) {
 const edge = 'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset dark:after:ring-white/25'
 const print = cn('relative block overflow-hidden rounded-[3.6cqw] shadow-[0_1px_4px_rgb(0_0_0/0.22)]', edge)
 
-/** Says that it can be played; the tap opens it. Frosted glass: what is behind it shines through, its rim is hardly lighter. */
+/** Says that it can be played; the tap opens it. Frosted glass: what is behind it shines through, light from the upper left makes it dark there and shines out at the other side; the rim is brightest where the light comes from, less so across from it, and dark in between. */
 const PlaySign = () => (
-  <span className="absolute inset-0 m-auto flex size-[28cqw] items-center justify-center rounded-full bg-[linear-gradient(160deg,rgb(255_255_255/0.26),rgb(255_255_255/0.08)_45%,rgb(255_255_255/0.16))] text-white shadow-[0_1px_5px_rgb(0_0_0/0.2),inset_0_0_0_0.5px_rgb(255_255_255/0.1),inset_0_1px_1.5px_rgb(255_255_255/0.16),inset_0_0_3cqw_rgb(255_255_255/0.1)] backdrop-blur-[2.2cqw] backdrop-brightness-[0.78] backdrop-saturate-150">
-    <Play className="ml-[0.8cqw] size-[9cqw] fill-current" />
+  <span className="absolute inset-0 m-auto flex size-[28cqw] items-center justify-center rounded-full shadow-[0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_6px_rgb(0_0_0/0.22)] backdrop-blur-[2.2cqw] backdrop-brightness-[0.78] backdrop-saturate-150">
+    {/* the middle of its weight lies in the middle of the circle, so all three corners are as far from the rim */}
+    <svg aria-hidden viewBox="-14 -14 28 28" className="size-full">
+      <circle r="14" fill="url(#tile-glass)" />
+      <circle r="13.7" fill="none" stroke="url(#tile-glass-rim)" strokeWidth="0.6" />
+      <path d="M5.8 0L-2.9 5.02V-5.02Z" fill="#fff" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
   </span>
 )
 
@@ -65,6 +69,20 @@ export const TileDefs = () => (
       <clipPath id="tile-sheet">
         <path d={SHEET} />
       </clipPath>
+      <radialGradient id="tile-glass" cx="0.6" cy="0.62" r="0.72">
+        <stop offset="0" stopColor="#fff" stopOpacity="0.24" />
+        <stop offset="0.55" stopColor="#fff" stopOpacity="0.1" />
+        <stop offset="0.8" stopColor="#000" stopOpacity="0.08" />
+        <stop offset="1" stopColor="#000" stopOpacity="0.3" />
+      </radialGradient>
+      <linearGradient id="tile-glass-rim" x1="0.27" y1="0.05" x2="0.73" y2="0.95">
+        <stop offset="0" stopColor="#fff" stopOpacity="0.72" />
+        <stop offset="0.24" stopColor="#fff" stopOpacity="0.12" />
+        <stop offset="0.36" stopColor="#000" stopOpacity="0.28" />
+        <stop offset="0.64" stopColor="#000" stopOpacity="0.28" />
+        <stop offset="0.76" stopColor="#fff" stopOpacity="0.1" />
+        <stop offset="1" stopColor="#fff" stopOpacity="0.45" />
+      </linearGradient>
       <linearGradient id="tile-strip" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#3f3f42" />
         <stop offset="1" stopColor="#29292b" />
@@ -160,9 +178,10 @@ function Table({ m }: { m: Media }) {
 
 /** A piece of a tape, 100 × 56: rounded where it begins, torn off where it goes on. */
 const STRIP = `M7 0H97${Array.from({ length: 7 }, (_, i) => `L${i % 2 ? 97 : 100} ${(i + 1) * 7}`).join('')}L97 56H7Q0 56 0 49V7Q0 0 7 0Z`
-/** How loud it is from its start to its end; flat until a device listened to it. */
+const BARS = 19
+/** How loud it is from its start to its end; flat until a device listened to it. The last bar is torn off with the tape. */
 function Audio({ m }: { m: Media }) {
-  const { wave = [] } = m.props, bars = Array.from({ length: WAVE_BARS / 2 }, (_, i) => Math.max(wave[i * 2] ?? 0, wave[i * 2 + 1] ?? 0))
+  const { wave = [] } = m.props, at = (i: number) => Math.round((i * WAVE_BARS) / BARS), bars = Array.from({ length: BARS }, (_, i) => Math.max(0, ...wave.slice(at(i), at(i + 1))))
   return (
     <span className="relative block w-full">
       <svg aria-hidden viewBox="0 0 100 56" className="block w-full overflow-visible [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.3))]">
@@ -171,11 +190,11 @@ function Audio({ m }: { m: Media }) {
           {bars.map((v, i) => {
             // the playhead stands between two of them
             const h = Math.max(3.2, v * 0.4)
-            return <rect key={i} x={51 + (i - bars.length / 2) * 5.2} y={28 - h / 2} width="3.2" height={h} rx="1.6" fill="#ff453a" />
+            return <rect key={i} x={6.2 + i * 5} y={28 - h / 2} width="3.2" height={h} rx="1.6" fill="#ff453a" />
           })}
           <path d={STRIP} fill="none" stroke="#fff" strokeOpacity="0.2" strokeWidth="1.1" />
           {/* the playhead */}
-          <rect x="49.6" width="0.8" height="56" fill="#fff" />
+          <rect x="49.8" width="0.8" height="56" fill="#fff" />
         </g>
       </svg>
       <PlaySign />
