@@ -1,3 +1,5 @@
+import { wordText } from '@/model/words'
+import { tr } from '@/i18n'
 import { useApp } from '@/context'
 import { experienceGroups } from '@/model/experience'
 import { categoryOf, displayName, getThing, kindOf, linkApprox, linkLabel, val, type Link, dateVal } from '@/model/ops'
@@ -13,7 +15,7 @@ const lineClass = 'block text-sm text-muted-foreground'
 /** Role (or, without one, how they are connected), period and comment of one connection. */
 function Entry({ l, orgName, onOpen }: { l: Link; orgName?: string; onOpen: () => void }) {
   const { doc } = useApp()
-  const role = val(l.t, 'role').trim()
+  const role = wordText(doc, val(l.t, 'role').trim())
   const viewer = kindOf(getThing(doc, l.from)) === KIND.org ? l.to : l.from
   const cat = linkLabel(categoryOf(doc, l.category), l, viewer).text
   const period = formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))
@@ -22,7 +24,7 @@ function Entry({ l, orgName, onOpen }: { l: Link; orgName?: string; onOpen: () =
   const title = role || orgName || cat
   const sub = role ? [orgName, cat].filter(Boolean).join(' · ') : orgName ? cat : ''
   return (
-    <button className="block w-full min-w-0 rounded-md text-left" onClick={onOpen} title="Verbindung öffnen">
+    <button className="block w-full min-w-0 rounded-md text-left" onClick={onOpen} title={tr('experience.connection-open')}>
       <span className="block font-medium leading-snug">{title}</span>
       {sub && <span className="block text-sm">{sub}</span>}
       {period && <span className={lineClass}>{period}</span>}
@@ -42,7 +44,7 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
   const count = new Set(groups.flatMap((g) => g.entries.map((e) => e.org))).size
   const name = (org: string) => displayName(getThing(doc, org))
   const avatar = (org: string, size: number, className?: string) => (
-    <button className={cn('h-fit shrink-0 transition hover:scale-110', className)} onClick={() => clickThing(org, false)} title={`${name(org)} öffnen`}>
+    <button className={cn('h-fit shrink-0 transition hover:scale-110', className)} onClick={() => clickThing(org, false)} title={tr('experience.org-open', { org: name(org) })}>
       <ThingAvatar thing={getThing(doc, org)} size={size} />
     </button>
   )
@@ -50,7 +52,7 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
 
   if (useReadOnly() && !count) return null
   return (
-    <Group title={`Experience (${count})`}>
+    <Group title={tr('experience.title-n', { count })}>
       {groups.map(({ org, entries }) => {
         if (entries.length === 1)
           return (
@@ -70,7 +72,7 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
             {avatar(org, 40)}
             <div className="min-w-0 flex-1">
               {/* not in the organisation itself, only in what is below it: there is nothing to edit, so it opens */}
-              <button className="block w-full text-left" onClick={() => (own ? edit(org) : clickThing(org, false))} title={own ? 'Verbindung öffnen' : `${name(org)} öffnen`}>
+              <button className="block w-full text-left" onClick={() => (own ? edit(org) : clickThing(org, false))} title={own ? tr('experience.connection-open') : tr('experience.org-open', { org: name(org) })}>
                 <span className="block font-medium leading-snug">{name(org)}</span>
                 {span && <span className={lineClass}>{span}</span>}
               </button>
@@ -91,7 +93,7 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
           </div>
         )
       })}
-      <AddRow label="Organisation hinzufügen" onClick={onAdd} />
+      <AddRow label={tr('common.org-add')} onClick={onAdd} />
     </Group>
   )
 }

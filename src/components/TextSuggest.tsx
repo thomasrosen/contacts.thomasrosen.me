@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ChevronDown } from '@/components/icons'
 import { useState } from 'react'
 import { Autocomplete as AutocompletePrimitive } from '@base-ui/react/autocomplete'
@@ -77,7 +78,7 @@ export function TextSuggest({
         {showTrigger && suggestions.length > 0 && (
           <AutocompletePrimitive.Trigger
             className="absolute right-0 flex size-5 items-center justify-center rounded text-muted-foreground/50 opacity-0 group-focus-within/suggest:opacity-100 group-hover/suggest:opacity-100 hover:text-foreground data-popup-open:opacity-100"
-            aria-label="Vorschläge"
+            aria-label={tr('common.suggestions')}
             tabIndex={-1}
           >
             <ChevronDown className="size-3.5" />

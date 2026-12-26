@@ -1,3 +1,7 @@
+import { nameOfWord, noteLanguage, wordText } from '@/model/words'
+import { stampText } from '@/i18n/when'
+import { tr } from '@/i18n'
+import { trx } from '@/i18n/rich'
 import { Copy, ExternalLink, Info, MessageSquare, Pencil } from '@/components/icons'
 import { createContext, lazy, Suspense, useContext, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
@@ -32,11 +36,11 @@ const NoteEditor = lazy(() => loadNoteEditor().then((m) => ({ default: m.NoteEdi
 setTimeout(() => void loadNoteEditor(), 3000)
 
 export const fmtTime = (t?: unknown) =>
-  typeof t === 'number' ? new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–'
+  typeof t === 'number' ? stampText(t) : '–'
 
 // ------------------------------------------------------------------ info / history
 
-const CONFLICT_FIELD: Record<string, string> = { value: 'geändert', label: 'Label geändert', comment: 'Kommentar geändert' }
+const CONFLICT_FIELD: Record<string, string> = { value: tr('field.changed'), label: tr('field.label-changed'), comment: tr('field.comment-changed') }
 /** when a history value stopped being current: when the next newer regular entry was written */
 const until = (history: HistoryItem[], i: number) => history.slice(0, i).findLast((e) => !e.conflict)?.at
 
@@ -58,7 +62,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
     <Popover>
       <PopoverTrigger
         className={cn('mt-1.5 shrink-0 text-muted-foreground/40 hover:text-muted-foreground', className)}
-        title="Änderungen"
+        title={tr('common.changes')}
         disabled={!prop && !removed.length}
       >
         <Info className="size-3" />
@@ -67,33 +71,33 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
         {prop && (
           <div className="grid gap-0.5">
             <p>
-              Geändert <b>{fmtTime(prop.get('updatedAt'))}</b> von <b>{whoName(doc, prop.get('updatedBy'))}</b>
+              {trx('field.changed-by', { x: <b>{fmtTime(prop.get('updatedAt'))}</b> })} <b>{whoName(doc, prop.get('updatedBy'))}</b>
             </p>
             <p className="text-muted-foreground">
-              Angelegt {fmtTime(prop.get('createdAt'))} von {whoName(doc, prop.get('createdBy'))}
+              {tr('field.created-by', { prop: fmtTime(prop.get('createdAt')), prop2: whoName(doc, prop.get('createdBy')) })}
             </p>
           </div>
         )}
         {history.length > 0 && (
           <div className="mt-3">
-            <p className="mb-1 font-medium">Frühere Werte</p>
+            <p className="mb-1 font-medium">{tr('field.earlier-values')}</p>
             <ul className="grid max-h-52 gap-1.5 overflow-y-auto">
               {history.map((h, i) => (
                 <li key={i} className="rounded-md bg-muted px-2 py-1">
                   <span className="block break-words whitespace-pre-wrap">
-                    {h.label && <span className="mr-1 text-muted-foreground">{h.label}:</span>}
-                    {shownText(prop?.get('key'), h.value, h.extra) || <i className="text-muted-foreground">leer</i>}
+                    {h.label && <span className="mr-1 text-muted-foreground">{wordText(doc, h.label)}:</span>}
+                    {shownText(prop?.get('key'), h.value, h.extra) || <i className="text-muted-foreground">{tr('field.empty')}</i>}
                     {h.extra && (h.extra.start || h.extra.end) && <span className="block text-muted-foreground">{formatPeriod(h.extra.start ?? '', h.extra.end ?? '')}</span>}
                   </span>
                   {h.comment && <span className="block text-muted-foreground italic"><Markdown text={h.comment} /></span>}
                   {h.conflict ? (
                     <span className="text-3xs text-amber-700 dark:text-amber-400">
-                      Gleichzeitig {CONFLICT_FIELD[h.field ?? 'value'] ?? 'geändert'}
-                      {h.by ? ` von ${whoName(doc, h.by)}` : ''}, dieser Wert wurde überschrieben · {fmtTime(h.at)}
+                      {tr('field.at-same-time')} {CONFLICT_FIELD[h.field ?? 'value'] ?? tr('field.changed')}
+                      {h.by ? <> {tr('field.overwritten-by', { by: whoName(doc, h.by), at: fmtTime(h.at) })}</> : tr('field.overwritten', { at: fmtTime(h.at) })}
                     </span>
                   ) : (
                     <span className="text-3xs text-muted-foreground">
-                      bis {fmtTime(until(history, i) ?? prop?.get('updatedAt'))} · zuvor geändert von {whoName(doc, h.by)}
+                      {tr('field.until-changed-by', { x: fmtTime(until(history, i) ?? prop?.get('updatedAt')), by: whoName(doc, h.by) })}
                     </span>
                   )}
                 </li>
@@ -101,19 +105,19 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
             </ul>
           </div>
         )}
-        {prop && !history.length && <p className="mt-2 text-muted-foreground">Noch keine früheren Werte.</p>}
+        {prop && !history.length && <p className="mt-2 text-muted-foreground">{tr('field.no-earlier-values')}</p>}
         {removed.length > 0 && (
           <div className="mt-3">
-            <p className="mb-1 font-medium">Gelöschte Einträge</p>
+            <p className="mb-1 font-medium">{tr('field.deleted-entries')}</p>
             <ul className="grid max-h-40 gap-1.5 overflow-y-auto">
               {removed.map(([id, p]) => (
                 <li key={id} className="rounded-md bg-muted px-2 py-1">
                   <span className="block break-words">
-                    {p.get('label') ? <span className="mr-1 text-muted-foreground">{String(p.get('label'))}:</span> : null}
+                    {p.get('label') ? <span className="mr-1 text-muted-foreground">{wordText(doc, String(p.get('label')))}:</span> : null}
                     {shownText(p.get('key'), propValue(p), partsOf(p)) || shownText(p.get('key'), historyOf(p)[0]?.value ?? '') || '–'}
                   </span>
                   <span className="text-3xs text-muted-foreground">
-                    gelöscht {fmtTime(p.get('deletedAt'))} von {whoName(doc, p.get('deletedBy'))}
+                    {tr('field.deleted-by', { p: fmtTime(p.get('deletedAt')), p2: whoName(doc, p.get('deletedBy')) })}
                   </span>
                 </li>
               ))}
@@ -142,7 +146,7 @@ export function LabelInput({
   onChange,
   className,
   inputClassName,
-  placeholder = 'Label',
+  placeholder = tr('field.label'),
   showTrigger,
 }: {
   def: FieldDef
@@ -155,20 +159,25 @@ export function LabelInput({
 }) {
   const { doc } = useApp()
   const read = useReadOnly()
-  if (read) return value ? <span className="block truncate text-xs text-muted-foreground">{value}</span> : null
-  const emoji = def === PERSON_FIELDS.adr ? (l: string) => personLabels(doc).find((x) => x.key === labelKey(l))?.emoji : undefined
+  if (read) return value ? <span className="block truncate text-xs text-muted-foreground">{wordText(doc, value)}</span> : null
+  const emoji = def === PERSON_FIELDS.adr ? (l: string) => personLabels(doc).find((x) => x.key === labelKey(nameOfWord(doc, l)))?.emoji : undefined
   return (
     <TextSuggest
       mark={emoji}
       className={className ?? 'mt-0.5 w-24 shrink-0'}
       inputClassName={cn('truncate text-primary placeholder:text-primary/50', inputClassName)}
-      suggestions={labelSuggestions(doc, def)}
-      value={value}
+      suggestions={labelSuggestions(doc, def).map((l) => wordText(doc, l))}
+      value={wordText(doc, value)}
       placeholder={placeholder}
       showTrigger={showTrigger}
-      title="Label – auswählen oder frei eingeben"
-      onChange={onChange}
-      onBlur={(v) => rememberLabel(doc, def.key, v)}
+      title={tr('field.label-hint')}
+      onChange={(v) => onChange(nameOfWord(doc, v))}
+      onBlur={(v) => {
+        const name = nameOfWord(doc, v)
+        // one that nobody had before is in the language it was typed in
+        if (!labelSuggestions(doc, def).includes(name)) noteLanguage(doc, name)
+        rememberLabel(doc, def.key, name)
+      }}
     />
   )
 }
@@ -194,12 +203,12 @@ export function RowMenu({ copy, children }: { copy: string; children: ReactNode 
       <ContextMenuContent className="w-52">
         {copy && (
           <MenuItem onClick={() => void navigator.clipboard?.writeText(copy)}>
-            <Copy /> Kopieren
+            <Copy /> {tr('common.copy')}
           </MenuItem>
         )}
         {editThing && (
           <MenuItem onClick={editThing}>
-            <Pencil /> Bearbeiten
+            <Pencil /> {tr('common.edit')}
           </MenuItem>
         )}
       </ContextMenuContent>
@@ -220,7 +229,7 @@ function ShownProp({ def, prop, label }: { def: FieldDef; prop: YProp; label: st
   const text = def.input === 'date' ? formatApproxDate(parseDateParts(value), parseApprox(String(prop.get('approx') ?? ''))) : (profile?.user ?? value)
   const body = (
     <>
-      {label && <span className="block truncate text-xs text-muted-foreground">{label}</span>}
+      {label && <span className="block truncate text-xs text-muted-foreground">{wordText(doc, label)}</span>}
       <span className={cn('block text-sm break-words', href && 'text-primary')}>{text}</span>
       {comment && <span className="block text-xs break-words text-muted-foreground italic">{comment}</span>}
     </>
@@ -349,7 +358,7 @@ function PropRowEdit({
           <input
             className="w-full bg-transparent pb-1 text-xs text-muted-foreground italic outline-none placeholder:text-muted-foreground/50"
             value={comment}
-            placeholder="Kommentar, z. B. „nicht sicher, ob aktuell“"
+            placeholder={tr('common.comment-example')}
             autoFocus={commentOpen && !comment}
             onChange={(e) => set('comment', e.target.value)}
             onBlur={() => setCommentOpen(false)}
@@ -358,14 +367,14 @@ function PropRowEdit({
         {def.key === 'social' && propId && prop && <SocialPhotoImport thing={thing} propId={propId} prop={prop} label={label} value={value} />}
       </div>
       {link && (
-        <a href={link} target="_blank" rel="noreferrer" className="mt-1.5 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title="Öffnen">
+        <a href={link} target="_blank" rel="noreferrer" className="mt-1.5 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title={tr('common.open')}>
           <ExternalLink className="size-3.5" />
         </a>
       )}
       {propId && (
         <button
           className={cn('mt-1.5 hover:text-foreground', comment ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}
-          title="Kommentar"
+          title={tr('common.comment')}
           onClick={() => setCommentOpen(true)}
         >
           <MessageSquare className="size-3.5" />
@@ -377,7 +386,7 @@ function PropRowEdit({
 }
 
 /** A note (multi-line, merged character by character). */
-export function NoteRow({ thing, propId, prop, removable, placeholder = 'Notiz', focusEnd }: { thing: YThing; propId: string; prop: YProp; removable: boolean; placeholder?: string; focusEnd?: boolean }) {
+export function NoteRow({ thing, propId, prop, removable, placeholder = tr('common.note'), focusEnd }: { thing: YThing; propId: string; prop: YProp; removable: boolean; placeholder?: string; focusEnd?: boolean }) {
   const { doc, user } = useApp()
   const text = prop.get('value')
   return (

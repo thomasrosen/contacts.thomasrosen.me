@@ -1,3 +1,5 @@
+import { dateText, dropYear, WEEKDAYS_SHORT } from '@/i18n/when'
+import { tr } from '@/i18n'
 import { ChevronDown, ChevronRight, House } from '@/components/icons'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -14,7 +16,7 @@ import { takenAt, type Media } from '@/model/media'
 import { library, useMediaVersion } from '@/model/mediaStore'
 import { getThing, resolveWho } from '@/model/ops'
 import { ageIn, datedPhotos, eventWorth, isIn, knownYears, lifeThen, lookBack, most, pickPhotos, type Moment, type Then } from '@/model/past'
-import { MONTH_NAMES } from '@/model/period'
+import { MONTH_NAMES, parseDateParts } from '@/model/period'
 import { useUi, type CalendarSpan } from '@/state/ui'
 import { useCalendar } from './calendar/calendar-context'
 import { CalendarDot } from './calendar/calendar-dot'
@@ -34,10 +36,10 @@ import { ThingAvatar } from './ThingAvatar'
 import { TimePicker } from './TimePicker'
 
 const SPANS: { value: CalendarSpan; label: string }[] = [
-  { value: 'year', label: 'Jahr' },
-  { value: 'month', label: 'Monat' },
-  { value: 'week', label: 'Woche' },
-  { value: 'day', label: 'Tag' },
+  { value: 'year', label: tr('past.year') },
+  { value: 'month', label: tr('common.month') },
+  { value: 'week', label: tr('common.week') },
+  { value: 'day', label: tr('common.day') },
 ]
 /** How many of a kind are shown until all are asked for. */
 const FIRST = 5
@@ -45,12 +47,12 @@ const FIRST = 5
 /** How long ago it is, in years or days. */
 function ago({ span, from, to }: Period) {
   const today = todayIso()
-  if (from <= today && to >= today) return span === 'day' ? 'Heute' : ''
+  if (from <= today && to >= today) return span === 'day' ? tr('common.today') : ''
   const years = Number(today.slice(0, 4)) - Number(from.slice(0, 4))
-  if (Math.abs(years) > 1 || (span === 'year' && years)) return years > 0 ? `Vor ${years} ${years === 1 ? 'Jahr' : 'Jahren'}` : `In ${-years} ${years === -1 ? 'Jahr' : 'Jahren'}`
+  if (Math.abs(years) > 1 || (span === 'year' && years)) return years > 0 ? tr('past.years-ago', { n: years }) : tr('past.in-years', { n: -years })
   if (span !== 'day') return ''
   const days = dayFrom(today) - dayFrom(from)
-  return days === 1 ? 'Gestern' : days === -1 ? 'Morgen' : days > 0 ? `Vor ${days} Tagen` : `In ${-days} Tagen`
+  return days === 1 ? tr('common.yesterday') : days === -1 ? tr('common.tomorrow') : days > 0 ? tr('past.days-ago', { days }) : tr('past.in-days', { x: -days })
 }
 
 /** What was in a year, a month, a week or on a day; from the year one goes on into its months and their days. */
@@ -72,7 +74,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
   const open = (next: CalendarSpan, to: string) => goCalendar({ mode: 'past', span: next, day: to })
 
   const age = ageIn(doc, me, period)
-  const line = [span === 'day' && weekdayName(day), ago(period), age && `${age} Jahre alt`].filter(Boolean).join(' · ')
+  const line = [span === 'day' && weekdayName(day), ago(period), age && tr('past.years-old', { age })].filter(Boolean).join(' · ')
   const key = `${span}${period.from}`
   const nothing = !facts.length && !past.photos.length && !past.events.length && !past.connections.length && !past.moves.length && !past.lives.length
   return (
@@ -82,7 +84,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
           <header className="mx-3 mb-4 flex flex-wrap items-center gap-x-3 px-3">
             <div className="min-w-0 flex-1">
               <Popover open={picking} onOpenChange={setPicking}>
-                <PopoverTrigger className="group flex items-center gap-1.5 text-left" title="Zeit wählen">
+                <PopoverTrigger className="group flex items-center gap-1.5 text-left" title={tr('past.pick-time')}>
                   <h1 className={cn('font-bold tracking-tight tabular-nums', span === 'year' ? 'text-4xl' : 'text-2xl @3xl/past:text-3xl')}>{periodTitle(period)}</h1>
                   <ChevronDown className="size-5 shrink-0 text-muted-foreground" />
                 </PopoverTrigger>
@@ -113,23 +115,23 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
           <div className="gap-0 @3xl/past:columns-2 [&>*]:break-inside-avoid">
             {span === 'month' && <Days period={period} photos={past.photos} onOpen={(d) => open('day', d)} />}
             {facts.length > 0 && (
-              <Group title={`Fakten (${facts.length})`}>
+              <Group title={tr('past.facts-n', { n: facts.length })}>
                 {facts.map((f) => <FactRow key={f.id} fact={f} />)}
               </Group>
             )}
-            {past.events.length > 0 && <EventsOf title="Termine" list={past.events} />}
-            <Moments title="Besondere Tage" list={past.lives} />
-            <Moments title="Verbindungen" list={past.connections} />
-            <Moments title="Umzüge und Reisen" list={past.moves} />
+            {past.events.length > 0 && <EventsOf title={tr('common.events')} list={past.events} />}
+            <Moments title={tr('past.special-days')} list={past.lives} />
+            <Moments title={tr('common.connections')} list={past.connections} />
+            <Moments title={tr('past.moves')} list={past.moves} />
             {then.length > 0 && <Life list={then} />}
             {span === 'day' && <OtherYears day={day} photos={photos} />}
-            {nothing && <p className="px-6 py-6 text-center text-sm text-muted-foreground">Keine Einträge</p>}
+            {nothing && <p className="px-6 py-6 text-center text-sm text-muted-foreground">{tr('common.no-entries')}</p>}
             {holidays.length > 0 && <Holidays list={holidays} period={period} onOpen={(h) => (h.event ? select({ kind: 'event', id: h.event }) : onHoliday(h))} />}
           </div>
         </div>
       </div>
       <div className="pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto">
-        <Segmented label="Zeitraum" value={span} options={SPANS} onChange={(s) => open(s, day)} className={cn('h-(--ctl) max-w-88 min-w-0 flex-1 p-1', floatSurface)} />
+        <Segmented label={tr('past.period')} value={span} options={SPANS} onChange={(s) => open(s, day)} className={cn('h-(--ctl) max-w-88 min-w-0 flex-1 p-1', floatSurface)} />
         {views}
       </div>
     </div>
@@ -214,7 +216,7 @@ function Days({ period, photos, onOpen }: { period: Period; photos: Media[]; onO
 
 const More = ({ count, onClick }: { count: number; onClick: () => void }) => (
   <button className={cn(addRowClass, 'text-primary')} onClick={onClick}>
-    Alle {count} anzeigen
+    {tr('past.show-all', { count })}
   </button>
 )
 
@@ -229,16 +231,16 @@ function Photos({ photos, period, me }: { photos: Media[]; period: Period; me: s
   return (
     <section className="mx-3 mb-4">
       <div className="mb-1 flex items-center justify-between gap-3 px-3">
-        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Fotos ({photos.length})</h3>
+        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('past.photos-n', { n: photos.length })}</h3>
         {shown.length < photos.length && (
           <button className="text-sm text-primary" onClick={showAll}>
-            Alle
+            {tr('common.all')}
           </button>
         )}
       </div>
       <div className="grid grid-cols-4 gap-1.5 @3xl/past:grid-cols-8">
         {shown.map((m) => (
-          <button key={m.id} data-media={m.id} className="aspect-square overflow-hidden rounded-xl shadow-xs transition hover:scale-[1.03] active:scale-95" title={m.props.title || 'Foto öffnen'} onClick={(e) => showPhoto(m.id, { from: e.currentTarget, list: photos.map((x) => x.id) })}>
+          <button key={m.id} data-media={m.id} className="aspect-square overflow-hidden rounded-xl shadow-xs transition hover:scale-[1.03] active:scale-95" title={m.props.title || tr('common.photo-open')} onClick={(e) => showPhoto(m.id, { from: e.currentTarget, list: photos.map((x) => x.id) })}>
             <MediaCrop m={m} size={140} className="size-full" />
           </button>
         ))}
@@ -303,7 +305,7 @@ function Life({ list }: { list: Then[] }) {
   const [all, setAll] = useState(false)
   const shown = all ? list : list.slice(0, FIRST)
   return (
-    <Group title="Damals bei dir">
+    <Group title={tr('past.your-life')}>
       {shown.map((l) => (
         <Row key={l.id} who={l.who ? [l.who] : []} title={l.title} text={l.text} thing={(id) => getThing(doc, id)} onClick={l.who ? () => select({ kind: 'things', ids: [l.who] }) : undefined} />
       ))}
@@ -320,7 +322,7 @@ function OtherYears({ day, photos }: { day: string; photos: Media[] }) {
   if (!shown.length) return null
   return (
     <section className="mx-3 mb-4">
-      <h3 className="mb-1 px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">In anderen Jahren</h3>
+      <h3 className="mb-1 px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('past.other-years')}</h3>
       <div className="grid grid-cols-4 gap-1.5">
         {shown.map((m) => (
           <button key={m.id} data-media={m.id} className="relative aspect-square overflow-hidden rounded-xl shadow-xs transition hover:scale-[1.03] active:scale-95" onClick={(e) => showPhoto(m.id, { from: e.currentTarget, list: same.map((x) => x.id) })}>
@@ -340,7 +342,7 @@ function Holidays({ list, period, onOpen }: { list: AnyHoliday[]; period: Period
     return (
       <Group>
         <button className={addRowClass} onClick={() => setAll(true)}>
-          <span className="flex-1">Feiertage</span>
+          <span className="flex-1">{tr('common.holidays')}</span>
           <span className="text-muted-foreground tabular-nums">{list.length}</span>
           <ChevronRight className="size-4 text-muted-foreground" />
         </button>
@@ -348,10 +350,10 @@ function Holidays({ list, period, onOpen }: { list: AnyHoliday[]; period: Period
     )
   const day = period.span === 'day'
   return (
-    <Group title={day ? 'Feiertage' : `Feiertage (${list.length})`}>
+    <Group title={day ? tr('common.holidays') : tr('past.holidays-n', { n: list.length })}>
       {list.map((h) => (
         <button key={h.id} className="flex w-full items-baseline gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => onOpen(h)}>
-          {!day && <span className="w-20 shrink-0 text-xs text-muted-foreground tabular-nums">{`${weekdayName(h.date).slice(0, 2)}. ${Number(h.date.slice(8))}. ${MONTH_NAMES[Number(h.date.slice(5, 7)) - 1].slice(0, 3)}`}</span>}
+          {!day && <span className="w-20 shrink-0 text-xs text-muted-foreground tabular-nums">{`${WEEKDAYS_SHORT[new Date(`${h.date}T12:00`).getDay()]} ${dropYear(dateText(parseDateParts(h.date)))}`}</span>}
           <span className="min-w-0 flex-1">
             <span className="block text-sm">{h.name}</span>
             {holidayWhere(h) && <span className="block text-xs text-muted-foreground">{holidayWhere(h, day)}</span>}

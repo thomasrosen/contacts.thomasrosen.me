@@ -1,3 +1,5 @@
+import { tr } from '@/i18n'
+
 /*
  * Sending something to the server without ever waiting forever: a phone that was put away can leave
  * a request open that never ends, and everything behind it would wait too.
@@ -20,14 +22,14 @@ export const isTemporary = ({ status }: SendError) => !status || status >= 500 |
 /** Why it did not work, for people. */
 export function reasonOf(err: unknown): string {
   const { status, kind } = err as SendError
-  if (kind === 'timeout') return 'Zeitüberschreitung, der Server antwortet nicht'
-  if (kind === 'unreadable') return 'Dieses Gerät kann die Datei nicht mehr lesen'
-  if (status === undefined) return kind === 'offline' ? 'Keine Verbindung zum Server' : 'Unerwarteter Fehler'
-  if (status === 401) return 'Der Server nimmt das Passwort nicht an'
-  if (status === 404) return 'Der Server kennt die Datei nicht'
-  if (status === 413) return 'Zu groß für den Server'
-  if (status === 429) return 'Zu viele Anfragen, es geht gleich weiter'
-  return status >= 500 ? `Fehler auf dem Server (${status})` : `Vom Server abgelehnt (${status})`
+  if (kind === 'timeout') return tr('transfer.timeout')
+  if (kind === 'unreadable') return tr('transfer.unreadable')
+  if (status === undefined) return kind === 'offline' ? tr('transfer.offline') : tr('transfer.unexpected')
+  if (status === 401) return tr('transfer.password')
+  if (status === 404) return tr('transfer.unknown-file')
+  if (status === 413) return tr('transfer.too-big')
+  if (status === 429) return tr('transfer.too-many')
+  return status >= 500 ? tr('transfer.server-error', { status }) : tr('transfer.rejected', { status })
 }
 
 const running = new Set<{ last: number; stop: () => void }>()

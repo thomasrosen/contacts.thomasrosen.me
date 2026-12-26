@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Check, ChevronDown, ChevronRight, ChevronUp, CircleX, ListFilter, Loader, PanelLeft, Plus, Search, X } from '@/components/icons'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -142,7 +143,7 @@ function PickList({
         .sort((a, b) => a.rank - b.rank || collator.compare(a.name, b.name))
         .slice(0, 30)
     : []
-  const sub = (id: string) => (kind === KIND.org ? 'Organisation' : personSubInfo(doc, id, getThing(doc, id), 'short'))
+  const sub = (id: string) => (kind === KIND.org ? tr('common.org') : personSubInfo(doc, id, getThing(doc, id), 'short'))
   const row = (id: string, label: ReactNode, avatar: ReactNode, subline?: ReactNode, badge?: ReactNode) => (
     <ThingRow
       key={id}
@@ -162,13 +163,13 @@ function PickList({
   return (
     <>
       {candidates.map((c) => row(c.id, c.name, <ThingAvatar thing={getThing(doc, c.id)} size={36} />, sub(c.id), <MatchBadge c={c} />))}
-      {row('new', `„${newName}“ neu anlegen`, <NewAvatar name={newName} org={kind === KIND.org} size={36} />)}
+      {row('new', tr('common.create-named', { name: newName }), <NewAvatar name={newName} org={kind === KIND.org} size={36} />)}
       {row('skip', skipLabel, <SkipAvatar size={36} />)}
       <div className="relative px-3 py-2">
         <Search className="pointer-events-none absolute top-1/2 left-5.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
           className="h-9 w-full rounded-lg bg-muted/60 pr-2 pl-8 text-sm outline-none placeholder:text-muted-foreground"
-          placeholder={kind === KIND.org ? 'Andere Organisation suchen…' : 'Andere Person suchen…'}
+          placeholder={kind === KIND.org ? tr('vcardImport.other-org') : tr('vcardImport.other-person')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -197,41 +198,41 @@ function MatchBox({ plan, choice, onChange }: { plan: Plan; choice?: boolean; on
   const kind = plan.card.card.kind === 'org' ? KIND.org : KIND.person
   const best = plan.candidates.find((c) => c.id === plan.target)
   const t = getThing(doc, plan.target)
-  const subOf = (id: string) => (kind === KIND.org ? 'Organisation' : personSubInfo(doc, id, getThing(doc, id), 'short'))
+  const subOf = (id: string) => (kind === KIND.org ? tr('common.org') : personSubInfo(doc, id, getThing(doc, id), 'short'))
   const offeredMatch = plan.candidates.find((c) => c.id === offered)
   const pick = (id: string) => {
     if (getThing(doc, id)) setOffered(id)
     if (id !== plan.target) onChange(withTarget(doc, plan, id))
   }
   return (
-    <Group title="Importieren zu">
+    <Group title={tr('vcardImport.import-into')}>
       {choice && offered && plan.target !== 'skip' ? (
         <>
           <ThingRow
             avatar={<ThingAvatar thing={getThing(doc, offered)} size={40} />}
             name={displayName(getThing(doc, offered))}
             sub={subOf(offered)}
-            badges={offeredMatch ? <MatchBadge c={offeredMatch} /> : <Badge>selbst gewählt</Badge>}
+            badges={offeredMatch ? <MatchBadge c={offeredMatch} /> : <Badge>{tr('vcardImport.chosen')}</Badge>}
             right={<Chosen on={plan.target === offered} />}
             onClick={() => pick(offered)}
           />
           <ThingRow
             avatar={<NewAvatar name={plan.card.name} org={kind === KIND.org} size={40} />}
-            name={`„${plan.card.name}“ neu anlegen`}
+            name={tr('common.create-named', { name: plan.card.name })}
             right={<Chosen on={plan.target === 'new'} />}
             onClick={() => pick('new')}
           />
           <button className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-muted/50" onClick={() => setOpen(true)}>
-            Anderer Kontakt… <ChevronRight className="size-4 text-muted-foreground" />
+            {tr('vcardImport.other-contact')} <ChevronRight className="size-4 text-muted-foreground" />
           </button>
         </>
       ) : plan.target === 'skip' ? (
-        <ThingRow avatar={<SkipAvatar size={40} />} name="Nicht importieren" sub="Tippen, um einen Kontakt zu wählen" onClick={() => setOpen(true)} />
+        <ThingRow avatar={<SkipAvatar size={40} />} name={tr('common.do-not-import')} sub={tr('vcardImport.tap-to-choose')} onClick={() => setOpen(true)} />
       ) : plan.target === 'new' ? (
         <ThingRow
           avatar={<NewAvatar name={plan.card.name} org={kind === KIND.org} size={40} />}
           name={plan.card.name}
-          sub={plan.candidates[0] ? `Wird neu angelegt · ähnlich: ${plan.candidates[0].name}` : 'Wird neu angelegt, noch nicht im Adressbuch'}
+          sub={plan.candidates[0] ? tr('vcardImport.new-similar', { name: plan.candidates[0].name }) : tr('vcardImport.new-unknown')}
           onClick={() => setOpen(true)}
         />
       ) : (
@@ -239,15 +240,15 @@ function MatchBox({ plan, choice, onChange }: { plan: Plan; choice?: boolean; on
           avatar={<ThingAvatar thing={t} size={40} />}
           name={displayName(t)}
           sub={subOf(plan.target)}
-          badges={best ? <MatchBadge c={best} /> : <Badge>selbst gewählt</Badge>}
+          badges={best ? <MatchBadge c={best} /> : <Badge>{tr('vcardImport.chosen')}</Badge>}
           onClick={() => setOpen(true)}
         />
       )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85dvh] overflow-y-auto px-2 sm:max-w-sm">
           <DialogHeader className="px-2">
-            <DialogTitle>Zu welchem Kontakt?</DialogTitle>
-            <DialogDescription>„{plan.card.name}“ aus der vCard wird diesem Kontakt hinzugefügt.</DialogDescription>
+            <DialogTitle>{tr('vcardImport.which-contact')}</DialogTitle>
+            <DialogDescription>{tr('vcardImport.added-to', { name: plan.card.name })}</DialogDescription>
           </DialogHeader>
           <div className="grid">
             <PickList
@@ -255,7 +256,7 @@ function MatchBox({ plan, choice, onChange }: { plan: Plan; choice?: boolean; on
               candidates={plan.candidates}
               value={plan.target}
               newName={plan.card.name}
-              skipLabel="Nicht importieren"
+              skipLabel={tr('common.do-not-import')}
               onPick={(id) => {
                 setOpen(false)
                 pick(id)
@@ -279,7 +280,7 @@ function FieldRow({ f, def, caption, onChange }: { f: FieldChange; def: FieldDef
     <div className={cn('flex items-start gap-2 px-3 py-1.5', off && 'bg-muted/30')}>
       <button
         className={cn('mt-1.5 flex size-5 shrink-0 items-center justify-center rounded-full text-white', off ? appleGreen : 'bg-red-500 hover:bg-red-600')}
-        title={off ? 'Doch übernehmen' : 'Nicht übernehmen'}
+        title={off ? tr('vcardImport.take-after-all') : tr('vcardImport.leave-out')}
         onClick={() => onChange({ ...f, include: !f.include })}
       >
         {off ? <Plus className="size-3.5" bold /> : <span className="h-[3px] w-2.5 rounded-full bg-white" />}
@@ -301,7 +302,7 @@ function FieldRow({ f, def, caption, onChange }: { f: FieldChange; def: FieldDef
         ) : (
           <input className={cn('w-full bg-transparent py-1 text-sm outline-none', off && 'line-through')} type={input} value={f.value} onChange={(e) => onChange({ ...f, value: e.target.value })} />
         )}
-        {f.replaces && <span className="block pb-1 text-xs text-muted-foreground">statt „{f.replaces}“ (bleibt im Verlauf)</span>}
+        {f.replaces && <span className="block pb-1 text-xs text-muted-foreground">{tr('vcardImport.instead-of', { replaces: f.replaces })}</span>}
       </div>
     </div>
   )
@@ -316,10 +317,10 @@ function ConnRow({ conn: c, contactName, exclude, onChange }: { conn: Conn; cont
   const chosen = c.candidates.find((x) => x.id === c.choice)
   const cat = categoryOf(doc, c.category)
   const skip = c.choice === 'skip'
-  const vcardSays = c.detail !== 'Verbindung' && c.detail !== 'Firma' ? c.detail : ''
+  const vcardSays = c.detail !== tr('common.connection') && c.detail !== tr('common.company') ? c.detail : ''
   const otherName = c.choice === 'new' || skip ? c.name : displayName(t)
   const short = (n: string, th = t) => (c.kind === 'person' && th && val(th, 'givenName')) || n.split(' ')[0] || n
-  const sub = [vcardSays && `in der vCard: ${vcardSays}`, c.role].filter(Boolean).join(' · ')
+  const sub = [vcardSays && tr('vcardImport.vcard-says', { vcardSays }), c.role].filter(Boolean).join(' · ')
   return (
     <>
       <ThingRow
@@ -328,7 +329,7 @@ function ConnRow({ conn: c, contactName, exclude, onChange }: { conn: Conn; cont
         sub={sub || undefined}
         badges={
           <>
-            {skip ? <Badge>wird nicht verbunden</Badge> : c.choice === 'new' ? <Badge>neu</Badge> : chosen ? <MatchBadge c={chosen} /> : <Badge>selbst gewählt</Badge>}
+            {skip ? <Badge>{tr('vcardImport.not-connected')}</Badge> : c.choice === 'new' ? <Badge>{tr('vcardImport.new')}</Badge> : chosen ? <MatchBadge c={chosen} /> : <Badge>{tr('vcardImport.chosen')}</Badge>}
             <span className={cn('inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground', skip && 'line-through')}>
               <Dot color={cat.color} className="size-2" />
               {cat.label}
@@ -347,8 +348,8 @@ function ConnRow({ conn: c, contactName, exclude, onChange }: { conn: Conn; cont
         value={c}
         onChange={(d) => onChange({ ...c, ...d })}
         other={
-          <Group title={vcardSays ? `In der vCard: ${vcardSays} „${c.name}“` : `In der vCard: „${c.name}“`}>
-            <PickList kind={kind} candidates={c.candidates} value={c.choice} newName={c.name} skipLabel="Nicht verbinden" exclude={exclude} onPick={(choice) => onChange({ ...c, choice })} />
+          <Group title={vcardSays ? tr('vcardImport.in-vcard-relation', { vcardSays, name: c.name }) : tr('vcardImport.in-vcard', { name: c.name })}>
+            <PickList kind={kind} candidates={c.candidates} value={c.choice} newName={c.name} skipLabel={tr('vcardImport.do-not-connect')} exclude={exclude} onPick={(choice) => onChange({ ...c, choice })} />
           </Group>
         }
       />
@@ -382,7 +383,7 @@ function CardEditor({ plan, choice, onChange }: { plan: Plan; choice?: boolean; 
           {photoUrl && (
             <button
               className={cn('absolute -right-1 bottom-0 flex size-7 items-center justify-center rounded-full text-white ring-2 ring-background', plan.photo ? 'bg-red-500' : appleGreen)}
-              title={plan.photo ? 'Foto nicht übernehmen' : 'Foto übernehmen'}
+              title={plan.photo ? tr('vcardImport.photo-leave-out') : tr('vcardImport.photo-take')}
               onClick={() => onChange({ ...plan, photo: !plan.photo })}
             >
               {plan.photo ? <span className="h-[3px] w-3 rounded-full bg-white" /> : <Plus className="size-4" bold />}
@@ -391,12 +392,12 @@ function CardEditor({ plan, choice, onChange }: { plan: Plan; choice?: boolean; 
         </span>
         {photoUrl && (
           <p className="text-xs text-muted-foreground">
-            {plan.photo ? 'Foto wird übernommen' : 'Foto wird nicht übernommen'}
-            {plan.photo && photoReplaces(doc, plan) ? ' (das bisherige bleibt in der Fotoliste)' : ''}
+            {plan.photo ? tr('vcardImport.photo-taken') : tr('vcardImport.photo-left-out')}
+            {plan.photo && photoReplaces(doc, plan) ? tr('vcardImport.photo-old-stays') : ''}
           </p>
         )}
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">{plan.card.name}</h2>
-        <p className="text-sm text-muted-foreground">{kind === KIND.org ? 'Organisation' : [plan.card.card.title, plan.card.card.org].filter(Boolean).join(' bei ') || 'aus der vCard'}</p>
+        <p className="text-sm text-muted-foreground">{kind === KIND.org ? tr('common.org') : [plan.card.card.title, plan.card.card.org].filter(Boolean).join(tr('vcardImport.at')) || tr('vcardImport.from-vcard')}</p>
       </div>
 
       <div className="pb-4">
@@ -404,10 +405,10 @@ function CardEditor({ plan, choice, onChange }: { plan: Plan; choice?: boolean; 
       </div>
 
       {skipped ? (
-        <p className="px-6 text-center text-sm text-muted-foreground">Diese Karte wird nicht importiert.</p>
+        <p className="px-6 text-center text-sm text-muted-foreground">{tr('vcardImport.not-imported')}</p>
       ) : (
         <>
-          {nothing && <p className="px-6 pb-4 text-center text-sm text-muted-foreground">Alles aus dieser vCard ist schon da.</p>}
+          {nothing && <p className="px-6 pb-4 text-center text-sm text-muted-foreground">{tr('vcardImport.all-there')}</p>}
           {names.length > 0 && (
             <Group>
               {names.map((f) => (
@@ -427,27 +428,27 @@ function CardEditor({ plan, choice, onChange }: { plan: Plan; choice?: boolean; 
             ) : null
           })}
           {notes.length > 0 && (
-            <Group title="Notizen">
+            <Group title={tr('common.notes')}>
               {notes.map((f) => (
                 <FieldRow key={f.id} f={f} def={defs.note} caption onChange={setField} />
               ))}
             </Group>
           )}
           {orgs.length > 0 && (
-            <Group title="Experience">
+            <Group title={tr('vcardImport.experience')}>
               {orgs.map((c) => (
                 <ConnRow key={c.key} conn={c} contactName={contactName} exclude={exclude} onChange={setConn} />
               ))}
             </Group>
           )}
           {people.length > 0 && (
-            <Group title={`Verbindungen (${people.length})`}>
+            <Group title={tr('vcardImport.connections-n', { n: people.length })}>
               {people.map((c) => (
                 <ConnRow key={c.key} conn={c} contactName={contactName} exclude={exclude} onChange={setConn} />
               ))}
             </Group>
           )}
-          <p className="px-6 text-center text-xs text-muted-foreground">Es wird nur hinzugefügt, nichts gelöscht. Was nicht stimmt, lässt sich danach im Kontakt entfernen.</p>
+          <p className="px-6 text-center text-xs text-muted-foreground">{tr('vcardImport.only-adds')}</p>
         </>
       )}
     </div>
@@ -465,7 +466,7 @@ function DecisionCounts({ counts }: { counts: Record<Decision, number> }) {
       {ORDER.map((d) => (
           <span key={d.value} className="flex items-center gap-1" title={`${counts[d.value]} ${d.label}`}>
             <d.Icon className={cn('size-3.5', d.text)} bold />
-            {counts[d.value]} {d.value === 'open' ? 'offen' : d.label}
+            {counts[d.value]} {d.value === 'open' ? tr('vcardImport.open') : d.label}
           </span>
         ))}
     </span>
@@ -501,7 +502,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
   const counts = { yes: 0, no: 0, open: 0 } as Record<Decision, number>
   for (const d of decisions) counts[d]++
   const q = query.trim().toLowerCase()
-  const targetName = (p: Plan) => (p.target === 'skip' ? 'wird nicht zugeordnet' : p.target === 'new' ? 'neu' : `zu ${displayName(getThing(doc, p.target))}`)
+  const targetName = (p: Plan) => (p.target === 'skip' ? tr('vcardImport.not-assigned') : p.target === 'new' ? tr('vcardImport.new') : tr('vcardImport.to', { name: displayName(getThing(doc, p.target)) }))
   const visible = [...plans.keys()].filter(
     (i) => (filter === 'all' || decisions[i] === filter) && (!q || plans[i].card.name.toLowerCase().includes(q) || targetName(plans[i]).toLowerCase().includes(q)),
   )
@@ -570,7 +571,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
   }, [multi, compact, confirm, prev, next])
 
   const close = (
-    <RoundButton title="Schließen" onClick={onClose}>
+    <RoundButton title={tr('common.close')} onClick={onClose}>
       <X className="size-5" />
     </RoundButton>
   )
@@ -580,7 +581,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
       onClick={() => setConfirm(true)}
       disabled={busy || counts.yes === 0}
     >
-      {busy ? <Loader className="size-5 animate-spin" /> : `${counts.yes} importieren`}
+      {busy ? <Loader className="size-5 animate-spin" /> : tr('vcardImport.import-button', { n: counts.yes })}
     </button>
   )
 
@@ -589,9 +590,9 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
       <div className="flex shrink-0 items-center gap-3 px-3 pt-3">
         {close}
         <DropdownMenu>
-          <DropdownMenuTrigger className="-mx-1.5 min-w-0 flex-1 rounded-lg px-1.5 py-1 text-left hover:bg-sidebar-accent" title="Alle markieren…">
+          <DropdownMenuTrigger className="-mx-1.5 min-w-0 flex-1 rounded-lg px-1.5 py-1 text-left hover:bg-sidebar-accent" title={tr('vcardImport.mark-all')}>
             <span className="flex items-center gap-1 text-base font-semibold">
-              {plans.length} Kontakte <ChevronDown className="size-4 text-muted-foreground" />
+              {tr('vcardImport.n-contacts', { n: plans.length })} <ChevronDown className="size-4 text-muted-foreground" />
             </span>
             <DecisionCounts counts={counts} />
           </DropdownMenuTrigger>
@@ -599,13 +600,13 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
             {ORDER.map((d) => (
                 <MenuItem key={d.value} onClick={() => decideAll(d.value)}>
                   <DecisionMark value={d.value} />
-                  Alle als {d.value === 'open' ? 'offen' : d.label} markieren
+                  {tr('vcardImport.mark-all-as', { x: d.value === 'open' ? tr('vcardImport.open') : d.label })}
                 </MenuItem>
               ))}
           </DropdownMenuContent>
         </DropdownMenu>
         {compact && (
-          <RoundButton title="Zurück zum Kontakt" onClick={() => setListOpen(false)}>
+          <RoundButton title={tr('vcardImport.back-to-contact')} onClick={() => setListOpen(false)}>
             <ChevronRight className="size-5" />
           </RoundButton>
         )}
@@ -613,9 +614,9 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
       <div className="flex shrink-0 items-center gap-2 px-3 pt-3 pb-2">
         <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-black/[0.06] px-3 dark:bg-white/10">
           <Search className="size-4 shrink-0 text-muted-foreground" />
-          <input className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" placeholder="Suchen" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" placeholder={tr('common.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
           {query && (
-            <button title="Suche leeren" onClick={() => setQuery('')}>
+            <button title={tr('common.clear-search')} onClick={() => setQuery('')}>
               <CircleX filled className="size-4 text-muted-foreground" />
             </button>
           )}
@@ -623,17 +624,17 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
         <DropdownMenu>
           <DropdownMenuTrigger
             className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', filter === 'all' ? 'bg-black/[0.06] text-muted-foreground dark:bg-white/10' : 'bg-blue-600 text-white')}
-            title="Filtern"
+            title={tr('vcardImport.filter')}
           >
             <ListFilter className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             <MenuRadioGroup value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-              <MenuRadioItem value="all">Alle ({plans.length})</MenuRadioItem>
+              <MenuRadioItem value="all">{tr('vcardImport.all-n', { n: plans.length })}</MenuRadioItem>
               {ORDER.map((d) => (
                   <MenuRadioItem key={d.value} value={d.value}>
                     <d.Icon className={cn('size-3.5', d.text)} bold />
-                    {d.value === 'open' ? 'Offen' : d.label} ({counts[d.value]})
+                    {d.value === 'open' ? tr('vcardImport.open') : d.label} ({counts[d.value]})
                   </MenuRadioItem>
                 ))}
             </MenuRadioGroup>
@@ -641,7 +642,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
         </DropdownMenu>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-24">
-        {visible.length === 0 && <p className="px-6 py-8 text-center text-sm text-muted-foreground">Keine Kontakte{q ? ` für „${query.trim()}“` : ''}.</p>}
+        {visible.length === 0 && <p className="px-6 py-8 text-center text-sm text-muted-foreground">{tr('vcardImport.no-contacts', { x: q ? tr('vcardImport.for-query', { query: query.trim() }) : '' })}</p>}
         {visible.map((i) => {
           const p = plans[i]
           const best = p.candidates.find((c) => c.id === p.target)
@@ -653,14 +654,14 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base font-medium">{p.card.name}</span>
                   <span className={cn('flex items-center gap-1.5 text-xs', on ? 'text-white/80' : 'text-muted-foreground')}>
-                    {best && best.score < 1 && <span className="size-1.5 shrink-0 rounded-full bg-orange-500" title="unsicher" />}
+                    {best && best.score < 1 && <span className="size-1.5 shrink-0 rounded-full bg-orange-500" title={tr('vcardImport.unsure')} />}
                     <span className="truncate">{targetName(p)}</span>
                   </span>
                 </span>
               </button>
               <button
                 className="flex size-10 shrink-0 items-center justify-center"
-                title={`${DECISIONS.find((d) => d.value === decisions[i])!.label} – antippen zum Ändern`}
+                title={tr('vcardImport.tap-to-change', { label: DECISIONS.find((d) => d.value === decisions[i])!.label })}
                 onClick={() => decide(i, nextDecision[decisions[i]])}
               >
                 <DecisionMark value={decisions[i]} className={cn(on && 'ring-2 ring-white', on && decisions[i] === 'open' && 'border-white text-white')} />
@@ -673,26 +674,26 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
     </div>
   )
 
-  const position = `${index + 1} von ${plans.length}`
+  const position = tr('common.n-of', { a: index + 1, b: plans.length })
 
   return (
-    <SheetDialog onOpenChange={(o) => !o && !busy && onClose()} label="vCard importieren" className={multi ? 'sm:max-w-5xl' : undefined}>
+    <SheetDialog onOpenChange={(o) => !o && !busy && onClose()} label={tr('common.vcard-import')} className={multi ? 'sm:max-w-5xl' : undefined}>
       {multi && (!compact || listOpen) && list}
       <div className="relative flex min-w-0 flex-1 flex-col">
         {!multi ? (
           <SheetHeader
             left={close}
             title={plan.card.name}
-            subtitle="vCard importieren"
+            subtitle={tr('common.vcard-import')}
             right={
-              <RoundButton green title="Übernehmen" onClick={run} disabled={busy}>
+              <RoundButton green title={tr('common.apply')} onClick={run} disabled={busy}>
                 {busy ? <Loader className="size-5 animate-spin" /> : <Check className="size-5" bold />}
               </RoundButton>
             }
           />
         ) : compact ? (
           <div className="flex h-16 shrink-0 items-center gap-2 px-3">
-            <button className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full text-left active:opacity-70" onClick={() => setListOpen(true)} title="Liste öffnen">
+            <button className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full text-left active:opacity-70" onClick={() => setListOpen(true)} title={tr('vcardImport.open-list')}>
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background shadow-xs dark:bg-muted">
                 <PanelLeft className="size-5" />
               </span>
@@ -710,16 +711,16 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
               <span className="block truncate text-xs text-muted-foreground">{position}</span>
             </span>
             <DecisionToggle value={decisions[index]} onChange={(d) => decide(index, d)} className="w-64" />
-            <RoundButton title="Vorheriger (↑)" onClick={() => go(prev)} disabled={prev === undefined}>
+            <RoundButton title={tr('vcardImport.previous')} onClick={() => go(prev)} disabled={prev === undefined}>
               <ChevronUp className="size-5" />
             </RoundButton>
-            <RoundButton title="Nächster (↓)" onClick={() => go(next)} disabled={next === undefined}>
+            <RoundButton title={tr('vcardImport.next')} onClick={() => go(next)} disabled={next === undefined}>
               <ChevronDown className="size-5" />
             </RoundButton>
           </div>
         )}
         {multi && compact && (
-          <div className="mx-4 mb-1 flex h-1 shrink-0 overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10" title={`${counts.yes} Ja · ${counts.no} Nein · ${counts.open} offen`}>
+          <div className="mx-4 mb-1 flex h-1 shrink-0 overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10" title={tr('vcardImport.counts', { yes: counts.yes, no: counts.no, open: counts.open })}>
             <span className="bg-[#34C759] transition-[width] dark:bg-[#30D158]" style={{ width: `${(100 * counts.yes) / plans.length}%` }} />
             <span className="bg-[#FF3B30] transition-[width] dark:bg-[#FF453A]" style={{ width: `${(100 * counts.no) / plans.length}%` }} />
           </div>
@@ -752,7 +753,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>
-              {counts.yes} {counts.yes === 1 ? 'Kontakt' : 'Kontakte'} importieren?
+              {tr('vcardImport.import-n', { n: counts.yes })}
             </DialogTitle>
           </DialogHeader>
           <ul className="grid gap-2.5 text-sm">
@@ -760,7 +761,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
               <li className="flex items-start gap-2.5">
                 <DecisionMark value="open" />
                 <span>
-                  <b>{counts.open} noch offen.</b> Die hast du noch nicht entschieden, sie werden nicht importiert.
+                  <b>{tr('vcardImport.n-open', { open: counts.open })}</b> {tr('vcardImport.undecided')}
                 </span>
               </li>
             )}
@@ -768,14 +769,14 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
               <li className="flex items-start gap-2.5">
                 <DecisionMark value="no" />
                 <span>
-                  <b>{counts.no} mit Nein</b> werden nicht importiert.
+                  <b>{tr('vcardImport.n-no', { no: counts.no })}</b> {tr('vcardImport.are-not-imported')}
                 </span>
               </li>
             )}
             <li className="flex items-start gap-2.5">
               <DecisionMark value="yes" />
               <span>
-                <b>{counts.yes} mit Ja</b> {counts.yes === 1 ? 'wird' : 'werden'} importiert.
+                <b>{tr('vcardImport.n-yes', { yes: counts.yes })}</b> {tr('vcardImport.is-imported', { n: counts.yes })}
               </span>
             </li>
           </ul>
@@ -787,15 +788,15 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
                 void run()
               }}
             >
-              {counts.yes} importieren
+              {tr('vcardImport.import-yes', { yes: counts.yes })}
             </Button>
             {counts.open > 0 && (
               <Button variant="secondary" className="h-11 rounded-full text-base" onClick={reviewOpen}>
-                Die {counts.open} offenen anschauen
+                {tr('vcardImport.view-open', { open: counts.open })}
               </Button>
             )}
             <Button variant="ghost" className="h-11 rounded-full text-base" onClick={() => setConfirm(false)}>
-              Abbrechen
+              {tr('common.cancel')}
             </Button>
           </div>
         </DialogContent>
@@ -816,8 +817,8 @@ function CardChooserDialog({ request, contactId, onPick, onAll, onClose }: { req
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto px-2 sm:max-w-sm">
         <DialogHeader className="px-2">
-          <DialogTitle>{request.cards.length} Kontakte in der Datei</DialogTitle>
-          <DialogDescription>Welcher gehört zu {displayName(contact)}? Oder alle importieren, jeder zu seinem passenden Kontakt.</DialogDescription>
+          <DialogTitle>{tr('vcardImport.n-in-file', { n: request.cards.length })}</DialogTitle>
+          <DialogDescription>{tr('vcardImport.which-belongs', { contact: displayName(contact) })}</DialogDescription>
         </DialogHeader>
         <div className="grid">
           {sorted.map(({ c, match }, i) => (
@@ -826,14 +827,14 @@ function CardChooserDialog({ request, contactId, onPick, onAll, onClose }: { req
               className="rounded-lg"
               avatar={<CardAvatar card={c} size={36} />}
               name={c.name}
-              sub={c.card.kind === 'org' ? 'Organisation' : [c.card.title, c.card.org].filter(Boolean).join(' bei ') || undefined}
+              sub={c.card.kind === 'org' ? tr('common.org') : [c.card.title, c.card.org].filter(Boolean).join(tr('vcardImport.at')) || undefined}
               badges={match ? <MatchBadge c={match} /> : null}
               onClick={() => onPick(c)}
             />
           ))}
         </div>
         <Button variant="secondary" className="mx-2" onClick={onAll}>
-          Alle {request.cards.length} importieren…
+          {tr('vcardImport.import-all-n', { n: request.cards.length })}
         </Button>
       </DialogContent>
     </Dialog>

@@ -1,3 +1,4 @@
+import { known, tr } from '../i18n'
 import * as Y from 'yjs'
 import { addressText, partsOf } from './address'
 import { fieldsFor } from './fields'
@@ -13,13 +14,15 @@ export type Clocks = Map<number, number>
 /** One thing that changed, and what about it. `n`: how many changes that are. */
 export type Unsent = { id: string; title: string; kind: string; what: string[]; n: number }
 
-const KINDS: Record<string, string> = { person: 'Person', org: 'Organisation', link: 'Verbindung', category: 'Kategorie', socialService: 'Online-Profil', role: 'Rolle', event: 'Termin', generation: 'Generation', place: 'Ort', orgCategory: 'Kategorie', addressLabel: 'Kategorie', holiday: 'Feiertag', fact: 'Fakt', topic: 'Ding' }
+const KINDS: Record<string, string> = { person: tr('unsent.kind-person'), org: tr('unsent.kind-org'), link: tr('unsent.kind-link'), category: tr('unsent.kind-category'), socialService: tr('common.online-profile'), role: tr('unsent.kind-role'), event: tr('unsent.kind-event'), generation: tr('unsent.kind-generation'), place: tr('unsent.kind-place'), orgCategory: tr('unsent.kind-category'), addressLabel: tr('unsent.kind-category'), holiday: tr('unsent.kind-holiday'), fact: tr('unsent.kind-fact'), topic: tr('unsent.kind-topic') }
 /** what the fields of people and organisations don't name */
-const FIELDS: Record<string, string> = { title: 'Titel', label: 'Name', text: 'Text', guest: 'Gast', host: 'Organisiert von', role: 'Rolle', mention: 'Erwähnt', partOf: 'Teil von', orgCategory: 'Kategorie', geo: 'Position', color: 'Farbe', hidden: 'Ausgeblendet' }
+const FIELDS: Record<string, string> = { title: tr('unsent.field-title'), label: tr('unsent.field-label'), text: tr('unsent.field-text'), guest: tr('unsent.field-guest'), host: tr('unsent.field-host'), role: tr('unsent.field-role'), mention: tr('unsent.field-mention'), partOf: tr('unsent.field-part-of'), orgCategory: tr('unsent.kind-category'), geo: tr('unsent.field-position'), color: tr('unsent.field-colour'), hidden: tr('unsent.field-hidden') }
+
+const OTHER = tr('unsent.other-details')
 
 const fieldName = (kind: string, p: YProp) => {
   const key = String(p.get('key') ?? ''), label = String(p.get('label') ?? '').trim()
-  if (key === 'date' || key === 'social') return label || (key === 'date' ? 'Datum' : 'Online-Profil')
+  if (key === 'date' || key === 'social') return known(label) || (key === 'date' ? tr('common.date') : tr('common.online-profile'))
   return (kind === KIND.person || kind === KIND.org ? fieldsFor(kind)[key]?.label : undefined) ?? FIELDS[key] ?? fieldsFor(KIND.person)[key]?.label
 }
 function valueOf(doc: Y.Doc, p: YProp) {
@@ -89,25 +92,25 @@ export function unsentIn(doc: Y.Doc, has: Clocks): Unsent[] {
     if (!t) continue
     const kind = kindOf(t), props = t.get('props') as Y.Map<YProp> | undefined
     const what = new Set<string>()
-    if (t.get('deletedAt')) what.add(t.get('mergedInto') ? 'Zusammengeführt' : 'Gelöscht')
+    if (t.get('deletedAt')) what.add(t.get('mergedInto') ? tr('unsent.merged') : tr('unsent.deleted'))
     else {
-      if (fresh.has(id)) what.add('Neu')
+      if (fresh.has(id)) what.add(tr('unsent.new'))
       for (const part of parts) {
-        if (part === 'photos') what.add('Profilbild')
+        if (part === 'photos') what.add(tr('unsent.profile-picture'))
         const p = props?.get(part)
         if (!p) continue
         // a connection's own sentence says these, a fact's text those
         if ((kind === KIND.link && ['from', 'to', 'category', 'dir'].includes(String(p.get('key'))) && fresh.has(id)) || (kind === KIND.fact && p.get('key') !== 'text')) continue
-        const name = fieldName(kind, p) ?? 'Weitere Angaben', value = p.get('deletedAt') ? '' : valueOf(doc, p)
+        const name = fieldName(kind, p) ?? OTHER, value = p.get('deletedAt') ? '' : valueOf(doc, p)
         // a new one starts with empty fields
         if (!value && fresh.has(id)) continue
-        what.add(p.get('deletedAt') ? `${name} entfernt` : value && name !== 'Weitere Angaben' ? `${name}: ${value.length > 300 ? `${value.slice(0, 300)}…` : value}` : name)
+        what.add(p.get('deletedAt') ? tr('unsent.removed', { name }) : value && name !== OTHER ? `${name}: ${value.length > 300 ? `${value.slice(0, 300)}…` : value}` : name)
       }
-      if (!what.size) what.add('Angaben')
+      if (!what.size) what.add(tr('unsent.details'))
     }
     out.push({ id, title: titleOf(doc, id, t), kind: KINDS[kind] ?? '', what: [...what], n: Math.max(1, what.size - (fresh.has(id) && what.size > 1 ? 1 : 0)) })
   }
-  if (others && !out.length) out.push({ id: 'others', title: 'Vorschläge und Einstellungen', kind: '', what: [], n: 1 })
+  if (others && !out.length) out.push({ id: 'others', title: tr('unsent.others'), kind: '', what: [], n: 1 })
   return out
 }
 

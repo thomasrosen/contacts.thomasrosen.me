@@ -1,3 +1,4 @@
+import { LOCALES, locale, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { COUNTRY_CODES, RAW_FORMATS } from './addressFormatData'
 import { formatPeriod, parseApprox } from './period'
@@ -62,7 +63,7 @@ export const hasParts = (parts: AddressParts) => ADR_PART_KEYS.some((k) => parts
 
 const regionNames = (() => {
   try {
-    return new Intl.DisplayNames(['de'], { type: 'region' })
+    return new Intl.DisplayNames([locale], { type: 'region' })
   } catch {
     return null
   }
@@ -75,23 +76,27 @@ export const countryName = (code: string | undefined) => {
     return code
   }
 }
-/** All countries, alphabetical by German name. */
-export const COUNTRIES = COUNTRY_CODES.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, 'de'))
+/** All countries, alphabetical. */
+export const COUNTRIES = COUNTRY_CODES.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, locale))
 
+/** By name in every language of the app; that of the app itself counts first. */
+let codes: Map<string, string> | undefined
 /** A country typed as text ("Deutschland", "Germany", "DE") → ISO code, or ''. */
 export function countryCodeOf(text: string) {
   const t = text.trim().toLowerCase()
   if (!t) return ''
   if (t.length === 2 && COUNTRY_CODES.includes(t.toUpperCase())) return t.toUpperCase()
-  const en = (() => {
-    try {
-      return new Intl.DisplayNames(['en'], { type: 'region' })
-    } catch {
-      return null
-    }
-  })()
-  for (const code of COUNTRY_CODES) if (countryName(code).toLowerCase() === t || en?.of(code)?.toLowerCase() === t) return code
-  return ''
+  codes ??= new Map(
+    [...new Set([locale, ...LOCALES, 'en'])].flatMap((l) => {
+      try {
+        const names = new Intl.DisplayNames([l], { type: 'region' })
+        return COUNTRY_CODES.map((code): [string, string] => [names.of(code)?.toLowerCase() ?? '', code])
+      } catch {
+        return []
+      }
+    }).reverse(),
+  )
+  return codes.get(t) ?? ''
 }
 
 // ---------------------------------------------------------------- formats
@@ -99,25 +104,25 @@ export function countryCodeOf(text: string) {
 /** Countries where the house number comes before the street ("221B Baker Street"). */
 const NUMBER_FIRST = new Set(['US', 'CA', 'GB', 'IE', 'AU', 'NZ', 'FR', 'LU', 'MC', 'ZA', 'SG', 'MY', 'PH', 'IN', 'HK', 'IL', 'TH', 'LK', 'NG', 'KE', 'GH', 'JM', 'TT', 'PK', 'BD'])
 /** Countries whose postal format has no region, but where people still like to note it. */
-const EXTRA_REGION: Record<string, string> = { DE: 'Bundesland', AT: 'Bundesland', CH: 'Kanton' }
+const EXTRA_REGION: Record<string, string> = { DE: tr('address.land'), AT: tr('address.land'), CH: tr('address.canton') }
 
 const REGION_TYPES: Record<string, string> = {
-  state: 'Bundesstaat',
-  province: 'Provinz',
-  island: 'Insel',
-  department: 'Departement',
-  parish: 'Parish',
-  county: 'County',
-  oblast: 'Oblast',
-  emirate: 'Emirat',
-  area: 'Gebiet',
-  prefecture: 'Präfektur',
-  do_si: 'Provinz (Do/Si)',
-  district: 'Distrikt',
+  state: tr('address.state'),
+  province: tr('address.province'),
+  island: tr('address.island'),
+  department: tr('address.departement'),
+  parish: tr('address.parish'),
+  county: tr('address.county'),
+  oblast: tr('address.oblast'),
+  emirate: tr('address.emirate'),
+  area: tr('address.area'),
+  prefecture: tr('address.prefecture'),
+  do_si: tr('address.do-si'),
+  district: tr('address.district'),
 }
-const ZIP_TYPES: Record<string, string> = { postal: 'PLZ', zip: 'ZIP-Code', pin: 'PIN-Code', eircode: 'Eircode' }
-const LOCALITY_TYPES: Record<string, string> = { city: 'Ort', district: 'Bezirk', post_town: 'Post Town', suburb: 'Suburb' }
-const SUBLOCALITY_TYPES: Record<string, string> = { suburb: 'Stadtteil', neighborhood: 'Viertel', district: 'Bezirk', townland: 'Townland', village_township: 'Dorf / Gemeinde' }
+const ZIP_TYPES: Record<string, string> = { postal: tr('address.postcode-short'), zip: tr('address.zip-code'), pin: tr('address.pin-code'), eircode: tr('address.eircode') }
+const LOCALITY_TYPES: Record<string, string> = { city: tr('common.place'), district: tr('address.city-district'), post_town: tr('address.post-town'), suburb: tr('address.suburb') }
+const SUBLOCALITY_TYPES: Record<string, string> = { suburb: tr('common.suburb'), neighborhood: tr('address.quarter'), district: tr('address.city-district'), townland: tr('address.townland'), village_township: tr('address.village') }
 
 export type FormatToken = { field: AdrPartKey } | { sep: string }
 export type AddressFormat = {
@@ -165,19 +170,19 @@ export function addressFormat(country: string | undefined): AddressFormat {
     country: code,
     lines,
     labels: {
-      street: 'Straße',
-      houseNumber: 'Nr.',
-      extended: 'Adresszusatz',
-      neighbourhood: 'Kiez / Veedel / Viertel',
-      sublocality: SUBLOCALITY_TYPES[types.d ?? 'suburb'] ?? 'Stadtteil',
-      cityDistrict: 'Stadtbezirk',
-      county: 'Kreis',
-      postalCode: ZIP_TYPES[types.z ?? 'postal'] ?? 'PLZ',
-      locality: LOCALITY_TYPES[types.l ?? 'city'] ?? 'Ort',
-      region: EXTRA_REGION[code] ?? REGION_TYPES[types.s ?? 'province'] ?? 'Region',
-      country: 'Land',
+      street: tr('common.street'),
+      houseNumber: tr('common.house-number'),
+      extended: tr('common.address-extra'),
+      neighbourhood: tr('common.neighbourhood'),
+      sublocality: SUBLOCALITY_TYPES[types.d ?? 'suburb'] ?? tr('common.suburb'),
+      cityDistrict: tr('common.district'),
+      county: tr('common.county'),
+      postalCode: ZIP_TYPES[types.z ?? 'postal'] ?? tr('address.postcode-short'),
+      locality: LOCALITY_TYPES[types.l ?? 'city'] ?? tr('common.place'),
+      region: EXTRA_REGION[code] ?? REGION_TYPES[types.s ?? 'province'] ?? tr('address.region'),
+      country: tr('common.country'),
     },
-    placeholders: { postalCode: zipExample, extended: 'c/o, Wohnung, Etage …' },
+    placeholders: { postalCode: zipExample, extended: tr('address.extra-example') },
   }
 }
 
@@ -278,16 +283,16 @@ const FACET_MAIN: Record<AdrFacet, AdrPartKey[]> = {
   country: ['country'],
 }
 export const FACET_TITLE: Record<AdrFacet, string> = {
-  street: 'Straße',
-  streetAddress: 'Adresse',
-  postalCode: 'Postleitzahl',
-  locality: 'Ort',
-  neighbourhood: 'Kiez / Veedel / Viertel',
-  sublocality: 'Stadtteil',
-  cityDistrict: 'Stadtbezirk',
-  county: 'Kreis',
-  region: 'Region',
-  country: 'Land',
+  street: tr('common.street'),
+  streetAddress: tr('common.address'),
+  postalCode: tr('common.postcode'),
+  locality: tr('common.place'),
+  neighbourhood: tr('common.neighbourhood'),
+  sublocality: tr('common.suburb'),
+  cityDistrict: tr('common.district'),
+  county: tr('common.county'),
+  region: tr('address.region'),
+  country: tr('common.country'),
 }
 
 export const facetOfField = (field: AdrPartKey): AdrFacet | null =>

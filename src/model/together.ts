@@ -1,6 +1,7 @@
+import { number, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { eventOf, eventPeople, eventsAbove } from './events'
-import { isFamily, kinName } from './kinship'
+import { isFamily, kinName, kinText } from './kinship'
 import { isDocument } from './media'
 import { mediaWith } from './mediaStore'
 import { categoryOf, collator, dateVal, displayName, getThing, isDeleted, kindOf, linkApprox, linkEnded, linksBetween, linksOf, liveThings, memoDoc, resolveWho, type Link } from './ops'
@@ -100,7 +101,6 @@ export function sortPeople<T>(list: T[], { by, desc }: { by: 'relevant' | 'name'
   return desc === (by === 'relevant') ? sorted : sorted.reverse()
 }
 
-const count = (n: number, one: string, many: string) => (n ? `${n.toLocaleString('de')} ${n === 1 ? one : many}` : '')
 /** Why somebody is listed: "Onkel/Tante · Volt Berlin · 3 Fotos · 1 Termin"; several organisations are only counted. */
 export const togetherText = (doc: Y.Doc, id: string, other: string, { orgs, photos, events }: Together) =>
-  [kinName(doc, other, id), orgs.length === 1 ? displayName(getThing(doc, orgs[0])) : count(orgs.length, '', 'Organisationen'), count(photos, 'Foto', 'Fotos'), count(events, 'Termin', 'Termine')].filter(Boolean).join(' · ')
+  [kinText(kinName(doc, other, id) ?? ''), orgs.length === 1 ? displayName(getThing(doc, orgs[0])) : !!orgs.length && tr('together.n-orgs', { n: orgs.length }), !!photos && tr('together.n-photos', { n: number(photos) }), !!events && tr('together.n-events', { n: number(events) })].filter(Boolean).join(' · ')

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { Building, LocateFixed, Maximize, ZoomIn, ZoomOut } from '@/components/icons'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -144,7 +145,7 @@ export function OrgChart() {
               ))}
           </div>
         ) : (
-          <Empty fill icon={Building} title={only ? 'Keine Treffer' : 'Noch keine Organigramme'} text={only ? undefined : "Ein Organigramm entsteht, sobald eine Organisation eine Unterorganisation, eine Abteilung oder jemanden mit einer Leitungsfunktion hat. Das trägst du bei der Organisation ein."} />
+          <Empty fill icon={Building} title={only ? tr('common.no-results') : tr('orgChart.empty')} text={only ? undefined : tr('orgChart.empty-hint')} />
         )}
 
         <div data-tree-ui className={cn('pointer-events-none absolute left-(--edge-l) z-10 flex gap-2 [&>*]:pointer-events-auto', compact ? 'flex-nowrap' : 'flex-wrap', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
@@ -153,12 +154,12 @@ export function OrgChart() {
               icon={Building}
               label={chart.root.name}
               current={chart.id}
-              placeholder="Organisation oder Person suchen"
-              empty="Kein Organigramm gefunden."
+              placeholder={tr('orgChart.search')}
+              empty={tr('orgChart.none-found')}
               items={list.map((c) => ({
                 id: c.id,
                 title: c.root.name,
-                sub: `${plural(c.orgs.length, 'Organisation', 'Organisationen')} · ${plural(c.people.length, 'Person', 'Personen')}`,
+                sub: `${plural(c.orgs.length, tr('common.org'), tr('common.orgs'))} · ${plural(c.people.length, tr('common.person'), tr('common.persons'))}`,
                 search: () => [...c.orgs, ...c.people].map((id) => displayName(getThing(doc, id))).join(' '),
               }))}
               onPick={(id) => set({ orgAnchor: id })}
@@ -166,24 +167,24 @@ export function OrgChart() {
           )}
         </div>
         <FilterOptions>
-          <FilterGroup title="Organigramme">
-            <SwitchRow label="Personen" checked={opts.people} onChange={(v) => toggle('people', v)} />
-            <SwitchRow label={<OptionText title="Frühere" hint="Aufgelöste Organisationen, beendete Rollen" />} checked={opts.former} onChange={(v) => toggle('former', v)} />
-            <SwitchRow label={<OptionText title="Lose Verbindungen" hint="Gestrichelte Linien" />} checked={opts.loose !== false} onChange={(v) => toggle('loose', v)} />
+          <FilterGroup title={tr('common.org-charts')}>
+            <SwitchRow label={tr('common.persons')} checked={opts.people} onChange={(v) => toggle('people', v)} />
+            <SwitchRow label={<OptionText title={tr('orgChart.former')} hint={tr('orgChart.former-hint')} />} checked={opts.former} onChange={(v) => toggle('former', v)} />
+            <SwitchRow label={<OptionText title={tr('orgChart.loose')} hint={tr('orgChart.loose-hint')} />} checked={opts.loose !== false} onChange={(v) => toggle('loose', v)} />
           </FilterGroup>
         </FilterOptions>
         {layout && (
           <div data-tree-ui className={controlColumn}>
-            <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25, undefined, undefined, true)}>
+            <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomAt(1.25, undefined, undefined, true)}>
               <ZoomIn />
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8, undefined, undefined, true)}>
+            <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-out')} onClick={() => zoomAt(0.8, undefined, undefined, true)}>
               <ZoomOut />
             </Button>
-            <Button variant="ghost" size="icon" className={cn('rounded-none', !mine.length && 'opacity-40')} disabled={!mine.length} title={mine.length ? 'Mich finden' : 'Du bist nicht in dieser Organisation'} onClick={findMe}>
+            <Button variant="ghost" size="icon" className={cn('rounded-none', !mine.length && 'opacity-40')} disabled={!mine.length} title={mine.length ? tr('common.find-me') : tr('orgChart.not-in-org')} onClick={findMe}>
               <LocateFixed />
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-none" title="Alles zeigen" onClick={() => fit()}>
+            <Button variant="ghost" size="icon" className="rounded-none" title={tr('orgChart.show-everything')} onClick={() => fit()}>
               <Maximize />
             </Button>
           </div>
@@ -204,7 +205,7 @@ function Lines({ paths, width, height }: { paths: OrgPath[]; width: number; heig
       {paths.map((p, i) =>
         p.pair ? (
           <path key={'hit' + i} data-line d={p.d} fill="none" stroke="transparent" strokeWidth={14} className="pointer-events-auto cursor-pointer hover:stroke-foreground/10" onClick={() => select({ kind: 'pair', a: p.pair![0], b: p.pair![1] })}>
-            <title>{p.title ? `${p.title}: Verbindung anschauen` : 'Verbindung anschauen'}</title>
+            <title>{p.title ? tr('orgChart.view-connection', { title: p.title }) : tr('common.connection-view')}</title>
           </path>
         ) : null,
       )}
@@ -231,14 +232,14 @@ function Card({ card: c, selected, onOpen, onMore }: { card: OrgCard; selected: 
           </span>
           {n.also.length > 0 && (
             <span className="block truncate text-2xs leading-[14px] text-muted-foreground" title={n.also.join(', ')}>
-              auch bei {n.also.join(', ')}
+              {tr('orgChart.also-at', { also: n.also.join(', ') })}
             </span>
           )}
         </span>
       </button>
       {c.leads > 0 && (
         <span className="absolute inset-x-3 text-3xs leading-[14px] font-medium tracking-wide text-muted-foreground uppercase" style={{ top: c.head + 4 }}>
-          Leitung
+          {tr('orgChart.lead')}
         </span>
       )}
       {c.divider !== undefined && <span className="absolute inset-x-3 h-px bg-border" style={{ top: c.divider }} />}
@@ -260,7 +261,7 @@ function Card({ card: c, selected, onOpen, onMore }: { card: OrgCard; selected: 
       ))}
       {(c.more > 0 || (c.open && c.h > (c.rows.at(-1)?.y ?? 0) + (c.rows.at(-1)?.h ?? 0) + CARD.PAD)) && (
         <button className="absolute block w-full px-3 pl-[56px] text-left text-xs text-muted-foreground hover:text-foreground" style={{ height: CARD.MORE, bottom: CARD.PAD }} onClick={onMore}>
-          {c.more > 0 ? plural(c.more, 'weitere Person', 'weitere Personen') : 'Weniger anzeigen'}
+          {c.more > 0 ? plural(c.more, tr('orgChart.more-person'), tr('orgChart.more-persons')) : tr('common.show-less')}
         </button>
       )}
     </div>

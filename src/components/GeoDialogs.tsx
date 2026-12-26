@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Loader } from '@/components/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -38,25 +39,25 @@ export function LoadAllDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const count = (k: GeoKind) => missing.filter((t) => t.kind === k).length
   const running = progress.total > 0
   const parts = [
-    [count('country'), 'Länder'],
-    [count('city'), 'Orte'],
-    [count('street'), 'Straßen'],
-    [count('house'), 'Häuser'],
+    [count('country'), tr('common.countries')],
+    [count('city'), tr('common.places')],
+    [count('street'), tr('geo.streets')],
+    [count('house'), tr('geo.houses')],
   ].filter(([n]) => n) as [number, string][]
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Adressen auf die Karte setzen</DialogTitle>
+          <DialogTitle>{tr('common.addresses-on-map')}</DialogTitle>
           <DialogDescription>
-            Sucht für jede Adresse, wo sie auf der Karte liegt.
+            {tr('geo.load-about')}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 text-sm">
           <p className="text-muted-foreground">
-            Auf diesem Gerät: {stats.n - stats.missing} Orte ({fmtKB(stats.bytes)})
-            {stats.missing > 0 && ` · ${stats.missing} nicht gefunden`}
+            {tr('geo.on-device', { x: stats.n - stats.missing, bytes: fmtKB(stats.bytes) })}
+            {stats.missing > 0 && tr('geo.n-not-found', { missing: stats.missing })}
           </p>
           {running ? (
             <div className="grid gap-2">
@@ -64,37 +65,37 @@ export function LoadAllDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 <div className="h-full bg-primary transition-all" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
               </div>
               <p className="flex items-center gap-2 text-muted-foreground">
-                <Loader className="size-4 animate-spin" /> {progress.done} von {progress.total}
+                <Loader className="size-4 animate-spin" /> {tr('geo.done-of', { done: progress.done, total: progress.total })}
                 {progress.current && ` · ${progress.current}`}
-                {progress.failed > 0 && ` · ${progress.failed} fehlgeschlagen`}
+                {progress.failed > 0 && ` · ${tr('geo.n-failed', { n: progress.failed })}`}
               </p>
             </div>
           ) : missing.length ? (
             <>
               <p>
-                Es fehlen <span className="font-medium">{parts.map(([n, l]) => `${n} ${l}`).join(', ')}</span>.
+                {tr('geo.missing')} <span className="font-medium">{parts.map(([n, l]) => `${n} ${l}`).join(', ')}</span>.
               </p>
               <p className="rounded-lg bg-muted px-3 py-2 text-muted-foreground">
-                {requests} Anfragen an OpenStreetMap, etwa {minutes} {minutes === 1 ? 'Minute' : 'Minuten'}
+                {tr('geo.requests', { requests, n: minutes })}
               </p>
             </>
           ) : (
-            <p>Alle Adressen sind schon auf der Karte.</p>
+            <p>{tr('geo.all-there')}</p>
           )}
         </div>
         <DialogFooter>
           {running ? (
             <Button variant="outline" onClick={cancelGeoLoading}>
-              Abbrechen
+              {tr('common.cancel')}
             </Button>
           ) : (
             <>
               <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Schließen
+                {tr('common.close')}
               </Button>
               {missing.length > 0 && (
                 <Button disabled={!navigator.onLine} onClick={() => void loadPlaces(missing)}>
-                  {navigator.onLine ? `${missing.length} Orte laden` : 'Offline'}
+                  {navigator.onLine ? tr('geo.load-n', { n: missing.length }) : tr('common.offline')}
                 </Button>
               )}
             </>

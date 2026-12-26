@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { FileUp, Lightbulb, Quote, Search, Trash } from '@/components/icons'
 import { useMemo, useState } from 'react'
@@ -29,7 +30,7 @@ import { showPhoto } from './photo/open'
 
 type Entry = Y.Map<unknown>
 /** The text of the fact a source is, '' for any other. */
-const factText = (doc: Y.Doc, s: Source) => (s.fact ? (liveFacts(doc).find((f) => f.id === s.fact)?.text ?? 'Gelöschter Fakt') : '')
+const factText = (doc: Y.Doc, s: Source) => (s.fact ? (liveFacts(doc).find((f) => f.id === s.fact)?.text ?? tr('sources.deleted-fact')) : '')
 /** Shows a fact in the list of all, on its own. */
 function openFact(text: string) {
   const u = useUi.getState()
@@ -44,7 +45,7 @@ export function openSource(doc: Y.Doc, s: Source) {
   useUi.getState().set({ docSpot: { media: m.id, words: s.words, ...s.at }, docPick: null })
   showPhoto(m.id, { list: [m.id] })
 }
-const spotText = (s: Source) => [s.at?.page && `Seite ${s.at.page}`, s.at?.start !== undefined && timeText(s.at.start), s.words && `„${s.words}“`].filter(Boolean).join(' · ')
+const spotText = (s: Source) => [s.at?.page && tr('sources.page', { page: s.at.page }), s.at?.start !== undefined && timeText(s.at.start), s.words && `„${s.words}“`].filter(Boolean).join(' · ')
 
 function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
   const { doc } = useApp()
@@ -63,15 +64,15 @@ function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
       >
         {m ? <DocThumb m={m} className="size-8 shrink-0 rounded-md" /> : s.fact ? <Lightbulb className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0">
-          <span className={cn('block text-sm', m ? 'truncate' : 'break-words whitespace-pre-wrap')}>{m ? docTitle(m) : factText(doc, s) || (s.text ?? 'Gelöschtes Dokument')}</span>
+          <span className={cn('block text-sm', m ? 'truncate' : 'break-words whitespace-pre-wrap')}>{m ? docTitle(m) : factText(doc, s) || (s.text ?? tr('sources.deleted-document'))}</span>
           {m && spotText(s) && <span className="block truncate text-xs text-muted-foreground">{spotText(s)}</span>}
         </span>
       </button>
       {canMark && (
         <button
           className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10"
-          title="Stelle markieren"
-          aria-label="Stelle markieren"
+          title={tr('common.mark-spot')}
+          aria-label={tr('common.mark-spot')}
           onClick={() => {
             openSource(doc, s)
             useUi.getState().set({ docPick: { done: (spot) => changeSource(doc, y, s.id, spot) } })
@@ -82,7 +83,7 @@ function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
         </button>
       )}
       {!read && (
-        <IconButton className="hover:text-destructive" title="Quelle entfernen" onClick={() => removeSource(doc, y, s.id)}>
+        <IconButton className="hover:text-destructive" title={tr('sources.remove')} onClick={() => removeSource(doc, y, s.id)}>
           <Trash className="size-4" />
         </IconButton>
       )}
@@ -118,7 +119,7 @@ function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => vo
         <>
           <label className={cn('flex h-9 items-center gap-2 rounded-lg bg-muted/60 px-2.5', list.length > 0 && 'mt-1.5')}>
             <Search className="size-4 text-muted-foreground" />
-            <input className="min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="Quelle hinzufügen" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder={tr('sources.add')} value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
           {found.filter(({ m }) => !list.some((s) => s.media === m.id)).map(({ m, says }) => (
             <button key={m.id} className={row} onClick={() => add(m)}>
@@ -146,7 +147,7 @@ function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => vo
             </button>
           )}
           <button className={row} onClick={() => void pickFiles().then((files) => addDocuments(files, user)).then((ids) => ids.forEach((id) => add({ id })))}>
-            <FileUp className="mx-1.5 size-5 text-muted-foreground" /> Datei hochladen
+            <FileUp className="mx-1.5 size-5 text-muted-foreground" /> {tr('sources.upload-file')}
           </button>
         </>
       )}
@@ -158,7 +159,7 @@ function SourcePopover({ y, value, className, children }: { y: Entry; value: str
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={className} title="Quellen" aria-label="Quellen" onClick={(e) => e.stopPropagation()}>
+      <PopoverTrigger className={className} title={tr('sources.title')} aria-label={tr('sources.title')} onClick={(e) => e.stopPropagation()}>
         {children}
       </PopoverTrigger>
       <PopoverContent className="w-80 p-2" align="end">
@@ -202,7 +203,7 @@ export function Sources({ of, value = '', className }: { of: Entry | undefined; 
       })}
       {!read && (
         <SourcePopover y={of} value={value} className="flex h-7 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-foreground/[0.06]">
-          <Quote className="size-3.5" /> {list.length ? '' : 'Quelle hinzufügen'}
+          <Quote className="size-3.5" /> {list.length ? '' : tr('sources.add')}
         </SourcePopover>
       )}
     </div>

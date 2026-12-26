@@ -1,3 +1,5 @@
+import { wordText } from './words'
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addressLines, addressText, approxKey, hasParts, linesToText, matchesFacet, norm, partsOf, type AddressParts, type AdrFacet } from './address'
 import { targetOf } from './geoData'
@@ -41,7 +43,7 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
 
 /** Which of the two sorts of categories: what organisations are, or what addresses are to people. */
 export type CategoryAbout = 'org' | 'person'
-export type OrgCategory = { id: string; label: string; emoji: string; order: number }
+export type OrgCategory = { id: string; label: string; /** what it is kept as */ name: string; emoji: string; order: number }
 
 const DEFAULT_ORG_CATEGORIES = [
   ['cafes', '🍰', 'Cafés'],
@@ -114,7 +116,8 @@ const CATEGORY_KEYS = ['label', 'emoji', 'order', 'addressType']
 
 const categoryInfo = (id: string, t: YThing): OrgCategory => ({
   id,
-  label: val(t, 'label').trim(),
+  label: wordText(t.doc, val(t, 'label').trim()),
+  name: val(t, 'label').trim(),
   emoji: val(t, 'emoji').trim(),
   order: Number(val(t, 'order')) || ((t.get('createdAt') as number) ?? 0),
 })
@@ -183,14 +186,14 @@ export const orgsByCategory = (doc: Y.Doc) =>
 
 export const labelKey = (s: string) => s.trim().toLowerCase()
 
-/** The labels of people's addresses, with how often each is used; those nobody set up have no id. */
+/** The labels of people's addresses as they are kept (wordText shows them), with how often each is used; those nobody set up have no id. */
 export type PersonLabel = { key: string; label: string; emoji: string; type: AddressType; id?: string; uses: { thing: string; propId: string }[] }
 
 export const personLabels = (doc: Y.Doc): PersonLabel[] =>
   memoDoc(doc, 'personLabels', { keys: ['adr', ...CATEGORY_KEYS] }, () => {
     const out = new Map<string, PersonLabel>()
     const known = liveThings(doc, KIND.addressLabel).map(([id, t]) => ({ ...categoryInfo(id, t), type: val(t, 'addressType').replace('none', '') as AddressType }))
-    for (const c of known.sort((a, b) => a.order - b.order)) if (!out.has(labelKey(c.label)) || !c.label) out.set(labelKey(c.label) || c.id, { key: labelKey(c.label) || c.id, label: c.label, emoji: c.emoji, type: c.type, id: c.id, uses: [] })
+    for (const c of known.sort((a, b) => a.order - b.order)) if (!out.has(labelKey(c.name)) || !c.name) out.set(labelKey(c.name) || c.id, { key: labelKey(c.name) || c.id, label: c.name, emoji: c.emoji, type: c.type, id: c.id, uses: [] })
     for (const [thing, t] of liveThings(doc, KIND.person))
       for (const [propId, p] of propsOf(t, 'adr')) {
         const label = String(p.get('label') ?? '').trim(), key = labelKey(label)
@@ -203,7 +206,7 @@ export const personLabels = (doc: Y.Doc): PersonLabel[] =>
   })
 
 /** The labels to choose from when somebody gets an address. */
-export const labelChoices = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label).map(({ label, emoji, type }) => ({ value: label, label, emoji, type }))
+export const labelChoices = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label).map(({ label, emoji, type }) => ({ value: label, label: wordText(doc, label), emoji, type }))
 
 /** Give a label an emoji or a type; it gets its thing when it has none yet. */
 export function setPersonLabel(doc: Y.Doc, user: string, l: PersonLabel, key: 'emoji' | 'addressType', value: string) {
@@ -261,7 +264,7 @@ export const livePlaces = (doc: Y.Doc): PlaceInfo[] => memoDoc(doc, 'livePlaces'
 /** An address in one line, '' without one. */
 export const partsText = (parts: AddressParts) => (hasParts(parts) ? addressText('', parts) : '')
 /** What a place is called: its name, else street and number. */
-export const placeTitle = (p: Pick<PlaceInfo, 'name' | 'parts'>) => p.name || linesToText(addressLines(p.parts).slice(0, 1)) || 'Ort ohne Namen'
+export const placeTitle = (p: Pick<PlaceInfo, 'name' | 'parts'>) => p.name || linesToText(addressLines(p.parts).slice(0, 1)) || tr('common.place-no-name')
 
 /** The key of the house, undefined for anything less exact. */
 export const houseOf = (parts: AddressParts) => targetOf('streetAddress', parts)?.key

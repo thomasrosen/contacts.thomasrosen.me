@@ -1,3 +1,5 @@
+import { wordText } from '@/model/words'
+import { tr } from '@/i18n'
 import { Check } from '@/components/icons'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -30,32 +32,32 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
   if (read && !words.date) return null
   return (
     <div className="group flex items-start gap-2 px-3 py-2" {...focus}>
-      <RemoveButton title="Datum entfernen" onClick={() => removeProp(doc, user, thing, date.id)} />
+      <RemoveButton title={tr('common.date-remove')} onClick={() => removeProp(doc, user, thing, date.id)} />
       <div className={cn('relative min-w-0 flex-1 text-sm leading-snug', !editing && !read && 'pt-1')}>
         <FieldPeople field={date.id} />
         {editing ? (
           <div className="grid gap-1.5">
-            <LabelInput def={def} value={String(prop.get('label') ?? '')} onChange={(v) => set('label', v)} placeholder="Was war da?" className={cn(fieldBox, 'h-8 w-full px-2 focus-within:ring-2 focus-within:ring-ring/40 [&>button]:right-1.5 [&>button]:opacity-100')} inputClassName="font-medium text-foreground placeholder:text-muted-foreground/60" />
+            <LabelInput def={def} value={String(prop.get('label') ?? '')} onChange={(v) => set('label', v)} placeholder={tr('common.what-was-there')} className={cn(fieldBox, 'h-8 w-full px-2 focus-within:ring-2 focus-within:ring-ring/40 [&>button]:right-1.5 [&>button]:opacity-100')} inputClassName="font-medium text-foreground placeholder:text-muted-foreground/60" />
             <DateInput value={date.value} onChange={(v) => set('value', v)} approx={String(prop.get('approx') ?? '')} onApprox={(v) => set('approx', v)} approxUnsigned={ENDS.test(date.label) ? -1 : 1} autoFocus={!date.value} />
             <div className="flex items-center gap-2">
               <input
                 className={cn(fieldBox, 'h-8 min-w-0 flex-1 px-2 text-sm outline-none placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-ring/40')}
                 value={comment}
-                placeholder="Kommentar"
+                placeholder={tr('common.comment')}
                 onChange={(e) => set('comment', e.target.value)}
               />
               <Button size="sm" variant="secondary" onClick={() => onEdit(false)}>
-                <Check /> Fertig
+                <Check /> {tr('common.done')}
               </Button>
             </div>
           </div>
         ) : (
-          <button className="block w-full rounded-sm text-left" title={read ? undefined : 'Bearbeiten'} disabled={read} onClick={() => onEdit(true)}>
+          <button className="block w-full rounded-sm text-left" title={read ? undefined : tr('common.edit')} disabled={read} onClick={() => onEdit(true)}>
             <span className="flex items-center gap-2">
-              <span className="min-w-0 truncate font-medium">{dateLabel(date.label) || def.label}</span>
+              <span className="min-w-0 truncate font-medium">{wordText(doc, dateLabel(date.label)) || def.label}</span>
               {words.soon && <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs leading-none font-medium text-primary">{words.soon}</span>}
             </span>
-            <span className="block text-muted-foreground">{[words.date || 'noch kein Datum', words.note].filter(Boolean).join(' · ')}</span>
+            <span className="block text-muted-foreground">{[words.date || tr('common.no-date-yet-lower'), words.note].filter(Boolean).join(' · ')}</span>
             {comment && <span className="block text-xs break-words text-muted-foreground italic"><Markdown text={comment} /></span>}
           </button>
         )}
@@ -95,24 +97,24 @@ export function OwnDates({ thing, def, lastAdded }: { thing: YThing; def: FieldD
     setEdit({ id, order: [...shown.map((d) => d.id), id] })
   }
   return (
-    <Group title="Wichtige Daten">
+    <Group title={tr('ownDates.title')}>
       {shown.map((d) => (
         <DateRow key={d.id} thing={thing} def={def} date={d} all={all} prop={props.get(d.id)!} editing={editing?.id === d.id} onEdit={(open) => setEdit(open ? { id: d.id, order: shown.map((x) => x.id) } : null)} />
       ))}
       {!read && <DropdownMenu>
-        <DropdownMenuTrigger className={addRowClass} aria-label="Datum hinzufügen">
-          <AddRowContent label="Datum" />
+        <DropdownMenuTrigger className={addRowClass} aria-label={tr('common.date-add')}>
+          <AddRowContent label={tr('common.date')} />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56">
           {labelSuggestions(doc, def)
             .filter((label) => label && !used.has(label.toLowerCase()))
             .map((label) => (
               <MenuItem key={label} onClick={() => add(label)}>
-                {label}
+                {wordText(doc, label)}
               </MenuItem>
             ))}
           <MenuSeparator />
-          <MenuItem onClick={() => add('')}>Eigenes …</MenuItem>
+          <MenuItem onClick={() => add('')}>{tr('ownDates.own')}</MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>}
     </Group>

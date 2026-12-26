@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Loader, ZoomIn, ZoomOut } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
@@ -75,7 +76,7 @@ export function PdfMap({ m }: { m: Media }) {
     if (!map || !fit || !at || x === undefined || y === undefined) return
     const el = locationDot(), [u, v] = toWorld(at), centre = onTable([x, y], ratio)
     el.setAttribute('role', 'img')
-    el.setAttribute('aria-label', 'Mein Standort')
+    el.setAttribute('aria-label', tr('common.my-location'))
     const marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(centre).addTo(map)
     // as far as it may be off: that is more on a part of the map that is drawn bigger
     const edge = onTable(fit.from([u + acc / metresAt(v), v]) as XY, ratio)
@@ -92,15 +93,15 @@ export function PdfMap({ m }: { m: Media }) {
   }, [map, fit, at, acc, x, y, ratio])
 
   return (
-    <div ref={box} role="group" aria-label="Karte" className={cn('absolute inset-0 p-4 pb-[calc(var(--edge-b)+1rem)]', compact ? 'pt-[calc(var(--safe-t)+4.5rem)]' : 'pt-[calc(var(--edge-t)+4.5rem)] pr-[calc(var(--pane-r,0px)+5rem)] pl-[calc(var(--pane-l,0px)+1.5rem)]')}>
+    <div ref={box} role="group" aria-label={tr('common.map')} className={cn('absolute inset-0 p-4 pb-[calc(var(--edge-b)+1rem)]', compact ? 'pt-[calc(var(--safe-t)+4.5rem)]' : 'pt-[calc(var(--edge-t)+4.5rem)] pr-[calc(var(--pane-r,0px)+5rem)] pl-[calc(var(--pane-l,0px)+1.5rem)]')}>
       <div className="absolute! inset-0" />
-      {!ready && <Loader role="status" aria-label="Wird geladen" className="pointer-events-none absolute top-1/2 left-1/2 size-6 -translate-1/2 animate-spin text-neutral-500" />}
+      {!ready && <Loader role="status" aria-label={tr('common.loading')} className="pointer-events-none absolute top-1/2 left-1/2 size-6 -translate-1/2 animate-spin text-neutral-500" />}
       {fit && <HerePill {...here} className={cn('absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.75rem)]')} />}
       <div className={cn(controlColumn, '[&>button]:flex [&>button]:items-center [&>button]:justify-center')}>
-        <button title="Größer" aria-label="Größer" onClick={() => map?.zoomIn()}>
+        <button title={tr('common.bigger')} aria-label={tr('common.bigger')} onClick={() => map?.zoomIn()}>
           <ZoomIn />
         </button>
-        <button title="Kleiner" aria-label="Kleiner" onClick={() => map?.zoomOut()}>
+        <button title={tr('common.smaller')} aria-label={tr('common.smaller')} onClick={() => map?.zoomOut()}>
           <ZoomOut />
         </button>
       </div>

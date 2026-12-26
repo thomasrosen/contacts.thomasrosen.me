@@ -1,3 +1,4 @@
+import { wordText } from './words'
 import type * as Y from 'yjs'
 import { newProp, newThing, setProps } from './migrate'
 import { createThing, liveThings, memoDoc, val } from './ops'
@@ -43,7 +44,7 @@ export function ensureDefaultGenerations(doc: Y.Doc) {
   }, 'migration')
 }
 
-export type NamedGeneration = { id: string; label: string; /** no year yet: nobody belongs to it */ from?: number; /** none: still going on */ to?: number }
+export type NamedGeneration = { id: string; label: string; /** what it is kept as */ name: string; /** no year yet: nobody belongs to it */ from?: number; /** none: still going on */ to?: number }
 
 export const GENERATION_KEYS = ['label', 'fromYear', 'toYear']
 
@@ -51,7 +52,7 @@ export const GENERATION_KEYS = ['label', 'fromYear', 'toYear']
 export const namedGenerations = (doc: Y.Doc): NamedGeneration[] =>
   memoDoc(doc, 'namedGenerations', { keys: GENERATION_KEYS }, () =>
     liveThings(doc, KIND.generation)
-      .map(([id, t]) => ({ id, label: val(t, 'label').trim(), from: parseYear(val(t, 'fromYear')), to: parseYear(val(t, 'toYear')) }))
+      .map(([id, t]) => ({ id, name: val(t, 'label').trim(), label: wordText(doc, val(t, 'label').trim()), from: parseYear(val(t, 'fromYear')), to: parseYear(val(t, 'toYear')) }))
       .sort((a, b) => (a.from ?? Infinity) - (b.from ?? Infinity) || (a.to ?? Infinity) - (b.to ?? Infinity)),
   )
 

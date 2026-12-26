@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { X } from '@/components/icons'
 import { useEffect, useRef } from 'react'
 import { useApp } from '@/context'
@@ -23,12 +24,12 @@ export function FactSheet({ title, ids, onClose }: { title: string; ids: string[
       <div className="flex min-w-0 flex-1 flex-col">
         <SheetHeader
           left={
-            <RoundButton title="Schließen" onClick={onClose}>
+            <RoundButton title={tr('common.close')} onClick={onClose}>
               <X className="size-5" />
             </RoundButton>
           }
           title={title}
-          subtitle="Fakten"
+          subtitle={tr('common.facts')}
         />
         <div className="min-h-0 flex-1 overflow-y-auto pt-2 pb-4">
           <Group>

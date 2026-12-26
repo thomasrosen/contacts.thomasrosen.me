@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Minus, Plus } from '@/components/icons'
 import { createContext, useContext, type ReactNode } from 'react'
 
@@ -48,7 +49,7 @@ export function AddRow({ label, ariaLabel, onClick }: { label: ReactNode; ariaLa
   )
 }
 
-export function RemoveButton({ onClick, title = 'Entfernen' }: { onClick: () => void; title?: string }) {
+export function RemoveButton({ onClick, title = tr('common.remove') }: { onClick: () => void; title?: string }) {
   if (useReadOnly()) return null
   return (
     <button className="mt-1.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600" title={title} onClick={onClick}>

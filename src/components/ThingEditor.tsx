@@ -1,3 +1,5 @@
+import { wordText } from '@/model/words'
+import { locale, tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { ChevronDown, ChevronRight, Download, History, Link as LinkIcon, Mail, MessageCircle, Phone, Star, Trash, Tree, Undo, Upload } from '@/components/icons'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -147,8 +149,8 @@ function FoldedPlaces({ label, props, id, thing, def }: { label: string; props: 
     <>
       <button className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50" aria-expanded={shown > 0} onClick={() => setShown(shown ? 0 : PAGE)}>
         <EmojiTile emoji={emoji} size={28} />
-        <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
-        <span className="text-xs text-muted-foreground tabular-nums">{props.length.toLocaleString('de')} Orte</span>
+        <span className="min-w-0 flex-1 truncate font-medium">{wordText(doc, label)}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{tr('common.n-places', { n: props.length.toLocaleString(locale) })}</span>
         <ChevronDown className={cn('size-4 text-muted-foreground transition', shown > 0 && 'rotate-180')} />
       </button>
       {props.slice(0, shown).map(([pid, p]) => (
@@ -156,7 +158,7 @@ function FoldedPlaces({ label, props, id, thing, def }: { label: string; props: 
       ))}
       {shown > 0 && shown < props.length && (
         <button className="w-full px-3 py-2.5 text-center text-sm text-primary hover:bg-muted/50" onClick={() => setShown(shown + PAGE)}>
-          Mehr anzeigen
+          {tr('common.show-more')}
         </button>
       )}
     </>
@@ -201,7 +203,7 @@ export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: st
       ))}
       {/* every filled group carries its own plus row at its end */}
       {(props.length > 0 || folded.size > 0) && !PERSON_LEGACY_KEYS.includes(def.key) && (
-        <AddRow label={def.label} ariaLabel={`${def.label} hinzufügen`} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
+        <AddRow label={def.label} ariaLabel={tr('thing.add-named', { label: def.label })} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
       )}
     </Group>
   )
@@ -228,7 +230,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   const byCloseness = [...byOther.entries()]
     .map(([other, links]) => ({ other, links: sortByPeriod(links), name: displayName(getThing(doc, other)) }))
     // in an organisation, who leads it comes first
-    .sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || closer(a.other, b.other) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || closer(a.other, b.other) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, locale))
   const others = isOrg ? byCloseness : sortPeople(byCloseness, sort, (o) => o.name)
   // who has the organisation among their addresses: was there, lived there, would like to go
   const visitors = isOrg ? byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => kindOf(e.t) === KIND.person)) : []
@@ -236,7 +238,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   if (useReadOnly() && !count && !personInTree(doc, id, useUi.getState().treeOptions)) return null
   const connect = (other: string) => (isOrg ? addToOrg(doc, user, other, id) : addDefaultLink(doc, user, id, other))
   return (
-    <Group title={`${isOrg ? 'Personen' : 'Verbindungen'} (${count})`} action={!isOrg && others.length > 1 && <PeopleSortButton list="connectionSort" />}>
+    <Group title={`${isOrg ? tr('common.persons') : tr('common.connections')} (${count})`} action={!isOrg && others.length > 1 && <PeopleSortButton list="connectionSort" />}>
       {!isOrg && <TreeRow id={id} />}
       {others.map(({ other, links, name }) => {
         const ot = getThing(doc, other)
@@ -245,7 +247,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
         const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
         return (
           <div key={other} data-person-menu={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
-            <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">
+            <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title={tr('common.open')}>
               <ThingAvatar thing={ot} size={36} />
             </button>
             <div className="min-w-0 flex-1">
@@ -276,11 +278,11 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
         <PersonRow key={`address-${ms[0].id}`} matches={ms} where={false} onOpen={() => clickThing(ms[0].id, false)} />
       ))}
       <PersonPicker
-        label={isOrg ? 'Person hinzufügen' : 'Verbindung hinzufügen'}
+        label={isOrg ? tr('common.person-add') : tr('common.connection-add')}
         exclude={[id]}
         kinds={[KIND.person]}
         // connected (works there, a member), or it is one of the person's addresses; work is a connection here
-        choices={isOrg ? [{ value: '', label: 'Verbindung', emoji: '🔗' }, ...labelChoices(doc).filter((l) => l.type !== 'work')] : undefined}
+        choices={isOrg ? [{ value: '', label: tr('common.connection'), emoji: '🔗' }, ...labelChoices(doc).filter((l) => l.type !== 'work')] : undefined}
         onPick={(other, label) => {
           if (label) return addAddress(doc, user, other, linkToOrg(doc, id), label)
           connect(other)
@@ -310,7 +312,7 @@ function TreeRow({ id }: { id: string }) {
         <Tree className="size-3.5" bold />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block">Person im Stammbaum anschauen</span>
+        <span className="block">{tr('thing.view-in-tree')}</span>
         <span className="block truncate text-xs text-muted-foreground">
           {inTree.family.name}
           {inTree.generations > 1 && ` · Generation ${generationName(inTree.gen)}`}
@@ -377,7 +379,7 @@ function OriginBanner({ id, origin }: { id: string; origin: { id: string; link: 
   return (
     <Group>
       <div className="grid gap-2 px-3 py-2.5 text-sm">
-        <p className="text-muted-foreground">Neu angelegt und mit {[origin.id, ...new Set(others)].map((x) => displayName(getThing(doc, x))).join(', ').replace(/, ([^,]*)$/, ' und $1')} verbunden:</p>
+        <p className="text-muted-foreground">{tr('thing.created-linked', { x: [origin.id, ...new Set(others)].map((x) => displayName(getThing(doc, x))).join(', ').replace(/, ([^,]*)$/, ' und $1') })}</p>
         <CategoryPicker
           className="w-full"
           ends={[endKindOf(getThing(doc, val(link, 'from'))), endKindOf(getThing(doc, val(link, 'to')))]}
@@ -386,10 +388,10 @@ function OriginBanner({ id, origin }: { id: string; origin: { id: string; link: 
         />
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <button className="font-medium text-primary hover:underline" onClick={() => select({ kind: 'things', ids: [origin.id] })}>
-            ← Zurück zu {fromName}
+            {tr('common.back-to-from', { fromName })}
           </button>
           <button className="text-muted-foreground hover:underline" onClick={() => select({ kind: 'pair', a: origin.id, b: val(link, 'from') === origin.id ? val(link, 'to') : val(link, 'from') })}>
-            Rolle, Zeitraum, Richtung …
+            {tr('thing.role-period')}
           </button>
         </div>
       </div>
@@ -422,7 +424,7 @@ export function ThingEditor({ id }: { id: string }) {
     const timer = setTimeout(() => setImportNote(''), 6000)
     return () => clearTimeout(timer)
   }, [importNote])
-  if (!t) return <p className="p-4 text-sm text-muted-foreground">Nicht gefunden.</p>
+  if (!t) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
   const kind = kindOf(t) === KIND.org ? KIND.org : KIND.person
   const isOrg = kind === KIND.org
   const layout = LAYOUTS[kind]
@@ -435,9 +437,9 @@ export function ThingEditor({ id }: { id: string }) {
   const other = identity.as ? identityPhoto(doc, id, identity.as) : undefined
   const hero = other?.m.id ?? mediaOf(profileMedia(t) ?? '')?.id
   const reach = [
-    { label: 'Nachricht', icon: MessageCircle, entries: isOrg ? [] : entriesOf(doc, id, 'tel', 'sms') },
-    { label: 'Anrufen', icon: Phone, entries: entriesOf(doc, id, 'tel', 'tel') },
-    { label: 'E-Mail', icon: Mail, entries: entriesOf(doc, id, 'email', 'mailto') },
+    { label: tr('common.message'), icon: MessageCircle, entries: isOrg ? [] : entriesOf(doc, id, 'tel', 'sms') },
+    { label: tr('common.call'), icon: Phone, entries: entriesOf(doc, id, 'tel', 'tel') },
+    { label: tr('common.email'), icon: Mail, entries: entriesOf(doc, id, 'email', 'mailto') },
   ].filter((r) => r.entries.length)
   const sub = isOrg ? orgSubInfo(doc, id, t, false) : personSubInfo(doc, id, t)
   const notes = propsOf(t, 'note')
@@ -449,7 +451,7 @@ export function ThingEditor({ id }: { id: string }) {
     if (key === 'note') setNoteOpen(pid)
     else setLastAdded(pid)
   }
-  const notePlaceholder = isOrg ? 'Notiz' : 'Woher kennen wir die Person? …'
+  const notePlaceholder = isOrg ? tr('common.note') : tr('thing.how-we-met')
   const closeNote = () => {
     // a note left empty is not kept
     const p = notes.find(([nid]) => nid === noteOpen)?.[1]
@@ -470,18 +472,18 @@ export function ThingEditor({ id }: { id: string }) {
           data-person-menu={id}
           data-media={hero}
           onClick={(e) => (hero ? openPhotos(hero, e.currentTarget, identity.as) : photoUpload.pick())}
-          title={hero ? 'Foto öffnen' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
+          title={hero ? tr('common.photo-open') : isOrg ? tr('thing.logo-upload') : tr('thing.photo-upload')}
         >
           {other ? <MediaCrop m={other.m} shape={other.at} size={face} className={cn('rounded-full shadow-sm', wide ? 'size-32' : 'size-24')} /> : <ThingAvatar thing={t} size={face} className={cn(!isOrg && 'shadow-sm')} mark={false} />}
         </button>
         {editing && (
           <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 disabled:opacity-60 dark:hover:bg-white/10" onClick={photoUpload.pick} disabled={photoUpload.busy}>
-            {photoUpload.busy ? 'Wird hochgeladen…' : isOrg ? 'Logo hochladen' : 'Foto hochladen'}
+            {photoUpload.busy ? tr('thing.uploading') : isOrg ? tr('thing.logo-upload') : tr('thing.photo-upload')}
           </button>
         )}
         {editing && !isOrg && hero && isPinned(t) && (
           <button className="rounded-md px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => void choosePhotoAlone(doc, id)}>
-            Automatisch wählen
+            {tr('thing.pick-automatically')}
           </button>
         )}
         {photoUpload.fileInput}
@@ -498,21 +500,21 @@ export function ThingEditor({ id }: { id: string }) {
             {!editing && !deleted && reach.map((r) => <Reach key={r.label} {...r} />)}
             {editing && (
               <>
-                <ActionButton icon={<Download className="size-4" />} label="vCard" onClick={() => download(`${fileSafe(name)}.vcf`, exportVCards(doc, [id]), 'text/vcard')} />
-                {!deleted && <ActionButton icon={<Upload className="size-4" />} label="Import" onClick={() => vcfRef.current?.click()} />}
-                <ActionButton icon={<History className="size-4" />} label="Verlauf" onClick={() => setHistoryOpen(true)} />
+                <ActionButton icon={<Download className="size-4" />} label={tr('thing.vcard')} onClick={() => download(`${fileSafe(name)}.vcf`, exportVCards(doc, [id]), 'text/vcard')} />
+                {!deleted && <ActionButton icon={<Upload className="size-4" />} label={tr('thing.import')} onClick={() => vcfRef.current?.click()} />}
+                <ActionButton icon={<History className="size-4" />} label={tr('common.history')} onClick={() => setHistoryOpen(true)} />
                 {!isOrg && (
-                  <ActionButton icon={<Star filled={core.has(id)} className="size-4" />} label="Kern" active={core.has(id)} onClick={() => setCore(doc, id, !core.has(id))} />
+                  <ActionButton icon={<Star filled={core.has(id)} className="size-4" />} label={tr('thing.core')} active={core.has(id)} onClick={() => setCore(doc, id, !core.has(id))} />
                 )}
               </>
             )}
             {deleted ? (
-              <ActionButton icon={<Undo className="size-4" />} label="Zurück" onClick={() => softDeleteThing(doc, user, id, false)} />
+              <ActionButton icon={<Undo className="size-4" />} label={tr('common.back')} onClick={() => softDeleteThing(doc, user, id, false)} />
             ) : (
               editing && (
                 <ActionButton
                   icon={<Trash className="size-4" />}
-                  label="Löschen"
+                  label={tr('common.delete')}
                   onClick={() => {
                     softDeleteThing(doc, user, id)
                     if (pageIs(id)) useUi.getState().leave()
@@ -544,14 +546,14 @@ export function ThingEditor({ id }: { id: string }) {
         <Notice tone="danger" className="mx-3 mb-4">
           {mergedInto ? (
             <>
-              Zusammengeführt in{' '}
+              {tr('thing.merged-into')}{' '}
               <button className="font-medium underline" onClick={() => clickThing(mergedInto, false)}>
                 {displayName(getThing(doc, mergedInto))}
               </button>
               .
             </>
           ) : (
-            <>Im Papierkorb (von {whoName(doc, t.get('deletedBy'))}).</>
+            <>{tr('thing.in-trash-by', { t: whoName(doc, t.get('deletedBy')) })}</>
           )}
         </Notice>
       )}
@@ -574,7 +576,7 @@ export function ThingEditor({ id }: { id: string }) {
         ),
       )}
 
-      {(editing || shownNotes.length > 0) && <Group title="Notizen">
+      {(editing || shownNotes.length > 0) && <Group title={tr('common.notes')}>
         {shownNotes.map(([nid, n]) => (
           <NotePreview key={nid} thing={t} propId={nid} prop={n} removable={notes.length > 1} placeholder={notePlaceholder} onOpen={() => setNoteOpen(nid)} />
         ))}
@@ -594,7 +596,7 @@ export function ThingEditor({ id }: { id: string }) {
         ))}
         <DropdownMenu>
           <DropdownMenuTrigger className={addRowClass}>
-            <AddRowContent label="Feld hinzufügen" />
+            <AddRowContent label={tr('common.field-add')} />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56">
             {layout.addable.map((keys, gi) => (
@@ -613,7 +615,7 @@ export function ThingEditor({ id }: { id: string }) {
                 <MenuSeparator />
                 <MenuItem onClick={() => setAddingLoose(id)}>
                   <LinkIcon className="text-muted-foreground" />
-                  Verbindung zu Organisation
+                  {tr('thing.org-connection')}
                 </MenuItem>
               </>
             )}

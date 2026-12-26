@@ -1,7 +1,8 @@
+import { tr } from '@/i18n'
 import { useApp } from '@/context'
 import { onlinePeople, type PresenceState } from '@/hooks/useY'
 
-const sessionsLabel = (n: number) => (n > 1 ? ` (${n} Sitzungen)` : '')
+const sessionsLabel = (n: number) => (n > 1 ? tr('presence.n-sessions', { n }) : '')
 
 /** One dot per person, however many sessions they have open. */
 export function PresenceDots({ who }: { who: PresenceState[] }) {
@@ -13,7 +14,7 @@ export function PresenceDots({ who }: { who: PresenceState[] }) {
       {people.map((p) => (
         <span
           key={p.id}
-          title={`${p.name}${sessionsLabel(p.sessions.length)} schaut gerade hier`}
+          title={tr('presence.looking', { name: p.name, n: sessionsLabel(p.sessions.length) })}
           className="inline-flex size-5 items-center justify-center rounded-full text-3xs font-semibold text-white ring-2 ring-background"
           style={{ background: p.color }}
         >

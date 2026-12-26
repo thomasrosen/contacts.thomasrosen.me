@@ -1,3 +1,4 @@
+import { locale, tr } from '@/i18n'
 import { PickRow } from '@/components/ListRow'
 import { Plus } from '@/components/icons'
 import { useState } from 'react'
@@ -27,7 +28,7 @@ export function OrgLinkDialog({ personId, open, onOpenChange, description }: { p
       const rank = thingRank(t, q)
       return rank === null ? [] : [{ id, t, rank, name: displayName(t), linked: linksBetween(doc, personId, id).length > 0 }]
     })
-    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, locale))
   const exact = orgs.some((o) => o.name.toLowerCase() === q.trim().toLowerCase())
   const pick = (orgId: string) => {
     // an existing link with role or dates is an experience entry of its own: a second one means another role there
@@ -43,21 +44,21 @@ export function OrgLinkDialog({ personId, open, onOpenChange, description }: { p
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Organisation hinzufügen</DialogTitle>
-          <DialogDescription>{description ?? `Wo ist oder war ${val(person, 'givenName') || displayName(person)} dabei? Rolle und Zeitraum trägst du danach ein.`}</DialogDescription>
+          <DialogTitle>{tr('common.org-add')}</DialogTitle>
+          <DialogDescription>{description ?? tr('orgLinkDialog.about', { x: val(person, 'givenName') || displayName(person) })}</DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2 text-sm">
           <span className="shrink-0 text-muted-foreground">{val(person, 'givenName') || displayName(person)}</span>
           <CategoryPicker className="min-w-0 flex-1" ends={['person', 'org']} value={category} onChange={setCategory} />
         </div>
-        <Input autoFocus placeholder="Organisation suchen oder neu anlegen…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input autoFocus placeholder={tr('orgLinkDialog.search')} value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="-mx-2 max-h-64 overflow-y-auto">
           {q.trim() && !exact && (
             <PickRow onClick={() => pick(findOrCreateOrg(doc, user, q))}>
               <span className={`flex size-7 items-center justify-center rounded-[22%] ${appleGreen}`}>
                 <Plus className="size-4" />
               </span>
-              „{q.trim()}“ neu anlegen
+              {tr('common.create-named', { name: q.trim() })}
             </PickRow>
           )}
           {orgs.map((o) => (
@@ -67,10 +68,10 @@ export function OrgLinkDialog({ personId, open, onOpenChange, description }: { p
                 <span className="block break-words">{o.name}</span>
                 <span className="block text-xs text-muted-foreground">{orgSubInfo(doc, o.id, o.t)}</span>
               </span>
-              {o.linked && <span className="text-xs text-muted-foreground">verbunden</span>}
+              {o.linked && <span className="text-xs text-muted-foreground">{tr('orgLinkDialog.connected')}</span>}
             </PickRow>
           ))}
-          {!orgs.length && !q.trim() && <p className="px-2 py-1.5 text-sm text-muted-foreground">Noch keine Organisationen – Namen eintippen, um eine anzulegen.</p>}
+          {!orgs.length && !q.trim() && <p className="px-2 py-1.5 text-sm text-muted-foreground">{tr('orgLinkDialog.empty')}</p>}
         </div>
       </DialogContent>
     </Dialog>

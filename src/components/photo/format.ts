@@ -1,10 +1,12 @@
+import { WEEKDAYS } from '@/i18n/when'
+import { locale, tr } from '@/i18n'
 import { splitWhen } from '@/model/events'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 
-const NUMBER = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
+const NUMBER = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 /** "3,4 MB" */
 export function bytes(n: number) {
-  const units = ['Byte', 'KB', 'MB', 'GB', 'TB']
+  const units = [tr('photoFormat.byte'), 'KB', 'MB', 'GB', 'TB']
   let i = 0
   while (n >= 1000 && i < units.length - 1) {
     n /= 1000
@@ -17,7 +19,7 @@ export const number = (n: number) => NUMBER.format(n)
 export function clock(value: string) {
   const { time } = splitWhen(value)
   if (time?.h === undefined) return ''
-  return time.min === undefined ? `${time.h} Uhr` : `${String(time.h).padStart(2, '0')}:${String(time.min).padStart(2, '0')}`
+  return time.min === undefined ? tr('photoFormat.oclock', { h: time.h }) : `${String(time.h).padStart(2, '0')}:${String(time.min).padStart(2, '0')}`
 }
 /** "1:05", '' when it is not known. */
 export function length(seconds = 0) {
@@ -30,13 +32,12 @@ export function time(seconds: number) {
   const s = Math.floor(seconds), h = Math.floor(s / 3600), two = (n: number) => String(n).padStart(2, '0')
   return h ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`
 }
-const WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'long' })
 /** "Freitag · 25. Dez. 2026"; `near`: "Heute" and "Gestern", else without the weekday. */
 export function dayWords(value: string, near = false) {
   const p = parseDateParts(splitWhen(value).date), words = formatPartialDate(p)
   if (!p.y || !p.m || !p.d) return words
   const day = new Date(p.y, p.m - 1, p.d)
-  if (!near) return `${WEEKDAY.format(day)} · ${words}`
+  if (!near) return `${WEEKDAYS[day.getDay()]} · ${words}`
   const ago = Math.round((new Date().setHours(0, 0, 0, 0) - day.getTime()) / 86_400_000)
-  return ago === 0 ? 'Heute' : ago === 1 ? 'Gestern' : words
+  return ago === 0 ? tr('common.today') : ago === 1 ? tr('common.yesterday') : words
 }

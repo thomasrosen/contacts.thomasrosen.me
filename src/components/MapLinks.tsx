@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Copy, ExternalLink } from '@/components/icons'
 import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
@@ -19,7 +20,7 @@ export function MapMenu({ query, render, children }: { query: MapQuery | null; r
       <ContextMenuTrigger render={render}>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-52 pointer-coarse:w-64">
         <MenuGroup>
-          <MenuLabel>Öffnen in</MenuLabel>
+          <MenuLabel>{tr('mapLinks.open-in')}</MenuLabel>
           {MAP_SERVICES.map((s) => (
             <MenuItem key={s.name} render={<a href={s.href(query)} target="_blank" rel="noreferrer" />}>
               <ExternalLink /> {s.name}
@@ -29,7 +30,7 @@ export function MapMenu({ query, render, children }: { query: MapQuery | null; r
         <MenuSeparator />
         {/* this menu takes the place of the browser's own */}
         <MenuItem onClick={() => void navigator.clipboard?.writeText(query.text)}>
-          <Copy /> Kopieren
+          <Copy /> {tr('common.copy')}
         </MenuItem>
       </ContextMenuContent>
     </ContextMenu>
@@ -57,7 +58,7 @@ export function MapButtons({ query, className }: { query: MapQuery; className?: 
 export function MapLink({ query, className, children }: { query: MapQuery; className?: string; children: ReactNode }) {
   const [first] = MAP_SERVICES
   return (
-    <MapMenu query={query} render={<a href={first.href(query)} target="_blank" rel="noreferrer" className={className} title={`In ${first.name} öffnen (Rechtsklick: andere Karten)`} />}>
+    <MapMenu query={query} render={<a href={first.href(query)} target="_blank" rel="noreferrer" className={className} title={tr('mapLinks.open-in-named', { name: first.name })} />}>
       {children}
     </MapMenu>
   )

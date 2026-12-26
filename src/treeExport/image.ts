@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { photoSrc } from '@/model/photos'
 import { COLOURS, drawCover, fontOf, photosOf, type Scene } from './scene'
 
@@ -15,7 +16,7 @@ export async function treeJpeg(scene: Scene, theme: 'light' | 'dark'): Promise<B
   canvas.width = Math.floor(width * k)
   canvas.height = Math.floor(height * k)
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Kein Platz für das Bild.')
+  if (!ctx) throw new Error(tr('treeImage.no-room'))
   const ink = COLOURS[theme]
   ctx.fillStyle = ink.ground
   ctx.fillRect(0, 0, canvas.width, canvas.height)
@@ -68,6 +69,6 @@ export async function treeJpeg(scene: Scene, theme: 'light' | 'dark'): Promise<B
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85))
   // give the memory back at once (Safari keeps it for a while otherwise)
   canvas.width = canvas.height = 0
-  if (!blob) throw new Error('Das Bild ist zu groß für diesen Browser.')
+  if (!blob) throw new Error(tr('treeImage.too-large'))
   return blob
 }

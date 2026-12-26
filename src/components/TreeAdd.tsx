@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { PickRow } from '@/components/ListRow'
 import { Plus } from '@/components/icons'
 import { useState } from 'react'
@@ -17,7 +18,7 @@ import { ThingAvatar } from './ThingAvatar'
 /** Someone is being added in the family tree: what they become, and where (in the drawing). */
 export type Adding = { r: Relative; x: number; y: number }
 
-const TITLE = { parent: 'Elternteil von', child: 'Kind von', sibling: 'Geschwister von', partner: 'Partner von' }
+const TITLE = { parent: tr('treeAdd.parent-of'), child: tr('treeAdd.child-of'), sibling: tr('treeAdd.sibling-of'), partner: tr('treeAdd.partner-of') }
 
 /**
  * Opens at a person of the family tree: who the new relative is. A new person (its editor opens, already
@@ -81,27 +82,27 @@ function AddForm({ start, onClose, onAdded }: { start: Relative; onClose: () => 
       </p>
       {single && !known.length && can.sibling && (
         <Segmented
-          label="Wer"
+          label={tr('treeAdd.who')}
           className="mb-2"
           value={r.kind}
           options={[
-            { value: 'parent', label: 'Elternteil' },
-            { value: 'sibling', label: 'Geschwister' },
+            { value: 'parent', label: tr('treeAdd.parent') },
+            { value: 'sibling', label: tr('treeAdd.sibling') },
           ]}
           onChange={(k) => setR(k === 'sibling' ? { kind: 'sibling', of: single } : start)}
         />
       )}
-      {alone && partners.length > 0 && <Segmented label="Zweiter Elternteil" className="mb-2" value={other} options={[...partners.map((p) => ({ value: p, label: `mit ${shortName(doc, p)}` })), { value: '', label: `nur ${shortName(doc, alone)}` }]} onChange={setOther} />}
+      {alone && partners.length > 0 && <Segmented label={tr('treeAdd.second-parent')} className="mb-2" value={other} options={[...partners.map((p) => ({ value: p, label: tr('treeAdd.with', { name: shortName(doc, p) }) })), { value: '', label: tr('treeAdd.only', { name: shortName(doc, alone) }) }]} onChange={setOther} />}
       {siblings.length > 0 && (
         <label className="mb-2 flex cursor-pointer items-center justify-between gap-3 px-1 text-sm">
-          <span className="min-w-0">Auch für {nameList(doc, siblings)}</span>
+          <span className="min-w-0">{tr('treeAdd.also-for', { siblings: nameList(doc, siblings) })}</span>
           <Switch checked={withSiblings} onCheckedChange={setWithSiblings} />
         </label>
       )}
       <Input
         autoFocus
         value={q}
-        placeholder="Name"
+        placeholder={tr('common.name')}
         className="mb-1.5 h-9"
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {
@@ -112,9 +113,9 @@ function AddForm({ start, onClose, onAdded }: { start: Relative; onClose: () => 
         <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', appleGreen)}>
           <Plus className="size-4" />
         </span>
-        <span className="min-w-0 break-words">{name ? `„${name}“ neu anlegen` : 'Neue Person anlegen'}</span>
+        <span className="min-w-0 break-words">{name ? tr('common.create-named', { name }) : tr('treeAdd.create-person')}</span>
       </PickRow>
-      {people.length > 0 && <p className="px-2 pt-2 pb-1 text-xs text-muted-foreground">Schon im Adressbuch</p>}
+      {people.length > 0 && <p className="px-2 pt-2 pb-1 text-xs text-muted-foreground">{tr('treeAdd.already-there')}</p>}
       <div className="max-h-52 overflow-y-auto">
         {people.map(({ id, t, name }) => {
           const sub = personSubInfo(doc, id, t)

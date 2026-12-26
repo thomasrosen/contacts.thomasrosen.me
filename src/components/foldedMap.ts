@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { straight } from '@/model/sheetDraw'
 import type { Laid } from '@/model/sheetLaid'
 import { ICON, knownStraight, straightSrc } from './sheetPicture'
@@ -37,7 +38,7 @@ export function foldEl(l: Laid, onClick: (el: HTMLElement) => void) {
   el.dataset.mediaRoot = ''
   fold.className = 'map-fold'
   fold.dataset.media = l.m.id
-  fold.title = l.m.props.title || 'Karte'
+  fold.title = l.m.props.title || tr('common.map')
   fold.style.cssText = `--w:${w}px;--h:${h}px;--fw:${Math.round(w * FOLDED.w)}px;--fh:${Math.round(h * FOLDED.h)}px;--closer:${CLOSER}`
   fold.append(...paper(l))
   fold.addEventListener('click', (e) => {

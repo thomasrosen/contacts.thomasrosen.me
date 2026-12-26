@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { categoriesOf } from './places'
 import { ORG_DATE_LABELS } from './fields'
@@ -82,9 +83,9 @@ export function addPartOf(doc: Y.Doc, user: string, child: string, parent: strin
 /** The line under an organisation's name: a department says of which organisation, one without a legal form its categories (unless they stand next to it anyway). */
 export function orgSubInfo(doc: Y.Doc, id: string, t: YThing | undefined, categories = true) {
   const info = orgKindInfo(t)
-  if (categories && info === 'Organisation') return categoriesOf(doc, t).filter((c) => !c.past).map((c) => c.label).join(', ') || info
+  if (categories && info === tr('legalForm.org')) return categoriesOf(doc, t).filter((c) => !c.past).map((c) => c.label).join(', ') || info
   const parent = isDepartment(t) && (orgStructure(doc).above.get(id) ?? []).find((s) => !linkEnded(s.l))
-  return parent ? info.replace('Abteilung', `Abteilung von ${displayName(getThing(doc, parent.id))}`) : info
+  return parent ? info.replace(tr('legalForm.department'), tr('roles.department-of', { id: displayName(getThing(doc, parent.id)) })) : info
 }
 
 // ---------------------------------------------------------------- people in an organisation
@@ -183,15 +184,15 @@ export function roleSuggestions(doc: Y.Doc, l: Link): RoleGroup[] {
   const where = (fits: (u: UsedRole) => boolean) => used.filter(fits).map((u) => u.role)
   const inOrgs = (ids: Set<string>) => where((u) => u.orgs.length === 1 && ids.has(u.orgs[0]))
   const groups: RoleGroup[] = []
-  if (ends.length === 2) groups.push(group('Schon benutzt', where((u) => u.orgs.length === 2)), group('Vorschläge', ORG_ROLES))
+  if (ends.length === 2) groups.push(group(tr('roles.used'), where((u) => u.orgs.length === 2)), group(tr('common.suggestions'), ORG_ROLES))
   else {
     const [org] = ends
     if (org) {
       groups.push(group(displayName(getThing(doc, org)), inOrgs(new Set([org]))))
-      groups.push(group('Darüber und darunter', inOrgs(new Set([...orgsAbove(doc, org, true), ...orgsBelow(doc, org, true)]))))
-    } else groups.push(group('Zwischen Personen', where((u) => !u.orgs.length)))
-    groups.push(group(org ? 'Andere Organisationen' : 'In Organisationen', [...where((u) => u.orgs.length === 1), ...(org ? ['Gründungsmitglied', ...orgRoles(doc).filter((r) => r.id).map((r) => r.label)] : [])]))
-    if (org) groups.push(group('Zwischen Personen', where((u) => !u.orgs.length)))
+      groups.push(group(tr('roles.above-below'), inOrgs(new Set([...orgsAbove(doc, org, true), ...orgsBelow(doc, org, true)]))))
+    } else groups.push(group(tr('roles.between-persons'), where((u) => !u.orgs.length)))
+    groups.push(group(org ? tr('roles.other-orgs') : tr('roles.in-orgs'), [...where((u) => u.orgs.length === 1), ...(org ? ['Gründungsmitglied', ...orgRoles(doc).filter((r) => r.id).map((r) => r.label)] : [])]))
+    if (org) groups.push(group(tr('roles.between-persons'), where((u) => !u.orgs.length)))
   }
   return groups.filter((g) => g.items.length)
 }

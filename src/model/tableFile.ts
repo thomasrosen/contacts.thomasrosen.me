@@ -1,3 +1,4 @@
+import { locale } from '../i18n'
 import type * as Y from 'yjs'
 import type { Media, TableInfo } from './media'
 import { linkMedia, mediaFile, mediaOf, patchMedia } from './mediaStore'
@@ -20,7 +21,7 @@ export type OpenTable = {
 }
 
 export async function openTable(file: Blob, name: string, header?: boolean): Promise<OpenTable> {
-  const worker = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' })
+  const worker = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module', name: locale })
   const waiting = new Map<number, { ok: (v: never) => void; no: (e: Error) => void }>()
   let n = 0
   worker.onmessage = (e: MessageEvent<{ id: number; result?: unknown; error?: string }>) => {

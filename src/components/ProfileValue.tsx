@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
 import { DEFAULT_LANG } from '@/model/profileTemplate'
@@ -49,7 +50,7 @@ export function ProfileValue({
         <button
           type="button"
           className="block w-full cursor-text text-left text-sm [overflow-wrap:anywhere]"
-          title="Bearbeiten"
+          title={tr('common.edit')}
           onClick={() => {
             byTap.current = true
             setEditing(true)
@@ -60,7 +61,7 @@ export function ProfileValue({
         </button>
         {profile.url && (
           <a href={profile.url} target="_blank" rel="noreferrer" className="block text-xs text-muted-foreground [overflow-wrap:anywhere] hover:text-foreground hover:underline">
-            {profile.user ? profile.url : 'Öffnen'}
+            {profile.user ? profile.url : tr('common.open')}
           </a>
         )}
       </div>
@@ -78,8 +79,8 @@ export function ProfileValue({
         inputRef={input}
         value={value}
         autoFocus={autoFocus}
-        placeholder="Benutzername oder Link"
-        aria-label={`${label || 'Profil'}: Benutzername oder Link`}
+        placeholder={tr('common.username-or-link')}
+        aria-label={tr('profileValue.named-username-or-link', { x: label || tr('profileValue.profile') })}
         onValue={(v) => {
           onValue(v)
           const other = serviceForUrl(doc, label, v)
@@ -88,7 +89,7 @@ export function ProfileValue({
       />
       {askLang && value.trim() && (
         <label className="flex items-center gap-2 pb-1 text-xs text-muted-foreground">
-          Sprache
+          {tr('common.language')}
           <input
             className="w-14 rounded-md bg-muted px-1.5 py-0.5 font-mono text-foreground outline-none placeholder:text-muted-foreground/60"
             value={lang}

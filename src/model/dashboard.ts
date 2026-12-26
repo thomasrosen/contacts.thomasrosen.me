@@ -1,4 +1,5 @@
 import type * as Y from 'yjs'
+import { MONTH_NAMES, WEEKDAYS as FROM_SUNDAY } from '../i18n/when'
 import { countryName, partsOf, type AddressParts } from './address'
 import { isBornIn, namedGenerations } from './generations'
 import { KIND, type YProp } from './schema'
@@ -15,9 +16,9 @@ export type Bucket = { key: string; label: string; ids: string[] }
 export type PlaceBucket = Bucket & { parts: AddressParts }
 export type LanguageBucket = Bucket & { tag: string; custom: string; native: string[] }
 
-export const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
+export const MONTHS = MONTH_NAMES
 /** Monday first, as calendars in Germany do. */
-export const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+export const WEEKDAYS = [...FROM_SUNDAY.slice(1), FROM_SUNDAY[0]]
 
 /** A birthday as stored ("1990-05-12", or "--05-12" without year) → its parts, or null. */
 export function parseBirthday(v: string): { y?: number; m: number; d: number } | null {

@@ -1,3 +1,4 @@
+import { locale } from '@/i18n'
 import cyrillic from '@fontsource-variable/geist/files/geist-cyrillic-wght-normal.woff2?url'
 import cyrillicExt from '@fontsource-variable/geist/files/geist-cyrillic-ext-wght-normal.woff2?url'
 import latin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
@@ -26,7 +27,7 @@ type Pdf = PDFKit.PDFDocument & { _fontFamilies: Record<string, unknown>; _font:
 export async function treePdf(scene: Scene, look: 'light' | 'contrast'): Promise<Blob> {
   const ink = { ...COLOURS[look], ground: '#ffffff' }
   const flat = scene.width > scene.height
-  const doc = new PDFDocument({ size: 'A4', layout: flat ? 'landscape' : 'portrait', margin: 0, tagged: true, lang: 'de-DE', displayTitle: true, pdfVersion: '1.7', font: null as unknown as string, info: { Title: scene.title } }) as Pdf
+  const doc = new PDFDocument({ size: 'A4', layout: flat ? 'landscape' : 'portrait', margin: 0, tagged: true, lang: locale, displayTitle: true, pdfVersion: '1.7', font: null as unknown as string, info: { Title: scene.title } }) as Pdf
   const chunks: Uint8Array<ArrayBuffer>[] = []
   doc.on('data', (c: Uint8Array<ArrayBuffer>) => chunks.push(c))
   const done = new Promise<void>((r, fail) => doc.on('end', r).on('error', fail))

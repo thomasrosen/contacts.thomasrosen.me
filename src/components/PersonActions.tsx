@@ -1,3 +1,5 @@
+import { wordText } from '@/model/words'
+import { tr } from '@/i18n'
 import { CircleCheck, Circle, Eye, Mail, Expand, MessageCircle, PanelRight, Phone, X } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
@@ -52,7 +54,7 @@ export type Entry = { label: string; value: string; href: string }
 
 export function entriesOf(doc: ReturnType<typeof useApp>['doc'], id: string, key: 'tel' | 'email', scheme: 'tel' | 'sms' | 'mailto'): Entry[] {
   return propsOf(getThing(doc, id), key)
-    .map(([, p]) => ({ label: String(p.get('label') ?? ''), value: propValue(p).trim() }))
+    .map(([, p]) => ({ label: wordText(doc, String(p.get('label') ?? '')), value: propValue(p).trim() }))
     .filter((e) => e.value)
     .map((e) => ({ ...e, href: scheme === 'mailto' ? `mailto:${e.value}` : `${scheme}:${e.value.replace(/[^\d+]/g, '')}` }))
 }
@@ -99,7 +101,7 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
         <MenuGroup>
           <MenuLabel>{countByKind(doc, live)}</MenuLabel>
           <MenuItem onClick={() => togglePick(live, !allPicked)}>
-            {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? 'Alle abwählen' : 'Alle auswählen'}
+            {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? tr('personActions.deselect-all') : tr('personActions.select-all')}
           </MenuItem>
         </MenuGroup>
         <MenuSeparator />
@@ -121,30 +123,30 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
       <MenuGroup>
         <MenuLabel className="truncate">{displayName(t)}</MenuLabel>
         <MenuItem onClick={() => togglePick([id], !allPicked)}>
-          {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? 'Abwählen' : 'Auswählen'}
+          {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? tr('personActions.deselect') : tr('common.select')}
         </MenuItem>
         <MenuItem onClick={() => clickThing(id, false)}>
-          <Eye /> Öffnen
+          <Eye /> {tr('common.open')}
         </MenuItem>
         {/* desktop: the other way round than a click does it */}
         {!compact &&
           (isDrawing(mainView) || openPhoto ? (
             <MenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'page')}>
-              <Expand /> Groß öffnen
+              <Expand /> {tr('common.open-large')}
             </MenuItem>
           ) : (
             !(page?.kind === 'things' && page.ids[0] === id) && (
               <MenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'panel')}>
-                <PanelRight /> Daneben öffnen
+                <PanelRight /> {tr('personActions.open-beside')}
               </MenuItem>
             )
           ))}
       </MenuGroup>
       {extra?.(id)}
       {(sms.length > 0 || tel.length > 0 || mail.length > 0) && <MenuSeparator />}
-      <ReachItem icon={MessageCircle} title="Nachricht" entries={sms} />
-      <ReachItem icon={Phone} title="Anrufen" entries={tel} />
-      <ReachItem icon={Mail} title="E-Mail" entries={mail} />
+      <ReachItem icon={MessageCircle} title={tr('common.message')} entries={sms} />
+      <ReachItem icon={Phone} title={tr('common.call')} entries={tel} />
+      <ReachItem icon={Mail} title={tr('common.email')} entries={mail} />
     </>
   )
 }
@@ -307,7 +309,7 @@ export function BottomBar() {
         <div className="flex max-w-full min-w-0 items-center gap-1.5">
           <button
             className="flex h-12 min-w-0 animate-in items-center gap-2 rounded-full bg-blue-600 pr-4 pl-1.5 text-base font-medium text-white shadow-lg duration-200 fade-in-0 zoom-in-90 hover:bg-blue-700"
-            title="Ausgewählte verbinden, zusammenführen oder gemeinsam bearbeiten"
+            title={tr('personActions.work-on-selected')}
             onClick={() => select({ kind: 'things', ids: picked })}
           >
             <span className="flex shrink-0 -space-x-3">
@@ -316,12 +318,12 @@ export function BottomBar() {
                 <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-blue-600" mark={false} />
               ))}
             </span>
-            <span className="truncate whitespace-nowrap">{picked.length} ausgewählt</span>
+            <span className="truncate whitespace-nowrap">{tr('common.n-selected', { n: picked.length })}</span>
           </button>
           <button
             className="flex size-9 shrink-0 animate-in items-center justify-center rounded-full bg-red-600 text-white shadow-lg duration-200 fade-in-0 zoom-in-90 hover:bg-red-700"
-            title="Auswahl aufheben"
-            aria-label="Auswahl aufheben"
+            title={tr('common.clear-selection')}
+            aria-label={tr('common.clear-selection')}
             onClick={clearPicked}
           >
             <X className="size-4.5" bold />

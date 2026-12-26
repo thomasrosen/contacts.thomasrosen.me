@@ -1,14 +1,16 @@
+import { tr } from '@/i18n'
 import { StrictMode, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../index.css'
 import '../components/calendar/calendar.css'
-import { CalendarDays, CircleUser, Contact, Contrast, Files, Images, Lightbulb, List, Map, Network, Pencil, Play, Search, Table, Tags, Tree, Type, Blocks, Smile, Star, UsersThree, X, type IconType } from '@/components/icons'
+import { CalendarDays, CircleUser, Contact, Contrast, Files, Images, Languages, Lightbulb, List, Map, Network, Pencil, Play, Search, Table, Tags, Tree, Type, Blocks, Smile, Star, UsersThree, X, type IconType } from '@/components/icons'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { noAutofill } from '@/lib/noAutofill'
 import { cn } from '@/lib/utils'
 import { ENTRIES, entryOf, LISTED, type Entry, type Shape } from './catalog'
 import { Example, useShown } from './example'
 import { AnimationsPage, AppIconPage, ColorsPage, IconsPage, TypePage } from './basics'
+import { TextsPage } from './texts'
 import { Overview } from './overview'
 import { Stage } from './stage'
 
@@ -31,12 +33,13 @@ function EntryIcon({ entry }: { entry: Entry }) {
 }
 
 const BASICS: { id: string; name: string; icon: IconType; Page: () => ReactNode; code?: string }[] = [
-  { id: '', name: 'Übersicht', icon: Star, Page: Overview },
-  { id: 'farben', name: 'Farben', icon: Contrast, Page: ColorsPage, code: 'src/index.css' },
-  { id: 'schrift', name: 'Schrift', icon: Type, Page: TypePage, code: 'src/index.css' },
-  { id: 'app-icon', name: 'App-Icon', icon: UsersThree, Page: AppIconPage, code: 'scripts/app-icon.mjs' },
-  { id: 'icons', name: 'Icons', icon: Smile, Page: IconsPage, code: 'src/components/icons.ts' },
-  { id: 'animationen', name: 'Animationen', icon: Play, Page: AnimationsPage, code: 'src/index.css' },
+  { id: '', name: tr('showcase.overview'), icon: Star, Page: Overview },
+  { id: 'farben', name: tr('showcase.colours'), icon: Contrast, Page: ColorsPage, code: 'src/index.css' },
+  { id: 'schrift', name: tr('showcase.type'), icon: Type, Page: TypePage, code: 'src/index.css' },
+  { id: 'texte', name: tr('showcase.texts'), icon: Languages, Page: TextsPage, code: 'src/i18n/STYLE.md' },
+  { id: 'app-icon', name: tr('showcase.app-icon'), icon: UsersThree, Page: AppIconPage, code: 'scripts/app-icon.mjs' },
+  { id: 'icons', name: tr('showcase.icons'), icon: Smile, Page: IconsPage, code: 'src/components/icons.ts' },
+  { id: 'animationen', name: tr('showcase.animations'), icon: Play, Page: AnimationsPage, code: 'src/index.css' },
 ]
 
 const useHash = () => decodeURIComponent(useSyncExternalStore((f) => (addEventListener('hashchange', f), () => removeEventListener('hashchange', f)), () => location.hash)).slice(1)
@@ -61,7 +64,7 @@ function Side({ here }: { here: string }) {
     <nav aria-label="Components" className="grid content-start gap-5 p-4">
       <InputGroup>
         <InputGroupAddon><Search /></InputGroupAddon>
-        <InputGroupInput value={words} onChange={(e) => setWords(e.target.value)} placeholder="Suchen" aria-label="Suchen" />
+        <InputGroupInput value={words} onChange={(e) => setWords(e.target.value)} placeholder={tr('showcase.search')} aria-label={tr('showcase.search')} />
       </InputGroup>
       {!words && (
         <div className="grid gap-0.5">
@@ -109,7 +112,7 @@ function InUse({ entry }: { entry: Entry }) {
   const shown = [...all].sort((a, b) => order.indexOf(a) - order.indexOf(b))
   return (
     <section className="grid gap-5">
-      <h2 className="text-2xl font-semibold">Verwendet in</h2>
+      <h2 className="text-2xl font-semibold">{tr('showcase.used-in')}</h2>
       <div className="flex flex-wrap gap-2">
         {shown.map((e) => <a key={e.id} href={`#${e.id}`} className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm hover:bg-muted"><EntryIcon entry={e} /> {e.name}</a>)}
       </div>
@@ -178,7 +181,7 @@ function Main({ here }: { here: string }) {
         {group.entries.map((e) => <Later key={e.id}><article className="grid gap-6"><Head entry={e} level="h2" /><Example entry={e} /></article></Later>)}
       </>
     )
-  if (!entry) return <Title>Nicht gefunden</Title>
+  if (!entry) return <Title>{tr('showcase.not-found')}</Title>
   const all = LISTED.flatMap((g) => g.entries), at = all.indexOf(entry)
   return (
     <>
@@ -204,7 +207,7 @@ function Page() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur">
-        <button type="button" onClick={() => setOpen(!open)} aria-label="Liste" aria-expanded={open} className="flex size-10 items-center justify-center rounded-full hover:bg-muted lg:hidden">{open ? <X className="size-5" /> : <List className="size-5" />}</button>
+        <button type="button" onClick={() => setOpen(!open)} aria-label={tr('showcase.list')} aria-expanded={open} className="flex size-10 items-center justify-center rounded-full hover:bg-muted lg:hidden">{open ? <X className="size-5" /> : <List className="size-5" />}</button>
         <a href="#" className="flex items-center gap-2 font-semibold"><img src="/icon.svg" alt="" className="size-6 rounded-md" /> Components</a>
         <span className="text-sm text-muted-foreground">{ENTRIES.length}</span>
         <a href={REPO} target="_blank" rel="noreferrer" className="ml-auto text-sm text-muted-foreground hover:text-foreground">GitHub</a>

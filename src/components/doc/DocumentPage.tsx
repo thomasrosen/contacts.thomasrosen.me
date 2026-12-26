@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Share, Trash } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
@@ -77,7 +78,7 @@ export function DocumentPage({ m }: { m: Media }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   return (
-    <div role="group" aria-label="Dokument" data-document className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) duration-200 [--ground:light-dark(var(--muted),var(--background))] fade-in-0', compact ? 'z-30' : 'z-16')}>
+    <div role="group" aria-label={tr('documentPage.document')} data-document className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) duration-200 [--ground:light-dark(var(--muted),var(--background))] fade-in-0', compact ? 'z-30' : 'z-16')}>
       {isMap && asMap ? (
         <Suspense fallback={<Loading />}>
           <PdfMap key={m.id} m={m} />
@@ -90,31 +91,31 @@ export function DocumentPage({ m }: { m: Media }) {
       <TopFade className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
       <div className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
         <MainNav forward={!compact} onBack={close} className={cn('h-(--ctl)', floatSurface)} />
-        <input aria-label="Titel" className={cn('field-sizing-content h-(--ctl) max-w-[28rem] min-w-16 shrink rounded-full px-4 text-center text-base font-semibold text-ellipsis outline-none placeholder:text-sidebar-foreground', floatSurface)} placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input aria-label={tr('common.title')} className={cn('field-sizing-content h-(--ctl) max-w-[28rem] min-w-16 shrink rounded-full px-4 text-center text-base font-semibold text-ellipsis outline-none placeholder:text-sidebar-foreground', floatSurface)} placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*:hover]:bg-sidebar-accent [&_svg]:size-5')}>
           {isMap && (
-            <button title={asMap ? 'Als Dokument ansehen' : 'Als Karte ansehen'} aria-label={asMap ? 'Als Dokument ansehen' : 'Als Karte ansehen'} onClick={() => setAsMap(!asMap)}>
+            <button title={asMap ? tr('documentPage.as-document') : tr('documentPage.as-map')} aria-label={asMap ? tr('documentPage.as-document') : tr('documentPage.as-map')} onClick={() => setAsMap(!asMap)}>
               {asMap ? <FileText /> : <MapIcon />}
             </button>
           )}
           {way === 'share' && (
-            <button title="Teilen" aria-label="Teilen" disabled={busy} onClick={() => void share(written())}>
+            <button title={tr('common.share')} aria-label={tr('common.share')} disabled={busy} onClick={() => void share(written())}>
               {busy ? <Loader className="animate-spin" /> : <Share />}
             </button>
           )}
           {way === 'save' && (
-            <a href={downloadUrl(m.id)} download={m.name} target="_blank" rel="noreferrer" title="Laden" aria-label="Laden" onClick={download}>
+            <a href={downloadUrl(m.id)} download={m.name} target="_blank" rel="noreferrer" title={tr('common.load')} aria-label={tr('common.load')} onClick={download}>
               <Download />
             </a>
           )}
           <button
-            title={m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
-            aria-label={m.deletedAt ? 'Wiederherstellen' : 'Löschen'}
+            title={m.deletedAt ? tr('common.restore') : tr('common.delete')}
+            aria-label={m.deletedAt ? tr('common.restore') : tr('common.delete')}
             onClick={remove}
           >
             {m.deletedAt ? <ArchiveRestore /> : <Trash />}
           </button>
-          <button title="Angaben" aria-label="Angaben" aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={toggleInfo}>
+          <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={toggleInfo}>
             <Info />
           </button>
         </div>
@@ -136,7 +137,7 @@ function OtherFile({ m }: { m: Media }) {
       <p className="text-sm text-muted-foreground">{docSub(m)}</p>
       {m.ready && (
         <a href={fileUrl(m.id)} target="_blank" rel="noreferrer" className={cn('flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium', floatSurface)}>
-          <ExternalLink className="size-4" /> Öffnen
+          <ExternalLink className="size-4" /> {tr('common.open')}
         </a>
       )}
     </div>

@@ -83,7 +83,7 @@ test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in der
   const rows = page.locator('p', { hasText: mark })
   await expect(rows).toHaveCount(5)
   await expect(rows.first()).toContainText('Narnia-Film schauen')
-  await expect(rows.first().locator('.fact-when')).toHaveCount(1)
+  await expect(rows.first().getByRole('button', { name: /^\d+\.\d+\.\d{4}$/ })).toHaveCount(1)
   const first = await rows.allInnerTexts()
 
   // a line of its own stays one

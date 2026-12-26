@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Plus } from '@/components/icons'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -40,7 +41,7 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
     )
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={chipClass} title={`${entry.label} bearbeiten`}>
+      <PopoverTrigger className={chipClass} title={tr('common.edit-named', { name: entry.label })}>
         {chip}
       </PopoverTrigger>
       <PopoverContent className="w-80 max-w-[calc(100vw-1.5rem)] gap-0 p-0">
@@ -51,9 +52,9 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
           {(['start', 'end'] as const).map((k) => (
             <DateRow
               key={k}
-              label={k === 'start' ? 'Von' : 'Bis'}
+              label={k === 'start' ? tr('common.from') : tr('common.to')}
               value={get(k)}
-              placeholder={k === 'end' && get('start') ? 'heute' : 'JJJJ'}
+              placeholder={k === 'end' && get('start') ? tr('common.today-lower') : tr('common.year-placeholder')}
               onChange={set(k)}
               comment={get(commentKey(k))}
               onComment={set(commentKey(k))}
@@ -65,10 +66,10 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
         </div>
         <div className="flex items-center justify-between gap-2 border-t p-1.5">
           <Button size="sm" variant="ghost" onClick={() => select({ kind: 'orgCategory', id: entry.id })}>
-            Alle anzeigen ({n})
+            {tr('orgCategories.show-all', { n })}
           </Button>
           <Button size="sm" variant="ghost" className="text-destructive" onClick={() => removeProp(doc, user, thing, propId)}>
-            Entfernen
+            {tr('common.remove')}
           </Button>
         </div>
       </PopoverContent>
@@ -93,8 +94,8 @@ export function OrgCategoriesRow({ thing }: { thing: YThing }) {
         onPick={(c) => addOrgCategory(doc, user, thing, c)}
         className={cn('flex h-8 items-center gap-1 rounded-full text-sm text-primary hover:bg-black/5 dark:hover:bg-white/10', categories.length ? 'w-8 justify-center' : 'px-3')}
       >
-        <Plus className="size-4" aria-label="Kategorie hinzufügen" />
-        {!categories.length && 'Kategorie hinzufügen'}
+        <Plus className="size-4" aria-label={tr('common.category-add')} />
+        {!categories.length && tr('common.category-add')}
       </CategoryPicker>}
     </div>
   )

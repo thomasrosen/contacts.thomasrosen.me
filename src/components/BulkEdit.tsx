@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Info } from '@/components/icons'
 import { useMemo, useRef, useState, type RefObject } from 'react'
 import * as Y from 'yjs'
@@ -140,7 +141,7 @@ function OrgDraftCard({ l, templateId }: { l: Link; templateId: string }) {
   return (
     <Group>
       <div className="flex items-center gap-2 px-3 py-2.5">
-        <RemoveButton title="Organisation entfernen" onClick={() => softDeleteThing(doc, user, l.id)} />
+        <RemoveButton title={tr('bulkEdit.org-remove')} onClick={() => softDeleteThing(doc, user, l.id)} />
         <ThingAvatar thing={org} size={28} />
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{displayName(org)}</span>
       </div>
@@ -177,16 +178,16 @@ function DraftEditor({ templateId, count }: { templateId: string; count: number 
   )
   return (
     <>
-      {section('adr', 'Orte', 'Ort hinzufügen')}
-      {section('lang', 'Sprachen', 'Sprache hinzufügen')}
-      <h3 className="mx-3 mb-1 px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">Organisationen</h3>
+      {section('adr', tr('common.places'), tr('common.place-add'))}
+      {section('lang', tr('common.languages'), tr('bulkEdit.language-add'))}
+      <h3 className="mx-3 mb-1 px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('common.orgs')}</h3>
       {orgLinks.map((l) => (
         <OrgDraftCard key={l.id} l={l} templateId={templateId} />
       ))}
       <Group>
-        <AddRow label="Organisation hinzufügen" onClick={() => setOrgOpen(true)} />
+        <AddRow label={tr('common.org-add')} onClick={() => setOrgOpen(true)} />
       </Group>
-      <OrgLinkDialog personId={templateId} open={orgOpen} onOpenChange={setOrgOpen} description={`Wo sind oder waren alle ${count} dabei? Rolle und Zeitraum trägst du danach ein.`} />
+      <OrgLinkDialog personId={templateId} open={orgOpen} onOpenChange={setOrgOpen} description={tr('bulkEdit.orgs-about', { count })} />
     </>
   )
 }
@@ -218,7 +219,7 @@ function BulkEditContent({ ids, dirtyRef, onClose }: { ids: string[]; dirtyRef: 
   const [draft, templateId] = useMemo(() => {
     const d = new Y.Doc()
     Y.applyUpdate(d, Y.encodeStateAsUpdate(doc))
-    return [d, createThing(d, user, KIND.person, [{ key: 'givenName', value: 'Alle' }])] as const
+    return [d, createThing(d, user, KIND.person, [{ key: 'givenName', value: tr('common.all') }])] as const
     // a fresh copy each time the dialog opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -239,11 +240,11 @@ function BulkEditContent({ ids, dirtyRef, onClose }: { ids: string[]; dirtyRef: 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 pb-2">
         <p className="mx-3 mb-3 mr-11 flex items-start gap-2 rounded-xl bg-blue-500/10 px-3 py-2 text-xs text-blue-800 dark:text-blue-300">
           <Info className="mt-px size-3.5 shrink-0" />
-          Wird erst beim Speichern bei allen eingetragen.
+          {tr('bulkEdit.saved-later')}
         </p>
         <div className="flex flex-col items-center gap-1 px-4 pt-1 pb-4 text-center">
           <AvatarCluster ids={ids} />
-          <DialogTitle className="mt-2 text-2xl font-semibold tracking-tight">{ids.length} Personen</DialogTitle>
+          <DialogTitle className="mt-2 text-2xl font-semibold tracking-tight">{tr('common.n-persons', { n: ids.length })}</DialogTitle>
           <DialogDescription className="line-clamp-2 text-sm text-muted-foreground" title={names.join(', ')}>
             {names.join(', ')}
           </DialogDescription>
@@ -251,11 +252,11 @@ function BulkEditContent({ ids, dirtyRef, onClose }: { ids: string[]; dirtyRef: 
         <Ctx.Provider value={draftCtx}>
           <DraftEditor templateId={templateId} count={ids.length} />
         </Ctx.Provider>
-        <p className="px-6 text-center text-xs text-muted-foreground">Kommt bei allen dazu, nichts wird ersetzt oder gelöscht.</p>
+        <p className="px-6 text-center text-xs text-muted-foreground">{tr('bulkEdit.only-adds')}</p>
       </div>
       <div className="flex justify-end gap-2 border-t bg-background/60 p-3">
         <Button variant="secondary" onClick={onClose}>
-          Abbrechen
+          {tr('common.cancel')}
         </Button>
         <Button
           disabled={!changes}
@@ -264,7 +265,7 @@ function BulkEditContent({ ids, dirtyRef, onClose }: { ids: string[]; dirtyRef: 
             onClose()
           }}
         >
-          Bei allen {ids.length} speichern
+          {tr('bulkEdit.save-for-all', { n: ids.length })}
         </Button>
       </div>
     </DialogContent>

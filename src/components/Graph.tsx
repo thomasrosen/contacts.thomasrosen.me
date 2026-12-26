@@ -1,3 +1,4 @@
+import { locale, tr } from '@/i18n'
 import type { Simulation } from 'd3-force'
 import { Loader, LocateFixed, Users, ZoomIn, ZoomOut } from '@/components/icons'
 import { isDark, onDarkChange } from '@/hooks/useDark'
@@ -43,8 +44,8 @@ export type CatMode = 'hidden' | 'normal' | 'prominent'
 export type CoreLines = 'normal' | 'faint' | 'hidden'
 /** how groups are formed: by connections (with a few shared traits), or by connections and all traits */
 export type Grouping = 'links' | 'traits'
-const CORE_LINES: { value: CoreLines; label: string }[] = [{ value: 'hidden', label: 'Aus' }, { value: 'faint', label: 'Blass' }, { value: 'normal', label: 'Normal' }]
-const CAT_MODES: { value: CatMode; label: string }[] = [{ value: 'hidden', label: 'Aus' }, { value: 'normal', label: 'Normal' }, { value: 'prominent', label: 'Hervorgehoben' }]
+const CORE_LINES: { value: CoreLines; label: string }[] = [{ value: 'hidden', label: tr('graph.off') }, { value: 'faint', label: tr('graph.pale') }, { value: 'normal', label: tr('graph.normal') }]
+const CAT_MODES: { value: CatMode; label: string }[] = [{ value: 'hidden', label: tr('graph.off') }, { value: 'normal', label: tr('graph.normal') }, { value: 'prominent', label: tr('graph.highlighted') }]
 type GraphView = { cats: Record<string, CatMode>; coreLines?: CoreLines; groupNames?: boolean; grouping?: Grouping; traitsOff?: TraitKey[]; v?: number }
 /** Bump to reset the saved per-category modes once (v2: everything "Hervor" by default). */
 const VIEW_VERSION = 2
@@ -110,7 +111,7 @@ let worker: Worker | null | undefined
 function layoutWorker() {
   if (worker === undefined) {
     try {
-      worker = new Worker(new URL('./graphLayout.worker.ts', import.meta.url), { type: 'module' })
+      worker = new Worker(new URL('./graphLayout.worker.ts', import.meta.url), { type: 'module', name: locale })
     } catch {
       worker = null
     }
@@ -1159,21 +1160,21 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <p className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           {!empty || !(provider.synced || status.lastSyncAt > 0) ? (
             <>
-              <Loader className="size-4 animate-spin" /> {empty ? 'Kontakte werden geladen…' : 'Layout wird berechnet…'}
+              <Loader className="size-4 animate-spin" /> {empty ? tr('common.contacts-loading') : tr('graph.computing')}
             </>
           ) : filterActive(filter) ? (
-            'Keine Treffer für den Filter.'
+            tr('graph.no-results')
           ) : (
-            'Noch keine Kontakte.'
+            tr('common.contacts-empty')
           )}
         </p>
       )}
       <FilterOptions>
-        <FilterGroup title="Graph">
-          <SwitchRow label="Organisationen" checked={filter.showOrgs} onChange={(v) => setFilter({ ...filter, showOrgs: v })} />
-          <SwitchRow label="Gruppennamen beim Rauszoomen" checked={groupNames} onChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
-          <ChoiceRow label="Linien der Kernmitglieder" value={coreLines} options={CORE_LINES} onChange={(m) => setGv((g) => ({ ...g, coreLines: m }))} />
-          <SwitchRow label="Nach Merkmalen gruppieren" checked={grouping === 'traits'} onChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />
+        <FilterGroup title={tr('common.graph')}>
+          <SwitchRow label={tr('common.orgs')} checked={filter.showOrgs} onChange={(v) => setFilter({ ...filter, showOrgs: v })} />
+          <SwitchRow label={tr('graph.group-names')} checked={groupNames} onChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
+          <ChoiceRow label={tr('graph.core-lines')} value={coreLines} options={CORE_LINES} onChange={(m) => setGv((g) => ({ ...g, coreLines: m }))} />
+          <SwitchRow label={tr('graph.group-by-traits')} checked={grouping === 'traits'} onChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />
           {grouping === 'traits' &&
             TRAITS.map((t) => (
               <div key={t.key} className="pl-4">
@@ -1181,7 +1182,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
               </div>
             ))}
         </FilterGroup>
-        <FilterGroup title="Linien">
+        <FilterGroup title={tr('graph.lines')}>
           {liveCategories(doc).map((c) => (
             <ChoiceRow key={c.id} icon={<Dot color={modeOf(c.id) === 'prominent' ? c.color : c.muted} />} label={c.label} value={modeOf(c.id)} options={CAT_MODES} onChange={(m) => setGv((g) => ({ ...g, cats: { ...g.cats, [c.id]: m } }))} />
           ))}
@@ -1191,16 +1192,16 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         className={controlColumn}
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25)}>
+        <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomAt(1.25)}>
           <ZoomIn />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8)}>
+        <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-out')} onClick={() => zoomAt(0.8)}>
           <ZoomOut />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Mich finden" onClick={showMe}>
+        <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.find-me')} onClick={showMe}>
           <LocateFixed />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Alle Personen zeigen" onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
+        <Button variant="ghost" size="icon" className="rounded-none" title={tr('graph.show-all-persons')} onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
           <Users />
         </Button>
       </div>

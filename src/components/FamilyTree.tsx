@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { Baby, Heart, LocateFixed, Plus, Tree, UserPlus, Users, ZoomIn, ZoomOut } from '@/components/icons'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -215,7 +216,7 @@ export function FamilyTree() {
       <MenuItem onClick={() => setTimeout(() => addAt(r, n.x, n.y + TREE.R), 0)}>
         <Icon /> <span className="whitespace-nowrap">{label}</span>
         {count > 0 && (
-          <Badge variant="secondary" className="ml-auto min-w-5 bg-foreground/10 px-1.5 tabular-nums" aria-label={`${count} eingetragen`}>
+          <Badge variant="secondary" className="ml-auto min-w-5 bg-foreground/10 px-1.5 tabular-nums" aria-label={tr('familyTree.n-entered', { n: count })}>
             {count}
           </Badge>
         )}
@@ -225,10 +226,10 @@ export function FamilyTree() {
       <>
         <MenuSeparator />
         <MenuGroup>
-          {can.parent && item(UserPlus, 'Elternteil hinzufügen', parents.length, { kind: 'parent', children: [id] })}
-          {parents.length ? can.parent && item(Users, 'Geschwister hinzufügen', siblings, { kind: 'child', parents }) : can.sibling && item(Users, 'Geschwister hinzufügen', siblings, { kind: 'sibling', of: id })}
-          {can.partner && item(Heart, 'Partner hinzufügen', partnersNow(doc, id).length, { kind: 'partner', of: id })}
-          {can.parent && item(Baby, 'Kind hinzufügen', childrenOf(doc, id).length, { kind: 'child', parents: [id] })}
+          {can.parent && item(UserPlus, tr('familyTree.parent-add'), parents.length, { kind: 'parent', children: [id] })}
+          {parents.length ? can.parent && item(Users, tr('familyTree.sibling-add'), siblings, { kind: 'child', parents }) : can.sibling && item(Users, tr('familyTree.sibling-add'), siblings, { kind: 'sibling', of: id })}
+          {can.partner && item(Heart, tr('familyTree.partner-add'), partnersNow(doc, id).length, { kind: 'partner', of: id })}
+          {can.parent && item(Baby, tr('common.child-add'), childrenOf(doc, id).length, { kind: 'child', parents: [id] })}
         </MenuGroup>
       </>
     )
@@ -266,9 +267,9 @@ export function FamilyTree() {
             <TreeAdd adding={adding} anchor={anchorRef} onClose={closeAdd} onAdded={setAdded} />
           </>
         ) : (
-          <Empty fill icon={Tree} title={only ? 'Keine Treffer' : 'Noch keine Familien'} text={only ? undefined : "Ein Stammbaum entsteht aus Verbindungen, deren Kategorie eine Art hat: Elternteil, Kind, Geschwister, Paar oder Verwandt."}>
+          <Empty fill icon={Tree} title={only ? tr('common.no-results') : tr('familyTree.empty')} text={only ? undefined : tr('familyTree.empty-hint')}>
             <Button variant="secondary" className={cn(only && 'hidden')} onClick={openCategories} data-tree-ui>
-              Kategorien verwalten…
+              {tr('common.categories-manage')}
             </Button>
           </Empty>
         )}
@@ -279,9 +280,9 @@ export function FamilyTree() {
               icon={Users}
               label={family.name}
               current={family.id}
-              placeholder="Familie oder Person suchen"
-              empty="Keine Familie gefunden."
-              items={list.map((f) => ({ id: f.id, title: f.names.join(' · '), sub: `${f.members.length} Personen`, search: () => [...f.names, ...f.members.map((m) => displayName(getThing(doc, m)))].join(' ') }))}
+              placeholder={tr('familyTree.search')}
+              empty={tr('familyTree.none-found')}
+              items={list.map((f) => ({ id: f.id, title: f.names.join(' · '), sub: tr('common.n-persons', { n: f.members.length }), search: () => [...f.names, ...f.members.map((m) => displayName(getThing(doc, m)))].join(' ') }))}
               onPick={(id) => {
                 const f = list.find((x) => x.id === id)
                 if (f) set({ treeAnchor: f.members.includes(user) ? user : f.members[0] })
@@ -291,28 +292,28 @@ export function FamilyTree() {
           {layout && <TreeExportMenu layout={layout} />}
         </div>
         <FilterOptions>
-          <FilterGroup title="Stammbäume">
-            {option('step', 'Stiefeltern', 'Partner eines Elternteils (gestrichelt)')}
-            {option('past', 'Vergangene Paare', 'Ex, geschieden (gestrichelt)')}
-            {option('dates', 'Dates', 'Paar-Kategorien mit „date“ im Namen (gepunktet)')}
-            {option('fade', 'Nahe Verwandte hervorheben', 'Bei einer Auswahl sind alle anderen blasser')}
+          <FilterGroup title={tr('common.family-trees')}>
+            {option('step', tr('familyTree.step-parents'), tr('familyTree.step-parents-hint'))}
+            {option('past', tr('familyTree.past-couples'), tr('familyTree.past-couples-hint'))}
+            {option('dates', tr('familyTree.dates'), tr('familyTree.dates-hint'))}
+            {option('fade', tr('familyTree.highlight-close'), tr('familyTree.highlight-close-hint'))}
             <button className="flex min-h-11 w-full items-center px-3 text-left text-sm hover:bg-muted/50" onClick={openGenerations}>
-              Generationen…
+              {tr('familyTree.generations')}
             </button>
           </FilterGroup>
         </FilterOptions>
         {layout && (
           <div data-tree-ui className={controlColumn}>
-            <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomAt(1.25, undefined, undefined, true)}>
+            <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomAt(1.25, undefined, undefined, true)}>
               <ZoomIn />
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomAt(0.8, undefined, undefined, true)}>
+            <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-out')} onClick={() => zoomAt(0.8, undefined, undefined, true)}>
               <ZoomOut />
             </Button>
-            <Button variant="ghost" size="icon" className={cn('rounded-none', !me && 'opacity-40')} disabled={!me} title={me ? 'Mich finden' : 'Du bist nicht in dieser Familie'} onClick={() => me && focus(me)}>
+            <Button variant="ghost" size="icon" className={cn('rounded-none', !me && 'opacity-40')} disabled={!me} title={me ? tr('common.find-me') : tr('familyTree.not-in-family')} onClick={() => me && focus(me)}>
               <LocateFixed />
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-none" title="Ganze Familie zeigen" onClick={() => fit()}>
+            <Button variant="ghost" size="icon" className="rounded-none" title={tr('familyTree.show-whole')} onClick={() => fit()}>
               <Users />
             </Button>
           </div>
@@ -414,7 +415,7 @@ function Lines({ layout, pair, emphasis }: { layout: TreeLayout; pair: string[];
         {layout.paths.map((p) =>
           p.pairs.length ? (
             <path key={'hit' + p.id} data-line={p.id} d={pathData(p)} fill="none" stroke="transparent" strokeWidth={14} className="pointer-events-auto cursor-pointer hover:stroke-foreground/10" onClick={() => open(p.pairs[0])}>
-              <title>{p.title ? `${p.title} – Verbindung anschauen` : 'Verbindung anschauen'}</title>
+              <title>{p.title ? tr('familyTree.view-connection', { title: p.title }) : tr('common.connection-view')}</title>
             </path>
           ) : null,
         )}
@@ -447,11 +448,11 @@ function Person({ n, ring, dim, onClick, onAdd }: { n: TreeNode; ring?: string; 
   if (n.unknown)
     return (
       <div {...outer}>
-        <button className="group absolute flex flex-col items-center" style={box} title="Elternteil hinzufügen" onClick={() => onAdd?.({ kind: 'parent', children: n.children ?? [] }, n.x, n.y + R)}>
+        <button className="group absolute flex flex-col items-center" style={box} title={tr('familyTree.parent-add')} onClick={() => onAdd?.({ kind: 'parent', children: n.children ?? [] }, n.x, n.y + R)}>
           <span className="flex transition group-hover:scale-105 group-hover:border-foreground/50 items-center justify-center rounded-full border-2 border-dashed border-foreground/25 bg-background/60 text-xl font-semibold text-muted-foreground" style={{ width: R * 2, height: R * 2 }}>
             ?
           </span>
-          <span className="mt-2 max-w-full truncate text-sm leading-tight text-muted-foreground">Unbekannt</span>
+          <span className="mt-2 max-w-full truncate text-sm leading-tight text-muted-foreground">{tr('common.unknown')}</span>
         </button>
       </div>
     )
@@ -494,7 +495,8 @@ function Generations({ layout, cam, height, short }: { layout: TreeLayout; cam: 
       {rows.map(({ y, gen, years, names }, r) => {
         const top = cam.y + y * cam.k
         if (gen % every || top < 40 || top > height - 20) return null
-        const name = `${short ? 'Gen.' : 'Generation'} ${generationName(gen)}${!gen && !short ? ' · neueste' : ''}`
+        const plain = `${short ? tr('familyTree.gen-short') : tr('common.generation')} ${generationName(gen)}`
+        const name = !gen && !short ? tr('common.newest-generation', { generation: plain }) : plain
         const born = years && (years[0] === years[1] ? String(years[0]) : `${years[0]}–${years[1]}`)
         return (
           <div key={r} className="absolute left-2 -translate-y-1/2 rounded-xl bg-background/80 px-2 py-1 text-2xs leading-[15px] whitespace-nowrap text-muted-foreground shadow-xs backdrop-blur" style={{ top }}>

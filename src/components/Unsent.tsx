@@ -1,3 +1,4 @@
+import { number, tr } from '@/i18n'
 import { useEffect, useState } from 'react'
 import type * as Y from 'yjs'
 import { Download } from '@/components/icons'
@@ -66,20 +67,17 @@ export function UnsentList({ list, className }: { list: Unsent[]; className?: st
           ))}
         </li>
       ))}
-      {list.length > SHOWN && <li className="py-2.5 text-muted-foreground">und {list.length - SHOWN} weitere</li>}
+      {list.length > SHOWN && <li className="py-2.5 text-muted-foreground">{tr('unsent.n-more', { n: number(list.length - SHOWN) })}</li>}
     </ul>
   )
 }
 
 /** „3 Änderungen noch nicht übertragen“ */
-export const unsentTitle = (list: Unsent[]) => {
-  const n = countUnsent(list)
-  return `${n.toLocaleString('de')} ${n === 1 ? 'Änderung' : 'Änderungen'} noch nicht übertragen`
-}
+export const unsentTitle = (list: Unsent[]) => tr('unsent.title', { n: number(countUnsent(list)) })
 
 /** Saves only these changes as a file. */
 export const DownloadChanges = ({ doc }: { doc: Y.Doc }) => (
   <Button variant="secondary" size="lg" className="h-11 w-full text-base" onClick={() => downloadChanges(unsentUpdate(doc))}>
-    <Download /> Änderungen herunterladen
+    <Download /> {tr('unsent.download')}
   </Button>
 )

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { CalendarDays, Lightbulb } from '@/components/icons'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
@@ -13,10 +14,10 @@ import { ThingAvatar } from '../ThingAvatar'
 /** What can be in a picture: how it is called and shown is the same everywhere. */
 export type TagKind = typeof KIND.person | typeof KIND.org | typeof KIND.place | typeof KIND.topic
 export const TAG_KINDS: { kind: TagKind; add: string }[] = [
-  { kind: KIND.person, add: 'Person hinzufügen' },
-  { kind: KIND.org, add: 'Organisation hinzufügen' },
-  { kind: KIND.place, add: 'Ort hinzufügen' },
-  { kind: KIND.topic, add: 'Ding hinzufügen' },
+  { kind: KIND.person, add: tr('common.person-add') },
+  { kind: KIND.org, add: tr('common.org-add') },
+  { kind: KIND.place, add: tr('common.place-add') },
+  { kind: KIND.topic, add: tr('photoThings.add') },
 ]
 
 export const thingTitle = (doc: Y.Doc, id: string) => {

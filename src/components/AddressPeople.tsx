@@ -1,3 +1,5 @@
+import { wordText } from '@/model/words'
+import { locale, tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
 import { PageTop } from '@/components/PageTop'
 import { MapPin } from '@/components/icons'
@@ -27,7 +29,7 @@ const lineClass = 'block truncate text-xs text-muted-foreground'
 /** What one address says besides the place: label ("Lived"), period, the address itself. */
 function MatchLines({ m, where }: { m: AddressMatch; where: boolean }) {
   const { doc } = useApp()
-  const label = (m.prop.get('label') as string) ?? ''
+  const label = wordText(doc, (m.prop.get('label') as string) ?? '')
   const period = adrPeriod(doc, m.prop)
   return (
     <>
@@ -83,7 +85,7 @@ export function byPerson(matches: AddressMatch[]) {
   for (const m of matches) groups.set(m.id, [...(groups.get(m.id) ?? []), m])
   return [...groups.values()]
     .map((ms) => [...ms].sort((a, b) => comparePeriods(periodOf(a), periodOf(b))))
-    .sort((a, b) => comparePeriods(periodOf(a[0]), periodOf(b[0])) || displayName(a[0].t).localeCompare(displayName(b[0].t), 'de'))
+    .sort((a, b) => comparePeriods(periodOf(a[0]), periodOf(b[0])) || displayName(a[0].t).localeCompare(displayName(b[0].t), locale))
 }
 
 /** How many places of a street or town are listed until all are asked for. */
@@ -97,13 +99,13 @@ function NamedPlaces({ facet, parts }: { facet: AdrFacet; parts: AddressParts })
   if (!places.length) return null
   const shown = all ? places : places.slice(0, FIRST)
   return (
-    <Group title={places.length === 1 ? '1 Ort' : `${places.length} Orte`}>
+    <Group title={tr('common.n-places', { n: places.length })}>
       {shown.map((p) => (
         <PlaceRow key={p.id} place={p} />
       ))}
       {shown.length < places.length && (
         <button className={cn(addRowClass, 'text-primary')} onClick={() => setAll(true)}>
-          Alle {places.length} anzeigen
+          {tr('common.show-all-n', { n: places.length })}
         </button>
       )}
     </Group>
@@ -121,7 +123,7 @@ export function BackTo({ from }: { from?: string }) {
   if (prev && selectionKey(prev) === selectionKey(origin)) return null
   return (
     <button className="mt-1 rounded-md px-2 py-0.5 text-sm font-medium text-primary transition hover:bg-black/5 dark:hover:bg-white/10" onClick={() => select(origin)}>
-      ← Zurück zu {name}
+      {tr('common.back-to', { name })}
     </button>
   )
 }
@@ -152,29 +154,29 @@ function FacetPeople({ facet, parts, from }: { facet: AdrFacet; parts: AddressPa
       <PlacePanel facet={facet} parts={parts} />
       <NamedPlaces facet={facet} parts={parts} />
       {orgs.length > 0 && (
-        <Group title={`${orgs.length} ${orgs.length === 1 ? 'Organisation' : 'Organisationen'}`}>
+        <Group title={tr('common.n-orgs-count', { n: orgs.length })}>
           {orgs.map((ms) => (
             <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
           ))}
         </Group>
       )}
       {(people.length > 0 || (!orgs.length && !events.length)) && (
-        <Group title={`${people.length} ${people.length === 1 ? 'Person' : 'Personen'}`}>
+        <Group title={tr('common.n-persons-count', { n: people.length })}>
           {people.map((ms) => (
             <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
           ))}
-          {!people.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">Niemand.</p>}
+          {!people.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('common.nobody')}</p>}
         </Group>
       )}
       {events.length > 0 && (
-        <Group title={`${events.length} ${events.length === 1 ? 'Termin' : 'Termine'}`}>
+        <Group title={tr('addressPeople.n-events', { n: events.length })}>
           {events.map((e) => (
             <EventRow key={e.id} event={e} />
           ))}
         </Group>
       )}
       {textOnly.length > 0 && (
-        <Group title="Nur im Adresstext erwähnt">
+        <Group title={tr('addressPeople.only-mentioned')}>
           {textOnly.map((ms) => (
             <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
           ))}

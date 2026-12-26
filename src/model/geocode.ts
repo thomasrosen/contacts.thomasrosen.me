@@ -1,3 +1,4 @@
+import { locale } from '../i18n'
 import { HIERARCHY, type AddressParts, type AdrPartKey } from './address'
 
 /*
@@ -143,7 +144,7 @@ export function describe(parts: AddressParts, without: AdrPartKey[] = []) {
   }
   if (parts.country && !without.includes('country')) {
     try {
-      bits.push(new Intl.DisplayNames(['de'], { type: 'region' }).of(parts.country) ?? parts.country)
+      bits.push(new Intl.DisplayNames([locale], { type: 'region' }).of(parts.country) ?? parts.country)
     } catch {
       bits.push(parts.country)
     }

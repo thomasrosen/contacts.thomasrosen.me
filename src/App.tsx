@@ -1,3 +1,6 @@
+import { localeOfPerson } from '@/model/personLocale'
+import { notePerson } from '@/i18n/locale'
+import { tr } from '@/i18n'
 import { CloudOff, Loader } from '@/components/icons'
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { CategoriesDialog } from '@/components/Categories'
@@ -67,7 +70,7 @@ const WorldMap = lazy(() => import('@/components/WorldMap'))
 const Calendar = lazy(() => import('@/components/Calendar').then((m) => ({ default: m.Calendar })))
 const MapLoading = () => (
   <div className="flex h-full items-center justify-center gap-2 bg-[#03050c] text-sm text-white/70">
-    <Loader className="size-4 animate-spin" /> Karte wird geladen…
+    <Loader className="size-4 animate-spin" /> {tr('app.map-loading')}
   </div>
 )
 
@@ -115,7 +118,7 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
     e.preventDefault()
     try {
       const res = await fetch(`/api/check?key=${encodeURIComponent(key)}`)
-      if (res.status === 401) return setError('Passwort falsch.')
+      if (res.status === 401) return setError(tr('app.password-wrong'))
     } catch {
       // offline: accept, sync starts once online
     }
@@ -126,24 +129,24 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
     <div className="flex h-full items-center justify-center bg-muted/30 p-4">
       <form onSubmit={submit} className="grid w-full max-w-80 gap-3 rounded-2xl border bg-background p-6 shadow-sm">
         <img src="/icon.svg" alt="" className="size-12 rounded-xl" />
-        <h1 className="text-lg font-semibold">Kontakte</h1>
+        <h1 className="text-lg font-semibold">{tr('common.contacts')}</h1>
         <div className="grid gap-1">
-          <Label>Passwort</Label>
+          <Label>{tr('common.password')}</Label>
           <Input autoFocus type="password" autoComplete="current-password" className="h-10 text-base" value={key} onChange={(e) => setKey(e.target.value)} />
         </div>
-        {rejected && !error && <p className="text-sm text-amber-700 dark:text-amber-400">Das gemeinsame Passwort wurde geändert. Bitte das neue eingeben.</p>}
+        {rejected && !error && <p className="text-sm text-amber-700 dark:text-amber-400">{tr('app.password-changed')}</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="submit">Los</Button>
+        <Button type="submit">{tr('app.sign-in')}</Button>
         <button
           type="button"
           className="text-xs text-muted-foreground underline-offset-2 hover:underline"
           onClick={async () => {
-            if (!confirm('App auf diesem Gerät komplett zurücksetzen (Cache, gespeicherte Daten)?')) return
+            if (!confirm(tr('app.reset-confirm'))) return
             await signOutAndWipe()
             location.reload()
           }}
         >
-          Probleme? App zurücksetzen
+          {tr('app.trouble-reset')}
         </button>
       </form>
     </div>
@@ -309,11 +312,11 @@ function WaitingForServer() {
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-muted/30 p-6 text-center">
       <CloudOff className="size-8 text-muted-foreground" />
-      <p className="font-medium">Neues Datenformat</p>
+      <p className="font-medium">{tr('app.new-format')}</p>
       <p className="max-w-96 text-sm text-muted-foreground">
         {online
-          ? 'Verbunden – die Daten werden gerade vom Server geholt. Falls das hängen bleibt: Daten neu vom Server laden.'
-          : 'Die Kontakte werden auf dem Server in ein neues Format umgestellt. Bitte mit dem Internet verbinden, dann geht es automatisch weiter.'}
+          ? tr('app.fetching-data')
+          : tr('app.converting')}
       </p>
       <RecoveryActions />
     </div>
@@ -589,6 +592,12 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     if (userId && me && me !== userId && getRoots(doc).things.has(me)) pickUser(me)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, userId])
+  // the app speaks the language of whoever uses it; what they change later counts from the next start
+  const here = !!me && getRoots(doc).things.has(me)
+  useEffect(() => {
+    if (here && notePerson(localeOfPerson(getRoots(doc).things.get(me)))) location.reload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, here])
   const meMissing = !!userId && localReady && synced && (!getRoots(doc).things.has(me) || isDeleted(getRoots(doc).things.get(me)))
   const choosing = !userId || meMissing
 

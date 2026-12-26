@@ -1,3 +1,5 @@
+import { wordText } from '@/model/words'
+import { tr } from '@/i18n'
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { identitiesOf, usualName } from '@/model/identities'
@@ -27,7 +29,7 @@ export function IdentitySwitch({ id, names, as, onChange }: { id: string; names:
     <Segmented
       fit
       wrap
-      label="Spitzname"
+      label={tr('common.nickname')}
       value={as}
       onChange={onChange}
       className="mt-2 bg-black/5 dark:bg-white/10"
@@ -35,7 +37,7 @@ export function IdentitySwitch({ id, names, as, onChange }: { id: string; names:
         const pic = identityPhoto(doc, id, name), nick = nickOf(doc, id, name)
         return {
           value: name,
-          title: nick?.label || undefined,
+          title: wordText(doc, nick?.label ?? '') || undefined,
           label: (
             <>
               {pic && <MediaCrop m={pic.m} shape={pic.at} size={24} className="-ml-2 size-6 shrink-0 rounded-full" />}

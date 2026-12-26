@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Check, X } from '@/components/icons'
 import type { ComponentType } from 'react'
 import { cn } from '@/lib/utils'
@@ -6,9 +7,9 @@ import { Segmented } from './calendar/segmented'
 export type Decision = 'no' | 'open' | 'yes'
 
 export const DECISIONS: { value: Decision; label: string; Icon: ComponentType<{ className?: string; bold?: boolean }>; thumb: string; text: string }[] = [
-  { value: 'no', label: 'Nein', Icon: X, thumb: 'bg-[#FF3B30] dark:bg-[#FF453A]', text: 'text-[#FF3B30] dark:text-[#FF453A]' },
-  { value: 'open', label: 'Offen', Icon: Question, thumb: 'bg-background dark:bg-zinc-600', text: 'text-muted-foreground' },
-  { value: 'yes', label: 'Ja', Icon: Check, thumb: 'bg-[#34C759] dark:bg-[#30D158]', text: 'text-[#34C759] dark:text-[#30D158]' },
+  { value: 'no', label: tr('common.no'), Icon: X, thumb: 'bg-[#FF3B30] dark:bg-[#FF453A]', text: 'text-[#FF3B30] dark:text-[#FF453A]' },
+  { value: 'open', label: tr('decision.open'), Icon: Question, thumb: 'bg-background dark:bg-zinc-600', text: 'text-muted-foreground' },
+  { value: 'yes', label: tr('common.yes'), Icon: Check, thumb: 'bg-[#34C759] dark:bg-[#30D158]', text: 'text-[#34C759] dark:text-[#30D158]' },
 ]
 
 /** a plain „?“ the same size as the icons next to it */
@@ -24,7 +25,7 @@ function Question({ className }: { className?: string }) {
 export function DecisionToggle({ value, onChange, className }: { value: Decision; onChange: (d: Decision) => void; className?: string }) {
   return (
     <Segmented
-      label="Importieren?"
+      label={tr('decision.question')}
       value={value}
       onChange={onChange}
       className={cn('h-10 bg-black/[0.07] p-[3px] font-semibold dark:bg-white/10', className)}
@@ -62,7 +63,7 @@ export function DecisionMark({ value, className }: { value: Decision; className?
 /** Phone: Nein · Offen · Ja as three big round buttons (only choose, never move on). */
 export function DecisionButtons({ value, onChange }: { value: Decision; onChange: (d: Decision) => void }) {
   return (
-    <div role="radiogroup" aria-label="Importieren?" className="flex items-end justify-center gap-7">
+    <div role="radiogroup" aria-label={tr('decision.question')} className="flex items-end justify-center gap-7">
       {DECISIONS.map((d) => {
         const on = value === d.value
         return (

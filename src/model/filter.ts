@@ -1,3 +1,5 @@
+import { seenText } from './photoLook'
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import type { MainView } from '@/context'
 import { areaText, inArea, parseArea } from './area'
@@ -159,10 +161,10 @@ export function filteredEvents(doc: Y.Doc, filter: Filter, events: EventInfo[]):
 /** What a chip says. */
 export function tokenLabel(doc: Y.Doc, { k, id, as, role }: Token): string {
   if (k === 'text') return `„${id}“`
-  if (k === 'seen') return id
+  if (k === 'seen') return seenText(id)
   if (k === 'area') return areaText(id)
-  if (k === 'kind') return id === LOOSE ? 'Ohne Zuordnung' : id === KIND.org ? 'Organisationen' : 'Personen'
+  if (k === 'kind') return id === LOOSE ? tr('filter.unassigned') : id === KIND.org ? tr('common.orgs') : tr('common.persons')
   const name = displayName(getThing(doc, id))
-  if (role) return role === 'on' ? `Mit ${name}` : `Von ${name}`
-  return k === 'family' ? `Familie von ${name}` : k === 'links' ? `Verbindungen von ${name}` : as === undefined ? name : `${name} · ${nickOf(doc, id, as)?.name ?? usualName(doc, id)}`
+  if (role) return role === 'on' ? tr('filter.with', { name }) : tr('filter.made-by', { name })
+  return k === 'family' ? tr('filter.family-of', { name }) : k === 'links' ? tr('filter.connections-of', { name }) : as === undefined ? name : `${name} · ${nickOf(doc, id, as)?.name ?? usualName(doc, id)}`
 }

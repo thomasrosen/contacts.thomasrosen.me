@@ -1,3 +1,5 @@
+import { PARENT } from '../i18n/locale'
+import { known, locale, tr } from '../i18n'
 /*
  * Languages of a person (prop `lang`, vCard LANG). The value is a BCP 47 language tag, the way
  * browsers combine languages, regions, scripts and dialects, in this order of preference:
@@ -162,13 +164,13 @@ const OWN_NAMES: Record<string, string> = {
 
 const names = (() => {
   try {
-    return new Intl.DisplayNames(['de'], { type: 'language', fallback: 'none' })
+    return new Intl.DisplayNames([locale], { type: 'language', fallback: 'none' })
   } catch {
     return null
   }
 })()
 
-/** The German name of a tag ("ksh" → "Kölsch"), or '' if nobody knows it. */
+/** The name of a tag in the language of the app ("ksh" → "Kölsch"), or '' if nobody knows it. */
 /** The browser's name first; our list only where the browser knows none (or can't read the tag, e.g. "de-x-berlin"). */
 export function knownName(tag: string): string {
   try {
@@ -177,31 +179,20 @@ export function knownName(tag: string): string {
   } catch {
     /* private use tags make some browsers throw */
   }
-  return OWN_NAMES[tag] ?? ''
+  return known(OWN_NAMES[tag] ?? '', 'lang')
 }
 
 /** The name to show: own dialect name (label), else the tag's name, else its base language with the rest. */
 export function languageLabel(tag: string, custom?: string): string {
   if (custom?.trim()) return custom.trim()
-  const known = knownName(tag)
+  const own = knownName(tag)
   const base = tag.split('-x-')[0]
-  const name = known || (base !== tag && knownName(base) ? `${knownName(base)} (${tag.split('-x-')[1]})` : tag)
+  const name = own || (base !== tag && knownName(base) ? `${knownName(base)} (${tag.split('-x-')[1]})` : tag)
   // a dialect or regional language says which language it belongs to: "Kölsch (Deutsch)"
   const primary = tag.split('-')[0]
-  const parent = PARENT[tag] ?? (tag.includes('-x-') && known ? (PARENT[primary] ?? primary) : '')
+  const parent = PARENT[tag] ?? (tag.includes('-x-') && own ? (PARENT[primary] ?? primary) : '')
   const parentName = parent && parent !== 'und' ? knownName(parent) : ''
   return parentName && !name.includes(parentName) ? `${name} (${parentName})` : name
-}
-
-/** The language that a dialect or regional language with a code of its own belongs to. */
-const PARENT: Record<string, string> = {
-  ...Object.fromEntries(['gsw', 'bar', 'ksh', 'nds', 'sxu', 'pfl', 'swg', 'sli', 'vmf', 'wae'].map((t) => [t, 'de'])),
-  ...Object.fromEntries(['arz', 'ary', 'arq', 'apc', 'afb'].map((t) => [t, 'ar'])),
-  ...Object.fromEntries(['yue', 'nan', 'hak', 'wuu'].map((t) => [t, 'zh'])),
-  ...Object.fromEntries(['scn', 'nap', 'vec', 'lij', 'lmo', 'pms'].map((t) => [t, 'it'])),
-  ext: 'es',
-  ckb: 'ku',
-  kmr: 'ku',
 }
 
 /** A typed tag, cleaned up ("DE-at" → "de-AT"), or '' if it isn't one. */
@@ -239,26 +230,26 @@ export const LANGUAGES: LanguageOption[] = (() => {
     seen.add(tag)
     out.push({ tag, name })
   }
-  return out.sort((a, b) => a.name.localeCompare(b.name, 'de'))
+  return out.sort((a, b) => a.name.localeCompare(b.name, locale))
 })()
 
 // ---------------------------------------------------------------- levels
 
 /** Levels to pick from: the CEFR levels (A1 … C2) and plain words; order = from best to just started. */
 export const LEVELS = [
-  { key: 'native', label: 'Muttersprache' },
-  { key: 'fluent', label: 'Fließend' },
-  { key: 'C2', label: 'C2 · Kompetente Sprachverwendung' },
-  { key: 'C1', label: 'C1 · Fachkundige Sprachkenntnisse' },
-  { key: 'B2', label: 'B2 · Selbständige Sprachverwendung' },
-  { key: 'B1', label: 'B1 · Fortgeschrittene Sprachverwendung' },
-  { key: 'A2', label: 'A2 · Grundlegende Kenntnisse' },
-  { key: 'A1', label: 'A1 · Anfänger' },
-  { key: 'basic', label: 'Grundkenntnisse' },
-  { key: 'passive', label: 'Versteht, spricht kaum' },
-  { key: 'learning', label: 'Lernt gerade' },
-  { key: 'paused', label: 'Lernen pausiert' },
-  { key: 'forgotten', label: 'Verlernt' },
+  { key: 'native', label: tr('languages.level-native') },
+  { key: 'fluent', label: tr('languages.level-fluent') },
+  { key: 'C2', label: tr('languages.level-c2') },
+  { key: 'C1', label: tr('languages.level-c1') },
+  { key: 'B2', label: tr('languages.level-b2') },
+  { key: 'B1', label: tr('languages.level-b1') },
+  { key: 'A2', label: tr('languages.level-a2') },
+  { key: 'A1', label: tr('languages.level-a1') },
+  { key: 'basic', label: tr('languages.level-basic') },
+  { key: 'passive', label: tr('languages.level-understands') },
+  { key: 'learning', label: tr('languages.level-learning') },
+  { key: 'paused', label: tr('languages.level-paused') },
+  { key: 'forgotten', label: tr('languages.level-forgotten') },
 ] as const
 export type LevelKey = (typeof LEVELS)[number]['key']
 /** short form for the row ("B2", "Muttersprache") */

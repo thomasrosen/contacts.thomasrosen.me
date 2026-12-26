@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type * as Y from 'yjs'
 import { FONT_FAMILY, breakLines, textWidth } from '@/lib/textWidth'
 import { generationName, pathData, TREE, type TreeLayout, type TreePath } from '@/model/familyTree'
@@ -57,12 +58,13 @@ export function sceneOf(doc: Y.Doc, l: TreeLayout): Scene {
   const about = (id: string) => {
     const parents = l.links.parents.filter(([p, c]) => c === id && known(p)).map(([p]) => p)
     const partners = l.links.couples.filter(([a, b]) => (a === id || b === id) && known(a) && known(b)).map(([a, b]) => (a === id ? b : a))
-    return [parents.length ? `Kind von ${names(parents)}` : '', partners.length ? `zusammen mit ${names(partners)}` : ''].filter(Boolean).join(', ')
+    return [parents.length ? tr('treeScene.child-of', { parents: names(parents) }) : '', partners.length ? tr('treeScene.together-with', { partners: names(partners) }) : ''].filter(Boolean).join(', ')
   }
 
   for (const [r, row] of l.rows.entries()) {
+    const generation = tr('treeScene.generation-n', { gen: generationName(row.gen) })
     const text = [
-      { text: `Generation ${generationName(row.gen)}${row.gen ? '' : ' · neueste'}`, weight: 500 as const, ink: 'text' as const },
+      { text: row.gen ? generation : tr('common.newest-generation', { generation }), weight: 500 as const, ink: 'text' as const },
       ...(row.years ? [row.years[0] === row.years[1] ? String(row.years[0]) : row.years.join('–')] : []).concat(row.names.length ? breakLines(row.names.join(', '), fontOf(400, 13), MARGIN.x - 80) : []).map((text) => ({ text, weight: 400 as const, ink: 'muted' as const })),
     ]
     parts.push({ role: 'heading', shapes: text.map((t, i) => ({ kind: 'text', x: left - MARGIN.x + 40, y: baseline(row.y - (text.length * 18) / 2 + i * 18, 18, 13), size: 13, align: 'start', ...t })) })
@@ -83,10 +85,10 @@ export function sceneOf(doc: Y.Doc, l: TreeLayout): Scene {
       const photo = currentPhoto(t)
       if (photo) shapes.push({ kind: 'photo', id: photo, x: n.x, y: n.y, r: R })
       else shapes.push({ kind: 'blank', x: n.x, y: n.y, r: R }, { kind: 'text', x: n.x, y: n.y + 22.8 * 0.355, text: initials(t), size: 22.8, weight: 600, ink: 'white', align: 'middle' })
-      parts.push({ role: 'person', shapes, faint: n.guest, name: [displayName(t), n.years].filter(Boolean).join(' '), says: about(n.id) || `Bild von ${displayName(t)}` })
+      parts.push({ role: 'person', shapes, faint: n.guest, name: [displayName(t), n.years].filter(Boolean).join(' '), says: about(n.id) || tr('treeScene.picture-of', { t: displayName(t) }) })
     }
   }
-  return { title: `Stammbaum ${l.family.name}`, x: left - MARGIN.x, y: top - MARGIN.y, width: right - left + MARGIN.x * 2, height: bottom - top + MARGIN.y * 2, parts }
+  return { title: tr('treeScene.title', { name: l.family.name }), x: left - MARGIN.x, y: top - MARGIN.y, width: right - left + MARGIN.x * 2, height: bottom - top + MARGIN.y * 2, parts }
 }
 
 // ---------------------------------------------------------------- colours

@@ -1,3 +1,6 @@
+import { MONTHS_TINY, WEEKDAYS as WEEKDAY_NAMES } from '@/i18n/when'
+import { locale, tr } from '@/i18n'
+import { trx } from '@/i18n/rich'
 import { ChevronDown } from '@/components/icons'
 import { useKeptScroll } from '@/state/ui'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
@@ -20,9 +23,9 @@ import { Storage } from './StorageCards'
  * and countries open everyone who lived there.
  */
 
-const fmt = (x: number, d = 0) => x.toLocaleString('de-DE', { maximumFractionDigits: d })
+const fmt = (x: number, d = 0) => x.toLocaleString(locale, { maximumFractionDigits: d })
 const pct = (x: number) => `${Math.round(x * 100)} %`
-const people = (n: number) => `${fmt(n)} ${n === 1 ? 'Person' : 'Personen'}`
+const people = (n: number) => tr('common.n-persons-count', { n: fmt(n) })
 
 /** the one colour of every bar */
 const BAR = 'bg-blue-500 dark:bg-blue-400'
@@ -74,7 +77,7 @@ function PeoplePills({ ids, limit = 24 }: { ids: string[]; limit?: number }) {
       ))}
       {ids.length > shown.length && (
         <button type="button" className="rounded-full px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => setAll(true)}>
-          + {ids.length - shown.length} weitere
+          + {tr('common.n-more', { x: ids.length - shown.length })}
         </button>
       )}
     </div>
@@ -98,7 +101,7 @@ function MoreToggle({ open, total, onToggle }: { open: boolean; total: number; o
   return (
     <button type="button" className="mt-3 flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground" onClick={onToggle}>
       <ChevronDown className={cn('size-3.5 transition-transform', open && 'rotate-180')} />
-      {open ? 'Weniger anzeigen' : `Alle ${fmt(total)} anzeigen`}
+      {open ? tr('common.show-less') : tr('common.show-all-n', { n: fmt(total) })}
     </button>
   )
 }
@@ -151,7 +154,7 @@ function BarList({ items, limit = 5, max }: { items: BarItem[]; limit?: number; 
 /** Towns or countries: the name opens everyone who lived there in the side panel. */
 function PlaceList({ items, facet, limit = 6 }: { items: PlaceBucket[]; facet: AdrFacet; limit?: number }) {
   const { select } = useApp()
-  if (!items.length) return <Empty>Noch keine Adressen mit {facet === 'country' ? 'Land' : 'Ort'}.</Empty>
+  if (!items.length) return <Empty>{tr('dashboard.no-addresses', { x: facet === 'country' ? tr('common.country') : tr('common.place') })}</Empty>
   return (
     <BarList
       limit={limit}
@@ -162,7 +165,7 @@ function PlaceList({ items, facet, limit = 6 }: { items: PlaceBucket[]; facet: A
           <button
             type="button"
             className="min-w-0 truncate text-left underline decoration-foreground/20 underline-offset-[3px] hover:decoration-foreground"
-            title={`Alle, die in ${b.label} gelebt haben`}
+            title={tr('dashboard.all-lived', { label: b.label })}
             onClick={() => select({ kind: 'adr', facet, parts: facetParts(facet, b.parts) })}
           >
             {b.label}
@@ -176,19 +179,19 @@ function PlaceList({ items, facet, limit = 6 }: { items: PlaceBucket[]; facet: A
 /** Languages: the name opens everyone who speaks it in the side panel. */
 function LanguageList({ items, limit = 6 }: { items: LanguageBucket[]; limit?: number }) {
   const { select } = useApp()
-  if (!items.length) return <Empty>Noch keine Sprachen eingetragen.</Empty>
+  if (!items.length) return <Empty>{tr('dashboard.no-languages')}</Empty>
   return (
     <BarList
       limit={limit}
       items={items.map((b) => ({
         key: b.key,
         value: b.ids.length,
-        sub: b.native.length ? `${fmt(b.native.length)} als Muttersprache` : undefined,
+        sub: b.native.length ? tr('dashboard.n-native', { n: fmt(b.native.length) }) : undefined,
         label: (
           <button
             type="button"
             className="min-w-0 truncate text-left underline decoration-foreground/20 underline-offset-[3px] hover:decoration-foreground"
-            title={`Alle, die ${b.label} sprechen`}
+            title={tr('dashboard.all-speak', { label: b.label })}
             onClick={() => select({ kind: 'lang', tag: b.tag, custom: b.custom || undefined })}
           >
             {b.label}
@@ -212,7 +215,7 @@ function Columns({ items, short, ticks, values = true, height = 'h-36' }: { item
   const focus = hover ?? picked
   const many = items.length > 16
   const total = items.reduce((a, b) => a + b.ids.length, 0)
-  if (!total) return <Empty>Noch keine Geburtstage eingetragen.</Empty>
+  if (!total) return <Empty>{tr('dashboard.no-birthdays')}</Empty>
   return (
     <div>
       {/* readout: what is under the pointer, or what is picked */}
@@ -223,7 +226,7 @@ function Columns({ items, short, ticks, values = true, height = 'h-36' }: { item
           </>
         ) : (
           <>
-            am häufigsten: <span className="font-medium text-foreground">{items.reduce((a, b) => (b.ids.length > a.ids.length ? b : a)).label}</span> · antippen für Namen
+            {trx('dashboard.most-common-tap', { x: <span className="font-medium text-foreground">{items.reduce((a, b) => (b.ids.length > a.ids.length ? b : a)).label}</span> })}
           </>
         )}
       </div>
@@ -282,7 +285,7 @@ function Columns({ items, short, ticks, values = true, height = 'h-36' }: { item
 function WeekdayCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
   const [mode, setMode] = useState<'now' | 'born'>('now')
   return (
-    <Card title="Geburtstag nach Wochentag" meta={<Segmented fit label="Welcher Geburtstag" value={mode} onChange={setMode} options={[{ value: 'now', label: String(d.thisYear) }, { value: 'born', label: 'bei Geburt' }]} className="h-7 text-xs" itemClass="px-2.5!" />}>
+    <Card title={tr('dashboard.birthday-weekday')} meta={<Segmented fit label={tr('dashboard.which-birthday')} value={mode} onChange={setMode} options={[{ value: 'now', label: String(d.thisYear) }, { value: 'born', label: tr('dashboard.at-birth') }]} className="h-7 text-xs" itemClass="px-2.5!" />}>
       <Columns key={mode} items={mode === 'now' ? d.weekdaysNow : d.weekdaysBorn} short={(b) => b.label.slice(0, 2)} />
     </Card>
   )
@@ -291,12 +294,10 @@ function WeekdayCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
 function UpcomingCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
   const [open, setOpen] = useState(false)
   const list = d.upcoming.slice(0, open ? 30 : 5)
-  const month = new Intl.DateTimeFormat('de-DE', { month: 'short' })
-  const weekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long' })
   return (
-    <Card title="Nächste Geburtstage">
+    <Card title={tr('dashboard.next-birthdays')}>
       {!list.length ? (
-        <Empty>Noch keine Geburtstage eingetragen.</Empty>
+        <Empty>{tr('dashboard.no-birthdays')}</Empty>
       ) : (
         <>
           <ul className="grid gap-2.5">
@@ -304,13 +305,13 @@ function UpcomingCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
               <li key={u.id} className="flex items-center gap-3 text-sm">
                 <span className="flex w-11 shrink-0 flex-col items-center rounded-lg bg-foreground/[0.06] py-1 leading-none">
                   <span className="text-base font-semibold tabular-nums">{u.date.getDate()}</span>
-                  <span className="mt-0.5 text-3xs text-muted-foreground uppercase">{month.format(u.date).replace('.', '')}</span>
+                  <span className="mt-0.5 text-3xs text-muted-foreground uppercase">{MONTHS_TINY[u.date.getMonth()]}</span>
                 </span>
                 <span className="min-w-0 flex-1">
                   <PersonLink id={u.id} className="block max-w-full" />
                   <span className="block text-xs text-muted-foreground">
-                    {weekday.format(u.date)}, {u.days === 0 ? 'heute' : u.days === 1 ? 'morgen' : `in ${u.days} Tagen`}
-                    {u.turns !== undefined && ` · wird ${u.turns}`}
+                    {WEEKDAY_NAMES[u.date.getDay()]}, {u.days === 0 ? tr('common.today-lower') : u.days === 1 ? tr('common.tomorrow-lower') : tr('common.in-days', { days: u.days })}
+                    {u.turns !== undefined && tr('dashboard.turns', { n: u.turns })}
                   </span>
                 </span>
               </li>
@@ -333,7 +334,7 @@ function GenerationRow({ label, from, to, count, names }: { label: string; from:
     <li className="py-3 first:pt-0 last:pb-0">
       <div className="flex items-baseline gap-2 text-sm">
         <span className="font-medium">{label}</span>
-        <span className="text-xs text-muted-foreground tabular-nums">{to ? `${from}–${to}` : from > 0 ? `ab ${from}` : ''}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{to ? `${from}–${to}` : from > 0 ? tr('dashboard.from-n', { n: from }) : ''}</span>
         <span className="flex-1" />
         <span className="text-xs text-muted-foreground tabular-nums">{people(count)}</span>
       </div>
@@ -359,13 +360,13 @@ function GenerationRow({ label, from, to, count, names }: { label: string; from:
           {names.length > 3 && (
             <li>
               <button type="button" className="rounded-full px-2 py-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => setOpen(!open)}>
-                {open ? 'weniger' : names.length > 10 ? 'Top 10' : `alle ${names.length}`}
+                {open ? tr('dashboard.less') : names.length > 10 ? tr('dashboard.top-10') : tr('dashboard.all-n', { n: names.length })}
               </button>
             </li>
           )}
         </ol>
       ) : (
-        <p className="mt-1 text-xs text-muted-foreground">Keine Vornamen eingetragen.</p>
+        <p className="mt-1 text-xs text-muted-foreground">{tr('dashboard.no-first-names')}</p>
       )}
       {pickedIds.length > 0 && (
         <div className="mt-2.5 animate-in duration-150 fade-in-0">
@@ -379,16 +380,16 @@ function GenerationRow({ label, from, to, count, names }: { label: string; from:
 function GenerationsCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
   const { openGenerations } = useApp()
   return (
-    <Card title="Beliebteste Vornamen" meta={`${people(d.withYear)} mit Geburtsjahr`}>
+    <Card title={tr('dashboard.popular-names')} meta={tr('dashboard.with-year', { withYear: people(d.withYear) })}>
       <ul className="divide-y divide-foreground/[0.07]">
-        <GenerationRow label="Alle" from={0} count={d.persons} names={d.firstNames} />
+        <GenerationRow label={tr('common.all')} from={0} count={d.persons} names={d.firstNames} />
         {/* newest first: that is where names change fastest */}
         {[...d.generations].reverse().map((g) => (
-          <GenerationRow key={g.id} label={g.label || 'Generation'} from={g.from ?? 0} to={g.to} count={g.count} names={g.names} />
+          <GenerationRow key={g.id} label={g.label || tr('common.generation')} from={g.from ?? 0} to={g.to} count={g.count} names={g.names} />
         ))}
       </ul>
       <Button variant="secondary" size="sm" className="mt-4" onClick={openGenerations}>
-        Generationen verwalten…
+        {tr('dashboard.generations-manage')}
       </Button>
     </Card>
   )
@@ -418,7 +419,7 @@ export function Dashboard() {
   const editing = selection.kind !== 'none'
   const scrollRef = useRef<HTMLDivElement>(null)
   useKeptScroll(scrollRef, 'statsScroll')
-  const subtitle = scoped.all ? `Alles über deine ${fmt(s.persons)} Kontakte auf einen Blick.` : people(s.persons)
+  const subtitle = scoped.all ? tr('dashboard.about', { persons: fmt(s.persons) }) : people(s.persons)
 
   return (
     <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
@@ -432,21 +433,21 @@ export function Dashboard() {
           style={{ paddingTop: 'calc(var(--toolbar-top) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}
         >
           <header className="mb-5 px-1">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Statistik</h1>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tr('common.statistics')}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
           </header>
 
           <Storage />
 
           <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <Kpi value={fmt(s.persons)} label="Personen" />
-            <Kpi value={fmt(s.orgs)} label="Organisationen" />
-            <Kpi value={fmt(s.links)} label="Verbindungen" />
-            <Kpi value={d.withYear ? fmt(d.avgAge) : '–'} label={d.withYear ? `Jahre im Schnitt (${fmt(d.withYear)} bekannt)` : 'Durchschnittsalter'} />
+            <Kpi value={fmt(s.persons)} label={tr('common.persons')} />
+            <Kpi value={fmt(s.orgs)} label={tr('common.orgs')} />
+            <Kpi value={fmt(s.links)} label={tr('common.connections')} />
+            <Kpi value={d.withYear ? fmt(d.avgAge) : '–'} label={d.withYear ? tr('dashboard.average-of', { withYear: fmt(d.withYear) }) : tr('dashboard.average-age')} />
           </div>
 
-          <Group title="Geburtstage & Namen">
-            <Card title="Geburtsjahre" meta={d.birthYears.length ? `${d.birthYears[0].label}–${d.birthYears[d.birthYears.length - 1].label}` : undefined}>
+          <Group title={tr('dashboard.birthdays-names')}>
+            <Card title={tr('dashboard.birth-years')} meta={d.birthYears.length ? `${d.birthYears[0].label}–${d.birthYears[d.birthYears.length - 1].label}` : undefined}>
               <Columns
                 items={d.birthYears}
                 height="h-32"
@@ -459,7 +460,7 @@ export function Dashboard() {
                 }}
               />
             </Card>
-            <Card title="Geburtstag nach Monat" meta={people(d.birthdays)}>
+            <Card title={tr('dashboard.birthday-month')} meta={people(d.birthdays)}>
               <Columns items={d.months} short={(b) => (b.label.length > 4 ? b.label.slice(0, 3) : b.label)} />
             </Card>
             <WeekdayCard d={d} />
@@ -467,44 +468,43 @@ export function Dashboard() {
             <GenerationsCard d={d} />
           </Group>
 
-          <Group title="Wo alle gelebt haben">
-            <Card title="Städte" meta={`${fmt(d.cities.length)} Orte`}>
+          <Group title={tr('dashboard.where-lived')}>
+            <Card title={tr('dashboard.cities')} meta={tr('common.n-places', { n: fmt(d.cities.length) })}>
               <PlaceList items={d.cities} facet="locality" />
             </Card>
-            <Card title="Länder" meta={`${fmt(d.countries.length)} ${d.countries.length === 1 ? 'Land' : 'Länder'}`}>
+            <Card title={tr('common.countries')} meta={tr('dashboard.n-countries', { n: fmt(d.countries.length) })}>
               <PlaceList items={d.countries} facet="country" />
             </Card>
             <p className="mb-4 break-inside-avoid px-1 text-xs leading-relaxed text-muted-foreground">
-              Gezählt wird jede Person einmal pro Ort, an dem sie gewohnt hat, aufgewachsen oder geboren ist (Arbeitsadressen nicht). {fmt(d.withPlace)} von{' '}
-              {fmt(d.persons)} Personen haben so eine Adresse.
+              {tr('dashboard.places-about', { withPlace: fmt(d.withPlace), persons: fmt(d.persons) })}
             </p>
           </Group>
 
-          <Group title="Sprachen">
-            <Card title="Sprachen und Dialekte" meta={`${fmt(d.languages.length)} ${d.languages.length === 1 ? 'Sprache' : 'Sprachen'}`}>
+          <Group title={tr('common.languages')}>
+            <Card title={tr('dashboard.languages-dialects')} meta={tr('dashboard.n-languages', { n: fmt(d.languages.length) })}>
               <LanguageList items={d.languages} />
             </Card>
             {d.languageCounts.length > 0 && (
-              <Card title="Sprachen pro Person" meta={people(d.withLanguage)}>
+              <Card title={tr('dashboard.languages-per-person')} meta={people(d.withLanguage)}>
                 <Columns items={d.languageCounts} short={(b) => b.label} />
               </Card>
             )}
             <p className="mb-4 break-inside-avoid px-1 text-xs leading-relaxed text-muted-foreground">
-              Jede Person zählt einmal pro Sprache, egal wie viele Stufen eingetragen sind. {fmt(d.withLanguage)} von {fmt(d.persons)} Personen haben eine Sprache.
+              {tr('dashboard.languages-about', { withLanguage: fmt(d.withLanguage), persons: fmt(d.persons) })}
             </p>
           </Group>
 
-          <Group title="Netzwerk">
-            <Card title="Verbindungen" meta={`${fmt(s.links)} insgesamt`}>
+          <Group title={tr('dashboard.network')}>
+            <Card title={tr('common.connections')} meta={tr('dashboard.n-total', { n: fmt(s.links) })}>
               <BarList
                 max={s.links || 1}
                 items={[
-                  { key: 'p', label: 'zwischen Personen', value: s.personLinks, share: s.links ? s.personLinks / s.links : 0 },
-                  { key: 'o', label: 'zu Organisationen', value: s.orgLinks, share: s.links ? s.orgLinks / s.links : 0 },
+                  { key: 'p', label: tr('dashboard.between-persons'), value: s.personLinks, share: s.links ? s.personLinks / s.links : 0 },
+                  { key: 'o', label: tr('dashboard.to-orgs'), value: s.orgLinks, share: s.links ? s.orgLinks / s.links : 0 },
                 ]}
               />
             </Card>
-            <Card title="Verbindungen nach Art">
+            <Card title={tr('dashboard.by-type')}>
               {s.categories.length ? (
                 <BarList
                   limit={5}
@@ -519,7 +519,7 @@ export function Dashboard() {
                     ),
                     sub: c.top.length ? (
                       <span>
-                        am häufigsten:{' '}
+                        {tr('dashboard.most-common')}{' '}
                         {c.top.slice(0, 3).map((p, i) => (
                           <span key={p.id}>
                             {i > 0 && ', '}
@@ -532,15 +532,15 @@ export function Dashboard() {
                   }))}
                 />
               ) : (
-                <Empty>Noch keine Verbindungen.</Empty>
+                <Empty>{tr('dashboard.no-connections')}</Empty>
               )}
             </Card>
-            <Card title="Grade der Trennung" meta={s.separation.sampled ? 'in Schritten, geschätzt' : 'in Schritten'}>
+            <Card title={tr('dashboard.separation')} meta={s.separation.sampled ? tr('dashboard.in-steps-estimated') : tr('dashboard.in-steps')}>
               <dl className="grid grid-cols-3 gap-3">
                 {[
-                  ['Durchschnitt', fmt(s.separation.avg, 1)],
-                  ['Kürzeste', fmt(s.separation.min)],
-                  ['Längste', fmt(s.separation.max)],
+                  [tr('dashboard.average'), fmt(s.separation.avg, 1)],
+                  [tr('dashboard.shortest'), fmt(s.separation.min)],
+                  [tr('dashboard.longest'), fmt(s.separation.max)],
                 ].map(([k, v]) => (
                   <div key={k}>
                     <dd className="text-2xl font-semibold tracking-tight tabular-nums">{v}</dd>
@@ -549,17 +549,17 @@ export function Dashboard() {
                 ))}
               </dl>
               <div className="mt-5">
-                <BarList max={1} items={[{ key: 'r', label: 'Paare, die sich erreichen', value: s.separation.reachedShare, display: pct(s.separation.reachedShare) }]} />
+                <BarList max={1} items={[{ key: 'r', label: tr('dashboard.pairs-reach'), value: s.separation.reachedShare, display: pct(s.separation.reachedShare) }]} />
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">{people(s.separation.isolated)} ohne Verbindung zu anderen Personen.</p>
+              <p className="mt-3 text-xs text-muted-foreground">{tr('dashboard.isolated', { isolated: people(s.separation.isolated) })}</p>
             </Card>
           </Group>
 
-          <Group title="Daten">
-            <Card title="Was wir wissen" meta="von allen Personen">
+          <Group title={tr('dashboard.data')}>
+            <Card title={tr('dashboard.what-we-know')} meta={tr('dashboard.of-all-persons')}>
               <BarList limit={6} max={s.persons || 1} items={s.coverage.map((c) => ({ key: c.label, label: c.label, value: c.n, share: c.share }))} />
             </Card>
-            <Card title="Wer hat beigetragen" meta={`${fmt(s.contribTotal)} Änderungen`}>
+            <Card title={tr('dashboard.contributors')} meta={tr('dashboard.n-changes', { contribTotal: fmt(s.contribTotal) })}>
               <BarList
                 limit={5}
                 items={s.contributors.map((c) => ({ key: c.id || c.name, label: <PersonLink id={c.id}>{c.name}</PersonLink>, value: c.n, share: c.share }))}

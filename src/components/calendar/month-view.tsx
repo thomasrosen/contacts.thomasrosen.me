@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { animate } from 'motion/react'
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react'
 import { cn } from '@/lib/utils'
@@ -251,7 +252,7 @@ function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, 
               ))}
               {shown.length < list.length && (
                 <button type="button" className="pl-4 text-sm text-muted-foreground hover:underline" style={{ height: NOTE }} onClick={() => openNotes?.(rows.first[i])}>
-                  {list.length - shown.length} weitere
+                  {tr('month.n-more', { x: list.length - shown.length })}
                 </button>
               )}
             </div>

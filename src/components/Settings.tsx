@@ -1,4 +1,8 @@
-import { AtSign, Baby, Blocks, BookUser, Brain, Briefcase, Building, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, IdCard, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
+import { OwnLabelsDialog } from './OwnLabels'
+import { TextsDialog } from './TextsDialog'
+import { LanguageItem } from './LanguageSettings'
+import { locale, number, tr } from '@/i18n'
+import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, IdCard, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -32,8 +36,8 @@ import { SyncDialog } from './SyncOverview'
 function FaceScanItem() {
   const run = useFaceScan((s) => s.run)
   return (
-    <MenuItem closeOnClick={false} onClick={run ? stopFaceScan : scanAllFaces} title={run ? 'Anhalten' : undefined}>
-      {run ? <Loader className="animate-spin" /> : <ScanFace />} Personen auf Fotos finden
+    <MenuItem closeOnClick={false} onClick={run ? stopFaceScan : scanAllFaces} title={run ? tr('settings.stop') : undefined}>
+      {run ? <Loader className="animate-spin" /> : <ScanFace />} {tr('settings.find-persons')}
       {run && (
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
           {run.done}/{run.total}
@@ -47,8 +51,8 @@ function FaceScanItem() {
 function SeeAllItem() {
   const run = useFaceScan((s) => s.see)
   return (
-    <MenuItem closeOnClick={false} onClick={run ? stopSeeing : seeAll} title={run ? 'Anhalten' : undefined}>
-      {run ? <Loader className="animate-spin" /> : <ScanSearch />} Inhalt auf Fotos finden
+    <MenuItem closeOnClick={false} onClick={run ? stopSeeing : seeAll} title={run ? tr('settings.stop') : undefined}>
+      {run ? <Loader className="animate-spin" /> : <ScanSearch />} {tr('settings.find-content')}
       {run && (
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
           {run.done}/{run.total}
@@ -66,11 +70,11 @@ function AutoPhotosItem() {
   if (!n) return null
   return (
     <MenuItem onClick={() => {
-        if (!confirm(`${n} ${n === 1 ? 'festgelegtes Profilbild' : 'festgelegte Profilbilder'} freigeben? Danach wird das beste Foto automatisch gewählt. Die Fotos bleiben.`)) return
+        if (!confirm(tr('settings.auto-pictures-confirm', { n }))) return
         unpinAll(doc)
         wakeFaceScan()
       }}>
-      <Sparkles /> Profilbilder automatisch wählen
+      <Sparkles /> {tr('settings.auto-pictures')}
       <span className="ml-auto text-xs text-muted-foreground tabular-nums">{n}</span>
     </MenuItem>
   )
@@ -80,11 +84,11 @@ function AutoPhotosItem() {
 export function UpdateItem() {
   const { phase, found, ...bytes } = useAppUpdate()
   const there = phase === 'ready' || phase === 'downloading'
-  const note = phase === 'downloading' ? `${Math.round(updateProgress({ phase, ...bytes }) * 100)} %` : phase === 'failed' ? 'Nicht geladen' : found === 'current' ? 'Aktuell' : found === 'offline' ? 'Offline' : ''
+  const note = phase === 'downloading' ? `${Math.round(updateProgress({ phase, ...bytes }) * 100)} %` : phase === 'failed' ? tr('settings.update-failed') : found === 'current' ? tr('settings.update-current') : found === 'offline' ? tr('common.offline') : ''
   return (
     <MenuItem closeOnClick={there} onClick={() => (there ? useAppUpdate.setState({ snoozed: false }) : void searchUpdate(true))}>
       {phase === 'checking' ? <Loader className="animate-spin" /> : there ? <Download className="text-blue-600 dark:text-blue-400" /> : <RefreshCw />}
-      {phase === 'checking' ? 'Suche nach Update…' : there ? 'Update installieren' : 'Nach Update suchen'}
+      {phase === 'checking' ? tr('settings.update-searching') : there ? tr('settings.update-install') : tr('settings.update-search')}
       {note && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{note}</span>}
     </MenuItem>
   )
@@ -113,10 +117,10 @@ export function useSyncStatus() {
 export function useSyncState(): { is: 'offline' | 'stuck' | 'busy' | 'done'; label: string } {
   const { synced, online } = useSyncStatus()
   const { files, stuck, other } = useSendingNow()
-  if (!online) return { is: 'offline', label: 'Offline' }
-  if (stuck) return { is: 'stuck', label: stuck === 1 ? '1 Datei hängt' : `${stuck} Dateien hängen` }
-  if (files) return { is: 'busy', label: files === 1 ? '1 Datei wird hochgeladen' : `${files.toLocaleString('de')} Dateien werden hochgeladen` }
-  return synced && !other ? { is: 'done', label: 'Synchron' } : { is: 'busy', label: 'Synchronisiere…' }
+  if (!online) return { is: 'offline', label: tr('common.offline') }
+  if (stuck) return { is: 'stuck', label: tr('settings.n-files-stuck', { n: number(stuck) }) }
+  if (files) return { is: 'busy', label: tr('settings.n-files-uploading', { n: number(files) }) }
+  return synced && !other ? { is: 'done', label: tr('settings.synced') } : { is: 'busy', label: tr('common.syncing') }
 }
 
 /** Opens the overview of what is being sent; says how it stands. */
@@ -157,6 +161,8 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
   const [mapsOpen, setMapsOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [playOpen, setPlayOpen] = useState(false)
+  const [textsOpen, setTextsOpen] = useState(false)
+  const [labelsOpen, setLabelsOpen] = useState(false)
   const [appleSync, setAppleSync] = useState<AppleSync | null>(null)
   const [kinOpen, setKinOpen] = useState(false)
   const [orgCleanupOpen, setOrgCleanupOpen] = useState(false)
@@ -167,12 +173,12 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className={cn('relative flex shrink-0 items-center justify-center rounded-full', className)} title={`${myName} · Einstellungen`}>
+        <DropdownMenuTrigger className={cn('relative flex shrink-0 items-center justify-center rounded-full', className)} title={tr('settings.title', { name: myName })}>
           <ThingAvatar thing={me} size={40} />
           <SyncBadge />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-72">
-          <MenuItem className="gap-3" title="Eigenes Profil öffnen" disabled={!me} onClick={showMe}>
+          <MenuItem className="gap-3" title={tr('settings.own-profile')} disabled={!me} onClick={showMe}>
             <ThingAvatar thing={me} size={44} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{myName}</span>
@@ -181,140 +187,147 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
           </MenuItem>
           {me && (
             <MenuItem onClick={showMe}>
-              <IdCard /> Person anschauen
+              <IdCard /> {tr('settings.view-person')}
             </MenuItem>
           )}
           <MenuItem onClick={switchUser}>
-            <User /> Person wechseln
+            <User /> {tr('settings.switch-person')}
           </MenuItem>
           <MenuSeparator />
           <SyncItem onClick={() => setSyncOpen(true)} />
           <UpdateItem />
+          <LanguageItem />
           <MenuSeparator />
           <MenuSub>
             <MenuSubTrigger>
-              <Tags /> Kategorien
+              <Tags /> {tr('common.categories')}
             </MenuSubTrigger>
             <MenuSubContent className="w-64">
               <MenuItem onClick={openCategories}>
-                <Tags /> Kategorien
+                <Tags /> {tr('common.categories')}
               </MenuItem>
               <MenuItem onClick={() => openPlaceCategories()}>
-                <MapPinned /> Ortskategorien
+                <MapPinned /> {tr('common.place-categories')}
               </MenuItem>
               <MenuItem onClick={openRoles}>
-                <Briefcase /> Rollen
+                <Briefcase /> {tr('common.roles')}
               </MenuItem>
               <MenuItem onClick={openGenerations}>
-                <Baby /> Generationen
+                <Baby /> {tr('common.generations')}
+              </MenuItem>
+              <MenuItem onClick={() => setLabelsOpen(true)}>
+                <Tag /> {tr('ownLabels.title')}
               </MenuItem>
               <MenuItem onClick={openSocialServices}>
-                <AtSign /> Vorlagen für Online-Profile
+                <AtSign /> {tr('common.social-templates')}
               </MenuItem>
             </MenuSubContent>
           </MenuSub>
           <MenuSub>
             <MenuSubTrigger>
-              <Upload /> Importieren
+              <Upload /> {tr('common.import')}
             </MenuSubTrigger>
             <MenuSubContent className="w-64">
               <MenuGroup>
-                <MenuLabel>Aus einer Datei</MenuLabel>
+                <MenuLabel>{tr('settings.from-file')}</MenuLabel>
                 <MenuItem onClick={() => vcfRef.current?.click()}>
-                  <Users /> vCard (.vcf)…
+                  <Users /> {tr('settings.vcard-file')}
                 </MenuItem>
                 <MenuItem onClick={() => setPlacesOpen(true)}>
-                  <MapPinned /> Orte aus Google Maps…
+                  <MapPinned /> {tr('settings.google-places')}
                 </MenuItem>
                 <MenuItem onClick={() => yjsRef.current?.click()}>
-                  <FileUp /> Backup (.yjs)…
+                  <FileUp /> {tr('settings.backup-file')}
                 </MenuItem>
               </MenuGroup>
               <MenuSeparator />
               <MenuGroup>
-                <MenuLabel>Laden</MenuLabel>
+                <MenuLabel>{tr('common.load')}</MenuLabel>
                 <MenuItem onClick={() => setMapsOpen(true)}>
-                  <MapIcon /> Adressen auf die Karte setzen…
+                  <MapIcon /> {tr('settings.addresses-on-map')}
                 </MenuItem>
                 <MenuItem onClick={() => setReset('reload')}>
-                  <CloudDownload /> Daten neu vom Server…
+                  <CloudDownload /> {tr('settings.data-again')}
                 </MenuItem>
               </MenuGroup>
             </MenuSubContent>
           </MenuSub>
           <MenuSub>
             <MenuSubTrigger>
-              <Download /> Exportieren
+              <Download /> {tr('common.export')}
             </MenuSubTrigger>
             <MenuSubContent className="w-64">
               <MenuGroup>
-                <MenuLabel>Auf iPhone und Mac</MenuLabel>
+                <MenuLabel>{tr('settings.on-iphone')}</MenuLabel>
                 <MenuItem onClick={() => setAppleSync('contacts')}>
                   <BookUser />
                   <span>
-                    Kontakte abonnieren…
-                    <span className="block text-xs text-muted-foreground">in Apples Kontakte-App</span>
+                    {tr('settings.subscribe-contacts')}
+                    <span className="block text-xs text-muted-foreground">{tr('settings.in-apple-contacts')}</span>
                   </span>
                 </MenuItem>
                 <MenuItem onClick={() => setAppleSync('calendar')}>
                   <CalendarDays />
                   <span>
-                    Termine abonnieren…
-                    <span className="block text-xs text-muted-foreground">in Apples Kalender-App</span>
+                    {tr('settings.subscribe-events')}
+                    <span className="block text-xs text-muted-foreground">{tr('settings.in-apple-calendar')}</span>
                   </span>
                 </MenuItem>
               </MenuGroup>
               <MenuSeparator />
               <MenuGroup>
-                <MenuLabel>Als Datei</MenuLabel>
+                <MenuLabel>{tr('settings.as-file')}</MenuLabel>
                 <MenuItem onClick={() => downloadVcf(doc)}>
-                  <Users /> Alle als vCard
+                  <Users /> {tr('common.export-all-vcard')}
                 </MenuItem>
                 {selectedIds.length > 0 && (
                   <MenuItem onClick={() => downloadVcf(doc, selectedIds)}>
-                    <Users /> Auswahl als vCard ({selectedIds.length})
+                    <Users /> {tr('settings.selection-vcard', { n: selectedIds.length })}
                   </MenuItem>
                 )}
                 <MenuItem onClick={() => downloadJson(doc)}>
-                  <FileJson /> JSON (lesbar)
+                  <FileJson /> {tr('settings.json')}
                 </MenuItem>
                 <MenuItem onClick={() => downloadYjs(doc)}>
-                  <Download /> Komplett-Backup (.yjs)
+                  <Download /> {tr('common.export-backup')}
                 </MenuItem>
               </MenuGroup>
               <MenuSeparator />
               <MenuItem onClick={() => setServerOpen(true)}>
-                <Database /> Server-Backups & Speicher…
+                <Database /> {tr('settings.server-backups')}
               </MenuItem>
             </MenuSubContent>
           </MenuSub>
           <MenuItem onClick={() => setAiOpen(true)}>
-            <Brain /> KI…
+            <Brain /> {tr('settings.ai')}
           </MenuItem>
           <MenuSub>
             <MenuSubTrigger>
-              <Code /> Entwickler-Tools
+              <Code /> {tr('settings.developer')}
             </MenuSubTrigger>
             <MenuSubContent>
               <MenuItem render={<a href="/components/" target="_blank" rel="noreferrer" />}>
-                <Blocks /> Components
+                <Blocks /> {tr('settings.components')}
+              </MenuItem>
+              <MenuItem onClick={() => setTextsOpen(true)}>
+                <Languages /> {tr('settings.texts')}
               </MenuItem>
               <MenuItem onClick={() => setPlayOpen(true)}>
-                <Flask /> AI-Playground…
+                <Flask /> {tr('settings.ai-playground')}
               </MenuItem>
               <MenuItem render={<a href="https://github.com/thomasrosen/contacts.thomasrosen.me" target="_blank" rel="noreferrer" />}>
-                <ExternalLink /> GitHub
+                <ExternalLink /> {tr('common.github')}
               </MenuItem>
             </MenuSubContent>
           </MenuSub>
           <MenuSeparator />
           <MenuGroup>
-            <MenuLabel>Aufräumen</MenuLabel>
+            <MenuLabel>{tr('settings.clean-up')}</MenuLabel>
             <MenuItem onClick={() => setKinOpen(true)}>
-              <Network /> Verwandtschaften
+              <Network /> {tr('settings.relatives')}
             </MenuItem>
             <MenuItem onClick={() => setOrgCleanupOpen(true)}>
-              <Building /> Organisationen
+              <Building /> {tr('common.orgs')}
             </MenuItem>
             <FaceScanItem />
             <SeeAllItem />
@@ -322,7 +335,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
           </MenuGroup>
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => setReset('logout')}>
-            <LogOut /> Abmelden
+            <LogOut /> {tr('settings.sign-out')}
           </MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -352,13 +365,15 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
           e.target.value = ''
           if (!f) return
           Y.applyUpdate(doc, new Uint8Array(await f.arrayBuffer()))
-          onMessage('Backup zusammengeführt')
+          onMessage(tr('settings.backup-merged'))
         }}
       />
       {importReq && <VCardImportDialog request={importReq} onClose={() => setImportReq(null)} onDone={onMessage} />}
       {placesOpen && <PlacesImportDialog onClose={() => setPlacesOpen(false)} onDone={onMessage} />}
       <AiDialog open={aiOpen} onOpenChange={setAiOpen} />
       <AiPlayground open={playOpen} onOpenChange={setPlayOpen} />
+      <TextsDialog open={textsOpen} onOpenChange={setTextsOpen} />
+      <OwnLabelsDialog open={labelsOpen} onOpenChange={setLabelsOpen} />
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
       <OrgCleanupDialog open={orgCleanupOpen} onOpenChange={setOrgCleanupOpen} />
@@ -388,33 +403,32 @@ function ServerDialog({ open, onOpenChange, accessKey }: { open: boolean; onOpen
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Server-Backups & Speicher</DialogTitle>
+          <DialogTitle>{tr('settings.server-backups-title')}</DialogTitle>
           <DialogDescription>
-            Täglich ein Backup; behalten werden die letzten 7 Tage, 4 Wochen, 12 Monate und je eins pro Jahr. Backups können nicht gelöscht werden.
+            {tr('settings.backups-about')}
           </DialogDescription>
         </DialogHeader>
-        {error && <p className="text-sm text-destructive">{error} – nur online verfügbar.</p>}
+        {error && <p className="text-sm text-destructive">{tr('settings.online-only', { error })}</p>}
         {info && (
           <div className="grid gap-2 text-sm">
             <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div className="h-full bg-primary" style={{ width: `${Math.max(1, (info.databaseBytes / info.limitBytes) * 100)}%` }} />
             </div>
             <p className="text-muted-foreground">
-              {fmtBytes(info.databaseBytes)} von {fmtBytes(info.limitBytes)} belegt · Daten {fmtBytes(info.document)} · {info.photos.n} Profilbilder (
-              {fmtBytes(info.photos.bytes)}) · {info.backups.n} Backups ({fmtBytes(info.backups.bytes)})
-              {info.media && ` · Bibliothek ${info.media.n.toLocaleString('de')} Dateien (${fmtBytes(info.media.bytes)})`}
-              {info.geo && ` · ${info.geo.n} Kartenorte (${fmtBytes(info.geo.bytes)})`}
+              {tr('settings.storage', { databaseBytes: fmtBytes(info.databaseBytes), limitBytes: fmtBytes(info.limitBytes), document: fmtBytes(info.document), n: info.photos.n, bytes: fmtBytes(info.photos.bytes), n2: info.backups.n, bytes2: fmtBytes(info.backups.bytes) })}
+              {info.media && tr('settings.storage-library', { n: info.media.n.toLocaleString(locale), bytes: fmtBytes(info.media.bytes) })}
+              {info.geo && tr('settings.storage-map', { n: info.geo.n, bytes: fmtBytes(info.geo.bytes) })}
             </p>
           </div>
         )}
-        <p className="text-sm font-medium">Backups</p>
+        <p className="text-sm font-medium">{tr('common.backups')}</p>
         <div className="grid max-h-64 gap-1 overflow-y-auto text-sm">
           {backups.map((b) => (
             <a
               key={b.id}
               className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-muted"
               href={`/parties/address-book/${ROOM}/backups/${b.id}?key=${encodeURIComponent(accessKey)}`}
-              download={`kontakte-backup-${new Date(b.createdAt).toISOString().slice(0, 10)}.yjs`}
+              download={`${tr('backup.file')}-backup-${new Date(b.createdAt).toISOString().slice(0, 10)}.yjs`}
             >
               <span>{fmtTime(b.createdAt)}</span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -422,7 +436,7 @@ function ServerDialog({ open, onOpenChange, accessKey }: { open: boolean; onOpen
               </span>
             </a>
           ))}
-          {info && !backups.length && <p className="text-muted-foreground">Noch keine Backups.</p>}
+          {info && !backups.length && <p className="text-muted-foreground">{tr('settings.no-backups')}</p>}
         </div>
       </DialogContent>
     </Dialog>

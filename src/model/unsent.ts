@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import * as decoding from 'lib0/decoding'
 import * as Y from 'yjs'
 import { keepMedia, pendingMedia } from './mediaStore'
@@ -78,11 +79,11 @@ export function unsentFiles(): Unsent[] {
   const out = new Map<string, Unsent>()
   for (const { id, name, what } of [...pendingMedia(), ...pendingTexts()]) {
     const known = out.get(id)
-    if (!known) out.set(id, { id, title: name, kind: 'Datei', what: [what], n: 1 })
+    if (!known) out.set(id, { id, title: name, kind: tr('unsent.file'), what: [what], n: 1 })
     else if (!known.what.includes(what)) out.set(id, { ...known, what: [...known.what, what], n: known.n + 1 })
   }
   const pictures = pendingPhotoIds().length
-  if (pictures) out.set('pictures', { id: 'pictures', title: `${pictures} ${pictures === 1 ? 'Profilbild' : 'Profilbilder'}`, kind: '', what: [], n: pictures })
+  if (pictures) out.set('pictures', { id: 'pictures', title: tr('unsent.n-pictures', { n: pictures }), kind: '', what: [], n: pictures })
   return [...out.values()]
 }
 

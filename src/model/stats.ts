@@ -1,3 +1,4 @@
+import { locale, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { getRoots, KIND } from './schema'
 import { addChanges, type Counts } from './usage'
@@ -79,7 +80,7 @@ export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc)) {
       return { ...c, count: ls.length, share: links.length ? ls.length / links.length : 0, top, topCount: best }
     })
     .filter((c) => c.count > 0)
-    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'de'))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, locale))
 
   // degrees of separation between people (person ↔ person links only)
   const adj = adjacency(personLinks.filter((l) => scoped.ids.has(l.from) && scoped.ids.has(l.to)).map((l) => ({ a: l.from, b: l.to })))
@@ -130,17 +131,17 @@ export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc)) {
   const filled = (t: Y.Map<unknown>, key: string, label?: string) =>
     propsOf(t, key).some(([, p]) => propValue(p).trim() && (!label || String(p.get('label') ?? '').toLowerCase() === label))
   const coverage = [
-    { label: 'Vorname', ...has((_, t) => !!val(t, 'givenName')) },
-    { label: 'Nachname', ...has((_, t) => !!val(t, 'familyName')) },
-    { label: 'Spitzname', ...has((_, t) => !!val(t, 'nickname')) },
-    { label: 'Organisation / Arbeit', ...has((id, t) => orgLinksOf(doc, id).length > 0 || !!val(t, 'org')) },
-    { label: 'Wohnort / Adresse', ...has((_, t) => !!val(t, 'adr')) },
-    { label: 'Online-Profil', ...has((_, t) => filled(t, 'social')) },
-    { label: 'Telefon', ...has((_, t) => filled(t, 'tel')) },
-    { label: 'E-Mail', ...has((_, t) => filled(t, 'email')) },
-    { label: 'Geburtstag', ...has((_, t) => filled(t, 'date', 'geburtstag')) },
-    { label: 'Foto', ...has((_, t) => !!t.get('photo')) },
-    { label: 'Notiz', ...has((_, t) => filled(t, 'note')) },
+    { label: tr('common.first-name'), ...has((_, t) => !!val(t, 'givenName')) },
+    { label: tr('common.last-name'), ...has((_, t) => !!val(t, 'familyName')) },
+    { label: tr('common.nickname'), ...has((_, t) => !!val(t, 'nickname')) },
+    { label: tr('settings.has-org'), ...has((id, t) => orgLinksOf(doc, id).length > 0 || !!val(t, 'org')) },
+    { label: tr('settings.has-address'), ...has((_, t) => !!val(t, 'adr')) },
+    { label: tr('common.online-profile'), ...has((_, t) => filled(t, 'social')) },
+    { label: tr('common.phone'), ...has((_, t) => filled(t, 'tel')) },
+    { label: tr('common.email'), ...has((_, t) => filled(t, 'email')) },
+    { label: tr('settings.has-birthday'), ...has((_, t) => filled(t, 'date', 'geburtstag')) },
+    { label: tr('common.photo'), ...has((_, t) => !!t.get('photo')) },
+    { label: tr('common.note'), ...has((_, t) => filled(t, 'note')) },
   ]
 
   // who added and changed how much (usage.ts)
@@ -153,7 +154,7 @@ export function computeStats(doc: Y.Doc, scoped: Scoped = scopeOf(doc)) {
   const contribTotal = [...contrib.values()].reduce((a, b) => a + b, 0)
   const contributors = [...contrib.entries()]
     .map(([id, n]) => ({ id: things.has(id) ? id : '', name: whoName(doc, id), n, share: contribTotal ? n / contribTotal : 0 }))
-    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, locale))
 
   return {
     persons: persons.length,

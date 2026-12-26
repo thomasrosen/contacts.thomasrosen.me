@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { X } from '@/components/icons'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type * as Y from 'yjs'
@@ -55,7 +56,7 @@ export function NotePreview({ thing, propId, prop, removable, placeholder, onOpe
         <p ref={box} className={text.trim() ? `${whole && read ? '' : 'line-clamp-5'} break-words whitespace-pre-wrap` : 'text-muted-foreground/60'}>
           {text.trim() ? <Markdown text={text} /> : placeholder}
         </p>
-        {cut && <span className="mt-2 inline-block cursor-pointer text-xs font-medium text-primary opacity-60 transition-opacity group-hover:opacity-100">Mehr anzeigen</span>}
+        {cut && <span className="mt-2 inline-block cursor-pointer text-xs font-medium text-primary opacity-60 transition-opacity group-hover:opacity-100">{tr('common.show-more')}</span>}
       </button>
       <InfoButton prop={prop} thing={thing} fieldKey="note" />
     </div>
@@ -80,13 +81,13 @@ export function NoteDialog({ thing, propId, placeholder, onClose }: { thing: YTh
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-3 pb-1">
           <DialogClose
             className="flex size-10 items-center justify-center justify-self-start rounded-full bg-muted text-foreground transition hover:bg-muted/70 active:scale-95"
-            aria-label="Schließen"
-            title="Schließen"
+            aria-label={tr('common.close')}
+            title={tr('common.close')}
           >
             <X className="size-5" />
           </DialogClose>
           <DialogTitle className="min-w-0 text-center font-normal">
-            <span className="block text-xs text-muted-foreground">Notiz zu</span>
+            <span className="block text-xs text-muted-foreground">{tr('notes.note-on')}</span>
             <span className="block max-w-[60vw] truncate text-base font-semibold sm:max-w-md">{displayName(thing)}</span>
           </DialogTitle>
           <span />

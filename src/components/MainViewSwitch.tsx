@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, FilePlus, Files, FileUp, Globe, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, Tree, UserPlus } from '@/components/icons'
 import { Fragment, useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
@@ -18,17 +19,17 @@ import { UserMenu } from './Settings'
 import { EditPageButton, MainNav } from './SheetNav'
 
 export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; group?: string }[] = [
-  { key: 'contacts', title: 'Adressbuch', icon: BookUser },
-  { key: 'map', title: 'Karte', icon: Globe },
-  { key: 'photos', title: 'Fotos', icon: Images },
-  { key: 'documents', title: 'Dateien', icon: Files },
-  { key: 'events', title: 'Kalender', icon: CalendarDays },
-  { key: 'facts', title: 'Fakten', icon: MessageSquareText },
-  { key: 'topics', title: 'Dinge und Themen', icon: Lightbulb },
-  { key: 'graph', title: 'Graph', icon: Network, group: 'Verbindungen' },
-  { key: 'tree', title: 'Stammbäume', icon: Tree, group: 'Verbindungen' },
-  { key: 'orgs', title: 'Organigramme', icon: Building, group: 'Verbindungen' },
-  { key: 'stats', title: 'Statistik', icon: BarChart },
+  { key: 'contacts', title: tr('views.address-book'), icon: BookUser },
+  { key: 'map', title: tr('common.map'), icon: Globe },
+  { key: 'photos', title: tr('common.photos'), icon: Images },
+  { key: 'documents', title: tr('common.files'), icon: Files },
+  { key: 'events', title: tr('common.calendar'), icon: CalendarDays },
+  { key: 'facts', title: tr('common.facts'), icon: MessageSquareText },
+  { key: 'topics', title: tr('common.things'), icon: Lightbulb },
+  { key: 'graph', title: tr('common.graph'), icon: Network, group: tr('common.connections') },
+  { key: 'tree', title: tr('common.family-trees'), icon: Tree, group: tr('common.connections') },
+  { key: 'orgs', title: tr('common.org-charts'), icon: Building, group: tr('common.connections') },
+  { key: 'stats', title: tr('common.statistics'), icon: BarChart },
 ]
 
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
@@ -64,7 +65,7 @@ function ViewSwitch({ className }: { className?: string }) {
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn('flex min-w-0 items-center justify-center gap-2 rounded-full pr-4 pl-5 font-semibold', className)} title="Ansicht wechseln" aria-label={`Ansicht wechseln (gerade: ${active.title})`}>
+      <DropdownMenuTrigger className={cn('flex min-w-0 items-center justify-center gap-2 rounded-full pr-4 pl-5 font-semibold', className)} title={tr('views.switch')} aria-label={tr('views.switch-now', { title: active.title })}>
         <active.icon className="size-5 shrink-0 @max-[14rem]/switch:hidden" />
         <span className="truncate @max-md/bar:hidden">{active.title}</span>
         <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
@@ -102,23 +103,23 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
     select({ kind: 'things', ids: [id] })
   }
   const items = [
-    { key: '', label: 'Person', icon: UserPlus, add: thing(KIND.person) },
-    { key: 'orgs', label: 'Organisation', icon: Building, add: thing(KIND.org) },
-    { key: 'photos', label: 'Fotos', icon: ImagePlus, add: () => pickPhotos(user) },
-    { key: 'documents', label: 'Datei', icon: FileUp, add: () => pickDocuments(user) },
-    { key: 'documents', label: 'Text', icon: FilePlus, add: () => void newText(user) },
-    { key: 'documents', label: 'Aufnahme', icon: Mic, add: () => void newRecording(user) },
-    { key: 'events', label: 'Termin', icon: CalendarPlus, add: () => select({ kind: 'event', id: createEvent(doc, user) }) },
-    { key: 'places', label: 'Ort', icon: MapPinPlus, add: () => setPlaceOpen(true) },
+    { key: '', label: tr('common.person'), icon: UserPlus, add: thing(KIND.person) },
+    { key: 'orgs', label: tr('common.org'), icon: Building, add: thing(KIND.org) },
+    { key: 'photos', label: tr('common.photos'), icon: ImagePlus, add: () => pickPhotos(user) },
+    { key: 'documents', label: tr('common.file'), icon: FileUp, add: () => pickDocuments(user) },
+    { key: 'documents', label: tr('common.text'), icon: FilePlus, add: () => void newText(user) },
+    { key: 'documents', label: tr('common.recording'), icon: Mic, add: () => void newRecording(user) },
+    { key: 'events', label: tr('common.event'), icon: CalendarPlus, add: () => select({ kind: 'event', id: createEvent(doc, user) }) },
+    { key: 'places', label: tr('common.place'), icon: MapPinPlus, add: () => setPlaceOpen(true) },
   ]
   const here = mainView === 'map' ? 'places' : mainView
   items.sort((a, b) => Number(b.key === here) - Number(a.key === here))
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className={cn(roundButton, className)} title="Hinzufügen" aria-label="Hinzufügen">
+        <DropdownMenuTrigger className={cn(roundButton, className)} title={tr('views.add')} aria-label={tr('views.add')}>
           <Plus className="size-6" />
-          {label && <span className="ml-1.5 text-base font-medium @max-4xl/bar:hidden">Hinzufügen</span>}
+          {label && <span className="ml-1.5 text-base font-medium @max-4xl/bar:hidden">{tr('views.add')}</span>}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           {items.map((i) => (
@@ -160,7 +161,7 @@ export function ListHeader({ presence, title, onMessage }: { presence: PresenceS
       <span className="truncate text-center text-sm text-muted-foreground tabular-nums">
         {title}
       </span>
-      <button className={cn(roundButton, surface())} title="Seitenleiste ausblenden" onClick={() => setListOpen(false)}>
+      <button className={cn(roundButton, surface())} title={tr('views.hide-sidebar')} onClick={() => setListOpen(false)}>
         <PanelLeftClose className="size-5" />
       </button>
     </div>
@@ -174,14 +175,14 @@ export function AlbumsButton({ className }: { className?: string }) {
   // the way back leads there already
   if (!back || (before?.view === 'photos' && !before.page && before.photoPage === 'albums')) return null
   return (
-    <BackTo className={className} to="Alben" onClick={back} />
+    <BackTo className={className} to={tr('common.albums')} onClick={back} />
   )
 }
 
 /** Back, and where that is. */
-export function BackTo({ to, title = `Zurück zu ${to}`, className, onClick }: { to: string; title?: string; className?: string; onClick: () => void }) {
+export function BackTo({ to, title = tr('views.back-to', { to }), className, onClick }: { to: string; title?: string; className?: string; onClick: () => void }) {
   return (
-    <button className={cn('flex h-(--ctl) shrink-0 items-center gap-0.5 rounded-full pr-4 pl-2 text-base font-medium transition-colors hover:bg-sidebar-accent', floatSurface, className)} title={title} aria-label={`Zurück zu ${to}`} onClick={onClick}>
+    <button className={cn('flex h-(--ctl) shrink-0 items-center gap-0.5 rounded-full pr-4 pl-2 text-base font-medium transition-colors hover:bg-sidebar-accent', floatSurface, className)} title={title} aria-label={tr('views.back-to', { to })} onClick={onClick}>
       <ChevronLeft className="size-6" />
       <span className="@max-3xl/bar:hidden">{to}</span>
     </button>
@@ -203,12 +204,12 @@ export function TopBar({ presence, onMessage, page }: { presence: PresenceState[
         <>
           <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'size-12 shadow-lg hover:opacity-85')} />
           {mainView === 'map' ? (
-            <button className={cn('flex h-12 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium', surface(true))} title="Alle Orte" onClick={() => setListOpen(true)}>
+            <button className={cn('flex h-12 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium', surface(true))} title={tr('views.all-places')} onClick={() => setListOpen(true)}>
               <MapPinned className="size-5" />
-              <span className="@max-3xl/bar:hidden">Orte</span>
+              <span className="@max-3xl/bar:hidden">{tr('common.places')}</span>
             </button>
           ) : (
-            <button className={cn(roundButton, 'size-12', surface(true))} title="Kontakte einblenden" onClick={() => setListOpen(true)}>
+            <button className={cn(roundButton, 'size-12', surface(true))} title={tr('views.show-contacts')} onClick={() => setListOpen(true)}>
               <PanelLeftOpen className="size-5" />
             </button>
           )}

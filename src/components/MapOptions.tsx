@@ -1,3 +1,4 @@
+import { locale, tr } from '@/i18n'
 import { useApp } from '@/context'
 import { liveThings } from '@/model/ops'
 import { photos as allPhotos } from '@/model/documents'
@@ -24,22 +25,22 @@ export function MapOptions() {
     set(next.length ? { categories: next.length === used.length ? [] : next } : { orgs: false, categories: [] })
   }
   const sheets = library().live.filter((m) => m.props.sheet).length
-  const count = (n: number) => <span className="text-xs text-muted-foreground tabular-nums">{n.toLocaleString('de')}</span>
+  const count = (n: number) => <span className="text-xs text-muted-foreground tabular-nums">{n.toLocaleString(locale)}</span>
   return (
     <FilterOptions>
-      <FilterGroup title="Auf der Karte">
-        <SwitchRow label="Personen" extra={count(liveThings(doc, KIND.person).length)} checked={shown.people} onChange={(people) => set({ people })} />
-        <SwitchRow label="Organisationen" extra={count(liveThings(doc, KIND.org).length)} checked={orgs} onChange={(on) => set({ orgs: on, categories: [] })} />
+      <FilterGroup title={tr('mapOptions.on-map')}>
+        <SwitchRow label={tr('common.persons')} extra={count(liveThings(doc, KIND.person).length)} checked={shown.people} onChange={(people) => set({ people })} />
+        <SwitchRow label={tr('common.orgs')} extra={count(liveThings(doc, KIND.org).length)} checked={orgs} onChange={(on) => set({ orgs: on, categories: [] })} />
         {orgs &&
           used.map((c) => (
             <SwitchRow key={c.id} indent icon={<span className="flex w-5 justify-center text-base leading-none">{c.emoji}</span>} label={c.label} extra={count(by.get(c.id)!.length)} checked={isOn(c.id)} onChange={() => toggle(c.id)} />
           ))}
-        <SwitchRow label="Orte" extra={count(livePlaces(doc).length)} checked={shown.places} onChange={(places) => set({ places })} />
-        <SwitchRow label="Fotos" extra={count(allPhotos().filter((m) => m.props.geo).length)} checked={shown.photos} onChange={(photos) => set({ photos })} />
-        {sheets > 0 && <SwitchRow label="Kartenbilder" extra={count(sheets)} checked={shown.sheets} onChange={(sheets) => set({ sheets })} />}
+        <SwitchRow label={tr('common.places')} extra={count(livePlaces(doc).length)} checked={shown.places} onChange={(places) => set({ places })} />
+        <SwitchRow label={tr('common.photos')} extra={count(allPhotos().filter((m) => m.props.geo).length)} checked={shown.photos} onChange={(photos) => set({ photos })} />
+        {sheets > 0 && <SwitchRow label={tr('mapOptions.map-pictures')} extra={count(sheets)} checked={shown.sheets} onChange={(sheets) => set({ sheets })} />}
       </FilterGroup>
       <FilterGroup>
-        <SwitchRow label="Satellit" checked={shown.satellite} onChange={(satellite) => set({ satellite })} />
+        <SwitchRow label={tr('mapOptions.satellite')} checked={shown.satellite} onChange={(satellite) => set({ satellite })} />
       </FilterGroup>
     </FilterOptions>
   )

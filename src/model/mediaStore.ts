@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
@@ -149,8 +150,8 @@ export const uploadOf = (id: string) => (waiting.has(id) ? (progress.get(id) ?? 
 export const hasPendingFiles = () => ops.length > 0 || waiting.size > 0 || hasPendingPhotos()
 /** The same, one by one. */
 export const pendingMedia = () => [
-  ...[...waiting].map(([id, file]) => ({ id, name: entries.get(id)?.name ?? file.name, what: `Datei, ${fmtBytes(file.size)}` })),
-  ...ops.filter((op) => !waiting.has(op.id)).map((op) => ({ id: op.id, name: entries.get(op.id)?.name ?? 'Datei', what: 'Angaben' })),
+  ...[...waiting].map(([id, file]) => ({ id, name: entries.get(id)?.name ?? file.name, what: tr('unsent.file-size', { size: fmtBytes(file.size) }) })),
+  ...ops.filter((op) => !waiting.has(op.id)).map((op) => ({ id: op.id, name: entries.get(op.id)?.name ?? tr('unsent.file'), what: tr('unsent.details') })),
 ]
 /** One file on its way to the server. `part`: 0 to 1; `fault`: why it did not work so far. */
 export type Transfer = { id: string; name: string; size: number; stage: 'waiting' | 'sending' | 'preview'; part: number; fault?: string; tries: number }
@@ -358,7 +359,7 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
     if (mediaKind({ name: file.name, mime: file.type }) !== 'image') await cachePut(id, 1600, await shrink(bitmap, 1600))
   }
   const now = Date.now()
-  const body: MediaCreate = { by, at: now, name: file.name || 'Foto.jpg', mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...(by && !extra.source ? { madeBy: [by] } : {}), ...extra }, links, exif: info.exif }
+  const body: MediaCreate = { by, at: now, name: file.name || tr('photos.file-name'), mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...(by && !extra.source ? { madeBy: [by] } : {}), ...extra }, links, exif: info.exif }
   bitmap?.close()
   const { exif: _exif, by: _by, at: _at, ...shown } = body
   const entry: Media = { ...shown, id, seq: 0, ready: false, preview: hasPreview(body) ? 'wait' : 'none', createdAt: now, createdBy: by, updatedAt: now, updatedBy: by }
@@ -518,7 +519,7 @@ async function createAgain(id: string, file: File) {
   const m = entries.get(id)
   const body: MediaCreate = m
     ? { by: m.createdBy, at: m.createdAt, name: m.name, mime: m.mime, size: m.size, hash: m.hash, w: m.w, h: m.h, props: m.props, links: m.links }
-    : { by: '', at: Date.now(), name: file.name || 'Datei', mime: file.type || guessMime(file.name), size: file.size, hash: await fileHash(file), props: {}, links: [] }
+    : { by: '', at: Date.now(), name: file.name || tr('common.file'), mime: file.type || guessMime(file.name), size: file.size, hash: await fileHash(file), props: {}, links: [] }
   const op: Op = { n: nextOp(), id, kind: 'create', body }
   ops = [...ops, op, ...(m?.deletedAt ? [{ n: op.n + 1, id, kind: 'patch', body: { by: m.updatedBy, deleted: true } } satisfies Op] : [])]
   await write(['ops'], (tx) => ops.forEach((x) => tx.objectStore('ops').put(x)))

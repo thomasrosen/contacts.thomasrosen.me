@@ -16,6 +16,15 @@ Vor jedem Test fragen: Kann diese Änderung das kaputt machen, was er prüft? We
 - GitHub prüft bei jedem Pull Request nur Typen, Lint und Logik (etwa 30 Sekunden) und bei Änderungen am Server dazu den Zugang (`security.yml`). Alle Klicktests laufen dort nur von Hand (Actions, „Checks“, „Run workflow“).
 - Bei reinem Aussehen nach dem Ok zum Veröffentlichen nicht auf GitHub warten. Bei Änderungen am Server immer warten, bis „Security“ grün ist.
 
+# Texte
+
+Jeder Text der App steht in `src/i18n/texts.json`, nie im Code: `tr('ort.aufgabe')`. Wie Texte klingen und wie Schlüssel heißen: `src/i18n/STYLE.md` (auch auf https://contacts.thomasrosen.me/components/#texte).
+
+- Wer einen Text anlegt, ändert oder löscht, tut das immer sofort in allen Sprachen. Keine Sprache bleibt zurück.
+- Datum, Uhrzeit und Zahlen nur mit `src/i18n/when.ts` und `number`, nie mit festem `'de-DE'`.
+- Eigene Bezeichnungen aus dem Adressbuch zeigt `wordText`, geändert werden sie mit `LabelField`.
+- `npx vitest run texts` prüft das (auch nach reinen Textänderungen, dauert Sekunden).
+
 # Components
 
 https://contacts.thomasrosen.me/components/ zeigt alles, woraus die App besteht (öffentlich, ohne Passwort, nur erfundene Daten). Die Seite entsteht beim Bauen aus dem Code (`scripts/scan.ts`): Neue und geänderte Components, Varianten, Icons, Schriftgrößen und Animationen erscheinen von selbst.

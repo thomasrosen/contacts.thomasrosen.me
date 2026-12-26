@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import * as Y from 'yjs'
 import type { MediaText, MediaTextRow, TextPart } from './media'
@@ -328,7 +329,7 @@ export const flushTexts = (): Promise<void> =>
   })().finally(() => (flushing = null)))
 
 const waiting = () => [...rows.values()].filter((r) => r.unsent || r.partsUnsent)
-export const pendingTexts = () => waiting().flatMap((r) => [...(r.unsent ? ['Text'] : []), ...(r.partsUnsent ? ['Erkannter Text'] : [])].map((what) => ({ id: r.id, name: mediaOf(r.id)?.name ?? 'Datei', what })))
+export const pendingTexts = () => waiting().flatMap((r) => [...(r.unsent ? [tr('unsent.text')] : []), ...(r.partsUnsent ? [tr('unsent.found-text')] : [])].map((what) => ({ id: r.id, name: mediaOf(r.id)?.name ?? tr('unsent.file'), what })))
 /** Stores them again, in case they are not on this device; false: they can't be stored here. */
 export async function keepTexts(): Promise<boolean> {
   const list = waiting(), d = await db()

@@ -1,3 +1,5 @@
+import { LabelField } from './LabelField'
+import { tr } from '@/i18n'
 import { Plus, Trash, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -25,19 +27,19 @@ function Row({ g, fresh }: { g: NamedGeneration; fresh: boolean }) {
   const { doc, user } = useApp()
   const [bad, setBad] = useState('')
   const save = (key: string) => (v: string) => {
-    if (key !== 'label' && v && !parseYear(v)) return setBad('Bitte eine Jahreszahl mit vier Ziffern.')
+    if (key !== 'label' && v && !parseYear(v)) return setBad(tr('generations.four-digits'))
     setBad('')
     setVal(doc, user, getThing(doc, g.id)!, key, v)
   }
-  const hint = bad || (g.from && g.to && g.from > g.to ? '„Von“ liegt nach „Bis“.' : '')
+  const hint = bad || (g.from && g.to && g.from > g.to ? tr('generations.from-after-to') : '')
   const year = { inputMode: 'numeric', maxLength: 4, className: 'w-17 shrink-0 text-center tabular-nums sm:w-20' } as const
   return (
     <div className={cn(cardClass, 'p-2')}>
-      <div className="flex items-center gap-1.5">
-        <Field aria-label="Name" placeholder="Name" autoFocus={fresh} value={g.label} onSave={save('label')} className="flex-1" />
-        <Field aria-label="Von" placeholder="Von" value={String(g.from ?? '')} onSave={save('fromYear')} {...year} />
-        <Field aria-label="Bis" placeholder="Bis" value={String(g.to ?? '')} onSave={save('toYear')} {...year} />
-        <Button variant="ghost" size="icon-sm" title="Generation löschen" onClick={() => softDeleteThing(doc, user, g.id)}>
+      <div className="flex items-start gap-1.5 [&>button]:mt-1">
+        <LabelField label={tr('common.name')} placeholder={tr('common.name')} autoFocus={fresh} value={g.name} onChange={save('label')} />
+        <Field aria-label={tr('common.from')} placeholder={tr('common.from')} value={String(g.from ?? '')} onSave={save('fromYear')} {...year} />
+        <Field aria-label={tr('common.to')} placeholder={tr('common.to')} value={String(g.to ?? '')} onSave={save('toYear')} {...year} />
+        <Button variant="ghost" size="icon-sm" title={tr('generations.delete')} onClick={() => softDeleteThing(doc, user, g.id)}>
           <Trash />
         </Button>
       </div>
@@ -57,28 +59,28 @@ export function GenerationsDialog({ open, onOpenChange }: { open: boolean; onOpe
   const at = (g: NamedGeneration) => order.indexOf(g.id)
   const shown = open ? [...namedGenerations(doc)].sort((a, b) => at(a) - at(b)) : []
   return (
-    <SheetDialog open={open} onOpenChange={onOpenChange} label="Generationen">
+    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('common.generations')}>
       <div className="flex min-w-0 flex-1 flex-col">
         <SheetHeader
           left={
-            <RoundButton title="Schließen" onClick={() => onOpenChange(false)}>
+            <RoundButton title={tr('common.close')} onClick={() => onOpenChange(false)}>
               <X className="size-5" />
             </RoundButton>
           }
-          title="Generationen"
-          subtitle="nach Geburtsjahr"
+          title={tr('common.generations')}
+          subtitle={tr('generations.by-birth-year')}
           right={
-            <RoundButton green title="Neue Generation" onClick={() => setFresh(createGeneration(doc, user))}>
+            <RoundButton green title={tr('generations.new')} onClick={() => setFresh(createGeneration(doc, user))}>
               <Plus className="size-5" bold />
             </RoundButton>
           }
         />
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
-          <p className="px-3 text-xs text-muted-foreground">Für Stammbaum und Statistik. Die Jahre dürfen sich überschneiden. Vorgabe nach Pew Research Center, ab Generation Alpha nach McCrindle.</p>
+          <p className="px-3 text-xs text-muted-foreground">{tr('generations.about')}</p>
           {shown.map((g) => (
             <Row key={g.id} g={g} fresh={fresh === g.id} />
           ))}
-          {!shown.length && <p className="px-3 text-sm text-muted-foreground">Noch keine Generationen.</p>}
+          {!shown.length && <p className="px-3 text-sm text-muted-foreground">{tr('generations.empty')}</p>}
         </div>
       </div>
     </SheetDialog>

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { CalendarDays, Ellipsis, Image as ImageIcon, Lightbulb, Link, MapPin } from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, MenuItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
@@ -177,7 +178,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           {loose && (
             <button className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 hover:bg-amber-500/25 dark:text-amber-300" onClick={() => editFact(fact.id)}>
-              <Link className="size-3" /> Verknüpfen
+              <Link className="size-3" /> {tr('common.connect')}
             </button>
           )}
           {pages.map((id) => (
@@ -191,21 +192,21 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
           </time>
           {fact.changed && (
             <time className="text-3xs tabular-nums opacity-55" dateTime={new Date(fact.changed.at).toISOString()}>
-              Geändert {fmtTime(fact.changed.at)}{fact.changed.by !== fact.by && ` · ${firstName(fact.changed.by)}`}
+              {tr('common.changed-at', { at: fmtTime(fact.changed.at) })}{fact.changed.by !== fact.by && ` · ${firstName(fact.changed.by)}`}
             </time>
           )}
-          {reading && <span role="status" className="animate-pulse text-3xs">Wird gelesen …</span>}
+          {reading && <span role="status" className="animate-pulse text-3xs">{tr('factParts.reading')}</span>}
         </div>
       </div>
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" title="Mehr" aria-label="Mehr">
+        <DropdownMenuTrigger className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" title={tr('common.more')} aria-label={tr('common.more')}>
           <Ellipsis className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          <MenuItem onClick={() => editFact(fact.id, true)}>Bearbeiten</MenuItem>
+          <MenuItem onClick={() => editFact(fact.id, true)}>{tr('common.edit')}</MenuItem>
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => softDeleteThing(doc, user, fact.id)}>
-            Löschen
+            {tr('common.delete')}
           </MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -226,7 +227,7 @@ export function SuggestionRow({ s, className }: { s: Suggestion; className?: str
         <span className="font-medium">{value}</span>
       </p>
       <Button size="sm" variant="secondary" className="rounded-full" onClick={() => dismissSuggestion(doc, user, s)}>
-        Nein
+        {tr('common.no')}
       </Button>
       <Button size="sm" className="rounded-full" 
         onClick={() => {
@@ -234,7 +235,7 @@ export function SuggestionRow({ s, className }: { s: Suggestion; className?: str
           if (rest) select({ kind: 'pair', a: rest.pair[0], b: rest.pair[1] })
         }}
       >
-        Ja
+        {tr('common.yes')}
       </Button>
     </div>
   )

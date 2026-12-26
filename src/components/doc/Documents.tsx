@@ -1,3 +1,4 @@
+import { locale, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Files } from '@/components/icons'
@@ -22,13 +23,13 @@ import { docFacts } from './DocThumb'
 import { FileTile, TileDefs } from './FileTile'
 
 const KINDS: { kind: DocKind; label: string }[] = [
-  { kind: 'image', label: 'Fotos' },
-  { kind: 'video', label: 'Videos' },
+  { kind: 'image', label: tr('common.photos') },
+  { kind: 'video', label: tr('documents.videos') },
   { kind: 'pdf', label: 'PDFs' },
-  { kind: 'table', label: 'Tabellen' },
-  { kind: 'text', label: 'Texte' },
-  { kind: 'audio', label: 'Audio' },
-  { kind: 'file', label: 'Andere' },
+  { kind: 'table', label: tr('documents.tables') },
+  { kind: 'text', label: tr('documents.texts') },
+  { kind: 'audio', label: tr('common.audio') },
+  { kind: 'file', label: tr('documents.others') },
 ]
 
 /** Opens a document; found by its text: where the words are. */
@@ -106,7 +107,7 @@ export function Documents() {
         void addDocuments([...e.dataTransfer.files], user, things).then(unhide)
       }}
     >
-      <h1 className="sr-only">Dateien</h1>
+      <h1 className="sr-only">{tr('common.files')}</h1>
       <TileDefs />
       <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]">
         <div className="mx-auto max-w-[90rem] px-1">
@@ -136,29 +137,29 @@ export function Documents() {
           </div>
         </div>
         {!shown.length && (
-          <Empty fill icon={Files} title={view === 'trash' ? 'Der Papierkorb ist leer' : all.length || query ? 'Keine Treffer' : undefined} className="pr-(--pane-r) pl-(--pane-l)">
+          <Empty fill icon={Files} title={view === 'trash' ? tr('common.trash-empty') : all.length || query ? tr('common.no-results') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
             {view !== 'trash' && !all.length && !query && (
               <Button className="h-11 rounded-full px-5 text-base" onClick={() => void pickDocuments(user, things)}>
-                Datei hinzufügen
+                {tr('documents.file-add')}
               </Button>
             )}
           </Empty>
         )}
       </div>
       <FilterOptions>
-        <FilterGroup title="Dateitypen">
+        <FilterGroup title={tr('documents.file-types')}>
           {KINDS.map(({ kind, label }) => (
             <SwitchRow
               key={kind}
               label={label}
-              extra={<span className="text-xs text-muted-foreground tabular-nums">{(counts.get(kind) ?? 0).toLocaleString('de')}</span>}
+              extra={<span className="text-xs text-muted-foreground tabular-nums">{(counts.get(kind) ?? 0).toLocaleString(locale)}</span>}
               checked={!hidden.includes(kind)}
               onChange={(on) => useUi.getState().set({ docsHidden: on ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })}
             />
           ))}
         </FilterGroup>
       </FilterOptions>
-      <DropFrame label={over ? 'Hier fallen lassen' : ''} icon={<Files />} className="z-30" />
+      <DropFrame label={over ? tr('common.drop-here') : ''} icon={<Files />} className="z-30" />
     </div>
   )
 }

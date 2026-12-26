@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Loader, LocateFixed } from '@/components/icons'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { cn } from '@/lib/utils'
@@ -58,9 +59,9 @@ const rough = (m: number) => (m < 1000 ? Math.max(10, Math.round(m / 10) * 10) :
 export function HerePill({ state, away, locate, className }: ReturnType<typeof useHere> & { className?: string }) {
   const denied = state === 'denied'
   return (
-    <button className={cn('flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap tabular-nums', floatSurface, className)} title={denied ? 'In den Browser-Einstellungen freigeben' : undefined} onClick={locate}>
+    <button className={cn('flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap tabular-nums', floatSurface, className)} title={denied ? tr('here.allow') : undefined} onClick={locate}>
       {state === 'asking' ? <Loader className="size-4 animate-spin" /> : <LocateFixed className={cn('size-4', denied ? 'text-muted-foreground' : 'text-[#0a84ff]')} />}
-      {denied ? 'Standort nicht erlaubt' : away > 0 ? `${metresText(rough(away))} entfernt` : 'Mein Standort'}
+      {denied ? tr('common.location-denied') : away > 0 ? tr('here.away', { x: metresText(rough(away)) }) : tr('common.my-location')}
     </button>
   )
 }
@@ -74,7 +75,7 @@ export function HereDot({ m }: { m: Media }) {
   const [x, y] = toWorld(at), ratio = m.w && m.h ? m.w / m.h : 1.5
   const [u, v] = fit.from([x + acc / metresAt(y), y]), wide = 2 * Math.hypot(u - spot[0], (v - spot[1]) / ratio)
   return (
-    <span className="absolute inset-0" role="img" aria-label="Mein Standort">
+    <span className="absolute inset-0" role="img" aria-label={tr('common.my-location')}>
       <span className="absolute aspect-square -translate-1/2 rounded-full bg-[#0a84ff]/15" style={{ left: `${spot[0]}%`, top: `${spot[1]}%`, width: `${wide}%` }} />
       <span className="my-location absolute!" style={{ left: `${spot[0]}%`, top: `${spot[1]}%` }}>
         <span className="my-location-dot" />

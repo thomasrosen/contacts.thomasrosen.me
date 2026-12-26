@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
 import { useState } from 'react'
 import { useApp } from '@/context'
@@ -23,7 +24,7 @@ export function RelevantPeople({ id }: { id: string }) {
   if (!people.length) return null
   const shown = all ? people : people.slice(0, FIRST)
   return (
-    <Group title={`Relevante Personen (${people.length})`} action={people.length > 1 && <PeopleSortButton list="relevantSort" />}>
+    <Group title={tr('relevantPeople.title-n', { n: people.length })} action={people.length > 1 && <PeopleSortButton list="relevantSort" />}>
       {shown.map(({ id: other, together }) => {
         const t = getThing(doc, other)
         // the organisation they share stands in the line below already
@@ -42,7 +43,7 @@ export function RelevantPeople({ id }: { id: string }) {
       })}
       {shown.length < people.length && (
         <button className={cn(addRowClass, 'text-primary')} onClick={() => setAll(true)}>
-          Alle {people.length} anzeigen
+          {tr('common.show-all-n', { n: people.length })}
         </button>
       )}
     </Group>

@@ -1,3 +1,6 @@
+import { wordText } from '@/model/words'
+import { LabelField } from './LabelField'
+import { tr } from '@/i18n'
 import { Check, ChevronDown, Plus, Trash, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -10,31 +13,31 @@ import { createAddressLabel, createOrgCategory, deletePersonLabel, labelKey, org
 import { cn } from '@/lib/utils'
 import { Segmented } from './calendar/segmented'
 import { EmojiField } from './EmojiField'
-import { cardClass, inputClass, selectClass } from './FormRows'
+import { cardClass, selectClass } from './FormRows'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
 /** What an address with this label says about the person. */
 const TYPES: { key: AddressType; label: string; hint: string }[] = [
-  { key: 'home', label: 'Wohnen', hint: 'zählt als Wohnort' },
-  { key: 'work', label: 'Arbeiten', hint: '' },
-  { key: 'origin', label: 'Lebenslauf', hint: 'geboren, aufgewachsen, gestorben' },
-  { key: 'visit', label: 'Besucht', hint: 'zählt nicht als Wohnort' },
-  { key: 'wish', label: 'Möchte hin', hint: 'nicht bei den Personen auf der Karte' },
-  { key: '', label: 'keine', hint: '' },
+  { key: 'home', label: tr('placeCategories.home'), hint: tr('placeCategories.home-hint') },
+  { key: 'work', label: tr('placeCategories.work'), hint: '' },
+  { key: 'origin', label: tr('placeCategories.life'), hint: tr('placeCategories.life-hint') },
+  { key: 'visit', label: tr('placeCategories.visit'), hint: tr('placeCategories.visit-hint') },
+  { key: 'wish', label: tr('placeCategories.wish'), hint: tr('placeCategories.wish-hint') },
+  { key: '', label: tr('category.none'), hint: '' },
 ]
 
-const orgsText = (n: number) => (n === 1 ? '1 Organisation' : `${n} Organisationen`)
-const addressesText = (n: number) => (n === 1 ? '1 Adresse' : `${n} Adressen`)
+const orgsText = (n: number) => tr('common.n-orgs', { n })
+const addressesText = (n: number) => tr('placeCategories.n-addresses', { n })
 
 function DeleteAsk({ text, onCancel, onDelete }: { text: string; onCancel: () => void; onDelete: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t bg-red-500/5 px-3 py-2">
       <span className="min-w-0 flex-1 text-sm">{text}</span>
       <Button size="sm" variant="ghost" onClick={onCancel}>
-        Abbrechen
+        {tr('common.cancel')}
       </Button>
       <Button size="sm" variant="destructive" onClick={onDelete}>
-        Löschen
+        {tr('common.delete')}
       </Button>
     </div>
   )
@@ -42,31 +45,19 @@ function DeleteAsk({ text, onCancel, onDelete }: { text: string; onCancel: () =>
 
 /** Emoji, name, how often it is used, delete. The name is saved when the field is left. */
 function Row({ emoji, onEmoji, label, onLabel, fresh, usage, onUsage, taken, ask, onDelete, children }: { emoji: string; onEmoji: (e: string) => void; label: string; onLabel: (v: string) => void; fresh: boolean; usage: string; onUsage?: () => void; taken: (name: string) => boolean; /** asked before deleting; empty: deleted right away */ ask: string; onDelete: () => void; children?: React.ReactNode }) {
-  const [name, setName] = useState(label)
-  const [known, setKnown] = useState(label)
   const [asking, setAsking] = useState(false)
-  if (known !== label) {
-    setKnown(label)
-    setName(label)
-  }
-  const save = () => {
-    if (!name.trim() && label) return setName(label)
-    if (name.trim() !== label) onLabel(name.trim())
-  }
   return (
     <div className={cardClass}>
-      <div className="flex items-center gap-2 p-2">
+      <div className="flex items-start gap-2 p-2 [&>button]:my-0.5">
         <EmojiField value={emoji} onChange={onEmoji} />
-        <input className={cn(inputClass, 'flex-1')} aria-label="Name" placeholder="Name" autoFocus={fresh} value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+        <LabelField required={!!label} label={tr('common.name')} placeholder={tr('common.name')} autoFocus={fresh} value={label} onChange={onLabel} note={(name) => taken(name) && tr('placeCategories.exists')} />
         {children}
-        <Button variant="ghost" size="icon-sm" title="Kategorie löschen" onClick={() => (ask ? setAsking(true) : onDelete())}>
+        <Button variant="ghost" size="icon-sm" title={tr('common.category-delete')} onClick={() => (ask ? setAsking(true) : onDelete())}>
           <Trash />
         </Button>
       </div>
       <div className="-mt-1 pr-3 pb-2 pl-13 text-xs text-muted-foreground tabular-nums">
-        {taken(name) ? (
-          'Diese Kategorie gibt es schon.'
-        ) : onUsage ? (
+        {onUsage ? (
           <button className="rounded-sm px-1 text-primary hover:underline" onClick={onUsage}>
             {usage}
           </button>
@@ -87,13 +78,13 @@ function OrgCategoryRow({ c, fresh, onShow }: { c: OrgCategory; fresh: boolean; 
     <Row
       emoji={c.emoji}
       onEmoji={set('emoji')}
-      label={c.label}
+      label={c.name}
       onLabel={set('label')}
       fresh={fresh}
       usage={orgsText(n)}
       onUsage={n ? onShow : undefined}
-      taken={(name) => !!name.trim() && orgCategories(doc).some((x) => x.id !== c.id && labelKey(x.label) === labelKey(name))}
-      ask={n ? `„${c.label}“ löschen? ${orgsText(n)} ${n === 1 ? 'verliert' : 'verlieren'} diese Kategorie, ${n === 1 ? 'bleibt' : 'bleiben'} aber bestehen.` : ''}
+      taken={(name) => orgCategories(doc).some((x) => x.id !== c.id && labelKey(x.name) === labelKey(name))}
+      ask={n ? tr('placeCategories.delete-org-category', { label: c.label, n: orgsText(n) }) : ''}
       onDelete={() => softDeleteThing(doc, user, c.id)}
     />
   )
@@ -102,7 +93,7 @@ function OrgCategoryRow({ c, fresh, onShow }: { c: OrgCategory; fresh: boolean; 
 function TypeSelect({ value, onChange }: { value: AddressType; onChange: (t: AddressType) => void }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn(selectClass, 'w-32 flex-none')} aria-label="Art">
+      <DropdownMenuTrigger className={cn(selectClass, 'w-32 flex-none')} aria-label={tr('common.type')}>
         <span className={cn('min-w-0 flex-1 truncate', !value && 'text-muted-foreground')}>{TYPES.find((t) => t.key === value)?.label}</span>
         <ChevronDown className="size-4 shrink-0 opacity-50" />
       </DropdownMenuTrigger>
@@ -135,8 +126,8 @@ function PersonLabelRow({ l, fresh, onKey }: { l: PersonLabel; fresh: boolean; o
       }}
       fresh={fresh}
       usage={addressesText(n)}
-      taken={(name) => !!name.trim() && labelKey(name) !== l.key && personLabels(doc).some((x) => x.key === labelKey(name))}
-      ask={n ? `„${l.label}“ löschen? ${addressesText(n)} ${n === 1 ? 'verliert' : 'verlieren'} die Bezeichnung, ${n === 1 ? 'bleibt' : 'bleiben'} aber bestehen.` : ''}
+      taken={(name) => labelKey(name) !== l.key && personLabels(doc).some((x) => x.key === labelKey(name))}
+      ask={n ? tr('placeCategories.delete-address-label', { label: wordText(doc, l.label), n: addressesText(n) }) : ''}
       onDelete={() => deletePersonLabel(doc, user, l)}
     >
       <TypeSelect value={l.type} onChange={(t) => setPersonLabel(doc, user, l, 'addressType', t || 'none')} />
@@ -147,7 +138,7 @@ function PersonLabelRow({ l, fresh, onKey }: { l: PersonLabel; fresh: boolean; o
 /** Settings → "Ortskategorien verwalten": what organisations are, and what addresses are to people. */
 export function PlaceCategoriesDialog({ open, about, onOpenChange }: { open: boolean; about: CategoryAbout; onOpenChange: (o: boolean) => void }) {
   return (
-    <SheetDialog open={open} onOpenChange={onOpenChange} label="Ortskategorien">
+    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('common.place-categories')}>
       {open && <Content about={about} onClose={() => onOpenChange(false)} />}
     </SheetDialog>
   )
@@ -171,25 +162,25 @@ function Content({ about, onClose }: { about: CategoryAbout; onClose: () => void
     <div className="flex min-w-0 flex-1 flex-col">
       <SheetHeader
         left={
-          <RoundButton title="Schließen" onClick={onClose}>
+          <RoundButton title={tr('common.close')} onClick={onClose}>
             <X className="size-5" />
           </RoundButton>
         }
-        title="Ortskategorien"
-        subtitle="für alle gleich"
+        title={tr('common.place-categories')}
+        subtitle={tr('placeCategories.same-for-all')}
         right={
-          <RoundButton green title="Kategorie hinzufügen" onClick={add}>
+          <RoundButton green title={tr('common.category-add')} onClick={add}>
             <Plus className="size-5" bold />
           </RoundButton>
         }
       />
       <div className="px-3 pb-3">
         <Segmented
-          label="Welche Kategorien"
+          label={tr('placeCategories.which')}
           value={tab}
           options={[
-            { value: 'org', label: 'Organisationen' },
-            { value: 'person', label: 'Adressen von Personen' },
+            { value: 'org', label: tr('common.orgs') },
+            { value: 'person', label: tr('placeCategories.of-persons') },
           ]}
           onChange={setTab}
           className="bg-black/5 dark:bg-white/10"
@@ -209,7 +200,7 @@ function Content({ about, onClose }: { about: CategoryAbout; onClose: () => void
                 }}
               />
             ))}
-            {!orgs.length && <p className="px-3 text-sm text-muted-foreground">Noch keine Kategorien.</p>}
+            {!orgs.length && <p className="px-3 text-sm text-muted-foreground">{tr('placeCategories.empty')}</p>}
           </>
         ) : (
           [...personLabels(doc)]

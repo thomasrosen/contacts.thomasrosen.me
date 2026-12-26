@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
@@ -43,7 +44,7 @@ export function DropNote({ text, error, className, onClose }: { text: string; er
       role="status"
       className={cn('absolute bottom-3 z-50 rounded-xl px-3 py-2 text-left text-sm shadow-lg', error ? 'bg-destructive text-white' : 'bg-popover text-popover-foreground ring-1 ring-foreground/10', className ?? 'inset-x-3')}
       onClick={onClose}
-      title="Ausblenden"
+      title={tr('common.hide')}
     >
       {text}
     </button>

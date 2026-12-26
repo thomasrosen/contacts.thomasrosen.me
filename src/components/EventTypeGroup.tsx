@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useApp } from '@/context'
 import { EVENT_TYPES, eventType, isYearly, setEventType, setYearly } from '@/model/ownHolidays'
 import type { EventInfo } from '@/model/events'
@@ -10,8 +11,8 @@ export function EventTypeGroup({ event: { t } }: { event: EventInfo }) {
   const type = eventType(t)
   return (
     <Group>
-      <ChoiceRow label="Typ" value={type} options={[...EVENT_TYPES]} onChange={(v) => setEventType(doc, user, t, v)} />
-      {type === 'holiday' && <SwitchRow label="Jedes Jahr" checked={isYearly(t)} onChange={(on) => setYearly(doc, user, t, on)} />}
+      <ChoiceRow label={tr('eventType.type')} value={type} options={[...EVENT_TYPES]} onChange={(v) => setEventType(doc, user, t, v)} />
+      {type === 'holiday' && <SwitchRow label={tr('eventType.every-year')} checked={isYearly(t)} onChange={(on) => setYearly(doc, user, t, on)} />}
     </Group>
   )
 }

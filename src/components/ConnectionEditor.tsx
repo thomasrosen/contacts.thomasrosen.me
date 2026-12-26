@@ -1,3 +1,5 @@
+import { tr } from '@/i18n'
+import { trx } from '@/i18n/rich'
 import { Notice } from '@/components/Notice'
 import { ListRow, RowText } from '@/components/ListRow'
 import { ChevronDown, ChevronRight, ChevronUp, ListPlus, Merge, Trash, X } from '@/components/icons'
@@ -77,7 +79,7 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
   return (
     <Group>
       <div className="flex items-center gap-2 px-3 py-2.5">
-        <RemoveButton title="Beziehung entfernen" onClick={() => softDeleteThing(doc, user, l.id)} />
+        <RemoveButton title={tr('connectionEditor.remove')} onClick={() => softDeleteThing(doc, user, l.id)} />
         <CategoryPicker className="min-w-0 flex-1" ends={[ka, kb]} value={l.category} onChange={(id) => setLinkCategory(doc, user, l, id)} />
       </div>
       {!single && (
@@ -92,18 +94,18 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
           onChange={(d) => setLinkDir(doc, user, l, a, d)}
         />
       )}
-      <p className="px-3 py-2 text-sm text-muted-foreground">{l.category === UNSET_CATEGORY ? `${aName} und ${bName} sind verbunden. Solange die Art offen ist, zählt das z. B. nicht im Stammbaum.` : sentence(dir)}</p>
+      <p className="px-3 py-2 text-sm text-muted-foreground">{l.category === UNSET_CATEGORY ? tr('connectionEditor.kind-open', { aName, bName }) : sentence(dir)}</p>
       {lower && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-          <span>{displayName(lower)} ist</span>
+          <span>{tr('connectionEditor.lower-is', { lower: displayName(lower) })}</span>
           <Segmented
             fit
-            label="Art"
+            label={tr('common.type')}
             value={isDepartment(lower) ? 'department' : ''}
             onChange={(v) => setVal(doc, user, lower, 'orgKind', v)}
             options={[
-              { value: '', label: 'eigenständig' },
-              { value: 'department', label: 'eine Abteilung' },
+              { value: '', label: tr('connectionEditor.independent') },
+              { value: 'department', label: tr('connectionEditor.a-department') },
             ]}
           />
         </div>
@@ -119,10 +121,10 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
           ),
       )}
       {note && typeof note[1].get('value') === 'object' ? (
-        <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder="Kommentar, z. B. wobei, woher, …" />
+        <NoteRow thing={l.t} propId={note[0]} prop={note[1]} removable={false} placeholder={tr('common.comment-connection-example')} />
       ) : (
         <AddRow
-          label={note ? <span className="min-w-0 whitespace-pre-wrap">Kommentar: <Markdown text={propValue(note[1])} /></span> : 'Kommentar hinzufügen'}
+          label={note ? <span className="min-w-0 whitespace-pre-wrap">{tr('connectionEditor.comment-label')} <Markdown text={propValue(note[1])} /></span> : tr('connectionEditor.comment-add')}
           onClick={() => addProp(doc, user, l.t, 'note', { value: note ? propValue(note[1]) : '', text: true })}
         />
       )}
@@ -164,7 +166,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
         {[a, b].map((pid, i) => (
           <Fragment key={pid}>
             {i === 1 && single && <SingleArrow l={single} a={a} b={b} aName={aName} bName={bName} />}
-            <button data-person-menu={pid} className="flex w-28 flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105 hover:bg-black/5 dark:hover:bg-white/10" title="Öffnen" onClick={() => clickThing(pid, false)}>
+            <button data-person-menu={pid} className="flex w-28 flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105 hover:bg-black/5 dark:hover:bg-white/10" title={tr('common.open')} onClick={() => clickThing(pid, false)}>
               <ThingAvatar thing={getThing(doc, pid)} size={64} />
               <span className="line-clamp-2 text-sm font-medium">{displayName(getThing(doc, pid))}</span>
             </button>
@@ -177,7 +179,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
       ))}
       <Group>
         <AddRow
-          label="Beziehung hinzufügen"
+          label={tr('connectionEditor.add')}
           onClick={() => addDefaultLink(doc, user, a, b)}
         />
       </Group>
@@ -195,7 +197,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
               select({ kind: 'none' })
             }}
           >
-            <Trash /> Alle Beziehungen löschen
+            <Trash /> {tr('connectionEditor.delete-all')}
           </Button>
         </div>
       )}
@@ -210,13 +212,13 @@ function PathInfo({ a, b }: { a: string; b: string }) {
   const adj = memoDoc(doc, 'adjacency', { links: true }, () => adjacency(liveLinks(doc).map((l) => ({ a: l.from, b: l.to }))))
   const path = shortestPath(adj, a, b)
   return (
-    <Group title="Weg zwischen den beiden">
+    <Group title={tr('connectionEditor.way-between')}>
       <div className="px-3 py-2.5 text-sm">
         {!path ? (
-          <span className="text-muted-foreground">Keine Verbindung über andere Kontakte.</span>
+          <span className="text-muted-foreground">{tr('connectionEditor.no-way')}</span>
         ) : (
           <>
-            <span className="text-muted-foreground">{path.length - 1 === 1 ? 'Direkt verbunden' : `${path.length - 1} Schritte: `}</span>
+            <span className="text-muted-foreground">{path.length - 1 === 1 ? tr('connectionEditor.direct') : tr('connectionEditor.n-steps', { x: path.length - 1 })}</span>
             {path.length > 2 &&
               path.map((id, i) => (
                 <span key={id}>
@@ -233,7 +235,7 @@ function PathInfo({ a, b }: { a: string; b: string }) {
   )
 }
 
-const MERGE_KEYS: Record<string, string> = { givenName: 'Vorname', familyName: 'Nachname', nickname: 'Spitzname', date: 'Datum', org: 'Firma', name: 'Name' }
+const MERGE_KEYS: Record<string, string> = { givenName: tr('common.first-name'), familyName: tr('common.last-name'), nickname: tr('common.nickname'), date: tr('common.date'), org: tr('common.company'), name: tr('common.name') }
 
 /** Panel for 2+ selected entries: connect them, or merge them into one. */
 export function MultiPanel({ ids }: { ids: string[] }) {
@@ -279,7 +281,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
     <div className="pb-8">
       <div className="px-3 pt-1 pb-3">
         <Button variant="destructive" className="w-full bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700" onClick={unpick}>
-          <X /> Auswahl aufheben
+          <X /> {tr('common.clear-selection')}
         </Button>
       </div>
       {/* pictures, count and names are one button: it folds out the list of everyone chosen */}
@@ -287,12 +289,12 @@ export function MultiPanel({ ids }: { ids: string[] }) {
         <button
           className="w-full rounded-2xl px-2 pt-2 pb-3 text-center transition hover:bg-black/5 active:opacity-80 dark:hover:bg-white/10"
           aria-expanded={listOpen}
-          title={listOpen ? 'Liste einklappen' : 'Alle Ausgewählten anzeigen'}
+          title={listOpen ? tr('connectionEditor.list-collapse') : tr('connectionEditor.list-show-all')}
           onClick={() => setListOpen(!listOpen)}
         >
           <AvatarCluster ids={ids} />
           <span className="mt-2 flex items-center justify-center gap-1 text-lg font-semibold">
-            {ids.length} ausgewählt
+            {tr('common.n-selected', { n: ids.length })}
             <ChevronDown className={cn('size-4 text-muted-foreground transition-transform', listOpen && 'rotate-180')} />
           </span>
           <span className="line-clamp-2 text-sm text-muted-foreground">{things.map(shortName).join(', ')}</span>
@@ -303,7 +305,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
           <Group>
             {ids.map((id) => {
               const t = getThing(doc, id)
-              const sub = kindOf(t) === KIND.org ? 'Organisation' : personSubInfo(doc, id, t)
+              const sub = kindOf(t) === KIND.org ? tr('common.org') : personSubInfo(doc, id, t)
               return (
                 <ListRow key={id} data-person-menu={id} onClick={() => clickThing(id, false)}>
                   <ThingAvatar thing={t} size={36} />
@@ -313,7 +315,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
               )
             })}
             <button className="flex w-full items-center justify-center gap-1 px-3 py-2.5 text-sm font-medium text-primary hover:bg-muted/50" onClick={() => setListOpen(false)}>
-              <ChevronUp className="size-4" /> Einklappen
+              <ChevronUp className="size-4" /> {tr('common.collapse')}
             </button>
           </Group>
         </div>
@@ -321,11 +323,11 @@ export function MultiPanel({ ids }: { ids: string[] }) {
 
       {two && <KinshipInfo a={ids[0]} b={ids[1]} />}
       {!hasOrg && (
-        <Group title="Gemeinsam bearbeiten">
-          <p className="px-3 py-2.5 text-sm text-muted-foreground">Orte, Sprachen oder Organisationen bei allen {ids.length} hinzufügen.</p>
+        <Group title={tr('connectionEditor.edit-together')}>
+          <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('connectionEditor.edit-together-about', { n: ids.length })}</p>
           <div className="px-3 py-2.5">
             <Button variant="secondary" className="w-full" onClick={() => setBulk(true)}>
-              <ListPlus /> Bei allen hinzufügen…
+              <ListPlus /> {tr('connectionEditor.add-to-all')}
             </Button>
           </div>
         </Group>
@@ -333,7 +335,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
 
       {two && <PathInfo a={ids[0]} b={ids[1]} />}
 
-      <Group title="Verbinden">
+      <Group title={tr('connectionEditor.connect')}>
         <div className="flex items-center gap-2 px-3 py-2.5">
           <CategoryPicker className="min-w-0 flex-1" ends={ends} value={category} onChange={setCategory} />
         </div>
@@ -349,7 +351,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
             onChange={setDir}
           />
         )}
-        <p className="px-3 py-2 text-sm text-muted-foreground">{two ? sentence(dir) : `Alle ${pairs} Paare: „${cat.label}“${cat.directed ? ', gegenseitig' : ''}`}</p>
+        <p className="px-3 py-2 text-sm text-muted-foreground">{two ? sentence(dir) : tr(cat.directed ? 'connectionEditor.connect-pairs-mutual' : 'connectionEditor.connect-pairs', { pairs, label: cat.label })}</p>
         <div className="px-3 py-2.5">
           <Button
             className="w-full"
@@ -359,17 +361,17 @@ export function MultiPanel({ ids }: { ids: string[] }) {
               select(two ? { kind: 'pair', a: ordered[0], b: ordered[1] } : { kind: 'none' })
             }}
           >
-            Verbinden
+            {tr('connectionEditor.connect')}
           </Button>
         </div>
       </Group>
 
       {sameKind && (
-        <Group title="Zusammenführen">
-          <p className="px-3 py-2.5 text-sm text-muted-foreground">Für doppelt angelegte Einträge. Alle Angaben, Fotos und Verbindungen landen in einem.</p>
+        <Group title={tr('common.merge')}>
+          <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('connectionEditor.merge-about')}</p>
           <div className="px-3 py-2.5">
             <Button variant="secondary" className="w-full" onClick={() => setMerging(true)}>
-              <Merge /> Zu einem Eintrag zusammenführen
+              <Merge /> {tr('connectionEditor.merge-into-one')}
             </Button>
           </div>
         </Group>
@@ -379,21 +381,21 @@ export function MultiPanel({ ids }: { ids: string[] }) {
       <Dialog open={merging} onOpenChange={setMerging}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Zusammenführen?</DialogTitle>
+            <DialogTitle>{tr('connectionEditor.merge-confirm')}</DialogTitle>
             <DialogDescription>
-              Alles wird in <b>{displayName(getThing(doc, oldest))}</b> (den ältesten Eintrag) übernommen, die anderen kommen in den Papierkorb.
+              {trx('connectionEditor.merge-target', { x: <b>{displayName(getThing(doc, oldest))}</b> })}
             </DialogDescription>
           </DialogHeader>
           {conflicts.size > 0 ? (
             <Notice>
-              Unterschiedliche Werte bei {[...conflicts].join(', ')}: Beide bleiben erhalten – den falschen kannst du danach löschen.
+              {tr('connectionEditor.merge-differences', { x: [...conflicts].join(', ') })}
             </Notice>
           ) : (
-            <p className="text-sm text-muted-foreground">Keine widersprüchlichen Angaben. Doppelte Werte werden zusammengefasst.</p>
+            <p className="text-sm text-muted-foreground">{tr('connectionEditor.merge-no-differences')}</p>
           )}
           <DialogFooter>
             <Button variant="secondary" onClick={() => setMerging(false)}>
-              Abbrechen
+              {tr('common.cancel')}
             </Button>
             <Button
               onClick={() => {
@@ -403,7 +405,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
                 select({ kind: 'things', ids: [into] })
               }}
             >
-              Zusammenführen
+              {tr('common.merge')}
             </Button>
           </DialogFooter>
         </DialogContent>

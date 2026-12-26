@@ -1,3 +1,5 @@
+import { stampText } from '../i18n/when'
+import { tr } from '../i18n'
 import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
 import { decode, pieces, RATE, wav } from './aiSound'
@@ -74,7 +76,7 @@ export async function askPlain(provider: keyof AiStatus, system: string, prompt:
   const res = await fetch('/api/ai/plain', { method: 'POST', body: JSON.stringify({ provider, system, prompt }), headers: { 'content-type': 'application/json', 'x-access-key': accessKey }, signal })
   if (res.ok) return res.json()
   const { reason, message, retryAt } = (await res.json().catch(() => ({}))) as { reason?: AiReason; message?: string; retryAt?: number }
-  const why = reason === 'limit' ? `Aufgebraucht${retryAt ? ` bis ${new Date(retryAt).toLocaleString('de', { dateStyle: 'short', timeStyle: 'short' })}` : ''}` : reason === 'unavailable' ? 'Nicht eingerichtet' : `Fehler ${res.status}`
+  const why = reason === 'limit' ? tr('ai.used-up', { x: retryAt ? tr('ai.until', { x: stampText(retryAt) }) : '' }) : reason === 'unavailable' ? tr('common.not-set-up') : tr('ai.error-status', { status: res.status })
   throw new Error(message ? `${why}: ${message}` : why)
 }
 

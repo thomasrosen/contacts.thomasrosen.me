@@ -1,3 +1,4 @@
+import { monthText } from '../i18n/when'
 import type * as Y from 'yjs'
 import { inArea, parseArea } from './area'
 import { photoTest } from './eventArea'
@@ -82,5 +83,5 @@ export function monthTitle(m: Media) {
   const d = takenAt(m)
   if (/^\d{4}$/.test(d)) return d
   const at = new Date(sortTime(m))
-  return `${MONTH_NAMES[at.getMonth()]} ${at.getFullYear()}`
+  return monthText(at.getFullYear(), at.getMonth() + 1)
 }

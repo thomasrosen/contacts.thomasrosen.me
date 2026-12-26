@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Check, ChevronLeft, ChevronRight, Crop, Eye, EyeOff, Loader, LocateFixed, MapPin, Maximize, Plus, Trash, X } from '@/components/icons'
 import type { Polygon } from 'geojson'
 import type { GeoJSONSource } from 'maplibre-gl'
@@ -104,7 +105,7 @@ function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, labe
       marker.setLngLat(at)
       const el = marker.getElement()
       el.firstElementChild!.textContent = String(n)
-      el.setAttribute('aria-label', `Marker ${n}`)
+      el.setAttribute('aria-label', tr('sheetEditor.marker-n', { n }))
       el.classList.toggle('is-chosen', id === chosen)
       el.classList.toggle('is-guess', !!guess)
     }
@@ -126,11 +127,11 @@ function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, labe
 
 /** What a marker is for. */
 const HINTS = [
-  'Tippe eine Stelle, die du wiedererkennst, auf dem Bild und auf der Karte an.',
-  'Jetzt eine zweite Stelle, möglichst weit weg von der ersten.',
-  'Liegt das Bild richtig? Dann fertig. Marker 3 gleicht aus, wenn es gestaucht ist.',
-  'Marker 4 gleicht aus, wenn das Foto schräg aufgenommen ist.',
-  'Weitere Marker gleichen aus, was gewölbt oder frei gezeichnet ist. Je mehr, desto genauer.',
+  tr('sheetEditor.hint-1'),
+  tr('sheetEditor.hint-2'),
+  tr('sheetEditor.hint-3'),
+  tr('sheetEditor.hint-4'),
+  tr('sheetEditor.hint-5'),
 ]
 
 const seen = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -149,15 +150,15 @@ export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => v
   }, [m.id])
   const shown = pdf ? { page, count: pages?.length ?? 1, onPage: setPage } : undefined
   return (
-    <SheetDialog onOpenChange={(o) => !o && onClose()} label="Karte ausrichten" className="sm:max-w-[min(80rem,94vw)]">
+    <SheetDialog onOpenChange={(o) => !o && onClose()} label={tr('sheetEditor.title')} className="sm:max-w-[min(80rem,94vw)]">
       {pdf && !pages ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex h-16 shrink-0 items-center px-3">
-            <RoundButton title="Abbrechen" onClick={onClose}>
+            <RoundButton title={tr('common.cancel')} onClick={onClose}>
               <X className="size-5" />
             </RoundButton>
           </div>
-          <div className="flex flex-1 items-center justify-center px-6 pb-16 text-center text-sm text-muted-foreground">{failed ? 'Die Datei ist auf diesem Gerät nicht da.' : <Loader className="size-6 animate-spin" />}</div>
+          <div className="flex flex-1 items-center justify-center px-6 pb-16 text-center text-sm text-muted-foreground">{failed ? tr('common.file-missing') : <Loader className="size-6 animate-spin" />}</div>
         </div>
       ) : (
         <Steps key={page} m={m} ratio={pages?.[page - 1] ?? ratioOf(m, sheet)} before={!pdf || page === (sheet?.page ?? 1) ? sheet : undefined} pdf={shown} onClose={onClose} />
@@ -287,11 +288,11 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
       return marker
     }
     const all = [
-      ...area.map((p, i) => handle(p, 'Punkt am Umriss', cn('sheet-corner', i === corner && 'is-chosen'), (at) => area.map((q, j) => (j === i ? at : q)), () => setCorner(i === corner ? -1 : i))),
+      ...area.map((p, i) => handle(p, tr('sheetEditor.outline-point'), cn('sheet-corner', i === corner && 'is-chosen'), (at) => area.map((q, j) => (j === i ? at : q)), () => setCorner(i === corner ? -1 : i))),
       // between two of them: becomes one of its own when it is pulled
       ...area.map((p, i) => {
         const q = area[(i + 1) % area.length], mid: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], more = (at: XY) => [...area.slice(0, i + 1), at, ...area.slice(i + 1)]
-        return handle(mid, 'Punkt hinzufügen', 'sheet-corner is-between', more, () => shape(more(mid)))
+        return handle(mid, tr('sheetEditor.point-add'), 'sheet-corner is-between', more, () => shape(more(mid)))
       }),
     ]
     return () => all.forEach((c) => c.remove())
@@ -338,16 +339,16 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex h-16 shrink-0 items-center gap-2 px-3">
-        <RoundButton title="Abbrechen" onClick={onClose}>
+        <RoundButton title={tr('common.cancel')} onClick={onClose}>
           <X className="size-5" />
         </RoundButton>
-        <nav aria-label="Schritte" className="flex min-w-0 flex-1 items-center justify-center-safe gap-1.5 overflow-x-auto p-0.5 [scrollbar-width:none]">
-          <button className={cn(chip, shaping ? chosen : quiet)} title="Umriss" aria-label="Umriss" aria-current={shaping ? 'step' : undefined} onClick={() => go(SHAPE)}>
+        <nav aria-label={tr('sheetEditor.steps')} className="flex min-w-0 flex-1 items-center justify-center-safe gap-1.5 overflow-x-auto p-0.5 [scrollbar-width:none]">
+          <button className={cn(chip, shaping ? chosen : quiet)} title={tr('sheetEditor.outline')} aria-label={tr('sheetEditor.outline')} aria-current={shaping ? 'step' : undefined} onClick={() => go(SHAPE)}>
             <Crop />
           </button>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           {(pins.length ? pins : [undefined]).map((p, i) => (
-            <button key={p?.id ?? 'first'} className={cn(chip, i === step ? chosen : quiet)} title={`Marker ${i + 1}`} aria-label={`Schritt Marker ${i + 1}`} aria-current={i === step ? 'step' : undefined} ref={i === step ? seen : undefined} onClick={() => go(i)}>
+            <button key={p?.id ?? 'first'} className={cn(chip, i === step ? chosen : quiet)} title={tr('sheetEditor.marker-n', { n: i + 1 })} aria-label={tr('sheetEditor.step-marker', { x: i + 1 })} aria-current={i === step ? 'step' : undefined} ref={i === step ? seen : undefined} onClick={() => go(i)}>
               {i + 1}
             </button>
           ))}
@@ -355,12 +356,12 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
         <span className="w-10 shrink-0" />
       </div>
       <p className="min-h-13 px-6 pb-2 text-center text-sm text-balance text-muted-foreground">
-        <b className="block text-base font-semibold text-foreground">{shaping ? 'Umriss der Karte' : `Marker ${step + 1}`}</b>
-        {shaping ? 'Zieh die Punkte an den Rand der Karte. Pfosten, Schrift und Knöpfe bleiben draußen.' : HINTS[Math.min(step, HINTS.length - 1)]}
+        <b className="block text-base font-semibold text-foreground">{shaping ? tr('sheetEditor.outline-title') : tr('sheetEditor.marker-n', { n: step + 1 })}</b>
+        {shaping ? tr('sheetEditor.outline-hint') : HINTS[Math.min(step, HINTS.length - 1)]}
       </p>
       <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 sm:flex-row">
         <Pane
-          label="Bild"
+          label={tr('sheetEditor.picture')}
           start={{ bounds: boundsOnTable(WHOLE, ratio) }}
           style={() => ({
             version: 8,
@@ -382,20 +383,20 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
           onTap={(at) => (shaping ? setCorner(-1) : tap({ pic: offTable(at, ratio) }))}
           onMove={(id, at) => put(id, { pic: offTable(at, ratio) })}
         >
-          {!shaping && !pin?.pic && <span className={pill}>Marker {step + 1} hier antippen</span>}
-          {!shaping && pin?.guess === 'pic' && <span className={pill}>Marker {step + 1} richtig hinziehen</span>}
+          {!shaping && !pin?.pic && <span className={pill}>{tr('sheetEditor.marker-tap', { x: step + 1 })}</span>}
+          {!shaping && pin?.guess === 'pic' && <span className={pill}>{tr('sheetEditor.marker-drag', { x: step + 1 })}</span>}
           {shaping && cutting && (
             <span className={cn(pill, 'gap-2')}>
-              <Loader className="size-4 animate-spin" /> Rand wird gesucht …
+              <Loader className="size-4 animate-spin" /> {tr('sheetEditor.edge-searching')}
             </span>
           )}
           {shaping && pdf && pdf.count > 1 && (
             <div className={cn(floatSurface, 'absolute bottom-2 left-2 z-10 flex h-10 items-center rounded-full text-sm font-medium tabular-nums [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button:disabled]:opacity-30 [&_svg]:size-5')}>
-              <button title="Vorige Seite" aria-label="Vorige Seite" disabled={pdf.page < 2} onClick={() => pdf.onPage(pdf.page - 1)}>
+              <button title={tr('sheetEditor.page-previous')} aria-label={tr('sheetEditor.page-previous')} disabled={pdf.page < 2} onClick={() => pdf.onPage(pdf.page - 1)}>
                 <ChevronLeft />
               </button>
-              Seite {pdf.page} von {pdf.count}
-              <button title="Nächste Seite" aria-label="Nächste Seite" disabled={pdf.page >= pdf.count} onClick={() => pdf.onPage(pdf.page + 1)}>
+              {tr('sheetEditor.page-of', { page: pdf.page, count: pdf.count })}
+              <button title={tr('sheetEditor.page-next')} aria-label={tr('sheetEditor.page-next')} disabled={pdf.page >= pdf.count} onClick={() => pdf.onPage(pdf.page + 1)}>
                 <ChevronRight />
               </button>
             </div>
@@ -403,23 +404,23 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
           <div className="absolute right-2 bottom-2 z-10 flex gap-2">
             {shaping && corner >= 0 && area.length > 3 && (
               <button className={cn(tool, 'px-4 text-destructive')} onClick={() => (setCorner(-1), shape(area.filter((_, i) => i !== corner)))}>
-                <Trash /> Punkt entfernen
+                <Trash /> {tr('sheetEditor.point-remove')}
               </button>
             )}
             {shaping && area !== WHOLE && (
-              <button className={tool} title="Ganzes Bild" aria-label="Ganzes Bild" onClick={() => (setCorner(-1), shape(WHOLE))}>
+              <button className={tool} title={tr('sheetEditor.whole-picture')} aria-label={tr('sheetEditor.whole-picture')} onClick={() => (setCorner(-1), shape(WHOLE))}>
                 <Maximize />
               </button>
             )}
             {!shaping && (pins.length > 1 || pin?.pic || pin?.at) && (
-              <button className={cn(tool, 'text-destructive')} title={`Marker ${step + 1} entfernen`} aria-label={`Marker ${step + 1} entfernen`} onClick={remove}>
+              <button className={cn(tool, 'text-destructive')} title={tr('sheetEditor.marker-remove', { n: step + 1 })} aria-label={tr('sheetEditor.marker-remove', { n: step + 1 })} onClick={remove}>
                 <Trash />
               </button>
             )}
           </div>
         </Pane>
         <Pane
-          label="Karte"
+          label={tr('common.map')}
           hidden={shaping}
           start={fit ? { bounds: boundsOf(fit.box) } : geo || one ? { center: one ?? geo, zoom: 13 } : { center: camera?.center ?? [10, 51], zoom: camera?.zoom ?? 5 }}
           style={() => mapStyle({ globe: false })}
@@ -439,22 +440,22 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
           onTap={(at) => tap({ at })}
           onMove={(id, at) => put(id, { at })}
         >
-          {!shaping && !pin?.at && <span className={pill}>Marker {step + 1} hier antippen</span>}
-          {!shaping && pin?.guess === 'at' && <span className={pill}>Marker {step + 1} richtig hinziehen</span>}
+          {!shaping && !pin?.at && <span className={pill}>{tr('sheetEditor.marker-tap', { x: step + 1 })}</span>}
+          {!shaping && pin?.guess === 'at' && <span className={pill}>{tr('sheetEditor.marker-drag', { x: step + 1 })}</span>}
           {step === 0 && !pin?.at && (
             <div className="absolute inset-x-2 bottom-2 z-10 flex flex-wrap justify-center gap-2">
               {geo && (
                 <button className={cn(tool, 'px-4')} onClick={() => setAt(geo)}>
-                  <MapPin /> Am Aufnahmeort
+                  <MapPin /> {tr('sheetEditor.at-photo-place')}
                 </button>
               )}
               <button className={cn(tool, 'px-4')} disabled={where.state === 'denied'} onClick={() => setWantsHere(true)}>
-                {wantsHere && where.state === 'asking' ? <Loader className="animate-spin" /> : <LocateFixed />} {where.state === 'denied' ? 'Standort nicht erlaubt' : 'An meinem Standort'}
+                {wantsHere && where.state === 'asking' ? <Loader className="animate-spin" /> : <LocateFixed />} {where.state === 'denied' ? tr('common.location-denied') : tr('sheetEditor.at-my-location')}
               </button>
             </div>
           )}
           {lies.points.length > 1 && (
-            <button className={cn(tool, 'absolute right-2 bottom-2 z-10')} title={preview ? 'Bild ausblenden' : 'Bild einblenden'} aria-label={preview ? 'Bild ausblenden' : 'Bild einblenden'} onClick={() => setPreview(!preview)}>
+            <button className={cn(tool, 'absolute right-2 bottom-2 z-10')} title={preview ? tr('sheetEditor.picture-hide') : tr('sheetEditor.picture-show')} aria-label={preview ? tr('sheetEditor.picture-hide') : tr('sheetEditor.picture-show')} onClick={() => setPreview(!preview)}>
               {preview ? <Eye /> : <EyeOff />}
             </button>
           )}
@@ -463,24 +464,24 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
       <div className="flex h-15 shrink-0 items-center gap-2 px-3">
         <span className="flex-1" />
         {step > SHAPE && (
-          <RoundButton title="Zurück" onClick={() => go(step - 1)}>
+          <RoundButton title={tr('common.back')} onClick={() => go(step - 1)}>
             <ChevronLeft className="size-5" />
           </RoundButton>
         )}
         {step < pins.length - 1 || step < 1 ? (
           <Button className={cn('h-10 rounded-full px-5', !fit && 'bg-blue-600 text-white hover:bg-blue-600/90')} variant={fit ? 'secondary' : 'default'} disabled={step === 0 && !full} onClick={() => go(step + 1)}>
-            Weiter
+            {tr('common.next')}
           </Button>
         ) : (
           pins.length < MOST && (
             <Button variant="secondary" className="h-10 rounded-full bg-background px-4 shadow-xs" disabled={!full} onClick={() => go(pins.length)}>
-              <Plus /> Marker
+              <Plus /> {tr('sheetEditor.marker')}
             </Button>
           )
         )}
         {(many > 1 || step > 0) && (
-          <Button className={cn('h-10 rounded-full px-5', appleGreen)} title="Fertig" disabled={!fit} onClick={save}>
-            <Check bold /> Fertig
+          <Button className={cn('h-10 rounded-full px-5', appleGreen)} title={tr('common.done')} disabled={!fit} onClick={save}>
+            <Check bold /> {tr('common.done')}
           </Button>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { locale, number, tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { CircleX, MapPinPlus, Search } from '@/components/icons'
@@ -26,7 +27,7 @@ type Entry = { key: string; title: string; sub: string; town: string; emoji: str
 type Suggestion = { key: string; at: LngLat; photos: Media[] }
 type Row = { k: 'head'; title: string } | { k: 'place'; e: Entry } | { k: 'photos'; s: Suggestion }
 
-const NO_TOWN = 'Ohne Adresse'
+const NO_TOWN = tr('common.no-address')
 /** Photos taken this close together (about 500 m), and at least this many, are a place worth keeping. */
 const CELL = 0.005, FEW = 3, MOST = 5
 
@@ -82,7 +83,7 @@ function useRows(query: string) {
   const found = useMemo(() => suggestions(all.flatMap((e) => (e.at ? [e.at] : []))), [all, media])
   const rows = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean), out: Row[] = []
-    if (!words.length && found.length) out.push({ k: 'head', title: 'Vorschläge' }, ...found.map((s): Row => ({ k: 'photos', s })))
+    if (!words.length && found.length) out.push({ k: 'head', title: tr('common.suggestions') }, ...found.map((s): Row => ({ k: 'photos', s })))
     let town = ''
     for (const e of all) {
       const text = `${e.title} ${e.sub} ${e.town}`.toLowerCase()
@@ -114,7 +115,7 @@ function Places({ query, top, className }: { query: string; top?: ReactNode; cla
   return (
     <div ref={box} className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', className)}>
       {top}
-      {!rows.length && <p className="px-4 py-10 text-center text-sm text-muted-foreground">{query ? 'Keine Treffer' : 'Noch keine Orte'}</p>}
+      {!rows.length && <p className="px-4 py-10 text-center text-sm text-muted-foreground">{query ? tr('common.no-results') : tr('placesList.empty')}</p>}
       <div className="relative" style={{ height: list.getTotalSize() }}>
         {list.getVirtualItems().map((v) => {
           const row = rows[v.index], style = { height: v.size, transform: `translateY(${v.start}px)` }
@@ -130,12 +131,12 @@ function Places({ query, top, className }: { query: string; top?: ReactNode; cla
               <button className="flex h-full min-w-0 flex-1 items-center gap-3 px-2 text-left text-base" onClick={() => (row.k === 'place' ? show(row.e.at, row.e.open) : show(row.s.at))}>
                 {row.k === 'place' ? <EmojiTile emoji={row.e.emoji} size={38} /> : <MediaCrop m={row.s.photos[0]} size={38} className="size-[38px] shrink-0 rounded-lg" />}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{row.k === 'place' ? row.e.title : `${row.s.photos.length.toLocaleString('de')} Fotos`}</span>
+                  <span className="block truncate font-medium">{row.k === 'place' ? row.e.title : tr('places.n-photos', { n: number(row.s.photos.length) })}</span>
                   {(row.k === 'photos' || row.e.sub) && <span className={cn('block truncate text-xs', open ? 'text-white/80' : 'text-muted-foreground')}>{row.k === 'place' ? row.e.sub : monthTitle(row.s.photos[0])}</span>}
                 </span>
               </button>
               {row.k === 'photos' && (
-                <IconButton size="lg" className="mr-1 text-primary" title="Als Ort speichern" onClick={() => show(row.s.at, { kind: 'place', id: createPlace(doc, user, { geo: row.s.at }) })}>
+                <IconButton size="lg" className="mr-1 text-primary" title={tr('placesList.save-as-place')} onClick={() => show(row.s.at, { kind: 'place', id: createPlace(doc, user, { geo: row.s.at }) })}>
                   <MapPinPlus className="size-5" />
                 </IconButton>
               )}
@@ -151,9 +152,9 @@ function Field({ query, onChange, className }: { query: string; onChange: (q: st
   return (
     <label className={cn('flex h-11 items-center gap-2 rounded-full bg-background pr-1.5 pl-3.5 ring-1 ring-foreground/5', className)}>
       <Search className="size-4.5 shrink-0 text-muted-foreground" />
-      <input className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" placeholder="Suchen" aria-label="Orte suchen" enterKeyHint="search" autoComplete="off" value={query} onChange={(e) => onChange(e.target.value)} />
+      <input className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" placeholder={tr('common.search')} aria-label={tr('placesList.search')} enterKeyHint="search" autoComplete="off" value={query} onChange={(e) => onChange(e.target.value)} />
       {query && (
-        <button className="flex size-8 shrink-0 items-center justify-center text-muted-foreground" title="Suche leeren" aria-label="Suche leeren" onClick={() => onChange('')}>
+        <button className="flex size-8 shrink-0 items-center justify-center text-muted-foreground" title={tr('common.clear-search')} aria-label={tr('common.clear-search')} onClick={() => onChange('')}>
           <CircleX filled className="size-[18px] text-muted-foreground/40" />
         </button>
       )}
@@ -172,7 +173,7 @@ export function PlacesPanel({ presence }: { presence: PresenceState[] }) {
     <div className="relative flex h-full flex-col bg-(--ground) text-sidebar-foreground [--ground:var(--sidebar)] [--head:4rem]">
       <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 px-3 pt-2 pb-3">
         <TopFade className="-z-1 h-full" />
-        <ListHeader presence={presence} title={`${n.toLocaleString('de')} ${n === 1 ? 'Ort' : 'Orte'}`} onMessage={setMessage} />
+        <ListHeader presence={presence} title={tr('placesList.n-places', { n: n.toLocaleString(locale) })} onMessage={setMessage} />
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </div>
       <Places query={query} className="pt-(--head) pb-20" />

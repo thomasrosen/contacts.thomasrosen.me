@@ -1,3 +1,4 @@
+import { number, tr } from '@/i18n'
 import { CloudCheck, Download, FileText, RefreshCw, ScanFace, ScanSearch, TriangleAlert, X, type IconType } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -50,7 +51,7 @@ export function SyncRow({ picture, title, sub, part, fault }: { picture: ReactNo
 }
 
 const stateOf = (t: Transfer) =>
-  t.stage === 'preview' ? 'Vorschau wird erstellt' : t.stage === 'waiting' ? (t.fault ? 'Neuer Versuch folgt' : 'Wartet') : t.part >= 0.99 ? 'Wird gespeichert' : percent(t.part)
+  t.stage === 'preview' ? tr('syncOverview.preview') : t.stage === 'waiting' ? (t.fault ? tr('syncOverview.retrying') : tr('syncOverview.waiting')) : t.part >= 0.99 ? tr('syncOverview.storing') : percent(t.part)
 
 function FileRow({ t }: { t: Transfer }) {
   const m = mediaOf(t.id)
@@ -72,23 +73,23 @@ function useRunning() {
   const scan = (title: string, icon: IconType, run: { done: number; total: number } | null | undefined) => (run ? [{ title, icon, sub: `${run.done} / ${run.total}`, part: run.total ? run.done / run.total : 0 }] : [])
   const loaded = updateProgress({ phase, ...bytes })
   return [
-    ...(phase === 'downloading' ? [{ title: 'App-Update', icon: Download, sub: percent(loaded), part: loaded }] : []),
-    ...scan('Personen auf Fotos finden', ScanFace, faces),
-    ...scan('Inhalt auf Fotos finden', ScanSearch, see),
+    ...(phase === 'downloading' ? [{ title: tr('syncOverview.app-update'), icon: Download, sub: percent(loaded), part: loaded }] : []),
+    ...scan(tr('syncOverview.find-people'), ScanFace, faces),
+    ...scan(tr('syncOverview.find-content'), ScanSearch, see),
   ]
 }
 
 const Title = ({ children, n }: { children: string; n: number }) => (
   <>
-    {children} <span className="tabular-nums">{n.toLocaleString('de')}</span>
+    {children} <span className="tabular-nums">{number(n)}</span>
   </>
 )
-const More = ({ n }: { n: number }) => (n > 0 ? <p className="px-3 py-2.5 text-sm text-muted-foreground">und {n.toLocaleString('de')} weitere</p> : null)
+const More = ({ n }: { n: number }) => (n > 0 ? <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('syncOverview.n-more', { n: number(n) })}</p> : null)
 
 /** Everything that is still on its way to the server, one by one, and what is wrong with it. Kept up to date. */
 export function SyncDialog({ open, onOpenChange, presence }: { open: boolean; onOpenChange: (open: boolean) => void; presence: PresenceState[] }) {
   return (
-    <SheetDialog open={open} onOpenChange={onOpenChange} label="Synchronisierung">
+    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('syncOverview.title')}>
       {open && <SyncOverview presence={presence} onClose={() => onOpenChange(false)} />}
     </SheetDialog>
   )
@@ -107,26 +108,26 @@ function SyncOverview({ presence, onClose }: { presence: PresenceState[]; onClos
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <SheetHeader
         left={
-          <RoundButton title="Schließen" onClick={onClose}>
+          <RoundButton title={tr('common.close')} onClick={onClose}>
             <X />
           </RoundButton>
         }
         title={state.label}
-        subtitle={`Zuletzt synchronisiert: ${status.lastSyncAt ? fmtTime(status.lastSyncAt) : 'noch nie'}`}
+        subtitle={tr('syncOverview.last-synced', { when: status.lastSyncAt ? fmtTime(status.lastSyncAt) : tr('syncOverview.never') })}
       />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
-        {state.is === 'offline' && <Notice className="mx-3 mb-4">Keine Verbindung zum Server. Alles ist auf diesem Gerät gespeichert.</Notice>}
+        {state.is === 'offline' && <Notice className="mx-3 mb-4">{tr('syncOverview.offline-about')}</Notice>}
         {files.length + reading > 0 && (
-          <Group title={<Title n={files.length + reading}>Dateien</Title>}>
+          <Group title={<Title n={files.length + reading}>{tr('syncOverview.files')}</Title>}>
             {files.slice(0, SHOWN).map((t) => (
               <FileRow key={t.id} t={t} />
             ))}
-            {reading > 0 && <p className="px-3 py-2.5 text-sm text-muted-foreground">{reading === 1 ? '1 Datei wird gelesen' : `${reading.toLocaleString('de')} Dateien werden gelesen`}</p>}
+            {reading > 0 && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('syncOverview.n-files-reading', { n: number(reading) })}</p>}
             <More n={files.length - SHOWN} />
           </Group>
         )}
         {changes.length > 0 && (
-          <Group title={<Title n={changes.length}>Änderungen</Title>}>
+          <Group title={<Title n={changes.length}>{tr('syncOverview.changes')}</Title>}>
             {changes.slice(0, SHOWN).map((x) => {
               const m = mediaOf(x.id)
               return <SyncRow key={x.id} picture={m ? <MediaCrop m={m} size={40} className="size-full" /> : <RefreshCw className="size-5" />} title={x.title} sub={[x.kind, ...x.what].filter(Boolean).join('\n')} fault={faultOf(x.id)} />
@@ -135,16 +136,16 @@ function SyncOverview({ presence, onClose }: { presence: PresenceState[]; onClos
           </Group>
         )}
         {running.length > 0 && (
-          <Group title="Läuft gerade">
+          <Group title={tr('syncOverview.running')}>
             {running.map(({ icon: Icon, ...r }) => (
               <SyncRow key={r.title} picture={<Icon className="size-5" />} {...r} />
             ))}
           </Group>
         )}
-        {nothing && state.is !== 'offline' && <Empty icon={CloudCheck} title="Alles übertragen" />}
+        {nothing && state.is !== 'offline' && <Empty icon={CloudCheck} title={tr('syncOverview.all-sent')} />}
         {people.length > 0 && (
           <p className="mx-6 mb-4 flex items-center gap-2 text-xs text-muted-foreground">
-            <PresenceDots who={presence} /> Gerade online: {onlineList(people)}
+            <PresenceDots who={presence} /> {tr('syncOverview.online-now', { people: onlineList(people) })}
           </p>
         )}
       </div>
@@ -159,7 +160,7 @@ function SyncOverview({ presence, onClose }: { presence: PresenceState[]; onClos
             void retryAll()
           }}
         >
-          <RefreshCw /> {nothing ? 'Neu verbinden' : 'Nochmal versuchen'}
+          <RefreshCw /> {nothing ? tr('syncOverview.reconnect') : tr('syncOverview.retry')}
         </Button>
       </div>
     </div>

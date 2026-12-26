@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { EditorState, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
@@ -93,7 +94,7 @@ export function FactEditor({ ref, initial, marks, autoFocus, ...on }: Props) {
             ...defaultKeymap,
           ]),
           EditorView.lineWrapping,
-          EditorView.contentAttributes.of({ 'aria-label': 'Fakt', autocapitalize: 'sentences', spellcheck: 'true' }),
+          EditorView.contentAttributes.of({ 'aria-label': tr('common.fact'), autocapitalize: 'sentences', spellcheck: 'true' }),
           marksField,
           theme,
           EditorView.domEventHandlers({

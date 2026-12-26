@@ -1,25 +1,29 @@
+import { baseOf, LOCALES } from '../i18n/locale'
+
 /*
  * Map tiles (Mapbox Vector Tile, protobuf) made small for storing: OpenMapTiles carries every name
  * in some seventy languages, routes, colours and thousands of shops. Only what the map draws
  * (mapStyle.ts) stays; shapes are copied as they are.
  */
 
+/** Names in the languages of the app, "name:de". */
+const NAMES = LOCALES.map((l) => `name:${baseOf(l)}`)
 /** Layer → what its features keep. Layers that are not here go. */
 const KEEP: Record<string, string[]> = {
   water: ['class', 'intermittent'],
-  waterway: ['class', 'name', 'name:de', 'intermittent'],
-  water_name: ['class', 'name', 'name:de'],
+  waterway: ['class', 'name', ...NAMES, 'intermittent'],
+  water_name: ['class', 'name', ...NAMES],
   landcover: ['class', 'subclass'],
   landuse: ['class'],
-  park: ['class', 'name', 'name:de', 'rank'],
+  park: ['class', 'name', ...NAMES, 'rank'],
   boundary: ['admin_level', 'maritime', 'disputed'],
   aeroway: ['class'],
   transportation: ['class', 'subclass', 'brunnel', 'ramp', 'service'],
-  transportation_name: ['class', 'subclass', 'name', 'name:de', 'ref'],
+  transportation_name: ['class', 'subclass', 'name', ...NAMES, 'ref'],
   building: ['render_height', 'render_min_height', 'hide_3d'],
   housenumber: ['housenumber'],
-  mountain_peak: ['class', 'name', 'name:de'],
-  place: ['class', 'name', 'name:de', 'rank', 'capital', 'iso_a2'],
+  mountain_peak: ['class', 'name', ...NAMES],
+  place: ['class', 'name', ...NAMES, 'rank', 'capital', 'iso_a2'],
 }
 
 const text = new TextDecoder()
@@ -108,7 +112,7 @@ function slimLayer(layer: Uint8Array): Uint8Array | null {
   if (!keep || !features.length) return null
   const newKeys = new Map<number, number>(), newValues = new Map<number, number>()
   const id = (map: Map<number, number>, old: number) => map.get(old) ?? (map.set(old, map.size), map.size - 1)
-  const de = keys.indexOf('name:de'), local = keys.indexOf('name')
+  const local = keys.indexOf('name')
   const w = new Writer()
   w.number(15, version)
   w.field(1, new TextEncoder().encode(name))
@@ -127,8 +131,8 @@ function slimLayer(layer: Uint8Array): Uint8Array | null {
       const own = pairs.find(([k]) => k === local)?.[1]
       const tw = new Writer()
       for (const [k, v] of pairs) {
-        // the German name only where it is another one
-        if (!keep.includes(keys[k]) || (k === de && v === own)) continue
+        // a translated name only where it is another one
+        if (!keep.includes(keys[k]) || (NAMES.includes(keys[k]) && v === own)) continue
         tw.varint(id(newKeys, k))
         tw.varint(id(newValues, v))
       }

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Check, UserX, X } from '@/components/icons'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react'
 import { create } from 'zustand'
@@ -105,7 +106,7 @@ export function MarksLayer({ m, show, at }: { m: Media; show: boolean; /** video
             key={`f${i}`}
             className={cn('group/face absolute transition-opacity duration-200', on ? 'pointer-events-auto opacity-100' : 'opacity-0')}
             style={place(face)}
-            title={edited ? undefined : 'Person hinzufügen'}
+            title={edited ? undefined : tr('common.person-add')}
             onPointerEnter={() => setMarks({ hot: `face:${i}` })}
             onPointerLeave={() => setMarks({ hot: '' })}
             onClick={(e) => {
@@ -125,7 +126,7 @@ export function MarksLayer({ m, show, at }: { m: Media; show: boolean; /** video
       {m.links.map((l) => {
         if (!l.shape || !sameMoment(l.shape, { at })) return null
         const id = resolveWho(doc, l.thing)
-        const name = isUnnamed(l) ? 'Unbenannt' : thingTitle(doc, id)
+        const name = isUnnamed(l) ? tr('common.unnamed') : thingTitle(doc, id)
         if (edit === l.id) return <Editing key={`${l.id}${JSON.stringify(l.shape)}`} m={m} l={l} name={name} layer={layer} />
         if (adding?.link?.id === l.id) return null
         const lit = hot === l.id
@@ -188,7 +189,7 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
           action={
             link || face !== undefined
               ? {
-                  label: face === undefined ? 'Markierung entfernen' : 'Kein Gesicht',
+                  label: face === undefined ? tr('photoMarks.remove') : tr('common.no-face'),
                   icon: face === undefined ? <X /> : <UserX />,
                   run: () => {
                     dropSpot(m, user, { link, shape })

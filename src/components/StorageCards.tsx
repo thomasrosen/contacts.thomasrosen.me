@@ -1,3 +1,4 @@
+import { locale, tr } from '@/i18n'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { fmtBytes } from '@/lib/bytes'
@@ -12,10 +13,10 @@ import type { StorageInfo } from '@/model/sync'
 
 /** always this order and these colours, however much each takes */
 const PARTS: Record<LocalPart, { label: string; color: string }> = {
-  contacts: { label: 'Kontakte', color: 'bg-[#ff3b30] dark:bg-[#ff453a]' },
-  photos: { label: 'Fotos', color: 'bg-[#ffb800] dark:bg-[#ffc21a]' },
-  map: { label: 'Karte', color: 'bg-[#34c759] dark:bg-[#30d158]' },
-  app: { label: 'App', color: 'bg-[#8e8e93] dark:bg-[#98989d]' },
+  contacts: { label: tr('common.contacts'), color: 'bg-[#ff3b30] dark:bg-[#ff453a]' },
+  photos: { label: tr('storage.photos'), color: 'bg-[#ffb800] dark:bg-[#ffc21a]' },
+  map: { label: tr('common.map'), color: 'bg-[#34c759] dark:bg-[#30d158]' },
+  app: { label: tr('storage.app'), color: 'bg-[#8e8e93] dark:bg-[#98989d]' },
 }
 const BAR = 'flex h-4 gap-px overflow-hidden rounded-[5px] bg-foreground/[0.07]'
 
@@ -28,7 +29,7 @@ function StorageCard({ title, used, of, segments, children, className }: { title
         <h2 className="truncate text-base font-semibold tracking-tight">{title}</h2>
         <span className="shrink-0 text-sm tabular-nums">
           {used ?? '–'}
-          {used && of && <span className="text-muted-foreground"> von {of}</span>}
+          {used && of && <span className="text-muted-foreground"> {tr('storage.of', { of })}</span>}
         </span>
       </header>
       <div className={BAR} aria-hidden>
@@ -42,7 +43,7 @@ function StorageCard({ title, used, of, segments, children, className }: { title
   )
 }
 
-const count = (n: number, one: string, many: string) => `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`
+const count = (n: number, one: string, many: string) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
 
 export function Storage() {
   const { doc, accessKey } = useApp()
@@ -62,24 +63,24 @@ export function Storage() {
   return (
     <div className="mb-3 grid gap-3 sm:mb-4 sm:gap-4 @2xl:grid-cols-2 @[70rem]:grid-cols-[1fr_1fr_1.4fr]">
       <StorageCard
-        title="Datenbank"
+        title={tr('storage.database')}
         used={server ? fmtBytes(server.databaseBytes) : undefined}
         of={server ? fmtBytes(server.limitBytes) : undefined}
         segments={[{ key: 'db', color: 'bg-blue-500 dark:bg-blue-400', share: server ? server.databaseBytes / server.limitBytes : 0 }]}
       >
-        {server ? count(server.backups.n, 'Backup', 'Backups') : ' '}
+        {server ? count(server.backups.n, tr('storage.backup'), tr('storage.backups')) : ' '}
       </StorageCard>
       <StorageCard
-        title="Fotos in der Cloud"
+        title={tr('storage.photos-cloud')}
         used={media ? fmtBytes(media.bytes) : undefined}
         of={media ? fmtBytes(media.limitBytes) : undefined}
         segments={[{ key: 'media', color: PARTS.photos.color, share: media ? media.bytes / media.limitBytes : 0 }]}
       >
-        {media ? [count(media.pictures, 'Foto', 'Fotos'), other > 0 && count(other, 'Datei', 'Dateien')].filter(Boolean).join(' · ') : ' '}
+        {media ? [count(media.pictures, tr('storage.photo'), tr('storage.photos')), other > 0 && count(other, tr('storage.file'), tr('storage.files'))].filter(Boolean).join(' · ') : ' '}
       </StorageCard>
       <StorageCard
         className="@2xl:col-span-2 @[70rem]:col-span-1"
-        title="Dieses Gerät"
+        title={tr('storage.this-device')}
         used={local ? fmtBytes(local.total) : undefined}
         segments={(local?.parts ?? []).map((p) => ({ key: p.key, color: PARTS[p.key].color, share: p.bytes / Math.max(1, local!.total) }))}
       >

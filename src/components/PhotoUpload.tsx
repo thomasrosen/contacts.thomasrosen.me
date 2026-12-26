@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { IdCard, ImageDown, Loader } from '@/components/icons'
 import { motion } from 'motion/react'
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react'
@@ -34,7 +35,7 @@ export function usePhotoUpload(thing: YThing | undefined) {
       await addProfilePhoto(doc, user, thingIdOf(thing)!, file)
       return ''
     } catch (e) {
-      const text = `Bild konnte nicht gelesen werden (${(e as Error).message})`
+      const text = tr('photoUpload.unreadable', { message: (e as Error).message })
       setError(text)
       return text
     } finally {
@@ -109,10 +110,10 @@ export function PhotoDropArea({
       setDrop(typeof request === 'string' ? { thing, kind: 'note', text: request, error: true } : { thing, kind: 'vcard', request })
     } else if (contactId) askWhere(files, [contactId])
     else if (image) setDrop({ thing, kind: 'image', file: image })
-    else setDrop({ thing, kind: 'note', text: 'Das ist kein Bild.', error: true })
+    else setDrop({ thing, kind: 'note', text: tr('photoUpload.not-a-picture'), error: true })
   }
 
-  const label = !over ? '' : !contactId ? 'Bild hier fallen lassen' : over === 'vcard' ? `vCard zu ${displayName(thing)} importieren` : 'Hier fallen lassen'
+  const label = !over ? '' : !contactId ? tr('photoUpload.drop-picture') : over === 'vcard' ? tr('photoUpload.import-vcard', { thing: displayName(thing) }) : tr('common.drop-here')
 
   return (
     <div className={cn('relative', className)} onDragEnter={onDrag} onDragOver={onDrag} onDrop={onDrop}>
@@ -158,11 +159,11 @@ function ConfirmUpload({ thing, file, dark, onClose, onError }: { thing: YThing;
         animate={{ opacity: 1, scale: 1 }}
       >
         {src && <img src={src} alt="" className="size-40 rounded-full object-cover" />}
-        <p className="text-sm font-medium">Dieses Bild hochladen?</p>
-        {kindOf(thing) === KIND.org && <p className="-mt-2 text-xs text-muted-foreground">Es wird das neue Logo, die bisherigen bleiben erhalten.</p>}
+        <p className="text-sm font-medium">{tr('photoUpload.confirm')}</p>
+        {kindOf(thing) === KIND.org && <p className="-mt-2 text-xs text-muted-foreground">{tr('photoUpload.new-logo')}</p>}
         <div className="flex gap-2">
           <Button variant="outline" onClick={onClose} disabled={busy}>
-            Abbrechen
+            {tr('common.cancel')}
           </Button>
           <Button
             onClick={async () => {
@@ -173,7 +174,7 @@ function ConfirmUpload({ thing, file, dark, onClose, onError }: { thing: YThing;
             disabled={busy}
             autoFocus
           >
-            {busy && <Loader className="animate-spin" />} Hochladen
+            {busy && <Loader className="animate-spin" />} {tr('common.upload')}
           </Button>
         </div>
       </motion.div>

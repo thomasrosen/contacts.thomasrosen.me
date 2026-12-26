@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Loader, UserPlus } from '@/components/icons'
 import { useState } from 'react'
 import type * as Y from 'yjs'
@@ -34,12 +35,12 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
     <div className="flex h-svh items-center justify-center bg-muted/30 p-4">
       <div className="flex max-h-full w-full max-w-md flex-col gap-3 rounded-2xl border bg-background p-5 shadow-sm">
         <div>
-          <h1 className="text-lg font-semibold">Wer bist du?</h1>
-          <p className="text-sm text-muted-foreground">Wähl dich aus dem Netzwerk aus. Deine Änderungen werden dann dir zugeordnet.</p>
+          <h1 className="text-lg font-semibold">{tr('whoAmI.title')}</h1>
+          <p className="text-sm text-muted-foreground">{tr('whoAmI.about')}</p>
         </div>
         {!creating ? (
           <>
-            <Input autoFocus className="h-10 text-base" placeholder="Namen suchen…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input autoFocus className="h-10 text-base" placeholder={tr('whoAmI.search')} value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="-mx-2 min-h-0 flex-1 overflow-y-auto" style={{ maxHeight: '55svh' }}>
               {shown.map(({ id, t, name, legacy, sub }) => (
                 <button key={id} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted" onClick={() => onPick(id)}>
@@ -47,21 +48,21 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{name}</span>
                     {(legacy || sub) && (
-                      <span className="block truncate text-xs text-muted-foreground">{legacy ? 'früherer Benutzername' : sub}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{legacy ? tr('whoAmI.former-username') : sub}</span>
                     )}
                   </span>
                 </button>
               ))}
-              {people.length > MAX_SHOWN && <p className="px-2 py-2 text-xs text-muted-foreground">… und {people.length - MAX_SHOWN} weitere. Namen suchen, um sie zu finden.</p>}
+              {people.length > MAX_SHOWN && <p className="px-2 py-2 text-xs text-muted-foreground">{tr('whoAmI.and-more', { x: people.length - MAX_SHOWN })}</p>}
               {loading && !people.length && (
                 <p className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground">
-                  <Loader className="size-4 animate-spin" /> Kontakte werden geladen…
+                  <Loader className="size-4 animate-spin" /> {tr('common.contacts-loading')}
                 </p>
               )}
-              {!loading && !people.length && <p className="px-2 py-3 text-sm text-muted-foreground">Niemand gefunden.</p>}
+              {!loading && !people.length && <p className="px-2 py-3 text-sm text-muted-foreground">{tr('whoAmI.nobody-found')}</p>}
             </div>
             <Button variant="secondary" className="h-10" onClick={() => setCreating(true)}>
-              <UserPlus /> Ich bin noch nicht drin – mich anlegen
+              <UserPlus /> {tr('whoAmI.create-me')}
             </Button>
           </>
         ) : (
@@ -84,14 +85,14 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
               onPick(id)
             }}
           >
-            <Input autoFocus className="h-10 text-base" placeholder="Vorname" value={given} onChange={(e) => setGiven(e.target.value)} />
-            <Input className="h-10 text-base" placeholder="Nachname" value={family} onChange={(e) => setFamily(e.target.value)} />
+            <Input autoFocus className="h-10 text-base" placeholder={tr('common.first-name')} value={given} onChange={(e) => setGiven(e.target.value)} />
+            <Input className="h-10 text-base" placeholder={tr('common.last-name')} value={family} onChange={(e) => setFamily(e.target.value)} />
             <div className="flex gap-2">
               <Button type="button" variant="secondary" className="h-10 flex-1" onClick={() => setCreating(false)}>
-                Zurück
+                {tr('common.back')}
               </Button>
               <Button type="submit" className="h-10 flex-1" disabled={!given.trim() && !family.trim()}>
-                Anlegen und los
+                {tr('whoAmI.create-start')}
               </Button>
             </div>
           </form>

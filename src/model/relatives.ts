@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { categoriesOfType, datingName, makeParent, parentCategories, parentIn, parentsByChild } from './kinship'
 import { addLink, collator, createThing, displayName, getThing, linkEnded, linksBetween, linksOf, categoryOf, memoDoc, setLinkCategory, UNSET_CATEGORY, val, type CategoryInfo, type Link } from './ops'
@@ -14,7 +15,7 @@ export type Relative = { kind: 'parent'; children: string[] } | { kind: 'child';
 
 const siblingCategory = (doc: Y.Doc): CategoryInfo | undefined => categoriesOfType(doc, 'sibling')[0]
 /** "ist zusammen mit" rather than "datet". */
-const coupleCategory = (doc: Y.Doc): CategoryInfo | undefined => categoriesOfType(doc, 'couple').find((c) => !datingName(c.label)) ?? categoriesOfType(doc, 'couple')[0]
+const coupleCategory = (doc: Y.Doc): CategoryInfo | undefined => categoriesOfType(doc, 'couple').find((c) => !datingName(c.name)) ?? categoriesOfType(doc, 'couple')[0]
 
 /** Which relatives can be added: only those a category stands for. */
 export const canAdd = (doc: Y.Doc) =>
@@ -99,4 +100,4 @@ export function childrenOfPair(doc: Y.Doc, a: string, b: string): { shared: stri
 /** First name, or whatever there is. */
 export const shortName = (doc: Y.Doc, id: string) => val(getThing(doc, id), 'givenName').trim() || displayName(getThing(doc, id))
 /** "Anna, Ben und Clara" */
-export const nameList = (doc: Y.Doc, ids: string[]) => ids.map((id) => shortName(doc, id)).join(', ').replace(/, ([^,]*)$/, ' und $1')
+export const nameList = (doc: Y.Doc, ids: string[]) => ids.map((id) => shortName(doc, id)).join(', ').replace(/, ([^,]*)$/, `${tr('common.and')}$1`)

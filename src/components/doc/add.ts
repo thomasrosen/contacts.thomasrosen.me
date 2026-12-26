@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { create } from 'zustand'
 import { docKind } from '@/model/media'
 import { addFile, expectFiles, mediaOf } from '@/model/mediaStore'
@@ -53,7 +54,7 @@ export function showAdded(ids: string[], things: string[]) {
   if (ids.length && !things.length) useUi.getState().set({ mainView: 'documents', docsHidden: [], docScroll: 0 })
 }
 export async function newText(user: string, things: string[] = []) {
-  openNew(await addFile(new File([''], 'Text.md', { type: 'text/markdown' }), user, links(things), {}, { fresh: true }))
+  openNew(await addFile(new File([''], tr('docAdd.text-file'), { type: 'text/markdown' }), user, links(things), {}, { fresh: true }))
 }
 
 // ---------------------------------------------------------------- recording
@@ -74,7 +75,7 @@ export async function newRecording(user: string, things: string[] = []) {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } })
   } catch {
-    return set({ state: '', error: 'Kein Zugriff auf das Mikrofon' })
+    return set({ state: '', error: tr('docAdd.no-microphone') })
   }
   const [mime, end] = TYPES.find(([t]) => MediaRecorder.isTypeSupported(t)) ?? ['', 'webm']
   const chunks: Blob[] = [], began = new Date()
@@ -107,7 +108,7 @@ export async function newRecording(user: string, things: string[] = []) {
         const p = (n: number) => String(n).padStart(2, '0')
         const day = `${began.getFullYear()}-${p(began.getMonth() + 1)}-${p(began.getDate())}`, time = `${p(began.getHours())}:${p(began.getMinutes())}`
         const type = (rec.mimeType || mime || 'audio/webm').split(';')[0]
-        const id = await addFile(new File(chunks, `Aufnahme ${day} ${time.replace(':', '.')}.${end}`, { type }), user, links(things), { seconds: Math.round(seconds * 10) / 10, title: `Aufnahme ${time}`, dates: [{ id: uid(), label: 'Aufgenommen', value: `${day}T${time}` }] }, { fresh: true })
+        const id = await addFile(new File(chunks, tr('docAdd.recording-file', { day, time: time.replace(':', '.'), end }), { type }), user, links(things), { seconds: Math.round(seconds * 10) / 10, title: tr('docAdd.recording-title', { time }), dates: [{ id: uid(), label: tr('common.taken'), value: `${day}T${time}` }] }, { fresh: true })
         openNew(id)
       }
       set({ state: '' })

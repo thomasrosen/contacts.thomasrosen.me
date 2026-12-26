@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ArrowDown, ArrowUp, ArrowUpDown } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { useApp } from '@/context'
@@ -19,7 +20,7 @@ export function CleanupEntry({ id }: { id: string }) {
   const y = birthYear(doc, id)
   const sub = kindOf(t) === KIND.org ? orgSubInfo(doc, id, t) : y && `*${y}`
   return (
-    <PersonContextMenu ids={[id]} render={<button className={cn('flex min-w-0 items-center gap-2.5 text-left', noCallout)} onClick={() => clickThing(id, false)} title="Öffnen" />}>
+    <PersonContextMenu ids={[id]} render={<button className={cn('flex min-w-0 items-center gap-2.5 text-left', noCallout)} onClick={() => clickThing(id, false)} title={tr('common.open')} />}>
       <ThingAvatar thing={t} size={32} />
       <span className="min-w-0">
         <span className="block text-sm font-medium break-words">{displayName(t)}</span>

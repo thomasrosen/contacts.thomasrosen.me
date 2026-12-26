@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { CircleCheck } from '@/components/icons'
 import { useEffect, useState } from 'react'
@@ -16,7 +17,7 @@ const HOUR = 60 * 60 * 1000
 /** „2,1 von 4,8 MB“, once it is known how much there is. */
 const Amount = () => {
   const { loaded, total } = useAppUpdate()
-  return <span className="text-sm text-muted-foreground tabular-nums">{total ? `${fmtBytes(Math.min(loaded, total))} von ${fmtBytes(total)}` : '\u00a0'}</span>
+  return <span className="text-sm text-muted-foreground tabular-nums">{total ? tr('common.n-of', { a: fmtBytes(Math.min(loaded, total)), b: fmtBytes(total) }) : '\u00a0'}</span>
 }
 
 /**
@@ -73,7 +74,7 @@ export function UpdatePrompt() {
   if (wanted || forced)
     return (
       <div className="relative z-[100]">
-        <LoadingScreen progress={progress} label="Update">
+        <LoadingScreen progress={progress} label={tr('update.title')}>
           <Amount />
         </LoadingScreen>
       </div>
@@ -90,12 +91,12 @@ export function UpdatePrompt() {
         >
           <img src="/icon.svg" alt="" className="size-20 shrink-0" />
           <div className="flex flex-col gap-2">
-            <DialogTitle className="text-2xl font-semibold">{phase === 'failed' ? 'Update nicht geladen' : 'Update verfügbar'}</DialogTitle>
-            <DialogDescription className="text-base">{phase === 'failed' ? 'Die Verbindung wurde unterbrochen.' : 'Danach startet die App neu.'}</DialogDescription>
+            <DialogTitle className="text-2xl font-semibold">{phase === 'failed' ? tr('update.failed') : tr('update.available')}</DialogTitle>
+            <DialogDescription className="text-base">{phase === 'failed' ? tr('update.interrupted') : tr('update.about')}</DialogDescription>
           </div>
           {loading && (
             <div className="grid justify-items-center gap-2 text-muted-foreground">
-              <ProgressBar progress={progress} label="Update" />
+              <ProgressBar progress={progress} label={tr('update.title')} />
               <Amount />
             </div>
           )}
@@ -104,10 +105,10 @@ export function UpdatePrompt() {
               <p className="font-medium">{unsentTitle(list)}</p>
               <p className="text-sm text-muted-foreground">
                 {unsafe
-                  ? 'Dieses Gerät kann sie nicht speichern. Beim Aktualisieren gehen sie verloren.'
+                  ? tr('update.unsafe')
                   : online
-                    ? 'Nichts geht verloren: Sie sind auf diesem Gerät gespeichert und werden nach dem Update übertragen.'
-                    : 'Nichts geht verloren: Sie sind auf diesem Gerät gespeichert und werden übertragen, sobald der Server erreichbar ist.'}
+                    ? tr('update.safe-online')
+                    : tr('update.safe-offline')}
               </p>
               <UnsentList list={list} className="max-h-[32dvh]" />
               {inBook && doc && <DownloadChanges doc={doc} />}
@@ -116,16 +117,16 @@ export function UpdatePrompt() {
             list &&
             online && (
               <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <CircleCheck className="size-4" /> Alles übertragen
+                <CircleCheck className="size-4" /> {tr('update.all-sent')}
               </p>
             )
           )}
           <div className="flex w-full flex-col gap-2">
             <Button size="lg" className="h-12 w-full text-base" onClick={() => (phase === 'failed' ? void searchUpdate(true) : unsafe ? force() : useAppUpdate.setState({ wanted: true }))}>
-              {phase === 'failed' ? 'Nochmal versuchen' : unsafe ? 'Trotzdem aktualisieren' : 'Jetzt aktualisieren'}
+              {phase === 'failed' ? tr('common.retry') : unsafe ? tr('update.update-anyway') : tr('update.now')}
             </Button>
             <Button size="lg" variant="ghost" className="h-11 w-full text-base" onClick={later}>
-              Später
+              {tr('update.later')}
             </Button>
           </div>
         </DialogPrimitive.Popup>

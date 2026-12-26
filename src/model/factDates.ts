@@ -1,3 +1,5 @@
+import { wordText } from './words'
+import { known, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { dateLabel } from './dates'
 import { eventOf, splitWhen } from './events'
@@ -24,6 +26,8 @@ export type FactDate = {
   id: string
   /** "Geburt", "Hochzeit", "Taufe"; '' for a plain day */
   label: string
+  /** the label names the connection itself ("Beginn von …") */
+  ofLink?: boolean
   /** whose it is; of a connection both */
   who: string[]
   start: string
@@ -60,16 +64,17 @@ const allDates = (doc: Y.Doc) =>
           const value = valueOf(propValue(p))
           if (!value) continue
           const own = dateLabel(String(p.get('label') ?? '')) || 'Datum', called = CALLED[fold(own)]
-          add({ id: `${DATE}${id}|${prop}`, label: called?.label ?? own, who: [id], start: value, end: value, words: called ? called.words.split(' ') : [fold(own)] })
+          add({ id: `${DATE}${id}|${prop}`, label: wordText(doc, called?.label ?? own), who: [id], start: value, end: value, words: called ? called.words.split(' ') : [fold(own)] })
         }
     for (const l of liveLinks(doc)) {
-      const c = categoryOf(doc, l.category), couple = c.type === 'couple' && !datingName(c.label), married = couple && MARRIED.test(c.label)
+      const c = categoryOf(doc, l.category), couple = c.type === 'couple' && !datingName(c.name), married = couple && MARRIED.test(c.name)
       for (const which of ['start', 'end'] as const) {
         const value = valueOf(dateVal(l.t, which))
         if (!value) continue
-        const label = which === 'end' ? (couple ? 'Trennung' : `Ende von „${c.label}“`) : married ? 'Hochzeit' : `Beginn von „${c.label}“`
+        const own = which === 'end' ? couple : married
+        const label = own ? (which === 'end' ? tr('factDates.split') : known('Hochzeit')) : tr(which === 'end' ? 'factDates.end-of' : 'factDates.start-of', { x: c.label })
         const words = which === 'end' ? (couple ? ['trennung', 'scheidung'] : []) : married ? CALLED.hochzeitstag.words.split(' ') : couple ? ['jahrestag'] : []
-        add({ id: `${DATE}${l.id}|${which}`, label, who: [l.from, l.to], start: value, end: value, words })
+        add({ id: `${DATE}${l.id}|${which}`, label, ofLink: !own, who: [l.from, l.to], start: value, end: value, words })
       }
     }
     return { byId, byWho, byDay }
@@ -83,9 +88,9 @@ export function factDate(doc: Y.Doc, id: string): FactDate | undefined {
   // two contacts that became one
   return allDates(doc).byId.get(id) ?? allDates(doc).byId.get(`${DATE}${resolveWho(doc, owner)}|${start}`)
 }
-const ownersOf = (doc: Y.Doc, d: FactDate) => d.who.map((id) => displayName(getThing(doc, id))).join(' und ')
+const ownersOf = (doc: Y.Doc, d: FactDate) => d.who.map((id) => displayName(getThing(doc, id))).join(tr('common.and'))
 /** "Geburt von Anna", "3. Mai 2026" */
-export const dateName = (doc: Y.Doc, d: FactDate) => (d.label ? `${d.label}${/^(?:Beginn|Ende) von/.test(d.label) ? ', ' : ' von '}${ownersOf(doc, d)}` : whenText(d))
+export const dateName = (doc: Y.Doc, d: FactDate) => (d.label ? tr(d.ofLink ? 'factDates.of-connection' : 'factDates.of', { x: d.label, who: ownersOf(doc, d) }) : whenText(d))
 /** The line under the name. */
 export const dateSub = (d: FactDate) => (d.label ? whenText(d) : '')
 

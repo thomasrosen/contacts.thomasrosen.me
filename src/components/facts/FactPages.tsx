@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -45,19 +46,19 @@ export function FactsView() {
   const added = sent.place === place && !listed.some((f) => f.id === sent.id) ? liveFacts(doc).filter((f) => f.id === sent.id) : []
   const facts = [...added, ...listed]
   const tabs: { value: FactShow; label: string }[] = [
-    { value: 'all', label: `Alle ${found.length}` },
-    { value: 'linked', label: `Verknüpft ${found.length - open.length}` },
-    { value: 'open', label: `Offen ${open.length}` },
+    { value: 'all', label: tr('common.all-n', { n: found.length }) },
+    { value: 'linked', label: tr('factPages.linked-n', { x: found.length - open.length }) },
+    { value: 'open', label: tr('factPages.open-n', { n: open.length }) },
   ]
   return (
     <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
       <div className="h-full overflow-y-auto overscroll-contain" style={{ paddingTop: 'calc(var(--toolbar-top) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}>
         <div className="mx-auto max-w-2xl">
-          <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Fakt hinzufügen</h3>
-          <FactInput placeholder="Neuer Fakt, @ für Namen" onSubmit={(draft) => setSent({ id: add(draft), place })} />
+          <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('common.fact-add')}</h3>
+          <FactInput placeholder={tr('factPages.new-hint')} onSubmit={(draft) => setSent({ id: add(draft), place })} />
           <FactsOffer />
           {answer && answer.people.length > 0 && (
-            <Group title="Personen">
+            <Group title={tr('common.persons')}>
               <div className="flex flex-wrap gap-1.5 p-3">
                 {answer.people.map((p) => <Chip key={p} id={p} />)}
               </div>
@@ -65,16 +66,16 @@ export function FactsView() {
           )}
           {found.length > 0 && (
             <div className="mx-3 mb-4">
-              <Segmented label="Welche Fakten" value={show} options={tabs} onChange={(factShow) => useUi.getState().set({ factShow })} className="bg-foreground/[0.06]" />
+              <Segmented label={tr('factPages.which')} value={show} options={tabs} onChange={(factShow) => useUi.getState().set({ factShow })} className="bg-foreground/[0.06]" />
             </div>
           )}
           {(facts.length > 0 || found.length > 0 || answer) && (
-            <Group title={answer ? 'Gefunden' : 'Fakten'} action={<FactSortButton />}>
+            <Group title={answer ? tr('factPages.found') : tr('common.facts')} action={<FactSortButton />}>
               {facts.filter((f, i) => i < count || f.id === edited).map((f) => <FactRow key={f.id} fact={f} />)}
-              {!facts.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{found.length && show === 'open' ? 'Alles verknüpft' : 'Nichts gefunden'}</p>}
+              {!facts.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{found.length && show === 'open' ? tr('factPages.all-linked') : tr('common.nothing-found')}</p>}
               {facts.length > count && (
                 <button className="w-full px-3 py-2 text-left text-sm text-muted-foreground hover:bg-muted/50" onClick={() => setCount(count + PAGE)}>
-                  Mehr zeigen
+                  {tr('factPages.show-more')}
                 </button>
               )}
             </Group>

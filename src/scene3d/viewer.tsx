@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { Session } from 'splat.js'
 import { useEffect, useRef } from 'react'
 import { Orbit } from './orbit'
@@ -82,5 +83,5 @@ export function Viewer({ session, photo }: { session: Session; photo?: string })
     draw.current()
   }, [session, photo])
 
-  return <canvas ref={canvas} aria-label="3D-Szene" className="absolute inset-0 size-full cursor-grab touch-none active:cursor-grabbing" />
+  return <canvas ref={canvas} aria-label={tr('scene.scene')} className="absolute inset-0 size-full cursor-grab touch-none active:cursor-grabbing" />
 }

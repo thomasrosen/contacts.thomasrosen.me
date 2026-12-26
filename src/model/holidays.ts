@@ -1,3 +1,4 @@
+import { known, tr } from '../i18n'
 /*
  * Holidays and other days of the calendar, worked out by rules for any year (300 years need no list to
  * download: from 1826 on every rule holds, and nothing ends).
@@ -11,21 +12,22 @@
  * Buß- und Bettag), info.gouv.fr, orf.at. GDR: the five-day week of 1967 took five of its holidays.
  */
 
-export const STATES: Record<string, string> = {
+const named = (words: Record<string, string>) => Object.fromEntries(Object.entries(words).map(([k, w]) => [k, known(w, 'holiday')]))
+export const STATES: Record<string, string> = named({
   BW: 'Baden-Württemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen', MV: 'Mecklenburg-Vorpommern',
   NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen',
-}
+})
 const ALL = Object.keys(STATES), EAST = ['BB', 'MV', 'SN', 'ST', 'TH'], WEST = ALL.filter((s) => !EAST.includes(s))
 /** What is a state or a country; `part`: only some towns of it. */
-const PLACES: Record<string, string> = { ...STATES, DDR: 'DDR', AT: 'Österreich', FR: 'Frankreich', FRA: 'Elsass und Moselle', AUG: 'Augsburg' }
+const PLACES: Record<string, string> = { ...STATES, ...named({ DDR: 'DDR', AT: 'Österreich', FR: 'Frankreich', FRA: 'Elsass und Moselle', AUG: 'Augsburg' }) }
 
 export type HolidayGroup = 'de' | 'at' | 'fr' | 'custom' | 'world'
 export const HOLIDAY_GROUPS: { id: HolidayGroup; label: string }[] = [
-  { id: 'de', label: 'Deutschland' },
-  { id: 'at', label: 'Österreich' },
-  { id: 'fr', label: 'Frankreich' },
-  { id: 'custom', label: 'Bräuche' },
-  { id: 'world', label: 'Welttage' },
+  { id: 'de', label: tr('holidays.germany') },
+  { id: 'at', label: known('Österreich', 'holiday') },
+  { id: 'fr', label: known('Frankreich', 'holiday') },
+  { id: 'custom', label: tr('holidays.group-customs') },
+  { id: 'world', label: tr('holidays.group-world') },
 ]
 
 type Where = { in: string[]; from?: number; to?: number; /** only in some towns */ part?: boolean }
@@ -139,8 +141,8 @@ const years = new Map<number, Holiday[]>()
 
 /** All of a year, in their order. */
 export function holidaysOf(y: number): Holiday[] {
-  const known = years.get(y)
-  if (known) return known
+  const before = years.get(y)
+  if (before) return before
   const sunday = Date.parse(easter(y))
   const list = RULES.filter((r) => within(y, r)).map((r): Holiday => {
     const date = typeof r.on === 'number' ? isoOf(sunday + r.on * DAY) : `${y}-${typeof r.on === 'string' ? r.on : r.on(y)}`
@@ -148,7 +150,7 @@ export function holidaysOf(y: number): Holiday[] {
     const places = named(false), part = named(true)
     // days of the church that were no days off yet, or never everywhere: a custom
     const groups = [...new Set([...[...places, ...part].map(groupOf), ...(r.kind ? [r.kind] : [])])]
-    return { id: `holiday:${date}:${r.name}`, date, name: r.name, groups: groups.length ? groups : ['custom'], places, part }
+    return { id: `holiday:${date}:${r.name}`, date, name: known(r.name, 'holiday'), groups: groups.length ? groups : ['custom'], places, part }
   }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
   years.set(y, list)
   return list
@@ -173,8 +175,8 @@ export function holidayWhere(h: Holiday, full = false): string {
   const states = h.places.filter((p) => STATES[p]), rest = h.places.filter((p) => !STATES[p])
   // before 1991 all of the Federal Republic is the western states
   const all = states.length === ALL.length || (Number(h.date.slice(0, 4)) < 1991 && WEST.every((s) => states.includes(s)))
-  const german = !states.length ? [] : all ? [rest.includes('DDR') ? 'Bundesrepublik und DDR' : Number(h.date.slice(0, 4)) < 1991 ? 'Bundesrepublik' : 'Deutschland'] : states.map((s) => STATES[s])
-  const names = [...german, ...rest.filter((p) => !(all && p === 'DDR')).map((p) => PLACES[p]), ...h.part.map((p) => `Teile von ${PLACES[p]}`)]
+  const german = !states.length ? [] : all ? [rest.includes('DDR') ? tr('holidays.frg-and-gdr') : Number(h.date.slice(0, 4)) < 1991 ? tr('holidays.frg') : tr('holidays.germany')] : states.map((s) => STATES[s])
+  const names = [...german, ...rest.filter((p) => !(all && p === 'DDR')).map((p) => PLACES[p]), ...h.part.map((p) => tr('holidays.parts-of', { x: PLACES[p] }))]
   if (full || names.length <= 3) return names.join(', ')
-  return `${names.slice(0, 2).join(', ')} und ${names.length - 2} weitere`
+  return tr('holidays.and-more', { x: names.slice(0, 2).join(', '), n: names.length - 2 })
 }

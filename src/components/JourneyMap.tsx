@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { Feature } from 'geojson'
 import type { GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
@@ -127,7 +128,7 @@ export default function JourneyMap({ journey, title, day, sheets, onEvent, onPho
   return (
     <div className="absolute inset-0" data-base-ui-swipe-ignore="">
       <div ref={ref} className="h-full w-full" />
-      <span className="pointer-events-none absolute bottom-1 left-2 rounded-full bg-background/60 px-1.5 text-3xs text-foreground/70">© OpenStreetMap</span>
+      <span className="pointer-events-none absolute bottom-1 left-2 rounded-full bg-background/60 px-1.5 text-3xs text-foreground/70">{tr('journeyMap.osm')}</span>
     </div>
   )
 }

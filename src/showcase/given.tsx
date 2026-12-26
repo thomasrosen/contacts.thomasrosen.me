@@ -57,6 +57,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'ui/textarea#Textarea': () => ({ placeholder: 'Notiz', className: 'w-72' }),
   'ui/label#Label': () => ({ children: 'Passwort' }),
   'ui/switch#Switch': () => ({ defaultChecked: true, 'aria-label': 'An' }),
+  'LabelField#LabelField': () => ({ value: 'Bouldern' }),
   'IconButton#IconButton': () => ({ title: 'Merken', children: <Star /> }),
   'ThingAvatar#ThingAvatar': () => ({ size: 56 }),
   'Categories#Dot': () => ({ color: '#db2777' }),

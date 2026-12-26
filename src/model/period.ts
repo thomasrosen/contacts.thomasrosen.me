@@ -18,6 +18,12 @@
  * meant "later" for a start and "earlier" for an end (see parseApprox).
  */
 
+import { tr } from '../i18n'
+import { dateText as formatPartialDate, dayOnly, dropYear } from '../i18n/when'
+
+export { MONTH_NAMES } from '../i18n/when'
+export { formatPartialDate }
+
 /** The steps offered for "up to … later / earlier", in days, in months and in years. */
 export const APPROX_DAYS = [1, 2, 3, 7, 14]
 export const APPROX_MONTHS = [1, 2, 3, 6, 9]
@@ -115,15 +121,6 @@ export function toIsoPartial(p: PartialDate | null): string {
   return String(p.y).padStart(4, '0') + (p.m ? `-${pad(p.m)}` + (p.d ? `-${pad(p.d)}` : '') : '')
 }
 
-const MONTHS = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.']
-export const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
-
-/** "26. Juli 2026", "Juli 2026", "2026", "26. Juli", "Juli"; a day without its month: "26.?.2026", "26.?." */
-export function formatPartialDate(p: DateParts, months = MONTHS) {
-  if (p.d && !p.m) return `${p.d}.?.${p.y ?? ''}`
-  return [p.d && `${p.d}.`, p.m && months[p.m - 1], p.y].filter(Boolean).join(' ')
-}
-
 const monthIndex = (p: PartialDate) => p.y * 12 + ((p.m ?? 1) - 1)
 /** the last month a date can mean: December when only the year is known */
 const lastMonth = (p: PartialDate) => p.y * 12 + ((p.m ?? 12) - 1)
@@ -143,8 +140,8 @@ export function durationMonths(start: PartialDate | null, end: PartialDate | nul
 
 export function formatDuration(months: number) {
   const y = Math.floor(months / 12), m = months % 12
-  const parts = [y ? `${y} ${y === 1 ? 'Jahr' : 'Jahre'}` : '', m ? `${m} ${m === 1 ? 'Monat' : 'Monate'}` : ''].filter(Boolean)
-  return parts.join(' ') || 'unter 1 Monat'
+  const parts = [y && tr('dates.duration-years', { n: y }), m && tr('dates.duration-months', { n: m })].filter(Boolean)
+  return parts.join(' ') || tr('dates.under-a-month')
 }
 
 /** The date that many months (or days, see Approx) later or earlier; without a month only whole years can be given. */
@@ -183,10 +180,10 @@ export function formatApproxDate(parts: DateParts, approx: Approx = EXACT, min =
   const lo = a.earlier ? edge(-a.earlier) : null, hi = a.later ? edge(a.later) : null
   if (!lo && !hi) return formatPartialDate(p)
   const from = lo ?? p, to = hi ?? p
-  if (from.d && to.d && from.m === to.m && from.y === to.y) return `${from.d}. … ${formatPartialDate(to)}`
+  if (from.d && to.d && from.m === to.m && from.y === to.y) return `${dayOnly(from.d) || formatPartialDate(from)} … ${formatPartialDate(to)}`
   // the year once when both ends are months of the same one
   const first = formatPartialDate(from)
-  return `${from.m && to.m && from.y === to.y ? first.slice(0, -5) : first}${from.d && to.d ? ' … ' : '…'}${formatPartialDate(to)}`
+  return `${from.m && to.m && from.y === to.y ? dropYear(first) : first}${from.d && to.d ? ' … ' : '…'}${formatPartialDate(to)}`
 }
 
 /**
@@ -200,14 +197,14 @@ export function formatPeriod(startIso: string, endIso: string, approx: PeriodApp
   const start = parsePartialDate(startIso), end = parsePartialDate(endIso)
   const as = start && approx.start ? approxOf(approx.start, start) : EXACT, ae = end && approx.end ? approxOf(approx.end, end) : EXACT
   const range = from
-    ? `${formatApproxDate(from, as, -Infinity, end ? lastMonth(shift(end, ae.later)) : to ? Infinity : monthIndex(nowPartial()))} – ${to ? formatApproxDate(to, ae, start ? monthIndex(shift(start, -as.earlier)) : -Infinity) : 'heute'}`
-    : `bis ${formatApproxDate(to!, ae)}`
+    ? `${formatApproxDate(from, as, -Infinity, end ? lastMonth(shift(end, ae.later)) : to ? Infinity : monthIndex(nowPartial()))} – ${to ? formatApproxDate(to, ae, start ? monthIndex(shift(start, -as.earlier)) : -Infinity) : tr('common.today-lower')}`
+    : tr('dates.until', { x: formatApproxDate(to!, ae) })
   if ((from && !start) || (to && !end)) return range
   // longest possible: from the earliest start to the latest end
   const months = durationMonths(start && shift(start, -as.earlier), end && shift(end, ae.later))
   if (months === null) return range
-  const bound = isApprox(as) || isApprox(ae) ? 'bis zu ' : ''
-  return `${range} · ${bound}${formatDuration(months)}`
+  const length = formatDuration(months)
+  return `${range} · ${isApprox(as) || isApprox(ae) ? tr('dates.up-to', { x: length }) : length}`
 }
 
 /**

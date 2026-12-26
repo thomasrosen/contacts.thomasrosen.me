@@ -7,7 +7,7 @@ import type { Filter } from '@/model/filter'
 import type { HolidayChoice } from '@/model/holidays'
 import { val } from '@/model/ops'
 import { changedHolidays, type AnyHoliday } from '@/model/ownHolidays'
-import { specialDaysOf, type ListKind, type SpecialDay } from '@/model/specialDays'
+import { dayText, specialDaysOf, type ListKind, type SpecialDay } from '@/model/specialDays'
 import { byStart, expand } from './calendar/lib/recurrence'
 import { addMonths, DAY, dayFrom, dayOf, isoDay, monthStart } from './calendar/lib/time'
 import type { Occurrence } from './calendar/lib/types'
@@ -80,7 +80,7 @@ export class CalendarItems {
     list = [...(this.single.get(m) ?? []), ...this.repeated(m * DAY, next * DAY)]
     for (const d of this.keep.days(specialDaysOf(this.doc, Number(from.slice(0, 4))))) {
       if (d.start.length < 10 || d.start < from || d.start > to) continue
-      const title = d.what === 'Datum' ? d.title : `${d.title} · ${d.what}`
+      const title = d.what === 'Datum' ? d.title : `${d.title} · ${dayText(this.doc, d.what)}`
       this.items.set(d.id, { kind: 'day', day: d })
       list.push(wholeDays(d.id, title, COLORS[d.kind], d.start))
     }

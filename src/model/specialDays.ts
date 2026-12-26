@@ -9,6 +9,8 @@
  *   haven't separated. Only the day of death goes on.
  * - All others ("Umbenannt", own labels) appear once, when they were.
  */
+import { wordText } from './words'
+import { ordinal, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addDays, monthOf, wordSearch, type Dated } from './events'
 import { dateLabel, firstDay } from './dates'
@@ -24,12 +26,12 @@ export type SpecialDay = Dated & { id: string; kind: DayKind; who: string[]; tit
 /** What the list can show; each can be switched off. */
 export type ListKind = 'event' | DayKind | 'fact'
 export const LIST_KINDS: { id: ListKind; label: string }[] = [
-  { id: 'event', label: 'Termine' },
-  { id: 'birthday', label: 'Geburtstage' },
-  { id: 'anniversary', label: 'Hochzeits- und Jahrestage' },
-  { id: 'death', label: 'Todestage' },
-  { id: 'other', label: 'Gründungen und andere' },
-  { id: 'fact', label: 'Fakten' },
+  { id: 'event', label: tr('common.events') },
+  { id: 'birthday', label: tr('days.birthdays') },
+  { id: 'anniversary', label: tr('days.anniversaries') },
+  { id: 'death', label: tr('days.deaths') },
+  { id: 'other', label: tr('days.others') },
+  { id: 'fact', label: tr('common.facts') },
 ]
 
 /** Days that come round every year: how they are called then, and (`first`) on the day itself. */
@@ -41,6 +43,11 @@ const YEARLY: Record<string, { kind: DayKind; name: string; first?: string; unco
   todestag: { kind: 'death', name: 'Todestag' },
   gegründet: { kind: 'other', name: 'Gründungstag', first: 'Gründung' },
   jubiläum: { kind: 'other', name: 'Jubiläum', uncounted: true },
+}
+/** "36. Geburtstag" as it is shown ("36th Birthday"). */
+export function dayText(doc: Y.Doc, what: string): string {
+  const [, n, name] = /^(\d+)\. (.+)$/.exec(what) ?? []
+  return n ? `${ordinal(Number(n))} ${wordText(doc, name)}` : wordText(doc, what)
 }
 /** 1604 is Apple's marker for "year left out" */
 const NO_YEAR = 1604
@@ -83,7 +90,7 @@ function rounds(value: string, approx: Approx, { from, until }: Span, { years, o
 const byEnd = (a: string, b: string) => (`${a}~` < `${b}~` ? -1 : 1)
 const earliest = (dates: string[]) => dates.filter(Boolean).sort(byEnd)[0] ?? ''
 
-/** When someone died or an organisation was dissolved; '0' when only that is known, '' while they are there. */
+/** When someone died or an organisation was dissolved; '0' when only that is '' while they are there. */
 function overSince(t: YThing | undefined): string {
   const ends = ['Todestag', 'Aufgelöst'].map((label) => {
     const p = dateWithLabel(t, label)?.[1], value = p ? propValue(p).trim() : '', { y } = parseDateParts(value)
@@ -129,7 +136,7 @@ function compute(doc: Y.Doc, wanted: Wanted): SpecialDay[] {
   const couples = new Map<string, Link[]>()
   for (const l of liveLinks(doc)) {
     const c = categoryOf(doc, l.category)
-    if (c.type !== 'couple' || datingName(c.label)) continue
+    if (c.type !== 'couple' || datingName(c.name)) continue
     for (const id of [l.from, l.to]) couples.set(id, [...(couples.get(id) ?? []), l])
   }
   const anniversaries = (t: YThing | undefined) => propsOf(t, 'date').filter(([, p]) => YEARLY[String(p.get('label') ?? '').trim().toLowerCase()]?.kind === 'anniversary').map(([, p]) => propValue(p).trim())
@@ -164,7 +171,7 @@ function compute(doc: Y.Doc, wanted: Wanted): SpecialDay[] {
   for (const l of new Set([...couples.values()].flat())) {
     const value = dateVal(l.t, 'start').trim()
     if (couplesDone.has(`${pairKey(l.from, l.to)}|${value}`)) continue
-    addYearly(l.id, MARRIED.test(categoryOf(doc, l.category).label) ? 'hochzeitstag' : 'jahrestag', [l.from, l.to], value, linkApprox(l).start ?? EXACT, coupleSpan(doc, l))
+    addYearly(l.id, MARRIED.test(categoryOf(doc, l.category).name) ? 'hochzeitstag' : 'jahrestag', [l.from, l.to], value, linkApprox(l).start ?? EXACT, coupleSpan(doc, l))
   }
   return out
 }
@@ -198,5 +205,5 @@ export const specialDaysOf = (doc: Y.Doc, year: number): SpecialDay[] =>
 /** Days in which every typed word appears: in the name, what it is, or the month. */
 export function searchDays(doc: Y.Doc, days: SpecialDay[], query: string) {
   const found = wordSearch(query)
-  return days.filter((day) => found([day.title, day.what, monthOf(day), ...day.who.flatMap((id) => propsOf(getThing(doc, id), 'nickname').map(([, p]) => propValue(p)))]))
+  return days.filter((day) => found([day.title, dayText(doc, day.what), monthOf(day), ...day.who.flatMap((id) => propsOf(getThing(doc, id), 'nickname').map(([, p]) => propValue(p)))]))
 }

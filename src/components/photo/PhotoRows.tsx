@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMediaSrc } from '@/hooks/useMedia'
 import type { Media } from '@/model/media'
@@ -35,7 +36,7 @@ export function PhotoRows({ photos, all }: { photos: Media[]; all: Media[] }) {
               data-media={m.id}
               className="absolute overflow-hidden rounded-lg bg-foreground/5 transition hover:brightness-95 active:scale-[0.98]"
               style={{ top: r.top, left, width: w, height: r.h }}
-              title={more ? `Alle ${photos.length} anzeigen` : m.props.title || 'Foto öffnen'}
+              title={more ? tr('common.show-all-n', { n: photos.length }) : m.props.title || tr('common.photo-open')}
               onClick={(e) => (more ? setWhole(true) : showPhoto(m.id, { from: e.currentTarget, list: all.map((x) => x.id) }))}
             >
               <Picture m={m} big={r.h * Math.min(devicePixelRatio, 2) > 420} />

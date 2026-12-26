@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { Session } from 'splat.js'
 import { ArrowLeft, Box, Download, RotateCcw, Search } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
@@ -22,7 +23,7 @@ const SIZES = [0.003, 0.2], REACHES = [0.3, 5]
 const toSlider = ([low, high]: number[], value: number) => Math.log(value / low) / Math.log(high / low)
 const fromSlider = ([low, high]: number[], part: number) => low * (high / low) ** part
 
-const count = (photos: unknown[]) => (photos.length === 1 ? '1 Foto' : `${photos.length} Fotos`)
+const count = (photos: unknown[]) => tr('scene.n-photos', { n: photos.length })
 const minutes = (ms: number) => (ms < 90_000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60_000)} min`)
 
 /** Which photos belong together comes first; then the chosen groups are computed one after the other, unseen. */
@@ -57,7 +58,7 @@ export function Groups3d({ ai = false }: { ai?: boolean }) {
     const ac = new AbortController()
     run.current = ac
     setNote(undefined)
-    setSearching({ label: 'Fotos lesen', part: 0 })
+    setSearching({ label: tr('scene.read-photos'), part: 0 })
     try {
       const result = await findGroups(photos, lens, ai, ac.signal, setSearching)
       if (ac.signal.aborted) return
@@ -82,7 +83,7 @@ export function Groups3d({ ai = false }: { ai?: boolean }) {
       const own = new AbortController(), stop = () => own.abort(ac.signal.reason), started = performance.now()
       ac.signal.addEventListener('abort', stop, { once: true })
       try {
-        set(g.id, (scene) => ({ scene, progress: { label: 'Fotos lesen', part: 0 } }))
+        set(g.id, (scene) => ({ scene, progress: { label: tr('scene.read-photos'), part: 0 } }))
         const session = await computeGroup(g, framed, quality, own.signal, (progress) => own.signal.aborted || set(g.id, (scene) => ({ scene, progress })))
         const tidy = await Tidy.of(session)
         ac.signal.throwIfAborted()
@@ -122,14 +123,14 @@ export function Groups3d({ ai = false }: { ai?: boolean }) {
             <>
               <Doing progress={searching} />
               <Button size="lg" variant="ghost" className="h-10 rounded-full px-4" onClick={again}>
-                Abbrechen
+                {tr('scene.cancel')}
               </Button>
             </>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground tabular-nums">{photos.length ? count(photos) : `Höchstens ${PHOTOS.max} Fotos`}</p>
+              <p className="text-sm text-muted-foreground tabular-nums">{photos.length ? count(photos) : tr('scene.at-most-photos', { max: PHOTOS.max })}</p>
               <Button size="lg" className="ml-auto h-10 rounded-full px-5" disabled={!enough || !supported || !!reading} onClick={() => void search()}>
-                <Search /> Gruppen finden
+                <Search /> {tr('scene.find-groups')}
               </Button>
             </>
           )}
@@ -141,13 +142,13 @@ export function Groups3d({ ai = false }: { ai?: boolean }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-8 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-40">
       <header className="flex items-baseline justify-between gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">{found.groups.length === 1 ? 'Eine Gruppe' : `${found.groups.length} Gruppen`}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{found.groups.length === 1 ? tr('scene.one-group') : tr('scene.n-groups', { n: found.groups.length })}</h1>
         <Button variant="ghost" className="rounded-full px-3" onClick={again}>
-          <RotateCcw /> Neu
+          <RotateCcw /> {tr('scene.new')}
         </Button>
       </header>
       {found.groups.map((g, i) => {
-        const state = states[g.id] ?? {}, name = `Gruppe ${i + 1}`
+        const state = states[g.id] ?? {}, name = tr('scene.group-n', { x: i + 1 })
         return (
           <section key={g.id} className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center gap-3">
@@ -157,13 +158,13 @@ export function Groups3d({ ai = false }: { ai?: boolean }) {
                   {name} <span className="font-normal text-muted-foreground">{count(g.photos)}</span>
                 </span>
               </label>
-              {!state.scene && !state.waiting && !state.progress && g.photos.length < ENOUGH && <span className="text-sm text-muted-foreground">Wenige Fotos, wird unscharf</span>}
-              {state.waiting && <span className="text-sm text-muted-foreground">Wartet</span>}
+              {!state.scene && !state.waiting && !state.progress && g.photos.length < ENOUGH && <span className="text-sm text-muted-foreground">{tr('scene.few-photos')}</span>}
+              {state.waiting && <span className="text-sm text-muted-foreground">{tr('scene.waiting')}</span>}
               {state.scene && (
                 <>
                   <span className="text-sm text-muted-foreground tabular-nums">{minutes(state.scene.took)}</span>
                   <Button className="h-9 rounded-full px-4" onClick={() => setOpen(g.id)}>
-                    <Box /> Ansehen
+                    <Box /> {tr('scene.view')}
                   </Button>
                 </>
               )}
@@ -177,20 +178,20 @@ export function Groups3d({ ai = false }: { ai?: boolean }) {
       {found.left.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold tabular-nums">
-            Zu wenig Überlappung <span className="font-normal text-muted-foreground">{count(found.left)}</span>
+            {tr('scene.too-little-overlap')} <span className="font-normal text-muted-foreground">{count(found.left)}</span>
           </h2>
           <PhotoGrid photos={found.left} />
         </section>
       )}
       <Bottom>
-        <Segmented label="Qualität" value={quality} options={QUALITIES} onChange={setQuality} className={cn('max-w-72', computing && 'pointer-events-none opacity-50')} />
+        <Segmented label={tr('scene.quality')} value={quality} options={QUALITIES} onChange={setQuality} className={cn('max-w-72', computing && 'pointer-events-none opacity-50')} />
         {computing ? (
           <Button size="lg" variant="secondary" className="ml-auto h-10 rounded-full px-5" onClick={cancel}>
-            Abbrechen
+            {tr('scene.cancel')}
           </Button>
         ) : (
           <Button size="lg" className="ml-auto h-10 rounded-full px-5 tabular-nums" disabled={!toDo.length} onClick={() => void compute(toDo, found)}>
-            <Box /> {toDo.length > 1 ? `${toDo.length} Gruppen berechnen` : 'Berechnen'}
+            <Box /> {toDo.length > 1 ? tr('scene.compute-groups', { n: toDo.length }) : tr('scene.compute')}
           </Button>
         )}
       </Bottom>
@@ -227,24 +228,24 @@ function SceneView({ group, scene: { session, tidy }, onClose }: { group: Group;
     <main className="fixed inset-0 overflow-hidden bg-black text-white select-none">
       <Viewer session={session} photo={shown} />
       <Button size="lg" variant="secondary" className="absolute top-[max(1rem,env(safe-area-inset-top))] left-4 rounded-full px-4" onClick={onClose}>
-        <ArrowLeft /> Gruppen
+        <ArrowLeft /> {tr('scene.groups')}
       </Button>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-linear-to-t from-black/70 to-transparent px-4 pt-16 pb-[max(1rem,env(safe-area-inset-bottom))] *:pointer-events-auto">
         <PhotoStrip photos={group.photos} placed={new Set(group.photos.map((p) => p.id))} shown={shown} onShow={(p) => setShown(p.id)} />
         <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-6 gap-y-2 text-sm">
           <label className="flex items-center gap-2 font-medium">
-            <Switch checked={tidying.on} onCheckedChange={(on) => setTidying({ ...tidying, on })} className="data-checked:bg-green-500 data-unchecked:bg-white/30 dark:data-unchecked:bg-white/30" /> Aufgeräumt
+            <Switch checked={tidying.on} onCheckedChange={(on) => setTidying({ ...tidying, on })} className="data-checked:bg-green-500 data-unchecked:bg-white/30 dark:data-unchecked:bg-white/30" /> {tr('scene.tidied')}
           </label>
           <label className={cn('flex min-w-40 flex-1 items-center gap-2 transition-opacity', !tidying.on && 'opacity-40')}>
-            Ausschnitt
+            {tr('scene.crop')}
             <input type="range" min={0} max={1} step="any" disabled={!tidying.on} value={toSlider(REACHES, tidying.reach)} onChange={(e) => setTidying({ ...tidying, reach: fromSlider(REACHES, e.target.valueAsNumber) })} className={TRACK} />
           </label>
           <label className={cn('flex min-w-40 flex-1 items-center gap-2 transition-opacity', !tidying.on && 'opacity-40')}>
-            Splatgröße
+            {tr('scene.splat-size')}
             <input type="range" min={0} max={1} step="any" disabled={!tidying.on} value={toSlider(SIZES, tidying.size)} onChange={(e) => setTidying({ ...tidying, size: fromSlider(SIZES, e.target.valueAsNumber) })} className={TRACK} />
           </label>
           <Button size="lg" variant="secondary" className="rounded-full px-4" onClick={() => void session.exportPlyBlob().then((b) => save(b, 'szene.ply'), (e: unknown) => console.error('[3d]', e))}>
-            <Download /> Sichern
+            <Download /> {tr('scene.save')}
           </Button>
         </div>
       </div>

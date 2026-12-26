@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -18,7 +19,7 @@ import { useSize } from './calendar/lib/use-size'
 import { MonthView } from './calendar/month-view'
 import { ViewSwitch, type CalendarView } from './calendar/view-switch'
 import { CalendarFilter } from './CalendarFilter'
-import { GERMAN } from './calendarGerman'
+import { CALENDAR_TEXTS } from './calendarTexts'
 import { CalendarItems } from './calendarItems'
 import { dayIn, goCalendar, periodOf, periodTitle, turnCalendar } from './calendarPlace'
 import { Events } from './Events'
@@ -182,7 +183,7 @@ export function Calendar() {
   )
   const bottom = compact ? 88 : 24
   return (
-    <I18nContext value={GERMAN}>
+    <I18nContext value={CALENDAR_TEXTS}>
       <CalendarContext value={state}>
         <CalendarFilter onAdd={addHoliday} />
         {holiday && <HolidaySheet key={holiday.id} holiday={holiday} onClose={() => setHoliday(undefined)} />}
@@ -193,7 +194,7 @@ export function Calendar() {
           <Past views={views} onHoliday={setHoliday} />
         ) : (
           <div className="absolute inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l)">
-            <h1 className="sr-only">Kalender</h1>
+            <h1 className="sr-only">{tr('common.calendar')}</h1>
             <div className="h-full pr-(--safe-r) pl-(--safe-l)" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 0.5rem)' } as CSSProperties}>
               {/* keyed by kind: views of the same kind change in place */}
               {mode === 'month' ? (
@@ -208,7 +209,7 @@ export function Calendar() {
               <span className="pointer-events-none! flex-1" />
               {narrow && (
                 <button className={cn('h-(--ctl) shrink-0 rounded-full px-4 text-base font-medium hover:bg-sidebar-accent', floatSurface, !seesToday && 'text-red-500')} onClick={() => goTo(today)}>
-                  Heute
+                  {tr('common.today')}
                 </button>
               )}
               {views}

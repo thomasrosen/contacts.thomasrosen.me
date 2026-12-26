@@ -2,7 +2,7 @@ import * as ort from 'onnxruntime-web/wasm'
 import look from '@/assets/look.onnx?url'
 import vectors from '@/assets/look-words.bin?url'
 import type { Seen } from './media'
-import words from './photoWords.json'
+import words from './photoWords.json' with { type: 'json' }
 
 /*
  * What is in a picture: a model turns it into 384 numbers, which lie close to those of a sentence

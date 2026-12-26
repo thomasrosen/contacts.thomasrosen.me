@@ -1,7 +1,9 @@
+import { locale, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addressText, hasParts, partsOf } from './address'
 import { addProp, createThing, DATE_LABELS, dateOf, displayName, getThing, isDeleted, kindOf, liveThings, memoDoc, nickOf, propsOf, propValue, removeProp, resolveWho, setDate, setVal, softDeleteThing, val, type Nick } from './ops'
-import { EXACT, formatApproxDate, isApprox, knownParts, MONTH_NAMES, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
+import { dropYear, monthText, WEEKDAYS_SHORT } from '../i18n/when'
+import { EXACT, formatApproxDate, isApprox, knownParts, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
 import { fold } from './text'
 
@@ -134,23 +136,23 @@ export function isUpcoming(e: EventInfo, now = new Date()) {
   return new Date(day.y, day.m! - 1, day.d + 1) > now
 }
 
-const WEEKDAYS = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.']
-export const weekday = (p: Partial<PartialDate>) => (p.y && p.m && p.d ? WEEKDAYS[new Date(p.y, p.m - 1, p.d).getDay()] : '')
+export const weekday = (p: Partial<PartialDate>) => (p.y && p.m && p.d ? WEEKDAYS_SHORT[new Date(p.y, p.m - 1, p.d).getDay()] : '')
 
+const UNIT = tr('dates.o-clock-suffix')
 /** "22:05", "22" without the minute, "?:05" without the hour */
-const clock = (t: EventTime) => (t.min === undefined ? String(t.h) : `${t.h ?? '?'}:${pad(t.min)}`)
+const clock = (t: EventTime) => (t.min === undefined ? `${t.h}${tr('dates.whole-hour')}` : `${t.h ?? '?'}:${pad(t.min)}`)
 /** "22:00", or with its hours "22:00 (−1/+2 Std.)"; `unit` (" Uhr") follows the time itself */
 function timeText(t: EventTime, approx: Approx, unit = '') {
   if (!isApprox(approx)) return clock(t) + unit
   const hours = approx.earlier === approx.later ? `±${approx.later}` : [approx.earlier && `−${approx.earlier}`, approx.later && `+${approx.later}`].filter(Boolean).join('/')
-  return `${clock(t)}${unit} (${hours} Std.)`
+  return tr('dates.hours-suffix', { t: clock(t) + unit, hours })
 }
 
 function dateText(s: string, approx: string, withYear = true) {
   const { date, time } = splitWhen(s), p = parseDateParts(date)
   const text = formatApproxDate(p, time?.h !== undefined ? EXACT : parseApprox(approx))
   const day = weekday(p)
-  return `${day ? `${day} ` : ''}${withYear ? text : text.replace(/ \d{4}$/, '')}`
+  return `${day ? `${day} ` : ''}${withYear ? text : dropYear(text)}`
 }
 
 /** All that is known of a stored date and time; null when it is nothing. */
@@ -169,15 +171,15 @@ export function whenText(e: Dated): string {
   if (!s && !n) return ''
   const one = (iso: string, approx: string, withYear = true) => {
     const { time } = splitWhen(iso)
-    return [dateText(iso, approx, withYear), time && timeText(time, parseHours(approx), ' Uhr')].filter(Boolean).join(', ')
+    return [dateText(iso, approx, withYear), time && timeText(time, parseHours(approx), UNIT)].filter(Boolean).join(', ')
   }
-  if (!s) return `bis ${one(e.end, e.endApprox)}`
+  if (!s) return tr('dates.until', { x: one(e.end, e.endApprox) })
   const from = splitWhen(e.start).date, to = splitWhen(e.end).date
   const days = daysBetween(from, to)
   const night = days === 1 && (n?.time?.h ?? 12) < 12 && isBefore(n?.time, s.time)
   if (!to || from === to || night) {
-    const first = s.time && timeText(s.time, parseHours(e.startApprox), n?.time ? '' : ' Uhr'), last = n?.time && timeText(n.time, parseHours(e.endApprox), ' Uhr')
-    const times = first && last ? `${first}–${last}` : first || (last ? `bis ${last}` : '')
+    const first = s.time && timeText(s.time, parseHours(e.startApprox), n?.time ? '' : UNIT), last = n?.time && timeText(n.time, parseHours(e.endApprox), UNIT)
+    const times = first && last ? `${first}–${last}` : first || (last ? tr('dates.until', { x: last }) : '')
     return [dateText(e.start, e.startApprox), times].filter(Boolean).join(' · ')
   }
   // the year once when both have the same one
@@ -256,7 +258,7 @@ export function eventPlace(t: YThing): string {
 /** Newest first, so what lies furthest ahead is on top; those without a year come last, after them those without a date. */
 export const newestFirst = (a: Dated & { title: string }, b: Dated & { title: string }) => {
   const at = (e: Dated) => startsAt(e) ?? (yearless(e.start || e.end) ? -1e15 : -1e16)
-  return at(b) - at(a) || a.title.localeCompare(b.title, 'de')
+  return at(b) - at(a) || a.title.localeCompare(b.title, locale)
 }
 
 export const liveEvents = (doc: Y.Doc) => liveThings(doc, KIND.event).map(([id, t]) => eventOf(id, t))
@@ -273,7 +275,7 @@ export const sortedBy = (e: Dated) => parseDateParts(splitWhen(span(e.start) || 
 /** The month an event stands under: "Dezember 2026", only "2015" when the month is not known. */
 export function monthOf(e: Dated) {
   const { y, m } = sortedBy(e)
-  return !y ? (yearless(e.start || e.end) ? 'Ohne Jahr' : 'Ohne Datum') : m ? `${MONTH_NAMES[m - 1]} ${y}` : String(y)
+  return !y ? (yearless(e.start || e.end) ? tr('events.no-year') : tr('common.no-date')) : m ? monthText(y, m) : String(y)
 }
 
 /** Whether every typed word appears in one of the texts; without words all do. */
@@ -340,7 +342,7 @@ export function subEvents(doc: Y.Doc, id: string): EventInfo[] {
     }
     return map
   })
-  return (byMain.get(id) ?? []).map((x) => eventOf(x, getThing(doc, x)!)).sort((a, b) => (startsAt(a) ?? 0) - (startsAt(b) ?? 0) || a.title.localeCompare(b.title, 'de'))
+  return (byMain.get(id) ?? []).map((x) => eventOf(x, getThing(doc, x)!)).sort((a, b) => (startsAt(a) ?? 0) - (startsAt(b) ?? 0) || a.title.localeCompare(b.title, locale))
 }
 
 /** Its parts, and the parts of those. */
@@ -380,14 +382,14 @@ export function partsByDay(parts: EventInfo[], main: EventInfo): PartsOfDay[] {
     const { date, time } = splitWhen(event.start), end = knownWhen(event.end), endsOn = splitWhen(event.end).date
     if (!days.has(date)) {
       const p = knownParts(date)
-      days.set(date, { date, title: p ? dateText(event.start, event.startApprox, p.y !== year || !p.m) : 'Ohne Datum', parts: [] })
+      days.set(date, { date, title: p ? dateText(event.start, event.startApprox, p.y !== year || !p.m) : tr('common.no-date'), parts: [] })
     }
     const apart = daysBetween(date, endsOn)
     // the end right after midnight still belongs to the evening
     const sameNight = !endsOn || endsOn === date || (apart === 1 && (end?.time?.h ?? 12) < 12 && isBefore(end?.time, time))
-    const until = !end ? '' : !sameNight ? dateText(event.end, event.endApprox, end.y !== year || !end.m) : end.time ? timeText(end.time, parseHours(event.endApprox), ' Uhr') : ''
+    const until = !end ? '' : !sameNight ? dateText(event.end, event.endApprox, end.y !== year || !end.m) : end.time ? timeText(end.time, parseHours(event.endApprox), UNIT) : ''
     const approx = time ? timeText(time, parseHours(event.startApprox)).slice(clock(time).length).trim().replace(/^\(|\)$/g, '') : ''
-    days.get(date)!.parts.push({ event, time: time ? clock(time) : '', more: [approx, until && `bis ${until}`].filter(Boolean).join(' · ') })
+    days.get(date)!.parts.push({ event, time: time ? clock(time) : '', more: [approx, until && tr('dates.until', { x: until })].filter(Boolean).join(' · ') })
   }
   return [...days.values()]
 }

@@ -1,3 +1,4 @@
+import { locale, tr } from '@/i18n'
 import { Map as MapIcon, Move, X } from '@/components/icons'
 import { lazy, Suspense, useState } from 'react'
 import { useApp } from '@/context'
@@ -13,7 +14,7 @@ import { FoldedMap } from './FoldedMap'
 
 const SheetEditor = lazy(() => import('./SheetEditor'))
 const row = 'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50'
-const km = (m: number) => (m / 1000).toLocaleString('de', { maximumFractionDigits: m < 10_000 ? 1 : 0 })
+const km = (m: number) => (m / 1000).toLocaleString(locale, { maximumFractionDigits: m < 10_000 ? 1 : 0 })
 /** "4,2 × 3,1 km" */
 function sizeText({ fit }: Laid) {
   const { w, h, middle } = straight(fit), m = metresAt(middle[1])
@@ -47,21 +48,21 @@ export function SheetRows({ m }: { m: Media }) {
           <button className={row} onClick={() => show(l)}>
             <FoldedMap l={l} size={40} />
             <span className="min-w-0">
-              <span className="block font-medium">Auf der Karte zeigen</span>
+              <span className="block font-medium">{tr('common.show-on-map')}</span>
               <span className="block text-xs text-muted-foreground tabular-nums">{sizeText(l)}</span>
             </span>
           </button>
-          <SwitchRow label="Auf der großen Karte" checked={!m.props.sheetOff} onChange={(on) => patchMedia(m.id, { by: user, props: { sheetOff: on ? null : true } })} />
+          <SwitchRow label={tr('sheetGroup.on-big-map')} checked={!m.props.sheetOff} onChange={(on) => patchMedia(m.id, { by: user, props: { sheetOff: on ? null : true } })} />
           <button className={row} onClick={() => setEditing(true)}>
-            <Move className="size-4" /> Karte anpassen
+            <Move className="size-4" /> {tr('sheetGroup.adjust')}
           </button>
           <button className={row} onClick={() => patchMedia(m.id, { by: user, props: { sheet: null, sheetOff: null, sheetBy: SHEET_VERSION } })}>
-            <X className="size-4" /> Von der Karte nehmen
+            <X className="size-4" /> {tr('sheetGroup.take-off')}
           </button>
         </>
       ) : (
         <button className={row} onClick={() => setEditing(true)}>
-          <MapIcon className="size-4" /> Auf die Karte legen
+          <MapIcon className="size-4" /> {tr('sheetGroup.lay-on')}
         </button>
       )}
       {editing && (

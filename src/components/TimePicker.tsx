@@ -1,6 +1,6 @@
 import { ChevronDown } from '@/components/icons'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { de } from 'react-day-picker/locale'
+import { DAY_PICKER } from '@/i18n/dayPicker'
 import { cn } from '@/lib/utils'
 import { MONTH_NAMES } from '@/model/period'
 import type { CalendarSpan } from '@/state/ui'
@@ -64,7 +64,7 @@ export function TimePicker({ span, day, known, onPick }: { span: CalendarSpan; d
   return (
     <div>
       {years}
-      <MiniMonth locale={de} day={span === 'week' ? weekStart(d) : d} range={span === 'week' ? 7 : 1} onDay={(x) => onPick(isoDay(x))} />
+      <MiniMonth locale={DAY_PICKER} day={span === 'week' ? weekStart(d) : d} range={span === 'week' ? 7 : 1} onDay={(x) => onPick(isoDay(x))} />
     </div>
   )
 }

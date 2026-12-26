@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { useApp } from '@/context'
 import { useFieldPresence } from '@/hooks/useFieldPresence'
 import { personColor } from '@/model/colors'
@@ -16,7 +17,7 @@ export function FieldPeople({ field, className }: { field: string | undefined; c
         return (
           <span
             key={p.id}
-            title={`${name} bearbeitet das gerade`}
+            title={tr('fieldPeople.editing', { name })}
             className="max-w-28 truncate rounded px-1 text-3xs leading-4 font-semibold text-white"
             style={{ background: personColor(p.id) }}
           >

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { CalendarDays, ChevronLeft, ChevronRight, Image, Languages, Lightbulb, MapPin, MapPinned, Expand, Users, X } from '@/components/icons'
 import { useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
@@ -28,9 +29,9 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
     case 'none':
       return ''
     case 'photo':
-      return mediaOf(s.id)?.props.title || (mediaOf(s.id) && !isPicture(mediaOf(s.id)!) ? (isVideo(mediaOf(s.id)!) ? 'Video' : 'Datei') : 'Foto')
+      return mediaOf(s.id)?.props.title || (mediaOf(s.id) && !isPicture(mediaOf(s.id)!) ? (isVideo(mediaOf(s.id)!) ? tr('common.video') : tr('common.file')) : tr('common.photo'))
     case 'things':
-      return s.ids.length === 1 ? displayName(getThing(doc, s.ids[0])) : `${s.ids.length} ausgewählt`
+      return s.ids.length === 1 ? displayName(getThing(doc, s.ids[0])) : tr('common.n-selected', { n: s.ids.length })
     case 'place': {
       const t = getThing(doc, s.id)
       return t && kindOf(t) === KIND.place ? placeTitle(placeInfo(doc, s.id, t)) : displayName(t)
@@ -48,7 +49,7 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
     case 'lang':
       return languageLabel(s.tag, s.custom)
     case 'places':
-      return 'Orte'
+      return tr('common.places')
   }
 }
 
@@ -80,8 +81,8 @@ function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 
     if (timer.current) clearTimeout(timer.current)
     timer.current = null
   }
-  const next = entries[0], back = dir === 'back', word = back ? 'Zurück zu' : 'Vor zu'
-  const label = next ? `${word} ${next.title}` : back ? 'Zurück' : 'Vor'
+  const next = entries[0], back = dir === 'back', word = back ? tr('sheetNav.back-to') : tr('sheetNav.forward-to')
+  const label = next ? `${word} ${next.title}` : back ? tr('common.back') : tr('sheetNav.forward')
   return (
     <DropdownMenu
       open={open}
@@ -139,7 +140,7 @@ function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 
               <span className="flex size-6 items-center justify-center">
                 <X className="size-4.5" />
               </span>
-              Schließen
+              {tr('common.close')}
             </MenuItem>
           </>
         )}
@@ -148,7 +149,7 @@ function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 
   )
 }
 
-const PHOTO_PAGES = { all: 'Fotos', albums: 'Alben', unnamed: 'Unbenannt' }
+const PHOTO_PAGES = { all: tr('common.photos'), albums: tr('common.albums'), unnamed: tr('common.unnamed') }
 
 /** The way of the big area, through views and pages. `forward`: also when there is nothing to go on to. `onBack`: on an open photo or file, which has more to do on one step back. */
 export function MainNav({ className, forward, onBack }: { className?: string; forward?: boolean; onBack?: () => void }) {
@@ -185,7 +186,7 @@ export function EditPageButton({ page, className }: { page: Selection | null; cl
   if (!id || open || getThing(doc, id)?.get('deletedAt')) return null
   return (
     <button className={cn(wordButton, className ?? softButton)} onClick={() => startEditing(id, true)}>
-      Bearbeiten
+      {tr('common.edit')}
     </button>
   )
 }
@@ -234,14 +235,14 @@ export function SheetHeader({ className }: { className?: string }) {
             {earlier.length > 0 ? (
               <StepButton dir="back" entries={earlier} onGo={(n) => back(history.length - 1 - n)} onClose={close} className="h-full w-11 hover:bg-foreground/5" />
             ) : (
-              <button className="flex h-full w-11 items-center justify-center rounded-full hover:bg-foreground/5" title="Schließen (Esc)" aria-label="Schließen" onClick={close}>
+              <button className="flex h-full w-11 items-center justify-center rounded-full hover:bg-foreground/5" title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={close}>
                 <X className="size-5" />
               </button>
             )}
             {later.length > 0 && <StepButton dir="forward" entries={later} onGo={(n) => forward(n - 1)} className="h-full w-11 hover:bg-foreground/5" />}
           </span>
         ) : (
-          <button className={cn(roundButton, softButton)} title="Schließen (Esc)" aria-label="Schließen" onClick={close}>
+          <button className={cn(roundButton, softButton)} title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={close}>
             <X className="size-5" />
           </button>
         )}
@@ -251,16 +252,16 @@ export function SheetHeader({ className }: { className?: string }) {
         {/* a connection is only ever edited */}
         {selection.kind === 'pair' && (
           <button className={cn(wordButton, 'bg-primary text-primary-foreground hover:opacity-90')} onClick={() => (history.length > 1 ? back() : close())}>
-            Fertig
+            {tr('common.done')}
           </button>
         )}
         {editable && (
           <button className={cn(wordButton, editing ? 'bg-primary text-primary-foreground hover:opacity-90' : softButton)} onClick={() => (editing ? stopEditing(one) : startEditing(one, false))}>
-            {editing ? 'Fertig' : 'Bearbeiten'}
+            {editing ? tr('common.done') : tr('common.edit')}
           </button>
         )}
         {!compact && !mirrors && isPage(selection) && (
-          <button className={cn(roundButton, softButton)} title="Groß öffnen" aria-label="Groß öffnen" onClick={() => open(selection, 'page')}>
+          <button className={cn(roundButton, softButton)} title={tr('common.open-large')} aria-label={tr('common.open-large')} onClick={() => open(selection, 'page')}>
             <Expand className="size-4.5" />
           </button>
         )}

@@ -1,3 +1,5 @@
+import { wordText } from './words'
+import { known, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { ORG_DATE_LABELS } from './fields'
 import { orgKindInfo } from './legalForms'
@@ -70,9 +72,9 @@ function peopleOf(doc: Y.Doc, org: string, former: boolean, inside: Set<string>,
     const now = links.filter((l) => !linkEnded(l))
     const shown = now.length ? now : links
     const lead = now.some((l) => isLead(doc, l))
-    const roles = [...new Set(shown.map((l) => val(l.t, 'role').trim()).filter(Boolean))]
+    const roles = [...new Set(shown.map((l) => wordText(doc, val(l.t, 'role').trim())).filter(Boolean))]
     // who founded it did more than belong to it
-    if (!roles.length && shown.some((l) => l.category === 'founded')) roles.push('Gründung')
+    if (!roles.length && shown.some((l) => l.category === 'founded')) roles.push(known('Gründung'))
     const key = shown.map((l) => periodSortKey(dateVal(l.t, 'start'), dateVal(l.t, 'end'))).sort(comparePeriods)[0]
     const t = getThing(doc, id)
     const name = displayName(t)
@@ -110,7 +112,7 @@ export function orgCharts(doc: Y.Doc, former: boolean): { list: OrgChart[]; byOr
       return {
         id,
         name: displayName(t),
-        text: [(l && val(l.t, 'role').trim()) || '', orgKindInfo(t)].filter((x, i, all) => x && !(i === 1 && x === 'Organisation' && all[0])).join(' · '),
+        text: [(l && wordText(doc, val(l.t, 'role').trim())) || '', orgKindInfo(t)].filter((x, i, all) => x && !(i === 1 && x === tr('legalForm.org') && all[0])).join(' · '),
         l,
         former: dissolved(doc, id) || (!!l && linkEnded(l)),
         also: (above.get(id) ?? []).filter((s) => holds(s) && s.id !== parent && !linkEnded(s.l)).map((s) => displayName(getThing(doc, s.id))),

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { hasParts } from './address'
 import { addProp, createThing, displayName, getThing, kindOf, liveThings, propsOf, propValue, resolveWho } from './ops'
@@ -64,7 +65,7 @@ export function readList(file: string, csv: string): SavedList | null {
     const cid = googleCid(link.href)
     const at = geo ?? coordinates(title)
     const spot = at ?? near
-    const name = title && !(spot && NO_NAME.test(title)) ? title : spot ? '' : 'Ohne Namen'
+    const name = title && !(spot && NO_NAME.test(title)) ? title : spot ? '' : tr('common.no-name')
     const key = name && cid ? `cid:${cid}` : spot && (at || !name) ? spotKey(spot, name) : link.href
     const note = [urlAt > 1 ? r[1] : '', commentAt >= 0 ? r[commentAt] : ''].map((x) => (x ?? '').trim()).filter(Boolean).join('\n')
     rows.set(key, { key, name, note, url: cid ? url : at ? undefined : link.href, geo: at, near })
@@ -111,7 +112,7 @@ export function knownPlaces(doc: Y.Doc): Map<string, string> {
   return out
 }
 
-export const mapLabel = (url: string) => (/^https:\/\/maps\.apple\./.test(url) ? 'Apple Karten' : 'Google Maps')
+export const mapLabel = (url: string) => (/^https:\/\/maps\.apple\./.test(url) ? tr('common.apple-maps') : 'Google Maps')
 /** Something with a name at a spot: an organisation, its address, and the place there. */
 function createOrgAt(doc: Y.Doc, user: string, p: NewPlace & { categories?: Iterable<string>; url?: string; note?: string }) {
   const adr = addressAtSpot(doc, user, p)

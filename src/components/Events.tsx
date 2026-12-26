@@ -1,3 +1,5 @@
+import { weekdayText } from '@/i18n/when'
+import { locale, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { CalendarDays } from '@/components/icons'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
@@ -26,15 +28,15 @@ type Entry = EventInfo | SpecialDay | FactDay
 type Month = { m: number; facts: Fact[]; entries: Entry[] }
 type Year = { y: number; facts: Fact[]; /** of which only the year is known */ entries: Entry[]; months: Month[] }
 
-const oldestFirst = (a: Entry, b: Entry) => (startsAt(a) ?? 0) - (startsAt(b) ?? 0) || a.title.localeCompare(b.title, 'de')
+const oldestFirst = (a: Entry, b: Entry) => (startsAt(a) ?? 0) - (startsAt(b) ?? 0) || a.title.localeCompare(b.title, locale)
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** Where today is among the entries; those of today stand right below it. */
 function TodayMark({ ref }: { ref: Ref<HTMLDivElement> }) {
-  const [today] = useState(() => new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }))
+  const [today] = useState(() => weekdayText(Date.now()))
   return (
-    <div ref={ref} className="mx-3 mb-4 flex items-center gap-3" role="separator" aria-label={`Heute, ${today}`}>
-      <span className="rounded-full bg-red-500 px-2.5 py-1 text-xs leading-none font-semibold text-white">Heute</span>
+    <div ref={ref} className="mx-3 mb-4 flex items-center gap-3" role="separator" aria-label={tr('events.today-is', { today })}>
+      <span className="rounded-full bg-red-500 px-2.5 py-1 text-xs leading-none font-semibold text-white">{tr('common.today')}</span>
       <span className="text-xs font-medium text-red-600 dark:text-red-400">{today}</span>
       <span className="h-px flex-1 bg-red-500/50" />
     </div>
@@ -54,7 +56,7 @@ function FactsOfTime({ facts }: { facts: Fact[] }) {
       {shown.map((f) => <FactRow key={f.id} fact={f} />)}
       {shown.length < facts.length && (
         <button className="w-full px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-muted/50" onClick={() => setAll(true)}>
-          Alle {facts.length} zeigen
+          {tr('common.show-all-n-short', { n: facts.length })}
         </button>
       )}
     </Group>
@@ -266,13 +268,13 @@ export function Events({ views }: { views: ReactNode }) {
     </Group>
   )
   const others = [
-    { title: 'Ohne Datum', events: list.undated },
-    { title: 'Gelöscht', events: deleted },
+    { title: tr('common.no-date'), events: list.undated },
+    { title: tr('events.deleted'), events: deleted },
   ].filter((x) => x.events.length)
 
   return (
     <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
-      <h1 className="sr-only">Termine</h1>
+      <h1 className="sr-only">{tr('common.events')}</h1>
       <div ref={scroller} onScroll={onScroll} className="cal-noscrollbar relative h-full overflow-y-auto overscroll-contain [overflow-anchor:none]">
         <div ref={spacer} aria-hidden />
         <div
@@ -281,16 +283,16 @@ export function Events({ views }: { views: ReactNode }) {
           style={{ paddingTop: 'calc(var(--toolbar-top) + 4.25rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}
         >
           {!any && !withEvents && (
-            <Empty icon={CalendarDays} title={hidden.length === LIST_KINDS.length ? 'Alles ausgeblendet' : 'Keine Einträge'}>
+            <Empty icon={CalendarDays} title={hidden.length === LIST_KINDS.length ? tr('events.all-hidden') : tr('common.no-entries')}>
               <Button variant="secondary" onClick={() => setHidden([])}>
-                Alles anzeigen
+                {tr('events.show-all')}
               </Button>
             </Empty>
           )}
           {!any && withEvents && (
-            <Empty icon={CalendarDays} title="Noch keine Termine" text="Trag ein, was war oder was kommt: wann, wo, wer veranstaltet hat und wer da war." />
+            <Empty icon={CalendarDays} title={tr('events.empty')} text={tr('events.empty-hint')} />
           )}
-          {any && searching && !list.any && <Empty icon={CalendarDays} title="Keine Treffer" />}
+          {any && searching && !list.any && <Empty icon={CalendarDays} title={tr('common.no-results')} />}
           {any &&
             (!searching || list.any) &&
             years.map((year) => (
@@ -326,7 +328,7 @@ export function Events({ views }: { views: ReactNode }) {
         <span className="pointer-events-none! flex-1" />
         <button
           className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-5 text-base font-medium hover:bg-sidebar-accent disabled:text-muted-foreground', floatSurface)}
-          title="Zu heute springen"
+          title={tr('events.jump-today')}
           disabled={!any}
           onClick={() => {
             // it was another day that was asked for: now it is today
@@ -335,7 +337,7 @@ export function Events({ views }: { views: ReactNode }) {
             show('', true)
           }}
         >
-          Heute
+          {tr('common.today')}
         </button>
         {views}
       </div>

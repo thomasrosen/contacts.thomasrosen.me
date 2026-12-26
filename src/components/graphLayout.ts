@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3-force'
 
 /*
@@ -1204,7 +1205,7 @@ function groupLabel(c: Ctx, all: number[], real: number[]): string {
   }
   if (best && bestCount >= Math.max(2, real.length * 0.4)) return best
   const top = [...real].sort((a, b) => c.adj[b].length - c.adj[a].length || a - b)[0]
-  return 'rund um ' + c.info[top].label
+  return tr('graph.around', { x: c.info[top].label })
 }
 
 /**

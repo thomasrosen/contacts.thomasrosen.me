@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type { TableInfo } from './media'
 import { Counter, describe, Table, tableText, type Ask } from './table'
 
@@ -21,7 +22,7 @@ async function run(call: TableCall): Promise<TableAnswer> {
     shown = null
     return describe(table)
   }
-  if (!table || !counter) throw new Error('Keine Tabelle')
+  if (!table || !counter) throw new Error(tr('tableView.no-table'))
   if (call.do === 'ask') return counter.ask(call.ask)
   const { from, to, ...how } = call.page, key = JSON.stringify(how)
   if (shown?.key !== key) shown = { key, rows: counter.order(how) }

@@ -1,3 +1,5 @@
+import { wordText } from '@/model/words'
+import { tr } from '@/i18n'
 import { Check, ChevronRight, Network } from '@/components/icons'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -21,21 +23,21 @@ function OrgRow({ id, other, links }: { id: string; other: string; links: Link[]
   const t = getThing(doc, other)
   const below = orgStructure(doc).below.get(other)?.filter((s) => !linkEnded(s.l) && s.id !== id).length ?? 0
   const leads = leadsOf(doc, other).map((p) => displayName(getThing(doc, p)))
-  const sub = [orgKindInfo(t), leads.length > 0 && `Leitung: ${leads.join(', ')}`, below > 0 && `${below} darunter`].filter(Boolean).join(' · ')
+  const sub = [orgKindInfo(t), leads.length > 0 && tr('orgStructure.lead', { leads: leads.join(', ') }), below > 0 && tr('orgStructure.below', { n: below })].filter(Boolean).join(' · ')
   return (
     <div data-person-menu={other} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50">
-      <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title="Öffnen">
+      <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title={tr('common.open')}>
         <ThingAvatar thing={t} size={36} />
       </button>
-      <button className="block min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: id, b: other })} title="Verbindung bearbeiten">
+      <button className="block min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: id, b: other })} title={tr('orgStructure.connection-edit')}>
         <span className="block text-sm font-medium">{displayName(t)}</span>
         <span className="block text-xs text-muted-foreground">{sub}</span>
         {links.map((l) => {
           // above and below are said by the heading already: only what it is there, and since when
           const order = orgOrder(doc, l)
           if (!order) return <LinkSummary key={l.id} l={l} id={id} />
-          const role = val(l.t, 'role').trim()
-          const text = [role && (order.child === id ? `als ${role}` : role), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
+          const role = wordText(doc, val(l.t, 'role').trim())
+          const text = [role && (order.child === id ? tr('linkDetails.as', { name: role }) : role), formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))].filter(Boolean).join(' · ')
           return text ? (
             <span key={l.id} className="mt-0.5 block text-xs text-muted-foreground">
               {text}
@@ -79,7 +81,7 @@ function ChartRow({ id }: { id: string }) {
         <Network className="size-3" bold />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block">Im Organigramm anschauen</span>
+        <span className="block">{tr('orgStructure.view-in-chart')}</span>
         {chart.id !== id && <span className="block text-xs text-muted-foreground">{chart.root.name}</span>}
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -132,23 +134,23 @@ export function OrgLinksGroup({ id, adding, onAdded }: { id: string; adding: boo
   const read = useReadOnly(), inChart = !!orgCharts(doc, useUi.getState().orgOptions.former).byOrg.get(id)
   return (
     <>
-      {(!read || inChart || above.length > 0) && <Group title="Gehört zu">
+      {(!read || inChart || above.length > 0) && <Group title={tr('common.belongs-to')}>
         <ChartRow id={id} />
         <PathAbove id={id} />
         {above.map(([other, links]) => (
           <OrgRow key={other} id={id} other={other} links={links} />
         ))}
-        {structured && <PersonPicker label="Dachorganisation hinzufügen" exclude={[id, ...orgsBelow(doc, id), ...above.map((x) => x[0])]} {...add((other) => addPartOf(doc, user, id, other))} />}
+        {structured && <PersonPicker label={tr('orgStructure.umbrella-add')} exclude={[id, ...orgsBelow(doc, id), ...above.map((x) => x[0])]} {...add((other) => addPartOf(doc, user, id, other))} />}
       </Group>}
-      {(!read || below.length > 0) && <Group title={`Unterorganisationen/Abteilungen (${below.length})`}>
+      {(!read || below.length > 0) && <Group title={tr('orgStructure.parts-n', { n: below.length })}>
         {below.map(([other, links]) => (
           <OrgRow key={other} id={id} other={other} links={links} />
         ))}
-        {structured && <PersonPicker label="Unterorganisation/Abteilung hinzufügen" exclude={[id, ...orgsAbove(doc, id), ...below.map((x) => x[0])]} {...add((other) => addPartOf(doc, user, other, id))} />}
+        {structured && <PersonPicker label={tr('orgStructure.part-add')} exclude={[id, ...orgsAbove(doc, id), ...below.map((x) => x[0])]} {...add((other) => addPartOf(doc, user, other, id))} />}
       </Group>}
       {(rest.length > 0 || adding) && (
         <div ref={(el) => void (adding && el?.scrollIntoView({ block: 'nearest' }))}>
-          <Group title="Weitere Verbindungen zu Organisationen">
+          <Group title={tr('orgStructure.other-connections')}>
             {rest.map(([other, links]) => (
               <OrgRow key={other} id={id} other={other} links={links} />
             ))}
@@ -157,7 +159,7 @@ export function OrgLinksGroup({ id, adding, onAdded }: { id: string; adding: boo
                 key={String(adding)}
                 defaultOpen={adding}
                 onClose={onAdded}
-                label="Verbindung hinzufügen"
+                label={tr('common.connection-add')}
                 exclude={[id, ...byOther.keys()]}
                 {...add((other) => linksBetween(doc, id, other).length || addLink(doc, user, id, other, loose.id))}
               />
@@ -184,7 +186,7 @@ export function ParentMemberships({ person, org }: { person: string; org: string
   const sentence = (x: Link, other: string) => catSentence(categoryOf(doc, x.category), linkEnded(x), who, displayName(getThing(doc, other)), (x.from === person) === (x.dir === 'ab') ? 'ab' : 'ba')
   const period = formatPeriod(dateVal(l.t, 'start'), dateVal(l.t, 'end'), linkApprox(l))
   return (
-    <Group title="Auch in der Organisation darüber?">
+    <Group title={tr('orgStructure.also-above')}>
       {parents.map((p) =>
         p.l ? (
           <button key={p.id} className={addRowClass} onClick={() => select({ kind: 'pair', a: person, b: p.id })}>
@@ -200,10 +202,10 @@ export function ParentMemberships({ person, org }: { person: string; org: string
       )}
       {missing.length > 1 && (
         <button className={cn(addRowClass, 'font-medium text-primary')} onClick={() => doc.transact(() => missing.forEach((p) => copyMembership(doc, user, l, person, p.id)))}>
-          Alle {missing.length} hinzufügen
+          {tr('orgStructure.add-all', { n: missing.length })}
         </button>
       )}
-      {missing.length > 0 && period && <p className="px-3 py-2 text-xs text-muted-foreground">Mit demselben Zeitraum: {period}</p>}
+      {missing.length > 0 && period && <p className="px-3 py-2 text-xs text-muted-foreground">{tr('orgStructure.same-period', { period })}</p>}
     </Group>
   )
 }
@@ -217,28 +219,28 @@ export function DissolvedRoles({ id }: { id: string }) {
   const { date, links } = open
   const day = formatApproxDate(parseDateParts(propValue(date)), parseApprox(String(date.get('approx') ?? ''), -1))
   return (
-    <Group title="Auch alle Rollen beenden?">
+    <Group title={tr('orgStructure.end-roles')}>
       <p className="px-3 py-2.5 text-sm">
-        {displayName(getThing(doc, id))} wurde aufgelöst ({day}). {links.length === 1 ? 'Eine Rolle läuft' : `${links.length} Rollen laufen`} hier noch weiter. Verbindungen zu anderen Organisationen ändern sich nicht.
+        {tr('orgStructure.end-roles-about', { id: displayName(getThing(doc, id)), day, x: links.length === 1 ? tr('orgStructure.one-role-runs') : tr('orgStructure.n-roles-run', { n: links.length }) })}
       </p>
       {links.map(({ l, person }) => (
         <div key={l.id} data-person-menu={person} className="flex items-center gap-3 px-3 py-2">
           <ThingAvatar thing={getThing(doc, person)} size={32} />
-          <button className="min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: person, b: id })} title="Verbindung bearbeiten">
+          <button className="min-w-0 flex-1 text-left" onClick={() => select({ kind: 'pair', a: person, b: id })} title={tr('orgStructure.connection-edit')}>
             <span className="block text-sm font-medium">{displayName(getThing(doc, person))}</span>
-            <span className="block text-xs text-muted-foreground">{[categoryOf(doc, l.category).label, val(l.t, 'role').trim()].filter(Boolean).join(' · ')}</span>
+            <span className="block text-xs text-muted-foreground">{[categoryOf(doc, l.category).label, wordText(doc, val(l.t, 'role').trim())].filter(Boolean).join(' · ')}</span>
           </button>
           <Button size="sm" variant="secondary" onClick={() => endOnDissolved(doc, user, date, [l])}>
-            Beenden
+            {tr('orgStructure.end')}
           </Button>
         </div>
       ))}
       <div className="flex flex-wrap justify-end gap-2 px-3 py-2.5">
         <Button size="sm" variant="ghost" onClick={() => setLeft(true)}>
-          So lassen
+          {tr('orgStructure.leave')}
         </Button>
         <Button size="sm" onClick={() => endOnDissolved(doc, user, date, links.map((x) => x.l))}>
-          {links.length === 1 ? 'Am selben Tag beenden' : 'Alle am selben Tag beenden'}
+          {tr('orgStructure.end-same-day', { n: links.length })}
         </Button>
       </div>
     </Group>

@@ -5,7 +5,8 @@ import { library, linkMedia, mediaFile, videoSource, mediaOf, mediaWith, onMedia
 import { hasText, loadTexts, pullTexts, setMediaText, textNow } from './mediaText'
 import { OCR_VERSION, readPicture } from './ocr'
 import { displayName, getThing, isDeleted, liveThings, resolveWho, uid, val } from './ops'
-import { parseDateParts, MONTH_NAMES } from './period'
+import { MONTHS_EVERYWHERE } from '../i18n/when'
+import { parseDateParts } from './period'
 import { readPdf } from './pdf'
 import { KIND } from './schema'
 import type { SourceSpot } from './sources'
@@ -168,10 +169,10 @@ export function writings(value: string): string[] {
   if (/^(\d{4}|-)-\d\d(-\d\d)?$|^\d{4}-\d\d-\d\d$/.test(v)) {
     const { y, m, d } = parseDateParts(v)
     if (y && m && d) {
-      const p = (n: number) => String(n).padStart(2, '0'), month = MONTH_NAMES[m - 1]
-      return [`${p(d)}.${p(m)}.${y}`, `${d}.${m}.${y}`, `${p(d)}. ${p(m)}. ${y}`, `${d}. ${month} ${y}`, `${p(d)}. ${month} ${y}`, `${d}.${month} ${y}`, v, `${p(d)}/${p(m)}/${y}`, `${p(d)}.${p(m)}.${String(y).slice(2)}`]
+      const p = (n: number) => String(n).padStart(2, '0'), months = MONTHS_EVERYWHERE.map((names) => names[m - 1])
+      return [`${p(d)}.${p(m)}.${y}`, `${d}.${m}.${y}`, `${p(d)}. ${p(m)}. ${y}`, ...months.flatMap((month) => [`${d}. ${month} ${y}`, `${p(d)}. ${month} ${y}`, `${d}.${month} ${y}`, `${d} ${month} ${y}`, `${month} ${d}, ${y}`]), v, `${p(d)}/${p(m)}/${y}`, `${p(d)}.${p(m)}.${String(y).slice(2)}`]
     }
-    if (y && m) return [`${MONTH_NAMES[m - 1]} ${y}`, `${String(m).padStart(2, '0')}/${y}`, `${String(m).padStart(2, '0')}.${y}`]
+    if (y && m) return [...MONTHS_EVERYWHERE.map((names) => `${names[m - 1]} ${y}`), `${String(m).padStart(2, '0')}/${y}`, `${String(m).padStart(2, '0')}.${y}`]
   }
   const lines = v.split('\n').map((l) => l.trim()).filter((l) => l.length > 2)
   return [v, ...(lines.length > 1 ? lines : [])]

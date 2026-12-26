@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { lazy, Suspense, use, useState, type ComponentType, type ReactNode } from 'react'
 import { Play } from '@/components/icons'
 import { cn } from '@/lib/utils'
@@ -85,7 +86,7 @@ export function Replay({ children, moves, className }: { children: ReactNode; mo
         {children}
       </div>
       {moves && (
-        <button type="button" title="Animation abspielen" aria-label="Animation abspielen" onClick={() => setN(n + 1)} className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground opacity-60 transition hover:text-foreground hover:opacity-100">
+        <button type="button" title={tr('showcase.play-animation')} aria-label={tr('showcase.play-animation')} onClick={() => setN(n + 1)} className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground opacity-60 transition hover:text-foreground hover:opacity-100">
           <Play filled className="size-4" />
         </button>
       )}

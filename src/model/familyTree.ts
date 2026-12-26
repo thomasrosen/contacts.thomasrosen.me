@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { breakLines, FONT_FAMILY, textWidth } from '@/lib/textWidth'
 import { parseBirthday } from './dashboard'
@@ -36,8 +37,8 @@ const yearOf = (iso: string) => iso.match(/^(\d{4})/)?.[1] ?? ''
 export function shortCoupleLabel(label: string) {
   const s = label
     .trim()
-    .replace(/^(ist|sind)\s+/i, '')
-    .replace(/\s+(mit|von)$/i, '')
+    .replace(/^(ist|sind|is|are)\s+/i, '')
+    .replace(/\s+(mit|von|with|to|of)$/i, '')
   return s || label
 }
 
@@ -93,7 +94,7 @@ function kinOf(doc: Y.Doc): Kin {
       const info = ls.map((l) => {
         const c = categoryOf(doc, l.category)
         const ended = linkEnded(l)
-        const dating = datingName(c.label) || datingName(c.labelPast)
+        const dating = datingName(c.name) || datingName(c.namePast)
         const kind: CoupleKind = dating ? 'date' : ended ? 'past' : 'current'
         const label = (ended && c.labelPast) || c.label
         // approximate dates (≈): the year, marked as roughly
@@ -101,7 +102,7 @@ function kinOf(doc: Y.Doc): Kin {
         const yStart = yearOf(dateVal(l.t, 'start')), yEnd = yearOf(dateVal(l.t, 'end'))
         const start = yStart && isApprox(ap.start) ? `≈ ${yStart}` : yStart
         const end = yEnd && isApprox(ap.end) ? `≈ ${yEnd}` : yEnd
-        const years = ended ? (start && end ? `${start}–${end}` : end ? `bis ${end}` : start ? `ab ${start}` : '') : start ? `seit ${start}` : ''
+        const years = ended ? (start && end ? `${start}–${end}` : end ? tr('dates.until', { x: end }) : start ? tr('dashboard.from-n', { n: start }) : '') : start ? tr('dates.since', { x: start }) : ''
         return { kind, label, years, start: yStart }
       })
       // the strongest says what the couple is: together now, else past, else dates
@@ -361,9 +362,9 @@ function whoIsShown(doc: Y.Doc, family: Family, opts: TreeOptions): Shown {
   // siblings with known parents but none shared (half siblings whose other parent is missing)
   for (const [a, b] of sibPairs) {
     const pa = parentsOf(a), pb = parentsOf(b)
-    if (pa.length && pb.length && !pa.some((p) => pb.includes(p))) extras.push({ a, b, label: 'Geschwister' })
+    if (pa.length && pb.length && !pa.some((p) => pb.includes(p))) extras.push({ a, b, label: tr('kin.sibling') })
   }
-  for (const [a, b] of kin.relatives) if (shown.has(a) && shown.has(b)) extras.push({ a, b, label: 'verwandt' })
+  for (const [a, b] of kin.relatives) if (shown.has(a) && shown.has(b)) extras.push({ a, b, label: tr('kin.related') })
 
   // older ones first; who has no birth year stays in the order they were added, so that typing a
   // name doesn't move anyone
@@ -384,8 +385,8 @@ function whoIsShown(doc: Y.Doc, family: Family, opts: TreeOptions): Shown {
   const input: ArrangeInput = {
     ids,
     parents: parentEdges.map(({ parent, child }) => ({ parent, child })),
-    same: [...pairs(couples.filter((c) => c.kind === 'current')), ...coParents, ...pairs(extras.filter((e) => e.label === 'Geschwister'))],
-    near: [...pairs(couples.filter((c) => c.kind === 'past')), ...pairs(couples.filter((c) => c.kind === 'date')), ...pairs(extras.filter((e) => e.label !== 'Geschwister'))],
+    same: [...pairs(couples.filter((c) => c.kind === 'current')), ...coParents, ...pairs(extras.filter((e) => e.label === tr('kin.sibling')))],
+    near: [...pairs(couples.filter((c) => c.kind === 'past')), ...pairs(couples.filter((c) => c.kind === 'date')), ...pairs(extras.filter((e) => e.label !== tr('kin.sibling')))],
     born,
   }
   input.circles = circlesIn(couples)
@@ -537,7 +538,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
   const coupleSet = new Map(couples.map((c) => [pairKey(c.a, c.b), c]))
   const label = new Map(
     ids.map((id) => {
-      if (unknown.has(id)) return [id, { name: ['Unbekannt'], years: '' }]
+      if (unknown.has(id)) return [id, { name: [tr('common.unknown')], years: '' }]
       return [id, { name: breakLines(displayName(getThing(doc, id)), NAME_FONT, NAME_WIDTH), years: lifeSpan(doc, id) }]
     }),
   )
@@ -833,7 +834,7 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
     }
     paths.push({ id: `blob:${key}`, pts: [[x, y], ...tips], blob: true, style: 'solid', kind: 'couple', pairs: [], from: own, to: own })
     // that they are together is plain to see
-    const says = [same('label'), same('years')].filter((t) => t && t !== 'zusammen')
+    const says = [same('label'), same('years')].filter((t) => t && !/^(zusammen|together)$/i.test(t))
     if (says.length) texts.push({ id: `ring:${key}`, x: x - 46, y: y - 10, text: says[0], sub: says[1], width: 66, title, pair: [own[0], own[1]] })
   }
   const assumed = new Set(parentEdges.filter((e) => e.assumed).map((e) => e.parent + '>' + e.child))
@@ -859,20 +860,20 @@ function layout(doc: Y.Doc, family: Family, opts: TreeOptions): TreeLayout {
       pts.push([pts[pts.length - 1][0], yOf(c) - R - 4])
       if (u.kin) {
         const guessed = u.parents.some((p) => assumed.has(p + '>' + c))
-        paths.push({ id: above.get(c)!.filter((o) => o.kin).length < 2 ? `child:${c}` : `child:${c}:${u.id}`, pts, style: guessed ? 'dashed' : 'solid', kind: 'child', title: guessed ? 'vermutet' : undefined, pairs: real.map((p) => [p, c]), from: u.parents, to: [c] })
+        paths.push({ id: above.get(c)!.filter((o) => o.kin).length < 2 ? `child:${c}` : `child:${c}:${u.id}`, pts, style: guessed ? 'dashed' : 'solid', kind: 'child', title: guessed ? tr('familyTree.guessed') : undefined, pairs: real.map((p) => [p, c]), from: u.parents, to: [c] })
         continue
       }
       if (u.step) {
         const [p] = u.parents
         const name = (id: string) => displayName(getThing(doc, id))
         const via = couples.filter((o) => o.kind === 'current' && (o.a === p || o.b === p)).map((o) => (o.a === p ? o.b : o.a)).find((o) => parentEdges.some((e) => e.parent === o && e.child === c))
-        paths.push({ id: `step:${p}>${c}`, step: true, pts, style: 'dashed', kind: 'other', title: `${name(p)} ist nicht als Elternteil von ${name(c)} eingetragen${via ? `, aber mit ${name(via)} zusammen` : ''}`, pairs: [[p, c]], from: [p], to: [c] })
+        paths.push({ id: `step:${p}>${c}`, step: true, pts, style: 'dashed', kind: 'other', title: tr('familyTree.not-parent', { p: name(p), c: name(c), x: via ? tr('familyTree.but-with', { via: name(via) }) : '' }), pairs: [[p, c]], from: [p], to: [c] })
         continue
       }
       const what = apart.get(pairKey(u.parents[0], c))
       const pair: [string, string] = [u.parents[0], c]
       const id = `apart:${pairKey(...pair)}`
-      paths.push({ id, pts, style: what?.style === 'dotted' ? 'dotted' : 'dashed', kind: 'other', title: what?.title ?? 'Widerspruch: beide sind als Elternteil des anderen eingetragen', pairs: [pair], from: [pair[0]], to: [pair[1]] })
+      paths.push({ id, pts, style: what?.style === 'dotted' ? 'dotted' : 'dashed', kind: 'other', title: what?.title ?? tr('familyTree.contradiction'), pairs: [pair], from: [pair[0]], to: [pair[1]] })
       // the note: on the last level piece, or beside the line where that is too short
       const [from, to] = [pts[pts.length - 3], pts[pts.length - 2]]
       const wide = Math.abs(from[0] - to[0]) >= 70

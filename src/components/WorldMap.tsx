@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import { Download, Images, List, Loader, LocateFixed, MapPinned, Users, X, ZoomIn, ZoomOut } from '@/components/icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -384,11 +385,11 @@ export default function WorldMap() {
   const stackMenu = (area: string, count: number) => (
     <MenuGroup>
       <MenuItem onClick={() => select({ kind: 'area', id: area })}>
-        <List /> Alle anzeigen
+        <List /> {tr('worldMap.show-all')}
       </MenuItem>
       {count > 0 && (
         <MenuItem onClick={() => areaPhotos(area)}>
-          <Images /> In Fotos zeigen
+          <Images /> {tr('worldMap.show-in-photos')}
         </MenuItem>
       )}
     </MenuGroup>
@@ -406,57 +407,57 @@ export default function WorldMap() {
         {/* phone: all places, one level above the map; on desktop the button in the top bar shows them next to it */}
         {compact && (
           <button className={cn('flex h-(--ctl) items-center gap-2 rounded-full px-4 text-base font-medium', floatSurface)} onClick={() => useUi.getState().go({ page: { kind: 'places' } })}>
-            <MapPinned className="size-5" /> Orte
+            <MapPinned className="size-5" /> {tr('common.places')}
           </button>
         )}
         {placing ? (
-          <button className={cn('flex items-center gap-2', floatPill)} onClick={() => setPlacing(false)} title="Abbrechen">
-            Auf die Stelle tippen <X />
+          <button className={cn('flex items-center gap-2', floatPill)} onClick={() => setPlacing(false)} title={tr('common.cancel')}>
+            {tr('worldMap.tap-spot')} <X />
           </button>
         ) : progress.total > 0 ? (
           <span className={cn('flex items-center gap-2', floatPill)}>
-            <Loader className="size-4 animate-spin" /> Adressen werden gesucht … {progress.done}/{progress.total}
+            <Loader className="size-4 animate-spin" /> {tr('worldMap.addresses-searching', { done: progress.done, total: progress.total })}
           </span>
         ) : search.total > 0 ? (
-          <span className={cn('flex items-center gap-2 tabular-nums', floatPill)} title="Sucht die genauen Standorte der importierten Orte, solange die App offen ist">
-            <Loader className="size-4 animate-spin" /> Orte werden gesucht … {search.done}/{search.total}
-            <button title="Suche beenden" aria-label="Suche beenden" onClick={stopPlaceQueue}>
+          <span className={cn('flex items-center gap-2 tabular-nums', floatPill)} title={tr('worldMap.places-searching-about')}>
+            <Loader className="size-4 animate-spin" /> {tr('worldMap.places-searching', { done: search.done, total: search.total })}
+            <button title={tr('worldMap.stop-search')} aria-label={tr('worldMap.stop-search')} onClick={stopPlaceQueue}>
               <X className="size-4" />
             </button>
           </span>
         ) : (
           unplaced > 0 && (
-            <Button variant="secondary" className={floatPill} onClick={() => setLoadAll(true)} title="Adressen auf die Karte setzen">
-              <Download /> {unplaced} {unplaced === 1 ? 'Adresse' : 'Adressen'} noch nicht auf der Karte
+            <Button variant="secondary" className={floatPill} onClick={() => setLoadAll(true)} title={tr('common.addresses-on-map')}>
+              <Download /> {tr('worldMap.n-addresses-missing', { n: unplaced })}
             </Button>
           )
         )}
       </div>
       <div className={controlColumn}>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Vergrößern" onClick={() => zoomBy(1)}>
+        <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomBy(1)}>
           <ZoomIn />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Verkleinern" onClick={() => zoomBy(-1)}>
+        <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-out')} onClick={() => zoomBy(-1)}>
           <ZoomOut />
         </Button>
         <Button
           variant="ghost"
           size="icon"
           className={cn('rounded-none', locState === 'on' && 'text-[#0a84ff]!', locState === 'denied' && 'opacity-50')}
-          title={locState === 'denied' ? 'Standort nicht erlaubt (in den Browser-Einstellungen freigeben)' : 'Mein Standort'}
+          title={locState === 'denied' ? tr('worldMap.location-denied-hint') : tr('common.my-location')}
           onClick={() => locRef.current?.locate()}
         >
           {locState === 'asking' ? <Loader className="animate-spin" /> : <LocateFixed />}
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none text-base font-semibold" title={tilted ? 'Von oben' : 'Schräg, mit 3D-Gebäuden'} aria-pressed={tilted} onClick={tilt}>
+        <Button variant="ghost" size="icon" className="rounded-none text-base font-semibold" title={tilted ? tr('worldMap.from-above') : tr('worldMap.tilted')} aria-pressed={tilted} onClick={tilt}>
           {tilted ? '2D' : '3D'}
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title="Alle zeigen" onClick={showAll}>
+        <Button variant="ghost" size="icon" className="rounded-none" title={tr('worldMap.show-all')} onClick={showAll}>
           <Users />
         </Button>
       </div>
       <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] rounded-full bg-background/60 px-1.5 text-3xs text-foreground/70" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
-        © OpenStreetMap · OpenMapTiles · OpenFreeMap · {satellite ? 'MapTiler' : 'Mapterhorn'}
+        {tr('worldMap.attribution', { x: satellite ? 'MapTiler' : 'Mapterhorn' })}
       </span>
       <MapOptions />
       {asked && mapRef.current && sheets.some(({ l }) => l.key === asked.l.key) && <SheetPopup key={`${asked.l.key}${asked.at}`} map={mapRef.current} at={asked.at} icon={asked.el} title={asked.l.m.props.title} {...sheetActions(asked.l, asked.el)} onClose={() => setAsked(null)} />}

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ChevronRight, ClipboardPaste, Loader, MapPin, Pencil, X } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -25,13 +26,13 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
     setText(s)
     const n = ++latest.current
     if (!s.trim()) return setState('')
-    if (!mapLinkIn(s) && !coordinates(s)) return setState('Das ist kein Link aus Google Maps oder Apple Karten.')
+    if (!mapLinkIn(s) && !coordinates(s)) return setState(tr('placeAdd.not-a-link'))
     setState('loading')
     try {
       const p = await readShared(s, accessKey, true)
       if (n !== latest.current) return
-      if (p?.list) return setState('Das ist eine Liste. Listen kommen über Einstellungen → Importieren.')
-      if (!p || !(p.name || p.parts || p.geo)) return setState('In diesem Link steckt kein Ort.')
+      if (p?.list) return setState(tr('common.link-is-list'))
+      if (!p || !(p.name || p.parts || p.geo)) return setState(tr('common.link-no-place'))
       const id = addShared(doc, user, p), t = getThing(doc, id)
       const org = kindOf(t) === KIND.org, adr = org ? orgAddress(t) : undefined
       const { center } = placeSpot(org ? (adr ? whereIs(doc, adr) : { parts: {} }) : t ? placeInfo(doc, id, t) : { parts: p.parts! })
@@ -39,14 +40,14 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
       if (center) requestMapCamera({ center, zoom: 15 })
       onClose()
     } catch {
-      if (n === latest.current) setState(navigator.onLine ? 'Der Link ließ sich nicht lesen.' : 'Das geht nur online.')
+      if (n === latest.current) setState(navigator.onLine ? tr('common.link-unreadable') : tr('common.online-only'))
     }
   }
   const paste = async () => {
     try {
       await read(await navigator.clipboard.readText())
     } catch {
-      setState('Der Browser erlaubt das nicht. Bitte ins Feld einfügen.')
+      setState(tr('placeAdd.paste-denied'))
     }
   }
   const onMap = () => {
@@ -63,7 +64,7 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Ort hinzufügen</DialogTitle>
+          <DialogTitle>{tr('common.place-add')}</DialogTitle>
         </DialogHeader>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
@@ -71,26 +72,26 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
               className="h-10 w-full rounded-lg bg-muted pr-8 pl-3 text-base outline-none placeholder:text-muted-foreground/70 focus:ring-2 focus:ring-ring/40 sm:text-sm"
               value={text}
               onChange={(e) => void read(e.target.value)}
-              placeholder="Karten-Link"
-              aria-label="Link"
+              placeholder={tr('placeAdd.map-link')}
+              aria-label={tr('common.link')}
               autoFocus
               autoComplete="off"
             />
             {text && (
-              <button className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground" title="Leeren" onClick={() => void read('')}>
+              <button className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground" title={tr('placeAdd.clear')} onClick={() => void read('')}>
                 <X className="size-4" />
               </button>
             )}
           </div>
           <Button variant="secondary" className="h-10" onClick={() => void paste()}>
-            <ClipboardPaste /> Einfügen
+            <ClipboardPaste /> {tr('placeAdd.paste')}
           </Button>
         </div>
         {state && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
             {state === 'loading' ? (
               <>
-                <Loader className="size-4 animate-spin" /> Ort wird gesucht …
+                <Loader className="size-4 animate-spin" /> {tr('placeAdd.searching')}
               </>
             ) : (
               state
@@ -99,10 +100,10 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
         )}
         <div className="divide-y overflow-hidden rounded-xl bg-muted/60">
           <button className={row} onClick={onMap}>
-            <MapPin className="size-4 text-muted-foreground" /> <span className="flex-1">Auf der Karte wählen</span> <ChevronRight className="size-4 text-muted-foreground" />
+            <MapPin className="size-4 text-muted-foreground" /> <span className="flex-1">{tr('placeAdd.pick-on-map')}</span> <ChevronRight className="size-4 text-muted-foreground" />
           </button>
           <button className={row} onClick={empty}>
-            <Pencil className="size-4 text-muted-foreground" /> <span className="flex-1">Selbst ausfüllen</span> <ChevronRight className="size-4 text-muted-foreground" />
+            <Pencil className="size-4 text-muted-foreground" /> <span className="flex-1">{tr('placeAdd.fill-in')}</span> <ChevronRight className="size-4 text-muted-foreground" />
           </button>
         </div>
       </DialogContent>

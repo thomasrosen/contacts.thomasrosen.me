@@ -1,3 +1,6 @@
+import { textsOf, wordText } from '@/model/words'
+import { LabelField } from './LabelField'
+import { tr } from '@/i18n'
 import { Check, ChevronDown, Plus, Search, Trash, X } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -7,22 +10,22 @@ import { useOrder } from '@/hooks/useOrder'
 import { useDocVersion } from '@/hooks/useY'
 import { createRole, deleteRole, orgRoles, renameRole, ROLE_TYPE_GROUPS, roleKey, setRoleType, type RoleInfo, type RoleType } from '@/model/roles'
 import { cn } from '@/lib/utils'
-import { cardClass, FormRow, inputClass, selectClass } from './FormRows'
+import { cardClass, FormRow, selectClass } from './FormRows'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
-const usageText = (n: number) => (n === 1 ? '1 Verbindung' : `${n} Verbindungen`)
+const usageText = (n: number) => tr('common.n-connections', { n })
 
 /** The type of a role: one of the fixed ones, or none. */
 export function RoleTypeSelect({ value, onChange }: { value?: RoleType; onChange: (key: string) => void }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={selectClass} aria-label="Art der Rolle">
-        <span className={cn('min-w-0 flex-1', !value && 'text-muted-foreground')}>{value?.label ?? 'keine'}</span>
+      <DropdownMenuTrigger className={selectClass} aria-label={tr('common.role-type')}>
+        <span className={cn('min-w-0 flex-1', !value && 'text-muted-foreground')}>{value?.label ?? tr('category.none')}</span>
         <ChevronDown className="size-4 shrink-0 opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72">
         <MenuItem onClick={() => onChange('')}>
-          <span className="flex-1 text-muted-foreground">keine</span>
+          <span className="flex-1 text-muted-foreground">{tr('common.none')}</span>
           {!value && <Check />}
         </MenuItem>
         {ROLE_TYPE_GROUPS.map((g) => (
@@ -45,46 +48,33 @@ export function RoleTypeSelect({ value, onChange }: { value?: RoleType; onChange
 /** One role: its name (renames it everywhere), its type, how often it is used. */
 function RoleTile({ r, fresh, onKey }: { r: RoleInfo; fresh: boolean; onKey: (key: string) => void }) {
   const { doc, user } = useApp()
-  const [name, setName] = useState(r.label)
   const [deleting, setDeleting] = useState(false)
-  const taken = roleKey(name) !== r.key && orgRoles(doc).some((x) => x.key === roleKey(name))
-  const save = () => {
-    if (!name.trim()) return setName(r.label)
-    if (name.trim() === r.label) return
+  const save = (name: string) => {
     renameRole(doc, user, r, name)
     onKey(roleKey(name))
   }
   return (
     <div className={cn(cardClass, 'divide-y divide-border/70')}>
-      <FormRow label="Name" top>
-        <input
-          className={cn(inputClass, 'w-auto flex-1')}
-          aria-label="Name der Rolle"
-          autoFocus={fresh}
-          onFocus={(e) => fresh && e.currentTarget.select()}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        />
-        <Button variant="ghost" size="icon-sm" title="Rolle löschen" onClick={() => (r.links.length ? setDeleting(true) : deleteRole(doc, user, r))}>
+      <FormRow label={tr('common.name')} top>
+        <LabelField required label={tr('roles.name')} autoFocus={fresh} value={r.label} onChange={save} note={(name) => roleKey(name) !== r.key && orgRoles(doc).some((x) => x.key === roleKey(name)) && tr('roles.exists')} />
+        <Button variant="ghost" size="icon-sm" className="mt-1 self-start" title={tr('roles.delete')} onClick={() => (r.links.length ? setDeleting(true) : deleteRole(doc, user, r))}>
           <Trash />
         </Button>
-        <span className="w-full text-xs text-muted-foreground tabular-nums">{taken ? 'Diese Rolle gibt es schon. Beide werden zu einer.' : usageText(r.links.length)}</span>
+        <span className="w-full text-xs text-muted-foreground tabular-nums">{usageText(r.links.length)}</span>
       </FormRow>
-      <FormRow label="Art der Rolle">
+      <FormRow label={tr('common.role-type')}>
         <RoleTypeSelect value={r.type} onChange={(type) => setRoleType(doc, user, r.label, type)} />
       </FormRow>
       {deleting && (
         <div className="flex flex-wrap items-center gap-2 bg-red-500/5 px-3 py-2">
           <span className="min-w-0 flex-1 text-sm">
-            „{r.label}“ löschen? {usageText(r.links.length)} {r.links.length === 1 ? 'hat' : 'haben'} dann keine Rolle mehr, {r.links.length === 1 ? 'bleibt' : 'bleiben'} aber bestehen.
+            {tr('roles.delete-confirm', { label: wordText(doc, r.label), n: usageText(r.links.length) })}
           </span>
           <Button size="sm" variant="ghost" onClick={() => setDeleting(false)}>
-            Abbrechen
+            {tr('common.cancel')}
           </Button>
           <Button size="sm" variant="destructive" onClick={() => deleteRole(doc, user, r)}>
-            Löschen
+            {tr('common.delete')}
           </Button>
         </div>
       )}
@@ -103,43 +93,43 @@ export function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const [order, setOrder] = useOrder(useMemo(() => (open ? orgRoles(doc).map((r) => r.key) : []), [open]))
   const at = (r: RoleInfo) => order.indexOf(r.key)
-  const shown = roles.filter((r) => r.key.includes(roleKey(q)) || r.type?.label.toLowerCase().includes(roleKey(q))).sort((a, b) => at(a) - at(b))
+  const shown = roles.filter((r) => Object.values(textsOf(doc, r.label)).some((t) => roleKey(t).includes(roleKey(q))) || r.type?.label.toLowerCase().includes(roleKey(q))).sort((a, b) => at(a) - at(b))
   const add = () => {
-    let name = 'Neue Rolle'
-    for (let i = 2; roles.some((r) => r.key === roleKey(name)); i++) name = `Neue Rolle ${i}`
+    let name = tr('roles.new')
+    for (let i = 2; roles.some((r) => r.key === roleKey(name)); i++) name = tr('roles.new-n', { i })
     createRole(doc, user, name)
     setQ('')
     setFresh(roleKey(name))
   }
   return (
-    <SheetDialog open={open} onOpenChange={onOpenChange} label="Rollen">
+    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('common.roles')}>
       <div className="flex min-w-0 flex-1 flex-col">
         <SheetHeader
           left={
-            <RoundButton title="Schließen" onClick={() => onOpenChange(false)}>
+            <RoundButton title={tr('common.close')} onClick={() => onOpenChange(false)}>
               <X className="size-5" />
             </RoundButton>
           }
-          title="Rollen"
-          subtitle="von Personen in Organisationen"
+          title={tr('common.roles')}
+          subtitle={tr('roles.subtitle')}
           right={
-            <RoundButton green title="Neue Rolle" onClick={add}>
+            <RoundButton green title={tr('roles.new')} onClick={add}>
               <Plus className="size-5" bold />
             </RoundButton>
           }
         />
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">
-          <p className="px-3 text-xs text-muted-foreground">Du kannst jede Rolle frei eintippen, hier oder bei einer Verbindung. Die Art sagt, was dahintersteckt, egal wie die Rolle heißt. Alles unter „Leitung“ steht in der Organisation und im Organigramm oben.</p>
+          <p className="px-3 text-xs text-muted-foreground">{tr('roles.about')}</p>
           {roles.length > 8 && (
             <div className="relative">
               <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
-              <input className="h-9 w-full rounded-full bg-background pr-3 pl-9 text-sm shadow-xs ring-1 ring-black/5 outline-none dark:ring-white/10" placeholder="Rolle oder Art suchen" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input className="h-9 w-full rounded-full bg-background pr-3 pl-9 text-sm shadow-xs ring-1 ring-black/5 outline-none dark:ring-white/10" placeholder={tr('roles.search')} value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
           )}
           {shown.map((r) => (
             <RoleTile key={r.key} r={r} fresh={fresh === r.key} onKey={(key) => setOrder((o) => o.map((k) => (k === r.key ? key : k)))} />
           ))}
-          {!shown.length && <p className="px-3 text-sm text-muted-foreground">{q ? 'Keine Rolle gefunden.' : 'Noch keine Rollen.'}</p>}
+          {!shown.length && <p className="px-3 text-sm text-muted-foreground">{q ? tr('roles.none-found') : tr('roles.empty')}</p>}
         </div>
       </div>
     </SheetDialog>

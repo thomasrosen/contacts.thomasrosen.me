@@ -1,3 +1,5 @@
+import { locale, tr } from '@/i18n'
+import { trx } from '@/i18n/rich'
 import { useEffect, useRef, useState } from 'react'
 import { useApp, type Selection } from '@/context'
 import { cn } from '@/lib/utils'
@@ -12,7 +14,7 @@ import { ThingAvatar } from './ThingAvatar'
 const pairKey = (a: string, b: string) => [a, b].sort().join('|')
 
 const total = (m: Counts) => [...m.values()].reduce((a, b) => a + b, 0)
-const amount = (n: number, one: string, many: string) => `${n.toLocaleString('de')} ${n === 1 ? one : many}`
+const amount = (n: number, one: string, many: string) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
 
 type Stamps = { get: (key: string) => unknown }
 
@@ -20,7 +22,7 @@ type Stamps = { get: (key: string) => unknown }
  * The end of every page: who added and changed it when, how often it was opened and changed; a
  * tap on a number shows by whom. `changes`: the things whose changes count (default: `id`).
  */
-export function UsageFooter({ id, stamps, changes = [id], added = 'Angelegt', className }: { id: string; stamps?: Stamps; changes?: string[]; added?: string; className?: string }) {
+export function UsageFooter({ id, stamps, changes = [id], added = tr('usage.created'), className }: { id: string; stamps?: Stamps; changes?: string[]; added?: string; className?: string }) {
   const { doc } = useApp()
   useUsageVersion()
   const [open, setOpen] = useState<'views' | 'changes' | ''>('')
@@ -40,14 +42,12 @@ export function UsageFooter({ id, stamps, changes = [id], added = 'Angelegt', cl
     <div className={cn('px-6 text-center text-xs text-muted-foreground', className)}>
       {stamps && (
         <p>
-          {added} {fmtTime(stamps.get('createdAt'))} von {whoName(doc, stamps.get('createdBy'))}
-          <br />
-          Geändert {fmtTime(stamps.get('updatedAt'))} von {whoName(doc, stamps.get('updatedBy'))}
+          {trx('usage.stamps', { added, stamps: fmtTime(stamps.get('createdAt')), stamps2: whoName(doc, stamps.get('createdBy')), x: <br />, stamps3: fmtTime(stamps.get('updatedAt')), stamps4: whoName(doc, stamps.get('updatedBy')) })}
         </p>
       )}
       <div className="mt-1.5 flex justify-center gap-1">
-        {button('views', amount(total(views), 'Aufruf', 'Aufrufe'))}
-        {button('changes', amount(total(changed), 'Änderung', 'Änderungen'))}
+        {button('views', amount(total(views), tr('usage.view'), tr('usage.views')))}
+        {button('changes', amount(total(changed), tr('usage.change'), tr('usage.changes')))}
       </div>
       {list && list.size > 0 && <Who counts={list} />}
       {[...new Set([id, ...changes])].map((x) => sourcesOf(getThing(doc, x)).length > 0 && <Sources key={x} of={getThing(doc, x)} className="mt-2 justify-center" />)}
@@ -68,7 +68,7 @@ function Who({ counts }: { counts: Counts }) {
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate">{t ? displayName(t) : whoName(doc, id)}</span>
-                <span className="shrink-0 text-muted-foreground tabular-nums">{n.toLocaleString('de')}</span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">{n.toLocaleString(locale)}</span>
               </span>
               <span className="mt-0.5 block h-1 overflow-hidden rounded-full bg-foreground/10">
                 <span className="block h-full rounded-full bg-[#0a84ff]" style={{ width: `${(n / most) * 100}%` }} />

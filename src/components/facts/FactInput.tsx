@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ArrowUp } from '@/components/icons'
 import { useRef, useState } from 'react'
 import { useApp } from '@/context'
@@ -89,7 +90,7 @@ export function FactInput({ placeholder, onSubmit }: { placeholder: string; onSu
             }
           }}
         />
-        <button className={cn('flex size-8 shrink-0 items-center justify-center rounded-full transition-opacity', appleGreen, !text.trim() && 'opacity-30')} disabled={!text.trim()} title="Speichern" aria-label="Speichern" onClick={send}>
+        <button className={cn('flex size-8 shrink-0 items-center justify-center rounded-full transition-opacity', appleGreen, !text.trim() && 'opacity-30')} disabled={!text.trim()} title={tr('common.save')} aria-label={tr('common.save')} onClick={send}>
           <ArrowUp className="size-4.5" bold />
         </button>
       </div>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 /*
  * Link templates of the online profiles (Instagram, Wikipedia …), pure text in and out.
  *
@@ -57,13 +58,13 @@ export function parseTemplate(source: string): Template {
     if (start) {
       const end = groupEnd(source, i)
       if (end < 0) {
-        error = 'Eine Klammer ist nicht geschlossen.'
+        error = tr('socialServices.bracket-open')
         text += source.slice(i)
         break
       }
       flush()
       const name = start[1].toUpperCase()
-      if (name !== 'U' && name !== 'L') error = `„${start[1]}“ ist unbekannt. Möglich sind U (Benutzername) und L (Sprache).`
+      if (name !== 'U' && name !== 'L') error = tr('socialServices.unknown-letter', { x: start[1] })
       parts.push({ type: 'group', name, pattern: source.slice(i + start[0].length, end - 1), raw: source.slice(i, end) })
       i = end
     } else if (source[i] === '%') {
@@ -92,7 +93,7 @@ export function parseTemplate(source: string): Template {
     try {
       template.regex = new RegExp(`^${country}${body.join('')}(?:[/?#].*)?$`, 'i')
     } catch {
-      template.error = 'Das Muster in einer Klammer ist ungültig.'
+      template.error = tr('socialServices.bracket-pattern')
     }
   }
   if (cache.size > 500) cache.clear()
