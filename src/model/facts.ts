@@ -3,6 +3,7 @@ import type * as Y from 'yjs'
 import { addToEvent, createEvent, daysBetween, isFullDate, splitWhen } from './events'
 import { dateName, dateSub, factDate, isDateId, occasionsIn, onSameDay, whenLinked, type FactDate } from './factDates'
 import { knownNames } from './factNames'
+import { asPlace, factPlace, hasAddressAt, isPlaceId, placeCalled, placeIdOf, type FactPlace } from './factPlaces'
 import { POSSESSIVE, readFact, type Reading, type ReadMention, type ReadOptions, type Span, type Stance, type Tag } from './factRead'
 import type { End, NameKind, Relation, RelationKind } from './factRelations'
 import type { Token } from './token'
@@ -71,13 +72,17 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
   const alive = (x: string) => {
     if (mediaIn(x)) return x
     if (isDateId(x)) return factDate(doc, x)?.id ?? ''
+    if (isPlaceId(x)) return asPlace(doc, x)
     const now = x && resolveWho(doc, x)
-    return now && !isDeleted(getThing(doc, now)) ? now : ''
+    return now && !isDeleted(getThing(doc, now)) ? asPlace(doc, now) : ''
   }
   const text = val(t, 'text'), at = (t.get('createdAt') as number) ?? 0, tags = tagsOf(t), when = whenOf(text, at) ?? whenTagged(t, tags), dismissed = new Set(propsOf(t, 'dismissed').map(([, p]) => propValue(p))), mentions: Mention[] = [], links: FactLink[] = []
   let pos = 0
   for (const [propId, p] of propsOf(t, 'mention')) {
-    const id = alive(propValue(p)), words = String(p.get('label') ?? '')
+    const words = String(p.get('label') ?? '')
+    // a place that was new when it was written, and stands in an address
+    const there = !propValue(p) && p.get('is') === 'place' ? placeCalled(doc, String(p.get('name') ?? '')) : ''
+    const id = there || alive(propValue(p))
     // whoever it was is gone
     if (!id && propValue(p)) continue
     let at = p.has('pos') ? Number(p.get('pos')) : -1
@@ -89,7 +94,7 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
     const kind = (!id && (p.get('is') as NameKind)) || undefined, name = kind ? String(p.get('name') ?? '') : ''
     // somebody said that this is nobody
     if (name && dismissed.has(newKey(name))) continue
-    const guess = p.get('guess') === '1', many = p.get('many') === '1'
+    const guess = !there && p.get('guess') === '1', many = p.get('many') === '1'
     // two devices may have found the same
     if (mentions.some((m) => m.at === at && m.words === words && m.id === id)) continue
     mentions.push({ propId, id, words, at, guess, many, stance: (p.get('stance') as Stance) ?? '', ...(kind ? { kind, name } : {}) })
@@ -130,14 +135,14 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
 
 /** All facts, the newest first. */
 export const liveFacts = (doc: Y.Doc): Fact[] =>
-  memoDoc(doc, 'facts', { keys: [...FACT_KEYS, 'label'], links: true }, () => liveThings(doc, KIND.fact).map(([id, t]) => factOf(doc, id, t)).sort((a, b) => b.at - a.at))
+  memoDoc(doc, 'facts', { keys: [...FACT_KEYS, 'label', 'adr', 'geo'], links: true }, () => liveThings(doc, KIND.fact).map(([id, t]) => factOf(doc, id, t)).sort((a, b) => b.at - a.at))
 
 const namedIn = (f: Fact) => [...f.about, ...f.mentions.map((m) => m.id).filter(Boolean)]
 /** Everybody and everything a fact has to do with; whose date is meant is one of them. */
 export const idsIn = (f: Fact) => [...namedIn(f), ...f.dates.flatMap((d) => d.who)]
 
 const factIndex = (doc: Y.Doc) =>
-  memoDoc(doc, 'factIndex', { keys: [...FACT_KEYS, 'label'], links: true }, () => {
+  memoDoc(doc, 'factIndex', { keys: [...FACT_KEYS, 'label', 'adr', 'geo'], links: true }, () => {
     const out = new Map<string, Fact[]>()
     for (const f of liveFacts(doc)) for (const id of new Set(idsIn(f))) out.set(id, [...(out.get(id) ?? []), f])
     return out
@@ -228,7 +233,7 @@ export const newDraft = (text = '', on: string[] = []): Draft => ({ text, fixed:
 /** Whom the last fact this person wrote is about, if that was just now: "sein" may mean them. */
 function justBefore(doc: Y.Doc, writer: string, at: number, not = '') {
   const last = liveFacts(doc).find((f) => f.id !== not && f.by === writer && f.at <= at && f.about.length)
-  return last && at - last.at < 3_600_000 && last.about.length === 1 && last.about[0] !== writer && !mediaIn(last.about[0]) ? last.about[0] : ''
+  return last && at - last.at < 3_600_000 && last.about.length === 1 && last.about[0] !== writer && !mediaIn(last.about[0]) && !isPlaceId(last.about[0]) ? last.about[0] : ''
 }
 /** Relatives of somebody by what they are called; 'partner': a couple now. */
 const relativesCalled = (doc: Y.Doc) => (owner: string, name: string) =>
@@ -421,7 +426,7 @@ export function askFacts(doc: Y.Doc, question: string, user: string): { facts: F
     const named = f.mentions.filter((m) => !f.about.includes(m.id) && wanted.some((w) => w.has(m.id)))
     return named.length ? named.some((m) => fits(m.stance || f.stance)) : fits(f.stance) || f.mentions.some((m) => m.stance && fits(m.stance))
   })
-  return { facts, people: /^\s*we[rmn](?![\p{L}])/iu.test(question) ? [...new Set(facts.flatMap((f) => f.about))].filter((id) => !mediaIn(id)) : [] }
+  return { facts, people: /^\s*we[rmn](?![\p{L}])/iu.test(question) ? [...new Set(facts.flatMap((f) => f.about))].filter((id) => !mediaIn(id) && !isPlaceId(id)) : [] }
 }
 
 // ---------------------------------------------------------------- suggestions
@@ -443,23 +448,25 @@ function categoryFor(doc: Y.Doc, kind: RelationKind) {
 }
 
 /** An end of a relation: who it is, or the name of somebody new. */
-type Side = { id: string; name: string }
+type Side = { id: string; name: string; place?: FactPlace }
 function sideOf(doc: Y.Doc, f: Fact, end: End): Side | undefined {
   if (end === 'me') return { id: f.by, name: displayName(getThing(doc, f.by)) }
   if (typeof end === 'string') return getThing(doc, end) ? { id: end, name: displayName(getThing(doc, end)) } : undefined
   const l = f.links.find((x) => x.at === end)
   if (!l || l.ids.length > 1 || l.guess || isDateId(l.ids[0] ?? '')) return undefined
   const [id] = l.ids
+  const place = id ? factPlace(doc, id) : undefined
+  if (place) return { id, name: l.words, place }
   if (id) return { id, name: kindOf(getThing(doc, id)) === KIND.place ? l.words : displayName(getThing(doc, id)) }
   return l.name ? { id: '', name: l.name } : undefined
 }
 
 /** Writes a relation down where it belongs; the fact is its source. */
-function connect(doc: Y.Doc, user: string, fact: string, a: string, kind: RelationKind, b: string, place = '') {
+function connect(doc: Y.Doc, user: string, fact: string, a: string, kind: RelationKind, b: string, place: Record<string, string> = {}) {
   const from = getThing(doc, a)
   if (!from) return
   if (kind === 'lives-in') {
-    const id = addProp(doc, user, from, 'adr', { extra: { locality: place } })
+    const id = addProp(doc, user, from, 'adr', { extra: place })
     const p = propsOf(from, 'adr').find(([x]) => x === id)?.[1]
     if (p) addSource(doc, user, p, { fact })
     return
@@ -470,8 +477,10 @@ function connect(doc: Y.Doc, user: string, fact: string, a: string, kind: Relati
   // the kind of connection is still to be said
   if (!c) return { pair: [a, b] as [string, string] }
 }
+/** What the address of somebody who lives there says. */
+const livingAt = (b: Side): Record<string, string> => (b.place ? { ...(b.place.parts as Record<string, string>) } : { locality: b.name })
 const isConnected = (doc: Y.Doc, a: string, kind: RelationKind, b: Side) =>
-  kind === 'lives-in' ? propsOf(getThing(doc, a)!, 'adr').some(([, p]) => fold(String(p.get('locality') ?? '')) === fold(b.name)) : a === b.id || linksBetween(doc, a, b.id).length > 0
+  kind === 'lives-in' && b.place ? hasAddressAt(doc, a, b.place) : kind === 'lives-in' ? propsOf(getThing(doc, a)!, 'adr').some(([, p]) => fold(String(p.get('locality') ?? '')) === fold(b.name)) : a === b.id || linksBetween(doc, a, b.id).length > 0
 
 /** The day and time an appointment would have: known to the day, and no longer than a month. */
 function dayOf(f: Fact) {
@@ -526,11 +535,14 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
           const [given, ...family] = name.split(/\s+/)
           const id =
             kind === 'place'
-              ? createPlace(doc, user, { name })
+              ? // whoever lives there gets it as an address, and then it is a place
+                with_.some((r) => r.kind === 'lives-in')
+                ? placeIdOf('locality', { locality: name })
+                : createPlace(doc, user, { name })
               : createThing(doc, user, KIND[kind], kind === 'org' ? [{ key: 'name', value: name }] : [{ key: 'givenName', value: given }, ...(family.length ? [{ key: 'familyName', value: family.join(' ') }] : [])])
           sourceFor(doc, user, f.id, [id])
           link(user, id)
-          for (const r of with_) open = connect(doc, user, f.id, r.a.id || id, r.kind, r.b.id || id, r.b.name) ?? open
+          for (const r of with_) open = connect(doc, user, f.id, r.a.id || id, r.kind, r.b.id || id, livingAt(r.b)) ?? open
         })
         return open
       },
@@ -540,7 +552,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
   // two that are both there
   for (const r of relations) {
     if (!r.a.id || !r.b.id || isConnected(doc, r.a.id, r.kind, r.b)) continue
-    out.push({ key: `link:${r.a.id}:${r.b.id}`, fact: f, label: r.kind === 'lives-in' ? tr('common.address') : tr('common.connection'), value: r.kind === 'lives-in' ? `${r.b.name}, ${r.a.name}` : says(r), accept: (user) => connect(doc, user, f.id, r.a.id, r.kind, r.b.id, r.b.name) })
+    out.push({ key: `link:${r.a.id}:${r.b.id}`, fact: f, label: r.kind === 'lives-in' ? tr('common.address') : tr('common.connection'), value: r.kind === 'lives-in' ? `${r.b.name}, ${r.a.name}` : says(r), accept: (user) => connect(doc, user, f.id, r.a.id, r.kind, r.b.id, livingAt(r.b)) })
   }
 
   const t = getThing(doc, who), birthday = /\bgeburtstag\b|\bgeboren\b/.test(text)

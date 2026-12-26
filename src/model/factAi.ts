@@ -5,6 +5,7 @@ import { factModel } from './aiLocal'
 import { MAX_FACTS, type FactReading, type FactToRead } from './aiTasks'
 import { joinLocal } from './factLocal'
 import { isDateId } from './factDates'
+import { isPlaceId } from './factPlaces'
 import { knownNames } from './factNames'
 import { applyReading, askAboutOld, liveFacts, readByRules, topics, type Fact } from './facts'
 import { POSSESSIVE, type Reading, type ReadMention } from './factRead'
@@ -25,6 +26,7 @@ import { KIND } from './schema'
 const MAX_TOPICS = 60
 
 const kindIn = (doc: Y.Doc, id: string) => {
+  if (isPlaceId(id)) return KIND.place
   const kind = kindOf(getThing(doc, id))
   return kind === KIND.topic ? 'thing' : kind === KIND.person || kind === KIND.org || kind === KIND.place ? kind : ''
 }
@@ -39,7 +41,7 @@ export function openFacts(doc: Y.Doc, user: string): Open[] {
 }
 
 export function toRead(doc: Y.Doc, { fact, rules }: Open): FactToRead {
-  const known = new Map(rules.mentions.flatMap((m) => (m.id && m.words && !isDateId(m.id) ? [[m.id, displayName(getThing(doc, m.id))] as const] : [])))
+  const known = new Map(rules.mentions.flatMap((m) => (m.id && m.words && !isDateId(m.id) && !isPlaceId(m.id) ? [[m.id, displayName(getThing(doc, m.id))] as const] : [])))
   for (const t of topics(doc).slice(0, MAX_TOPICS)) known.set(t.id, t.name)
   const at = new Date(fact.at)
   return {

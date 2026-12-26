@@ -100,6 +100,8 @@ Unter jedem Fakt steht, wann und von wem er eingetragen und wann der Satz zuletz
 
 Was sonst genannt wird, ist ein Ding (Art `topic`, `src/model/topics.ts`). Die Ansicht „Dinge und Themen“ zeigt alle, oben die mit Fotos. Auf ihrer Seite lassen sie sich umbenennen und zusammenlegen, auf Fotos kann man sie markieren. Was für ein Ding es ist (Buch, Hobby), steht bewusst nirgends.
 
+Orte muss niemand extra anlegen (`src/model/factPlaces.ts`): Alles, was in einer Adresse steht (Haus, Straße, Stadtteil, Ort, Kreis, Land), dazu alle Länder und die Bundesländer, ist verknüpfbar und wird im Satz erkannt. Im Fakt steht dafür eine Id wie `adr:locality|DE|Köln`, ein Tipp öffnet die Seite dieses Ortes mit allen, die dort eine Adresse haben, und dort stehen auch die Fakten dazu. Ein Ding oder ein Ort, der nur ein Name ist („Köln“), zählt als derselbe.
+
 Wörter können auch ein Datum meinen (`src/model/factDates.ts`): die Geburt oder Hochzeit von jemandem, jedes andere Datum an Personen, Organisationen und Verbindungen, oder einfach einen Tag oder Zeitraum. „Bis zur Geburt von Anna“ erkennt die App selbst, wenn Annas Geburtstag eingetragen ist. Der Fakt hat dann diese Zeit und folgt ihr, wenn das Datum geändert wird. Bei älteren Fakten schlägt sie es vor, ebenso was am selben Tag war.
 
 Das Feld oben fügt nur hinzu und speichert sofort, auch wenn der Satz mit „?“ endet. Fragen wie „Wer mag Marmelade?“ beantwortet die Suche. Was jemand mag oder nicht mag, liest die App nur für solche Fragen und für die Relevanz mit, zu sehen oder einzustellen ist es bewusst nirgends.

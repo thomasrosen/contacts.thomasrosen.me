@@ -1,5 +1,6 @@
 import type * as Y from 'yjs'
 import { eventOf, eventPeople, eventPlace, eventsOf } from './events'
+import { asPlace } from './factPlaces'
 import { factsOf, idsIn, liveFacts, type Fact } from './facts'
 import { collator, dateWithLabel, getThing, kindOf, liveThings, memoDoc, resolveWho } from './ops'
 import { daysInMonth, parseDateParts } from './period'
@@ -122,4 +123,7 @@ export function sortFacts(doc: Y.Doc, facts: Fact[], { by, desc }: FactSort, me:
 }
 
 /** The facts that name all of `on`: the page of one, or of a couple. */
-export const sortedFactsOf = (doc: Y.Doc, [id, ...others]: string[], sort: FactSort, me: string) => sortFacts(doc, factsOf(doc, id).filter((f) => others.every((x) => idsIn(f).includes(x))), sort, me, id)
+export const sortedFactsOf = (doc: Y.Doc, on: string[], sort: FactSort, me: string) => {
+  const [id, ...others] = on.map((x) => asPlace(doc, x))
+  return sortFacts(doc, factsOf(doc, id).filter((f) => others.every((x) => idsIn(f).includes(x))), sort, me, id)
+}

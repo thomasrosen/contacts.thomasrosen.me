@@ -18,6 +18,8 @@ import { addRowClass, Group } from './Grouped'
 import { PlacePage } from './PlacePage'
 import { CategoryBadges, PlaceRow } from './PlaceParts'
 import { MapButtons } from './MapLinks'
+import { placeIdOf } from '@/model/factPlaces'
+import { FactsSection } from './facts/FactsGroup'
 import { PlacePanel } from './PlacePanel'
 import { ThingAvatar } from './ThingAvatar'
 import { noCallout, PersonContextMenu } from './PersonActions'
@@ -153,6 +155,7 @@ function FacetPeople({ facet, parts, from }: { facet: AdrFacet; parts: AddressPa
       </PageTop>
       <PlacePanel facet={facet} parts={parts} />
       <NamedPlaces facet={facet} parts={parts} />
+      {facet !== 'postalCode' && <FactsSection on={[placeIdOf(facet, parts)]} />}
       {orgs.length > 0 && (
         <Group title={tr('common.n-orgs-count', { n: orgs.length })}>
           {orgs.map((ms) => (

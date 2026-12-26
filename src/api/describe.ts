@@ -1,6 +1,7 @@
-import { addressText, approxKey, partsOf } from '../model/address'
+import { addressText, approxKey, facetLabel, partsOf } from '../model/address'
 import { eventPeople, mainEventOf, eventOf, subEvents, whenText, eventsOf } from '../model/events'
 import { experienceGroups } from '../model/experience'
+import { factPlace } from '../model/factPlaces'
 import { factsOf, idsIn, isOpen, mediaPage, type Fact } from '../model/facts'
 import { ORG_FIELDS, PERSON_FIELDS } from '../model/fields'
 import { docKind, mediaKind, sortTime, takenAt, type Media } from '../model/media'
@@ -97,6 +98,7 @@ export function fact(c: Context, f: Fact) {
     text: f.text,
     about: refs(c, f.about),
     names: refs(c, idsIn(f).filter((x) => getThing(c.doc, x) && !f.about.includes(x))),
+    places: reads(c, 'places') ? [...new Set(idsIn(f))].flatMap((x) => factPlace(c.doc, x) ?? []).map((p) => ({ id: p.id, name: p.name, address: facetLabel(p.facet, p.parts) })) : undefined,
     media: idsIn(f).flatMap((x) => (x.startsWith(mediaPage('')) ? [x.slice(mediaPage('').length)] : [])),
     words: f.links.filter((l) => l.words).map((l) => filled({ words: l.words, at: l.at, means: l.ids, guess: l.guess, unknown: !l.ids.length })),
     unclear: isOpen(f),
