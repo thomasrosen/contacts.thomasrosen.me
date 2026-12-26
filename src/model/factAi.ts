@@ -1,8 +1,10 @@
 import type * as Y from 'yjs'
+import { create } from 'zustand'
 import { catchUp, readFacts } from './ai'
 import { factModel } from './aiLocal'
 import { MAX_FACTS, type FactReading, type FactToRead } from './aiTasks'
 import { joinLocal } from './factLocal'
+import { isDateId } from './factDates'
 import { knownNames } from './factNames'
 import { applyReading, askAboutOld, liveFacts, readByRules, topics, type Fact } from './facts'
 import { POSSESSIVE, type Reading, type ReadMention } from './factRead'
@@ -37,7 +39,7 @@ export function openFacts(doc: Y.Doc, user: string): Open[] {
 }
 
 export function toRead(doc: Y.Doc, { fact, rules }: Open): FactToRead {
-  const known = new Map(rules.mentions.flatMap((m) => (m.id && m.words ? [[m.id, displayName(getThing(doc, m.id))] as const] : [])))
+  const known = new Map(rules.mentions.flatMap((m) => (m.id && m.words && !isDateId(m.id) ? [[m.id, displayName(getThing(doc, m.id))] as const] : [])))
   for (const t of topics(doc).slice(0, MAX_TOPICS)) known.set(t.id, t.name)
   const at = new Date(fact.at)
   return {
@@ -87,13 +89,16 @@ export function joinReadings(text: string, rules: Reading, ai: FactReading, kind
   return { stance: ai.stance, mentions, relations, tags: ai.tags, about: rules.about, start: ai.start ?? rules.start, end: ai.end ?? rules.end }
 }
 
+const notReading = () => useFactsBeingRead.setState({ ids: [] })
+
 /** The model on this device reads every new fact: that costs nothing, and nothing leaves the device. False: it does not work here. */
 async function readHere(doc: Y.Doc, user: string, signal: AbortSignal): Promise<boolean> {
   for (;;) {
     // one by one, so that what is written now does not wait for all the old ones
     const [open] = openFacts(doc, user)
     if (!open) return true
-    const [found] = (await factModel.ask([open.fact.text], signal)) ?? []
+    useFactsBeingRead.setState({ ids: [open.fact.id] })
+    const [found] = (await factModel.ask([open.fact.text], signal).finally(notReading)) ?? []
     signal.throwIfAborted()
     if (!found) return false
     const f = liveFacts(doc).find((x) => x.id === open.fact.id)
@@ -105,6 +110,9 @@ async function readHere(doc: Y.Doc, user: string, signal: AbortSignal): Promise<
   }
 }
 
+/** The facts an AI is reading right now. */
+export const useFactsBeingRead = create<{ ids: string[] }>(() => ({ ids: [] }))
+
 /** One request at a time, until nothing is open. */
 async function readOpen(doc: Y.Doc, user: string, signal: AbortSignal) {
   if (factModel.use.getState().state === 'ready') {
@@ -115,7 +123,8 @@ async function readOpen(doc: Y.Doc, user: string, signal: AbortSignal) {
   for (;;) {
     const open = openFacts(doc, user).slice(0, MAX_FACTS)
     if (!open.length) return
-    const answers = new Map((await readFacts(open.map((o) => toRead(doc, o)), signal)).map((a) => [a.id, a]))
+    useFactsBeingRead.setState({ ids: open.map((o) => o.fact.id) })
+    const answers = new Map((await readFacts(open.map((o) => toRead(doc, o)), signal).finally(notReading)).map((a) => [a.id, a]))
     signal.throwIfAborted()
     const now = new Map(liveFacts(doc).map((f) => [f.id, f]))
     doc.transact(() => {

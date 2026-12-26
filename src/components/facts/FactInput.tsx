@@ -13,7 +13,7 @@ import { MentionIcon } from './parts'
 type Picked = { words: string; id: string }
 
 /** A field of its own for a fact, with a list of names after an @. Enter sends it, Shift + Enter makes a new line; with a finger only the button sends. */
-export function FactInput({ placeholder, onSubmit, onText }: { placeholder: string; onSubmit: (draft: Draft) => void; /** while typing */ onText?: (text: string) => void }) {
+export function FactInput({ placeholder, onSubmit }: { placeholder: string; onSubmit: (draft: Draft) => void }) {
   const { doc } = useApp()
   const [text, setText] = useState('')
   const [at, setAt] = useState<{ from: number; query: string } | null>(null)
@@ -33,7 +33,6 @@ export function FactInput({ placeholder, onSubmit, onText }: { placeholder: stri
   }
   const change = (value: string, caret: number) => {
     setText(value)
-    onText?.(value)
     const m = /(?:^|\s)@([\p{L}\p{N} -]{0,30})$/u.exec(value.slice(0, caret))
     setAt(m ? { from: caret - m[1].length - 1, query: m[1] } : null)
     setActive(0)

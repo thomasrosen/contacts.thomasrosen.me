@@ -1,14 +1,14 @@
 import { KIND } from '@/model/schema'
 import { createFact } from '@/model/facts'
 import { EMPTY_FILTER } from '@/model/filter'
-import { createThing } from '@/model/ops'
+import { addProp, createThing, getThing } from '@/model/ops'
 import { expect, newName, newPerson, openApp, test } from './app'
 import { device } from './server'
 
 test('Beim Fakt sagen, wer gemeint ist, und Wörter markieren und verknüpfen', async ({ page }) => {
   const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), vera = await newPerson('Vera')
   await openApp(page, me.id, { view: 'facts' })
-  const input = page.getByRole('textbox', { name: 'Fakt oder Frage, @ für Namen' })
+  const input = page.getByRole('textbox', { name: 'Neuer Fakt, @ für Namen' })
   const mark = newName()
   await input.fill(`Seine Eltern essen gern Spargel ${mark}`)
   await page.getByRole('button', { name: 'Speichern' }).click()
@@ -102,7 +102,7 @@ test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in der
 test('Aus „ein Kind namens Peter“ wird mit einem Tipp eine Person mit Verbindung und dem Fakt als Quelle', async ({ page }) => {
   const me = await newPerson('Mira'), vera = await newPerson('Vera'), peter = newName()
   await openApp(page, me.id, { view: 'facts' })
-  await page.getByRole('textbox', { name: 'Fakt oder Frage, @ für Namen' }).fill(`${vera.name} hat ein Kind namens ${peter}`)
+  await page.getByRole('textbox', { name: 'Neuer Fakt, @ für Namen' }).fill(`${vera.name} hat ein Kind namens ${peter}`)
   await page.getByRole('button', { name: 'Speichern' }).click()
   const row = page.locator('[data-fact]').filter({ hasText: peter })
   await expect(row.getByText(`${peter}, Kind von ${vera.name}`)).toBeVisible()
@@ -112,4 +112,30 @@ test('Aus „ein Kind namens Peter“ wird mit einem Tipp eine Person mit Verbin
   await row.getByRole('button', { name: peter }).click()
   // on the page of the new one: where it is from
   await expect(page.getByRole('button', { name: `${vera.name} hat ein Kind namens ${peter}` }).last()).toBeVisible()
+})
+
+test('Ein Satz mit Fragezeichen wird gespeichert, und ein Wort lässt sich mit dem Datum einer Person verknüpfen', async ({ page }) => {
+  const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), mark = newName()
+  const d = await device()
+  addProp(d.doc, me.id, getThing(d.doc, jonas.id)!, 'date', { label: 'Geburtstag', value: '1995-05-12' })
+  await d.close()
+  await openApp(page, me.id, { view: 'facts', ui: { factShow: 'linked' } })
+  await page.getByRole('textbox', { name: 'Neuer Fakt, @ für Namen' }).fill(`Danach ist ${jonas.name} mit ${mark} in die Gartenstraße 53? umgezogen?`)
+  await page.getByRole('button', { name: 'Speichern' }).click()
+  const row = page.locator('[data-fact], [data-fact-edit]').filter({ hasText: mark }).first()
+  await expect(row).toBeVisible()
+  if (!(await page.locator('[data-fact-edit]').count())) {
+    await row.getByRole('button', { name: 'Mehr' }).click()
+    await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
+  }
+  const edit = page.locator('[data-fact-edit]'), picker = page.locator('[data-slot=popover-content]')
+  await edit.getByRole('textbox', { name: 'Fakt' }).evaluate((el) => {
+    el.focus()
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.nodeValue!.includes('Danach')) getSelection()!.setBaseAndExtent(n, 0, n, 6)
+  })
+  await picker.getByRole('button', { name: 'Datum' }).click()
+  await picker.getByRole('button', { name: `Geburt von ${jonas.name}` }).click()
+  await edit.getByRole('button', { name: 'Fertig' }).click()
+  await expect(page.locator('p', { hasText: mark }).getByRole('button', { name: 'Danach' })).toHaveAttribute('title', new RegExp(`^Geburt von ${jonas.name}`))
 })
