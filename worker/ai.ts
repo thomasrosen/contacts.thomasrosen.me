@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { checkFacts, checkImage, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_EMBED, MAX_FACTS, unitVector, wordsToParts, type EmbedItem, type FactToRead, type Task, type Transcript, type Word } from '../src/model/aiTasks'
+import { checkFacts, checkImage, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, READ_TIMEOUT, unitVector, wordsToParts, type EmbedItem, type FactToRead, type PlainAnswer, type Task, type Transcript, type Word } from '../src/model/aiTasks'
 
 /*
  * What the app asks an AI for (src/model/ai.ts), under /api/ai: reading sentences and pictures,
@@ -31,11 +31,10 @@ const NOVA = '@cf/deepgram/nova-3'
 const EMBED = '@cf/google/embeddinggemma-2'
 export const CLAUDE_MODEL = 'claude-haiku-5-5'
 
-const MAX_TOKENS = 16_000
 /** one piece of sound for Whisper (the app cuts: 30 s are 1 MB) */
 const MAX_PIECE = 4_000_000
 const MAX_IMAGE = 5_000_000
-const TIMEOUT = 90_000
+const TIMEOUT = READ_TIMEOUT
 const ID = /^[0-9a-f-]{36}$/
 const IMAGE = /^image\/(jpeg|png|webp|gif)$/
 
@@ -92,7 +91,10 @@ const parseJson = (content: unknown) => {
   }
 }
 
-const cloudflareRead = (env: AiEnv, task: Task, picture?: Picture) =>
+/** An answer as it came; `cut`: it was longer than MAX_ANSWER. */
+type Said = Omit<PlainAnswer, 'by'>
+
+const cloudflareSay = (env: AiEnv, task: Task, picture?: Picture): Promise<Said> =>
   cloudflare(env, async (ai) => {
     const res = await ai.run(
       CLOUDFLARE_MODEL,
@@ -105,17 +107,17 @@ const cloudflareRead = (env: AiEnv, task: Task, picture?: Picture) =>
         // thinking first would take several times as much of the free amount
         chat_template_kwargs: { enable_thinking: false },
         temperature: 0,
-        max_completion_tokens: MAX_TOKENS,
+        max_completion_tokens: MAX_ANSWER,
       },
       { signal: AbortSignal.timeout(TIMEOUT) },
     )
-    const said = res.choices[0]?.message?.content
-    return task.schema ? parseJson(said) : said
+    const choice = res.choices[0]
+    return { text: choice?.message?.content ?? '', cut: choice?.finish_reason === 'length', tokensIn: res.usage?.prompt_tokens, tokensOut: res.usage?.completion_tokens }
   })
 
 // ---------------------------------------------------------------- Claude
 
-async function claudeRead(env: AiEnv, task: Task, picture?: Picture): Promise<unknown> {
+async function claudeSay(env: AiEnv, task: Task, picture?: Picture): Promise<Said> {
   if (!env.ANTHROPIC_API_KEY) throw new Refused('unavailable', 'No ANTHROPIC_API_KEY')
   const { default: Claude } = await import('@anthropic-ai/sdk')
   const client = new Claude({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: TIMEOUT })
@@ -124,14 +126,14 @@ async function claudeRead(env: AiEnv, task: Task, picture?: Picture): Promise<un
   try {
     const res = await client.messages.create({
       model: CLAUDE_MODEL,
-      max_tokens: MAX_TOKENS,
+      max_tokens: MAX_ANSWER,
       system: task.system,
       messages: [{ role: 'user', content }],
       output_config: { effort: 'low', ...(task.schema && { format: { type: 'json_schema' as const, schema: task.schema } }) },
     })
-    if (res.stop_reason !== 'end_turn') throw new Refused('failed', `Claude stopped: ${res.stop_reason}`)
-    const said = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
-    return task.schema ? parseJson(said) : said
+    const cut = res.stop_reason === 'max_tokens'
+    if (!cut && res.stop_reason !== 'end_turn') throw new Refused('failed', `Claude stopped: ${res.stop_reason}`)
+    return { text: res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join(''), cut, tokensIn: res.usage.input_tokens, tokensOut: res.usage.output_tokens }
   } catch (err) {
     if (err instanceof Claude.RateLimitError) throw new Refused('limit', err.message, Date.now() + (Number(err.headers?.get('retry-after')) || 60) * 1000)
     if (err instanceof Claude.AuthenticationError || err instanceof Claude.PermissionDeniedError) throw new Refused('unavailable', err.message)
@@ -142,8 +144,8 @@ async function claudeRead(env: AiEnv, task: Task, picture?: Picture): Promise<un
 // ---------------------------------------------------------------- jobs
 
 const READERS = {
-  cloudflare: { by: `Cloudflare ${CLOUDFLARE_MODEL.split('/').pop()}`, read: cloudflareRead },
-  claude: { by: `Anthropic ${CLAUDE_MODEL}`, read: claudeRead },
+  cloudflare: { by: `Cloudflare ${CLOUDFLARE_MODEL.split('/').pop()}`, say: cloudflareSay },
+  claude: { by: `Anthropic ${CLAUDE_MODEL}`, say: claudeSay },
 }
 
 /** The first provider that answers. If none does: when it is worth asking again. */
@@ -165,7 +167,26 @@ async function firstOf<T>(providers: readonly Provider[], ask: (p: Provider) => 
 }
 
 const read = <T>(env: AiEnv, job: 'facts' | 'image', task: Task, check: (answer: unknown, by: string) => T, picture?: Picture) =>
-  firstOf(ORDER[job], async (p) => check(await READERS[p].read(env, task, picture), READERS[p].by))
+  firstOf(ORDER[job], async (p) => {
+    const { text, cut } = await READERS[p].say(env, task, picture)
+    // half a form is none; of labelled sentences the whole lines still count
+    if (cut && p === 'claude') throw new Refused('failed', 'Claude stopped: max_tokens')
+    return check(task.schema ? parseJson(text) : text, READERS[p].by)
+  })
+
+/** The playground (AiPlayground.tsx): one provider answers, no other one steps in, and the reason is told when it does not. */
+async function plain(request: Request, env: AiEnv): Promise<Response> {
+  const { provider, system, prompt } = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>
+  if ((provider !== 'cloudflare' && provider !== 'claude') || typeof system !== 'string' || typeof prompt !== 'string' || !prompt.trim()) throw new BadRequest('Bad question')
+  if (system.length + prompt.length > MAX_PROMPT) throw new BadRequest('Too long')
+  const { by, say } = READERS[provider]
+  try {
+    return json({ ...(await say(env, { name: 'plain', system, prompt })), by } satisfies PlainAnswer)
+  } catch (err) {
+    const { reason, retryAt } = err instanceof Refused ? err : { reason: 'failed', retryAt: undefined }
+    return json({ reason, message: String((err as Error)?.message ?? err).slice(0, 500), ...(retryAt ? { retryAt } : {}) }, 502)
+  }
+}
 
 /** A picture of the library, small enough for a model; `px` is the size of the preview. */
 async function libraryPicture(env: AiEnv, id: string, px: 400 | 1600): Promise<Picture> {
@@ -262,6 +283,7 @@ async function answer(request: Request, env: AiEnv, url: URL): Promise<Response>
         return facts
       }) })
   }
+  if (job === 'plain') return plain(request, env)
   if (job === 'image') {
     const id = url.searchParams.get('media')
     return json(await read(env, 'image', imageTask, checkImage, id ? await libraryPicture(env, id, 1600) : await sentImage(request)))

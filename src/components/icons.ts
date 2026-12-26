@@ -140,6 +140,7 @@ import rotate90DegreesCwSvg from '@material-symbols/svg-400/rounded/rotate_90_de
 import rotateRightSvg from '@material-symbols/svg-400/rounded/rotate_right.svg?raw'
 import schoolSvg from '@material-symbols/svg-400/rounded/school.svg?raw'
 import schoolSvgFill from '@material-symbols/svg-400/rounded/school-fill.svg?raw'
+import scienceSvg from '@material-symbols/svg-400/rounded/science.svg?raw'
 import searchSvg from '@material-symbols/svg-400/rounded/search.svg?raw'
 import selectSvg from '@material-symbols/svg-400/rounded/select.svg?raw'
 import sellSvg from '@material-symbols/svg-400/rounded/sell.svg?raw'
@@ -254,6 +255,7 @@ export const Files = /* @__PURE__ */ icon('file_copy', fileCopySvg)
 export const FileText = /* @__PURE__ */ icon('description', descriptionSvg)
 export const FileUp = /* @__PURE__ */ icon('upload_file', uploadFileSvg)
 export const Film = /* @__PURE__ */ icon('movie', movieSvg)
+export const Flask = /* @__PURE__ */ icon('science', scienceSvg)
 export const Fold = /* @__PURE__ */ icon('unfold_less', unfoldLessSvg)
 export const Gantt = /* @__PURE__ */ icon('view_timeline', viewTimelineSvg)
 export const Globe = /* @__PURE__ */ icon('public', publicSvg)

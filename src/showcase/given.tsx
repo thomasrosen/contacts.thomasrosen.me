@@ -236,6 +236,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'Usage#CountViews': null,
   'Recovery#ResetDialog': () => ({ mode: 'reload' }),
   'facts/FactsOffer#FactsOffer': null,
+  'Ai#LocalRow': null,
   'MainViewSwitch#TopBar': null,
   'MainViewSwitch#AlbumsButton': null,
   'Ai#AiOffer': null,
