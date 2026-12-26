@@ -1,4 +1,5 @@
 import type { Known } from './factNames'
+import { readWhen, type When } from './factWhen'
 import { fold } from './text'
 
 /*
@@ -30,7 +31,7 @@ export type ReadMention = {
 }
 /** Words that are settled already, by hand or as they were read before. Without ids: still open. */
 export type Span = { from: number; to: number; ids: string[]; person?: boolean; guess?: boolean; ask?: boolean; many?: boolean; maybe?: string[] }
-export type Reading = { stance: Stance; mentions: ReadMention[]; /** ids of whom it is about */ about: string[]; start?: string; end?: string; /** the rules may have got it wrong */ unsure?: boolean }
+export type Reading = { stance: Stance; mentions: ReadMention[]; /** ids of whom it is about */ about: string[]; start?: string; end?: string; /** the words that say when */ when?: When; /** the rules may have got it wrong */ unsure?: boolean }
 
 const L = '\\p{L}\\p{N}'
 const word = (src: string, flags = 'iu') => new RegExp(`(?<![${L}])(?:${src})(?![${L}])`, flags)
@@ -39,7 +40,7 @@ const word = (src: string, flags = 'iu') => new RegExp(`(?<![${L}])(?:${src})(?!
 const STANCES: [Stance, RegExp][] = [
   ['avoid', word('allergisch|allergi\\w+|\\p{L}*unverträglich\\p{L}*|\\p{L}*intoleran\\p{L}*|\\p{L}*allergie\\p{L}*|(?:bekommt|kriegt|bekomme|kriege)(?=.*(?:ausschlag|bauchschmerzen|bauchweh|migräne|kopfschmerzen|durchfall))|(?:vertr[aä]g\\w*|darf|dürfen|darfst)(?=.*(?<!\\p{L})(?:kein\\w*|nicht))|vegetarier\\w*|vegetarisch\\w*|veganer\\w*|vegan\\w*|angst vor|fürchtet sich')],
   ['dislike', word('hass\\p{L}*|ungern|verabscheut|hält nichts von|einen (?:großen )?bogen um|nichts anfangen|auf die nerven|graut es|ekelt sich|(?:will|braucht|möcht\\p{L}*|wünsch\\p{L}*|mag|mags|magst|mochte\\w*|mögen|liebt|isst|esse|trinkt|trinke|hört|schaut|guckt|steht|gern\\w*|interessier\\w*)(?=.*(?<!\\p{L})(?:kein\\w*|nicht|nie|nichts))|(?:kein\\w*|nicht)(?=.*(?<!\\p{L})(?:mag|mögen|leiden|ausstehen|gern\\w*|gefallen|schmeck\\w*))|nicht leiden|nicht ausstehen|eklig|(?:find\\p{L}*|fand\\w*)(?=.*(?<!\\p{L})(?:blöd|doof|schlecht|schlimm|langweilig|furchtbar|schrecklich|nervig|nicht (?:so )?(?:gut|toll|schön))(?!\\p{L}))')],
-  ['wish', word('wünsch\\p{L}*|hätte\\w* (?:\\S+ ){0,3}gern\\w*|würde\\w* (?:\\S+ ){0,6}freuen|möcht\\p{L}*|braucht|brauchst|brauche|will|sucht|suche')],
+  ['wish', word('wünsch\\p{L}*|hätte\\w* (?:\\S+ ){0,3}gern\\w*|würde\\w* (?:\\S+ ){0,6}(?:freuen|gern\\w*)|möcht\\p{L}*|braucht|brauchst|brauche|will|sucht|suche')],
   ['like', word('mag|magst|mögen|mochte\\w*|lieb(?:t|e|en|te|ten|st)|steht (?:total |sehr )?auf|gern|gerne|am liebsten|lieblings\\p{L}*|fan (?:von|der|des)|interessier\\p{L}*|begeister\\p{L}*|schmeck\\p{L}*|gefällt|gefallen|sammelt|schwärmt|vergöttert|fährt (?:total |voll |sehr )?auf|leidenschaft\\p{L}*|begeistert|empfehl\\p{L}*|(?:find\\p{L}*|fand\\w*)(?=.*(?<!\\p{L})(?:gut|toll|super|schön|klasse|großartig|spannend|lecker|cool|interessant)(?!\\p{L}))|freut sich über')],
   ['can', word('kann|können|kannst|konnte|kennt sich|kenne mich|spricht|sprechen|spielt|spiele|beherrscht|repariert|weiß viel')],
   ['has', word('hat|habe|haben|besitzt|gehört|trägt')],
@@ -50,53 +51,16 @@ const stanceOf = (s: string): Stance => STANCES.find(([, r]) => r.test(s))?.[0] 
 /** Verbs that say what somebody does and nothing more; any other verb may mean more than that. */
 const PLAIN = word('ist|war|bin|sind|arbeite\\w*|studier\\p{L}*|macht\\w*|wohnt\\w*|lebt\\w*|hat|habe|haben|hatte\\w*|heißt|kommt|zieht|zog|heiratet\\w*')
 /** Words the rules cannot weigh: doubt, exceptions, comparisons, what used to be. */
-const HARD = word('ob|weil|wenn|obwohl|dass|damit|außer|statt|anstatt|lieber|kaum|fast|früher|damals|mittlerweile|inzwischen|nicht mehr|nicht nur|nicht so|weder|angeblich|vielleicht|wahrscheinlich|vermutlich|wohl|glaube?|glaubt|soll|sollte|würde|abgesehen|eigentlich|je|einzige\\w*|deren|dessen')
+const HARD = word('ob|weil|wenn|obwohl|dass|damit|außer|statt|anstatt|lieber|kaum|fast|früher|damals|mittlerweile|inzwischen|nicht mehr|nicht nur|nicht so|weder|angeblich|vielleicht|wahrscheinlich|vermutlich|wohl|glaube?|glaubt|soll|sollte|abgesehen|eigentlich|je|einzige\\w*|deren|dessen')
+/** What a name can be of: "der Narnia-Film" is about Narnia. */
+const KIND_OF = '(?:film|filme|films|kinofilm|buch|bücher|buchs|roman|serie|spiel|konzert|album|musical|hörbuch|podcast)'
+const KIND_AFTER = new RegExp(`(?<=\\p{L}{2})[ -]${KIND_OF}$`, 'iu'), KIND_BEFORE = new RegExp(`^${KIND_OF} (?=\\S)`, 'iu')
 const MANY_WORDS = 14
 
 /** Nouns that say when or how much, not what it is about. */
 const NO_THING = new Set(
-  'jahr jahre jahren jahres monat monate monaten woche wochen tag tage tagen stunde stunden minute minuten uhr mal prozent euro meter kilo sommer winter herbst fruhling morgen abend abends nacht mittag nachmittag wochenende januar februar marz april mai juni juli august september oktober november dezember montag dienstag mittwoch donnerstag freitag samstag sonntag angst fan fans gast gaste lust ahnung zeit ding dinge sache sachen leute person personen art weise fall ende anfang geburtstag mutter vater bruder schwester sohn tochter kind kinder freund freundin mann frau eltern geschwister grosseltern oma opa onkel tante cousin cousine herr alter anderes nichts etwas alles viel wenig allergie unvertraglichkeit vegetarier vegetarierin veganer veganerin ausschlag bauchschmerzen bauchweh migrane kopfschmerzen durchfall bogen nerven sich ich er sie es du wir ihr'.split(' '),
+  'jahr jahre jahren jahres monat monate monaten woche wochen tag tage tagen stunde stunden minute minuten uhr mal prozent euro meter kilo sommer winter herbst fruhling morgen abend abends nacht mittag nachmittag wochenende januar februar marz april mai juni juli august september oktober november dezember montag dienstag mittwoch donnerstag freitag samstag sonntag angst fan fans gast gaste lust ahnung zeit ding dinge sache sachen leute person personen art weise fall ende anfang mitte quartal geburtstag mutter vater bruder schwester sohn tochter kind kinder freund freundin mann frau eltern geschwister grosseltern oma opa onkel tante cousin cousine herr alter anderes nichts etwas alles viel wenig allergie unvertraglichkeit vegetarier vegetarierin veganer veganerin ausschlag bauchschmerzen bauchweh migrane kopfschmerzen durchfall bogen nerven sich ich er sie es du wir ihr'.split(' '),
 )
-
-const MONTHS = ['januar', 'februar', 'marz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember']
-const NUMBERS = ['null', 'ein', 'zwei', 'drei', 'vier', 'funf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwolf']
-const pad = (n: number) => String(n).padStart(2, '0')
-
-/** When it was or since when it is so, as far as the sentence says it. */
-export function readDates(text: string, today: Date): { start?: string; end?: string } {
-  const s = fold(text), y = today.getFullYear()
-  const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-  const ago = (days: number) => iso(new Date(y, today.getMonth(), today.getDate() - days))
-  const M = MONTHS.join('|')
-  /** "3.5.2024", "3. Mai 2024", "Mai 2024", "2024" */
-  const D = `(?:(\\d{1,2})\\.\\s?(?:(\\d{1,2})\\.|(${M}))\\s?(\\d{4})?|(${M})\\s?(\\d{4})?|((?:19|20)\\d\\d))`
-  const at = (m: RegExpMatchArray | null, i = 1): string | undefined => {
-    if (!m) return undefined
-    const [d, mon, name, year, name2, year2, only] = m.slice(i, i + 7)
-    if (only) return only
-    const month = mon ? Number(mon) : MONTHS.indexOf(name ?? name2) + 1
-    if (month < 1 || month > 12 || Number(d ?? 1) > 31) return undefined
-    const yy = year ?? year2
-    // without a year only the day is sure (a birthday), a bare month says too little
-    if (!yy) return d ? `--${pad(month)}-${pad(Number(d))}` : undefined
-    return `${yy}-${pad(month)}${d ? `-${pad(Number(d))}` : ''}`
-  }
-  const both = s.match(new RegExp(`(?:von |zwischen )?${D}(?: bis | - |–| und )${D}`))
-  if (both && at(both) && at(both, 8)) return { start: at(both), end: at(both, 8) }
-  const since = s.match(/\bseit (\d+|ein(?:em|er)?|zwei|drei|vier|funf|sechs|sieben|acht|neun|zehn|elf|zwolf) (jahr|monat|woche)/)
-  if (since) {
-    const n = /\d/.test(since[1]) ? Number(since[1]) : NUMBERS.indexOf(since[1].replace(/^ein.*/, 'ein'))
-    if (since[2] === 'jahr') return { start: String(y - n) }
-    const d = since[2] === 'monat' ? new Date(y, today.getMonth() - n, 1) : new Date(y, today.getMonth(), today.getDate() - 7 * n)
-    return { start: iso(d).slice(0, 7) }
-  }
-  const from = at(s.match(new RegExp(`\\b(?:seit|ab)(?: de[mr])? ${D}`)))
-  if (from) return { start: from }
-  const until = at(s.match(new RegExp(`\\bbis(?: zum| ende)? ${D}`)))
-  if (until) return { end: until }
-  const day = /\bvorgestern\b/.test(s) ? ago(2) : /\bgestern\b/.test(s) ? ago(1) : /\bheute\b/.test(s) ? ago(0) : /\bletztes jahr\b/.test(s) ? String(y - 1) : /\bdieses jahr\b/.test(s) ? String(y) : at(s.match(new RegExp(`(?<![\\d.])${D}(?!\\d)`)))
-  return day ? { start: day, end: day } : {}
-}
 
 type Found = Omit<ReadMention, 'id' | 'at'> & { ids: string[]; person?: boolean; /** only says whose somebody is ("Annas Bruder") */ owns?: boolean; from: number; to: number }
 
@@ -114,6 +78,8 @@ function findKnown(text: string, known: Known[], prefer: string[], rank: (id: st
       if (/[\p{L}\p{N}]/u.test(text[i - 1] ?? '')) continue
       // "mark" is not Mark, but "@mark" is meant
       if (text[i] === text[i].toLowerCase() && k.name[0] !== text[i] && text[i - 1] !== '@') continue
+      // the "Film" in "Narnia-Film" is not what it is about
+      if (k.loose && text[i - 1] === '-') continue
       const rest = text.slice(to).match(k.loose ? /^(?:en|n|e|s|er)?(?![\p{L}\p{N}])/u : /^(?:s|’s|'s)?(?![\p{L}\p{N}])/u)
       if (!rest) continue
       to += rest[0].length
@@ -239,6 +205,7 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
   const mine = found.some((f) => f.person) ? null : MINE.exec(text)
   if (mine && writer && free(mine.index, mine.index + mine[0].length)) found.push({ words: mine[0], ids: [writer], person: true, from: mine.index, to: mine.index + mine[0].length })
 
+  const when = readWhen(text, today)
   // things: quoted words, and nouns (written with a capital) that are nobody's name
   for (const m of text.matchAll(/[„"“]([^„“”"]{2,60})[“”"]/gu)) {
     if (free(m.index, m.index + m[0].length)) found.push({ words: m[1], ids: [], thing: m[1], from: m.index + 1, to: m.index + 1 + m[1].length })
@@ -246,7 +213,7 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
   for (const m of text.matchAll(/(?<![\p{L}\p{N}@])\p{Lu}[\p{L}\p{N}]*(?:-[\p{L}\p{N}]+)*(?: \p{Lu}[\p{L}\p{N}]*(?:-[\p{L}\p{N}]+)*)*/gu)) {
     let from = m.index, words = m[0]
     // the first word of a sentence always has a capital: it says nothing
-    if (/(^|[.!?]\s+)$/.test(text.slice(0, from))) {
+    if (/(^|\n\s*|[.!?]\s+)$/.test(text.slice(0, from))) {
       const cut = words.indexOf(' ')
       // … unless what somebody thinks of it follows: "Marmelade mag Anna nicht"
       if (cut < 0 && !OBJECT_FIRST.test(text.slice(from))) continue
@@ -260,13 +227,19 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
     }
     // "Erdbeeren Ausschlag"
     for (let cut = words.lastIndexOf(' '); cut > 0 && NO_THING.has(fold(words.slice(cut + 1))); cut = words.lastIndexOf(' ')) words = words.slice(0, cut)
+    // „der Film ‚Narnia‘“: what stands in the marks is enough
+    if (new RegExp(`^${KIND_OF}$`, 'iu').test(words) && /^ [„"“]/u.test(text.slice(from + words.length))) continue
+    const before = KIND_BEFORE.exec(words)?.[0].length ?? 0
+    from += before
+    words = words.slice(before).replace(KIND_AFTER, '')
+    if (when && from < when.to && from + words.length > when.from) continue
     if (words.length < 3 || !free(from, from + words.length) || words.split(/[ -]/).every((w) => NO_THING.has(fold(w)))) continue
     found.push({ words, ids: [], thing: words, from, to: from + words.length })
   }
   found.sort((a, b) => a.from - b.from)
 
   // what somebody thinks changes with the clause: "mag Käse, aber hasst Oliven"
-  const cuts = [...text.matchAll(/[,;.!?](?=\s)|\s(?:aber|sondern|dafür|doch)\s|\sund (?=(?:\p{Ll}+t|mag|mögen|kann|will)\s)/gu)].map((m) => m.index + 1)
+  const cuts = [...text.matchAll(/[,;.!?](?=\s)|\n|\s(?:aber|sondern|dafür|doch)\s|\sund (?=(?:\p{Ll}+t|mag|mögen|kann|will)\s)/gu)].map((m) => m.index + 1)
   const clauses = [0, ...cuts].map((from, i, all) => ({ from, stance: stanceOf(text.slice(from, all[i + 1])) }))
   // a plain "ist" or "geht" in a side clause does not end it, no verb at all goes on as before
   clauses.forEach((c, i) => {
@@ -308,7 +281,7 @@ export function readFact(text: string, known: Known[], { writer = '', on = '', t
       const own = stanceAt(from), one: ReadMention = { ...m, at: from, ...(own && own !== stance && !ids.some((id) => about.includes(id)) ? { stance: own } : {}) }
       return ids.length ? ids.map((id) => ({ ...one, id })) : [one]
     }),
-    ...readDates(text, today),
+    ...(when ? { start: when.start, end: when.end, when } : {}),
     ...(unsure ? { unsure } : {}),
   }
 }

@@ -1,5 +1,6 @@
 import { KIND } from '@/model/schema'
 import { createFact } from '@/model/facts'
+import { EMPTY_FILTER } from '@/model/filter'
 import { createThing } from '@/model/ops'
 import { expect, newName, newPerson, openApp, test } from './app'
 import { device } from './server'
@@ -10,7 +11,7 @@ test('Beim Fakt sagen, wer gemeint ist, und Wörter markieren und verknüpfen', 
   const input = page.getByRole('textbox', { name: 'Fakt oder Frage, @ für Namen' })
   const mark = newName()
   await input.fill(`Seine Eltern essen gern Spargel ${mark}`)
-  await input.press('Enter')
+  await page.getByRole('button', { name: 'Speichern' }).click()
 
   // nobody knows who is meant: it opens by itself
   const edit = page.locator('[data-fact-edit]')
@@ -50,7 +51,8 @@ test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page }) => 
   createThing(d.doc, me.id, KIND.org, [{ key: 'name', value: `Radwerkstatt ${mark}` }])
   createFact(d.doc, me.id, { text: `${jonas.name} arbeitet seit 2021 in der Radwerkstatt ${mark} und repariert dort mit viel Geduld alte Fahrräder, Lampen und andere Dinge, die sonst niemand mehr haben will` })
   await d.close()
-  await openApp(page, me.id, { view: 'facts' })
+  // only this one: further down it would be scrolled up, so that the buttons below it can be seen
+  await openApp(page, me.id, { view: 'facts', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mark }] } } })
   const row = page.locator('p', { hasText: mark })
   const lines = (el: HTMLElement | SVGElement) => {
     const range = document.createRange()
@@ -66,4 +68,32 @@ test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page }) => 
   await expect(line.locator('[data-at]').first()).toBeVisible()
   expect([...new Set(await line.evaluate(lines))]).toEqual(before)
   expect(await line.evaluate((el) => el.getBoundingClientRect().height)).toBe(height)
+})
+
+test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in derselben Reihenfolge', async ({ page }) => {
+  const me = await newPerson('Mira'), jonas = await newPerson('Jonas')
+  const d = await device(), mark = newName()
+  for (const what of ['Käse', 'Tee', 'Rudern', 'Schach', 'Oliven', 'Narnia']) createFact(d.doc, me.id, { text: `${jonas.name} mag ${what} ${mark}` })
+  const soon = new Date(Date.now() + 5 * 86_400_000)
+  createFact(d.doc, me.id, { text: `${jonas.name} will am ${soon.getDate()}.${soon.getMonth() + 1}.${soon.getFullYear()} den Narnia-Film schauen ${mark}` })
+  await d.close()
+  await openApp(page, me.id, { view: 'contacts' })
+  await page.getByRole('button', { name: jonas.name }).first().click()
+  const rows = page.locator('p', { hasText: mark })
+  await expect(rows).toHaveCount(5)
+  await expect(rows.first()).toContainText('Narnia-Film schauen')
+  await expect(rows.first().locator('.fact-when')).toHaveCount(1)
+  const first = await rows.allInnerTexts()
+
+  // a line of its own stays one
+  const input = page.getByRole('textbox', { name: 'Fakt hinzufügen' })
+  await input.fill(`${jonas.name} kocht gern\nund oft ${mark}`)
+  await page.getByRole('button', { name: 'Speichern' }).click()
+  await expect(rows.first()).toContainText('und oft')
+  await expect(rows).toHaveCount(6)
+
+  await page.getByRole('button', { name: 'Alle 8 zeigen' }).click()
+  await expect(rows).toHaveCount(8)
+  const all = await rows.allInnerTexts()
+  expect(all.filter((x) => first.includes(x))).toEqual(first)
 })

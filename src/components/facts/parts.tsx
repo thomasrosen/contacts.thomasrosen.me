@@ -1,18 +1,20 @@
 import { CalendarDays, Ellipsis, Lightbulb, Link2, MapPin } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { createFact, dismissSuggestion, isOpen, liveFacts, pagesOf, STANCE_GROUPS, type Draft, type Fact, type Suggestion } from '@/model/facts'
 import { displayName, getThing, kindOf, setVal, softDeleteThing, whoName } from '@/model/ops'
-import { formatPartialDate, parseDateParts } from '@/model/period'
+import { whenText } from '@/model/factWhen'
+import { formatPartialDate, parseDateParts, toIsoDate } from '@/model/period'
 import { KIND } from '@/model/schema'
+import { goCalendar } from '../calendarPlace'
 import { ThingAvatar } from '../ThingAvatar'
 import { selectionOf } from '@/state/ui'
 import { fmtTime } from '../Fields'
 import { Button } from '../ui/button'
 import { editFact, FactEdit, loadFactEditor, useFactEdit } from './FactEdit'
-import { factTextClass, isAsked, lookOf, nameOf, usePics, type MarkLink } from './marks'
+import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, usePics, type MarkLink } from './marks'
 
 export function MentionIcon({ id, size }: { id: string; size: number }) {
   const { doc } = useApp()
@@ -75,36 +77,52 @@ function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType
   )
 }
 
+/** Words that say when: open the calendar there. */
+function WhenMark({ fact, when }: { fact: Fact; when: { from: number; to: number } }) {
+  const look = lookOfWhen(fact)
+  const open = () => {
+    const { y, m, d } = parseDateParts(fact.start || fact.end)
+    goCalendar({ day: toIsoDate({ y: y ?? new Date().getFullYear(), m: m ?? 1, d: d ?? 1 }) })
+  }
+  return (
+    <span role="button" tabIndex={0} className={look.className} title={look.title} onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())}>
+      {fact.text.slice(when.from, when.to)}
+    </span>
+  )
+}
+
 /** The sentence, with everything named in it to open. */
 export function FactText({ fact }: { fact: Fact }) {
   const { doc } = useApp()
   const pic = usePics(doc, fact.links)
   const out: ReactNode[] = []
   let pos = 0
-  for (const l of fact.links) {
-    if (!l.words || l.at < pos) continue
-    out.push(fact.text.slice(pos, l.at), <Mark key={l.at} fact={fact} link={l} pic={pic} />)
-    pos = l.at + l.words.length
+  const marks = fact.links.filter((l) => l.words).map((l) => ({ from: l.at, to: l.at + l.words.length, el: <Mark key={l.at} fact={fact} link={l} pic={pic} /> }))
+  const when = fact.when
+  if (when && !marks.some((m) => m.from < when.to && m.to > when.from)) marks.push({ ...when, el: <WhenMark key="when" fact={fact} when={when} /> })
+  for (const m of marks.sort((a, b) => a.from - b.from)) {
+    if (m.from < pos) continue
+    out.push(fact.text.slice(pos, m.from), m.el)
+    pos = m.to
   }
   return <>{[...out, fact.text.slice(pos)]}</>
 }
 
-/** Adds a fact; where it is not clear who is meant, it opens to say so. */
+/** Adds a fact; where it is not clear who is meant, it opens to say so. `fresh`: what was added here, it stays on top at first whatever the order. */
 export function useNewFact() {
   const { doc, user } = useApp()
-  return (draft: Draft) => {
+  const [fresh, setFresh] = useState<string[]>([])
+  const add = (draft: Draft) => {
     const id = createFact(doc, user, { draft })
+    setFresh((ids) => [id, ...ids])
     const fact = liveFacts(doc).find((f) => f.id === id)
     if (fact && isOpen(fact)) editFact(id)
   }
+  const onTop = (facts: Fact[]) => (fresh.length ? [...fresh.flatMap((id) => facts.find((f) => f.id === id) ?? []), ...facts.filter((f) => !fresh.includes(f.id))] : facts)
+  return { add, fresh, onTop }
 }
 
 const dateText = (s: string) => (s ? formatPartialDate(parseDateParts(s)) : '')
-function whenText({ start, end }: Fact) {
-  if (start && start === end) return dateText(start)
-  return start && end ? `${dateText(start)} – ${dateText(end)}` : start ? `seit ${dateText(start)}` : end ? `bis ${dateText(end)}` : ''
-}
-
 /** `on`: the page it is shown on, which needs not be named again. */
 export function FactRow({ fact, on }: { fact: Fact; on?: string }) {
   const { doc, user, select } = useApp()

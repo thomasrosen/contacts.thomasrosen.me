@@ -37,6 +37,7 @@ const subscribe = (f: () => void) => {
 export const useUsageVersion = () => useSyncExternalStore(subscribe, () => version)
 
 let loads = 0
+export const usageLoaded = () => loads
 /** Changes when the counts of the server came, not with every view counted here. */
 export const useUsageLoaded = () => useSyncExternalStore(subscribe, () => loads)
 

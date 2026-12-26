@@ -7,11 +7,12 @@ import { displayName, getThing } from '@/model/ops'
 import { linkWords, newDraft, type Draft } from '@/model/facts'
 import { fold } from '@/model/text'
 import { appleGreen } from '../Grouped'
+import { touch } from './marks'
 import { MentionIcon } from './parts'
 
 type Picked = { words: string; id: string }
 
-/** A sentence, with a list of names after an @. Enter sends it, Shift + Enter does not. */
+/** A field of its own for a fact, with a list of names after an @. Enter sends it, Shift + Enter makes a new line; with a finger only the button sends. */
 export function FactInput({ placeholder, onSubmit, onText }: { placeholder: string; onSubmit: (draft: Draft) => void; /** while typing */ onText?: (text: string) => void }) {
   const { doc } = useApp()
   const [text, setText] = useState('')
@@ -62,24 +63,24 @@ export function FactInput({ placeholder, onSubmit, onText }: { placeholder: stri
     setPicked([])
   }
   return (
-    <div>
+    <div className="mx-3 mb-3 overflow-hidden rounded-2xl bg-foreground/[0.06] ring-1 ring-foreground/15 transition-shadow ring-inset focus-within:ring-2 focus-within:ring-[#34C759] dark:bg-foreground/10">
       <div className="flex items-end gap-2 py-1.5 pr-2 pl-3">
         <textarea
           ref={ref}
           name="search"
           autoComplete="off"
-          rows={1}
+          rows={2}
           value={text}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="field-sizing-content min-h-8 flex-1 resize-none bg-transparent py-1.5 text-base outline-none placeholder:text-muted-foreground md:text-sm"
+          className="field-sizing-content min-h-14 flex-1 resize-none bg-transparent py-1.5 text-base outline-none placeholder:text-muted-foreground md:text-sm"
           onChange={(e) => change(e.target.value, e.target.selectionStart)}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return
             if (hits.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
               e.preventDefault()
               setActive((active + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length)
-            } else if (e.key === 'Enter' && !e.shiftKey) {
+            } else if (e.key === 'Enter' && !e.shiftKey && (hits[active] || !touch() || e.metaKey || e.ctrlKey)) {
               e.preventDefault()
               if (hits[active]) pick(hits[active])
               else send()

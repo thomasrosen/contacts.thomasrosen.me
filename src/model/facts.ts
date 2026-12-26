@@ -4,6 +4,7 @@ import { readFact, type Reading, type ReadMention, type ReadOptions, type Span, 
 import type { Token } from './filter'
 import { familyMembers, kinName, relationOf } from './kinship'
 import { addLink, addProp, createThing, dateVal, dateWithLabel, displayName, getThing, isDeleted, kindOf, linksBetween, liveCategories, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setVal, val } from './ops'
+import { readWhen, type When } from './factWhen'
 import { KIND, type YThing } from './schema'
 import { fold } from './text'
 import { stem, topicFor } from './topics'
@@ -30,16 +31,24 @@ import { relevance } from './usage'
 export type Mention = { propId: string; id: string; words: string; /** -1: not in the sentence */ at: number; guess: boolean; many: boolean; stance: Stance }
 /** The same words with everybody they mean. */
 export type FactLink = { words: string; at: number; ids: string[]; guess: boolean; many: boolean }
-export type Fact = { id: string; t: YThing; text: string; stance: Stance; about: string[]; mentions: Mention[]; links: FactLink[]; checked: boolean; start: string; end: string; by: string; at: number; read: string }
+export type Fact = { id: string; t: YThing; text: string; stance: Stance; about: string[]; mentions: Mention[]; links: FactLink[]; checked: boolean; start: string; end: string; /** the words that say when */ when?: When; by: string; at: number; read: string }
 
 const FACT_KEYS = ['text', 'about', 'mention', 'stance', 'date', 'read', 'dismissed', 'checked', 'asks']
+
+/** Sentences stay the same, so each is read once. */
+const whens = new Map<string, When | undefined>()
+function whenOf(text: string, at: number) {
+  const day = at ? new Date(at) : new Date(), key = `${day.toDateString()}|${text}`
+  if (!whens.has(key)) whens.set(key, readWhen(text, day))
+  return whens.get(key)
+}
 
 function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
   const alive = (x: string) => {
     const now = x && resolveWho(doc, x)
     return now && !isDeleted(getThing(doc, now)) ? now : ''
   }
-  const text = val(t, 'text'), mentions: Mention[] = [], links: FactLink[] = []
+  const text = val(t, 'text'), at = (t.get('createdAt') as number) ?? 0, when = whenOf(text, at), mentions: Mention[] = [], links: FactLink[] = []
   let pos = 0
   for (const [propId, p] of propsOf(t, 'mention')) {
     const id = alive(propValue(p)), words = String(p.get('label') ?? '')
@@ -71,10 +80,12 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
     mentions,
     links: links.sort((a, b) => a.at - b.at),
     checked: val(t, 'checked') === '1',
-    start: dateVal(t, 'start'),
-    end: dateVal(t, 'end'),
+    // what the sentence says itself counts; an AI may have understood more
+    start: when ? (when.start ?? '') : dateVal(t, 'start'),
+    end: when ? (when.end ?? '') : dateVal(t, 'end'),
+    ...(when ? { when } : {}),
     by: resolveWho(doc, t.get('createdBy')),
-    at: (t.get('createdAt') as number) ?? 0,
+    at,
     read: val(t, 'read'),
   }
 }
@@ -83,7 +94,7 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
 export const liveFacts = (doc: Y.Doc): Fact[] =>
   memoDoc(doc, 'facts', { keys: FACT_KEYS }, () => liveThings(doc, KIND.fact).map(([id, t]) => factOf(doc, id, t)).sort((a, b) => b.at - a.at))
 
-const idsIn = (f: Fact) => [...f.about, ...f.mentions.map((m) => m.id).filter(Boolean)]
+export const idsIn = (f: Fact) => [...f.about, ...f.mentions.map((m) => m.id).filter(Boolean)]
 
 const factIndex = (doc: Y.Doc) =>
   memoDoc(doc, 'factIndex', { keys: FACT_KEYS }, () => {
@@ -121,13 +132,6 @@ export function narrowFacts(doc: Y.Doc, facts: Fact[], tokens: Token[]): Fact[] 
 
 /** Whether somebody has to say something about it: it is connected with nothing, or it is not sure with whom. */
 export const isOpen = (f: Fact) => !idsIn(f).length || f.links.some((l) => l.words && (!l.ids.length || l.guess))
-
-/** How much the one who reads it has to do with what it is about. */
-export function factRelevance(doc: Y.Doc, f: Fact, me: string) {
-  const of = (ids: string[]) => Math.max(0, ...ids.filter((id) => kindOf(getThing(doc, id)) !== KIND.topic).map((id) => relevance(doc, id, me)))
-  // whoever is only mentioned counts less
-  return of(f.about) + of(idsIn(f)) / 1000
-}
 
 // ---------------------------------------------------------------- write
 
@@ -186,6 +190,7 @@ const relativesCalled = (doc: Y.Doc) => (owner: string, name: string) =>
 export function readDraft(doc: Y.Doc, writer: string, { text, fixed, skip, on }: Draft, { at = Date.now(), id = '' }: { /** when it was written, and which fact it is */ at?: number; id?: string } = {}): Reading {
   const options: ReadOptions = {
     writer,
+    today: new Date(at),
     on: on[0],
     fixed: fixed.map((f) => ({ ...f, person: f.ask || anyPerson(doc, f.ids) })),
     skip,

@@ -20,8 +20,8 @@ import { MediaCrop } from '../photo/MediaView'
 import { useTyped } from '../photo/PhotoPanel'
 import { PhotoStrip } from '../photo/PhotoStrip'
 import { UsageFooter } from '../Usage'
-import { FactInput } from './FactInput'
-import { Chip, FactRow, useNewFact } from './parts'
+import { FactsSection } from './FactsGroup'
+import { Chip } from './parts'
 
 /** Things and subjects that facts name or photos show. */
 const usedTopics = (doc: Y.Doc) =>
@@ -81,7 +81,6 @@ const row = 'flex min-h-11 items-center gap-3 px-3 py-2 text-sm'
 /** One thing: its photos, what it is, who thinks what of it. */
 export function TopicPage({ id }: { id: string }) {
   const { doc, user, select } = useApp(), wide = useWide()
-  const add = useNewFact()
   useDocVersion(doc, { throttleMs: 150 })
   useMediaVersion()
   const t = getThing(doc, id)!
@@ -122,10 +121,7 @@ export function TopicPage({ id }: { id: string }) {
           )
         )
       })}
-      <Group title="Fakten">
-        <FactInput placeholder="Fakt hinzufügen" onSubmit={(d) => add({ ...d, on: [id] })} />
-        {facts.map((f) => <FactRow key={f.id} fact={f} on={id} />)}
-      </Group>
+      <FactsSection id={id} />
       <Group>
         <PersonPicker
           label="Zusammenlegen"
