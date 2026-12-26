@@ -27,7 +27,7 @@ export function FactsView() {
   const facts = answer?.facts ?? liveFacts(doc)
   const things = topics(doc)
   return (
-    <div className="absolute inset-0 bg-muted pl-(--pane-l)">
+    <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
       <div className="h-full overflow-y-auto overscroll-contain" style={{ paddingTop: 'calc(var(--toolbar-top) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}>
         <div className="mx-auto max-w-2xl">
           <Group>

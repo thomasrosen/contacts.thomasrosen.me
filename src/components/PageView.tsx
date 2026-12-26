@@ -116,17 +116,17 @@ export function PageView({ page }: { page: Selection }) {
   return (
     <Ctx.Provider value={ctx}>
       <Wide.Provider value={true}>
-        <SelectionDrop selection={page} className="absolute! inset-0 bg-muted pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200">
-          {compact && <PageHeader page={page} className="z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pb-2 pl-(--edge-l)" />}
+        <SelectionDrop selection={page} className={cn('absolute! inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200 [--head:calc(var(--safe-t)+3.75rem)]', page.kind === 'places' ? '[--ground:var(--sidebar)]' : '[--ground:var(--muted)]')}>
+          {compact && <PageHeader page={page} className="pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pb-2 pl-(--edge-l)" />}
           {page.kind === 'places' ? (
-            <div className="relative min-h-0 flex-1 bg-sidebar">
+            <div className="relative min-h-0 flex-1">
               <SelectionBody selection={page} />
             </div>
           ) : (
           <div
             key={key}
             ref={ref}
-            className={cn('@container/page min-h-0 flex-1 animate-in overflow-y-auto overscroll-contain duration-300 ease-out fade-in-0', compact && (dir > 0 ? 'slide-in-from-right-16' : 'slide-in-from-left-16'))}
+            className={cn('@container/page min-h-0 flex-1 animate-in overflow-y-auto overscroll-contain duration-300 ease-out fade-in-0', compact && 'scroll-pt-(--head) pt-(--head)', compact && (dir > 0 ? 'slide-in-from-right-16' : 'slide-in-from-left-16'))}
             data-page
             style={{ '--page-top': compact ? '0.75rem' : 'calc(var(--toolbar-top) + 1rem)' } as CSSProperties}
           >

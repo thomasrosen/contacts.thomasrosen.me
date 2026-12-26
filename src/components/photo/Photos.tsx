@@ -61,7 +61,7 @@ export function Photos() {
   }
   return (
     <div
-      className="absolute inset-0 bg-background"
+      className="absolute inset-0 bg-(--ground)"
       onDragEnter={onDrag}
       onDragOver={onDrag}
       onDrop={(e) => {

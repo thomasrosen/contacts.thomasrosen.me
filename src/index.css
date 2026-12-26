@@ -240,6 +240,28 @@ html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
 /* Tailwind 4 resets the cursor of buttons; clickable things should show it */
 button:not(:disabled), [role='button'], summary, label[for], select { cursor: pointer; }
 
+/*
+ * Under the bars at the top (TopFade.tsx): several blurs one above the other, each reaching less far
+ * down and stronger, so it grows towards the edge; over them the colour of the background.
+ */
+.top-fade::after,
+.top-fade > i {
+  position: absolute;
+  inset: 0;
+}
+.top-fade::after {
+  content: '';
+  background: linear-gradient(
+    color-mix(in srgb, var(--ground) 88%, transparent),
+    color-mix(in srgb, var(--ground) 66%, transparent) 35%,
+    color-mix(in srgb, var(--ground) 28%, transparent) 70%,
+    transparent
+  );
+}
+.top-fade > i { backdrop-filter: blur(1px); mask-image: linear-gradient(#000 50%, transparent); }
+.top-fade > i:nth-child(2) { backdrop-filter: blur(2px); mask-image: linear-gradient(#000 30%, transparent 80%); }
+.top-fade > i:nth-child(3) { backdrop-filter: blur(4px); mask-image: linear-gradient(#000 10%, transparent 60%); }
+
 /* ---------------------------------------------------------------- map (WorldMap.tsx) */
 
 /* a few stars behind the globe */

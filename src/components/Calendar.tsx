@@ -185,7 +185,7 @@ export function Calendar() {
         ) : mode === 'past' ? (
           <Past views={views} onHoliday={setHoliday} />
         ) : (
-          <div className="absolute inset-0 bg-background pr-(--pane-r) pl-(--pane-l)">
+          <div className="absolute inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l)">
             <h1 className="sr-only">Kalender</h1>
             <div className="h-full pr-(--safe-r) pl-(--safe-l)" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 0.5rem)' } as CSSProperties}>
               {/* keyed by kind: views of the same kind change in place */}

@@ -17,6 +17,7 @@ import { AudioView } from './AudioView'
 import { DocIcon, docSub } from './DocThumb'
 import { PickSpot } from './PickSpot'
 import { TableView } from './TableView'
+import { TopFade } from '../TopFade'
 
 const PdfView = lazy(() => import('./PdfView').then((m) => ({ default: m.PdfView })))
 const PdfMap = lazy(() => import('./PdfMap').then((m) => ({ default: m.PdfMap })))
@@ -75,7 +76,7 @@ export function DocumentPage({ m }: { m: Media }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   return (
-    <div role="group" aria-label="Dokument" data-document className={cn('absolute inset-0 animate-in overflow-hidden bg-muted duration-200 fade-in-0 dark:bg-background', compact ? 'z-30' : 'z-16')}>
+    <div role="group" aria-label="Dokument" data-document className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) duration-200 [--ground:light-dark(var(--muted),var(--background))] fade-in-0', compact ? 'z-30' : 'z-16')}>
       {isMap && asMap ? (
         <Suspense fallback={<Loading />}>
           <PdfMap key={m.id} m={m} />
@@ -85,6 +86,7 @@ export function DocumentPage({ m }: { m: Media }) {
           <Suspense fallback={<Loading />}>{kind === 'pdf' ? <PdfView key={m.id} m={m} /> : kind === 'table' ? <TableView key={m.id} m={m} /> : kind === 'text' ? <TextView key={m.id} m={m} /> : kind === 'audio' ? <AudioView key={m.id} m={m} /> : <OtherFile m={m} />}</Suspense>
         </div>
       )}
+      <TopFade className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
       <div className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
         <BackTo to={view} title={`Zurück zu ${view} (Esc)`} className={cn(compact && 'w-(--ctl) justify-center p-0 [&>span]:hidden')} onClick={close} />
         <input aria-label="Titel" className={cn('field-sizing-content h-(--ctl) max-w-[28rem] min-w-16 shrink rounded-full px-4 text-center text-[15px] font-semibold text-ellipsis outline-none placeholder:text-sidebar-foreground', floatSurface)} placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />

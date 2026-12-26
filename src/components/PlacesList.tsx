@@ -19,6 +19,7 @@ import { ListHeader } from './MainViewSwitch'
 import { requestMapCamera } from './mapCamera'
 import { MediaCrop } from './photo/MediaView'
 import { EmojiTile } from './PlaceParts'
+import { TopFade } from './TopFade'
 
 type Entry = { key: string; title: string; sub: string; town: string; emoji: string; open: Selection; at?: LngLat }
 type Suggestion = { key: string; at: LngLat; photos: Media[] }
@@ -167,12 +168,13 @@ export function PlacesPanel({ presence }: { presence: PresenceState[] }) {
   useDocVersion(doc, { throttleMs: 1000 })
   const n = allPlaces(doc).length
   return (
-    <div className="relative flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="grid gap-2.5 border-b px-3 pt-2 pb-3">
+    <div className="relative flex h-full flex-col bg-(--ground) text-sidebar-foreground [--ground:var(--sidebar)] [--head:4rem]">
+      <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 px-3 pt-2 pb-3">
+        <TopFade className="-z-1 h-full" />
         <ListHeader presence={presence} title={`${n.toLocaleString('de')} ${n === 1 ? 'Ort' : 'Orte'}`} onMessage={setMessage} />
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </div>
-      <Places query={query} className="pb-20" />
+      <Places query={query} className="pt-(--head) pb-20" />
       <Field query={query} onChange={setQuery} className="absolute inset-x-3 bottom-3 shadow-lg" />
     </div>
   )
@@ -181,5 +183,5 @@ export function PlacesPanel({ presence }: { presence: PresenceState[] }) {
 /** Phone: a page above the map. */
 export function PlacesList() {
   const [query, setQuery] = useState('')
-  return <Places query={query} className="absolute! inset-0 pb-[calc(var(--safe-b)+5rem)]" top={<Field query={query} onChange={setQuery} className="mx-3 mb-1" />} />
+  return <Places query={query} className="absolute! inset-0 pt-(--head) pb-[calc(var(--safe-b)+5rem)]" top={<Field query={query} onChange={setQuery} className="mx-3 mb-1" />} />
 }
