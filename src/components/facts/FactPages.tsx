@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { sortFacts } from '@/model/factOrder'
-import { askFacts, isOpen, isQuestion, liveFacts, narrowFacts } from '@/model/facts'
+import { askFacts, isOpen, liveFacts, narrowFacts } from '@/model/facts'
 import { useUsageLoaded } from '@/model/usage'
 import { useUi, type FactShow } from '@/state/ui'
 import { Segmented } from '../calendar/segmented'
@@ -19,13 +19,14 @@ const PAGE = 50
 export function FactsView() {
   const { doc, user, filter } = useApp()
   const version = useDocVersion(doc, { throttleMs: 300 }), usage = useUsageLoaded()
-  const [asked, setAsked] = useState('')
-  const [typed, setTyped] = useState('')
   const [count, setCount] = useState(PAGE)
   const sort = useUi((u) => u.factOrder), show = useUi((u) => u.factShow), edited = useFactEdit((s) => s.id)
   const { add, onTop } = useNewFact()
-  // a question in the upper field is answered while it is typed
-  const ask = isQuestion(typed) ? typed : asked || filter.query
+  // the upper field only adds; searching and asking is what the search is for
+  const ask = filter.query
+  // what was just added can be seen, whatever the list is narrowed down to; until that is changed
+  const place = JSON.stringify([ask, filter.tokens, show])
+  const [sent, setSent] = useState({ id: '', place: '' })
   const answer = useMemo(
     () => (ask.trim() ? askFacts(doc, ask, user) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -40,7 +41,9 @@ export function FactsView() {
   }, [doc, answer, filter.tokens, sort, user, version, usage])
   const open = found.filter(isOpen)
   // the one that is being connected does not leave while one is at it
-  const facts = onTop(show === 'all' ? found : found.filter((f) => f.id === edited || isOpen(f) === (show === 'open')))
+  const listed = onTop(show === 'all' ? found : found.filter((f) => f.id === edited || isOpen(f) === (show === 'open')))
+  const added = sent.place === place && !listed.some((f) => f.id === sent.id) ? liveFacts(doc).filter((f) => f.id === sent.id) : []
+  const facts = [...added, ...listed]
   const tabs: { value: FactShow; label: string }[] = [
     { value: 'all', label: `Alle ${found.length}` },
     { value: 'linked', label: `Verknüpft ${found.length - open.length}` },
@@ -50,11 +53,8 @@ export function FactsView() {
     <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
       <div className="h-full overflow-y-auto overscroll-contain" style={{ paddingTop: 'calc(var(--toolbar-top) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}>
         <div className="mx-auto max-w-2xl">
-          <FactInput placeholder="Fakt oder Frage, @ für Namen" onText={(text) => {
-                setTyped(text)
-                if (text) setAsked('')
-              }}
-              onSubmit={(draft) => (isQuestion(draft.text) ? setAsked(draft.text) : add(draft))} />
+          <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Fakt hinzufügen</h3>
+          <FactInput placeholder="Neuer Fakt, @ für Namen" onSubmit={(draft) => setSent({ id: add(draft), place })} />
           <FactsOffer />
           {answer && answer.people.length > 0 && (
             <Group title="Personen">
@@ -68,8 +68,8 @@ export function FactsView() {
               <Segmented label="Welche Fakten" value={show} options={tabs} onChange={(factShow) => useUi.getState().set({ factShow })} className="bg-foreground/[0.06]" />
             </div>
           )}
-          {(found.length > 0 || answer) && (
-            <Group title={asked || (answer ? 'Gefunden' : 'Fakten')} action={<FactSortButton />}>
+          {(facts.length > 0 || found.length > 0 || answer) && (
+            <Group title={answer ? 'Gefunden' : 'Fakten'} action={<FactSortButton />}>
               {facts.filter((f, i) => i < count || f.id === edited).map((f) => <FactRow key={f.id} fact={f} />)}
               {!facts.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{found.length && show === 'open' ? 'Alles verknüpft' : 'Nichts gefunden'}</p>}
               {facts.length > count && (

@@ -90,6 +90,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
     const now = l.guess && !l.many ? [] : l.ids
     set(spanOf(l), l.many ? (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]) : [id], l.many, true)
   }
+  const named = links.flatMap((l) => (l.guess ? [] : l.ids)).filter((id) => getThing(doc, id))
   const linked = links.some((l) => l.ids.length || l.thing) || draft.on.length > 0
   const at = popup && links.find((l) => l.at < popup.to && l.at + l.words.length > popup.from)
   const save = () => {
@@ -158,6 +159,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
               linked={!!at && popup.typed === undefined}
               onChange={take}
               onCreate={made}
+              people={named}
               onRemove={() => {
                 setDraft((d) => linkWords(d, at ? spanOf(at) : popup, []))
                 setPopup(null)
@@ -192,6 +194,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
                     many={l.many}
                     likely={() => []}
                     onCreate={made}
+              people={named}
                     linked
                     onChange={(ids, done) => {
                       set(spanOf(l), ids, l.many, true)
@@ -228,6 +231,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
                 linked={false}
                 onRemove={close}
                 onCreate={made}
+              people={named}
                 onChange={([id]) => {
                   setDraft((d) => ({ ...d, on: [...new Set([...d.on, id])] }))
                   close()

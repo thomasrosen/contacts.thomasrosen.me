@@ -1,14 +1,18 @@
 import { IconButton } from '@/components/IconButton'
-import { Building, Check, Lightbulb, MapPin, Plus, Unlink, User } from '@/components/icons'
+import { ArrowLeft, Building, CalendarDays, Check, Lightbulb, MapPin, Plus, Unlink, User } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
+import { createEvent } from '@/model/events'
+import { dateSub, factDate, findDates, onSameDay, plainDate, typedDate } from '@/model/factDates'
 import { nameRank, namesOf } from '@/model/fuzzy'
-import { getThing, kindOf, liveThings } from '@/model/ops'
+import { getThing, kindOf, liveThings, setVal } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { topicNames } from '@/model/topics'
 import { relevance } from '@/model/usage'
+import { DateInput } from '../DateInput'
+import { Button } from '../ui/button'
 import { createNamed, thingSub, type TagKind } from '../photo/things'
 import { nameOf } from './marks'
 import { MentionIcon } from './parts'
@@ -39,12 +43,59 @@ export function findLinks(doc: Y.Doc, user: string, query: string, max = 8): str
     .map((x) => x.id)
 }
 
+const chip = 'flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm hover:bg-muted-foreground/20'
+const subOf = (doc: Y.Doc, id: string) => {
+  const d = factDate(doc, id)
+  return d ? dateSub(d) : thingSub(doc, id)
+}
+
+/** A day or a stretch of time: as it is, as somebody's date or an event of that day, or (`name`) for a new event. */
+function DateChoice({ name, people, onPick, onEvent, onBack }: { name?: string; people: string[]; onPick: (id: string) => void; onEvent: (start: string, end: string) => void; onBack: () => void }) {
+  const { doc } = useApp()
+  const [start, setStart] = useState(''), [end, setEnd] = useState('')
+  const there = start ? onSameDay(doc, start) : name === undefined ? findDates(doc, '', people, 6).map((d) => d.id) : []
+  const wrong = !!end && end < start
+  return (
+    <div className="flex max-h-[min(22rem,var(--available-height))] flex-col">
+      <div className="flex h-11 shrink-0 items-center gap-1 border-b pr-3 pl-1">
+        <IconButton title="Zurück" onClick={onBack}>
+          <ArrowLeft className="size-4" />
+        </IconButton>
+        <p className="min-w-0 truncate text-sm font-medium">{name === undefined ? 'Datum' : `Termin „${name}“`}</p>
+      </div>
+      <div className="min-h-0 overflow-y-auto overscroll-contain p-3">
+        <div className="grid grid-cols-[2.5rem_1fr] items-center gap-y-2.5 text-sm">
+          <span className="text-muted-foreground">Am</span>
+          <DateInput value={start} onChange={setStart} />
+          <span className="text-muted-foreground">Bis</span>
+          <DateInput value={end} onChange={setEnd} />
+        </div>
+        <Button className="mt-3 w-full rounded-full" disabled={!start || wrong} onClick={() => (name === undefined ? onPick(plainDate(start, end)) : onEvent(start, end))}>
+          {name === undefined ? 'Verknüpfen' : 'Termin anlegen'}
+        </Button>
+        {there.length > 0 && <p className="pt-3 pb-1 text-xs text-muted-foreground">{start ? 'An diesem Tag' : 'Bekannte Daten'}</p>}
+        {there.map((id) => (
+          <button key={id} className="-mx-1 flex w-full items-center gap-2.5 rounded-lg px-1 py-1.5 text-left hover:bg-muted" onClick={() => onPick(id)}>
+            <MentionIcon id={id} size={28} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm">{nameOf(doc, id)}</span>
+              <span className="block truncate text-xs text-muted-foreground">{subOf(doc, id)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /** Choosing who or what words mean: search, the most likely ones, or something new. */
-export function LinkPicker({ words, ids, many, likely, linked, typed, onChange, onRemove, onCreate }: {
+export function LinkPicker({ words, ids, many, likely, people = [], linked, typed, onChange, onRemove, onCreate }: {
   words: string
   ids: string[]
   many?: boolean
   likely: () => string[]
+  /** who is named in the fact: their dates come first */
+  people?: string[]
   /** it is connected with something, which can be taken away */
   linked: boolean
   /** a name that is being typed in the sentence itself: no field for it here */
@@ -59,8 +110,10 @@ export function LinkPicker({ words, ids, many, likely, linked, typed, onChange, 
   const [query, setQuery] = useState('')
   const q = typed ?? query
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const first = useMemo(() => [...new Set([...ids, ...findLinks(doc, user, words, 4), ...likely()])].slice(0, 7), [words])
-  const list = q.trim() ? findLinks(doc, user, q) : first
+  const first = useMemo(() => [...new Set([...ids, ...(words ? findDates(doc, words, people).map((d) => d.id) : []), ...findLinks(doc, user, words, 4), ...likely()])].slice(0, 7), [words])
+  const [dating, setDating] = useState<'date' | 'event' | ''>('')
+  const day = typed === undefined ? typedDate(q) : undefined
+  const list = !q.trim() ? first : typed !== undefined ? findLinks(doc, user, q) : [...new Set([...(day ? [day.id, ...onSameDay(doc, day.start)] : []), ...findLinks(doc, user, q), ...findDates(doc, q, people).map((d) => d.id)])]
   const pick = (id: string, more: boolean) => (more ? onChange(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id], false) : onChange([id], true))
   const name = (q || words).trim()
   const create = (kind: TagKind) => {
@@ -68,6 +121,21 @@ export function LinkPicker({ words, ids, many, likely, linked, typed, onChange, 
     onCreate?.(id)
     pick(id, !!many)
   }
+  if (dating)
+    return (
+      <DateChoice
+        name={dating === 'event' ? name : undefined}
+        people={people}
+        onBack={() => setDating('')}
+        onPick={(id) => pick(id, false)}
+        onEvent={(start, end) => {
+          const id = createEvent(doc, user, undefined, { start, end })
+          setVal(doc, user, getThing(doc, id)!, 'title', name)
+          onCreate?.(id)
+          pick(id, false)
+        }}
+      />
+    )
   return (
     <div className="flex max-h-[min(22rem,var(--available-height))] flex-col">
       {typed === undefined && (
@@ -84,7 +152,7 @@ export function LinkPicker({ words, ids, many, likely, linked, typed, onChange, 
       )}
       <div className="min-h-0 overflow-y-auto overscroll-contain p-1">
         {list.map((id, i) => {
-          const on = ids.includes(id), sub = thingSub(doc, id)
+          const on = ids.includes(id), sub = subOf(doc, id)
           return (
             <div key={id} className={cn('flex items-center rounded-lg hover:bg-muted', typed !== undefined && i === 0 && 'bg-muted')}>
               <button className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left" onMouseDown={(e) => typed !== undefined && e.preventDefault()} onClick={() => pick(id, !!many)}>
@@ -104,15 +172,23 @@ export function LinkPicker({ words, ids, many, likely, linked, typed, onChange, 
             </div>
           )
         })}
-        {name && typed === undefined && (
+        {typed === undefined && (
           <div className="px-2 pt-2 pb-1.5">
-            <p className="truncate pb-1.5 text-xs text-muted-foreground">„{name}“ neu anlegen</p>
+            {name && <p className="truncate pb-1.5 text-xs text-muted-foreground">„{name}“ neu anlegen</p>}
             <div className="flex flex-wrap gap-1.5">
-              {NEW.map(({ kind, label, icon: Icon }) => (
-                <button key={kind} className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm hover:bg-muted-foreground/20" onClick={() => create(kind)}>
+              {name && NEW.map(({ kind, label, icon: Icon }) => (
+                <button key={kind} className={chip} onClick={() => create(kind)}>
                   <Icon className="size-3.5 text-muted-foreground" /> {label}
                 </button>
               ))}
+              {name && (
+                <button className={chip} onClick={() => setDating('event')}>
+                  <CalendarDays className="size-3.5 text-muted-foreground" /> Termin
+                </button>
+              )}
+              <button className={chip} onClick={() => setDating('date')}>
+                <CalendarDays className="size-3.5 text-muted-foreground" /> Datum
+              </button>
             </div>
           </div>
         )}

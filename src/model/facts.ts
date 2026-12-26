@@ -1,7 +1,8 @@
 import type * as Y from 'yjs'
 import { addToEvent, createEvent, daysBetween, isFullDate, splitWhen } from './events'
+import { dateName, dateSub, factDate, isDateId, occasionsIn, onSameDay, whenLinked, type FactDate } from './factDates'
 import { knownNames } from './factNames'
-import { readFact, type Reading, type ReadMention, type ReadOptions, type Span, type Stance, type Tag } from './factRead'
+import { POSSESSIVE, readFact, type Reading, type ReadMention, type ReadOptions, type Span, type Stance, type Tag } from './factRead'
 import type { End, NameKind, Relation, RelationKind } from './factRelations'
 import type { Token } from './filter'
 import { familyMembers, kinName, relationOf } from './kinship'
@@ -32,6 +33,7 @@ import { relevance } from './usage'
  *   no answer, or 'hand' once somebody corrected it. `asks`: people without a name ("sein") were looked for.
  * - `checked`: somebody looked at what it is connected with; from then on only people change that.
  * - `dismissed`: suggestions made from it that were turned down.
+ * Words can also mean a date (`date:…`, factDates.ts): then the fact has that time.
  * "Ich" is whoever wrote it (createdBy). Things (kind `topic`) come into being by being named.
  */
 
@@ -44,7 +46,7 @@ export const mediaIn = (id: string) => (id.startsWith(MEDIA) ? id.slice(MEDIA.le
 export type Mention = { propId: string; id: string; words: string; /** -1: not in the sentence */ at: number; guess: boolean; many: boolean; stance: Stance; kind?: NameKind; name?: string }
 /** The same words with everybody they mean. */
 export type FactLink = { words: string; at: number; ids: string[]; guess: boolean; many: boolean; /** new: not in the address book */ kind?: NameKind; name?: string }
-export type Fact = { id: string; t: YThing; text: string; stance: Stance; about: string[]; mentions: Mention[]; links: FactLink[]; checked: boolean; start: string; end: string; /** the words that say when */ when?: When; by: string; at: number; read: string; relations: Relation[]; tags: Tag[]; dismissed: Set<string> }
+export type Fact = { id: string; t: YThing; text: string; stance: Stance; about: string[]; mentions: Mention[]; links: FactLink[]; checked: boolean; start: string; end: string; /** the words that say when */ when?: When; by: string; at: number; read: string; relations: Relation[]; tags: Tag[]; dismissed: Set<string>; /** the dates that are connected (factDates.ts) */ dates: FactDate[]; /** its time is that of what is connected */ dated: boolean }
 
 const FACT_KEYS = ['text', 'about', 'mention', 'stance', 'date', 'read', 'dismissed', 'checked', 'asks', 'relation', 'tag']
 
@@ -67,6 +69,7 @@ const endFrom = (v: unknown): End => (typeof v === 'string' && v.startsWith('@')
 function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
   const alive = (x: string) => {
     if (mediaIn(x)) return x
+    if (isDateId(x)) return factDate(doc, x)?.id ?? ''
     const now = x && resolveWho(doc, x)
     return now && !isDeleted(getThing(doc, now)) ? now : ''
   }
@@ -96,6 +99,8 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
       same.guess &&= guess
     } else links.push({ words, at, ids: id ? [id] : [], guess, many, ...(kind ? { kind, name } : {}) })
   }
+  // a day somebody chose counts more than the words, these more than what an AI understood
+  const linked = whenLinked(doc, text, links.filter((l) => !l.guess)), by = linked && (linked.plain || !when) ? linked : when
   return {
     id,
     t,
@@ -106,8 +111,8 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
     links: links.sort((a, b) => a.at - b.at),
     checked: val(t, 'checked') === '1',
     // what the sentence says itself counts; an AI may have understood more
-    start: when ? (when.start ?? '') : dateVal(t, 'start'),
-    end: when ? (when.end ?? '') : dateVal(t, 'end'),
+    start: by ? (by.start ?? '') : dateVal(t, 'start'),
+    end: by ? (by.end ?? '') : dateVal(t, 'end'),
     ...(when ? { when } : {}),
     by: resolveWho(doc, t.get('createdBy')),
     at,
@@ -115,17 +120,21 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
     relations: propsOf(t, 'relation').map(([, p]) => ({ a: endFrom(p.get('a')), kind: propValue(p) as RelationKind, b: endFrom(p.get('b')) })),
     tags,
     dismissed,
+    dates: [...new Set(mentions.map((m) => m.id))].flatMap((x) => factDate(doc, x) ?? []),
+    dated: !!linked && by === linked,
   }
 }
 
 /** All facts, the newest first. */
 export const liveFacts = (doc: Y.Doc): Fact[] =>
-  memoDoc(doc, 'facts', { keys: FACT_KEYS }, () => liveThings(doc, KIND.fact).map(([id, t]) => factOf(doc, id, t)).sort((a, b) => b.at - a.at))
+  memoDoc(doc, 'facts', { keys: [...FACT_KEYS, 'label'], links: true }, () => liveThings(doc, KIND.fact).map(([id, t]) => factOf(doc, id, t)).sort((a, b) => b.at - a.at))
 
-export const idsIn = (f: Fact) => [...f.about, ...f.mentions.map((m) => m.id).filter(Boolean)]
+const namedIn = (f: Fact) => [...f.about, ...f.mentions.map((m) => m.id).filter(Boolean)]
+/** Everybody and everything a fact has to do with; whose date is meant is one of them. */
+export const idsIn = (f: Fact) => [...namedIn(f), ...f.dates.flatMap((d) => d.who)]
 
 const factIndex = (doc: Y.Doc) =>
-  memoDoc(doc, 'factIndex', { keys: FACT_KEYS }, () => {
+  memoDoc(doc, 'factIndex', { keys: [...FACT_KEYS, 'label'], links: true }, () => {
     const out = new Map<string, Fact[]>()
     for (const f of liveFacts(doc)) for (const id of new Set(idsIn(f))) out.set(id, [...(out.get(id) ?? []), f])
     return out
@@ -224,20 +233,22 @@ const relativesCalled = (doc: Y.Doc) => (owner: string, name: string) =>
 
 /** What a sentence says, with what is settled about it. */
 export function readDraft(doc: Y.Doc, writer: string, { text, fixed, skip, on }: Draft, { at = Date.now(), id = '' }: { /** when it was written, and which fact it is */ at?: number; id?: string } = {}): Reading {
+  const pages = on.filter((x) => !isDateId(x))
   const options: ReadOptions = {
     writer,
     today: new Date(at),
-    on: on[0],
+    on: pages[0],
     fixed: fixed.map((f) => ({ ...f, person: f.ask || anyPerson(doc, f.ids) })),
     skip,
     before: justBefore(doc, writer, at, id),
     kin: relativesCalled(doc),
     rank: (x) => relevance(doc, x, writer),
+    occasions: (people, whose) => occasionsIn(doc, text, people, whose),
   }
   const r = readFact(text, knownNames(doc), options)
-  if (on.length > 1 && r.about[0] === on[0]) return { ...r, about: [...new Set([...r.about, ...on])] }
+  if (pages.length > 1 && r.about[0] === pages[0]) r.about = [...new Set([...r.about, ...pages])]
   // written on a page without naming it: it stays there, also where it is about somebody else
-  const left = on.filter((x) => !r.mentions.some((m) => m.id === x))
+  const left = on.filter((x) => !r.mentions.some((m) => m.id === x) && !(pages.length > 1 && r.about.includes(x)))
   return left.length ? { ...r, mentions: [...r.mentions, ...left.map((x) => ({ words: '', id: x }))] } : r
 }
 
@@ -321,11 +332,12 @@ export function saveFact(doc: Y.Doc, user: string, f: Fact, draft: Draft) {
       applyReading(doc, user, f.id, { ...r, mentions }, 'rules')
     } else {
       // the sentence is the same, so what was read about its meaning still holds (perhaps an AI read it)
-      const before = new Set(idsIn(f)), now = new Set(mentions.flatMap((m) => m.id ?? []))
+      const before = new Set(namedIn(f)), now = new Set(mentions.flatMap((m) => m.id ?? []))
       const same = [...before].every((id) => now.has(id)) && [...now].every((id) => before.has(id) || kindOf(getThing(doc, id)) !== KIND.person)
       const about = same ? f.about : r.about
       const old = (m: ReadMention) => f.mentions.find((x) => x.at === (m.at ?? -1) && x.words === m.words)
-      const start = f.start, end = f.end
+      // not what comes from a date that is connected: that one may change
+      const start = f.dated ? dateVal(f.t, 'start') : f.start, end = f.dated ? dateVal(f.t, 'end') : f.end
       applyReading(doc, user, f.id, { stance: f.stance, about, start, end, relations: f.relations, tags: f.tags, mentions: mentions.map((m) => ({ ...m, stance: old(m) ? old(m)!.stance : m.stance })) }, (f.read || 'rules') as 'rules' | 'ai' | 'local' | 'hand')
     }
     sourceFor(doc, user, f.id, d.made)
@@ -433,7 +445,7 @@ function sideOf(doc: Y.Doc, f: Fact, end: End): Side | undefined {
   if (end === 'me') return { id: f.by, name: displayName(getThing(doc, f.by)) }
   if (typeof end === 'string') return getThing(doc, end) ? { id: end, name: displayName(getThing(doc, end)) } : undefined
   const l = f.links.find((x) => x.at === end)
-  if (!l || l.ids.length > 1 || l.guess) return undefined
+  if (!l || l.ids.length > 1 || l.guess || isDateId(l.ids[0] ?? '')) return undefined
   const [id] = l.ids
   if (id) return { id, name: kindOf(getThing(doc, id)) === KIND.place ? l.words : displayName(getThing(doc, id)) }
   return l.name ? { id: '', name: l.name } : undefined
@@ -483,7 +495,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
   const says = (r: (typeof relations)[number]) => `${r.a.name}: ${SAYS[r.kind]} ${r.b.name}`
 
   // somebody or something that is not there yet, with everything it has to do with
-  const people = knownNames(doc)
+  const names = knownNames(doc)
   for (const l of f.links) {
     if (!l.name || l.ids.length || out.some((s) => s.key === newKey(l.name!))) continue
     const { name, kind = 'person' } = l
@@ -493,7 +505,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
       if (kind === 'person' && !f.about.length && f.links.find((x) => x.kind === 'person' || x.ids.some((y) => kindOf(getThing(doc, y)) === KIND.person)) === l) addProp(doc, user, f.t, 'about', { value: id })
     }
     // added in the meantime, or known by this name after all
-    const same = people.find((k) => fold(k.name) === fold(name) && !!k.person === (kind === 'person') && k.ids.some((id) => kindOf(getThing(doc, id)) === KIND[kind]))?.ids[0]
+    const same = names.find((k) => fold(k.name) === fold(name) && !!k.person === (kind === 'person') && k.ids.some((id) => kindOf(getThing(doc, id)) === KIND[kind]))?.ids[0]
     if (same) {
       out.push({ key: `is:${same}`, fact: f, label: `„${l.words}“ ist`, value: kind === 'place' ? name : displayName(getThing(doc, same)), accept: (user) => link(user, same) })
       if (!f.dismissed.has(`is:${same}`)) continue
@@ -566,7 +578,37 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
     }
   }
 
-  const at = dayOf(f), title = at && !birthday ? occasion(f) : ''
+  // a date somebody has that the words mean, but nobody connected
+  const people = f.links.filter((l) => l.words && l.ids.length === 1 && !l.guess).map((l) => ({ from: l.at, to: l.at + l.words.length, id: l.ids[0] }))
+  const whose = (pos: number) => {
+    const w = POSSESSIVE.exec(f.text.slice(0, pos))?.[1].toLowerCase()
+    return !w ? '' : w === 'mein' || w === 'unser' ? f.by : who
+  }
+  for (const { from, to, id } of occasionsIn(doc, f.text, people, whose)) {
+    const there = f.links.find((l) => l.words && l.at < to && l.at + l.words.length > from), d = factDate(doc, id)!
+    // somebody said that it is something else, or nothing
+    if (there ? there.ids.some((x) => kindOf(getThing(doc, x)) !== KIND.topic) : f.checked) continue
+    out.push({
+      key: id,
+      fact: f,
+      label: `„${f.text.slice(from, to)}“ ist`,
+      value: `${dateName(doc, d)}, ${dateSub(d)}`,
+      accept: (user) =>
+        doc.transact(() => {
+          for (const m of f.mentions) if (m.words && m.at < to && m.at + m.words.length > from) removeProp(doc, user, f.t, m.propId)
+          addMention(doc, user, f.t, { words: f.text.slice(from, to), at: from }, id)
+        }),
+    })
+  }
+  // what else was on that very day
+  if (!f.dated || f.dates.some((d) => !d.label))
+    for (const id of new Set([f.start, f.end].flatMap((day) => onSameDay(doc, day)))) {
+      const d = factDate(doc, id), key = `day:${id}`
+      if (out.length > 3 || idsIn(f).includes(id) || out.some((s) => s.key === id)) continue
+      out.push({ key, fact: f, label: 'Am selben Tag', value: d ? dateName(doc, d) : displayName(getThing(doc, id)), accept: (user) => void addMention(doc, user, f.t, { words: '' }, id) })
+    }
+
+  const at = f.dated ? undefined : dayOf(f), title = at && !birthday ? occasion(f) : ''
   if (at && title && !idsIn(f).some((id) => kindOf(getThing(doc, id)) === KIND.event)) {
     const guests = [...new Set([...f.links.filter((l) => !l.guess).flatMap((l) => l.ids), ...f.about])].filter((id) => kindOf(getThing(doc, id)) === KIND.person)
     out.push({

@@ -5,6 +5,8 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, suggestionsOf, type Draft, type Fact, type Suggestion } from '@/model/facts'
 import { displayName, getThing, kindOf, softDeleteThing, val, whoName } from '@/model/ops'
+import { useFactsBeingRead } from '@/model/factAi'
+import { factDate, isDateId } from '@/model/factDates'
 import { whenText } from '@/model/factWhen'
 import { formatPartialDate, parseDateParts, toIsoDate } from '@/model/period'
 import { hasPicture } from '@/model/media'
@@ -34,7 +36,7 @@ function MediaIcon({ id, size }: { id: string; size: number }) {
 export function MentionIcon({ id, size }: { id: string; size: number }) {
   const { doc } = useApp()
   if (mediaIn(id)) return <MediaIcon id={mediaIn(id)} size={size} />
-  const t = getThing(doc, id), kind = kindOf(t)
+  const t = getThing(doc, id), kind = isDateId(id) ? KIND.event : kindOf(t)
   if (kind === KIND.person || kind === KIND.org) return <ThingAvatar thing={t} size={size} mark={false} />
   const Icon = kind === KIND.event ? CalendarDays : kind === KIND.place ? MapPin : Lightbulb
   return (
@@ -57,11 +59,28 @@ export function Chip({ id, children }: { id: string; /** right of the name */ ch
   )
 }
 
+/** Opens what a fact is connected with; a date: whoever's it is, a plain one in the calendar. */
+function useOpen() {
+  const { doc, select } = useApp()
+  return (id: string) => {
+    if (mediaIn(id)) return showPhoto(mediaIn(id))
+    const d = factDate(doc, id)
+    if (!d) return select(selectionOf(kindOf(getThing(doc, id)), id))
+    const [a, b] = d.who
+    if (b) select({ kind: 'pair', a, b })
+    else if (a) select(selectionOf(kindOf(getThing(doc, a)), a))
+    else goDay(d.start)
+  }
+}
+const goDay = (date: string) => {
+  const { y, m, d } = parseDateParts(date)
+  goCalendar({ day: toIsoDate({ y: y ?? new Date().getFullYear(), m: m ?? 1, d: d ?? 1 }) })
+}
+
 /** Words that are connected: opens whom they mean, or asks who that is. */
 function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType<typeof usePics> }) {
-  const { doc, select } = useApp()
+  const { doc } = useApp(), open = useOpen()
   const look = lookOf(doc, link, pic)
-  const open = (id: string) => select(selectionOf(kindOf(getThing(doc, id)), id))
   // no real button: that would not break over two lines as the words around it do
   const mark = (onClick?: () => void) => (
     <span
@@ -96,10 +115,7 @@ function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType
 /** Words that say when: open the calendar there. */
 function WhenMark({ fact, when }: { fact: Fact; when: { from: number; to: number } }) {
   const look = lookOfWhen(fact)
-  const open = () => {
-    const { y, m, d } = parseDateParts(fact.start || fact.end)
-    goCalendar({ day: toIsoDate({ y: y ?? new Date().getFullYear(), m: m ?? 1, d: d ?? 1 }) })
-  }
+  const open = () => goDay(fact.start || fact.end)
   return (
     <span role="button" tabIndex={0} className={look.className} title={look.title} onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())}>
       {fact.text.slice(when.from, when.to)}
@@ -134,6 +150,7 @@ export function useNewFact() {
     const fact = liveFacts(doc).find((f) => f.id === id)
     // where only somebody new is named, the suggestion below it is enough
     if (fact && isOpen(fact) && !fact.links.every((l) => l.ids.length ? !l.guess : l.name)) editFact(id)
+    return id
   }
   const onTop = (facts: Fact[]) => (fresh.length ? [...fresh.flatMap((id) => facts.find((f) => f.id === id) ?? []), ...facts.filter((f) => !fresh.includes(f.id))] : facts)
   return { add, fresh, onTop }
@@ -142,7 +159,8 @@ export function useNewFact() {
 const dateText = (s: string) => (s ? formatPartialDate(parseDateParts(s)) : '')
 /** `on`: the pages it is shown on, which need not be named again. */
 export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
-  const { doc, user, select } = useApp()
+  const { doc, user } = useApp(), open = useOpen()
+  const reading = useFactsBeingRead((s) => s.ids.includes(fact.id))
   const editing = useFactEdit((s) => s.id === fact.id), focus = useFactEdit((s) => s.focus)
   useEffect(loadFactEditor, [])
   if (editing) return <FactEdit fact={fact} focus={focus} onClose={() => editFact('')} />
@@ -163,7 +181,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
             </button>
           )}
           {pages.map((id) => (
-            <button key={id} className="flex max-w-full items-center gap-1 hover:text-foreground" onClick={() => (mediaIn(id) ? showPhoto(mediaIn(id)) : select(selectionOf(kindOf(getThing(doc, id)), id)))}>
+            <button key={id} className="flex max-w-full items-center gap-1 hover:text-foreground" onClick={() => open(id)}>
               <MentionIcon id={id} size={16} />
               <span className="truncate">{nameOf(doc, id)}</span>
             </button>
@@ -172,6 +190,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
           <time className="text-3xs tabular-nums opacity-55" dateTime={new Date(fact.at).toISOString()}>
             {fmtTime(fact.at)} · {val(getThing(doc, fact.by), 'givenName') || whoName(doc, fact.by)}
           </time>
+          {reading && <span role="status" className="animate-pulse text-3xs">Wird gelesen …</span>}
         </div>
       </div>
       <DropdownMenu>
