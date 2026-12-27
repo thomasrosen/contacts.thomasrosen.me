@@ -5,7 +5,11 @@
 @import "./splash.css";
 
 /* dark mode follows the system setting (no switch in the app) */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) { @slot; }
+  /* glass is always dark, and so is all that stands on it */
+  &:where(.glass-float, .glass-float *, .glass-menu, .glass-menu *) { @slot; }
+}
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -293,28 +297,34 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 :root {
   --glass-ink: #fff;
   /* the blur: how much of it covers what is behind it sharp */
-  --glass-blur: 1.5px;
+  --glass-blur: 2.5px;
   --glass-opacity: 0.6;
   /* saturation and contrast in two rounds each, which multiply */
   --glass-saturation-before: 4;
   --glass-contrast-before: 2.5;
   --glass-contrast-after: 2.5;
-  --glass-saturation: 0.56;
+  --glass-saturation: 0.7;
   /* the shade, alike in light and dark, and how bright it is itself; menus get more of it */
-  --glass-dark: 0.9;
-  --glass-tone: 0.33;
-  --glass-menu-dark: 0.97;
+  --glass-dark: 0.92;
+  --glass-tone: 0.3;
+  --glass-menu-dark: 0.95;
+  --glass-menu-tone: 0.2;
+  --glass-menu-blur: 10px;
+  /* how much of its colour a coloured one has */
+  --glass-tint: 0.74;
+  /* line and glow are this much more colourful than the glass */
+  --glass-edge-saturation: 1.5;
   /* the lit line; it sees so far around the glass (--glass-reach) */
   --glass-line-width: 0.5px;
   --glass-line-blur: 30px;
   --glass-line-brightness: 2.93;
-  --glass-line-opacity: 0.24;
+  --glass-line-opacity: 0.42;
   --glass-reach: 24px;
   /* the glow: like the line, but wide, and running out softly into the glass */
   --glass-glow-width: 30px;
   --glass-glow-blur: 23px;
-  --glass-glow-brightness: 1.03;
-  --glass-glow-opacity: 0.4;
+  --glass-glow-brightness: 0.66;
+  --glass-glow-opacity: 0.7;
 }
 .glass { position: absolute; inset: 0; z-index: -1; border-radius: var(--glass-round, 9999px); pointer-events: none; }
 /*
@@ -325,25 +335,56 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
  */
 .glass-blur {
   --shade: var(--glass-dark);
+  --shine: var(--glass-tone);
+  --soften: var(--glass-blur);
   --contrast: calc(var(--glass-contrast-before) * var(--glass-contrast-after));
   --cover: max(1 - (1 - var(--glass-opacity)) * (1 - var(--shade)), 0.001);
   --part: calc((1 - var(--shade)) * var(--glass-opacity) / var(--cover));
   --times: calc(var(--part) * var(--contrast));
-  --plus: calc(var(--shade) * var(--glass-tone) / var(--cover) + var(--part) * (1 - var(--contrast)) / 2);
+  --plus: calc(var(--shade) * var(--shine) / var(--cover) + var(--part) * (1 - var(--contrast)) / 2);
   /* the same, starting from the picture with little contrast */
   --gain: calc(var(--times) * 2.5);
   --lift: max(1, 2 * var(--plus) + var(--times));
   --steep: calc(1 - (var(--plus) - var(--times) * 0.75) * 2 / var(--lift));
   opacity: var(--cover);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) contrast(0.4) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(calc(var(--gain) / max(var(--steep) * var(--lift), 0.001))) contrast(var(--steep)) brightness(var(--lift));
-  backdrop-filter: blur(var(--glass-blur)) contrast(0.4) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(calc(var(--gain) / max(var(--steep) * var(--lift), 0.001))) contrast(var(--steep)) brightness(var(--lift));
+  -webkit-backdrop-filter: blur(var(--soften)) contrast(0.4) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(calc(var(--gain) / max(var(--steep) * var(--lift), 0.001))) contrast(var(--steep)) brightness(var(--lift));
+  backdrop-filter: blur(var(--soften)) contrast(0.4) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(calc(var(--gain) / max(var(--steep) * var(--lift), 0.001))) contrast(var(--steep)) brightness(var(--lift));
   /* on plain white and black, where nothing lights the line, this hairline keeps the shape */
   box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 2px 12px rgb(0 0 0 / 0.18);
   &[data-kind='dense'] {
     --shade: var(--glass-menu-dark);
+    --shine: var(--glass-menu-tone);
+    --soften: var(--glass-menu-blur);
     box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 8px 40px rgb(0 0 0 / 0.4);
   }
+  /* lies on glass already, or in a page: no shadow, and the rim costs nothing */
+  &[data-kind='flat'] {
+    --soften: 14px;
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.3), inset 0 0 10px rgb(255 255 255 / 0.12);
+  }
 }
+/* on dark glass it is lighter than its ground */
+.glass-menu .glass-blur[data-kind='flat'], .glass-float .glass-float > .glass-blur[data-kind='flat'] {
+  opacity: 1;
+  background: rgb(255 255 255 / 0.13);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+/*
+ * A colour over the glass. Not with mix-blend-mode: together with backdrop-filter that was broken in Safari
+ * for years (WebKit 176830). The glass turns grey instead and the colour lies over it, half see-through: so
+ * the hue is all its own, and how light it is still comes from behind.
+ */
+.glass-tint { background: var(--tint); opacity: var(--glass-tint); box-shadow: inset 0 0 14px rgb(255 255 255 / 0.35); }
+[data-tint] { --tint-ink: #fff; --edge-colour: 0; }
+[data-tint] > .glass-blur { --glass-saturation: 0; }
+[data-tint='white'] { --tint: #fff; --tint-ink: #000; --glass-tint: 0.9; }
+[data-tint='red'] { --tint: #ff2d3a; }
+[data-tint='orange'] { --tint: #ff8a1f; }
+[data-tint='yellow'] { --tint: #ffd21f; --tint-ink: #000; }
+[data-tint='green'] { --tint: #1fbf4b; }
+[data-tint='blue'] { --tint: #0a7aff; }
+[data-tint='purple'] { --tint: #a23bf0; }
 /* Its size is known inside (cqw, cqh), because a pill's real rounding is half its height. */
 .glass-glow { container-type: size; }
 .glass-glow > span {
@@ -355,8 +396,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   inset: calc(var(--glass-reach) * -1);
   border: var(--glass-reach) solid transparent;
   opacity: var(--glass-glow-opacity);
-  -webkit-backdrop-filter: blur(var(--glass-glow-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(var(--glass-glow-brightness));
-  backdrop-filter: blur(var(--glass-glow-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(var(--glass-glow-brightness));
+  -webkit-backdrop-filter: blur(var(--glass-glow-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--edge-colour, var(--glass-edge-saturation)))) brightness(var(--glass-glow-brightness));
+  backdrop-filter: blur(var(--glass-glow-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--edge-colour, var(--glass-edge-saturation)))) brightness(var(--glass-glow-brightness));
   /* four corners and four sides, side by side */
   mask-image:
     radial-gradient(circle at 100% 100%, var(--corner)), radial-gradient(circle at 0 100%, var(--corner)),
@@ -379,8 +420,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   border-radius: calc(var(--glass-round, 9999px) + var(--glass-reach));
   opacity: var(--glass-line-opacity);
   background: rgb(255 255 255 / 0.12) border-box;
-  -webkit-backdrop-filter: blur(var(--glass-line-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(var(--glass-line-brightness));
-  backdrop-filter: blur(var(--glass-line-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(var(--glass-line-brightness));
+  -webkit-backdrop-filter: blur(var(--glass-line-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--edge-colour, var(--glass-edge-saturation)))) brightness(var(--glass-line-brightness));
+  backdrop-filter: blur(var(--glass-line-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--edge-colour, var(--glass-edge-saturation)))) brightness(var(--glass-line-brightness));
   mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) content-box;
 }
 /* a glow where the finger is (rubber.ts) */
@@ -388,49 +429,70 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   opacity: var(--held, 0);
   background: radial-gradient(circle 5rem at var(--touch-x, 50%) var(--touch-y, 50%), rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05));
 }
-/* What stands on glass that floats above a view: white on dark, whatever the device shows. Its colours come from here, not from the theme. */
-.glass-float {
+/* What stands on glass: white on dark, whatever the device shows. Its colours come from here, not from the theme. */
+.glass-float, .glass-menu {
+  --background: rgb(255 255 255 / 0.1);
   --foreground: #fff;
+  --card: rgb(255 255 255 / 0.1);
+  --card-foreground: #fff;
+  --popover: rgb(255 255 255 / 0.1);
+  --popover-foreground: #fff;
   --sidebar-foreground: #fff;
   --muted-foreground: rgb(255 255 255 / 0.85);
   --muted: rgb(255 255 255 / 0.14);
-  --accent: rgb(255 255 255 / 0.14);
+  --secondary: rgb(255 255 255 / 0.14);
+  --secondary-foreground: #fff;
+  --accent: rgb(255 255 255 / 0.16);
   --accent-foreground: #fff;
   --sidebar-accent: rgb(255 255 255 / 0.14);
+  --float: rgb(255 255 255 / 0.14);
   --primary: #fff;
   --primary-foreground: #000;
+  --destructive: #ff7b7b;
+  --border: rgb(255 255 255 / 0.16);
+  --input: rgb(255 255 255 / 0.22);
+  --ring: rgb(255 255 255 / 0.5);
   --comment: #ffd426;
   color-scheme: dark;
   color: #fff;
+}
+/* the ground is see-through here, but words in its colour stand on white */
+:is(.glass-float, .glass-menu) :is(.text-background, [class*='hover:text-background']:hover) { color: #000; }
+.glass-menu { --muted-foreground: rgb(255 255 255 / 0.7); }
+.glass-float {
   background-color: transparent;
-  &[data-on] { color: #000; }
-  &[data-on] > .glass-touch { opacity: 1; background: rgb(255 255 255 / 0.92); }
+  &[data-tint] { --foreground: var(--tint-ink); --muted-foreground: var(--tint-ink); color: var(--tint-ink); }
 }
 @media (hover: hover) {
-  button.glass-float:hover:not(:disabled, [data-on]) > .glass-touch { opacity: max(var(--held, 0), 0.5); }
+  button.glass-float:hover:not(:disabled) > .glass-touch { opacity: max(var(--held, 0), 0.5); }
 }
 /* a bar that comes and goes: its glass and what stands on it fade each on their own */
 .glass-fades .glass, .glass-fades .glass-float > * { transition: opacity 0.2s; }
 .glass-fades .glass-float { transition: color 0.2s; }
 .glass-gone .glass-float { color: transparent; }
 .glass-gone .glass-float > * { opacity: 0; }
-/* never opacity on the menu itself: nothing would shine through its glass while it opens */
+/* menus and small windows; never opacity on the box itself: nothing would shine through its glass while it opens */
+/* it sees less far around itself, or it would reach out of the screen and make the page scroll */
+.glass-menu { --glass-round: 1.25rem; --glass-reach: 8px; animation: none !important; }
+/* Only the glass springs open. What stands on it is in its place at once: a line that moves away under the pointer closes the menu it has just opened. */
 .glass-menu {
-  --accent: rgb(255 255 255 / 0.12);
-  --accent-foreground: var(--glass-ink);
-  --muted-foreground: color-mix(in srgb, var(--glass-ink) 72%, transparent);
-  --border: rgb(255 255 255 / 0.12);
-  animation: none !important;
+  --glass-spring: 0.4s linear(0, 0.35 9%, 0.78 19%, 1.02 29%, 1.055 37%, 1.03 50%, 0.995 65%, 0.998 80%, 1);
+  > .glass { transform-origin: inherit; transition: scale var(--glass-spring), opacity 0.12s; }
+  > .glass-words { transition: opacity 0.16s 0.04s; }
+  &[data-starting-style] > .glass { scale: var(--glass-from, 0.4); opacity: 0; }
+  &[data-starting-style] > .glass-words { opacity: 0; }
+  &[data-ending-style] { scale: 0.92; transition: scale 0.16s ease-in; }
+  &[data-ending-style] > :is(.glass, .glass-words) { opacity: 0; transition: opacity 0.14s; }
 }
-.glass-menu > .glass, .glass-menu > .glass-words { transition: opacity 0.16s; }
-.glass-menu:is([data-starting-style], [data-ending-style]) > :is(.glass, .glass-words) { opacity: 0; }
-.glass-menu {
-  transition: scale 0.45s linear(0, 0.35 9%, 0.78 19%, 1.02 29%, 1.055 37%, 1.03 50%, 0.995 65%, 0.998 80%, 1);
-  &[data-starting-style] { scale: 0.25; }
-  &[data-ending-style] { scale: 0.6; transition: scale 0.18s ease-in; }
-}
+/* the plain buttons in them look like the flat ones */
+.glass-menu [data-slot='button']:not([data-slot='calendar'] *) { border-radius: 9999px; }
+/* the same for a box that nothing tells when it opens */
+.glass-opens > .glass { animation: glass-open var(--glass-spring), glass-fade 0.12s; }
+.glass-opens > .glass-words { animation: glass-fade 0.16s 0.04s backwards; }
+@keyframes glass-open { from { scale: var(--glass-from, 0.4); } }
+@keyframes glass-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .glass-menu:is([data-starting-style], [data-ending-style]) { scale: none; }
+  .glass-menu, .glass-menu > .glass { animation: none; scale: none !important; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass-blur, .glass-blur[data-kind='dense'] { --shade: 0.98; }

@@ -1,13 +1,12 @@
 import { useRef } from 'react'
 import { useApp } from '@/context'
-import { useUi } from '@/state/ui'
 import { AllFinds, RecentFinds, SearchHelp } from './Finds'
 
 /** The search as a view: everything that is found, and before that the last searches and what can be typed. */
 export function SearchPage() {
-  const { filter, setFilter, compact } = useApp()
+  const { filter, setFilter } = useApp()
   const box = useRef<HTMLDivElement>(null)
-  const focus = () => (compact ? useUi.getState().set({ searching: true }) : document.querySelector<HTMLInputElement>('[data-search-field]')?.focus())
+  const focus = () => document.querySelector<HTMLInputElement>('[data-search-field]')?.focus()
   const write = (query: string) => {
     setFilter({ ...filter, query })
     box.current?.scrollTo({ top: 0 })

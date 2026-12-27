@@ -37,8 +37,6 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; g
 
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
 export const roundButton = 'flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors'
-/** What lies on a view but does not float above moving content. Everything that does is of glass: GlassButton and GlassGroup (glass/GlassButton.tsx). */
-export const floatSurface = 'bg-float text-sidebar-foreground shadow-lg dark:ring-1 dark:ring-white/10 dark:ring-inset'
 /** A pill of glass above graph or map: for GlassButton and GlassGroup. */
 export const floatPill = 'h-12 gap-2 px-5 text-base font-medium whitespace-nowrap [&_svg]:size-5!'
 /**
@@ -143,7 +141,7 @@ export function AppHeader() {
     // the view stands in the middle as long as there is room for it
     <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2">
       <span className="flex">
-        <MainNav glass className="h-11" />
+        <MainNav className="h-11" />
       </span>
       <ViewSwitch className="h-11 text-lg" />
       <AddMenu className="justify-self-end" />
@@ -156,13 +154,13 @@ export function ListHeader({ presence, title, onMessage }: { presence: PresenceS
   const { setListOpen } = useApp()
   return (
     <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
-      <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'hover:opacity-85')} />
+      <UserMenu presence={presence} onMessage={onMessage} className="size-11" />
       <span className="truncate text-center text-sm text-muted-foreground tabular-nums">
         {title}
       </span>
-      <button className={cn(roundButton, 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15')} title={tr('views.hide-sidebar')} onClick={() => setListOpen(false)}>
+      <GlassButton className={roundButton} title={tr('views.hide-sidebar')} onClick={() => setListOpen(false)}>
         <PanelLeftClose className="size-5" />
-      </button>
+      </GlassButton>
     </div>
   )
 }
@@ -201,7 +199,7 @@ export function TopBar({ presence, onMessage, page }: { presence: PresenceState[
       <div className="flex min-w-0 gap-2 [&>*]:pointer-events-auto">
       {!listOpen && (
         <>
-          <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'size-12 shadow-lg hover:opacity-85')} />
+          <UserMenu presence={presence} onMessage={onMessage} className="size-12" />
           {mainView === 'map' ? (
             <GlassButton className="h-12 gap-2 px-4 text-base font-medium" title={tr('views.all-places')} onClick={() => setListOpen(true)}>
               <MapPinned className="size-5" />
@@ -214,7 +212,7 @@ export function TopBar({ presence, onMessage, page }: { presence: PresenceState[
           )}
         </>
       )}
-      <MainNav glass forward className="h-12" />
+      <MainNav forward className="h-12" />
       {mainView === 'photos' && !page && <AlbumsButton className="@max-3xl/bar:w-12 @max-3xl/bar:justify-center @max-3xl/bar:px-0" />}
       <SearchField />
       </div>

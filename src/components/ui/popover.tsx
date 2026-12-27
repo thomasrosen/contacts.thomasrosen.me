@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { cn } from "cn"
-import { menuSurface } from "./surface"
+import { GlassPane, glassMenu } from "@/components/glass/Glass"
 import { safeCollisionPadding } from "@/lib/safeArea"
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
@@ -17,10 +17,12 @@ function PopoverContent({
   align = "center",
   alignOffset = 0,
   side = "bottom",
-  sideOffset = 4,
+  sideOffset = 6,
   anchor,
+  plain,
+  children,
   ...props
-}: PopoverPrimitive.Popup.Props &
+}: PopoverPrimitive.Popup.Props & { /** nothing is seen of the window itself, only what is in it */ plain?: boolean } &
   Pick<
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "anchor"
@@ -38,13 +40,11 @@ function PopoverContent({
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
-          className={cn(
-            menuSurface,
-            "z-50 flex w-72 flex-col gap-2.5 p-2.5",
-            className
-          )}
+          className={cn("z-50 origin-(--transform-origin)", plain ? cn("flex flex-col text-sm outline-none", className) : glassMenu)}
           {...props}
-        />
+        >
+          {plain ? children : <GlassPane className={cn("flex w-72 flex-col gap-2.5 p-2.5", className)}>{children}</GlassPane>}
+        </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>
   )

@@ -3,7 +3,8 @@
 import * as React from "react"
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete"
 import { cn } from "cn"
-import { menuLabel, menuRow, menuSurface } from "./surface"
+import { menuLabel, menuRow } from "./surface"
+import { GlassPane, glassMenu } from "@/components/glass/Glass"
 import { safeCollisionPadding } from "@/lib/safeArea"
 
 /*
@@ -25,6 +26,7 @@ function AutocompleteContent({
   align = "start",
   alignOffset = 0,
   anchor,
+  children,
   ...props
 }: AutocompletePrimitive.Popup.Props &
   Pick<AutocompletePrimitive.Positioner.Props, "side" | "align" | "sideOffset" | "alignOffset" | "anchor">) {
@@ -34,13 +36,11 @@ function AutocompleteContent({
         collisionPadding={safeCollisionPadding()} side={side} sideOffset={sideOffset} align={align} alignOffset={alignOffset} anchor={anchor} className="isolate z-50">
         <AutocompletePrimitive.Popup
           data-slot="autocomplete-content"
-          className={cn(
-            menuSurface,
-            "group/autocomplete-content relative max-h-(--available-height) max-w-(--available-width) min-w-[max(var(--anchor-width),--spacing(40))] overflow-hidden",
-            className
-          )}
+          className={cn(glassMenu, "group/autocomplete-content relative origin-(--transform-origin) [--glass-from:0.94]")}
           {...props}
-        />
+        >
+          <GlassPane className={cn("max-h-(--available-height) max-w-(--available-width) min-w-[max(var(--anchor-width),--spacing(40))] overflow-hidden", className)}>{children}</GlassPane>
+        </AutocompletePrimitive.Popup>
       </AutocompletePrimitive.Positioner>
     </AutocompletePrimitive.Portal>
   )

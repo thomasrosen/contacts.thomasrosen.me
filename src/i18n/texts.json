@@ -7821,6 +7821,10 @@
       "de-DE": "Alle Treffer",
       "en-GB": "All Results"
     },
+    "search.close": {
+      "de-DE": "Suche schließen",
+      "en-GB": "Close Search"
+    },
     "search.core": {
       "de-DE": "Kernmitglieder",
       "en-GB": "Core Members"
@@ -9124,6 +9128,10 @@
     "showcase.glass-speed": {
       "de-DE": "{fps} Bilder pro Sekunde",
       "en-GB": "{fps} Frames per Second"
+    },
+    "showcase.glass-tint": {
+      "de-DE": "Farbe",
+      "en-GB": "Tint"
     },
     "showcase.glass-width": {
       "de-DE": "Breite",

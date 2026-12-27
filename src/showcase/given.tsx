@@ -153,6 +153,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'PlacePanel#PlacePanel': (s) => ({ facet: 'streetAddress', parts: address(s) }),
   'Finds#TokenIcon': () => ({ token: { k: 'thing', id: 'mira' } }),
   'Finds#AllFinds': null,
+  'Search#SearchPill': () => ({ bar: { current: null } }),
   'PlacePanel#SearchAgain': (s) => ({ target: targetOf('streetAddress', address(s)) }),
   'Fields#InfoButton': (s) => on(s, 'mira', 'tel'),
   'Fields#LabelInput': (s) => ({ def: on(s, 'mira', 'tel').def, value: 'Mobil' }),
