@@ -16,8 +16,8 @@ const OUTSIDE = 40
  * gets longer that way and swings back. Written straight to the element, React draws nothing meanwhile.
  * --held (0 to 1), --touch-x and --touch-y tell the glass where the finger is.
  */
-export function useRubber(ref: RefObject<HTMLElement | null>, still = false) {
-  const calm = !!useReducedMotion() || still
+export function useRubber(ref: RefObject<HTMLElement | null>) {
+  const calm = !!useReducedMotion()
   const [move] = useState<Record<'x' | 'y' | 'held', MotionValue<number>>>(() => ({ x: motionValue(0), y: motionValue(0), held: motionValue(0) }))
   const from = useRef<{ x: number; y: number } | null>(null)
 

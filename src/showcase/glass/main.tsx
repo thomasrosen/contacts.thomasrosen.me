@@ -1,23 +1,21 @@
 import '@/index.css'
-import './page.css'
 import { motion } from 'motion/react'
 import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Segmented } from '@/components/calendar/segmented'
-import { Glass, GlassTrial, type GlassKind } from '@/components/glass/Glass'
+import { Glass, type GlassKind } from '@/components/glass/Glass'
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { GlassMenuContent } from '@/components/glass/GlassMenu'
 import { ChevronLeft, Ellipsis, Images, Music, Play, Search, Settings2, StickyNote, Users, X } from '@/components/icons'
-import { DropdownMenu, DropdownMenuTrigger, MenuCheckboxItem, MenuItem, MenuRadioGroup, MenuRadioItem, MenuSeparator } from '@/components/ui/menu'
+import { DropdownMenu, DropdownMenuTrigger, MenuCheckboxItem, MenuItem } from '@/components/ui/menu'
 import { number, tr, type Key } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { Art, COVERS } from './covers'
-import { LOOKS } from './looks'
 import { SCENES } from './scenes'
 
 /*
- * /components/glass/: tries out what the buttons above and below could look like. A tap on the
- * background changes the look, everything else stays where it is.
+ * /components/glass/: tries out what the buttons above and below could look like. Every value of
+ * the glass (--glass-… in index.css) can be moved and is kept on this device.
  */
 
 type Scene = keyof typeof SCENES
@@ -42,33 +40,48 @@ for (const [name, value] of Object.entries(COLOURS)) root.style.setProperty(name
 
 // ---------------------------------------------------------------- what can be adjusted
 
-type Values = { blur: number; cover: number }
-const START: Record<'light' | 'dark', Record<GlassKind, Values>> = {
-  light: { clear: { blur: 2, cover: 50 }, dense: { blur: 14, cover: 76 } },
-  dark: { clear: { blur: 2, cover: 69 }, dense: { blur: 14, cover: 80 } },
-}
-/** How well text can be read in the worst case: over plain black in the light, over plain white in the dark. */
-function contrast(dark: boolean, cover: number) {
-  const c = cover / 100, shown = dark ? 55 * c + 255 * (1 - c) : 250 * c, x = shown / 255
-  const light = x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
-  return dark ? 1.05 / (light + 0.05) : (light + 0.05) / 0.05
-}
+/** The numbers as they stand in index.css, by the name of their variable. */
+type Values = Record<string, number>
+type Knob = { name: string; label: Key; min: number; max: number; step: number; unit?: 'px'; /** shown as 80 % */ share?: boolean }
+const knobs = (kind: GlassKind, mode: 'light' | 'dark'): Knob[] => [
+  { name: `--glass-${kind}-blur`, label: 'showcase.glass-blur', min: 0, max: 40, step: 1, unit: 'px' },
+  { name: `--glass-${kind}-opacity`, label: 'showcase.glass-blur-opacity', min: 0, max: 1, step: 0.05, share: true },
+  { name: '--glass-saturation', label: 'showcase.glass-saturation', min: 0, max: 4, step: 0.1, share: true },
+  { name: `--glass-${kind}-${mode}`, label: mode === 'dark' ? 'showcase.glass-darken' : 'showcase.glass-brighten', min: 0, max: 1, step: 0.05, share: true },
+]
+const LINE: Knob[] = [
+  { name: '--glass-line-blur', label: 'showcase.glass-blur', min: 0, max: 150, step: 5, unit: 'px' },
+  { name: '--glass-line-opacity', label: 'showcase.glass-cover', min: 0, max: 1, step: 0.05, share: true },
+  { name: '--glass-line-brightness', label: 'showcase.glass-brightness', min: 0.5, max: 4, step: 0.1, share: true },
+  { name: '--glass-line-width', label: 'showcase.glass-width', min: 0, max: 4, step: 0.5, unit: 'px' },
+]
+const KNOBS = [...new Map((['clear', 'dense'] as const).flatMap((k) => (['light', 'dark'] as const).flatMap((m) => knobs(k, m))).concat(LINE).map((k) => [k.name, k])).values()]
+const START: Values = Object.fromEntries(KNOBS.map((k) => [k.name, parseFloat(getComputedStyle(root).getPropertyValue(k.name))]))
 
-const Slider = ({ label, shown, ...props }: { label: string; shown: string; value: number; min: number; max: number; onValue: (n: number) => void }) => {
-  const { onValue, ...rest } = props
-  return (
-    <label className="grid gap-1 text-sm">
-      <span className="flex justify-between">{label}<span className="tabular-nums">{shown}</span></span>
-      <input type="range" {...rest} onChange={(e) => onValue(e.target.valueAsNumber)} className="h-8 w-full accent-(--glass-ink)" />
-    </label>
-  )
+const KEPT = 'glass-values'
+function kept(): Values {
+  try {
+    const all = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as Values
+    return Object.fromEntries(KNOBS.map((k) => [k.name, typeof all[k.name] === 'number' ? all[k.name] : START[k.name]]))
+  } catch {
+    return START
+  }
 }
+const written = (k: Knob, n: number) => `${n}${k.unit ?? ''}`
+
+const Slider = ({ knob, value, onValue }: { knob: Knob; value: number; onValue: (n: number) => void }) => (
+  <label className="grid grid-cols-[6.5rem_1fr_3.25rem] items-center gap-2 text-sm">
+    {tr(knob.label)}
+    <input type="range" min={knob.min} max={knob.max} step={knob.step} value={value} onChange={(e) => onValue(e.target.valueAsNumber)} className="h-8 w-full min-w-0 accent-(--glass-ink)" />
+    <span className="text-right tabular-nums">{knob.share ? tr('showcase.glass-percent', { value: Math.round(value * 100) }) : `${number(value)} px`}</span>
+  </label>
+)
 
 /** A window of glass. */
 const Pane = ({ title, onClose, className, children }: { title: string; onClose: () => void; className?: string; children: ReactNode }) => (
-  <motion.section aria-label={title} initial={{ scale: 0.85, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 26 }} className={cn('pointer-events-auto relative isolate rounded-4xl p-5 text-(--glass-ink)', className)}>
+  <motion.section aria-label={title} initial={{ scale: 0.85, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 26 }} className={cn('pointer-events-auto relative isolate rounded-(--glass-round) p-4 [--glass-round:2rem] text-(--glass-ink)', className)}>
     <Glass kind="dense" />
-    <header className="flex items-center justify-between pb-3">
+    <header className="flex items-center justify-between pb-2 pl-1">
       <h2 className="text-lg font-semibold">{title}</h2>
       <GlassButton title={tr('common.close')} aria-label={tr('common.close')} onClick={onClose}><X className="size-5" /></GlassButton>
     </header>
@@ -107,14 +120,13 @@ function leave() {
 }
 
 function Page() {
-  const [at, setAt] = useState(0), [scene, setScene] = useState<Scene>('music')
+  const [scene, setScene] = useState<Scene>('music'), [open, setOpen] = useState<'' | 'adjust' | 'window'>('adjust')
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
-  const [open, setOpen] = useState<'' | 'adjust' | 'window'>(''), [speed, setSpeed] = useState(false)
-  const [values, setValues] = useState(START), [kind, setKind] = useState<GlassKind>('clear')
+  const [values, setValues] = useState(kept), [kind, setKind] = useState<GlassKind>('clear'), [copied, setCopied] = useState(false)
   const scroller = useRef<HTMLElement>(null)
-  const look = LOOKS[at], mode = dark ? 'dark' : 'light', now = values[mode][kind]
-  const next = () => setAt((at + 1) % LOOKS.length)
-  const change = (x: Partial<Values>) => setValues({ ...values, [mode]: { ...values[mode], [kind]: { ...now, ...x } } })
+  const mode = dark ? 'dark' : 'light'
+  const slider = (knob: Knob) => <Slider key={knob.name} knob={knob} value={values[knob.name]} onValue={(n) => (setValues({ ...values, [knob.name]: n }), setCopied(false))} />
+  const copy = () => navigator.clipboard.writeText(KNOBS.map((k) => `${k.name}: ${written(k, values[k.name])};`).join('\n')).then(() => setCopied(true), () => {})
 
   useEffect(() => {
     const follow = matchMedia('(prefers-color-scheme: dark)'), set = () => setDark(follow.matches)
@@ -122,42 +134,36 @@ function Page() {
     return () => follow.removeEventListener('change', set)
   }, [])
   // on the whole document, because menus open outside of this page's own element
+  useEffect(() => void (root.style.colorScheme = mode), [mode])
   useEffect(() => {
-    root.style.colorScheme = mode
-    root.style.setProperty('--glass-ink', look.ink ?? 'light-dark(#000, #fff)')
-    root.style.setProperty('--glass-bright', dark ? '1.2' : '1')
-    for (const k of ['clear', 'dense'] as const) {
-      root.style.setProperty(`--glass-${k}-blur`, `${values[mode][k].blur}px`)
-      root.style.setProperty(`--glass-${k}-${mode}`, String(values[mode][k].cover / 100))
+    for (const k of KNOBS) root.style.setProperty(k.name, written(k, values[k.name]))
+    try {
+      localStorage.setItem(KEPT, JSON.stringify(values))
+    } catch {
+      // then they last as long as the page is open
     }
-  }, [dark, mode, look, values])
+  }, [values])
   useEffect(() => void scroller.current?.scrollTo(0, 0), [scene])
 
   const Behind = SCENES[scene]
   return (
-    <GlassTrial value={look}>
-      <main ref={scroller} onClick={next} className="fixed inset-0 overflow-y-auto overscroll-contain bg-background text-foreground select-none">
+    <>
+      <main ref={scroller} className="fixed inset-0 overflow-y-auto overscroll-contain bg-background text-foreground select-none">
         <Behind />
       </main>
 
       <header className="pointer-events-none fixed inset-x-0 top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] [&>*]:pointer-events-auto">
         <GlassButton title={tr('common.back')} aria-label={tr('common.back')} onClick={leave}><ChevronLeft className="size-7" /></GlassButton>
-        <GlassButton aria-live="polite" className="h-11 w-auto min-w-44 flex-col px-5 leading-tight" onClick={next}>
-          <span className="text-sm font-semibold">{tr(look.name)}</span>
-          <span className="text-2xs">{speed ? <Speed /> : tr('showcase.glass-of', { at: at + 1, all: LOOKS.length })}</span>
+        <GlassButton className="w-auto min-w-44 flex-col px-5 leading-tight">
+          <span className="text-sm font-semibold">Liquid Glass</span>
+          <span className="text-2xs"><Speed /></span>
         </GlassButton>
         <GlassGroup className="h-11 justify-self-end px-1">
           <button type="button" className={cn(plain, 'w-11')} title={tr('showcase.glass-adjust')} aria-label={tr('showcase.glass-adjust')} onClick={() => setOpen(open === 'adjust' ? '' : 'adjust')}><Settings2 className="size-5.5" /></button>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger className={cn(plain, 'w-11')} title={tr('common.more')} aria-label={tr('common.more')}><Ellipsis className="size-6" /></DropdownMenuTrigger>
             <GlassMenuContent align="end" sideOffset={10}>
-              <MenuRadioGroup value={look.id} onValueChange={(id) => setAt(LOOKS.findIndex((l) => l.id === id))}>
-                {LOOKS.map((l) => <MenuRadioItem key={l.id} value={l.id}>{tr(l.name)}</MenuRadioItem>)}
-              </MenuRadioGroup>
-              <MenuSeparator />
               <MenuCheckboxItem checked={dark} onCheckedChange={setDark}>{tr('showcase.glass-dark')}</MenuCheckboxItem>
-              <MenuCheckboxItem checked={speed} onCheckedChange={setSpeed}>{tr('showcase.glass-count')}</MenuCheckboxItem>
-              <MenuSeparator />
               <MenuItem onClick={() => setOpen('window')}>{tr('showcase.glass-window')}</MenuItem>
             </GlassMenuContent>
           </DropdownMenu>
@@ -167,12 +173,15 @@ function Page() {
       {open === 'adjust' && (
         <div className="pointer-events-none fixed inset-x-4 top-[calc(env(safe-area-inset-top)+4.5rem)] z-20 mx-auto max-w-sm">
           <Pane title={tr('showcase.glass-adjust')} onClose={() => setOpen('')}>
-            <div className="grid gap-3">
-              <Segmented label={tr('showcase.glass-adjust')} value={kind} options={[{ value: 'clear', label: tr('showcase.glass-buttons') }, { value: 'dense', label: tr('showcase.glass-menus') }]} onChange={setKind} className="bg-(--glass-ink)/8" thumb="bg-(--glass-ink)/15" />
-              <Slider label={tr('showcase.glass-blur')} shown={number(now.blur)} value={now.blur} min={0} max={30} onValue={(blur) => change({ blur })} />
-              <Slider label={tr('showcase.glass-cover')} shown={tr('showcase.glass-percent', { value: now.cover })} value={now.cover} min={0} max={100} onValue={(cover) => change({ cover })} />
-              <p className="flex justify-between text-sm">{tr('showcase.glass-contrast')}<span className="tabular-nums">{number(contrast(dark, now.cover), 1)} : 1</span></p>
-              <button type="button" className="h-11 rounded-full bg-(--glass-ink)/10 text-sm font-medium" onClick={() => setValues(START)}>{tr('common.reset')}</button>
+            <div className="grid gap-0.5">
+              <Segmented label={tr('showcase.glass-adjust')} value={kind} options={[{ value: 'clear', label: tr('showcase.glass-buttons') }, { value: 'dense', label: tr('showcase.glass-menus') }]} onChange={setKind} className="mb-1 bg-(--glass-ink)/8" thumb="bg-(--glass-ink)/15" />
+              {knobs(kind, mode).map(slider)}
+              <h3 className="pt-2 text-sm font-semibold">{tr('showcase.glass-line')}</h3>
+              {LINE.map(slider)}
+              <div className="grid grid-cols-2 gap-2 pt-2 *:h-10 *:rounded-full *:bg-(--glass-ink)/10 *:text-sm *:font-medium">
+                <button type="button" onClick={() => setValues(START)}>{tr('common.reset')}</button>
+                <button type="button" onClick={() => void copy()}>{tr(copied ? 'showcase.glass-copied' : 'showcase.glass-copy')}</button>
+              </div>
             </div>
           </Pane>
         </div>
@@ -202,7 +211,7 @@ function Page() {
           <GlassButton className="size-15" title={tr('common.search')} aria-label={tr('common.search')}><Search className="size-7" /></GlassButton>
         </div>
       </footer>
-    </GlassTrial>
+    </>
   )
 }
 

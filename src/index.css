@@ -290,50 +290,60 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 
 /* ---------------------------------------------------------------- glass (glass/Glass.tsx) */
 
-/*
- * Measured on the buttons of iOS. One layer does it all, so it stays fast however large it is.
- * How much the colour covers (--cover) keeps text readable over anything: black on the light glass and
- * white on the dark one have at least 4.5 : 1 even over plain black or white. The variables
- * --glass-<kind>-… change it from outside.
- */
 :root {
   --glass-ink: light-dark(#000, #fff);
-  /* in the dark colours glow through the dark tint; plain white stays as covered as before */
-  --glass-bright: 1;
-  @media (prefers-color-scheme: dark) { --glass-bright: 1.2; }
+  /* the blur: how much of it covers what is behind it sharp, how strong the colours get */
+  --glass-clear-blur: 8px;
+  --glass-clear-opacity: 0.8;
+  --glass-dense-blur: 20px;
+  --glass-dense-opacity: 0.95;
+  --glass-saturation: 1.6;
+  /* the shade: brighter in the light, darker in the dark */
+  --glass-clear-light: 0.5;
+  --glass-clear-dark: 0.55;
+  --glass-dense-light: 0.72;
+  --glass-dense-dark: 0.75;
+  /* the lit line; it sees so far around the glass (--glass-reach) */
+  --glass-line-width: 1px;
+  --glass-line-blur: 100px;
+  --glass-line-brightness: 2.5;
+  --glass-line-opacity: 0.6;
+  --glass-reach: 24px;
 }
-.glass, .glass-light { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
-.glass {
-  --blur: var(--glass-clear-blur, 2px);
-  --light: var(--glass-clear-light, 0.5);
-  --dark: var(--glass-clear-dark, 0.69);
-  background: light-dark(rgb(250 250 250 / var(--light)), rgb(54 54 56 / var(--dark)));
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.7) brightness(var(--glass-bright));
-  backdrop-filter: blur(var(--blur)) saturate(1.7) brightness(var(--glass-bright)) var(--lens,);
-  box-shadow:
-    /* the light on the upper and lower edge, which runs out towards the sides, and a little of it inside */
-    inset 0 0.75px 0.5px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.26)),
-    inset 0 -0.75px 0.5px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.2)),
-    inset 0 0 5px light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.07)),
-    /* the dark line at the sides */
-    0.5px 0 0.5px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.55)),
-    -0.5px 0 0.5px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.55)),
-    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.07), rgb(0 0 0 / 0.2)),
-    0 2px 12px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.18));
+.glass { position: absolute; inset: 0; z-index: -1; border-radius: var(--glass-round, 9999px); pointer-events: none; }
+.glass-blur {
+  --blur: var(--glass-clear-blur);
+  opacity: var(--glass-clear-opacity);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--glass-saturation));
+  backdrop-filter: blur(var(--blur)) saturate(var(--glass-saturation));
+  &[data-kind='dense'] { --blur: var(--glass-dense-blur); opacity: var(--glass-dense-opacity); }
 }
-.glass[data-kind='dense'] {
-  --blur: var(--glass-dense-blur, 14px);
-  --light: var(--glass-dense-light, 0.76);
-  --dark: var(--glass-dense-dark, 0.8);
-  box-shadow:
-    inset 0 0.75px 0.5px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.2)),
-    inset 0 -0.75px 0.5px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.14)),
-    inset 0 0 8px light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.05)),
-    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.09)),
-    0 8px 40px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.4));
+.glass-shade {
+  --light: var(--glass-clear-light);
+  --dark: var(--glass-clear-dark);
+  background: light-dark(rgb(255 255 255 / var(--light)), rgb(50 50 53 / var(--dark)));
+  /* on plain white and black, where nothing lights the line, this hairline keeps the shape */
+  box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.25)), 0 2px 12px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.18));
+  &[data-kind='dense'] {
+    --light: var(--glass-dense-light);
+    --dark: var(--glass-dense-dark);
+    box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.25)), 0 8px 40px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.4));
+  }
+}
+/* It is larger than the glass, so the blur also takes in what lies around it, and cut down to the line. */
+.glass-line {
+  inset: calc(var(--glass-reach) * -1);
+  border: var(--glass-reach) solid transparent;
+  padding: var(--glass-line-width);
+  border-radius: calc(var(--glass-round, 9999px) + var(--glass-reach));
+  opacity: var(--glass-line-opacity);
+  background: rgb(255 255 255 / 0.12) border-box;
+  -webkit-backdrop-filter: blur(var(--glass-line-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-line-brightness));
+  backdrop-filter: blur(var(--glass-line-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-line-brightness));
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) content-box;
 }
 /* a glow where the finger is (rubber.ts) */
-.glass-light {
+.glass-touch {
   opacity: var(--held, 0);
   background: radial-gradient(circle 5rem at var(--touch-x, 50%) var(--touch-y, 50%), light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.2)), light-dark(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05)));
 }
@@ -356,7 +366,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   .glass-menu:is([data-starting-style], [data-ending-style]) { scale: none; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .glass, .glass[data-kind='dense'] { --light: 0.96; --dark: 0.96; }
+  .glass-shade, .glass-shade[data-kind='dense'] { --light: 0.96; --dark: 0.96; }
 }
 
 /* ---------------------------------------------------------------- map (WorldMap.tsx) */

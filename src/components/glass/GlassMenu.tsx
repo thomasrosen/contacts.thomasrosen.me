@@ -10,7 +10,7 @@ import { Glass } from './Glass'
  */
 export function GlassMenuContent({ className, children, ...props }: ComponentProps<typeof DropdownMenuContent>) {
   return (
-    <DropdownMenuContent className={cn('glass-menu isolate w-auto min-w-56 overflow-visible rounded-3xl bg-transparent p-0 text-(--glass-ink) shadow-none ring-0', className)} {...props}>
+    <DropdownMenuContent className={cn('glass-menu isolate w-auto min-w-56 overflow-visible rounded-(--glass-round) [--glass-round:1.5rem] bg-transparent p-0 text-(--glass-ink) shadow-none ring-0', className)} {...props}>
       <Glass kind="dense" />
       <div className="glass-words max-h-(--available-height) overflow-x-hidden overflow-y-auto rounded-[inherit] p-2">{children}</div>
     </DropdownMenuContent>
