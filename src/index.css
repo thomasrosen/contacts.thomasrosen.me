@@ -293,35 +293,30 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 :root {
   --glass-ink: #fff;
   /* the blur: how much of it covers what is behind it sharp */
-  --glass-blur: 4px;
+  --glass-blur: 1.5px;
   --glass-opacity: 0.6;
   /* saturation and contrast in two rounds each, which multiply */
   --glass-saturation-before: 4;
-  --glass-contrast-before: 3;
-  --glass-contrast-after: 3;
-  --glass-saturation: 0.47;
-  /* the shade, alike in light and dark; menus get more of it */
-  --glass-dark: 0.93;
+  --glass-contrast-before: 2.5;
+  --glass-contrast-after: 2.5;
+  --glass-saturation: 0.56;
+  /* the shade, alike in light and dark, and how bright it is itself; menus get more of it */
+  --glass-dark: 0.9;
+  --glass-tone: 0.33;
   --glass-menu-dark: 0.97;
   /* the lit line; it sees so far around the glass (--glass-reach) */
   --glass-line-width: 0.5px;
   --glass-line-blur: 30px;
   --glass-line-brightness: 2.93;
-  --glass-line-opacity: 0.18;
+  --glass-line-opacity: 0.24;
   --glass-reach: 24px;
   /* the glow: like the line, but wide, and running out softly into the glass */
   --glass-glow-width: 30px;
   --glass-glow-blur: 23px;
   --glass-glow-brightness: 1.03;
-  --glass-glow-opacity: 0.86;
+  --glass-glow-opacity: 0.4;
 }
 .glass { position: absolute; inset: 0; z-index: -1; border-radius: var(--glass-round, 9999px); pointer-events: none; }
-/*
- * Blur, contrast, saturation and shade in a single filter. Laid over each other they would look different
- * in every browser: Safari on the iPhone keeps colours that are too bright or too dark for the screen until
- * the end, Chrome cuts them off after each step. So the steps are summed up here to "times --gain, plus
- * --more", done at half the brightness, where nothing is cut off. --cover is how much of what is sharp goes.
- */
 /*
  * Blur, saturation, contrast and shade in a single filter. As layers and steps of their own they look different
  * in every browser: Safari on the iPhone keeps colours that are too bright or too dark for the screen until the
@@ -330,13 +325,11 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
  */
 .glass-blur {
   --shade: var(--glass-dark);
-  /* how bright the shade itself is */
-  --tone: 0.2;
   --contrast: calc(var(--glass-contrast-before) * var(--glass-contrast-after));
   --cover: max(1 - (1 - var(--glass-opacity)) * (1 - var(--shade)), 0.001);
   --part: calc((1 - var(--shade)) * var(--glass-opacity) / var(--cover));
   --times: calc(var(--part) * var(--contrast));
-  --plus: calc(var(--shade) * var(--tone) / var(--cover) + var(--part) * (1 - var(--contrast)) / 2);
+  --plus: calc(var(--shade) * var(--glass-tone) / var(--cover) + var(--part) * (1 - var(--contrast)) / 2);
   /* the same, starting from the picture with little contrast */
   --gain: calc(var(--times) * 2.5);
   --lift: max(1, 2 * var(--plus) + var(--times));
@@ -399,7 +392,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .glass-float {
   --foreground: #fff;
   --sidebar-foreground: #fff;
-  --muted-foreground: rgb(255 255 255 / 0.72);
+  --muted-foreground: rgb(255 255 255 / 0.85);
   --muted: rgb(255 255 255 / 0.14);
   --accent: rgb(255 255 255 / 0.14);
   --accent-foreground: #fff;

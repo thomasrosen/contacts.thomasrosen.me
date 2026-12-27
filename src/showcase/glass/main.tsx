@@ -44,13 +44,14 @@ for (const [name, value] of Object.entries(COLOURS)) root.style.setProperty(name
 type Values = Record<string, number>
 type Knob = { name: string; label: Key; min: number; max: number; step: number; unit?: 'px'; /** shown as 80 % */ share?: boolean }
 const GLASS: Knob[] = [
-  { name: '--glass-blur', label: 'showcase.glass-blur', min: 0, max: 40, step: 1, unit: 'px' },
+  { name: '--glass-blur', label: 'showcase.glass-blur', min: 0, max: 40, step: 0.5, unit: 'px' },
   { name: '--glass-opacity', label: 'showcase.glass-blur-opacity', min: 0, max: 1, step: 0.01, share: true },
   { name: '--glass-saturation-before', label: 'showcase.glass-saturation-before', min: 0, max: 4, step: 0.01, share: true },
   { name: '--glass-contrast-before', label: 'showcase.glass-contrast-before', min: 0, max: 3, step: 0.01, share: true },
   { name: '--glass-contrast-after', label: 'showcase.glass-contrast-after', min: 0, max: 3, step: 0.01, share: true },
   { name: '--glass-saturation', label: 'showcase.glass-saturation', min: 0, max: 4, step: 0.01, share: true },
   { name: '--glass-dark', label: 'showcase.glass-darken', min: 0, max: 1, step: 0.01, share: true },
+  { name: '--glass-tone', label: 'showcase.glass-brightness', min: 0, max: 1, step: 0.01, share: true },
   { name: '--glass-menu-dark', label: 'showcase.glass-darken-menus', min: 0, max: 1, step: 0.01, share: true },
 ]
 const LINE: Knob[] = [
@@ -69,7 +70,7 @@ type Part = 'glass' | 'line' | 'glow'
 const KNOBS = [...GLASS, ...LINE, ...GLOW]
 const START: Values = Object.fromEntries(KNOBS.map((k) => [k.name, parseFloat(getComputedStyle(root).getPropertyValue(k.name))]))
 
-const KEPT = 'glass-values-3'
+const KEPT = 'glass-values-4'
 function kept(): Values {
   try {
     const all = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as Values
