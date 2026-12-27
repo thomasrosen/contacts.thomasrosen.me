@@ -1,6 +1,5 @@
-import { Glass as LibraryGlass } from '@samasante/liquid-glass'
-import type { ComponentType } from 'react'
-import { bends } from '@/components/glass/lens'
+import { useId, useLayoutEffect, useRef, type ComponentType, type CSSProperties } from 'react'
+import { bends, useLens } from '@/components/glass/lens'
 import type { GlassKind } from '@/components/glass/Glass'
 import type { Key } from '@/i18n'
 import { cn } from '@/lib/utils'
@@ -23,18 +22,99 @@ const LikePlay = () => (
   </>
 )
 
-/** The library that bends what is behind it in Chrome and, without a copy of the page, only blurs in Safari and Firefox. */
-const Library = ({ kind }: { kind: GlassKind }) => (
-  <span className={cn(under, 'grid')}>
-    <LibraryGlass optics={{ frost: kind === 'clear' ? 2 : 14, saturate: 1.8 }} className="rounded-[inherit]" style={{ background: kind === 'clear' ? 'light-dark(rgb(250 250 250 / 0.5), rgb(54 54 56 / 0.69))' : 'light-dark(rgb(250 250 250 / 0.76), rgb(54 54 56 / 0.8))' }}><span className="block size-full" /></LibraryGlass>
-  </span>
-)
+/**
+ * Without an SVG filter, for Safari: several layers that look through at the same place, each limited to
+ * a part of the glass. In the middle more blur and more colour, towards the rim it gets clearer and
+ * stronger in colour, and the very edge catches the colours around it (page.css).
+ */
+function Layers({ kind }: { kind: GlassKind }) {
+  const ref = useRef<HTMLSpanElement>(null), lens = useLens(ref, true)
+  return (
+    <span ref={ref} data-kind={kind} className={cn(under, 'glass-layers')} style={lens && ({ '--middle': `url(${lens.middle})` } as CSSProperties)}>
+      <i className="rim" />
+      {lens && <i className="middle" />}
+      <i className="edge" />
+      <i className="shine" />
+    </span>
+  )
+}
 
-export type Look = { id: string; name: Key; surface?: ComponentType<{ kind: GlassKind }>; still?: boolean; ink?: string; /** as browsers show it that can't bend */ flat?: boolean }
+/**
+ * Bends in Safari too, but a copy of the page: every piece of glass has all of it inside once more, moved to
+ * where it stands and kept in step with scrolling. Only the bars and buttons; menus would each need one more.
+ */
+function Copied() {
+  const ref = useRef<HTMLSpanElement>(null), id = useId().replace(/[^\w-]/g, ''), lens = useLens(ref, true)
+  useLayoutEffect(() => {
+    const box = ref.current, page = document.querySelector<HTMLElement>('main')
+    if (!box || !page) return
+    let copy: HTMLElement | undefined, shelves: [Element, Element][] = [], parts: { el: HTMLElement; top: number; bottom: number }[] = [], left = 0, top = 0
+    const follow = () => {
+      if (!copy) return
+      const y = page.scrollTop
+      copy.style.transform = `translate(${-left}px,${-top - y}px)`
+      for (const p of parts) p.el.style.visibility = p.bottom < y + top - 50 || p.top > y + top + box.offsetHeight + 50 ? 'hidden' : ''
+      for (const [from, to] of shelves) if (to.scrollLeft !== from.scrollLeft) to.scrollLeft = from.scrollLeft
+    }
+    const take = () => {
+      // where it stands without what the rubber does to it
+      const parent = box.parentElement!, moved = parent.style.transform
+      parent.style.transform = ''
+      ;({ left, top } = box.getBoundingClientRect())
+      parent.style.transform = moved
+      copy = document.createElement('div')
+      copy.style.cssText = `position:absolute;left:0;top:0;width:${page.clientWidth}px`
+      copy.append(...[...page.children].map((x) => x.cloneNode(true)))
+      box.replaceChildren(copy)
+      const all = (el: Element) => [...el.querySelectorAll('.overflow-x-auto')]
+      const copies = all(copy)
+      shelves = all(page).map((x, i) => [x, copies[i]])
+      const real = page.children.length === 1 ? page.children[0] : page, same = page.children.length === 1 ? copy.children[0] : copy
+      const base = page.getBoundingClientRect().top - page.scrollTop
+      parts = [...real.children].map((x, i) => {
+        const r = x.getBoundingClientRect()
+        return { el: same.children[i] as HTMLElement, top: r.top - base, bottom: r.bottom - base }
+      })
+      follow()
+    }
+    take()
+    const changed = new MutationObserver(take), sized = new ResizeObserver(take)
+    changed.observe(page, { childList: true })
+    sized.observe(page)
+    page.addEventListener('scroll', follow, { capture: true, passive: true })
+    return () => {
+      changed.disconnect()
+      sized.disconnect()
+      page.removeEventListener('scroll', follow, true)
+      box.replaceChildren()
+    }
+  }, [])
+  return (
+    <>
+      {lens && (
+        <svg aria-hidden className="absolute size-0">
+          <filter id={id} filterUnits="userSpaceOnUse" x="0" y="0" width={lens.width} height={lens.height} colorInterpolationFilters="sRGB">
+            <feImage href={lens.map} x="0" y="0" width={lens.width} height={lens.height} preserveAspectRatio="none" result="map" />
+            <feDisplacementMap in="SourceGraphic" in2="map" scale={lens.scale} xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+      )}
+      <span className={cn(under, 'overflow-hidden')}>
+        <span ref={ref} aria-hidden inert className="absolute inset-0 overflow-hidden rounded-[inherit] bg-background text-foreground" style={{ borderRadius: 'inherit', filter: `blur(var(--glass-clear-blur)) saturate(1.7) brightness(var(--glass-bright))${lens ? ` url(#${id})` : ''}` }} />
+      </span>
+      <span className="glass glass-over" />
+      <span className="glass-light" />
+    </>
+  )
+}
+const Copy = ({ kind }: { kind: GlassKind }) => (kind === 'clear' ? <Copied /> : <Layers kind={kind} />)
+
+export type Look = { id: string; name: Key; surface?: ComponentType<{ kind: GlassKind }>; still?: boolean; ink?: string }
 export const LOOKS: Look[] = [
   { id: 'today', name: 'showcase.glass-today', surface: Today, still: true },
   { id: 'play', name: 'showcase.glass-play', surface: LikePlay, ink: '#fff' },
-  { id: 'liquid', name: 'showcase.glass-liquid' },
-  ...(bends ? [{ id: 'flat', name: 'showcase.glass-flat', flat: true } as const] : []),
-  { id: 'library', name: 'showcase.glass-library', surface: Library },
+  // Safari and Firefox show the same glass, but don't bend
+  { id: 'liquid', name: bends ? 'showcase.glass-liquid' : 'showcase.glass-flat' },
+  { id: 'layers', name: 'showcase.glass-layers', surface: Layers },
+  { id: 'copy', name: 'showcase.glass-copy', surface: Copy },
 ]

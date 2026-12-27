@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, type PointerEvent, type RefObject } from '
 const FOLLOW = { type: 'spring', stiffness: 700, damping: 38 } as const
 const BACK = { type: 'spring', stiffness: 380, damping: 15, mass: 0.8 } as const
 /** So far it comes along at most, in px, however far one pulls. */
-const MOST = 24
-/** So much longer it gets at most in the direction it is pulled, and thinner across. */
-const LONGER = 0.3, THINNER = 0.16
+const MOST = 12
+/** So much longer it gets at most in the direction it is pulled, and thinner across (measured on iOS). */
+const LONGER = 0.22, THINNER = 0.1
 /** Let go this far outside, in px, nothing is chosen (as on iOS). */
 const OUTSIDE = 40
 
@@ -33,12 +33,12 @@ export function useRubber(ref: RefObject<HTMLElement | null>, still = false) {
         return
       }
       // small ones grow more; a long bar gets longer by as many px as it gets thicker, not by its length
-      const grow = 1 + held * Math.min(0.13, 6 / Math.sqrt(w * h)), pull = way / MOST
-      const ux = way ? x / way : 0, uy = way ? y / way : 0, slim = Math.min(1, h / w), flat = Math.min(1, w / h)
-      const a = grow * (1 + pull * (LONGER * ux * ux * slim - THINNER * uy * uy * slim))
-      const d = grow * (1 + pull * (LONGER * uy * uy * flat - THINNER * ux * ux * flat))
-      const b = grow * pull * (LONGER + THINNER) * ux * uy * slim * flat
-      el.style.transform = `matrix(${a},${b},${b},${d},${x},${y})`
+      const grow = 1 + held * Math.min(0.13, 6 / Math.sqrt(w * h))
+      // upright and level on their own, so it only gets wider or higher and never slants
+      const px = Math.abs(x) / MOST, py = Math.abs(y) / MOST
+      const wide = grow * (1 + LONGER * px * Math.min(1, h / w) - THINNER * py)
+      const high = grow * (1 + LONGER * py * Math.min(1, w / h) - THINNER * px)
+      el.style.transform = `translate(${x}px,${y}px) scale(${wide},${high})`
     }
     const off = Object.values(move).map((v) => v.on('change', draw))
     return () => off.forEach((f) => f())
@@ -63,7 +63,7 @@ export function useRubber(ref: RefObject<HTMLElement | null>, still = false) {
       const moved = (m: globalThis.PointerEvent) => {
         if (m.pointerId !== id || !from.current) return
         const dx = m.clientX - from.current.x, dy = m.clientY - from.current.y, far = Math.hypot(dx, dy)
-        const soft = far ? (MOST * (1 - 1 / ((far * 0.35) / MOST + 1))) / far : 0
+        const soft = far ? (MOST * (1 - 1 / ((far * 0.2) / MOST + 1))) / far : 0
         animate(move.x, dx * soft, FOLLOW)
         animate(move.y, dy * soft, FOLLOW)
         el.style.setProperty('--touch-x', `${m.clientX - box.left}px`)

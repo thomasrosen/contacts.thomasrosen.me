@@ -126,7 +126,6 @@ function Page() {
     root.style.colorScheme = mode
     root.style.setProperty('--glass-ink', look.ink ?? 'light-dark(#000, #fff)')
     root.style.setProperty('--glass-bright', dark ? '1.2' : '1')
-    root.toggleAttribute('data-flat', !!look.flat)
     for (const k of ['clear', 'dense'] as const) {
       root.style.setProperty(`--glass-${k}-blur`, `${values[mode][k].blur}px`)
       root.style.setProperty(`--glass-${k}-${mode}`, String(values[mode][k].cover / 100))
@@ -165,7 +164,7 @@ function Page() {
         </GlassGroup>
       </header>
 
-      {open === 'adjust' && !look.surface && (
+      {open === 'adjust' && (
         <div className="pointer-events-none fixed inset-x-4 top-[calc(env(safe-area-inset-top)+4.5rem)] z-20 mx-auto max-w-sm">
           <Pane title={tr('showcase.glass-adjust')} onClose={() => setOpen('')}>
             <div className="grid gap-3">

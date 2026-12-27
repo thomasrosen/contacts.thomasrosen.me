@@ -18,7 +18,7 @@ const RIM = 17, SHARE = 0.4
 /** How far the picture moves at the very rim, measured in widths of the rim. */
 const REACH = 1.25
 
-export type Lens = { map: string; width: number; height: number; /** the furthest way, both directions together */ scale: number }
+export type Lens = { map: string; /** the middle without the rim, softly running out: a mask */ middle: string; width: number; height: number; /** the furthest way, both directions together */ scale: number }
 
 const kept = new Map<string, Lens>()
 
@@ -34,6 +34,7 @@ function lensOf(width: number, height: number, round: number): Lens {
   canvas.width = w
   canvas.height = h
   const paper = canvas.getContext('2d')!, picture = paper.createImageData(w, h), { data } = picture
+  const soft = paper.createImageData(w, h)
   for (let y = 0, i = 0; y < h; y++)
     for (let x = 0; x < w; x++, i += 4) {
       // from the middle of the rounding of the nearest corner
@@ -46,20 +47,23 @@ function lensOf(width: number, height: number, round: number): Lens {
       data[i + 1] = 127.5 - 127.5 * near * outY * Math.sign(py)
       data[i + 2] = 127.5
       data[i + 3] = 255
+      soft.data[i + 3] = 255 * (1 - near)
     }
   paper.putImageData(picture, 0, 0)
-  const lens = { map: canvas.toDataURL(), width, height, scale: 2 * REACH * rim }
+  const map = canvas.toDataURL()
+  paper.putImageData(soft, 0, 0)
+  const lens = { map, middle: canvas.toDataURL(), width, height, scale: 2 * REACH * rim }
   if (kept.size > 60) kept.delete(kept.keys().next().value!)
   kept.set(key, lens)
   return lens
 }
 
-/** The lens that fits an element, made anew when its size changes (being scaled is no change). */
-export function useLens(ref: RefObject<HTMLElement | null>): Lens | undefined {
+/** The lens that fits an element, made anew when its size changes (being scaled is no change). `wanted`: where browsers can bend with it. */
+export function useLens(ref: RefObject<HTMLElement | null>, wanted = bends): Lens | undefined {
   const [lens, setLens] = useState<Lens>()
   useLayoutEffect(() => {
     const el = ref.current
-    if (!bends || !el) return
+    if (!wanted || !el) return
     let last = true
     const fit = () => {
       const width = el.offsetWidth, height = el.offsetHeight
@@ -77,6 +81,6 @@ export function useLens(ref: RefObject<HTMLElement | null>): Lens | undefined {
       last = false
       seen.disconnect()
     }
-  }, [ref])
+  }, [ref, wanted])
   return lens
 }

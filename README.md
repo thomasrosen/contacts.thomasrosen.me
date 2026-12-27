@@ -399,8 +399,9 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 
 - `Glass.tsx` – nur das Material, in jedes Element mit `relative isolate` und runden Ecken zu legen. `clear` für Knöpfe und Leisten, `dense` für Menüs und Fenster. Ein einziger `backdrop-filter` und Schatten (`.glass` in `index.css`). Text hat darauf auch über reinem Schwarz oder Weiß mindestens 4,5 : 1.
 - `lens.ts` – die Lichtbrechung am Rand, ein SVG-Filter mit einem Bild, das je Größe einmal gerechnet wird. Nur in Chrome und Edge: Safari ([245510](https://bugs.webkit.org/show_bug.cgi?id=245510)) und Firefox ([1961378](https://bugzilla.mozilla.org/show_bug.cgi?id=1961378)) können das noch nicht und zeigen dasselbe Glas ohne Brechung.
-- `rubber.ts` – wächst beim Drücken, kommt beim Ziehen mit, verformt sich und schwingt zurück.
+- `rubber.ts` – wächst beim Drücken, kommt beim Ziehen ein kleines Stück mit, wird dabei breiter oder höher (nie schräg) und schwingt zurück.
 - `GlassButton`, `GlassGroup` und `GlassMenuContent` sind daraus gebaut.
+- Für Safari stehen auf der Testseite zwei Versuche (`src/showcase/glass/looks.tsx`): „Mehrere Schichten“ legt mehrere `backdrop-filter` übereinander, am Rand klarer und kräftiger. „Kopie der Seite“ bricht das Licht wirklich, braucht dafür aber den ganzen Inhalt in jedem Stück Glas noch einmal.
 - Kein Element darum herum darf `opacity`, `filter`, `mask` oder `clip-path` haben, auch nicht beim Einblenden: Dann scheint nichts mehr durch.
 
 ## 3D-Szenen zum Ausprobieren

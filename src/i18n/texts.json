@@ -8325,6 +8325,10 @@
       "de-DE": "Kontrast mindestens",
       "en-GB": "Lowest Contrast"
     },
+    "showcase.glass-copy": {
+      "de-DE": "Kopie der Seite",
+      "en-GB": "Copy of the Page"
+    },
     "showcase.glass-count": {
       "de-DE": "Bilder pro Sekunde",
       "en-GB": "Frames per Second"
@@ -8341,9 +8345,9 @@
       "de-DE": "Ohne Lichtbrechung",
       "en-GB": "No Refraction"
     },
-    "showcase.glass-library": {
-      "de-DE": "Bibliothek",
-      "en-GB": "Library"
+    "showcase.glass-layers": {
+      "de-DE": "Mehrere Schichten",
+      "en-GB": "Layers"
     },
     "showcase.glass-liquid": {
       "de-DE": "Liquid Glass",

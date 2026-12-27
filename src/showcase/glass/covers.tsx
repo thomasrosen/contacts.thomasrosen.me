@@ -7,7 +7,17 @@ const range = (n: number) => [...Array(n).keys()]
 
 const rays = (a: string, b: string, x = 0, y = 100) => range(12).map((i) => <circle key={i} cx={x} cy={y} r={150 - i * 12} fill={i % 2 ? a : b} />)
 const stripes = (...colours: string[]) => colours.map((c, i) => <rect key={i} y={(100 / colours.length) * i} width="100" height={100 / colours.length + 0.5} fill={c} />)
-const blobs = (...list: [string, number, number, number][]) => <g style={{ filter: 'blur(11px)' }}>{list.map(([c, x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={c} />)}</g>
+/** Soft spots of colour. As gradients: Safari knows no CSS filter inside a drawing. */
+const blobs = (...list: [string, number, number, number][]) =>
+  list.map(([c, x, y, r]) => {
+    const id = `blob-${c.slice(1)}-${x}-${y}`
+    return (
+      <g key={id}>
+        <radialGradient id={id}><stop offset="0.25" stopColor={c} /><stop offset="1" stopColor={c} stopOpacity="0" /></radialGradient>
+        <circle cx={x} cy={y} r={r * 1.5} fill={`url(#${id})`} />
+      </g>
+    )
+  })
 const checks = (a: string) => range(8).flatMap((y) => range(8).map((x) => (x + y) % 2 === 0 && <rect key={`${x}-${y}`} x={x * 12.5} y={y * 12.5} width="12.5" height="12.5" fill={a} />))
 const dots = (a: string) => range(9).flatMap((y) => range(9).map((x) => <circle key={`${x}-${y}`} cx={x * 12.5} cy={y * 12.5} r={1 + ((x * y) % 5)} fill={a} />))
 const waves = (a: string) => range(9).map((i) => <path key={i} d={`M0 ${i * 12}q12.5 -14 25 0t25 0t25 0t25 0`} fill="none" stroke={a} strokeWidth="4" />)
