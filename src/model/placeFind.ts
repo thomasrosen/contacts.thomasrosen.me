@@ -2,6 +2,7 @@ import type { AddressParts } from './address'
 import { countryCodeOf, hasParts, splitStreet } from './address'
 import { nominatimParts } from './geocode'
 import { coordinates, isApple, isShort, mapLinkIn, readLink, sharedName, type LinkedPlace, type LngLat } from './placeLinks'
+import { distance } from './geoData'
 import { fold } from './text'
 
 /*
@@ -30,13 +31,7 @@ export async function ask<T>(path: string, params: Record<string, string>, key: 
   return res.json()
 }
 
-/** Metres between two spots. */
-export function distance([x1, y1]: LngLat, [x2, y2]: LngLat) {
-  const r = Math.PI / 180
-  const h = Math.sin(((y2 - y1) * r) / 2) ** 2 + Math.cos(y1 * r) * Math.cos(y2 * r) * Math.sin(((x2 - x1) * r) / 2) ** 2
-  return 12_742_000 * Math.asin(Math.sqrt(h))
-}
-
+export { distance }
 const words = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 /** "Blue Moon Bar" and "Blue Moon" are the same, "Neva" and "Gelateria Neva" only `close` to where it should be. */
 export function sameName(a: string, b: string, close = false) {

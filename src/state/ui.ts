@@ -145,8 +145,8 @@ export type FactShow = 'all' | 'linked' | 'open'
 export type PeopleSort = { by: 'relevant' | 'name'; desc: boolean }
 export type SheetLies = 'over' | 'under'
 export type MapShow = { people: boolean; orgs: boolean; categories: string[]; photos: boolean; places: boolean; /** pictures of maps, where they belong */ sheets: boolean; satellite: boolean }
-/** Something found with the search and opened, a filter that was set, or a text. */
-export type Recent = { open: string } | { token: Token }
+/** Something found with the search and opened, a filter that was set, or what was typed. */
+export type Recent = { open: string } | { token: Token } | { text: string }
 
 /** Where in a document or recording, and the words there. */
 export type DocSpot = { media: string; words?: string } & SourceSpot & Partial<Omit<CommentSpot, 'on' | 'prop'>>

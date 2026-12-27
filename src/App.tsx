@@ -20,6 +20,7 @@ import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/co
 import { PlacesPanel } from '@/components/PlacesList'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
 import { SearchScreen } from '@/components/Search'
+import { SearchPage } from '@/components/SearchPage'
 import { Documents } from '@/components/doc/Documents'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
@@ -35,6 +36,7 @@ import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { Ctx, useApp, type AppCtx, type MainView, type Selection, type View } from '@/context'
 import { BottomBar, PersonMenus } from '@/components/PersonActions'
+import { useAroundMe } from '@/hooks/useAroundMe'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { personColor, personColorLight } from '@/model/colors'
@@ -387,6 +389,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   const setFilter = (f: Filter) => setUi({ filter: f })
   const setListOpen = (open: boolean) => setUi({ lists: { ...useUi.getState().lists, [useUi.getState().mainView]: open } })
   const setMainView = (view: MainView) => go({ view })
+  useAroundMe(doc, filter, () => setUi({ filter: { ...useUi.getState().filter } }))
   const setSheetSnap = (snap: SheetSnap) => setUi({ sheetSnap: snap })
   const setPicked = (next: string[]) => {
     const prev = useUi.getState().picked
@@ -688,6 +691,8 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
                 <FactsView />
               ) : mainView === 'topics' ? (
                 <TopicsView />
+              ) : mainView === 'search' ? (
+                <SearchPage />
               ) : mainView === 'events' ? (
                 <Suspense>
                   <Calendar />

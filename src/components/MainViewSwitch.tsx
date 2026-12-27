@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, FilePlus, Files, FileUp, Globe, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, StickyNote, Tree, UserPlus } from '@/components/icons'
+import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, FilePlus, Files, FileUp, Globe, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree, UserPlus } from '@/components/icons'
 import { Fragment, useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -31,6 +31,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; g
   { key: 'tree', title: tr('common.family-trees'), icon: Tree, group: tr('common.connections') },
   { key: 'orgs', title: tr('common.org-charts'), icon: Building, group: tr('common.connections') },
   { key: 'stats', title: tr('common.statistics'), icon: BarChart },
+  { key: 'search', title: tr('views.search'), icon: Search },
 ]
 
 /** Round, slightly see-through button of the header (like the buttons in iOS). */

@@ -18,7 +18,11 @@ it('zeigt von einer Person, worauf sie ist und was sie gemacht hat', async () =>
   expect(found({ k: 'thing', id: 'anna' }, { k: 'thing', id: 'ben' })).toEqual(['gemacht'])
   expect(found({ k: 'thing', id: 'anna', role: 'on' })).toEqual(['auf'])
   expect(found({ k: 'thing', id: 'anna', role: 'made' })).toEqual(['gemacht'])
-  expect(found({ k: 'text', id: 'anna' })).toEqual(['auf'])
+  // a name finds whatever has to do with them
+  expect(found({ k: 'text', id: 'anna' })).toEqual(['auf', 'gemacht'])
+  expect(found({ k: 'query', id: 'with:"Anna"' })).toEqual(['auf'])
+  expect(found({ k: 'query', id: 'made:"Anna"' })).toEqual(['gemacht'])
+  expect(found({ k: 'query', id: 'is:unassigned' })).toEqual(['leer', 'alt'])
   // whoever made it is not on it
   expect(found({ k: 'kind', id: LOOSE })).toEqual(['leer', 'alt'])
   expect(found({ k: 'kind', id: KIND.person })).toEqual(['auf', 'gemacht'])

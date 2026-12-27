@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FACT_FILES, FILES } from '../../src/model/aiLocalFiles'
 import { pieces, RATE, wav } from '../../src/model/aiSound'
-import { checkFacts, EMBED_SIZE, factsTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
+import { readFormal } from '../../src/model/searchLanguage'
+import { checkFacts, checkSearch, EMBED_SIZE, factsTask, searchTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
 import { ai, type AiEnv } from '../../worker/ai'
 
 const items: FactToRead[] = [
@@ -114,4 +115,18 @@ describe('sound', () => {
 it('the runtime of the local model fits the installed package', () => {
   const { version } = JSON.parse(readFileSync('node_modules/onnxruntime-web/package.json', 'utf8')) as { version: string }
   for (const f of [FILES, FACT_FILES]) expect(f.runtime.url).toContain(`@${version}/`)
+})
+
+describe('Suche übersetzen', () => {
+  const task = searchTask({ text: 'Wer wohnt am Meer?', labels: ['Verein'], relations: ['kennt'] }, new Date(2026, 4, 3))
+  it('schickt nur den Satz und Bezeichnungen, und die Beispiele sind selbst richtig', () => {
+    expect(task.prompt).toBe('Today: 2026-05-03\nLabels: Verein\nConnections: kennt\n\nText: Wer wohnt am Meer?')
+    const examples = [...task.system.matchAll(/→ (.+)$/gm)].map((m) => m[1])
+    expect(examples).toHaveLength(3)
+    for (const x of [...examples, 'near:"Köln"<10km', 'near:me<5km', 'size:>5mb', 'length:>10min', 'age:20..30', 'date:--05', 'date:2023..', 'rel:"kennt=Anna"', 'is:unassigned', 'sort:newest']) expect(readFormal(x), x).toBeTruthy()
+  })
+  it('nimmt eine Zeile, und nur in der Sprache der Suche', () => {
+    expect(checkSearch('```\nkind:person in:"Berlin"\n```')).toBe('kind:person in:"Berlin"')
+    expect(readFormal(checkSearch('kind:person in:'))).toBeNull()
+  })
 })

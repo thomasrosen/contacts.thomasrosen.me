@@ -1,6 +1,6 @@
 import { stampText } from '../i18n/when'
 import { tr } from '../i18n'
-import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type Transcript, type TranscriptPart } from './aiTasks'
+import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type SearchToRead, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
 import { decode, pieces, RATE, wav } from './aiSound'
 
@@ -11,6 +11,7 @@ import { decode, pieces, RATE, wav } from './aiSound'
  * does the work once there is.
  *
  *   readFacts   what a sentence says about whom
+ *   readSearch  a sentence typed into the search, in its formal language
  *   readImage   what is in a picture
  *   transcribe  what is said in a recording, by whom
  *   embed       vectors; `similar` sorts by them
@@ -38,7 +39,7 @@ export const setAiKey = (key: string) => {
   paused.clear()
 }
 
-type Job = 'facts' | 'image' | 'audio' | 'embed'
+type Job = 'facts' | 'search' | 'image' | 'audio' | 'embed'
 /** jobs the server refused, and until when it is not asked again */
 const paused = new Map<Job, { reason: AiReason; until: number }>()
 const MINUTE = 60_000
@@ -90,6 +91,14 @@ export async function readFacts(items: FactToRead[], signal?: AbortSignal): Prom
   if (items.length > MAX_FACTS) throw new Error(`At most ${MAX_FACTS} facts`)
   const res = await ask('facts', JSON.stringify({ items }), { signal })
   return ((await res.json()) as { facts: FactReading[] }).facts
+}
+
+// ---------------------------------------------------------------- searches
+
+/** One line of the search language, unchecked. Only the sentence goes there, and what labels and connections are called. */
+export async function readSearch(asked: SearchToRead, signal?: AbortSignal): Promise<string> {
+  const res = await ask('search', JSON.stringify(asked), { signal })
+  return ((await res.json()) as { formal: string }).formal
 }
 
 // ---------------------------------------------------------------- pictures
