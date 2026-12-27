@@ -237,7 +237,7 @@ async function make() {
     await noteDocument(t, getThing(doc, id)!, note, p)
   }
   await addComment('jonas', { on: 'mira', prop: propsOf(getThing(doc, 'mira'), 'givenName')[0][0] }, 'Eigentlich Miranda, so nennt sie aber niemand.', 'comment-7')
-  await addText({ id: 'note-free', name: 'Notiz.md', by: ME, text: 'Ideen fürs Sommerfest:\n\n- Lichterketten\n- Limonade\n- großer Tisch im Hof\n\n@{jonas} fragt @{lea|unsere Große} wegen der Musik.', props: { sticky: true } })
+  await addText({ id: 'note-free', name: 'Notiz.md', by: ME, text: '# Sommerfest\n\n**Ideen:**\n\n- Lichterketten\n- Limonade\n- großer Tisch im Hof\n\n@{jonas} fragt @{lea|unsere Große} wegen der Musik.\n\n> Letztes Jahr war es *zu leise*.\n\nhttps://sternfreunde.example\nfest@sternfreunde.example', props: { sticky: true } })
   return { ids, sync }
 }
 export type Seeded = Awaited<ReturnType<typeof make>>

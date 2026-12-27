@@ -43,7 +43,7 @@ import { LINE_TOOLS, stylesAt, toggleMark, WORD_TOOLS } from './textTools'
 const SPEAKER = /^\[(\d+(?::\d\d){1,2})(?: ([^\]\n]+))?\]/
 const COLORS = ['text-blue-600 dark:text-blue-400', 'text-orange-600 dark:text-orange-400', 'text-emerald-700 dark:text-emerald-400', 'text-fuchsia-600 dark:text-fuchsia-400', 'text-amber-700 dark:text-amber-400', 'text-violet-600 dark:text-violet-400']
 export const secondsOf = (t: string) => t.split(':').reduce((n, x) => n * 60 + Number(x), 0)
-const SIGN = Decoration.mark({ class: 'opacity-35 font-normal not-italic' })
+const SIGN = Decoration.mark({ class: 'md-sign opacity-35 font-normal not-italic' })
 const LINES: Record<string, string> = { 1: 'text-2xl font-bold leading-snug', 2: 'text-xl font-semibold leading-snug', 3: 'text-lg font-semibold leading-snug' }
 
 const BUBBLE = 'M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7l-5 4V6a2 2 0 0 1 2-2Z'
@@ -97,7 +97,7 @@ function looks(view: EditorView): DecorationSet {
   for (const { from, to } of view.visibleRanges) {
     const text = state.sliceDoc(from, to)
     for (const m of text.matchAll(MARK)) out.push(Decoration.replace({ widget: new Mark(m[1]) }).range(from + m.index, from + m.index + m[0].length))
-    for (const [a, b] of hits(text, words)) out.push(Decoration.mark({ class: 'rounded-[3px] bg-yellow-300/60 dark:bg-yellow-500/40' }).range(from + a, from + b))
+    for (const [a, b] of hits(text, words)) out.push(Decoration.mark({ class: 'text-hit rounded-[3px] bg-yellow-300/60 dark:bg-yellow-500/40' }).range(from + a, from + b))
     syntaxTree(state).iterate({
       from,
       to,
@@ -108,7 +108,7 @@ function looks(view: EditorView): DecorationSet {
         else if (n.name === 'Emphasis') out.push(Decoration.mark({ class: 'italic' }).range(n.from, n.to))
         else if (n.name === 'Blockquote') for (let at = n.from; at <= n.to; at = state.doc.lineAt(at).to + 1) out.push(Decoration.line({ class: 'border-l-3 border-foreground/20 pl-3!' }).range(state.doc.lineAt(at).from))
         else if (n.name === 'ListItem') out.push(Decoration.line({ class: 'pl-5! -indent-4' }).range(state.doc.lineAt(n.from).from))
-        else if (n.name === 'URL') out.push(Decoration.mark({ class: 'text-blue-600 dark:text-blue-400 underline decoration-current/40 underline-offset-2 [.cm-editor:not(.cm-focused)_&]:cursor-pointer', attributes: { 'data-href': state.sliceDoc(n.from, n.to) } }).range(n.from, n.to))
+        else if (n.name === 'URL') out.push(Decoration.mark({ class: 'text-link [.cm-editor:not(.cm-focused)_&]:cursor-pointer', attributes: { 'data-href': state.sliceDoc(n.from, n.to) } }).range(n.from, n.to))
         else if (['HeaderMark', 'EmphasisMark', 'ListMark', 'QuoteMark'].includes(n.name)) out.push(SIGN.range(n.from, n.to))
       },
     })
