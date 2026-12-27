@@ -169,7 +169,7 @@ export const setWriter = (user: string) => void (writer = user)
 export const textVersions = async (id: string) => ((await (await send(`/media/${id}/history`)).json()) as { versions: TextVersion[] }).versions
 
 /** A new text, on this device at once. Gives its id. */
-export async function addText({ id = uid(), name, text = '', mime = 'text/markdown', by, props = {}, links = [] }: { id?: string; name: string; text?: string; mime?: string; by: string; props?: MediaProps; links?: MediaLink[] }): Promise<string> {
+export async function addText({ id = uid((x) => !!mediaOf(x)), name, text = '', mime = 'text/markdown', by, props = {}, links = [] }: { id?: string; name: string; text?: string; mime?: string; by: string; props?: MediaProps; links?: MediaLink[] }): Promise<string> {
   await loadTexts()
   await keep({ id, seq: 0, by: '', state: seedUpdate(id, text) })
   await addWritten(id, { by, at: Date.now(), name, mime, size: new TextEncoder().encode(text).byteLength, hash: id, props: { ...(by ? { madeBy: [by] } : {}), ...props }, links, text })

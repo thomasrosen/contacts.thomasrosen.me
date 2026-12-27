@@ -1,5 +1,6 @@
 import { applyPatch, asShown, asStored, cropSquare, docKind, hasPreview, isVideo, MAX_SERVER_PREVIEW, mediaKind, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState } from '../src/model/media'
 import type { Library } from '../src/api'
+import { isId, isShortId, uid } from '../src/model/ids'
 import { displayName } from '../src/model/ops'
 import * as Y from 'yjs'
 import { getRoots, type YThing } from '../src/model/schema'
@@ -47,7 +48,6 @@ type Row = {
 type LinkRow = { id: string; media: string; thing: string; shape: string | null; identity: string | null }
 type Part = { partNumber: number; etag: string }
 
-const ID = /^[0-9a-f-]{36}$/
 const PAGE = 500
 /** what Cloudflare stores without charge (R2, all buckets of the account together) */
 const BUCKET_FREE = 10_000_000_000
@@ -145,6 +145,9 @@ export class MediaLibrary {
     return this.rows('WHERE id = ?', id)[0]
   }
 
+  /** For a new entry. */
+  private newId = () => uid((id) => !!this.get(id))
+
   /** Stores an entry with the next number and tells everybody. */
   private save(m: Media): Media {
     const { sql } = this.host
@@ -157,6 +160,9 @@ export class MediaLibrary {
            ready = excluded.ready, preview = excluded.preview, props = excluded.props, updated_at = excluded.updated_at, updated_by = excluded.updated_by, deleted_at = excluded.deleted_at, purged = excluded.purged`,
         m.id, m.seq, m.name, m.mime, m.size, m.hash, m.w ?? null, m.h ?? null, m.ready ? 1 : 0, m.preview, JSON.stringify(m.props), m.createdAt, m.createdBy, m.updatedAt, m.updatedBy, m.deletedAt ?? null, m.purged ? 1 : 0,
       )
+      // a device can't see every link there is: one with the ID of another file's gets a new one
+      const elsewhere = (id: string) => sql.exec('SELECT 1 FROM media_links WHERE id = ? AND media != ?', id, m.id).toArray().length > 0
+      if (m.links.some((l) => elsewhere(l.id))) m = { ...m, links: m.links.map((l) => (elsewhere(l.id) ? { ...l, id: uid(elsewhere) } : l)) }
       const known = new Set(sql.exec<{ id: string }>('SELECT id FROM media_links WHERE media = ?', m.id).toArray().map((l) => l.id))
       for (const l of m.links) {
         known.delete(l.id)
@@ -201,7 +207,7 @@ export class MediaLibrary {
   private unfold(m: Media | undefined): Media | undefined {
     if (m?.props.note === undefined) return m
     const text = String(m.props.note), said = text.trim() && !m.props.comment
-    if (said) this.create(crypto.randomUUID(), { by: m.createdBy, at: m.createdAt, name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text, props: { comment: { on: m.id } }, links: [] })
+    if (said) this.create(this.newId(), { by: m.createdBy, at: m.createdAt, name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text, props: { comment: { on: m.id } }, links: [] })
     return this.change(m.id, (x) => ({ ...x, props: { ...x.props, note: undefined } }))
   }
 
@@ -218,7 +224,7 @@ export class MediaLibrary {
     const file = (id: string) => this.get(id), named = (id: string) => linkedName(doc, id, file)
     /** a document for what the address book says, with its earlier versions */
     const create = (id: string, name: string, props: MediaProps, things: string[], text: string, n: Origin) => {
-      this.create(id, { by: n.by, at: n.at, name, mime: 'text/markdown', size: 0, hash: id, text, props: { ...props, ...(n.by ? { madeBy: [n.by] } : {}) }, links: things.map((thing) => ({ id: crypto.randomUUID(), thing })) })
+      this.create(id, { by: n.by, at: n.at, name, mime: 'text/markdown', size: 0, hash: id, text, props: { ...props, ...(n.by ? { madeBy: [n.by] } : {}) }, links: things.map((thing) => ({ id: uid(), thing })) })
       for (const h of n.before) if (h.value?.trim() && h.value !== text) this.texts.addVersion(id, h.value, h.by ?? '', h.at ?? n.at)
       this.texts.writtenBy(id, n.changedBy, n.changedAt)
       this.change(id, (m) => ({ ...m, updatedAt: n.changedAt, updatedBy: n.changedBy }))
@@ -291,7 +297,7 @@ export class MediaLibrary {
     const back = m && docKind(m) === 'text' ? marksIn(this.texts.written(id) ?? '') : undefined
     if (back?.notes.length) {
       this.rewrite(id, back.text, by)
-      for (const n of back.notes) this.create(crypto.randomUUID(), { by, at: Date.now(), name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text: n.text, props: { comment: { on: id, mark: n.mark } }, links: [] })
+      for (const n of back.notes) this.create(this.newId(), { by, at: Date.now(), name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text: n.text, props: { comment: { on: id, mark: n.mark } }, links: [] })
     }
     return this.change(id, (m) => ({ ...m, ready: true, size: new TextEncoder().encode(text).byteLength, props: { ...m.props, written: true } }))!
   }
@@ -318,7 +324,7 @@ export class MediaLibrary {
     const spoken = this.host.sql.exec<{ media: string }>(`SELECT media FROM media_text WHERE (state IS NOT NULL OR data IS NOT NULL) AND media IN (SELECT id FROM media WHERE purged = 0 AND (mime LIKE 'audio/%' OR mime LIKE 'video/%'))`).toArray()
     for (const { media } of spoken) {
       const text = this.texts.written(media) || transcriptText(this.texts.of(media)?.parts ?? []), m = this.get(media)
-      if (m && text?.trim()) this.create(crypto.randomUUID(), { by: m.createdBy, at: m.createdAt, name: 'Transkript.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text, props: { transcriptOf: media, ...(m.props.madeBy ? { madeBy: m.props.madeBy } : {}), ...(m.props.madeWith ? { madeWith: m.props.madeWith } : {}), ...(m.props.dates ? { dates: m.props.dates } : {}) }, links: m.links.map((l) => ({ ...l, id: crypto.randomUUID() })) })
+      if (m && text?.trim()) this.create(this.newId(), { by: m.createdBy, at: m.createdAt, name: 'Transkript.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text, props: { transcriptOf: media, ...(m.props.madeBy ? { madeBy: m.props.madeBy } : {}), ...(m.props.madeWith ? { madeWith: m.props.madeWith } : {}), ...(m.props.dates ? { dates: m.props.dates } : {}) }, links: m.links.map((l) => ({ ...l, id: uid() })) })
       this.texts.drop(media)
     }
     return all.length > 50
@@ -415,12 +421,14 @@ export class MediaLibrary {
     }
     if (path === '/media/texts' && method === 'GET') return json(this.texts.since(Number(url.searchParams.get('since') ?? 0) || 0))
     const [, id, what, n] = path.match(/^\/media\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? []
-    if (!id || !ID.test(id)) return fail(400, 'Bad id')
+    if (!id || !isId(id)) return fail(400, 'Bad id')
 
     if (!what && method === 'POST') {
       const c = (await request.json()) as MediaCreate
       if (!c.name || !c.hash) return fail(400, 'Bad entry')
       const known = this.get(id)
+      // two devices that were offline came upon the same short ID: this file stays where it is, it must not take the place of the other
+      if (known && !known.purged && known.hash !== c.hash && isShortId(id)) return fail(409, 'Another file has this id')
       if (known) return json({ entry: known })
       // the same file again: only what is in it is added
       const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', c.hash)[0]
@@ -559,7 +567,7 @@ export class MediaLibrary {
           const more = links.filter((l) => !same.links.some((x) => x.thing === l.thing))
           return asShown(more.length || same.deletedAt ? this.change(same.id, (m) => applyPatch(m, { by, links: more, deleted: false }, Date.now()))! : same)
         }
-        const id = crypto.randomUUID(), plain = isPlain({ name, mime }) && data.byteLength <= MAX_WRITTEN
+        const id = this.newId(), plain = isPlain({ name, mime }) && data.byteLength <= MAX_WRITTEN
         if (plain) {
           const m = this.create(id, { by, at: Date.now(), name, mime, size: data.byteLength, hash, props, links, text: decode(data) })
           this.host.changed(id, by)
@@ -634,12 +642,12 @@ export class MediaLibrary {
             const hash = hex(await crypto.subtle.digest('SHA-256', b.data))
             const same = this.get(x.id) ?? this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', hash)[0]
             if (same) {
-              if (!same.links.some((l) => l.thing === x.thingId)) this.change(same.id, (m) => applyPatch(m, { by: x.by, links: [{ id: crypto.randomUUID(), thing: x.thingId }] }, Date.now()))
+              if (!same.links.some((l) => l.thing === x.thingId)) this.change(same.id, (m) => applyPatch(m, { by: x.by, links: [{ id: uid(), thing: x.thingId }] }, Date.now()))
               x.media = same.id
             } else {
               await this.host.bucket.put(x.id, b.data, { httpMetadata: { contentType: b.mime } })
               const dims = await this.dims(b.data)
-              this.create(x.id, { by: x.by, at: x.at, name: `${displayName(x.thing)}.${b.mime.split('/')[1]}`, mime: b.mime, size: b.data.byteLength, hash, ...dims, props: x.source ? { source: x.source } : {}, links: [{ id: crypto.randomUUID(), thing: x.thingId }] })
+              this.create(x.id, { by: x.by, at: x.at, name: `${displayName(x.thing)}.${b.mime.split('/')[1]}`, mime: b.mime, size: b.data.byteLength, hash, ...dims, props: x.source ? { source: x.source } : {}, links: [{ id: uid(), thing: x.thingId }] })
               this.change(x.id, (m) => ({ ...m, ready: true, preview: b.data.byteLength <= SELF_PREVIEW ? 'self' : 'wait' }))
               if (b.data.byteLength > SELF_PREVIEW) await this.makePreviews(x.id)
               x.media = x.id
@@ -673,7 +681,7 @@ export class MediaLibrary {
     for (const [thingId, thing] of getRoots(doc).things) {
       const photos = thing.get('photos') as Y.Map<Y.Map<unknown>> | undefined
       for (const [id, info] of photos?.entries() ?? []) {
-        if (info.get('deletedAt') || info.get('media') !== undefined || !ID.test(id)) continue
+        if (info.get('deletedAt') || info.get('media') !== undefined || !isId(id)) continue
         const source = info.get('source') as { service: string; user: string } | undefined
         out.push({ thingId, thing, id, info, at: Number(info.get('addedAt')) || Date.now(), by: String(info.get('addedBy') ?? ''), source: source && { service: source.service, user: source.user } })
       }
@@ -744,6 +752,9 @@ export class MediaLibrary {
     const old = known.filter((b) => !keep.has(b.id)).map((b) => b.key)
     if (old.length) await bucket.delete(old)
   }
+
+  /** all entries, also those that are gone, and their links: what has an ID */
+  count = () => this.host.sql.exec<{ n: number }>('SELECT (SELECT COUNT(*) FROM media) + (SELECT COUNT(*) FROM media_links) AS n').toArray()[0].n
 
   stats() {
     const { sql } = this.host

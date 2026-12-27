@@ -4,6 +4,7 @@ import type * as Y from 'yjs'
 import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
 import { drawable, fileHash, readFileInfo, shrink, turned } from './mediaFile'
 import { fmtBytes } from '@/lib/bytes'
+import { countIds } from './ids'
 import { resolveWho, uid } from './ops'
 import { hasPendingPhotos } from './photos'
 import { ROOM } from './room'
@@ -121,6 +122,7 @@ export function loadMedia(key: string) {
       const tx = (await db()).transaction(['entries', 'ops', 'files'])
       const [all, savedOps, ids, files] = await Promise.all([read<Media[]>(tx.objectStore('entries').getAll()), read<Op[]>(tx.objectStore('ops').getAll()), read(tx.objectStore('files').getAllKeys()), read<File[]>(tx.objectStore('files').getAll())])
       for (const m of all) entries.set(m.id, m)
+      countIds(all.reduce((n, m) => n + 1 + m.links.length, 0))
       ops = savedOps
       ids.forEach((id, i) => waiting.set(String(id), files[i]))
     } catch {
@@ -340,7 +342,7 @@ export const unlinkMedia = (id: string, by: string, linkId: string) => patchMedi
 
 /** Adds a file: shows at once, is read and sent in the background. Whoever adds it is taken to have made it, unless `extra` says otherwise or it comes from a profile in the web. Gives its entry's id (that of the known one if it is here already). */
 export async function addFile(file: File, by: string, links: MediaLink[] = [], extra: Partial<Media['props']> = {}, { fresh = false }: { /** a new one even if the same file is there already (an empty text) */ fresh?: boolean } = {}): Promise<string> {
-  const id = uid()
+  const id = uid((x) => entries.has(x))
   const [hash, info] = await Promise.all([fresh ? id : fileHash(file), readFileInfo(file)])
   const same = [...entries.values()].find((m) => m.hash === hash && !m.purged)
   if (same) {

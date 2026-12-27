@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { isId } from '../src/model/ids'
 import { getThing, isDeleted, liveThings, propsOf, propValue, removeProp, setProp } from '../src/model/ops'
 import { type HistoryItem, type YProp, type YThing } from '../src/model/schema'
 import type { Media } from '../src/model/media'
@@ -31,7 +32,6 @@ export type NoteHost = {
 }
 type Known = { id: string; thing: string; text: string; seq: number; live: number }
 
-const ID = /^[0-9a-f-]{36}$/
 /** A note nobody wrote anything into is not kept longer. */
 const EMPTY_TIME = 24 * 3600_000
 
@@ -53,7 +53,7 @@ export function matchNotes(doc: Y.Doc, host: NoteHost) {
     keep(id, on, text, true)
   }
   const found = new Map<string, { on: string; t: YThing; p: YProp }>()
-  for (const [on, t] of liveThings(doc)) for (const [id, p] of propsOf(t, 'note')) if (ID.test(id)) found.set(id, { on, t, p })
+  for (const [on, t] of liveThings(doc)) for (const [id, p] of propsOf(t, 'note')) if (isId(id)) found.set(id, { on, t, p })
 
   for (const [id, { on, t, p }] of found) {
     const k = known.get(id), said = propValue(p), by = str(p.get('updatedBy')) || str(p.get('createdBy')), at = Number(p.get('updatedAt')) || Date.now()

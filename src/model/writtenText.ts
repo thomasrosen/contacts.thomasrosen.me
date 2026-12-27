@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { isShortId } from './ids'
 import { docKind, type TextPart } from './media'
 
 /*
@@ -27,7 +28,13 @@ export function decode(bytes: Uint8Array): string {
 }
 
 /** Always the same number for the same file: whoever puts the same beginning into it makes the same change. */
-const seedClient = (id: string) => parseInt(id.replace(/-/g, '').slice(0, 8), 16) >>> 1
+function seedClient(id: string) {
+  // this must never change: devices with an older text would write its beginning a second time
+  if (!isShortId(id)) return parseInt(id.replace(/-/g, '').slice(0, 8), 16) >>> 1
+  let n = 0x811c9dc5
+  for (const c of id) n = Math.imul(n ^ c.charCodeAt(0), 0x01000193)
+  return n >>> 1
+}
 export function seedUpdate(id: string, text: string) {
   const doc = new Y.Doc()
   doc.clientID = seedClient(id)

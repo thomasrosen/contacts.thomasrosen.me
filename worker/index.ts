@@ -18,9 +18,10 @@ import { randomText, Signer } from './signed'
 import { fingerprint, movedIn, moveIn, plan, readBatch, type MoveCursor, type MoveSource } from './move'
 import { Usage } from './usage'
 import type { Context } from '../src/api'
+import { countIds, isId, uid } from '../src/model/ids'
 import { hashOf } from '../src/model/apiKeys'
 import { runMigrations } from '../src/model/migrations'
-import { currentPhoto, displayName, propsOf, propValue, softDeleteThing } from '../src/model/ops'
+import { currentPhoto, displayName, idsIn, propsOf, propValue, softDeleteThing } from '../src/model/ops'
 import { ROOM } from '../src/model/room'
 import { getRoots, KIND, SCHEMA_VERSION } from '../src/model/schema'
 import { decodeUpdates, encodeUpdates } from '../src/model/updates'
@@ -72,7 +73,6 @@ const CARDDAV_DELETES: boolean = false
 /** Earlier versions of a card are kept this long (to apply an edit made on an older copy). */
 const CARD_VERSION_DAYS = 90
 const PHOTO_GRACE_MS = 7 * DAY
-const PHOTO_ID = /^[0-9a-f-]{36}$/
 /** an event as the calendar app sends it (attachments are not kept in it) */
 const MAX_ICS = 500_000
 /** one place's map data (a big city with its surroundings is a few hundred KB) */
@@ -419,6 +419,7 @@ export class AddressBook extends Server<Env> {
   private load() {
     const doc = new Y.Doc()
     for (const u of this.allUpdates()) Y.applyUpdate(doc, u, STORED)
+    countIds(idsIn(doc) + this.media.count())
     return doc
   }
   private alone<T>(f: () => Promise<T>): Promise<T> {
@@ -801,7 +802,7 @@ export class AddressBook extends Server<Env> {
   private storePhoto = (data: Uint8Array, mime: string) => {
     const type = photoType(data) || mime
     if (!/^image\/(jpeg|png|webp)$/.test(type) || data.byteLength > MAX_CARDDAV_PHOTO_BYTES) return null
-    const id = crypto.randomUUID()
+    const id = uid((x) => !!this.photoOf(x))
     this.db().exec('INSERT INTO photos (id, mime, data, size, created_at) VALUES (?, ?, ?, ?, ?)', id, type, data, data.byteLength, Date.now())
     return id
   }
@@ -1087,7 +1088,7 @@ export class AddressBook extends Server<Env> {
     const photo = path.match(/^\/photos\/([^/]+)$/)
     if (photo) {
       const id = photo[1]
-      if (!PHOTO_ID.test(id)) return new Response('Bad id', { status: 400 })
+      if (!isId(id)) return new Response('Bad id', { status: 400 })
       if (request.method === 'GET') {
         const row = sql.exec<{ mime: string; data: ArrayBuffer }>('SELECT mime, data FROM photos WHERE id = ?', id).toArray()[0]
         if (!row) return (await this.media.original(id)) ?? new Response('Not found', { status: 404 })

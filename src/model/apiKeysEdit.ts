@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { uid } from './ids'
 import { hashOf, KEY_PREFIX, keysMap, latestEnd, type ApiKey } from './apiKeys'
 
 /*
@@ -25,7 +26,7 @@ function put(m: Y.Map<unknown>, s: Partial<KeySettings>, createdAt: number) {
 /** Makes one and gives the key itself, which is not kept anywhere: it can only be shown now. */
 export async function createApiKey(doc: Y.Doc, user: string, s: KeySettings): Promise<{ id: string; secret: string }> {
   if (!user) throw new Error('Nobody is signed in')
-  const id = crypto.randomUUID(), createdAt = Date.now()
+  const id = uid((x) => keysMap(doc).has(x)), createdAt = Date.now()
   const random = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
   const secret = KEY_PREFIX + random, hash = await hashOf(secret)
   doc.transact(() => {

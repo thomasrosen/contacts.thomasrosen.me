@@ -1,6 +1,7 @@
 import { wordText } from './words'
 import { locale, tr } from '../i18n'
 import * as Y from 'yjs'
+import { isId, uid } from './ids'
 import { addressLines, addressPeriod, approxKey, countryName, extraOf, hasParts, linesToText, partsOf } from './address'
 import { mutedOf } from './colors'
 import { comparePeriods, formatApproxDate, knownParts, parseApprox, parsePartialDate, periodSortKey, type PeriodApprox } from './period'
@@ -13,7 +14,7 @@ import { copySources } from './sources'
  * kept consistently. UI components never touch the Y types directly.
  */
 
-export const uid = () => crypto.randomUUID()
+export { uid }
 /** Sorting names (German rules); much faster than localeCompare for long lists. */
 export const collator = new Intl.Collator(locale)
 let orderSeq = 0
@@ -58,7 +59,7 @@ function propsMap(t: YThing) {
 /** extra: further plain string attributes (an address's parts and period, see address.ts) */
 type PropInit = { value?: string; label?: string; comment?: string; text?: boolean; extra?: Record<string, string> }
 
-export function createThing(doc: Y.Doc, user: string, kind: string, props: ({ key: string } & PropInit)[] = [], id: string = uid()) {
+export function createThing(doc: Y.Doc, user: string, kind: string, props: ({ key: string } & PropInit)[] = [], id: string = uid((x) => getRoots(doc).things.has(x))) {
   doc.transact(() => {
     const t = new Y.Map<unknown>()
     getRoots(doc).things.set(id, t)
@@ -101,6 +102,13 @@ export function softDeleteThing(doc: Y.Doc, user: string, id: string, deleted = 
   })
 }
 
+/** About how many IDs an address book has. */
+export function idsIn(doc: Y.Doc) {
+  let n = 0
+  for (const t of getRoots(doc).things.values()) n += 1 + ((t.get('props') as Y.Map<YProp> | undefined)?.size ?? 0)
+  return n
+}
+
 // ---------------------------------------------------------------- props
 
 export const propValue = (p: YProp) => {
@@ -138,9 +146,8 @@ export const val = (t: YThing | undefined, key: string) => {
 }
 
 function addPropRaw(t: YThing, user: string, key: string, init: PropInit = {}) {
-  const id = uid()
-  const p = new Y.Map<unknown>()
-  propsMap(t).set(id, p)
+  const props = propsMap(t), id = uid((x) => props.has(x)), p = new Y.Map<unknown>()
+  props.set(id, p)
   p.set('key', key)
   p.set('value', init.text ? new Y.Text(init.value ?? '') : (init.value ?? ''))
   if (init.label) p.set('label', init.label)
@@ -374,7 +381,7 @@ export function nickOf(doc: Y.Doc, who: string, as: string | undefined): Nick | 
   const all = nicknamesOf(getThing(doc, resolveWho(doc, who))), own = all.find((n) => n.id === as)
   if (own) return own
   const from = getThing(doc, who), old = from && propById(from, as)
-  const name = old ? propValue(old).trim() : /^[0-9a-f]{8}-/.test(as) ? '' : as
+  const name = old ? propValue(old).trim() : isId(as) ? '' : as
   // for a short time any word could be written there
   return all.find((n) => sameNick(n.name, name)) ?? (old || !name ? undefined : { id: as, name, label: '' })
 }

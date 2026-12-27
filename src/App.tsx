@@ -39,7 +39,8 @@ import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { personColor, personColorLight } from '@/model/colors'
 import type { Filter } from '@/model/filter'
-import { currentPhoto, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
+import { countIds } from '@/model/ids'
+import { currentPhoto, idsIn, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
 import { nameOf } from '@/components/facts/marks'
@@ -456,7 +457,12 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   useMemo(() => setPhotoKey(accessKey), [accessKey])
   useMemo(() => setAiKey(accessKey), [accessKey])
   const [localReady, setLocalReady] = useState(sync.local.synced)
-  useEffect(() => void sync.local.whenSynced.then(() => setLocalReady(true)), [sync])
+  useEffect(() => {
+    void sync.local.whenSynced.then(() => {
+      countIds(idsIn(sync.doc))
+      setLocalReady(true)
+    })
+  }, [sync])
   // the loading screen stays until there is something to show: what this device has, or, where that is nothing yet, what the server sends
   useEffect(() => {
     if (!localReady) return

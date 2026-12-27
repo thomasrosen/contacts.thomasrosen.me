@@ -1,4 +1,5 @@
 import type * as Y from 'yjs'
+import { isShortId } from './ids'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
 import { addressFormat, countryName, hasParts, partsOf } from './address'
 import { categoryOf, dirFor, linkLabel, displayName, isDeleted, isPlaceLink, kindOf, linksOf, profileOfProp, propsOf, propValue, sortByPeriod, val } from './ops'
@@ -32,8 +33,11 @@ const notesText = (t: YThing) =>
     .filter(Boolean)
     .join('\n\n')
 
+/** Only a UUID may be written as one. */
+const urn = (id: string) => `urn:${isShortId(id) ? 'x-contacts' : 'uuid'}:${id}`
+
 function personCard(doc: Y.Doc, id: string, p: YThing): string {
-  const lines = ['BEGIN:VCARD', 'VERSION:4.0', `UID:urn:uuid:${id}`, `FN:${esc(displayName(p))}`]
+  const lines = ['BEGIN:VCARD', 'VERSION:4.0', `UID:${urn(id)}`, `FN:${esc(displayName(p))}`]
   lines.push(`N:${['familyName', 'givenName', 'additionalName', 'prefix', 'suffix'].map((f) => esc(val(p, f))).join(';')}`)
   let item = 0
   let bday = false, anniversary = false
@@ -109,7 +113,7 @@ function personCard(doc: Y.Doc, id: string, p: YThing): string {
     const label = linkLabel(cat, l, id)
     if (label.arrow === 'in') continue
     const type = dirFor(l, id) === 'in' ? cat.reverse?.vcard : cat.vcard
-    lines.push(`RELATED${type ? `;TYPE=${type}` : ''};LABEL="${label.text.replace(/"/g, "'")}":urn:uuid:${other}`)
+    lines.push(`RELATED${type ? `;TYPE=${type}` : ''};LABEL="${label.text.replace(/"/g, "'")}":${urn(other)}`)
   }
   lines.push(rev(p), 'END:VCARD')
   return lines.map(fold).join('\r\n')
@@ -124,7 +128,7 @@ function socialLine(doc: Y.Doc, p: YProp) {
 
 function orgCard(doc: Y.Doc, id: string, t: YThing): string {
   const name = displayName(t)
-  const lines = ['BEGIN:VCARD', 'VERSION:4.0', 'KIND:org', `UID:urn:uuid:${id}`, `FN:${esc(name)}`, `ORG:${esc(name)}`]
+  const lines = ['BEGIN:VCARD', 'VERSION:4.0', 'KIND:org', `UID:${urn(id)}`, `FN:${esc(name)}`, `ORG:${esc(name)}`]
   for (const [, p] of propsOf(t, 'url')) if (propValue(p).trim()) lines.push(`URL:${propValue(p).trim()}`)
   for (const [, p] of propsOf(t, 'social')) if (propValue(p).trim()) lines.push(socialLine(doc, p))
   const notes = notesText(t)
