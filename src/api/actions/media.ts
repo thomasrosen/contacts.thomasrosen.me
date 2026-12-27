@@ -1,4 +1,5 @@
 import { circleOf, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
+import { uid } from '../../model/ids'
 import { addPhoto, resolveWho } from '../../model/ops'
 import { labelPatch, labelsOn, mediaUse, unlabelPatch } from '../../model/mediaLabels'
 import { orgCategories, parseGeo } from '../../model/places'
@@ -43,11 +44,11 @@ function patchOf(c: Context, i: About, m?: Media, file?: { name: string; mime: s
   const links: MediaLink[] = (i.shows ?? []).map((s) => {
     thing(c, s.id, 'read', [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic])
     const known = m?.links.find((l) => resolveWho(c.doc, l.thing) === s.id), shape: Shape | undefined = s.circle ? circleOf({ t: 'circle', ...s.circle }) : s.rect ? { t: 'rect', ...s.rect } : known?.shape
-    return { ...known, id: known?.id ?? crypto.randomUUID(), thing: s.id, ...(shape ? { shape } : {}) }
+    return { ...known, id: known?.id ?? uid(), thing: s.id, ...(shape ? { shape } : {}) }
   })
   for (const x of i.madeBy ?? []) thing(c, x, 'read', [KIND.person, KIND.org])
   const dates = m?.props.dates ?? [], old = dates.find((d) => d.label === TAKEN)
-  const taken = i.taken || i.takenApprox ? { ...(old ?? { id: crypto.randomUUID(), label: TAKEN }), value: i.taken ?? old?.value ?? '', ...(i.takenApprox !== undefined ? { approx: i.takenApprox } : {}) } : undefined
+  const taken = i.taken || i.takenApprox ? { ...(old ?? { id: uid(), label: TAKEN }), value: i.taken ?? old?.value ?? '', ...(i.takenApprox !== undefined ? { approx: i.takenApprox } : {}) } : undefined
   const all = i.labels?.length ? orgCategories(c.doc) : [], use = mediaUse(m ?? file!)
   for (const x of i.labels ?? []) if (!all.some((l) => l.id === x && l.uses.includes(use))) throw bad(`No label "${x}" for this. get_options lists them.`)
   const by = i.labelsBy ?? i.ai
@@ -106,7 +107,7 @@ async function recording(c: Context, x: string) {
 async function transcribed(c: Context, m: Media, parts: Of<typeof transcript>, ai?: string) {
   need(c, 'files.write', 'files.read')
   const { madeBy, dates } = m.props
-  return c.library.add({ name: 'Transkript.md', mime: 'text/markdown', data: new TextEncoder().encode(transcriptText(parts)), props: { transcriptOf: m.id, ...(madeBy ? { madeBy } : {}), ...(dates ? { dates } : {}), ...(ai?.trim() ? { madeWith: ai.trim() } : {}) }, links: m.links.map((l) => ({ id: crypto.randomUUID(), thing: l.thing })) })
+  return c.library.add({ name: 'Transkript.md', mime: 'text/markdown', data: new TextEncoder().encode(transcriptText(parts)), props: { transcriptOf: m.id, ...(madeBy ? { madeBy } : {}), ...(dates ? { dates } : {}), ...(ai?.trim() ? { madeWith: ai.trim() } : {}) }, links: m.links.map((l) => ({ id: uid(), thing: l.thing })) })
 }
 
 export const mediaActions = [
@@ -230,7 +231,7 @@ export const mediaActions = [
       const mine = m.links.find((l) => resolveWho(c.doc, l.thing) === i.id), at = mine?.shape?.t === 'circle' ? mine.shape : undefined
       if (!mine) {
         need(c, 'photos.write')
-        await c.library.change(m.id, { by: c.user, links: [{ id: crypto.randomUUID(), thing: i.id }] })
+        await c.library.change(m.id, { by: c.user, links: [{ id: uid(), thing: i.id }] })
       }
       const cut = await c.library.cut(m, at)
       addPhoto(c.doc, c.user, t, cut, { media: m.id, spot: [at ? [at.x, at.y, at.r].map((n) => n.toFixed(1)).join(',') : m.props.edits?.turn ? ',,' : '', m.props.edits?.turn].filter(Boolean).join(',') })

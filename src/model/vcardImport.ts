@@ -91,7 +91,7 @@ export function parseFile(text: string): ImportCard[] {
   const cards = splitCards(unfoldQuotedPrintable(text)).map((raw) => {
     const card = parseVCard(raw)
     const props = parseProps(raw)
-    const uid = props.find((p) => p.name === 'UID')?.value.trim().replace(/^urn:uuid:/i, '') || undefined
+    const uid = props.find((p) => p.name === 'UID')?.value.trim().replace(OWN_URN, '') || undefined
     const notes = props.filter((p) => p.name === 'NOTE').map((p) => unesc(p.value).trim()).filter(Boolean)
     // Instagram as its own property (some exporters)
     for (const p of props) if (p.name === 'X-INSTAGRAM' && p.value.trim()) card.lists.social.push({ value: unesc(p.value).trim().replace(/^@/, ''), label: 'Instagram' })
@@ -105,9 +105,12 @@ export function parseFile(text: string): ImportCard[] {
   return cards
 }
 
+/** how our own export writes IDs (vcard.ts) */
+const OWN_URN = /^urn:(uuid|x-contacts):/i
+
 function relatedOf(p: Prop): ImportCard['related'][number] {
   const v = p.value.trim()
-  const uid = /^urn:uuid:/i.test(v) ? v.replace(/^urn:uuid:/i, '') : undefined
+  const uid = OWN_URN.test(v) ? v.replace(OWN_URN, '') : undefined
   const label = p.params.LABEL?.[0]
   const type = (p.params.TYPE ?? []).find((t) => t !== 'pref')
   return { name: uid ? '' : stripDetails(unesc(v.replace(/^(text|mailto|tel):/i, ''))), label, uid, type }

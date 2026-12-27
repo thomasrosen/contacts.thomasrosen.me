@@ -327,3 +327,23 @@ describe('Fakten sind Dokumente', () => {
     expect([JSON.stringify(doc.toJSON()), JSON.stringify(all('SELECT id, seq FROM media'))]).toEqual([book, seqs])
   })
 })
+
+describe('Dieselbe kurze ID zweimal', () => {
+  const post = (id: string, hash: string, links: Any[] = []) => {
+    const body = JSON.stringify({ by: 'anna', at: 1, name: `${hash}.jpg`, mime: 'image/jpeg', size: 3, hash, links })
+    return library.request(new Request(`https://x/media/${id}`, { method: 'POST', body }), `/media/${id}`) as Promise<Response>
+  }
+  test('eine andere Datei wird abgelehnt, dieselbe noch einmal nicht', async () => {
+    expect((await post('k7Rm2xP', 'eins')).status).toBe(200)
+    expect((await post('k7Rm2xP', 'eins')).status).toBe(200)
+    expect((await post('k7Rm2xP', 'zwei')).status).toBe(409)
+    expect(all("SELECT hash FROM media WHERE id = 'k7Rm2xP'")).toEqual([{ hash: 'eins' }])
+  })
+  test('eine Verknüpfung nimmt der einer anderen Datei nichts weg', async () => {
+    await post('k7Rm2xP', 'eins', [{ id: 'n4Tq8wZ', thing: 'anna' }])
+    await post('p3Vb6cD', 'zwei', [{ id: 'n4Tq8wZ', thing: 'ben' }])
+    const links = all('SELECT id, media, thing FROM media_links')
+    expect(links.map((l) => [l.media, l.thing]).sort()).toEqual([['k7Rm2xP', 'anna'], ['p3Vb6cD', 'ben']])
+    expect(links.find((l) => l.media === 'k7Rm2xP').id).toBe('n4Tq8wZ')
+  })
+})

@@ -1,4 +1,5 @@
 import type * as Y from 'yjs'
+import { uid } from './ids'
 
 /*
  * Where a statement comes from: a document, photo, recording or table of the library, if known
@@ -45,7 +46,7 @@ export type NewSource = Omit<Source, 'id' | 'by' | 'added'>
 /** Adds one (the same file with the same words only once) and gives its id. */
 export function addSource(doc: Y.Doc, user: string, y: Entry, s: NewSource): string {
   const same = sourcesOf(y).find((x) => x.media === s.media && x.fact === s.fact && (x.words ?? '') === (s.words ?? '') && (x.text ?? '') === (s.text ?? ''))
-  const id = same?.id ?? crypto.randomUUID()
+  const id = same?.id ?? uid((x) => y.has(PREFIX + x))
   doc.transact(() => y.set(PREFIX + id, JSON.stringify({ ...s, by: user, added: same?.added ?? Date.now() })))
   return id
 }

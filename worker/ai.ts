@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { checkFacts, checkImage, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, READ_TIMEOUT, unitVector, wordsToParts, type EmbedItem, type FactToRead, type PlainAnswer, type Task, type Transcript, type Word } from '../src/model/aiTasks'
+import { isId } from '../src/model/ids'
 
 /*
  * What the app asks an AI for (src/model/ai.ts), under /api/ai: reading sentences and pictures,
@@ -35,7 +36,6 @@ export const CLAUDE_MODEL = 'claude-haiku-5-5'
 const MAX_PIECE = 4_000_000
 const MAX_IMAGE = 5_000_000
 const TIMEOUT = READ_TIMEOUT
-const ID = /^[0-9a-f-]{36}$/
 const IMAGE = /^image\/(jpeg|png|webp|gif)$/
 
 type Reason = 'unavailable' | 'limit' | 'failed'
@@ -190,7 +190,7 @@ async function plain(request: Request, env: AiEnv): Promise<Response> {
 
 /** A picture of the library, small enough for a model; `px` is the size of the preview. */
 async function libraryPicture(env: AiEnv, id: string, px: 400 | 1600): Promise<Picture> {
-  if (!ID.test(id)) throw new BadRequest('Bad id')
+  if (!isId(id)) throw new BadRequest('Bad id')
   // small pictures have no preview, they are their own
   const file = (await env.MEDIA.get(`preview/${px}/${id}`)) ?? (await env.MEDIA.get(id))
   const mime = file?.httpMetadata?.contentType ?? ''

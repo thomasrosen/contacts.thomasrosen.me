@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { factPages, factSource, keepNoteSigns, writeSource } from '../src/model/factText'
 import { liveFacts, type Fact } from '../src/model/facts'
+import { isId, uid } from '../src/model/ids'
 import type { Media } from '../src/model/media'
 import { getThing, isDeleted, propsOf, softDeleteThing } from '../src/model/ops'
 import type { HistoryItem } from '../src/model/schema'
@@ -24,7 +25,6 @@ export type FactHost = Pick<NoteHost, 'sql' | 'all' | 'seqOf' | 'read' | 'write'
 }
 type Known = { id: string; /** what the fact said and what it was connected with */ said: string; /** the same of the document */ doc: string; pages: string; links: string; seq: number; live: number }
 
-const ID = /^[0-9a-f-]{36}$/
 /** So long after the last word somebody wrote, the document gets the mentions the app found in it by itself. */
 const QUIET = 60_000
 
@@ -46,14 +46,14 @@ export function matchFacts(doc: Y.Doc, host: FactHost) {
   const write = (m: Media, { text, pages }: ReturnType<typeof saying>, by: string) => {
     const now = host.read(m.id), next = keepNoteSigns(doc, now, text, host.file)
     if (now !== next) host.write(m.id, next, by)
-    if (pagesIn(m).join() !== pages.join()) host.change(m.id, (x) => ({ ...x, links: [...x.links.filter((l) => pages.includes(l.thing)), ...pages.filter((p) => !x.links.some((l) => l.thing === p)).map((thing) => ({ id: crypto.randomUUID(), thing }))] }))
+    if (pagesIn(m).join() !== pages.join()) host.change(m.id, (x) => ({ ...x, links: [...x.links.filter((l) => pages.includes(l.thing)), ...pages.filter((p) => !x.links.some((l) => l.thing === p)).map((thing) => ({ id: uid(), thing }))] }))
     keep(m.id, text, pages)
   }
   const factNow = (id: string) => liveFacts(doc).find((f) => f.id === id)
 
   const found = new Set<string>()
   for (const f of liveFacts(doc)) {
-    if (!ID.test(f.id) || !f.text) continue
+    if (!isId(f.id) || !f.text) continue
     found.add(f.id)
     const { id } = f, k = known.get(id), m = media.get(id), now = saying(f), words = propsOf(f.t, 'text')[0]?.[1], by = f.changed?.by || f.by
     if (!m) {
