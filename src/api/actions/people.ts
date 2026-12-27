@@ -204,12 +204,13 @@ export const people = [
   action({
     name: 'add_sources',
     title: 'api.add-sources',
-    about: 'Says where something is from: for a field of a person or organisation, or for a whole connection, event, place, fact or person.',
+    about: 'Says where something is from: for a field of a person or organisation (always with "field", for each field it says; a birth certificate for the names, the birthday, and the connections to the parents), or for a whole connection, event, place or fact.',
     effect: 'add',
     needs: [],
-    input: object({ id: id('Id of the entry.'), field: maybe(id('Id of the field, if it is about one.')), sources: { ...list(source, 'The sources.', 20), minItems: 1 } }),
+    input: object({ id: id('Id of the entry.'), field: maybe(id('Id of the field, from get. People and organisations need one.')), sources: { ...list(source, 'The sources.', 20), minItems: 1 } }),
     run: async (c, i) => {
-      const { y } = place(c, i.id, i.field, 'write')
+      const { t, y } = place(c, i.id, i.field, 'write')
+      if (!i.field && PEOPLE.includes(kindOf(t) as 'person')) throw bad('People and organisations have no sources as a whole. Give the "field" it says (see get), once for each, or name the connection')
       return { added: await addSources(c, y, i.sources) }
     },
   }),

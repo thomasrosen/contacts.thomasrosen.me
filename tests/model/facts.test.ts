@@ -237,7 +237,9 @@ describe('Vorschläge aus Fakten', () => {
     const now = again(doc, f), peter = now.links.find((l) => l.words === 'Peter')!.ids[0], t = getThing(doc, peter)!
     expect([displayName(t), isOpen(now), suggestionsOf(doc, now)]).toEqual(['Peter', false, []])
     const [link] = linksBetween(doc, 'anna', peter)
-    for (const y of [t, propsOf(t, 'givenName')[0][1], link.t]) expect(sourcesOf(y).map((s) => s.fact)).toEqual([f.id])
+    for (const y of [propsOf(t, 'givenName')[0][1], link.t]) expect(sourcesOf(y).map((s) => s.fact)).toEqual([f.id])
+    // on what it says, not on the whole person
+    expect(sourcesOf(t)).toEqual([])
     expect(kinName(doc, peter, 'anna')).toBe('Kind')
     // the other one means the same, and does not make a second one
     const [same] = suggestionsOf(doc, again(doc, other))

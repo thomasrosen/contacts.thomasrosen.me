@@ -302,12 +302,13 @@ export function linkWords(d: Draft, span: { from: number; to: number }, ids: str
   return ids.length ? { ...d, fixed: [...fixed, { from, to, ids, ...more }], skip } : { ...d, fixed, skip: [...skip, { from, to }] }
 }
 
-/** The fact is where these things and everything known about them come from. */
+/** The fact is where these things come from: what is known about them, and small ones (an event, a place) as a whole. */
 function sourceFor(doc: Y.Doc, user: string, fact: string, things: string[] = []) {
   for (const id of things) {
     const t = getThing(doc, id)
     if (!t || kindOf(t) === KIND.topic) continue
-    addSource(doc, user, t, { fact })
+    // people and organisations are where their fields are from
+    if (kindOf(t) !== KIND.person && kindOf(t) !== KIND.org) addSource(doc, user, t, { fact })
     for (const key of SOURCED) for (const [, p] of propsOf(t, key)) addSource(doc, user, p, { fact })
   }
 }
