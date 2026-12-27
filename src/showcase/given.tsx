@@ -256,7 +256,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'VCardImport#VCardImportDialog': (s) => ({ request: cards(s) }),
   'VCardImport#ContactImport': (s) => ({ request: cards(s), contactId: 'mira' }),
   'PlaceCategories#PlaceCategoriesDialog': () => ({ about: 'label' }),
-  'OrgLinkDialog#OrgLinkDialog': () => ({ personId: 'mira' }),
+  'ConnectionAdd#ConnectionAddDialog': () => ({ ends: ['sternwarte', ['person']] }),
   'PersonDialogs#HistoryDialog': () => ({ thingId: 'mira' }),
   'PhotoUpload#PhotoDropArea': null,
   'SocialPhotoImport#SocialPhotoImport': null,
