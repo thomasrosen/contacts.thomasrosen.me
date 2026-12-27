@@ -3,25 +3,33 @@ import { markdown } from '@codemirror/lang-markdown'
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, type Range, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, placeholder as placeholderExt, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
-import { AddComment, Clock } from '@/components/icons'
+import { AddComment, AtSign, Clock, Link } from '@/components/icons'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import type { Awareness } from 'y-protocols/awareness'
 import * as Y from 'yjs'
 import { useApp } from '@/context'
+import { useDocVersion } from '@/hooks/useY'
 import { enterField, leaveField } from '@/hooks/useFieldPresence'
 import { cn } from '@/lib/utils'
 import { noteMarkdown } from '@/model/markdown'
 import type { Media } from '@/model/media'
 import { mediaFile } from '@/model/mediaStore'
+import { meant, TYPED } from '@/model/mentions'
 import { openText } from '@/model/mediaText'
 import { fold } from '@/model/text'
-import { decode, findMark, MARK, markText, newMark } from '@/model/writtenText'
+import { decode, findMark, MARK, markText, mentionsIn, mentionText, newMark, withoutMarks, type MentionSign } from '@/model/writtenText'
 import { findWords } from '@/model/documents'
 import { useUi } from '@/state/ui'
+import { findLinks } from '../facts/LinkPicker'
+import { usePics } from '../facts/marks'
+import { useOpenLinked } from '../facts/open'
+import { mentionLook } from '../Mention'
 import { PostIt } from '../PostIt'
 import { Loading } from './DocumentPage'
 import { BarButton, EditorBar } from './EditorBar'
+import { mentionAt, mentionMarks, redrawMentions } from './mentionMarks'
+import { MentionPicker, written } from './MentionPicker'
 import { LINE_TOOLS, stylesAt, toggleMark, WORD_TOOLS } from './textTools'
 
 /*
@@ -152,6 +160,9 @@ function cursorsIn(aw: Awareness, id: string) {
   }
 }
 
+/** What is being linked: a name typed after an @, or words with whom they mean so far. */
+type Pick = { from: number; to: number; typed?: string; words?: string; ids?: string[] }
+
 export type TextEditorProps = {
   id: string
   /** what the text begins with, where only a file says it */
@@ -173,10 +184,30 @@ export type TextEditorProps = {
 }
 
 export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain, note, autoFocus, raw }: TextEditorProps) {
-  const { provider, filter } = useApp()
+  const { doc, user, provider, filter } = useApp()
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null)
   const [ready, setReady] = useState(false), [on, setOn] = useState(''), [writing, setWriting] = useState(false)
+  const [pick, setPick] = useState<Pick | null>(null)
   const start = useRef({ seed, autoFocus, raw })
+  // who is mentioned: names and pictures as they are now
+  const openLinked = useOpenLinked(), [mentioned, setMentioned] = useState('')
+  const pic = usePics(doc, mentioned.split('\n').map((x) => ({ words: '', at: 0, ids: [meant(doc, x)], guess: false, many: false })))
+  const look = useRef((m: MentionSign) => mentionLook(doc, m.ids, m.words, pic))
+  const picking = useRef(pick), first = useRef((): boolean => false)
+  useEffect(() => {
+    look.current = (m) => mentionLook(doc, m.ids, m.words, pic)
+    picking.current = pick
+    first.current = () => {
+      const [id] = pick?.typed ? findLinks(doc, user, pick.typed, 1) : []
+      if (id) take([id], true)
+      return !!id
+    }
+  })
+  // drawn again with every render: what did not change stays as it is
+  useDocVersion(doc, { throttleMs: 500 })
+  useEffect(() => {
+    if (mentioned) view.current?.dispatch({ effects: redrawMentions.of(null) })
+  })
   useEffect(() => {
     let alive = true, close = () => {}
     void openText(id, start.current.seed).then((o) => {
@@ -197,12 +228,20 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
             searched,
             plugin,
             whole,
+            mentionMarks((m) => look.current(m)),
+            Prec.highest(keymap.of([{ key: 'Enter', run: () => first.current() }, { key: 'Escape', run: () => !!picking.current && (setPick(null), true) }])),
             EditorView.lineWrapping,
             EditorView.contentAttributes.of({ 'aria-label': placeholder, spellcheck: 'true', autocapitalize: 'sentences' }),
             placeholderExt(placeholder),
             theme,
             EditorView.updateListener.of((u) => {
-              if (u.docChanged || u.selectionSet || u.focusChanged) setOn(u.view.hasFocus ? `${stylesAt(u.state)}${u.state.selection.main.empty ? '' : ' marked'}` : '')
+              if (u.docChanged) setMentioned(mentionsIn(u.state.doc.toString()).flatMap((m) => m.ids).join('\n'))
+              if (u.docChanged || u.selectionSet || u.focusChanged) setOn(u.view.hasFocus ? `${stylesAt(u.state)}${u.state.selection.main.empty ? '' : ' marked'}${mentionAt(u.state, u.state.selection.main.from, u.state.selection.main.to) ? ' mention' : ''}` : '')
+              if (u.docChanged || u.selectionSet) {
+                const { main } = u.state.selection, line = u.state.doc.lineAt(main.head)
+                const typed = main.empty && !start.current.raw && u.docChanged && u.transactions.some((t) => t.isUserEvent('input') || t.isUserEvent('delete')) ? TYPED.exec(line.text.slice(0, main.head - line.from))?.[1] : undefined
+                setPick((was) => (typed !== undefined ? { from: main.head - typed.length - 1, to: main.head, typed } : was?.typed !== undefined ? null : was))
+              }
               if (!u.focusChanged) return
               setWriting(u.view.hasFocus)
               if (u.view.hasFocus) enterField(aw, field)
@@ -222,6 +261,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
         }
         enter()
       }
+      setMentioned(mentionsIn(o.text.toString()).flatMap((m) => m.ids).join('\n'))
       setReady(true)
       close = () => {
         if (v.hasFocus) leave()
@@ -284,6 +324,34 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
     }
   }, [ready, spot])
 
+  const take = (ids: string[], done: boolean) => {
+    const v = view.current
+    if (!v || !pick) return
+    const sign = mentionText(ids.map(written), pick.words), { from, to } = pick
+    // the signs of notes that stood between the words go behind them
+    const notes = pick.typed === undefined ? [...v.state.sliceDoc(from, to).matchAll(MARK)].map((m) => m[0]).join('') : '', space = pick.typed !== undefined && !/^\s/.test(v.state.sliceDoc(to, to + 1)) ? ' ' : ''
+    v.dispatch({ changes: { from, to, insert: sign + notes + space }, selection: { anchor: from + sign.length + (pick.typed !== undefined ? 1 : 0) }, userEvent: 'link' })
+    if (!done) return setPick({ ...pick, to: from + sign.length, ids })
+    setPick(null)
+    v.focus()
+  }
+  /** Words that are marked, or the mention the cursor stands in; else an @ is typed. */
+  const link = (v: EditorView) => {
+    const { from, to, empty } = v.state.selection.main, there = mentionAt(v.state, from, to)
+    if (there) return setPick({ from: there.from, to: there.to, words: there.words, ids: there.ids.flatMap((x) => meant(doc, x) || []) })
+    const text = v.state.sliceDoc(from, to), a = from + text.length - text.trimStart().length, b = to - (text.length - text.trimEnd().length)
+    if (!empty && b > a) return setPick({ from: a, to: b, words: withoutMarks(text.trim()) })
+    const before = v.state.sliceDoc(Math.max(0, to - 1), to), insert = /\S/.test(before) ? ' @' : '@'
+    v.dispatch({ changes: { from: to, insert }, selection: { anchor: to + insert.length }, userEvent: 'input' })
+  }
+  const unlink = () => {
+    const v = view.current
+    if (!v || !pick) return
+    const m = mentionAt(v.state, pick.from, pick.to)
+    if (m) v.dispatch({ changes: { from: m.from, to: m.to, insert: m.words ?? '' }, userEvent: 'link' })
+    setPick(null)
+    v.focus()
+  }
   const has = (key: string) => on.split(' ').includes(key), marked = has('marked')
   const run = (f: (v: EditorView) => unknown) => () => {
     const v = view.current
@@ -311,22 +379,38 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
           data-doc-text
           className={cn('leading-relaxed', raw ? 'font-mono text-sm' : 'text-base', plain ? cn('px-3 py-2 [--text-min:3rem]', note && 'pb-5') : 'px-3 py-4 sm:px-8 sm:py-6', !ready && 'hidden')}
           onMouseDownCapture={(e) => {
-            const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark]')
+            const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark],[data-mention]')
             // these are pressed, not written in
-            if (at && (!writing || at.dataset.mark || e.metaKey || e.ctrlKey)) (e.preventDefault(), e.stopPropagation())
+            if (at && (!writing || at.dataset.mark || at.closest('.mention-chip') || e.metaKey || e.ctrlKey)) (e.preventDefault(), e.stopPropagation())
           }}
           onClick={(e) => {
-            const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark]')
+            const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark],[data-mention]')
             if (!at) return
-            const { href, play, mark } = at.dataset
+            const { href, play, mark, mention } = at.dataset
             if (mark) return onMark?.(mark, at.getBoundingClientRect(), false)
-            if (writing && !e.metaKey && !e.ctrlKey) return
+            if (writing && !at.closest('.mention-chip') && !e.metaKey && !e.ctrlKey) return
+            if (mention) return openLinked(mention)
             if (play) onPlay?.(secondsOf(play))
             if (href) window.open(/^[a-z][a-z0-9+.-]*:/i.test(href) ? href : href.includes('@') && !href.includes('/') ? `mailto:${href}` : `https://${href}`, '_blank', 'noopener')
           }}
         />
       </Paper>
-      {writing && !(raw && marked) && (!raw || onMark) && (
+      {pick && (
+        <MentionPicker
+          key={pick.typed === undefined ? pick.from : 'typed'}
+          typed={pick.typed}
+          words={pick.words}
+          ids={pick.ids}
+          at={() => {
+            const v = view.current, a = v?.coordsAtPos(Math.min(pick.from, v.state.doc.length), 1), b = v?.coordsAtPos(Math.min(pick.to, v.state.doc.length), -1)
+            return a && b ? new DOMRect(a.left, a.top, a.top === b.top ? Math.max(1, b.right - a.left) : 1, b.bottom - a.top) : (host.current?.getBoundingClientRect() ?? new DOMRect())
+          }}
+          onChange={take}
+          onRemove={pick.ids?.length ? unlink : undefined}
+          onClose={() => setPick(null)}
+        />
+      )}
+      {writing && !pick && !(raw && marked) && (!raw || onMark) && (
         <EditorBar view={view} over={host}>
           {!raw &&
             (marked ? WORD_TOOLS : LINE_TOOLS).map((t) => (
@@ -334,6 +418,11 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
                 <t.icon />
               </BarButton>
             ))}
+          {!raw && (
+            <BarButton label={tr('common.connect')} on={has('mention')} onClick={run(link)}>
+              {marked ? <Link /> : <AtSign />}
+            </BarButton>
+          )}
           {stamp && !marked && (
             <BarButton label={tr('textEditor.time-insert')} onClick={run(insertTime)}>
               <Clock />

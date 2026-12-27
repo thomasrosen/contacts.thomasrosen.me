@@ -8,21 +8,19 @@ import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, sug
 import { displayName, getThing, kindOf, softDeleteThing, val, whoName } from '@/model/ops'
 import { useFactsBeingRead } from '@/model/factAi'
 import { numbersOf, type Numbers } from '@/model/factNumbers'
-import { factDate, isDateId } from '@/model/factDates'
-import { factPlace, isPlaceId } from '@/model/factPlaces'
-import { parseDateParts, toIsoDate } from '@/model/period'
+import { isDateId } from '@/model/factDates'
+import { isPlaceId } from '@/model/factPlaces'
 import { hasPicture } from '@/model/media'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { KIND } from '@/model/schema'
-import { goCalendar } from '../calendarPlace'
 import { MediaCrop } from '../photo/MediaView'
-import { showPhoto } from '../photo/open'
 import { ListRow, RowLine, RowText } from '../ListRow'
 import { ThingAvatar } from '../ThingAvatar'
 import { selectionOf } from '@/state/ui'
 import { fmtTime } from '../Fields'
 import { Button } from '../ui/button'
 import { editFact, FactEdit, loadFactEditor, useFactEdit } from './FactEdit'
+import { goDay, useOpenLinked } from './open'
 import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, signOf, subOf, usePics, type MarkLink } from './marks'
 
 /** A photo or a file, small. */
@@ -66,29 +64,9 @@ export function Chip({ id, children }: { id: string; /** right of the name */ ch
   )
 }
 
-/** Opens what a fact is connected with; a date: whoever's it is, a plain one in the calendar. */
-function useOpen() {
-  const { doc, select } = useApp()
-  return (id: string) => {
-    if (mediaIn(id)) return showPhoto(mediaIn(id))
-    const place = factPlace(doc, id)
-    if (place) return select({ kind: 'adr', facet: place.facet, parts: place.parts })
-    const d = factDate(doc, id)
-    if (!d) return select(selectionOf(kindOf(getThing(doc, id)), id))
-    const [a, b] = d.who
-    if (b) select({ kind: 'pair', a, b })
-    else if (a) select(selectionOf(kindOf(getThing(doc, a)), a))
-    else goDay(d.start)
-  }
-}
-const goDay = (date: string) => {
-  const { y, m, d } = parseDateParts(date)
-  goCalendar({ day: toIsoDate({ y: y ?? new Date().getFullYear(), m: m ?? 1, d: d ?? 1 }) })
-}
-
 /** Words that are connected: opens whom they mean, or asks who that is. */
 function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType<typeof usePics> }) {
-  const { doc } = useApp(), open = useOpen()
+  const { doc } = useApp(), open = useOpenLinked()
   const look = lookOf(doc, link, pic)
   // no real button: that would not break over two lines as the words around it do
   const mark = (onClick?: () => void) => (
@@ -170,7 +148,7 @@ export function useNewFact() {
 
 /** `on`: the pages it is shown on, which need not be named again. */
 export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
-  const { doc, user } = useApp(), open = useOpen()
+  const { doc, user } = useApp(), open = useOpenLinked()
   const reading = useFactsBeingRead((s) => s.ids.includes(fact.id))
   const editing = useFactEdit((s) => s.id === fact.id), focus = useFactEdit((s) => s.focus)
   useEffect(loadFactEditor, [])
@@ -229,7 +207,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
 
 /** Something a fact would add, to say yes or no to: its number in the sentence, who or what it is about, and the two answers. */
 export function SuggestionRow({ s, numbers = numbersOf(s.fact, [s]) }: { s: Suggestion; numbers?: Numbers }) {
-  const { doc, user, select } = useApp(), open = useOpen()
+  const { doc, user, select } = useApp(), open = useOpenLinked()
   const { id, name, kind } = s.it, no = numbers.of(s), words = numbers.words(s)
   // where nothing else is known: how the sentence calls them ("Oma")
   const sub = (id && subOf(doc, id)) || (id && words && words !== name && !s.note.includes(words) ? `„${words}“` : '')

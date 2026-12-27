@@ -1,9 +1,10 @@
-import { markText, newMark, withoutMark } from '../../model/writtenText'
-import type { CommentSpot, Media } from '../../model/media'
+import { linkedName, linkedNow } from '../../model/facts'
+import { markText, newMark, withoutMark, withoutMarks } from '../../model/writtenText'
+import { isNote, type CommentSpot, type Media } from '../../model/media'
 import { addProp, liveThings, propsOf, propValue, removeProp, setProp, whoName } from '../../model/ops'
 import type { YProp, YThing } from '../../model/schema'
 import { filled, iso, nameOf } from '../describe'
-import { action, ApiError, bad, media, mediaName, need, thing, type Context } from '../run'
+import { action, ApiError, bad, media, mediaName, need, sees, thing, type Context } from '../run'
 import { id, maybe, number, object, text, whole } from '../schema'
 import type { Verb } from '../permissions'
 
@@ -30,9 +31,34 @@ async function described(c: Context, m: Media) {
   const { start, x, y, page, mark, prop } = m.props.comment!
   return filled({ id: m.id, text: await textOf(c, m), by: whoName(c.doc, m.createdBy), written: iso(m.createdAt), second: start, x, y, page, field: prop, inText: mark && markText(mark) })
 }
-const own = (c: Context, id: string, p: YProp) => filled({ id, text: propValue(p), by: whoName(c.doc, p.get('createdBy')), written: iso(p.get('createdAt')), day: p.get('day') })
+/** One the address book keeps too: it does not have the signs of mentions, its document does. */
+const own = async (c: Context, id: string, p: YProp) => filled({ id, text: await ownText(c, id, p), by: whoName(c.doc, p.get('createdBy')), written: iso(p.get('createdAt')), day: p.get('day') })
+
+async function ownText(c: Context, id: string, p: YProp) {
+  const m = (await c.library.all()).find((x) => x.id === id && x.props.noteOf), raw = m && (await textOf(c, m)), said = propValue(p)
+  return raw && withoutMarks(raw, (x) => linkedName(c.doc, x)) === said ? raw : said
+}
 
 export const notes = [
+  action({
+    name: 'get_mentions',
+    title: 'api.get-mentions',
+    about: 'All documents and notes in which somebody or something is mentioned by its id (`@{ID}` or `@{ID|words}` in the text). Facts that name it: list with kind "fact" and about.',
+    effect: 'read',
+    needs: [],
+    input: object({ id: id('Id of the person, organisation, event, place, thing or file.') }),
+    run: async (c, i) => {
+      const all = new Map((await c.library.all()).map((m) => [m.id, m])), found = new Set((await c.library.mentions()).filter((x) => x.thing === i.id || linkedNow(c.doc, x.thing) === i.id).map((x) => x.media)), out = []
+      for (const x of found) {
+        const m = all.get(x), on = m?.props.comment?.on ?? m?.props.noteOf
+        if (!m || m.deletedAt || m.purged) continue
+        // as private as what it is on
+        if (m.props.comment ? !(await target(c, m.props.comment.on, 'read').then(() => true, () => false)) : !sees(c, m)) continue
+        out.push(filled({ id: m.id, name: mediaName(m), isNote: isNote(m), on, text: (await textOf(c, m)).slice(0, 2000) }))
+      }
+      return { mentions: out }
+    },
+  }),
   action({
     name: 'get_notes',
     title: 'api.get-notes',
@@ -43,7 +69,7 @@ export const notes = [
     run: async (c, i) => {
       const file = await target(c, i.on, 'read'), t = file ? undefined : thing(c, i.on, 'read')
       const all = (await c.library.all()).filter((m) => m.props.comment?.on === i.on && !m.deletedAt && !m.purged).sort((a, b) => a.createdAt - b.createdAt)
-      return { notes: [...propsOf(t, 'note').map(([id, p]) => own(c, id, p)), ...(await Promise.all(all.map((m) => described(c, m))))] }
+      return { notes: [...(await Promise.all(propsOf(t, 'note').map(([id, p]) => own(c, id, p)))), ...(await Promise.all(all.map((m) => described(c, m))))] }
     },
   }),
   action({

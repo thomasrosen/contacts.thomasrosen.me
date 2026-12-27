@@ -11,7 +11,7 @@ import { getThing, isDeleted, softDeleteThing } from '@/model/ops'
 import { coupleCategory, date, ME, membership, newBook, org, parent, person, thing } from './book'
 
 const nothing = () => Promise.reject(new Error('no library here'))
-const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, versions: nothing, write: nothing, exif: nothing, data: nothing, cut: nothing }
+const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, versions: nothing, mentions: async () => [], write: nothing, exif: nothing, data: nothing, cut: nothing }
 const as = (doc: Y.Doc, may: readonly Permission[] = ALL): Context => ({ doc, user: 'anna', library, may: (p) => may.includes(p) })
 type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 const run = (c: Context, name: string, input: unknown = {}) => runAction(ACTIONS, c, name, input) as Promise<Any>
@@ -47,7 +47,7 @@ describe('Alle Aktionen', () => {
     const doc = await book()
     let changed = false
     doc.on('update', () => (changed = true))
-    const inputs: Record<string, unknown> = { get_notes: { on: 'cleo' }, search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, get_family: { id: 'cleo' }, get_relation: { a: 'anna', b: 'cleo' }, get_related_people: { id: 'anna' }, get_org_chart: { id: 'musterfirma' }, get_calendar: { from: '2026-03-01', to: '2026-03-31' }, ask_facts: { question: 'Wer mag Oliven?' }, export: { format: 'json' } }
+    const inputs: Record<string, unknown> = { get_notes: { on: 'cleo' }, get_mentions: { id: 'cleo' }, search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, get_family: { id: 'cleo' }, get_relation: { a: 'anna', b: 'cleo' }, get_related_people: { id: 'anna' }, get_org_chart: { id: 'musterfirma' }, get_calendar: { from: '2026-03-01', to: '2026-03-31' }, ask_facts: { question: 'Wer mag Oliven?' }, export: { format: 'json' } }
     for (const a of ACTIONS.values()) if (a.effect === 'read' && !['get_media'].includes(a.name)) expect(await run(as(doc), a.name, inputs[a.name]), a.name).toBeTruthy()
     expect(changed).toBe(false)
   })
@@ -134,7 +134,7 @@ describe('Rechte', () => {
 
   test('ohne ein einziges Recht geht nichts und wird nichts verraten', async () => {
     const doc = await book(), before = JSON.stringify(doc.getMap('things').toJSON()), c = as(doc, [])
-    const inputs: Record<string, unknown> = { get_notes: { on: 'cleo' }, search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, delete: { id: 'ben' }, restore: { id: 'ben' }, merge: { ids: ['anna', 'ben'] }, set_core_member: { id: 'ben', core: true } }
+    const inputs: Record<string, unknown> = { get_notes: { on: 'cleo' }, get_mentions: { id: 'cleo' }, search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, delete: { id: 'ben' }, restore: { id: 'ben' }, merge: { ids: ['anna', 'ben'] }, set_core_member: { id: 'ben', core: true } }
     for (const a of ACTIONS.values()) {
       const out = await run(c, a.name, inputs[a.name]).then(JSON.stringify, (e: Error) => e.message)
       // the person it acts as is known to whoever has the key

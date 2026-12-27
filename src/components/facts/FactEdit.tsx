@@ -133,8 +133,8 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
               marks={[...links.map((l) => ({ ...spanOf(l), look: lookOf(doc, l, pic), sign: signOf(l, numbers.ofLink(l)) })), ...(when ? [{ from: when.from, to: when.to, look: lookOfWhen(when, draft.text.slice(when.from, when.to)) }] : [])]}
               onChange={(next, move, caret) => {
                 setDraft((d) => moveDraft(d, next, move))
-                const typed = /(?:^|\s)@([\p{L}\p{N} -]{0,30})$/u.exec(next.slice(0, caret))?.[1]
-                setPopup(typed ? { from: caret - typed.length - 1, to: caret, typed } : null)
+                const typed = /(?:^|\s)@((?:[\p{L}\p{N}][\p{L}\p{N} -]{0,30})?)$/u.exec(next.slice(0, caret))?.[1]
+                setPopup(typed !== undefined ? { from: caret - typed.length - 1, to: caret, typed } : null)
               }}
               onSelect={setPopup}
               onMark={(from) => {
@@ -159,7 +159,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
               typed={popup.typed}
               ids={at?.guess ? [] : (at?.ids ?? [])}
               many={at?.many}
-              likely={() => (at && isAsked(at) ? likelyFor(doc, user, at.words, reading) : [])}
+              likely={() => (popup.typed === '' ? likelyFor(doc, user, '', reading) : at && isAsked(at) ? likelyFor(doc, user, at.words, reading) : [])}
               linked={!!at && popup.typed === undefined}
               onChange={take}
               onCreate={made}

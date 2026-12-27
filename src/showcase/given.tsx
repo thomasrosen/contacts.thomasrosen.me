@@ -213,6 +213,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'doc/PdfView#PdfView': () => ({ m: mediaOf('doc-pdf') }),
   'doc/PickSpot#PickSpot': null,
   'doc/TableView#TableView': () => ({ m: mediaOf('doc-table') }),
+  'Mention#Mention': () => ({ ids: ['jonas'] }),
+  'doc/MentionPicker#MentionPicker': null,
   'PostIt#PostIt': () => ({ className: 'min-h-28 w-64 p-4 text-sm', children: 'Warm anziehen, die Kuppel ist offen.' }),
   'doc/EditorBar#EditorBar': null,
   'doc/TextEditor#TextEditor': null,

@@ -6,7 +6,7 @@ import { addWritten, hasPendingFiles, mediaOf, onMediaText, onWritten, send, upl
 import { uid } from './ops'
 import { fold } from './text'
 import { reasonOf, type SendError } from './transfer'
-import { FIELD, seedUpdate, textIn, type TextVersion } from './writtenText'
+import { FIELD, seedUpdate, textIn, withoutMarks, type TextVersion } from './writtenText'
 
 /*
  * Text that belongs to a file of the library, on this device (the server: worker/mediaText.ts).
@@ -118,6 +118,9 @@ export function textNow(id: string): MediaText | undefined {
   if (text !== undefined) return { by: '', parts: [{ text }] }
   return row?.parts ? { by: row.by, parts: row.parts } : undefined
 }
+/** Every text people write, with its id, and a number that changes with any of them. */
+export const writtenTexts = (): [string, string][] => [...rows.keys()].flatMap((id) => { const text = writtenText(id); return text === undefined ? [] : [[id, text]] })
+export const textsVersion = () => version
 export const mediaTextOf = (id: string) => loadTexts().then(() => textNow(id))
 /** Who or what read it, '' when nobody did yet. */
 export const hasText = (id: string) => rows.get(id)?.by ?? ''
@@ -128,7 +131,7 @@ function foldedParts(id: string) {
   if (!row) return []
   const known = folded.get(id)
   if (known?.row === row) return known.parts
-  const parts = (textNow(id)?.parts ?? []).map((p) => fold(p.text))
+  const parts = (textNow(id)?.parts ?? []).map((p) => fold(withoutMarks(p.text)))
   folded.set(id, { row, parts })
   return parts
 }

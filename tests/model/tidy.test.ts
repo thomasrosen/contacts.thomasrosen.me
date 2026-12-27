@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, test } from 'vitest'
-import { addProp, getThing, propsOf, propValue, removeProp, setProp, softDeleteThing } from '@/model/ops'
+import { addProp, displayName, getThing, propsOf, propValue, removeProp, setProp, softDeleteThing } from '@/model/ops'
 import { marksOut, seedUpdate, textIn, withoutMarks } from '@/model/writtenText'
 import { newBook, person } from './book'
 
@@ -155,6 +155,28 @@ describe('Notizen sind Dokumente', () => {
     expect(note()).toEqual(['im Dokument'])
     expect((await library.port('anna', () => null).versions(id)).map((v: Any) => v.text)).toContain('vom iPhone')
     // nothing to do: nothing is written
+    const seq = row().seq
+    match()
+    expect(row().seq).toBe(seq)
+  })
+
+  test('Erwähnungen stehen mit ID im Dokument, im Adressbuch mit Namen, und sind gleich zu finden', async () => {
+    const { doc, anna, id, note, row, match } = await setup(), port = library.port('anna', () => null)
+    const name = displayName(anna)
+    await write(id, 'Trinkt mit @{anna} und @{ben|ihrem Freund} Tee')
+    match()
+    expect(note()).toEqual([`Trinkt mit ${name} und ihrem Freund Tee`])
+    expect((await port.mentions()).filter((x: Any) => x.media === id).map((x: Any) => x.thing).sort()).toEqual(['anna', 'ben'])
+    // the iPhone only knows the names
+    setProp(doc, 'ben', anna, id, 'value', `Trinkt mit ${name} und ihrem besten Freund Tee`)
+    match()
+    expect(said(id)).toBe('Trinkt mit @{anna} und @{ben|ihrem besten Freund} Tee')
+    // signs written into the address book, by the API
+    setProp(doc, 'ben', anna, id, 'value', 'Nur @{ben|er}')
+    match()
+    expect(said(id)).toBe('Nur @{ben|er}')
+    expect(note()).toEqual(['Nur er'])
+    expect((await port.mentions()).filter((x: Any) => x.media === id)).toEqual([{ thing: 'ben', media: id }])
     const seq = row().seq
     match()
     expect(row().seq).toBe(seq)

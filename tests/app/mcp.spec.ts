@@ -118,6 +118,11 @@ test.describe('MCP: was damit geht', () => {
     const twice = await Promise.all(again.map((on) => call(request, secret, 'add_note', { on, text: 'Ja' })))
     expect(twice[0].json.id).not.toBe(twice[1].json.id)
     await call(request, secret, 'remove_note', { id: twice[0].json.id, confirm: /"confirm": "([^"]+)"/.exec((await call(request, secret, 'remove_note', { id: twice[0].json.id })).text)![1] })
+    // mentioned by its id
+    await call(request, secret, 'change_note', { id: made.json.id, text: `Siehe @{${id}|oben}` })
+    expect((await call(request, secret, 'get_mentions', { id })).json.mentions).toMatchObject([{ id: made.json.id, isNote: true, on: id }])
+    await call(request, secret, 'change_note', { id: made.json.id, text: 'Lieber grün' })
+    expect((await call(request, secret, 'get_mentions', { id })).json.mentions ?? []).toEqual([])
     // it is no file among the others
     expect((await call(request, secret, 'list_media', {})).text).not.toContain(made.json.id)
     const asked = await call(request, secret, 'remove_note', { id: made.json.id })

@@ -7,6 +7,9 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { createEvent } from '@/model/events'
 import { findDates, onSameDay, plainDate, typedDate } from '@/model/factDates'
+import { docTitle } from '@/model/documents'
+import { mediaPage } from '@/model/facts'
+import { library } from '@/model/mediaStore'
 import { asPlace, factPlaceList } from '@/model/factPlaces'
 import { nameRank, namesOf } from '@/model/fuzzy'
 import { getThing, kindOf, liveThings, setVal } from '@/model/ops'
@@ -41,11 +44,16 @@ export function findLinks(doc: Y.Doc, user: string, query: string, max = 8): str
     .sort((a, b) => a.rank - b.rank)
     .slice(0, 40)
     .map((x) => ({ ...x, n: relevance(doc, x.id, user) }))
+  // files, by their title
+  const media = [...library().live].flatMap((m) => {
+    const rank = nameRank([docTitle(m)], query)
+    return rank === null ? [] : [{ id: mediaPage(m.id), rank, n: 0 }]
+  })
   const places = factPlaceList(doc).flatMap((p) => {
     const rank = nameRank([p.name], query)
     return rank === null ? [] : [{ id: p.id, rank, n: p.uses }]
   })
-  return [...things, ...places]
+  return [...things, ...places, ...media]
     .sort((a, b) => a.rank - b.rank || b.n - a.n)
     .slice(0, max)
     .map((x) => x.id)
@@ -176,7 +184,8 @@ export function LinkPicker({ words, ids, many, likely, people = [], linked, type
             </div>
           )
         })}
-        {typed === undefined && (
+        {/* typed in the sentence: only for names nobody has yet */}
+        {(typed === undefined || (!!name && !list.length)) && (
           <div className="px-2 pt-2 pb-1.5">
             {name && <p className="truncate pb-1.5 text-xs text-muted-foreground">{tr('common.create-named', { name })}</p>}
             <div className="flex flex-wrap gap-1.5">

@@ -7,6 +7,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { whoName } from '@/model/ops'
+import { keepMarks, putMention, withoutMarks } from '@/model/writtenText'
+import { TYPED } from '@/model/mentions'
+import { MentionPicker, written } from './doc/MentionPicker'
+import { findLinks } from './facts/LinkPicker'
 import { useReadOnly } from './Grouped'
 import { Markdown } from './Markdown'
 import { showPhoto } from './photo/open'
@@ -15,21 +19,44 @@ import { PostIt } from './PostIt'
 
 export const openNote = (id: string) => showPhoto(id, { list: [id] })
 
-/** Writes a note; `null`: rather not. Return keeps it, with Shift it is a new line. */
+/** Writes a note, with @ to mention somebody; `null`: rather not. Return keeps it, with Shift it is a new line. */
 export function NoteInput({ start = '', placeholder = tr('common.note'), onDone }: { start?: string; placeholder?: string; onDone: (text: string | null) => void }) {
-  const [text, setText] = useState(start)
-  const send = () => onDone(text.trim() || null)
+  // its signs stay out of sight: written is the text as it is read
+  const [source, setSource] = useState(start), text = withoutMarks(source)
+  const [pick, setPick] = useState<{ from: number; to: number; typed: string } | null>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const { doc, user } = useApp()
+  const send = () => onDone(source.trim() || null)
+  const take = ([id]: string[]) => {
+    if (!pick) return
+    const next = putMention(source, pick.from, pick.to, [written(id)]), at = withoutMarks(next).length - (text.length - pick.to), gap = /^\s/.test(text.slice(pick.to)) ? '' : ' '
+    setSource(gap ? keepMarks(next, `${withoutMarks(next).slice(0, at)}${gap}${withoutMarks(next).slice(at)}`) : next)
+    setPick(null)
+    requestAnimationFrame(() => {
+      field.current?.focus()
+      field.current?.setSelectionRange(at + 1, at + 1)
+    })
+  }
   return (
     <div className="grid gap-2">
+      {pick && <MentionPicker key="typed" typed={pick.typed} at={() => field.current?.getBoundingClientRect() ?? new DOMRect()} onChange={take} onClose={() => setPick(null)} />}
       <textarea
+        ref={field}
         autoFocus
         rows={3}
         aria-label={tr('common.note')}
         placeholder={placeholder}
         className="field-sizing-content max-h-60 w-full resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          const { value, selectionStart: at } = e.target, typed = TYPED.exec(value.slice(0, at))?.[1]
+          setSource(keepMarks(source, value))
+          setPick(typed === undefined ? null : { from: at - typed.length - 1, to: at, typed })
+        }}
         onKeyDown={(e) => {
+          if (pick && e.key === 'Escape') return e.stopPropagation(), setPick(null)
+          const first = pick?.typed && e.key === 'Enter' && !e.nativeEvent.isComposing ? findLinks(doc, user, pick.typed, 1) : []
+          if (first && first.length) return e.preventDefault(), take(first)
           if (e.key === 'Escape') return e.stopPropagation(), onDone(null)
           if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || matchMedia('(pointer: coarse)').matches) return
           e.preventDefault()

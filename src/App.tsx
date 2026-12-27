@@ -42,6 +42,9 @@ import type { Filter } from '@/model/filter'
 import { currentPhoto, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
 import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
+import { nameOf } from '@/components/facts/marks'
+import { meant } from '@/model/mentions'
+import { nameMentions } from '@/model/writtenText'
 import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
 import { isDocument } from '@/model/media'
@@ -276,6 +279,7 @@ function PhotoSync() {
   const { doc, provider, accessKey, user } = useApp()
   const { online } = useSyncStatus()
   useEffect(() => watchDocuments(doc, user), [doc, user])
+  useEffect(() => nameMentions((id) => nameOf(doc, meant(doc, id) || id)), [doc])
   useEffect(() => watchFaces(doc, user, accessKey), [doc, user, accessKey])
   useEffect(() => {
     if (!online) return

@@ -113,6 +113,28 @@ test('Ein Text wird geschrieben und an einer Stelle mit einer Notiz versehen, un
   expect(await readFile((await file.path())!, 'utf8')).toMatch(/Brot und Käse und Milch%\{c\|[a-z0-9]{6}\|Hafermilch\}/)
 })
 
+test('Mit @ wird in einem Text jemand erwähnt, und auf dessen Seite steht der Text', async ({ page }) => {
+  const name = newName(), who = `Zora${name.slice(-5)}`
+  await newPhoto(name, [7, 52], Buffer.from('Heute war'), { w: 0, h: 0 }, {}, 'text/markdown')
+  const { id } = await newPerson(who)
+  await openApp(page, id, { view: 'documents' })
+  await page.getByText(name).first().click()
+  const text = page.locator('.cm-content').first()
+  await text.getByText('Heute war').click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(` @${who}`)
+  await expect(page.locator('[data-slot=popover-content]').getByText(who).first()).toBeVisible()
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('da')
+  const chip = text.getByRole('link', { name: who })
+  await expect(chip).toBeVisible()
+  await page.waitForTimeout(1500)
+  await page.reload()
+  await expect(text).toContainText('Heute war')
+  await chip.click()
+  await expect(page.getByRole('button', { name: new RegExp(name) }).filter({ visible: true }).first()).toBeVisible()
+})
+
 test('In einer Tabelle wird eine Zelle geändert', async ({ page }) => {
   const name = newName()
   await newPhoto(name, [7, 51], Buffer.from('Name;Preis\nBrot;3\nMilch;2\n'), { w: 0, h: 0 }, {}, 'text/csv')

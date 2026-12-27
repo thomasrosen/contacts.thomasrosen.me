@@ -3,17 +3,16 @@ import { mediaOf } from './mediaStore'
 import { addText, setText, writtenText } from './mediaText'
 import { addProp, propValue, thingIdOf } from './ops'
 import type { YProp, YThing } from './schema'
-import { keepMarks, withoutMarks } from './writtenText'
 
 /*
  * A note is a document (worker/notes.ts): written in like every other one, and with the id the note
  * has at the person, event, place or connection it is on.
  */
 
-/** What a note says; the address book hears a moment later what is written in its document. */
+/** What a note says, with its signs; the address book hears a moment later what is written in its document. */
 export const noteText = (propId: string, prop: YProp | undefined) => {
   const written = mediaOf(propId)?.props.noteOf ? writtenText(propId) : undefined
-  return written === undefined ? (prop ? propValue(prop) : '') : withoutMarks(written)
+  return written === undefined ? (prop ? propValue(prop) : '') : written
 }
 /** The document of a note; made if the server did not do it yet. Gives its id. */
 export async function noteDocument(user: string, t: YThing, propId: string, prop: YProp): Promise<string> {
@@ -30,5 +29,5 @@ export async function addNote(doc: Y.Doc, user: string, t: YThing, text: string,
 /** Writes something else into it. */
 export const changeNote = async (user: string, t: YThing, propId: string, prop: YProp, text: string) => {
   const id = await noteDocument(user, t, propId, prop)
-  await setText(id, keepMarks(writtenText(id) ?? '', text))
+  await setText(id, text)
 }

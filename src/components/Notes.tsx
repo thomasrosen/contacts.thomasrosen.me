@@ -4,7 +4,10 @@ import { useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { addComment, changeComment, removeComment, type Comment } from '@/model/comments'
 import type { CommentSpot } from '@/model/media'
-import { useMediaTexts } from '@/model/mediaText'
+import { docTitle, notesNaming } from '@/model/documents'
+import { mediaPage } from '@/model/facts'
+import { patchMedia } from '@/model/mediaStore'
+import { setText, useMediaTexts, writtenText } from '@/model/mediaText'
 import { addNote, changeNote, noteDocument, noteText } from '@/model/notes'
 import { getThing, propsOf, propValue, removeProp, resolveWho, thingIdOf } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
@@ -78,7 +81,7 @@ export function AddNote({ onAdd, placeholder }: { onAdd: (text: string) => void;
 /**
  * All notes on something, and the way to write one. `thing`: something of the address book (`make`:
  * it only becomes one with its first note), whose notes the iPhone has too; `on`: a file.
- * Those on a field stand at the field (FieldComments).
+ * Below them those elsewhere that mention it. Those on a field stand at the field (FieldComments).
  */
 export function Notes({ thing, make, on, onGo, title = tr('common.notes'), placeholder }: { thing?: YThing; make?: () => YThing; on?: string; onGo?: (at: CommentSpot) => void; title?: ReactNode; placeholder?: string }) {
   const { doc, user } = useApp(), read = useReadOnly()
@@ -87,12 +90,26 @@ export function Notes({ thing, make, on, onGo, title = tr('common.notes'), place
   const own = propsOf(thing, 'note').filter(([id, p]) => !p.get('day') && noteText(id, p).trim())
   const fields = new Set(propsOf(thing).map(([id]) => id))
   const spots = useComments(on ?? thingIdOf(thing) ?? '').filter((c) => !c.at.prop || !fields.has(c.at.prop))
-  if (read && !own.length && !spots.length) return null
+  const place = on ? mediaPage(on) : (thingIdOf(thing) ?? ''), named = place ? notesNaming(doc, place) : []
+  if (read && !own.length && !spots.length && !named.length) return null
   return (
     <Group title={title} bare>
       {thing && own.map(([id, p]) => <ThingNote key={id} thing={thing} propId={id} prop={p} />)}
       {spots.map((c) => (
         <SpotNote key={c.m.id} c={c} onGo={onGo} />
+      ))}
+      {named.map((m) => (
+        <NoteCard
+          key={m.id}
+          id={m.id}
+          text={writtenText(m.id) ?? ''}
+          by={m.createdBy}
+          at={m.createdAt}
+          // the title says what it is on
+          spot={!m.props.sticky && docTitle(m)}
+          onChange={(text) => void setText(m.id, text)}
+          onRemove={() => patchMedia(m.id, { by: user, deleted: true })}
+        />
       ))}
       <AddNote placeholder={placeholder} onAdd={(text) => void (on ? addComment(user, { on }, text) : addNote(doc, user, (thing ?? make?.())!, text))} />
     </Group>

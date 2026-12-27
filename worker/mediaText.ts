@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 import type { MediaTextRow, TextPart } from '../src/model/media'
-import { seedUpdate, textIn, type TextVersion } from '../src/model/writtenText'
+import { FIELD, mentionsIn, seedUpdate, textIn, type TextVersion } from '../src/model/writtenText'
 import type { MediaHost } from './media'
 
 /*
@@ -11,6 +11,7 @@ import type { MediaHost } from './media'
  * - `data`:  text a device read, as JSON (TextPart[]); reading it again replaces it
  * - `state`: a text people edit, as Yjs update; changes are merged, so two can write at once
  *
+ * media_mentions says who and what is mentioned where (`@{ID}`), to be found at once.
  * media_text_history has what such a text said before: one version for each time somebody sat
  * down to write in it.
  */
@@ -50,7 +51,20 @@ export class MediaTexts {
     }
     host.sql.exec(`CREATE TABLE IF NOT EXISTS media_text_history (n INTEGER PRIMARY KEY AUTOINCREMENT, media TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL, text TEXT NOT NULL)`)
     host.sql.exec(`CREATE INDEX IF NOT EXISTS media_text_history_media ON media_text_history (media, n)`)
+    if (!host.sql.exec(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'media_mentions'`).toArray().length) {
+      host.sql.exec(`CREATE TABLE media_mentions (thing TEXT NOT NULL, media TEXT NOT NULL, PRIMARY KEY (thing, media)) WITHOUT ROWID`)
+      host.sql.exec(`CREATE INDEX media_mentions_media ON media_mentions (media)`)
+      for (const { media, state } of host.sql.exec<{ media: string; state: ArrayBuffer }>('SELECT media, state FROM media_text WHERE state IS NOT NULL').toArray()) this.mentioned(media, textIn(new Uint8Array(state)))
+    }
   }
+
+  /** Notes down who is mentioned in a text now. */
+  private mentioned(id: string, text: string) {
+    const { sql } = this.host, now = new Set(mentionsIn(text).flatMap((m) => m.ids))
+    for (const { thing } of sql.exec<{ thing: string }>('SELECT thing FROM media_mentions WHERE media = ?', id).toArray()) if (!now.delete(thing)) sql.exec('DELETE FROM media_mentions WHERE media = ? AND thing = ?', id, thing)
+    for (const thing of now) sql.exec('INSERT INTO media_mentions (thing, media) VALUES (?, ?)', thing, id)
+  }
+  mentions = () => this.host.sql.exec<{ thing: string; media: string }>('SELECT thing, media FROM media_mentions').toArray()
 
   /** Puts one among the versions, as said at some time. */
   addVersion(id: string, text: string, by: string, at: number) {
@@ -149,9 +163,10 @@ export class MediaTexts {
     } catch {
       return new Response('Bad update', { status: 400 })
     }
-    const state = Y.encodeStateAsUpdate(doc)
+    const state = Y.encodeStateAsUpdate(doc), text = doc.getText(FIELD).toString()
     doc.destroy()
     if (state.byteLength > MAX) return new Response('Too long', { status: 413 })
+    this.mentioned(id, text)
     const fresh = !known?.at || this.remember(known, by, now)
     const seq = this.store(id, known?.by ?? '', known?.data ?? null, state)
     if (fresh) sql.exec('UPDATE media_text SET at = ?, who = ? WHERE media = ?', now, by, id)
@@ -165,6 +180,7 @@ export class MediaTexts {
     if (!this.of(id)) return
     const seq = this.store(id, '', null, null)
     this.host.sql.exec('DELETE FROM media_text_history WHERE media = ?', id)
+    this.host.sql.exec('DELETE FROM media_mentions WHERE media = ?', id)
     this.host.broadcast({ mediaText: { media: id, seq, by: '' } })
   }
 }

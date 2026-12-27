@@ -94,7 +94,54 @@ export function marksIn(text: string) {
   return { text: plain, notes }
 }
 export const newMark = () => [...crypto.getRandomValues(new Uint8Array(6))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n & 31]).join('')
-export const withoutMarks = (text: string) => text.replace(MARK, '')
+
+/*
+ * Whoever or whatever is mentioned in a text stands in it as `@{ID}`, or as `@{ID|words}` where
+ * words of the text mean them; the words may go over several lines. Words that mean several people:
+ * `@{ID,ID|her parents}`. With `\` before `|`, `}`, `,` and `\` where they belong to an ID or the words.
+ * IDs are those of the address book and of files, places like `adr:locality\|DE\|Köln`, dates like
+ * `date:…`. The same everywhere: in notes, documents and facts. By hand it can be written too.
+ */
+export const MENTION = /@\{((?:\\[^]|[^\\|}\n])+)(?:\|((?:\\[^]|[^\\}])*))?\}/g
+const plainly = (s: string) => s.replace(/\\([^])/g, '$1')
+const escaped = (s: string, what: RegExp) => s.replace(what, '\\$&')
+export const mentionText = (ids: string[], words?: string) => `@{${ids.map((id) => escaped(id, /[\\|},]/g)).join(',')}${words === undefined ? '' : `|${escaped(words, /[\\|}]/g)}`}}`
+export type MentionSign = { from: number; to: number; ids: string[]; /** as it reads; missing: only who is meant */ words?: string; /** where the words stand */ start: number; end: number }
+/** Everybody and everything mentioned in a text. */
+export function mentionsIn(text: string): MentionSign[] {
+  return [...text.matchAll(MENTION)].map((m) => {
+    const from = m.index, to = from + m[0].length, end = to - 1
+    return { from, to, ids: (m[1].match(/(?:\\[^]|[^\\,])+/g) ?? []).map((x) => plainly(x).trim()).filter(Boolean), ...(m[2] === undefined ? {} : { words: plainly(m[2]) }), start: m[2] === undefined ? end : end - m[2].length, end }
+  })
+}
+type Named = (id: string) => string
+let named: Named = () => ''
+/** What somebody or something mentioned is called now. */
+export const nameMentions = (f: Named) => void (named = f)
+
+/** What of a text is only a sign, and what is read there instead. `pair`: the same for all signs around and in the words of one mention. */
+type Sign = { from: number; to: number; shown: string; pair?: number; opens?: boolean }
+function signsIn(raw: string, name: Named): Sign[] {
+  const out: Sign[] = []
+  for (const m of raw.matchAll(MARK)) out.push({ from: m.index, to: m.index + m[0].length, shown: '' })
+  mentionsIn(raw).forEach((m, pair) => {
+    if (m.words === undefined) return void out.push({ from: m.from, to: m.to, shown: m.ids.map(name).filter(Boolean).join(', ') })
+    out.push({ from: m.from, to: m.start, shown: '', pair, opens: true }, { from: m.end, to: m.to, shown: '', pair })
+    for (let i = m.start; i < m.end; i++) if (raw[i] === '\\') out.push({ from: i, to: i + 2, shown: raw[++i], pair })
+  })
+  return out.sort((a, b) => a.from - b.from)
+}
+/** As it is read: without signs of notes, and with the names or words of whoever is mentioned. */
+export function withoutMarks(text: string, name = named) {
+  let out = '', at = 0
+  for (const s of signsIn(text, name)) {
+    // a note can't stand inside a mention, but somebody may have written it there
+    if (s.from < at) continue
+    out += text.slice(at, s.from) + s.shown
+    at = s.to
+  }
+  return out + text.slice(at)
+}
 
 /** What has to be replaced so that one text becomes another; everything around it stays, and with it the cursors there. */
 export function changeOf(was: string, now: string) {
@@ -107,19 +154,49 @@ export function changeOf(was: string, now: string) {
   if (end && /[\uDC00-\uDFFF]/.test(was[was.length - end])) end--
   return { from, to: was.length - end, insert: now.slice(from, now.length - end) }
 }
-/** The text with its signs for comments, changed to what somebody wrote who does not see them. */
-export function keepMarks(raw: string, next: string) {
-  const { from, to, insert } = changeOf(withoutMarks(raw), next)
-  /** where a letter stands with the signs; `after`: also behind those standing there */
-  const place = (n: number, after: boolean) => {
+/** The text with its signs, changed to what somebody wrote who only sees it as it is read. */
+export function keepMarks(raw: string, next: string, name = named): string {
+  // changes in several lines are done one after the other, so that what is between them keeps its signs
+  const was = withoutMarks(raw, name).split('\n'), now = next.split('\n'), lines = was.flatMap((l, i) => (l === now[i] ? [] : [i]))
+  if (was.length === now.length && lines.length > 1) return lines.reduce((r, i) => keepMarks(r, was.map((l, j) => (j <= i ? now[j] : l)).join('\n'), name), raw)
+  const change = changeOf(withoutMarks(raw, name), next), signs = signsIn(raw, name)
+  let { insert } = change
+  /** where a letter stands with the signs; `last`: behind those standing there. Cuts through a name: that is only text now. */
+  const place = (n: number, last: boolean) => {
     let at = 0, left = n
-    for (const m of raw.matchAll(MARK)) {
-      if (m.index - at > left || (m.index - at === left && !after)) break
-      left -= m.index - at
-      at = m.index + m[0].length
+    for (const s of signs) {
+      if (s.from < at) continue
+      const gap = s.from - at
+      if (gap > left || (gap === left && (!last || s.shown || (s.opens && change.from === change.to)))) break
+      left -= gap
+      if (s.shown.length > left) {
+        insert = last ? s.shown.slice(0, left) + insert : insert + s.shown.slice(left)
+        return last ? s.from : s.to
+      }
+      left -= s.shown.length
+      at = s.to
     }
     return at + left
   }
-  const a = place(from, true), b = Math.max(a, place(to, false))
-  return raw.slice(0, a) + insert + raw.slice(b)
+  const a = place(change.from, true), b = Math.max(a, place(change.to, false))
+  const inside = mentionsIn(raw).find((m) => m.words !== undefined && a >= m.start && b <= m.end)
+  if (inside) {
+    // nothing is left of its words
+    if (!insert && a === inside.start && b === inside.end) return raw.slice(0, inside.from) + raw.slice(inside.to)
+    return raw.slice(0, a) + escaped(insert, /[\\|}]/g) + raw.slice(b)
+  }
+  // one end of a mention is gone: the other goes too, and nothing needs a backslash any more
+  const gone = (s: Sign) => s.from >= a && s.to <= b
+  const loose = signs.filter((s) => s.pair !== undefined && !gone(s) && signs.some((x) => x.pair === s.pair && !x.shown && gone(x)))
+  let out = '', at = 0
+  for (const s of [...loose, { from: a, to: b, shown: insert }].sort((x, y) => x.from - y.from)) {
+    out += raw.slice(at, s.from) + s.shown
+    at = Math.max(at, s.to)
+  }
+  return out + raw.slice(at)
+}
+/** Puts a mention in the place of words, as they are read (`@An`). */
+export const putMention = (raw: string, from: number, to: number, ids: string[], words?: string) => {
+  const shown = withoutMarks(raw)
+  return keepMarks(raw, `${shown.slice(0, from)}\uE000${shown.slice(to)}`).replace('\uE000', () => mentionText(ids, words))
 }
