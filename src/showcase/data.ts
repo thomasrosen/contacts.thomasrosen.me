@@ -9,6 +9,9 @@ import { createEvent, addToEvent } from '@/model/events'
 import { createFact } from '@/model/facts'
 import { parseCsvInfo } from './table'
 import type { Media, MediaProps } from '@/model/media'
+import { nameOf } from '@/components/facts/marks'
+import { meant } from '@/model/mentions'
+import { nameMentions } from '@/model/writtenText'
 import { loadMedia, onMediaMessage } from '@/model/mediaStore'
 import { addComment } from '@/model/comments'
 import { noteDocument } from '@/model/notes'
@@ -217,6 +220,7 @@ async function make() {
   ]
   setPhotoKey(KEY)
   await loadMedia(KEY)
+  nameMentions((id) => nameOf(doc, meant(doc, id) || id))
   onMediaMessage(JSON.stringify({ media: [...photos, ...documents] }))
   await setMediaText('doc-pdf', { by: 'beispiel', parts: LETTER.filter(Boolean).map((text, i) => ({ text, page: 1, at: [10, 8 + i * 4, 60, 3] })) })
   await addText({ id: 'doc-table', name: 'Beobachtungen.csv', mime: 'text/csv', by: ME, text: TABLE, props: { table: parseCsvInfo() }, links: [{ id: 'on-table', thing: 'sternwarte' }] })
@@ -233,7 +237,7 @@ async function make() {
     await noteDocument(t, getThing(doc, id)!, note, p)
   }
   await addComment('jonas', { on: 'mira', prop: propsOf(getThing(doc, 'mira'), 'givenName')[0][0] }, 'Eigentlich Miranda, so nennt sie aber niemand.', 'comment-7')
-  await addText({ id: 'note-free', name: 'Notiz.md', by: ME, text: 'Ideen fürs Sommerfest:\n\n- Lichterketten\n- Limonade\n- großer Tisch im Hof', props: { sticky: true } })
+  await addText({ id: 'note-free', name: 'Notiz.md', by: ME, text: 'Ideen fürs Sommerfest:\n\n- Lichterketten\n- Limonade\n- großer Tisch im Hof\n\n@{jonas} fragt @{lea|unsere Große} wegen der Musik.', props: { sticky: true } })
   return { ids, sync }
 }
 export type Seeded = Awaited<ReturnType<typeof make>>

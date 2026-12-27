@@ -4,7 +4,8 @@ import { displayName } from '../src/model/ops'
 import * as Y from 'yjs'
 import { getRoots, type YThing } from '../src/model/schema'
 import { backupsToKeep, DAY } from './backups'
-import { changeOf, decode, isPlain, keepMarks, marksIn, markText, MAX_WRITTEN, transcriptText, withoutMarks } from '../src/model/writtenText'
+import { linkedName } from '../src/model/facts'
+import { changeOf, decode, isPlain, keepMarks, marksIn, markText, MAX_WRITTEN, mentionsIn, transcriptText, withoutMarks } from '../src/model/writtenText'
 import { fromBase64, MediaTexts } from './mediaText'
 import { matchNotes, notesTable } from './notes'
 
@@ -212,11 +213,12 @@ export class MediaLibrary {
 
   /** Brings the notes of the address book and their documents together, see notes.ts. */
   matchNotes(doc: Y.Doc) {
+    const named = (id: string) => linkedName(doc, id, (x) => this.get(x))
     matchNotes(doc, {
       sql: this.host.sql,
       all: () => this.rows(`WHERE purged = 0 AND props LIKE '%"noteOf":%'`),
       seqOf: this.texts.seqOf,
-      read: (id) => withoutMarks(this.texts.written(id) ?? ''),
+      read: (id) => withoutMarks(this.texts.written(id) ?? '', named),
       create: (id, on, text, n) => {
         this.create(id, { by: n.by, at: n.at, name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: id, text, props: { noteOf: on, ...(n.by ? { madeBy: [n.by] } : {}) }, links: [] })
         for (const h of n.before) if (h.value?.trim() && h.value !== text) this.texts.addVersion(id, h.value, h.by ?? '', h.at ?? n.at)
@@ -224,7 +226,8 @@ export class MediaLibrary {
         this.change(id, (m) => ({ ...m, updatedAt: n.changedAt, updatedBy: n.changedBy }))
       },
       write: (id, text, by) => {
-        this.rewrite(id, keepMarks(this.texts.written(id) ?? '', text), by)
+        // whoever writes signs of their own sees all of them
+        this.rewrite(id, mentionsIn(text).length ? text : keepMarks(this.texts.written(id) ?? '', text, named), by)
         this.wrote(id, by, true)
       },
       remember: (id, text, by, at) => this.texts.addVersion(id, text, by, at),
@@ -555,6 +558,7 @@ export class MediaLibrary {
         doc.destroy()
         return [{ text }]
       },
+      mentions: async () => this.texts.mentions(),
       versions: async (id) => this.texts.history(there(id).id),
       write: async (id, text) => {
         there(id)

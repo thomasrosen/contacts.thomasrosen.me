@@ -199,7 +199,7 @@ export class Table {
   }
   row(i: number): string[] {
     const cells = this.raw(i)
-    return this.marked ? cells.map(withoutMarks) : cells
+    return this.marked ? cells.map((c) => withoutMarks(c)) : cells
   }
   /** With the signs of comments that stand in the cells. */
   raw(i: number): string[] {

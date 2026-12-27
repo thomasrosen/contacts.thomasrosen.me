@@ -760,8 +760,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .fact-open {
   text-decoration: underline dotted 2px rgb(245 158 11);
 }
-.fact-mark[data-a]::before,
-.fact-mark[data-b]::after {
+:is(.fact-mark, .mention-chip)[data-a]::before,
+:is(.fact-mark, .mention-chip)[data-b]::after {
   content: attr(data-a);
   position: absolute;
   top: 0.05em;
@@ -782,31 +782,86 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   line-height: 1;
   white-space: nowrap;
 }
-.fact-mark[data-b]::after {
+:is(.fact-mark, .mention-chip)[data-b]::after {
   content: attr(data-b);
   left: 1.6em;
   background-image: var(--b, linear-gradient(#d4d4d8, #71717a));
 }
-.fact-mark[data-ak]::before,
-.fact-mark[data-bk]::after {
+:is(.fact-mark, .mention-chip)[data-ak]::before,
+:is(.fact-mark, .mention-chip)[data-bk]::after {
   border-radius: 22%;
 }
-.fact-mark[data-ak='org']::before {
+:is(.fact-mark, .mention-chip)[data-ak='org']::before {
   background-image: var(--a, linear-gradient(#94a3b8, #475569));
   background-size: contain;
   background-repeat: no-repeat;
 }
-.fact-mark[data-bk='org']::after {
+:is(.fact-mark, .mention-chip)[data-bk='org']::after {
   background-image: var(--b, linear-gradient(#94a3b8, #475569));
   background-size: contain;
   background-repeat: no-repeat;
 }
-.fact-mark[data-ak='emoji']::before,
-.fact-mark[data-bk='emoji']::after {
+:is(.fact-mark, .mention-chip)[data-ak='emoji']::before,
+:is(.fact-mark, .mention-chip)[data-bk='emoji']::after {
   background: var(--muted);
   font-size: 0.7em;
   width: 1.8em;
   height: 1.8em;
+}
+
+/* somebody or something mentioned in a text without words of its own (components/Mention.tsx) */
+.mention-chip {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 0.5em;
+  border-radius: 1em;
+  background: var(--muted);
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  text-indent: 0;
+  vertical-align: bottom;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mention-chip:hover {
+  background: color-mix(in oklab, currentColor 16%, transparent);
+}
+.mention-chip[data-pics='1'],
+.mention-chip[data-icon] {
+  padding-left: 1.65em;
+}
+.mention-chip[data-pics='2'] {
+  padding-left: 2.45em;
+}
+.mention-chip[data-icon]::before {
+  content: '';
+  position: absolute;
+  top: 0.18em;
+  left: 0.42em;
+  width: 1.05em;
+  height: 1.05em;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+.mention-chip[data-a]::before {
+  top: 0.15em;
+  left: 0.3em;
+  font-size: 0.45em;
+}
+.mention-chip[data-b]::after {
+  top: 0.15em;
+  left: 1.95em;
+  font-size: 0.45em;
+}
+.mention-chip[data-day]::before {
+  content: attr(data-day);
+  margin-right: 0.4em;
+  color: var(--muted-foreground);
+  font-size: 0.7em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* the paper of a note (PostIt), and a note that fills the screen (.post-it-page): all in it has the colours of the ink */

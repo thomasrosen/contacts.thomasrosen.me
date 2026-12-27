@@ -617,6 +617,10 @@
       "de-DE": "Foto oder Datei lesen",
       "en-GB": "Read photo or file"
     },
+    "api.get-mentions": {
+      "de-DE": "Erwähnungen lesen",
+      "en-GB": "Read mentions"
+    },
     "api.get-notes": {
       "de-DE": "Notizen lesen",
       "en-GB": "Read notes"

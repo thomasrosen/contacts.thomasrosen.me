@@ -23,6 +23,8 @@ export type Library = {
   add(file: { name: string; mime: string; data: Uint8Array; props: MediaProps; links: MediaLink[] }): Promise<Media>
   /** what was written in it, else what was read or said in it */
   text(id: string): Promise<TextPart[] | null>
+  /** who and what is mentioned in which text (`@{ID}`) */
+  mentions(): Promise<{ thing: string; media: string }[]>
   /** what a text said before, the newest first */
   versions(id: string): Promise<TextVersion[]>
   /** replaces what is written in a text file */

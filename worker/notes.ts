@@ -44,6 +44,12 @@ export function matchNotes(doc: Y.Doc, host: NoteHost) {
     if (k && k.thing === thing && k.text === text && k.seq === seq && !!k.live === live) return
     sql.exec('INSERT OR REPLACE INTO media_notes (id, thing, text, seq, live) VALUES (?, ?, ?, ?, ?)', id, thing, text, seq, live ? 1 : 0)
   }
+  /** Both say the same now; here without the signs of mentions (`@{ID}`), which only the document has. */
+  const same = (id: string, on: string, t: YThing, by: string) => {
+    const text = host.read(id), p = propsOf(t, 'note').find(([x]) => x === id)?.[1]
+    if (p && propValue(p) !== text) setProp(doc, by, t, id, 'value', text)
+    keep(id, on, text, true)
+  }
   const found = new Map<string, { on: string; t: YThing; p: YProp }>()
   for (const [on, t] of liveThings(doc)) for (const [id, p] of propsOf(t, 'note')) if (ID.test(id)) found.set(id, { on, t, p })
 
@@ -53,7 +59,7 @@ export function matchNotes(doc: Y.Doc, host: NoteHost) {
     if (!m) {
       if (!said.trim()) continue
       host.create(id, on, said, { by: str(p.get('createdBy')), at: Number(p.get('createdAt')) || at, changedBy: by, changedAt: at, before: (p.get('history') as Y.Array<HistoryItem> | undefined)?.toArray() ?? [] })
-      keep(id, on, host.read(id), true)
+      same(id, on, t, by)
       continue
     }
     if (m.deletedAt) {
@@ -78,14 +84,14 @@ export function matchNotes(doc: Y.Doc, host: NoteHost) {
     }
     const text = host.read(id)
     if (text !== said) {
-      if (k ? text === k.text : !text) host.write(id, said, by)
+      if (k ? text === k.text || k.seq === host.seqOf(id) : !text) host.write(id, said, by)
       else {
         if (said.trim() && k && said !== k.text) host.remember(id, said, by, at)
         m = host.all().find((x) => x.id === id) ?? m
         setProp(doc, m.updatedBy || by, t, id, 'value', text)
       }
     }
-    keep(id, on, host.read(id), true)
+    same(id, on, t, by)
   }
 
   for (const k of known.values()) {

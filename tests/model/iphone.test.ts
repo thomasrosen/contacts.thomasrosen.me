@@ -132,7 +132,7 @@ describe('Termine auf dem iPhone', () => {
     setDate(doc, ME, t(), 'start', '2026-12-24')
     setDate(doc, ME, t(), 'end', '2026-12-26')
     expect(file()).toContain('DTEND;VALUE=DATE:20261227')
-    edit((ics) => ics.replace('20261227', '20261228'))
+    edit((ics) => ics.replace('DTEND;VALUE=DATE:20261227', 'DTEND;VALUE=DATE:20261228'))
     expect(eventOf(id, t()).end).toBe('2026-12-27')
   })
 

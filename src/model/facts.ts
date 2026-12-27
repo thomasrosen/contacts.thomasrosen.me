@@ -10,7 +10,7 @@ import type { Token } from './token'
 import { familyMembers, kinName, relationOf } from './kinship'
 import { addLink, addProp, createThing, dateVal, dateWithLabel, displayName, getThing, isDeleted, kindOf, linksBetween, liveCategories, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setProp, setVal, UNSET_CATEGORY, val, type CategoryInfo } from './ops'
 import { readWhen, whenText, type When } from './factWhen'
-import { createPlace } from './places'
+import { createPlace, placeInfo, placeTitle } from './places'
 import { KIND, type YThing } from './schema'
 import { addSource } from './sources'
 import { fold } from './text'
@@ -68,14 +68,22 @@ function whenTagged(t: YThing, tags: Tag[]): When | undefined {
 }
 const endFrom = (v: unknown): End => (typeof v === 'string' && v.startsWith('@') ? Number(v.slice(1)) : String(v ?? ''))
 
+/** Whom an id means now: somebody may have been merged, a thing may be a place; '' when it is gone. */
+export function linkedNow(doc: Y.Doc, x: string) {
+  if (mediaIn(x)) return x
+  if (isDateId(x)) return factDate(doc, x)?.id ?? ''
+  if (isPlaceId(x)) return asPlace(doc, x)
+  const now = x && resolveWho(doc, x), t = now && getThing(doc, now)
+  return t && !isDeleted(t) ? asPlace(doc, now) : ''
+}
+/** What somebody or something is called; `file`: finds a file of the library. */
+export function linkedName(doc: Y.Doc, id: string, file?: (id: string) => { name: string; props: { title?: string } } | undefined): string {
+  const now = linkedNow(doc, id), date = now && factDate(doc, now), place = now && factPlace(doc, now), t = getThing(doc, now)
+  const m = now ? undefined : file?.(mediaIn(id) || id)
+  return date ? dateName(doc, date) : place ? place.name : m ? m.props.title || m.name.replace(/\.[a-z0-9]{1,5}$/i, '') : t && kindOf(t) === KIND.place ? placeTitle(placeInfo(doc, now, t)) : displayName(t)
+}
 function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
-  const alive = (x: string) => {
-    if (mediaIn(x)) return x
-    if (isDateId(x)) return factDate(doc, x)?.id ?? ''
-    if (isPlaceId(x)) return asPlace(doc, x)
-    const now = x && resolveWho(doc, x)
-    return now && !isDeleted(getThing(doc, now)) ? asPlace(doc, now) : ''
-  }
+  const alive = (x: string) => linkedNow(doc, x)
   const text = val(t, 'text'), at = (t.get('createdAt') as number) ?? 0, tags = tagsOf(t), when = whenOf(text, at) ?? whenTagged(t, tags), dismissed = new Set(propsOf(t, 'dismissed').map(([, p]) => propValue(p))), mentions: Mention[] = [], links: FactLink[] = []
   let pos = 0
   for (const [propId, p] of propsOf(t, 'mention')) {

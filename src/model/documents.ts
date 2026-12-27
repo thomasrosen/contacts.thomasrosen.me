@@ -8,6 +8,7 @@ import { hasText, loadTexts, pullTexts, setWriter, setMediaText, textNow, writte
 import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
 import { displayName, getThing, isDeleted, kindOf, liveThings, resolveWho, uid, val } from './ops'
+import { mentioning } from './mentions'
 import { MONTHS_EVERYWHERE } from '../i18n/when'
 import { parseDateParts } from './period'
 import { readPdf } from './pdf'
@@ -40,7 +41,10 @@ export function notes(trash = false): Media[] {
   return [...live.filter((m) => isNote(m) && (!m.props.noteOf || there(m.props.noteOf))), ...comments.filter((m) => there(m.props.comment!.on))].sort((a, b) => sortTime(b) - sortTime(a))
 }
 export const documents = (trash = false): Media[] => (trash ? library().trash : library().live).filter(isDocument)
-export const documentsWith = (doc: Y.Doc, thing: string) => mediaWith(doc, thing).filter(isDocument)
+/** Linked with something, or mentioning it. */
+export const documentsWith = (doc: Y.Doc, thing: string) => [...new Set([...mediaWith(doc, thing).filter(isDocument), ...mentioning(doc, thing).filter((m) => !isNote(m))])]
+/** Notes somewhere else that mention something. */
+export const notesNaming = (doc: Y.Doc, thing: string) => mentioning(doc, thing).filter((m) => isNote(m) && m.props.noteOf !== thing && m.props.comment?.on !== thing)
 let book: Y.Doc | undefined
 /** What a note is on: a name, those of two for a connection. */
 export function noteOn(m: Media) {

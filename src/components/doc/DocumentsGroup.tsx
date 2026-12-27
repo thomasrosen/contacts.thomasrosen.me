@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useApp } from '@/context'
 import { docTitle, documentsWith } from '@/model/documents'
 import { useMediaVersion } from '@/model/mediaStore'
+import { useMediaTexts } from '@/model/mediaText'
 import { AddRow, addRowClass, Group, useReadOnly } from '../Grouped'
 import { pickDocuments } from './add'
 import { docSub, DocThumb } from './DocThumb'
@@ -14,6 +15,7 @@ export function DocumentsGroup({ id }: { id: string }) {
   const read = useReadOnly()
   const [all, setAll] = useState(false)
   useMediaVersion()
+  useMediaTexts()
   const list = documentsWith(doc, id)
   if (!list.length && read) return null
   return (

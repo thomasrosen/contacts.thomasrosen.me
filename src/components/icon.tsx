@@ -6,7 +6,7 @@ export type IconProps = SVGProps<SVGSVGElement> & {
   /** thicker, for very small ones and those in a coloured circle */
   bold?: boolean
 }
-export type IconType = ComponentType<IconProps> & { /** its name at fonts.google.com/icons */ symbol?: string; canFill?: boolean }
+export type IconType = ComponentType<IconProps> & { /** its name at fonts.google.com/icons */ symbol?: string; /** what is drawn, in a box of 960 above the line */ path?: string; canFill?: boolean }
 
 const pathOf = (svg: string) => /\sd="([^"]+)"/.exec(svg)?.[1] ?? ''
 
@@ -19,6 +19,7 @@ export function icon(symbol: string, svg: string, svgFilled?: string, turn?: str
     </svg>
   )
   Icon.symbol = symbol
+  Icon.path = line
   Icon.canFill = !!svgFilled
   return Icon
 }
