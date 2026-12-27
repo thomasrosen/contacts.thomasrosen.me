@@ -292,49 +292,68 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 
 :root {
   --glass-ink: light-dark(#000, #fff);
+  --glass-is-dark: 0;
+  @media (prefers-color-scheme: dark) { --glass-is-dark: 1; }
   /* the blur: how much of it covers what is behind it sharp, how strong the colours get */
-  --glass-clear-blur: 10px;
-  --glass-clear-opacity: 0.9;
-  --glass-dense-blur: 20px;
-  --glass-dense-opacity: 0.95;
-  --glass-saturation: 1.9;
-  /* contrast, once on the sharp picture and once on the blurred one */
-  --glass-contrast-before: 1;
-  --glass-contrast-after: 1;
-  /* the shade: brighter in the light, darker in the dark */
-  --glass-clear-light: 0.5;
-  --glass-clear-dark: 0.5;
-  --glass-dense-light: 0.72;
-  --glass-dense-dark: 0.8;
+  --glass-blur: 8px;
+  --glass-opacity: 0.9;
+  /* saturation and contrast in two rounds each, which multiply */
+  --glass-saturation-before: 1;
+  --glass-contrast-before: 2.2;
+  --glass-contrast-after: 1.85;
+  --glass-saturation: 2.9;
+  /* the shade: brighter in the light, darker in the dark. The only thing that menus have of their own */
+  --glass-light: 0.5;
+  --glass-dark: 0.8;
+  --glass-menu-light: 0.72;
+  --glass-menu-dark: 0.9;
   /* the lit line; it sees so far around the glass (--glass-reach) */
   --glass-line-width: 0.5px;
   --glass-line-blur: 30px;
-  --glass-line-brightness: 3;
-  --glass-line-opacity: 0.3;
+  --glass-line-brightness: 2.4;
+  --glass-line-opacity: 0.35;
   --glass-reach: 24px;
   /* the glow: like the line, but wide, and running out softly into the glass */
-  --glass-glow-width: 14px;
-  --glass-glow-blur: 16px;
-  --glass-glow-brightness: 2;
-  --glass-glow-opacity: 0.5;
+  --glass-glow-width: 20px;
+  --glass-glow-blur: 29px;
+  --glass-glow-brightness: 1.9;
+  --glass-glow-opacity: 0.3;
 }
 .glass { position: absolute; inset: 0; z-index: -1; border-radius: var(--glass-round, 9999px); pointer-events: none; }
+/*
+ * Blur, contrast, saturation and shade in a single filter. Laid over each other they would look different
+ * in every browser: Safari on the iPhone keeps colours that are too bright or too dark for the screen until
+ * the end, Chrome cuts them off after each step. So the steps are summed up here to "times --gain, plus
+ * --more", done at half the brightness, where nothing is cut off. --cover is how much of what is sharp goes.
+ */
+/*
+ * Blur, saturation, contrast and shade in a single filter. As layers and steps of their own they look different
+ * in every browser: Safari on the iPhone keeps colours that are too bright or too dark for the screen until the
+ * end, Chrome cuts them off after each step. So all of it is summed up to "times --times, plus --plus", and
+ * done with little contrast at first (0.4), where nothing is cut off. --cover: how much of what is sharp goes.
+ */
 .glass-blur {
-  --blur: var(--glass-clear-blur);
-  opacity: var(--glass-clear-opacity);
-  -webkit-backdrop-filter: contrast(var(--glass-contrast-before)) blur(var(--blur)) contrast(var(--glass-contrast-after)) saturate(var(--glass-saturation));
-  backdrop-filter: contrast(var(--glass-contrast-before)) blur(var(--blur)) contrast(var(--glass-contrast-after)) saturate(var(--glass-saturation));
-  &[data-kind='dense'] { --blur: var(--glass-dense-blur); opacity: var(--glass-dense-opacity); }
-}
-.glass-shade {
-  --light: var(--glass-clear-light);
-  --dark: var(--glass-clear-dark);
-  background: light-dark(rgb(255 255 255 / var(--light)), rgb(50 50 53 / var(--dark)));
+  --light: var(--glass-light);
+  --dark: var(--glass-dark);
+  --shade: calc(var(--light) + (var(--dark) - var(--light)) * var(--glass-is-dark));
+  --tone: calc(1 - 0.8 * var(--glass-is-dark));
+  --contrast: calc(var(--glass-contrast-before) * var(--glass-contrast-after));
+  --cover: max(1 - (1 - var(--glass-opacity)) * (1 - var(--shade)), 0.001);
+  --part: calc((1 - var(--shade)) * var(--glass-opacity) / var(--cover));
+  --times: calc(var(--part) * var(--contrast));
+  --plus: calc(var(--shade) * var(--tone) / var(--cover) + var(--part) * (1 - var(--contrast)) / 2);
+  /* the same, starting from the picture with little contrast */
+  --gain: calc(var(--times) * 2.5);
+  --lift: max(1, 2 * var(--plus) + var(--times));
+  --steep: calc(1 - (var(--plus) - var(--times) * 0.75) * 2 / var(--lift));
+  opacity: var(--cover);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) contrast(0.4) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(calc(var(--gain) / max(var(--steep) * var(--lift), 0.001))) contrast(var(--steep)) brightness(var(--lift));
+  backdrop-filter: blur(var(--glass-blur)) contrast(0.4) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(calc(var(--gain) / max(var(--steep) * var(--lift), 0.001))) contrast(var(--steep)) brightness(var(--lift));
   /* on plain white and black, where nothing lights the line, this hairline keeps the shape */
   box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.25)), 0 2px 12px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.18));
   &[data-kind='dense'] {
-    --light: var(--glass-dense-light);
-    --dark: var(--glass-dense-dark);
+    --light: var(--glass-menu-light);
+    --dark: var(--glass-menu-dark);
     box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.25)), 0 8px 40px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.4));
   }
 }
@@ -349,8 +368,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   inset: calc(var(--glass-reach) * -1);
   border: var(--glass-reach) solid transparent;
   opacity: var(--glass-glow-opacity);
-  -webkit-backdrop-filter: blur(var(--glass-glow-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-glow-brightness));
-  backdrop-filter: blur(var(--glass-glow-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-glow-brightness));
+  -webkit-backdrop-filter: blur(var(--glass-glow-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(var(--glass-glow-brightness));
+  backdrop-filter: blur(var(--glass-glow-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(var(--glass-glow-brightness));
   /* four corners and four sides, side by side */
   mask-image:
     radial-gradient(circle at 100% 100%, var(--corner)), radial-gradient(circle at 0 100%, var(--corner)),
@@ -373,8 +392,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   border-radius: calc(var(--glass-round, 9999px) + var(--glass-reach));
   opacity: var(--glass-line-opacity);
   background: rgb(255 255 255 / 0.12) border-box;
-  -webkit-backdrop-filter: blur(var(--glass-line-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-line-brightness));
-  backdrop-filter: blur(var(--glass-line-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-line-brightness));
+  -webkit-backdrop-filter: blur(var(--glass-line-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(var(--glass-line-brightness));
+  backdrop-filter: blur(var(--glass-line-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(var(--glass-line-brightness));
   mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) content-box;
 }
 /* a glow where the finger is (rubber.ts) */
@@ -401,7 +420,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   .glass-menu:is([data-starting-style], [data-ending-style]) { scale: none; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .glass-shade, .glass-shade[data-kind='dense'] { --light: 0.96; --dark: 0.96; }
+  .glass-blur, .glass-blur[data-kind='dense'] { --light: 0.96; --dark: 0.96; }
 }
 
 /* ---------------------------------------------------------------- map (WorldMap.tsx) */

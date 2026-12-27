@@ -8337,13 +8337,13 @@
       "de-DE": "Aufhellen",
       "en-GB": "Brighten"
     },
+    "showcase.glass-brighten-menus": {
+      "de-DE": "Menüs aufhellen",
+      "en-GB": "Brighten Menus"
+    },
     "showcase.glass-brightness": {
       "de-DE": "Helligkeit",
       "en-GB": "Brightness"
-    },
-    "showcase.glass-buttons": {
-      "de-DE": "Knöpfe",
-      "en-GB": "Buttons"
     },
     "showcase.glass-contrast-after": {
       "de-DE": "Kontrast danach",
@@ -8373,17 +8373,21 @@
       "de-DE": "Abdunkeln",
       "en-GB": "Darken"
     },
+    "showcase.glass-darken-menus": {
+      "de-DE": "Menüs abdunkeln",
+      "en-GB": "Darken Menus"
+    },
     "showcase.glass-glow": {
       "de-DE": "Schein",
       "en-GB": "Glow"
     },
+    "showcase.glass-ground": {
+      "de-DE": "Glas",
+      "en-GB": "Glass"
+    },
     "showcase.glass-line": {
       "de-DE": "Rand",
       "en-GB": "Edge"
-    },
-    "showcase.glass-menus": {
-      "de-DE": "Menüs",
-      "en-GB": "Menus"
     },
     "showcase.glass-music": {
       "de-DE": "Musik",
@@ -8394,8 +8398,12 @@
       "en-GB": "{value}%"
     },
     "showcase.glass-saturation": {
-      "de-DE": "Sättigung",
-      "en-GB": "Saturation"
+      "de-DE": "Sättigung danach",
+      "en-GB": "Saturation After"
+    },
+    "showcase.glass-saturation-before": {
+      "de-DE": "Sättigung davor",
+      "en-GB": "Saturation Before"
     },
     "showcase.glass-speed": {
       "de-DE": "{fps} Bilder pro Sekunde",
