@@ -310,8 +310,6 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   --glass-menu-dark: 0.95;
   --glass-menu-tone: 0.2;
   --glass-menu-blur: 10px;
-  /* how much of its colour a coloured one has */
-  --glass-tint: 0.74;
   /* line and glow are this much more colourful than the glass */
   --glass-edge-saturation: 1.5;
   /* the lit line; it sees so far around the glass (--glass-reach) */
@@ -364,27 +362,25 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   }
 }
 /* on dark glass it is lighter than its ground */
-.glass-menu .glass-blur[data-kind='flat'], .glass-float .glass-float > .glass-blur[data-kind='flat'] {
+:is(.glass-menu, .glass-float .glass-float) > .glass-blur[data-kind='flat']:not([data-tinted]), .glass-menu .glass-blur[data-kind='flat']:not([data-tinted]) {
   opacity: 1;
   background: rgb(255 255 255 / 0.13);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
 /*
- * A colour over the glass. Not with mix-blend-mode: together with backdrop-filter that was broken in Safari
- * for years (WebKit 176830). The glass turns grey instead and the colour lies over it, half see-through: so
- * the hue is all its own, and how light it is still comes from behind.
+ * Coloured: what is behind becomes grey and then lighter and darker shades of the one colour (tint.ts gives
+ * --tint-range and --tint-colour). No layer over it, so nothing is covered.
  */
-.glass-tint { background: var(--tint); opacity: var(--glass-tint); box-shadow: inset 0 0 14px rgb(255 255 255 / 0.35); }
-[data-tint] { --tint-ink: #fff; --edge-colour: 0; }
-[data-tint] > .glass-blur { --glass-saturation: 0; }
-[data-tint='white'] { --tint: #fff; --tint-ink: #000; --glass-tint: 0.9; }
-[data-tint='red'] { --tint: #ff2d3a; }
-[data-tint='orange'] { --tint: #ff8a1f; }
-[data-tint='yellow'] { --tint: #ffd21f; --tint-ink: #000; }
-[data-tint='green'] { --tint: #1fbf4b; }
-[data-tint='blue'] { --tint: #0a7aff; }
-[data-tint='purple'] { --tint: #a23bf0; }
+/* a colour hides more than the shade does, so it is less blurred */
+.glass-blur[data-tinted] {
+  --soften: 2px;
+  opacity: 1;
+  background: none;
+  -webkit-backdrop-filter: blur(var(--soften)) grayscale(1) contrast(var(--tint-range)) var(--tint-colour);
+  backdrop-filter: blur(var(--soften)) grayscale(1) contrast(var(--tint-range)) var(--tint-colour);
+}
+.glass-blur[data-tinted][data-kind='flat'] { --soften: 6px; }
 /* Its size is known inside (cqw, cqh), because a pill's real rounding is half its height. */
 .glass-glow { container-type: size; }
 .glass-glow > span {
@@ -396,8 +392,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   inset: calc(var(--glass-reach) * -1);
   border: var(--glass-reach) solid transparent;
   opacity: var(--glass-glow-opacity);
-  -webkit-backdrop-filter: blur(var(--glass-glow-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--edge-colour, var(--glass-edge-saturation)))) brightness(var(--glass-glow-brightness));
-  backdrop-filter: blur(var(--glass-glow-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--edge-colour, var(--glass-edge-saturation)))) brightness(var(--glass-glow-brightness));
+  -webkit-backdrop-filter: blur(var(--glass-glow-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--glass-edge-saturation))) brightness(var(--glass-glow-brightness));
+  backdrop-filter: blur(var(--glass-glow-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--glass-edge-saturation))) brightness(var(--glass-glow-brightness));
   /* four corners and four sides, side by side */
   mask-image:
     radial-gradient(circle at 100% 100%, var(--corner)), radial-gradient(circle at 0 100%, var(--corner)),
@@ -412,6 +408,11 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   mask-origin: padding-box;
   mask-clip: padding-box;
 }
+/* in its colour too, and lighter than the middle */
+.glass-glow[data-tinted] > span {
+  -webkit-backdrop-filter: blur(var(--glass-glow-blur)) grayscale(1) contrast(var(--tint-range)) var(--tint-colour) brightness(1.25);
+  backdrop-filter: blur(var(--glass-glow-blur)) grayscale(1) contrast(var(--tint-range)) var(--tint-colour) brightness(1.25);
+}
 /* It is larger than the glass, so the blur also takes in what lies around it, and cut down to the line. */
 .glass-line {
   inset: calc(var(--glass-reach) * -1);
@@ -420,8 +421,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   border-radius: calc(var(--glass-round, 9999px) + var(--glass-reach));
   opacity: var(--glass-line-opacity);
   background: rgb(255 255 255 / 0.12) border-box;
-  -webkit-backdrop-filter: blur(var(--glass-line-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--edge-colour, var(--glass-edge-saturation)))) brightness(var(--glass-line-brightness));
-  backdrop-filter: blur(var(--glass-line-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--edge-colour, var(--glass-edge-saturation)))) brightness(var(--glass-line-brightness));
+  -webkit-backdrop-filter: blur(var(--glass-line-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--glass-edge-saturation))) brightness(var(--glass-line-brightness));
+  backdrop-filter: blur(var(--glass-line-blur)) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation) * var(--glass-edge-saturation))) brightness(var(--glass-line-brightness));
   mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) content-box;
 }
 /* a glow where the finger is (rubber.ts) */

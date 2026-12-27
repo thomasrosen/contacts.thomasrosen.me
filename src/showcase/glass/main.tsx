@@ -51,7 +51,6 @@ const GLASS: Knob[] = [
   { name: '--glass-saturation', label: 'showcase.glass-saturation', min: 0, max: 4, step: 0.01, share: true },
   { name: '--glass-dark', label: 'showcase.glass-darken', min: 0, max: 1, step: 0.01, share: true },
   { name: '--glass-tone', label: 'showcase.glass-brightness', min: 0, max: 1, step: 0.01, share: true },
-  { name: '--glass-tint', label: 'showcase.glass-tint', min: 0, max: 1, step: 0.01, share: true },
   { name: '--glass-menu-dark', label: 'showcase.glass-darken-menus', min: 0, max: 1, step: 0.01, share: true },
 ]
 const LINE: Knob[] = [

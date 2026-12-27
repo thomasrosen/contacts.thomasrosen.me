@@ -9129,10 +9129,6 @@
       "de-DE": "{fps} Bilder pro Sekunde",
       "en-GB": "{fps} Frames per Second"
     },
-    "showcase.glass-tint": {
-      "de-DE": "Farbe",
-      "en-GB": "Tint"
-    },
     "showcase.glass-width": {
       "de-DE": "Breite",
       "en-GB": "Width"

@@ -3,8 +3,6 @@ import { cn } from '@/lib/utils'
 
 /** `clear` for buttons and bars, `dense` for menus and windows, which hold more text. `flat` for what lies on glass already: no shadow and no light from around, only a stronger blur and a thin rim. */
 export type GlassKind = 'clear' | 'dense' | 'flat'
-/** What glass can be coloured with (--tint-… in index.css). White and yellow carry black words. */
-export type GlassTint = 'white' | 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple'
 
 /**
  * Glass, as the ground of anything: put it into an element that is `relative isolate`, and give that
@@ -12,14 +10,13 @@ export type GlassTint = 'white' | 'red' | 'orange' | 'yellow' | 'green' | 'blue'
  * is itself a little transparent, so edges behind it stay visible, and shaded so that text can be read, a
  * soft glow inside the rim and a line on it, both lit by the colours next to them. All its values are variables there. No
  * element around it may have opacity, filter, mask or clip-path: nothing would shine through any more.
- * `tint`: a colour over it; what is behind then only makes it lighter and darker.
+ * `tinted`: it takes the colour that tintStyle() (tint.ts) gives the element; what is behind stays visible,
+ * but only as lighter and darker shades of that colour.
  */
-export const Glass = ({ kind = 'clear', tint }: { kind?: GlassKind; tint?: GlassTint }) => (
+export const Glass = ({ kind = 'clear', tinted }: { kind?: GlassKind; tinted?: boolean }) => (
   <>
-    <span aria-hidden data-kind={kind} className="glass glass-blur" />
-    {kind !== 'flat' && <span aria-hidden className="glass glass-glow"><span /></span>}
-    {/* over the glow, or that would be a grey rim around the colour */}
-    {tint && <span aria-hidden className="glass glass-tint" />}
+    <span aria-hidden data-kind={kind} data-tinted={tinted || undefined} className="glass glass-blur" />
+    {kind !== 'flat' && <span aria-hidden data-tinted={tinted || undefined} className="glass glass-glow"><span /></span>}
     {kind !== 'flat' && <span aria-hidden className="glass glass-line" />}
     <span aria-hidden className="glass glass-touch" />
   </>

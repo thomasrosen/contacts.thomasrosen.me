@@ -5,7 +5,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, ContextMenu, Co
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { GlassPane, glassMenu, type GlassTint } from '@/components/glass/Glass'
+import { GlassPane, glassMenu } from '@/components/glass/Glass'
+import type { GlassTint } from '@/components/glass/tint'
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { Button } from '@/components/ui/button'
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox'
@@ -105,10 +106,11 @@ const Menus = () => (
   </div>
 )
 
-const TINTS: [string, GlassTint | undefined][] = [['Ohne', undefined], ['Weiß', 'white'], ['Rot', 'red'], ['Orange', 'orange'], ['Gelb', 'yellow'], ['Grün', 'green'], ['Blau', 'blue'], ['Violett', 'purple']]
+const TINTS: [string, GlassTint | undefined][] = [['Ohne', undefined], ['Weiß', 'white'], ['Rot', 'red'], ['Orange', 'orange'], ['Gelb', 'yellow'], ['Grün', 'green'], ['Blau', 'blue'], ['Violett', 'purple'], ['#00b3a4', '#00b3a4'], ['rgb(255 105 180)', 'rgb(255 105 180)']]
 const GROUNDS: [string, CSSProperties][] = [
   ['Auf einem Foto', { background: `url(${picture}) center / cover` }],
   ['Auf Farben', { background: 'conic-gradient(from 40deg, #ff5f6d, #ffc371, #7ed957, #38b6ff, #a56bff, #ff5f6d)' }],
+  ['Auf Streifen', { background: 'repeating-linear-gradient(115deg, #fff 0 14px, #222 14px 22px, #f7b 22px 40px, #4ad 40px 52px)' }],
   ['Auf Weiß', { background: '#fff' }],
   ['Auf Schwarz', { background: '#000' }],
 ]
