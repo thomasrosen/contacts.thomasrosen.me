@@ -34,7 +34,7 @@ import { KIND, type YProp } from '@/model/schema'
 import { CategoryPicker } from './Categories'
 import { AddRow, Group, RemoveButton } from './Grouped'
 import { LinkDetailRows } from './LinkDetails'
-import { OrgLinkDialog } from './OrgLinkDialog'
+import { ConnectionAddDialog } from './ConnectionAdd'
 import { ListGroup } from './ThingEditor'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -187,7 +187,7 @@ function DraftEditor({ templateId, count }: { templateId: string; count: number 
       <Group>
         <AddRow label={tr('common.org-add')} onClick={() => setOrgOpen(true)} />
       </Group>
-      <OrgLinkDialog personId={templateId} open={orgOpen} onOpenChange={setOrgOpen} description={tr('bulkEdit.orgs-about', { count })} />
+      <ConnectionAddDialog ends={[templateId, ['org']]} open={orgOpen} onOpenChange={setOrgOpen} description={tr('bulkEdit.orgs-about', { count })} />
     </>
   )
 }

@@ -3,7 +3,7 @@ import type * as Y from 'yjs'
 import { categoriesOf } from './places'
 import { ORG_DATE_LABELS } from './fields'
 import { orgKindInfo } from './legalForms'
-import { addLink, categoryOf, collator, copyLinkDetails, dateWithLabel, defaultDir, displayName, fittingCategories, getThing, isDepartment, kindOf, linkEnded, linksBetween, linksOf, liveCategories, liveLinks, memoDoc, propValue, setProp, sortByPeriod, val, type Link, dateOf, dateVal, setDate } from './ops'
+import { addLink, categoryOf, collator, copyLinkDetails, dateWithLabel, defaultDir, displayName, fittingCategories, getThing, isDepartment, kindOf, linkEnded, linksBetween, linksOf, liveCategories, liveLinks, memoDoc, propValue, setProp, sortByPeriod, val, type EndKind, type Link, UNSET_CATEGORY, dateOf, dateVal, setDate } from './ops'
 import { isLeadRole, orgRoles } from './roles'
 import { KIND, type YProp, type YThing } from './schema'
 
@@ -97,18 +97,15 @@ export const isLead = (doc: Y.Doc, l: Link) => isLeadRole(doc, val(l.t, 'role'))
 /** Who leads an organisation now. */
 export const leadsOf = (doc: Y.Doc, org: string) => [...new Set(linksOf(doc, org).filter((l) => isLead(doc, l) && !linkEnded(l)).flatMap((l) => personIn(doc, l) ?? []))]
 
-/** The category for someone new in it: like they are connected to the organisation above a department, else the usual one. */
-function belongsCategory(doc: Y.Doc, person: string, org: string) {
-  const fits = fittingCategories(doc, 'person', 'org')
-  if (!isDepartment(getThing(doc, org))) return fits[0]
-  const above = orgsAbove(doc, org).flatMap((id) => sortByPeriod(linksBetween(doc, person, id))).find((l) => !linkEnded(l))
-  return fits.find((c) => c.id === above?.category) ?? fits.find((c) => c.id === 'member-of') ?? fits[0]
-}
-
-/** A new connection of a person to an organisation. */
-export function addToOrg(doc: Y.Doc, user: string, person: string, org: string) {
-  const c = belongsCategory(doc, person, org) ?? categoryOf(doc, 'knows')
-  return addLink(doc, user, person, org, c.id, defaultDir(c, 'person', 'org'))
+/**
+ * The category a new connection starts with: none yet between people (choosing one for them would e.g.
+ * move them in the family tree at once), being a member in a department, otherwise the first that fits.
+ */
+export function usualCategory(doc: Y.Doc, a: EndKind, b: EndKind, org?: string) {
+  if (a === 'person' && b === 'person') return UNSET_CATEGORY
+  const fits = fittingCategories(doc, a, b)
+  const member = isDepartment(getThing(doc, org)) && a === 'person' && fits.find((c) => c.id === 'member-of')
+  return (member || fits[0])?.id ?? 'knows'
 }
 
 /** The connection to go by when offering the organisations above: the newest one. */
