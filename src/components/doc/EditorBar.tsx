@@ -25,6 +25,24 @@ export function seen() {
   return vv ? { top: vv.offsetTop, bottom: vv.offsetTop + vv.height, keys: all - vv.height > KEYBOARD } : { top: 0, bottom: all, keys: false }
 }
 
+/** iOS pushes the page up for its keyboard: moves what stands at the top back into view. */
+export function useSeenTop(on: boolean) {
+  const [top, setTop] = useState(0)
+  useLayoutEffect(() => {
+    const vv = window.visualViewport
+    if (!on || !vv) return
+    const moved = () => setTop(vv.offsetTop)
+    moved()
+    vv.addEventListener('resize', moved)
+    vv.addEventListener('scroll', moved)
+    return () => {
+      vv.removeEventListener('resize', moved)
+      vv.removeEventListener('scroll', moved)
+    }
+  }, [on])
+  return on && top ? { transform: `translateY(${top}px)` } : undefined
+}
+
 export function EditorBar({ view, over, children }: { view: RefObject<EditorView | null>; /** as wide as this at most, and in its middle */ over: RefObject<HTMLElement | null>; children: ReactNode }) {
   const bar = useRef<HTMLDivElement>(null), room = useRef<HTMLDivElement>(null)
   const [keys, setKeys] = useState(false)

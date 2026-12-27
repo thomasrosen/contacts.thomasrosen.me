@@ -1,4 +1,5 @@
 import { Autolink, type MarkdownExtension, parser } from '@lezer/markdown'
+import { withoutMarks } from './writtenText'
 
 /** block syntax that would hide bold/italic in a plain note (indented or fenced code, HTML) */
 const UNUSED = ['IndentedCode', 'FencedCode', 'HTMLBlock', 'HTMLTag', 'InlineCode', 'LinkReference']
@@ -11,40 +12,52 @@ export const noteMarkdown: MarkdownExtension = [{ remove: UNUSED }, Autolink]
 
 const noteParser = parser.configure(noteMarkdown)
 
-/** Text, or a bold/italic part with what is in it. */
-export type MarkdownPart = string | { tag: 'strong' | 'em'; parts: MarkdownPart[] }
+/** Text, or something in it that looks different, with what is in that. */
+export type MarkdownPart = string | { tag: 'strong' | 'em' | 'head' | 'quote'; parts: MarkdownPart[] } | { tag: 'link'; href: string; parts: MarkdownPart[] }
 
 const TAGS: Record<string, 'strong' | 'em'> = { StrongEmphasis: 'strong', Emphasis: 'em' }
+type Node = ReturnType<typeof noteParser.parse>['topNode']
 
-/** A note as text with its bold and italic parts, without their markers. All other text stays as typed. */
+/** A note as it is read, without the signs of Markdown. All other text stays as typed. */
 export function markdownParts(text: string): MarkdownPart[] {
-  if (!/[*_]/.test(text)) return [text]
-  const root: MarkdownPart[] = []
-  const open = [root]
-  let at = 0
-  const textTo = (to: number) => {
-    if (to > at) open.at(-1)!.push(text.slice(at, to))
-    at = Math.max(at, to)
+  if (!/[*_#>+\\[<-]|www\.|:\/\/|@/.test(text)) return [text]
+  const inside = (node: Node, from = node.from, to = node.to): MarkdownPart[] => {
+    const out: MarkdownPart[] = []
+    let at = from
+    const space = (n: number) => (text[n] === ' ' ? n + 1 : n)
+    /** What stands before it, then `parts`, and it goes on at `next`. */
+    const put = (before: number, next: number, ...parts: MarkdownPart[]) => {
+      if (before > at) out.push(text.slice(at, before))
+      out.push(...parts)
+      at = Math.max(at, next)
+    }
+    for (let n = node.firstChild; n; n = n.nextSibling) {
+      if (n.from < from || n.to > to) continue
+      const tag = TAGS[n.name], url = n.name === 'URL' ? n : n.getChild('URL'), marks = n.getChildren('LinkMark')
+      if (tag) put(n.from, n.to, { tag, parts: inside(n) })
+      else if (n.name.startsWith('ATXHeading')) put(n.from, n.to, { tag: 'head', parts: inside(n) })
+      // it stands on lines of its own
+      else if (n.name === 'Blockquote') put(n.from, text[n.to] === '\n' ? n.to + 1 : n.to, { tag: 'quote', parts: inside(n) })
+      else if (n.name === 'EmphasisMark') put(n.from, n.to)
+      else if (n.name === 'QuoteMark' || (n.name === 'HeaderMark' && n.from === node.from && space(n.to) > n.to)) put(n.from, space(n.to))
+      else if (n.name === 'ListMark' && n.to - n.from === 1) put(n.from, n.to, '•')
+      else if (n.name === 'Escape') put(n.from, n.to, text.slice(n.from + 1, n.to))
+      else if (url && (n.name === 'URL' || n.name === 'Autolink')) put(n.from, n.to, { tag: 'link', href: text.slice(url.from, url.to), parts: [text.slice(url.from, url.to)] })
+      else if (url && (n.name === 'Link' || n.name === 'Image') && marks[1].from > marks[0].to) put(n.from, n.to, { tag: 'link', href: text.slice(url.from, url.to), parts: inside(n, marks[0].to, marks[1].from) })
+      else if (n.firstChild) put(n.from, n.to, ...inside(n))
+    }
+    put(to, to)
+    return out
   }
-  noteParser.parse(text).iterate({
-    enter: (n) => {
-      const tag = TAGS[n.name]
-      if (tag) {
-        textTo(n.from)
-        const parts: MarkdownPart[] = []
-        open.at(-1)!.push({ tag, parts })
-        open.push(parts)
-      } else if (n.name === 'EmphasisMark') {
-        textTo(n.from)
-        at = n.to
-      }
-    },
-    leave: (n) => {
-      if (!TAGS[n.name]) return
-      textTo(n.to)
-      open.pop()
-    },
-  })
-  textTo(text.length)
-  return root
+  return inside(noteParser.parse(text).topNode, 0, text.length)
+}
+const plainText = (parts: MarkdownPart[]): string => parts.map((p) => (typeof p === 'string' ? p : plainText(p.parts) + (p.tag === 'quote' ? '\n' : ''))).join('')
+/** Only the words, without any signs. */
+export const readable = (text: string) => plainText(markdownParts(withoutMarks(text)))
+
+/** Where a link in a text leads; only what a browser, mail or phone opens. */
+export function addressOf(href: string): string | undefined {
+  if (/^(https?|mailto|tel):/i.test(href)) return href
+  if (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(href)) return undefined
+  return href.includes('@') && !href.includes('/') ? `mailto:${href}` : `https://${href}`
 }

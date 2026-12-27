@@ -1,11 +1,13 @@
-import { EditorSelection, EditorState, Prec, type Range, StateEffect } from '@codemirror/state'
-import { Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
+import { type EditorState, type Range, StateEffect } from '@codemirror/state'
+import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
 import { mentionsIn, type MentionSign } from '@/model/writtenText'
 import type { MarkLook } from '../facts/marks'
+import { shownSigns, showSigns } from './signs'
 
 /*
  * Mentions while a text is written: `@{ID}` is a chip, one letter for the cursor; of `@{ID|words}`
- * only the words are to be seen and can be written in like all others.
+ * only the words are to be seen and can be written in like all others (signs.ts sees to it that both
+ * sides stay together). When all signs are shown, they are too.
  */
 
 type Look = MarkLook & { ids: string[]; words: string }
@@ -36,15 +38,21 @@ class Chip extends WidgetType {
     return el
   }
   ignoreEvent() {
-    return true
+    return false
   }
 }
 const HIDDEN = Decoration.replace({})
+/** Signs that are shown are paler than the words. */
+export const SIGN = Decoration.mark({ class: 'md-sign opacity-45 font-normal not-italic' })
 
 function marks(state: EditorState, look: (m: MentionSign) => Look): DecorationSet {
-  const out: Range<Decoration>[] = [], text = state.doc.toString()
+  const out: Range<Decoration>[] = [], text = state.doc.toString(), all = state.field(shownSigns, false)
   for (const m of mentionsIn(text)) {
     const l = look(m)
+    if (all) {
+      out.push(SIGN.range(m.from, m.start), SIGN.range(m.end, m.to))
+      continue
+    }
     if (m.words === undefined) out.push(Decoration.replace({ widget: new Chip(l) }).range(m.from, m.to))
     else {
       out.push(HIDDEN.range(m.from, m.start), HIDDEN.range(m.end, m.to))
@@ -58,32 +66,6 @@ function marks(state: EditorState, look: (m: MentionSign) => Look): DecorationSe
 /** The mention a place in the text belongs to. */
 export const mentionAt = (state: EditorState, from: number, to = from) => mentionsIn(state.doc.toString()).find((m) => m.from < to + (from === to ? 1 : 0) && m.to > from)
 
-/** What is before and after the words goes together: when one is deleted the words stay, and nothing else. */
-const together = EditorState.transactionFilter.of((tr) => {
-  if (!tr.docChanged || !(tr.isUserEvent('delete') || tr.isUserEvent('input'))) return tr
-  const hit = (a: number, b: number) => {
-    let is = false
-    tr.changes.iterChangedRanges((from, to) => (is ||= from < b && to > a))
-    return is
-  }
-  const more: { from: number; to: number }[] = []
-  for (const m of mentionsIn(tr.startState.doc.toString())) {
-    if (m.words === undefined) continue
-    const before = hit(m.from, m.start), after = hit(m.end, m.to), empty = m.end > m.start && tr.changes.mapPos(m.start, -1) === tr.changes.mapPos(m.end, 1)
-    if (before === after && !(empty && !before)) continue
-    for (const [gone, a, b] of [[before, m.from, m.start], [after, m.end, m.to]] as const) if (!gone) more.push({ from: tr.changes.mapPos(a, 1), to: tr.changes.mapPos(b, -1) })
-  }
-  return more.length ? [tr, { changes: more.filter((c) => c.to > c.from), sequential: true }] : tr
-})
-/** Right behind the words, Backspace takes their last letter. */
-const back = (view: EditorView) => {
-  const { main } = view.state.selection, m = main.empty ? mentionsIn(view.state.doc.toString()).find((x) => x.to === main.head && x.words) : undefined
-  if (!m) return false
-  const last = /(?:\\)?(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^])$/.exec(view.state.sliceDoc(m.start, m.end))![0].length
-  view.dispatch({ changes: { from: m.end - last, to: m.end }, selection: EditorSelection.cursor(m.end - last), userEvent: 'delete.backward' })
-  return true
-}
-
 export function mentionMarks(look: (m: MentionSign) => Look) {
   const plugin = ViewPlugin.fromClass(
     class {
@@ -92,7 +74,7 @@ export function mentionMarks(look: (m: MentionSign) => Look) {
         this.decorations = marks(view.state, look)
       }
       update(u: ViewUpdate) {
-        if (u.docChanged || u.transactions.some((t) => t.effects.some((e) => e.is(redrawMentions)))) this.decorations = marks(u.state, look)
+        if (u.docChanged || u.transactions.some((t) => t.effects.some((e) => e.is(redrawMentions) || e.is(showSigns)))) this.decorations = marks(u.state, look)
       }
     },
     {
@@ -101,5 +83,5 @@ export function mentionMarks(look: (m: MentionSign) => Look) {
       provide: (p) => EditorView.atomicRanges.of((view) => view.plugin(p)?.decorations.update({ filter: (_, __, d) => !d.spec.class }) ?? Decoration.none),
     },
   )
-  return [plugin, together, Prec.highest(keymap.of([{ key: 'Backspace', run: back }]))]
+  return plugin
 }

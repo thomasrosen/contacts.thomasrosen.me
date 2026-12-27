@@ -1,66 +1,70 @@
 import { syntaxTree } from '@codemirror/language'
-import { EditorSelection, type EditorState } from '@codemirror/state'
+import { type ChangeSpec, EditorSelection, type EditorState } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { Bold, Heading, Heading2, Italic, List, ListOrdered, Quote, Type, type IconType } from '@/components/icons'
 import { tr } from '@/i18n'
+import { LETTER, type Pair, signsIn, uncut, wordsFrom } from './signs'
 
 /** What can be done with the text one writes in: signs of Markdown that are put in and taken away. */
 
-/** number of `c` characters right before / after a position */
-const runBefore = (s: EditorState, pos: number, c: string) => {
-  let n = 0
-  while (pos - n > 0 && s.sliceDoc(pos - n - 1, pos - n) === c) n++
-  return n
-}
-const runAfter = (s: EditorState, pos: number, c: string) => {
-  let n = 0
-  while (pos + n < s.doc.length && s.sliceDoc(pos + n, pos + n + 1) === c) n++
-  return n
-}
-
-/** ⌘B / ⌘I: wrap the selection in `**` (bold) / `_` (italic), or unwrap it if it already is */
-export function toggleMark(m: '**' | '_') {
-  const len = m.length
-  const c = m[0]
+/**
+ * ⌘B / ⌘I: the marked words become bold or italic, or stop being so; line by line, as Markdown wants
+ * it. Whatever else has signs there (`[words](address)`) is taken as a whole, so that nothing crosses.
+ */
+export function toggleMark(is: 'strong' | 'em') {
   return (view: EditorView) => {
-    const s = view.state
-    view.dispatch(
-      s.changeByRange((range) => {
-        let { from, to } = range
-        // markers must touch the text: leave surrounding spaces outside
-        const text = s.sliceDoc(from, to)
-        from += text.length - text.trimStart().length
-        to -= text.length - text.trimEnd().length
-        if (to < from) to = from
-        const inner = s.sliceDoc(from, to)
-        // markers right outside the selection: remove them
-        if (runBefore(s, from, c) >= len && runAfter(s, to, c) >= len)
-          return {
-            changes: [
-              { from: from - len, to: from },
-              { from: to, to: to + len },
-            ],
-            range: EditorSelection.range(from - len, to - len),
-          }
-        // selection includes the markers: remove them
-        if (inner.length >= 2 * len + 1 && runAfter(s, from, c) >= len && runBefore(s, to, c) >= len)
-          return {
-            changes: [
-              { from, to: from + len },
-              { from: to - len, to },
-            ],
-            range: EditorSelection.range(from, to - 2 * len),
-          }
-        return {
-          changes: [
-            { from, insert: m },
-            { from: to, insert: m },
-          ],
-          range: EditorSelection.range(from + len, to + len),
-        }
-      }),
-      { scrollIntoView: true, userEvent: 'input' },
-    )
+    const s = view.state, { main } = s.selection
+    type Part = { a: number; b: number; pairs: Pair[]; on?: Pair }
+    const parts: Part[] = []
+    for (let n = s.doc.lineAt(main.from).number; !main.empty && n <= s.doc.lineAt(main.to).number; n++) {
+      const line = s.doc.line(n), { pairs } = signsIn(s, line.from)
+      let a = Math.max(main.from, wordsFrom(s, line.from)), b = Math.min(main.to, line.to)
+      if (b <= a) continue
+      const words = s.sliceDoc(a, b)
+      a += words.length - words.trimStart().length
+      b -= words.length - words.trimEnd().length
+      if (b <= a) continue
+      // signs that are marked too count as outside
+      for (let p; (p = pairs.find((x) => (x.from <= a && x.start > a && x.end > a) || (x.end < b && x.to >= b && x.start < b))); ) {
+        if (p.from <= a && p.start > a) a = p.start
+        else b = p.end
+      }
+      ;[a, b] = uncut(pairs.filter((p) => p.is !== is), a, b)
+      if (b > a) parts.push({ a, b, pairs, on: pairs.find((p) => p.is === is && p.start <= a && p.end >= b) })
+    }
+    if (!parts.length) {
+      if (!main.empty) return true
+      // nothing is marked: for what is typed next
+      const sign = is === 'strong' ? '**' : '_'
+      view.dispatch({ changes: { from: main.head, insert: sign + sign }, selection: { anchor: main.head + sign.length }, userEvent: 'format' })
+      return true
+    }
+    const off = parts.every((p) => p.on), changes: ChangeSpec[] = []
+    let from = Infinity, to = 0
+    for (let { a, b, pairs, on } of parts) {
+      if (off) {
+        const sign = s.sliceDoc(on!.from, on!.start), before = s.sliceDoc(on!.start, a), after = s.sliceDoc(b, on!.end)
+        // what is left of the words before and after keeps its signs; other signs right beside do not count as words
+        const some = (x: number, y: number) => !!s.sliceDoc(x, y).trim() && !pairs.some((p) => (p.from === x && p.start >= y) || (p.end <= x && p.to === y))
+        if (some(on!.start, a)) changes.push({ from: on!.start + before.trimEnd().length, insert: sign })
+        else changes.push({ from: on!.from, to: on!.start })
+        if (some(b, on!.end)) changes.push({ from: b + after.length - after.trimStart().length, insert: sign })
+        else changes.push({ from: on!.end, to: on!.to })
+      } else {
+        // around all that is so already
+        for (let p; (p = pairs.find((x) => x.is === is && x.from < b && x.to > a && (x.from < a || x.to > b))); ) (a = Math.min(a, p.from)), (b = Math.max(b, p.to))
+        // right around other signs too, never between them and their words
+        for (let p; (p = pairs.find((x) => x.is !== is && x.start === a && x.end === b && x.from < a)); ) (a = p.from), (b = p.to)
+        for (const p of pairs) if (p.is === is && p.from >= a && p.to <= b) changes.push({ from: p.from, to: p.start }, { from: p.end, to: p.to })
+        // inside a word only the star counts
+        const sign = is === 'strong' ? '**' : LETTER.test(s.sliceDoc(Math.max(0, a - 1), a)) || LETTER.test(s.sliceDoc(b, b + 1)) ? '*' : '_'
+        changes.push({ from: a, insert: sign }, { from: b, insert: sign })
+      }
+      from = Math.min(from, a)
+      to = Math.max(to, b)
+    }
+    const set = s.changes(changes)
+    view.dispatch({ changes: set, selection: EditorSelection.range(set.mapPos(from, 1), set.mapPos(to, -1)), scrollIntoView: true, userEvent: 'format' })
     return true
   }
 }
@@ -103,7 +107,7 @@ export const LINE_TOOLS: Tool[] = [
   ...list,
 ]
 /** With words that are marked. */
-export const WORD_TOOLS: Tool[] = [{ key: 'bold', label: tr('textEditor.bold'), icon: Bold, run: toggleMark('**') }, { key: 'italic', label: tr('textEditor.italic'), icon: Italic, run: toggleMark('_') }, ...list]
+export const WORD_TOOLS: Tool[] = [{ key: 'bold', label: tr('textEditor.bold'), icon: Bold, run: toggleMark('strong') }, { key: 'italic', label: tr('textEditor.italic'), icon: Italic, run: toggleMark('em') }, ...list]
 
 /** What the cursor stands in, or all the marked lines are. */
 export function stylesAt(state: EditorState): string {

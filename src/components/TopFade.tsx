@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { MainView } from '@/context'
 import { cn } from '@/lib/utils'
 import type { UiState } from '@/state/ui'
@@ -7,8 +8,8 @@ import type { UiState } from '@/state/ui'
  * into the colour behind it (`--ground`, set where that colour is painted; see .top-fade in index.css).
  * Its height is that of the bar; it runs out a little below it.
  */
-export const TopFade = ({ className }: { className?: string }) => (
-  <div aria-hidden className={cn('top-fade pointer-events-none absolute inset-x-0 top-0', className)}>
+export const TopFade = ({ className, style }: { className?: string; style?: CSSProperties }) => (
+  <div aria-hidden style={style} className={cn('top-fade pointer-events-none absolute inset-x-0 top-0', className)}>
     <i />
     <i />
     <i />

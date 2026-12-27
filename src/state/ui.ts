@@ -377,8 +377,8 @@ export const useUi = create<UiState>()(
         set({ aside: '' })
         const u = get(), wide = matchMedia('(min-width: 1024px)').matches
         if (u.openPhoto === id) set({ photoList: list, searching: false })
-        // phone: what was open over the photo before does not lie over this one
-        else set({ past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [], narrowed: false, openPhoto: id, photoList: list, searching: false, ...(u.openPhoto && !wide ? { history: [], ahead: [] } : {}) })
+        // phone: what was open before does not lie over this one (its step brings it back), so whoever is mentioned in it can open there
+        else set({ past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [], narrowed: false, openPhoto: id, photoList: list, searching: false, ...(wide ? {} : { history: [], ahead: [] }) })
         if (u.photoInfo && wide) get().navigate({ kind: 'photo', id })
       },
       leave: () => {

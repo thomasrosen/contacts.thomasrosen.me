@@ -3,7 +3,7 @@ import { markdown } from '@codemirror/lang-markdown'
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, type Range, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, placeholder as placeholderExt, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
-import { AddComment, AtSign, Clock, Link } from '@/components/icons'
+import { AddComment, AtSign, Check, Clock, Link, Markdown } from '@/components/icons'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import type { Awareness } from 'y-protocols/awareness'
@@ -12,7 +12,7 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { enterField, leaveField } from '@/hooks/useFieldPresence'
 import { cn } from '@/lib/utils'
-import { noteMarkdown } from '@/model/markdown'
+import { addressOf, noteMarkdown } from '@/model/markdown'
 import type { Media } from '@/model/media'
 import { mediaFile } from '@/model/mediaStore'
 import { meant, TYPED } from '@/model/mentions'
@@ -28,14 +28,17 @@ import { mentionLook } from '../Mention'
 import { PostIt } from '../PostIt'
 import { Loading } from './DocumentPage'
 import { BarButton, EditorBar } from './EditorBar'
-import { mentionAt, mentionMarks, redrawMentions } from './mentionMarks'
+import { mentionAt, mentionMarks, redrawMentions, SIGN } from './mentionMarks'
 import { MentionPicker, written } from './MentionPicker'
+import { hiding, showSigns, shownSigns, signs, signsIn, uncut } from './signs'
+import { toggleSigns, useWriting } from './writing'
 import { LINE_TOOLS, stylesAt, toggleMark, WORD_TOOLS } from './textTools'
 
 /*
- * The editor of every text: Markdown stays as it is typed and all of it can be seen, its signs are
- * only paler; headings, bold, italic and lists look like it. Several people write at once and see
- * each other's cursors. Web addresses are links as long as nobody is writing. In a transcript
+ * The editor of every text. It looks the same while it is read and while it is written: headings,
+ * bold, italic, lists and quotes without the signs of Markdown (signs.ts); "Zeichen zeigen" shows
+ * them all while writing. Several people write at once and see each other's cursors. Links open as
+ * long as nobody is writing; "Fertig" ends that. In a transcript
  * `[1:12 Anna]` says who speaks from there on; a tap plays it. Where a comment belongs to a spot
  * there is a small yellow bubble.
  */
@@ -43,8 +46,9 @@ import { LINE_TOOLS, stylesAt, toggleMark, WORD_TOOLS } from './textTools'
 const SPEAKER = /^\[(\d+(?::\d\d){1,2})(?: ([^\]\n]+))?\]/
 const COLORS = ['text-blue-600 dark:text-blue-400', 'text-orange-600 dark:text-orange-400', 'text-emerald-700 dark:text-emerald-400', 'text-fuchsia-600 dark:text-fuchsia-400', 'text-amber-700 dark:text-amber-400', 'text-violet-600 dark:text-violet-400']
 export const secondsOf = (t: string) => t.split(':').reduce((n, x) => n * 60 + Number(x), 0)
-const SIGN = Decoration.mark({ class: 'md-sign opacity-35 font-normal not-italic' })
 const LINES: Record<string, string> = { 1: 'text-2xl font-bold leading-snug', 2: 'text-xl font-semibold leading-snug', 3: 'text-lg font-semibold leading-snug' }
+
+const LINK = 'text-link [.cm-editor:not(.cm-focused)_&]:cursor-pointer'
 
 const BUBBLE = 'M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7l-5 4V6a2 2 0 0 1 2-2Z'
 class Mark extends WidgetType {
@@ -84,7 +88,7 @@ function hits(text: string, words: string[]) {
 }
 
 function looks(view: EditorView): DecorationSet {
-  const out: Range<Decoration>[] = [], { state } = view
+  const out: Range<Decoration>[] = [], { state } = view, all = state.field(shownSigns)
   const speakers = new Map<string, number>()
   for (let i = 1; i <= state.doc.lines; i++) {
     const line = state.doc.line(i), m = SPEAKER.exec(line.text)
@@ -96,7 +100,7 @@ function looks(view: EditorView): DecorationSet {
   const words = state.field(searched)
   for (const { from, to } of view.visibleRanges) {
     const text = state.sliceDoc(from, to)
-    for (const m of text.matchAll(MARK)) out.push(Decoration.replace({ widget: new Mark(m[1]) }).range(from + m.index, from + m.index + m[0].length))
+    for (const m of text.matchAll(MARK)) out.push((all ? SIGN : Decoration.replace({ widget: new Mark(m[1]) })).range(from + m.index, from + m.index + m[0].length))
     for (const [a, b] of hits(text, words)) out.push(Decoration.mark({ class: 'text-hit rounded-[3px] bg-yellow-300/60 dark:bg-yellow-500/40' }).range(from + a, from + b))
     syntaxTree(state).iterate({
       from,
@@ -108,10 +112,15 @@ function looks(view: EditorView): DecorationSet {
         else if (n.name === 'Emphasis') out.push(Decoration.mark({ class: 'italic' }).range(n.from, n.to))
         else if (n.name === 'Blockquote') for (let at = n.from; at <= n.to; at = state.doc.lineAt(at).to + 1) out.push(Decoration.line({ class: 'border-l-3 border-foreground/20 pl-3!' }).range(state.doc.lineAt(at).from))
         else if (n.name === 'ListItem') out.push(Decoration.line({ class: 'pl-5! -indent-4' }).range(state.doc.lineAt(n.from).from))
-        else if (n.name === 'URL') out.push(Decoration.mark({ class: 'text-link [.cm-editor:not(.cm-focused)_&]:cursor-pointer', attributes: { 'data-href': state.sliceDoc(n.from, n.to) } }).range(n.from, n.to))
-        else if (['HeaderMark', 'EmphasisMark', 'ListMark', 'QuoteMark'].includes(n.name)) out.push(SIGN.range(n.from, n.to))
+        else if (n.name === 'URL' && n.node.parent?.name !== 'Link' && n.node.parent?.name !== 'Image') out.push(Decoration.mark({ class: LINK, attributes: { 'data-href': state.sliceDoc(n.from, n.to) } }).range(n.from, n.to))
+        else if (all && ['HeaderMark', 'EmphasisMark', 'ListMark', 'QuoteMark', 'LinkMark', 'URL', 'LinkTitle', 'HorizontalRule'].includes(n.name)) out.push(SIGN.range(n.from, n.to))
       },
     })
+    if (!all) out.push(...hiding(state, from, to))
+    for (const p of signsIn(state, from, to).pairs) {
+      if (p.href) out.push(Decoration.mark({ class: LINK, attributes: { 'data-href': p.href } }).range(p.start, p.end))
+      if (p.loose && !all) out.push(Decoration.mark({ class: p.is === 'em' ? 'italic' : 'font-semibold' }).range(p.start, p.end))
+    }
   }
   return Decoration.set(out, true)
 }
@@ -122,17 +131,15 @@ const plugin = ViewPlugin.fromClass(
       this.decorations = looks(view)
     }
     update(u: ViewUpdate) {
-      if (u.docChanged || u.viewportChanged || u.startState.field(searched) !== u.state.field(searched) || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = looks(u.view)
+      if (u.docChanged || u.viewportChanged || u.selectionSet || u.startState.field(shownSigns) !== u.state.field(shownSigns) || u.startState.field(searched) !== u.state.field(searched) || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = looks(u.view)
     }
   },
-  { decorations: (v) => v.decorations },
+  {
+    decorations: (v) => v.decorations,
+    // what can't be seen or is a picture is one letter for the cursor
+    provide: (p) => EditorView.atomicRanges.of((view) => view.plugin(p)?.decorations.update({ filter: (_, __, d) => !d.spec.class }) ?? Decoration.none),
+  },
 )
-/** The sign of a comment is one letter for the cursor. */
-const whole = EditorView.atomicRanges.of((view) => {
-  const out: Range<Decoration>[] = []
-  for (const { from, to } of view.visibleRanges) for (const m of view.state.sliceDoc(from, to).matchAll(MARK)) out.push(Decoration.mark({}).range(from + m.index, from + m.index + m[0].length))
-  return Decoration.set(out)
-})
 const theme = EditorView.theme({
   '&': { background: 'transparent', fontSize: 'inherit', overflow: 'visible' },
   '&.cm-focused': { outline: 'none' },
@@ -222,12 +229,12 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
         state: EditorState.create({
           doc: o.text.toString(),
           extensions: [
-            Prec.high(keymap.of([{ key: 'Mod-b', run: toggleMark('**') }, { key: 'Mod-i', run: toggleMark('_') }, ...yUndoManagerKeymap])),
+            Prec.high(keymap.of([{ key: 'Mod-b', run: toggleMark('strong') }, { key: 'Mod-i', run: toggleMark('em') }, ...yUndoManagerKeymap])),
             yCollab(o.text, cursorsIn(aw, id), { undoManager }),
+            signs,
             start.current.raw ? [] : markdown({ extensions: noteMarkdown }),
             searched,
             plugin,
-            whole,
             mentionMarks((m) => look.current(m)),
             Prec.highest(keymap.of([{ key: 'Enter', run: () => first.current() }, { key: 'Escape', run: () => !!picking.current && (setPick(null), true) }])),
             EditorView.lineWrapping,
@@ -302,6 +309,18 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
     }
   }, [])
 
+  // the page around it ends the writing, and shows all signs
+  const busy = writing || !!pick, allSigns = useWriting((w) => w.signs)
+  useEffect(() => {
+    if (!busy) return
+    useWriting.setState({ id, raw: !!raw, done: () => (setPick(null), view.current?.contentDOM.blur()) })
+    return () => useWriting.setState((w) => (w.id === id ? { id: '' } : w))
+  }, [busy, id, raw])
+  useEffect(() => {
+    const v = view.current, all = busy && allSigns && !raw
+    if (ready && v && v.state.field(shownSigns) !== all) v.dispatch({ effects: showSigns.of(all) })
+  }, [busy, allSigns, raw, ready])
+
   // what is typed into the search field is looked for in the open text too
   const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
   useEffect(() => {
@@ -340,7 +359,10 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
     const { from, to, empty } = v.state.selection.main, there = mentionAt(v.state, from, to)
     if (there) return setPick({ from: there.from, to: there.to, words: there.words, ids: there.ids.flatMap((x) => meant(doc, x) || []) })
     const text = v.state.sliceDoc(from, to), a = from + text.length - text.trimStart().length, b = to - (text.length - text.trimEnd().length)
-    if (!empty && b > a) return setPick({ from: a, to: b, words: withoutMarks(text.trim()) })
+    if (!empty && b > a) {
+      const [x, y] = uncut(signsIn(v.state, a, b).pairs, a, b)
+      return setPick({ from: x, to: y, words: withoutMarks(v.state.sliceDoc(x, y)) })
+    }
     const before = v.state.sliceDoc(Math.max(0, to - 1), to), insert = /\S/.test(before) ? ' @' : '@'
     v.dispatch({ changes: { from: to, insert }, selection: { anchor: to + insert.length }, userEvent: 'input' })
   }
@@ -381,17 +403,17 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
           onMouseDownCapture={(e) => {
             const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark],[data-mention]')
             // these are pressed, not written in
-            if (at && (!writing || at.dataset.mark || at.closest('.mention-chip') || e.metaKey || e.ctrlKey)) (e.preventDefault(), e.stopPropagation())
+            if (at && (!writing || at.dataset.mark || e.metaKey || e.ctrlKey)) (e.preventDefault(), e.stopPropagation())
           }}
           onClick={(e) => {
             const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark],[data-mention]')
             if (!at) return
             const { href, play, mark, mention } = at.dataset
             if (mark) return onMark?.(mark, at.getBoundingClientRect(), false)
-            if (writing && !at.closest('.mention-chip') && !e.metaKey && !e.ctrlKey) return
-            if (mention) return openLinked(mention)
+            if (writing && !e.metaKey && !e.ctrlKey) return
+            if (mention) return view.current?.contentDOM.blur(), openLinked(mention)
             if (play) onPlay?.(secondsOf(play))
-            if (href) window.open(/^[a-z][a-z0-9+.-]*:/i.test(href) ? href : href.includes('@') && !href.includes('/') ? `mailto:${href}` : `https://${href}`, '_blank', 'noopener')
+            if (href && addressOf(href)) window.open(addressOf(href), '_blank', 'noopener')
           }}
         />
       </Paper>
@@ -432,6 +454,18 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
             <BarButton label={tr('notes.add')} className="text-comment" onClick={run(insertNote)}>
               <AddComment />
             </BarButton>
+          )}
+          {plain && (
+            <>
+              {!raw && (
+                <BarButton label={tr('textEditor.signs')} on={allSigns} onClick={run(toggleSigns)}>
+                  <Markdown />
+                </BarButton>
+              )}
+              <BarButton label={tr('common.done')} onClick={() => view.current?.contentDOM.blur()}>
+                <Check />
+              </BarButton>
+            </>
           )}
         </EditorBar>
       )}
