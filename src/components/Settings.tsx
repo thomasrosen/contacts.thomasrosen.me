@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { OwnLabelsDialog } from './OwnLabels'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
@@ -147,7 +148,7 @@ function SyncBadge() {
 }
 
 /** Round button with your own picture, top left of the header: settings, import/export, sign out. */
-export function UserMenu({ presence, onMessage, className }: { presence: PresenceState[]; onMessage: (m: string) => void; className?: string }) {
+export function UserMenu({ glass, presence, onMessage, className }: { /** it floats above a view */ glass?: boolean; presence: PresenceState[]; onMessage: (m: string) => void; className?: string }) {
   const { doc, user, selection, select, accessKey, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser } = useApp()
   const myId = resolveWho(doc, user)
   const me = getThing(doc, myId)
@@ -177,7 +178,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className={cn('relative flex shrink-0 items-center justify-center rounded-full', className)} title={tr('settings.title', { name: myName })}>
+        <DropdownMenuTrigger render={glass ? <GlassButton /> : undefined} className={cn('relative flex shrink-0 items-center justify-center rounded-full', className)} title={tr('settings.title', { name: myName })}>
           <ThingAvatar thing={me} size={40} />
           <SyncBadge />
         </DropdownMenuTrigger>

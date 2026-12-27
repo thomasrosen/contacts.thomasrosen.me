@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { weekdayText } from '@/i18n/when'
 import { locale, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
@@ -20,7 +21,6 @@ import { todayIso, turnCalendar } from './calendarPlace'
 import { DateTile, EventRow, SpecialDayRow } from './EventRow'
 import { FactRow } from './facts/parts'
 import { Group } from './Grouped'
-import { floatSurface } from './MainViewSwitch'
 import { Button } from './ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 
@@ -312,7 +312,7 @@ export function Events({ views }: { views: ReactNode }) {
       >
         {others.length > 0 && (
           <Popover>
-            <PopoverTrigger className={cn('flex h-(--ctl) min-w-0 shrink items-center rounded-full px-5 text-base font-medium hover:bg-sidebar-accent', floatSurface)}>
+            <PopoverTrigger render={<GlassButton />} className="h-(--ctl) min-w-0 shrink px-5 text-base font-medium">
               <span className="truncate">{others[0].title}</span>
             </PopoverTrigger>
             <PopoverContent align="start" className="max-h-[60dvh] w-88 max-w-[calc(100vw-1.5rem)] gap-0 overflow-y-auto bg-muted p-0 pt-3">
@@ -326,8 +326,8 @@ export function Events({ views }: { views: ReactNode }) {
           </Popover>
         )}
         <span className="pointer-events-none! flex-1" />
-        <button
-          className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-5 text-base font-medium hover:bg-sidebar-accent disabled:text-muted-foreground', floatSurface)}
+        <GlassButton
+          className="h-(--ctl) px-5 text-base font-medium disabled:text-muted-foreground"
           title={tr('events.jump-today')}
           disabled={!any}
           onClick={() => {
@@ -338,7 +338,7 @@ export function Events({ views }: { views: ReactNode }) {
           }}
         >
           {tr('common.today')}
-        </button>
+        </GlassButton>
         {views}
       </div>
     </div>

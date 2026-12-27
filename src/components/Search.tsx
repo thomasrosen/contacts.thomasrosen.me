@@ -1,3 +1,4 @@
+import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { number, tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { ArrowLeft, ChevronDown, CircleX, ListFilter, Search, X } from '@/components/icons'
@@ -21,7 +22,6 @@ import { useUi } from '@/state/ui'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { Dot } from './Categories'
 import { Finds, ROLES, TokenIcon, tokenKey, useCommit, useShowsMedia, useViewFilters } from './Finds'
-import { floatSurface } from './MainViewSwitch'
 
 /*
  * One search and one filter for every view; on desktop the list next to it has its own (`side`).
@@ -124,7 +124,7 @@ function Input({ id, onEnter, autoFocus, onFocus, inputRef }: { id: string; onEn
         data-search-field={side === 'main' ? '' : undefined}
         ref={inputRef}
         autoFocus={autoFocus}
-        className={cn('h-full flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground', last ? 'min-w-6' : 'min-w-16')}
+        className={cn('h-full flex-1 bg-transparent text-base outline-none select-text placeholder:text-muted-foreground', last ? 'min-w-6' : 'min-w-16')}
         placeholder={narrowed(filter, view) ? '' : tr('common.search')}
         aria-label={tr('common.search')}
         enterKeyHint="search"
@@ -220,7 +220,7 @@ export function SearchField() {
         }
       }}
     >
-      <label htmlFor={field} className={cn('flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full pr-2 pl-4', floatSurface)}>
+      <GlassGroup as="label" htmlFor={field} className="h-12 min-w-0 flex-1 gap-2 pr-2 pl-4">
         <Search className="size-5 shrink-0 text-muted-foreground" />
         <Chips className="max-w-[70%]" />
         <Input
@@ -233,8 +233,8 @@ export function SearchField() {
             close()
           }}
         />
-      </label>
-      <FilterMenu className={cn('size-12', floatSurface)} />
+      </GlassGroup>
+      <FilterMenu className="size-12" />
       {open && !onPage && (
         <div className="absolute top-14 left-0 z-50 max-h-[min(36rem,calc(100dvh-6rem))] w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] animate-in overflow-y-auto overscroll-contain rounded-3xl bg-popover text-popover-foreground shadow-xl ring-1 ring-foreground/10 duration-150 fade-in-0 slide-in-from-top-1 [&_[data-marked]]:bg-foreground/[0.07]">
           <Finds onDone={close} onWrite={() => input.current?.focus()} />
@@ -249,12 +249,12 @@ export function ListSearch() {
   const field = useId()
   return (
     <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-center gap-2 [&>*]:pointer-events-auto">
-      <label htmlFor={field} className={cn('flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full pr-1.5 pl-3.5', floatSurface)}>
+      <GlassGroup as="label" htmlFor={field} className="h-11 min-w-0 flex-1 gap-2 pr-1.5 pl-3.5">
         <Search className="size-4.5 shrink-0 text-muted-foreground" />
         <Chips className="max-w-[65%]" />
         <Input id={field} />
-      </label>
-      <FilterMenu className={cn('size-11', floatSurface)} />
+      </GlassGroup>
+      <FilterMenu className="size-11" />
     </div>
   )
 }
@@ -265,11 +265,11 @@ export function SearchPill({ children }: { children?: ReactNode }) {
   return (
     <div className="flex w-full items-center gap-2">
       {children}
-      <div className={cn('flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full pr-2 pl-4 text-base text-muted-foreground', floatSurface)} role="button" tabIndex={0} aria-label={tr('common.search')} onClick={() => useUi.getState().set({ searching: true })}>
-        <Search className="size-5 shrink-0" />
-        {narrowed(filter, view) ? <Chips /> : filter.query ? <span className="truncate text-foreground">{filter.query}</span> : tr('common.search')}
-      </div>
-      <FilterMenu className={cn('size-12', floatSurface)} />
+      <GlassGroup className="h-12 min-w-0 flex-1 gap-2 pr-2 pl-4 text-base" role="button" tabIndex={0} aria-label={tr('common.search')} onClick={() => useUi.getState().set({ searching: true })}>
+        <Search className="size-5 shrink-0 text-muted-foreground" />
+        {narrowed(filter, view) ? <Chips /> : filter.query ? <span className="truncate">{filter.query}</span> : <span className="text-muted-foreground">{tr('common.search')}</span>}
+      </GlassGroup>
+      <FilterMenu className="size-12" />
     </div>
   )
 }
@@ -425,7 +425,7 @@ export function FilterMenu({ className }: { className?: string }) {
   const open = useSlot((s) => s.open === side)
   return (
     <Popover open={open} onOpenChange={(o) => useSlot.setState({ open: o ? side : '' })}>
-      <PopoverTrigger className={cn('flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-sidebar-accent', className, on && 'bg-primary text-primary-foreground hover:bg-primary/85')} title={tr('search.filter')} aria-label={on ? tr('search.filter-active') : tr('search.filter')}>
+      <PopoverTrigger render={<GlassButton on={on} />} className={className} title={tr('search.filter')} aria-label={on ? tr('search.filter-active') : tr('search.filter')}>
         <ListFilter className="size-5" />
       </PopoverTrigger>
       <PopoverContent align={side === 'list' ? 'start' : 'end'} side={compact || side === 'list' ? 'top' : 'bottom'} className="block max-h-[min(80dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-3xl bg-muted p-3">

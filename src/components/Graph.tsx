@@ -1,3 +1,4 @@
+import { GlassGroup } from '@/components/glass/GlassButton'
 import { locale, tr } from '@/i18n'
 import type { Simulation } from 'd3-force'
 import { Loader, LocateFixed, Users, ZoomIn, ZoomOut } from '@/components/icons'
@@ -1188,7 +1189,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           ))}
         </FilterGroup>
       </FilterOptions>
-      <div
+      <GlassGroup
         className={controlColumn}
         onPointerDown={(e) => e.stopPropagation()}
       >
@@ -1204,7 +1205,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <Button variant="ghost" size="icon" className="rounded-none" title={tr('graph.show-all-persons')} onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
           <Users />
         </Button>
-      </div>
+      </GlassGroup>
     </div>
     </PersonContextMenu>
   )

@@ -1,3 +1,4 @@
+import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { CalendarDays, ChevronLeft, ChevronRight, Image, Languages, Lightbulb, MapPin, MapPinned, Expand, Users, X } from '@/components/icons'
 import { useRef, useState, type ReactNode } from 'react'
@@ -152,7 +153,7 @@ function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 
 const PHOTO_PAGES = { all: tr('common.photos'), albums: tr('common.albums'), unnamed: tr('common.unnamed') }
 
 /** The way of the big area, through views and pages. `forward`: also when there is nothing to go on to. `onBack`: on an open photo or file, which has more to do on one step back. */
-export function MainNav({ className, forward, onBack }: { className?: string; forward?: boolean; onBack?: () => void }) {
+export function MainNav({ glass, className, forward, onBack }: { /** it floats above a view */ glass?: boolean; className?: string; forward?: boolean; onBack?: () => void }) {
   const { doc, compact } = useApp()
   const ui = useUi(), { page } = ui
   // the header under an open photo stays as it was
@@ -167,16 +168,16 @@ export function MainNav({ className, forward, onBack }: { className?: string; fo
   const under = !past.length && (openPhoto || (page && compact)) ? [entry({ view: useUi.getState().mainView, page: openPhoto ? page : null, photoPage: useUi.getState().photoPage } as Step)] : []
   const back = [...past.map(entry).reverse(), ...under], ahead = future.map(entry)
   if (!forward && !back.length && !ahead.length) return null
+  const Box = glass ? GlassGroup : 'div'
   return (
-    <div className={cn('flex shrink-0 items-center rounded-full', className)}>
+    <Box className={cn('flex shrink-0 items-center rounded-full', className)}>
       <StepButton dir="back" entries={back} onGo={(n) => (n === 1 && onBack ? onBack() : goBack(past.length - n))} className="h-full w-11 hover:bg-foreground/5" />
       {(forward || ahead.length > 0) && <StepButton dir="forward" entries={ahead} onGo={(n) => goForward(n - 1)} className="h-full w-11 hover:bg-foreground/5" />}
-    </div>
+    </Box>
   )
 }
 
-const softButton = 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15'
-const wordButton = 'h-11 shrink-0 rounded-full px-4 text-base font-medium transition active:scale-95'
+const wordButton = 'h-11 shrink-0 px-4 text-base font-medium'
 
 /** „Bearbeiten“ of the page in the big area: the panel comes for it. */
 export function EditPageButton({ page, className }: { page: Selection | null; className?: string }) {
@@ -185,9 +186,9 @@ export function EditPageButton({ page, className }: { page: Selection | null; cl
   const open = useUi((u) => !!id && u.history.some((s) => editedId(s) === id))
   if (!id || open || getThing(doc, id)?.get('deletedAt')) return null
   return (
-    <button className={cn(wordButton, className ?? softButton)} onClick={() => startEditing(id, true)}>
+    <GlassButton className={cn(wordButton, className)} onClick={() => startEditing(id, true)}>
       {tr('common.edit')}
-    </button>
+    </GlassButton>
   )
 }
 
@@ -198,7 +199,7 @@ export function PageHeader({ page, className }: { page: Selection; className?: s
   return (
     <div className={cn('absolute inset-x-0 top-0 z-10 grid grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3', className)}>
       <TopFade className="-z-1 h-full" />
-      <MainNav className={cn('h-11 w-fit', softButton, 'hover:bg-black/5 dark:hover:bg-white/10')} />
+      <MainNav glass className="h-11 w-fit" />
       <span className="min-w-0 truncate px-1 text-center text-lg font-semibold">{selectionTitle(doc, page)}</span>
       <span className="flex justify-end">
         <EditPageButton page={page} />
@@ -231,7 +232,7 @@ export function SheetHeader({ className }: { className?: string }) {
       <TopFade className="-z-1 h-full" />
       <span className="flex">
         {earlier.length + later.length > 0 ? (
-          <span className={cn('flex h-11 items-center rounded-full', softButton, 'hover:bg-black/5 dark:hover:bg-white/10')}>
+          <GlassGroup className="h-11">
             {earlier.length > 0 ? (
               <StepButton dir="back" entries={earlier} onGo={(n) => back(history.length - 1 - n)} onClose={close} className="h-full w-11 hover:bg-foreground/5" />
             ) : (
@@ -240,30 +241,30 @@ export function SheetHeader({ className }: { className?: string }) {
               </button>
             )}
             {later.length > 0 && <StepButton dir="forward" entries={later} onGo={(n) => forward(n - 1)} className="h-full w-11 hover:bg-foreground/5" />}
-          </span>
+          </GlassGroup>
         ) : (
-          <button className={cn(roundButton, softButton)} title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={close}>
+          <GlassButton className={roundButton} title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={close}>
             <X className="size-5" />
-          </button>
+          </GlassButton>
         )}
       </span>
       <span className="min-w-0 truncate px-1 text-center text-lg font-semibold">{selectionTitle(doc, selection)}</span>
       <span className="flex justify-end gap-2">
         {/* a connection is only ever edited */}
         {selection.kind === 'pair' && (
-          <button className={cn(wordButton, 'bg-primary text-primary-foreground hover:opacity-90')} onClick={() => (history.length > 1 ? back() : close())}>
+          <GlassButton on className={wordButton} onClick={() => (history.length > 1 ? back() : close())}>
             {tr('common.done')}
-          </button>
+          </GlassButton>
         )}
         {editable && (
-          <button className={cn(wordButton, editing ? 'bg-primary text-primary-foreground hover:opacity-90' : softButton)} onClick={() => (editing ? stopEditing(one) : startEditing(one, false))}>
+          <GlassButton on={editing} className={wordButton} onClick={() => (editing ? stopEditing(one) : startEditing(one, false))}>
             {editing ? tr('common.done') : tr('common.edit')}
-          </button>
+          </GlassButton>
         )}
         {!compact && !mirrors && isPage(selection) && (
-          <button className={cn(roundButton, softButton)} title={tr('common.open-large')} aria-label={tr('common.open-large')} onClick={() => open(selection, 'page')}>
+          <GlassButton className={roundButton} title={tr('common.open-large')} aria-label={tr('common.open-large')} onClick={() => open(selection, 'page')}>
             <Expand className="size-4.5" />
-          </button>
+          </GlassButton>
         )}
       </span>
     </div>

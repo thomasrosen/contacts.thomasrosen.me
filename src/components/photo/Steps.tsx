@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { locale, tr } from '@/i18n'
 import { Check, CloudUpload, Loader, Map as MapIcon, Scan, ScanFace, ScanText, type IconType } from '@/components/icons'
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
@@ -9,7 +10,6 @@ import { stepsLeft, useFaceScan, type StepKey } from '@/model/faceScan'
 import { hasPicture, type Media } from '@/model/media'
 import { library, useMediaVersion, useUpload, useUploads } from '@/model/mediaStore'
 import { useMediaTexts } from '@/model/mediaText'
-import { floatSurface, roundButton } from '../MainViewSwitch'
 
 /*
  * What happens to new photos by itself: they are uploaded, then the app looks for people on them,
@@ -83,8 +83,8 @@ export function StepsButton({ className }: { className?: string }) {
   const title = left ? tr('photoSteps.n-files-uploading', { left: count(left), n: left }) : tr('photoSteps.searching-photos')
   return (
     <Popover>
-      <PopoverTrigger className={cn(roundButton, floatSurface, 'size-(--ctl) hover:bg-sidebar-accent', className)} title={title} aria-label={title}>
-        {left ? <Circle part={part} className="size-5.5 text-blue-600" /> : <ScanFace className={cn('size-5.5', busy && 'animate-pulse')} />}
+      <PopoverTrigger render={<GlassButton />} className={cn('size-(--ctl)', className)} title={title} aria-label={title}>
+        {left ? <Circle part={part} className="size-5.5 text-[#0a84ff]" /> : <ScanFace className={cn('size-5.5', busy && 'animate-pulse')} />}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-76">
         <ul>
@@ -123,7 +123,7 @@ export function PhotoStepsButton({ m }: { m: Media }) {
   return (
     <Popover>
       <PopoverTrigger title={title} aria-label={title}>
-        {up ? <Circle part={sent ?? 0} className="text-blue-600" /> : <ScanFace className={cn(now && 'animate-pulse')} />}
+        {up ? <Circle part={sent ?? 0} className="text-[#0a84ff]" /> : <ScanFace className={cn(now && 'animate-pulse')} />}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-76">
         <ul>

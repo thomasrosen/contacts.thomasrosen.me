@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { locale, tr } from '@/i18n'
 import { AddComment, ArrowDown, ArrowUp, Check, ChevronDown, MessageCircle, Plus, X } from '@/components/icons'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -18,7 +19,6 @@ import { Segmented } from '../calendar/segmented'
 import { useComments } from '../comments/spots'
 import { newComment, showComments } from '../comments/commenting'
 import { useReadOnly } from '../Grouped'
-import { floatSurface } from '../MainViewSwitch'
 import { ThingIcon } from '../photo/things'
 import { Loading } from './DocumentPage'
 import type { TextEditorProps } from './TextEditor'
@@ -86,14 +86,14 @@ export function TableView({ m }: { m: Media }) {
   const setInfo = (p: Partial<TableInfo>) => patchMedia(m.id, { by: user, props: { table: { ...info, ...p } } })
   const setColumn = (i: number, p: Partial<Column>) => setInfo({ columns: info.columns.map((c, n) => (n === i ? { ...c, ...p } : c)) })
   const chip = (label: string, remove: () => void) => (
-    <button key={label} className={cn('flex h-9 max-w-64 items-center gap-1.5 rounded-full pr-2.5 pl-3.5 text-sm font-medium', floatSurface)} title={tr('common.remove')} onClick={remove}>
+    <GlassButton key={label} className="h-9 max-w-64 gap-1.5 pr-2.5 pl-3.5 text-sm font-medium" title={tr('common.remove')} onClick={remove}>
       <span className="truncate">{label}</span> <X className="size-4 text-muted-foreground" />
-    </button>
+    </GlassButton>
   )
   return (
     <div className="mx-auto max-w-[90rem]">
       <div className="sticky top-0 left-0 z-10 mb-4 flex w-fit flex-wrap items-center gap-2">
-        <Segmented<Shown> fit label={tr('common.view-label')} value={shown} options={[{ value: 'rows', label: tr('common.table') }, { value: 'stats', label: tr('tableView.analysis') }, ...(m.props.written ? [{ value: 'text' as const, label: tr('common.text') }] : [])]} onChange={setShown} thumb="bg-foreground/10" className={floatSurface} itemClass="px-4!" />
+        <Segmented<Shown> glass fit label={tr('common.view-label')} value={shown} options={[{ value: 'rows', label: tr('common.table') }, { value: 'stats', label: tr('tableView.analysis') }, ...(m.props.written ? [{ value: 'text' as const, label: tr('common.text') }] : [])]} onChange={setShown} itemClass="px-4!" />
         {shown !== 'text' && span && chip(keyText(span, true), () => setSpan(''))}
         {shown !== 'text' && filters.map((f) => chip(f.value, () => setFilters(filters.filter((x) => x !== f))))}
       </div>

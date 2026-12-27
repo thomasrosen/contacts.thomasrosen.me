@@ -1,3 +1,4 @@
+import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { AddComment, ExternalLink, Loader, Maximize, Pause, Play, Plus, Volume, VolumeX } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
@@ -202,14 +203,12 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
       {now && !failed && sources.length > 0 && (
         <div
           data-controls
-          className={cn('absolute left-1/2 z-1 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col items-center gap-2 transition-opacity duration-200', bare && 'pointer-events-none opacity-0')}
+          className={cn('absolute left-1/2 z-1 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col items-center gap-2 glass-fades', bare && 'glass-gone pointer-events-none')}
           style={{ bottom: under }}
           onClick={(e) => e.stopPropagation()}
         >
         <WhoIsIn m={m} at={stopped} jump={jump} />
-        <div
-          className={cn('flex h-(--ctl) w-full items-center gap-1.5 rounded-full px-1.5 text-xs tabular-nums', floatSurface)}
-        >
+        <GlassGroup still className="h-(--ctl) w-full gap-1.5 px-1.5 text-xs tabular-nums">
           <button className={round} title={playing ? tr('common.pause') : tr('common.play')} aria-label={playing ? tr('common.pause') : tr('common.play')} onClick={toggle}>
             {playing ? <Pause filled /> : <Play filled />}
           </button>
@@ -248,7 +247,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
           <button className={cn(round, '-ml-1.5')} title={tr('videoSlide.full-screen')} aria-label={tr('videoSlide.full-screen')} onClick={full}>
             <Maximize />
           </button>
-        </div>
+        </GlassGroup>
         </div>
       )}
     </div>
@@ -305,9 +304,9 @@ function WhoIsIn({ m, at, jump }: { m: Media; at?: number; jump: (to: number | u
         )
       })}
       {looking && (
-        <span className={cn('flex size-12 shrink-0 items-center justify-center rounded-full', floatSurface)} title={tr('videoSlide.searching-persons', { Math: Math.round(part * 100) })}>
+        <GlassGroup className="size-12 justify-center" title={tr('videoSlide.searching-persons', { Math: Math.round(part * 100) })}>
           <Loader className="size-5 animate-spin text-muted-foreground" />
-        </span>
+        </GlassGroup>
       )}
     </div>
   )

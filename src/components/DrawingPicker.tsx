@@ -1,6 +1,6 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { Check, ChevronDown, type IconType } from '@/components/icons'
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
@@ -30,7 +30,7 @@ export function DrawingPicker({ items, current, label, icon: Icon, placeholder, 
         if (!o) setQ('')
       }}
     >
-      <PopoverTrigger render={<Button variant="secondary" className={cn(floatPill, 'max-w-[min(22rem,calc(100vw-2rem))] min-w-0 shrink')} />}>
+      <PopoverTrigger render={<GlassButton className={cn(floatPill, 'max-w-[min(22rem,calc(100vw-2rem))] min-w-0 shrink')} />}>
         <Icon />
         <span className="min-w-0 truncate">{label}</span>
         <ChevronDown className="size-4! opacity-60" />

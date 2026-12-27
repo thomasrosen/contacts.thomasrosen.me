@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useApp } from '@/context'
@@ -25,7 +26,6 @@ import { dayIn, goCalendar, periodOf, periodTitle, turnCalendar } from './calend
 import { Events } from './Events'
 import { FactSheet } from './facts/FactSheet'
 import { HolidaySheet } from './HolidaySheet'
-import { floatSurface } from './MainViewSwitch'
 import { Past } from './Past'
 import { TimePicker } from './TimePicker'
 
@@ -208,9 +208,9 @@ export function Calendar() {
               {!narrow && <DateNav here={seesToday} onStep={step} onToday={() => goTo(today)} />}
               <span className="pointer-events-none! flex-1" />
               {narrow && (
-                <button className={cn('h-(--ctl) shrink-0 rounded-full px-4 text-base font-medium hover:bg-sidebar-accent', floatSurface, !seesToday && 'text-red-500')} onClick={() => goTo(today)}>
+                <GlassButton className={cn('h-(--ctl) px-4 text-base font-medium', !seesToday && 'text-red-500')} onClick={() => goTo(today)}>
                   {tr('common.today')}
-                </button>
+                </GlassButton>
               )}
               {views}
             </div>

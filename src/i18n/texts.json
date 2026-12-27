@@ -9045,6 +9045,94 @@
       "de-DE": "Termine",
       "en-GB": "Events"
     },
+    "showcase.glass-adjust": {
+      "de-DE": "Einstellen",
+      "en-GB": "Adjust"
+    },
+    "showcase.glass-blur": {
+      "de-DE": "Unschärfe",
+      "en-GB": "Blur"
+    },
+    "showcase.glass-blur-opacity": {
+      "de-DE": "Blur-Deckkraft",
+      "en-GB": "Blur Opacity"
+    },
+    "showcase.glass-brightness": {
+      "de-DE": "Helligkeit",
+      "en-GB": "Brightness"
+    },
+    "showcase.glass-contrast-after": {
+      "de-DE": "Kontrast danach",
+      "en-GB": "Contrast After"
+    },
+    "showcase.glass-contrast-before": {
+      "de-DE": "Kontrast davor",
+      "en-GB": "Contrast Before"
+    },
+    "showcase.glass-copied": {
+      "de-DE": "Kopiert",
+      "en-GB": "Copied"
+    },
+    "showcase.glass-copy": {
+      "de-DE": "Werte kopieren",
+      "en-GB": "Copy Values"
+    },
+    "showcase.glass-cover": {
+      "de-DE": "Deckkraft",
+      "en-GB": "Opacity"
+    },
+    "showcase.glass-dark": {
+      "de-DE": "Dunkel",
+      "en-GB": "Dark"
+    },
+    "showcase.glass-darken": {
+      "de-DE": "Abdunkeln",
+      "en-GB": "Darken"
+    },
+    "showcase.glass-darken-menus": {
+      "de-DE": "Menüs abdunkeln",
+      "en-GB": "Darken Menus"
+    },
+    "showcase.glass-glow": {
+      "de-DE": "Schein",
+      "en-GB": "Glow"
+    },
+    "showcase.glass-ground": {
+      "de-DE": "Glas",
+      "en-GB": "Glass"
+    },
+    "showcase.glass-line": {
+      "de-DE": "Rand",
+      "en-GB": "Edge"
+    },
+    "showcase.glass-music": {
+      "de-DE": "Musik",
+      "en-GB": "Music"
+    },
+    "showcase.glass-percent": {
+      "de-DE": "{value} %",
+      "en-GB": "{value}%"
+    },
+    "showcase.glass-saturation": {
+      "de-DE": "Sättigung danach",
+      "en-GB": "Saturation After"
+    },
+    "showcase.glass-saturation-before": {
+      "de-DE": "Sättigung davor",
+      "en-GB": "Saturation Before"
+    },
+    "showcase.glass-speed": {
+      "de-DE": "{fps} Bilder pro Sekunde",
+      "en-GB": "{fps} Frames per Second"
+    },
+    "showcase.glass-width": {
+      "de-DE": "Breite",
+      "en-GB": "Width"
+    },
+    "showcase.glass-window": {
+      "de-DE": "Großes Fenster",
+      "en-GB": "Large Window"
+    },
     "showcase.guests": {
       "de-DE": "Gäste",
       "en-GB": "Guests"

@@ -1,7 +1,7 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Contrast, Download, FileText, Loader, Moon, Sun } from '@/components/icons'
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -39,7 +39,7 @@ export function TreeExportMenu({ layout }: { layout: TreeLayout }) {
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="secondary" className={cn(floatPill, compact && 'w-12 shrink-0 px-0')} title={failed || tr('common.export')} disabled={busy} />}>
+      <DropdownMenuTrigger render={<GlassButton className={cn(floatPill, compact && 'w-12 shrink-0 px-0')} title={failed || tr('common.export')} disabled={busy} />}>
         {busy ? <Loader className="animate-spin" /> : <Download />}
         {!compact && (failed || tr('common.export'))}
       </DropdownMenuTrigger>

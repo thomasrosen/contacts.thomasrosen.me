@@ -29,7 +29,6 @@ import { dayIn, goCalendar, periodOf, periodTitle, todayIso, turnCalendar, turne
 import { EventRow } from './EventRow'
 import { FactRow } from './facts/parts'
 import { addRowClass, Group } from './Grouped'
-import { floatSurface } from './MainViewSwitch'
 import { MediaCrop } from './photo/MediaView'
 import { showPhoto } from './photo/open'
 import { ThingAvatar } from './ThingAvatar'
@@ -101,7 +100,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
                 </PopoverContent>
               </Popover>
             </div>
-            <DateNav here={isIn(todayIso(), period)} onStep={(by) => turnCalendar(turned(span, day, by))} onToday={() => turnCalendar(todayIso())} className="shadow-xs ring-1 ring-black/5 dark:ring-white/10" />
+            <DateNav flat here={isIn(todayIso(), period)} onStep={(by) => turnCalendar(turned(span, day, by))} onToday={() => turnCalendar(todayIso())} className="shadow-xs ring-1 ring-black/5 dark:ring-white/10" />
             {line && <p className="w-full text-sm text-muted-foreground">{line}</p>}
           </header>
           {span === 'year' && <Months year={day.slice(0, 4)} photos={past.photos} onOpen={(d) => open('month', d)} />}
@@ -131,7 +130,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
         </div>
       </div>
       <div className="pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto">
-        <Segmented label={tr('past.period')} value={span} options={SPANS} onChange={(s) => open(s, day)} className={cn('h-(--ctl) max-w-88 min-w-0 flex-1 p-1', floatSurface)} />
+        <Segmented glass label={tr('past.period')} value={span} options={SPANS} onChange={(s) => open(s, day)} className="h-(--ctl) max-w-88 min-w-0 flex-1 p-1" />
         {views}
       </div>
     </div>

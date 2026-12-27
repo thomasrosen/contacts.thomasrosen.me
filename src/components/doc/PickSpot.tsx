@@ -1,10 +1,10 @@
+import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Check, Copy, Quote } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { Media } from '@/model/media'
 import { useUi } from '@/state/ui'
-import { floatSurface } from '../MainViewSwitch'
 
 /** What is marked in a document: copied, or taken as the spot of a source (state/ui.ts, docPick). */
 export function PickSpot({ m }: { m: Media }) {
@@ -46,7 +46,7 @@ export function PickSpot({ m }: { m: Media }) {
     <>
       {/* while writing there is the bar of the editor, and the keyboard to copy */}
       {marked && (pick || !document.activeElement?.closest('.cm-editor')) && (
-        <div className={cn('absolute z-20 flex -translate-x-1/2 rounded-full p-0.5', floatSurface)} style={{ left: marked.x, top: marked.y + 10 }} onPointerDown={(e) => e.preventDefault()}>
+        <GlassGroup className="absolute z-20 -translate-x-1/2 p-0.5" style={{ left: marked.x, top: marked.y + 10 }} onPointerDown={(e) => e.preventDefault()}>
           <button className={button} onClick={() => void navigator.clipboard?.writeText(marked.words)}>
             <Copy /> {tr('common.copy')}
           </button>
@@ -55,16 +55,16 @@ export function PickSpot({ m }: { m: Media }) {
               <Check /> {tr('pickSpot.as-source')}
             </button>
           )}
-        </div>
+        </GlassGroup>
       )}
       {pick && !marked && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--edge-b)+0.5rem)] z-20 flex justify-center pr-(--pane-r) pl-(--pane-l)">
-          <span className={cn('pointer-events-auto flex h-11 items-center gap-2 rounded-full pr-1.5 pl-4 text-sm font-medium', floatSurface)}>
+          <GlassGroup className="pointer-events-auto h-11 gap-2 pr-1.5 pl-4 text-sm font-medium">
             <Quote className="size-4" /> {tr('common.mark-spot')}
             <button className="h-8 rounded-full bg-foreground/10 px-3 hover:bg-foreground/15" onClick={() => useUi.getState().set({ docPick: null })}>
               {tr('common.cancel')}
             </button>
-          </span>
+          </GlassGroup>
         </div>
       )}
     </>

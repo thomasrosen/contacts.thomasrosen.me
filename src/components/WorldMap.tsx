@@ -1,3 +1,4 @@
+import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import { Download, Images, List, Loader, LocateFixed, MapPinned, Users, X, ZoomIn, ZoomOut } from '@/components/icons'
@@ -24,7 +25,7 @@ import { useAreaPhotos } from './AreaPage'
 import { LoadAllDialog } from './GeoDialogs'
 import { onMapCamera, onPlacing, takeMapCamera } from './mapCamera'
 import { useUi, type SheetLies } from '@/state/ui'
-import { controlColumn, floatPill, floatSurface, toolbarRight } from './MainViewSwitch'
+import { controlColumn, floatPill, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { followTiles, maplibregl } from './mapEngine'
@@ -406,34 +407,34 @@ export default function WorldMap() {
       <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
         {/* phone: all places, one level above the map; on desktop the button in the top bar shows them next to it */}
         {compact && (
-          <button className={cn('flex h-(--ctl) items-center gap-2 rounded-full px-4 text-base font-medium', floatSurface)} onClick={() => useUi.getState().go({ page: { kind: 'places' } })}>
+          <GlassButton className="h-(--ctl) gap-2 px-4 text-base font-medium" onClick={() => useUi.getState().go({ page: { kind: 'places' } })}>
             <MapPinned className="size-5" /> {tr('common.places')}
-          </button>
+          </GlassButton>
         )}
         {placing ? (
-          <button className={cn('flex items-center gap-2', floatPill)} onClick={() => setPlacing(false)} title={tr('common.cancel')}>
+          <GlassButton className={floatPill} onClick={() => setPlacing(false)} title={tr('common.cancel')}>
             {tr('worldMap.tap-spot')} <X />
-          </button>
+          </GlassButton>
         ) : progress.total > 0 ? (
-          <span className={cn('flex items-center gap-2', floatPill)}>
+          <GlassGroup className={floatPill}>
             <Loader className="size-4 animate-spin" /> {tr('worldMap.addresses-searching', { done: progress.done, total: progress.total })}
-          </span>
+          </GlassGroup>
         ) : search.total > 0 ? (
-          <span className={cn('flex items-center gap-2 tabular-nums', floatPill)} title={tr('worldMap.places-searching-about')}>
+          <GlassGroup className={cn('tabular-nums', floatPill)} title={tr('worldMap.places-searching-about')}>
             <Loader className="size-4 animate-spin" /> {tr('worldMap.places-searching', { done: search.done, total: search.total })}
             <button title={tr('worldMap.stop-search')} aria-label={tr('worldMap.stop-search')} onClick={stopPlaceQueue}>
               <X className="size-4" />
             </button>
-          </span>
+          </GlassGroup>
         ) : (
           unplaced > 0 && (
-            <Button variant="secondary" className={floatPill} onClick={() => setLoadAll(true)} title={tr('common.addresses-on-map')}>
+            <GlassButton className={floatPill} onClick={() => setLoadAll(true)} title={tr('common.addresses-on-map')}>
               <Download /> {tr('worldMap.n-addresses-missing', { n: unplaced })}
-            </Button>
+            </GlassButton>
           )
         )}
       </div>
-      <div className={controlColumn}>
+      <GlassGroup className={controlColumn}>
         <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomBy(1)}>
           <ZoomIn />
         </Button>
@@ -455,7 +456,7 @@ export default function WorldMap() {
         <Button variant="ghost" size="icon" className="rounded-none" title={tr('worldMap.show-all')} onClick={showAll}>
           <Users />
         </Button>
-      </div>
+      </GlassGroup>
       <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] rounded-full bg-background/60 px-1.5 text-3xs text-foreground/70" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         {tr('worldMap.attribution', { x: satellite ? 'MapTiler' : 'Mapterhorn' })}
       </span>

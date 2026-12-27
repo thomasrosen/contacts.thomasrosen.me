@@ -1,3 +1,4 @@
+import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { Baby, Heart, LocateFixed, Plus, Tree, UserPlus, Users, ZoomIn, ZoomOut } from '@/components/icons'
@@ -303,7 +304,7 @@ export function FamilyTree() {
           </FilterGroup>
         </FilterOptions>
         {layout && (
-          <div data-tree-ui className={controlColumn}>
+          <GlassGroup data-tree-ui className={controlColumn}>
             <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomAt(1.25, undefined, undefined, true)}>
               <ZoomIn />
             </Button>
@@ -316,7 +317,7 @@ export function FamilyTree() {
             <Button variant="ghost" size="icon" className="rounded-none" title={tr('familyTree.show-whole')} onClick={() => fit()}>
               <Users />
             </Button>
-          </div>
+          </GlassGroup>
         )}
       </div>
     </PersonContextMenu>

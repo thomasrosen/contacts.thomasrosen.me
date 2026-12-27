@@ -9,7 +9,6 @@ import { countByKind, displayName, getThing, kindOf, propsOf, propValue } from '
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { isDrawing, useUi } from '@/state/ui'
-import { floatSurface } from './MainViewSwitch'
 import { SearchPill } from './Search'
 import { UserMenu } from './Settings'
 import { ThingAvatar } from './ThingAvatar'
@@ -335,7 +334,7 @@ export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; 
       )}
       {compact && !page && (
         <SearchPill>
-          <UserMenu presence={presence} onMessage={onMessage} className={cn('size-12', floatSurface)} />
+          <UserMenu glass presence={presence} onMessage={onMessage} className="size-12" />
         </SearchPill>
       )}
     </div>
