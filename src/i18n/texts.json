@@ -9589,9 +9589,21 @@
       "de-DE": "Dateien",
       "en-GB": "files"
     },
+    "storage.model-facts": {
+      "de-DE": "KI für Fakten",
+      "en-GB": "AI for Facts"
+    },
+    "storage.model-similar": {
+      "de-DE": "KI für Ähnliches",
+      "en-GB": "AI for Similar Texts"
+    },
     "storage.of": {
       "de-DE": "von {of}",
       "en-GB": "of {of}"
+    },
+    "storage.other": {
+      "de-DE": "Sonstiges",
+      "en-GB": "Other"
     },
     "storage.photo": {
       "de-DE": "Foto",

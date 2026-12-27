@@ -16,8 +16,13 @@ const PARTS: Record<LocalPart, { label: string; color: string }> = {
   contacts: { label: tr('common.contacts'), color: 'bg-[#ff3b30] dark:bg-[#ff453a]' },
   photos: { label: tr('storage.photos'), color: 'bg-[#ffb800] dark:bg-[#ffc21a]' },
   map: { label: tr('common.map'), color: 'bg-[#34c759] dark:bg-[#30d158]' },
+  facts: { label: tr('storage.model-facts'), color: 'bg-[#af52de] dark:bg-[#bf5af2]' },
+  similar: { label: tr('storage.model-similar'), color: 'bg-[#5856d6] dark:bg-[#7d7aff]' },
   app: { label: tr('storage.app'), color: 'bg-[#8e8e93] dark:bg-[#98989d]' },
+  other: { label: tr('storage.other'), color: 'bg-[#c7c7cc] dark:bg-[#545458]' },
 }
+/** only named when there is something */
+const OPTIONAL: LocalPart[] = ['facts', 'similar', 'other']
 const BAR = 'flex h-4 gap-px overflow-hidden rounded-[5px] bg-foreground/[0.07]'
 
 type Segment = { key: string; color: string; share: number }
@@ -59,6 +64,7 @@ export function Storage() {
   }, [doc, accessKey])
 
   const media = server?.media
+  const localBytes = (key: LocalPart) => local?.parts.find((p) => p.key === key)?.bytes ?? 0
   const other = media ? media.n - media.pictures : 0
   return (
     <div className="mb-3 grid gap-3 sm:mb-4 sm:gap-4 @2xl:grid-cols-2 @[70rem]:grid-cols-[1fr_1fr_1.4fr]">
@@ -85,11 +91,11 @@ export function Storage() {
         segments={(local?.parts ?? []).map((p) => ({ key: p.key, color: PARTS[p.key].color, share: p.bytes / Math.max(1, local!.total) }))}
       >
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {(Object.keys(PARTS) as LocalPart[]).map((key) => (
+          {(Object.keys(PARTS) as LocalPart[]).filter((key) => !OPTIONAL.includes(key) || localBytes(key) > 0).map((key) => (
             <li key={key} className="flex items-center gap-1.5">
               <span className={cn('size-2 rounded-full', PARTS[key].color)} />
               {PARTS[key].label}
-              <span className="text-foreground">{local ? fmtBytes(local.parts.find((p) => p.key === key)?.bytes ?? 0) : '–'}</span>
+              <span className="text-foreground">{local ? fmtBytes(localBytes(key)) : '–'}</span>
             </li>
           ))}
         </ul>

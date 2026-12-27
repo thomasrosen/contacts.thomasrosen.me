@@ -166,7 +166,7 @@ Mehrere Karten: jede Karte ist Ja, Nein oder offen (Start), importiert werden nu
 
 ## Statistik
 
-Ganz oben der Speicherplatz (`src/components/StorageCards.tsx`, `src/model/storage.ts`): Datenbank (1 GB je Durable Object im kostenlosen Tarif), Fotos in R2 (10 GB sind kostenlos) und was auf diesem Gerät Platz braucht, immer in der Reihenfolge Kontakte, Fotos, Karte, App.
+Ganz oben der Speicherplatz (`src/components/StorageCards.tsx`, `src/model/storage.ts`): Datenbank (1 GB je Durable Object im kostenlosen Tarif), Fotos in R2 (10 GB sind kostenlos) und was auf diesem Gerät Platz braucht, immer in der Reihenfolge Kontakte, Fotos, Karte, die beiden KI-Modelle, App, Sonstiges (was der Browser darüber hinaus zählt).
 
 Dritte Ansicht neben Graph und Karte (`src/components/Dashboard.tsx`, Zahlen aus `src/model/stats.ts` und `src/model/dashboard.ts`): Personen, Organisationen, Verbindungen, Durchschnittsalter; Geburtsjahre, Geburtstage nach Monat und Wochentag (dieses Jahr oder bei Geburt), nächste Geburtstage, beliebteste Vornamen je Generation (Pew Research Center, Alpha/Beta nach McCrindle); Städte und Länder, in denen jemand gewohnt hat (ohne Arbeitsadressen); Verbindungen, Grade der Trennung, was wir wissen, wer beigetragen hat. Oben lässt sich auswählen, worum es geht: alle Personen oder nur die mit einer Person oder Organisation verbundenen (Suche, du zuerst), und welche Arten von Verbindung zählen (eine oder mehrere, `scopeOf` in `stats.ts`). Generationen stehen von neu nach alt. Ein Klick auf eine Säule zeigt die Personen dahinter, jeder Name öffnet die Person in der Seitenleiste, jede Stadt und jedes Land alle, die dort gewohnt haben.
 
