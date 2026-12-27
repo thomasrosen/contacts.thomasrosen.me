@@ -8,9 +8,6 @@
  * - Before 2026-12-27 all were UUIDs. Those stay valid for good: backups and devices have them.
  */
 
-/** Whether new ones are short. Switched on once every server understands them: during a deploy the old one still answers for a while. */
-const SHORT: boolean = false
-
 const DIGITS = '23456789'
 const ALPHABET = `${DIGITS}ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz`
 export const SHORTEST = 7
@@ -50,7 +47,6 @@ export const countIds = (n: number) => void (most = Math.max(most, n))
 
 /** A new ID. `taken`: whether it is there already, as far as that can be seen here. */
 export function uid(taken?: (id: string) => boolean): string {
-  if (!SHORT) return crypto.randomUUID()
   for (;;) {
     const id = shortId(lengthFor(most))
     if (!taken?.(id)) return id
