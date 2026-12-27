@@ -184,7 +184,10 @@ async function make() {
 
   // ---- facts
   for (const text of ['Mira mag Sternbilder', 'Jonas mag keine Rosinen', 'Emil und Lea mögen Pfannkuchen', 'Amir kennt Ben von der Sternwarte Bergheim', 'Sofia mag Sternbilder']) createFact(doc, ME, { text })
-  addSource(doc, ME, getThing(doc, 'mira')!, { fact: createFact(doc, ME, { text: 'Mira hat ein Kind namens Finn' }) })
+  const finn = createFact(doc, ME, { text: 'Mira hat ein Kind namens Finn' }), board = { url: 'https://sternfreunde.example/vorstand', text: 'Vorstand der Sternfreunde', words: 'Mira Sommer, Vorsitz' }
+  for (const key of ['givenName', 'familyName']) addSource(doc, ME, propsOf(getThing(doc, 'mira'), key)[0][1], board)
+  addSource(doc, ME, propsOf(getThing(doc, 'mira'), 'givenName')[0][1], { fact: finn })
+  addSource(doc, ME, getThing(doc, ids.trip)!, board)
 
   // what was made a moment ago would open to be filled in
   doc.transact(() => getRoots(doc).things.forEach((t) => t.set('createdAt', now - 400 * DAY)))

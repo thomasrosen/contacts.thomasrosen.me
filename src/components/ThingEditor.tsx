@@ -55,6 +55,7 @@ import { download, fileSafe } from '@/lib/download'
 import { exportVCards } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker, Dot } from './Categories'
+import { NameSources } from './Sources'
 import { Column, Columns, Hero, titleClass, wideTitleClass } from './Columns'
 import { AddressRow } from './AddressRow'
 import { EmojiTile } from './PlaceParts'
@@ -456,7 +457,10 @@ export function ThingEditor({ id }: { id: string }) {
           </>
         }
       >
-        <h2 className={wide ? wideTitleClass : titleClass}>{name}</h2>
+        <h2 className={wide ? wideTitleClass : titleClass}>
+          {name}
+          <NameSources thing={t} fields={(isOrg ? ['name'] : layout.nameAlways).flatMap((key) => propsOf(t, key).map(([, p]): [string, YProp] => [fields[key].label, p]))} />
+        </h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
         <OrgCategoriesRow thing={t} />
         {identity.as !== undefined && <IdentitySwitch id={id} names={identity.names} as={identity.as} onChange={identity.setAs} />}

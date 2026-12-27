@@ -9561,6 +9561,10 @@
       "de-DE": "Datei hochladen",
       "en-GB": "Upload File"
     },
+    "sources.whole": {
+      "de-DE": "Ganzer Eintrag",
+      "en-GB": "Whole Entry"
+    },
     "steps.uploaded": {
       "de-DE": "{n} % hochgeladen",
       "en-GB": "{n}% uploaded"

@@ -7,7 +7,7 @@ import { legalFormByCode } from '../model/legalForms'
 import { addProp, getThing, isDeleted, kindOf, propsOf, rememberLabel, storedLabels } from '../model/ops'
 import { linkTo, linkToOrg, orgCategories, parseGeo, placeInfo } from '../model/places'
 import { KIND, type YProp, type YThing } from '../model/schema'
-import { addSource } from '../model/sources'
+import { addSource, pageUrl } from '../model/sources'
 import { nameOfWord } from '../model/words'
 import { bad, media, thing, type Context } from './run'
 import { approx, date, id, list, maybe, object, oneOf, text, whole, type Of } from './schema'
@@ -40,22 +40,25 @@ export const source = object(
   {
     media: maybe(id('Id of the document, photo or recording in the library that says it.')),
     fact: maybe(id('Id of the fact that says it.')),
+    url: maybe(text('Web page that says it, the full address of exactly that page: whenever you looked it up on the web.', { maxLength: 2000 })),
     words: maybe(text('The exact words that say it there.')),
     page: maybe(whole('Page of the document, from 1.', 1, 100_000)),
     second: maybe(whole('Second in the recording.', 0, 1_000_000)),
-    text: maybe(text('In own words where it is from, if it is no document or fact ("told on the phone, 4 October 2026").')),
+    text: maybe(text('In own words where it is from, if it is no document, fact or web page ("told on the phone, 4 October 2026"). With "url": the title of the page and when you looked at it.')),
   },
   'Where a piece of information is from.',
 )
-export const sources = maybe(list(source, 'Where this is from. Always give it when you read it in a document of the library or took it from a fact.', 20))
+export const sources = maybe(list(source, 'Where this is from. Always give it: the document of the library you read it in or the protocol of what you were told (media), the web page you looked it up on (url), or the fact (fact). Several if there are several.', 20))
 export async function addSources(c: Context, y: YThing | YProp, all: Of<typeof source>[] | undefined) {
   const out: string[] = []
   for (const s of all ?? []) {
-    if (!s.media && !s.fact && !s.text?.trim()) throw bad('A source needs "media", "fact" or "text"')
+    if (!s.media && !s.fact && !s.url && !s.text?.trim()) throw bad('A source needs "media", "fact", "url" or "text"')
+    const url = s.url && pageUrl(s.url)
+    if (s.url && !url) throw bad(`"${s.url}" is not the address of a web page`)
     if (s.media) await media(c, s.media, 'read')
     if (s.fact) thing(c, s.fact, 'read', [KIND.fact])
     const at = { ...(s.page ? { page: s.page } : {}), ...(s.second !== undefined ? { start: s.second } : {}) }
-    out.push(addSource(c.doc, c.user, y, { ...(s.media ? { media: s.media } : {}), ...(s.fact ? { fact: s.fact } : {}), ...(s.words ? { words: s.words } : {}), ...(s.text ? { text: s.text } : {}), ...(Object.keys(at).length ? { at } : {}) }))
+    out.push(addSource(c.doc, c.user, y, { ...(s.media ? { media: s.media } : {}), ...(s.fact ? { fact: s.fact } : {}), ...(url ? { url } : {}), ...(s.words ? { words: s.words } : {}), ...(s.text ? { text: s.text } : {}), ...(Object.keys(at).length ? { at } : {}) }))
   }
   return out
 }
