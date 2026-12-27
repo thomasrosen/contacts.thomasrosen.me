@@ -71,6 +71,7 @@
     "@cloudflare/vite-plugin": "^1.72.1",
     "@material-symbols/svg-400": "^0.51.0",
     "@playwright/test": "1.63.0",
+    "@samasante/liquid-glass": "0.1.1",
     "@types/d3-force": "^3.0.10",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",

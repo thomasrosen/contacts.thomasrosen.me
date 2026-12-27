@@ -288,6 +288,77 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .top-fade > i:nth-child(2) { backdrop-filter: blur(2px); mask-image: linear-gradient(#000 30%, transparent 76%); }
 .top-fade > i:nth-child(3) { backdrop-filter: blur(4px); mask-image: linear-gradient(#000 10%, transparent 62%); }
 
+/* ---------------------------------------------------------------- glass (glass/Glass.tsx) */
+
+/*
+ * Measured on the buttons of iOS. One layer does it all, so it stays fast however large it is.
+ * How much the colour covers (--cover) keeps text readable over anything: black on the light glass and
+ * white on the dark one have at least 4.5 : 1 even over plain black or white. The variables
+ * --glass-<kind>-… change it from outside.
+ */
+:root {
+  --glass-ink: light-dark(#000, #fff);
+  /* in the dark colours glow through the dark tint; plain white stays as covered as before */
+  --glass-bright: 1;
+  @media (prefers-color-scheme: dark) { --glass-bright: 1.2; }
+}
+.glass, .glass-light { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+.glass {
+  --blur: var(--glass-clear-blur, 2px);
+  --light: var(--glass-clear-light, 0.5);
+  --dark: var(--glass-clear-dark, 0.69);
+  background: light-dark(rgb(250 250 250 / var(--light)), rgb(54 54 56 / var(--dark)));
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.7) brightness(var(--glass-bright));
+  backdrop-filter: blur(var(--blur)) saturate(1.7) brightness(var(--glass-bright)) var(--lens,);
+  box-shadow:
+    /* the light on the upper and lower edge, which runs out towards the sides, and a little of it inside */
+    inset 0 0.75px 0.5px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.26)),
+    inset 0 -0.75px 0.5px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.2)),
+    inset 0 0 5px light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.07)),
+    /* the dark line at the sides */
+    0.5px 0 0.5px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.55)),
+    -0.5px 0 0.5px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.55)),
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.07), rgb(0 0 0 / 0.2)),
+    0 2px 12px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.18));
+}
+.glass[data-kind='dense'] {
+  --blur: var(--glass-dense-blur, 14px);
+  --light: var(--glass-dense-light, 0.76);
+  --dark: var(--glass-dense-dark, 0.8);
+  box-shadow:
+    inset 0 0.75px 0.5px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.2)),
+    inset 0 -0.75px 0.5px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.14)),
+    inset 0 0 8px light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.05)),
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.09)),
+    0 8px 40px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.4));
+}
+/* a glow where the finger is (rubber.ts) */
+.glass-light {
+  opacity: var(--held, 0);
+  background: radial-gradient(circle 5rem at var(--touch-x, 50%) var(--touch-y, 50%), light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.2)), light-dark(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05)));
+}
+/* never opacity on the menu itself: nothing would shine through its glass while it opens */
+.glass-menu {
+  --accent: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.12));
+  --accent-foreground: var(--glass-ink);
+  --muted-foreground: color-mix(in srgb, var(--glass-ink) 72%, transparent);
+  --border: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
+  animation: none !important;
+}
+.glass-menu > .glass, .glass-menu > .glass-words { transition: opacity 0.16s; }
+.glass-menu:is([data-starting-style], [data-ending-style]) > :is(.glass, .glass-words) { opacity: 0; }
+.glass-menu {
+  transition: scale 0.45s linear(0, 0.35 9%, 0.78 19%, 1.02 29%, 1.055 37%, 1.03 50%, 0.995 65%, 0.998 80%, 1);
+  &[data-starting-style] { scale: 0.25; }
+  &[data-ending-style] { scale: 0.6; transition: scale 0.18s ease-in; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-menu:is([data-starting-style], [data-ending-style]) { scale: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass, .glass[data-kind='dense'] { --light: 0.96; --dark: 0.96; }
+}
+
 /* ---------------------------------------------------------------- map (WorldMap.tsx) */
 
 /* a few stars behind the globe */

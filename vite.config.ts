@@ -83,7 +83,7 @@ const componentsPage: UserConfig = {
     outDir: 'dist/client',
     emptyOutDir: false,
     assetsDir: 'assets/components',
-    rolldownOptions: { input: 'components/index.html', output: { assetFileNames } },
+    rolldownOptions: { input: { index: 'components/index.html', glass: 'components/glass/index.html' }, output: { assetFileNames } },
   },
 }
 

@@ -210,7 +210,8 @@ function Page() {
         <button type="button" onClick={() => setOpen(!open)} aria-label={tr('showcase.list')} aria-expanded={open} className="flex size-10 items-center justify-center rounded-full hover:bg-muted lg:hidden">{open ? <X className="size-5" /> : <List className="size-5" />}</button>
         <a href="#" className="flex items-center gap-2 font-semibold"><img src="/icon.svg" alt="" className="size-6 rounded-md" /> Components</a>
         <span className="text-sm text-muted-foreground">{ENTRIES.length}</span>
-        <a href={REPO} target="_blank" rel="noreferrer" className="ml-auto text-sm text-muted-foreground hover:text-foreground">GitHub</a>
+        <a href="/components/glass/" className="ml-auto text-sm text-muted-foreground hover:text-foreground">Liquid Glass</a>
+        <a href={REPO} target="_blank" rel="noreferrer" className="text-sm text-muted-foreground hover:text-foreground">GitHub</a>
       </header>
       <aside className={cn('fixed top-14 bottom-0 left-0 z-20 w-72 overflow-y-auto overscroll-contain border-r bg-background max-lg:w-full max-lg:border-0', !open && 'max-lg:hidden')}><Side here={here} /></aside>
       <main className="px-4 py-8 sm:px-8 sm:py-12 lg:pl-80">

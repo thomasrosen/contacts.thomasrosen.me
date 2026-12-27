@@ -8309,6 +8309,78 @@
       "de-DE": "Termine",
       "en-GB": "Events"
     },
+    "showcase.glass-adjust": {
+      "de-DE": "Einstellen",
+      "en-GB": "Adjust"
+    },
+    "showcase.glass-blur": {
+      "de-DE": "Unschärfe",
+      "en-GB": "Blur"
+    },
+    "showcase.glass-buttons": {
+      "de-DE": "Knöpfe",
+      "en-GB": "Buttons"
+    },
+    "showcase.glass-contrast": {
+      "de-DE": "Kontrast mindestens",
+      "en-GB": "Lowest Contrast"
+    },
+    "showcase.glass-count": {
+      "de-DE": "Bilder pro Sekunde",
+      "en-GB": "Frames per Second"
+    },
+    "showcase.glass-cover": {
+      "de-DE": "Deckkraft",
+      "en-GB": "Opacity"
+    },
+    "showcase.glass-dark": {
+      "de-DE": "Dunkel",
+      "en-GB": "Dark"
+    },
+    "showcase.glass-flat": {
+      "de-DE": "Ohne Lichtbrechung",
+      "en-GB": "No Refraction"
+    },
+    "showcase.glass-library": {
+      "de-DE": "Bibliothek",
+      "en-GB": "Library"
+    },
+    "showcase.glass-liquid": {
+      "de-DE": "Liquid Glass",
+      "en-GB": "Liquid Glass"
+    },
+    "showcase.glass-menus": {
+      "de-DE": "Menüs",
+      "en-GB": "Menus"
+    },
+    "showcase.glass-music": {
+      "de-DE": "Musik",
+      "en-GB": "Music"
+    },
+    "showcase.glass-of": {
+      "de-DE": "{at} von {all}",
+      "en-GB": "{at} of {all}"
+    },
+    "showcase.glass-percent": {
+      "de-DE": "{value} %",
+      "en-GB": "{value}%"
+    },
+    "showcase.glass-play": {
+      "de-DE": "Wie der Play-Button",
+      "en-GB": "Like the Play Button"
+    },
+    "showcase.glass-speed": {
+      "de-DE": "{fps} Bilder pro Sekunde",
+      "en-GB": "{fps} Frames per Second"
+    },
+    "showcase.glass-today": {
+      "de-DE": "Wie bisher",
+      "en-GB": "As Before"
+    },
+    "showcase.glass-window": {
+      "de-DE": "Großes Fenster",
+      "en-GB": "Large Window"
+    },
     "showcase.guests": {
       "de-DE": "Gäste",
       "en-GB": "Guests"

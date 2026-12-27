@@ -1,0 +1,2 @@
+/* shows the glass the way browsers do that cannot bend what is behind it */
+:root[data-flat] .glass { --lens: !important; }

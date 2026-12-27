@@ -393,6 +393,16 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 - `src/showcase/calendar/` – die Beispiele für `/components/` und ihre erfundenen Daten (`data.json`).
 - `npm run registry` schreibt `registry.json` (Format der shadcn-Registry); `npx shadcn build` würde daraus die Dateien zum Veröffentlichen machen.
 
+## Glas
+
+`src/components/glass/` ist der Grund für alles, was über einer Ansicht schwebt. Noch benutzt es nur die Testseite [/components/glass/](https://contacts.thomasrosen.me/components/glass/): Ein Tipp auf den Hintergrund wechselt den Look, unter „Einstellen“ stehen Unschärfe und Deckkraft.
+
+- `Glass.tsx` – nur das Material, in jedes Element mit `relative isolate` und runden Ecken zu legen. `clear` für Knöpfe und Leisten, `dense` für Menüs und Fenster. Ein einziger `backdrop-filter` und Schatten (`.glass` in `index.css`). Text hat darauf auch über reinem Schwarz oder Weiß mindestens 4,5 : 1.
+- `lens.ts` – die Lichtbrechung am Rand, ein SVG-Filter mit einem Bild, das je Größe einmal gerechnet wird. Nur in Chrome und Edge: Safari ([245510](https://bugs.webkit.org/show_bug.cgi?id=245510)) und Firefox ([1961378](https://bugzilla.mozilla.org/show_bug.cgi?id=1961378)) können das noch nicht und zeigen dasselbe Glas ohne Brechung.
+- `rubber.ts` – wächst beim Drücken, kommt beim Ziehen mit, verformt sich und schwingt zurück.
+- `GlassButton`, `GlassGroup` und `GlassMenuContent` sind daraus gebaut.
+- Kein Element darum herum darf `opacity`, `filter`, `mask` oder `clip-path` haben, auch nicht beim Einblenden: Dann scheint nichts mehr durch.
+
 ## 3D-Szenen zum Ausprobieren
 
 `/3d/` ist eine öffentliche Testseite ohne Server und ohne Verbindung zum Adressbuch: Fotos oder Videos eines Ortes auswählen, starten, die berechnete Szene (Gaussian Splats) drehen und als `.ply` sichern. Alles bleibt im Browser, gerechnet wird mit WebGPU (Chrome, Edge, Safari ab 26).
