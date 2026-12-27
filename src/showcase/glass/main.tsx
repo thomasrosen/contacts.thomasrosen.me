@@ -46,6 +46,8 @@ type Knob = { name: string; label: Key; min: number; max: number; step: number; 
 const knobs = (kind: GlassKind, mode: 'light' | 'dark'): Knob[] => [
   { name: `--glass-${kind}-blur`, label: 'showcase.glass-blur', min: 0, max: 40, step: 1, unit: 'px' },
   { name: `--glass-${kind}-opacity`, label: 'showcase.glass-blur-opacity', min: 0, max: 1, step: 0.05, share: true },
+  { name: '--glass-contrast-before', label: 'showcase.glass-contrast-before', min: 0, max: 3, step: 0.05, share: true },
+  { name: '--glass-contrast-after', label: 'showcase.glass-contrast-after', min: 0, max: 3, step: 0.05, share: true },
   { name: '--glass-saturation', label: 'showcase.glass-saturation', min: 0, max: 4, step: 0.1, share: true },
   { name: `--glass-${kind}-${mode}`, label: mode === 'dark' ? 'showcase.glass-darken' : 'showcase.glass-brighten', min: 0, max: 1, step: 0.05, share: true },
 ]
@@ -55,7 +57,14 @@ const LINE: Knob[] = [
   { name: '--glass-line-brightness', label: 'showcase.glass-brightness', min: 0.5, max: 4, step: 0.1, share: true },
   { name: '--glass-line-width', label: 'showcase.glass-width', min: 0, max: 4, step: 0.5, unit: 'px' },
 ]
-const KNOBS = [...new Map((['clear', 'dense'] as const).flatMap((k) => (['light', 'dark'] as const).flatMap((m) => knobs(k, m))).concat(LINE).map((k) => [k.name, k])).values()]
+const GLOW: Knob[] = [
+  { name: '--glass-glow-blur', label: 'showcase.glass-blur', min: 0, max: 80, step: 1, unit: 'px' },
+  { name: '--glass-glow-opacity', label: 'showcase.glass-cover', min: 0, max: 1, step: 0.05, share: true },
+  { name: '--glass-glow-brightness', label: 'showcase.glass-brightness', min: 0.5, max: 4, step: 0.1, share: true },
+  { name: '--glass-glow-width', label: 'showcase.glass-width', min: 0, max: 32, step: 1, unit: 'px' },
+]
+type Part = GlassKind | 'line' | 'glow'
+const KNOBS = [...new Map((['clear', 'dense'] as const).flatMap((k) => (['light', 'dark'] as const).flatMap((m) => knobs(k, m))).concat(LINE, GLOW).map((k) => [k.name, k])).values()]
 const START: Values = Object.fromEntries(KNOBS.map((k) => [k.name, parseFloat(getComputedStyle(root).getPropertyValue(k.name))]))
 
 const KEPT = 'glass-values'
@@ -70,7 +79,7 @@ function kept(): Values {
 const written = (k: Knob, n: number) => `${n}${k.unit ?? ''}`
 
 const Slider = ({ knob, value, onValue }: { knob: Knob; value: number; onValue: (n: number) => void }) => (
-  <label className="grid grid-cols-[6.5rem_1fr_3.25rem] items-center gap-2 text-sm">
+  <label className="grid grid-cols-[8rem_1fr_3.25rem] items-center gap-2 text-sm">
     {tr(knob.label)}
     <input type="range" min={knob.min} max={knob.max} step={knob.step} value={value} onChange={(e) => onValue(e.target.valueAsNumber)} className="h-8 w-full min-w-0 accent-(--glass-ink)" />
     <span className="text-right tabular-nums">{knob.share ? tr('showcase.glass-percent', { value: Math.round(value * 100) }) : `${number(value)} px`}</span>
@@ -122,7 +131,7 @@ function leave() {
 function Page() {
   const [scene, setScene] = useState<Scene>('music'), [open, setOpen] = useState<'' | 'adjust' | 'window'>('adjust')
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
-  const [values, setValues] = useState(kept), [kind, setKind] = useState<GlassKind>('clear'), [copied, setCopied] = useState(false)
+  const [values, setValues] = useState(kept), [part, setPart] = useState<Part>('glow'), [copied, setCopied] = useState(false)
   const scroller = useRef<HTMLElement>(null)
   const mode = dark ? 'dark' : 'light'
   const slider = (knob: Knob) => <Slider key={knob.name} knob={knob} value={values[knob.name]} onValue={(n) => (setValues({ ...values, [knob.name]: n }), setCopied(false))} />
@@ -174,10 +183,8 @@ function Page() {
         <div className="pointer-events-none fixed inset-x-4 top-[calc(env(safe-area-inset-top)+4.5rem)] z-20 mx-auto max-w-sm">
           <Pane title={tr('showcase.glass-adjust')} onClose={() => setOpen('')}>
             <div className="grid gap-0.5">
-              <Segmented label={tr('showcase.glass-adjust')} value={kind} options={[{ value: 'clear', label: tr('showcase.glass-buttons') }, { value: 'dense', label: tr('showcase.glass-menus') }]} onChange={setKind} className="mb-1 bg-(--glass-ink)/8" thumb="bg-(--glass-ink)/15" />
-              {knobs(kind, mode).map(slider)}
-              <h3 className="pt-2 text-sm font-semibold">{tr('showcase.glass-line')}</h3>
-              {LINE.map(slider)}
+              <Segmented label={tr('showcase.glass-adjust')} value={part} options={[{ value: 'clear', label: tr('showcase.glass-buttons') }, { value: 'dense', label: tr('showcase.glass-menus') }, { value: 'line', label: tr('showcase.glass-line') }, { value: 'glow', label: tr('showcase.glass-glow') }]} onChange={setPart} className="mb-1 bg-(--glass-ink)/8" thumb="bg-(--glass-ink)/15" />
+              {(part === 'line' ? LINE : part === 'glow' ? GLOW : knobs(part, mode)).map(slider)}
               <div className="grid grid-cols-2 gap-2 pt-2 *:h-10 *:rounded-full *:bg-(--glass-ink)/10 *:text-sm *:font-medium">
                 <button type="button" onClick={() => setValues(START)}>{tr('common.reset')}</button>
                 <button type="button" onClick={() => void copy()}>{tr(copied ? 'showcase.glass-copied' : 'showcase.glass-copy')}</button>

@@ -293,29 +293,37 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 :root {
   --glass-ink: light-dark(#000, #fff);
   /* the blur: how much of it covers what is behind it sharp, how strong the colours get */
-  --glass-clear-blur: 8px;
-  --glass-clear-opacity: 0.8;
+  --glass-clear-blur: 10px;
+  --glass-clear-opacity: 0.9;
   --glass-dense-blur: 20px;
   --glass-dense-opacity: 0.95;
-  --glass-saturation: 1.6;
+  --glass-saturation: 1.9;
+  /* contrast, once on the sharp picture and once on the blurred one */
+  --glass-contrast-before: 1;
+  --glass-contrast-after: 1;
   /* the shade: brighter in the light, darker in the dark */
   --glass-clear-light: 0.5;
-  --glass-clear-dark: 0.55;
+  --glass-clear-dark: 0.5;
   --glass-dense-light: 0.72;
-  --glass-dense-dark: 0.75;
+  --glass-dense-dark: 0.8;
   /* the lit line; it sees so far around the glass (--glass-reach) */
-  --glass-line-width: 1px;
-  --glass-line-blur: 100px;
-  --glass-line-brightness: 2.5;
-  --glass-line-opacity: 0.6;
+  --glass-line-width: 0.5px;
+  --glass-line-blur: 30px;
+  --glass-line-brightness: 3;
+  --glass-line-opacity: 0.3;
   --glass-reach: 24px;
+  /* the glow: like the line, but wide, and running out softly into the glass */
+  --glass-glow-width: 14px;
+  --glass-glow-blur: 16px;
+  --glass-glow-brightness: 2;
+  --glass-glow-opacity: 0.5;
 }
 .glass { position: absolute; inset: 0; z-index: -1; border-radius: var(--glass-round, 9999px); pointer-events: none; }
 .glass-blur {
   --blur: var(--glass-clear-blur);
   opacity: var(--glass-clear-opacity);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--glass-saturation));
-  backdrop-filter: blur(var(--blur)) saturate(var(--glass-saturation));
+  -webkit-backdrop-filter: contrast(var(--glass-contrast-before)) blur(var(--blur)) contrast(var(--glass-contrast-after)) saturate(var(--glass-saturation));
+  backdrop-filter: contrast(var(--glass-contrast-before)) blur(var(--blur)) contrast(var(--glass-contrast-after)) saturate(var(--glass-saturation));
   &[data-kind='dense'] { --blur: var(--glass-dense-blur); opacity: var(--glass-dense-opacity); }
 }
 .glass-shade {
@@ -329,6 +337,33 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
     --dark: var(--glass-dense-dark);
     box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.25)), 0 8px 40px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.4));
   }
+}
+/* Its size is known inside (cqw, cqh), because a pill's real rounding is half its height. */
+.glass-glow { container-type: size; }
+.glass-glow > span {
+  --round: min(var(--glass-round, 9999px), 50cqw, 50cqh);
+  --deep: min(var(--glass-glow-width), var(--round));
+  --soft: #000, rgb(0 0 0 / 0.56) 25%, rgb(0 0 0 / 0.25) 50%, rgb(0 0 0 / 0.06) 75%, transparent;
+  --corner: transparent calc(var(--round) - var(--deep)), rgb(0 0 0 / 0.06) calc(var(--round) - var(--deep) * 0.75), rgb(0 0 0 / 0.25) calc(var(--round) - var(--deep) * 0.5), rgb(0 0 0 / 0.56) calc(var(--round) - var(--deep) * 0.25), #000 var(--round), transparent var(--round);
+  position: absolute;
+  inset: calc(var(--glass-reach) * -1);
+  border: var(--glass-reach) solid transparent;
+  opacity: var(--glass-glow-opacity);
+  -webkit-backdrop-filter: blur(var(--glass-glow-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-glow-brightness));
+  backdrop-filter: blur(var(--glass-glow-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-glow-brightness));
+  /* four corners and four sides, side by side */
+  mask-image:
+    radial-gradient(circle at 100% 100%, var(--corner)), radial-gradient(circle at 0 100%, var(--corner)),
+    radial-gradient(circle at 100% 0, var(--corner)), radial-gradient(circle at 0 0, var(--corner)),
+    linear-gradient(var(--soft)), linear-gradient(to top, var(--soft)), linear-gradient(to right, var(--soft)), linear-gradient(to left, var(--soft));
+  mask-position: 0 0, 100% 0, 0 100%, 100% 100%, 50% 0, 50% 100%, 0 50%, 100% 50%;
+  mask-size:
+    var(--round) var(--round), var(--round) var(--round), var(--round) var(--round), var(--round) var(--round),
+    calc(100% - var(--round) * 2) var(--deep), calc(100% - var(--round) * 2) var(--deep),
+    var(--deep) calc(100% - var(--round) * 2), var(--deep) calc(100% - var(--round) * 2);
+  mask-repeat: no-repeat;
+  mask-origin: padding-box;
+  mask-clip: padding-box;
 }
 /* It is larger than the glass, so the blur also takes in what lies around it, and cut down to the line. */
 .glass-line {

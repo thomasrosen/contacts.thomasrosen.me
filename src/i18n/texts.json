@@ -8345,6 +8345,14 @@
       "de-DE": "Knöpfe",
       "en-GB": "Buttons"
     },
+    "showcase.glass-contrast-after": {
+      "de-DE": "Kontrast danach",
+      "en-GB": "Contrast After"
+    },
+    "showcase.glass-contrast-before": {
+      "de-DE": "Kontrast davor",
+      "en-GB": "Contrast Before"
+    },
     "showcase.glass-copied": {
       "de-DE": "Kopiert",
       "en-GB": "Copied"
@@ -8364,6 +8372,10 @@
     "showcase.glass-darken": {
       "de-DE": "Abdunkeln",
       "en-GB": "Darken"
+    },
+    "showcase.glass-glow": {
+      "de-DE": "Schein",
+      "en-GB": "Glow"
     },
     "showcase.glass-line": {
       "de-DE": "Rand",
