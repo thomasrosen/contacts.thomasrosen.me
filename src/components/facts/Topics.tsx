@@ -14,8 +14,7 @@ import { mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { spotOn } from '@/model/faceOf'
 import { collator, displayName, getThing, liveThings, mergeThings, setVal, softDeleteThing, val, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { fold } from '@/model/text'
-import { topicNames } from '@/model/topics'
+import { matching } from '@/model/searchMatch'
 import { titleClass } from '../Columns'
 import { Group } from '../Grouped'
 import { PersonPicker } from '../PersonPicker'
@@ -38,8 +37,8 @@ export function TopicsView() {
   const version = useDocVersion(doc, { throttleMs: 300 }), media = useMediaVersion()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const things = useMemo(() => usedTopics(doc), [doc, version, media])
-  const words = fold([filter.query, ...filter.tokens.flatMap((t) => (t.k === 'text' ? [t.id] : []))].join(' ')).split(/\s+/).filter(Boolean)
-  const shown = things.filter((x) => words.every((w) => fold(topicNames(x.t).join(' ')).includes(w)))
+  const fit = matching(doc, filter.tokens, filter.query)
+  const shown = fit ? things.filter((x) => fit.has(x.id)) : things
   const seen = shown.flatMap((x) => ((m) => (m ? [{ ...x, m }] : []))(x.photos.find(hasPicture))), others = shown.filter((x) => !x.photos.some(hasPicture))
   return (
     <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">

@@ -12,7 +12,7 @@
 import { wordText } from './words'
 import { ordinal, tr } from '../i18n'
 import type * as Y from 'yjs'
-import { addDays, monthOf, wordSearch, type Dated } from './events'
+import { addDays, type Dated } from './events'
 import { dateLabel, firstDay } from './dates'
 import { datingName } from './kinship'
 import { categoryOf, dateVal, dateWithLabel, displayName, getThing, kindOf, linkApprox, liveLinks, liveThings, memoDoc, pairKey, propsOf, propValue, VISIBLE_KEYS, type Link } from './ops'
@@ -201,9 +201,3 @@ export function specialDays(doc: Y.Doc, now = new Date()): SpecialDay[] {
 /** The special days of a whole year, however long ago or far ahead. */
 export const specialDaysOf = (doc: Y.Doc, year: number): SpecialDay[] =>
   memoDoc(doc, `specialDays:${year}`, { keys: VISIBLE_KEYS, links: true }, () => compute(doc, { years: [year], ok: () => true, once: (y) => y === year }))
-
-/** Days in which every typed word appears: in the name, what it is, or the month. */
-export function searchDays(doc: Y.Doc, days: SpecialDay[], query: string) {
-  const found = wordSearch(query)
-  return days.filter((day) => found([day.title, dayText(doc, day.what), monthOf(day), ...day.who.flatMap((id) => propsOf(getThing(doc, id), 'nickname').map(([, p]) => propValue(p)))]))
-}

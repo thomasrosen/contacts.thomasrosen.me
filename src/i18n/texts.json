@@ -7809,13 +7809,57 @@
       "de-DE": "Wohin damit?",
       "en-GB": "Where should it go?"
     },
+    "search.ai-reads": {
+      "de-DE": "KI versteht: {x}",
+      "en-GB": "AI reads: {x}"
+    },
     "search.all-in-library": {
       "de-DE": "Alle in der Fotobibliothek",
       "en-GB": "All in the Photo Library"
     },
+    "search.all-results": {
+      "de-DE": "Alle Treffer",
+      "en-GB": "All Results"
+    },
     "search.core": {
       "de-DE": "Kernmitglieder",
       "en-GB": "Core Members"
+    },
+    "search.days": {
+      "de-DE": "Tage",
+      "en-GB": "Days"
+    },
+    "search.example-birthday": {
+      "de-DE": "Personen, die im Mai Geburtstag haben",
+      "en-GB": "people who have their birthday in May"
+    },
+    "search.example-family": {
+      "de-DE": "Familie von Anna",
+      "en-GB": "family of Anna"
+    },
+    "search.example-name": {
+      "de-DE": "Personen A bis G",
+      "en-GB": "people A to G"
+    },
+    "search.example-size": {
+      "de-DE": "Dokumente größer als 5 MB",
+      "en-GB": "documents larger than 5 MB"
+    },
+    "search.example-when": {
+      "de-DE": "Termine im Sommer 2024",
+      "en-GB": "events in summer 2024"
+    },
+    "search.example-where": {
+      "de-DE": "Personen in Berlin oder Hamburg",
+      "en-GB": "people in Berlin or Hamburg"
+    },
+    "search.example-with": {
+      "de-DE": "Fotos mit Anna",
+      "en-GB": "photos with Anna"
+    },
+    "search.examples": {
+      "de-DE": "Beispiele",
+      "en-GB": "Examples"
     },
     "search.filter": {
       "de-DE": "Filter",
@@ -7824,6 +7868,38 @@
     "search.filter-active": {
       "de-DE": "Filter (aktiv)",
       "en-GB": "Filter (active)"
+    },
+    "search.help": {
+      "de-DE": "So kannst du suchen",
+      "en-GB": "How to Search"
+    },
+    "search.hint-birthday": {
+      "de-DE": "Auch „geboren vor 1990“ oder „über 30 Jahre“",
+      "en-GB": "Also “born before 1990” or “over 30 years old”"
+    },
+    "search.hint-family": {
+      "de-DE": "Auch „Kinder von“ oder „Mitglied von“",
+      "en-GB": "Also “children of” or “member of”"
+    },
+    "search.hint-name": {
+      "de-DE": "Namen von A bis G. „Personen A*“: nur mit A",
+      "en-GB": "Names from A to G. “people A*”: only with A"
+    },
+    "search.hint-size": {
+      "de-DE": "Auch „länger als 5 Minuten“ oder „PDFs“",
+      "en-GB": "Also “longer than 5 minutes” or “PDFs”"
+    },
+    "search.hint-when": {
+      "de-DE": "Auch „seit 2023“, „letzte Woche“ oder „3. bis 9. Mai“",
+      "en-GB": "Also “since 2023”, “last week” or “3 to 9 May”"
+    },
+    "search.hint-where": {
+      "de-DE": "Auch Straße, Bundesland oder „10 km um Köln“",
+      "en-GB": "Also a street, a region or “10 km around Cologne”"
+    },
+    "search.hint-with": {
+      "de-DE": "Wer darauf ist oder dazugehört. „erstellt von“: wer es gemacht hat",
+      "en-GB": "Who is in it or belongs to it. “made by”: who created it"
     },
     "search.last-added": {
       "de-DE": "Zuletzt hinzugefügt",
@@ -7869,6 +7945,10 @@
       "de-DE": "Zuletzt",
       "en-GB": "Recent"
     },
+    "search.recent-clear": {
+      "de-DE": "Verlauf löschen",
+      "en-GB": "Clear History"
+    },
     "search.relevant": {
       "de-DE": "Relevant für dich",
       "en-GB": "Relevant to You"
@@ -7881,9 +7961,653 @@
       "de-DE": "Zu sehen oder erstellt",
       "en-GB": "Seen or Created"
     },
+    "search.show-group": {
+      "de-DE": "Alle {n} anzeigen",
+      "en-GB": "Show All {n}"
+    },
+    "search.sign-label": {
+      "de-DE": "Bezeichnung",
+      "en-GB": "Label"
+    },
+    "search.sign-label-example": {
+      "de-DE": "#Verein",
+      "en-GB": "#club"
+    },
+    "search.sign-near": {
+      "de-DE": "Näher als. „>“: weiter weg",
+      "en-GB": "Closer than. “>”: farther away"
+    },
+    "search.sign-near-example": {
+      "de-DE": "Orte < 10 km um mich",
+      "en-GB": "places < 10 km around me"
+    },
+    "search.sign-not": {
+      "de-DE": "Ohne das. Auch „ohne“ oder „nicht“",
+      "en-GB": "Without it. Also “without” or “not”"
+    },
+    "search.sign-not-example": {
+      "de-DE": "Personen -Berlin",
+      "en-GB": "people -Berlin"
+    },
+    "search.sign-or": {
+      "de-DE": "Eins von beiden. Klammern halten zusammen, was zusammengehört",
+      "en-GB": "Either of them. Brackets keep together what belongs together"
+    },
+    "search.sign-or-example": {
+      "de-DE": "(Fotos | Videos) 2024",
+      "en-GB": "(photos | videos) 2024"
+    },
+    "search.sign-quote": {
+      "de-DE": "Genau diese Wörter",
+      "en-GB": "Exactly these words"
+    },
+    "search.sign-quote-example": {
+      "de-DE": "„alte Schule“",
+      "en-GB": "“old school”"
+    },
+    "search.signs": {
+      "de-DE": "Zeichen",
+      "en-GB": "Symbols"
+    },
     "search.trash": {
       "de-DE": "Papierkorb",
       "en-GB": "Trash"
+    },
+    "searchSays.about": {
+      "de-DE": "von {x}",
+      "en-GB": "of {x}"
+    },
+    "searchSays.added": {
+      "de-DE": "hinzugefügt {x}",
+      "en-GB": "added {x}"
+    },
+    "searchSays.age": {
+      "de-DE": "{x} Jahre",
+      "en-GB": "{x} years"
+    },
+    "searchSays.age-range": {
+      "de-DE": "{a} bis {b} Jahre",
+      "en-GB": "{a} to {b} years"
+    },
+    "searchSays.at-time": {
+      "de-DE": "{day} {time} Uhr",
+      "en-GB": "{day} {time}"
+    },
+    "searchSays.audio": {
+      "de-DE": "Audio",
+      "en-GB": "Audio"
+    },
+    "searchSays.autumn": {
+      "de-DE": "Herbst",
+      "en-GB": "autumn"
+    },
+    "searchSays.between-times": {
+      "de-DE": "{day} {from} bis {to} Uhr",
+      "en-GB": "{day} {from} to {to}"
+    },
+    "searchSays.born": {
+      "de-DE": "geboren {x}",
+      "en-GB": "born {x}"
+    },
+    "searchSays.changed": {
+      "de-DE": "geändert {x}",
+      "en-GB": "changed {x}"
+    },
+    "searchSays.core": {
+      "de-DE": "Kernmitglieder",
+      "en-GB": "Core Members"
+    },
+    "searchSays.died": {
+      "de-DE": "gestorben {x}",
+      "en-GB": "died {x}"
+    },
+    "searchSays.every": {
+      "de-DE": "jeden {x}",
+      "en-GB": "every {x}"
+    },
+    "searchSays.every-season": {
+      "de-DE": "jeden {x}",
+      "en-GB": "every {x}"
+    },
+    "searchSays.far": {
+      "de-DE": "> {far} um {x}",
+      "en-GB": "> {far} around {x}"
+    },
+    "searchSays.first": {
+      "de-DE": "Vorname {x}",
+      "en-GB": "First name {x}"
+    },
+    "searchSays.from-to": {
+      "de-DE": "{a} bis {b}",
+      "en-GB": "{a} to {b}"
+    },
+    "searchSays.holidays": {
+      "de-DE": "Feiertage",
+      "en-GB": "Holidays"
+    },
+    "searchSays.hours": {
+      "de-DE": "h",
+      "en-GB": "h"
+    },
+    "searchSays.in": {
+      "de-DE": "in {x}",
+      "en-GB": "in {x}"
+    },
+    "searchSays.in-month": {
+      "de-DE": "im {x}",
+      "en-GB": "in {x}"
+    },
+    "searchSays.last": {
+      "de-DE": "Nachname {x}",
+      "en-GB": "Last name {x}"
+    },
+    "searchSays.letters": {
+      "de-DE": "{a} bis {b}",
+      "en-GB": "{a} to {b}"
+    },
+    "searchSays.lives": {
+      "de-DE": "wohnt in {x}",
+      "en-GB": "lives in {x}"
+    },
+    "searchSays.made": {
+      "de-DE": "erstellt von {x}",
+      "en-GB": "made by {x}"
+    },
+    "searchSays.me": {
+      "de-DE": "mich",
+      "en-GB": "me"
+    },
+    "searchSays.minutes": {
+      "de-DE": "min",
+      "en-GB": "min"
+    },
+    "searchSays.name": {
+      "de-DE": "Name {x}",
+      "en-GB": "Name {x}"
+    },
+    "searchSays.near": {
+      "de-DE": "{far} um {x}",
+      "en-GB": "{far} around {x}"
+    },
+    "searchSays.not": {
+      "de-DE": "ohne {x}",
+      "en-GB": "without {x}"
+    },
+    "searchSays.notes": {
+      "de-DE": "Notizen",
+      "en-GB": "Notes"
+    },
+    "searchSays.on-day": {
+      "de-DE": "am {x}",
+      "en-GB": "on {x}"
+    },
+    "searchSays.or": {
+      "de-DE": "oder",
+      "en-GB": "or"
+    },
+    "searchSays.pdfs": {
+      "de-DE": "PDFs",
+      "en-GB": "PDFs"
+    },
+    "searchSays.season-of": {
+      "de-DE": "{x} {year}",
+      "en-GB": "{x} {year}"
+    },
+    "searchSays.seconds": {
+      "de-DE": "s",
+      "en-GB": "s"
+    },
+    "searchSays.since": {
+      "de-DE": "seit {x}",
+      "en-GB": "since {x}"
+    },
+    "searchSays.sort-added": {
+      "de-DE": "Sortiert nach zuletzt hinzugefügt",
+      "en-GB": "Sorted by last added"
+    },
+    "searchSays.sort-changed": {
+      "de-DE": "Sortiert nach zuletzt geändert",
+      "en-GB": "Sorted by last changed"
+    },
+    "searchSays.sort-last": {
+      "de-DE": "Sortiert nach Nachname",
+      "en-GB": "Sorted by last name"
+    },
+    "searchSays.sort-name": {
+      "de-DE": "Sortiert nach Vorname",
+      "en-GB": "Sorted by first name"
+    },
+    "searchSays.sort-newest": {
+      "de-DE": "Neueste zuerst",
+      "en-GB": "Newest first"
+    },
+    "searchSays.sort-oldest": {
+      "de-DE": "Älteste zuerst",
+      "en-GB": "Oldest first"
+    },
+    "searchSays.sort-relevant": {
+      "de-DE": "Sortiert nach Relevanz",
+      "en-GB": "Sorted by relevance"
+    },
+    "searchSays.spring": {
+      "de-DE": "Frühling",
+      "en-GB": "spring"
+    },
+    "searchSays.summer": {
+      "de-DE": "Sommer",
+      "en-GB": "summer"
+    },
+    "searchSays.tables": {
+      "de-DE": "Tabellen",
+      "en-GB": "Tables"
+    },
+    "searchSays.texts": {
+      "de-DE": "Texte",
+      "en-GB": "Texts"
+    },
+    "searchSays.until": {
+      "de-DE": "bis {x}",
+      "en-GB": "until {x}"
+    },
+    "searchSays.videos": {
+      "de-DE": "Videos",
+      "en-GB": "Videos"
+    },
+    "searchSays.winter": {
+      "de-DE": "Winter",
+      "en-GB": "winter"
+    },
+    "searchSays.with": {
+      "de-DE": "mit {x}",
+      "en-GB": "with {x}"
+    },
+    "searchSays.with-as": {
+      "de-DE": "{x} als {as}",
+      "en-GB": "{x} as {as}"
+    },
+    "searchWords.added": {
+      "de-DE": "hinzugefügt, neu, angelegt, hochgeladen",
+      "en-GB": "added, new, uploaded"
+    },
+    "searchWords.after": {
+      "de-DE": "nach, nach dem, nach der",
+      "en-GB": "after"
+    },
+    "searchWords.after-tomorrow": {
+      "de-DE": "übermorgen",
+      "en-GB": "day after tomorrow"
+    },
+    "searchWords.aged": {
+      "de-DE": "im alter von, alter",
+      "en-GB": "aged, age"
+    },
+    "searchWords.ago": {
+      "de-DE": "her",
+      "en-GB": "ago"
+    },
+    "searchWords.and": {
+      "de-DE": "und, sowie, &",
+      "en-GB": "and, &"
+    },
+    "searchWords.around": {
+      "de-DE": "um, im umkreis von, rund um, von, entfernt von, um herum",
+      "en-GB": "around, of, from, away from"
+    },
+    "searchWords.as": {
+      "de-DE": "als",
+      "en-GB": "as"
+    },
+    "searchWords.autumn": {
+      "de-DE": "herbst",
+      "en-GB": "autumn, fall"
+    },
+    "searchWords.before": {
+      "de-DE": "vor, vor dem, vor der",
+      "en-GB": "before"
+    },
+    "searchWords.before-yesterday": {
+      "de-DE": "vorgestern",
+      "en-GB": "day before yesterday"
+    },
+    "searchWords.begins": {
+      "de-DE": "beginnt, beginnen, anfängt, anfangen, am anfang, anfang",
+      "en-GB": "at the start, at the beginning"
+    },
+    "searchWords.between": {
+      "de-DE": "zwischen",
+      "en-GB": "between"
+    },
+    "searchWords.born": {
+      "de-DE": "geboren, geburtsjahr, jahrgang, geburtsdatum",
+      "en-GB": "born, year of birth"
+    },
+    "searchWords.changed": {
+      "de-DE": "geändert, bearbeitet, aktualisiert, verändert",
+      "en-GB": "changed, edited, updated, modified"
+    },
+    "searchWords.clock": {
+      "de-DE": "uhr",
+      "en-GB": "o'clock"
+    },
+    "searchWords.day": {
+      "de-DE": "tag, tage, tagen",
+      "en-GB": "day, days"
+    },
+    "searchWords.died": {
+      "de-DE": "gestorben, verstorben, starb, starben",
+      "en-GB": "died, deceased"
+    },
+    "searchWords.every": {
+      "de-DE": "jeden, jede, jedes, jeder, jedem, immer im",
+      "en-GB": "every, each"
+    },
+    "searchWords.exactly": {
+      "de-DE": "genau, nur",
+      "en-GB": "exactly, only"
+    },
+    "searchWords.family": {
+      "de-DE": "familie von, familie, verwandte von, verwandtschaft von",
+      "en-GB": "family of, relatives of, family"
+    },
+    "searchWords.filler": {
+      "de-DE": "alle, alles, die, der, das, den, dem, des, ein, eine, einen, einem, einer, sind, ist, hat, haben, habe, worden, wurde, wurden, wo, welche, welcher, welches, denen, deren, dessen, zeige, zeig, mir, bitte, finde, suche, meine, meinen, meiner, was, wer, es, gibt",
+      "en-GB": "all, the, a, an, who, that, which, are, is, have, has, had, were, was, been, show, me, find, please, their, whose, there, my, what, taken, of"
+    },
+    "searchWords.first-name": {
+      "de-DE": "vorname, vornamen",
+      "en-GB": "first name, first names, given name"
+    },
+    "searchWords.from": {
+      "de-DE": "von, vom",
+      "en-GB": "from, of, by"
+    },
+    "searchWords.gb": {
+      "de-DE": "gb, gigabyte",
+      "en-GB": "gb, gigabyte, gigabytes"
+    },
+    "searchWords.has-birthday": {
+      "de-DE": "geburtstag",
+      "en-GB": "birthday"
+    },
+    "searchWords.hours": {
+      "de-DE": "h, std, stunde, stunden",
+      "en-GB": "h, hour, hours"
+    },
+    "searchWords.in": {
+      "de-DE": "in, im, aus, am, an, bei, auf",
+      "en-GB": "in, at, on"
+    },
+    "searchWords.is-core": {
+      "de-DE": "kernmitglieder, kernmitglied",
+      "en-GB": "core members, core member"
+    },
+    "searchWords.is-trash": {
+      "de-DE": "papierkorb, gelöscht, gelöschte",
+      "en-GB": "bin, trash, deleted"
+    },
+    "searchWords.is-unassigned": {
+      "de-DE": "ohne zuordnung, nicht zugeordnet",
+      "en-GB": "unassigned"
+    },
+    "searchWords.kb": {
+      "de-DE": "kb, kilobyte",
+      "en-GB": "kb, kilobyte, kilobytes"
+    },
+    "searchWords.kind-anniversary": {
+      "de-DE": "jahrestage, hochzeitstage",
+      "en-GB": "anniversaries, wedding anniversaries"
+    },
+    "searchWords.kind-audio": {
+      "de-DE": "audio, aufnahmen, tonaufnahmen, sprachaufnahmen",
+      "en-GB": "audio, recordings, recording"
+    },
+    "searchWords.kind-birthday": {
+      "de-DE": "geburtstage",
+      "en-GB": "birthdays"
+    },
+    "searchWords.kind-death": {
+      "de-DE": "todestage",
+      "en-GB": "days of death, death anniversaries"
+    },
+    "searchWords.kind-document": {
+      "de-DE": "dokumente, dokument, dateien, datei",
+      "en-GB": "documents, document, files, file"
+    },
+    "searchWords.kind-event": {
+      "de-DE": "termine, termin, veranstaltungen, ereignisse",
+      "en-GB": "events, event, appointments"
+    },
+    "searchWords.kind-fact": {
+      "de-DE": "fakten, fakt",
+      "en-GB": "facts, fact"
+    },
+    "searchWords.kind-holiday": {
+      "de-DE": "feiertage, feiertag",
+      "en-GB": "holidays, holiday"
+    },
+    "searchWords.kind-note": {
+      "de-DE": "notizen, notiz, kommentare",
+      "en-GB": "notes, note, comments"
+    },
+    "searchWords.kind-org": {
+      "de-DE": "organisationen, organisation, firmen, vereine",
+      "en-GB": "organisations, organisation, organizations, organization, companies"
+    },
+    "searchWords.kind-pdf": {
+      "de-DE": "pdf, pdfs",
+      "en-GB": "pdf, pdfs"
+    },
+    "searchWords.kind-person": {
+      "de-DE": "personen, person, menschen, leute, kontakte",
+      "en-GB": "people, persons, person, contacts"
+    },
+    "searchWords.kind-photo": {
+      "de-DE": "fotos, foto, bilder, bild, photos",
+      "en-GB": "photos, photo, pictures, picture, images, image"
+    },
+    "searchWords.kind-place": {
+      "de-DE": "orte, ort",
+      "en-GB": "places, place"
+    },
+    "searchWords.kind-table": {
+      "de-DE": "tabellen, tabelle",
+      "en-GB": "tables, table, spreadsheets, spreadsheet"
+    },
+    "searchWords.kind-text": {
+      "de-DE": "texte, textdateien",
+      "en-GB": "texts, text files"
+    },
+    "searchWords.kind-topic": {
+      "de-DE": "dinge und themen, dinge, themen, thema",
+      "en-GB": "things and topics, things, topics, topic"
+    },
+    "searchWords.kind-video": {
+      "de-DE": "videos, video, filme",
+      "en-GB": "videos, video, movies"
+    },
+    "searchWords.km": {
+      "de-DE": "km, kilometer, kilometern",
+      "en-GB": "km, kilometres, kilometers, kilometre, kilometer"
+    },
+    "searchWords.last": {
+      "de-DE": "letzte, letzten, letzter, letztes, letztem, vergangene, vergangenen, vergangener, vergangenes, vorige, vorigen, voriges",
+      "en-GB": "last, past, previous"
+    },
+    "searchWords.last-name": {
+      "de-DE": "nachname, nachnamen, familienname, familiennamen",
+      "en-GB": "last name, last names, surname, surnames, family name"
+    },
+    "searchWords.links": {
+      "de-DE": "verbindungen von, verbindungen mit, verbunden mit, kontakte von, bekannte von",
+      "en-GB": "connections of, connected with, connected to, contacts of"
+    },
+    "searchWords.lives": {
+      "de-DE": "wohnt, wohnen, wohnhaft, lebt, leben",
+      "en-GB": "live, lives, living"
+    },
+    "searchWords.made": {
+      "de-DE": "erstellt von, gemacht von, aufgenommen von, fotografiert von, gefilmt von, geschrieben von",
+      "en-GB": "made by, taken by, created by, written by, filmed by, photographed by"
+    },
+    "searchWords.made-verb": {
+      "de-DE": "erstellt, gemacht, aufgenommen, fotografiert, gefilmt, geschrieben",
+      "en-GB": "made, created, written, filmed, photographed"
+    },
+    "searchWords.mb": {
+      "de-DE": "mb, megabyte",
+      "en-GB": "mb, megabyte, megabytes"
+    },
+    "searchWords.me": {
+      "de-DE": "mich, mir, meinem standort, hier",
+      "en-GB": "me, my location, here"
+    },
+    "searchWords.metres": {
+      "de-DE": "m, meter, metern",
+      "en-GB": "m, metres, meters"
+    },
+    "searchWords.minutes": {
+      "de-DE": "min, minute, minuten",
+      "en-GB": "min, mins, minute, minutes"
+    },
+    "searchWords.month": {
+      "de-DE": "monat, monate, monaten, monats",
+      "en-GB": "month, months"
+    },
+    "searchWords.name": {
+      "de-DE": "name, namen, buchstabe, buchstaben",
+      "en-GB": "name, names, letter, letters"
+    },
+    "searchWords.names-with": {
+      "de-DE": "beginnt mit, beginnen mit, beginnend mit, fängt an mit, fangen an mit, anfangsbuchstabe",
+      "en-GB": "starts with, start with, starting with, begins with, begin with, beginning with"
+    },
+    "searchWords.near": {
+      "de-DE": "in der nähe von, nahe, nähe",
+      "en-GB": "near, close to"
+    },
+    "searchWords.near-me": {
+      "de-DE": "in meiner nähe, in der nähe, bei mir",
+      "en-GB": "near me, nearby"
+    },
+    "searchWords.next": {
+      "de-DE": "nächste, nächsten, nächster, nächstes, nächstem, kommende, kommenden, kommender, kommendes",
+      "en-GB": "next, coming"
+    },
+    "searchWords.not": {
+      "de-DE": "ohne, nicht, kein, keine, keinen, keinem, keiner, außer",
+      "en-GB": "without, not, no, except"
+    },
+    "searchWords.numbers": {
+      "de-DE": "null, ein, zwei, drei, vier, fünf, sechs, sieben, acht, neun, zehn, elf, zwölf",
+      "en-GB": "zero, one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve"
+    },
+    "searchWords.older": {
+      "de-DE": "älter als",
+      "en-GB": "older than"
+    },
+    "searchWords.or": {
+      "de-DE": "oder, |",
+      "en-GB": "or, |"
+    },
+    "searchWords.over": {
+      "de-DE": "über, mehr als, größer als, länger als, mindestens, ab",
+      "en-GB": "over, more than, larger than, bigger than, longer than, at least, above"
+    },
+    "searchWords.seconds": {
+      "de-DE": "s, sek, sekunde, sekunden",
+      "en-GB": "s, sec, second, seconds"
+    },
+    "searchWords.since": {
+      "de-DE": "seit, seit dem, ab, ab dem",
+      "en-GB": "since, from, starting"
+    },
+    "searchWords.sort": {
+      "de-DE": "sortiert nach, sortieren nach, geordnet nach",
+      "en-GB": "sorted by, sort by, ordered by, order by"
+    },
+    "searchWords.sort-added": {
+      "de-DE": "zuletzt hinzugefügt, hinzugefügt",
+      "en-GB": "last added, recently added"
+    },
+    "searchWords.sort-changed": {
+      "de-DE": "zuletzt geändert, änderung",
+      "en-GB": "last changed, recently changed"
+    },
+    "searchWords.sort-newest": {
+      "de-DE": "neueste zuerst, neuste zuerst, neueste oben",
+      "en-GB": "newest first, latest first"
+    },
+    "searchWords.sort-oldest": {
+      "de-DE": "älteste zuerst, älteste oben",
+      "en-GB": "oldest first"
+    },
+    "searchWords.sort-relevant": {
+      "de-DE": "relevanz, wichtigkeit",
+      "en-GB": "relevance"
+    },
+    "searchWords.spring": {
+      "de-DE": "frühling, frühjahr",
+      "en-GB": "spring"
+    },
+    "searchWords.summer": {
+      "de-DE": "sommer",
+      "en-GB": "summer"
+    },
+    "searchWords.this": {
+      "de-DE": "diese, diesen, dieser, dieses, diesem",
+      "en-GB": "this"
+    },
+    "searchWords.to": {
+      "de-DE": "bis, bis zu, bis zum, bis zur, –",
+      "en-GB": "to, till, until, through, –"
+    },
+    "searchWords.today": {
+      "de-DE": "heute",
+      "en-GB": "today"
+    },
+    "searchWords.tomorrow": {
+      "de-DE": "morgen",
+      "en-GB": "tomorrow"
+    },
+    "searchWords.under": {
+      "de-DE": "unter, weniger als, kleiner als, kürzer als, höchstens",
+      "en-GB": "under, less than, smaller than, shorter than, at most, below, within"
+    },
+    "searchWords.until": {
+      "de-DE": "bis, bis zum, bis zur, bis ende",
+      "en-GB": "until, till, up to"
+    },
+    "searchWords.week": {
+      "de-DE": "woche, wochen",
+      "en-GB": "week, weeks"
+    },
+    "searchWords.weekend": {
+      "de-DE": "wochenende, wochenenden",
+      "en-GB": "weekend, weekends"
+    },
+    "searchWords.winter": {
+      "de-DE": "winter",
+      "en-GB": "winter"
+    },
+    "searchWords.with": {
+      "de-DE": "mit, bei denen, wo auch",
+      "en-GB": "with, showing"
+    },
+    "searchWords.year": {
+      "de-DE": "jahr, jahre, jahren, jahres",
+      "en-GB": "year, years"
+    },
+    "searchWords.years-old": {
+      "de-DE": "jahre alt, jahre, jährige, jährig, jähriger",
+      "en-GB": "years old, year old, years"
+    },
+    "searchWords.yesterday": {
+      "de-DE": "gestern",
+      "en-GB": "yesterday"
+    },
+    "searchWords.younger": {
+      "de-DE": "jünger als",
+      "en-GB": "younger than"
     },
     "settings.addresses-on-map": {
       "de-DE": "Adressen auf die Karte setzen…",
@@ -10088,6 +10812,10 @@
     "views.hide-sidebar": {
       "de-DE": "Seitenleiste ausblenden",
       "en-GB": "Hide Sidebar"
+    },
+    "views.search": {
+      "de-DE": "Suche",
+      "en-GB": "Search"
     },
     "views.show-contacts": {
       "de-DE": "Kontakte einblenden",

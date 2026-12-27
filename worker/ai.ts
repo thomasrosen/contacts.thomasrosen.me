@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { checkFacts, checkImage, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, READ_TIMEOUT, unitVector, wordsToParts, type EmbedItem, type FactToRead, type PlainAnswer, type Task, type Transcript, type Word } from '../src/model/aiTasks'
+import { checkFacts, checkImage, checkSearch, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, MAX_SEARCH, READ_TIMEOUT, searchTask, unitVector, wordsToParts, type EmbedItem, type FactToRead, type PlainAnswer, type SearchToRead, type Task, type Transcript, type Word } from '../src/model/aiTasks'
 import { isId } from '../src/model/ids'
 
 /*
@@ -20,6 +20,7 @@ type Provider = 'cloudflare' | 'claude'
 const ORDER = {
   facts: ['cloudflare', 'claude'],
   image: ['cloudflare', 'claude'],
+  search: ['cloudflare', 'claude'],
   // Claude neither listens nor makes vectors
   audio: ['cloudflare'],
   embed: ['cloudflare'],
@@ -166,7 +167,7 @@ async function firstOf<T>(providers: readonly Provider[], ask: (p: Provider) => 
   throw failed ?? limits[0] ?? new Refused('unavailable', 'No AI is set up')
 }
 
-const read = <T>(env: AiEnv, job: 'facts' | 'image', task: Task, check: (answer: unknown, by: string) => T, picture?: Picture) =>
+const read = <T>(env: AiEnv, job: 'facts' | 'image' | 'search', task: Task, check: (answer: unknown, by: string) => T, picture?: Picture) =>
   firstOf(ORDER[job], async (p) => {
     const { text, cut } = await READERS[p].say(env, task, picture)
     // half a form is none; of labelled sentences the whole lines still count
@@ -282,6 +283,11 @@ async function answer(request: Request, env: AiEnv, url: URL): Promise<Response>
         if (list.length && !facts.length) throw new Refused('failed', 'The answer has no sentences')
         return facts
       }) })
+  }
+  if (job === 'search') {
+    const asked = (await request.json().catch(() => null)) as SearchToRead | null, names = (l: unknown) => Array.isArray(l) && l.length <= 300 && l.every((x) => typeof x === 'string' && x.length < 100)
+    if (!asked || typeof asked.text !== 'string' || !asked.text.trim() || asked.text.length > MAX_SEARCH || !names(asked.labels) || !names(asked.relations)) throw new BadRequest('Bad search')
+    return json({ formal: await read(env, 'search', searchTask(asked), checkSearch) })
   }
   if (job === 'plain') return plain(request, env)
   if (job === 'image') {

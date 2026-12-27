@@ -1,5 +1,5 @@
 import { locale, tr } from '../i18n'
-import { distance } from './placeFind'
+import { distance } from './geoData'
 import type { LngLat } from './places'
 
 /*

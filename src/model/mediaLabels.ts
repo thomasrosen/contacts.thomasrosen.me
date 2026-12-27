@@ -1,7 +1,10 @@
+import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { isDocument, isVideo, sameSpot, type AutoLabel, type Circle, type Media, type MediaPatch } from './media'
 import { orgCategories, type LabelFor, type OrgCategory } from './places'
 import { colorNames } from './photoColors'
+import { fold } from './text'
+import { textsOf } from './words'
 
 /*
  * The labels of photos, videos and files. Which there are is one list for everything (places.ts); here is
@@ -83,3 +86,13 @@ export function labelCounts(doc: Y.Doc, list: Media[]): Map<string, number> {
 const SUMS = /\b(summe|gesamt(betrag)?|zu zahlen|total|mwst|ust|bar|girocard|visa|kasse|vat|amount due)\b/, PRICES = /\d+[.,]\d\d\b/g
 /** `text`: folded (text.ts). */
 export const isReceipt = (text: string) => SUMS.test(text) && (text.match(PRICES)?.length ?? 0) > 2
+
+// ---------------------------------------------------------------- words
+
+/** Other words for labels the app came with, separated by commas. */
+const ALSO: Record<string, string[]> = Object.fromEntries(
+  Object.entries({ inside: tr('labelWords.inside'), outside: tr('labelWords.outside'), people: tr('labelWords.people'), portrait: tr('labelWords.portrait'), group: tr('labelWords.group'), receipt: tr('labelWords.receipt'), poster: tr('labelWords.poster'), diary: tr('labelWords.diary'), purple: tr('labelWords.purple'), pink: tr('labelWords.pink'), grey: tr('labelWords.grey') }).map(([key, words]) => [labelId(key), words.split(', ')]),
+)
+
+/** Everything a label is found by. */
+export const labelWords = (doc: Y.Doc, l: OrgCategory) => [...Object.values(textsOf(doc, l.name)), ...(ALSO[l.id] ?? [])].flatMap((x) => [fold(x), ...fold(x).split(/[^\p{L}\p{N}]+/u)]).filter(Boolean)

@@ -17,6 +17,7 @@ import { orgRoles, ROLE_TYPE_GROUPS } from '../../model/roles'
 import { getRoots, KIND } from '../../model/schema'
 import { dayText, specialDaysOf } from '../../model/specialDays'
 import { adjacency, computeStats, shortestPath } from '../../model/stats'
+import { findAll } from '../../model/search'
 import { fold } from '../../model/text'
 import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
@@ -28,6 +29,8 @@ import { id, list, maybe, object, oneOf, text, whole, yes } from '../schema'
 /* Everything that only looks. */
 
 const PEOPLE = [KIND.person, KIND.org] as const
+/** What the search looks through. */
+const SEARCHED = ['people', 'orgs', 'fields', 'links', 'facts', 'events', 'places', 'lists'] as const
 const paging = { limit: maybe(whole('How many at most. Default 50.', 1, 500)), offset: maybe(whole('Skip this many, for the next page.', 0, 1_000_000)) }
 const page = <T>(all: T[], { limit = 50, offset = 0 }: { limit?: number; offset?: number }) => ({ total: all.length, items: all.slice(offset, offset + limit), ...(offset + limit < all.length ? { nextOffset: offset + limit } : {}) })
 
@@ -60,13 +63,24 @@ export const reading = [
   action({
     name: 'search',
     title: 'api.search',
-    about: 'Finds people, organisations, events, places, facts and things by name, phone number, email, address, note or any other text; tolerates typing mistakes in names. Always search before creating somebody, so that nobody ends up in the address book twice.',
+    about: 'Finds people, organisations, events, places, facts and things by name, phone number, email, address, note or any other text, also through what they are connected with; tolerates typing mistakes. Best matches first ("match", 0 to 1). Also understands sentences like "people in Berlin", "events with Anna in summer 2024", "people who have their birthday in May" in German and English, and conditions like kind:person in:"Berlin"|"Hamburg" date:2020..2023 -label:"Friends". Always search before creating somebody, so that nobody ends up in the address book twice. Photos and files: list_media.',
     effect: 'read',
     needs: [],
     input: object({ query: text('What to look for.', { minLength: 1, maxLength: 200 }), kinds: maybe(list(oneOf(KINDS.filter((k) => k !== 'link'), 'kind'), 'Only these kinds.')), ...paging }),
     run: (c, i) => {
+      const kinds: string[] = i.kinds?.length ? i.kinds : KINDS.filter((k) => k !== 'link')
+      // it finds one thing through others, so only for whoever may read all of them
+      const hits = SEARCHED.every((a) => c.may(`${a}.read`)) ? findAll(c.doc, i.query, { files: { list: [], stamp: 'api' } }) : null
+      const items = (hits?.hits ?? []).flatMap(({ i: at, s }) => {
+        const { id, t } = hits!.ix.nodes[at]
+        return t && kinds.includes(kindOf(t)) ? [{ id, match: Math.round(s * 100) / 100 }] : []
+      })
+      if (items.length) {
+        const out = page(items, i)
+        return { ...out, items: out.items.map((f) => filled({ ...short(c, f.id), match: f.match })) }
+      }
       const words = fold(i.query).split(/\s+/).filter(Boolean), found: { id: string; rank: number; where?: string }[] = []
-      for (const kind of i.kinds?.length ? i.kinds : KINDS.filter((k) => k !== 'link')) {
+      for (const kind of kinds) {
         if (!c.may(`${areaOfKind(kind)}.read`)) continue
         for (const [x, t] of liveThings(c.doc, kind)) {
           const rank = kind === KIND.person || kind === KIND.org ? thingRank(t, i.query) : words.every((w) => fold(nameOf(c, x)).includes(w)) ? 1 : null

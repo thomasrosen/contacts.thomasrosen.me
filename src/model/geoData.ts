@@ -201,7 +201,7 @@ function ringArea(ring: LngLat[]) {
   return Math.abs(s / 2)
 }
 
-function inRing([x, y]: LngLat, ring: LngLat[]) {
+export function inRing([x, y]: LngLat, ring: LngLat[]) {
   let inside = false
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i], [xj, yj] = ring[j]
@@ -447,4 +447,11 @@ export function focusBox(e: GeoEntry): [number, number, number, number] {
     n = Math.max(n, y)
   }
   return [w, s, east, n]
+}
+
+/** Metres between two spots. */
+export function distance([x1, y1]: LngLat, [x2, y2]: LngLat) {
+  const r = Math.PI / 180
+  const h = Math.sin(((y2 - y1) * r) / 2) ** 2 + Math.cos(y1 * r) * Math.cos(y2 * r) * Math.sin(((x2 - x1) * r) / 2) ** 2
+  return 12_742_000 * Math.asin(Math.sqrt(h))
 }

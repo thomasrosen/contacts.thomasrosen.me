@@ -43,6 +43,8 @@ const SCREEN: Record<string, (s: Seeded) => Partial<UiState>> = {
   thema: (s) => ({ mainView: 'topics', page: { kind: 'topic', id: liveThings(s.sync.doc, KIND.topic)[0]?.[0] } }),
   statistik: () => ({ mainView: 'stats' }),
   suche: () => ({ mainView: 'contacts', searching: true, filter: { ...EMPTY_FILTER, query: 'Sternw' } }),
+  suchseite: () => ({ mainView: 'search', filter: { ...EMPTY_FILTER, query: '' } }),
+  gefunden: () => ({ mainView: 'search', filter: { ...EMPTY_FILTER, query: 'Personen in Köln' } }),
   anmelden: () => ({}),
 }
 

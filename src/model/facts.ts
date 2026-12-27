@@ -16,6 +16,7 @@ import { addSource } from './sources'
 import { fold } from './text'
 import { stem, topicFor } from './topics'
 import { relevance } from './relevance'
+import { matching } from './searchMatch'
 
 /*
  * Facts: what is known about somebody or something, as plain sentences ("Thomas mag Marmelade").
@@ -176,8 +177,10 @@ export function narrowFacts(doc: Y.Doc, facts: Fact[], tokens: Token[]): Fact[] 
       const ids = new Set(t.k === 'family' ? familyMembers(doc, t.id) : [t.id])
       return [(f) => idsIn(f).some((id) => ids.has(id))]
     }
-    return t.k === 'text' ? [(f) => fold(t.id).split(/\s+/).every((w) => fold(f.text).includes(w))] : []
+    return []
   })
+  const fit = matching(doc, tokens)
+  if (fit) tests.push((f) => fit.has(f.id))
   return tests.length ? facts.filter((f) => tests.every((is) => is(f))) : facts
 }
 
@@ -417,11 +420,16 @@ export function likelyFor(doc: Y.Doc, user: string, words: string, r: Reading, m
 const QUESTION = /^\s*(wer|wem|wen|was|welche\w*|wo|wann)(?![\p{L}])|\?\s*$/iu
 export const isQuestion = (s: string) => QUESTION.test(s)
 
+/** The facts a search finds, the best first; in the words or in the name of anybody and anything they are linked with. */
+export function searchFacts(doc: Y.Doc, query: string): Fact[] {
+  const fit = matching(doc, [], query)
+  return fit ? liveFacts(doc).filter((f) => fit.has(f.id)) : liveFacts(doc)
+}
+
 /** The facts that answer a question ("Wer mag Marmelade?"), or that contain the words. people: whom they are about. */
 export function askFacts(doc: Y.Doc, question: string, user: string): { facts: Fact[]; people: string[] } {
   const all = liveFacts(doc), text = question.replace(/^\s*(wer|wem|wen|was|welche\w*|wo|wann)(?![\p{L}])/iu, '').replace(/\?\s*$/, '')
-  const words = fold(question).split(/\s+/).filter(Boolean)
-  if (!isQuestion(question)) return { facts: all.filter((f) => words.every((w) => fold([f.text, ...idsIn(f).map((id) => displayName(getThing(doc, id)))].join(' ')).includes(w))), people: [] }
+  if (!isQuestion(question)) return { facts: searchFacts(doc, question), people: [] }
   // a word in front, so that the first noun does not count as the start of a sentence
   const r = readFact(`x ${text.trim()}`, knownNames(doc), { writer: user })
   const wanted = r.mentions.flatMap((m) => (m.maybe ? [new Set(m.maybe)] : m.id ? [new Set([m.id])] : []))
