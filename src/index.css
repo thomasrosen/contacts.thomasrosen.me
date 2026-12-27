@@ -809,14 +809,16 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   height: 1.8em;
 }
 
-/* the paper of a note (PostIt): everything in it has the colours of the ink */
-.post-it {
-  --post-it: #fff3a3;
-  --post-it-glue: #fdeb8c;
-  --post-it-light: #fff7bd;
-  --post-it-back: #fffbd9;
-  --post-it-crease: #ecd56a;
-  --post-it-shade: rgb(74 56 0 / 0.26);
+/* the paper of a note (PostIt), and a note that fills the screen (.post-it-page): all in it has the colours of the ink */
+.post-it,
+.post-it-page {
+  --post-it: #fff0a0;
+  --post-it-back: #fffad6;
+  --post-it-crease: #f0d874;
+  --post-it-rim: rgb(120 92 0 / 0.35);
+  --post-it-shade: rgb(74 56 0 / 0.22);
+  --post-it-link: #1d4ed8;
+  --comment: #b87a00;
   --foreground: #2b2300;
   --muted-foreground: #7d6a1c;
   --primary: #2b2300;
@@ -824,15 +826,19 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   --border: rgb(120 95 0 / 0.18);
   --muted: rgb(120 95 0 / 0.1);
 }
-/* in the dark the same yellow in a dim light: darker ones turn brown or olive */
+.post-it-page {
+  --ground: #fff9d4;
+}
+/* on a small sheet the same yellow in a dim light: darker ones turn brown or olive */
 @media (prefers-color-scheme: dark) {
   .post-it {
-    --post-it: #ccab30;
-    --post-it-glue: #c0a028;
-    --post-it-light: #d6b63c;
-    --post-it-back: #e8cd68;
-    --post-it-crease: #a08318;
-    --post-it-shade: rgb(0 0 0 / 0.5);
+    --post-it: #d3b136;
+    --post-it-back: #ecd273;
+    --post-it-crease: #a98b1d;
+    --post-it-rim: transparent;
+    --post-it-shade: rgb(0 0 0 / 0.4);
+    --post-it-link: #0b3b9c;
+    --comment: #6b4600;
     --foreground: #241c00;
     --muted-foreground: #574500;
     --primary: #241c00;
@@ -840,4 +846,18 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
     --border: rgb(60 46 0 / 0.25);
     --muted: rgb(60 46 0 / 0.14);
   }
+  /* a whole screen of it would shine: there the paper is dark and the ink yellow */
+  .post-it-page {
+    --ground: #473900;
+    --post-it-link: #a9ccff;
+    --comment: #ffd84d;
+    --foreground: #ffeea8;
+    --muted-foreground: #c9b25a;
+    --border: rgb(255 225 120 / 0.2);
+    --muted: rgb(255 225 120 / 0.12);
+  }
+}
+.post-it [data-href],
+.post-it-page [data-href] {
+  color: var(--post-it-link);
 }

@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { docTitle, exported } from '@/model/documents'
-import { docKind, type Media } from '@/model/media'
+import { docKind, isNote, type Media } from '@/model/media'
 import { downloadUrl, fileUrl, patchMedia } from '@/model/mediaStore'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
@@ -44,7 +44,7 @@ export function DocumentPage({ m }: { m: Media }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const at = e.target as HTMLElement
-      if (e.key !== 'Escape' || e.defaultPrevented || at.closest?.('[role=dialog],[role=menu],[role=combobox],[data-slot=popover-content]')) return
+      if (e.key !== 'Escape' || e.defaultPrevented || at.closest?.('[role=dialog],[role=menu],[role=combobox]') || document.querySelector('[data-slot=popover-content]')) return
       e.preventDefault()
       const typing = at.closest?.('input,textarea,[contenteditable=true]') as HTMLElement | null
       if (typing) typing.blur()
@@ -78,7 +78,7 @@ export function DocumentPage({ m }: { m: Media }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   return (
-    <div role="group" aria-label={tr('documentPage.document')} data-document className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) duration-200 [--ground:light-dark(var(--muted),var(--background))] fade-in-0', compact ? 'z-30' : 'z-16')}>
+    <div role="group" aria-label={tr('documentPage.document')} data-document className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) text-foreground duration-200 fade-in-0', isNote(m) ? 'post-it-page' : kind === 'text' || kind === 'file' ? '[--ground:var(--background)]' : '[--ground:light-dark(var(--muted),var(--background))]', compact ? 'z-30' : 'z-16')}>
       {isMap && asMap ? (
         <Suspense fallback={<Loading />}>
           <PdfMap key={m.id} m={m} />
@@ -135,7 +135,7 @@ export function DocumentPage({ m }: { m: Media }) {
 function OtherFile({ m }: { m: Media }) {
   useMediaTexts()
   const text = textNow(m.id)?.parts.map((p) => p.text).join('\n')
-  if (text) return <article data-doc-text className="mx-auto max-w-3xl rounded-2xl bg-background p-6 text-base leading-relaxed whitespace-pre-wrap shadow-xs select-text sm:p-10">{text}</article>
+  if (text) return <article data-doc-text className="mx-auto max-w-3xl px-3 py-4 text-base leading-relaxed whitespace-pre-wrap select-text sm:px-8 sm:py-6">{text}</article>
   return (
     <div className="flex flex-col items-center gap-3 pt-24 text-center">
       <DocIcon m={m} className="size-20 text-muted-foreground" />
