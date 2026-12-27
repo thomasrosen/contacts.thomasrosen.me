@@ -8,6 +8,7 @@ import type { Media } from './media'
 import { filteredMedia } from './mediaFilter'
 import { photos } from './documents'
 import { library } from './mediaStore'
+import { matching } from './searchMatch'
 import { getThing, kindOf } from './ops'
 import { categoriesOf, livePlaces, parseGeo, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
@@ -56,13 +57,14 @@ export function mapSheets(doc: Y.Doc, filter: Filter, show: MapShow): { l: Laid;
 /** Places that are known exactly, whether somebody is there or not. */
 export function mapSpots(doc: Y.Doc, filter: Filter, show: MapShow): { p: PlaceInfo; at: LngLat; title: string }[] {
   if (!show.places) return []
-  const word = filter.query.trim().toLowerCase(), areas = areasOf(filter)
+  const areas = areasOf(filter), fit = matching(doc, filter.tokens), typed = matching(doc, [], filter.query)
   const others = { ...filter, tokens: filter.tokens.filter((t) => t.k !== 'area') }
+  const narrowed = filterActive({ ...others, tokens: others.tokens.filter((t) => t.k !== 'text' && t.k !== 'query' && !(t.k === 'kind' && t.id === KIND.place)) })
   return livePlaces(doc).flatMap((p) => {
     const chosen = others.tokens.some((t) => t.k === 'thing' && t.id === p.id)
-    if (!chosen && filterActive(others) && !others.tokens.every((t) => t.k === 'kind' && t.id === KIND.place)) return []
+    if (!chosen && narrowed) return []
+    if ((fit && !fit.has(p.id)) || (typed && !typed.has(p.id))) return []
     const title = placeTitle(p)
-    if (word && !title.toLowerCase().includes(word)) return []
     const { center, kind } = placeSpot(p)
     return center && kind === 'house' && areas.every((a) => inArea(a, center)) ? [{ p, at: center, title }] : []
   })

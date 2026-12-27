@@ -1,300 +1,33 @@
 import { number, tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
-import { ArrowLeft, CalendarDays, ChevronDown, CircleX, Contact, Ellipsis, History, Images, Link, Lightbulb, ListFilter, MapPin, MessageSquareText, Search, Users, X } from '@/components/icons'
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, ChevronDown, CircleX, ListFilter, Search, X } from '@/components/icons'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { eventOf, eventPlace, whenText } from '@/model/events'
-import { addToken, dropToken, EMPTY_FILTER, filterActive, LOOSE, sameToken, tokenLabel, VIEW_FILTERS, type MediaRole, type Sort, type Token, type ViewFilter } from '@/model/filter'
+import { addToken, dropToken, EMPTY_FILTER, filterActive, sameToken, tokenLabel, type MediaRole, type Sort, type Token, type ViewFilter } from '@/model/filter'
 import { useMediaVersion } from '@/model/mediaStore'
-import { categoryOf, displayName, getThing, isDeleted, kindOf, liveCategories, personSubInfo } from '@/model/ops'
-import { orgSubInfo } from '@/model/orgTree'
+import { categoryOf, getThing, kindOf, liveCategories } from '@/model/ops'
 import { labelCounts } from '@/model/mediaLabels'
 import { isDocument } from '@/model/media'
 import { library } from '@/model/mediaStore'
-import { orgCategories, orgsByCategory, partsText, peopleByCategory, placeInfo, placeTitle } from '@/model/places'
+import { orgCategories, orgsByCategory, peopleByCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
-import { searchAll } from '@/model/search'
-import { selectionOf, useUi, type Recent } from '@/state/ui'
+import { describe } from '@/model/searchSays'
+import { useUi } from '@/state/ui'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { Dot } from './Categories'
-import { floatSurface, MAIN_VIEWS } from './MainViewSwitch'
-import { MediaCrop } from './photo/MediaView'
-import { docTitle } from '@/model/documents'
-import { openDocument } from './doc/Documents'
-import { docSub, DocThumb } from './doc/DocThumb'
-import { showPhoto } from './photo/open'
-import { thingSub } from './photo/things'
-import { SelectionEmoji } from './PlaceParts'
-import { ThingAvatar } from './ThingAvatar'
+import { Finds, ROLES, TokenIcon, tokenKey, useCommit, useShowsMedia, useViewFilters } from './Finds'
+import { floatSurface } from './MainViewSwitch'
 
 /*
  * One search and one filter for every view; on desktop the list next to it has its own (`side`).
  * What was chosen stands as chips in the field and stays when the view changes; the button next to it opens the filter, which also holds what the
  * open view can show or hide (FilterOptions).
  */
-
-const RECENT_KEEP = 8
-
-/** The name of what lies under the search. */
-export function useViewName() {
-  const { mainView } = useApp()
-  return MAIN_VIEWS.find((v) => v.key === mainView)?.title ?? ''
-}
-
-/** What can be narrowed down in the view this filter belongs to. */
-function useViewFilters(): ViewFilter[] {
-  const { side, mainView } = useApp()
-  return VIEW_FILTERS[side === 'list' ? 'list' : mainView]
-}
-
-/** Whether there are photos or files in the view this search belongs to. */
-function useShowsMedia() {
-  const { side, mainView } = useApp()
-  return side !== 'list' && ['photos', 'documents', 'map'].includes(mainView)
-}
-
-function remember(r: Recent) {
-  const { recent, set } = useUi.getState()
-  const key = JSON.stringify(r)
-  set({ recent: [r, ...recent.filter((x) => JSON.stringify(x) !== key)].slice(0, RECENT_KEEP) })
-}
-
-/** Opens a find, or narrows everything down to it. */
-function useFind(onDone: () => void) {
-  const { doc, select, filter, setFilter, compact } = useApp()
-  const showsMedia = useShowsMedia()
-  const narrow = (token: Token) => {
-    remember({ token })
-    // who made something is only known of photos and files
-    if (token.role && !showsMedia) useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, token) })
-    else setFilter(addToken(filter, token))
-    onDone()
-  }
-  const open = (id: string) => {
-    const kind = kindOf(getThing(doc, id))
-    remember({ open: id })
-    setFilter({ ...filter, query: '' })
-    // phone: the photo that was open would lie over it
-    if (compact && useUi.getState().openPhoto) useUi.getState().goBack()
-    select(selectionOf(kind, id))
-    onDone()
-  }
-  return { narrow, open }
-}
-
-// ---------------------------------------------------------------- finds
-
-const tile = 'flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/5 text-muted-foreground [&_svg]:size-4.5'
-
-function TokenIcon({ token, size = 36 }: { token: Token; size?: number }) {
-  const { doc } = useApp()
-  const t = getThing(doc, token.id), kind = kindOf(t)
-  const icon = (el: ReactNode) => (
-    <span className={tile} style={{ width: size, height: size }}>
-      {el}
-    </span>
-  )
-  if (token.k === 'text') return icon(<Search />)
-  if (token.k === 'color') return <span className="shrink-0 rounded-full ring-1 ring-foreground/15 ring-inset" style={{ width: size, height: size, background: token.id }} />
-  if (token.k === 'kind' && token.id === LOOSE) return icon(<Images />)
-  if (token.k === 'kind') return icon(token.id === KIND.org ? <Contact /> : <Users />)
-  if (token.k === 'area') return icon(<MapPin />)
-  if (token.k === 'family') return icon(<Users />)
-  if (token.k === 'links') return icon(<Link />)
-  if (token.k === 'orgCategory' || kind === KIND.place) return <span className="flex shrink-0 justify-center" style={{ width: size }}><SelectionEmoji id={token.id} /></span>
-  if (kind === KIND.event) return icon(<CalendarDays />)
-  if (kind === KIND.topic) return icon(<Lightbulb />)
-  return <ThingAvatar thing={t} size={size} />
-}
-
-/** One line of the finds. `onNarrow`: a button at its end makes a filter of it. */
-function Row({ icon, title, sub, active, onClick, onNarrow }: { icon: ReactNode; title: ReactNode; sub?: ReactNode; active?: boolean; onClick: () => void; onNarrow?: () => void }) {
-  return (
-    <div className={cn('group/find flex items-center rounded-xl', active ? 'bg-foreground/[0.07]' : 'hover:bg-foreground/[0.04]')} data-find>
-      <button className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-2 text-left" onClick={onClick}>
-        {icon}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-base leading-5">{title}</span>
-          {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-        </span>
-      </button>
-      {onNarrow && (
-        <IconButton className="mr-1.5" title={tr('common.filter-by-this')} onClick={onNarrow}>
-          <ListFilter className="size-4.5" />
-        </IconButton>
-      )}
-    </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="px-1.5 pb-2">
-      <h3 className="px-2.5 pt-2 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>
-      {children}
-    </section>
-  )
-}
-
-function ThingRow({ id, active, onDone }: { id: string; active?: boolean; onDone: () => void }) {
-  const { doc } = useApp()
-  const { open, narrow } = useFind(onDone)
-  const t = getThing(doc, id), kind = kindOf(t)
-  if (!t || isDeleted(t)) return null
-  const event = kind === KIND.event ? eventOf(id, t) : undefined
-  const sub = event ? [whenText(event), eventPlace(t)].filter(Boolean).join(' · ') : kind === KIND.place ? partsText(placeInfo(doc, id, t).parts).replace(/\s*\n\s*/g, ', ') : kind === KIND.topic ? thingSub(doc, id) : kind === KIND.org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
-  return <Row active={active} icon={<TokenIcon token={{ k: 'thing', id }} />} title={kind === KIND.place ? placeTitle(placeInfo(doc, id, t)) : displayName(t)} sub={sub} onClick={() => open(id)} onNarrow={() => narrow({ k: 'thing', id })} />
-}
-
-const tokenKey = (t: Token) => [t.k, t.id, t.role].join()
-const ROLES: { role?: MediaRole; label: string }[] = [{ label: tr('search.seen-or-made') }, { role: 'on', label: tr('search.only-seen') }, { role: 'made', label: tr('search.only-made') }]
-
-function Finds({ onDone }: { onDone: () => void }) {
-  const { doc, filter, setFilter } = useApp()
-  const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
-  const view = useViewName(), fits = useViewFilters()
-  const { narrow } = useFind(onDone), showsMedia = useShowsMedia()
-  const recent = useUi((u) => u.recent)
-  const q = filter.query.trim()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const found = useMemo(() => (q ? searchAll(doc, q) : null), [doc, q, version, media])
-  if (!found) {
-    const kinds = ([{ k: 'kind', id: KIND.person }, { k: 'kind', id: KIND.org }] as Token[]).filter((t) => fits.includes(t.id as ViewFilter))
-    const known = recent.filter((r) => ('open' in r ? !isDeleted(getThing(doc, r.open)) : ['text', 'kind', 'color'].includes(r.token.k) || !isDeleted(getThing(doc, r.token.id))))
-    return (
-      <>
-        {known.length > 0 && (
-          <Section title={tr('search.recent')}>
-            {known.map((r) => ('open' in r ? <ThingRow key={r.open} id={r.open} onDone={onDone} /> : <Row key={tokenKey(r.token)} icon={r.token.k === 'text' ? <span className={tile}><History /></span> : <TokenIcon token={r.token} />} title={tokenLabel(doc, r.token)} onClick={() => narrow(r.token)} />))}
-          </Section>
-        )}
-        {kinds.length > 0 && (
-          <Section title={tr('search.filter')}>
-            {kinds.map((t) => (
-              <Row key={t.id} icon={<TokenIcon token={t} />} title={tokenLabel(doc, t)} onClick={() => narrow(t)} />
-            ))}
-          </Section>
-        )}
-      </>
-    )
-  }
-  const { filters, people, orgs, places, events, topics, facts, photos, documents } = found
-  /** People and organisations can't have it. */
-  const onlyMedia = (t: Token) => t.k === 'color' || (t.k === 'orgCategory' && !orgCategories(doc).some((c) => c.id === t.id && c.uses.some((u) => u === 'person' || u === 'org')))
-  const photosWith = (token: Token) => {
-    remember({ token })
-    useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, token) })
-    onDone()
-  }
-  return (
-    <>
-      <div className="px-1.5 pt-1.5">
-        <Row icon={<span className={cn(tile, 'bg-primary text-primary-foreground')}><Search /></span>} title={<>{tr('search.search-in', { view })}</>} sub={`„${q}“`} active onClick={() => narrow({ k: 'text', id: q })} />
-      </div>
-      {filters.length > 0 && (
-        <Section title={tr('search.filter')}>
-          {filters.map((f) =>
-            'token' in f ? (
-              <Row key={tokenKey(f.token)} icon={<TokenIcon token={f.token} />} title={f.token.k === 'thing' && !f.token.role ? tr('search.only', { token: tokenLabel(doc, f.token) }) : tokenLabel(doc, f.token)} sub={onlyMedia(f.token) ? tr('search.on-photos') : f.token.role ? ROLES.find((r) => r.role === f.token.role)!.label : undefined} onClick={() => (onlyMedia(f.token) && !showsMedia ? photosWith(f.token) : narrow(f.token))} />
-            ) : (
-              <Row
-                key={f.category.id}
-                icon={<span className={tile}><Dot color={f.category.color} /></span>}
-                title={f.category.label}
-                sub={tr('common.connection')}
-                onClick={() => {
-                  setFilter({ ...filter, query: '', categories: [...new Set([...filter.categories, f.category.id])] })
-                  onDone()
-                }}
-              />
-            ),
-          )}
-        </Section>
-      )}
-      {[
-        [tr('common.persons'), people],
-        [tr('common.orgs'), orgs],
-        [tr('common.places'), places.map((p) => p.id)],
-        [tr('common.events'), events.map((e) => e.id)],
-        [tr('common.things'), topics],
-      ].map(([title, list]) =>
-        list.length ? (
-          <Section key={title as string} title={title as string}>
-            {(list as string[]).map((id) => (
-              <ThingRow key={id} id={id} onDone={onDone} />
-            ))}
-          </Section>
-        ) : null,
-      )}
-      {facts.length > 0 && (
-        <Section title={tr('common.facts')}>
-          {facts.map((f) => (
-            <Row
-              key={f.id}
-              icon={<span className={tile}><MessageSquareText /></span>}
-              title={f.text}
-              onClick={() => {
-                useUi.getState().go({ view: 'facts', filter: addToken(filter, { k: 'text', id: q }) })
-                onDone()
-              }}
-            />
-          ))}
-        </Section>
-      )}
-      {photos.length > 0 && (
-        <Section title={tr('common.photos')}>
-          {/* one or two rows of eight; the last one leads to all of them */}
-          <div className="grid grid-cols-8 gap-1.5 px-2.5 pt-1 pb-1">
-            {photos.slice(0, photos.length > 7 ? 15 : 7).map((m) => (
-              <button
-                key={m.id}
-                className="transition hover:scale-105"
-                title={m.props.title || m.name}
-                onClick={(e) => {
-                  showPhoto(m.id, { list: photos.map((x) => x.id), from: e.currentTarget.firstElementChild as HTMLElement })
-                  onDone()
-                }}
-              >
-                <MediaCrop m={m} size={72} className="aspect-square w-full rounded-lg" />
-              </button>
-            ))}
-            <button
-              className="flex aspect-square w-full items-center justify-center rounded-lg bg-foreground/[0.07] text-foreground transition hover:bg-foreground/[0.12]"
-              title={tr('search.all-in-library')}
-              aria-label={tr('search.all-in-library')}
-              onClick={() => photosWith({ k: 'text', id: q })}
-            >
-              <Ellipsis className="size-5" />
-            </button>
-          </div>
-        </Section>
-      )}
-      {documents.length > 0 && (
-        <Section title={tr('common.documents')}>
-          {documents.map((m) => (
-            <Row
-              key={m.id}
-              icon={<DocThumb m={m} className="size-9 rounded-md" />}
-              title={docTitle(m)}
-              sub={docSub(m)}
-              onClick={() => {
-                openDocument(m, q)
-                onDone()
-              }}
-            />
-          ))}
-        </Section>
-      )}
-      {![filters, people, orgs, places, events, topics, facts, photos, documents].some((x) => x.length) && <p className="px-4 pt-3 pb-5 text-center text-sm text-muted-foreground">{tr('common.no-results')}</p>}
-    </>
-  )
-}
 
 // ---------------------------------------------------------------- the field
 
@@ -328,7 +61,7 @@ function RoleMenu({ token, children }: { token: Token; children: ReactNode }) {
 function Chips({ className, fixed }: { className?: string; /** they can only be taken away */ fixed?: boolean }) {
   const { doc, filter, setFilter, view, setView } = useApp()
   const media = useShowsMedia()
-  const chip = (key: string, icon: ReactNode, label: string, onRemove: () => void, refine?: Token) => (
+  const chip = (key: string, icon: ReactNode, label: string, onRemove: () => void, refine?: Token, /** back into the field, to change it */ onWrite?: () => void) => (
     <span key={key} className="flex h-8 max-w-56 shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.08] pr-1 pl-1.5 text-sm font-medium">
       {refine ? (
         <RoleMenu token={refine}>
@@ -336,6 +69,10 @@ function Chips({ className, fixed }: { className?: string; /** they can only be 
           <span className="truncate">{label}</span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
         </RoleMenu>
+      ) : onWrite ? (
+        <button className="h-full min-w-0 truncate" title={tr('common.edit')} onClick={onWrite}>
+          {label}
+        </button>
       ) : (
         <>
           {icon}
@@ -365,7 +102,8 @@ function Chips({ className, fixed }: { className?: string; /** they can only be 
     }),
     ...filter.tokens.map((t) => {
       const refine = media && !fixed && t.k === 'thing' && t.as === undefined && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, t.id)))
-      return chip(tokenKey(t), t.k === 'text' || t.k === 'kind' ? null : <TokenIcon token={t} size={22} />, tokenLabel(doc, media ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined)
+      const words = t.k === 'text' ? t.id : t.k === 'query' ? describe(doc, t.id) : ''
+      return chip(tokenKey(t), words || t.k === 'kind' ? null : <TokenIcon token={t} size={22} />, tokenLabel(doc, media ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined, words ? () => setFilter({ ...dropToken(filter, t), query: [words, filter.query].filter(Boolean).join(' ') }) : undefined)
     }),
   ]
   if (!all.length) return null
@@ -376,13 +114,14 @@ const narrowed = (f: ReturnType<typeof useApp>['filter'], view: string) => filte
 
 /** Its label names it (`id`): else a press beside the field would press the first button in it. */
 function Input({ id, onEnter, autoFocus, onFocus, inputRef }: { id: string; onEnter?: () => void; autoFocus?: boolean; onFocus?: () => void; inputRef?: React.Ref<HTMLInputElement> }) {
-  const { filter, setFilter, view } = useApp()
+  const { filter, setFilter, view, mainView, side } = useApp()
   const clearAll = useClearAll()
   const last = filter.tokens.at(-1)
   return (
     <>
       <input
         id={id}
+        data-search-field={side === 'main' ? '' : undefined}
         ref={inputRef}
         autoFocus={autoFocus}
         className={cn('h-full flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground', last ? 'min-w-6' : 'min-w-16')}
@@ -392,7 +131,11 @@ function Input({ id, onEnter, autoFocus, onFocus, inputRef }: { id: string; onEn
         autoComplete="off"
         value={filter.query}
         onFocus={onFocus}
-        onChange={(e) => setFilter({ ...filter, query: e.target.value })}
+        onChange={(e) => {
+          // the finds stand under what was opened from them
+          if (side === 'main' && mainView === 'search' && useUi.getState().page) useUi.getState().go({ view: 'search' })
+          setFilter({ ...filter, query: e.target.value })
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) onEnter?.()
           if (e.key === 'Backspace' && !filter.query && last) setFilter(dropToken(filter, last))
@@ -414,22 +157,13 @@ function useClearAll() {
     if (mainView === 'documents') useUi.getState().set({ docsHidden: [] })
   }
 }
-/** What is typed becomes a filter. */
-function useCommitText() {
-  const { filter, setFilter } = useApp()
-  return () => {
-    const id = filter.query.trim()
-    if (!id) return
-    remember({ token: { k: 'text', id } })
-    setFilter(addToken(filter, { k: 'text', id }))
-  }
-}
 
 /** Desktop: the search in the top bar. The finds hang under it while it is used; the view behind is already filtered. */
 export function SearchField() {
   const field = useId()
-  const { filter } = useApp()
-  const commitText = useCommitText()
+  const { filter, mainView } = useApp()
+  const page = useUi((u) => u.page), onPage = mainView === 'search' && !page
+  const commitText = useCommit()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null)
   const [marked, setMarked] = useState(-1)
@@ -456,7 +190,7 @@ export function SearchField() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  const rows = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-find] > button:first-child') ?? [])]
+  const rows = () => [...((onPage ? document.querySelector('[data-finds]') : box.current)?.querySelectorAll<HTMLElement>('[data-find] > button:first-child') ?? [])]
   const move = (by: number) => {
     const all = rows()
     if (!all.length) return
@@ -501,9 +235,9 @@ export function SearchField() {
         />
       </label>
       <FilterMenu className={cn('size-12', floatSurface)} />
-      {open && (
+      {open && !onPage && (
         <div className="absolute top-14 left-0 z-50 max-h-[min(36rem,calc(100dvh-6rem))] w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] animate-in overflow-y-auto overscroll-contain rounded-3xl bg-popover text-popover-foreground shadow-xl ring-1 ring-foreground/10 duration-150 fade-in-0 slide-in-from-top-1 [&_[data-marked]]:bg-foreground/[0.07]">
-          <Finds onDone={close} />
+          <Finds onDone={close} onWrite={() => input.current?.focus()} />
         </div>
       )}
     </div>
@@ -544,8 +278,8 @@ export function SearchPill({ children }: { children?: ReactNode }) {
 export function SearchScreen() {
   const field = useId()
   const searching = useUi((u) => u.searching)
-  const { filter, setFilter } = useApp()
-  const commitText = useCommitText()
+  const { filter, setFilter, mainView } = useApp()
+  const commitText = useCommit()
   if (!searching) return null
   const close = () => useUi.getState().set({ searching: false })
   return (
@@ -556,7 +290,7 @@ export function SearchScreen() {
           title={tr('common.back')}
           aria-label={tr('common.back')}
           onClick={() => {
-            setFilter({ ...filter, query: '' })
+            if (mainView !== 'search') setFilter({ ...filter, query: '' })
             close()
           }}
         >
@@ -575,7 +309,7 @@ export function SearchScreen() {
         </label>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-[calc(var(--safe-b)+1rem)]">
-        <Finds onDone={close} />
+        <Finds onDone={close} onWrite={() => document.getElementById(field)?.focus()} />
       </div>
     </div>
   )

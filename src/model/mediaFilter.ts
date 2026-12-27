@@ -3,27 +3,18 @@ import type * as Y from 'yjs'
 import { inArea, parseArea } from './area'
 import { photoTest } from './eventArea'
 import { eventOf } from './events'
+import { mediaPage } from './facts'
+import { filesHere } from './searchHere'
+import type { Files } from './searchIndex'
+import { matching } from './searchMatch'
 import { aboutToken, EMPTY_FILTER, filteredIds, LOOSE, type Filter } from './filter'
 import { identityOn } from './identities'
-import { isPicture, sortTime, takenAt, type Media } from './media'
-import { library } from './mediaStore'
-import { searchTexts } from './mediaText'
-import { displayName, getThing, isDeleted, kindOf, resolveWho, val } from './ops'
-import { MONTH_NAMES } from './period'
-import { categoriesOf, parseGeo, type OrgCategory } from './places'
-import { labelId, labelsOn } from './mediaLabels'
-import { hasColor, parseColor } from './photoColors'
-import { says } from './photoLook'
-import { isLike } from './photoMeaning'
+import { sortTime, takenAt, type Media } from './media'
+import { getThing, isDeleted, kindOf, resolveWho, val } from './ops'
+import { categoriesOf, parseGeo } from './places'
+import { labelsOn } from './mediaLabels'
+import { hasColor } from './photoColors'
 import { KIND } from './schema'
-import { fold } from './text'
-import { tr } from '../i18n'
-import { textsOf } from './words'
-
-/** Other words for labels the app came with, separated by commas. */
-const ALSO: Record<string, string[]> = Object.fromEntries(
-  Object.entries({ inside: tr('labelWords.inside'), outside: tr('labelWords.outside'), people: tr('labelWords.people'), portrait: tr('labelWords.portrait'), group: tr('labelWords.group'), receipt: tr('labelWords.receipt'), poster: tr('labelWords.poster'), diary: tr('labelWords.diary'), purple: tr('labelWords.purple'), pink: tr('labelWords.pink'), grey: tr('labelWords.grey') }).map(([key, words]) => [labelId(key), words.split(', ')]),
-)
 
 /** What a note is on; both ends of a connection. */
 const noted = (doc: Y.Doc, m: Media) => {
@@ -39,36 +30,24 @@ export const makersOf = (doc: Y.Doc, m: Media) => [...new Set((m.props.madeBy ??
 /** No person and no organisation is on it. */
 export const isLoose = (doc: Y.Doc, m: Media) => !m.links.some((l) => ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, resolveWho(doc, l.thing)))))
 
-/** Everything a picture can be found by. */
-function textOf(doc: Y.Doc, m: Media) {
-  const [y, mo] = takenAt(m).split('-')
-  return [m.props.title ?? '', m.name, m.props.camera?.model ?? '', m.props.camera?.make ?? '', y ?? '', mo ? (MONTH_NAMES[Number(mo) - 1] ?? '') : '', ...shownOn(doc, m).map((id) => displayName(getThing(doc, id)))]
+/** What the search looks in: the library, or this list where it is another one. */
+const filesOf = (list: Media[]): Files => {
+  const here = filesHere(), known = new Set(here.list)
+  return list.every((m) => known.has(m)) ? here : { list, stamp: list }
 }
-/** Whether a typed word (folded) is for one of its labels, in any language. Endings don't matter ("gelbe"). */
-const labelled = (doc: Y.Doc, m: Media, typed: string) => typed.length > 1 && labelsOn(doc, m).some((l) => labelWords(doc, l).some((w) => w.startsWith(typed) || (w.length > 2 && typed.startsWith(w) && typed.length - w.length < 3)))
-/** Everything a label is found by. */
-export const labelWords = (doc: Y.Doc, l: OrgCategory) => [...Object.values(textsOf(doc, l.name)), ...(ALSO[l.id] ?? [])].flatMap((x) => [fold(x), ...fold(x).split(/[^\p{L}\p{N}]+/u)]).filter(Boolean)
-/** Whether every word is in what is known about it, on it to be seen, or in what is written or said in it. A colour code is also looked for as a colour. */
-function finder(doc: Y.Doc, query: string) {
-  const words = fold(query).split(/\s+/).filter(Boolean), colors = words.map(parseColor), inside = searchTexts(query)
-  const noted = new Set(library().comments.flatMap((n) => (inside.has(n.id) ? [n.props.comment!.on] : [])))
-  return (m: Media) => {
-    if (inside.has(m.id)) return true
-    // a photo is found by what is noted on it
-    if (noted.has(m.id)) return true
-    const text = fold(textOf(doc, m).join(' \n'))
-    return words.every((w, i) => text.includes(w) || labelled(doc, m, w) || says(m, w) || (!!colors[i] && hasColor(m.props.colors, colors[i])) || (isPicture(m) && isLike(m, w)))
-  }
+/** Those that have every word, by themselves or in the name of something they are linked with; and what else the search understands. */
+export function searchMedia(doc: Y.Doc, list: Media[], query: string) {
+  const fit = matching(doc, [], query, filesOf(list))
+  return fit ? list.filter((m) => fit.has(mediaPage(m.id))) : list
 }
-export const searchMedia = (doc: Y.Doc, list: Media[], query: string) => (query.trim() ? list.filter(finder(doc, query)) : list)
 
 /** The pictures the filter leaves: everyone chosen is on them or made them, as the search says (of a family: at least one is on them). */
 export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[] {
   const tests: ((m: Media, on: string[]) => boolean)[] = []
   const kinds: string[] = []
   for (const t of filter.tokens) {
-    if (t.k === 'text') tests.push(finder(doc, t.id))
-    else if (t.k === 'color') tests.push((m) => hasColor(m.props.colors, t.id))
+    if (t.k === 'text' || t.k === 'query') continue
+    if (t.k === 'color') tests.push((m) => hasColor(m.props.colors, t.id))
     else if (t.k === 'area') {
       const area = parseArea(t.id)
       tests.push((m) => {
@@ -93,11 +72,13 @@ export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[
     const who = new Set(filteredIds(doc, { ...EMPTY_FILTER, categories: filter.categories, coreOnly: filter.coreOnly }, { map: true }))
     tests.push((_, on) => on.some((id) => who.has(id)))
   }
+  const fit = matching(doc, filter.tokens, filter.query, filesOf(list))
+  if (fit) tests.unshift((m) => fit.has(mediaPage(m.id)))
   const found = tests.length ? list.filter((m) => {
     const on = shownOn(doc, m)
     return tests.every((ok) => ok(m, on))
   }) : list
-  return searchMedia(doc, found, filter.query)
+  return found
 }
 
 /** "Dezember 2026", or the year when nothing more is known; without a date of its own: when it was added. */

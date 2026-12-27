@@ -78,6 +78,19 @@ describe('Aufnehmen und auslesen', () => {
     expect(JSON.stringify(await run(c, 'search', { query: 'Dora' }))).toContain(id)
   })
 
+  test('die Suche versteht Sätze und Verknüpfungen, aber nur mit allen Rechten zum Lesen', async () => {
+    const doc = await book()
+    await run(as(doc), 'add_fields', { id: 'ben', fields: [{ key: 'adr', address: { locality: 'Musterstadt', country: 'DE' } }] })
+    const fact = (await run(as(doc), 'create_fact', { text: 'Repariert Fahrräder', about: ['ben'] })).id
+    const ids = async (c: Context, query: string) => (await run(c, 'search', { query })).items.map((x: Any) => x.id)
+    expect(await ids(as(doc), 'Personen in Musterstadt')).toEqual(['ben'])
+    expect(await ids(as(doc), 'Ben')).toContain(fact)
+    const less = as(doc, USUAL.filter((p) => p !== 'fields.read'))
+    expect(await ids(less, 'Personen in Musterstadt')).toEqual([])
+    expect(await ids(less, 'Musterstadt')).toEqual([])
+    expect(await ids(less, 'Ben')).toContain('ben')
+  })
+
   test('ein Fakt und ein Event', async () => {
     const doc = await book(), c = as(doc)
     expect((await run(c, 'create_fact', { text: 'Ben mag keine Oliven', about: ['ben'], sources: [{ text: 'erzählt' }] })).id).toBeTruthy()

@@ -151,6 +151,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'AddressPeople#BackTo': null,
   'AddressPeople#AddressPeople': (s) => ({ facet: 'streetAddress', parts: address(s) }),
   'PlacePanel#PlacePanel': (s) => ({ facet: 'streetAddress', parts: address(s) }),
+  'Finds#TokenIcon': () => ({ token: { k: 'thing', id: 'mira' } }),
+  'Finds#AllFinds': null,
   'PlacePanel#SearchAgain': (s) => ({ target: targetOf('streetAddress', address(s)) }),
   'Fields#InfoButton': (s) => on(s, 'mira', 'tel'),
   'Fields#LabelInput': (s) => ({ def: on(s, 'mira', 'tel').def, value: 'Mobil' }),

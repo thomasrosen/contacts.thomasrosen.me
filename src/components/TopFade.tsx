@@ -27,6 +27,7 @@ export function viewGround(view: MainView, calendar: UiState['calendar']): strin
       return 'var(--sidebar)'
     case 'facts':
     case 'topics':
+    case 'search':
       return 'var(--muted)'
     case 'documents':
       return 'light-dark(var(--muted), var(--background))'
