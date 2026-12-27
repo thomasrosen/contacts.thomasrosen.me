@@ -1,6 +1,6 @@
 import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
-import { FileUp, Lightbulb, Quote, Search, Trash } from '@/components/icons'
+import { ExternalLink, FileUp, Lightbulb, Quote, Search, Trash } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import type * as Y from 'yjs'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -14,7 +14,7 @@ import { docKind, isDocument, isPicture, type Media } from '@/model/media'
 import { searchMedia } from '@/model/mediaFilter'
 import { library, mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { fold } from '@/model/text'
-import { addSource, changeSource, removeSource, sourcesOf, type Source } from '@/model/sources'
+import { addSource, changeSource, pageUrl, removeSource, sourcesOf, urlText, type Source } from '@/model/sources'
 import { useUi } from '@/state/ui'
 import { addDocuments, pickFiles } from './doc/add'
 import { DocThumb } from './doc/DocThumb'
@@ -37,15 +37,18 @@ function openFact(text: string) {
   u.set({ factShow: 'all' })
   u.go({ view: 'facts', filter: addToken(EMPTY_FILTER, { k: 'text', id: text }) })
 }
-const canOpen = (doc: Y.Doc, s: Source) => (s.fact ? liveFacts(doc).some((f) => f.id === s.fact) : !!s.media && !!mediaOf(s.media))
+const canOpen = (doc: Y.Doc, s: Source) => !!s.url || (s.fact ? liveFacts(doc).some((f) => f.id === s.fact) : !!s.media && !!mediaOf(s.media))
 export function openSource(doc: Y.Doc, s: Source) {
+  if (s.url) return void (pageUrl(s.url) && window.open(pageUrl(s.url), '_blank', 'noopener'))
   if (s.fact) return openFact(factText(doc, s))
   const m = s.media ? mediaOf(s.media) : undefined
   if (!m) return
   useUi.getState().set({ docSpot: { media: m.id, words: s.words, ...s.at }, docPick: null })
   showPhoto(m.id, { list: [m.id] })
 }
-const spotText = (s: Source) => [s.at?.page && tr('sources.page', { page: s.at.page }), s.at?.start !== undefined && timeText(s.at.start), s.words && `„${s.words}“`].filter(Boolean).join(' · ')
+/** What a source without a file is called. */
+const nameOf = (doc: Y.Doc, s: Source) => factText(doc, s) || s.text || (s.url && urlText(s.url)) || tr('sources.deleted-document')
+const spotText = (s: Source) => [s.url && s.text && urlText(s.url), s.at?.page && tr('sources.page', { page: s.at.page }), s.at?.start !== undefined && timeText(s.at.start), s.words && `„${s.words}“`].filter(Boolean).join(' · ')
 
 function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
   const { doc } = useApp()
@@ -62,10 +65,10 @@ function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
           onDone()
         }}
       >
-        {m ? <DocThumb m={m} className="size-8 shrink-0 rounded-md" /> : s.fact ? <Lightbulb className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />}
+        {m ? <DocThumb m={m} className="size-8 shrink-0 rounded-md" /> : s.fact ? <Lightbulb className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : s.url ? <ExternalLink className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0">
-          <span className={cn('block text-sm', m ? 'truncate' : 'break-words whitespace-pre-wrap')}>{m ? docTitle(m) : factText(doc, s) || (s.text ?? tr('sources.deleted-document'))}</span>
-          {m && spotText(s) && <span className="block truncate text-xs text-muted-foreground">{spotText(s)}</span>}
+          <span className={cn('block text-sm', m ? 'truncate' : 'break-words whitespace-pre-wrap')}>{m ? docTitle(m) : nameOf(doc, s)}</span>
+          {(m || s.url) && spotText(s) && <span className="block truncate text-xs text-muted-foreground">{spotText(s)}</span>}
         </span>
       </button>
       {canMark && (
@@ -91,7 +94,7 @@ function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
   )
 }
 
-/** The sources there are, and adding one: a file that is there, a new one, or own words. */
+/** The sources there are, and adding one: a file that is there, a new one, a web page, or own words. */
 function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => void }) {
   const { doc, user } = useApp()
   const read = useReadOnly()
@@ -108,6 +111,7 @@ function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => vo
   }, [doc, q, version, value, read])
   // facts that say it, or that are looked for
   const words = fold(q.trim() || value), facts: Fact[] = !read && words.length > 2 ? liveFacts(doc).filter((f) => fold(f.text).includes(words)).slice(0, 3) : []
+  const url = pageUrl(q)
   const add = (m: Pick<Media, 'id'>) => addSource(doc, user, y, { media: m.id, ...(value ? findValue(m.id, value) : null) })
   const row = 'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted/60'
   return (
@@ -139,11 +143,11 @@ function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => vo
             <button
               className={row}
               onClick={() => {
-                addSource(doc, user, y, { text: q.trim() })
+                addSource(doc, user, y, url ? { url } : { text: q.trim() })
                 setQ('')
               }}
             >
-              <Quote className="mx-1.5 size-5 text-muted-foreground" /> <span className="min-w-0 truncate">„{q.trim()}“</span>
+              {url ? <ExternalLink className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />} <span className="min-w-0 truncate">{url ? urlText(url) : `„${q.trim()}“`}</span>
             </button>
           )}
           <button className={row} onClick={() => void pickFiles().then((files) => addDocuments(files, user)).then((ids) => ids.forEach((id) => add({ id })))}>
@@ -196,8 +200,8 @@ export function Sources({ of, value = '', className }: { of: Entry | undefined; 
         const m = s.media ? mediaOf(s.media) : undefined
         return (
           <button key={s.id} disabled={!canOpen(doc, s)} className="flex h-7 max-w-56 items-center gap-1.5 rounded-full bg-foreground/[0.06] pr-2.5 pl-1.5 text-xs font-medium enabled:hover:bg-foreground/10" title={spotText(s) || undefined} onClick={() => openSource(doc, s)}>
-            {m ? <DocThumb m={m} className="size-4.5 shrink-0 rounded" /> : s.fact ? <Lightbulb className="size-3.5 shrink-0" /> : <Quote className="size-3.5 shrink-0" />}
-            <span className="truncate">{m ? docTitle(m) : factText(doc, s) || s.text}</span>
+            {m ? <DocThumb m={m} className="size-4.5 shrink-0 rounded" /> : s.fact ? <Lightbulb className="size-3.5 shrink-0" /> : s.url ? <ExternalLink className="size-3.5 shrink-0" /> : <Quote className="size-3.5 shrink-0" />}
+            <span className="truncate">{m ? docTitle(m) : nameOf(doc, s)}</span>
           </button>
         )
       })}
