@@ -14,7 +14,7 @@ import { docKind, isDocument, isPicture, type Media } from '@/model/media'
 import { searchMedia } from '@/model/mediaFilter'
 import { library, mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { fold } from '@/model/text'
-import { addSource, changeSource, pageUrl, removeSource, sourcesOf, urlText, type Source } from '@/model/sources'
+import { addSource, changeSource, looseSources, pageUrl, removeSource, sourcesOf, urlText, type Source } from '@/model/sources'
 import { useUi } from '@/state/ui'
 import { addDocuments, pickFiles } from './doc/add'
 import { DocThumb } from './doc/DocThumb'
@@ -50,7 +50,7 @@ export function openSource(doc: Y.Doc, s: Source) {
 const nameOf = (doc: Y.Doc, s: Source) => factText(doc, s) || s.text || (s.url && urlText(s.url)) || tr('sources.deleted-document')
 const spotText = (s: Source) => [s.url && s.text && urlText(s.url), s.at?.page && tr('sources.page', { page: s.at.page }), s.at?.start !== undefined && timeText(s.at.start), s.words && `„${s.words}“`].filter(Boolean).join(' · ')
 
-function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
+function Row({ s, y, under, onDone }: { s: Source; y: Entry; /** what it says */ under?: string; onDone: () => void }) {
   const { doc } = useApp()
   const read = useReadOnly()
   const m = s.media ? mediaOf(s.media) : undefined
@@ -68,6 +68,7 @@ function Row({ s, y, onDone }: { s: Source; y: Entry; onDone: () => void }) {
         {m ? <DocThumb m={m} className="size-8 shrink-0 rounded-md" /> : s.fact ? <Lightbulb className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : s.url ? <ExternalLink className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0">
           <span className={cn('block text-sm', m ? 'truncate' : 'break-words whitespace-pre-wrap')}>{m ? docTitle(m) : nameOf(doc, s)}</span>
+          {under && <span className="block truncate text-xs text-muted-foreground">{under}</span>}
           {(m || s.url) && spotText(s) && <span className="block truncate text-xs text-muted-foreground">{spotText(s)}</span>}
         </span>
       </button>
@@ -159,7 +160,7 @@ function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => vo
   )
 }
 
-function SourcePopover({ y, value, className, children }: { y: Entry; value: string; className: string; children: React.ReactNode }) {
+function SourcePopover({ panel, className, children }: { panel: (close: () => void) => React.ReactNode; className: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -167,21 +168,45 @@ function SourcePopover({ y, value, className, children }: { y: Entry; value: str
         {children}
       </PopoverTrigger>
       <PopoverContent className="w-80 p-2" align="end">
-        <Panel y={y} value={value} onDone={() => setOpen(false)} />
+        {panel(() => setOpen(false))}
       </PopoverContent>
     </Popover>
   )
 }
 
+const mark = 'flex h-5 shrink-0 items-center gap-0.5 rounded-full text-2xs font-medium tabular-nums', marked = 'bg-primary/10 px-1.5 text-primary'
 /** At the end of a row: how many sources it has; nothing when it is only looked at and has none. */
 export function SourceMark({ of, value = '', className }: { of: Entry | undefined; value?: string; className?: string }) {
   const read = useReadOnly()
   const n = sourcesOf(of).length
   if (!of || (read && !n)) return null
   return (
-    <SourcePopover y={of} value={value} className={cn('flex h-5 shrink-0 items-center gap-0.5 rounded-full text-2xs font-medium tabular-nums', n ? 'bg-primary/10 px-1.5 text-primary' : 'text-muted-foreground/40 hover:text-muted-foreground', className)}>
+    <SourcePopover panel={(close) => <Panel y={of} value={value} onDone={close} />} className={cn(mark, n ? marked : 'text-muted-foreground/40 hover:text-muted-foreground', className)}>
       <Quote className="size-3" />
       {n > 0 && n}
+    </SourcePopover>
+  )
+}
+
+/**
+ * Beside the name on top of a page, where its fields are not rows of their own: their sources, and
+ * those that were given for the whole person. While editing only these, the fields show theirs.
+ */
+export function NameSources({ thing, fields }: { thing: Entry; fields: [label: string, prop: Entry][] }) {
+  const read = useReadOnly(), found = new Map<string, { s: Source; y: Entry; says: string[] }>()
+  for (const [label, y] of read ? fields : [])
+    for (const s of sourcesOf(y)) {
+      const key = JSON.stringify([s.media, s.fact, s.url, s.text]), known = found.get(key)
+      if (known) known.says.push(label)
+      else found.set(key, { s, y, says: [label] })
+    }
+  const all = [...found.values(), ...looseSources(thing).map((s) => ({ s, y: thing, says: [tr('sources.whole')] }))]
+  if (!all.length) return null
+  const list = (close: () => void) => all.map(({ s, y, says }) => <Row key={s.id} s={s} y={y} under={[...new Set(says)].join(', ')} onDone={close} />)
+  return (
+    <SourcePopover panel={list} className={cn(mark, marked, 'ml-2 inline-flex align-middle tracking-normal')}>
+      <Quote className="size-3" />
+      {all.length}
     </SourcePopover>
   )
 }
@@ -196,6 +221,7 @@ export function Sources({ of, value = '', className }: { of: Entry | undefined; 
   if (!of || (read && !list.length)) return null
   return (
     <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
+      <span className="text-xs font-medium text-muted-foreground">{tr('sources.title')}</span>
       {list.map((s) => {
         const m = s.media ? mediaOf(s.media) : undefined
         return (
@@ -206,7 +232,7 @@ export function Sources({ of, value = '', className }: { of: Entry | undefined; 
         )
       })}
       {!read && (
-        <SourcePopover y={of} value={value} className="flex h-7 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-foreground/[0.06]">
+        <SourcePopover panel={(close) => <Panel y={of} value={value} onDone={close} />} className="flex h-7 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-foreground/[0.06]">
           <Quote className="size-3.5" /> {list.length ? '' : tr('sources.add')}
         </SourcePopover>
       )}

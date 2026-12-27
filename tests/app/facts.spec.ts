@@ -112,7 +112,8 @@ test('Aus „ein Kind namens Peter“ wird mit einem Tipp eine Person mit Verbin
   await expect(row.getByRole('button', { name: 'Ja' })).toHaveCount(0)
   await row.getByRole('button', { name: peter }).click()
   // on the page of the new one: where it is from
-  await expect(page.getByRole('button', { name: `${vera.name} hat ein Kind namens ${peter}` }).last()).toBeVisible()
+  await page.getByRole('button', { name: 'Quellen' }).filter({ visible: true }).last().click()
+  await expect(page.locator('[data-slot=popover-content]').getByText(`${vera.name} hat ein Kind namens ${peter}`)).toBeVisible()
 })
 
 test('Ein Satz mit Fragezeichen wird gespeichert, und ein Wort lässt sich mit dem Datum einer Person verknüpfen', async ({ page }) => {

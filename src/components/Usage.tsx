@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from '@/components/icons'
 import { useApp, type Selection } from '@/context'
 import { cn } from '@/lib/utils'
-import { displayName, getThing, resolveWho, whoName } from '@/model/ops'
+import { displayName, getThing, kindOf, resolveWho, whoName } from '@/model/ops'
+import { KIND } from '@/model/schema'
 import { changesOf, countView, useUsageVersion, viewsOf, type Counts } from '@/model/usage'
 import { useSelection, useUi } from '@/state/ui'
 import { fmtTime } from './Fields'
@@ -52,7 +53,8 @@ export function UsageFooter({ id, stamps, changes = [id], added = tr('usage.crea
       </div>
       <CopyId id={changes.length === 1 ? changes[0] : id} />
       {list && list.size > 0 && <Who counts={list} />}
-      {[...new Set([id, ...changes])].map((x) => sourcesOf(getThing(doc, x)).length > 0 && <Sources key={x} of={getThing(doc, x)} className="mt-2 justify-center" />)}
+      {/* people and organisations have theirs on their fields */}
+      {[...new Set([id, ...changes])].map((x) => ![KIND.person, KIND.org].includes(kindOf(getThing(doc, x)) as 'person') && sourcesOf(getThing(doc, x)).length > 0 && <Sources key={x} of={getThing(doc, x)} className="mt-2 justify-center" />)}
     </div>
   )
 }

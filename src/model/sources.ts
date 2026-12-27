@@ -71,6 +71,12 @@ export function changeSource(doc: Y.Doc, y: Entry, id: string, change: Partial<N
   doc.transact(() => y.set(PREFIX + id, JSON.stringify(rest)))
 }
 export const removeSource = (doc: Y.Doc, y: Entry, id: string) => doc.transact(() => y.delete(PREFIX + id))
+/** People and organisations have their sources on their fields: of those on the whole one, only what is on no field. */
+export function looseSources(t: Entry | undefined): Source[] {
+  const same = (s: Source) => JSON.stringify([s.media, s.fact, s.url, s.media || s.fact || s.url ? '' : s.text]), props = t?.get('props') as Y.Map<Entry> | undefined
+  const known = new Set([...(props?.values() ?? [])].filter((p) => !p.get('deletedAt')).flatMap(sourcesOf).map(same))
+  return sourcesOf(t).filter((s) => !known.has(same(s)))
+}
 /** For copies of an entry (merged contacts). */
 export const copySources = (from: Entry, to: Entry) => {
   for (const [key, v] of from.entries()) if (isSourceKey(key)) to.set(key, v)
