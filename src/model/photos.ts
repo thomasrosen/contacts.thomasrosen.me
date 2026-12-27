@@ -12,7 +12,7 @@ import { cropSquare, type Shape } from './media'
 import { ROOM } from './room'
 import { reasonOf, request } from './transfer'
 
-const CACHE = 'contact-photos-v1'
+export const CACHE = 'contact-photos-v1'
 const PENDING_KEY = 'pendingPhotos'
 const SIZE = 512
 const BUDGET = 45_000

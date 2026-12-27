@@ -12,7 +12,7 @@ import { clearTiles } from './tiles'
 
 export { ROOM }
 
-const DB_NAME = `contacts-${ROOM}`
+export const DB_NAME = `contacts-${ROOM}`
 /** Local copies of earlier rooms: deleted so they can never be synced into the new one. */
 const OLD_DB_NAMES = ['contacts-main']
 for (const name of OLD_DB_NAMES) indexedDB.deleteDatabase(name)

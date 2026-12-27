@@ -9573,6 +9573,10 @@
       "de-DE": "App",
       "en-GB": "App"
     },
+    "storage.app-hint": {
+      "de-DE": "Programm, PDF-Anzeige und geladene Updates",
+      "en-GB": "Program, PDF viewer and loaded updates"
+    },
     "storage.backup": {
       "de-DE": "Backup",
       "en-GB": "backup"
@@ -9580,6 +9584,18 @@
     "storage.backups": {
       "de-DE": "Backups",
       "en-GB": "backups"
+    },
+    "storage.browser": {
+      "de-DE": "Browser",
+      "en-GB": "Browser"
+    },
+    "storage.browser-hint": {
+      "de-DE": "Verwaltung und Gelöschtes, das er noch nicht freigegeben hat",
+      "en-GB": "Its own overhead and deleted data it has not freed yet"
+    },
+    "storage.contacts-hint": {
+      "de-DE": "Personen, Organisationen, Termine und Fakten",
+      "en-GB": "People, organisations, events and facts"
     },
     "storage.database": {
       "de-DE": "Datenbank",
@@ -9596,6 +9612,14 @@
     "storage.empty-do": {
       "de-DE": "{bytes} löschen",
       "en-GB": "Delete {bytes}"
+    },
+    "storage.faces": {
+      "de-DE": "Gesichter",
+      "en-GB": "Faces"
+    },
+    "storage.faces-hint": {
+      "de-DE": "Merkmale, um Personen auf Fotos zu erkennen",
+      "en-GB": "Features for recognising people in photos"
     },
     "storage.file": {
       "de-DE": "Datei",
@@ -9617,29 +9641,41 @@
       "de-DE": "Beliebig viel",
       "en-GB": "Any Amount"
     },
+    "storage.map-hint": {
+      "de-DE": "Kartenausschnitte und Adressen für offline",
+      "en-GB": "Map sections and addresses for offline use"
+    },
     "storage.model-facts": {
       "de-DE": "KI für Fakten",
       "en-GB": "AI for Facts"
+    },
+    "storage.model-facts-hint": {
+      "de-DE": "Modell, das Fakten auf dem Gerät liest",
+      "en-GB": "Model that reads facts on the device"
     },
     "storage.model-similar": {
       "de-DE": "KI für Ähnliches",
       "en-GB": "AI for Similar Texts"
     },
+    "storage.model-similar-hint": {
+      "de-DE": "Modell, das ähnliche Texte findet",
+      "en-GB": "Model that finds similar texts"
+    },
     "storage.of": {
       "de-DE": "von {of}",
       "en-GB": "of {of}"
     },
-    "storage.other": {
-      "de-DE": "Sonstiges",
-      "en-GB": "Other"
-    },
-    "storage.other-about": {
-      "de-DE": "Sonstiges: Daten für Suche, Fotos und erkannte Gesichter und Platz, den der Browser noch nicht freigegeben hat.",
-      "en-GB": "Other: data for search, photos and recognised faces, and space the browser has not freed yet."
-    },
     "storage.photo": {
       "de-DE": "Foto",
       "en-GB": "photo"
+    },
+    "storage.photo-data": {
+      "de-DE": "Fotodaten",
+      "en-GB": "Photo Data"
+    },
+    "storage.photo-data-hint": {
+      "de-DE": "Titel, Datum, Ort und Verknüpfungen",
+      "en-GB": "Titles, dates, places and links"
     },
     "storage.photos": {
       "de-DE": "Fotos",
@@ -9648,6 +9684,18 @@
     "storage.photos-cloud": {
       "de-DE": "Fotos in der Cloud",
       "en-GB": "Photos in the Cloud"
+    },
+    "storage.photos-hint": {
+      "de-DE": "Vorschauen, Profilbilder und geöffnete Dateien",
+      "en-GB": "Previews, profile pictures and opened files"
+    },
+    "storage.search": {
+      "de-DE": "Suche",
+      "en-GB": "Search"
+    },
+    "storage.search-hint": {
+      "de-DE": "Texte aus Fotos und Dateien, zum Finden",
+      "en-GB": "Texts from photos and files, for finding them"
     },
     "storage.this-device": {
       "de-DE": "Dieses Gerät",

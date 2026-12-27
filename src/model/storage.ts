@@ -1,9 +1,11 @@
 import * as Y from 'yjs'
 import { FACT_FILES, FILES, type LocalFile } from './aiLocalFiles'
+import { dbBytes } from './dbBytes'
 import { geoBytes } from './geoCache'
+import { BIG_CACHE, CACHE, FILE_CACHE, SHEET_CACHE } from './mediaKeep'
 import { mediaBytes } from './mediaStore'
-import { photoCacheBytes } from './photos'
-import { storageInfo, type StorageInfo } from './sync'
+import { CACHE as FACES_CACHE, photoCacheBytes } from './photos'
+import { DB_NAME, storageInfo, type StorageInfo } from './sync'
 import { tileStats } from './tiles'
 
 /*
@@ -11,51 +13,59 @@ import { tileStats } from './tiles'
  * device. The order of the parts is fixed: the same colour is always at the same place.
  */
 
-export type LocalPart = 'contacts' | 'photos' | 'map' | 'facts' | 'similar' | 'app' | 'other'
-export type LocalStorage = { total: number; parts: { key: LocalPart; bytes: number }[] }
+export const LOCAL_PARTS = ['contacts', 'photos', 'photoData', 'search', 'faces', 'map', 'facts', 'similar', 'app', 'browser'] as const
+export type LocalPart = (typeof LOCAL_PARTS)[number]
+export type LocalStorage = { total: number; parts: Record<LocalPart, number> }
 
-/** How much a model for this device takes (aiLocal.ts). Its files are only kept whole, so nothing has to be read. */
-async function modelBytes(files: Record<string, LocalFile>) {
-  if (!(await caches.has('ai-local'))) return 0
-  const cache = await caches.open('ai-local'), there = new Set((await cache.keys()).map((r) => r.url))
-  return Object.values(files).reduce((sum, f) => sum + (there.has(f.url) ? f.size : 0), 0)
+/** The files of the models for this device (aiLocal.ts). They are only kept whole, so nothing has to be read. */
+async function modelBytes() {
+  const bytes = { facts: 0, similar: 0 }
+  if (!(await caches.has('ai-local'))) return bytes
+  const cache = await caches.open('ai-local')
+  const sizes = (files: Record<string, LocalFile>) => new Map(Object.values(files).map((f) => [f.url, f.size]))
+  const facts = sizes(FACT_FILES), similar = sizes(FILES)
+  for (const req of await cache.keys()) {
+    const size = facts.get(req.url)
+    if (size) bytes.facts += size
+    // also what is left of an earlier version
+    else bytes.similar += similar.get(req.url) ?? (await (await cache.match(req))?.blob())?.size ?? 0
+  }
+  return bytes
 }
 
-/** The app itself: what the service worker keeps for offline, and what reads PDFs. */
+const COUNTED = [CACHE, BIG_CACHE, FILE_CACHE, SHEET_CACHE, FACES_CACHE, 'ai-local']
+/** The app itself: every other cache, which is what the service worker keeps for offline (an update that waits, too) and what reads PDFs. */
 async function appBytes() {
   let bytes = 0
   for (const name of await caches.keys()) {
-    if (!name.includes('precache') && name !== 'pdf-reader') continue
+    if (COUNTED.includes(name)) continue
     for (const res of await (await caches.open(name)).matchAll()) bytes += (await res.blob()).size
   }
   return bytes
 }
 
+/** Everything this device stores, each under a name. A new database or cache has to be added here. */
 export async function localStorageUse(doc: Y.Doc): Promise<LocalStorage> {
   const none = () => 0
-  const [media, faces, tiles, geo, facts, similar, app, usage] = await Promise.all([
+  const [stored, media, profile, photoData, texts, vectors, faces, tiles, geo, models, app, usage] = await Promise.all([
+    dbBytes(DB_NAME).catch(none),
     mediaBytes().catch(none),
     photoCacheBytes().catch(none),
+    // the files in it, which are still to be sent, count as photos
+    dbBytes('media', ['entries', 'ops']).catch(none),
+    dbBytes('mediaTexts').catch(none),
+    dbBytes('ai-vectors').catch(none),
+    dbBytes('faceprints').catch(none),
     tileStats().then((t) => t.bytes, none),
     geoBytes().catch(none),
-    modelBytes(FACT_FILES).catch(none),
-    modelBytes(FILES).catch(none),
+    modelBytes().catch(() => ({ facts: 0, similar: 0 })),
     appBytes().catch(none),
     navigator.storage?.estimate?.().then((e) => e.usage ?? 0, none) ?? 0,
   ])
-  const contacts = Y.encodeStateAsUpdate(doc).byteLength
-  const known = contacts + media + faces + tiles + geo + facts + similar + app
-  // the browser only knows the sum: the rest are the databases (entries of photos, texts for the search, faces) and room it did not free yet
-  const parts: LocalStorage['parts'] = [
-    { key: 'contacts', bytes: contacts },
-    { key: 'photos', bytes: media + faces },
-    { key: 'map', bytes: tiles + geo },
-    { key: 'facts', bytes: facts },
-    { key: 'similar', bytes: similar },
-    { key: 'app', bytes: app },
-    { key: 'other', bytes: Math.max(0, usage - known) },
-  ]
-  return { total: Math.max(usage, known), parts }
+  const parts = { contacts: stored || Y.encodeStateAsUpdate(doc).byteLength, photos: media + profile, photoData, search: texts + vectors, faces, map: tiles + geo, ...models, app }
+  const known = Object.values(parts).reduce((n, b) => n + b, 0)
+  // the browser only says how much it is in all: the rest is what it needs for its databases and what is deleted, but not freed yet
+  return { total: Math.max(usage, known), parts: { ...parts, browser: Math.max(0, usage - known) } }
 }
 
 const LAST = 'storageInfo'
