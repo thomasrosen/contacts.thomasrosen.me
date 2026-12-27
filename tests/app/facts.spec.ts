@@ -140,3 +140,23 @@ test('Ein Satz mit Fragezeichen wird gespeichert, und ein Wort lässt sich mit d
   await edit.getByRole('button', { name: 'Fertig' }).click()
   await expect(page.locator('p', { hasText: mark }).getByRole('button', { name: 'Danach' })).toHaveAttribute('title', new RegExp(`^Geburt von ${jonas.name}`))
 })
+
+test('Ein Fakt lässt sich als Dokument öffnen, und was dort geschrieben wird, steht im Fakt', async ({ page }) => {
+  const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), d = await device(), mark = newName()
+  createFact(d.doc, me.id, { text: `${jonas.name} spielt Schach ${mark}` })
+  await d.close()
+  await openApp(page, me.id, { view: 'facts', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mark }] } } })
+  const row = page.locator('[data-fact]', { hasText: mark })
+  await row.getByRole('button', { name: 'Mehr' }).click()
+  await page.getByRole('menuitem', { name: 'Als Dokument öffnen' }).click()
+  const text = page.locator('[data-document] .cm-content')
+  await expect(text.locator('.fact-mark', { hasText: jonas.name })).toBeVisible()
+  await text.focus()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.type(' im Verein')
+  // the server carries it over a moment later
+  await page.waitForTimeout(1000)
+  await page.locator('[data-document]').getByRole('button', { name: 'Zurück' }).click()
+  await expect(row).toContainText(`${mark} im Verein`, { timeout: 20_000 })
+  await expect(row.getByRole('button', { name: jonas.name })).toBeVisible()
+})

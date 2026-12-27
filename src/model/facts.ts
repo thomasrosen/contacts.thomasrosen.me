@@ -322,7 +322,7 @@ export function createFact(doc: Y.Doc, user: string, { text = '', about = [], dr
   return id
 }
 /** Without spaces around it. An "@" was only typed to find a name. */
-function trimmed(d: Draft): Draft {
+export function trimmed(d: Draft): Draft {
   let out = d
   const cut = (from: number, to: number) => {
     const n = to - from

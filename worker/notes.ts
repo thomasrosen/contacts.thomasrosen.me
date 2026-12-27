@@ -14,6 +14,8 @@ import type { Media } from '../src/model/media'
  * document wins and the other stays among its versions.
  */
 
+/** Who wrote something first and last, and what it said before. */
+export type Origin = { by: string; at: number; changedBy: string; changedAt: number; before: HistoryItem[] }
 export type NoteHost = {
   sql: SqlStorage
   /** all documents of notes, also those in the trash */
@@ -21,7 +23,7 @@ export type NoteHost = {
   /** number of the last change of its text */
   seqOf: (id: string) => number
   read: (id: string) => string
-  create: (id: string, on: string, text: string, n: { by: string; at: number; changedBy: string; changedAt: number; before: HistoryItem[] }) => void
+  create: (id: string, on: string, text: string, n: Origin) => void
   write: (id: string, text: string, by: string) => void
   /** keeps a text among the versions */
   remember: (id: string, text: string, by: string, at: number) => void

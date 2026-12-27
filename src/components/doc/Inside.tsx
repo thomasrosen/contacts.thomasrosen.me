@@ -68,7 +68,7 @@ export function Linked({ m }: { m: Media }) {
         ))}
       </Group>
     )
-  if (docKind(m) !== 'text' || isNote(m) || (read && !of)) return null
+  if (docKind(m) !== 'text' || isNote(m) || m.props.fact || (read && !of)) return null
   const spoken = of ? [] : files().filter((x) => ['audio', 'video'].includes(docKind(x))).slice(0, 20)
   if (!of && !spoken.length) return null
   return (

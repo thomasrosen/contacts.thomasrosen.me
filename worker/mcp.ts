@@ -44,7 +44,7 @@ Taking things in (a document, a transcript, somebody telling you a lot):
 2. Look up everybody and everything that is mentioned (search, all at once with batch) before you create anyone. The same person must never be there twice.
 3. Put everything where it belongs: names, dates, phone numbers and addresses into fields (add_fields); family, jobs and memberships into connections (connect, with role and dates); what happened into events (create_event); everything else into facts (create_fact), one short sentence each.
 4. Give the source of everything you add (sources): the protocol or document as "media", with the exact words, and the page or second. Do not write who said it into notes; that is in the protocol.
-5. Connect facts as exactly as you can: everybody and everything a sentence names (names), and whose page it belongs to (about).
+5. Connect facts as exactly as you can: everybody and everything a sentence names (names, or @{ID|words} in the sentence itself), and whose page it belongs to (about).
 6. Never invent, guess or complete anything. An incomplete date stays incomplete.
 7. Say in the end what you added, and what was unclear.
 

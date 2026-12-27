@@ -54,6 +54,17 @@ describe('Alle Aktionen', () => {
 })
 
 describe('Aufnehmen und auslesen', () => {
+  test('ein Fakt nimmt und gibt seine Verknüpfungen im Satz, wie jeder andere Text', async () => {
+    const doc = await book(), c = as(doc)
+    const made = await run(c, 'create_fact', { text: '@{ben|Der Nachbar} mag Oliven' })
+    expect(made).toMatchObject({ text: 'Der Nachbar mag Oliven', source: expect.stringContaining('@{ben|Der Nachbar} mag') })
+    const changed = await run(c, 'change_fact', { id: made.id, text: '@{ben|Der Nachbar} und @{anna|seine Freundin} mögen Oliven' })
+    expect(changed.source).toMatch(/^@\{ben\|Der Nachbar\} und @\{anna\|seine Freundin\} mögen/)
+    // the same sentence, only somebody else is meant
+    expect((await run(c, 'change_fact', { id: made.id, text: '@{cleo|Der Nachbar} und seine Freundin mögen Oliven' })).source).toMatch(/^@\{cleo\|Der Nachbar\} und @\{anna\|/)
+    await expect(run(c, 'create_fact', { text: '@{weg|Jemand} mag Tee' })).rejects.toThrow()
+  })
+
   test('eine Person mit Feldern, Verbindung und Quelle', async () => {
     const doc = await book(), c = as(doc)
     const made = await run(c, 'create_person', { fields: [{ key: 'givenName', value: 'Dora' }, { key: 'familyName', value: 'Muster' }, { key: 'date', label: 'Geburtstag', value: '1990-10', sources: [{ text: 'am Telefon erzählt' }] }, { key: 'adr', address: { street: 'Musterweg', houseNumber: '1', locality: 'Musterstadt', country: 'DE' } }] })

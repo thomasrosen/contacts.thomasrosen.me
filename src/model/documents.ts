@@ -52,6 +52,7 @@ export function noteOn(m: Media) {
   return !t ? '' : kindOf(t) === KIND.link ? ['from', 'to'].map((k) => displayName(getThing(book!, val(t, k)))).join(' – ') : displayName(t)
 }
 export function docTitle(m: Media): string {
+  if (m.props.fact && !m.props.title) return tr('docs.fact')
   const noted = m.props.title ? '' : noteOn(m)
   if (noted) return tr('docs.note-on', { title: noted })
   const on = m.props.comment && mediaOf(m.props.comment.on)

@@ -94,9 +94,9 @@ export function thing(c: Context, id: string, verb: Verb, kinds?: readonly strin
   need(c, `${areaOf(t)}.${verb}` as Permission)
   return t
 }
-/** Whether it may be read. Notes on files and spots stand where they belong (get_notes); a note is as private as what it is on. */
+/** Whether it may be read. Notes on files and spots stand where they belong (get_notes); a note is as private as what it is on. Facts have actions of their own. */
 export function sees(c: Context, m: Media): boolean {
-  if (m.props.comment || !c.may(`${areaOfMedia(m)}.read`)) return false
+  if (m.props.comment || m.props.fact || !c.may(`${areaOfMedia(m)}.read`)) return false
   const t = m.props.noteOf ? getThing(c.doc, m.props.noteOf) : undefined
   return !m.props.noteOf || (!!t && !isDeleted(t) && c.may(`${areaOf(t)}.read`))
 }

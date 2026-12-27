@@ -1,7 +1,9 @@
-import { createFact, dismissSuggestion, draftOf, isOpen, linkWords, liveFacts, newDraft, saveFact, suggestionsOf, type Draft, type Fact } from '../../model/facts'
+import { createFact, dismissSuggestion, draftOf, isOpen, linkWords, liveFacts, saveFact, suggestionsOf, type Draft, type Fact } from '../../model/facts'
+import { readSource } from '../../model/factText'
 import { setVal } from '../../model/ops'
 import { KIND } from '../../model/schema'
 import { topicFor } from '../../model/topics'
+import { mentionsIn } from '../../model/writtenText'
 import { fact, filled, ref } from '../describe'
 import { addSources, pageOf, sources } from '../given'
 import { action, ApiError, bad, thing, type Context } from '../run'
@@ -18,6 +20,12 @@ const names = maybe(
 )
 const about = maybe(list(id('Id.'), 'Whom or what the fact is about where the sentence itself does not name it (ids; also photos and files).', 50))
 
+/** The sentence and what the signs in it say; asks for the permission to see everybody named that way. */
+async function sentence(c: Context, given: string): Promise<Draft> {
+  const files = new Map((await c.library.all()).map((m) => [m.id, m]))
+  for (const m of mentionsIn(given)) for (const x of m.ids) await pageOf(c, x)
+  return readSource(c.doc, given.trim(), (x) => files.get(x))
+}
 async function linked(c: Context, d: Draft, given: Of<typeof names> | undefined): Promise<Draft> {
   for (const n of given ?? []) {
     const from = d.text.indexOf(n.words)
@@ -48,13 +56,13 @@ export const facts = [
     about: 'Writes down one fact as a short sentence in the language of the person, German by default ("Anna mag keine Oliven", "Ben war 2019 in Lissabon"). One fact per sentence: split long texts. Use facts for what has no field or connection of its own (likes, abilities, stories, plans); phone numbers, birthdays, jobs and family belong in fields and connections. Always give the source.',
     effect: 'add',
     needs: ['facts.write', 'facts.read'],
-    input: object({ text: text('The sentence.', { minLength: 1 }), names, about, sources }),
+    input: object({ text: text('The sentence. Who or what its words mean can stand in it: "@{ID|her sister} plays chess"; that is the same as "names".', { minLength: 1 }), names, about, sources }),
     run: async (c, i) => {
-      const sentence = i.text.trim(), same = liveFacts(c.doc).find((f) => f.text.toLowerCase() === sentence.toLowerCase())
+      const said = await sentence(c, i.text), same = liveFacts(c.doc).find((f) => f.text.toLowerCase() === said.text.toLowerCase())
       if (same) throw bad(`This fact is there already (${same.id})`)
       const on: string[] = []
       for (const x of i.about ?? []) on.push(await pageOf(c, x))
-      const draft = await linked(c, newDraft(sentence, on), i.names)
+      const draft = await linked(c, { ...said, on }, i.names)
       const f = the(c, createFact(c.doc, c.user, { draft }))
       await addSources(c, f.t, i.sources)
       return told(c, the(c, f.id))
@@ -66,11 +74,12 @@ export const facts = [
     about: 'Changes the sentence of a fact, whom it is about, or whom its words mean.',
     effect: 'change',
     needs: ['facts.write', 'facts.read'],
-    input: object({ id: id('Id of the fact.'), text: maybe(text('The new sentence.', { minLength: 1 })), names, about, sources }),
+    input: object({ id: id('Id of the fact.'), text: maybe(text('The new sentence, also with "@{ID|words}" (see "source" in the answer).', { minLength: 1 })), names, about, sources }),
     run: async (c, i) => {
       thing(c, i.id, 'write', [KIND.fact])
       const f = the(c, i.id)
-      let d = i.text === undefined || i.text.trim() === f.text ? draftOf(c.doc, f) : { ...newDraft(i.text.trim()), on: draftOf(c.doc, f).on }
+      const old = draftOf(c.doc, f), said = i.text === undefined ? undefined : await sentence(c, i.text)
+      let d = !said || said.text === f.text ? (said?.fixed ?? []).reduce((d, s) => linkWords(d, s, s.ids), old) : { ...said, on: old.on }
       if (i.about) {
         const on: string[] = []
         for (const x of i.about) on.push(await pageOf(c, x))

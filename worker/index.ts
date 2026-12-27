@@ -87,7 +87,7 @@ const MERGED_MAX = 8 * 1024 * 1024
 /** Pending updates are merged into chunks after this quiet time (and at the latest after MAX). */
 const COMPACT_WAIT = 5000
 /** so long after a note was written its two places are made to say the same; after any other change of the address book */
-const NOTE_WAIT = 1500, NOTE_WAIT_BOOK = 20_000
+const NOTE_WAIT = 1500, NOTE_WAIT_BOOK = 20_000, FACT_WAIT = 6000
 const COMPACT_MAX_WAIT = 30000
 
 // y-protocols message types
@@ -245,7 +245,7 @@ export class AddressBook extends Server<Env> {
       broadcast: (data) => {
         for (const c of this.getConnections()) this.sendText(c, `__YPS:${JSON.stringify(data)}`)
       },
-      noted: () => this.noteSoon(NOTE_WAIT),
+      noted: (writing) => this.noteSoon(writing ? FACT_WAIT : NOTE_WAIT),
     })
     this.keys = new KeyRing(sql)
     let secret = this.getMeta('signing')
@@ -706,15 +706,15 @@ export class AddressBook extends Server<Env> {
   /** See notes.ts. Looks at the document only when it or a note changed since. */
   private async matchNotes() {
     const size = this.totalSize(), state = () => `${hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))} ${this.media.noteState()}`
-    const last = this.getMeta('notes')
+    const last = this.getMeta('facts')
     if (this.closed || !size || size > 4 * SMALL_DOC || last === state()) return
     try {
       await this.withDocument(async (doc) => {
-        // the first time every note there is becomes a document
+        // the first time every note and every fact there is becomes a document
         if (!last) await this.takeBackup()
         this.media.matchNotes(doc)
       })
-      this.setMeta('notes', state())
+      this.setMeta('facts', state())
     } catch (err) {
       console.error('notes', err)
     }

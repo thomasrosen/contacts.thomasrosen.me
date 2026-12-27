@@ -1,5 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, test } from 'vitest'
+import { factSource } from '@/model/factText'
+import { createFact, draftOf, factsOf, liveFacts, saveFact, type Fact } from '@/model/facts'
 import { addProp, displayName, getThing, propsOf, propValue, removeProp, setProp, softDeleteThing } from '@/model/ops'
 import { marksOut, seedUpdate, textIn, withoutMarks } from '@/model/writtenText'
 import { newBook, person } from './book'
@@ -229,5 +231,99 @@ describe('Notizen sind Dokumente', () => {
     props.delete(made)
     match()
     expect(propValue(props.get(id))).toBe('schnell getippt')
+  })
+})
+
+describe('Fakten sind Dokumente', () => {
+  const write = (id: string, text: string) => library.port('anna', () => null).write(id, text)
+  const setup = async () => {
+    const doc = await newBook(), anna = person(doc, 'Anna Berg'), ben = person(doc, 'Ben Falk')
+    const match = () => library.matchNotes(doc)
+    const only = (text: string) => liveFacts(doc).find((f) => f.text === text)!
+    const links = (id: string) => all('SELECT thing FROM media_links WHERE media = ?', id).map((l) => l.thing)
+    const linked = (f: Fact) => f.links.map((l) => [l.words, l.ids.join()])
+    return { doc, anna, ben, match, only, links, linked }
+  }
+
+  test('mit denselben Wörtern und Verknüpfungen, und einmal abgeglichen bleibt alles, wie es ist', async () => {
+    const { doc, anna, ben, match, only, links, linked } = await setup()
+    const id = createFact(doc, anna, { text: 'Ben Falk mag Oliven', about: [anna] })
+    match()
+    expect(entry(id)).toMatchObject({ fact: true, written: true, madeBy: [anna] })
+    expect(said(id)).toBe(factSource(only('Ben Falk mag Oliven')))
+    expect(said(id)).toContain(`@{${ben}|Ben Falk} mag `)
+    expect(links(id)).toEqual([anna])
+    expect((await library.port(anna, () => null).mentions()).some((x: Any) => x.thing === ben && x.media === id)).toBe(true)
+    const before = JSON.stringify([all('SELECT id, seq FROM media'), all('SELECT media, seq FROM media_text')]), book = JSON.stringify(doc.toJSON())
+    match()
+    match()
+    expect(JSON.stringify([all('SELECT id, seq FROM media'), all('SELECT media, seq FROM media_text')])).toBe(before)
+    expect(JSON.stringify(doc.toJSON())).toBe(book)
+    expect(linked(only('Ben Falk mag Oliven'))).toContainEqual(['Ben Falk', ben])
+  })
+
+  test('was im Dokument geschrieben wird, steht im Fakt, auch was dort verknüpft und gelöst wird', async () => {
+    const { doc, anna, ben, match, only, linked } = await setup()
+    const id = createFact(doc, anna, { text: 'Ben Falk spielt Schach' })
+    match()
+    await write(id, `@{${ben}|Ben Falk} spielt gern Schach mit @{${anna}|seiner Schwester}`)
+    match()
+    const f = only('Ben Falk spielt gern Schach mit seiner Schwester')
+    expect(linked(f)).toContainEqual(['seiner Schwester', anna])
+    expect(linked(f)).toContainEqual(['Ben Falk', ben])
+    // not meant any more
+    await write(id, `Ben Falk spielt gern Schach mit @{${anna}|seiner Schwester}`)
+    match()
+    expect(linked(only(f.text)).some(([w]) => w === 'Ben Falk')).toBe(false)
+    match()
+    expect(said(id)).toContain('Ben Falk spielt')
+    // an empty document changes nothing
+    await write(id, '')
+    match()
+    expect(only(f.text)).toBeTruthy()
+  })
+
+  test('was im Fakt geändert wird, steht im Dokument; Zeichen von Notizen bleiben an ihren Wörtern', async () => {
+    const { doc, anna, ben, match, only } = await setup()
+    const id = createFact(doc, anna, { text: 'Ben Falk spielt Schach' })
+    match()
+    await write(id, `${said(id)}%{c|abc234}`)
+    match()
+    const f = only('Ben Falk spielt Schach')
+    saveFact(doc, anna, f, { ...draftOf(doc, f), text: 'Ben Falk spielt Schach im Verein' })
+    match()
+    expect(said(id)).toBe(`${factSource(only('Ben Falk spielt Schach im Verein')).replace('Schach', '§').replace(/§(\}?)/, 'Schach$1%{c|abc234}')}`)
+    expect(said(id)).toContain(`@{${ben}|Ben Falk}`)
+  })
+
+  test('gelöscht und zurückgeholt wird beides zusammen', async () => {
+    const { doc, anna, match } = await setup(), gone = (id: string) => !!all('SELECT deleted_at FROM media WHERE id = ?', id)[0].deleted_at
+    const id = createFact(doc, anna, { text: 'Ben Falk spielt Schach' }), n = () => liveFacts(doc).length
+    const patch = (deleted: boolean) => library.request(new Request(`https://x/media/${id}`, { method: 'PATCH', body: JSON.stringify({ by: 'ben', deleted }) }), `/media/${id}`)
+    match()
+    softDeleteThing(doc, anna, id)
+    match()
+    expect(gone(id)).toBe(true)
+    softDeleteThing(doc, anna, id, false)
+    match()
+    expect([gone(id), n()]).toEqual([false, 1])
+    await patch(true)
+    match()
+    expect([gone(id), n()]).toEqual([true, 0])
+    await patch(false)
+    match()
+    expect([gone(id), n()]).toEqual([false, 1])
+  })
+
+  test('ein verknüpftes Dokument kommt zur Ruhe', async () => {
+    const { doc, anna, ben, match } = await setup(), id = createFact(doc, anna, { text: 'Ben Falk spielt Schach' })
+    match()
+    await library.request(new Request(`https://x/media/${id}`, { method: 'PATCH', body: JSON.stringify({ by: 'ben', links: [{ id: crypto.randomUUID(), thing: ben }, { id: crypto.randomUUID(), thing: anna }] }) }), `/media/${id}`)
+    match()
+    expect(factsOf(doc, anna).map((f) => f.id)).toEqual([id])
+    const book = JSON.stringify(doc.toJSON()), seqs = JSON.stringify(all('SELECT id, seq FROM media'))
+    match()
+    match()
+    expect([JSON.stringify(doc.toJSON()), JSON.stringify(all('SELECT id, seq FROM media'))]).toEqual([book, seqs])
   })
 })

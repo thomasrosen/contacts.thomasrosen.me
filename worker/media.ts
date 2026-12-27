@@ -7,7 +7,8 @@ import { backupsToKeep, DAY } from './backups'
 import { linkedName } from '../src/model/facts'
 import { changeOf, decode, isPlain, keepMarks, marksIn, markText, MAX_WRITTEN, mentionsIn, transcriptText, withoutMarks } from '../src/model/writtenText'
 import { fromBase64, MediaTexts } from './mediaText'
-import { matchNotes, notesTable } from './notes'
+import { factsTable, matchFacts } from './facts'
+import { matchNotes, notesTable, type Origin } from './notes'
 
 /*
  * The library of photos and files (see src/model/media.ts): entries in tables of the Durable
@@ -76,8 +77,8 @@ export type MediaHost = {
   changed: (id: string, by: string) => void
   /** to every connected device */
   broadcast: (data: unknown) => void
-  /** a note was written, thrown away or brought back: the address book has to hear of it */
-  noted: () => void
+  /** a note or fact was written, thrown away or brought back: the address book has to hear of it; `writing`: a fact, which is read anew each time, so not in the middle of a word */
+  noted: (writing?: boolean) => void
 }
 
 export class MediaLibrary {
@@ -100,6 +101,7 @@ export class MediaLibrary {
     sql.exec(`CREATE TABLE IF NOT EXISTS media_uploads (media TEXT PRIMARY KEY, upload TEXT NOT NULL, parts TEXT NOT NULL DEFAULT '[]')`)
     this.texts = new MediaTexts(host)
     notesTable(sql)
+    factsTable(sql)
   }
 
   // ---------------------------------------------------------------- entries
@@ -211,31 +213,50 @@ export class MediaLibrary {
     if (by) this.host.changed(id, by)
   }
 
-  /** Brings the notes of the address book and their documents together, see notes.ts. */
+  /** Brings the notes and facts of the address book and their documents together, see notes.ts and facts.ts. */
   matchNotes(doc: Y.Doc) {
-    const named = (id: string) => linkedName(doc, id, (x) => this.get(x))
-    matchNotes(doc, {
+    const file = (id: string) => this.get(id), named = (id: string) => linkedName(doc, id, file)
+    /** a document for what the address book says, with its earlier versions */
+    const create = (id: string, name: string, props: MediaProps, things: string[], text: string, n: Origin) => {
+      this.create(id, { by: n.by, at: n.at, name, mime: 'text/markdown', size: 0, hash: id, text, props: { ...props, ...(n.by ? { madeBy: [n.by] } : {}) }, links: things.map((thing) => ({ id: crypto.randomUUID(), thing })) })
+      for (const h of n.before) if (h.value?.trim() && h.value !== text) this.texts.addVersion(id, h.value, h.by ?? '', h.at ?? n.at)
+      this.texts.writtenBy(id, n.changedBy, n.changedAt)
+      this.change(id, (m) => ({ ...m, updatedAt: n.changedAt, updatedBy: n.changedBy }))
+    }
+    const host = {
       sql: this.host.sql,
-      all: () => this.rows(`WHERE purged = 0 AND props LIKE '%"noteOf":%'`),
       seqOf: this.texts.seqOf,
+      remember: (id: string, text: string, by: string, at: number) => this.texts.addVersion(id, text, by, at),
+      change: (id: string, f: (m: Media) => Media) => void this.change(id, f),
+    }
+    matchNotes(doc, {
+      ...host,
+      all: () => this.rows(`WHERE purged = 0 AND props LIKE '%"noteOf":%'`),
       read: (id) => withoutMarks(this.texts.written(id) ?? '', named),
-      create: (id, on, text, n) => {
-        this.create(id, { by: n.by, at: n.at, name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: id, text, props: { noteOf: on, ...(n.by ? { madeBy: [n.by] } : {}) }, links: [] })
-        for (const h of n.before) if (h.value?.trim() && h.value !== text) this.texts.addVersion(id, h.value, h.by ?? '', h.at ?? n.at)
-        this.texts.writtenBy(id, n.changedBy, n.changedAt)
-        this.change(id, (m) => ({ ...m, updatedAt: n.changedAt, updatedBy: n.changedBy }))
-      },
+      create: (id, on, text, n) => create(id, 'Notiz.md', { noteOf: on }, [], text, n),
       write: (id, text, by) => {
         // whoever writes signs of their own sees all of them
         this.rewrite(id, mentionsIn(text).length ? text : keepMarks(this.texts.written(id) ?? '', text, named), by)
         this.wrote(id, by, true)
       },
-      remember: (id, text, by, at) => this.texts.addVersion(id, text, by, at),
-      change: (id, f) => void this.change(id, f),
+    })
+    matchFacts(doc, {
+      ...host,
+      file,
+      all: () => this.rows(`WHERE purged = 0 AND props LIKE '%"fact":true%'`),
+      read: (id) => this.texts.written(id) ?? '',
+      create: (id, text, things, n) => create(id, 'Fakt.md', { fact: true }, things, text, n),
+      write: (id, text, by) => {
+        this.rewrite(id, text, by)
+        this.wrote(id, by, true)
+      },
     })
   }
-  /** What tells whether a note's document may have changed since. */
-  noteState = () => this.host.sql.exec<{ n: number }>(`SELECT COALESCE(MAX(seq), 0) AS n FROM media_text WHERE media IN (SELECT id FROM media WHERE props LIKE '%"noteOf":%')`).toArray()[0].n + this.host.sql.exec<{ n: number }>(`SELECT COALESCE(SUM(deleted_at IS NOT NULL), 0) + COUNT(*) AS n FROM media WHERE purged = 0 AND props LIKE '%"noteOf":%'`).toArray()[0].n * 1e9
+  /** What tells whether the document of a note or fact may have changed since. */
+  noteState = () => {
+    const mine = `(props LIKE '%"noteOf":%' OR props LIKE '%"fact":true%')`, n = (q: string) => this.host.sql.exec<{ n: number }>(q).toArray()[0].n
+    return `${n(`SELECT COALESCE(MAX(seq), 0) AS n FROM media_text WHERE media IN (SELECT id FROM media WHERE ${mine})`)} ${n(`SELECT COALESCE(MAX(seq), 0) AS n FROM media WHERE ${mine}`)}`
+  }
 
   /** Puts a whole text into it, as one change. */
   private rewrite(id: string, text: string, by: string): Response | undefined {
@@ -407,13 +428,13 @@ export class MediaLibrary {
         const links = (c.links ?? []).filter((l) => !same.links.some((x) => x.thing === l.thing))
         return json({ entry: links.length || same.deletedAt ? this.change(same.id, (m) => applyPatch(m, { by: c.by, links, deleted: false }, Date.now())) : same })
       }
-      if (c.props?.noteOf) this.host.noted()
+      if (c.props?.noteOf || c.props?.fact) this.host.noted()
       return json({ entry: this.create(id, c) })
     }
     if (!what && method === 'PATCH') {
       const patch = (await request.json()) as MediaPatch
       const m = this.unfold(this.change(id, (x) => applyPatch(x, patch, Date.now())))
-      if (m?.props.noteOf) this.host.noted()
+      if (m?.props.noteOf || m?.props.fact) this.host.noted()
       if (m && !onlyFound(patch)) this.host.changed(id, String(patch.by ?? '').slice(0, 60))
       return m ? json({ entry: m }) : fail(404, 'Not found')
     }
@@ -441,7 +462,7 @@ export class MediaLibrary {
     if (what === 'text' && !n) {
       const res = await this.texts.request(request, id)
       if (method === 'POST' && res.ok) this.wrote(id, (url.searchParams.get('by') ?? '').slice(0, 60))
-      if (method === 'POST' && m.props.noteOf) this.host.noted()
+      if (method === 'POST' && (m.props.noteOf || m.props.fact)) this.host.noted(!!m.props.fact)
       return res
     }
     const meta = { httpMetadata: { contentType: m.mime } }
@@ -565,7 +586,7 @@ export class MediaLibrary {
         const no = this.rewrite(id, text, by)
         if (no) throw new Error(await no.text())
         this.wrote(id, by, true)
-        if (this.get(id)?.props.noteOf) this.host.noted()
+        if (this.get(id)?.props.noteOf || this.get(id)?.props.fact) this.host.noted()
       },
       exif: async (id) => JSON.parse(this.host.sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', id).toArray()[0]?.data ?? '[]') as ExifTag[],
       data: async (m, size) => {

@@ -1,7 +1,9 @@
 import type * as Y from 'yjs'
+import type { Fact } from './facts'
+import { factPages, factSource } from './factText'
 import { mediaOf } from './mediaStore'
 import { addText, setText, writtenText } from './mediaText'
-import { addProp, propValue, thingIdOf } from './ops'
+import { addProp, propValue, thingIdOf, uid } from './ops'
 import type { YProp, YThing } from './schema'
 
 /*
@@ -19,6 +21,11 @@ export async function noteDocument(user: string, t: YThing, propId: string, prop
   const on = thingIdOf(t)
   if (on && !mediaOf(propId)) await addText({ id: propId, name: 'Notiz.md', text: propValue(prop), by: (prop.get('createdBy') as string) || user, props: { noteOf: on } })
   return propId
+}
+/** The document of a fact, made if the server did not do it yet (worker/facts.ts). Gives its id. */
+export async function factDocument(doc: Y.Doc, user: string, f: Fact): Promise<string> {
+  if (!mediaOf(f.id)) await addText({ id: f.id, name: 'Fakt.md', text: factSource(f), by: f.by || user, props: { fact: true }, links: factPages(doc, f).map((thing) => ({ id: uid(), thing })) })
+  return f.id
 }
 /** A new note; there is none without words. `day`: only for that day of an event. */
 export async function addNote(doc: Y.Doc, user: string, t: YThing, text: string, day?: string): Promise<string> {

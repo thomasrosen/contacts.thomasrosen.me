@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils'
 import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, suggestionsOf, type Draft, type Fact, type Suggestion } from '@/model/facts'
 import { displayName, getThing, kindOf, softDeleteThing, val, whoName } from '@/model/ops'
 import { useFactsBeingRead } from '@/model/factAi'
+import { factDocument } from '@/model/notes'
+import { showPhoto } from '../photo/open'
 import { numbersOf, type Numbers } from '@/model/factNumbers'
 import { isDateId } from '@/model/factDates'
 import { isPlaceId } from '@/model/factPlaces'
@@ -193,6 +195,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
           <MenuItem onClick={() => editFact(fact.id, true)}>{tr('common.edit')}</MenuItem>
+          <MenuItem onClick={() => void factDocument(doc, user, fact).then((id) => showPhoto(id, { list: [id] }))}>{tr('factParts.as-document')}</MenuItem>
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => softDeleteThing(doc, user, fact.id)}>
             {tr('common.delete')}
