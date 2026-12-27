@@ -70,6 +70,7 @@ class Silent extends EventTarget {
   send() {}
   close() {}
   postMessage() {}
+  terminate() {}
 }
 
 const put = (on: object, name: string, value: unknown) => Object.defineProperty(on, name, { value, configurable: true, writable: true })

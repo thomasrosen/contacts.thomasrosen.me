@@ -9585,6 +9585,18 @@
       "de-DE": "Datenbank",
       "en-GB": "Database"
     },
+    "storage.empty": {
+      "de-DE": "Cache leeren",
+      "en-GB": "Empty Cache"
+    },
+    "storage.empty-about": {
+      "de-DE": "Kontakte, Profilbilder und winzige Vorschauen bleiben. Fotos und Karte laden beim Ansehen neu, bei KI wirst du vorher gefragt.",
+      "en-GB": "Contacts, profile pictures and tiny previews stay. Photos and the map load again when you look at them; for AI you are asked first."
+    },
+    "storage.empty-do": {
+      "de-DE": "{bytes} löschen",
+      "en-GB": "Delete {bytes}"
+    },
     "storage.file": {
       "de-DE": "Datei",
       "en-GB": "file"
@@ -9592,6 +9604,18 @@
     "storage.files": {
       "de-DE": "Dateien",
       "en-GB": "files"
+    },
+    "storage.limit": {
+      "de-DE": "Fotos belegen höchstens",
+      "en-GB": "Photos Take at Most"
+    },
+    "storage.limit-hint": {
+      "de-DE": "Der Rest liegt in der Cloud und lädt beim Ansehen.",
+      "en-GB": "The rest is in the cloud and loads when you look at it."
+    },
+    "storage.limit-none": {
+      "de-DE": "Beliebig viel",
+      "en-GB": "Any Amount"
     },
     "storage.model-facts": {
       "de-DE": "KI für Fakten",
@@ -9608,6 +9632,10 @@
     "storage.other": {
       "de-DE": "Sonstiges",
       "en-GB": "Other"
+    },
+    "storage.other-about": {
+      "de-DE": "Sonstiges: Daten für Suche, Fotos und erkannte Gesichter und Platz, den der Browser noch nicht freigegeben hat.",
+      "en-GB": "Other: data for search, photos and recognised faces, and space the browser has not freed yet."
     },
     "storage.photo": {
       "de-DE": "Foto",

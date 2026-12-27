@@ -330,6 +330,19 @@ export async function tileStats() {
   return { n: metas.size, bytes: total, budget: TILE_BUDGET }
 }
 
+/** Makes room on this device: what is looked at comes back at once, what is fetched ahead from tomorrow on. */
+export async function emptyTiles() {
+  await load()
+  spent(AHEAD_PER_DAY)
+  const tx = (await db()).transaction(['meta', 'data'], 'readwrite')
+  tx.objectStore('meta').clear()
+  tx.objectStore('data').clear()
+  await done(tx)
+  metas.clear()
+  viewed.clear()
+  total = 0
+}
+
 export async function clearTiles() {
   metas.clear()
   total = 0

@@ -45,7 +45,7 @@ export async function localStorageUse(doc: Y.Doc): Promise<LocalStorage> {
   ])
   const contacts = Y.encodeStateAsUpdate(doc).byteLength
   const known = contacts + media + faces + tiles + geo + facts + similar + app
-  // the browser only knows the sum: the rest is its own files, databases and copies
+  // the browser only knows the sum: the rest are the databases (entries of photos, texts for the search, faces) and room it did not free yet
   const parts: LocalStorage['parts'] = [
     { key: 'contacts', bytes: contacts },
     { key: 'photos', bytes: media + faces },
