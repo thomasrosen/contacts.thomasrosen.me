@@ -2,6 +2,7 @@ import { addressText, approxKey, facetLabel, partsOf } from '../model/address'
 import { eventPeople, mainEventOf, eventOf, subEvents, whenText, eventsOf } from '../model/events'
 import { experienceGroups } from '../model/experience'
 import { factPlace } from '../model/factPlaces'
+import { factSource } from '../model/factText'
 import { factsOf, idsIn, isOpen, mediaPage, type Fact } from '../model/facts'
 import { ORG_FIELDS, PERSON_FIELDS } from '../model/fields'
 import { docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
@@ -92,10 +93,16 @@ export function link(c: Context, l: Link, seenFrom?: string) {
   })
 }
 
+/** The sentence with the ids of whom it names, if it names somebody and all of them may be seen. */
+const sourceOf = (c: Context, f: Fact) => {
+  const source = factSource(f)
+  return source !== f.text && idsIn(f).every((id) => !getThing(c.doc, id) || refs(c, [id])?.length) ? source : undefined
+}
 export function fact(c: Context, f: Fact) {
   return filled({
     id: f.id,
     text: f.text,
+    source: sourceOf(c, f),
     about: refs(c, f.about),
     names: refs(c, idsIn(f).filter((x) => getThing(c.doc, x) && !f.about.includes(x))),
     places: reads(c, 'places') ? [...new Set(idsIn(f))].flatMap((x) => factPlace(c.doc, x) ?? []).map((p) => ({ id: p.id, name: p.name, address: facetLabel(p.facet, p.parts) })) : undefined,

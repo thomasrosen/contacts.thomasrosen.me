@@ -3541,6 +3541,10 @@
       "de-DE": "{rows} Zeilen",
       "en-GB": "{rows} rows"
     },
+    "docs.fact": {
+      "de-DE": "Fakt",
+      "en-GB": "Fact"
+    },
     "docs.note-of": {
       "de-DE": "Notiz zu",
       "en-GB": "Note on"
@@ -3876,6 +3880,10 @@
     "factPages.which": {
       "de-DE": "Welche Fakten",
       "en-GB": "Which Facts"
+    },
+    "factParts.as-document": {
+      "de-DE": "Als Dokument öffnen",
+      "en-GB": "Open as document"
     },
     "factParts.reading": {
       "de-DE": "Wird gelesen …",

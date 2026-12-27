@@ -110,6 +110,8 @@ export type MediaProps = {
   sticky?: boolean
   /** a note: the person, event, connection ... it is on. Its id is that of the note there (worker/notes.ts) */
   noteOf?: string
+  /** the document of a fact: its sentence with whom it names (worker/facts.ts). Its id is that of the fact */
+  fact?: boolean
   /** a note on a file, or on one field or spot of something: this is what on. Called comment everywhere in the code */
   comment?: CommentSpot
   /** the AI that wrote it down for them, by its name; missing: none */

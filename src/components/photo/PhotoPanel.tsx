@@ -71,7 +71,7 @@ export function PhotoPanel({ id }: { id: string }) {
       <MadeBy m={m} />
       <Linked m={m} />
       <Notes on={id} onGo={(at) => useUi.getState().set({ docSpot: { media: id, ...at } })} />
-      <FactsSection on={[mediaPage(id)]} />
+      {!m.props.fact && <FactsSection on={[mediaPage(id)]} />}
       <Named m={m} />
       <Where key={`where-${id}`} m={m} />
       <Written m={m} />
@@ -143,7 +143,7 @@ function Words({ m }: { m: Media }) {
         <span className="w-12 shrink-0 text-muted-foreground">{tr('common.title')}</span>
         <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
-      {docKind(m) === 'text' && !m.props.noteOf && !m.props.comment && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
+      {docKind(m) === 'text' && !m.props.noteOf && !m.props.comment && !m.props.fact && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
     </Group>
   )
 }
