@@ -2481,6 +2481,34 @@
       "de-DE": "Verkleinern",
       "en-GB": "Zoom Out"
     },
+    "connectionAdd.about-any": {
+      "de-DE": "Mit wem ist {name} verbunden? Rolle und Zeitraum trägst du danach ein.",
+      "en-GB": "Who is {name} connected with? You add the role and period afterwards."
+    },
+    "connectionAdd.about-org": {
+      "de-DE": "Wer ist oder war bei {name} dabei? Rolle und Zeitraum trägst du danach ein.",
+      "en-GB": "Who is or was involved in {name}? You add the role and period afterwards."
+    },
+    "connectionAdd.about-person": {
+      "de-DE": "Wo ist oder war {name} dabei? Rolle und Zeitraum trägst du danach ein.",
+      "en-GB": "Where is or was {name} involved? You add the role and period afterwards."
+    },
+    "connectionAdd.connected": {
+      "de-DE": "verbunden",
+      "en-GB": "connected"
+    },
+    "connectionAdd.empty": {
+      "de-DE": "Namen eintippen, um einen Eintrag anzulegen.",
+      "en-GB": "Type a name to create an entry."
+    },
+    "connectionAdd.search-org": {
+      "de-DE": "Organisation suchen oder neu anlegen…",
+      "en-GB": "Search or create organisation…"
+    },
+    "connectionAdd.search-person": {
+      "de-DE": "Person suchen oder neu anlegen…",
+      "en-GB": "Search or create person…"
+    },
     "connectionDialog.both-ways": {
       "de-DE": "{a} und {b}, in beide Richtungen",
       "en-GB": "{a} and {b}, both ways"
@@ -6192,22 +6220,6 @@
     "orgDetails.use-typed": {
       "de-DE": "„{short}“ übernehmen",
       "en-GB": "Use “{short}”"
-    },
-    "orgLinkDialog.about": {
-      "de-DE": "Wo ist oder war {x} dabei? Rolle und Zeitraum trägst du danach ein.",
-      "en-GB": "Where is or was {x} involved? You add the role and period afterwards."
-    },
-    "orgLinkDialog.connected": {
-      "de-DE": "verbunden",
-      "en-GB": "connected"
-    },
-    "orgLinkDialog.empty": {
-      "de-DE": "Noch keine Organisationen – Namen eintippen, um eine anzulegen.",
-      "en-GB": "No organisations yet. Type a name to create one."
-    },
-    "orgLinkDialog.search": {
-      "de-DE": "Organisation suchen oder neu anlegen…",
-      "en-GB": "Search or create organisation…"
     },
     "orgStructure.add-all": {
       "de-DE": "Alle {n} hinzufügen",

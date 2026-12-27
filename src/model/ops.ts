@@ -1307,6 +1307,19 @@ export function connectAll(doc: Y.Doc, user: string, ids: string[], category: st
   })
 }
 
+/**
+ * Connect a (first) with b in one way and return the connection. One like that which has a role or dates
+ * is an entry of its own: another one is added next to it. Without a kind, the one they have is enough.
+ */
+export function joinPair(doc: Y.Doc, user: string, a: string, b: string, category: string, dir: Direction) {
+  const links = linksBetween(doc, a, b)
+  if (category === UNSET_CATEGORY && links.length) return links[0].id
+  const same = links.find((l) => l.category === category)
+  if (!same || LINK_DETAIL_KEYS.some((k) => k !== 'note' && detailVal(same.t, k))) return addLink(doc, user, a, b, category, dir)
+  if (dirRelative(same, a) !== dir) setVal(doc, user, same.t, 'dir', 'both')
+  return same.id
+}
+
 /** A person's organisations, biggest (most connections) first, ties alphabetical. */
 export function orgLinksOf(doc: Y.Doc, id: string) {
   const { things } = getRoots(doc)

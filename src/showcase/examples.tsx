@@ -14,6 +14,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Group, AddRow, RemoveButton } from '@/components/Grouped'
+import { ConnectionAddDialog, type ConnectionEnd } from '@/components/ConnectionAdd'
 import { FormRow } from '@/components/FormRows'
 import { ListRow, PickRow, RowLine, RowText } from '@/components/ListRow'
 import { IconButton } from '@/components/IconButton'
@@ -41,6 +42,22 @@ export const Case = ({ name, children }: { name?: string; children: ReactNode })
 export const Cases = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-start gap-x-8 gap-y-6">{children}</div>
 
 const CITIES = ['Berlin', 'Bonn', 'Hamburg', 'Köln', 'Stockholm']
+
+const ENDS: [string, [ConnectionEnd, ConnectionEnd]][] = [
+  ['Organisation und Person', ['sternwarte', ['person']]],
+  ['Person und Organisation', ['mira', ['org']]],
+  ['Person und Person', ['mira', ['person']]],
+  ['Beide Seiten offen', [['person', 'org'], ['person', 'org']]],
+]
+function NewConnection({ ends }: { ends: [ConnectionEnd, ConnectionEnd] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>Öffnen</Button>
+      <ConnectionAddDialog ends={ends} open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
 
 function Items() {
   const [on, setOn] = useState(true), [sort, setSort] = useState('name')
@@ -92,6 +109,7 @@ function People({ children }: { children: (t: (id: string) => ReturnType<typeof 
 }
 
 export const EXAMPLES: Record<string, () => ReactNode> = {
+  ConnectionAdd: () => <Cases>{ENDS.map(([name, ends]) => <Case key={name} name={name}><NewConnection ends={ends} /></Case>)}</Cases>,
   'ui/menu': Menus,
   'ui/popover': () => (
     <div className="flex justify-center">

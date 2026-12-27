@@ -23,10 +23,8 @@ import {
   type FieldDef,
 } from '@/model/fields'
 import {
-  addDefaultLink,
   addProp,
   categoryOf,
-  createThing,
   displayName,
   endKindOf,
   getThing,
@@ -49,8 +47,8 @@ import {
   type Link,
   dateVal,
 } from '@/model/ops'
-import { addAddress, addressesByOrg, labelChoices, linkToOrg } from '@/model/places'
-import { addToOrg, isLead, orgSubInfo } from '@/model/orgTree'
+import { addressesByOrg } from '@/model/places'
+import { isLead, orgSubInfo } from '@/model/orgTree'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
 import { byTogether, sortPeople, togetherWith } from '@/model/together'
 import { download, fileSafe } from '@/lib/download'
@@ -80,17 +78,16 @@ import { mediaOf, mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { EventsGroup } from './EventRow'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
-import { OrgLinkDialog } from './OrgLinkDialog'
+import { ConnectionAddDialog } from './ConnectionAdd'
 import { byPerson, PersonRow } from './AddressPeople'
 import { OrgCategoriesRow } from './OrgCategories'
 import { OrgDetails } from './OrgDetails'
 import { DissolvedRoles, OrgLinksGroup, ParentMemberships } from './OrgStructure'
 import { OwnDates } from './OwnDates'
 import { PeopleSortButton } from './SortButton'
-import { PersonPicker } from './PersonPicker'
 import { RelevantPeople } from './RelevantPeople'
 import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
-import { readVCards, splitFullName, type ImportRequest } from '@/model/vcardImport'
+import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { ContactImport } from './VCardImport'
 import { DocumentsGroup } from './doc/DocumentsGroup'
 import { UsageFooter } from './Usage'
@@ -214,7 +211,8 @@ export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: st
  * period). On a person only people are listed – organisations have their own list (Experience).
  */
 function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
-  const { doc, user, select, clickThing } = useApp()
+  const { doc, select, clickThing } = useApp()
+  const [adding, setAdding] = useState(false)
   const leads = (links: Link[]) => kindOf(thing) === KIND.org && links.some((l) => isLead(doc, l) && !linkEnded(l))
   const byOther = new Map<string, Link[]>()
   for (const l of linksOf(doc, id)) {
@@ -236,7 +234,6 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   const visitors = isOrg ? byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => kindOf(e.t) === KIND.person)) : []
   const count = new Set([...others.map((o) => o.other), ...visitors.map((ms) => ms[0].id)]).size
   if (useReadOnly() && !count && !personInTree(doc, id, useUi.getState().treeOptions)) return null
-  const connect = (other: string) => (isOrg ? addToOrg(doc, user, other, id) : addDefaultLink(doc, user, id, other))
   return (
     <Group title={`${isOrg ? tr('common.persons') : tr('common.connections')} (${count})`} action={!isOrg && others.length > 1 && <PeopleSortButton list="connectionSort" />}>
       {!isOrg && <TreeRow id={id} />}
@@ -277,25 +274,8 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
       {visitors.map((ms) => (
         <PersonRow key={`address-${ms[0].id}`} matches={ms} where={false} onOpen={() => clickThing(ms[0].id, false)} />
       ))}
-      <PersonPicker
-        label={isOrg ? tr('common.person-add') : tr('common.connection-add')}
-        exclude={[id]}
-        kinds={[KIND.person]}
-        // connected (works there, a member), or it is one of the person's addresses; work is a connection here
-        choices={isOrg ? [{ value: '', label: tr('common.connection'), emoji: '🔗' }, ...labelChoices(doc).filter((l) => l.type !== 'work')] : undefined}
-        onPick={(other, label) => {
-          if (label) return addAddress(doc, user, other, linkToOrg(doc, id), label)
-          connect(other)
-          select({ kind: 'pair', a: id, b: other })
-        }}
-        onCreate={(name, label) => {
-          if (label) return addAddress(doc, user, createThing(doc, user, KIND.person, splitFullName(name)), linkToOrg(doc, id), label)
-          // straight into the full editor of the new person, already connected; the banner there
-          // sets the kind of connection and leads back here
-          const other = createThing(doc, user, KIND.person, splitFullName(name))
-          select({ kind: 'things', ids: [other], origin: { id, link: connect(other) } })
-        }}
-      />
+      <AddRow label={tr('common.person-add')} onClick={() => setAdding(true)} />
+      <ConnectionAddDialog ends={[id, ['person']]} open={adding} onOpenChange={setAdding} />
     </Group>
   )
 }
@@ -613,7 +593,7 @@ export function ThingEditor({ id }: { id: string }) {
 
       {importReq && <ContactImport request={importReq} contactId={id} onClose={() => setImportReq(null)} onDone={setImportNote} />}
       <HistoryDialog thingId={id} open={historyOpen} onOpenChange={setHistoryOpen} />
-      {!isOrg && <OrgLinkDialog personId={id} open={orgOpen} onOpenChange={setOrgOpen} />}
+      {!isOrg && <ConnectionAddDialog ends={[id, ['org']]} open={orgOpen} onOpenChange={setOrgOpen} />}
     </div>
     </EditThing>
     </ReadOnly>

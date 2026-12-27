@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type * as Y from 'yjs'
 import { experienceGroups } from '@/model/experience'
 import { DEFAULT_ORG_CHART_OPTIONS, orgChartLayout, orgCharts } from '@/model/orgChart'
-import { addPartOf, endOnDissolved, leadsOf, openAfterDissolved, orgsAbove, orgsBelow } from '@/model/orgTree'
-import { dateVal, linkEnded, linksOf, setDetail } from '@/model/ops'
+import { addPartOf, endOnDissolved, leadsOf, openAfterDissolved, orgsAbove, orgsBelow, usualCategory } from '@/model/orgTree'
+import { dateVal, joinPair, linkEnded, linksOf, setDetail, setVal, UNSET_CATEGORY } from '@/model/ops'
 import { date, membership, ME, newBook, org, person, thing } from './book'
 
 /** Bund → Land → Ort, and Presse as a second part of the Bund. */
@@ -49,6 +49,24 @@ it('Aufgelöst: beendet nur, was noch läuft', () => {
   const [l] = linksOf(doc, 'anna')
   expect([dateVal(l.t, 'end'), linkEnded(l)]).toEqual(['2020-05-01', true])
   expect(openAfterDissolved(doc, 'land')).toBe(null)
+})
+
+describe('Eine neue Verbindung', () => {
+  it('kommt nur dazu, wenn es sie so noch nicht gibt', () => {
+    const first = joinPair(doc, ME, 'anna', 'bund', 'works-at', 'ab')
+    expect(joinPair(doc, ME, 'anna', 'bund', 'works-at', 'ab')).toBe(first)
+    setDetail(doc, ME, thing(doc, first), 'role', 'Presse')
+    expect(joinPair(doc, ME, 'anna', 'bund', 'works-at', 'ab')).not.toBe(first)
+    expect(joinPair(doc, ME, 'anna', 'bund', 'member-of', 'ab')).not.toBe(first)
+    expect(linksOf(doc, 'anna')).toHaveLength(3)
+  })
+  it('hat zwischen Personen zuerst keine Art, in einer Abteilung ist es die Mitgliedschaft', () => {
+    expect(usualCategory(doc, 'person', 'person')).toBe(UNSET_CATEGORY)
+    setVal(doc, ME, thing(doc, 'presse'), 'orgKind', 'department')
+    expect(usualCategory(doc, 'person', 'org', 'presse')).toBe('member-of')
+    const l = joinPair(doc, ME, 'anna', 'ben', UNSET_CATEGORY, 'both')
+    expect(joinPair(doc, ME, 'ben', 'anna', UNSET_CATEGORY, 'both')).toBe(l)
+  })
 })
 
 describe('Organigramm', () => {
