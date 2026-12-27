@@ -388,7 +388,7 @@ function Rows({ m, table, info, filters, span, setColumn, setHeader, onChanged, 
                   return (
                     <div key={j} className={cn('flex min-w-0 items-center gap-1 px-3 select-text', isNumber(c) && 'justify-end tabular-nums', c.type === 'skip' && 'text-muted-foreground/60', edits && 'cursor-text')} title={value} onClick={(e) => edits && !(e.target as HTMLElement).closest('a,button') && !getSelection()?.toString() && setCell({ i, col: j })}>
                       {c.type === 'link' && /^https?:/.test(value) ? (
-                        <a className="truncate text-blue-600 dark:text-blue-400" href={value} target="_blank" rel="noreferrer">
+                        <a className="text-link truncate" href={value} target="_blank" rel="noreferrer">
                           {value}
                         </a>
                       ) : (

@@ -712,9 +712,22 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   border-radius: 0.25em;
   font-weight: 500;
   cursor: pointer;
+}
+/* the line below says that words can be tapped, and nothing else does: links have no colour of their own, visited ones neither */
+.fact-mark,
+.text-link {
   text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, currentColor 25%, transparent);
+  text-decoration-color: color-mix(in oklab, currentColor var(--link-line, 25%), transparent);
   text-underline-offset: 3px;
+}
+.text-link,
+.text-link:visited {
+  color: inherit;
+}
+/* what Safari takes for a phone number, date or address by itself */
+a[x-apple-data-detectors] {
+  color: inherit !important;
+  text-decoration: none !important;
 }
 .fact-mark:hover {
   text-decoration-color: currentColor;
@@ -864,7 +877,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   font-variant-numeric: tabular-nums;
 }
 
-/* the paper of a note (PostIt), and a note that fills the screen (.post-it-page): all in it has the colours of the ink */
+/* the paper of a note (PostIt), and a note that fills the screen (.post-it-page): all in it has the colours of the ink.
+   Contrast with the paper: at least 10 for the text, 7 for small text and signs of Markdown, 5 for the bubble. */
 .post-it,
 .post-it-page {
   --post-it: #fff0a0;
@@ -872,11 +886,11 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   --post-it-crease: #f0d874;
   --post-it-rim: rgb(120 92 0 / 0.35);
   --post-it-shade: rgb(74 56 0 / 0.22);
-  --post-it-link: #1d4ed8;
-  --comment: #b87a00;
-  --foreground: #2b2300;
-  --muted-foreground: #7d6a1c;
-  --primary: #2b2300;
+  --link-line: 55%;
+  --comment: #855400;
+  --foreground: #1a1400;
+  --muted-foreground: #5a4a00;
+  --primary: #1a1400;
   --primary-foreground: #fff3a3;
   --border: rgb(120 95 0 / 0.18);
   --muted: rgb(120 95 0 / 0.1);
@@ -887,32 +901,42 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 /* on a small sheet the same yellow in a dim light: darker ones turn brown or olive */
 @media (prefers-color-scheme: dark) {
   .post-it {
-    --post-it: #d3b136;
-    --post-it-back: #ecd273;
-    --post-it-crease: #a98b1d;
+    --post-it: #e0bf48;
+    --post-it-back: #f2dc88;
+    --post-it-crease: #b39527;
     --post-it-rim: transparent;
     --post-it-shade: rgb(0 0 0 / 0.4);
-    --post-it-link: #0b3b9c;
-    --comment: #6b4600;
-    --foreground: #241c00;
-    --muted-foreground: #574500;
-    --primary: #241c00;
+    --comment: #4f3300;
+    --foreground: #120d00;
+    --muted-foreground: #3b2e00;
+    --primary: #120d00;
     --primary-foreground: #f0d978;
     --border: rgb(60 46 0 / 0.25);
     --muted: rgb(60 46 0 / 0.14);
   }
-  /* a whole screen of it would shine: there the paper is dark and the ink yellow */
+  /* a whole screen of it would shine: there the paper is nearly black and the ink nearly white, both with a little yellow */
   .post-it-page {
-    --ground: #473900;
-    --post-it-link: #a9ccff;
+    --ground: #1a1500;
     --comment: #ffd84d;
-    --foreground: #ffeea8;
-    --muted-foreground: #c9b25a;
+    --foreground: #fffae0;
+    --muted-foreground: #dccb85;
+    --primary: #fffae0;
+    --primary-foreground: #1a1500;
     --border: rgb(255 225 120 / 0.2);
     --muted: rgb(255 225 120 / 0.12);
   }
 }
-.post-it [data-href],
-.post-it-page [data-href] {
-  color: var(--post-it-link);
+:is(.post-it, .post-it-page) .md-sign {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+:is(.post-it, .post-it-page) .cm-placeholder {
+  opacity: 1 !important;
+}
+/* names of who speaks, and words that were searched for: their usual colours can't be read on yellow */
+:is(.post-it, .post-it-page) [data-play] {
+  color: inherit;
+}
+:is(.post-it, .post-it-page) .text-hit {
+  background: color-mix(in oklab, currentColor 24%, transparent);
 }
