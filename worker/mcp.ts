@@ -43,7 +43,12 @@ Taking things in (a document, a transcript, somebody telling you a lot):
    - Labels of photos and files: get_options lists them under "labels", with what each can be used for. Give their ids as "labels" to add_file or change_media, with your name as "labelsBy" if it was your idea. Use only labels that exist.
 2. Look up everybody and everything that is mentioned (search, all at once with batch) before you create anyone. The same person must never be there twice.
 3. Put everything where it belongs: names, dates, phone numbers and addresses into fields (add_fields); family, jobs and memberships into connections (connect, with role and dates); what happened into events (create_event); everything else into facts (create_fact), one short sentence each.
-4. Give the source of everything you add (sources): the protocol or document as "media", with the exact words, and the page or second. Do not write who said it into notes; that is in the protocol.
+4. Give the source of everything you add (sources), every single time, and connect it with exactly the field, connection, event or fact it says:
+   - Every document, picture, recording or text you took something from belongs into the library: upload the file itself (add_file) unless it is there already, then name it as "media", with the exact words, and the page or second. If you can't reach the file or it is too large, say so to the person and keep the passages that matter as a Markdown document instead.
+   - What you were told: the protocol, as "media". Do not write who said it into notes; that is in the protocol.
+   - What you looked up on the web: the full address of exactly that page as "url", with the words that say it there, and its title and the day you looked as "text". One source for each page. Only pages you really opened, never an address from memory or a page of search results.
+   - Something has no "sources", such as a photo or document: put the link, or where it is from, into a note on it (add_note).
+   - Added something before without its source? Give it later with add_sources.
 5. Connect facts as exactly as you can: everybody and everything a sentence names (names, or @{ID|words} in the sentence itself), and whose page it belongs to (about).
 6. Never invent, guess or complete anything. An incomplete date stays incomplete.
 7. Say in the end what you added, and what was unclear.
@@ -103,14 +108,14 @@ const batchTool = () => ({
   annotations: { title: tr('api.batch'), readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
 })
 
-/** Adds something, but names no document or fact it is from. */
+/** Adds something, but names no document, fact or web page it is from. */
 const unsourced = ({ tool: name, input }: Step) => {
   const a = ACTIONS.get(name)
   if (!a || (a.effect !== 'add' && a.effect !== 'change') || !JSON.stringify(a.input).includes('"sources":')) return false
-  return !/"(media|fact)":"/.test(JSON.stringify(sourcesIn(input)))
+  return !/"(media|fact|url)":"/.test(JSON.stringify(sourcesIn(input)))
 }
 const sourcesIn = (v: unknown): unknown[] => (v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => (k === 'sources' ? [x] : sourcesIn(x))) : [])
-const REMINDER = 'Recommendation, not an error: everything above was saved. But it names no document as its source. If you are an AI and add this for somebody, put what they told you into the library first, word for word (add_file: the recording with its transcript, or the text as a Markdown document, with madeBy, shows, taken and your name in ai). Then name it as the source of everything: with "sources" from now on, and with add_sources for what you have added already. You are not reminded every time.'
+const REMINDER = 'Recommendation, not an error: everything above was saved. But it names no document or web page as its source. If you are an AI and add this for somebody, put what they told you into the library first, word for word (add_file: the recording with its transcript, or the text as a Markdown document, with madeBy, shows, taken and your name in ai). Upload the files you read too, and give web pages you looked at as "url". Then name them as the source of everything: with "sources" from now on, and with add_sources for what you have added already. You are not reminded every time.'
 
 const TOOLS = [...ACTIONS.values()].sort((a, b) => (a.name < b.name ? -1 : 1))
 

@@ -223,7 +223,7 @@ export const people = [
     preview: (c, i) => {
       const s = sourcesOf(place(c, i.id, i.field, 'delete').y).find((x) => x.id === i.source)
       if (!s) throw new ApiError('missing', 'No such source there')
-      return `Removes the source "${s.words ?? s.text ?? s.media ?? s.fact}" from ${nameOf(c, i.id)}`
+      return `Removes the source "${s.words ?? s.text ?? s.url ?? s.media ?? s.fact}" from ${nameOf(c, i.id)}`
     },
     run: (c, i) => {
       removeSource(c.doc, place(c, i.id, i.field, 'delete').y, i.source)

@@ -94,6 +94,10 @@ describe('Aufnehmen und auslesen', () => {
   test('ein Fakt und ein Event', async () => {
     const doc = await book(), c = as(doc)
     expect((await run(c, 'create_fact', { text: 'Ben mag keine Oliven', about: ['ben'], sources: [{ text: 'erzählt' }] })).id).toBeTruthy()
+    // a web page is a source too, but only a real one
+    const web = await run(c, 'create_fact', { text: 'Ben spielt Schach', about: ['ben'], sources: [{ url: 'https://example.org/schach', words: 'Ben', text: 'Schachclub' }] })
+    expect(JSON.stringify(await run(c, 'get', { id: web.id as string }))).toContain('"url":"https://example.org/schach"')
+    await expect(run(c, 'add_sources', { id: web.id, sources: [{ url: 'javascript:alert(1)' }] })).rejects.toThrow('not the address')
     const e = await run(c, 'create_event', { title: 'Sommerfest', start: '2026-07-04', guests: ['ben'] }).catch((err: Error) => err)
     expect(e, String(e)).not.toBeInstanceOf(Error)
     expect(JSON.stringify(await run(c, 'get_calendar', { from: '2026-07-01', to: '2026-07-31' }))).toContain('Sommerfest')
