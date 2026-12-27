@@ -1,7 +1,8 @@
+import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Check, Loader, Pause, Play, X } from '@/components/icons'
 import { cn } from '@/lib/utils'
-import { floatSurface, roundButton } from '../MainViewSwitch'
+import { roundButton } from '../MainViewSwitch'
 import { DropNote } from '../DropFrame'
 import { pauseRecording, stopRecording, useRecording } from './add'
 import { timeText } from './format'
@@ -13,7 +14,7 @@ export function Recorder() {
   if (!state) return null
   const busy = state === 'asking' || state === 'saving'
   return (
-    <div role="status" aria-label={tr('common.recording')} className={cn('fixed bottom-[calc(5rem+var(--safe-b,0px))] left-1/2 z-60 flex -translate-x-1/2 items-center gap-2 rounded-full p-1.5', floatSurface)}>
+    <GlassGroup role="status" aria-label={tr('common.recording')} className="fixed bottom-[calc(5rem+var(--safe-b,0px))] left-1/2 z-60 -translate-x-1/2 gap-2 p-1.5">
       <button className={cn(roundButton, 'hover:bg-sidebar-accent')} title={tr('recorder.discard')} aria-label={tr('recorder.discard')} disabled={busy} onClick={() => stopRecording(false)}>
         <X className="size-5" />
       </button>
@@ -28,6 +29,6 @@ export function Recorder() {
       <button className={cn(roundButton, 'bg-red-500 text-white hover:bg-red-600')} title={tr('common.done')} aria-label={tr('common.done')} disabled={busy} onClick={() => stopRecording(true)}>
         {busy ? <Loader className="size-5 animate-spin" /> : <Check className="size-5" />}
       </button>
-    </div>
+    </GlassGroup>
   )
 }

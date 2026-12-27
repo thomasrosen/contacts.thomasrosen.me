@@ -1,3 +1,4 @@
+import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import { AddComment, ZoomIn, ZoomOut } from '@/components/icons'
@@ -48,7 +49,7 @@ export function PdfView({ m }: { m: Media }) {
   return (
     <div ref={box}>
       {failed ? <p className="py-24 text-center text-muted-foreground">{tr('common.file-missing')}</p> : !pages || !width ? <Loading /> : pages.map(({ page, ratio }) => <Page key={page.pageNumber} m={m} page={page} width={wide} height={wide / ratio} commenting={commenting} onCommented={() => setCommenting(false)} />)}
-      <div className={cn(controlColumn, 'fixed')}>
+      <GlassGroup className={cn(controlColumn, 'fixed')}>
         <button className={cn('flex items-center justify-center text-comment', commenting && 'bg-comment/30')} title={commenting ? tr('comments.tap-spot') : tr('notes.add')} aria-label={tr('notes.add')} aria-pressed={commenting} onClick={() => setCommenting(!commenting)}>
           <AddComment />
         </button>
@@ -58,7 +59,7 @@ export function PdfView({ m }: { m: Media }) {
         <button className="flex items-center justify-center" title={tr('common.smaller')} aria-label={tr('common.smaller')} onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))}>
           <ZoomOut />
         </button>
-      </div>
+      </GlassGroup>
     </div>
   )
 }

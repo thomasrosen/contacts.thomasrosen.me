@@ -1,3 +1,4 @@
+import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { animate } from 'motion'
 import { AddComment, ArchiveRestore, FaceUnknown, Download, Ellipsis, ExternalLink, Info, Loader, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash, User, UserX, Building, Lightbulb, MapPin, X } from '@/components/icons'
@@ -14,7 +15,7 @@ import { openFaces } from '@/model/faces'
 import { dropSpot, isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
 import { DocumentPage } from '../doc/DocumentPage'
-import { floatSurface, roundButton } from '../MainViewSwitch'
+import { floatSurface } from '../MainViewSwitch'
 import { MainNav } from '../SheetNav'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
 import { bytes, clock, dayWords } from './format'
@@ -52,7 +53,6 @@ const HERO = 0.46
 /** how far something this fast (px/ms) would still glide: 0.998 a millisecond, like scrolling on iOS */
 const GLIDE = 499
 /** what floats over the photo on a phone */
-const glass = 'bg-white/80 text-foreground shadow-md ring-1 ring-black/5 backdrop-blur-xl dark:bg-[#1c1c1e]/80 dark:ring-white/10'
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Only while a photo is open; also follows the panel when that goes back to another photo. */
@@ -769,7 +769,9 @@ function Viewer({ id }: { id: string }) {
   const menuFace = menuAt && openFaces(m).find(({ face }) => sameMoment(face, spotAt(m, KIND.org, 0, 0)) && Math.hypot(face.x - menuAt.x, (face.y - menuAt.y) * ((m.h ?? 1) / (m.w ?? 1))) < face.r)
 
   const hidden = phase !== 'here' || bare || !!edit
-  const chrome = cn('transition-opacity duration-200', hidden && 'pointer-events-none opacity-0')
+  const fade = cn('transition-opacity duration-200', hidden && 'pointer-events-none opacity-0')
+  // glass fades layer by layer: inside something half transparent nothing shines through it
+  const chrome = cn('glass-fades', hidden && 'glass-gone pointer-events-none')
   const sends = sendWay(m), turns = !compact && isPicture(m) && !m.deletedAt
   const menu = (
     <DropdownMenuContent align="end" sideOffset={8} className="w-52 pointer-coarse:w-64">
@@ -916,17 +918,17 @@ function Viewer({ id }: { id: string }) {
         <>
           <div data-fades className="pointer-events-none absolute inset-x-0 top-[calc(var(--safe-t)+0.5rem)] z-10">
             <div className={cn('grid grid-cols-[1fr_auto_1fr] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-              <MainNav onBack={() => void close()} className={cn('h-(--ctl) w-fit', glass)} />
+              <MainNav glass onBack={() => void close()} className="h-(--ctl) w-fit" />
               {takenAt(m) ? (
-                <span className={cn('flex h-(--ctl) min-w-38 flex-col items-center justify-center rounded-full px-5 text-center text-base leading-tight font-semibold whitespace-nowrap', glass)}>
+                <GlassGroup className="h-(--ctl) min-w-38 flex-col justify-center px-5 text-center text-base leading-tight font-semibold whitespace-nowrap">
                   {dayWords(takenAt(m), true)}
                   {clock(takenAt(m)) && <span className="text-xs leading-tight font-normal">{clock(takenAt(m))}</span>}
-                </span>
+                </GlassGroup>
               ) : (
                 <span />
               )}
               <DropdownMenu open={menuOpen} onOpenChange={openMenu}>
-                <DropdownMenuTrigger className={cn(roundButton, glass, 'size-(--ctl) justify-self-end')} title={tr('common.more')} aria-label={tr('common.more')}>
+                <DropdownMenuTrigger render={<GlassButton />} className="size-(--ctl) justify-self-end" title={tr('common.more')} aria-label={tr('common.more')}>
                   <Ellipsis className="size-6" />
                 </DropdownMenuTrigger>
                 {menu}
@@ -935,7 +937,7 @@ function Viewer({ id }: { id: string }) {
           </div>
           {/* stays when what is known about the photo is up */}
           <div className={cn('pointer-events-none absolute inset-x-0 bottom-(--bar-b) z-10 flex justify-center [&_svg]:size-6', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-            <div className={cn('flex h-12 items-center rounded-full px-1.5 [&>*]:flex [&>*]:h-full [&>*]:w-14 [&>*]:items-center [&>*]:justify-center', glass)}>
+            <GlassGroup className="h-12 px-1.5 [&>button]:flex [&>button]:h-full [&>button]:w-14 [&>button]:items-center [&>button]:justify-center">
               <PhotoStepsButton m={m} />
               <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} onClick={() => showInfo(!info)}>
                 <Info filled={info} />
@@ -946,19 +948,19 @@ function Viewer({ id }: { id: string }) {
                   <RotateCcwSquare />
                 </button>
               )}
-            </div>
+            </GlassGroup>
           </div>
         </>
       ) : (
         <div className={cn('pointer-events-none absolute inset-x-0 top-(--edge-t) z-10 flex items-center justify-between gap-2 pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-          <MainNav forward onBack={() => void close()} className={cn('h-(--ctl)', floatSurface)} />
+          <MainNav glass forward onBack={() => void close()} className="h-(--ctl)" />
           {takenAt(m) && (
-            <span className={cn('flex h-(--ctl) min-w-0 flex-col items-center justify-center rounded-full px-4 text-center text-sm leading-tight font-medium whitespace-nowrap', floatSurface)}>
+            <GlassGroup className="h-(--ctl) min-w-0 shrink flex-col justify-center px-4 text-center text-sm leading-tight font-medium whitespace-nowrap">
               {dayWords(takenAt(m), true)}
               {clock(takenAt(m)) && <span className="text-2xs leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
-            </span>
+            </GlassGroup>
           )}
-          <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*]:transition-colors [&_svg]:size-5 [&>*:hover]:bg-sidebar-accent')}>
+          <GlassGroup className="h-(--ctl) px-1 [&_svg]:size-5 [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:transition-colors [&>button:hover]:bg-sidebar-accent">
             <PhotoStepsButton m={m} />
             {!m.deletedAt && <CommentButton />}
             <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={() => showInfo(!info)}>
@@ -970,20 +972,22 @@ function Viewer({ id }: { id: string }) {
               </DropdownMenuTrigger>
               {menu}
             </DropdownMenu>
-          </div>
+          </GlassGroup>
         </div>
       )}
       {asking}
 
       {here.fit && !m.deletedAt && (
         <div data-fades className={cn('pointer-events-none absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.25rem)]')}>
-          <HerePill {...here} className={cn(!hidden && 'pointer-events-auto', compact && glass, chrome)} />
+          <span className={chrome}>
+            <HerePill {...here} className={cn(!hidden && 'pointer-events-auto')} />
+          </span>
         </div>
       )}
 
       {list.length > 1 && (
         <div data-fades={compact || undefined} className={cn('absolute z-10', compact ? 'inset-x-0 bottom-[calc(var(--bar-b)+3.9rem)] h-9' : 'right-(--pane-r) bottom-(--edge-b) left-(--pane-l) h-11')}>
-          <div className={cn('absolute inset-0', chrome, (adding || !!edit) && 'pointer-events-none')}>
+          <div className={cn('absolute inset-0', fade, (adding || !!edit) && 'pointer-events-none')}>
             <Strip list={list} idx={idx} go={go} {...(compact ? SMALL : LARGE)} />
           </div>
         </div>

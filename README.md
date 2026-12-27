@@ -403,13 +403,13 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 
 ## Glas
 
-`src/components/glass/` ist der Grund für alles, was über einer Ansicht schwebt. Noch benutzt es nur die Testseite [/components/glass/](https://contacts.thomasrosen.me/components/glass/). Dort hat jeder Wert einen Schieberegler, „Werte kopieren“ gibt sie als CSS aus.
+`src/components/glass/` ist der Grund für alle Knöpfe, Leisten und Suchfelder, die über einer Ansicht schweben: in Hell und Dunkel gleich, dunkel mit weißer Schrift. Auf der Testseite [/components/glass/](https://contacts.thomasrosen.me/components/glass/) hat jeder Wert einen Schieberegler, „Werte kopieren“ gibt sie als CSS aus.
 
 - `Glass.tsx` – nur das Material, in jedes Element mit `relative isolate` und einer Rundung in `--glass-round` zu legen. `clear` für Knöpfe und Leisten, `dense` für Menüs und Fenster: dasselbe Glas, nur stärker getönt. Nur `backdrop-filter`, kein SVG-Filter: Die Lichtbrechung damit geht in Safari nicht ([245510](https://bugs.webkit.org/show_bug.cgi?id=245510)).
-- Drei Schichten in `index.css`, alle Werte sind Variablen (`--glass-…`): ein Blur, der selbst etwas durchlässig ist, damit Kanten dahinter erkennbar bleiben, mit Sättigung, Kontrast und Tönung (dunkler im Dunkeln, heller im Hellen); ein weicher Schein, der vom Rand nach innen ausläuft; darüber eine sehr feine Linie. Schein und Linie sind unscharf und heller und leuchten in den Farben der Umgebung. Dafür sind sie größer als das Glas und mit `mask` auf den Rand zugeschnitten.
+- Drei Schichten in `index.css`, alle Werte sind Variablen (`--glass-…`): ein Blur, der selbst etwas durchlässig ist, damit Kanten dahinter erkennbar bleiben, mit Sättigung, Kontrast und dunkler Tönung; ein weicher Schein, der vom Rand nach innen ausläuft; darüber eine sehr feine Linie. Schein und Linie sind unscharf und heller und leuchten in den Farben der Umgebung. Dafür sind sie größer als das Glas und mit `mask` auf den Rand zugeschnitten.
 - Sättigung, Kontrast und Tönung sind in einem Filter zusammengerechnet. Als einzelne Schritte sähen sie überall anders aus: Safari auf dem iPhone schneidet zu helle und zu dunkle Farben erst am Ende ab, Chrome nach jedem Schritt. „Davor“ und „danach“ werden deshalb miteinander malgenommen.
 - `rubber.ts` – wächst beim Drücken, kommt beim Ziehen ein kleines Stück mit, wird dabei breiter oder höher (nie schräg) und schwingt zurück.
-- `GlassButton`, `GlassGroup` und `GlassMenuContent` sind daraus gebaut.
+- `GlassButton` (auch als `render` eines Menüs) und `GlassGroup` (mehrere Knöpfe oder ein Feld) sind daraus gebaut und nehmen ihre Farben aus `.glass-float`. Menüs der App bleiben, wie sie sind; `GlassMenuContent` gibt es bisher nur auf der Testseite.
 - Kein Element um das Glas herum darf `opacity`, `filter`, `mask` oder `clip-path` haben, auch nicht beim Einblenden: Dann scheint nichts mehr durch.
 
 ## 3D-Szenen zum Ausprobieren

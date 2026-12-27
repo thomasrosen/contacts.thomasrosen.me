@@ -291,33 +291,29 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 /* ---------------------------------------------------------------- glass (glass/Glass.tsx) */
 
 :root {
-  --glass-ink: light-dark(#000, #fff);
-  --glass-is-dark: 0;
-  @media (prefers-color-scheme: dark) { --glass-is-dark: 1; }
-  /* the blur: how much of it covers what is behind it sharp, how strong the colours get */
-  --glass-blur: 8px;
-  --glass-opacity: 0.9;
+  --glass-ink: #fff;
+  /* the blur: how much of it covers what is behind it sharp */
+  --glass-blur: 4px;
+  --glass-opacity: 0.6;
   /* saturation and contrast in two rounds each, which multiply */
-  --glass-saturation-before: 1;
-  --glass-contrast-before: 2.2;
-  --glass-contrast-after: 1.85;
-  --glass-saturation: 2.9;
-  /* the shade: brighter in the light, darker in the dark. The only thing that menus have of their own */
-  --glass-light: 0.5;
-  --glass-dark: 0.8;
-  --glass-menu-light: 0.72;
-  --glass-menu-dark: 0.9;
+  --glass-saturation-before: 4;
+  --glass-contrast-before: 3;
+  --glass-contrast-after: 3;
+  --glass-saturation: 0.47;
+  /* the shade, alike in light and dark; menus get more of it */
+  --glass-dark: 0.93;
+  --glass-menu-dark: 0.97;
   /* the lit line; it sees so far around the glass (--glass-reach) */
   --glass-line-width: 0.5px;
   --glass-line-blur: 30px;
-  --glass-line-brightness: 2.4;
-  --glass-line-opacity: 0.35;
+  --glass-line-brightness: 2.93;
+  --glass-line-opacity: 0.18;
   --glass-reach: 24px;
   /* the glow: like the line, but wide, and running out softly into the glass */
-  --glass-glow-width: 20px;
-  --glass-glow-blur: 29px;
-  --glass-glow-brightness: 1.9;
-  --glass-glow-opacity: 0.3;
+  --glass-glow-width: 30px;
+  --glass-glow-blur: 23px;
+  --glass-glow-brightness: 1.03;
+  --glass-glow-opacity: 0.86;
 }
 .glass { position: absolute; inset: 0; z-index: -1; border-radius: var(--glass-round, 9999px); pointer-events: none; }
 /*
@@ -333,10 +329,9 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
  * done with little contrast at first (0.4), where nothing is cut off. --cover: how much of what is sharp goes.
  */
 .glass-blur {
-  --light: var(--glass-light);
-  --dark: var(--glass-dark);
-  --shade: calc(var(--light) + (var(--dark) - var(--light)) * var(--glass-is-dark));
-  --tone: calc(1 - 0.8 * var(--glass-is-dark));
+  --shade: var(--glass-dark);
+  /* how bright the shade itself is */
+  --tone: 0.2;
   --contrast: calc(var(--glass-contrast-before) * var(--glass-contrast-after));
   --cover: max(1 - (1 - var(--glass-opacity)) * (1 - var(--shade)), 0.001);
   --part: calc((1 - var(--shade)) * var(--glass-opacity) / var(--cover));
@@ -350,11 +345,10 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   -webkit-backdrop-filter: blur(var(--glass-blur)) contrast(0.4) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(calc(var(--gain) / max(var(--steep) * var(--lift), 0.001))) contrast(var(--steep)) brightness(var(--lift));
   backdrop-filter: blur(var(--glass-blur)) contrast(0.4) saturate(calc(var(--glass-saturation-before) * var(--glass-saturation))) brightness(calc(var(--gain) / max(var(--steep) * var(--lift), 0.001))) contrast(var(--steep)) brightness(var(--lift));
   /* on plain white and black, where nothing lights the line, this hairline keeps the shape */
-  box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.25)), 0 2px 12px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.18));
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 2px 12px rgb(0 0 0 / 0.18);
   &[data-kind='dense'] {
-    --light: var(--glass-menu-light);
-    --dark: var(--glass-menu-dark);
-    box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.25)), 0 8px 40px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.4));
+    --shade: var(--glass-menu-dark);
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 8px 40px rgb(0 0 0 / 0.4);
   }
 }
 /* Its size is known inside (cqw, cqh), because a pill's real rounding is half its height. */
@@ -399,14 +393,40 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 /* a glow where the finger is (rubber.ts) */
 .glass-touch {
   opacity: var(--held, 0);
-  background: radial-gradient(circle 5rem at var(--touch-x, 50%) var(--touch-y, 50%), light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.2)), light-dark(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05)));
+  background: radial-gradient(circle 5rem at var(--touch-x, 50%) var(--touch-y, 50%), rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05));
 }
+/* What stands on glass that floats above a view: white on dark, whatever the device shows. Its colours come from here, not from the theme. */
+.glass-float {
+  --foreground: #fff;
+  --sidebar-foreground: #fff;
+  --muted-foreground: rgb(255 255 255 / 0.72);
+  --muted: rgb(255 255 255 / 0.14);
+  --accent: rgb(255 255 255 / 0.14);
+  --accent-foreground: #fff;
+  --sidebar-accent: rgb(255 255 255 / 0.14);
+  --primary: #fff;
+  --primary-foreground: #000;
+  --comment: #ffd426;
+  color-scheme: dark;
+  color: #fff;
+  background-color: transparent;
+  &[data-on] { color: #000; }
+  &[data-on] > .glass-touch { opacity: 1; background: rgb(255 255 255 / 0.92); }
+}
+@media (hover: hover) {
+  button.glass-float:hover:not(:disabled, [data-on]) > .glass-touch { opacity: max(var(--held, 0), 0.5); }
+}
+/* a bar that comes and goes: its glass and what stands on it fade each on their own */
+.glass-fades .glass, .glass-fades .glass-float > * { transition: opacity 0.2s; }
+.glass-fades .glass-float { transition: color 0.2s; }
+.glass-gone .glass-float { color: transparent; }
+.glass-gone .glass-float > * { opacity: 0; }
 /* never opacity on the menu itself: nothing would shine through its glass while it opens */
 .glass-menu {
-  --accent: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.12));
+  --accent: rgb(255 255 255 / 0.12);
   --accent-foreground: var(--glass-ink);
   --muted-foreground: color-mix(in srgb, var(--glass-ink) 72%, transparent);
-  --border: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
+  --border: rgb(255 255 255 / 0.12);
   animation: none !important;
 }
 .glass-menu > .glass, .glass-menu > .glass-words { transition: opacity 0.16s; }
@@ -420,7 +440,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   .glass-menu:is([data-starting-style], [data-ending-style]) { scale: none; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .glass-blur, .glass-blur[data-kind='dense'] { --light: 0.96; --dark: 0.96; }
+  .glass-blur, .glass-blur[data-kind='dense'] { --shade: 0.98; }
 }
 
 /* ---------------------------------------------------------------- map (WorldMap.tsx) */

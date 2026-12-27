@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Loader, LocateFixed } from '@/components/icons'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
@@ -8,7 +9,6 @@ import type { Media } from '@/model/media'
 import { distance } from '@/model/placeFind'
 import { edge, fromWorld, metresAt, onSheet, toWorld, type Fit, type XY } from '@/model/sheetFit'
 import { fitOfMedia } from '@/model/sheetLaid'
-import { floatSurface } from '../MainViewSwitch'
 import { follow, mayFollow, useWhere } from '../whereAmI'
 
 /*
@@ -59,10 +59,10 @@ const rough = (m: number) => (m < 1000 ? Math.max(10, Math.round(m / 10) * 10) :
 export function HerePill({ state, away, locate, className }: ReturnType<typeof useHere> & { className?: string }) {
   const denied = state === 'denied'
   return (
-    <button className={cn('flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap tabular-nums', floatSurface, className)} title={denied ? tr('here.allow') : undefined} onClick={locate}>
+    <GlassButton className={cn('h-9 gap-2 px-3.5 text-sm font-medium whitespace-nowrap tabular-nums', className)} title={denied ? tr('here.allow') : undefined} onClick={locate}>
       {state === 'asking' ? <Loader className="size-4 animate-spin" /> : <LocateFixed className={cn('size-4', denied ? 'text-muted-foreground' : 'text-[#0a84ff]')} />}
       {denied ? tr('common.location-denied') : away > 0 ? tr('here.away', { x: metresText(rough(away)) }) : tr('common.my-location')}
-    </button>
+    </GlassButton>
   )
 }
 

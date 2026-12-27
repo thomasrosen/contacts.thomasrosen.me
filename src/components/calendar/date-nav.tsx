@@ -1,3 +1,4 @@
+import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { ChevronDown, ChevronLeft, ChevronRight } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
@@ -9,11 +10,12 @@ import { spring } from './lib/motion'
 import { MiniMonth } from './mini-month'
 
 /** Back, today, forward. */
-export function DateNav({ onStep, onToday, here, className }: { onStep: (by: -1 | 1) => void; onToday: () => void; here?: boolean; className?: string }) {
+export function DateNav({ onStep, onToday, here, flat, className }: { /** in a page, not above it: no glass */ flat?: boolean; onStep: (by: -1 | 1) => void; onToday: () => void; here?: boolean; className?: string }) {
   const { t } = useI18n()
   const button = 'size-10 rounded-full hover:bg-sidebar-accent [&_svg]:size-5!'
+  const Box = flat ? 'div' : GlassGroup
   return (
-    <div data-slot="date-nav" role="group" className={cn('flex h-12 w-fit shrink-0 items-center rounded-full bg-(--float,var(--sidebar)) p-1 text-sidebar-foreground shadow-lg dark:ring-1 dark:ring-white/10 dark:ring-inset', className)}>
+    <Box data-slot="date-nav" role="group" className={cn('flex h-12 w-fit shrink-0 items-center rounded-full p-1', flat && 'bg-(--float,var(--sidebar)) text-sidebar-foreground', className)}>
       <Button variant="ghost" className={button} aria-label={t.previous} onClick={() => onStep(-1)}>
         <ChevronLeft />
       </Button>
@@ -23,7 +25,7 @@ export function DateNav({ onStep, onToday, here, className }: { onStep: (by: -1 
       <Button variant="ghost" className={button} aria-label={t.next} onClick={() => onStep(1)}>
         <ChevronRight />
       </Button>
-    </div>
+    </Box>
   )
 }
 
@@ -40,7 +42,7 @@ export function DateTitle({ day, range = 1, onDay, picker, className }: { day: n
   if (shown.name !== name) setShown({ day, name, way: day > shown.day ? 1 : -1 })
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger data-slot="date-title" className={cn('flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-(--float,var(--sidebar)) pr-3.5 pl-5 text-lg font-semibold text-sidebar-foreground shadow-lg dark:ring-1 dark:ring-white/10 dark:ring-inset transition-colors hover:bg-sidebar-accent', className)}>
+      <PopoverTrigger data-slot="date-title" render={<GlassButton />} className={cn('h-12 min-w-0 shrink gap-1.5 pr-3.5 pl-5 text-lg font-semibold', className)}>
         <span className="relative flex overflow-hidden">
           <AnimatePresence initial={false} mode="popLayout" custom={shown.way}>
             <motion.span

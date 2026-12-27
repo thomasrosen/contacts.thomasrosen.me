@@ -1,3 +1,4 @@
+import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { Building, LocateFixed, Maximize, ZoomIn, ZoomOut } from '@/components/icons'
@@ -174,7 +175,7 @@ export function OrgChart() {
           </FilterGroup>
         </FilterOptions>
         {layout && (
-          <div data-tree-ui className={controlColumn}>
+          <GlassGroup data-tree-ui className={controlColumn}>
             <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomAt(1.25, undefined, undefined, true)}>
               <ZoomIn />
             </Button>
@@ -187,7 +188,7 @@ export function OrgChart() {
             <Button variant="ghost" size="icon" className="rounded-none" title={tr('orgChart.show-everything')} onClick={() => fit()}>
               <Maximize />
             </Button>
-          </div>
+          </GlassGroup>
         )}
       </div>
     </PersonContextMenu>

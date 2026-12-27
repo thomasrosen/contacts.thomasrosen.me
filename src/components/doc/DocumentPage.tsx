@@ -1,3 +1,4 @@
+import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Share, Trash } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -93,9 +94,11 @@ export function DocumentPage({ m }: { m: Media }) {
       )}
       <TopFade style={top} className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
       <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
-        <MainNav forward={!compact} onBack={close} className={cn('h-(--ctl)', floatSurface)} />
-        <input aria-label={tr('common.title')} className={cn('field-sizing-content h-(--ctl) max-w-[28rem] min-w-16 shrink rounded-full px-4 text-center text-base font-semibold text-ellipsis outline-none placeholder:text-sidebar-foreground', floatSurface)} placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
-        {writes ? <WritingButtons /> : <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*:hover]:bg-sidebar-accent [&_svg]:size-5')}>
+        <MainNav glass forward={!compact} onBack={close} className="h-(--ctl)" />
+        <GlassGroup as="label" className="h-(--ctl) max-w-[28rem] min-w-16 shrink">
+          <input aria-label={tr('common.title')} className="field-sizing-content h-full max-w-full min-w-16 rounded-full bg-transparent px-4 text-center text-base font-semibold text-ellipsis outline-none select-text placeholder:text-foreground" placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </GlassGroup>
+        {writes ? <WritingButtons /> : <GlassGroup className="h-(--ctl) px-1 [&_svg]:size-5 [&>:is(a,button)]:flex [&>:is(a,button)]:size-10 [&>:is(a,button)]:items-center [&>:is(a,button)]:justify-center [&>:is(a,button)]:rounded-full [&>:is(a,button):hover]:bg-sidebar-accent">
           {isMap && (
             <button title={asMap ? tr('documentPage.as-document') : tr('documentPage.as-map')} aria-label={asMap ? tr('documentPage.as-document') : tr('documentPage.as-map')} onClick={() => setAsMap(!asMap)}>
               {asMap ? <FileText /> : <MapIcon />}
@@ -126,7 +129,7 @@ export function DocumentPage({ m }: { m: Media }) {
           <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={toggleInfo}>
             <Info />
           </button>
-        </div>}
+        </GlassGroup>}
       </div>
       <PickSpot m={m} />
       {asking}
@@ -140,11 +143,11 @@ function WritingButtons() {
   return (
     <div className="flex shrink-0 items-center gap-2">
       {!raw && (
-        <button title={tr('textEditor.signs')} aria-label={tr('textEditor.signs')} aria-pressed={signs} className={cn('flex size-(--ctl) items-center justify-center rounded-full [&_svg]:size-6', floatSurface)} onPointerDown={stay} onMouseDown={stay} onClick={toggleSigns}>
+        <GlassButton title={tr('textEditor.signs')} aria-label={tr('textEditor.signs')} aria-pressed={signs} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={toggleSigns}>
           <span className={cn('flex size-9 items-center justify-center rounded-full', signs && 'bg-foreground/14')}>
             <Markdown />
           </span>
-        </button>
+        </GlassButton>
       )}
       <button className="h-(--ctl) rounded-full bg-foreground px-4 text-base font-medium text-(--ground) transition active:scale-95" onPointerDown={stay} onMouseDown={stay} onClick={done}>
         {tr('common.done')}

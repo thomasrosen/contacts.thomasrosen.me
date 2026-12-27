@@ -1,9 +1,9 @@
+import { GlassGroup } from '@/components/glass/GlassButton'
 import type { EditorView } from '@codemirror/view'
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { tr } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { floatSurface } from '../MainViewSwitch'
 
 /*
  * What can be done right now with the text one writes in: a row at the bottom, as in Apple's
@@ -88,17 +88,18 @@ export function EditorBar({ view, over, children }: { view: RefObject<EditorView
       {/* so that the last line can be scrolled up over keyboard and bar */}
       {keys && <div ref={room} aria-hidden className="h-[60vh]" />}
       {createPortal(
-        <div
+        <GlassGroup
+          still
           ref={bar}
           role="toolbar"
           aria-label={tr('textEditor.format')}
           // the text keeps its cursor and the keyboard stays
           onPointerDown={(e) => e.preventDefault()}
           onMouseDown={(e) => e.preventDefault()}
-          className={cn('fixed top-0 left-0 z-60 flex h-13 scroll-mb-(--edge-b) items-stretch rounded-full px-1.5', floatSurface)}
+          className="fixed top-0 left-0 z-60 h-13 scroll-mb-(--edge-b) items-stretch px-1.5"
         >
           {children}
-        </div>,
+        </GlassGroup>,
         document.body,
       )}
     </>

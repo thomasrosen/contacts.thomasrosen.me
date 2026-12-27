@@ -1,3 +1,4 @@
+import { Glass } from '@/components/glass/Glass'
 import { animate, useMotionValue } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -40,7 +41,7 @@ function fieldAt(boxes: Box[], x: number, top: number) {
  * `fit`: as wide as its words; `wrap`: more rows when there is no room; `clearable`: tapping the
  * chosen one takes it back (`onChange('')`).
  */
-export function Segmented<T extends string>({ value, options, onChange, label, className, itemClass, thumb = 'bg-background shadow-xs dark:bg-white/15', fit, wrap, clearable }: { value: T; options: SegmentedOption<T>[]; onChange: (value: T) => void; label: string; className?: string; itemClass?: string; thumb?: string; fit?: boolean; wrap?: boolean; clearable?: boolean }) {
+export function Segmented<T extends string>({ value, options, onChange, label, className, itemClass, glass, thumb = glass ? 'bg-white/20' : 'bg-background shadow-xs dark:bg-white/15', fit, wrap, clearable }: { value: T; options: SegmentedOption<T>[]; onChange: (value: T) => void; label: string; className?: string; itemClass?: string; /** it floats above a view */ glass?: boolean; thumb?: string; fit?: boolean; wrap?: boolean; clearable?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLSpanElement>(null)
   const boxes = useRef<Box[]>([])
@@ -178,8 +179,9 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
         e.stopPropagation()
       }}
       onDragStart={(e) => e.preventDefault()}
-      className={cn('relative h-9 max-w-full touch-pan-y rounded-full bg-muted p-0.5 text-sm select-none [-webkit-touch-callout:none]', fit ? 'w-fit' : 'w-full', wrap && 'h-auto flex-wrap justify-center rounded-[1.125rem]', className)}
+      className={cn('relative h-9 max-w-full touch-pan-y rounded-full bg-muted p-0.5 text-sm select-none [-webkit-touch-callout:none]', fit ? 'w-fit' : 'w-full', wrap && 'h-auto flex-wrap justify-center rounded-[1.125rem]', glass && 'glass-float isolate', className)}
     >
+      {glass && <Glass />}
       <span ref={field} aria-hidden className={cn('pointer-events-none absolute top-0 left-0 rounded-full transition-[background-color,opacity] duration-200', options[hot]?.thumb ?? thumb, hot < 0 && 'opacity-0')} />
       {options.map((o, i) => (
         <ToggleGroupItem

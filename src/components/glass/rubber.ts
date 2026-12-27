@@ -1,5 +1,5 @@
-import { animate, motionValue, useReducedMotion, type MotionValue } from 'motion/react'
-import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
+import { animate, motionValue, type MotionValue } from 'motion/react'
+import type { PointerEvent } from 'react'
 
 /** Comes along quickly, and swings a little when let go. */
 const FOLLOW = { type: 'spring', stiffness: 700, damping: 38 } as const
@@ -11,79 +11,72 @@ const LONGER = 0.22, THINNER = 0.1
 /** Let go this far outside, in px, nothing is chosen (as on iOS). */
 const OUTSIDE = 40
 
-/**
- * Behaves like a drop of rubber: grows a little while it is held, comes along a bit when it is pulled,
- * gets longer that way and swings back. Written straight to the element, React draws nothing meanwhile.
- * --held (0 to 1), --touch-x and --touch-y tell the glass where the finger is.
- */
-export function useRubber(ref: RefObject<HTMLElement | null>) {
-  const calm = !!useReducedMotion()
-  const [move] = useState<Record<'x' | 'y' | 'held', MotionValue<number>>>(() => ({ x: motionValue(0), y: motionValue(0), held: motionValue(0) }))
-  const from = useRef<{ x: number; y: number } | null>(null)
+type Move = Record<'x' | 'y' | 'held', MotionValue<number>>
+/** What was touched once keeps its springs. */
+const moves = new WeakMap<HTMLElement, Move>()
 
-  useEffect(() => {
-    const draw = () => {
-      const el = ref.current
-      if (!el) return
-      const x = move.x.get(), y = move.y.get(), held = move.held.get()
-      const w = el.offsetWidth, h = el.offsetHeight, way = Math.hypot(x, y)
-      el.style.setProperty('--held', String(Math.min(1, Math.max(0, held))))
-      if (way < 0.05 && Math.abs(held) < 0.002) {
-        el.style.transform = ''
-        return
-      }
-      // small ones grow more; a long bar gets longer by as many px as it gets thicker, not by its length
-      const grow = 1 + held * Math.min(0.13, 6 / Math.sqrt(w * h))
-      // upright and level on their own, so it only gets wider or higher and never slants
-      const px = Math.abs(x) / MOST, py = Math.abs(y) / MOST
-      const wide = grow * (1 + LONGER * px * Math.min(1, h / w) - THINNER * py)
-      const high = grow * (1 + LONGER * py * Math.min(1, w / h) - THINNER * px)
-      el.style.transform = `translate(${x}px,${y}px) scale(${wide},${high})`
+function moveOf(el: HTMLElement): Move {
+  const known = moves.get(el)
+  if (known) return known
+  const move: Move = { x: motionValue(0), y: motionValue(0), held: motionValue(0) }
+  const draw = () => {
+    const x = move.x.get(), y = move.y.get(), held = move.held.get()
+    const w = el.offsetWidth, h = el.offsetHeight, way = Math.hypot(x, y)
+    el.style.setProperty('--held', String(Math.min(1, Math.max(0, held))))
+    if (!w || !h || (way < 0.05 && Math.abs(held) < 0.002)) {
+      el.style.transform = ''
+      return
     }
-    const off = Object.values(move).map((v) => v.on('change', draw))
-    return () => off.forEach((f) => f())
-  }, [ref, move])
+    // small ones grow more; a long bar gets longer by as many px as it gets thicker, not by its length
+    const grow = 1 + held * Math.min(0.13, 6 / Math.sqrt(w * h))
+    // upright and level on their own, so it only gets wider or higher and never slants
+    const px = Math.abs(x) / MOST, py = Math.abs(y) / MOST
+    const wide = grow * (1 + LONGER * px * Math.min(1, h / w) - THINNER * py)
+    const high = grow * (1 + LONGER * py * Math.min(1, w / h) - THINNER * px)
+    el.style.transform = `translate(${x}px,${y}px) scale(${wide},${high})`
+  }
+  for (const v of Object.values(move)) v.on('change', draw)
+  moves.set(el, move)
+  return move
+}
 
-  const letGo = () => {
-    if (!from.current) return
-    from.current = null
+/**
+ * For `onPointerDown`: the element behaves like a drop of rubber. It grows a little while it is held,
+ * comes along a bit when it is pulled, gets longer that way and swings back. Written straight to the
+ * element (its `transform`), React draws nothing meanwhile. --held (0 to 1), --touch-x and --touch-y tell
+ * the glass where the finger is.
+ */
+export function squeeze(e: PointerEvent<HTMLElement>) {
+  if (e.button || !e.isPrimary || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const el = e.currentTarget, move = moveOf(el), box = el.getBoundingClientRect()
+  const from = { x: e.clientX, y: e.clientY }, target = e.target as Element, id = e.pointerId, over = new AbortController()
+  const touch = (p: { clientX: number; clientY: number }) => {
+    el.style.setProperty('--touch-x', `${p.clientX - box.left}px`)
+    el.style.setProperty('--touch-y', `${p.clientY - box.top}px`)
+  }
+  touch(e)
+  animate(move.held, 1, FOLLOW)
+  // it follows outside of itself too, and a pull that ends far away is no tap
+  const moved = (m: globalThis.PointerEvent) => {
+    if (m.pointerId !== id) return
+    const dx = m.clientX - from.x, dy = m.clientY - from.y, far = Math.hypot(dx, dy)
+    const soft = far ? (MOST * (1 - 1 / ((far * 0.2) / MOST + 1))) / far : 0
+    animate(move.x, dx * soft, FOLLOW)
+    animate(move.y, dy * soft, FOLLOW)
+    touch(m)
+  }
+  const done = (m: globalThis.PointerEvent) => {
+    if (m.pointerId !== id) return
+    over.abort()
     for (const v of Object.values(move)) animate(v, 0, BACK)
+    const pulled = Math.hypot(m.clientX - from.x, m.clientY - from.y) > 6
+    const near = m.clientX > box.left - OUTSIDE && m.clientX < box.right + OUTSIDE && m.clientY > box.top - OUTSIDE && m.clientY < box.bottom + OUTSIDE
+    // it slipped off the button that was pulled: the browser sees no tap there, iOS does
+    const hit = document.elementFromPoint(m.clientX, m.clientY)
+    const button = target.closest('button, a, [role=button]')
+    if (m.type === 'pointerup' && pulled && near && button instanceof HTMLElement && el.contains(button) && !button.contains(hit)) button.click()
   }
-  if (calm) return {}
-  return {
-    onPointerDown: (e: PointerEvent<HTMLElement>) => {
-      if (e.button || !e.isPrimary) return
-      from.current = { x: e.clientX, y: e.clientY }
-      const el = e.currentTarget, box = el.getBoundingClientRect()
-      el.style.setProperty('--touch-x', `${e.clientX - box.left}px`)
-      el.style.setProperty('--touch-y', `${e.clientY - box.top}px`)
-      animate(move.held, 1, FOLLOW)
-      // it follows outside of itself too, and a pull that ends far away is no tap
-      const target = e.target as Element, id = e.pointerId
-      const moved = (m: globalThis.PointerEvent) => {
-        if (m.pointerId !== id || !from.current) return
-        const dx = m.clientX - from.current.x, dy = m.clientY - from.current.y, far = Math.hypot(dx, dy)
-        const soft = far ? (MOST * (1 - 1 / ((far * 0.2) / MOST + 1))) / far : 0
-        animate(move.x, dx * soft, FOLLOW)
-        animate(move.y, dy * soft, FOLLOW)
-        el.style.setProperty('--touch-x', `${m.clientX - box.left}px`)
-        el.style.setProperty('--touch-y', `${m.clientY - box.top}px`)
-      }
-      const done = (m: globalThis.PointerEvent) => {
-        if (m.pointerId !== id) return
-        over.abort()
-        letGo()
-        const pulled = from0 && Math.hypot(m.clientX - from0.x, m.clientY - from0.y) > 6
-        const near = m.clientX > box.left - OUTSIDE && m.clientX < box.right + OUTSIDE && m.clientY > box.top - OUTSIDE && m.clientY < box.bottom + OUTSIDE
-        // it slipped off the button that was pulled: the browser sees no tap there, iOS does
-        const hit = document.elementFromPoint(m.clientX, m.clientY)
-        const button = target.closest('button, a, [role=button]')
-        if (m.type === 'pointerup' && pulled && near && button instanceof HTMLElement && el.contains(button) && !button.contains(hit)) button.click()
-      }
-      const from0 = from.current, over = new AbortController()
-      addEventListener('pointermove', moved, { signal: over.signal })
-      addEventListener('pointerup', done, { signal: over.signal })
-      addEventListener('pointercancel', done, { signal: over.signal })
-    },
-  }
+  addEventListener('pointermove', moved, { signal: over.signal })
+  addEventListener('pointerup', done, { signal: over.signal })
+  addEventListener('pointercancel', done, { signal: over.signal })
 }

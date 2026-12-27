@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, FilePlus, Files, FileUp, Globe, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree, UserPlus } from '@/components/icons'
 import { Fragment, useState } from 'react'
@@ -36,22 +37,19 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; g
 
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
 export const roundButton = 'flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors'
-/** Everything that floats above graph or map (buttons, switch, zoom): one look for all of them. */
+/** What lies on a view but does not float above moving content. Everything that does is of glass: GlassButton and GlassGroup (glass/GlassButton.tsx). */
 export const floatSurface = 'bg-float text-sidebar-foreground shadow-lg dark:ring-1 dark:ring-white/10 dark:ring-inset'
-/** A pill above graph or map, fully rounded. */
-export const floatPill = cn('h-12 gap-2 rounded-full px-5 text-base hover:bg-sidebar-accent [&_svg]:size-5!', floatSurface)
+/** A pill of glass above graph or map: for GlassButton and GlassGroup. */
+export const floatPill = 'h-12 gap-2 px-5 text-base font-medium whitespace-nowrap [&_svg]:size-5!'
 /**
  * Zoom and the other round buttons of graph and map: a column on the right, below the header.
- * Desktop: left of the editor card.
+ * Desktop: left of the editor card. For GlassGroup.
  */
-export const controlColumn = cn(
+export const controlColumn =
   // as wide as the round buttons next to it: the header's on the phone (2.75rem), those on desktop (3rem), see --ctl
-  'absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] z-10 flex w-(--ctl) flex-col overflow-hidden rounded-full transition-[right] duration-200 [&>button]:size-(--ctl)! [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!',
-  floatSurface,
-)
+  'absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] z-10 flex w-(--ctl) flex-col transition-[right] duration-200 [&>button]:size-(--ctl)! [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!'
 /** The toolbar row at the top of graph and map leaves room for that column on the right. */
 export const toolbarRight = 'right-[calc(var(--pane-r,0px)+var(--edge-r)+var(--ctl)+0.5rem)]'
-const floatButton = cn(floatSurface, 'hover:bg-sidebar-accent')
 
 /** The name of the view that is open; a tap switches to another. */
 function ViewSwitch({ className }: { className?: string }) {
@@ -66,7 +64,7 @@ function ViewSwitch({ className }: { className?: string }) {
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn('flex min-w-0 items-center justify-center gap-2 rounded-full pr-4 pl-5 font-semibold', className)} title={tr('views.switch')} aria-label={tr('views.switch-now', { title: active.title })}>
+      <DropdownMenuTrigger render={<GlassButton />} className={cn('min-w-0 shrink gap-2 pr-4 pl-5 font-semibold', className)} title={tr('views.switch')} aria-label={tr('views.switch-now', { title: active.title })}>
         <active.icon className="size-5 shrink-0 @max-[14rem]/switch:hidden" />
         <span className="truncate @max-md/bar:hidden">{active.title}</span>
         <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
@@ -119,7 +117,7 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className={cn(roundButton, className)} title={tr('views.add')} aria-label={tr('views.add')}>
+        <DropdownMenuTrigger render={<GlassButton />} className={cn('size-11', className)} title={tr('views.add')} aria-label={tr('views.add')}>
           <Plus className="size-6" />
           {label && <span className="ml-1.5 text-base font-medium @max-4xl/bar:hidden">{tr('views.add')}</span>}
         </DropdownMenuTrigger>
@@ -145,10 +143,10 @@ export function AppHeader() {
     // the view stands in the middle as long as there is room for it
     <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2">
       <span className="flex">
-        <MainNav className={cn('h-11', floatSurface)} />
+        <MainNav glass className="h-11" />
       </span>
-      <ViewSwitch className={cn('h-11 text-lg', floatButton)} />
-      <AddMenu className={cn('justify-self-end', floatButton)} />
+      <ViewSwitch className="h-11 text-lg" />
+      <AddMenu className="justify-self-end" />
     </div>
   )
 }
@@ -183,10 +181,10 @@ export function AlbumsButton({ className }: { className?: string }) {
 /** Back, and where that is. */
 export function BackTo({ to, title = tr('views.back-to', { to }), className, onClick }: { to: string; title?: string; className?: string; onClick: () => void }) {
   return (
-    <button className={cn('flex h-(--ctl) shrink-0 items-center gap-0.5 rounded-full pr-4 pl-2 text-base font-medium transition-colors hover:bg-sidebar-accent', floatSurface, className)} title={title} aria-label={tr('views.back-to', { to })} onClick={onClick}>
+    <GlassButton className={cn('h-(--ctl) gap-0.5 pr-4 pl-2 text-base font-medium', className)} title={title} aria-label={tr('views.back-to', { to })} onClick={onClick}>
       <ChevronLeft className="size-6" />
       <span className="@max-3xl/bar:hidden">{to}</span>
-    </button>
+    </GlassButton>
   )
 }
 
@@ -205,26 +203,26 @@ export function TopBar({ presence, onMessage, page }: { presence: PresenceState[
         <>
           <UserMenu presence={presence} onMessage={onMessage} className={cn(roundButton, 'size-12 shadow-lg hover:opacity-85')} />
           {mainView === 'map' ? (
-            <button className={cn('flex h-12 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium', floatButton)} title={tr('views.all-places')} onClick={() => setListOpen(true)}>
+            <GlassButton className="h-12 gap-2 px-4 text-base font-medium" title={tr('views.all-places')} onClick={() => setListOpen(true)}>
               <MapPinned className="size-5" />
               <span className="@max-3xl/bar:hidden">{tr('common.places')}</span>
-            </button>
+            </GlassButton>
           ) : (
-            <button className={cn(roundButton, 'size-12', floatButton)} title={tr('views.show-contacts')} onClick={() => setListOpen(true)}>
+            <GlassButton className="size-12" title={tr('views.show-contacts')} onClick={() => setListOpen(true)}>
               <PanelLeftOpen className="size-5" />
-            </button>
+            </GlassButton>
           )}
         </>
       )}
-      <MainNav forward className={cn('h-12', floatSurface)} />
+      <MainNav glass forward className="h-12" />
       {mainView === 'photos' && !page && <AlbumsButton className="@max-3xl/bar:w-12 @max-3xl/bar:justify-center @max-3xl/bar:px-0" />}
       <SearchField />
       </div>
-      <ViewSwitch className={cn('pointer-events-auto h-12 text-base', floatButton)} />
+      <ViewSwitch className="pointer-events-auto h-12 text-base" />
       <div className="flex justify-end gap-2 [&>*]:pointer-events-auto">
       <StepsButton />
-      <EditPageButton page={page} className={cn('h-12 text-base', floatButton)} />
-      <AddMenu className={cn('h-12 w-auto pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0', floatButton)} label />
+      <EditPageButton page={page} className="h-12 text-base" />
+      <AddMenu className="h-12 w-auto pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0" label />
       </div>
       </div>
     </div>

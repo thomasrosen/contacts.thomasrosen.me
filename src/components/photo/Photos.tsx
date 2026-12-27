@@ -1,3 +1,4 @@
+import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { locale, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader, Play, ScanFace, TriangleAlert, X } from '@/components/icons'
@@ -25,7 +26,7 @@ import { throttledSave, useUi } from '@/state/ui'
 import { SwitchRow } from '../calendar/setting-row'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
-import { AlbumsButton, floatSurface } from '../MainViewSwitch'
+import { AlbumsButton } from '../MainViewSwitch'
 import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
 import { FilterGroup, FilterOptions } from '../Search'
@@ -180,7 +181,7 @@ function Grid({ things }: { things: string[] }) {
       </div>
       <div className={bar}>
         {compact && <AlbumsButton />}
-        {first && <span className={cn('flex h-(--ctl) items-center rounded-full px-4 text-sm font-medium', floatSurface)}>{monthTitle(first)}</span>}
+        {first && <GlassGroup className="h-(--ctl) px-4 text-sm font-medium">{monthTitle(first)}</GlassGroup>}
         {compact && <StepsButton className="ml-auto" />}
       </div>
       <FilterOptions>
@@ -303,7 +304,7 @@ function Albums() {
         <span className="pointer-events-none! flex-1" />
         {compact && <StepsButton />}
         <DropdownMenu>
-          <DropdownMenuTrigger className={cn('flex h-(--ctl) items-center gap-2 rounded-full pr-4 pl-3.5 text-sm font-medium hover:bg-sidebar-accent', floatSurface)} title={tr('photos.sort')}>
+          <DropdownMenuTrigger render={<GlassButton />} className="h-(--ctl) gap-2 pr-4 pl-3.5 text-sm font-medium" title={tr('photos.sort')}>
             <ArrowUpDown className="size-4.5" /> {ALBUM_SORTS.find((x) => x.key === sort)!.label}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
@@ -391,9 +392,9 @@ function UnnamedSpots() {
       </div>
       <div className={bar}>
         {compact && <AlbumsButton />}
-        <span className={cn('flex h-(--ctl) items-center gap-2 rounded-full px-4 text-sm font-medium', floatSurface)}>
+        <GlassGroup className="h-(--ctl) gap-2 px-4 text-sm font-medium">
           {tr('common.unnamed')} <span className="text-muted-foreground tabular-nums">{spots.length.toLocaleString(locale)}</span>
-        </span>
+        </GlassGroup>
         {compact && <StepsButton className="ml-auto" />}
       </div>
     </>
