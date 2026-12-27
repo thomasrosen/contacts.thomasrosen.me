@@ -9033,6 +9033,10 @@
       "de-DE": "Zitat",
       "en-GB": "Quote"
     },
+    "textEditor.signs": {
+      "de-DE": "Alle Zeichen zeigen",
+      "en-GB": "Show all signs"
+    },
     "textEditor.time-insert": {
       "de-DE": "Zeit einfügen",
       "en-GB": "Insert Time"

@@ -217,12 +217,11 @@ function useSafeBottom() {
  * closes it, its X does.
  */
 function EditorSheet() {
-  const { selection, history, sheetSnap, setSheetSnap } = useApp()
+  const { selection, sheetSnap, setSheetSnap } = useApp()
   const photo = useUi((s) => s.openPhoto)
-  // a photo opened from somebody's page is seen whole: that page waits until the photo is closed again
-  // and what is known about it stands below it, not in here (a document has it in here)
+  // what is known about a photo stands below it, not in here (a document has it in here)
   const m = photo ? mediaOf(photo) : undefined, below = selection.kind === 'photo' && !!m && !isDocument(m)
-  const open = selection.kind !== 'none' && !below && (!photo || history.some((s) => s.kind === 'photo'))
+  const open = selection.kind !== 'none' && !below
   // header: 12 + 44 + 12, and the home indicator
   const peek = Math.round(68 + useSafeBottom())
   // „Neue Person“ sits just above the pulled-down sheet

@@ -91,7 +91,17 @@ test('Ein Text wird geschrieben und an einer Stelle mit einer Notiz versehen, un
   // only what is possible right now: the whole line, or the marked words
   const bar = page.getByRole('toolbar', { name: 'Format' })
   await bar.getByRole('button', { name: 'Zitat' }).click()
+  // its sign is only to be seen when all are asked for
+  await expect(text).not.toContainText('>')
+  await page.getByRole('button', { name: 'Alle Zeichen zeigen' }).click()
   await expect(text).toContainText('> Brot und Käse')
+  await expect(text).toContainText('# Einkauf')
+  await page.getByRole('button', { name: 'Fertig' }).click()
+  await expect(bar).toHaveCount(0)
+  await expect(text).not.toContainText('#')
+  await text.getByText('Brot und Käse').click()
+  await page.getByRole('button', { name: 'Alle Zeichen zeigen' }).click()
+  await page.keyboard.press('ControlOrMeta+End')
   await bar.getByRole('button', { name: 'Text', exact: true }).click()
   await expect(bar.getByRole('button', { name: 'Fett' })).toHaveCount(0)
   await page.keyboard.press('Shift+ArrowLeft')
@@ -132,7 +142,11 @@ test('Mit @ wird in einem Text jemand erwähnt, und auf dessen Seite steht der T
   await page.reload()
   await expect(text).toContainText('Heute war')
   await chip.click()
+  // the person comes beside or over it, and says where they are mentioned
+  await expect(page.getByRole('button', { name: 'Bearbeiten' }).filter({ visible: true })).toBeVisible()
   await expect(page.getByRole('button', { name: new RegExp(name) }).filter({ visible: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: /^(Schließen|Zurück zu)/ }).filter({ visible: true }).last().click()
+  await expect(chip).toBeVisible()
 })
 
 test('In einer Tabelle wird eine Zelle geändert', async ({ page }) => {

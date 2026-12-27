@@ -110,6 +110,7 @@ import logoutSvg from '@material-symbols/svg-400/rounded/logout.svg?raw'
 import mailSvg from '@material-symbols/svg-400/rounded/mail.svg?raw'
 import mailSvgFill from '@material-symbols/svg-400/rounded/mail-fill.svg?raw'
 import mapSvg from '@material-symbols/svg-400/rounded/map.svg?raw'
+import markdownSvg from '@material-symbols/svg-400/rounded/markdown.svg?raw'
 import mergeSvg from '@material-symbols/svg-400/rounded/merge.svg?raw'
 import micSvg from '@material-symbols/svg-400/rounded/mic.svg?raw'
 import moreHorizSvg from '@material-symbols/svg-400/rounded/more_horiz.svg?raw'
@@ -297,6 +298,7 @@ export const LocateFixed = /* @__PURE__ */ icon('my_location', myLocationSvg)
 export const LogOut = /* @__PURE__ */ icon('logout', logoutSvg)
 export const Mail = /* @__PURE__ */ icon('mail', mailSvg, mailSvgFill)
 export const Map = /* @__PURE__ */ icon('map', mapSvg)
+export const Markdown = /* @__PURE__ */ icon('markdown', markdownSvg)
 export const MapPin = /* @__PURE__ */ icon('location_on', locationOnSvg, locationOnSvgFill)
 export const MapPinned = /* @__PURE__ */ icon('pin_drop', pinDropSvg)
 export const MapPinOff = /* @__PURE__ */ icon('location_off', locationOffSvg)

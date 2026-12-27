@@ -12,6 +12,7 @@ import { tr } from '@/i18n'
 import type * as Y from 'yjs'
 import { lookOf, nameOf, usePics, type MarkLook } from './facts/marks'
 import { useOpenLinked } from './facts/open'
+import { closeComments } from './comments/commenting'
 import { Building, CalendarDays, FileText, Image, Lightbulb, MapPin, StickyNote, User, type IconType } from './icons'
 
 /** The sign for a kind of thing as a picture for CSS, for those without a picture of their own. */
@@ -37,7 +38,8 @@ export function mentionLook(doc: Y.Doc, given: string[], words: string | undefin
 
 /** Somebody or something mentioned in a text that is only read; opens it. */
 export function Mention({ ids, words }: { ids: string[]; words?: string }) {
-  const { doc } = useApp(), open = useOpenLinked()
+  const { doc } = useApp(), openLinked = useOpenLinked()
+  const open = (id: string) => (closeComments(), openLinked(id))
   useMediaVersion()
   const pic = usePics(doc, [{ words: '', at: 0, ids: ids.map((id) => meant(doc, id)), guess: false, many: false }])
   const look = mentionLook(doc, ids, words, pic), to = look.ids[0]

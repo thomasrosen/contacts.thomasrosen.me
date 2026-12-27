@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, PanelRight, Share, Trash } from '@/components/icons'
+import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Share, Trash } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -15,6 +15,8 @@ import { useTyped } from '../photo/PhotoPanel'
 import { sendWay, useShare } from '../photo/share'
 import { useDelete } from '../photo/useDelete'
 import { AudioView } from './AudioView'
+import { useSeenTop } from './EditorBar'
+import { toggleSigns, useWriting } from './writing'
 import { DocIcon, docSub } from './DocThumb'
 import { PickSpot } from './PickSpot'
 import { TableView } from './TableView'
@@ -61,6 +63,7 @@ export function DocumentPage({ m }: { m: Media }) {
     select({ kind: 'photo', id: m.id })
     if (compact) setSheetSnap('half')
   }
+  const writes = useWriting((w) => w.id === m.id), top = useSeenTop(compact && writes)
   const way = sendWay(m), { busy, share } = useShare(m)
   /** a text as it is now, not as it was uploaded */
   const written = () => {
@@ -88,11 +91,11 @@ export function DocumentPage({ m }: { m: Media }) {
           <Suspense fallback={<Loading />}>{kind === 'pdf' ? <PdfView key={m.id} m={m} /> : kind === 'table' ? <TableView key={m.id} m={m} /> : kind === 'text' ? <TextView key={m.id} m={m} /> : kind === 'audio' ? <AudioView key={m.id} m={m} /> : <OtherFile m={m} />}</Suspense>
         </div>
       )}
-      <TopFade className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
-      <div className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
+      <TopFade style={top} className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
+      <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
         <MainNav forward={!compact} onBack={close} className={cn('h-(--ctl)', floatSurface)} />
         <input aria-label={tr('common.title')} className={cn('field-sizing-content h-(--ctl) max-w-[28rem] min-w-16 shrink rounded-full px-4 text-center text-base font-semibold text-ellipsis outline-none placeholder:text-sidebar-foreground', floatSurface)} placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
-        <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*:hover]:bg-sidebar-accent [&_svg]:size-5')}>
+        {writes ? <WritingButtons /> : <div className={cn('flex h-(--ctl) shrink-0 items-center rounded-full px-1', floatSurface, '[&>*]:flex [&>*]:size-10 [&>*]:items-center [&>*]:justify-center [&>*]:rounded-full [&>*:hover]:bg-sidebar-accent [&_svg]:size-5')}>
           {isMap && (
             <button title={asMap ? tr('documentPage.as-document') : tr('documentPage.as-map')} aria-label={asMap ? tr('documentPage.as-document') : tr('documentPage.as-map')} onClick={() => setAsMap(!asMap)}>
               {asMap ? <FileText /> : <MapIcon />}
@@ -123,10 +126,29 @@ export function DocumentPage({ m }: { m: Media }) {
           <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={toggleInfo}>
             <Info />
           </button>
-        </div>
+        </div>}
       </div>
       <PickSpot m={m} />
       {asking}
+    </div>
+  )
+}
+
+/** While somebody writes: all signs of Markdown, and done with it. The text keeps its cursor meanwhile. */
+function WritingButtons() {
+  const { raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      {!raw && (
+        <button title={tr('textEditor.signs')} aria-label={tr('textEditor.signs')} aria-pressed={signs} className={cn('flex size-(--ctl) items-center justify-center rounded-full [&_svg]:size-6', floatSurface)} onPointerDown={stay} onMouseDown={stay} onClick={toggleSigns}>
+          <span className={cn('flex size-9 items-center justify-center rounded-full', signs && 'bg-foreground/14')}>
+            <Markdown />
+          </span>
+        </button>
+      )}
+      <button className="h-(--ctl) rounded-full bg-foreground px-4 text-base font-medium text-(--ground) transition active:scale-95" onPointerDown={stay} onMouseDown={stay} onClick={done}>
+        {tr('common.done')}
+      </button>
     </div>
   )
 }

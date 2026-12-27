@@ -1,0 +1,6 @@
+import { create } from 'zustand'
+
+/** The text somebody writes in right now; the page around it shows "Fertig" and the signs of Markdown. */
+type Writing = { id: string; /** a table has no signs */ raw: boolean; done: () => void; /** all signs are shown while writing */ signs: boolean }
+export const useWriting = create<Writing>(() => ({ id: '', raw: false, done: () => {}, signs: false }))
+export const toggleSigns = () => useWriting.setState((s) => ({ signs: !s.signs }))

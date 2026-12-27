@@ -928,7 +928,7 @@ a[x-apple-data-detectors] {
 }
 :is(.post-it, .post-it-page) .md-sign {
   color: var(--muted-foreground);
-  opacity: 1;
+  opacity: 0.65;
 }
 :is(.post-it, .post-it-page) .cm-placeholder {
   opacity: 1 !important;

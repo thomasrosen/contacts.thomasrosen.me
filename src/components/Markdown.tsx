@@ -1,9 +1,9 @@
 import { type ReactNode, useMemo } from 'react'
-import { markdownParts, type MarkdownPart } from '@/model/markdown'
+import { addressOf, markdownParts, type MarkdownPart } from '@/model/markdown'
 import { MARK, mentionsIn, type MentionSign } from '@/model/writtenText'
 import { Mention } from './Mention'
 
-/** While bold and italic are looked for, a letter nobody writes stands for each mention. */
+/** While the signs of Markdown are looked for, a letter nobody writes stands for each mention. */
 const FIRST = 0xe100, HELD = /([\uE100-\uF8FF])/
 
 const render = (parts: MarkdownPart[], mentions: MentionSign[]): ReactNode[] =>
@@ -19,6 +19,19 @@ const render = (parts: MarkdownPart[], mentions: MentionSign[]): ReactNode[] =>
           {render(p.parts, mentions)}
         </strong>
       )
+    if (p.tag === 'head')
+      return (
+        <strong key={i} className="font-semibold">
+          {render(p.parts, mentions)}
+        </strong>
+      )
+    if (p.tag === 'quote')
+      return (
+        <span key={i} className="block border-l-3 border-foreground/20 pl-2">
+          {render(p.parts, mentions)}
+        </span>
+      )
+    if (p.tag === 'link') return <Address key={i} href={p.href}>{render(p.parts, mentions)}</Address>
     // in a text that is italic anyway (comments), it stands out upright
     return (
       <em key={i} className="in-[.italic]:not-italic">
@@ -27,9 +40,21 @@ const render = (parts: MarkdownPart[], mentions: MentionSign[]): ReactNode[] =>
     )
   })
 
+/** Not an `<a>`: it may stand inside a button. */
+function Address({ href, children }: { href: string; children: ReactNode }) {
+  const to = addressOf(href)
+  const open = (e: React.SyntheticEvent) => to && (e.stopPropagation(), e.preventDefault(), window.open(to, '_blank', 'noopener'))
+  if (!to) return children
+  return (
+    <span role="link" tabIndex={0} title={href} className="text-link cursor-pointer" onClick={open} onKeyDown={(e) => e.key === 'Enter' && open(e)}>
+      {children}
+    </span>
+  )
+}
+
 /**
- * A note or comment where it is only shown: bold and italic as in `NoteEditor`, without the
- * markers; whoever is mentioned can be opened. Goes into the element that has the text's style (`whitespace-pre-wrap` for line breaks).
+ * A note or comment where it is only shown: as in the editor, without the signs of
+ * Markdown; whoever is mentioned can be opened. Goes into the element that has the text's style (`whitespace-pre-wrap` for line breaks).
  */
 export function Markdown({ text }: { text: string }) {
   return useMemo(() => {
