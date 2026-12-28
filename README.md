@@ -57,7 +57,7 @@ Für Originale auf einer eigenen Festplatte (`src/archive/`, Node mit seinem eig
 - Es sagt der Cloud alle 10 Minuten, wie viel Platz es wofür braucht (`used`); zu sehen für jeden Server unter „Synchron“
 - Im Ordner liegt `.contacts`: Datenbank mit den Kopien der letzten 7 Tage, Vorschauen, Nummer des Archivs. Ist die Platte weg, der Ordner ein anderer oder fehlt die Datenbank, tut es nichts und sagt es (`stateOf` in `config.ts`). Datenbank neu aufbauen: `start --new-database`
 - `main.ts`: `start` passt nur auf und startet den Server (`run`) als eigenen Prozess, sobald der Ordner da ist. Einstellungen stehen in einer YAML-Datei (`where` zeigt, wo), mehrere Archive mit `--config`
-- Es hat ein eigenes Passwort und ist normal nur von diesem Computer aus erreichbar (`http://localhost:4748`). In der App: beim Anmelden „Server“, oder unter „Synchron“ als weiterer Server, der nur nach Originalen gefragt wird (`src/model/servers.ts`). Chrome fragt einmal, ob die Seite das darf. HTTPS und HTTP laufen auf demselben Port (`certificate.ts`): HTTP nur von diesem Computer, aus dem Netzwerk nur HTTPS. Das Zertifikat macht das Archiv selbst, es gilt nur für `localhost` und `<name>.local`. Safari braucht es, dafür einmal `trust` oder im Menü der Mac-App „Safari den Zugriff erlauben …“. Ein anderes: `https: { cert, key }` in der YAML-Datei
+- Es hat ein eigenes Passwort und ist normal nur von diesem Computer aus erreichbar (`http://localhost:4748`). In der App: beim Anmelden „Server“, oder unter „Synchron“ als weiterer Server, der nur nach Originalen gefragt wird (`src/model/servers.ts`). Chrome fragt einmal, ob die Seite das darf. HTTPS und HTTP laufen auf demselben Port (`certificate.ts`): HTTP nur von diesem Computer, aus dem Netzwerk nur HTTPS. Das Zertifikat macht das Archiv selbst, es gilt nur für `localhost` und `<name>.local`. Safari braucht es, dafür einmal `trust` oder in der App unter „Dieser Computer“ „Safari den Zugriff erlauben …“. Ein anderes: `https: { cert, key }` in der YAML-Datei
 
 ```
 npm run build:archive
@@ -65,9 +65,19 @@ node dist-archive/contacts-archiv.mjs init
 node dist-archive/contacts-archiv.mjs start
 ```
 
-Die **Mac-App** (`mac/`) ist dasselbe mit Symbol in der Menüleiste und Fenster für die Einstellungen, und sie macht die Vorschauen (auch HEIC, RAW, Filme, PDF). `mac/build.sh` baut sie auf einem Mac, GitHub bei jeder Änderung daran (Actions, „Mac“) und legt sie von `main` aus als Release `mac-app` ab, darauf verweist „Server-App laden“ in den Einstellungen. Sie ist nicht bei Apple beglaubigt: Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
+Mit `database: local` in der YAML-Datei (`--database local`) gibt es keine Cloud: Das Adressbuch liegt nur auf diesem Computer, in einer eigenen Datei (`local.db`). Beim ersten Mal beginnt sie mit einer Kopie dessen, was da ist. Die Datenbanken werden nie vermischt: Beim Zurückwechseln gilt wieder die der Cloud, was nur hier eingetragen wurde, bleibt in `local.db`. Kalender- und Kontakte-Abo, MCP und API-Schlüssel gibt es nur mit der Cloud.
 
-Geprüft in `tests/model/archive.test.ts` und `mac/test.mjs`, immer gegen eine eigene Cloud auf demselben Rechner.
+### Die App für den Mac
+
+Electron: ein Fenster mit der Webseite selbst (offline wie im Browser durch den Service Worker), ein Symbol in der Menüleiste und der Server von oben als eigener Prozess. Ohne Fenster läuft sie weiter und ist nicht im Dock. Alles wird in der Webversion eingestellt („Dieser Computer“, `src/components/DesktopSettings.tsx`), beim ersten Start als Erstes. Bei ihrem eigenen Server meldet sie sich ohne Passwort an, mit einem Schlüssel, der bei jedem Start neu ist.
+
+- **Selten neu gebaut:** Fest in der App stehen nur Electron, `desktop/shell.cjs` und ein kleines Swift-Programm für Vorschauen (HEIC, RAW, Filme, PDF) und das Auswerfen von Festplatten (`desktop/mac`). Menüs, Fenster und Server (`src/desktop`, `src/archive`) sind drei Dateien, die `scripts/desktop.ts` bei jedem Bauen der Webseite nach `/desktop/` legt.
+- **Aktualisiert sich selbst:** `src/desktop/updates.ts` sieht beim Start und alle 6 Stunden in `/desktop/latest.json` nach, lädt die Dateien und vergleicht ihre Prüfsummen. Die neue Version startet, sobald kein Fenster offen ist, oder auf Knopfdruck. Startet sie zweimal nicht, nimmt `shell.cjs` wieder die davor.
+- Braucht eine neue Version mehr, als ältere Apps können, `SHELL` in `desktop/shell.cjs` und `scripts/desktop.ts` erhöhen: Dann bittet die App, sie neu zu laden.
+- `npm run build:desktop` baut sie nach `dist-app`, GitHub nur bei Änderungen an `desktop/` und `src/desktop/` (Actions, „Mac“), und legt sie von `main` aus als Release `mac-app` ab. Darauf verweist „Server-App laden“ in den Einstellungen.
+- Sie ist nicht bei Apple beglaubigt: Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
+
+Geprüft in `tests/model/archive.test.ts` und `desktop/test.mjs` (die fertige App), immer gegen eine eigene Cloud auf demselben Rechner.
 
 ### Versionen
 

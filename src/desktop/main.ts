@@ -237,10 +237,11 @@ export function start(shell: Shell) {
       const got = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], ...(now ? { defaultPath: now } : {}) })
       return got.filePaths[0]
     },
+    // the cloud is always the one the window shows
     async setServer(change: Change) {
       if (!kept.server) keep({ server: true })
       server.start()
-      const why = await server.tell('set', change)
+      const why = await server.tell('set', { ...change, cloud: SITE })
       changed()
       return why
     },

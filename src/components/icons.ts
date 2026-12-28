@@ -45,7 +45,6 @@ import commentSvgFill from '@material-symbols/svg-400/rounded/comment-fill.svg?r
 import contactPageSvg from '@material-symbols/svg-400/rounded/contact_page.svg?raw'
 import contactsSvg from '@material-symbols/svg-400/rounded/contacts.svg?raw'
 import casinoSvg from '@material-symbols/svg-400/rounded/casino.svg?raw'
-import computerSvg from '@material-symbols/svg-400/rounded/computer.svg?raw'
 import contentCopySvg from '@material-symbols/svg-400/rounded/content_copy.svg?raw'
 import contentPasteSvg from '@material-symbols/svg-400/rounded/content_paste.svg?raw'
 import contrastSvg from '@material-symbols/svg-400/rounded/contrast.svg?raw'
@@ -256,7 +255,6 @@ export const Columns = /* @__PURE__ */ icon('view_column', viewColumnSvg)
 export const Contact = /* @__PURE__ */ icon('contact_page', contactPageSvg)
 export const Contrast = /* @__PURE__ */ icon('contrast', contrastSvg)
 export const Dice = /* @__PURE__ */ icon('casino', casinoSvg)
-export const Laptop = /* @__PURE__ */ icon('computer', computerSvg)
 export const Copy = /* @__PURE__ */ icon('content_copy', contentCopySvg)
 export const Crop = /* @__PURE__ */ icon('crop', cropSvg)
 export const HardDrive = /* @__PURE__ */ icon('hard_drive', hardDriveSvg)

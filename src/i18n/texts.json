@@ -1170,10 +1170,6 @@
       "de-DE": "Ordner",
       "en-GB": "Folder"
     },
-    "archive.folder-about": {
-      "de-DE": "Was darin liegt, bleibt, wo es ist. Neue Dateien werden eingelesen, auch in Unterordnern.",
-      "en-GB": "What is in it stays where it is. New files are read in, in subfolders too."
-    },
     "archive.folder-choose": {
       "de-DE": "Ordner auswählen …",
       "en-GB": "Choose Folder …"
@@ -1284,25 +1280,13 @@
       "de-DE": "Eigenes Passwort",
       "en-GB": "Own Password"
     },
-    "archive.password-about": {
-      "de-DE": "Damit meldet sich die App bei diesem Archiv an.",
-      "en-GB": "The app signs in to this archive with it."
-    },
     "archive.pause": {
       "de-DE": "Anhalten",
       "en-GB": "Pause"
     },
-    "archive.quit": {
-      "de-DE": "Beenden",
-      "en-GB": "Quit"
-    },
     "archive.resume": {
       "de-DE": "Fortsetzen",
       "en-GB": "Resume"
-    },
-    "archive.save": {
-      "de-DE": "Speichern",
-      "en-GB": "Save"
     },
     "archive.scan": {
       "de-DE": "Ordner jetzt durchsehen",
@@ -1343,10 +1327,6 @@
     "archive.state-wrong-folder": {
       "de-DE": "Dieser Ordner ist nicht das Archiv",
       "en-GB": "This folder is not the archive"
-    },
-    "archive.title": {
-      "de-DE": "Contacts Archiv",
-      "en-GB": "Contacts Archive"
     },
     "archive.trust": {
       "de-DE": "Safari den Zugriff erlauben …",

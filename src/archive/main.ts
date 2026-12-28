@@ -35,6 +35,8 @@ const { values: given, positionals } = parseArgs({
   options: { config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' } },
 })
 const file = configFile(given.config), stateFile = file.replace(/\.ya?ml$/, '') + '.state.json'
+/** what a server is called as long as nobody says otherwise */
+const HOST = hostname().replace(/\.local$/, '')
 const print = (text: string) => process.stdout.write(`${text}\n`)
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -50,7 +52,7 @@ async function change(c: Change): Promise<Config> {
   if (c.database && c.database !== 'cloud' && c.database !== 'local') throw new Error('database')
   const next: Config = {
     ...DEFAULTS,
-    name: hostname().replace(/\.local$/, ''),
+    name: HOST,
     password: '',
     ...before,
     folder,
@@ -164,7 +166,7 @@ function start() {
       trusted = isTrusted(file)
     }
     const addresses = c && addressesOf(c, !!c.https || existsSync(certificateFile(file)))
-    const r: Report = { state, ...(why ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name, password: !!c?.password, signedIn: isIn, addresses, address: addresses?.[0], trusted, cloud: c?.cloud.url, network: c?.network, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: linesOf(state, status) }
+    const r: Report = { state, ...(why ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? HOST, password: !!c?.password, signedIn: isIn, addresses, address: addresses?.[0], trusted, cloud: c?.cloud.url, network: c?.network, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: linesOf(state, status) }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text
