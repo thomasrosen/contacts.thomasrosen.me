@@ -94,6 +94,7 @@ export class AddressBook extends Server<Env> {
     const book = new Book({
       name: this.name,
       sql: storage.sql,
+      leads: true,
       transaction: (f) => storage.transactionSync(f),
       databaseBytes: () => storage.sql.databaseSize,
       // what is free: a Durable Object, and R2

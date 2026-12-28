@@ -36,6 +36,12 @@ export type BookHost = {
   /** for the names of downloaded backups */
   name: string
   sql: Sql
+  /**
+   * Whether this server changes the address book by itself: conversions of old data, notes brought
+   * together with their documents, profile pictures taken into the library. Of all servers of an
+   * address book only one may, or everything would be made twice.
+   */
+  leads: boolean
   /** all of it or nothing */
   transaction: <T>(f: () => T) => T
   databaseBytes: () => number
@@ -464,7 +470,7 @@ export class AddressBook {
    */
   private async checkData() {
     const size = this.totalSize()
-    if (!size) return
+    if (!size || !this.host.leads) return
     if (size > SMALL_DOC && this.getMeta('schemaChecked') === String(SCHEMA_VERSION)) return
     const hasBackup = this.db().exec('SELECT 1 FROM backups LIMIT 1').toArray().length > 0
     await this.withDocument(async (doc) => {
@@ -636,7 +642,8 @@ export class AddressBook {
    * for with every look at the library, so it goes on until all are moved; looks at the document
    * only when it changed since. Big address books: only until they are done once.
    */
-  private adoptPhotos(): Promise<void> {
+  private async adoptPhotos(): Promise<void> {
+    if (!this.host.leads) return
     return (this.adopting ??= (async () => {
       const size = this.totalSize(), state = hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))
       const last = this.getMeta('adopted')
@@ -657,6 +664,7 @@ export class AddressBook {
   private noteAt = 0
   /** Notes and their documents are brought together a little after something was written, not with every letter. */
   private noteSoon(wait: number) {
+    if (!this.host.leads) return
     const at = Date.now() + wait
     if (this.noteTimer && this.noteAt <= at) return
     clearTimeout(this.noteTimer)
@@ -670,7 +678,7 @@ export class AddressBook {
   private async matchNotes() {
     const size = this.totalSize(), state = () => `${hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))} ${this.media.noteState()}`
     const last = this.getMeta('facts')
-    if (this.closed || !size || size > 4 * SMALL_DOC || last === state()) return
+    if (this.closed || !this.host.leads || !size || size > 4 * SMALL_DOC || last === state()) return
     try {
       await this.withDocument(async (doc) => {
         // the first time every note and every fact there is becomes a document
@@ -686,7 +694,7 @@ export class AddressBook {
   private tidied = false
   /** Texts that were kept as files move into the database (MediaLibrary.tidy); looked at once after every start. */
   private async tidyTexts() {
-    if (this.tidied) return
+    if (this.tidied || !this.host.leads) return
     this.tidied = true
     try {
       this.tidied = !(await this.media.tidy())

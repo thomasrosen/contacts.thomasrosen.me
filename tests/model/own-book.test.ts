@@ -22,6 +22,7 @@ async function server(kept = memory()) {
   const book = new AddressBook({
     name: 'test',
     sql: kept.sql,
+    leads: true,
     transaction: (f) => f(),
     databaseBytes: () => 0,
     limits: { database: 1, files: 2 },

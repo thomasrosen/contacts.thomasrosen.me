@@ -51,6 +51,8 @@ type Row = {
 type LinkRow = { id: string; media: string; thing: string; shape: string | null; identity: string | null }
 
 const PAGE = 500
+/** How much is sent. A browser does not let a page say `content-length`, so its own server gets `x-length`. */
+const lengthOf = (request: Request) => Number(request.headers.get('content-length') ?? request.headers.get('x-length'))
 const BACKUPS = 'backup/media/'
 /** files of texts that are in the database now */
 const MOVED = 'moved/'
@@ -434,7 +436,7 @@ export class MediaLibrary {
     // the whole file in one go
     if (what === 'file' && method === 'PUT') {
       if (m.ready) return json({ entry: m })
-      const length = Number(request.headers.get('content-length'))
+      const length = lengthOf(request)
       if (isPlain(m) && m.size <= MAX_WRITTEN && (length || m.size === 0)) {
         const data = await request.arrayBuffer()
         if (data.byteLength <= MAX_WRITTEN) return json({ entry: this.writtenIn(id, decode(new Uint8Array(data))) })
@@ -467,7 +469,7 @@ export class MediaLibrary {
       const parts = () => JSON.parse(sql.exec<{ parts: string }>('SELECT parts FROM media_uploads WHERE media = ?', row).toArray()[0]?.parts ?? '[]') as Part[]
       if (!n && method === 'GET') return json({ parts: parts().map((p) => p.partNumber) })
       if (n && method === 'PUT') {
-        const length = Number(request.headers.get('content-length'))
+        const length = lengthOf(request)
         if (!request.body || !length) return fail(411, 'Length required')
         try {
           const part = await files.putPart(key, up.upload, Number(n), request.body, length)

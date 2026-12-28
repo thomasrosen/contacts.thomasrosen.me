@@ -30,7 +30,9 @@ Bei Cloudflare sind das `worker/index.ts`, `worker/files.ts` (R2) und `worker/cu
 
 - Arten (`kinds.ts`): Ein **Archiv** löscht nie ein Original. Die **Cloud** darf es erst löschen, wenn ein Archiv es hat. Der **Browser** löscht seins, sobald irgendein anderer Server es hat. Wie viele Kopien es woanders geben muss, steht dort in `SERVERS` (`copies`, normal 1)
 - Was bleibt (`keep.ts`): Jeder Server zählt selbst, was bei ihm geöffnet wird, bei jeder Art von Datei gleich. Am Limit geht zuerst, was am wenigsten geöffnet wurde; nach drei Monaten zählt ein Öffnen nur noch halb. Was es nirgends sonst gibt, geht nie
-- Bisher gibt es nur Browser und Cloud; die Cloud löscht noch nichts. Im Browser läuft vom Gemeinsamen, wer löschen darf und was bleibt; seine Datenbank (IndexedDB, `mediaStore.ts`) ist noch eine eigene
+- Bisher gibt es nur Browser und Cloud; die Cloud löscht noch nichts. Die App im Browser hält ihre Daten noch in IndexedDB (`sync.ts`, `mediaStore.ts`)
+- `src/browser/` ist das Startskript für den Browser und **noch nicht eingeschaltet**: derselbe Server in einem Worker, mit SQLite als WebAssembly (`sqlite.ts`) und einem Ordner, den nur diese Seite lesen kann (`files.ts`, OPFS). Immer nur ein Tab hat die Datenbank, der nächste übernimmt, wenn er zugeht. Umstellungen alter Daten macht nur der Server mit `leads`, sonst entstünde alles doppelt. Geprüft in `tests/app/own-browser.spec.ts`
+- Warum das offizielle SQLite (`@sqlite.org/sqlite-wasm`, 415 KB komprimiert): Es antwortet sofort, wie es der gemeinsame Code braucht, und kommt ohne besondere Kopfzeilen aus. Turso, die Neufassung in Rust, ist im Browser rund 3,9 MB groß und braucht Kopfzeilen, mit denen eingebundene fremde Inhalte schwierig werden
 
 ## Auswahl und Long-Press-Menü
 
