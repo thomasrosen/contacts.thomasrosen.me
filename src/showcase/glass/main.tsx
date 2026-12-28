@@ -5,9 +5,8 @@ import { createRoot } from 'react-dom/client'
 import { Segmented } from '@/components/calendar/segmented'
 import { Glass } from '@/components/glass/Glass'
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
-import { GlassMenuContent } from '@/components/glass/GlassMenu'
 import { ChevronLeft, Ellipsis, Images, Music, Play, Search, Settings2, StickyNote, Users, X } from '@/components/icons'
-import { DropdownMenu, DropdownMenuTrigger, MenuCheckboxItem, MenuItem } from '@/components/ui/menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuItem } from '@/components/ui/menu'
 import { number, tr, type Key } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { Art, COVERS } from './covers'
@@ -65,12 +64,13 @@ const GLOW: Knob[] = [
   { name: '--glass-glow-opacity', label: 'showcase.glass-cover', min: 0, max: 1, step: 0.01, share: true },
   { name: '--glass-glow-brightness', label: 'showcase.glass-brightness', min: 0.5, max: 4, step: 0.01, share: true },
   { name: '--glass-glow-width', label: 'showcase.glass-width', min: 0, max: 32, step: 1, unit: 'px' },
+  { name: '--glass-edge-saturation', label: 'showcase.glass-saturation', min: 0, max: 4, step: 0.01, share: true },
 ]
 type Part = 'glass' | 'line' | 'glow'
 const KNOBS = [...GLASS, ...LINE, ...GLOW]
 const START: Values = Object.fromEntries(KNOBS.map((k) => [k.name, parseFloat(getComputedStyle(root).getPropertyValue(k.name))]))
 
-const KEPT = 'glass-values-4'
+const KEPT = 'glass-values-5'
 function kept(): Values {
   try {
     const all = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as Values
@@ -173,10 +173,10 @@ function Page() {
           <button type="button" className={cn(plain, 'w-11')} title={tr('showcase.glass-adjust')} aria-label={tr('showcase.glass-adjust')} onClick={() => setOpen(open === 'adjust' ? '' : 'adjust')}><Settings2 className="size-5.5" /></button>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger className={cn(plain, 'w-11')} title={tr('common.more')} aria-label={tr('common.more')}><Ellipsis className="size-6" /></DropdownMenuTrigger>
-            <GlassMenuContent align="end" sideOffset={10}>
+            <DropdownMenuContent align="end" sideOffset={10}>
               <MenuCheckboxItem checked={dark} onCheckedChange={setDark}>{tr('showcase.glass-dark')}</MenuCheckboxItem>
               <MenuItem onClick={() => setOpen('window')}>{tr('showcase.glass-window')}</MenuItem>
-            </GlassMenuContent>
+            </DropdownMenuContent>
           </DropdownMenu>
         </GlassGroup>
       </header>

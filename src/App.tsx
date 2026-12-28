@@ -19,7 +19,6 @@ import { TopicsView } from '@/components/facts/Topics'
 import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/components/PageView'
 import { PlacesPanel } from '@/components/PlacesList'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
-import { SearchScreen } from '@/components/Search'
 import { SearchPage } from '@/components/SearchPage'
 import { Documents } from '@/components/doc/Documents'
 import { Photos } from '@/components/photo/Photos'
@@ -727,7 +726,6 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             )}
           </main>
           {compact && <EditorSheet />}
-          {compact && <SearchScreen />}
           <div className="app-corners" aria-hidden />
           <ScreenDrop />
         </div>

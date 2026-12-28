@@ -11,6 +11,9 @@ const LONGER = 0.22, THINNER = 0.1
 /** Let go this far outside, in px, nothing is chosen (as on iOS). */
 const OUTSIDE = 40
 
+/** Presses that something has answered: a button on a bar of glass gives alone, not the bar too. */
+const taken = new WeakSet<Event>()
+
 type Move = Record<'x' | 'y' | 'held', MotionValue<number>>
 /** What was touched once keeps its springs. */
 const moves = new WeakMap<HTMLElement, Move>()
@@ -47,7 +50,9 @@ function moveOf(el: HTMLElement): Move {
  * the glass where the finger is.
  */
 export function squeeze(e: PointerEvent<HTMLElement>) {
-  if (e.button || !e.isPrimary || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (e.button || !e.isPrimary || taken.has(e.nativeEvent)) return
+  taken.add(e.nativeEvent)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const el = e.currentTarget, move = moveOf(el), box = el.getBoundingClientRect()
   const from = { x: e.clientX, y: e.clientY }, target = e.target as Element, id = e.pointerId, over = new AbortController()
   const touch = (p: { clientX: number; clientY: number }) => {

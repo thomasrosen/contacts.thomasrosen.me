@@ -3,15 +3,17 @@ import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { cn } from 'cn'
 import { Check, ChevronRight } from '@/components/icons'
+import { GlassPane, glassMenu } from '@/components/glass/Glass'
 import { safeCollisionPadding } from '@/lib/safeArea'
-import { menuLabel, menuRow, menuSeparator, menuSurface } from './surface'
+import { menuLabel, menuRow, menuSeparator } from './surface'
 
 /*
  * Every menu of the app. A menu opens in one of two ways: from a button (DropdownMenu) or where one
  * right-clicks or holds (ContextMenu). What is in it is the same in both (MenuItem …), so all look alike.
  */
 
-const surface = cn(menuSurface, 'z-50 max-h-(--available-height) min-w-32 overflow-x-hidden overflow-y-auto p-1 pointer-coarse:p-1.5')
+const box = cn(glassMenu, 'z-50 origin-(--transform-origin)')
+const surface = 'max-h-(--available-height) min-w-32 overflow-x-hidden overflow-y-auto overscroll-contain p-1.5'
 /** a mark at the right end says which one is chosen */
 const chosen = 'pr-8 pointer-coarse:pr-10'
 
@@ -19,11 +21,13 @@ type Place = Pick<MenuPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'sid
 
 export const DropdownMenu = (props: MenuPrimitive.Root.Props) => <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
 export const DropdownMenuTrigger = (props: MenuPrimitive.Trigger.Props) => <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
-export function DropdownMenuContent({ align = 'start', alignOffset = 0, side = 'bottom', sideOffset = 4, className, ...props }: MenuPrimitive.Popup.Props & Place) {
+export function DropdownMenuContent({ align = 'start', alignOffset = 0, side = 'bottom', sideOffset = 6, className, children, ...props }: MenuPrimitive.Popup.Props & Place) {
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner collisionPadding={safeCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
-        <MenuPrimitive.Popup data-slot="menu-content" className={cn(surface, 'w-(--anchor-width)', className)} {...props} />
+        <MenuPrimitive.Popup data-slot="menu-content" className={box} {...props}>
+          <GlassPane className={cn(surface, 'w-(--anchor-width)', className)}>{children}</GlassPane>
+        </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   )
@@ -31,11 +35,13 @@ export function DropdownMenuContent({ align = 'start', alignOffset = 0, side = '
 
 export const ContextMenu = (props: ContextMenuPrimitive.Root.Props) => <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
 export const ContextMenuTrigger = (props: ContextMenuPrimitive.Trigger.Props) => <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />
-export function ContextMenuContent({ align = 'start', alignOffset = 4, side = 'right', sideOffset = 0, className, ...props }: MenuPrimitive.Popup.Props & Place) {
+export function ContextMenuContent({ align = 'start', alignOffset = 4, side = 'right', sideOffset = 0, className, children, ...props }: MenuPrimitive.Popup.Props & Place) {
   return (
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Positioner collisionPadding={safeCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
-        <MenuPrimitive.Popup data-slot="menu-content" className={cn(surface, className)} {...props} />
+        <MenuPrimitive.Popup data-slot="menu-content" className={box} {...props}>
+          <GlassPane className={cn(surface, className)}>{children}</GlassPane>
+        </MenuPrimitive.Popup>
       </ContextMenuPrimitive.Positioner>
     </ContextMenuPrimitive.Portal>
   )

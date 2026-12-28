@@ -1,13 +1,15 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
+import { GlassPane, glassMenu } from '@/components/glass/Glass'
 import { number, tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
-import { ArrowLeft, ChevronDown, CircleX, ListFilter, Search, X } from '@/components/icons'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { ChevronDown, CircleX, ListFilter, Search, X } from '@/components/icons'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
+import { useOverKeyboard, useSwipeDown } from '@/hooks/useSearchPlace'
 import { cn } from '@/lib/utils'
 import { addToken, dropToken, EMPTY_FILTER, filterActive, sameToken, tokenLabel, type MediaRole, type Sort, type Token, type ViewFilter } from '@/model/filter'
 import { useMediaVersion } from '@/model/mediaStore'
@@ -236,8 +238,10 @@ export function SearchField() {
       </GlassGroup>
       <FilterMenu className="size-12" />
       {open && !onPage && (
-        <div className="absolute top-14 left-0 z-50 max-h-[min(36rem,calc(100dvh-6rem))] w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] animate-in overflow-y-auto overscroll-contain rounded-3xl bg-popover text-popover-foreground shadow-xl ring-1 ring-foreground/10 duration-150 fade-in-0 slide-in-from-top-1 [&_[data-marked]]:bg-foreground/[0.07]">
-          <Finds onDone={close} onWrite={() => input.current?.focus()} />
+        <div className={cn(glassMenu, 'glass-opens absolute top-14 left-0 z-50 w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] origin-top [--glass-from:0.94] [--glass-round:1.75rem] [&_[data-marked]]:bg-foreground/15')}>
+          <GlassPane className="max-h-[min(36rem,calc(100dvh-6rem))] overflow-y-auto overscroll-contain py-1">
+            <Finds onDone={close} onWrite={() => input.current?.focus()} />
+          </GlassPane>
         </div>
       )}
     </div>
@@ -259,58 +263,64 @@ export function ListSearch() {
   )
 }
 
-/** Phone, at the bottom of every view: a tap opens the search screen. `children` stand left of it. */
-export function SearchPill({ children }: { children?: ReactNode }) {
-  const { filter, view } = useApp()
-  return (
-    <div className="flex w-full items-center gap-2">
-      {children}
-      <GlassGroup className="h-12 min-w-0 flex-1 gap-2 pr-2 pl-4 text-base" role="button" tabIndex={0} aria-label={tr('common.search')} onClick={() => useUi.getState().set({ searching: true })}>
-        <Search className="size-5 shrink-0 text-muted-foreground" />
-        {narrowed(filter, view) ? <Chips /> : filter.query ? <span className="truncate">{filter.query}</span> : <span className="text-muted-foreground">{tr('common.search')}</span>}
-      </GlassGroup>
-      <FilterMenu className="size-12" />
-    </div>
-  )
+const stopSearching = () => {
+  useUi.getState().set({ searching: false })
+  ;(document.activeElement as HTMLElement | null)?.blur()
 }
 
-/** Phone: the search covers the screen; back leads to where one was. */
-export function SearchScreen() {
+/**
+ * Phone, at the bottom of every view. While one types, the field takes the place of what stands left of it
+ * (`children`), the filter becomes the way out, and what is found stands above it in a window of glass, as
+ * high as it needs to be. Closing it, however that is done, leaves what was searched for.
+ */
+export function SearchPill({ bar, children }: { /** the box that is lifted above the keyboard */ bar: RefObject<HTMLElement | null>; children?: ReactNode }) {
   const field = useId()
-  const searching = useUi((u) => u.searching)
-  const { filter, setFilter, mainView } = useApp()
+  const searching = useUi((u) => u.searching), page = useUi((u) => u.page)
+  const { mainView } = useApp()
   const commitText = useCommit()
-  if (!searching) return null
-  const close = () => useUi.getState().set({ searching: false })
+  const finds = useRef<HTMLDivElement>(null)
+  // the page of the search shows it all itself
+  const shown = searching && !(mainView === 'search' && !page)
+  useOverKeyboard(bar, searching)
+  useSwipeDown(finds, stopSearching, shown)
+  useEffect(() => {
+    if (!searching) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && stopSearching()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [searching])
   return (
-    <div className="fixed inset-0 z-70 flex animate-in flex-col bg-muted pt-[calc(var(--safe-t)+0.5rem)] pr-(--safe-r) pl-(--safe-l) duration-200 fade-in-0 slide-in-from-bottom-4" role="dialog" aria-label={tr('common.search')}>
-      <div className="flex shrink-0 items-center gap-2 px-3 pb-3">
-        <button
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-background shadow-xs"
-          title={tr('common.back')}
-          aria-label={tr('common.back')}
-          onClick={() => {
-            if (mainView !== 'search') setFilter({ ...filter, query: '' })
-            close()
+    <div className="relative flex w-full items-center" data-search-bar="">
+      {shown && (
+        <div ref={finds} role="dialog" aria-label={tr('common.search')} className={cn(glassMenu, 'glass-opens absolute inset-x-0 bottom-[calc(100%+0.5rem)] origin-bottom [--glass-from:0.9] [--glass-round:1.75rem]')}>
+          <GlassPane className="flex max-h-(--room,60dvh) flex-col overflow-hidden">
+            <span aria-hidden className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-foreground/35" />
+            <div data-scrolls className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pt-1 pb-1.5">
+              <Finds onDone={stopSearching} onWrite={() => document.getElementById(field)?.focus()} />
+            </div>
+          </GlassPane>
+        </div>
+      )}
+      <div inert={searching} className={cn('glass-fades shrink-0 transition-[width] duration-200', searching ? 'glass-gone w-0' : 'w-14')}>{children}</div>
+      <GlassGroup as="label" htmlFor={field} className="h-12 min-w-0 flex-1 gap-2 pr-2 pl-4 text-base">
+        <Search className="size-5 shrink-0 text-muted-foreground" />
+        <Chips fixed={searching} className="max-w-[65%]" />
+        <Input
+          id={field}
+          onFocus={() => useUi.getState().set({ searching: true })}
+          onEnter={() => {
+            commitText()
+            stopSearching()
           }}
-        >
-          <ArrowLeft className="size-5" />
-        </button>
-        <label htmlFor={field} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-background pr-1.5 pl-4 shadow-xs">
-          <Chips fixed className="max-w-[65%]" />
-          <Input
-            id={field}
-            autoFocus
-            onEnter={() => {
-              commitText()
-              close()
-            }}
-          />
-        </label>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-[calc(var(--safe-b)+1rem)]">
-        <Finds onDone={close} onWrite={() => document.getElementById(field)?.focus()} />
-      </div>
+        />
+      </GlassGroup>
+      {searching ? (
+        <GlassButton className="ml-2 size-12" title={tr('search.close')} aria-label={tr('search.close')} onClick={stopSearching}>
+          <X className="size-5" />
+        </GlassButton>
+      ) : (
+        <FilterMenu className="ml-2 size-12" />
+      )}
     </div>
   )
 }
@@ -382,11 +392,11 @@ function LabelChoice() {
         {labels.map((c) => {
           const on = chosen(c.id), token: Token = { k: 'orgCategory', id: c.id }
           return (
-            <button key={c.id} aria-pressed={on} className={cn('flex h-8 max-w-full items-center gap-1.5 rounded-full px-2.5 text-sm transition', on ? 'bg-primary text-primary-foreground' : 'bg-background shadow-xs hover:brightness-95 dark:bg-white/[0.08]')} onClick={() => setFilter(on ? dropToken(filter, token) : { ...addToken(filter, token), query: filter.query })}>
+            <GlassButton flat on={on} key={c.id} aria-pressed={on} className="h-8 max-w-full shrink gap-1.5 px-2.5 text-sm" onClick={() => setFilter(on ? dropToken(filter, token) : { ...addToken(filter, token), query: filter.query })}>
               <span className="leading-none">{c.emoji}</span>
               <span className="truncate">{c.label}</span>
               <span className={cn('text-xs tabular-nums', on ? 'opacity-70' : 'text-muted-foreground')}>{number(counts.get(c.id) ?? 0)}</span>
-            </button>
+            </GlassButton>
           )
         })}
       </div>
@@ -428,13 +438,13 @@ export function FilterMenu({ className }: { className?: string }) {
       <PopoverTrigger render={<GlassButton on={on} />} className={className} title={tr('search.filter')} aria-label={on ? tr('search.filter-active') : tr('search.filter')}>
         <ListFilter className="size-5" />
       </PopoverTrigger>
-      <PopoverContent align={side === 'list' ? 'start' : 'end'} side={compact || side === 'list' ? 'top' : 'bottom'} className="block max-h-[min(80dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-3xl bg-muted p-3">
+      <PopoverContent align={side === 'list' ? 'start' : 'end'} side={compact || side === 'list' ? 'top' : 'bottom'} className="block max-h-[min(80dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain p-3">
         <div className="mb-3 flex items-center justify-between px-3">
           <span className="text-base font-semibold">{tr('search.filter')}</span>
           {on && (
-            <button className="text-sm font-medium text-[#0a84ff]" onClick={clearAll}>
+            <GlassButton flat className="-my-1 h-8 px-3 text-sm font-medium" onClick={clearAll}>
               {tr('common.reset')}
-            </button>
+            </GlassButton>
           )}
         </div>
         <div className="grid gap-4">

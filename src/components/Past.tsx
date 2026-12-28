@@ -100,7 +100,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
                 </PopoverContent>
               </Popover>
             </div>
-            <DateNav flat here={isIn(todayIso(), period)} onStep={(by) => turnCalendar(turned(span, day, by))} onToday={() => turnCalendar(todayIso())} className="shadow-xs ring-1 ring-black/5 dark:ring-white/10" />
+            <DateNav flat here={isIn(todayIso(), period)} onStep={(by) => turnCalendar(turned(span, day, by))} onToday={() => turnCalendar(todayIso())} />
             {line && <p className="w-full text-sm text-muted-foreground">{line}</p>}
           </header>
           {span === 'year' && <Months year={day.slice(0, 4)} photos={past.photos} onOpen={(d) => open('month', d)} />}
