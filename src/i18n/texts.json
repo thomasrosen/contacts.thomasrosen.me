@@ -11321,6 +11321,10 @@
       "de-DE": "Adressbuch",
       "en-GB": "Address Book"
     },
+    "views.all": {
+      "de-DE": "Alle Ansichten",
+      "en-GB": "All Views"
+    },
     "views.all-places": {
       "de-DE": "Alle Orte",
       "en-GB": "All Places"
@@ -11332,10 +11336,6 @@
     "views.hide-sidebar": {
       "de-DE": "Seitenleiste ausblenden",
       "en-GB": "Hide Sidebar"
-    },
-    "views.more": {
-      "de-DE": "Weitere Ansichten",
-      "en-GB": "More Views"
     },
     "views.search": {
       "de-DE": "Suche",

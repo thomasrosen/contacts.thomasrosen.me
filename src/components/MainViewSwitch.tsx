@@ -48,11 +48,11 @@ export const controlColumn =
 /** The toolbar row at the top of graph and map leaves room for that column on the right. */
 export const toolbarRight = 'right-[calc(var(--pane-r,0px)+var(--edge-r)+var(--ctl)+0.5rem)]'
 
-/** Views to choose from in a menu; those that draw connections stand together. */
-function ViewItems({ views }: { views: typeof MAIN_VIEWS }) {
+/** All views to choose from in a menu; those that draw connections stand together. */
+function ViewItems() {
   const { mainView, setMainView } = useApp()
   const groups: (typeof MAIN_VIEWS)[] = []
-  for (const v of views) {
+  for (const v of MAIN_VIEWS) {
     const last = groups[groups.length - 1]
     if (last && last[0].group === v.group) last.push(v)
     else groups.push([v])
@@ -86,7 +86,7 @@ function ViewSwitch({ className }: { className?: string }) {
         <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" className="w-60">
-        <ViewItems views={MAIN_VIEWS} />
+        <ViewItems />
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -153,14 +153,12 @@ export function AppHeader() {
   )
 }
 
-/** Desktop: the top of the list card. */
+/** Desktop: the top of the list card, with how much is in it as its heading. */
 export function ListHeader({ title }: { title: string }) {
   const { setListOpen } = useApp()
   return (
-    <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
-      <span className="col-start-2 truncate text-center text-sm text-muted-foreground tabular-nums">
-        {title}
-      </span>
+    <div className="flex items-center justify-between gap-2 pl-1.5">
+      <h2 className="min-w-0 truncate text-2xl font-bold tracking-tight tabular-nums">{title}</h2>
       <GlassButton className={roundButton} title={tr('views.hide-sidebar')} onClick={() => setListOpen(false)}>
         <PanelLeftClose className="size-5" />
       </GlassButton>
@@ -189,38 +187,40 @@ export function BackTo({ to, title = tr('views.back-to', { to }), className, onC
   )
 }
 
-/** So many views stand side by side at most; the others are in the menu next to them. */
-const MOST_TABS = 6
+/** The views that always stand side by side, in this order. */
+const FAVOURITES: MainView[] = ['contacts', 'map', 'photos', 'graph', 'facts', 'search']
+/** Without room for all of them, these go one after the other. */
+const LEAVE: MainView[] = ['facts', 'graph', 'photos', 'map', 'search']
 /** Fewer than this many are no choice: then the button of the phone. */
 const LEAST_TABS = 3
 /** Room around the words of a tab, and what is there besides the tabs: the menu and the edges, in px. */
 const TAB_PAD = 28, TABS_REST = 48
 
-/** Desktop: the views side by side, as in the tab bar of an iPad, as many as fit in `room` px, and a menu with the others. The open one is always among them. */
+/**
+ * Desktop: the favourite views side by side, as in the tab bar of an iPad, as many as fit in `room` px, and a
+ * menu with all of them. Another view that is open stands between them and the menu.
+ */
 function ViewTabs({ room }: { room: number }) {
   const { mainView, setMainView } = useApp()
-  const tabs: typeof MAIN_VIEWS = []
   const active = MAIN_VIEWS.find((v) => v.key === mainView) ?? MAIN_VIEWS[0]
   const width = (v: (typeof MAIN_VIEWS)[number]) => textWidth(v.title, `500 16px ${FONT_FAMILY}`) + TAB_PAD
-  const fits = (all: typeof MAIN_VIEWS) => all.length <= MOST_TABS && all.reduce((sum, v) => sum + width(v), TABS_REST) <= room
-  for (const v of MAIN_VIEWS) {
-    // the open one keeps its room, wherever it stands
-    if (!fits([...tabs, v, ...(v === active || tabs.includes(active) ? [] : [active])])) break
-    tabs.push(v)
-  }
+  let tabs = FAVOURITES.map((key) => MAIN_VIEWS.find((v) => v.key === key)!)
   if (!tabs.includes(active)) tabs.push(active)
+  for (const key of LEAVE) {
+    if (tabs.reduce((sum, v) => sum + width(v), TABS_REST) <= room) break
+    if (key !== active.key) tabs = tabs.filter((v) => v.key !== key)
+  }
   if (tabs.length < LEAST_TABS) return <ViewSwitch className="pointer-events-auto h-12 text-base" />
-  const rest = MAIN_VIEWS.filter((v) => !tabs.includes(v))
   return (
     <GlassGroup still className="pointer-events-auto h-12 max-w-full p-1 text-base font-medium">
       {/* tapping the open one leads back to it from a page */}
       <Segmented fit clearable label={tr('views.switch')} value={active.key} options={tabs.map((v) => ({ value: v.key, label: v.title }))} onChange={(v) => setMainView(v || active.key)} thumb="bg-white/20" className="h-full bg-transparent p-0 text-base" />
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground" title={tr('views.more')} aria-label={tr('views.more')}>
+        <DropdownMenuTrigger className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground" title={tr('views.all')} aria-label={tr('views.all')}>
           <Ellipsis className="size-5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          <ViewItems views={rest} />
+          <ViewItems />
         </DropdownMenuContent>
       </DropdownMenu>
     </GlassGroup>
