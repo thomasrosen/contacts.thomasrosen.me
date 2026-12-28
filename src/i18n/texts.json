@@ -9238,7 +9238,7 @@
       "en-GB": "Empty Cache"
     },
     "storage.empty-about": {
-      "de-DE": "Kontakte, Profilbilder und winzige Vorschauen bleiben. Fotos und Karte laden beim Ansehen neu, bei KI wirst du vorher gefragt.",
+      "de-DE": "Kontakte, Profilbilder und die kleinsten Vorschauen bleiben. Fotos und Karte laden beim Ansehen neu, bei KI wirst du vorher gefragt.",
       "en-GB": "Contacts, profile pictures and tiny previews stay. Photos and the map load again when you look at them; for AI you are asked first."
     },
     "storage.empty-do": {
@@ -9320,6 +9320,26 @@
     "storage.photos-hint": {
       "de-DE": "Vorschauen, Profilbilder und geöffnete Dateien",
       "en-GB": "Previews, profile pictures and opened files"
+    },
+    "storage.previews-done": {
+      "de-DE": "Alle Vorschauen sind auf diesem Gerät.",
+      "en-GB": "All previews are on this device."
+    },
+    "storage.previews-full": {
+      "de-DE": "Mehr passt auf dieses Gerät nicht.",
+      "en-GB": "This device has no room for more."
+    },
+    "storage.previews-load": {
+      "de-DE": "Alle Vorschauen laden",
+      "en-GB": "Load All Previews"
+    },
+    "storage.previews-part": {
+      "de-DE": "{n} von {total}",
+      "en-GB": "{n} of {total}"
+    },
+    "storage.previews-stop": {
+      "de-DE": "Laden stoppen",
+      "en-GB": "Stop Loading"
     },
     "storage.search": {
       "de-DE": "Suche",

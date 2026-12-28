@@ -4,7 +4,7 @@ import type { Sheet } from '@/model/media'
 import { getThing, setVal } from '@/model/ops'
 import { expect, newName, newPerson, newPhoto, openApp, reopenApp, test } from './app'
 import { pdf, picture } from './photos'
-import { device } from './server'
+import { api, device } from './server'
 
 /** A picture of a map, 3 : 2, about 4 km wide, somewhere at sea where no other test puts anything. */
 async function newSheet() {
@@ -43,11 +43,15 @@ test('Auf dem Bild einer Karte steht der eigene Standort', async ({ page, contex
   await expect(dot).toHaveCount(0)
 })
 
-test('Der Standort steht auch ohne Netz auf dem Bild', async ({ page, context }) => {
-  const { id, x, y } = await newSheet()
+test('Der Standort steht auch ohne Netz auf dem Bild', async ({ page, context, request }) => {
+  const { id, title, x, y } = await newSheet()
+  // the device that adds a file makes this one
+  const made = await request.put(api(`/media/${id}/preview/1600`), { data: picture(title), headers: { 'content-type': 'image/webp' } })
+  expect(made.status(), await made.text()).toBe(200)
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ longitude: x, latitude: y, accuracy: 20 })
-  // never opened with a net: only known to this device
+  // never opened with a net: only known to this device, which is not new (newHere.ts)
+  await page.addInitScript(() => localStorage.setItem('hereSince', '0'))
   await openApp(page, (await newPerson('Otto')).id, { view: 'contacts' })
   await expect.poll(() => page.evaluate(async (id) => (await (await caches.open('media-sheets-v1')).keys()).filter((k) => k.url.includes(id)).length, id), { timeout: 20_000 }).toBe(2)
   await page.evaluate(() => navigator.serviceWorker.ready)

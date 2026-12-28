@@ -79,13 +79,14 @@ describe('the library without Cloudflare', () => {
     await part(2, 'zwei')
     expect(await entry(await server.ask('POST', `/media/${ID}/parts`))).toMatchObject({ ready: true })
   })
-  it('gives the smallest previews of many at once', async () => {
+  it('gives the previews of many at once', async () => {
     await create(ID, 'eins')
     await create(OTHER, 'zwei')
     for (const px of [64, 400, 1600]) await preview(ID, px, `klein ${px}`)
-    const res = await server.ask('POST', '/media/tiny', JSON.stringify([ID, OTHER]))
-    expect(unpack(await res.arrayBuffer()).map((x) => [x.id, x.type, new TextDecoder().decode(x.data)])).toEqual([[ID, 'image/webp', 'klein 64']])
-    expect((await server.ask('POST', '/media/tiny', JSON.stringify(['../x']))).status).toBe(400)
+    const res = await server.ask('POST', '/media/previews?size=400', JSON.stringify([ID, OTHER]))
+    expect(unpack(await res.arrayBuffer()).map((x) => [x.id, x.type, new TextDecoder().decode(x.data)])).toEqual([[ID, 'image/webp', 'klein 400']])
+    expect((await server.ask('POST', '/media/previews?size=64', JSON.stringify(['../x']))).status).toBe(400)
+    expect((await server.ask('POST', '/media/previews?size=1600', JSON.stringify([ID]))).status).toBe(400)
   })
   it('gives parts of a file', async () => {
     await create(ID, '0123456789')

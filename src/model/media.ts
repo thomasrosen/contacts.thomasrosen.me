@@ -221,6 +221,8 @@ export type ExifTag = [group: string, name: string, value: string]
 
 export type PreviewSize = 64 | 400 | 1600
 export const PREVIEW_SIZES: PreviewSize[] = [64, 400, 1600]
+/** So many of a size are given in one answer: about 100 KB, or half a megabyte. */
+export const AT_ONCE_OF = { 64: 100, 400: 20, 1600: 0 } satisfies Record<PreviewSize, number>
 /** deleted entries stay this long, then their files go too */
 export const TRASH_DAYS = 30
 /** files above this are sent in parts (each at least 5 MiB, all but the last the same size) */

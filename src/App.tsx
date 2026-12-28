@@ -50,7 +50,9 @@ import { nameMentions } from '@/model/writtenText'
 import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
 import { isDocument } from '@/model/media'
+import { goOnWithAll } from '@/model/mediaSoon'
 import { flushMedia, loadMedia, mediaOf, onMediaMessage, pullMedia } from '@/model/mediaStore'
+import { justArrived } from '@/model/newHere'
 import { retryAll } from '@/model/sending'
 import { flushTexts, pullTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
@@ -285,9 +287,9 @@ function PhotoSync() {
   useEffect(() => {
     if (!online) return
     void flushPendingPhotos()
-    void loadMedia(accessKey).then(pullMedia).then(flushMedia).then(pullTexts).then(flushTexts)
+    void loadMedia(accessKey).then(pullMedia).then(flushMedia).then(pullTexts).then(flushTexts).then(goOnWithAll)
     void syncUsage(accessKey)
-    void prefetchPhotos(liveThings(doc).map(([, t]) => currentPhoto(t)).filter((x): x is string => !!x))
+    if (!justArrived()) void prefetchPhotos(liveThings(doc).map(([, t]) => currentPhoto(t)).filter((x): x is string => !!x))
   }, [online, doc, accessKey])
   useEffect(() => {
     void loadMedia(accessKey)
@@ -717,7 +719,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
             <BottomBar presence={presence} onMessage={setNote} />
             <PersonMenus />
             <PhotoViewer />
-            <CountViews />
+            <CountViews shown={shown} />
             {/* desktop: a floating card above a drawing, so the drawing keeps its size and position; a page makes room for it */}
             {editing && !compact && (
               <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-lg duration-200 fade-in-0 slide-in-from-right-4">

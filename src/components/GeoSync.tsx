@@ -69,7 +69,7 @@ export function GeoSync() {
 
   // the pictures of maps, whole: only when it is others than before, however much else changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sheets = useMemo(() => library().live.filter((m) => m.props.sheet && m.ready).map((m) => m.id).join(), [mediaVersion])
+  const sheets = useMemo(() => library().live.filter((m) => m.props.sheet && m.ready).map((m) => `${m.id} ${m.preview}`).join(), [mediaVersion])
   useEffect(() => {
     if (!online) return
     const t = setTimeout(() => void keepSheets(), 3000)

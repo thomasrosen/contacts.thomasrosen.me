@@ -1,4 +1,4 @@
-import { applyPatch, asShown, asStored, cropSquare, docKind, hasPreview, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState, type Shape } from '../model/media'
+import { applyPatch, AT_ONCE_OF, asShown, asStored, cropSquare, docKind, hasPreview, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState, type Shape } from '../model/media'
 import type { Library } from '../api'
 import { isId, isShortId, uid } from '../model/ids'
 import { displayName } from '../model/ops'
@@ -62,9 +62,7 @@ const SELF_PREVIEW = 60_000
 const ADOPT_BATCH = 200
 /** the most an action gets of a file */
 const MOST = 20_000_000
-/** so many of the smallest previews at once, */
-const TINY = 100
-/** and so many of them are read at the same time (Cloudflare allows six) */
+/** so many previews are read at the same time (Cloudflare allows six) */
 const AT_ONCE = 6
 /** shown by the browser itself; everything else is only offered as a download */
 const INLINE = /^(image\/(jpeg|png|webp|gif|avif|heic|heif|bmp|tiff)|video\/|audio\/|application\/pdf$)/
@@ -393,7 +391,7 @@ export class MediaLibrary {
       return json({ entries, until: more ? entries[entries.length - 1].seq : last, more })
     }
     if (path === '/media/texts' && method === 'GET') return json(this.texts.since(Number(url.searchParams.get('since') ?? 0) || 0))
-    if (path === '/media/tiny' && method === 'POST') return this.tiny((await request.json()) as string[])
+    if (path === '/media/previews' && method === 'POST') return this.previews(Number(url.searchParams.get('size') ?? 64), (await request.json()) as string[])
     const [, id, what, n] = path.match(/^\/media\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? []
     if (!id || !isId(id)) return fail(400, 'Bad id')
 
@@ -513,13 +511,14 @@ export class MediaLibrary {
     return fail(404, 'Not found')
   }
 
-  /** The smallest previews of many pictures at once: every device has all of them. Those that are missing are left out. */
-  private async tiny(ids: string[]): Promise<Response> {
-    if (!Array.isArray(ids) || ids.length > TINY || !ids.every((id) => typeof id === 'string' && isId(id))) return fail(400, 'Bad list')
+  /** Previews of many pictures in one answer. Those that are missing are left out. */
+  private async previews(size: number, ids: string[]): Promise<Response> {
+    const most = AT_ONCE_OF[size as PreviewSize] ?? 0
+    if (!Array.isArray(ids) || ids.length > most || !ids.every((id) => typeof id === 'string' && isId(id))) return fail(400, 'Bad list')
     const found: Packed[] = [], left = [...new Set(ids)]
     const lane = async () => {
       for (let id = left.pop(); id; id = left.pop()) {
-        const file = this.get(id)?.preview === 'ok' ? await this.host.files.get(previewKey(id, 64)) : null
+        const file = this.get(id)?.preview === 'ok' ? await this.host.files.get(previewKey(id, size as PreviewSize)) : null
         if (file) found.push({ id, type: file.type ?? 'image/webp', data: new Uint8Array(await file.arrayBuffer()) })
       }
     }

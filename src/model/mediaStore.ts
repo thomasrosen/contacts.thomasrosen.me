@@ -1,7 +1,7 @@
 import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
-import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
+import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, AT_ONCE_OF, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
 import { mayDrop, SERVERS } from '../server/kinds'
 import { unpack } from '../server/pack'
 import { drawable, fileHash, readFileInfo, redrawn, shrink, turned } from './mediaFile'
@@ -9,6 +9,7 @@ import { fmtBytes } from '@/lib/bytes'
 import { countIds } from './ids'
 import { added, BIG_CACHE, CACHE, FILE_CACHE, limit, looked, recount, setStays, SHEET_CACHE } from './mediaKeep'
 import { clearTiny, dropTiny, hasTiny, keepTiny, loadTiny, TINY_DB, tinyBytes, tinyOf } from './mediaTiny'
+import { justArrived } from './newHere'
 import { resolveWho, uid } from './ops'
 import { hasPendingPhotos } from './photos'
 import { ROOM } from './room'
@@ -19,9 +20,9 @@ import { atMost, failed, isReadable, isTemporary, putBody as putTo, reasonOf, re
  *
  * - All entries are in IndexedDB and in memory, brought up to date with what changed since last time.
  * - Changes and new files work offline: they show at once, wait in a queue and are sent in order.
- * - The smallest preview of every picture is here (mediaTiny.ts). The bigger ones are loaded when they
- *   are looked at and stay in the browser's cache (how much of it: mediaKeep.ts). The whole file
- *   comes when somebody zooms in or downloads it.
+ * - Previews are loaded when they are shown, and those that probably come next (mediaSoon.ts). They
+ *   stay in the browser's cache (how much of it: mediaKeep.ts), the smallest ones in a database of
+ *   their own (mediaTiny.ts). The whole file comes when somebody zooms in or downloads it.
  * - All previews are made here, by the device that adds a file, and sent along with it.
  * - A file added here is only deleted from this device when the server has it whole (`upload`).
  */
@@ -117,6 +118,8 @@ const read = <T>(req: IDBRequest<T>) =>
 let loaded: Promise<void> | null = null
 /** Reads what this device has (once). */
 export function loadMedia(key: string) {
+  // before anything of the library is here: that is how a new device is known
+  justArrived()
   accessKey = key
   loaded ??= (async () => {
     try {
@@ -751,6 +754,9 @@ async function upload(id: string, file: File) {
 }
 
 let pulling: Promise<void> | null = null
+let known: () => void
+/** The whole library was brought up to date once, or could not be. */
+export const libraryKnown = new Promise<void>((r) => (known = r))
 /** Everything that changed since this device was last here. */
 export function pullMedia(): Promise<void> {
   return (pulling ??= (async () => {
@@ -763,52 +769,46 @@ export function pullMedia(): Promise<void> {
       more = page.more
     }
     mendSoon()
-    void fillTiny()
   })()
     .catch(() => {})
-    .finally(() => (pulling = null)))
+    .finally(() => {
+      pulling = null
+      known()
+    }))
 }
 
-// ---- the smallest preview of every picture
+// ---- previews, many in one request
 
-/** so many in one request (the server takes no more), and so many requests at once */
-const TINY_AT_ONCE = 100, TINY_LANES = 2
 /** the server has none of these */
 const noTiny = new Set<string>()
-let filling = false
-let tinyTimer: ReturnType<typeof setTimeout> | undefined
-/** Others are adding pictures: not one request for each. */
-function tinySoon() {
-  clearTimeout(tinyTimer)
-  tinyTimer = setTimeout(() => void fillTiny(), 5000)
+/** Loads those previews and keeps them, as many as fit into one request (`AT_ONCE_OF`); how many bytes came. */
+export async function loadPreviews(ids: string[], size: 64 | 400): Promise<number> {
+  const found = unpack(await (await send(`/media/previews?size=${size}`, { method: 'POST', body: JSON.stringify(ids), headers: { 'content-type': 'application/json' } })).arrayBuffer())
+  if (size === 64) {
+    await keepTiny(found)
+    for (const id of ids) if (!hasTiny(id)) noTiny.add(id)
+  } else for (const { id, type, data } of found) await keepPicture(id, size, new Blob([data], { type }))
+  return found.reduce((n, f) => n + f.data.byteLength, 0)
 }
-/** Gets those that are missing on this device, the newest first. */
-async function fillTiny() {
-  if (filling || !navigator.onLine || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
-  filling = true
-  try {
-    await loadTiny()
-    const missing = [...entries.values()].filter((m) => m.preview === 'ok' && !hasTiny(m.id) && !noTiny.has(m.id)).sort((a, b) => sortTime(a) - sortTime(b)).map((m) => m.id)
-    const lane = async () => {
-      while (missing.length) {
-        const ids = missing.splice(-TINY_AT_ONCE)
-        const found = unpack(await (await send('/media/tiny', { method: 'POST', body: JSON.stringify(ids), headers: { 'content-type': 'application/json' } })).arrayBuffer())
-        await keepTiny(found)
-        for (const id of ids) if (!hasTiny(id)) noTiny.add(id)
-      }
-    }
-    await Promise.all(Array.from({ length: TINY_LANES }, lane))
-    // before 2026-12-28 those that were looked at were in the cache
-    if (await caches.has(CACHE)) {
-      const cache = await caches.open(CACHE)
-      for (const req of await cache.keys()) if (/\/media-cache\/64\/[^/]+$/.test(req.url) && hasTiny(req.url.split('/').pop()!)) await cache.delete(req)
-      recount()
-    }
-  } catch {
-    /* offline or no room: when the library is loaded the next time */
-  } finally {
-    filling = false
-  }
+/** Whether that preview could still be loaded. */
+export async function canLoad(m: Media, size: 64 | 400) {
+  await loadTiny()
+  return m.preview === 'ok' && !m.purged && !(size === 64 ? hasTiny(m.id) || noTiny.has(m.id) : await caches.match(cacheKey(m.id, size)).catch(() => undefined))
+}
+
+let asked = new Set<string>()
+let together: Promise<void> | null = null
+/** The smallest one of what is shown right now: a whole view of pictures asks once. */
+async function tinyNow(id: string): Promise<Blob | null> {
+  if (noTiny.has(id)) return null
+  asked.add(id)
+  await (together ??= new Promise((r) => setTimeout(r, 20)).then(async () => {
+    const ids = [...asked]
+    asked = new Set()
+    together = null
+    for (let i = 0; i < ids.length; i += AT_ONCE_OF[64]) await loadPreviews(ids.slice(i, i + AT_ONCE_OF[64]), 64)
+  }))
+  return tinyOf(id)
 }
 
 /** Texts of files have a store of their own (mediaText.ts), which hears of them here. */
@@ -825,7 +825,6 @@ export function onMediaMessage(text: string) {
   if (!media) return
   put(media)
   if (media.some((m) => needsMending(m) || needsStream(m))) mendSoon()
-  if (media.some((m) => m.preview === 'ok' && !hasTiny(m.id))) tinySoon()
   const since = Number(localStorage.getItem(SINCE_KEY)) || 0
   for (const m of media) {
     if (m.seq === since + 1) localStorage.setItem(SINCE_KEY, String(m.seq))
@@ -866,14 +865,17 @@ async function cachePut(id: string, size: Source, blob: Blob, turn: Turn = 0) {
     await keepTiny([{ id, type: blob.type, data: new Uint8Array(await blob.arrayBuffer()) }]).catch(() => {})
     return remember(key, blob)
   }
+  await keepPicture(id, size, blob, turn)
+  return remember(key, blob)
+}
+async function keepPicture(id: string, size: Source, blob: Blob, turn: Turn = 0) {
+  const key = cacheKey(id, size, turn), name = isBig(size) ? BIG_CACHE : CACHE
   try {
-    const cache = await caches.open(isBig(size) ? BIG_CACHE : CACHE)
-    await cache.put(key, new Response(blob, { headers: { 'content-type': blob.type, 'content-length': String(blob.size) } }))
-    added(key, isBig(size) ? BIG_CACHE : CACHE, blob.size)
+    await (await caches.open(name)).put(key, new Response(blob, { headers: { 'content-type': blob.type, 'content-length': String(blob.size) } }))
+    added(key, name, blob.size)
   } catch {
     /* storage full or not allowed: shown, not kept */
   }
-  return remember(key, blob)
 }
 
 /** How much the pictures take on this device: previews, whole pictures looked at, files still to be sent. */
@@ -923,6 +925,10 @@ export function mediaSrc(m: Media, size: Source): Promise<string | null> {
       if (size === 1600 && m.preview === 'client' && mediaKind(m) === 'image' && m.size <= MEND_MAX) return fullSrc(m)
       if (size !== 'original' && size !== 'full' && m.preview !== 'ok' && m.preview !== 'self') return null
       try {
+        if (size === 64 && m.preview === 'ok') {
+          const tiny = await tinyNow(m.id)
+          return tiny && remember(key, tiny)
+        }
         const net = await fetch(api(`/media/${m.id}/${size === 'full' ? 'original' : size}`))
         if (net.ok && size === 'full') return whole(m, await net.blob())
         return net.ok ? await cachePut(m.id, size, await net.blob()) : null
@@ -1008,17 +1014,18 @@ export function keepSheets(): Promise<void> {
   return (keeping = keeping.then(async () => {
     const wanted = new Set<string>(), cache = await caches.open(SHEET_CACHE)
     let bytes = 0
+    const ahead = navigator.onLine && !justArrived()
     const most = Math.min(KEEP_SHEETS, limit() / 2)
     laid.clear()
     for (const m of library().live) {
       const pdf = isPdf(m)
       if (!m.props.sheet || !m.ready || (!pdf && mediaKind(m) !== 'image') || (bytes += m.size) > most) continue
       laid.add(m.id)
-      if (pdf && navigator.onLine) await mediaFile(m, true)
+      if (pdf && ahead) await mediaFile(m, true)
       for (const size of pdf ? ([1600] as const) : ([1600, isHeic(m) && !showsHeic() ? 'full' : 'original'] as const)) {
         const key = cacheKey(m.id, size)
         wanted.add(new URL(key, location.origin).href)
-        if (!navigator.onLine || (await cache.match(key))) continue
+        if (!ahead || (await cache.match(key))) continue
         // decoded here first
         if (size === 'full') await mediaSrc(m, size)
         const res = (await caches.match(key)) ?? (await fetch(api(`/media/${m.id}/${size}`)))

@@ -1,5 +1,5 @@
 /*
- * Many small files in one answer: the smallest previews of a hundred pictures at once.
+ * Many small files in one answer: the previews of many pictures at once.
  * First how long the list is (4 bytes), then the list as JSON, then all files one after the other.
  */
 
