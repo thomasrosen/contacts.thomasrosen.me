@@ -1376,6 +1376,10 @@
       "de-DE": "Umkreis {m}",
       "en-GB": "Within {m}"
     },
+    "area.radius-hint": {
+      "de-DE": "Zahl mit m oder km",
+      "en-GB": "Number with m or km"
+    },
     "audio.back-15": {
       "de-DE": "15 Sekunden zurück",
       "en-GB": "15 Seconds Back"

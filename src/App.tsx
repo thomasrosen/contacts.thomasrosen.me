@@ -40,6 +40,7 @@ import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
 import { personColor, personColorLight } from '@/model/colors'
 import type { Filter } from '@/model/filter'
+import { parseArea } from '@/model/area'
 import { countIds } from '@/model/ids'
 import { currentPhoto, idsIn, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
@@ -173,7 +174,8 @@ function EditorBody({ className }: { className?: string }) {
   const dir = useUi((u) => u.dir)
   // editors show every change at once (typed letters, remote edits)
   useDocVersion(doc)
-  const key = selectionKey(selection)
+  // a circle on the map stays the same page while it grows
+  const key = selection.kind === 'area' ? `area|${parseArea(selection.id).at}` : selectionKey(selection)
   const ref = useSelectionScroll(key)
   if (selection.kind === 'none') return null
   const animate = history.length > 1 || dir < 0

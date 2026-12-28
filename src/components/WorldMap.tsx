@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { MenuGroup, MenuItem } from '@/components/ui/menu'
 import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { areaAround, areaId } from '@/model/area'
+import { areaAround, areaId, parseArea } from '@/model/area'
 import { mapPeople, mapSheets, mapSpots } from '@/model/onMap'
 import { isPdf } from '@/model/media'
 import { useManyPhotos } from '@/model/mediaMany'
@@ -35,6 +35,7 @@ import { globeLight } from './globeLight'
 import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData, setLook } from './mapStyle'
 import { unfold, wellSeen } from './mapSheets'
+import { mapCircle } from './mapCircle'
 import { mapThings, type MapItem, type Spot } from './mapThings'
 import { showPhoto } from './photo/open'
 import { SheetActions, SheetPopup } from './SheetPopup'
@@ -141,6 +142,7 @@ export default function WorldMap() {
   const openRef = useRef(open)
   openRef.current = open
   const thingsRef = useRef<ReturnType<typeof mapThings> | null>(null)
+  const circleRef = useRef<ReturnType<typeof mapCircle> | null>(null)
   const satellite = mapShow.satellite
   const satelliteRef = useRef(satellite)
   satelliteRef.current = satellite
@@ -211,6 +213,7 @@ export default function WorldMap() {
         marked: () => selRef.current,
         sheet: (l, el) => !placingRef.current && setAsked((a) => (a?.el === el ? null : { l, at: fromWorld(straight(l.fit).middle), el })),
       })
+      circleRef.current = mapCircle(map)
       setReady(true)
     })
     map.on('click', (e) => {
@@ -241,6 +244,8 @@ export default function WorldMap() {
       locRef.current = null
       thingsRef.current?.stop()
       thingsRef.current = null
+      circleRef.current?.stop()
+      circleRef.current = null
       offDark()
       offTiles()
       offLight()
@@ -318,6 +323,12 @@ export default function WorldMap() {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, panel = selection.kind !== 'none'
     return { top: 5 * rem, bottom: compact && panel ? 9 * rem : 3 * rem, left: rem, right: !compact && panel ? 27 * rem : compact ? rem : 5 * rem }
   }
+  // the circle that is open, else the one of the filter
+  const circle = selection.kind === 'area' ? selection.id : filter.tokens.find((t) => t.k === 'area')?.id
+  useEffect(() => {
+    if (ready) circleRef.current?.set(circle ? parseArea(circle) : null, room())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [circle, ready])
   const marked = `${selectedKey}|${markedIds.join()}`
   // also when the entry of a photo came
   useEffect(() => thingsRef.current?.refresh(), [marked, mediaVersion])
