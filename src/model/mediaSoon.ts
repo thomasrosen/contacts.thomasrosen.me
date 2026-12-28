@@ -3,8 +3,9 @@ import { create } from 'zustand'
 import { eventOf, eventPeople, eventsAbove, eventsOf } from './events'
 import { AT_ONCE_OF, sortTime, type Media } from './media'
 import { limit } from './mediaKeep'
-import { canLoad, library, libraryKnown, loadPreviews, mediaBytes, mediaOf, mediaWith } from './mediaStore'
+import { library, libraryKnown, loadPreviews, mediaOf, mediaWith, notHere } from './mediaStore'
 import { savesData } from './newHere'
+import { deviceStorage } from './storage'
 import { currentPhoto, getThing, kindOf, linksOf, photosOf, resolveWho } from './ops'
 import { prefetchPhotos } from './photos'
 import { KIND } from './schema'
@@ -74,12 +75,6 @@ export function picturesSoon(doc: Y.Doc, ids: string[]): { pictures: Media[]; /*
   return all()
 }
 
-const missing = async (list: Media[], size: 64 | 400) => {
-  const out: string[] = []
-  for (const m of list) if (await canLoad(m, size)) out.push(m.id)
-  return out
-}
-
 let turn = 0
 /** Loads what probably comes next. Whatever was still to come for the thing before is given up. */
 export async function loadSoon(doc: Y.Doc, ids: string[]) {
@@ -90,7 +85,7 @@ export async function loadSoon(doc: Y.Doc, ids: string[]) {
   try {
     await prefetchPhotos(things.map((id) => currentPhoto(getThing(doc, id))).filter((x): x is string => !!x))
     for (const size of [64, 400] as const) {
-      const left = await missing(list.slice(0, MOST[size]), size), n = size === 64 ? AT_ONCE_OF[64] : 6
+      const left = await notHere(list.slice(0, MOST[size]), size), n = size === 64 ? AT_ONCE_OF[64] : 6
       while (left.length && !over()) await loadPreviews(left.splice(0, n), size)
     }
   } catch {
@@ -108,7 +103,7 @@ export const useAllPreviews = create<All>(() => ({ state: 'idle', done: 0, total
 /** Whether so much more would only push out other pictures again. */
 async function isFull() {
   const { usage = 0, quota = 0 } = (await navigator.storage?.estimate?.().catch(() => undefined)) ?? {}
-  return (quota > 0 && usage > quota * 0.75) || (limit() !== Infinity && (await mediaBytes()) > limit() * 0.95)
+  return (quota > 0 && usage > quota * 0.75) || (limit() !== Infinity && (await deviceStorage()).files > limit() * 0.95)
 }
 
 /** Loads the two smaller previews of every picture, the newest first, one request after the other. */
@@ -120,7 +115,7 @@ export async function loadAllPreviews() {
   try {
     await libraryKnown
     const all = [...library().live].sort((a, b) => sortTime(b) - sortTime(a))
-    const left = { 64: await missing(all, 64), 400: await missing(all, 400) }
+    const left = { 64: await notHere(all, 64), 400: await notHere(all, 400) }
     set({ total: left[64].length + left[400].length })
     let bytes = 0
     for (const size of [64, 400] as const)

@@ -1,32 +1,27 @@
 import { useSyncExternalStore } from 'react'
+import { ask, jsonBody, onServer, request } from '@/browser/page'
 import type * as Y from 'yjs'
 import { mediaOf } from './mediaStore'
-import { countOpened } from './mediaTiny'
 import { collator, getThing, uid } from './ops'
 import { addChanges, addCount as add, countElsewhere, type Counts } from './relevance'
-import { ROOM } from './room'
 
 export { relevance, type Counts } from './relevance'
 
 /*
  * How often who opened something, and how often who changed it.
  *
- * - Views are counted on the server (src/server/usage.ts) and not in the document. A device keeps what
- *   it counted until it could send it, so they also count offline.
+ * - Views are counted on the server (src/server/usage.ts) and not in the document. The one in this
+ *   browser counts at once and tells the cloud when it can, so they also count offline.
  * - Changes are read from the document: every creation, every saved version of a field and every
  *   deletion counts once. Those of photos and files come from the server like the views.
  */
 
 type Row = { views: number; changes: number }
 
-const KEY = 'usage'
-/** thing → person → counted on the server */
-let known: Record<string, Record<string, Row>> = {}
-let until = 0
-/** tried: it may have arrived although no answer came, so it must not grow any more */
-type Batch = { id: string; who: string; views: Record<string, number>; tried?: boolean }
-/** counted here and not on the server yet; the last one still grows */
-let batches: Batch[] = []
+/** thing → person → counted */
+const known: Record<string, Record<string, Row>> = {}
+/** up to where this page has everything */
+let since = 0
 
 let version = 0
 const listeners = new Set<() => void>()
@@ -42,87 +37,41 @@ export const usageLoaded = () => loads
 /** Changes when the counts of the server came, not with every view counted here. */
 export const useUsageLoaded = () => useSyncExternalStore(subscribe, () => loads)
 
-try {
-  const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { known: typeof known; until: number; batches: Batch[] } | null
-  if (s) ({ known, until, batches } = s)
-} catch {
-  /* starts again */
-}
-let saving: ReturnType<typeof setTimeout> | undefined
 function changed() {
   version++
   listeners.forEach((f) => f())
-  saving ??= setTimeout(() => {
-    saving = undefined
-    store()
-  }, 1000)
 }
-function store() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ known, until, batches }))
-  } catch {
-    /* full: what is not sent yet is what matters */
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ known: {}, until: 0, batches }))
-    } catch {
-      /* counts for this session */
-    }
-  }
-}
-globalThis.window?.addEventListener('pagehide', store)
 
 /** `who` opened `thing`. */
 export function countView(thing: string, who: string) {
-  // files are counted for this device too: those opened most stay on it
-  if (mediaOf(thing)) countOpened(thing)
   if (!who) return
-  let b = batches.at(-1)
-  if (!b || b.who !== who || b.tried) batches.push((b = { id: uid(), who, views: {} }))
-  b.views[thing] = (b.views[thing] ?? 0) + 1
+  row(thing, who).views++
   changed()
-  clearTimeout(timer)
-  timer = setTimeout(() => void syncUsage(accessKey), 5000)
+  // files are counted for this browser too: those opened most stay in it
+  void ask('/usage', jsonBody({ id: uid(), who, views: { [thing]: 1 } }))
 }
 
-let accessKey = ''
-let timer: ReturnType<typeof setTimeout> | undefined
 let running: Promise<void> | null = null
-/** Sends what was counted here and loads what others counted. */
-export function syncUsage(key: string): Promise<void> {
-  accessKey = key
-  const api = (query = '') => `/parties/address-book/${ROOM}/usage?key=${encodeURIComponent(key)}${query}`
-  return (running ??= (async () => {
-    if (!navigator.onLine) return
-    while (batches.length) {
-      const b = batches[0]
-      b.tried = true
-      const res = await fetch(api(), { method: 'POST', body: JSON.stringify(b), headers: { 'content-type': 'application/json' } })
-      // refused: it would never work. Anything else: later
-      if (!res.ok && res.status !== 400) return
-      // counted there now; comes back with the numbers below
-      if (res.ok) for (const [thing, n] of Object.entries(b.views)) row(thing, b.who).views += n
-      batches = batches.filter((x) => x !== b)
-    }
+/** What others counted since the last time. */
+export const syncUsage = (): Promise<void> =>
+  (running ??= (async () => {
     for (let more = true; more; ) {
-      const res = await fetch(api(`&since=${until}`))
-      if (!res.ok) return
-      const page = (await res.json()) as { rows: [string, string, number, number][]; until: number; more: boolean }
+      const page = (await (await request(`/usage?since=${since}`)).json()) as { rows: [string, string, number, number][]; until: number; more: boolean }
       if (page.rows.length && !loads) loads = 1
       for (const [thing, who, views, changes] of page.rows) Object.assign(row(thing, who), { views, changes })
-      until = page.until
+      since = page.until
       more = page.more
     }
     changed()
   })()
-    .catch(() => {})
+    .catch((err) => console.error('usage', err))
     .finally(() => (running = null)))
-}
+onServer('ready', () => loads && void syncUsage())
 const row = (thing: string, who: string) => ((known[thing] ??= {})[who] ??= { views: 0, changes: 0 })
 
 export function viewsOf(doc: Y.Doc, thing: string): Counts {
   const out: Counts = new Map()
   for (const [who, r] of Object.entries(known[thing] ?? {})) add(doc, out, who, r.views)
-  for (const b of batches) add(doc, out, b.who, b.views[thing] ?? 0)
   return out
 }
 

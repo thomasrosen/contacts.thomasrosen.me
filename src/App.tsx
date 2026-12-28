@@ -43,7 +43,7 @@ import type { Filter } from '@/model/filter'
 import { countIds } from '@/model/ids'
 import { currentPhoto, idsIn, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryAbout } from '@/model/places'
-import { flushPendingPhotos, prefetchPhotos, setPhotoKey } from '@/model/photos'
+import { prefetchPhotos } from '@/model/photos'
 import { nameOf } from '@/components/facts/marks'
 import { meant } from '@/model/mentions'
 import { nameMentions } from '@/model/writtenText'
@@ -51,15 +51,17 @@ import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
 import { isDocument } from '@/model/media'
 import { goOnWithAll } from '@/model/mediaSoon'
-import { flushMedia, loadMedia, mediaOf, onMediaMessage, pullMedia } from '@/model/mediaStore'
+import { loadMedia, mediaOf, onMediaMessage } from '@/model/mediaStore'
 import { justArrived } from '@/model/newHere'
 import { retryAll } from '@/model/sending'
-import { flushTexts, pullTexts } from '@/model/mediaText'
+import { loadTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
-import { watchServer } from '@/model/unsent'
+import { ask, onServer, serverState, serverTrouble } from '@/browser/page'
+import { syncGeo } from '@/model/geoCache'
 import { endSplash } from '@/lib/splash'
+import { LoadingScreen } from '@/components/LoadingScreen'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
 import { AiOffer } from '@/components/Ai'
@@ -277,7 +279,7 @@ function EditorSheet() {
   )
 }
 
-/** Keeps photos in sync: upload queued ones when online, prefetch profile pictures for offline use, follow the library. */
+/** Follows what this browser's server says of the library, texts, map data and counters; has profile pictures brought here for offline. */
 function PhotoSync() {
   const { doc, provider, accessKey, user } = useApp()
   const { online } = useSyncStatus()
@@ -286,26 +288,25 @@ function PhotoSync() {
   useEffect(() => watchFaces(doc, user, accessKey), [doc, user, accessKey])
   useEffect(() => {
     if (!online) return
-    void flushPendingPhotos()
-    void loadMedia(accessKey).then(pullMedia).then(flushMedia).then(pullTexts).then(flushTexts).then(goOnWithAll)
-    void syncUsage(accessKey)
+    void loadMedia(accessKey).then(loadTexts).then(goOnWithAll)
     if (!justArrived()) void prefetchPhotos(liveThings(doc).map(([, t]) => currentPhoto(t)).filter((x): x is string => !!x))
   }, [online, doc, accessKey])
   useEffect(() => {
-    void loadMedia(accessKey)
-    provider.on('custom-message', onMediaMessage)
-    return () => provider.off('custom-message', onMediaMessage)
+    const hear = (text: string) => {
+      const { geo, usage } = JSON.parse(text) as { geo?: boolean; usage?: boolean }
+      if (geo) void syncGeo()
+      if (usage) void syncUsage()
+      onMediaMessage(text)
+    }
+    provider.on('custom-message', hear)
+    void loadMedia(accessKey).then(loadTexts)
+    void syncUsage()
+    return () => provider.off('custom-message', hear)
   }, [provider, accessKey])
   useEffect(() => {
     const f = () => void retryAll()
-    // an iPhone stops everything while the app is not to be seen, and what was on its way then never ends
-    const seen = () => document.visibilityState === 'visible' && f()
     window.addEventListener('online', f)
-    document.addEventListener('visibilitychange', seen)
-    return () => {
-      window.removeEventListener('online', f)
-      document.removeEventListener('visibilitychange', seen)
-    }
+    return () => window.removeEventListener('online', f)
   }, [])
   return null
 }
@@ -325,6 +326,40 @@ function WaitingForServer() {
           ? tr('app.fetching-data')
           : tr('app.converting')}
       </p>
+      <RecoveryActions />
+    </div>
+  )
+}
+
+/**
+ * This browser has nothing yet: everything is loaded from the cloud once, then the app opens. After
+ * that it opens with what is here, however old.
+ */
+function FirstLoad() {
+  const [state, setState] = useState(serverState), [trouble, setTrouble] = useState(serverTrouble), [late, setLate] = useState(false)
+  useEffect(() => {
+    const ends = [onServer('state', setState), onServer('failed', setTrouble), onServer('ready', () => setTrouble(''))]
+    return () => ends.forEach((f) => f())
+  }, [])
+  const connected = state?.peers.some((p) => p.connected), loading = state && !state.peers.some((p) => p.loaded)
+  // a connection takes a moment
+  useEffect(() => {
+    setLate(false)
+    if (!connected) {
+      const t = setTimeout(() => setLate(true), navigator.onLine ? 10_000 : 1500)
+      return () => clearTimeout(t)
+    }
+  }, [connected])
+  const stuck = !!trouble || (late && loading)
+  useEffect(() => {
+    if (loading || stuck) endSplash()
+  }, [loading, stuck])
+  if (!stuck) return <LoadingScreen progress={Math.max(0.03, ...(state?.peers.map((p) => p.part) ?? []))} label={tr('app.first-load')} />
+  return (
+    <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-muted/30 p-6 text-center">
+      <CloudOff className="size-8 text-muted-foreground" />
+      <p className="font-medium">{trouble ? tr('app.database-failed') : tr('common.offline')}</p>
+      <p className="max-w-96 text-sm break-words text-muted-foreground">{trouble || tr('app.first-load-offline')}</p>
       <RecoveryActions />
     </div>
   )
@@ -362,10 +397,18 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     }
     void check()
     const onStatus = ({ status }: { status: string }) => status === 'disconnected' && void check()
+    let rejected = false
+    const onState = () => {
+      const now = !!serverState()?.peers.some((p) => p.rejected)
+      if (now && !rejected) void check()
+      rejected = now
+    }
     provider.on('status', onStatus)
+    provider.on('state', onState)
     return () => {
       alive = false
       provider.off('status', onStatus)
+      provider.off('state', onState)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provider, accessKey])
@@ -458,7 +501,6 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   useDocVersion(doc, { throttleMs: 300 })
   const presenceStates = usePresence(provider)
   const presence: PresenceState[] = useMemo(() => presenceStates.map(([, s]) => s), [presenceStates])
-  useMemo(() => setPhotoKey(accessKey), [accessKey])
   useMemo(() => setAiKey(accessKey), [accessKey])
   const [localReady, setLocalReady] = useState(sync.local.synced)
   useEffect(() => {
@@ -467,24 +509,15 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       setLocalReady(true)
     })
   }, [sync])
-  // the loading screen stays until there is something to show: what this device has, or, where that is nothing yet, what the server sends
   useEffect(() => {
-    if (!localReady) return
-    if (getRoots(doc).things.size || doc.getMap('persons').size || provider.synced || !navigator.onLine) return endSplash()
-    provider.on('sync', endSplash)
-    provider.on('connection-error', endSplash)
-    return () => {
-      provider.off('sync', endSplash)
-      provider.off('connection-error', endSplash)
-    }
-  }, [localReady, doc, provider])
-  useEffect(() => watchServer(sync), [sync])
+    if (localReady) endSplash()
+  }, [localReady])
   useEffect(() => (user && localReady ? readFactsWithAi(doc, user) : undefined), [doc, user, localReady])
-  // the API (src/api) for the console and scripts on this device: await contacts('search', { query: 'Anna' })
+  // the API (src/api) for the console and scripts on this device: await contacts('search', { query: 'Anna' }); `contacts.server` asks this browser's server
   useEffect(() => {
     if (!user || !localReady) return
     const api = (name?: string, input?: unknown) => import('@/api/local').then((m) => (name ? m.act(doc, user, name, input) : m.names()))
-    Object.assign(window, { contacts: api })
+    Object.assign(window, { contacts: Object.assign(api, { server: ask }) })
     return () => void Object.assign(window, { contacts: undefined })
   }, [doc, user, localReady])
 
@@ -627,7 +660,9 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
 
   return (
     <Ctx.Provider value={ctx}>
-      {oldFormat ? (
+      {!localReady ? (
+        <FirstLoad />
+      ) : oldFormat ? (
         <WaitingForServer />
       ) : choosing ? (
         <WhoAmI doc={doc} loading={!synced && !localReady} onPick={pickUser} />
@@ -737,9 +772,9 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
       <RolesDialog open={rolesOpen} onOpenChange={setRolesOpen} />
       <GenerationsDialog open={generationsOpen} onOpenChange={setGenerationsOpen} />
       <PlaceCategoriesDialog {...placeCategories} onOpenChange={(open) => setPlaceCategories((s) => ({ ...s, open }))} />
-      <PhotoSync />
-      {!oldFormat && !choosing && <GeoSync />}
-      {!oldFormat && !choosing && <AiOffer />}
+      {localReady && <PhotoSync />}
+      {localReady && !oldFormat && !choosing && <GeoSync />}
+      {localReady && !oldFormat && !choosing && <AiOffer />}
     </Ctx.Provider>
   )
 }

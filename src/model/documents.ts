@@ -182,7 +182,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
         try {
           if (toStudy(m)) (await studyTable(doc, user, m)).close()
           else if (toHear(m)) {
-            const { wave, seconds } = m.size > WAVE_MOST ? await waveOfLarge(videoSource(m)) : await waveOf(await mediaFile(m))
+            const { wave, seconds } = m.size > WAVE_MOST ? await waveOfLarge(await videoSource(m)) : await waveOf(await mediaFile(m))
             patchMedia(m.id, { by: user, props: { wave, ...(m.props.seconds ? {} : { seconds }) } })
           } else {
             const read = await readText(m)

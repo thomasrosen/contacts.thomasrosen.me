@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Media } from '@/model/media'
-import { fileUrl } from '@/model/mediaStore'
+import { mediaFile, uploadOf } from '@/model/mediaStore'
 
 const installed = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || ('standalone' in navigator && !!navigator.standalone)
 /** more than this is not held in memory for the menu of the device */
@@ -24,10 +24,7 @@ export function sendWay(m: Media): 'share' | 'save' | null {
 let kept: { id: string; file: Promise<File> } | null = null
 function fileOf(m: Media) {
   if (kept?.id === m.id) return kept.file
-  const file = fetch(fileUrl(m.id)).then(async (res) => {
-    if (!res.ok) throw new Error(`File: ${res.status}`)
-    return new File([await res.blob()], m.name, { type: m.mime })
-  })
+  const file = mediaFile(m, false).then((blob) => new File([blob], m.name, { type: m.mime }))
   const mine = { id: m.id, file }
   kept = mine
   // the next tap tries again
@@ -54,4 +51,17 @@ export function useShare(m: Media) {
     }
   }
   return { busy, share }
+}
+
+/** For a link to a file in the cloud: one that is not there yet comes from this browser. */
+export function fromHere(e: React.MouseEvent, m: Media) {
+  if (uploadOf(m.id) === undefined || e.defaultPrevented) return
+  e.preventDefault()
+  void mediaFile(m, false).then((blob) => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = m.name
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
+  })
 }

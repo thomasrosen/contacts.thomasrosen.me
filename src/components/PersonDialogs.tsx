@@ -63,7 +63,7 @@ function SnapshotPreview({ thing }: { thing: YThing }) {
 
 /** Older versions of one person or organisation, taken from the server's daily backups. */
 export function HistoryDialog({ thingId: personId, open, onOpenChange }: { thingId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { doc, user, accessKey } = useApp()
+  const { doc, user } = useApp()
   const [backups, setBackups] = useState<BackupInfo[] | null>(null)
   const [error, setError] = useState('')
   const [chosen, setChosen] = useState<{ id: number; doc: Y.Doc } | null>(null)
@@ -73,10 +73,10 @@ export function HistoryDialog({ thingId: personId, open, onOpenChange }: { thing
     if (!open) return
     setError('')
     setChosen(null)
-    listBackups(accessKey)
+    listBackups()
       .then(setBackups)
       .catch((e) => setError(String(e.message ?? e)))
-  }, [open, accessKey])
+  }, [open])
 
   useEffect(() => () => chosen?.doc.destroy(), [chosen])
 
@@ -99,7 +99,7 @@ export function HistoryDialog({ thingId: personId, open, onOpenChange }: { thing
                 onClick={async () => {
                   setLoading(b.id)
                   try {
-                    setChosen({ id: b.id, doc: await loadBackup(accessKey, b.id) })
+                    setChosen({ id: b.id, doc: await loadBackup(b.id) })
                   } catch (e) {
                     setError(String((e as Error).message))
                   } finally {

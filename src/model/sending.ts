@@ -1,9 +1,8 @@
-import { useSyncExternalStore } from 'react'
-import { mediaFault, pendingChanges, readingFiles, retryMedia, transfers, useSending } from './mediaStore'
-import { flushTexts, pendingTexts, textFault, useMediaTexts } from './mediaText'
-import { flushPendingPhotos, onPhotosChanged, pendingPhotoIds, photoFault } from './photos'
+import { ask } from '@/browser/page'
+import { pendingChanges, readingFiles, retryHanding, transfers, useSending } from './mediaStore'
+import { faultOfChange, textOf, waitingChanges } from './waiting'
 
-/* Everything besides the address book that this device still has to send, together. */
+/* Everything besides the address book that this browser still has to send, together. */
 
 export type Sending = {
   /** files still to be sent, */
@@ -16,23 +15,24 @@ export type Sending = {
 
 export const sendingNow = (): Sending => {
   const list = transfers()
-  return { files: list.length + readingFiles(), stuck: list.filter((t) => t.tries > 1).length, other: pendingChanges() > 0 || pendingTexts().length > 0 || pendingPhotoIds().length > 0 }
+  return { files: list.length + readingFiles(), stuck: list.filter((t) => t.tries > 1).length, other: pendingChanges() > 0 }
 }
-const pictures = () => `${pendingPhotoIds().length} ${photoFault()}`
 /** The same, kept up to date. */
 export function useSendingNow(): Sending {
   useSending()
-  useMediaTexts()
-  useSyncExternalStore(onPhotosChanged, pictures)
   return sendingNow()
+}
+/** Files, or something about them, that the cloud does not have yet. */
+export const hasUnsentFiles = () => {
+  const { files, other } = sendingNow()
+  return files > 0 || other
 }
 
 /** Why something in the list of `unsentFiles` was not sent yet. */
-export const faultOf = (id: string) => (id === 'pictures' ? photoFault() : (mediaFault(id)?.text ?? textFault(id)))
+export const faultOf = (id: string) => (id === 'pictures' ? textOf(waitingChanges().find((c) => c.what === 'photo' && c.fault)?.fault) : faultOfChange(id))
 
 /** Tries everything again now that waits for its next try; what hangs is given up first. */
 export async function retryAll() {
-  void flushPendingPhotos()
-  await retryMedia()
-  await flushTexts()
+  retryHanding()
+  await ask('/device/wake', { method: 'POST' })
 }

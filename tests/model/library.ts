@@ -56,7 +56,7 @@ export function memory() {
       return { size: data.byteLength }
     },
   }
-  return { db, files, all, sql, store }
+  return { db, files, types, all, sql, store }
 }
 
 export function memoryLibrary(more: Partial<MediaHost> = {}) {

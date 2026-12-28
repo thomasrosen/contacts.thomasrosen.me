@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ProgressBar } from './LoadingScreen'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
-import { useApp } from '@/context'
 import { fmtBytes } from '@/lib/bytes'
 import { cn } from '@/lib/utils'
 import { cacheSizes, emptyCache, limitPictures, type CachePart } from '@/model/cache'
@@ -157,18 +156,17 @@ function EmptyCacheDialog({ open, onOpenChange, onDone }: { open: boolean; onOpe
 const count = (n: number, one: string, many: string) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
 
 export function Storage() {
-  const { doc, accessKey } = useApp()
   const [server, setServer] = useState<StorageInfo | null>(null)
   const [local, setLocal] = useState<LocalStorage | null>(null)
   useEffect(() => {
     let on = true
-    void serverStorageUse(accessKey).then((x) => on && setServer(x))
-    void localStorageUse(doc).then((x) => on && setLocal(x))
+    void serverStorageUse().then((x) => on && setServer(x))
+    void localStorageUse().then((x) => on && setLocal(x))
     return () => {
       on = false
     }
-  }, [doc, accessKey])
-  const measure = useCallback(() => void localStorageUse(doc).then(setLocal), [doc])
+  }, [])
+  const measure = useCallback(() => void localStorageUse().then(setLocal), [])
 
   const media = server?.media
   const parts = LOCAL_PARTS.filter((key) => local?.parts[key])

@@ -210,7 +210,7 @@ const settingsOf = ({ title, note, actsAs, permissions, expiresAt }: KeySettings
 
 /** Entwickler-Tools → "API-Schlüssel": all of them by whom they act as, to make, change and switch off. `first`: open this one. */
 export function ApiKeysDialog({ open, onOpenChange, first }: { open: boolean; onOpenChange: (o: boolean) => void; first?: string }) {
-  const { doc, user, accessKey } = useApp()
+  const { doc, user } = useApp()
   useDocVersion(doc, { enabled: open })
   const [page, setPage] = useState<Page>({ at: 'list' })
   const [draft, setDraft] = useState<KeySettings | null>(null)
@@ -224,7 +224,7 @@ export function ApiKeysDialog({ open, onOpenChange, first }: { open: boolean; on
   useEffect(() => {
     if (!open) return
     show(first && apiKeys(doc).some((x) => x.id === first) ? { at: 'edit', id: first } : { at: 'list' })
-    void apiKeyUse(accessKey).then(setUsed, () => {})
+    void apiKeyUse().then(setUsed, () => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, first])
 

@@ -1,5 +1,8 @@
 {
-  "locales": ["de-DE", "en-GB"],
+  "locales": [
+    "de-DE",
+    "en-GB"
+  ],
   "texts": {
     "address.area": {
       "de-DE": "Gebiet",
@@ -150,8 +153,14 @@
       "en-GB": "ZIP Code"
     },
     "addressPeople.n-events": {
-      "de-DE": { "one": "{n} Termin", "other": "{n} Termine" },
-      "en-GB": { "one": "{n} event", "other": "{n} events" }
+      "de-DE": {
+        "one": "{n} Termin",
+        "other": "{n} Termine"
+      },
+      "en-GB": {
+        "one": "{n} event",
+        "other": "{n} events"
+      }
     },
     "addressPeople.only-mentioned": {
       "de-DE": "Nur im Adresstext erwähnt",
@@ -933,9 +942,21 @@
       "de-DE": "Die Kontakte werden auf dem Server in ein neues Format umgestellt. Bitte mit dem Internet verbinden, dann geht es automatisch weiter.",
       "en-GB": "The contacts are being converted to a new format on the server. Please connect to the internet, then this continues by itself."
     },
+    "app.database-failed": {
+      "de-DE": "Der Speicher in diesem Browser startet nicht",
+      "en-GB": "Storage in this browser doesn’t start"
+    },
     "app.fetching-data": {
       "de-DE": "Verbunden – die Daten werden gerade vom Server geholt. Falls das hängen bleibt: Daten neu vom Server laden.",
       "en-GB": "Connected. The data is being fetched from the server. If this gets stuck: reload the data from the server."
+    },
+    "app.first-load": {
+      "de-DE": "Adressbuch lädt …",
+      "en-GB": "Loading address book…"
+    },
+    "app.first-load-offline": {
+      "de-DE": "Beim ersten Mal lädt das Adressbuch aus der Cloud. Dafür fehlt gerade die Verbindung.",
+      "en-GB": "The first time, the address book loads from the cloud. There is no connection right now."
     },
     "app.map-loading": {
       "de-DE": "Karte wird geladen…",
@@ -1210,8 +1231,14 @@
       "en-GB": "all-day"
     },
     "calendar.more": {
-      "de-DE": { "one": "{n} weiterer Eintrag", "other": "{n} weitere Einträge" },
-      "en-GB": { "one": "{n} more entry", "other": "{n} more entries" }
+      "de-DE": {
+        "one": "{n} weiterer Eintrag",
+        "other": "{n} weitere Einträge"
+      },
+      "en-GB": {
+        "one": "{n} more entry",
+        "other": "{n} more entries"
+      }
     },
     "calendar.no-events": {
       "de-DE": "Keine Termine",
@@ -1266,8 +1293,14 @@
       "en-GB": "Delete “{label}”?"
     },
     "category.delete-confirm-used": {
-      "de-DE": { "one": "„{label}“ löschen? {used} wird dann ausgeblendet.", "other": "„{label}“ löschen? {used} werden dann ausgeblendet." },
-      "en-GB": { "one": "Delete “{label}”? {used} will then be hidden.", "other": "Delete “{label}”? {used} will then be hidden." }
+      "de-DE": {
+        "one": "„{label}“ löschen? {used} wird dann ausgeblendet.",
+        "other": "„{label}“ löschen? {used} werden dann ausgeblendet."
+      },
+      "en-GB": {
+        "one": "Delete “{label}”? {used} will then be hidden.",
+        "other": "Delete “{label}”? {used} will then be hidden."
+      }
     },
     "category.directed": {
       "de-DE": "gerichtet",
@@ -1958,12 +1991,24 @@
       "en-GB": "My Location"
     },
     "common.n-connections": {
-      "de-DE": { "one": "{n} Verbindung", "other": "{n} Verbindungen" },
-      "en-GB": { "one": "{n} connection", "other": "{n} connections" }
+      "de-DE": {
+        "one": "{n} Verbindung",
+        "other": "{n} Verbindungen"
+      },
+      "en-GB": {
+        "one": "{n} connection",
+        "other": "{n} connections"
+      }
     },
     "common.n-connections-count": {
-      "de-DE": { "one": "{n} Verbindung", "other": "{n} Verbindungen" },
-      "en-GB": { "one": "{n} connection", "other": "{n} connections" }
+      "de-DE": {
+        "one": "{n} Verbindung",
+        "other": "{n} Verbindungen"
+      },
+      "en-GB": {
+        "one": "{n} connection",
+        "other": "{n} connections"
+      }
     },
     "common.n-more": {
       "de-DE": "{x} weitere",
@@ -1974,24 +2019,48 @@
       "en-GB": "{a} of {b}"
     },
     "common.n-orgs-count": {
-      "de-DE": { "one": "{n} Organisation", "other": "{n} Organisationen" },
-      "en-GB": { "one": "{n} organisation", "other": "{n} organisations" }
+      "de-DE": {
+        "one": "{n} Organisation",
+        "other": "{n} Organisationen"
+      },
+      "en-GB": {
+        "one": "{n} organisation",
+        "other": "{n} organisations"
+      }
     },
     "common.n-persons": {
       "de-DE": "{n} Personen",
       "en-GB": "{n} people"
     },
     "common.n-persons-count": {
-      "de-DE": { "one": "{n} Person", "other": "{n} Personen" },
-      "en-GB": { "one": "{n} person", "other": "{n} people" }
+      "de-DE": {
+        "one": "{n} Person",
+        "other": "{n} Personen"
+      },
+      "en-GB": {
+        "one": "{n} person",
+        "other": "{n} people"
+      }
     },
     "common.n-photos-count": {
-      "de-DE": { "one": "{n} Foto", "other": "{n} Fotos" },
-      "en-GB": { "one": "{n} photo", "other": "{n} photos" }
+      "de-DE": {
+        "one": "{n} Foto",
+        "other": "{n} Fotos"
+      },
+      "en-GB": {
+        "one": "{n} photo",
+        "other": "{n} photos"
+      }
     },
     "common.n-places": {
-      "de-DE": { "one": "{n} Ort", "other": "{n} Orte" },
-      "en-GB": { "one": "{n} place", "other": "{n} places" }
+      "de-DE": {
+        "one": "{n} Ort",
+        "other": "{n} Orte"
+      },
+      "en-GB": {
+        "one": "{n} place",
+        "other": "{n} places"
+      }
     },
     "common.n-selected": {
       "de-DE": "{n} ausgewählt",
@@ -2115,7 +2184,12 @@
     },
     "common.ordinal": {
       "de-DE": "{n}.",
-      "en-GB": { "one": "{n}st", "two": "{n}nd", "few": "{n}rd", "other": "{n}th" }
+      "en-GB": {
+        "one": "{n}st",
+        "two": "{n}nd",
+        "few": "{n}rd",
+        "other": "{n}th"
+      }
     },
     "common.org": {
       "de-DE": "Organisation",
@@ -2770,12 +2844,24 @@
       "en-GB": "{contribTotal} changes"
     },
     "dashboard.n-countries": {
-      "de-DE": { "one": "{n} Land", "other": "{n} Länder" },
-      "en-GB": { "one": "{n} country", "other": "{n} countries" }
+      "de-DE": {
+        "one": "{n} Land",
+        "other": "{n} Länder"
+      },
+      "en-GB": {
+        "one": "{n} country",
+        "other": "{n} countries"
+      }
     },
     "dashboard.n-languages": {
-      "de-DE": { "one": "{n} Sprache", "other": "{n} Sprachen" },
-      "en-GB": { "one": "{n} language", "other": "{n} languages" }
+      "de-DE": {
+        "one": "{n} Sprache",
+        "other": "{n} Sprachen"
+      },
+      "en-GB": {
+        "one": "{n} language",
+        "other": "{n} languages"
+      }
     },
     "dashboard.n-native": {
       "de-DE": "{n} als Muttersprache",
@@ -3374,8 +3460,14 @@
       "en-GB": "months"
     },
     "dateInput.n-hours": {
-      "de-DE": { "one": "{n} Stunde", "other": "{n} Stunden" },
-      "en-GB": { "one": "{n} hour", "other": "{n} hours" }
+      "de-DE": {
+        "one": "{n} Stunde",
+        "other": "{n} Stunden"
+      },
+      "en-GB": {
+        "one": "{n} hour",
+        "other": "{n} hours"
+      }
     },
     "dateInput.named-month-empty": {
       "de-DE": "{x} (kann leer bleiben)",
@@ -3446,20 +3538,44 @@
       "en-GB": "{x} ago"
     },
     "dates.anniversary": {
-      "de-DE": { "one": "{when} {n} Jahr", "other": "{when} {n} Jahre" },
-      "en-GB": { "one": "{when} {n} year", "other": "{when} {n} years" }
+      "de-DE": {
+        "one": "{when} {n} Jahr",
+        "other": "{when} {n} Jahre"
+      },
+      "en-GB": {
+        "one": "{when} {n} year",
+        "other": "{when} {n} years"
+      }
     },
     "dates.at-most-years": {
-      "de-DE": { "one": "höchstens {n} Jahr", "other": "höchstens {n} Jahre" },
-      "en-GB": { "one": "at most {n} year", "other": "at most {n} years" }
+      "de-DE": {
+        "one": "höchstens {n} Jahr",
+        "other": "höchstens {n} Jahre"
+      },
+      "en-GB": {
+        "one": "at most {n} year",
+        "other": "at most {n} years"
+      }
     },
     "dates.duration-months": {
-      "de-DE": { "one": "{n} Monat", "other": "{n} Monate" },
-      "en-GB": { "one": "{n} month", "other": "{n} months" }
+      "de-DE": {
+        "one": "{n} Monat",
+        "other": "{n} Monate"
+      },
+      "en-GB": {
+        "one": "{n} month",
+        "other": "{n} months"
+      }
     },
     "dates.duration-years": {
-      "de-DE": { "one": "{n} Jahr", "other": "{n} Jahre" },
-      "en-GB": { "one": "{n} year", "other": "{n} years" }
+      "de-DE": {
+        "one": "{n} Jahr",
+        "other": "{n} Jahre"
+      },
+      "en-GB": {
+        "one": "{n} year",
+        "other": "{n} years"
+      }
     },
     "dates.exists-for": {
       "de-DE": "besteht seit {x}",
@@ -3474,16 +3590,28 @@
       "en-GB": ""
     },
     "dates.of-at-most-years": {
-      "de-DE": { "one": "höchstens {n} Jahr", "other": "höchstens {n} Jahren" },
-      "en-GB": { "one": "at most {n} year", "other": "at most {n} years" }
+      "de-DE": {
+        "one": "höchstens {n} Jahr",
+        "other": "höchstens {n} Jahren"
+      },
+      "en-GB": {
+        "one": "at most {n} year",
+        "other": "at most {n} years"
+      }
     },
     "dates.of-under-a-year": {
       "de-DE": "weniger als einem Jahr",
       "en-GB": "less than a year"
     },
     "dates.of-years": {
-      "de-DE": { "one": "{n} Jahr", "other": "{n} Jahren" },
-      "en-GB": { "one": "{n} year", "other": "{n} years" }
+      "de-DE": {
+        "one": "{n} Jahr",
+        "other": "{n} Jahren"
+      },
+      "en-GB": {
+        "one": "{n} year",
+        "other": "{n} years"
+      }
     },
     "dates.of-years-range": {
       "de-DE": "{a}–{b} Jahren",
@@ -3702,8 +3830,14 @@
       "en-GB": "Also move {x} {by}"
     },
     "eventEditor.n-days": {
-      "de-DE": { "one": "{n} Tag {x}", "other": "{n} Tage {x}" },
-      "en-GB": { "one": "{n} day {x}", "other": "{n} days {x}" }
+      "de-DE": {
+        "one": "{n} Tag {x}",
+        "other": "{n} Tage {x}"
+      },
+      "en-GB": {
+        "one": "{n} day {x}",
+        "other": "{n} days {x}"
+      }
     },
     "eventEditor.n-parts": {
       "de-DE": "{n} Subtermine",
@@ -4326,8 +4460,14 @@
       "en-GB": "On this device: {x} places ({bytes})"
     },
     "geo.requests": {
-      "de-DE": { "one": "{requests} Anfragen an OpenStreetMap, etwa {n} Minute", "other": "{requests} Anfragen an OpenStreetMap, etwa {n} Minuten" },
-      "en-GB": { "one": "{requests} requests to OpenStreetMap, about {n} minute", "other": "{requests} requests to OpenStreetMap, about {n} minutes" }
+      "de-DE": {
+        "one": "{requests} Anfragen an OpenStreetMap, etwa {n} Minute",
+        "other": "{requests} Anfragen an OpenStreetMap, etwa {n} Minuten"
+      },
+      "en-GB": {
+        "one": "{requests} requests to OpenStreetMap, about {n} minute",
+        "other": "{requests} requests to OpenStreetMap, about {n} minutes"
+      }
     },
     "geo.streets": {
       "de-DE": "Straßen",
@@ -4803,11 +4943,17 @@
     },
     "kin.child": {
       "de-DE": "Kind",
-      "en-GB": { "one": "child", "other": "children" }
+      "en-GB": {
+        "one": "child",
+        "other": "children"
+      }
     },
     "kin.child-in-law": {
       "de-DE": "Schwiegerkind",
-      "en-GB": { "one": "child-in-law", "other": "children-in-law" }
+      "en-GB": {
+        "one": "child-in-law",
+        "other": "children-in-law"
+      }
     },
     "kin.co-parents-in-law": {
       "de-DE": "Gegenschwiegereltern",
@@ -4815,7 +4961,10 @@
     },
     "kin.co-sibling-in-law": {
       "de-DE": "Schwippschwager/Schwippschwägerin",
-      "en-GB": { "one": "co-sibling-in-law", "other": "co-siblings-in-law" }
+      "en-GB": {
+        "one": "co-sibling-in-law",
+        "other": "co-siblings-in-law"
+      }
     },
     "kin.connected-through-a-child": {
       "de-DE": "über ein gemeinsames Kind verbunden",
@@ -4823,35 +4972,59 @@
     },
     "kin.grandchild": {
       "de-DE": "Enkelkind",
-      "en-GB": { "one": "grandchild", "other": "grandchildren" }
+      "en-GB": {
+        "one": "grandchild",
+        "other": "grandchildren"
+      }
     },
     "kin.grandparent": {
       "de-DE": "Großelternteil",
-      "en-GB": { "one": "grandparent", "other": "grandparents" }
+      "en-GB": {
+        "one": "grandparent",
+        "other": "grandparents"
+      }
     },
     "kin.great-nephew-niece": {
       "de-DE": "Großneffe/-nichte",
-      "en-GB": { "one": "great-nephew/niece", "other": "great-nephews/nieces" }
+      "en-GB": {
+        "one": "great-nephew/niece",
+        "other": "great-nephews/nieces"
+      }
     },
     "kin.great-uncle-aunt": {
       "de-DE": "Großonkel/-tante",
-      "en-GB": { "one": "great-uncle/aunt", "other": "great-uncles/aunts" }
+      "en-GB": {
+        "one": "great-uncle/aunt",
+        "other": "great-uncles/aunts"
+      }
     },
     "kin.half-sibling": {
       "de-DE": "Halbgeschwister",
-      "en-GB": { "one": "half-sibling", "other": "half-siblings" }
+      "en-GB": {
+        "one": "half-sibling",
+        "other": "half-siblings"
+      }
     },
     "kin.nephew-niece": {
       "de-DE": "Neffe/Nichte",
-      "en-GB": { "one": "nephew/niece", "other": "nephews/nieces" }
+      "en-GB": {
+        "one": "nephew/niece",
+        "other": "nephews/nieces"
+      }
     },
     "kin.parent": {
       "de-DE": "Elternteil",
-      "en-GB": { "one": "parent", "other": "parents" }
+      "en-GB": {
+        "one": "parent",
+        "other": "parents"
+      }
     },
     "kin.parent-in-law": {
       "de-DE": "Schwiegerelternteil",
-      "en-GB": { "one": "parent-in-law", "other": "parents-in-law" }
+      "en-GB": {
+        "one": "parent-in-law",
+        "other": "parents-in-law"
+      }
     },
     "kin.related": {
       "de-DE": "verwandt",
@@ -4875,35 +5048,59 @@
     },
     "kin.sibling": {
       "de-DE": "Geschwister",
-      "en-GB": { "one": "sibling", "other": "siblings" }
+      "en-GB": {
+        "one": "sibling",
+        "other": "siblings"
+      }
     },
     "kin.sibling-in-law": {
       "de-DE": "Schwager/Schwägerin",
-      "en-GB": { "one": "sibling-in-law", "other": "siblings-in-law" }
+      "en-GB": {
+        "one": "sibling-in-law",
+        "other": "siblings-in-law"
+      }
     },
     "kin.step-parent": {
       "de-DE": "Stiefelternteil",
-      "en-GB": { "one": "step-parent", "other": "step-parents" }
+      "en-GB": {
+        "one": "step-parent",
+        "other": "step-parents"
+      }
     },
     "kin.step-sibling": {
       "de-DE": "Stiefgeschwister",
-      "en-GB": { "one": "step-sibling", "other": "step-siblings" }
+      "en-GB": {
+        "one": "step-sibling",
+        "other": "step-siblings"
+      }
     },
     "kin.stepchild": {
       "de-DE": "Stiefkind",
-      "en-GB": { "one": "stepchild", "other": "stepchildren" }
+      "en-GB": {
+        "one": "stepchild",
+        "other": "stepchildren"
+      }
     },
     "kin.uncle-aunt": {
       "de-DE": "Onkel/Tante",
-      "en-GB": { "one": "uncle/aunt", "other": "uncles/aunts" }
+      "en-GB": {
+        "one": "uncle/aunt",
+        "other": "uncles/aunts"
+      }
     },
     "kinForm.by-marriage": {
       "de-DE": "{x} (angeheiratet)",
       "en-GB": "{x} by marriage"
     },
     "kinForm.cousin": {
-      "de-DE": { "one": "Cousin/Cousine {nth} Grades", "other": "Cousins/Cousinen {nth} Grades" },
-      "en-GB": { "one": "{nth} cousin", "other": "{nth} cousins" }
+      "de-DE": {
+        "one": "Cousin/Cousine {nth} Grades",
+        "other": "Cousins/Cousinen {nth} Grades"
+      },
+      "en-GB": {
+        "one": "{nth} cousin",
+        "other": "{nth} cousins"
+      }
     },
     "kinForm.great": {
       "de-DE": "Ur{x}",
@@ -4914,8 +5111,14 @@
       "en-GB": "{x} of the partner"
     },
     "kinForm.removed": {
-      "de-DE": { "one": "{x}, {n} Generation versetzt", "other": "{x}, {n} Generationen versetzt" },
-      "en-GB": { "one": "{x} once removed", "other": "{x} {n} times removed" }
+      "de-DE": {
+        "one": "{x}, {n} Generation versetzt",
+        "other": "{x}, {n} Generationen versetzt"
+      },
+      "en-GB": {
+        "one": "{x} once removed",
+        "other": "{x} {n} times removed"
+      }
     },
     "kinship.are": {
       "de-DE": "sind",
@@ -5902,8 +6105,14 @@
       "en-GB": "On This Day"
     },
     "list.contact": {
-      "de-DE": { "one": "Kontakt", "other": "Kontakte" },
-      "en-GB": { "one": "contact", "other": "contacts" }
+      "de-DE": {
+        "one": "Kontakt",
+        "other": "Kontakte"
+      },
+      "en-GB": {
+        "one": "contact",
+        "other": "contacts"
+      }
     },
     "list.create-examples": {
       "de-DE": "Beispieldaten anlegen",
@@ -6066,8 +6275,14 @@
       "en-GB": "Former"
     },
     "orgCategoryPage.media": {
-      "de-DE": { "one": "{n} Foto oder Datei", "other": "{n} Fotos und Dateien" },
-      "en-GB": { "one": "{n} Photo or File", "other": "{n} Photos and Files" }
+      "de-DE": {
+        "one": "{n} Foto oder Datei",
+        "other": "{n} Fotos und Dateien"
+      },
+      "en-GB": {
+        "one": "{n} Photo or File",
+        "other": "{n} Photos and Files"
+      }
     },
     "orgChart.also-at": {
       "de-DE": "auch bei {also}",
@@ -6250,8 +6465,14 @@
       "en-GB": "{id} was dissolved ({day}). {x} on here. Connections to other organisations don’t change."
     },
     "orgStructure.end-same-day": {
-      "de-DE": { "one": "Am selben Tag beenden", "other": "Alle am selben Tag beenden" },
-      "en-GB": { "one": "End on the Same Day", "other": "End All on the Same Day" }
+      "de-DE": {
+        "one": "Am selben Tag beenden",
+        "other": "Alle am selben Tag beenden"
+      },
+      "en-GB": {
+        "one": "End on the Same Day",
+        "other": "End All on the Same Day"
+      }
     },
     "orgStructure.lead": {
       "de-DE": "Leitung: {leads}",
@@ -6307,7 +6528,10 @@
     },
     "ownLabels.n-uses": {
       "de-DE": "{n}-mal",
-      "en-GB": { "one": "{n} time", "other": "{n} times" }
+      "en-GB": {
+        "one": "{n} time",
+        "other": "{n} times"
+      }
     },
     "ownLabels.subtitle": {
       "de-DE": "Selbst eingetragen",
@@ -6350,8 +6574,14 @@
       "en-GB": "In {x} days"
     },
     "past.in-years": {
-      "de-DE": { "one": "In {n} Jahr", "other": "In {n} Jahren" },
-      "en-GB": { "one": "In {n} year", "other": "In {n} years" }
+      "de-DE": {
+        "one": "In {n} Jahr",
+        "other": "In {n} Jahren"
+      },
+      "en-GB": {
+        "one": "In {n} year",
+        "other": "In {n} years"
+      }
     },
     "past.lived-in": {
       "de-DE": "Wohnort",
@@ -6410,8 +6640,14 @@
       "en-GB": "Year"
     },
     "past.years-ago": {
-      "de-DE": { "one": "Vor {n} Jahr", "other": "Vor {n} Jahren" },
-      "en-GB": { "one": "{n} year ago", "other": "{n} years ago" }
+      "de-DE": {
+        "one": "Vor {n} Jahr",
+        "other": "Vor {n} Jahren"
+      },
+      "en-GB": {
+        "one": "{n} year ago",
+        "other": "{n} years ago"
+      }
     },
     "past.years-old": {
       "de-DE": "{age} Jahre alt",
@@ -6674,8 +6910,14 @@
       "en-GB": "Find People"
     },
     "photoSteps.n-files-uploading": {
-      "de-DE": { "one": "{left} Datei wird hochgeladen", "other": "{left} Dateien werden hochgeladen" },
-      "en-GB": { "one": "{left} file uploading", "other": "{left} files uploading" }
+      "de-DE": {
+        "one": "{left} Datei wird hochgeladen",
+        "other": "{left} Dateien werden hochgeladen"
+      },
+      "en-GB": {
+        "one": "{left} file uploading",
+        "other": "{left} files uploading"
+      }
     },
     "photoSteps.n-left": {
       "de-DE": "noch {x}",
@@ -6850,12 +7092,24 @@
       "en-GB": "All"
     },
     "placeCategories.delete-address-label": {
-      "de-DE": { "one": "„{label}“ löschen? {n} verliert die Bezeichnung, bleibt aber bestehen.", "other": "„{label}“ löschen? {n} verlieren die Bezeichnung, bleiben aber bestehen." },
-      "en-GB": { "one": "Delete “{label}”? {n} loses the label but stays.", "other": "Delete “{label}”? {n} lose the label but stay." }
+      "de-DE": {
+        "one": "„{label}“ löschen? {n} verliert die Bezeichnung, bleibt aber bestehen.",
+        "other": "„{label}“ löschen? {n} verlieren die Bezeichnung, bleiben aber bestehen."
+      },
+      "en-GB": {
+        "one": "Delete “{label}”? {n} loses the label but stays.",
+        "other": "Delete “{label}”? {n} lose the label but stay."
+      }
     },
     "placeCategories.delete-label": {
-      "de-DE": { "one": "„{label}“ löschen? {n} verliert das Label, bleibt aber bestehen.", "other": "„{label}“ löschen? {n} verlieren das Label, bleiben aber bestehen." },
-      "en-GB": { "one": "Delete “{label}”? {n} loses the label but stays.", "other": "Delete “{label}”? {n} lose the label but stay." }
+      "de-DE": {
+        "one": "„{label}“ löschen? {n} verliert das Label, bleibt aber bestehen.",
+        "other": "„{label}“ löschen? {n} verlieren das Label, bleiben aber bestehen."
+      },
+      "en-GB": {
+        "one": "Delete “{label}”? {n} loses the label but stays.",
+        "other": "Delete “{label}”? {n} lose the label but stay."
+      }
     },
     "placeCategories.empty": {
       "de-DE": "Keine Labels",
@@ -6890,12 +7144,24 @@
       "en-GB": "Photos, Videos"
     },
     "placeCategories.n-addresses": {
-      "de-DE": { "one": "{n} Adresse", "other": "{n} Adressen" },
-      "en-GB": { "one": "{n} address", "other": "{n} addresses" }
+      "de-DE": {
+        "one": "{n} Adresse",
+        "other": "{n} Adressen"
+      },
+      "en-GB": {
+        "one": "{n} address",
+        "other": "{n} addresses"
+      }
     },
     "placeCategories.n-uses": {
-      "de-DE": { "one": "{n} Eintrag", "other": "{n} Einträge" },
-      "en-GB": { "one": "{n} item", "other": "{n} items" }
+      "de-DE": {
+        "one": "{n} Eintrag",
+        "other": "{n} Einträge"
+      },
+      "en-GB": {
+        "one": "{n} item",
+        "other": "{n} items"
+      }
     },
     "placeCategories.of-persons": {
       "de-DE": "Adressen von Personen",
@@ -7022,8 +7288,14 @@
       "en-GB": "Manage Labels…"
     },
     "places.n-photos": {
-      "de-DE": { "one": "{n} Foto", "other": "{n} Fotos" },
-      "en-GB": { "one": "{n} photo", "other": "{n} photos" }
+      "de-DE": {
+        "one": "{n} Foto",
+        "other": "{n} Fotos"
+      },
+      "en-GB": {
+        "one": "{n} photo",
+        "other": "{n} photos"
+      }
     },
     "placesImport.all-there": {
       "de-DE": "Alles war schon da",
@@ -7118,8 +7390,14 @@
       "en-GB": "No Places Yet"
     },
     "placesList.n-places": {
-      "de-DE": { "one": "{n} Ort", "other": "{n} Orte" },
-      "en-GB": { "one": "{n} place", "other": "{n} places" }
+      "de-DE": {
+        "one": "{n} Ort",
+        "other": "{n} Orte"
+      },
+      "en-GB": {
+        "one": "{n} place",
+        "other": "{n} places"
+      }
     },
     "placesList.save-as-place": {
       "de-DE": "Als Ort speichern",
@@ -7242,8 +7520,14 @@
       "en-GB": "Delete Role"
     },
     "roles.delete-confirm": {
-      "de-DE": { "one": "„{label}“ löschen? {n} hat dann keine Rolle mehr, bleibt aber bestehen.", "other": "„{label}“ löschen? {n} haben dann keine Rolle mehr, bleiben aber bestehen." },
-      "en-GB": { "one": "Delete “{label}”? {n} then has no role any more but stays.", "other": "Delete “{label}”? {n} then have no role any more but stay." }
+      "de-DE": {
+        "one": "„{label}“ löschen? {n} hat dann keine Rolle mehr, bleibt aber bestehen.",
+        "other": "„{label}“ löschen? {n} haben dann keine Rolle mehr, bleiben aber bestehen."
+      },
+      "en-GB": {
+        "one": "Delete “{label}”? {n} then has no role any more but stays.",
+        "other": "Delete “{label}”? {n} then have no role any more but stay."
+      }
     },
     "roles.department-of": {
       "de-DE": "Abteilung von {id}",
@@ -8262,8 +8546,14 @@
       "en-GB": "Choose Profile Pictures Automatically"
     },
     "settings.auto-pictures-confirm": {
-      "de-DE": { "one": "{n} festgelegtes Profilbild freigeben? Danach wird das beste Foto automatisch gewählt. Die Fotos bleiben.", "other": "{n} festgelegte Profilbilder freigeben? Danach wird das beste Foto automatisch gewählt. Die Fotos bleiben." },
-      "en-GB": { "one": "Release {n} chosen profile picture? The best photo is then picked automatically. The photos stay.", "other": "Release {n} chosen profile pictures? The best photo is then picked automatically. The photos stay." }
+      "de-DE": {
+        "one": "{n} festgelegtes Profilbild freigeben? Danach wird das beste Foto automatisch gewählt. Die Fotos bleiben.",
+        "other": "{n} festgelegte Profilbilder freigeben? Danach wird das beste Foto automatisch gewählt. Die Fotos bleiben."
+      },
+      "en-GB": {
+        "one": "Release {n} chosen profile picture? The best photo is then picked automatically. The photos stay.",
+        "other": "Release {n} chosen profile pictures? The best photo is then picked automatically. The photos stay."
+      }
     },
     "settings.backup-file": {
       "de-DE": "Backup (.yjs)…",
@@ -8338,12 +8628,24 @@
       "en-GB": "JSON (readable)"
     },
     "settings.n-files-stuck": {
-      "de-DE": { "one": "{n} Datei hängt", "other": "{n} Dateien hängen" },
-      "en-GB": { "one": "{n} file stuck", "other": "{n} files stuck" }
+      "de-DE": {
+        "one": "{n} Datei hängt",
+        "other": "{n} Dateien hängen"
+      },
+      "en-GB": {
+        "one": "{n} file stuck",
+        "other": "{n} files stuck"
+      }
     },
     "settings.n-files-uploading": {
-      "de-DE": { "one": "{n} Datei wird hochgeladen", "other": "{n} Dateien werden hochgeladen" },
-      "en-GB": { "one": "{n} file uploading", "other": "{n} files uploading" }
+      "de-DE": {
+        "one": "{n} Datei wird hochgeladen",
+        "other": "{n} Dateien werden hochgeladen"
+      },
+      "en-GB": {
+        "one": "{n} file uploading",
+        "other": "{n} files uploading"
+      }
     },
     "settings.no-backups": {
       "de-DE": "Noch keine Backups.",
@@ -8794,8 +9096,14 @@
       "en-GB": "Menus"
     },
     "showcase.n-files": {
-      "de-DE": { "one": "{n} Datei", "other": "{n} Dateien" },
-      "en-GB": { "one": "{n} file", "other": "{n} files" }
+      "de-DE": {
+        "one": "{n} Datei",
+        "other": "{n} Dateien"
+      },
+      "en-GB": {
+        "one": "{n} file",
+        "other": "{n} files"
+      }
     },
     "showcase.new": {
       "de-DE": "Neu",
@@ -9110,8 +9418,14 @@
       "en-GB": "Manage Templates…"
     },
     "socialServices.n-profiles": {
-      "de-DE": { "one": "{n} Profil", "other": "{n} Profile" },
-      "en-GB": { "one": "{n} profile", "other": "{n} profiles" }
+      "de-DE": {
+        "one": "{n} Profil",
+        "other": "{n} Profile"
+      },
+      "en-GB": {
+        "one": "{n} profile",
+        "other": "{n} profiles"
+      }
     },
     "socialServices.name-example": {
       "de-DE": "Name, z. B. Instagram",
@@ -9362,8 +9676,14 @@
       "en-GB": "Existing Event…"
     },
     "subEvents.n-parts": {
-      "de-DE": { "one": "{n} Subtermin", "other": "{n} Subtermine" },
-      "en-GB": { "one": "{n} sub-event", "other": "{n} sub-events" }
+      "de-DE": {
+        "one": "{n} Subtermin",
+        "other": "{n} Subtermine"
+      },
+      "en-GB": {
+        "one": "{n} sub-event",
+        "other": "{n} sub-events"
+      }
     },
     "subEvents.none-fitting": {
       "de-DE": "Kein passender Termin.",
@@ -9430,8 +9750,14 @@
       "en-GB": "Last synced: {when}"
     },
     "syncOverview.n-files-reading": {
-      "de-DE": { "one": "{n} Datei wird gelesen", "other": "{n} Dateien werden gelesen" },
-      "en-GB": { "one": "Reading {n} file", "other": "Reading {n} files" }
+      "de-DE": {
+        "one": "{n} Datei wird gelesen",
+        "other": "{n} Dateien werden gelesen"
+      },
+      "en-GB": {
+        "one": "Reading {n} file",
+        "other": "Reading {n} files"
+      }
     },
     "syncOverview.n-more": {
       "de-DE": "und {n} weitere",
@@ -9469,9 +9795,37 @@
       "de-DE": "Läuft gerade",
       "en-GB": "In Progress"
     },
+    "syncOverview.server-connected": {
+      "de-DE": "Verbunden",
+      "en-GB": "Connected"
+    },
+    "syncOverview.server-loading": {
+      "de-DE": "Lädt … {part} %",
+      "en-GB": "Loading… {part}%"
+    },
+    "syncOverview.server-offline": {
+      "de-DE": "Nicht erreichbar",
+      "en-GB": "Not reachable"
+    },
+    "syncOverview.servers": {
+      "de-DE": "Server",
+      "en-GB": "Servers"
+    },
     "syncOverview.storing": {
       "de-DE": "Wird gespeichert",
       "en-GB": "Saving"
+    },
+    "syncOverview.temporary": {
+      "de-DE": "Dieser Browser behält nichts, zum Beispiel in einem privaten Fenster. Beim nächsten Öffnen lädt alles neu.",
+      "en-GB": "This browser keeps nothing, for example in a private window. Everything loads again next time."
+    },
+    "syncOverview.this-browser": {
+      "de-DE": "Dieser Browser",
+      "en-GB": "This Browser"
+    },
+    "syncOverview.this-browser-about": {
+      "de-DE": "Läuft auf diesem Gerät, auch offline",
+      "en-GB": "Runs on this device, even offline"
     },
     "syncOverview.title": {
       "de-DE": "Synchronisierung",
@@ -9762,16 +10116,28 @@
       "en-GB": "View Person in Family Tree"
     },
     "together.n-events": {
-      "de-DE": { "one": "{n} Termin", "other": "{n} Termine" },
-      "en-GB": { "one": "{n} event", "other": "{n} events" }
+      "de-DE": {
+        "one": "{n} Termin",
+        "other": "{n} Termine"
+      },
+      "en-GB": {
+        "one": "{n} event",
+        "other": "{n} events"
+      }
     },
     "together.n-orgs": {
       "de-DE": "{n} Organisationen",
       "en-GB": "{n} organisations"
     },
     "together.n-photos": {
-      "de-DE": { "one": "{n} Foto", "other": "{n} Fotos" },
-      "en-GB": { "one": "{n} photo", "other": "{n} photos" }
+      "de-DE": {
+        "one": "{n} Foto",
+        "other": "{n} Fotos"
+      },
+      "en-GB": {
+        "one": "{n} photo",
+        "other": "{n} photos"
+      }
     },
     "topics.also": {
       "de-DE": "Auch",
@@ -9786,8 +10152,14 @@
       "en-GB": "Merge"
     },
     "topics.n-facts": {
-      "de-DE": { "one": "{n} Fakt", "other": "{n} Fakten" },
-      "en-GB": { "one": "{n} fact", "other": "{n} facts" }
+      "de-DE": {
+        "one": "{n} Fakt",
+        "other": "{n} Fakten"
+      },
+      "en-GB": {
+        "one": "{n} fact",
+        "other": "{n} facts"
+      }
     },
     "transfer.offline": {
       "de-DE": "Keine Verbindung zum Server",
@@ -10058,8 +10430,14 @@
       "en-GB": "and {n} more"
     },
     "unsent.n-pictures": {
-      "de-DE": { "one": "{n} Profilbild", "other": "{n} Profilbilder" },
-      "en-GB": { "one": "{n} profile picture", "other": "{n} profile pictures" }
+      "de-DE": {
+        "one": "{n} Profilbild",
+        "other": "{n} Profilbilder"
+      },
+      "en-GB": {
+        "one": "{n} profile picture",
+        "other": "{n} profile pictures"
+      }
     },
     "unsent.new": {
       "de-DE": "Neu",
@@ -10086,8 +10464,14 @@
       "en-GB": "Text"
     },
     "unsent.title": {
-      "de-DE": { "one": "{n} Änderung noch nicht übertragen", "other": "{n} Änderungen noch nicht übertragen" },
-      "en-GB": { "one": "{n} change not sent yet", "other": "{n} changes not sent yet" }
+      "de-DE": {
+        "one": "{n} Änderung noch nicht übertragen",
+        "other": "{n} Änderungen noch nicht übertragen"
+      },
+      "en-GB": {
+        "one": "{n} change not sent yet",
+        "other": "{n} changes not sent yet"
+      }
     },
     "update.about": {
       "de-DE": "Danach startet die App neu.",
@@ -10234,8 +10618,14 @@
       "en-GB": "Import Into"
     },
     "vcardImport.import-n": {
-      "de-DE": { "one": "{n} Kontakt importieren?", "other": "{n} Kontakte importieren?" },
-      "en-GB": { "one": "Import {n} contact?", "other": "Import {n} contacts?" }
+      "de-DE": {
+        "one": "{n} Kontakt importieren?",
+        "other": "{n} Kontakte importieren?"
+      },
+      "en-GB": {
+        "one": "Import {n} contact?",
+        "other": "Import {n} contacts?"
+      }
     },
     "vcardImport.import-yes": {
       "de-DE": "{yes} importieren",
@@ -10254,8 +10644,14 @@
       "en-GB": "instead of “{replaces}” (stays in the history)"
     },
     "vcardImport.is-imported": {
-      "de-DE": { "one": "wird importiert.", "other": "werden importiert." },
-      "en-GB": { "one": "will be imported.", "other": "will be imported." }
+      "de-DE": {
+        "one": "wird importiert.",
+        "other": "werden importiert."
+      },
+      "en-GB": {
+        "one": "will be imported.",
+        "other": "will be imported."
+      }
     },
     "vcardImport.leave-out": {
       "de-DE": "Nicht übernehmen",
@@ -10270,8 +10666,14 @@
       "en-GB": "Mark All as {x}"
     },
     "vcardImport.n-connections": {
-      "de-DE": { "one": "{n} Verbindung", "other": "{n} Verbindungen" },
-      "en-GB": { "one": "{n} connection", "other": "{n} connections" }
+      "de-DE": {
+        "one": "{n} Verbindung",
+        "other": "{n} Verbindungen"
+      },
+      "en-GB": {
+        "one": "{n} connection",
+        "other": "{n} connections"
+      }
     },
     "vcardImport.n-contacts": {
       "de-DE": "{n} Kontakte",
@@ -10282,8 +10684,14 @@
       "en-GB": "{created} created"
     },
     "vcardImport.n-fields": {
-      "de-DE": { "one": "{n} Feld", "other": "{n} Felder" },
-      "en-GB": { "one": "{n} field", "other": "{n} fields" }
+      "de-DE": {
+        "one": "{n} Feld",
+        "other": "{n} Felder"
+      },
+      "en-GB": {
+        "one": "{n} field",
+        "other": "{n} fields"
+      }
     },
     "vcardImport.n-in-file": {
       "de-DE": "{n} Kontakte in der Datei",
@@ -10298,8 +10706,14 @@
       "en-GB": "{open} still open."
     },
     "vcardImport.n-photos": {
-      "de-DE": { "one": "{n} Foto", "other": "{n} Fotos" },
-      "en-GB": { "one": "{n} photo", "other": "{n} photos" }
+      "de-DE": {
+        "one": "{n} Foto",
+        "other": "{n} Fotos"
+      },
+      "en-GB": {
+        "one": "{n} photo",
+        "other": "{n} photos"
+      }
     },
     "vcardImport.n-yes": {
       "de-DE": "{yes} mit Ja",
@@ -10614,8 +11028,14 @@
       "en-GB": "Location not allowed (allow it in the browser settings)"
     },
     "worldMap.n-addresses-missing": {
-      "de-DE": { "one": "{n} Adresse noch nicht auf der Karte", "other": "{n} Adressen noch nicht auf der Karte" },
-      "en-GB": { "one": "{n} address not on the map yet", "other": "{n} addresses not on the map yet" }
+      "de-DE": {
+        "one": "{n} Adresse noch nicht auf der Karte",
+        "other": "{n} Adressen noch nicht auf der Karte"
+      },
+      "en-GB": {
+        "one": "{n} address not on the map yet",
+        "other": "{n} addresses not on the map yet"
+      }
     },
     "worldMap.places-searching": {
       "de-DE": "Orte werden gesucht … {done}/{total}",

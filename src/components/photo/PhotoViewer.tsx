@@ -25,7 +25,7 @@ import { HereDot, HerePill, useHere } from './Here'
 import { FileIcon, fileType } from './MediaView'
 import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
 import { PhotoPanel } from './PhotoPanel'
-import { prepareShare, sendWay, useShare } from './share'
+import { fromHere, prepareShare, sendWay, useShare } from './share'
 import { VideoSlide } from './VideoSlide'
 import { usePhotos } from './Photos'
 import { PhotoStepsButton } from './Steps'
@@ -780,7 +780,7 @@ function Viewer({ id }: { id: string }) {
         </MenuItem>
       )}
       {sends === 'save' && (
-        <MenuItem render={<a href={downloadUrl(id)} download={m.name} target="_blank" rel="noreferrer" />}>
+        <MenuItem render={<a onClick={(e) => fromHere(e, m)} href={downloadUrl(id)} download={m.name} target="_blank" rel="noreferrer" />}>
           <Download /> {tr('common.load')}
         </MenuItem>
       )}
@@ -1045,7 +1045,7 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
           <p className="max-w-full font-medium break-words select-text">{m.name}</p>
           <p className="text-sm text-muted-foreground">{[fileType(m), bytes(m.size)].filter(Boolean).join(' · ')}</p>
           {m.ready && (
-            <GlassGroup as="a" href={fileUrl(m.id)} target="_blank" rel="noreferrer" className="mt-2 h-11 gap-2 px-5 text-sm font-medium">
+            <GlassGroup as="a" href={fileUrl(m.id)} onClick={(e: React.MouseEvent) => fromHere(e, m)} target="_blank" rel="noreferrer" className="mt-2 h-11 gap-2 px-5 text-sm font-medium">
               <ExternalLink className="size-4" /> {tr('common.open')}
             </GlassGroup>
           )}

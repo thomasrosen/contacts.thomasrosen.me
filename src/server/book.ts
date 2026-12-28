@@ -10,7 +10,7 @@ import { KeyRing, looksLikeKey } from './apiKeys'
 import { badOrigin, McpServer, signInAt } from './mcp'
 import { MCP_PATH, OAuth } from './oauth'
 import { randomText, Signer } from './signed'
-import { Usage } from './usage'
+import { Usage, type UsageRow } from './usage'
 import type { Context } from '../api'
 import { countIds, isId, uid } from '../model/ids'
 import { hashOf } from '../model/apiKeys'
@@ -28,6 +28,8 @@ export type Client = {
   /** kept with the connection, also while the server sleeps: which devices are shown as present through it */
   state: Readonly<ClientState> | null
   setState(s: ClientState): unknown
+  /** another server (peers.ts): what it says about who is there is not said back to it, or it would go round forever */
+  server?: boolean
 }
 export type ClientState = { awarenessIds?: number[] }
 
@@ -212,14 +214,13 @@ export class AddressBook {
     const usage = (this.usage = new Usage(sql, host.transaction))
     this.media = new MediaLibrary({
       sql,
+      leads: host.leads,
       files: host.files,
       cut: host.cut,
       transaction: host.transaction,
       changed: (id, by) => usage.add(id, by, 0, 1),
       // the prefix is how the provider in the browser knows messages that are not Yjs
-      broadcast: (data) => {
-        for (const c of host.clients()) this.send(c, `__YPS:${JSON.stringify(data)}`)
-      },
+      broadcast: (data) => this.tell(data),
       noted: (writing) => this.noteSoon(writing ? FACT_WAIT : NOTE_WAIT),
     })
     this.keys = new KeyRing(sql)
@@ -243,6 +244,37 @@ export class AddressBook {
 
     if (!(await host.wakeAt.get())) await this.wakeTomorrow()
     await this.checkData()
+  }
+
+  /** Something for every device that is no change of the address book. */
+  tell(data: unknown) {
+    for (const c of this.host.clients()) if (!c.server) this.send(c, `__YPS:${JSON.stringify(data)}`)
+  }
+
+  // ---------------------------------------------------------------- what another server has (peers.ts)
+
+  /** Photos and files. */
+  get library() {
+    return this.media
+  }
+  /** Map data; what is newer here stays. */
+  takeGeo(entries: { key: string; at?: number }[]) {
+    const sql = this.db()
+    let at = Math.max(Date.now(), sql.exec<{ n: number }>('SELECT COALESCE(MAX(updated_at), 0) AS n FROM geo').toArray()[0].n), fresh = false
+    this.host.transaction(() => {
+      for (const e of entries) {
+        const own = sql.exec<{ data: string }>('SELECT data FROM geo WHERE key = ?', e.key).toArray()[0]?.data, data = JSON.stringify(e)
+        if (own === data || (own && ((JSON.parse(own) as { at?: number }).at ?? 0) > (e.at ?? 0))) continue
+        fresh = true
+        sql.exec('INSERT INTO geo (key, data, size, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, size = excluded.size, updated_at = excluded.updated_at', e.key, data, data.length, ++at)
+      }
+    })
+    if (fresh) this.tell({ geo: true })
+  }
+  /** How often what was opened and changed. `waiting`: counted here, and not known there yet. */
+  takeUsage(rows: UsageRow[], waiting: { who: string; views: Record<string, number> }[]) {
+    this.usage.take(rows, waiting)
+    if (rows.length) this.tell({ usage: true })
   }
 
   // ---------------------------------------------------------------- storage
@@ -559,7 +591,7 @@ export class AddressBook {
         encoding.writeVarUint(e, MSG_AWARENESS)
         encoding.writeVarUint8Array(e, update)
         const msg = encoding.toUint8Array(e)
-        for (const c of this.host.clients()) this.send(c, msg)
+        for (const c of this.host.clients()) if (c !== conn || !c.server) this.send(c, msg)
       } else if (type === MSG_QUERY_AWARENESS) {
         this.send(conn, this.awarenessMessage([...this.getAwareness().getStates().keys()]))
       }

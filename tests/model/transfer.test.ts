@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { isTemporary, putBody, reasonOf, refused, stopStalled } from '@/model/transfer'
+import { reasonOf } from '@/model/sendReason'
+import { isTemporary, putBody, refused, stopStalled } from '@/model/transfer'
 
 type Fake = { upload: { onprogress?: (e: { loaded: number }) => void }; onload?: () => void; status: number; responseText: string; aborted: boolean }
 let sent: Fake[] = []

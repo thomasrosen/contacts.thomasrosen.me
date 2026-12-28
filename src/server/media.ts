@@ -76,6 +76,8 @@ const previewKey = (id: string, size: PreviewSize) => `preview/${size}/${id}`
 
 export type MediaHost = {
   sql: Sql
+  /** Whether this server makes entries of its own out of others (notes in a file or text); of all servers only one does, or there would be two of each. */
+  leads?: boolean
   files: FileStore
   /** cuts a square out of a picture (pixels), turned clockwise by `turn`: a JPEG */
   cut: (picture: Uint8Array, square: (w: number, h: number) => { x: number; y: number; side: number }, turn: number) => Promise<Uint8Array>
@@ -90,7 +92,7 @@ export type MediaHost = {
 
 export class MediaLibrary {
   private host: MediaHost
-  private texts: MediaTexts
+  readonly texts: MediaTexts
   constructor(host: MediaHost) {
     this.host = host
     const { sql } = host
@@ -177,9 +179,53 @@ export class MediaLibrary {
       }
       for (const id of known) sql.exec('DELETE FROM media_links WHERE id = ?', id)
     })
-    this.host.broadcast({ media: [m] })
+    if (this.together) this.together.push(m)
+    else this.host.broadcast({ media: [m] })
     return m
   }
+  /** changes that are told in one message at the end */
+  private together?: Media[]
+
+  // ---- entries as another server has them (peers.ts)
+
+  /** `here`: what this server has that the other one does not have yet, by entry. */
+  take(list: { entry: Media; here?: { file: boolean; preview: boolean } }[]) {
+    const all: Media[] = (this.together = [])
+    try {
+      this.host.transaction(() => {
+        for (const { entry, here } of list) this.takeOne(entry, here)
+      })
+    } finally {
+      this.together = undefined
+    }
+    if (all.length) this.host.broadcast({ media: all })
+  }
+  private takeOne(m: Media, here?: { file: boolean; preview: boolean }) {
+    const own = this.get(m.id)
+    if (m.purged) return void (own && !own.purged && this.forget(m.id))
+    const next: Media = { ...m, seq: own?.seq ?? 0, ...(own && here?.file ? { ready: own.ready, size: own.size } : {}), ...(own && here?.preview ? { preview: own.preview, w: own.w, h: own.h } : {}) }
+    if (!own || JSON.stringify(own) !== JSON.stringify(next)) this.save(next)
+  }
+  /** Gone for good: only its number stays, so that everybody hears of it. */
+  forget(id: string) {
+    const m = this.get(id), { sql, files } = this.host
+    if (!m) return
+    void files.delete(this.keysOf(id)).catch((err) => console.error('delete', id, err))
+    sql.exec('DELETE FROM media_exif WHERE media = ?', id)
+    sql.exec('DELETE FROM media_previews WHERE media = ?', id)
+    this.texts.drop(id)
+    this.save({ ...m, purged: true, props: {}, links: [], name: '', hash: '' })
+  }
+  private keysOf = (id: string) => [id, streamKey(id), ...PREVIEW_SIZES.map((s) => previewKey(id, s))]
+  entry = (id: string) => this.get(id)
+  /** Under which name a file of an entry is kept: "original", "stream" or the size of a preview. */
+  keyOf(id: string, what: string): string {
+    const size = Number(what) as PreviewSize
+    return what === 'stream' ? streamKey(id) : PREVIEW_SIZES.includes(size) && this.get(id)?.preview !== 'self' ? previewKey(id, size) : id
+  }
+  /** What stands in the file; undefined: it is not known here. */
+  exif = (id: string) => this.host.sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', id).toArray()[0]?.data
+  keepExif = (id: string, data: string) => void this.host.sql.exec('INSERT OR REPLACE INTO media_exif (media, data) VALUES (?, ?)', id, data)
   /** Changes made while something else was waited for are kept: always starts from what is stored now. */
   private change(id: string, f: (m: Media) => Media): Media | undefined {
     const m = this.get(id)
@@ -212,7 +258,7 @@ export class MediaLibrary {
   }
   /** A note that came with a file (`props.note`: what cameras and older versions write) becomes a document of its own on it. */
   private unfold(m: Media | undefined): Media | undefined {
-    if (m?.props.note === undefined) return m
+    if (m?.props.note === undefined || this.host.leads === false) return m
     const text = String(m.props.note), said = text.trim() && !m.props.comment
     if (said) this.create(this.newId(), { by: m.createdBy, at: m.createdAt, name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text, props: { comment: { on: m.id } }, links: [] })
     return this.change(m.id, (x) => ({ ...x, props: { ...x.props, note: undefined } }))
@@ -301,7 +347,7 @@ export class MediaLibrary {
     const m = this.get(id), by = m?.createdBy ?? ''
     this.texts.seed(id, text, by)
     // exported from here once: what the notes in it say is in their signs
-    const back = m && docKind(m) === 'text' ? marksIn(this.texts.written(id) ?? '') : undefined
+    const back = m && this.host.leads !== false && docKind(m) === 'text' ? marksIn(this.texts.written(id) ?? '') : undefined
     if (back?.notes.length) {
       this.rewrite(id, back.text, by)
       for (const n of back.notes) this.create(this.newId(), { by, at: Date.now(), name: 'Notiz.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text: n.text, props: { comment: { on: id, mark: n.mark } }, links: [] })

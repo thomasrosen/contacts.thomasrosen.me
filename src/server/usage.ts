@@ -38,6 +38,18 @@ export class Usage {
     )
   }
 
+  /** The numbers another server has, and on top of them what is only counted here yet. */
+  take(rows: UsageRow[], waiting: { who: string; views: Record<string, number> }[]) {
+    this.transaction(() => {
+      let seq = this.last()
+      for (const [thing, who, views, changes] of rows) {
+        this.sql.exec('INSERT INTO usage (thing, who, views, changes, seq) VALUES (?, ?, ?, ?, ?) ON CONFLICT(thing, who) DO UPDATE SET views = excluded.views, changes = excluded.changes, seq = excluded.seq', thing, who, views, changes, ++seq)
+        const more = waiting.reduce((n, b) => n + (b.who === who ? (b.views[thing] ?? 0) : 0), 0)
+        if (more) this.add(thing, who, more, 0), seq++
+      }
+    })
+  }
+
   async request(request: Request): Promise<Response> {
     if (request.method === 'GET') {
       const since = Number(new URL(request.url).searchParams.get('since') ?? 0) || 0

@@ -8,14 +8,9 @@
 const KEY = 'hereSince'
 const DAY = 86_400_000
 
-
 export function justArrived() {
   let since = localStorage.getItem(KEY)
-  if (since === null) {
-    // devices from before this was noted have the library already
-    since = localStorage.getItem('mediaSince') ? '0' : String(Date.now())
-    localStorage.setItem(KEY, since)
-  }
+  if (since === null) localStorage.setItem(KEY, (since = String(Date.now())))
   return Date.now() - Number(since) < DAY
 }
 /** The person asked for less traffic in the browser's or the system's settings. */
