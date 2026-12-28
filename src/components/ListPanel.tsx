@@ -2,7 +2,7 @@ import { locale, tr } from '@/i18n'
 import { CircleCheck, Star } from '@/components/icons'
 import { useKeptScroll } from '@/state/ui'
 import type * as Y from 'yjs'
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
@@ -57,15 +57,8 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stamp = useMemo(() => docStamp(doc, { links: true, keys: [...VISIBLE_KEYS, 'date'] }) ?? 'v' + version, [doc, version])
   const { things, core } = getRoots(doc)
-  const [message, setMessage] = useState('')
   const selected = selection.kind === 'things' ? selection.ids : []
   const trash = view === 'trash'
-
-  useEffect(() => {
-    if (!message) return
-    const t = setTimeout(() => setMessage(''), 5000)
-    return () => clearTimeout(t)
-  }, [message])
 
   // what one looks at here moves up only the next time: the list never jumps under the pointer
   const counted = useUsageLoaded()
@@ -93,8 +86,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
       {/* under the pinned letter */}
       <TopFade className="z-10 h-(--head)" />
       <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 pr-[calc(var(--safe-r)+0.75rem)] pl-[calc(var(--safe-l)+0.75rem)] pt-[calc(var(--safe-t)+0.5rem)] pb-3">
-        {compact ? <AppHeader /> : <ListHeader presence={presence} title={`${items.length.toLocaleString(locale)} ${trash ? tr('list.in-trash') : tr('list.contact', { n: items.length })}`} onMessage={setMessage} />}
-        {message && <p className="text-xs text-muted-foreground">{message}</p>}
+        {compact ? <AppHeader /> : <ListHeader title={`${items.length.toLocaleString(locale)} ${trash ? tr('list.in-trash') : tr('list.contact', { n: items.length })}`} />}
       </div>
 
       <VirtualList

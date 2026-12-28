@@ -41,7 +41,7 @@ function useNow() {
 
 /** The calendar: a month, a week or a day, all events as a list, or a look back at any time. */
 export function Calendar() {
-  const { doc, user, compact, select, filter } = useApp()
+  const { doc, user, select, filter } = useApp()
   const version = useDocVersion(doc, { throttleMs: 300 })
   const place = useUi((u) => u.calendar), hidden = useUi((u) => u.eventsHidden), holidays = useUi((u) => u.holidays), page = useUi((u) => u.page)
   const now = useNow(), today = dayOf(now), day = dayFrom(dayIn(place)), { mode } = place
@@ -181,7 +181,8 @@ export function Calendar() {
       className={cn(room < 980 && 'h-(--ctl)', narrow && 'size-(--ctl)')}
     />
   )
-  const bottom = compact ? 88 : 24
+  // the search stands there
+  const bottom = 88
   return (
     <I18nContext value={CALENDAR_TEXTS}>
       <CalendarContext value={state}>
@@ -203,7 +204,7 @@ export function Calendar() {
                 room > 0 && <DaysView key={days} ref={grid} days={days} day={day} onDay={settle} strip={mode === 'day'} hourHeight={zoomed.current.hour} onHourHeight={(px) => (zoomed.current.hour = px)} bottom={bottom} />
               )}
             </div>
-            <div className="pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex items-center gap-2 [&>*]:pointer-events-auto">
+            <div className="pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--row-l,var(--edge-l)))] z-10 flex items-center gap-2 [&>*]:pointer-events-auto">
               <DateTitle day={day} onDay={goTo} className="h-(--ctl)" picker={(pick) => <TimePicker span={mode} day={isoDay(day)} onPick={(iso) => pick(dayFrom(iso))} />} />
               {!narrow && <DateNav here={seesToday} onStep={step} onToday={() => goTo(today)} />}
               <span className="pointer-events-none! flex-1" />

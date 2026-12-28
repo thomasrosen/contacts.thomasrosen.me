@@ -275,7 +275,7 @@ export function FamilyTree() {
           </Empty>
         )}
 
-        <div data-tree-ui className={cn('pointer-events-none absolute top-3 left-(--edge-l) z-10 flex gap-2 [&>*]:pointer-events-auto', compact ? 'flex-nowrap' : 'flex-wrap', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
+        <div data-tree-ui className={cn('pointer-events-none absolute top-3 left-(--row-l,var(--edge-l)) z-10 flex gap-2 [&>*]:pointer-events-auto', compact ? 'flex-nowrap' : 'flex-wrap', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
           {family && (
             <DrawingPicker
               icon={Users}

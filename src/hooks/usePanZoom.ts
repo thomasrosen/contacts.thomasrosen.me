@@ -61,7 +61,7 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     const open = selection.kind !== 'none'
     const top = compact ? 140 : 80
     const right = !compact && open ? 26 * 16 + 12 + 60 : 76
-    const bottom = compact && open ? (sheetSnap === 'peek' ? 100 : size.h / 2) : 24
+    const bottom = compact && open ? (sheetSnap === 'peek' ? 100 : size.h / 2) : 84
     const left = 16
     return { left, top, w: Math.max(100, size.w - left - right), h: Math.max(100, size.h - top - bottom) }
   }

@@ -1460,8 +1460,8 @@ export function fitView(nodes: LayoutNode[], w: number, h: number, groups: Layou
     y0 = Math.min(y0, (n.y ?? 0) - b.top)
     y1 = Math.max(y1, (n.y ?? 0) + b.bottom)
   }
-  // a little more room at the top, where the buttons are
-  const pad = 40, top = 72
-  const k = Math.max(0.03, Math.min(1.5, Math.min((w - pad * 2) / (x1 - x0 || 1), (h - pad - top) / (y1 - y0 || 1))))
-  return { k, x: -((x0 + x1) / 2) * k, y: -((y0 + y1) / 2) * k + (top - pad) / 2 }
+  // more room at the top and at the bottom, where the buttons are
+  const pad = 40, top = 72, bottom = 72
+  const k = Math.max(0.03, Math.min(1.5, Math.min((w - pad * 2) / (x1 - x0 || 1), (h - bottom - top) / (y1 - y0 || 1))))
+  return { k, x: -((x0 + x1) / 2) * k, y: -((y0 + y1) / 2) * k + (top - bottom) / 2 }
 }

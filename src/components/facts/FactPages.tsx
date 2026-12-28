@@ -52,7 +52,7 @@ export function FactsView() {
   ]
   return (
     <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
-      <div className="h-full overflow-y-auto overscroll-contain" style={{ paddingTop: 'calc(var(--toolbar-top) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}>
+      <div className="h-full overflow-y-auto overscroll-contain" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--row-h, 0px) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}>
         <div className="mx-auto max-w-2xl">
           <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('common.fact-add')}</h3>
           <FactInput placeholder={tr('factPages.new-hint')} onSubmit={(draft) => setSent({ id: add(draft), place })} />

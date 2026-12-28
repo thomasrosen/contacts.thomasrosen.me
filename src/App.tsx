@@ -674,7 +674,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             <aside className="absolute inset-y-0 left-0 z-20 w-(--list-w) py-3 pl-3">
               <div className="h-full overflow-hidden rounded-2xl shadow-lg">
                 {mainView === 'map' ? (
-                  <PlacesPanel presence={presence} />
+                  <PlacesPanel />
                 ) : (
                   <Ctx.Provider value={listCtx}>
                     <ListPanel presence={presence} />
@@ -704,7 +704,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                 <AppHeader />
               </div>
             )}
-            {!compact && <TopBar presence={presence} onMessage={setNote} page={shown} />}
+            {!compact && <TopBar page={shown} />}
             {note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
             {/* what lies under a page stays as it is, for the way back */}
             <div className={cn('absolute inset-0 isolate', shown && 'invisible')} inert={!!shown}>

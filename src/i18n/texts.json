@@ -11333,6 +11333,10 @@
       "de-DE": "Seitenleiste ausblenden",
       "en-GB": "Hide Sidebar"
     },
+    "views.more": {
+      "de-DE": "Weitere Ansichten",
+      "en-GB": "More Views"
+    },
     "views.search": {
       "de-DE": "Suche",
       "en-GB": "Search"

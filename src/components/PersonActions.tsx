@@ -10,7 +10,7 @@ import { countByKind, displayName, getThing, kindOf, propsOf, propValue } from '
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { isDrawing, useUi } from '@/state/ui'
-import { SearchPill } from './Search'
+import { SearchField, SearchPill } from './Search'
 import { UserMenu } from './Settings'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -290,7 +290,8 @@ export const noCallout = 'select-none [-webkit-touch-callout:none]'
 
 /**
  * At the bottom, whatever is shown: the chosen people (only when someone is chosen; tap: connect or
- * merge them), and on the phone your picture (settings, sync) and the search with the filter.
+ * merge them), your picture (settings, sync) and the search with the filter: on the phone from edge to edge,
+ * on desktop in the middle of the room between list and panel.
  */
 export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; onMessage: (m: string) => void }) {
   const { doc, picked, clearPicked, compact, select, selection } = useApp()
@@ -299,7 +300,6 @@ export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; 
   const aboveSheet = compact && selection.kind !== 'none'
   const searching = useUi((u) => u.searching) && compact && !page
   const bar = useRef<HTMLDivElement>(null)
-  if (!compact && !picked.length) return null
   return (
     <>
     {/* a tap beside the search closes it and does nothing else */}
@@ -308,6 +308,7 @@ export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; 
       ref={bar}
       className={cn(
         'pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] flex scroll-mt-(--safe-t) flex-col items-start gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto',
+        !compact && 'mx-auto max-w-120',
         aboveSheet ? 'bottom-[calc(var(--sheet-peek)+0.75rem)]' : 'bottom-(--edge-b)',
         'left-[calc(var(--pane-l,0px)+var(--edge-l))]',
         searching ? 'z-40' : 'z-10',
@@ -346,6 +347,11 @@ export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; 
         <SearchPill bar={bar}>
           <UserMenu presence={presence} onMessage={onMessage} className="size-12" />
         </SearchPill>
+      )}
+      {!compact && (
+        <SearchField>
+          <UserMenu presence={presence} onMessage={onMessage} className="size-12" />
+        </SearchField>
       )}
     </div>
     </>

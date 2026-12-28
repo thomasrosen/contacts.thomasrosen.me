@@ -129,9 +129,9 @@ export function PageView({ page }: { page: Selection }) {
             ref={ref}
             className={cn('@container/page min-h-0 flex-1 animate-in overflow-y-auto overscroll-contain duration-300 ease-out fade-in-0', compact && 'scroll-pt-(--head) pt-(--head)', compact && (dir > 0 ? 'slide-in-from-right-16' : 'slide-in-from-left-16'))}
             data-page
-            style={{ '--page-top': compact ? '0.75rem' : 'calc(var(--toolbar-top) + 1rem)' } as CSSProperties}
+            style={{ '--page-top': compact ? '0.75rem' : 'calc(var(--toolbar-top) + var(--row-h, 0px) + 1rem)' } as CSSProperties}
           >
-            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-(--edge-b) pl-(--safe-l)' : 'pt-(--page-top) pb-10', page.kind === 'orgCategory' || page.kind === 'lang' || page.kind === 'topic' || (page.kind === 'adr' && page.facet !== 'streetAddress') ? 'max-w-2xl' : page.kind === 'event' ? 'max-w-7xl' : 'max-w-5xl')}>
+            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-(--edge-b) pl-(--safe-l)' : 'pt-(--page-top) pb-[calc(var(--edge-b)+5rem)]', page.kind === 'orgCategory' || page.kind === 'lang' || page.kind === 'topic' || (page.kind === 'adr' && page.facet !== 'streetAddress') ? 'max-w-2xl' : page.kind === 'event' ? 'max-w-7xl' : 'max-w-5xl')}>
               <SelectionBody selection={page} />
             </div>
           </div>
