@@ -29,3 +29,4 @@ dist-ssr
 test-results
 playwright-report
 dist-archive
+dist-mac

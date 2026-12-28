@@ -22,7 +22,7 @@ import { openDoor } from './web'
  */
 
 type State = 'setup' | 'running' | 'starting' | 'paused' | 'failed' | Exclude<FolderState, 'ok'>
-export type Report = { state: State; why?: string; folder?: string; name?: string; address?: string; cloud?: string; status?: Status; lines: Line[] }
+export type Report = { state: State; why?: string; folder?: string; name?: string; address?: string; cloud?: string; network?: boolean; status?: Status; lines: Line[] }
 /** What the app shows, already in words. */
 type Line = { text: string; bad?: boolean; part?: number }
 
@@ -124,7 +124,7 @@ function start() {
   let paused = false, /** until the disk was away once, or for a while */ released = 0, ended = false, last = ''
   const report = () => {
     const c = readConfig(file)
-    const r: Report = { state, ...(why ? { why } : {}), folder: c?.folder, name: c?.name, address: c ? `${c.https ? 'https' : 'http'}://localhost:${c.port}` : undefined, cloud: c?.cloud.url, status, lines: linesOf(state, status) }
+    const r: Report = { state, ...(why ? { why } : {}), folder: c?.folder, name: c?.name, address: c ? `${c.https ? 'https' : 'http'}://localhost:${c.port}` : undefined, cloud: c?.cloud.url, network: c?.network, status, lines: linesOf(state, status) }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text
