@@ -8961,6 +8961,14 @@
       "de-DE": "Auswahl als vCard ({n})",
       "en-GB": "Selection as vCard ({n})"
     },
+    "settings.server-app": {
+      "de-DE": "Server-App laden",
+      "en-GB": "Download Server App"
+    },
+    "settings.server-app-about": {
+      "de-DE": "Für den Mac, archiviert Originale",
+      "en-GB": "For the Mac, archives originals"
+    },
     "settings.server-backups": {
       "de-DE": "Server-Backups & Speicher…",
       "en-GB": "Server Backups & Storage…"

@@ -1,14 +1,19 @@
 name: Mac
 
-# Builds the archive for the Mac and tries it out there. The app is below the run, under "Artifacts".
+# Builds the archive for the Mac and tries it out there. From main it is put
+# where the settings of the app link to (release "mac-app"), else it is below the run, under "Artifacts".
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
+  push:
+    branches: [main]
+    paths: &paths
       - 'mac/**'
       - 'src/archive/**'
+      - 'src/server/**'
       - 'vite.archive.ts'
       - '.github/workflows/mac.yml'
+  pull_request:
+    paths: *paths
 
 permissions:
   contents: read
@@ -52,3 +57,22 @@ jobs:
         with:
           name: window
           path: dist-mac/fenster.png
+
+  release:
+    name: Put it up for download
+    if: github.ref == 'refs/heads/main'
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Contacts-Archiv
+      - run: |
+          gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title "Contacts Archiv" --notes "Server-App für den Mac (Apple-Chip, ab macOS 14). Immer die neueste Fassung."
+          gh release upload mac-app Contacts-Archiv.zip --clobber

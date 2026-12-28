@@ -63,7 +63,7 @@ node dist-archive/contacts-archiv.mjs init
 node dist-archive/contacts-archiv.mjs start
 ```
 
-Die **Mac-App** (`mac/`) ist dasselbe mit Symbol in der Menüleiste und Fenster für die Einstellungen, und sie macht die Vorschauen (auch HEIC, RAW, Filme, PDF). `mac/build.sh` baut sie auf einem Mac, GitHub bei jeder Änderung daran (Actions, „Mac“, unten bei „Artifacts“). Sie ist nicht bei Apple beglaubigt: Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
+Die **Mac-App** (`mac/`) ist dasselbe mit Symbol in der Menüleiste und Fenster für die Einstellungen, und sie macht die Vorschauen (auch HEIC, RAW, Filme, PDF). `mac/build.sh` baut sie auf einem Mac, GitHub bei jeder Änderung daran (Actions, „Mac“) und legt sie von `main` aus als Release `mac-app` ab, darauf verweist „Server-App laden“ in den Einstellungen. Sie ist nicht bei Apple beglaubigt: Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
 
 Geprüft in `tests/model/archive.test.ts` und `mac/test.mjs`, immer gegen eine eigene Cloud auf demselben Rechner.
 

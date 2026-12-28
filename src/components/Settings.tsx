@@ -3,7 +3,7 @@ import { OwnLabelsDialog } from './OwnLabels'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
 import { locale, number, tr } from '@/i18n'
-import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, IdCard, Key, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
+import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, IdCard, Key, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -202,6 +202,14 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
           <SyncItem onClick={() => setSyncOpen(true)} />
           <UpdateItem />
           <LanguageItem />
+          {/* built and put there by .github/workflows/mac.yml */}
+          <MenuItem render={<a href="https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app/Contacts-Archiv.zip" />}>
+            <HardDrive />
+            <span>
+              {tr('settings.server-app')}
+              <span className="block text-xs text-muted-foreground">{tr('settings.server-app-about')}</span>
+            </span>
+          </MenuItem>
           <MenuSeparator />
           <MenuSub>
             <MenuSubTrigger>
