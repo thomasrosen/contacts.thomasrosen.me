@@ -1,5 +1,5 @@
 import { number, tr } from '@/i18n'
-import { CloudCheck, CloudOff, Database, Download, FileText, RefreshCw, ScanFace, ScanSearch, TriangleAlert, X, type IconType } from '@/components/icons'
+import { AppWindow, CloudCheck, CloudOff, Download, FileText, RefreshCw, ScanFace, ScanSearch, TriangleAlert, X, type IconType } from '@/components/icons'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { onServer, serverState } from '@/browser/page'
 import { Button } from '@/components/ui/button'
@@ -108,7 +108,7 @@ function Servers() {
     <>
       {state.temporary && <Notice className="mx-3 mb-4">{tr('syncOverview.temporary')}</Notice>}
       <Group title={tr('syncOverview.servers')}>
-        <SyncRow picture={<Database className="size-5" />} title={tr('syncOverview.this-browser')} sub={tr('syncOverview.this-browser-about')}>
+        <SyncRow picture={<AppWindow className="size-5" />} title={tr('syncOverview.this-browser')} sub={tr('syncOverview.this-browser-about')}>
           {local && <StorageUse parts={local.parts} />}
         </SyncRow>
         {state.peers.map((p) => (
