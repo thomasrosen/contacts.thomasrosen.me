@@ -1,7 +1,9 @@
 #!/bin/bash
 # Builds "Contacts Archiv.app" with its own Node in it, into dist-mac, which must not be there yet.
-# Needs a Mac with the command line tools of Xcode.
+# Needs a Mac with the command line tools of Xcode. For Macs with an Apple chip, whichever builds it;
+# `mac/build.sh x64`: for Intel, to try it out on one (.github/workflows/mac.yml).
 set -euo pipefail
+CHIP=${1:-arm64}
 cd "$(dirname "$0")/.."
 NODE=24.24.0
 APP="dist-mac/Contacts Archiv.app"
@@ -13,9 +15,9 @@ npm run build:archive
 cp dist-archive/contacts-archiv.mjs "$APP/Contents/Resources/"
 cp mac/Info.plist "$APP/Contents/"
 
-swiftc -O -swift-version 5 -target arm64-apple-macos14.0 mac/*.swift -o "$APP/Contents/MacOS/Contacts Archiv"
+swiftc -O -swift-version 5 -target "${CHIP/x64/x86_64}-apple-macos14.0" mac/*.swift -o "$APP/Contents/MacOS/Contacts Archiv"
 
-name="node-v$NODE-darwin-arm64"
+name="node-v$NODE-darwin-$CHIP"
 curl -fsSL --retry 3 "https://nodejs.org/dist/v$NODE/$name.tar.gz" -o "$WORK/$name.tar.gz"
 curl -fsSL --retry 3 "https://nodejs.org/dist/v$NODE/SHASUMS256.txt" -o "$WORK/sums"
 (cd "$WORK" && grep " $name.tar.gz$" sums | shasum -a 256 -c -)
