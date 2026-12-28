@@ -27,7 +27,7 @@ export function NoteCard({ text, about, onChange }: { text: string; about: strin
         {cut && <span className="mt-2 inline-block text-xs font-medium text-primary opacity-60 transition-opacity group-hover:opacity-100">{t.event.more}</span>}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent showCloseButton={false} className="flex flex-col gap-0 p-0 max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-0 max-sm:rounded-none max-sm:pt-[var(--safe-t)] max-sm:ring-0 sm:h-[calc(100dvh-3rem)] sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="flex flex-col gap-0 p-0 max-sm:top-(--seen-t) max-sm:left-0 max-sm:h-(--seen-h) max-sm:max-h-none max-sm:max-w-none max-sm:translate-0 max-sm:rounded-none max-sm:pt-[var(--safe-t)] max-sm:ring-0 sm:h-(--free-h) sm:max-w-2xl">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-3 pb-1">
             <DialogClose className="flex size-10 items-center justify-center justify-self-start rounded-full bg-muted text-foreground transition hover:bg-muted/70 active:scale-95" aria-label={t.close}>
               <X className="size-5" />
@@ -39,9 +39,9 @@ export function NoteCard({ text, about, onChange }: { text: string; about: strin
             <span />
           </div>
           {onChange ? (
-            <textarea autoFocus aria-label={t.event.notes} placeholder={t.event.addNote} value={text} onChange={(e) => onChange(e.target.value)} className="min-h-[40dvh] flex-1 resize-none bg-transparent px-4 pt-3 pb-[calc(var(--safe-b,0px)+1.5rem)] text-base leading-relaxed outline-none placeholder:text-muted-foreground/60" />
+            <textarea autoFocus aria-label={t.event.notes} placeholder={t.event.addNote} value={text} onChange={(e) => onChange(e.target.value)} className="min-h-0 flex-1 resize-none bg-transparent px-4 pt-3 pb-[calc(var(--seen-b,0px)+1.5rem)] text-base leading-relaxed outline-none placeholder:text-muted-foreground/60" />
           ) : (
-            <p className="min-h-[40dvh] flex-1 overflow-y-auto px-4 pt-3 pb-[calc(var(--safe-b,0px)+1.5rem)] text-base leading-relaxed break-words whitespace-pre-wrap">{text}</p>
+            <p className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-[calc(var(--seen-b,0px)+1.5rem)] text-base leading-relaxed break-words whitespace-pre-wrap">{text}</p>
           )}
         </DialogContent>
       </Dialog>

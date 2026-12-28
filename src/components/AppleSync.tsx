@@ -62,7 +62,7 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
 
   return (
     <Dialog open={!!which} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader className="pr-8">
           <DialogTitle>{text.title}</DialogTitle>
           <DialogDescription>{text.about}</DialogDescription>

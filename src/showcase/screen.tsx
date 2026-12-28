@@ -5,6 +5,7 @@ import '../components/calendar/calendar.css'
 import App from '../App'
 import { useAppUpdate } from '@/model/appUpdate'
 import { noAutofill } from '@/lib/noAutofill'
+import { watchSeen } from '@/lib/seen'
 import { EMPTY_FILTER } from '@/model/filter'
 import { liveThings } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -62,6 +63,7 @@ if (window !== window.top) {
 }
 
 noAutofill()
+watchSeen()
 // the message itself, while the new version is on its way
 if (new URLSearchParams(location.search).get('example') === 'UpdatePrompt') useAppUpdate.setState({ phase: 'downloading', loaded: 2_900_000, total: 4_800_000 })
 const name = new URLSearchParams(location.search).get('screen')

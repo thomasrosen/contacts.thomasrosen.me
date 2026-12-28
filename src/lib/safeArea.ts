@@ -1,3 +1,6 @@
+import { useSyncExternalStore } from 'react'
+import { hasKeys, onKeys } from './seen'
+
 /**
  * Room that floating menus and popovers keep from the screen edges: the iPhone's notch/status bar
  * and home indicator (safe area) plus a small margin, so nothing opens where it can't be tapped.
@@ -8,7 +11,13 @@ const MARGIN = 8
 const BELOW_BAR = 20
 let cached: { key: string; value: { top: number; right: number; bottom: number; left: number } } | null = null
 
-export function safeCollisionPadding() {
+/** The same while a screen keyboard is open: it covers the home indicator, so below only the margin is kept. */
+export function useCollisionPadding() {
+  const keys = useSyncExternalStore(onKeys, hasKeys, () => false), room = safeCollisionPadding()
+  return keys && typeof room === 'object' ? { ...room, bottom: MARGIN } : room
+}
+
+function safeCollisionPadding() {
   if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return MARGIN
   const key = `${window.innerWidth}x${window.innerHeight}`
   if (cached?.key === key) return cached.value

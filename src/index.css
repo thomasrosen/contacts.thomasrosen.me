@@ -192,6 +192,14 @@ html, body, #root { height: 100%; }
   /* --below: page height hidden under Safari's bottom bar (see .app-frame) */
   --safe-b: calc(env(safe-area-inset-bottom, 0px) + var(--below, 0px));
   --safe-l: env(safe-area-inset-left, 0px);
+  /* what is to be seen of the screen: while a screen keyboard is open, only what is above it (lib/seen.ts) */
+  --seen-t: 0px;
+  --seen-h: 100dvh;
+  --seen-b: env(safe-area-inset-bottom, 0px);
+  /* and what of that a dialog may fill: not under the status bar, not up to the edges */
+  --free-t: max(1rem, calc(var(--safe-t) + 0.5rem));
+  --free-h: calc(var(--seen-h) - var(--free-t) - max(1rem, var(--seen-b)));
+  --free-y: calc(var(--seen-t) + var(--free-t) + var(--free-h) / 2);
   --edge-t: max(0.75rem, var(--safe-t));
   --edge-r: max(0.75rem, var(--safe-r));
   --edge-b: max(0.75rem, var(--safe-b));

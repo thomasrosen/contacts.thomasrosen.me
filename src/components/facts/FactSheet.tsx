@@ -20,7 +20,7 @@ export function FactSheet({ title, ids, onClose }: { title: string; ids: string[
     if (past !== first.current || !facts.length) onClose()
   })
   return (
-    <SheetDialog onOpenChange={(open) => !open && onClose()} label={title} className="h-auto max-h-[90dvh] sm:max-w-md">
+    <SheetDialog onOpenChange={(open) => !open && onClose()} label={title} className="h-auto sm:max-w-md">
       <div className="flex min-w-0 flex-1 flex-col">
         <SheetHeader
           left={
