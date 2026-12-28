@@ -121,7 +121,7 @@ export function PersonPicker({
           </>
         ) : (
           <>
-            <Input autoFocus placeholder={tr('personPicker.search')} value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
+            <Input autoFocus placeholder={tr('personPicker.search')} value={q} onChange={(e) => setQ(e.target.value)} className="mb-2 shrink-0" />
             <div className="max-h-64 overflow-y-auto">
               {items.map(({ id, name, sub, likely }, i) => (
                 <button
@@ -141,7 +141,7 @@ export function PersonPicker({
               {!items.length && !(onCreate && name) && <p className="p-2 text-sm text-muted-foreground">{onCreate ? tr('personPicker.type-name') : tr('common.no-results-dot')}</p>}
             </div>
             {action && (
-              <button className="mt-2 flex w-full items-center gap-2 border-t px-2 pt-3 pb-1.5 text-left text-sm font-medium text-destructive hover:opacity-80 [&_svg]:size-4.5" onClick={action.run}>
+              <button className="mt-2 flex w-full shrink-0 items-center gap-2 border-t px-2 pt-3 pb-1.5 text-left text-sm font-medium text-destructive hover:opacity-80 [&_svg]:size-4.5" onClick={action.run}>
                 <span className="flex w-6 justify-center">{action.icon}</span>
                 {action.label}
               </button>
