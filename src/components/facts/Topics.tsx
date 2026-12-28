@@ -49,7 +49,7 @@ export function TopicsView() {
   const seen = shown.flatMap((x) => (x.seen ? [{ ...x, m: x.seen }] : [])), others = shown.filter((x) => !x.seen)
   return (
     <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
-      <div className="h-full overflow-y-auto overscroll-contain" style={{ paddingTop: 'calc(var(--toolbar-top) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}>
+      <div className="h-full overflow-y-auto overscroll-contain" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--row-h, 0px) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}>
         <div className="mx-auto max-w-5xl">
           {seen.length > 0 && (
           <div className="mb-6 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-4 px-3 md:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]">

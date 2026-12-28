@@ -11321,6 +11321,10 @@
       "de-DE": "Adressbuch",
       "en-GB": "Address Book"
     },
+    "views.all": {
+      "de-DE": "Alle Ansichten",
+      "en-GB": "All Views"
+    },
     "views.all-places": {
       "de-DE": "Alle Orte",
       "en-GB": "All Places"

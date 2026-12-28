@@ -307,7 +307,7 @@ export function Events({ views }: { views: ReactNode }) {
       </div>
       <div
         ref={bar}
-        className="pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex gap-2 transition-[right] duration-200 [&>*]:pointer-events-auto"
+        className="pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--row-l,var(--edge-l)))] z-10 flex gap-2 transition-[right] duration-200 [&>*]:pointer-events-auto"
         style={{ top: 'var(--toolbar-top)' }}
       >
         {others.length > 0 && (

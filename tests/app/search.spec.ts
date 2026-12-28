@@ -15,7 +15,7 @@ const swipeDown = (page: Page) => finds(page).evaluate((el) => {
 })
 
 test('Handy: Die Suche bleibt unten und geht auf drei Wegen zu, ohne den Text zu verlieren', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'am Computer steht das Feld oben')
+  test.skip(!isMobile, 'am Computer stehen die Treffer ohne eigenen Dialog über dem Feld')
   const me = await newPerson('Mira'), other = await newPerson('Nora')
   await openApp(page, me.id, { view: 'contacts' })
   const field = page.locator('[data-search-field]').filter({ visible: true }), at = async () => (await field.boundingBox())!.y

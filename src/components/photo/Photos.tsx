@@ -81,7 +81,7 @@ export function Photos() {
   )
 }
 
-const bar = 'pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex items-center gap-2 [&>*]:pointer-events-auto'
+const bar = 'pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--row-l,var(--edge-l)))] z-10 flex items-center gap-2 [&>*]:pointer-events-auto'
 
 const saveScroll = throttledSave('photoScroll')
 
@@ -173,7 +173,7 @@ function Grid({ things }: { things: string[] }) {
             )}
         </div>
         {/* not padding: some browsers leave it out at the end */}
-        <div className={compact ? 'h-[calc(var(--edge-b)+4.25rem)]' : 'h-(--edge-b)'} />
+        <div className="h-[calc(var(--edge-b)+4.25rem)]" />
         {!photos.length && busy && <Loader className="mx-auto mt-16 size-7 animate-spin text-muted-foreground" />}
         {!photos.length && !busy && (
           <Empty fill icon={Images} title={view === 'trash' ? tr('common.trash-empty') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
@@ -186,9 +186,9 @@ function Grid({ things }: { things: string[] }) {
         )}
       </div>
       <div className={bar}>
-        {compact && <AlbumsButton />}
+        <AlbumsButton />
         {first && <GlassGroup className="h-(--ctl) px-4 text-sm font-medium">{monthTitle(first)}</GlassGroup>}
-        {compact && <StepsButton className="ml-auto" />}
+        <StepsButton className="ml-auto" />
       </div>
       <FilterOptions>
         <FilterGroup title={tr('common.photos')}>
@@ -254,7 +254,7 @@ const ALBUM_SORTS = [
 
 /** All, those nobody is on, spots without a name, and one album for each person and organisation. */
 function Albums() {
-  const { doc, user, filter, compact } = useApp()
+  const { doc, user, filter } = useApp()
   const open = useOpenAlbum()
   const sort = useUi((u) => u.albumSort), counted = useUsageLoaded()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
@@ -324,7 +324,7 @@ function Albums() {
       </div>
       <div className={bar}>
         <span className="pointer-events-none! flex-1" />
-        {compact && <StepsButton />}
+        <StepsButton />
         <DropdownMenu>
           <DropdownMenuTrigger render={<GlassButton />} className="h-(--ctl) gap-2 pr-4 pl-3.5 text-sm font-medium" title={tr('photos.sort')}>
             <ArrowUpDown className="size-4.5" /> {ALBUM_SORTS.find((x) => x.key === sort)!.label}
@@ -361,7 +361,7 @@ const UNNAMED = { tags: [['unnamed']] }
 
 /** Every marked spot nobody said yet who or what it is: named right below it, a tap shows the whole photo. */
 function UnnamedSpots() {
-  const { doc, user, compact } = useApp()
+  const { doc, user } = useApp()
   const media = useMediaVersion()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const spots = useMemo(() => bySamePerson(library().live.flatMap(unnamedIn)), [media])
@@ -416,11 +416,11 @@ function UnnamedSpots() {
         )}
       </div>
       <div className={bar}>
-        {compact && <AlbumsButton />}
+        <AlbumsButton />
         <GlassGroup className="h-(--ctl) gap-2 px-4 text-sm font-medium">
           {tr('common.unnamed')} <span className="text-muted-foreground tabular-nums">{(every?.unnamed ?? spots.length).toLocaleString(locale)}</span>
         </GlassGroup>
-        {compact && <StepsButton className="ml-auto" />}
+        <StepsButton className="ml-auto" />
       </div>
     </>
   )

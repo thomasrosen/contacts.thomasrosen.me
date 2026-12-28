@@ -149,7 +149,7 @@ export function OrgChart() {
           <Empty fill icon={Building} title={only ? tr('common.no-results') : tr('orgChart.empty')} text={only ? undefined : tr('orgChart.empty-hint')} />
         )}
 
-        <div data-tree-ui className={cn('pointer-events-none absolute left-(--edge-l) z-10 flex gap-2 [&>*]:pointer-events-auto', compact ? 'flex-nowrap' : 'flex-wrap', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
+        <div data-tree-ui className={cn('pointer-events-none absolute left-(--row-l,var(--edge-l)) z-10 flex gap-2 [&>*]:pointer-events-auto', compact ? 'flex-nowrap' : 'flex-wrap', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
           {chart && (
             <DrawingPicker
               icon={Building}

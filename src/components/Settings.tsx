@@ -147,7 +147,7 @@ function SyncBadge() {
   )
 }
 
-/** Round button with your own picture, top left of the header: settings, import/export, sign out. */
+/** Round button with your own picture, left of the search: settings, import/export, sign out. */
 export function UserMenu({ presence, onMessage, className }: { presence: PresenceState[]; onMessage: (m: string) => void; className?: string }) {
   const { doc, user, selection, select, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser } = useApp()
   const myId = resolveWho(doc, user)

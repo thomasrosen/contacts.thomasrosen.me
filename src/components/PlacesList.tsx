@@ -5,7 +5,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { CircleX, MapPinPlus, Search } from '@/components/icons'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp, type Selection } from '@/context'
-import { useDocVersion, type PresenceState } from '@/hooks/useY'
+import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { useGeoVersion } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
@@ -164,18 +164,16 @@ function Field({ query, onChange, flat, className }: { /** in a page, not above 
 }
 
 /** Desktop: next to the map, where the other views have the contacts. */
-export function PlacesPanel({ presence }: { presence: PresenceState[] }) {
+export function PlacesPanel() {
   const { doc } = useApp()
   const [query, setQuery] = useState('')
-  const [message, setMessage] = useState('')
   useDocVersion(doc, { throttleMs: 1000 })
   const n = allPlaces(doc).length
   return (
     <div className="relative flex h-full flex-col bg-(--ground) text-sidebar-foreground [--ground:var(--sidebar)] [--head:4rem]">
       <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 px-3 pt-2 pb-3">
         <TopFade className="-z-1 h-full" />
-        <ListHeader presence={presence} title={tr('placesList.n-places', { n: n.toLocaleString(locale) })} onMessage={setMessage} />
-        {message && <p className="text-xs text-muted-foreground">{message}</p>}
+        <ListHeader title={tr('placesList.n-places', { n: n.toLocaleString(locale) })} />
       </div>
       <Places query={query} className="pt-(--head) pb-20" />
       <Field query={query} onChange={setQuery} className="absolute inset-x-3 bottom-3" />

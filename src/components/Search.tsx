@@ -160,8 +160,8 @@ function useClearAll() {
   }
 }
 
-/** Desktop: the search in the top bar. The finds hang under it while it is used; the view behind is already filtered. */
-export function SearchField() {
+/** Desktop, at the bottom of every view, between your picture (`children`) and the filter. The finds stand above it while it is used; the view behind is already filtered. */
+export function SearchField({ children }: { children?: ReactNode }) {
   const field = useId()
   const { filter, mainView } = useApp()
   const page = useUi((u) => u.page), onPage = mainView === 'search' && !page
@@ -209,7 +209,7 @@ export function SearchField() {
   return (
     <div
       ref={box}
-      className="relative flex max-w-120 min-w-0 flex-[8] items-center gap-2 @max-3xs/bar:hidden"
+      className="@container/search relative flex w-full items-center justify-center gap-2"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && open) {
           e.preventDefault()
@@ -222,7 +222,8 @@ export function SearchField() {
         }
       }}
     >
-      <GlassGroup as="label" htmlFor={field} className="h-12 min-w-0 flex-1 gap-2 pr-2 pl-4">
+      {children}
+      <GlassGroup as="label" htmlFor={field} className="h-12 min-w-0 flex-1 gap-2 pr-2 pl-4 @max-[13rem]/search:hidden">
         <Search className="size-5 shrink-0 text-muted-foreground" />
         <Chips className="max-w-[70%]" />
         <Input
@@ -238,8 +239,8 @@ export function SearchField() {
       </GlassGroup>
       <FilterMenu className="size-12" />
       {open && !onPage && (
-        <div className={cn(glassMenu, 'glass-opens absolute top-14 left-0 z-50 w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] origin-top [--glass-from:0.94] [--glass-round:1.75rem] [&_[data-marked]]:bg-foreground/15')}>
-          <GlassPane className="max-h-[min(36rem,calc(var(--seen-h)-6rem))] overflow-y-auto overscroll-contain py-1">
+        <div className={cn(glassMenu, 'glass-opens absolute bottom-14 left-1/2 z-50 w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2 origin-bottom [--glass-from:0.94] [--glass-round:1.75rem] [&_[data-marked]]:bg-foreground/15')}>
+          <GlassPane className="max-h-[min(36rem,calc(var(--seen-h)-9rem))] overflow-y-auto overscroll-contain py-1">
             <Finds onDone={close} onWrite={() => input.current?.focus()} />
           </GlassPane>
         </div>
@@ -406,7 +407,7 @@ function LabelChoice() {
 
 /** The same button in every view; its menu has what the view can be narrowed down by, the rest is greyed out under „Mehr“. */
 export function FilterMenu({ className }: { className?: string }) {
-  const { doc, filter, setFilter, view, setView, side, compact, mainView } = useApp()
+  const { doc, filter, setFilter, view, setView, side, mainView } = useApp()
   const clearAll = useClearAll()
   const fits = useViewFilters()
   const kind = (id: string) => ({ k: 'kind', id }) as Token
@@ -438,7 +439,7 @@ export function FilterMenu({ className }: { className?: string }) {
       <PopoverTrigger render={<GlassButton on={on} />} className={className} title={tr('search.filter')} aria-label={on ? tr('search.filter-active') : tr('search.filter')}>
         <ListFilter className="size-5" />
       </PopoverTrigger>
-      <PopoverContent align={side === 'list' ? 'start' : 'end'} side={compact || side === 'list' ? 'top' : 'bottom'} className="block max-h-[min(80dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain p-3">
+      <PopoverContent align={side === 'list' ? 'start' : 'end'} side="top" className="block max-h-[min(80dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain p-3">
         <div className="mb-3 flex items-center justify-between px-3">
           <span className="text-base font-semibold">{tr('search.filter')}</span>
           {on && (

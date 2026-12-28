@@ -431,7 +431,7 @@ export function Dashboard() {
             // desktop: the editor floats on the right; the page moves out of its way
             editing && !compact && 'sm:pr-[27.5rem]',
           )}
-          style={{ paddingTop: 'calc(var(--toolbar-top) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}
+          style={{ paddingTop: 'calc(var(--toolbar-top) + var(--row-h, 0px) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}
         >
           <header className="mb-5 px-1">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tr('common.statistics')}</h1>

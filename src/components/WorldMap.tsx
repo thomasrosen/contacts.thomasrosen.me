@@ -321,7 +321,7 @@ export default function WorldMap() {
   /** What is not covered by lists, panels and buttons. */
   const room = () => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, panel = selection.kind !== 'none'
-    return { top: 5 * rem, bottom: compact && panel ? 9 * rem : 3 * rem, left: rem, right: !compact && panel ? 27 * rem : compact ? rem : 5 * rem }
+    return { top: 5 * rem, bottom: compact && panel ? 9 * rem : 5.5 * rem, left: rem, right: !compact && panel ? 27 * rem : compact ? rem : 5 * rem }
   }
   // the circle that is open, else the one of the filter
   const circle = selection.kind === 'area' ? selection.id : filter.tokens.find((t) => t.k === 'area')?.id
@@ -417,7 +417,7 @@ export default function WorldMap() {
       <div className="absolute inset-0">
         <div ref={containerRef} className="h-full w-full" />
       </div>
-      <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10 flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
+      <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--row-l,var(--edge-l)))] z-10 flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
         {/* phone: all places, one level above the map; on desktop the button in the top bar shows them next to it */}
         {compact && (
           <GlassButton className="h-(--ctl) gap-2 px-4 text-base font-medium" onClick={() => useUi.getState().go({ page: { kind: 'places' } })}>
