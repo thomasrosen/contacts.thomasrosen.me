@@ -154,7 +154,8 @@ test('In einer Tabelle wird eine Zelle geändert', async ({ page }) => {
   await newPhoto(name, [7, 51], Buffer.from('Name;Preis\nBrot;3\nMilch;2\n'), { w: 0, h: 0 }, {}, 'text/csv')
   await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
   await page.getByText(name).first().click()
-  await page.getByText('Milch', { exact: true }).last().dblclick()
+  // its tile behind says the same
+  await page.locator('[data-document]').getByText('Milch', { exact: true }).last().dblclick()
   await page.keyboard.press('Control+A')
   await page.keyboard.type('Hafer; milch')
   await page.keyboard.press('Enter')

@@ -37,8 +37,10 @@ test('Auch die ältesten Fotos sind im Raster, im Album und auf der Seite einer 
   await album.click()
   const grid = page.locator('[data-photo-grid]')
   await expect(grid.getByTitle(`${word} 23`)).toBeVisible()
-  await grid.evaluate((el) => el.scrollTo(0, el.scrollHeight))
-  await expect(grid.getByTitle(`${word} 0`, { exact: true })).toBeVisible()
+  await expect(async () => {
+    await grid.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await expect(grid.getByTitle(`${word} 0`, { exact: true })).toBeVisible({ timeout: 1000 })
+  }).toPass()
   await grid.getByTitle(`${word} 0`, { exact: true }).click()
   await page.keyboard.press('ArrowLeft')
   await expect(page.locator('[data-now]')).toBeVisible()
