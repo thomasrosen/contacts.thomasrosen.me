@@ -4,6 +4,7 @@ import './index.css'
 import './components/calendar/calendar.css'
 import App from './App.tsx'
 import { noAutofill } from './lib/noAutofill'
+import { watchSeen } from './lib/seen'
 import { endSplash } from './lib/splash'
 import { watchForUpdates } from './model/appUpdate'
 
@@ -33,6 +34,7 @@ installed.addEventListener('change', markFullscreen)
 document.addEventListener('fullscreenchange', markFullscreen)
 
 noAutofill()
+watchSeen()
 if (import.meta.env.PROD) void watchForUpdates()
 // whatever keeps the app from getting ready: what there is can be seen then
 setTimeout(endSplash, 20_000)

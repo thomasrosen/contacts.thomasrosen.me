@@ -5,7 +5,7 @@ import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomple
 import { cn } from "cn"
 import { menuLabel, menuRow } from "./surface"
 import { GlassPane, glassMenu } from "@/components/glass/Glass"
-import { safeCollisionPadding } from "@/lib/safeArea"
+import { useCollisionPadding } from "@/lib/safeArea"
 
 /*
  * Free-text input with suggestions (Base UI Autocomplete), styled like shadcn's Combobox
@@ -33,7 +33,7 @@ function AutocompleteContent({
   return (
     <AutocompletePrimitive.Portal>
       <AutocompletePrimitive.Positioner
-        collisionPadding={safeCollisionPadding()} side={side} sideOffset={sideOffset} align={align} alignOffset={alignOffset} anchor={anchor} className="isolate z-50">
+        collisionPadding={useCollisionPadding()} side={side} sideOffset={sideOffset} align={align} alignOffset={alignOffset} anchor={anchor} className="isolate z-50">
         <AutocompletePrimitive.Popup
           data-slot="autocomplete-content"
           className={cn(glassMenu, "group/autocomplete-content relative origin-(--transform-origin) [--glass-from:0.94]")}

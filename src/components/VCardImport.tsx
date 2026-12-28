@@ -245,7 +245,7 @@ function MatchBox({ plan, choice, onChange }: { plan: Plan; choice?: boolean; on
         />
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto px-2 sm:max-w-sm">
+        <DialogContent className="px-2 sm:max-w-sm">
           <DialogHeader className="px-2">
             <DialogTitle>{tr('vcardImport.which-contact')}</DialogTitle>
             <DialogDescription>{tr('vcardImport.added-to', { name: plan.card.name })}</DialogDescription>
@@ -815,7 +815,7 @@ function CardChooserDialog({ request, contactId, onPick, onAll, onClose }: { req
   const contact = getThing(doc, contactId)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto px-2 sm:max-w-sm">
+      <DialogContent className="px-2 sm:max-w-sm">
         <DialogHeader className="px-2">
           <DialogTitle>{tr('vcardImport.n-in-file', { n: request.cards.length })}</DialogTitle>
           <DialogDescription>{tr('vcardImport.which-belongs', { contact: displayName(contact) })}</DialogDescription>

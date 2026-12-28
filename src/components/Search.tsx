@@ -239,7 +239,7 @@ export function SearchField() {
       <FilterMenu className="size-12" />
       {open && !onPage && (
         <div className={cn(glassMenu, 'glass-opens absolute top-14 left-0 z-50 w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] origin-top [--glass-from:0.94] [--glass-round:1.75rem] [&_[data-marked]]:bg-foreground/15')}>
-          <GlassPane className="max-h-[min(36rem,calc(100dvh-6rem))] overflow-y-auto overscroll-contain py-1">
+          <GlassPane className="max-h-[min(36rem,calc(var(--seen-h)-6rem))] overflow-y-auto overscroll-contain py-1">
             <Finds onDone={close} onWrite={() => input.current?.focus()} />
           </GlassPane>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react'
-import { seen } from '@/components/doc/EditorBar'
+import { seen } from '@/lib/seen'
 
 /** Between the search and a screen keyboard, and between what is found and the top of the screen. */
 const GAP = 8

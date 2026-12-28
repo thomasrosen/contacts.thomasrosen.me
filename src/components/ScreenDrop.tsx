@@ -137,7 +137,7 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
       : [{ label: tr('common.files'), icon: FileText, run: async () => showAdded(await addDocuments(files, user, things), things) }]),
   ]
   return (
-    <SheetDialog open onOpenChange={(open) => !open && close()} label={tr('screenDrop.where-to')} className="h-auto max-h-[90dvh] sm:max-w-sm">
+    <SheetDialog open onOpenChange={(open) => !open && close()} label={tr('screenDrop.where-to')} className="h-auto sm:max-w-sm">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <SheetHeader
           left={

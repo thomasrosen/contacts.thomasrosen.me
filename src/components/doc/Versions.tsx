@@ -37,7 +37,7 @@ export function Versions({ m }: { m: Media }) {
       )}
       {Array.isArray(list) && !list.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('versions.none')}</p>}
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-2xl">
+        <DialogContent full className="flex flex-col sm:max-w-2xl">
           <DialogTitle>{open && `${stampText(open.at)} · ${whoName(doc, open.by)}`}</DialogTitle>
           <div className="min-h-0 flex-1 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere select-text">{open && <Markdown text={open.text} />}</div>
           {!read && (

@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view'
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { tr } from '@/i18n'
+import { seen } from '@/lib/seen'
 import { cn } from '@/lib/utils'
 
 /*
@@ -15,15 +16,7 @@ import { cn } from '@/lib/utils'
  * keyboard was open (iOS 26). While the keyboard slides, it says so late: hence some looks more.
  */
 
-/** Less than this is not a keyboard, but the bar of Safari or the row over a real keyboard. */
-const KEYBOARD = 150
 const GAP = 8
-
-/** The part of the screen that is to be seen; `keys`: a screen keyboard covers the rest. */
-export function seen() {
-  const vv = window.visualViewport, all = document.documentElement.clientHeight
-  return vv ? { top: vv.offsetTop, bottom: vv.offsetTop + vv.height, keys: all - vv.height > KEYBOARD } : { top: 0, bottom: all, keys: false }
-}
 
 /** iOS pushes the page up for its keyboard: moves what stands at the top back into view. */
 export function useSeenTop(on: boolean) {
