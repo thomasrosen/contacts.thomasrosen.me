@@ -31,7 +31,7 @@ struct SettingsView: View {
             }
           }
         } footer: {
-          Text(server.text("folder-about")).font(.footnote).foregroundStyle(.secondary)
+          Text(server.text("folder-about")).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
         }
         Section {
           TextField(server.text("cloud"), text: $cloud)
@@ -42,7 +42,7 @@ struct SettingsView: View {
           SecureField(server.text("password"), text: $password, prompt: kept)
           Toggle(server.text("network"), isOn: $network)
         } footer: {
-          Text(server.text("password-about")).font(.footnote).foregroundStyle(.secondary)
+          Text(server.text("password-about")).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
         }
         Section {
           Toggle(server.text("login-start"), isOn: $atLogin)
