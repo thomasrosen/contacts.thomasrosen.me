@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { _electron } from '@playwright/test'
@@ -190,6 +190,7 @@ if (mac) {
   check('Mit HTTPS und eigenem Zertifikat', /"id"/.test(run('bash', '-c', `curl -s --cacert '${join(home, 'archiv.cert.pem')}' https://localhost:4748/api/who || true`)))
   const ids = async () => (await library()).map((m) => m.id).sort().join()
   const known = await ids(), from = Date.now()
+  console.log('  Auswerfen ab', new Date(from).toISOString())
   let out = ''
   try {
     out = run('diskutil', 'unmount', disk)
@@ -197,6 +198,7 @@ if (mac) {
     out = String(err.stderr ?? err)
   }
   check('Lässt sich auswerfen', !existsSync(on), `${Date.now() - from} ms ${out.trim()}`)
+  console.log(readFileSync(join(homedir(), 'Library/Logs/Contacts Archiv.log'), 'utf8').split('\n').filter((l) => / goes, /.test(l)).join('\n'))
   await until('Sagt, dass der Ordner fehlt', () => state().state === 'no-folder' || state().state, 15_000)
   if (existsSync(disk)) run('diskutil', 'unmount', 'force', disk)
   attach()

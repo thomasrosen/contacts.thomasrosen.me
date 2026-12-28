@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, powerMonitor, session, shell as os, Tray, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, powerMonitor, session, shell as os, systemPreferences, Tray, type MenuItemConstructorOptions } from 'electron'
 import { createHash, X509Certificate } from 'node:crypto'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -274,6 +274,8 @@ export function start(shell: Shell) {
     void server.stop().then(() => app.quit())
   })
 
+  // without a window the Mac would let the app doze, and with it the answer to a disk that goes
+  if (mac) systemPreferences.setUserDefault('NSAppSleepDisabled', 'boolean', true)
   const icon = nativeImage.createFromDataURL(tray1)
   icon.addRepresentation({ scaleFactor: 2, dataURL: tray2 })
   icon.setTemplateImage(true)

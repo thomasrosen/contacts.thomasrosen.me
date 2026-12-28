@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { createWriteStream, existsSync, mkdirSync, statSync } from 'node:fs'
+import { appendFileSync, createWriteStream, existsSync, mkdirSync, statSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
 import { createInterface } from 'node:readline'
 import { tr } from '../i18n'
@@ -117,8 +117,10 @@ export class LocalServer {
     d.on('error', (err) => console.error('disks', err))
     d.stdin!.on('error', () => {})
     createInterface({ input: d.stdout! }).on('line', async (volume) => {
+      const from = Date.now()
       await this.release(volume)
       d.stdin!.write('ok\n')
+      appendFileSync(this.log, `${new Date(from).toISOString()} ${volume} goes, closed after ${Date.now() - from} ms\n`)
     })
     d.on('close', () => this.disks === d && setTimeout(() => this.wanted && this.disks === d && this.watchDisks(), 3000))
   }
