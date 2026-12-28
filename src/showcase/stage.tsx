@@ -7,7 +7,7 @@ import { CALENDAR_TEXTS } from '@/components/calendarTexts'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion } from '@/hooks/useY'
 import { EMPTY_FILTER } from '@/model/filter'
-import { KEY, ME, seed, type Seeded } from './data'
+import { ME, seed, type Seeded } from './data'
 
 const seeded = seed()
 export const useExamples = (): Seeded => use(seeded)
@@ -21,7 +21,7 @@ export function Stage({ selection = { kind: 'none' }, children }: { selection?: 
   useDocVersion(sync.doc)
   const ctx = useMemo<AppCtx>(
     () => ({
-      doc: sync.doc, provider: sync.provider, status: sync.status, user: ME, accessKey: KEY,
+      doc: sync.doc, provider: sync.provider, status: sync.status, user: ME,
       selection, select: nothing, history: selection.kind === 'none' ? [] : [selection], sheetSnap: 'half', setSheetSnap: nothing, clickThing: nothing, side: 'main',
       view: 'all', setView: nothing, filter, setFilter,
       openCategories: nothing, openSocialServices: nothing, openRoles: nothing, openGenerations: nothing, openPlaceCategories: nothing, switchUser: nothing,

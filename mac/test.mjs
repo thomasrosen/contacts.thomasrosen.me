@@ -74,6 +74,8 @@ await until('Beide Dateien in der Cloud, mit Vorschau, ohne Original', async () 
   const all = await library()
   return (all.length === 2 && all.every((m) => m.away && m.preview === 'ok')) || all.map((m) => [m.name, m.preview, m.away])
 })
+check('Mit HTTPS und eigenem Zertifikat', /"id"/.test(run('bash', '-c', `curl -s --cacert '${join(root, 'archiv.cert.pem')}' https://localhost:4748/api/who || true`)))
+check('Kein Passwort in den Einstellungen', !readFileSync(join(root, 'archiv.yaml'), 'utf8').includes(CLOUD_PASSWORD))
 const before = (await library()).map((m) => m.id).sort().join()
 
 const from = Date.now()

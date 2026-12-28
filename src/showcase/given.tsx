@@ -75,7 +75,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'CleanupParts#Pair': () => ({ top: 'ruth', bottom: 'mira', middle: 'ist Elternteil von' }),
   'LoadingScreen#LoadingScreen': () => ({ progress: 0.6, label: 'Laden' }),
   'LoadingScreen#ProgressBar': () => ({ progress: 0.6, label: 'Laden' }),
-  'SyncOverview#SyncRow': () => ({ picture: <img src={picture} alt="" className="size-full object-cover" />, title: 'Andromeda.jpg', sub: '2,1 MB · 40 %', part: 0.4, fault: 'Zeitüberschreitung, der Server antwortet nicht' }),
+  'SyncRow#SyncRow': () => ({ picture: <img src={picture} alt="" className="size-full object-cover" />, title: 'Andromeda.jpg', sub: '2,1 MB · 40 %', part: 0.4, fault: 'Zeitüberschreitung, der Server antwortet nicht' }),
   'Servers#ServerChoice': () => ({ value: { name: 'Cloud', kind: 'relay', url: '' } }),
   'Servers#UsedBy': () => ({ used: { originals: 88_000_000, previews: 8_500_000, contacts: 310_000, data: 39_800_000, backups: 360_000, free: 910_000_000 } }),
   'StorageBar#StorageUse': () => ({ parts: { originals: 88_000_000, previews: 8_500_000, contacts: 310_000, data: 39_800_000, backups: 360_000 } }),

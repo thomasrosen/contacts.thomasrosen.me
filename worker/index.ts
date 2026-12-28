@@ -1,8 +1,10 @@
-import { getServerByName, routePartykitRequest, Server, type Connection } from 'partyserver'
+import { getServerByName, routePartykitRequest, Server, type Connection, type ConnectionContext } from 'partyserver'
 import type { WorkersAi } from '../src/server/ai'
 import { ROOM } from '../src/model/room'
 import { AddressBook as Book, type Client } from '../src/server/book'
-import { serve } from '../src/server/http'
+import { Door, IP, serve } from '../src/server/http'
+import { passwordOf } from '../src/server/password'
+import { shownBy } from '../src/server/sessions'
 import { cut } from './cut'
 import { r2Files } from './files'
 import { fingerprint, movedIn, moveIn, plan, readBatch, type MoveCursor, type MoveSource } from './move'
@@ -14,7 +16,7 @@ import { fingerprint, movedIn, moveIn, plan, readBatch, type MoveCursor, type Mo
 
 interface Env {
   AddressBook: DurableObjectNamespace<AddressBook>
-  /** Optional shared password. If unset, access is open (local dev). */
+  /** Optional shared password, or what `npm run password` made of it. If unset, access is open (local dev). */
   ACCESS_KEY?: string
   /** Password of the CardDAV accounts (iPhone); falls back to ACCESS_KEY. */
   CARDDAV_PASSWORD?: string
@@ -105,16 +107,17 @@ export class AddressBook extends Server<Env> {
       clients: () => this.getConnections() as Iterable<Client>,
       later: (work) => this.ctx.waitUntil(work),
       wakeAt: { get: () => storage.getAlarm(), set: (at) => storage.setAlarm(at) },
-      ipOf: (request) => request.headers.get('cf-connecting-ip') ?? '',
-      davPassword: this.env.CARDDAV_PASSWORD || this.env.ACCESS_KEY,
+      ipOf: (request) => request.headers.get(IP) ?? '',
+      password: passwordOf(this.env.ACCESS_KEY),
+      davPassword: passwordOf(this.env.CARDDAV_PASSWORD || this.env.ACCESS_KEY),
     })
     this.book = book
     await book.start()
   }
 
-  onConnect(conn: Connection) {
+  onConnect(conn: Connection, { request }: ConnectionContext) {
     if (this.closed) return conn.close(1012, 'moved')
-    this.book.connected(conn as unknown as Client)
+    this.book.connected(conn as unknown as Client, shownBy(request))
   }
   onMessage(conn: Connection, message: string | ArrayBuffer | ArrayBufferView) {
     if (!this.closed) this.book.message(conn as unknown as Client, message)
@@ -135,10 +138,11 @@ export class AddressBook extends Server<Env> {
   }
 }
 
+const door = new Door()
 export default {
   fetch: (request, env, ctx) =>
     serve(request, {
-      password: env.ACCESS_KEY,
+      door,
       toBook: async (req) => {
         if (!new URL(req.url).pathname.startsWith('/parties/')) return (await getServerByName(env.AddressBook, ROOM, region(env))).fetch(req)
         return (await routePartykitRequest(req, env, region(env))) ?? new Response('Not found', { status: 404 })

@@ -12,6 +12,7 @@ on:
       - 'src/model/apiKeys*.ts'
       - 'src/model/ops.ts'
       - 'src/model/room.ts'
+      - 'src/model/session.ts'
       - 'src/model/updates.ts'
       - 'src/model/carddav.ts'
       - 'src/model/caldav.ts'

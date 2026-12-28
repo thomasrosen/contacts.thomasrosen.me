@@ -4,7 +4,7 @@ import { nominatimParts } from './geocode'
 import { coordinates, isApple, isShort, mapLinkIn, readLink, sharedName, type LinkedPlace, type LngLat } from './placeLinks'
 import { distance } from './geoData'
 import { fold } from './text'
-import { onMain } from './servers'
+import { askMain } from './door'
 
 /*
  * Where a place from Google Maps is: Google's links and its CSV export name it but do not say where
@@ -25,8 +25,8 @@ export class Busy extends Error {
   }
 }
 
-export async function ask<T>(path: string, params: Record<string, string>, key: string): Promise<T> {
-  const res = await fetch(onMain(`${path}?${new URLSearchParams({ ...params, key })}`))
+export async function ask<T>(path: string, params: Record<string, string>): Promise<T> {
+  const res = await askMain(`${path}?${new URLSearchParams(params)}`)
   if (res.status === 503 || res.status === 429) throw new Busy(Number(res.headers.get('retry-after')))
   if (!res.ok) throw new Error(String(res.status))
   return res.json()
@@ -59,12 +59,12 @@ function clearlyNearest(hits: Hit[], near: LngLat): Hit | undefined {
   return first && (!other || (first.d < 500 && other.d > first.d * 3)) ? first.h : undefined
 }
 
-export async function findPlace({ name = '', address = '', near }: { name?: string; address?: string; near?: LngLat }, key: string): Promise<Found | null> {
+export async function findPlace({ name = '', address = '', near }: { name?: string; address?: string; near?: LngLat }): Promise<Found | null> {
   if (near)
     for (const q of namesOf(name).filter(Boolean)) {
       const [x, y] = near, dy = 0.08, dx = dy / Math.max(0.2, Math.cos((y * Math.PI) / 180))
       const viewbox = [x - dx, y + dy, x + dx, y - dy].map((n) => n.toFixed(3)).join(',')
-      const hits = (await ask<Hit[]>('/api/geo/find', { q, viewbox }, key)).filter((h) => {
+      const hits = (await ask<Hit[]>('/api/geo/find', { q, viewbox })).filter((h) => {
         const close = distance(at(h), near) < 150
         return h.category !== 'highway' && Object.values({ ...h.namedetails, name: h.name ?? '' }).some((n) => sameName(q, n, close))
       })
@@ -75,7 +75,7 @@ export async function findPlace({ name = '', address = '', near }: { name?: stri
     }
   // a house without a name is called like its address: "Kornmarkt 5", "53111 Bonn"
   for (const q of [address, /\d/.test(name) ? [name, address].filter(Boolean).join(', ') : ''].filter((a) => /\d/.test(a))) {
-    const hits = await ask<Hit[]>('/api/geo/find', { q }, key)
+    const hits = await ask<Hit[]>('/api/geo/find', { q })
     const said = new Set(words(q))
     const hit = hits.find((h) => {
       const house = words(h.address?.house_number ?? '')
@@ -86,8 +86,8 @@ export async function findPlace({ name = '', address = '', near }: { name?: stri
   return null
 }
 
-export const addressAt = async ([lng, lat]: LngLat, key: string): Promise<AddressParts> =>
-  nominatimParts((await ask<Hit>('/api/geo/reverse', { lat: lat.toFixed(5), lon: lng.toFixed(5) }, key)).address ?? {})
+export const addressAt = async ([lng, lat]: LngLat): Promise<AddressParts> =>
+  nominatimParts((await ask<Hit>('/api/geo/reverse', { lat: lat.toFixed(5), lon: lng.toFixed(5) })).address ?? {})
 
 /** "Kornmarkt 5, 53111 Bonn, Deutschland" as parts, when OpenStreetMap does not know it. Other orders are not guessed. */
 export function textParts(address: string): AddressParts | undefined {
@@ -104,7 +104,7 @@ export function textParts(address: string): AddressParts | undefined {
  * What was pasted: a link from Google Maps or Apple Maps (with whatever text came along), or bare
  * coordinates. null: neither. `address`: also look up the address of a bare pin.
  */
-export async function readShared(text: string, key: string, address = false): Promise<LinkedPlace | null> {
+export async function readShared(text: string, address = false): Promise<LinkedPlace | null> {
   const url = mapLinkIn(text)
   const pin = url ? undefined : coordinates(text)
   if (!url && !pin) return null
@@ -112,7 +112,7 @@ export async function readShared(text: string, key: string, address = false): Pr
   // short links have to be followed; Apple's page knows more than its link
   if (url && (isShort(url) || (isApple(url) && url.searchParams.has('place-id')))) {
     try {
-      p = await ask<LinkedPlace>('/api/place-link', { url: url.href }, key)
+      p = await ask<LinkedPlace>('/api/place-link', { url: url.href })
     } catch (e) {
       if (isShort(url)) throw e
     }
@@ -125,14 +125,14 @@ export async function readShared(text: string, key: string, address = false): Pr
   if (p.parts) return p
   try {
     if (p.name || p.address) {
-      const f = await findPlace({ ...p, near: p.geo ?? p.near }, key)
+      const f = await findPlace({ ...p, near: p.geo ?? p.near })
       const fits = f && (!p.geo || distance(f.geo, p.geo) < 150)
       if (fits) p = { ...p, geo: p.geo ?? f.geo, parts: f.parts }
-      else if (p.geo) p = { ...p, parts: textParts(p.address ?? '') ?? (await addressAt(p.geo, key)) }
+      else if (p.geo) p = { ...p, parts: textParts(p.address ?? '') ?? (await addressAt(p.geo)) }
       // an address without a name: "Kornmarkt 5, 53111 Bonn"
       const street = p.parts?.street
       if (p.name && street && words(p.name).join(' ').startsWith(words(street).join(' '))) p = { ...p, name: undefined }
-    } else if (p.geo && address) p = { ...p, parts: await addressAt(p.geo, key) }
+    } else if (p.geo && address) p = { ...p, parts: await addressAt(p.geo) }
   } catch {
     // the place is still worth having without its address
   }

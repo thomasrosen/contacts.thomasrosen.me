@@ -15,7 +15,7 @@ import { requestMapCamera, requestPlacing } from './mapCamera'
 
 /** A new place that belongs to nobody yet: from a link of Google Maps or Apple Karten (what has a name there is an organisation), from a tap on the map, or empty. Its page opens. */
 export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
-  const { doc, user, accessKey, select, setMainView } = useApp()
+  const { doc, user, select, setMainView } = useApp()
   const [text, setText] = useState('')
   const [state, setState] = useState<'' | 'loading' | string>('')
   const latest = useRef(0)
@@ -29,7 +29,7 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
     if (!mapLinkIn(s) && !coordinates(s)) return setState(tr('placeAdd.not-a-link'))
     setState('loading')
     try {
-      const p = await readShared(s, accessKey, true)
+      const p = await readShared(s, true)
       if (n !== latest.current) return
       if (p?.list) return setState(tr('common.link-is-list'))
       if (!p || !(p.name || p.parts || p.geo)) return setState(tr('common.link-no-place'))

@@ -50,7 +50,6 @@ export const useFaceScan = create<{ run: Run | null; see: Run | null; now: { id:
 const since = () => Number(localStorage.getItem(SINCE_KEY)) || 0
 const failed = new Map<string, number>()
 let me = ''
-let key = ''
 let doc: Y.Doc | null = null
 let active = 0
 let working = false
@@ -239,7 +238,7 @@ async function work() {
         return
       }
       if ('map' in job) {
-        if (!(await placeSheet(mediaOf(job.map.id) ?? job.map, me, key)).done) failed.set(`map:${job.map.id}`, Date.now())
+        if (!(await placeSheet(mediaOf(job.map.id) ?? job.map, me)).done) failed.set(`map:${job.map.id}`, Date.now())
         return
       }
       if ('rate' in job) {
@@ -290,9 +289,8 @@ export function stopSeeing() {
 }
 
 /** Starts looking, for as long as the app is open. */
-export function watchFaces(book: Y.Doc, user: string, accessKey: string) {
+export function watchFaces(book: Y.Doc, user: string) {
   me = user
-  key = accessKey
   doc = book
   const seen = () => {
     active = Date.now()
@@ -305,9 +303,9 @@ export function watchFaces(book: Y.Doc, user: string, accessKey: string) {
   const off = onMediaChange(() => {
     if (!working) soon(2000)
   })
-  const { provider } = getSync(accessKey)
+  const { provider } = getSync()
   provider.on('sync', wake)
-  void Promise.all([loadMedia(accessKey), loadPrints(), loadTexts().then(pullTexts)]).then(wake)
+  void Promise.all([loadMedia(), loadPrints(), loadTexts().then(pullTexts)]).then(wake)
   return () => {
     me = ''
     clearTimeout(timer)

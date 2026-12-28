@@ -1,0 +1,117 @@
+import { ask, jsonBody } from '../browser/page'
+import type { Way } from '../browser/messages'
+import { signIn } from './session'
+import { browserSessions } from './sessionStore'
+import { addressesOf, HOME, knownServers, mainServer, nearby, remember, sources, strip, type Known } from './servers'
+
+/*
+ * How the page gets into other servers for what does not go through the server of this browser: map
+ * searches, AI, a video that is played while it loads. It never knows a password: it is said once, when
+ * somebody signs in, and what comes back is a session (session.ts). The tokens for it are fetched by the
+ * server of this browser, only one of them renews.
+ */
+
+const ways = new Map<string, Way>()
+const good = (url: string) => {
+  const w = ways.get(url)
+  return w && w.until > Date.now() + 60_000 ? w : undefined
+}
+/** undefined: not signed in there, or not reached. */
+async function wayTo(url: string, fresh = false): Promise<Way | undefined> {
+  const known = fresh ? undefined : good(url)
+  if (known) return known
+  const res = await ask('/device/way', jsonBody({ url, fresh }))
+  if (!res.ok) return undefined
+  const way = (await res.json()) as Way
+  ways.set(url, way)
+  return way
+}
+/** For addresses the browser loads by itself: what is known now. `keepWays` sees to it that there is something. */
+export const wayNow = (url = mainServer().url): Way => ways.get(url) ?? { url, token: '', until: 0 }
+/** Asks the server that is signed in to. */
+export async function askMain(path: string, init: RequestInit = {}): Promise<Response> {
+  const { url } = mainServer()
+  const go = async (fresh = false) => {
+    const way = await wayTo(url, fresh)
+    init.signal?.throwIfAborted()
+    return fetch((way?.url ?? url) + path, { ...init, ...nearby(way?.url ?? url), headers: { ...(init.headers as Record<string, string>), 'x-access-key': way?.token ?? '' } })
+  }
+  const res = await go()
+  return res.status === 401 ? go(true) : res
+}
+
+/** As long as the app is open there is a token for every server. */
+export function keepWays() {
+  const look = () => {
+    if (document.visibilityState === 'visible') for (const { url } of [mainServer(), ...sources()]) if ((ways.get(url)?.until ?? 0) < Date.now() + 25 * 60_000) void wayTo(url, false).catch(() => {})
+  }
+  look()
+  const timer = setInterval(look, 60_000)
+  document.addEventListener('visibilitychange', look)
+  return () => {
+    clearInterval(timer)
+    document.removeEventListener('visibilitychange', look)
+  }
+}
+
+/** "Safari, iPhone": how the list of servers names this browser. */
+export function deviceName(agent = navigator.userAgent) {
+  const app = /Edg/.test(agent) ? 'Edge' : /Firefox|FxiOS/.test(agent) ? 'Firefox' : /Chrome|CriOS/.test(agent) ? 'Chrome' : 'Safari'
+  const on = /iPhone|iPad|Android|Mac|Windows|Linux/.exec(agent)?.[0]
+  return on ? `${app}, ${on}` : app
+}
+
+export type Entered = 'wrong' | 'offline' | 'often' | 'old' | Known
+/** Signs in with the password, which is not kept. */
+export async function enter(address: string, password: string): Promise<Entered> {
+  let last: Entered = 'offline'
+  for (const url of address ? addressesOf(address) : ['']) {
+    const now = await signIn(browserSessions, url, password, { name: deviceName(), kind: 'device' }, nearby(url))
+    if (typeof now !== 'string') return url ? { url, id: now.server.id, name: now.server.kind === 'relay' ? new URL(url).host : now.server.name, kind: now.server.kind, signedIn: true } : { ...HOME, id: now.server.id }
+    last = now
+    if (now !== 'offline') break
+  }
+  return last
+}
+/** Ends the session there, and forgets it here. */
+export async function leave(url: string) {
+  ways.delete(url)
+  await Promise.race([ask('/device/leave', jsonBody({ url })), new Promise((r) => setTimeout(r, 4000))]).catch(() => {})
+  await browserSessions.set(url, undefined)
+}
+
+// ---------------------------------------------------------------- signed in or not
+
+/** Says only that somebody is signed in, and since when. */
+const SIGNED_IN = 'signed-in'
+/** Until 2026-12 the password itself was kept under this name. */
+const OLD = 'key'
+export const signedInSince = () => localStorage.getItem(SIGNED_IN) ?? (localStorage.getItem(OLD) === null ? null : 'old')
+export function nowSignedIn() {
+  const since = String(Date.now())
+  localStorage.setItem(SIGNED_IN, since)
+  localStorage.removeItem(OLD)
+  return since
+}
+export function nowSignedOut() {
+  localStorage.removeItem(SIGNED_IN)
+  localStorage.removeItem(OLD)
+}
+
+let exchanging: Promise<string | undefined> | undefined
+/** Passwords an older version kept here become sessions, then they are gone. Gives since when somebody is signed in now, if that changed. */
+export const exchangeOld = () => (exchanging ??= navigator.locks.request('exchange', exchange).finally(() => (exchanging = undefined)))
+async function exchange(): Promise<string | undefined> {
+  for (const s of knownServers().filter((x) => x.key !== undefined)) {
+    const now = await enter(s.url, s.key!)
+    if (typeof now !== 'string') remember(now)
+    else if (now !== 'offline' && now !== 'often') remember(strip(s))
+  }
+  const password = localStorage.getItem(OLD)
+  if (password === null) return undefined
+  const now = await enter(mainServer().url, password)
+  // 'old': for a moment, while a new version goes online
+  if (typeof now === 'string' && now !== 'wrong') return undefined
+  // a wrong one: without a session the app asks for it
+  return nowSignedIn()
+}

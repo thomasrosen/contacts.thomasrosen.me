@@ -1,6 +1,6 @@
 import { locale } from '../i18n'
 import { HIERARCHY, type AddressParts, type AdrPartKey } from './address'
-import { onMain } from './servers'
+import { askMain } from './door'
 
 /*
  * Address suggestions from OpenStreetMap, through the worker (/api/geo/*, see src/server/geo.ts).
@@ -160,12 +160,11 @@ let pausedUntil = 0
 
 export const geocodingAvailable = () => typeof navigator !== 'undefined' && navigator.onLine && Date.now() >= pausedUntil
 
-async function getJson(path: string, key: string, signal?: AbortSignal): Promise<unknown> {
+async function getJson(path: string, signal?: AbortSignal): Promise<unknown> {
   const cached = memo.get(path)
   if (cached) return cached
   const p = (async () => {
-    const sep = path.includes('?') ? '&' : '?'
-    const res = await fetch(onMain(`${path}${sep}key=${encodeURIComponent(key)}`), { signal })
+    const res = await askMain(path, { signal })
     if (res.status === 503 || res.status === 429) {
       pausedUntil = Date.now() + Math.min(Number(res.headers.get('retry-after') ?? 60), 600) * 1000
       throw new Error('paused')
@@ -179,12 +178,12 @@ async function getJson(path: string, key: string, signal?: AbortSignal): Promise
 }
 
 /** Suggestions for what is typed into a field; `context` narrows down (e.g. the town for a street). */
-export async function searchPlaces(field: AdrPartKey | 'name', query: string, context: string, key: string, signal?: AbortSignal): Promise<PlaceHit[]> {
+export async function searchPlaces(field: AdrPartKey | 'name', query: string, context: string, signal?: AbortSignal): Promise<PlaceHit[]> {
   const q = query.trim()
   if (q.length < 3 || !geocodable(field) || !geocodingAvailable()) return []
   const params = new URLSearchParams({ q: context ? `${q}, ${context}` : q })
   for (const l of LAYERS[field] ?? []) params.append('layer', l)
-  const data = (await getJson(`/api/geo/search?${params}`, key, signal)) as { features?: { properties: PhotonProps }[] }
+  const data = (await getJson(`/api/geo/search?${params}`, signal)) as { features?: { properties: PhotonProps }[] }
   const hits: PlaceHit[] = []
   const seen = new Set<string>()
   for (const f of data.features ?? []) {
@@ -213,10 +212,10 @@ export async function searchPlaces(field: AdrPartKey | 'name', query: string, co
 }
 
 /** The full breakdown of a picked place; falls back to what the suggestion knew. */
-export async function placeDetails(hit: PlaceHit, key: string): Promise<AddressParts> {
+export async function placeDetails(hit: PlaceHit): Promise<AddressParts> {
   if (!hit.osm || !geocodingAvailable()) return hit.parts
   try {
-    const data = (await getJson(`/api/geo/lookup?osm=${hit.osm}`, key)) as { address?: Record<string, string> }[]
+    const data = (await getJson(`/api/geo/lookup?osm=${hit.osm}`)) as { address?: Record<string, string> }[]
     const address = data[0]?.address
     if (!address) return hit.parts
     // what the suggestion showed wins (it is what was picked), the lookup adds the rest

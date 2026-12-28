@@ -11,6 +11,9 @@ import { KeyRing, looksLikeKey } from './apiKeys'
 import { badOrigin, McpServer, signInAt } from './mcp'
 import { MCP_PATH, OAuth } from './oauth'
 import { randomText, Signer } from './signed'
+import { Sessions } from './sessions'
+import { Guesses, hashPassword, passwordOf, type Password } from './password'
+import type { ServerIs } from '../model/session'
 import { Usage, type UsageRow } from './usage'
 import type { Used } from './homes'
 import type { Context } from '../api'
@@ -32,8 +35,9 @@ export type Client = {
   setState(s: ClientState): unknown
   /** another server (peers.ts): what it says about who is there is not said back to it, or it would go round forever. Not called `server`: connections of Cloudflare have that, with another meaning */
   isServer?: boolean
+  close?(): void
 }
-export type ClientState = { awarenessIds?: number[] }
+export type ClientState = { awarenessIds?: number[]; /** the session it came in with (sessions.ts) */ session?: string }
 
 /** What an address book needs from where it runs. */
 export type BookHost = {
@@ -65,7 +69,12 @@ export type BookHost = {
   /** where a request comes from: whoever tries too many wrong keys has to wait */
   ipOf: (request: Request) => string
   /** for contacts and calendar on the iPhone; without one everybody in the address book gets in (development) */
-  davPassword?: string
+  davPassword?: Password
+  /** for signing in; without one everybody gets in (development) */
+  password?: Password
+  /** which server this is; else it finds an id for itself once */
+  id?: string
+  label?: string
 }
 
 const MAX_PHOTO_BYTES = 300_000
@@ -173,6 +182,8 @@ export class AddressBook {
   private awareness?: awarenessProtocol.Awareness
   private media!: MediaLibrary
   private usage!: Usage
+  private sessions!: Sessions
+  private guesses = new Guesses()
   private adopting?: Promise<void>
   private keys!: KeyRing
   private oauth!: OAuth
@@ -231,6 +242,7 @@ export class AddressBook {
       noted: (writing) => this.noteSoon(writing ? FACT_WAIT : NOTE_WAIT),
     })
     this.keys = new KeyRing(sql)
+    if (!this.getMeta('server')) this.setMeta('server', uid())
     let secret = this.getMeta('signing')
     if (!secret) this.setMeta('signing', (secret = randomText()))
     const signer = new Signer(secret)
@@ -238,6 +250,13 @@ export class AddressBook {
     this.mcp = new McpServer({ signer, act: (h, f) => this.act(h, f) })
     this.convertOldStorage()
 
+    this.sessions = new Sessions({ sql, signer, password: host.password, guesses: this.guesses, server: () => this.is(), ended: (id) => [...host.clients()].forEach((c) => c.state?.session === id && c.close?.()) })
+    // another password: whoever knew the old one has to sign in again
+    const before = this.getMeta('password'), now = host.password?.stored ?? ''
+    if (before === undefined || !(now ? await passwordOf(before)?.is(now) : before === '')) {
+      this.sessions.endAll()
+      this.setMeta('password', now && (await hashPassword(now)))
+    }
     const saved = this.getMeta('sv')
     if (saved) {
       const { sv, gaps } = JSON.parse(saved) as { sv: [number, number][]; gaps: [number, [number, number][]][] }
@@ -252,6 +271,9 @@ export class AddressBook {
     if (!(await host.wakeAt.get())) await this.wakeTomorrow()
     await this.checkData()
   }
+
+  /** Which server this is: the id stays, wherever it can be reached. */
+  is = (): ServerIs => ({ id: this.host.id ?? this.getMeta('server')!, name: this.host.label ?? 'Cloud', kind: this.host.kind ?? 'relay' })
 
   /** Something for every device that is no change of the address book. */
   tell(data: unknown) {
@@ -563,8 +585,10 @@ export class AddressBook {
     return encoding.toUint8Array(e)
   }
 
-  connected(conn: Client) {
+  /** `shown`: what it came in with. */
+  connected(conn: Client, shown = '') {
     if (this.closed) return
+    if (shown) void this.sessions.of(shown).then((session) => session && conn.setState({ ...conn.state, session }))
     // ask the device what it has that the server is missing
     this.send(conn, syncMessage(SYNC_STEP1, this.stateVector()))
     const states = this.getAwareness().getStates()
@@ -638,6 +662,7 @@ export class AddressBook {
       await this.adoptPhotos()
       await this.collectPhotos()
       this.usage.daily()
+      this.sessions.daily()
       await this.media.daily(gzip)
       this.db().exec('DELETE FROM card_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM cards WHERE cards.id = card_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
       this.db().exec('DELETE FROM event_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM events WHERE events.id = event_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
@@ -838,7 +863,15 @@ export class AddressBook {
   private async signIn(request: Request): Promise<Viewer | null> {
     const auth = basicAuth(request)
     const password = this.host.davPassword
-    if (!auth || (password && auth.password !== password)) return null
+    if (!auth) return null
+    if (password) {
+      const from = `iphone ${this.host.ipOf(request)}`
+      if (this.guesses.blocked(from)) return null
+      if (!(await password.is(auth.password))) {
+        await this.guesses.failed(from, auth.password)
+        return null
+      }
+    }
     await this.refreshDav()
     const mail = auth.user.trim().toLowerCase()
     const who = this.mailUsers()[mail]
@@ -1080,6 +1113,8 @@ export class AddressBook {
     if (url.pathname.startsWith(CAL_ROOT)) return this.caldav(request)
     if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.dav(request)
     if (OUTSIDE.test(url.pathname)) return this.outside(request, url.pathname)
+    if (url.pathname === '/api/who') return Response.json({ id: this.is().id })
+    if (/^\/api\/sessions?(\/|$)/.test(url.pathname)) return (await this.sessions.request(request, url.pathname, this.host.ipOf(request))) ?? new Response('Not found', { status: 404 })
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
 

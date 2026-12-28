@@ -7,7 +7,9 @@ import { keepConflictLosers } from './conflicts'
 import { freshStart } from './freshStart'
 import { runMigrations } from './migrations'
 import { ROOM } from './room'
-import { forgetPasswords } from './servers'
+import { leave } from './door'
+import { forgetSessions, mainServer, sources } from './servers'
+import { SESSIONS } from './sessionStore'
 import { clearTiles } from './tiles'
 import { decodeUpdates } from './updates'
 import type { Used } from '../server/homes'
@@ -22,7 +24,7 @@ export { ROOM }
  *    same as there (`BookProvider`).
  * 3. Schema migrations run in the cloud only (see migrations.ts).
  */
-function startSync(key: string) {
+function startSync(since: string) {
   const doc = new Y.Doc()
   // a plain field edited on two devices at once: the value that lost goes into its history
   keepConflictLosers(doc)
@@ -39,8 +41,8 @@ function startSync(key: string) {
       resolve()
     })
   })
-  const sync = { doc, local, provider, key, status }
-  provider.connect(key)
+  const sync = { doc, local, provider, since, status }
+  provider.connect(since, since === 'old')
   return sync
 }
 export type Sync = ReturnType<typeof startSync>
@@ -48,14 +50,14 @@ export type Sync = ReturnType<typeof startSync>
 let current: Sync | null = null
 
 /** One sync instance per page (survives React StrictMode double effects). */
-export function getSync(key: string): Sync {
+export function getSync(since = current?.since ?? ''): Sync {
   if (!current) {
     freshStart()
-    current = startSync(key)
-  } else if (current.key !== key) {
-    // the password was changed: the document stays
-    current = { ...current, key }
-    current.provider.connect(key)
+    current = startSync(since)
+  } else if (current.since !== since) {
+    // signed in again: the document stays
+    current = { ...current, since }
+    current.provider.connect(since)
   }
   // dev only: lets tests simulate going offline via the console
   if (import.meta.env.DEV) (window as unknown as { __sync: Sync }).__sync = current
@@ -161,13 +163,16 @@ export const reloadFromServer = wipeServer
  * The cloud keeps everything.
  */
 export async function signOutAndWipe() {
-  const remembered = forgetPasswords()
+  // the sessions end, there too if they can be reached
+  if (current) await Promise.all([mainServer(), ...sources()].map((s) => leave(s.url))).catch(() => {})
+  const remembered = forgetSessions()
   localStorage.clear()
   remembered()
   sessionStorage.clear()
   if (current) await wipeServer().catch(() => {})
   // what the faces in the library look like (faceMatch.ts)
   indexedDB.deleteDatabase('faceprints')
+  indexedDB.deleteDatabase(SESSIONS)
   await clearTiles().catch(() => {})
   for (const name of await caches.keys()) await caches.delete(name)
   for (const reg of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await reg.unregister()

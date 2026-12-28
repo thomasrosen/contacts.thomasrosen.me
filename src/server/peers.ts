@@ -71,7 +71,7 @@ export type PeersHost = {
    * An archive says who it is and which files it has (homes.ts). It never sends originals: what was
    * put here directly is said to be here, and the others only get its entry and its previews.
    */
-  archive?: { id: string; name: string; /** the cloud may delete originals that are here */ frees: boolean; used: () => Used }
+  archive?: { id: string; name: string; /** the cloud may delete originals that are here */ frees: boolean; used: () => Used; /** where it can be reached */ at?: () => string[] }
   /** servers that are only asked for files nobody else has; nothing else is exchanged with them */
   sources?: () => Source[]
 }
@@ -171,6 +171,7 @@ class Link {
     this.outbox.soon(0)
   }
   again() {
+    this.rejected = false
     this.closed()
     this.wake()
   }
@@ -214,7 +215,7 @@ class Link {
     const me = this.host.archive
     if (!me) return
     try {
-      const { servers, frees } = (await (await this.server.request('/media/servers', { method: 'POST', body: JSON.stringify({ ...me, used: me.used(), kind: 'archive' }), headers: JSON_TYPE })).json()) as { servers: ServerInfo[]; frees: boolean }
+      const { servers, frees } = (await (await this.server.request('/media/servers', { method: 'POST', body: JSON.stringify({ ...me, used: me.used(), at: me.at?.(), kind: 'archive' }), headers: JSON_TYPE })).json()) as { servers: ServerInfo[]; frees: boolean }
       this.outdated = false
       this.frees = frees
       this.meet(servers)
@@ -223,6 +224,10 @@ class Link {
       this.outdated = [400, 404].includes((err as SendError).status ?? 0)
       this.host.changed()
     }
+  }
+  /** Which archives there are, and where. */
+  async servers() {
+    this.meet((await (await this.server.request('/media/servers').catch((err: SendError) => (err.status ? json([]) : Promise.reject(err)))).json()) as ServerInfo[])
   }
   private meet(servers: ServerInfo[]) {
     for (const s of servers) this.host.book.library.homes.meet(s, s.seenAt)
@@ -338,7 +343,7 @@ class Link {
         }
       } while (this.more)
       // names of the archives, for saying where a file is; an older version knows none
-      if (!this.host.archive) this.meet((await (await this.server.request('/media/servers').catch((err: SendError) => (err.status ? json([]) : Promise.reject(err)))).json()) as ServerInfo[])
+      if (!this.host.archive) await this.servers()
       this.after('pull', AGAIN, () => void this.pull())
     })()
       .catch((err: SendError) => {
@@ -828,7 +833,7 @@ export class Peers {
   /** Something of this file is nowhere else yet. */
   waits = (id: string) => this.outbox.has(id)
   /** Whether what is on another server can be got: everything of it is known here, and there is a connection. */
-  main = () => this.links.map((l) => ({ id: l.row.id, server: l.server, connected: l.connected, loaded: !!l.row.loaded, part: l.row.loaded ? 1 : l.part, rejected: l.rejected, outdated: l.outdated, frees: l.frees, lastSyncAt: l.row.synced_at }))[0]
+  main = () => this.links.map((l) => ({ id: l.row.id, server: l.server, connected: l.connected, loaded: !!l.row.loaded, part: l.row.loaded ? 1 : l.part, rejected: l.rejected, outdated: l.outdated, frees: l.frees, lastSyncAt: l.row.synced_at, servers: () => l.servers() }))[0]
   /** How much waits for the others. */
   left = () => this.host.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM outbox').toArray()[0].n
   /** An archive says again who it is and how much room it takes. */

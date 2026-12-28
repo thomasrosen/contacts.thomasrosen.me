@@ -45,8 +45,8 @@ export class BookProvider extends ObservableV2<Events> {
     this.awareness.on('update', this.present)
     globalThis.addEventListener?.('pagehide', this.leave)
   }
-  connect(key: string) {
-    startServer(key)
+  connect(since: string, old?: boolean) {
+    startServer(since, old)
     this.look()
     if (serverReady()) this.begin()
   }

@@ -12,6 +12,7 @@ import { justArrived } from './newHere'
 import { idsOf, resolveWho, uid } from './ops'
 import { ROOM } from './room'
 import { mainServer, sourceOf } from './servers'
+import { wayNow } from './door'
 import { reasonOf } from './sendReason'
 import { onSent, onWaiting, partOf, textOf, waitingChanges, waitingFiles } from './waiting'
 
@@ -67,14 +68,12 @@ export const libraryTouched = () => notify()
 /** Re-renders when anything in the library changes (not with every bit that is sent: `useUpload`). */
 export const useMediaVersion = () => useSyncExternalStore(subscribe, () => version)
 
-let accessKey = ''
 /** The address of something of the library in the cloud, for what the browser loads by itself. */
-export const api = (path: string, { url, key = accessKey }: { url: string; key?: string } = mainServer()) => `${url}/parties/address-book/${ROOM}${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}`
+export const api = (path: string, server: { url: string } = mainServer(), { url, token } = wayNow(server.url)) => `${url}/parties/address-book/${ROOM}${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(token)}`
 
 let loaded: Promise<void> | null = null
 /** Reads what this browser has (once). */
-export function loadMedia(key: string) {
-  accessKey = key
+export function loadMedia() {
   return (loaded ??= pullMedia())
 }
 

@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto'
-import type { DeviceStorage, FromServer, ToWorker } from '@/browser/messages'
+import type { DeviceStorage, FromServer, ToWorker, Way } from '@/browser/messages'
 import { FILES } from './files'
 import picture from './example.webp'
 import type { Archived, ServerInfo } from '@/server/homes'
+import type { SessionInfo } from '@/server/sessions'
 
 /*
  * This page needs no password and is under the same address as the app. So that it never touches the
@@ -92,7 +93,7 @@ class Played extends Silent {
   postMessage(m?: ToWorker) {
     if (!m) return
     if ('hello' in m) {
-      this.say({ state: { temporary: false, peers: [{ id: 'cloud', name: 'Cloud', url: '', kind: 'relay', connected: true, synced: true, loaded: true, part: 1, lastSyncAt: Date.now(), rejected: false, files: [], changes: [] }] } })
+      this.say({ state: { temporary: false, own: 'h4Tq9wL', main: 'k7Rm2xP', peers: [{ id: 'cloud', name: 'Cloud', url: '', kind: 'relay', connected: true, synced: true, loaded: true, part: 1, lastSyncAt: Date.now(), rejected: false, files: [], changes: [] }] } })
       this.say({ ready: true })
       // the address book is empty (y-protocols: sync, step 2)
     } else if ('sync' in m) m.sync[0] === 0 && m.sync[1] === 0 && this.say({ sync: new Uint8Array([0, 1, 2, 0, 0]) })
@@ -122,7 +123,13 @@ let photo: Promise<Blob> | undefined
 
 async function answer(url: URL, method: string): Promise<Response> {
   const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
-  if (path === '/api/check') return new Response('ok')
+  if (path === '/device/way') return Response.json({ url: '', token: '', until: Date.now() + 3_600_000 } satisfies Way)
+  if (path === '/device/sources') return Response.json({})
+  if (path === '/api/sessions') return Response.json([
+    { id: 'a', name: 'Safari, iPhone', kind: 'device', at: Date.now() - 9e8, used: Date.now(), own: true },
+    { id: 'b', name: 'Archiv', kind: 'archive', at: Date.now() - 9e8, used: Date.now() - 600_000 },
+    { id: 'c', name: 'Chrome, Mac', kind: 'device', at: Date.now() - 9e8, used: Date.now() - 86_400_000 },
+  ] satisfies SessionInfo[])
   if (path.startsWith('/api/')) return new Response(null, { status: 404 })
   if (path === '/device/missing') return Response.json([])
   if (path === '/device/probe') return Response.json(true)
@@ -132,7 +139,7 @@ async function answer(url: URL, method: string): Promise<Response> {
   if (method !== 'GET') return Response.json({})
   if (['/media', '/media/texts', '/geo', '/usage'].includes(path)) return Response.json({ entries: [], texts: [], rows: [], until: 0, more: false })
   if (path === '/backups') return Response.json([0, 1, 7].map((d) => ({ id: d + 1, createdAt: Date.now() - d * 86_400_000, size: 120_000 })))
-  if (path === '/media/servers') return Response.json([{ id: 'archiv', name: 'Archiv', kind: 'archive', seenAt: Date.now() - 7_200_000, used: { originals: 1_240_000_000_000, previews: 38_000_000_000, contacts: 310_000, data: 410_000_000, backups: 2_900_000_000, free: 19_800_000_000_000 } } satisfies ServerInfo])
+  if (path === '/media/servers') return Response.json([{ id: 'p3Vn8sD', name: 'Archiv', kind: 'archive', at: ['https://localhost:4748', 'https://macbook.local:4748', 'https://192.168.1.20:4748'], seenAt: Date.now() - 7_200_000, used: { originals: 1_240_000_000_000, previews: 38_000_000_000, contacts: 310_000, data: 410_000_000, backups: 2_900_000_000, free: 19_800_000_000_000 } } satisfies ServerInfo])
   if (path === '/media/archived') return Response.json({ all: 16, bytes: 88_000_000, missing: 3, missingBytes: 9_000_000, away: 0 } satisfies Archived)
   if (path === '/storage') return Response.json({ used: { originals: 88_000_000, previews: 8_500_000, contacts: 310_000, data: 39_800_000, backups: 360_000 }, databaseBytes: 41_000_000, document: 310_000, photos: { n: 14, bytes: 520_000 }, media: { n: 16, pictures: 12, bytes: 96_000_000, limitBytes: 10_000_000_000 }, backups: { n: 3, bytes: 360_000 }, geo: { n: 8, bytes: 12_000 }, limitBytes: 1_000_000_000 })
   const [, id, what] = /^\/media\/([^/]+)\/([^/]+)/.exec(path) ?? []

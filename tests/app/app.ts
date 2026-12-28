@@ -18,6 +18,8 @@ export const test = base.extend<{ outside: void }>({
     async ({ context, page }, use) => {
       const crashes: string[] = []
       page.on('pageerror', (err) => crashes.push(err.stack ?? String(err)))
+      // something the app needs that its own rules forbid (`safeHeaders` in scripts/boot.ts)
+      page.on('console', (m) => m.type() === 'error' && /Content Security Policy/i.test(m.text()) && crashes.push(m.text()))
       await context.route((url) => url.hostname !== 'localhost' || /^\/api\/(geo|place-link|snapchat)/.test(url.pathname), (route) => route.abort())
       await use()
       expect(crashes).toEqual([])
@@ -83,7 +85,7 @@ export async function openApp(page: Page, who: string, at: { view?: MainView; op
   const ui = { version: 1, state: { ...(at.view && { mainView: at.view, listOpen: false }), ...(at.open && { history: [at.open] }), ...at.ui } }
   await page.addInitScript(
     ([key, userId, ui]) => {
-      if (localStorage.getItem('key')) return // a reload: as the app left it
+      if (localStorage.getItem('signed-in') ?? localStorage.getItem('key')) return // a reload: as the app left it
       localStorage.setItem('key', key)
       if (userId) localStorage.setItem('userId', userId)
       localStorage.setItem('ui', ui)

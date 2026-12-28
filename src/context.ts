@@ -41,7 +41,6 @@ export type AppCtx = {
   status: Sync['status']
   /** person id of whoever uses the app (stamps store this) */
   user: string
-  accessKey: string
   /** what is open where this is asked: on a page the page, everywhere else the panel; none: closed */
   selection: Selection
   /** opens something where it belongs (see `open` in state/ui.ts); none closes it */

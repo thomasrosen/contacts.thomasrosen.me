@@ -215,7 +215,7 @@ async function make() {
     entry('doc-pdf', 'Einladung.pdf', 'application/pdf', now - 5 * DAY, { title: 'Einladung zur Nacht der Galaxien', pages: 1 }, ['mira', 'sternfreunde'], { size: 48_000, preview: 'none', w: undefined, h: undefined }),
     entry('doc-audio', 'Interview.wav', 'audio/wav', now - 12 * DAY, { title: 'Interview mit Karl', seconds: 24, wave: [8, 20, 42, 60, 85, 70, 90, 64, 75, 50, 62, 38, 55, 30, 44, 22, 30, 12] }, ['karl'], { size: 192_044, preview: 'none', w: undefined, h: undefined }),
   ]
-  await loadMedia(KEY)
+  await loadMedia()
   nameMentions((id) => nameOf(doc, meant(doc, id) || id))
   onMediaMessage(JSON.stringify({ media: [...photos, ...documents] }))
   await setMediaText('doc-pdf', { by: 'beispiel', parts: LETTER.filter(Boolean).map((text, i) => ({ text, page: 1, at: [10, 8 + i * 4, 60, 3] })) })

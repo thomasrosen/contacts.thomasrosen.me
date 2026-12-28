@@ -1,0 +1,38 @@
+import type { ReactNode } from 'react'
+import { Check, TriangleAlert, X } from '@/components/icons'
+import { tr } from '@/i18n'
+import { cn } from '@/lib/utils'
+import { RowText } from './ListRow'
+import { ProgressBar } from './LoadingScreen'
+
+/** Something on its way to a server, or a server: how far it is, and why it doesn't work. `on`: connected or not, as a small sign on the picture. */
+export function SyncRow({ picture, title, sub, part, fault, on, action, children }: { picture: ReactNode; title: string; sub?: string; on?: boolean; /** at the end */ action?: ReactNode; /** below that */ children?: ReactNode; /** 0 to 1: with a bar */ part?: number; fault?: string }) {
+  const Sign = on ? Check : X
+  return (
+    <div className="flex items-start gap-3 px-3 py-2.5">
+      <span className="relative shrink-0">
+        <span className="flex size-10 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">{picture}</span>
+        {on !== undefined && (
+          <span role="img" title={on ? tr('servers.on') : tr('servers.off')} aria-label={on ? tr('servers.on') : tr('servers.off')} className={cn('absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full text-white ring-2 ring-background', on ? 'bg-[#34C759] dark:bg-[#30D158]' : 'bg-red-500')}>
+            <Sign className="size-3" bold />
+          </span>
+        )}
+      </span>
+      <RowText title={title} wrap>
+        {sub && <span className="block text-xs wrap-anywhere whitespace-pre-line text-muted-foreground tabular-nums">{sub}</span>}
+        {children}
+        {part !== undefined && (
+          <span className="mt-2 mb-1 block text-blue-600 dark:text-blue-400">
+            <ProgressBar wide progress={part} label={title} />
+          </span>
+        )}
+        {fault && (
+          <span className="mt-1 flex items-start gap-1 text-xs text-amber-700 dark:text-amber-400">
+            <TriangleAlert className="mt-px size-3.5 shrink-0" /> {fault}
+          </span>
+        )}
+      </RowText>
+      {action}
+    </div>
+  )
+}

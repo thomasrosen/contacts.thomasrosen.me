@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:app": "playwright test",
     "test:server": "playwright test --project=server",
+    "password": "node scripts/password.mjs",
     "app-icon": "node scripts/app-icon.mjs",
     "registry": "node scripts/registry.mjs"
   },

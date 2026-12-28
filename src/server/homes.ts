@@ -34,7 +34,7 @@ export type Used = {
 const PARTS = ['originals', 'previews', 'contacts', 'data', 'backups', 'free'] as const
 const asUsed = (u: Partial<Used> | undefined) => (u ? (Object.fromEntries(PARTS.flatMap((k) => (Number.isFinite(u[k]) && u[k]! >= 0 ? [[k, Math.round(u[k]!)]] : []))) as Used) : undefined)
 
-export type ServerInfo = { id: string; name: string; kind: ServerKind; seenAt: number; /** the cloud may delete an original as soon as this archive has it */ frees?: boolean; used?: Used }
+export type ServerInfo = { id: string; name: string; kind: ServerKind; seenAt: number; /** the cloud may delete an original as soon as this archive has it */ frees?: boolean; used?: Used; /** the addresses it can be reached at, from this computer or at home */ at?: string[] }
 /** `hash`: as in the entry (`fileHash`, mediaFile.ts). */
 export type Held = { id: string; hash: string; size: number }
 /** `sha256`: of the whole file, read now. */
@@ -65,16 +65,15 @@ export class Homes {
   private host: HomesHost
   constructor(host: HomesHost) {
     this.host = host
-    host.sql.exec('CREATE TABLE IF NOT EXISTS servers (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, seen_at INTEGER NOT NULL, frees INTEGER NOT NULL DEFAULT 0, used TEXT)')
-    if (!host.sql.exec<{ name: string }>('PRAGMA table_info(servers)').toArray().some((c) => c.name === 'used')) {
-      host.sql.exec('ALTER TABLE servers ADD COLUMN frees INTEGER NOT NULL DEFAULT 0')
-      host.sql.exec('ALTER TABLE servers ADD COLUMN used TEXT')
-    }
+    host.sql.exec('CREATE TABLE IF NOT EXISTS servers (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, seen_at INTEGER NOT NULL, frees INTEGER NOT NULL DEFAULT 0, used TEXT, at TEXT)')
+    const has = host.sql.exec<{ name: string }>('PRAGMA table_info(servers)').toArray().map((c) => c.name)
+    for (const [name, type] of [['frees', 'INTEGER NOT NULL DEFAULT 0'], ['used', 'TEXT'], ['at', 'TEXT']]) if (!has.includes(name)) host.sql.exec(`ALTER TABLE servers ADD COLUMN ${name} ${type}`)
   }
 
-  servers = (): ServerInfo[] => this.host.sql.exec<{ id: string; name: string; kind: ServerKind; seen_at: number; frees: number; used: string | null }>('SELECT * FROM servers ORDER BY name').toArray().map(({ seen_at, frees, used, ...s }) => ({ ...s, seenAt: seen_at, ...(frees ? { frees: true } : {}), ...(used ? { used: JSON.parse(used) as Used } : {}) }))
-  meet({ id, name, kind, frees, used }: Omit<ServerInfo, 'seenAt'>, at = Date.now()) {
-    this.host.sql.exec('INSERT INTO servers (id, name, kind, seen_at, frees, used) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind, seen_at = excluded.seen_at, frees = excluded.frees, used = excluded.used', String(id).slice(0, 60), String(name).slice(0, 100), kind, at, frees === true && kind === 'archive' ? 1 : 0, used ? JSON.stringify(asUsed(used)) : null)
+  servers = (): ServerInfo[] => this.host.sql.exec<{ id: string; name: string; kind: ServerKind; seen_at: number; frees: number; used: string | null; at: string | null }>('SELECT * FROM servers ORDER BY name').toArray().map(({ seen_at, frees, used, at, ...s }) => ({ ...s, seenAt: seen_at, ...(frees ? { frees: true } : {}), ...(used ? { used: JSON.parse(used) as Used } : {}), ...(at ? { at: JSON.parse(at) as string[] } : {}) }))
+  meet({ id, name, kind, frees, used, at: places }: Omit<ServerInfo, 'seenAt'>, at = Date.now()) {
+    const where = Array.isArray(places) ? places.filter((p) => typeof p === 'string' && /^https?:\/\/[^/\s]{1,200}$/.test(p)).slice(0, 10) : []
+    this.host.sql.exec('INSERT INTO servers (id, name, kind, seen_at, frees, used, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind, seen_at = excluded.seen_at, frees = excluded.frees, used = excluded.used, at = excluded.at', String(id).slice(0, 60), String(name).slice(0, 100), kind, at, frees === true && kind === 'archive' ? 1 : 0, used ? JSON.stringify(asUsed(used)) : null, where.length ? JSON.stringify(where) : null)
   }
   private archive = (id: string) => this.servers().some((s) => s.id === id && s.kind === 'archive')
 

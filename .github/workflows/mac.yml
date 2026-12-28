@@ -10,6 +10,7 @@ on:
       - 'mac/**'
       - 'src/archive/**'
       - 'src/server/**'
+      - 'src/model/session.ts'
       - 'vite.archive.ts'
       - '.github/workflows/mac.yml'
   pull_request:
@@ -43,7 +44,7 @@ jobs:
           path: dist-mac/Contacts-Archiv.zip
       - run: mv dist-mac dist-mac-arm64 && mac/build.sh x64
       # files that are moved and disks that go are something else on a Mac
-      - run: npx vitest run archive
+      - run: npx vitest run archive sessions
       - run: npx vite build
       - name: Try it out
         env:

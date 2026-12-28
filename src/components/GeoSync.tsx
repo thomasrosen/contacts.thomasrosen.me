@@ -4,7 +4,7 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { loadGeo, useGeoVersion } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
-import { loadPlaces, setGeoFetchKey } from '@/model/geoFetch'
+import { loadPlaces } from '@/model/geoFetch'
 import { addressPlaceKeys, peoplePlaces } from '@/model/geoPeople'
 import { keepSheets, library, useMediaVersion } from '@/model/mediaStore'
 import { kindOf, liveThings } from '@/model/ops'
@@ -43,12 +43,8 @@ function allSpots(doc: Y.Doc): LngLat[] {
  * auf die Karte setzen" in the settings, or opening the place).
  */
 export function GeoSync() {
-  const { doc, user, accessKey } = useApp()
+  const { doc, user } = useApp()
   const { online } = useSyncStatus()
-  useEffect(() => {
-    setGeoFetchKey(accessKey)
-  }, [accessKey])
-
   useEffect(() => {
     void loadGeo()
   }, [])
@@ -73,7 +69,7 @@ export function GeoSync() {
 
   // the exact spots of imported places
   const searching = usePlaceQueue((s) => s.total > 0)
-  useEffect(() => (online && searching ? runPlaceQueue(doc, user, accessKey) : undefined), [online, searching, doc, user, accessKey])
+  useEffect(() => (online && searching ? runPlaceQueue(doc, user) : undefined), [online, searching, doc, user])
 
   // new places of addresses typed on this device: loaded a few seconds after typing stops
   const known = useRef<Set<string> | null>(null)

@@ -92,12 +92,12 @@ const labels = (lines: Pick<Line, 'text' | 'at'>[], W: number, H: number): Label
   lines.map(({ text, at: [x, y, w, h] }) => ({ text, at: [((x + w / 2) / 100) * W, ((y + h / 2) / 100) * H] as XY, w: (w / 100) * W, h: (h / 100) * H }))
 
 /** Where most of the names are near each other, for a picture nobody knows the place of. */
-async function guessPlace(lines: Label[], key: string): Promise<LngLat | undefined> {
+async function guessPlace(lines: Label[]): Promise<LngLat | undefined> {
   const names = [...new Set(lines.filter((l) => /^\p{Lu}[\p{L} .-]{4,}$/u.test(l.text) && l.text.split(' ').length < 4).sort((a, b) => b.h - a.h).map((l) => l.text))].slice(0, 10)
   const found: { name: string; at: LngLat }[] = []
   for (const q of names) {
     try {
-      for (const h of await ask<Hit[]>('/api/geo/find', { q }, key)) if (h.category !== 'highway') found.push({ name: q, at: [Number(h.lon), Number(h.lat)] })
+      for (const h of await ask<Hit[]>('/api/geo/find', { q })) if (h.category !== 'highway') found.push({ name: q, at: [Number(h.lon), Number(h.lat)] })
     } catch {
       // busy: the next one may still be answered
     }
@@ -114,7 +114,7 @@ async function guessPlace(lines: Label[], key: string): Promise<LngLat | undefin
 export type Found = Sheet & { /** for tests */ how: { names: number; chance: number; before: number; after: number; zoom: number } }
 
 /** Where a picture of a map belongs; undefined when that can't be told. */
-export async function findSheet(picture: ImageBitmap, { lines, geo, key, closely }: { /** read in it already */ lines?: Pick<Line, 'text' | 'at'>[]; geo?: LngLat; key: string; /** it surely is a map: read the small letters too */ closely: boolean }): Promise<Found | undefined> {
+export async function findSheet(picture: ImageBitmap, { lines, geo, closely }: { /** read in it already */ lines?: Pick<Line, 'text' | 'at'>[]; geo?: LngLat; /** it surely is a map: read the small letters too */ closely: boolean }): Promise<Found | undefined> {
   const { width: W, height: H } = picture
   let texts = labels(lines ?? (await readPicture(picture)), W, H)
   const look = async (at: LngLat) => {
@@ -129,7 +129,7 @@ export async function findSheet(picture: ImageBitmap, { lines, geo, key, closely
     texts = [...texts, ...labels(await readClosely(picture), W, H)]
     if (geo) found = await look(geo)
     // a photo of a map at home shows another place than where it was taken
-    const other = found ? undefined : await guessPlace(texts, key)
+    const other = found ? undefined : await guessPlace(texts)
     if (other) found = await look(other)
   }
   if (!found) return undefined
@@ -171,11 +171,11 @@ async function wholePicture(m: Media): Promise<ImageBitmap | null> {
 }
 
 /** Puts a picture on the map if it is one. `asked`: somebody says that it is. False when it can't be told now; `found` says how it went. */
-export async function placeSheet(m: Media, by: string, key: string, asked = false): Promise<{ done: boolean; found: boolean }> {
+export async function placeSheet(m: Media, by: string, asked = false): Promise<{ done: boolean; found: boolean }> {
   try {
     const picture = await wholePicture(m), lines = textNow(m.id)?.parts.flatMap((p) => (p.at ? [{ text: p.text, at: p.at }] : []))
     if (!picture) return { done: false, found: false }
-    const found = await findSheet(picture, { lines, geo: spot(m.props.geo), key, closely: asked || !!m.props.sheet || looksLikeMap(m) || (lines?.length ?? 0) >= MANY })
+    const found = await findSheet(picture, { lines, geo: spot(m.props.geo), closely: asked || !!m.props.sheet || looksLikeMap(m) || (lines?.length ?? 0) >= MANY })
     picture.close()
     const now = mediaOf(m.id) ?? m
     if (turnOf(now) !== turnOf(m)) return { done: false, found: false }

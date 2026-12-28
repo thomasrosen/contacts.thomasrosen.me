@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin, type UserConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { boot, writeSizes } from './scripts/boot.ts'
+import { boot, safeHeaders, writeSizes } from './scripts/boot.ts'
 import { scan } from './scripts/scan.ts'
 
 /** What pdf.js loads by name when a PDF needs it: decoders of scanned pages, fonts, character maps. Under /pdf/. */
@@ -91,6 +91,7 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
     pdfFiles(),
     components(),
     boot(),
+    safeHeaders(),
     react(),
     tailwindcss(),
     cloudflare({ config: (config) => void (command === 'serve' && !withAi && delete config.ai) }),

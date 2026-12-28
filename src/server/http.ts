@@ -5,6 +5,7 @@ import { DAV_ROOT } from './carddav'
 import { geo, type AnswerCache } from './geo'
 import { placeLink } from './placeLink'
 import { appleProfile, PROFILES } from './profiles'
+import { shownBy } from './sessions'
 import { snapchatPhoto } from './snapchat'
 
 /*
@@ -14,8 +15,8 @@ import { snapchatPhoto } from './snapchat'
 
 /** Where the server runs, for one request. */
 export type Place = {
-  /** the password of the address book; without one everybody gets in (development) */
-  password?: string
+  /** who may come in; kept as long as the server runs */
+  door: Door
   /** Gives the request to the address book it is for (`AddressBook.request`); also the WebSockets under /parties/. */
   toBook: (request: Request) => Promise<Response>
   /** goes on after the answer was sent */
@@ -25,11 +26,26 @@ export type Place = {
   ai: AiEnv
 }
 
-/** The right password, in the address or as a header. */
-export function authorized(request: Request, password: string | undefined) {
-  if (!password) return true
-  return (new URL(request.url).searchParams.get('key') ?? request.headers.get('x-access-key')) === password
+/** Only the address book knows who is signed in (sessions.ts). What it said is good for a moment, so that not every request asks twice. */
+const TRUST = 60_000
+export class Door {
+  private known = new Map<string, number>()
+  /** 0: may come in; else the status to answer with. */
+  async refuses(request: Request, toBook: Place['toBook']): Promise<number> {
+    const shown = shownBy(request)
+    if ((this.known.get(shown) ?? 0) > Date.now()) return 0
+    const ip = request.headers.get(IP)
+    const { status } = await toBook(new Request(new URL('/api/session/check', request.url), { method: 'POST', headers: { 'x-access-key': shown, ...(ip ? { [IP]: ip } : {}) } }))
+    if (status !== 204) return status
+    if (this.known.size > 1000) this.known.clear()
+    this.known.set(shown, Date.now() + TRUST)
+    return 0
+  }
+  /** Somebody signed out: asked again from now on. */
+  forget = () => this.known.clear()
 }
+/** where a request comes from, as Cloudflare says it; others say it the same way */
+export const IP = 'cf-connecting-ip'
 
 export async function serve(request: Request, place: Place): Promise<Response> {
   const url = new URL(request.url), path = url.pathname
@@ -48,8 +64,21 @@ export async function serve(request: Request, place: Place): Promise<Response> {
   // the profiles that add both to an iPhone or a Mac
   if (path.startsWith(PROFILES)) return appleProfile(url)
 
-  // everything from here on needs the password
-  if (!authorized(request, place.password)) return new Response('Unauthorized', { status: 401 })
+  // which server this is, to find it again at another address: its id, and nothing else
+  if (path === '/api/who') return place.toBook(request)
+  // signing in, and new tokens: checks itself who that is, see sessions.ts
+  if ((path === '/api/session' || path === '/api/session/renew') && request.method === 'POST') return place.toBook(request)
+
+  // everything from here on is only for those that are signed in
+  const no = await place.door.refuses(request, place.toBook)
+  if (no) return new Response(no === 429 ? 'Too many wrong passwords' : 'Unauthorized', { status: no, ...(no === 429 ? { headers: { 'retry-after': '600' } } : {}) })
+
+  // which server this is, for those that are in
+  if (path === '/api/sessions' || path === '/api/session/server') return place.toBook(request)
+  if (path === '/api/session/end') {
+    place.door.forget()
+    return place.toBook(request)
+  }
 
   if (path === '/api/check') return new Response(null, { status: 204 })
   // address suggestions from OpenStreetMap (cached and throttled)

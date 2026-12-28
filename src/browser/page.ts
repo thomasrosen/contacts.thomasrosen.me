@@ -16,7 +16,7 @@ const id = crypto.randomUUID()
 /** no sign of a server for so long although this tab is looked at: this tab takes over */
 const SILENT = 12_000
 
-let key = ''
+let since = '', pending = false
 let worker: Worker | undefined, shared: BroadcastChannel | undefined
 let ready = false
 let last: ServerState | undefined
@@ -39,7 +39,7 @@ export const serverState = () => last
 export const serverTrouble = () => trouble
 
 const post = (m: ToServer) => (worker ? worker.postMessage(m satisfies ToWorker) : shared?.postMessage(m))
-const hello = () => post({ from: id, hello: PROTOCOL, key, others: sources().map(({ url, name, id, key = '' }) => ({ url, name, id, key })) })
+const hello = () => post({ from: id, hello: PROTOCOL, since, pending, others: sources().map(({ url, name, id }) => ({ url, name, id })) })
 
 let heard = 0
 function take(m: FromServer) {
@@ -90,7 +90,7 @@ function serve() {
     }
     worker = w
     ready = false
-    w.postMessage({ start: { name: ROOM, key, main: mainServer() } } satisfies ToWorker)
+    w.postMessage({ start: { name: ROOM, main: mainServer() } } satisfies ToWorker)
     hello()
   })
 }
@@ -115,16 +115,17 @@ async function takeTurns() {
 }
 
 let started = false
-/** Starts it, or finds the one that runs. `now`: the password for the other servers. */
-export function startServer(now: string) {
+/** Starts it, or finds the one that runs. `now`: when somebody signed in; `old`: with a password that is still kept here. */
+export function startServer(now: string, old = false) {
+  pending = old
   if (started) {
-    if (now !== key) {
-      key = now
+    if (now !== since) {
+      since = now
       hello()
     }
     return
   }
-  key = now
+  since = now
   started = true
   shared = new BroadcastChannel(CHANNEL)
   onServers(hello)

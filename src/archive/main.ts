@@ -6,8 +6,11 @@ import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
 import { number, tr, type Key } from '../i18n'
 import { fmtBytes } from '../lib/bytes'
+import { Access, signIn } from '../model/session'
 import { openArchive, type Status } from './archive'
+import { addressesOf, certificateFile, certificateOf, isTrusted, trust } from './certificate'
 import { claim, configFile, databaseOf, DEFAULTS, hashed, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState } from './config'
+import { cloudUrl, fileSessions, sessionFile } from './sessions'
 import { openDoor } from './web'
 
 /*
@@ -22,7 +25,7 @@ import { openDoor } from './web'
  */
 
 type State = 'setup' | 'running' | 'starting' | 'paused' | 'failed' | Exclude<FolderState, 'ok'>
-export type Report = { state: State; why?: string; folder?: string; name?: string; address?: string; cloud?: string; network?: boolean; status?: Status; lines: Line[] }
+export type Report = { state: State; why?: string; folder?: string; name?: string; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; network?: boolean; status?: Status; lines: Line[] }
 /** What the app shows, already in words. */
 type Line = { text: string; bad?: boolean; part?: number }
 
@@ -38,7 +41,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 type Change = { folder?: string; name?: string; port?: string; password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string }
 /** What is not said stays as it is. Throws when the folder can't be used. */
-function change(c: Change): Config {
+async function change(c: Change): Promise<Config> {
   const before = readConfig(file), folder = c.folder ? resolve(c.folder) : before?.folder
   if (!folder) throw new Error('no-folder')
   const moved = folder !== before?.folder
@@ -56,11 +59,32 @@ function change(c: Change): Config {
     ...(c.network !== undefined ? { network: c.network === 'true' } : {}),
     ...(c.as !== undefined ? { as: c.as } : {}),
     // the yes to deleting was for that cloud, not for another one
-    cloud: { url, password: c['cloud-password'] || before?.cloud.password || '', deleteOriginals: c['delete-in-cloud'] !== undefined ? c['delete-in-cloud'] === 'true' : url === before?.cloud.url && before.cloud.deleteOriginals === true },
+    cloud: { url, ...(before?.cloud.password !== undefined && url === before.cloud.url && !c['cloud-password'] ? { password: before.cloud.password } : {}), deleteOriginals: c['delete-in-cloud'] !== undefined ? c['delete-in-cloud'] === 'true' : url === before?.cloud.url && before.cloud.deleteOriginals === true },
   }
+  // first the session: with a wrong password everything stays as it was
+  if (c['cloud-password']) await enter(next, c['cloud-password'])
   writeConfig(file, next)
   return next
 }
+const sessions = fileSessions(sessionFile(file))
+const accessTo = (c: Config) => new Access(sessions, cloudUrl(c))
+/** Says the password of the cloud, once. Nothing of it is kept. */
+async function enter(c: Config, password: string) {
+  const now = await signIn(sessions, cloudUrl(c), password, { name: c.name, kind: 'archive' })
+  if (typeof now === 'string') throw new Error(`cloud-${now}`)
+}
+/** An older version wrote the password of the cloud down: it becomes a session, and is gone. */
+async function exchangeOld(c: Config): Promise<Config> {
+  const { password, ...cloud } = c.cloud
+  if (!password) return c
+  await enter(c, password)
+  const next = { ...c, cloud }
+  writeConfig(file, next)
+  return next
+}
+const signedIn = (c: Config) => sessions.get(cloudUrl(c)).then((s) => !!s)
+/** What is said when settings can't be used. */
+const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated' }
 
 async function init() {
   const known = readConfig(file)
@@ -73,7 +97,7 @@ async function init() {
     for (const k of ['cloud-password', 'password'] as const) if (given[k] === '…') given[k] = undefined
     lines.close()
   }
-  const c = change(given)
+  const c = await change(given)
   print(tr('archive.set-up', { file }))
   print(`${tr('archive.folder')}: ${c.folder}`)
 }
@@ -87,7 +111,8 @@ async function run() {
   // a disk that was pulled out shows here first: better to end than to go on with half of it
   process.on('uncaughtException', (err) => (console.error(err), process.exit(4)))
   process.on('unhandledRejection', (err) => (console.error(err), process.exit(4)))
-  const archive = await openArchive(config, say), door = openDoor(config, archive)
+  const secure = certificateOf(file, config)
+  const archive = await openArchive(config, accessTo(config), say, () => (config.password ? addressesOf(config, !!secure) : [])), door = openDoor(config, archive, secure)
   const end = () => {
     door.close()
     archive.stop()
@@ -123,9 +148,14 @@ function linesOf(state: State, s: Status | undefined): Line[] {
 function start() {
   let child: ChildProcess | undefined, state: State = 'starting', status: Status | undefined, why = '', fails = 0, next = 0
   let paused = false, /** until the disk was away once, or for a while */ released = 0, ended = false, last = ''
+  let trusted: boolean | undefined, looked = 0
   const report = () => {
     const c = readConfig(file)
-    const r: Report = { state, ...(why ? { why } : {}), folder: c?.folder, name: c?.name, address: c ? `${c.https ? 'https' : 'http'}://localhost:${c.port}` : undefined, cloud: c?.cloud.url, network: c?.network, status, lines: linesOf(state, status) }
+    if (state === 'running' && Date.now() - looked > 60_000) {
+      looked = Date.now()
+      trusted = isTrusted(file)
+    }
+    const r: Report = { state, ...(why ? { why } : {}), folder: c?.folder, name: c?.name, address: c ? addressesOf(c, !!c.https || existsSync(certificateFile(file)))[0] : undefined, trusted, cloud: c?.cloud.url, network: c?.network, status, lines: linesOf(state, status) }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text
@@ -169,18 +199,28 @@ function start() {
       next = Date.now() + Math.min(60_000, 2000 * 2 ** fails++)
     })
   }
-  let turning = false
+  let turning = false, nextEnter = 0, nextRenew = 0
   const turn = async () => {
     if (turning || ended) return
     turning = true
     try {
-      const config = readConfig(file), now = config ? stateOf(config) : undefined
+      let config = readConfig(file)
+      if (config?.cloud.password && Date.now() > nextEnter) {
+        nextEnter = Date.now() + 60_000
+        config = await exchangeOld(config).catch((err) => (console.error('cloud', err), config))
+      }
+      const now = config ? stateOf(config) : undefined, ready = !!config && ((await signedIn(config)) || !!child)
       if (released && (now === 'no-folder' || Date.now() > released)) released = 0
-      if (!config || !config.cloud.password || now !== 'ok' || paused || released) {
+      if (!config || !ready || now !== 'ok' || paused || released) {
         if (child) await stop()
-        state = !config || !config.cloud.password ? 'setup' : now !== 'ok' ? now! : 'paused'
+        state = !config || !ready ? 'setup' : now !== 'ok' ? now! : 'paused'
         why = ''
         fails = next = 0
+        // a disk that is away for months must not end the session
+        if (config && ready && Date.now() > nextRenew) {
+          nextRenew = Date.now() + 6 * 60 * 60_000
+          await accessTo(config).token().catch(() => {})
+        }
       } else if (!child && Date.now() > next) spawn()
       report()
     } finally {
@@ -206,9 +246,9 @@ function start() {
     if (m.do === 'set') {
       let error = ''
       try {
-        change(m.set ?? {})
+        await change(m.set ?? {})
       } catch (err) {
-        error = tr((err as Error).message === 'no-folder' ? 'archive.state-no-folder' : 'archive.folder-refused')
+        error = tr(WHY[(err as Error).message] ?? 'archive.folder-refused')
         console.error('set', err)
       }
       print(JSON.stringify({ n: m.n, error }))
@@ -220,6 +260,10 @@ function start() {
     } else if (m.do === 'release') released = Date.now() + 60_000
     else if (m.do === 'scan' || m.do === 'wake') child?.send(m.do)
     if (m.do === 'new-database') renew()
+    if (m.do === 'trust') {
+      trust(file)
+      looked = 0
+    }
     await turn()
   }
   void turn()
@@ -230,7 +274,7 @@ function renew() {
   if (c && stateOf(c) === 'no-database') writeMark(c.folder, { id: readMark(c.folder)!.id })
 }
 /** what the windows of the Mac app say */
-const APP_TEXTS: Key[] = ['archive.title', 'archive.folder', 'archive.folder-choose', 'archive.folder-about', 'archive.name', 'archive.cloud', 'archive.cloud-password', 'archive.password', 'archive.password-about', 'archive.network', 'archive.login-start', 'archive.save', 'archive.settings', 'archive.scan', 'archive.pause', 'archive.resume', 'archive.new-database', 'archive.folder-show', 'archive.app-open', 'archive.quit', 'archive.unchanged', 'archive.state-starting']
+const APP_TEXTS: Key[] = ['archive.title', 'archive.folder', 'archive.folder-choose', 'archive.folder-about', 'archive.name', 'archive.cloud', 'archive.cloud-password', 'archive.password', 'archive.password-about', 'archive.network', 'archive.login-start', 'archive.save', 'archive.settings', 'archive.scan', 'archive.pause', 'archive.resume', 'archive.new-database', 'archive.folder-show', 'archive.app-open', 'archive.trust', 'archive.quit', 'archive.unchanged', 'archive.state-starting']
 
 // ---------------------------------------------------------------- what is asked for
 
@@ -253,9 +297,10 @@ const COMMANDS: Record<string, () => unknown> = {
   },
   run,
   status,
-  set: () => void change(given),
+  set: async () => void (await change(given)),
+  trust: () => print(trust(file) ? tr('archive.trusted') : tr('archive.trust-by-hand', { file: certificateFile(file) })),
   where: () => print(`${file}\n${readConfig(file) ? databaseOf(readConfig(file)!.folder) : ''}`),
 }
 const command = COMMANDS[positionals[0]]
-if (command) Promise.resolve(command()).catch((err: Error) => (console.error(err.message === 'no-folder' ? tr('archive.state-no-folder') : err), process.exit(1)))
+if (command) Promise.resolve(command()).catch((err: Error) => (console.error(WHY[err.message] ? tr(WHY[err.message]) : err), process.exit(1)))
 else print(tr('archive.usage'))
