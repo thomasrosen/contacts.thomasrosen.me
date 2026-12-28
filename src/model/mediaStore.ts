@@ -5,6 +5,7 @@ import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isVideo, medi
 import { drawable, fileHash, readFileInfo, shrink, turned } from './mediaFile'
 import { fmtBytes } from '@/lib/bytes'
 import { countIds } from './ids'
+import { added, BIG_CACHE, CACHE, FILE_CACHE, limit, looked, recount, setStays, SHEET_CACHE } from './mediaKeep'
 import { resolveWho, uid } from './ops'
 import { hasPendingPhotos } from './photos'
 import { ROOM } from './room'
@@ -16,19 +17,13 @@ import { atMost, failed, isReadable, isTemporary, putBody as putTo, reasonOf, re
  * - All entries are in IndexedDB and in memory, brought up to date with what changed since last time.
  * - Changes and new files work offline: they show at once, wait in a queue and are sent in order.
  * - Of the files only previews are loaded, and only those looked at; they stay in the browser's
- *   cache. The whole file comes when somebody zooms in or downloads it.
+ *   cache (how much of it: mediaKeep.ts). The whole file comes when somebody zooms in or downloads it.
  */
 
 const DB = 'media'
-const CACHE = 'media-v1'
-/** big previews and whole pictures: only the last ones looked at stay */
-const BIG_CACHE = 'media-big-v1'
-const BIG_KEEP = 200
-/** documents that were opened, for offline */
-const FILE_CACHE = 'media-files-v1'
+/** bigger documents are not kept for offline */
 const KEEP_FILE = 50_000_000
-/** pictures of maps that lie on the big map, whole: for a walk without a net */
-const SHEET_CACHE = 'media-sheets-v1'
+/** all pictures of laid maps together */
 const KEEP_SHEETS = 400_000_000
 const SINCE_KEY = 'mediaSince'
 
@@ -791,10 +786,7 @@ async function cachePut(id: string, size: Source, blob: Blob, turn: Turn = 0) {
   try {
     const cache = await caches.open(isBig(size) ? BIG_CACHE : CACHE)
     await cache.put(key, new Response(blob, { headers: { 'content-type': blob.type, 'content-length': String(blob.size) } }))
-    if (isBig(size)) {
-      const keys = await cache.keys()
-      for (const k of keys.slice(0, Math.max(0, keys.length - BIG_KEEP))) await cache.delete(k)
-    }
+    added(key, isBig(size) ? BIG_CACHE : CACHE, blob.size)
   } catch {
     /* storage full or not allowed: shown, not kept */
   }
@@ -822,6 +814,7 @@ const inflight = new Map<string, Promise<string | null>>()
 export function mediaSrc(m: Media, size: Source): Promise<string | null> {
   const turn = turnOf(m), key = cacheKey(m.id, size, turn)
   const known = urls.get(key)
+  looked(key)
   if (known) {
     // used again: last in line
     urls.delete(key)
@@ -882,6 +875,7 @@ export function frameBlob(m: Media, at: number): Promise<Blob | null> {
   const key = cacheKey(m.id, `at-${at}`)
   const take = async () => {
     const kept = await caches.match(key).catch(() => undefined)
+    looked(key)
     if (kept) return kept.blob()
     const blob = await (await import('./video')).pictureAt(videoSource(m), at)
     if (blob) await keepFrame(m.id, at, blob)
@@ -912,15 +906,23 @@ export async function fullSrc(m: Media): Promise<string | null> {
   return mediaSrc(m, isHeic(m) && !showsHeic() ? 'full' : 'original')
 }
 
+/** laid maps whose files stay */
+const laid = new Set<string>()
+// not on the server yet: there is nowhere else to get it from
+setStays((id, size) => waiting.has(id) || entries.get(id)?.ready === false || (size === 'file' && laid.has(id)))
+
 let keeping: Promise<void> = Promise.resolve()
 /** Has the pictures of all laid maps on this device before they are needed, the newest first; those no longer laid go. */
 export function keepSheets(): Promise<void> {
   return (keeping = keeping.then(async () => {
     const wanted = new Set<string>(), cache = await caches.open(SHEET_CACHE)
     let bytes = 0
+    const most = Math.min(KEEP_SHEETS, limit() / 2)
+    laid.clear()
     for (const m of library().live) {
       const pdf = isPdf(m)
-      if (!m.props.sheet || !m.ready || (!pdf && mediaKind(m) !== 'image') || (bytes += m.size) > KEEP_SHEETS) continue
+      if (!m.props.sheet || !m.ready || (!pdf && mediaKind(m) !== 'image') || (bytes += m.size) > most) continue
+      laid.add(m.id)
       if (pdf && navigator.onLine) await mediaFile(m, true)
       for (const size of pdf ? ([1600] as const) : ([1600, isHeic(m) && !showsHeic() ? 'full' : 'original'] as const)) {
         const key = cacheKey(m.id, size)
@@ -933,6 +935,7 @@ export function keepSheets(): Promise<void> {
       }
     }
     for (const k of await cache.keys()) if (!wanted.has(k.url)) await cache.delete(k)
+    recount()
     // offline or no room: next time
   }).catch(() => {}))
 }
@@ -947,12 +950,14 @@ export async function mediaFile(m: Media, keep = m.size <= KEEP_FILE): Promise<B
   }
   const key = cacheKey(m.id, 'file')
   const kept = await caches.match(key).catch(() => undefined)
+  looked(key)
   if (kept) return kept.blob()
   const blob = await (await send(`/media/${m.id}/original`)).blob()
   if (keep)
     try {
       const cache = await caches.open(FILE_CACHE)
       await cache.put(key, new Response(blob, { headers: { 'content-type': m.mime, 'content-length': String(blob.size) } }))
+      added(key, FILE_CACHE, blob.size)
     } catch {
       /* no room: only for now */
     }

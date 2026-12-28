@@ -109,6 +109,12 @@ function localModel<T>(key: string, files: Record<string, LocalFile>, makeWorker
       send({ download: true })
     },
     remove,
+    /** Gone to make room, not because it is not wanted: it is offered again. */
+    async forget() {
+      await remove()
+      localStorage.removeItem(key)
+      set({ refused: false })
+    },
     refuse() {
       if (!localStorage.getItem(key)) localStorage.setItem(key, 'no')
       set({ offer: false, refused: true })
