@@ -163,7 +163,11 @@ function start() {
     const c = readConfig(file)
     if (state === 'running' && Date.now() - looked > 60_000) {
       looked = Date.now()
-      trusted = isTrusted(file)
+      void isTrusted(file).then((now) => {
+        if (now === trusted) return
+        trusted = now
+        report()
+      })
     }
     const addresses = c && addressesOf(c, !!c.https || existsSync(certificateFile(file)))
     const r: Report = { state, ...(why ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? HOST, password: !!c?.password, signedIn: isIn, addresses, address: addresses?.[0], trusted, cloud: c?.cloud.url, network: c?.network, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: linesOf(state, status) }
@@ -182,7 +186,10 @@ function start() {
     const gone = new Promise((r) => c.once('exit', r))
     if (c.connected) c.send('end')
     await Promise.race([gone, wait(4000)])
-    if (c.exitCode === null) c.kill('SIGKILL')
+    if (c.exitCode === null) {
+      console.error('the server did not end by itself')
+      c.kill('SIGKILL')
+    }
     await Promise.race([gone, wait(1000)])
   }
   const spawn = () => {

@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFile, execFileSync, spawnSync } from 'node:child_process'
 import { X509Certificate } from 'node:crypto'
 import { chmodSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, hostname, networkInterfaces } from 'node:os'
@@ -56,11 +56,11 @@ export function certificateOf(config: string, c: Config): Secure | undefined {
   }
 }
 
-/** Whether browsers on this computer take it; undefined: can't be told. */
-export function isTrusted(config: string): boolean | undefined {
+/** Whether browsers on this computer take it; undefined: can't be told. Takes seconds now and then, so nobody waits for it. */
+export async function isTrusted(config: string): Promise<boolean | undefined> {
   const cert = fileOf(config, 'cert')
   if (process.platform !== 'darwin' || !existsSync(cert)) return undefined
-  return spawnSync('security', ['verify-cert', '-c', cert, '-p', 'ssl', '-s', 'localhost', '-l', '-L', '-q'], { timeout: 10_000 }).status === 0
+  return new Promise((done) => execFile('security', ['verify-cert', '-c', cert, '-p', 'ssl', '-s', 'localhost', '-l', '-L', '-q'], { timeout: 10_000 }, (err) => done(!err)))
 }
 /** Asks macOS to trust it for this user, which asks the person. false: it has to be done by hand. */
 export const trust = (config: string) => process.platform === 'darwin' && spawnSync('security', ['add-trusted-cert', '-r', 'trustRoot', '-p', 'ssl', '-k', join(homedir(), 'Library/Keychains/login.keychain-db'), fileOf(config, 'cert')]).status === 0

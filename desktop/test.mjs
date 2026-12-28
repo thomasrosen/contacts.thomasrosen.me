@@ -133,11 +133,13 @@ if (asked.update.phase === 'ready') {
 } else check('Neue Version geladen', false, JSON.stringify(asked.update))
 /** What was started by the app itself, not by Playwright. */
 async function quit() {
+  const from = Date.now()
   for (const s of servers()) {
     const parent = run('ps', '-o', 'ppid=', '-p', s.trim().split(' ')[0]).trim()
     process.kill(Number(parent), 'SIGTERM')
   }
   await until('Nach dem Beenden läuft nichts weiter', () => servers().length === 0 || servers(), 15_000)
+  console.log(' ', Date.now() - from, 'ms')
 }
 await quit()
 // one that does not even start

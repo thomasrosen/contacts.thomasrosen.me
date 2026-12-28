@@ -681,6 +681,7 @@ export class AddressBook {
     const last = this.db().exec<{ state_vector: ArrayBuffer }>('SELECT state_vector FROM backups ORDER BY id DESC LIMIT 1').toArray()[0]
     if (last && bytesEqual(new Uint8Array(last.state_vector), sv)) return
     const data = await gzip(this.wholeDocument())
+    if (this.closed) return
     this.db().exec('INSERT INTO backups (created_at, state_vector, data, size) VALUES (?, ?, ?, ?)', Date.now(), sv, data, data.byteLength)
   }
 
