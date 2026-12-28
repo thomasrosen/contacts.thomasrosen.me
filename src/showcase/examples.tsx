@@ -1,10 +1,13 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { SPECIMENS } from './calendar/specimens'
 import { ArrowRight, Bell, Copy, Heart, Mail, Pencil, Plus, Search, Star, Trash } from '@/components/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@/components/ui/autocomplete'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { GlassPane, glassMenu } from '@/components/glass/Glass'
+import type { GlassTint } from '@/components/glass/tint'
+import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { Button } from '@/components/ui/button'
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -103,6 +106,50 @@ const Menus = () => (
   </div>
 )
 
+const TINTS: [string, GlassTint | undefined][] = [['Ohne', undefined], ['Weiß', 'white'], ['Rot', 'red'], ['Orange', 'orange'], ['Gelb', 'yellow'], ['Grün', 'green'], ['Blau', 'blue'], ['Violett', 'purple'], ['#00b3a4', '#00b3a4'], ['rgb(255 105 180)', 'rgb(255 105 180)']]
+const GROUNDS: [string, CSSProperties][] = [
+  ['Auf einem Foto', { background: `url(${picture}) center / cover` }],
+  ['Auf Farben', { background: 'conic-gradient(from 40deg, #ff5f6d, #ffc371, #7ed957, #38b6ff, #a56bff, #ff5f6d)' }],
+  ['Auf Streifen', { background: 'repeating-linear-gradient(115deg, #fff 0 14px, #222 14px 22px, #f7b 22px 40px, #4ad 40px 52px)' }],
+  ['Auf Weiß', { background: '#fff' }],
+  ['Auf Schwarz', { background: '#000' }],
+]
+const Tints = ({ flat }: { flat?: boolean }) => (
+  <div className="flex flex-wrap gap-2.5">
+    {TINTS.map(([name, tint]) => <GlassButton key={name} flat={flat} tint={tint} className="h-11 px-4 text-sm font-medium">{name}</GlassButton>)}
+  </div>
+)
+/** All there is of the button of glass, on what it may have to lie on. */
+const GlassButtons = () => (
+  <div className="space-y-6">
+    {GROUNDS.map(([name, style]) => (
+      <Case key={name} name={name}>
+        <div className="space-y-4 rounded-3xl p-5 ring-1 ring-border" style={style}>
+          <Tints />
+          <Tints flat />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <GlassButton className="size-9" title="Klein"><Plus className="size-4" /></GlassButton>
+            <GlassButton className="size-11" title="Mittel"><Plus className="size-5" /></GlassButton>
+            <GlassButton className="size-13" title="Groß"><Plus className="size-6" /></GlassButton>
+            <GlassButton on className="size-11" title="Eingeschaltet"><Star className="size-5" /></GlassButton>
+            <GlassButton disabled className="size-11 [&>svg]:opacity-40" title="Geht gerade nicht"><Pencil className="size-5" /></GlassButton>
+            <GlassButton className="h-11 gap-2 px-4 text-sm font-medium"><Mail className="size-5" /> Nachricht</GlassButton>
+            <GlassGroup as="label" className="h-11 w-56 gap-2 px-4">
+              <Search className="size-5 shrink-0" />
+              <input placeholder="Suchen" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
+            </GlassGroup>
+          </div>
+        </div>
+      </Case>
+    ))}
+    <Case name="Auf Glas: hier immer flach">
+      <div className="rounded-3xl p-5" style={GROUNDS[1][1]}>
+        <div className={`${glassMenu} relative w-fit max-w-full`}><GlassPane className="p-4"><Tints flat /></GlassPane></div>
+      </div>
+    </Case>
+  </div>
+)
+
 function People({ children }: { children: (t: (id: string) => ReturnType<typeof getThing>) => ReactNode }) {
   const { sync } = useExamples()
   return children((id) => getThing(sync.doc, id))
@@ -110,6 +157,7 @@ function People({ children }: { children: (t: (id: string) => ReturnType<typeof 
 
 export const EXAMPLES: Record<string, () => ReactNode> = {
   ConnectionAdd: () => <Cases>{ENDS.map(([name, ends]) => <Case key={name} name={name}><NewConnection ends={ends} /></Case>)}</Cases>,
+  'glass/GlassButton': GlassButtons,
   'ui/menu': Menus,
   'ui/popover': () => (
     <div className="flex justify-center">

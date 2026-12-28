@@ -1,3 +1,4 @@
+import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Check, ChevronLeft, ChevronRight, Crop, Eye, EyeOff, Loader, LocateFixed, MapPin, Maximize, Plus, Trash, X } from '@/components/icons'
 import type { Polygon } from 'geojson'
@@ -14,7 +15,6 @@ import { cutSheet, SHEET_VERSION } from '@/model/sheetFind'
 import { fitOf, fromWorld, outlineOf, toWorld, WHOLE, type LngLat, type XY } from '@/model/sheetFit'
 import { laid, ratioOf } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
-import { floatSurface } from '../MainViewSwitch'
 import { followTiles, maplibregl } from '../mapEngine'
 import { followDark, mapStyle } from '../mapStyle'
 import { appleGreen } from '../Grouped'
@@ -331,8 +331,8 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
   }, [wantsHere, where.at])
 
   const geo = parseGeo(m.props.geo ?? ''), camera = useUi.getState().mapCamera, one = pins.find((p) => p.at)?.at
-  const pill = cn(floatSurface, 'pointer-events-none absolute top-2 left-1/2 z-10 flex h-9 max-w-[calc(100%-1rem)] -translate-x-1/2 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap')
-  const tool = cn(floatSurface, 'flex h-10 min-w-10 items-center justify-center gap-2 rounded-full text-sm font-medium [&_svg]:size-5')
+  const pill = cn('pointer-events-none absolute top-2 left-1/2 z-10 h-9 max-w-[calc(100%-1rem)] -translate-x-1/2 px-4 text-sm font-medium whitespace-nowrap')
+  const tool = cn('h-10 min-w-10 gap-2 text-sm font-medium [&_svg]:size-5')
   const chip = 'flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-colors [&_svg]:size-4.5'
   const chosen = 'bg-blue-600 text-white', quiet = 'bg-foreground/[0.07] hover:bg-foreground/[0.12]'
   const many = pins.filter((p) => p.pic && p.at && !p.guess).length
@@ -383,15 +383,15 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
           onTap={(at) => (shaping ? setCorner(-1) : tap({ pic: offTable(at, ratio) }))}
           onMove={(id, at) => put(id, { pic: offTable(at, ratio) })}
         >
-          {!shaping && !pin?.pic && <span className={pill}>{tr('sheetEditor.marker-tap', { x: step + 1 })}</span>}
-          {!shaping && pin?.guess === 'pic' && <span className={pill}>{tr('sheetEditor.marker-drag', { x: step + 1 })}</span>}
+          {!shaping && !pin?.pic && <GlassGroup className={pill}>{tr('sheetEditor.marker-tap', { x: step + 1 })}</GlassGroup>}
+          {!shaping && pin?.guess === 'pic' && <GlassGroup className={pill}>{tr('sheetEditor.marker-drag', { x: step + 1 })}</GlassGroup>}
           {shaping && cutting && (
-            <span className={cn(pill, 'gap-2')}>
+            <GlassGroup className={cn(pill, 'gap-2')}>
               <Loader className="size-4 animate-spin" /> {tr('sheetEditor.edge-searching')}
-            </span>
+            </GlassGroup>
           )}
           {shaping && pdf && pdf.count > 1 && (
-            <div className={cn(floatSurface, 'absolute bottom-2 left-2 z-10 flex h-10 items-center rounded-full text-sm font-medium tabular-nums [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button:disabled]:opacity-30 [&_svg]:size-5')}>
+            <GlassGroup className="absolute bottom-2 left-2 z-10 h-10 text-sm font-medium tabular-nums [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button:disabled]:opacity-30 [&_svg]:size-5">
               <button title={tr('sheetEditor.page-previous')} aria-label={tr('sheetEditor.page-previous')} disabled={pdf.page < 2} onClick={() => pdf.onPage(pdf.page - 1)}>
                 <ChevronLeft />
               </button>
@@ -399,23 +399,23 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
               <button title={tr('sheetEditor.page-next')} aria-label={tr('sheetEditor.page-next')} disabled={pdf.page >= pdf.count} onClick={() => pdf.onPage(pdf.page + 1)}>
                 <ChevronRight />
               </button>
-            </div>
+            </GlassGroup>
           )}
           <div className="absolute right-2 bottom-2 z-10 flex gap-2">
             {shaping && corner >= 0 && area.length > 3 && (
-              <button className={cn(tool, 'px-4 text-destructive')} onClick={() => (setCorner(-1), shape(area.filter((_, i) => i !== corner)))}>
+              <GlassButton className={cn(tool, 'px-4 text-destructive')} onClick={() => (setCorner(-1), shape(area.filter((_, i) => i !== corner)))}>
                 <Trash /> {tr('sheetEditor.point-remove')}
-              </button>
+              </GlassButton>
             )}
             {shaping && area !== WHOLE && (
-              <button className={tool} title={tr('sheetEditor.whole-picture')} aria-label={tr('sheetEditor.whole-picture')} onClick={() => (setCorner(-1), shape(WHOLE))}>
+              <GlassButton className={tool} title={tr('sheetEditor.whole-picture')} aria-label={tr('sheetEditor.whole-picture')} onClick={() => (setCorner(-1), shape(WHOLE))}>
                 <Maximize />
-              </button>
+              </GlassButton>
             )}
             {!shaping && (pins.length > 1 || pin?.pic || pin?.at) && (
-              <button className={cn(tool, 'text-destructive')} title={tr('sheetEditor.marker-remove', { n: step + 1 })} aria-label={tr('sheetEditor.marker-remove', { n: step + 1 })} onClick={remove}>
+              <GlassButton className={cn(tool, 'text-destructive')} title={tr('sheetEditor.marker-remove', { n: step + 1 })} aria-label={tr('sheetEditor.marker-remove', { n: step + 1 })} onClick={remove}>
                 <Trash />
-              </button>
+              </GlassButton>
             )}
           </div>
         </Pane>
@@ -440,24 +440,24 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
           onTap={(at) => tap({ at })}
           onMove={(id, at) => put(id, { at })}
         >
-          {!shaping && !pin?.at && <span className={pill}>{tr('sheetEditor.marker-tap', { x: step + 1 })}</span>}
-          {!shaping && pin?.guess === 'at' && <span className={pill}>{tr('sheetEditor.marker-drag', { x: step + 1 })}</span>}
+          {!shaping && !pin?.at && <GlassGroup className={pill}>{tr('sheetEditor.marker-tap', { x: step + 1 })}</GlassGroup>}
+          {!shaping && pin?.guess === 'at' && <GlassGroup className={pill}>{tr('sheetEditor.marker-drag', { x: step + 1 })}</GlassGroup>}
           {step === 0 && !pin?.at && (
             <div className="absolute inset-x-2 bottom-2 z-10 flex flex-wrap justify-center gap-2">
               {geo && (
-                <button className={cn(tool, 'px-4')} onClick={() => setAt(geo)}>
+                <GlassButton className={cn(tool, 'px-4')} onClick={() => setAt(geo)}>
                   <MapPin /> {tr('sheetEditor.at-photo-place')}
-                </button>
+                </GlassButton>
               )}
-              <button className={cn(tool, 'px-4')} disabled={where.state === 'denied'} onClick={() => setWantsHere(true)}>
+              <GlassButton className={cn(tool, 'px-4')} disabled={where.state === 'denied'} onClick={() => setWantsHere(true)}>
                 {wantsHere && where.state === 'asking' ? <Loader className="animate-spin" /> : <LocateFixed />} {where.state === 'denied' ? tr('common.location-denied') : tr('sheetEditor.at-my-location')}
-              </button>
+              </GlassButton>
             </div>
           )}
           {lies.points.length > 1 && (
-            <button className={cn(tool, 'absolute right-2 bottom-2 z-10')} title={preview ? tr('sheetEditor.picture-hide') : tr('sheetEditor.picture-show')} aria-label={preview ? tr('sheetEditor.picture-hide') : tr('sheetEditor.picture-show')} onClick={() => setPreview(!preview)}>
+            <GlassButton className={cn(tool, 'absolute right-2 bottom-2 z-10')} title={preview ? tr('sheetEditor.picture-hide') : tr('sheetEditor.picture-show')} aria-label={preview ? tr('sheetEditor.picture-hide') : tr('sheetEditor.picture-show')} onClick={() => setPreview(!preview)}>
               {preview ? <Eye /> : <EyeOff />}
-            </button>
+            </GlassButton>
           )}
         </Pane>
       </div>

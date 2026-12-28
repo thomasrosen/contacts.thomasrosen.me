@@ -153,7 +153,7 @@ function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 
 const PHOTO_PAGES = { all: tr('common.photos'), albums: tr('common.albums'), unnamed: tr('common.unnamed') }
 
 /** The way of the big area, through views and pages. `forward`: also when there is nothing to go on to. `onBack`: on an open photo or file, which has more to do on one step back. */
-export function MainNav({ glass, className, forward, onBack }: { /** it floats above a view */ glass?: boolean; className?: string; forward?: boolean; onBack?: () => void }) {
+export function MainNav({ className, forward, onBack }: { className?: string; forward?: boolean; onBack?: () => void }) {
   const { doc, compact } = useApp()
   const ui = useUi(), { page } = ui
   // the header under an open photo stays as it was
@@ -168,12 +168,11 @@ export function MainNav({ glass, className, forward, onBack }: { /** it floats a
   const under = !past.length && (openPhoto || (page && compact)) ? [entry({ view: useUi.getState().mainView, page: openPhoto ? page : null, photoPage: useUi.getState().photoPage } as Step)] : []
   const back = [...past.map(entry).reverse(), ...under], ahead = future.map(entry)
   if (!forward && !back.length && !ahead.length) return null
-  const Box = glass ? GlassGroup : 'div'
   return (
-    <Box className={cn('flex shrink-0 items-center rounded-full', className)}>
+    <GlassGroup className={className}>
       <StepButton dir="back" entries={back} onGo={(n) => (n === 1 && onBack ? onBack() : goBack(past.length - n))} className="h-full w-11 hover:bg-foreground/5" />
       {(forward || ahead.length > 0) && <StepButton dir="forward" entries={ahead} onGo={(n) => goForward(n - 1)} className="h-full w-11 hover:bg-foreground/5" />}
-    </Box>
+    </GlassGroup>
   )
 }
 
@@ -199,7 +198,7 @@ export function PageHeader({ page, className }: { page: Selection; className?: s
   return (
     <div className={cn('absolute inset-x-0 top-0 z-10 grid grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3', className)}>
       <TopFade className="-z-1 h-full" />
-      <MainNav glass className="h-11 w-fit" />
+      <MainNav className="h-11 w-fit" />
       <span className="min-w-0 truncate px-1 text-center text-lg font-semibold">{selectionTitle(doc, page)}</span>
       <span className="flex justify-end">
         <EditPageButton page={page} />

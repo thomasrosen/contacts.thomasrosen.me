@@ -10,7 +10,6 @@ import { downloadUrl, fileUrl, patchMedia } from '@/model/mediaStore'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
-import { floatSurface } from '../MainViewSwitch'
 import { MainNav } from '../SheetNav'
 import { useTyped } from '../photo/PhotoPanel'
 import { sendWay, useShare } from '../photo/share'
@@ -94,7 +93,7 @@ export function DocumentPage({ m }: { m: Media }) {
       )}
       <TopFade style={top} className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
       <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
-        <MainNav glass forward={!compact} onBack={close} className="h-(--ctl)" />
+        <MainNav forward={!compact} onBack={close} className="h-(--ctl)" />
         <GlassGroup as="label" className="h-(--ctl) max-w-[28rem] min-w-16 shrink">
           <input aria-label={tr('common.title')} className="field-sizing-content h-full max-w-full min-w-16 rounded-full bg-transparent px-4 text-center text-base font-semibold text-ellipsis outline-none select-text placeholder:text-foreground" placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
         </GlassGroup>
@@ -166,9 +165,9 @@ function OtherFile({ m }: { m: Media }) {
       <DocIcon m={m} className="size-20 text-muted-foreground" />
       <p className="text-sm text-muted-foreground">{docSub(m)}</p>
       {m.ready && (
-        <a href={fileUrl(m.id)} target="_blank" rel="noreferrer" className={cn('flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium', floatSurface)}>
+        <GlassGroup as="a" href={fileUrl(m.id)} target="_blank" rel="noreferrer" className="h-11 gap-2 px-5 text-sm font-medium">
           <ExternalLink className="size-4" /> {tr('common.open')}
-        </a>
+        </GlassGroup>
       )}
     </div>
   )

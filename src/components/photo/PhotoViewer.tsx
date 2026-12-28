@@ -15,7 +15,6 @@ import { openFaces } from '@/model/faces'
 import { dropSpot, isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
 import { DocumentPage } from '../doc/DocumentPage'
-import { floatSurface } from '../MainViewSwitch'
 import { MainNav } from '../SheetNav'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
 import { bytes, clock, dayWords } from './format'
@@ -918,7 +917,7 @@ function Viewer({ id }: { id: string }) {
         <>
           <div data-fades className="pointer-events-none absolute inset-x-0 top-[calc(var(--safe-t)+0.5rem)] z-10">
             <div className={cn('grid grid-cols-[1fr_auto_1fr] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-              <MainNav glass onBack={() => void close()} className="h-(--ctl) w-fit" />
+              <MainNav onBack={() => void close()} className="h-(--ctl) w-fit" />
               {takenAt(m) ? (
                 <GlassGroup className="h-(--ctl) min-w-38 flex-col justify-center px-5 text-center text-base leading-tight font-semibold whitespace-nowrap">
                   {dayWords(takenAt(m), true)}
@@ -953,7 +952,7 @@ function Viewer({ id }: { id: string }) {
         </>
       ) : (
         <div className={cn('pointer-events-none absolute inset-x-0 top-(--edge-t) z-10 flex items-center justify-between gap-2 pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-          <MainNav glass forward onBack={() => void close()} className="h-(--ctl)" />
+          <MainNav forward onBack={() => void close()} className="h-(--ctl)" />
           {takenAt(m) && (
             <GlassGroup className="h-(--ctl) min-w-0 shrink flex-col justify-center px-4 text-center text-sm leading-tight font-medium whitespace-nowrap">
               {dayWords(takenAt(m), true)}
@@ -1046,9 +1045,9 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
           <p className="max-w-full font-medium break-words select-text">{m.name}</p>
           <p className="text-sm text-muted-foreground">{[fileType(m), bytes(m.size)].filter(Boolean).join(' · ')}</p>
           {m.ready && (
-            <a href={fileUrl(m.id)} target="_blank" rel="noreferrer" className={cn('mt-2 flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium', floatSurface)}>
+            <GlassGroup as="a" href={fileUrl(m.id)} target="_blank" rel="noreferrer" className="mt-2 h-11 gap-2 px-5 text-sm font-medium">
               <ExternalLink className="size-4" /> {tr('common.open')}
-            </a>
+            </GlassGroup>
           )}
         </div>
       )}

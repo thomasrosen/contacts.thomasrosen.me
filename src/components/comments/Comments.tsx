@@ -71,7 +71,7 @@ export function CommentWindow() {
   return (
     <Popover open={open} onOpenChange={(o) => !o && close()}>
       {/* the sheets lie on the page by themselves: the window around them can't be seen */}
-      <PopoverContent anchor={at ? { getBoundingClientRect: () => at } : undefined} side="top" sideOffset={2} className="max-h-96 w-72 gap-3 overflow-y-auto bg-transparent p-3 shadow-none ring-0">
+      <PopoverContent anchor={at ? { getBoundingClientRect: () => at } : undefined} side="top" sideOffset={2} plain className="max-h-96 w-72 gap-3 overflow-y-auto p-3">
         {draft ? (
           <PostIt className={notePad}>
             {spotText(draft) && <p className="mb-1 text-xs font-medium text-muted-foreground tabular-nums">{spotText(draft)}</p>}

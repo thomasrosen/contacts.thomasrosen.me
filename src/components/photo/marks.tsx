@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Check, UserX, X } from '@/components/icons'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react'
@@ -258,9 +259,9 @@ function Editing({ m, l, name, layer }: { m: Media; l: MediaLink; name: string; 
         </span>
       </span>
       <span className="absolute bottom-full left-1/2 flex w-0 justify-center">
-        <button className="mb-2 flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 pr-3 pl-3.5 text-sm font-medium whitespace-nowrap text-white shadow-lg" onPointerDown={(e) => e.stopPropagation()} onClick={() => setMarks({ edit: '' })}>
+        <GlassButton tint="blue" className="mb-2 h-9 cursor-pointer gap-1.5 pr-3 pl-3.5 text-sm font-medium whitespace-nowrap" onPointerDown={(e) => e.stopPropagation()} onClick={() => setMarks({ edit: '' })}>
           {name} <Check className="size-4" />
-        </button>
+        </GlassButton>
       </span>
     </div>
   )

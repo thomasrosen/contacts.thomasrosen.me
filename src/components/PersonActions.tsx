@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/glass/GlassButton'
 import { wordText } from '@/model/words'
 import { tr } from '@/i18n'
 import { CircleCheck, Circle, Eye, Mail, Expand, MessageCircle, PanelRight, Phone, X } from '@/components/icons'
@@ -296,21 +297,29 @@ export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; 
   const page = useUi((u) => u.page)
   // phone: sits just above the pulled-down sheet, which covers it when pulled up
   const aboveSheet = compact && selection.kind !== 'none'
+  const searching = useUi((u) => u.searching) && compact && !page
+  const bar = useRef<HTMLDivElement>(null)
   if (!compact && !picked.length) return null
   return (
+    <>
+    {/* a tap beside the search closes it and does nothing else */}
+    {searching && <div className="absolute inset-0 z-40 animate-in bg-black/20 duration-200 fade-in-0" onPointerDown={(e) => e.stopPropagation()} onClick={() => useUi.getState().set({ searching: false })} />}
     <div
+      ref={bar}
       className={cn(
         'pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] flex flex-col items-start gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto',
         aboveSheet ? 'bottom-[calc(var(--sheet-peek)+0.75rem)]' : 'bottom-(--edge-b)',
-        'left-[calc(var(--pane-l,0px)+var(--edge-l))] z-10',
+        'left-[calc(var(--pane-l,0px)+var(--edge-l))]',
+        searching ? 'z-40' : 'z-10',
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {picked.length > 0 && (
+      {picked.length > 0 && !searching && (
         // the red button right next to it ends the choice
         <div className="flex max-w-full min-w-0 items-center gap-1.5">
-          <button
-            className="flex h-12 min-w-0 animate-in items-center gap-2 rounded-full bg-blue-600 pr-4 pl-1.5 text-base font-medium text-white shadow-lg duration-200 fade-in-0 zoom-in-90 hover:bg-blue-700"
+          <GlassButton
+            tint="blue"
+            className="h-12 min-w-0 shrink animate-in gap-2 pr-4 pl-1.5 text-base font-medium duration-200 zoom-in-90"
             title={tr('personActions.work-on-selected')}
             onClick={() => select({ kind: 'things', ids: picked })}
           >
@@ -321,22 +330,24 @@ export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; 
               ))}
             </span>
             <span className="truncate whitespace-nowrap">{tr('common.n-selected', { n: picked.length })}</span>
-          </button>
-          <button
-            className="flex size-9 shrink-0 animate-in items-center justify-center rounded-full bg-red-600 text-white shadow-lg duration-200 fade-in-0 zoom-in-90 hover:bg-red-700"
+          </GlassButton>
+          <GlassButton
+            tint="red"
+            className="size-9 animate-in duration-200 zoom-in-90"
             title={tr('common.clear-selection')}
             aria-label={tr('common.clear-selection')}
             onClick={clearPicked}
           >
             <X className="size-4.5" bold />
-          </button>
+          </GlassButton>
         </div>
       )}
       {compact && !page && (
-        <SearchPill>
-          <UserMenu glass presence={presence} onMessage={onMessage} className="size-12" />
+        <SearchPill bar={bar}>
+          <UserMenu presence={presence} onMessage={onMessage} className="size-12" />
         </SearchPill>
       )}
     </div>
+    </>
   )
 }

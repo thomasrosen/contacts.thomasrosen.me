@@ -7821,6 +7821,10 @@
       "de-DE": "Alle Treffer",
       "en-GB": "All Results"
     },
+    "search.close": {
+      "de-DE": "Suche schließen",
+      "en-GB": "Close Search"
+    },
     "search.core": {
       "de-DE": "Kernmitglieder",
       "en-GB": "Core Members"

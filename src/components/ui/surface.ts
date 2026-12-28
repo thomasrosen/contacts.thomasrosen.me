@@ -2,12 +2,9 @@ import { cn } from 'cn'
 
 /*
  * What floats over the app looks the same everywhere: menus, small windows, lists of suggestions.
- * One place for the corners, the shadow, how it comes and goes, and for the lines to choose from.
+ * Its glass, its corners and how it comes and goes are in glass/Glass.tsx (glassMenu, GlassPane), the lines
+ * to choose from are here.
  */
-
-/** A small window that comes out of what was tapped. */
-export const menuSurface =
-  'origin-(--transform-origin) rounded-xl bg-popover text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95'
 
 /** One line in it; bigger under a finger. */
 export const menuRow = cn(

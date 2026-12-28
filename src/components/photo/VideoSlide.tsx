@@ -16,7 +16,6 @@ import { useUi } from '@/state/ui'
 import { CommentFace, CommentLayer, CommentPin } from '../comments/Comments'
 import { together, useComments } from '../comments/spots'
 import { newComment, showComments } from '../comments/commenting'
-import { floatSurface } from '../MainViewSwitch'
 import { time } from './format'
 import { MarksLayer, nameLink, setMarks, setMoment, useMarks } from './marks'
 import { FileIcon, MediaCrop } from './MediaView'
@@ -195,9 +194,9 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
           </button>
         )}
         {failed && (
-          <a href={fileUrl(m.id)} target="_blank" rel="noreferrer" className={cn('absolute top-1/2 left-1/2 flex h-11 -translate-1/2 items-center gap-2 rounded-full px-5 text-sm font-medium', floatSurface)}>
+          <GlassGroup as="a" href={fileUrl(m.id)} target="_blank" rel="noreferrer" className="absolute top-1/2 left-1/2 h-11 -translate-1/2 gap-2 px-5 text-sm font-medium">
             <ExternalLink className="size-4" /> {tr('common.open')}
-          </a>
+          </GlassGroup>
         )}
       </div>
       {now && !failed && sources.length > 0 && (
