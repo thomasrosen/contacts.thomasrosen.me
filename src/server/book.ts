@@ -50,6 +50,8 @@ export type BookHost = {
    * address book only one may, or everything would be made twice.
    */
   leads: boolean
+  /** one that leads and is new: what an address book begins with is there at once, not from the next start on */
+  fresh?: boolean
   /** what this server is (kinds.ts) */
   kind?: ServerKind
   /** all of it or nothing */
@@ -206,6 +208,7 @@ export class AddressBook {
   close() {
     this.closed = true
     if (this.compactTimer) clearTimeout(this.compactTimer)
+    clearTimeout(this.noteTimer)
   }
 
   /** Before anything else. */
@@ -538,11 +541,11 @@ export class AddressBook {
    */
   private async checkData() {
     const size = this.totalSize()
-    if (!size || !this.host.leads) return
+    if ((!size && !this.host.fresh) || !this.host.leads) return
     if (size > SMALL_DOC && this.getMeta('schemaChecked') === String(SCHEMA_VERSION)) return
     const hasBackup = this.db().exec('SELECT 1 FROM backups LIMIT 1').toArray().length > 0
     await this.withDocument(async (doc) => {
-      if (!hasBackup) await this.takeBackup()
+      if (!hasBackup && size) await this.takeBackup()
       // every step in src/model/migrations.ts that has work, each after a copy of the state before
       await runMigrations(doc, async (m) => {
         if (!m.id.startsWith('default-')) await this.takeBackup() // those only add
@@ -749,9 +752,10 @@ export class AddressBook {
   /** as of which change notes and facts were compared the last time */
   private notesLooked = ''
   private async matchNotes() {
+    if (this.closed) return
     const size = this.totalSize(), state = () => `${hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))} ${this.media.noteState()}`
     const last = this.getMeta('facts')
-    if (this.closed || !this.host.leads || !size || size > 4 * SMALL_DOC) return
+    if (!this.host.leads || !size || size > 4 * SMALL_DOC) return
     // looking through all entries takes a while when there are many, and this is asked with every page of them
     const now = `${hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))} ${this.media.lastChange()}`
     if (now === this.notesLooked) return

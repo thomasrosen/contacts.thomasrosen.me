@@ -5,6 +5,7 @@
     { "path": "./tsconfig.node.json" },
     { "path": "./tsconfig.worker.json" },
     { "path": "./tsconfig.archive.json" },
+    { "path": "./tsconfig.desktop.json" },
     { "path": "./tsconfig.test.json" }
   ],
   "compilerOptions": {

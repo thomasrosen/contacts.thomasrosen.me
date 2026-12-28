@@ -119,7 +119,7 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
     listen: () =>
       new Promise<void>((done, no) => {
         server.once('error', no)
-        server.listen(config.port, config.network ? undefined : 'localhost', done)
+        server.listen(config.port, config.network && config.password ? undefined : 'localhost', done)
       }),
     close() {
       lines.clients.forEach((ws) => ws.terminate())

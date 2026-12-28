@@ -873,7 +873,7 @@ export class Peers {
     const url = new URL(request.url), path = url.pathname, { method } = request
     try {
       // what only the others have: daily backups, when API keys were used, how much room they have
-      if (/^\/(backups?|api-keys|storage)(\/|$)/.test(path)) return await this.elsewhere(path)
+      if (/^\/(backups?|api-keys|storage)(\/|$)/.test(path)) return await (this.links.length ? this.elsewhere(path) : this.host.book.request(request))
       if (method === 'GET') return await this.read(request, path, url)
       // a question, not a change: this server knows all entries
       if (path.startsWith('/media/find')) return await this.host.book.request(request)

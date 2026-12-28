@@ -57,6 +57,8 @@ export function forgetSessions() {
 }
 /** Those that are asked for originals. */
 export const sources = (): Known[] => knownServers().filter((s) => s.signedIn && s.url !== mainServer().url)
+/** The one that is signed in to is a computer at home and has the original itself. */
+export const mainHas = (m: Media) => !!m.homes?.length && m.homes.includes(mainServer().id ?? '')
 /** One of them that has this file. */
 export const sourceOf = (m: Media) => (m.away ? sources().find((s) => s.id && m.homes?.includes(s.id)) : undefined)
 

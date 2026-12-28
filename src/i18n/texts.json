@@ -1150,6 +1150,10 @@
       "de-DE": "Das Passwort der Cloud stimmt nicht",
       "en-GB": "The cloud password is wrong"
     },
+    "archive.database": {
+      "de-DE": "Datenbank: cloud = das Adressbuch der Cloud, local = nur auf diesem Computer",
+      "en-GB": "Database: cloud = the address book of the cloud, local = only on this computer"
+    },
     "archive.disk-full": {
       "de-DE": "Die Festplatte ist voll",
       "en-GB": "The disk is full"
@@ -1263,6 +1267,10 @@
     "archive.new-database": {
       "de-DE": "Datenbank neu aufbauen",
       "en-GB": "Rebuild Database"
+    },
+    "archive.only-here": {
+      "de-DE": "Die Datenbank liegt nur auf diesem Computer",
+      "en-GB": "The database is only on this computer"
     },
     "archive.password": {
       "de-DE": "Eigenes Passwort",
@@ -3930,6 +3938,138 @@
     "decision.question": {
       "de-DE": "Importieren?",
       "en-GB": "Import?"
+    },
+    "desktop.about": {
+      "de-DE": "Über Contacts Archiv",
+      "en-GB": "About Contacts Archive"
+    },
+    "desktop.about-app": {
+      "de-DE": "App {n}",
+      "en-GB": "App {n}"
+    },
+    "desktop.again": {
+      "de-DE": "Erneut versuchen",
+      "en-GB": "Try Again"
+    },
+    "desktop.close": {
+      "de-DE": "Schließen",
+      "en-GB": "Close"
+    },
+    "desktop.cloud-only": {
+      "de-DE": "Nur in der Cloud",
+      "en-GB": "Only in the cloud"
+    },
+    "desktop.copy": {
+      "de-DE": "Kopieren",
+      "en-GB": "Copy"
+    },
+    "desktop.copy-link": {
+      "de-DE": "Link kopieren",
+      "en-GB": "Copy Link"
+    },
+    "desktop.cut": {
+      "de-DE": "Ausschneiden",
+      "en-GB": "Cut"
+    },
+    "desktop.developer": {
+      "de-DE": "Entwickler-Tools",
+      "en-GB": "Developer Tools"
+    },
+    "desktop.edit": {
+      "de-DE": "Bearbeiten",
+      "en-GB": "Edit"
+    },
+    "desktop.full-screen": {
+      "de-DE": "Vollbild",
+      "en-GB": "Full Screen"
+    },
+    "desktop.hide": {
+      "de-DE": "Contacts Archiv ausblenden",
+      "en-GB": "Hide Contacts Archive"
+    },
+    "desktop.hide-others": {
+      "de-DE": "Andere ausblenden",
+      "en-GB": "Hide Others"
+    },
+    "desktop.minimize": {
+      "de-DE": "Im Dock ablegen",
+      "en-GB": "Minimise"
+    },
+    "desktop.no-page": {
+      "de-DE": "Beim ersten Mal lädt die App aus dem Internet. Danach geht es auch ohne.",
+      "en-GB": "The first time, the app loads from the internet. After that it works without."
+    },
+    "desktop.paste": {
+      "de-DE": "Einsetzen",
+      "en-GB": "Paste"
+    },
+    "desktop.quit": {
+      "de-DE": "Contacts Archiv beenden",
+      "en-GB": "Quit Contacts Archive"
+    },
+    "desktop.redo": {
+      "de-DE": "Wiederholen",
+      "en-GB": "Redo"
+    },
+    "desktop.reload": {
+      "de-DE": "Neu laden",
+      "en-GB": "Reload"
+    },
+    "desktop.select-all": {
+      "de-DE": "Alles auswählen",
+      "en-GB": "Select All"
+    },
+    "desktop.show-all": {
+      "de-DE": "Alle einblenden",
+      "en-GB": "Show All"
+    },
+    "desktop.undo": {
+      "de-DE": "Widerrufen",
+      "en-GB": "Undo"
+    },
+    "desktop.update-failed": {
+      "de-DE": "Suche nach Updates nicht möglich",
+      "en-GB": "Can’t search for updates"
+    },
+    "desktop.update-loading": {
+      "de-DE": "Update lädt …",
+      "en-GB": "Loading update …"
+    },
+    "desktop.update-none": {
+      "de-DE": "Alles auf dem neuesten Stand",
+      "en-GB": "Everything is up to date"
+    },
+    "desktop.update-now": {
+      "de-DE": "Neu starten für Version {version}",
+      "en-GB": "Restart for Version {version}"
+    },
+    "desktop.update-search": {
+      "de-DE": "Nach Updates suchen …",
+      "en-GB": "Search for Updates …"
+    },
+    "desktop.version": {
+      "de-DE": "Version {version} ({commit})",
+      "en-GB": "Version {version} ({commit})"
+    },
+    "desktop.view": {
+      "de-DE": "Darstellung",
+      "en-GB": "View"
+    },
+    "desktop.window": {
+      "de-DE": "Fenster",
+      "en-GB": "Window"
+    },
+    "desktop.zoom-in": {
+      "de-DE": "Vergrößern",
+      "en-GB": "Zoom In"
+    },
+    "desktop.zoom-out": {
+      "de-DE": "Verkleinern",
+      "en-GB": "Zoom Out"
+    },
+    "desktop.zoom-reset": {
+      "de-DE": "Originalgröße",
+      "en-GB": "Actual Size"
     },
     "docAdd.no-microphone": {
       "de-DE": "Kein Zugriff auf das Mikrofon",
