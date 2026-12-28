@@ -42,6 +42,10 @@ App und Server haben eine gemeinsame Nummer (`src/version.ts`, Semantic Versioni
 - Hat `main` inzwischen dieselbe Nummer, die eigene weiter erhöhen und darüber eintragen.
 - `npx vitest run version` prüft die Datei, GitHub bei jedem Pull Request, ob die Nummer höher ist.
 
+# Desktop-App
+
+Sie wird fast nie neu gebaut: Menüs, Fenster und Server (`src/desktop`, `src/archive`) lädt sie selbst von der Website nach. Neu gebaut wird nur, wenn sich etwas aus `scripts/appKey.ts` ändert (Electron, `desktop/shell.cjs`, `desktop/build.mjs`, `desktop/mac`, Icon). Dann dauert das Veröffentlichen länger, und alle müssen sie neu herunterladen. Deshalb diese Dateien nur anfassen, wenn es nicht anders geht, und Neues lieber in `src/desktop` bauen. Kann das Neue mit älteren Apps nicht laufen, `SHELL` in `desktop/shell.cjs` und `scripts/desktop.ts` erhöhen.
+
 # Components
 
 https://contacts.thomasrosen.me/components/ zeigt alles, woraus die App besteht (öffentlich, ohne Passwort, nur erfundene Daten). Die Seite entsteht beim Bauen aus dem Code (`scripts/scan.ts`): Neue und geänderte Components, Varianten, Icons, Schriftgrößen und Animationen erscheinen von selbst.

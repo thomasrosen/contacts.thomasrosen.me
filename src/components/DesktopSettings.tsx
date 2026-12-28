@@ -27,7 +27,7 @@ import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
  * there. The same page is asked for the first time and later stands in the settings. Only in that app.
  */
 
-const DOWNLOAD = 'https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app/Contacts-Archiv.zip'
+const DOWNLOAD = 'https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app/Contacts.zip'
 const useOpen = create<{ open: boolean }>(() => ({ open: false }))
 export const openDesktop = () => useOpen.setState({ open: true })
 
@@ -245,6 +245,14 @@ function AppGroup({ state: { settings, update, version, commit } }: { state: Des
           </Button>
         )}
       </div>
+      {update.newApp && update.phase !== 'app-too-old' && (
+        <div className="flex items-center gap-3 px-3 py-2.5">
+          <RowText title={tr('desktop.new-app')} sub={tr('desktop.new-app-about')} wrap />
+          <Button size="sm" nativeButton={false} render={<a href={DOWNLOAD} />}>
+            {tr('desktop.update-old')}
+          </Button>
+        </div>
+      )}
       {ready && news.map((r) => <ReleaseNotes key={r.version} release={r} />)}
     </Group>
   )

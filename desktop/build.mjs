@@ -3,11 +3,12 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { appKey } from '../scripts/appKey.ts'
 
 /*
  * Builds the app into dist-app: Electron, desktop/shell.cjs and the version of the moment
  * (scripts/desktop.ts), which later replaces itself. So this is only needed again for a newer Electron,
- * or when something in desktop/ changes.
+ * or when something it is made of changes: scripts/appKey.ts knows what.
  *
  * `npm run build:desktop -- [arm64 | x64]`; for the Mac only on a Mac, with the command line tools of Xcode.
  */
@@ -20,7 +21,8 @@ mkdirSync(join(src, 'version'), { recursive: true })
 cpSync('desktop/shell.cjs', join(src, 'shell.cjs'))
 for (const f of ['app.cjs', 'preload.cjs', 'server.mjs', 'latest.json']) cpSync(join('dist-desktop', f), join(src, 'version', f))
 const { version } = JSON.parse(readFileSync('dist-desktop/latest.json', 'utf8'))
-writeFileSync(join(src, 'package.json'), JSON.stringify({ name: 'contacts-archiv', productName: 'Contacts Archiv', version, main: 'shell.cjs' }))
+// `key`: which app this is (src/desktop/updates.ts)
+writeFileSync(join(src, 'package.json'), JSON.stringify({ name: 'contacts', productName: 'Contacts', version, main: 'shell.cjs', key: appKey() }))
 
 const extraResource = []
 let icon
@@ -56,10 +58,10 @@ const [out] = await packager({
 })
 cpSync(out, 'dist-app', { recursive: true, verbatimSymlinks: true })
 if (mac) {
-  const app = 'dist-app/Contacts Archiv.app'
+  const app = 'dist-app/Contacts.app'
   // without an account at Apple: signed, but by nobody it knows
   run('codesign', '--force', '--deep', '--sign', '-', app)
   run('codesign', '--verify', '--deep', '--strict', app)
-  run('ditto', '-c', '-k', '--keepParent', app, 'dist-app/Contacts-Archiv.zip')
+  run('ditto', '-c', '-k', '--keepParent', app, 'dist-app/Contacts.zip')
 }
 rmSync(work, { recursive: true, force: true })

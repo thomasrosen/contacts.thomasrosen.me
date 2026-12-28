@@ -99,23 +99,23 @@ export function start(shell: Shell) {
     changed()
   }
   const updateItem = (): MenuItemConstructorOptions =>
-    updates.state.phase === 'ready' ? { label: tr('desktop.update-now', { version: updates.state.version ?? '' }), click: () => void act['take-update']() } : { label: tr(updates.state.phase === 'loading' ? 'desktop.update-loading' : 'desktop.update-search'), enabled: updates.state.phase !== 'loading', click: () => void search() }
+    updates.state.phase === 'ready' ? { label: tr('desktop.update-now', { version: updates.state.version ?? '' }), click: () => void act['take-update']() } : updates.state.newApp ? { label: tr('desktop.update-app'), click: () => void os.openExternal(DOWNLOAD) } : { label: tr(updates.state.phase === 'loading' ? 'desktop.update-loading' : 'desktop.update-search'), enabled: updates.state.phase !== 'loading', click: () => void search() }
   /** asked for by hand: then it also says when there is none */
   async function search() {
     await updates.look()
     const { phase } = updates.state
     if (phase === 'ready') return
-    if (phase === 'app-too-old') return void os.openExternal(DOWNLOAD)
+    if (phase === 'app-too-old' || updates.state.newApp) return void os.openExternal(DOWNLOAD)
     void dialog.showMessageBox({ message: tr(phase === 'failed' ? 'desktop.update-failed' : 'desktop.update-none'), detail: tr('desktop.version', { version: shell.about.version, commit: shell.about.commit }) })
   }
-  app.setAboutPanelOptions({ applicationName: 'Contacts Archiv', applicationVersion: shell.about.version, version: shell.about.commit, copyright: `${tr('desktop.about-app', { n: shell.shell })}\nElectron ${process.versions.electron}, Node ${process.versions.node}` })
+  app.setAboutPanelOptions({ applicationName: 'Contacts', applicationVersion: shell.about.version, version: shell.about.commit, copyright: `${tr('desktop.about-app', { n: shell.shell })}\nElectron ${process.versions.electron}, Node ${process.versions.node}` })
   const separator: MenuItemConstructorOptions = { type: 'separator' }
 
   let tray: Tray | undefined, before = ''
   function menus() {
     const r = kept.server ? server.report : undefined
     // a menu that is open closes when it is set again: only when something in it is different
-    const now = JSON.stringify([r?.state, r?.lines, r?.folder, r?.database, updates.state.phase, updates.state.version, kept.server])
+    const now = JSON.stringify([r?.state, r?.lines, r?.folder, r?.database, updates.state.phase, updates.state.version, updates.state.newApp, kept.server])
     if (now === before) return
     before = now
     const running = r?.state === 'running' || r?.state === 'starting'
@@ -280,7 +280,7 @@ export function start(shell: Shell) {
   icon.addRepresentation({ scaleFactor: 2, dataURL: tray2 })
   icon.setTemplateImage(true)
   tray = new Tray(icon)
-  tray.setToolTip('Contacts Archiv')
+  tray.setToolTip('Contacts')
   menus()
   if (kept.server) server.start()
   updates.start()
@@ -302,4 +302,4 @@ export function start(shell: Shell) {
   }, 5000)
 }
 
-const DOWNLOAD = 'https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app/Contacts-Archiv.zip'
+const DOWNLOAD = 'https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app/Contacts.zip'

@@ -213,17 +213,17 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
           <SyncItem onClick={() => setSyncOpen(true)} />
           <UpdateItem />
           <LanguageItem />
-          {/* in the app itself: its settings; else built and put there by .github/workflows/mac.yml */}
+          {/* in the app itself: its settings; else built and put there by .github/workflows/deploy.yml */}
           {desktop ? (
             <MenuItem onClick={openDesktop}>
               <HardDrive /> {tr('desktop.this-computer')}
             </MenuItem>
           ) : (
-          <MenuItem render={<a href="https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app/Contacts-Archiv.zip" />}>
+          <MenuItem render={<a href="https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app/Contacts.zip" />}>
             <HardDrive />
             <span>
-              {tr('settings.server-app')}
-              <span className="block text-xs text-muted-foreground">{tr('settings.server-app-about')}</span>
+              {tr('settings.desktop-app')}
+              <span className="block text-xs text-muted-foreground">{tr('settings.desktop-app-about')}</span>
             </span>
           </MenuItem>
           )}

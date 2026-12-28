@@ -15,7 +15,7 @@ import { _electron } from '@playwright/test'
 
 const mac = process.platform === 'darwin', root = mkdtempSync(join(tmpdir(), 'archiv-')), home = join(root, 'home'), { CLOUD, CLOUD_PASSWORD } = process.env
 if (!/^http:\/\/localhost:\d+$/.test(CLOUD ?? '')) throw new Error('CLOUD: only one on this computer')
-const app = 'dist-app/Contacts Archiv.app/Contents', exe = mac ? `${app}/MacOS/Contacts Archiv` : 'dist-app/Contacts Archiv', inside = mac ? `${app}/Resources` : 'dist-app/resources', server = join(inside, 'app/version/server.mjs')
+const app = 'dist-app/Contacts.app/Contents', exe = mac ? `${app}/MacOS/Contacts` : 'dist-app/Contacts', inside = mac ? `${app}/Resources` : 'dist-app/resources', server = join(inside, 'app/version/server.mjs')
 const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8' })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const failed = []
@@ -56,7 +56,15 @@ const iAm = async (page) => {
   await page.locator('button[type=submit]').click()
 }
 const open = async () => {
-  const e = await _electron.launch({ executablePath: exe, args, env })
+  const e = await _electron.launch({ executablePath: exe, args, env, timeout: 60_000 }).catch((err) => {
+    // what it hangs at: what it does, and what is on the screen
+    if (mac) {
+      const pid = /<launched> pid=(\d+)/.exec(err.message + (err.log ?? []).join())?.[1]
+      mkdirSync('dist-app', { recursive: true })
+      console.log(run('bash', '-c', `screencapture -x dist-app/haengt.png; ps -axo pid,etime,command | grep -iE 'contacts|SecurityAgent|UserNotif' | grep -v grep; sample ${pid} 2 -mayDie 2>&1 | head -150; security find-generic-password -s 'Contacts Safe Storage' 2>&1 | head -20; true`))
+    }
+    throw err
+  })
   const page = await e.firstWindow()
   page.on('pageerror', (err) => console.log('page:', err.message))
   await german(page)
@@ -93,7 +101,7 @@ await settings()
 await page.getByRole('dialog').getByText('Eigener Server').waitFor()
 await wait(1500)
 await picture('einstellungen')
-await page.getByRole('dialog').getByText('Nur auf diesem Computer').scrollIntoViewIfNeeded()
+await page.getByRole('dialog').getByText('Auf diesem Computer', { exact: true }).scrollIntoViewIfNeeded()
 await page.keyboard.press('Escape')
 
 // ---------------------------------------------------------------- without a window
@@ -111,7 +119,7 @@ await page.waitForLoadState()
 const before = JSON.stringify(await library())
 await settings()
 const dialog = page.getByRole('dialog')
-await dialog.getByRole('radio', { name: /^Nur auf diesem Computer/ }).click()
+await dialog.getByRole('radio', { name: /^Auf diesem Computer/ }).click()
 await dialog.getByRole('button', { name: 'Speichern' }).click()
 await page.getByRole('button', { name: 'Wechseln' }).click()
 await until('Läuft ohne Cloud', () => (state().state === 'running' && state().database === 'local') || state())
@@ -123,6 +131,17 @@ await wait(4000)
 check('In der Cloud ist alles wie vorher', JSON.stringify(await library()) === before)
 await page.screenshot({ path: 'dist-app/nur-hier.png' })
 check('Das Fenster nimmt das eigene Zertifikat an', await page.evaluate(() => fetch('https://localhost:4748/api/who').then((r) => r.ok, () => false)))
+// iPhones, calendars and AI programs ask here now; the window began anew
+await german(page)
+await iAm(page)
+await page.locator('button[title*="Einstellungen"]').first().click()
+await page.getByRole('menuitem', { name: 'Exportieren' }).click()
+await page.getByRole('menuitem', { name: 'Kontakte abonnieren' }).click()
+await until('Kontakte-Abo kommt vom eigenen Server', () => page.getByRole('dialog').getByText('Geht nur auf diesem Computer').isVisible())
+await wait(500)
+await page.screenshot({ path: 'dist-app/abo.png' })
+await page.keyboard.press('Escape')
+check('Kalender-Abo antwortet', (await fetch('http://localhost:4748/caldav/principal/', { method: 'PROPFIND' })).status === 401)
 
 // ---------------------------------------------------------------- new versions
 const asked = await page.evaluate(() => globalThis.contactsDesktop.state())

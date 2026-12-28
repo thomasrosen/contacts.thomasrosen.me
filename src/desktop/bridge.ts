@@ -15,7 +15,7 @@ export type AppSettings = {
   /** new versions of the server are taken without asking */
   autoUpdate: boolean
 }
-export type Update = { phase: 'none' | 'loading' | 'ready' | 'failed' | /** the app itself is too old for it */ 'app-too-old'; version?: string; /** when it was last looked for */ at?: number }
+export type Update = { phase: 'none' | 'loading' | 'ready' | 'failed' | /** the app itself is too old for it */ 'app-too-old'; version?: string; /** there is a newer app, which has to be downloaded (scripts/appKey.ts); this one goes on working */ newApp?: boolean; /** when it was last looked for */ at?: number }
 export type DesktopState = {
   settings: AppSettings
   /** undefined as long as the server did not say anything */

@@ -1074,6 +1074,22 @@
       "de-DE": "Öffnet sich nichts? Kopiere den Link und öffne ihn in Safari.",
       "en-GB": "Nothing opens? Copy the link and open it in Safari."
     },
+    "appleSync.own-network": {
+      "de-DE": "Abgeglichen wird im selben Netzwerk, solange der Computer läuft.",
+      "en-GB": "Syncs on the same network while the computer is running."
+    },
+    "appleSync.own-only-here": {
+      "de-DE": "Geht nur auf diesem Computer. Für dein iPhone schalte „Auch für andere Geräte im Netzwerk“ ein.",
+      "en-GB": "Only works on this computer. For your iPhone, turn on “Also for Other Devices on the Network”."
+    },
+    "appleSync.own-password": {
+      "de-DE": "Passwort: das eigene Passwort deines Servers.",
+      "en-GB": "Password: your server’s own password."
+    },
+    "appleSync.own-password-first": {
+      "de-DE": "Gib deinem Server zuerst ein eigenes Passwort: Einstellungen > Dieser Computer.",
+      "en-GB": "First give your server its own password: Settings > This Computer."
+    },
     "appleSync.password-is": {
       "de-DE": "Passwort: das Passwort für den Abgleich.",
       "en-GB": "Password: the password for syncing."
@@ -1127,8 +1143,8 @@
       "en-GB": "Loading the address book … {part}%"
     },
     "archive.cloud-newer": {
-      "de-DE": "In der Cloud läuft eine neuere Version. Bitte die Server-App aktualisieren.",
-      "en-GB": "The cloud runs a newer version. Please update the server app."
+      "de-DE": "In der Cloud läuft eine neuere Version. Bitte hier aktualisieren.",
+      "en-GB": "The cloud runs a newer version. Please update here."
     },
     "archive.cloud-offline": {
       "de-DE": "Keine Verbindung zur Cloud",
@@ -3948,8 +3964,8 @@
       "en-GB": "Import?"
     },
     "desktop.about": {
-      "de-DE": "Über Contacts Archiv",
-      "en-GB": "About Contacts Archive"
+      "de-DE": "Über Contacts",
+      "en-GB": "About Contacts"
     },
     "desktop.about-app": {
       "de-DE": "App {n}",
@@ -4004,12 +4020,12 @@
       "en-GB": "The same contacts on all devices, from anywhere."
     },
     "desktop.database-here": {
-      "de-DE": "Nur auf diesem Computer",
-      "en-GB": "Only on This Computer"
+      "de-DE": "Auf diesem Computer",
+      "en-GB": "On This Computer"
     },
     "desktop.database-here-about": {
-      "de-DE": "Geht ganz ohne Internet. Kalender-Abo, Kontakte-Abo und KI-Verbindung gibt es nur mit der Cloud.",
-      "en-GB": "Works entirely without the internet. Calendar and contacts subscriptions and the AI connection need the cloud."
+      "de-DE": "Geht ganz ohne Internet.",
+      "en-GB": "Works entirely without the internet."
     },
     "desktop.developer": {
       "de-DE": "Entwickler-Tools",
@@ -4048,8 +4064,8 @@
       "en-GB": "Full Screen"
     },
     "desktop.hide": {
-      "de-DE": "Contacts Archiv ausblenden",
-      "en-GB": "Hide Contacts Archive"
+      "de-DE": "Contacts ausblenden",
+      "en-GB": "Hide Contacts"
     },
     "desktop.hide-others": {
       "de-DE": "Andere ausblenden",
@@ -4062,6 +4078,14 @@
     "desktop.needs-here": {
       "de-DE": "Die Datenbank liegt nur hier. Dafür braucht es den Ordner.",
       "en-GB": "The database is only here. It needs the folder."
+    },
+    "desktop.new-app": {
+      "de-DE": "Neue Desktop-App",
+      "en-GB": "New Desktop App"
+    },
+    "desktop.new-app-about": {
+      "de-DE": "Diese geht weiter. Zum Aktualisieren die neue laden und ersetzen.",
+      "en-GB": "This one keeps working. To update, download the new one and replace it."
     },
     "desktop.no-page": {
       "de-DE": "Beim ersten Mal lädt die App aus dem Internet. Danach geht es auch ohne.",
@@ -4092,8 +4116,8 @@
       "en-GB": "Paste"
     },
     "desktop.quit": {
-      "de-DE": "Contacts Archiv beenden",
-      "en-GB": "Quit Contacts Archive"
+      "de-DE": "Contacts beenden",
+      "en-GB": "Quit Contacts"
     },
     "desktop.random": {
       "de-DE": "Zufälliges Passwort",
@@ -4148,8 +4172,8 @@
       "en-GB": "It starts with everything there is now. The cloud stays as it is but gets nothing new from then on."
     },
     "desktop.switch-here-title": {
-      "de-DE": "Datenbank nur noch auf diesem Computer?",
-      "en-GB": "Database Only on This Computer?"
+      "de-DE": "Datenbank auf diesem Computer?",
+      "en-GB": "Database on This Computer?"
     },
     "desktop.this-computer": {
       "de-DE": "Dieser Computer",
@@ -4158,6 +4182,10 @@
     "desktop.undo": {
       "de-DE": "Widerrufen",
       "en-GB": "Undo"
+    },
+    "desktop.update-app": {
+      "de-DE": "Neue Desktop-App laden …",
+      "en-GB": "Download New Desktop App …"
     },
     "desktop.update-failed": {
       "de-DE": "Suche nach Updates nicht möglich",
@@ -9229,6 +9257,14 @@
       "de-DE": "Daten neu vom Server…",
       "en-GB": "Data Again from the Server…"
     },
+    "settings.desktop-app": {
+      "de-DE": "Desktop-App laden",
+      "en-GB": "Download Desktop App"
+    },
+    "settings.desktop-app-about": {
+      "de-DE": "Für den Mac, auch mit eigenem Server",
+      "en-GB": "For the Mac, with an own server if you like"
+    },
     "settings.developer": {
       "de-DE": "Entwickler-Tools",
       "en-GB": "Developer Tools"
@@ -9316,14 +9352,6 @@
     "settings.selection-vcard": {
       "de-DE": "Auswahl als vCard ({n})",
       "en-GB": "Selection as vCard ({n})"
-    },
-    "settings.server-app": {
-      "de-DE": "Server-App laden",
-      "en-GB": "Download Server App"
-    },
-    "settings.server-app-about": {
-      "de-DE": "Für den Mac, archiviert Originale",
-      "en-GB": "For the Mac, archives originals"
     },
     "settings.server-backups": {
       "de-DE": "Server-Backups & Speicher…",

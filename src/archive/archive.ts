@@ -119,6 +119,8 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
     id: me,
     label: config.name,
     password: passwordFor(config, ticket),
+    // never without one, as nobody has to sign in for it
+    davPassword: passwordFor(config, undefined) ?? { stored: 'none', is: () => false },
     sql,
     transaction: db.transaction,
     databaseBytes: db.bytes,

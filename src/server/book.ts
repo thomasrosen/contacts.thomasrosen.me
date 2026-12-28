@@ -1119,7 +1119,7 @@ export class AddressBook {
     if (url.pathname.startsWith(CAL_ROOT)) return this.caldav(request)
     if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.dav(request)
     if (OUTSIDE.test(url.pathname)) return this.outside(request, url.pathname)
-    if (url.pathname === '/api/who') return Response.json({ id: this.is().id, version: VERSION })
+    if (url.pathname === '/api/who') return Response.json({ id: this.is().id, version: VERSION, /** iPhones and AI programs ask here */ leads: this.host.leads })
     if (/^\/api\/sessions?(\/|$)/.test(url.pathname)) return (await this.sessions.request(request, url.pathname, this.host.ipOf(request))) ?? new Response('Not found', { status: 404 })
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()

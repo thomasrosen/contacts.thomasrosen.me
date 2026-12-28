@@ -15,19 +15,21 @@ import { OTHER_VERSION, refusal } from '../version'
 /*
  * The door of an archive: the app in a browser may ask it like the cloud, with a session of this
  * server (src/server/sessions.ts). Only this computer reaches it, unless `network` is on, and then only
- * over HTTPS. It answers what the app needs;
- * contacts for the iPhone, AI programs and API keys are left to the cloud.
+ * over HTTPS. It answers what the app needs. Contacts and calendar for the iPhone and AI programs are
+ * left to the cloud, unless there is none (`database: local`): then they are answered here, too.
  */
 
+/** what signs in in its own ways: CardDAV, CalDAV, their profiles, AI programs */
+const OUTSIDE = /^\/(dav|caldav|mcp|oauth|principals|calendar|\.well-known|api\/profil)(\/|$)/
 const BOOK = /^\/parties\/[^/]+\/[^/]+/
 
 export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers' | 'clients'>, secure?: Secure) {
   const allowed = (origin: string | undefined) => !origin || config.apps.includes(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
-  const door = new Door()
+  const door = new Door(), outside = (path: string) => config.database === 'local' && OUTSIDE.test(path)
   /** what it is asked for goes to the address book as if there were nothing in between */
   const toBook = (r: Request) => {
     const at = new URL(r.url)
-    if (at.pathname.startsWith('/api/')) return archive.book.request(r)
+    if (at.pathname.startsWith('/api/') || OUTSIDE.test(at.pathname)) return archive.book.request(r)
     at.pathname = at.pathname.replace(BOOK, '') || '/'
     return archive.peers.request(new Request(at, { method: r.method, headers: r.headers, body: r.body, ...(r.body ? { duplex: 'half' } : {}) } as RequestInit))
   }
@@ -37,13 +39,12 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
     headers.set(IP, req.socket.remoteAddress ?? '')
     return headers
   }
-  const urlOf = (req: IncomingMessage) => new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
+  const urlOf = (req: IncomingMessage) => new URL(req.url ?? '/', `http${'encrypted' in req.socket ? 's' : ''}://${req.headers.host ?? 'localhost'}`)
 
   const answer = async (req: IncomingMessage): Promise<Response> => {
     const url = urlOf(req), path = url.pathname
     if (path === '/') return new Response('Contacts', { headers: { 'content-type': 'text/plain; charset=utf-8' } })
-    // what lets devices in with other passwords, or gives them out, is only in the cloud
-    if (!/^\/(api\/(check|who|sessions?|geo|place-link|snapchat-photo|ai)|parties)(\/|$)/.test(path)) return new Response('Not found', { status: 404 })
+    if (!outside(path) && !/^\/(api\/(check|who|sessions?|geo|place-link|snapchat-photo|ai)|parties)(\/|$)/.test(path)) return new Response('Not found', { status: 404 })
     const body = ['GET', 'HEAD'].includes(req.method!) ? undefined : (Readable.toWeb(req) as unknown as ReadableStream)
     const request = new Request(url, { method: req.method, headers: headersOf(req), body, ...(body ? { duplex: 'half' } : {}) } as RequestInit)
     return serve(request, { door, toBook, later: (work) => void work.catch((err) => console.error('later', err)), ai: { files: { get: async () => null } as never } })
@@ -51,12 +52,15 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
   const onRequest: RequestListener = (req: IncomingMessage, res: ServerResponse) => {
     const { origin } = req.headers
     res.setHeader('vary', 'origin')
-    if (!allowed(origin)) return void res.writeHead(403).end()
+    const own = urlOf(req)
+    // the page where an AI program asks for a key sends it to itself
+    if (!allowed(origin) && !(own.pathname.startsWith('/oauth/') && outside(own.pathname) && origin === own.origin)) return void res.writeHead(403).end()
     if (origin) {
       res.setHeader('access-control-allow-origin', origin)
       res.setHeader('access-control-expose-headers', '*')
     }
-    if (req.method === 'OPTIONS') {
+    // without an origin it is no browser: a calendar asks what this server can do
+    if (req.method === 'OPTIONS' && (origin || !outside(own.pathname))) {
       res.setHeader('access-control-allow-methods', 'GET, POST, PUT, PATCH')
       res.setHeader('access-control-allow-headers', String(req.headers['access-control-request-headers'] ?? ''))
       // a page from the internet asks a computer at home (Chrome)
