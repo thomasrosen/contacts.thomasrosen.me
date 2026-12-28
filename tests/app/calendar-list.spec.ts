@@ -8,6 +8,8 @@ import { device } from './server'
 const LIST = { calendar: { mode: 'list' as const, span: 'month' as const, day: '' } }
 
 test('Die Terminliste beginnt bei heute und geht in beide Richtungen weiter, ohne zu springen', async ({ page }) => {
+  // the people of all other tests have birthdays in every year, so the way back is long
+  test.setTimeout(90_000)
   const me = await newPerson('Mira'), mark = newName(), y = new Date().getFullYear()
   const d = await device()
   for (const [title, start] of [[`Früher ${mark}`, `${y - 30}-05-03`], [`Damals ${mark}`, `${y - 1}-02-03`], [`Bald ${mark}`, `${y + 1}-02-03`]]) {
@@ -31,7 +33,7 @@ test('Die Terminliste beginnt bei heute und geht in beide Richtungen weiter, ohn
 
   // what is seen stays where it is while years are put above it
   let from = await firstYear(page)
-  for (let i = 0; i < 80 && !(await page.getByText(`Früher ${mark}`).count()); i++) {
+  for (let i = 0; i < 300 && !(await page.getByText(`Früher ${mark}`).count()); i++) {
     const jumped = await box.evaluate(async (el) => {
       const mid = [...el.querySelectorAll('[data-month]')].find((x) => x.getBoundingClientRect().bottom > 200)!, before = mid.getBoundingClientRect().top
       el.scrollTop -= 1000
