@@ -1,9 +1,12 @@
 import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
-import { ExternalLink, FileUp, Lightbulb, Quote, Search, Trash } from '@/components/icons'
-import { useMemo, useState } from 'react'
+import { ChevronLeft, ExternalLink, FileUp, Lightbulb, Pencil, Plus, Quote, Search, Trash } from '@/components/icons'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Textarea } from '@/components/ui/textarea'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
@@ -14,7 +17,8 @@ import { docKind, isDocument, isPicture, type Media } from '@/model/media'
 import { searchMedia } from '@/model/mediaFilter'
 import { library, mediaOf, useMediaVersion, want } from '@/model/mediaStore'
 import { fold } from '@/model/text'
-import { addSource, changeSource, looseSources, pageUrl, removeSource, sourcesOf, urlText, type Source } from '@/model/sources'
+import { addSource, changeSource, editSource, looseSources, pageUrl, removeSource, sourcesOf, tidySource, urlText, type NewSource, type Source, type SourceCopy } from '@/model/sources'
+import { stampSeconds } from '@/model/writtenText'
 import { useUi } from '@/state/ui'
 import { addDocuments, pickFiles } from './doc/add'
 import { DocThumb } from './doc/DocThumb'
@@ -25,7 +29,8 @@ import { showPhoto } from './photo/open'
 /*
  * Where a statement comes from. `of` is its entry (a prop, or a whole thing), `value` what it says:
  * the spot in a document is found with it. Chips for a page of its own (`Sources`), and a small
- * mark at the end of a row (`SourceMark`, part of the info button of every field).
+ * mark at the end of a row (`SourceMark`, part of the info button of every field). Its window shows
+ * them in full and changes them, also on a page that is only looked at.
  */
 
 type Entry = Y.Map<unknown>
@@ -48,115 +53,270 @@ export function openSource(doc: Y.Doc, s: Source) {
 }
 /** What a source without a file is called. */
 const nameOf = (doc: Y.Doc, s: Source) => factText(doc, s) || s.text || (s.url && urlText(s.url)) || tr('sources.deleted-document')
-const spotText = (s: Source) => [s.url && s.text && urlText(s.url), s.at?.page && tr('sources.page', { page: s.at.page }), s.at?.start !== undefined && timeText(s.at.start), s.words && `„${s.words}“`].filter(Boolean).join(' · ')
+const linkText = (s: Source) => s.url && s.text && urlText(s.url)
+const spotText = (s: Source) => [s.at?.page && tr('sources.page', { page: s.at.page }), s.at?.start !== undefined && timeText(s.at.start), s.words && `„${s.words}“`].filter(Boolean).join(' · ')
 
-function Row({ s, y, under, onDone }: { s: Source; y: Entry; /** what it says */ under?: string; onDone: () => void }) {
+/** What kind of source it is: the file itself, small, or a sign. */
+function Sign({ s, m }: { s: NewSource; m?: Media }) {
+  if (m) return <DocThumb m={m} className="size-8 shrink-0 rounded-md" />
+  const Icon = s.fact ? Lightbulb : s.url ? ExternalLink : Quote
+  return <Icon className="mx-1.5 size-5 shrink-0 text-muted-foreground" />
+}
+
+/** A source in the list; `copies`: where it stands, `under`: what it says there. */
+type Item = { s: Source; copies: SourceCopy[]; under?: string }
+/** A field sources are added to, and what it says. */
+type Target = { y: Entry; value: string }
+const itemsOf = (y: Entry): Item[] => sourcesOf(y).map((s) => ({ s, copies: [{ y, id: s.id }] }))
+const wrapped = 'block wrap-anywhere whitespace-pre-wrap'
+
+function Row({ item: { s, under }, onEdit, onDone }: { item: Item; onEdit: () => void; onDone: () => void }) {
   const { doc } = useApp()
-  const read = useReadOnly()
   const m = s.media ? mediaOf(s.media) : undefined
-  const canMark = m && !read && ['pdf', 'text', 'file', 'audio'].includes(docKind(m))
+  const more = [(m || s.fact) && s.text, linkText(s), spotText(s)]
   return (
-    <div className="group/source flex items-center gap-1 rounded-lg hover:bg-muted/60">
+    <div className="flex items-start gap-1 rounded-lg hover:bg-muted/60">
       <button
-        className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left"
-        disabled={!canOpen(doc, s)}
+        className="flex min-w-0 flex-1 items-start gap-2.5 px-2 py-1.5 text-left"
         onClick={() => {
+          if (!canOpen(doc, s)) return onEdit()
           openSource(doc, s)
           onDone()
         }}
       >
-        {m ? <DocThumb m={m} className="size-8 shrink-0 rounded-md" /> : s.fact ? <Lightbulb className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : s.url ? <ExternalLink className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />}
-        <span className="min-w-0">
-          <span className={cn('block text-sm', m ? 'truncate' : 'break-words whitespace-pre-wrap')}>{m ? docTitle(m) : nameOf(doc, s)}</span>
-          {under && <span className="block truncate text-xs text-muted-foreground">{under}</span>}
-          {(m || s.url) && spotText(s) && <span className="block truncate text-xs text-muted-foreground">{spotText(s)}</span>}
+        <Sign s={s} m={m} />
+        <span className="min-w-0 flex-1">
+          <span className={cn(wrapped, 'text-sm')}>{m ? docTitle(m) : nameOf(doc, s)}</span>
+          {[under, ...more].filter(Boolean).map((line, i) => (
+            <span key={i} className={cn(wrapped, 'text-xs text-muted-foreground')}>{line}</span>
+          ))}
         </span>
       </button>
-      {canMark && (
-        <button
-          className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10"
-          title={tr('common.mark-spot')}
-          aria-label={tr('common.mark-spot')}
-          onClick={() => {
-            openSource(doc, s)
-            useUi.getState().set({ docPick: { done: (spot) => changeSource(doc, y, s.id, spot) } })
-            onDone()
-          }}
-        >
-          <Quote className="size-4" />
-        </button>
-      )}
-      {!read && (
-        <IconButton className="hover:text-destructive" title={tr('sources.remove')} onClick={() => removeSource(doc, y, s.id)}>
-          <Trash className="size-4" />
-        </IconButton>
-      )}
+      <IconButton title={tr('sources.edit')} onClick={onEdit}>
+        <Pencil className="size-4" />
+      </IconButton>
     </div>
   )
 }
 
-/** The sources there are, and adding one: a file that is there, a new one, a web page, or own words. */
-function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => void }) {
+const rowClass = 'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted/60'
+/** Looks for a source: a file that is there, a new one, a fact, a web page, or own words. */
+function Finder({ value, taken, several, onPick }: { value: string; /** those that are there already */ taken: Source[]; /** more than one file at once */ several?: boolean; onPick: (s: NewSource[]) => void }) {
   const { doc, user } = useApp()
-  const read = useReadOnly()
   const [q, setQ] = useState('')
   const version = useMediaVersion()
-  const list = sourcesOf(y)
   if (q.trim().length > 2) want({ words: [q.trim()] }, 'source')
   const found = useMemo(() => {
-    if (read) return []
     const all = q.trim() ? searchMedia(doc, library().live, q) : library().live.filter(isDocument)
     // those that say it come first
     const says = new Map(all.slice(0, 60).map((m) => [m.id, value && !isPicture(m) ? !!findValue(m.id, value) : false]))
     return all.toSorted((a, b) => Number(says.get(b.id) ?? false) - Number(says.get(a.id) ?? false)).slice(0, 5).map((m) => ({ m, says: says.get(m.id) }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, q, version, value, read])
+  }, [doc, q, version, value])
   // facts that say it, or that are looked for
-  const words = fold(q.trim() || value), facts: Fact[] = !read && words.length > 2 ? liveFacts(doc).filter((f) => fold(f.text).includes(words)).slice(0, 3) : []
-  const url = pageUrl(q)
-  const add = (m: Pick<Media, 'id'>) => addSource(doc, user, y, { media: m.id, ...(value ? findValue(m.id, value) : null) })
-  const row = 'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted/60'
+  const words = fold(q.trim() || value), facts: Fact[] = words.length > 2 ? liveFacts(doc).filter((f) => fold(f.text).includes(words)).slice(0, 3) : []
+  const url = pageUrl(q), own: NewSource = url ? { url } : { text: q.trim() }
   return (
-    <div className="grid gap-0.5">
-      {list.map((s) => (
-        <Row key={s.id} s={s} y={y} onDone={onDone} />
+    <>
+      <label className="flex h-9 shrink-0 items-center gap-2 rounded-lg bg-muted/60 px-2.5">
+        <Search className="size-4 shrink-0 text-muted-foreground" />
+        <input className="min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm" placeholder={tr('sources.find')} aria-label={tr('sources.find')} value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      {found.filter(({ m }) => !taken.some((s) => s.media === m.id)).map(({ m, says }) => (
+        <button key={m.id} className={rowClass} onClick={() => onPick([{ media: m.id }])}>
+          <Sign s={{ media: m.id }} m={m} />
+          <span className="min-w-0 flex-1">
+            <span className={wrapped}>{docTitle(m)}</span>
+            {says && <span className={cn(wrapped, 'text-xs text-muted-foreground')}>„{findValue(m.id, value)?.words}“</span>}
+          </span>
+        </button>
       ))}
-      {!read && (
-        <>
-          <label className={cn('flex h-9 items-center gap-2 rounded-lg bg-muted/60 px-2.5', list.length > 0 && 'mt-1.5')}>
-            <Search className="size-4 text-muted-foreground" />
-            <input className="min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder={tr('sources.add')} value={q} onChange={(e) => setQ(e.target.value)} />
-          </label>
-          {found.filter(({ m }) => !list.some((s) => s.media === m.id)).map(({ m, says }) => (
-            <button key={m.id} className={row} onClick={() => add(m)}>
-              <DocThumb m={m} className="size-8 shrink-0 rounded-md" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{docTitle(m)}</span>
-                {says && <span className="block truncate text-xs text-muted-foreground">„{findValue(m.id, value)?.words}“</span>}
-              </span>
-            </button>
-          ))}
-          {facts.filter((f) => !list.some((s) => s.fact === f.id)).map((f) => (
-            <button key={f.id} className={row} onClick={() => addSource(doc, user, y, { fact: f.id })}>
-              <Lightbulb className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> <span className="min-w-0 flex-1 truncate">{f.text}</span>
-            </button>
-          ))}
-          {q.trim() && (
-            <button
-              className={row}
-              onClick={() => {
-                addSource(doc, user, y, url ? { url } : { text: q.trim() })
-                setQ('')
-              }}
-            >
-              {url ? <ExternalLink className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> : <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" />} <span className="min-w-0 truncate">{url ? urlText(url) : `„${q.trim()}“`}</span>
-            </button>
-          )}
-          <button className={row} onClick={() => void pickFiles().then((files) => addDocuments(files, user)).then((ids) => ids.forEach((id) => add({ id })))}>
-            <FileUp className="mx-1.5 size-5 text-muted-foreground" /> {tr('sources.upload-file')}
-          </button>
-        </>
+      {facts.filter((f) => !taken.some((s) => s.fact === f.id)).map((f) => (
+        <button key={f.id} className={rowClass} onClick={() => onPick([{ fact: f.id }])}>
+          <Sign s={{ fact: f.id }} /> <span className={cn(wrapped, 'min-w-0 flex-1')}>{f.text}</span>
+        </button>
+      ))}
+      {q.trim() && (
+        <button className={rowClass} onClick={() => onPick([own])}>
+          <Sign s={own} /> <span className={cn(wrapped, 'min-w-0 flex-1')}>{url ? urlText(url) : `„${q.trim()}“`}</span>
+        </button>
       )}
+      <button
+        className={rowClass}
+        onClick={() =>
+          void pickFiles()
+            .then((files) => addDocuments(several ? files : [...files].slice(0, 1), user))
+            .then((ids) => ids.length && onPick(ids.map((id) => ({ media: id }))))
+        }
+      >
+        <FileUp className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> {tr('sources.upload-file')}
+      </button>
+    </>
+  )
+}
+/** A file with the spot in it that says the value, if it is found. */
+const withSpot = (s: NewSource, value: string): NewSource => ({ ...s, ...(s.media && value ? findValue(s.media, value) : null) })
+
+const Labelled = ({ label, className, children }: { label: string; className?: string; children: ReactNode }) => (
+  <label className={cn('grid gap-1', className)}>
+    <span className="px-1 text-xs text-muted-foreground">{label}</span>
+    {children}
+  </label>
+)
+
+/** One source with all there is to it. What was typed is also kept when the window is closed; only „Abbrechen“ drops it. */
+function SourceForm({ item, value, onBack, onDone }: { item: Item; value: string; onBack: () => void; onDone: () => void }) {
+  const { doc } = useApp()
+  const [was] = useState(item.s), [base, setBase] = useState<NewSource>(was), [draft, setDraft] = useState<NewSource>(was), [finding, setFinding] = useState(false)
+  const [link, setLink] = useState(was.url ?? ''), [page, setPage] = useState(String(was.at?.page ?? '')), [time, setTime] = useState(was.at?.start === undefined ? '' : timeText(was.at.start))
+  const m = draft.media ? mediaOf(draft.media) : undefined, kind = m && docKind(m)
+  const url = draft.url === undefined ? undefined : link === draft.url ? link : pageUrl(link)
+  const badLink = draft.url !== undefined && !url
+  const badPage = !!page.trim() && !/^[1-9]\d{0,4}$/.test(page.trim())
+  const seconds = draft.at?.start !== undefined && time === timeText(draft.at.start) ? draft.at.start : stampSeconds(time), badTime = !!time.trim() && seconds === undefined
+  const bad = badLink || badPage || badTime || !(draft.media || draft.fact || url || draft.text?.trim())
+  const save = () => {
+    if (!bad) editSource(doc, item.copies, was, tidySource({ ...draft, url, at: { ...draft.at, page: Number(page) || undefined, start: time.trim() ? seconds : undefined } }, base))
+  }
+  const latest = useRef(save), closed = useRef(false)
+  useEffect(() => {
+    latest.current = save
+  })
+  useEffect(() => () => void (closed.current || latest.current()), [])
+  /** Goes without keeping what was typed: dropped, or kept already. */
+  const close = (then: () => void) => {
+    closed.current = true
+    then()
+  }
+  const set = (change: Partial<NewSource>) => setDraft((d) => ({ ...d, ...change }))
+  const pick = ([s]: NewSource[]) => {
+    const next = withSpot(s, value)
+    setBase(next)
+    setDraft(next)
+    setLink(next.url ?? '')
+    setPage(String(next.at?.page ?? ''))
+    setTime(next.at?.start === undefined ? '' : timeText(next.at.start))
+    setFinding(false)
+  }
+  if (finding)
+    return (
+      <>
+        <button className={rowClass} onClick={() => setFinding(false)}>
+          <ChevronLeft className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> {tr('common.back')}
+        </button>
+        <Finder value={value} taken={[]} onPick={pick} />
+      </>
+    )
+  const box = 'min-h-9 resize-none bg-muted/60'
+  const hasPage = kind === 'pdf' || !!was.at?.page, hasTime = kind === 'audio' || kind === 'video' || was.at?.start !== undefined
+  return (
+    <form
+      className="grid grid-cols-[minmax(0,1fr)] gap-2.5"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+        close(onBack)
+      }}
+    >
+      <div className="flex items-center gap-2.5 px-1 pt-1">
+        <Sign s={draft} m={m} />
+        <span className={cn(wrapped, 'min-w-0 flex-1 text-sm font-medium')}>{m ? docTitle(m) : draft.fact || draft.media ? nameOf(doc, { ...was, ...draft }) : draft.url !== undefined ? tr('sources.web-page') : tr('sources.own-text')}</span>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setFinding(true)}>
+          {tr('sources.replace')}
+        </Button>
+      </div>
+      {draft.url !== undefined && (
+        <Labelled label={tr('common.link')}>
+          {/* wraps, but has no lines of its own */}
+          <Textarea className={cn(box, 'wrap-anywhere')} inputMode="url" autoCapitalize="off" autoCorrect="off" aria-invalid={badLink} value={link} onChange={(e) => setLink(e.target.value.replace(/\s+/g, ''))} />
+        </Labelled>
+      )}
+      <Labelled label={draft.url !== undefined ? tr('common.title') : tr('common.text')}>
+        <Textarea className={box} value={draft.text ?? ''} onChange={(e) => set({ text: e.target.value })} />
+      </Labelled>
+      {(draft.media || draft.url !== undefined || was.words) && (
+        <Labelled label={tr('sources.words')}>
+          <Textarea className={box} value={draft.words ?? ''} onChange={(e) => set({ words: e.target.value })} />
+        </Labelled>
+      )}
+      {(hasPage || hasTime) && (
+        <div className="flex gap-2.5">
+          {hasPage && (
+            <Labelled className="flex-1" label={tr('sources.page-number')}>
+              <Input className={box} inputMode="numeric" aria-invalid={badPage} value={page} onChange={(e) => setPage(e.target.value)} />
+            </Labelled>
+          )}
+          {hasTime && (
+            <Labelled className="flex-1" label={tr('sources.time')}>
+              <Input className={box} placeholder="1:12" aria-invalid={badTime} value={time} onChange={(e) => setTime(e.target.value)} />
+            </Labelled>
+          )}
+        </div>
+      )}
+      {m && ['pdf', 'text', 'file', 'audio'].includes(kind!) && (
+        <button
+          type="button"
+          className={rowClass}
+          onClick={() => {
+            save()
+            const now = { ...was, ...draft }
+            close(onDone)
+            openSource(doc, now)
+            useUi.getState().set({ docPick: { done: (spot) => item.copies.forEach((c) => changeSource(doc, c.y, c.id, spot)) } })
+          }}
+        >
+          <Quote className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> {tr('common.mark-spot')}
+        </button>
+      )}
+      <div className="flex items-center gap-1.5">
+        <IconButton
+          className="mr-auto hover:text-destructive"
+          title={tr('sources.remove')}
+          onClick={() => {
+            doc.transact(() => item.copies.forEach((c) => removeSource(doc, c.y, c.id)))
+            close(onBack)
+          }}
+        >
+          <Trash className="size-4" />
+        </IconButton>
+        <Button type="button" variant="ghost" size="sm" onClick={() => close(onBack)}>
+          {tr('common.cancel')}
+        </Button>
+        <Button type="submit" size="sm" disabled={bad}>
+          {tr('common.done')}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/** The sources there are, changing them, and adding one to `to`. */
+function Panel({ items, to, onDone }: { items: Item[]; to: Target[]; onDone: () => void }) {
+  const { doc, user } = useApp()
+  const [editing, setEditing] = useState(''), [adding, setAdding] = useState(!items.length)
+  const value = to.length === 1 ? to[0].value : '', open = items.find((i) => i.s.id === editing)
+  if (open) return <SourceForm key={editing} item={open} value={value} onBack={() => setEditing('')} onDone={onDone} />
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
+      {items.map((i) => (
+        <Row key={i.s.id} item={i} onEdit={() => setEditing(i.s.id)} onDone={onDone} />
+      ))}
+      {to.length > 0 &&
+        (adding ? (
+          <Finder
+            several
+            value={value}
+            taken={items.map((i) => i.s)}
+            onPick={(all) => {
+              doc.transact(() => all.forEach((s) => to.forEach((t) => addSource(doc, user, t.y, withSpot(s, t.value)))))
+              setAdding(false)
+            }}
+          />
+        ) : (
+          <button className={rowClass} onClick={() => setAdding(true)}>
+            <Plus className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> {tr('sources.add')}
+          </button>
+        ))}
     </div>
   )
 }
@@ -182,7 +342,7 @@ export function SourceMark({ of, value = '', className }: { of: Entry | undefine
   const n = sourcesOf(of).length
   if (!of || (read && !n)) return null
   return (
-    <SourcePopover panel={(close) => <Panel y={of} value={value} onDone={close} />} className={cn(mark, n ? marked : 'text-muted-foreground/40 hover:text-muted-foreground', className)}>
+    <SourcePopover panel={(close) => <Panel items={itemsOf(of)} to={[{ y: of, value }]} onDone={close} />} className={cn(mark, n ? marked : 'text-muted-foreground/40 hover:text-muted-foreground', className)}>
       <Quote className="size-3" />
       {n > 0 && n}
     </SourcePopover>
@@ -194,20 +354,21 @@ export function SourceMark({ of, value = '', className }: { of: Entry | undefine
  * those that were given for the whole person. While editing only these, the fields show theirs.
  */
 export function NameSources({ thing, fields }: { thing: Entry; fields: [label: string, prop: Entry][] }) {
-  const read = useReadOnly(), found = new Map<string, { s: Source; y: Entry; says: string[] }>()
-  for (const [label, y] of read ? fields : [])
+  const read = useReadOnly(), found = new Map<string, Item & { says: string[] }>(), shown = read ? fields : []
+  for (const [label, y] of shown)
     for (const s of sourcesOf(y)) {
-      const key = JSON.stringify([s.media, s.fact, s.url, s.text]), known = found.get(key)
-      if (known) known.says.push(label)
-      else found.set(key, { s, y, says: [label] })
+      const key = JSON.stringify([s.media, s.fact, s.url, s.text]), known = found.get(key), copy = { y, id: s.id }
+      if (known) {
+        known.says.push(label)
+        known.copies.push(copy)
+      } else found.set(key, { s, copies: [copy], says: [label] })
     }
-  const all = [...found.values(), ...looseSources(thing).map((s) => ({ s, y: thing, says: [tr('sources.whole')] }))]
-  if (!all.length) return null
-  const list = (close: () => void) => all.map(({ s, y, says }) => <Row key={s.id} s={s} y={y} under={[...new Set(says)].join(', ')} onDone={close} />)
+  const items: Item[] = [...[...found.values()].map(({ says, ...i }) => ({ ...i, under: [...new Set(says)].join(', ') })), ...looseSources(thing).map((s) => ({ s, copies: [{ y: thing, id: s.id }], under: tr('sources.whole') }))]
+  if (!items.length) return null
   return (
-    <SourcePopover panel={list} className={cn(mark, marked, 'ml-2 inline-flex align-middle tracking-normal')}>
+    <SourcePopover panel={(close) => <Panel items={items} to={shown.map(([, y]) => ({ y, value: String(y.get('value') ?? '') }))} onDone={close} />} className={cn(mark, marked, 'ml-2 inline-flex align-middle tracking-normal')}>
       <Quote className="size-3" />
-      {all.length}
+      {items.length}
     </SourcePopover>
   )
 }
@@ -215,28 +376,25 @@ export function NameSources({ thing, fields }: { thing: Entry; fields: [label: s
 /** All sources as chips, for a page that has room for them. */
 export function Sources({ of, value = '', className }: { of: Entry | undefined; value?: string; className?: string }) {
   const { doc } = useApp()
-  const read = useReadOnly()
   useDocVersion(doc, { throttleMs: 300 })
   useMediaVersion()
   const list = sourcesOf(of)
-  if (!of || (read && !list.length)) return null
+  if (!of) return null
   return (
     <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
-      <span className="text-xs font-medium text-muted-foreground">{tr('sources.title')}</span>
+      {list.length > 0 && <span className="text-xs font-medium text-muted-foreground">{tr('sources.title')}</span>}
       {list.map((s) => {
         const m = s.media ? mediaOf(s.media) : undefined
         return (
-          <button key={s.id} disabled={!canOpen(doc, s)} className="flex h-7 max-w-56 items-center gap-1.5 rounded-full bg-foreground/[0.06] pr-2.5 pl-1.5 text-xs font-medium enabled:hover:bg-foreground/10" title={spotText(s) || undefined} onClick={() => openSource(doc, s)}>
+          <button key={s.id} disabled={!canOpen(doc, s)} className="flex h-7 max-w-56 items-center gap-1.5 rounded-full bg-foreground/[0.06] pr-2.5 pl-1.5 text-xs font-medium enabled:hover:bg-foreground/10" title={[linkText(s), spotText(s)].filter(Boolean).join(' · ') || undefined} onClick={() => openSource(doc, s)}>
             {m ? <DocThumb m={m} className="size-4.5 shrink-0 rounded" /> : s.fact ? <Lightbulb className="size-3.5 shrink-0" /> : s.url ? <ExternalLink className="size-3.5 shrink-0" /> : <Quote className="size-3.5 shrink-0" />}
             <span className="truncate">{m ? docTitle(m) : nameOf(doc, s)}</span>
           </button>
         )
       })}
-      {!read && (
-        <SourcePopover panel={(close) => <Panel y={of} value={value} onDone={close} />} className="flex h-7 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-foreground/[0.06]">
-          <Quote className="size-3.5" /> {list.length ? '' : tr('sources.add')}
-        </SourcePopover>
-      )}
+      <SourcePopover panel={(close) => <Panel items={itemsOf(of)} to={[{ y: of, value }]} onDone={close} />} className="flex h-7 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-foreground/[0.06]">
+        <Quote className="size-3.5" /> {!list.length && tr('sources.add')}
+      </SourcePopover>
     </div>
   )
 }
