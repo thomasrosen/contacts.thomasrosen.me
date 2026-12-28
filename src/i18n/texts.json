@@ -6376,6 +6376,10 @@
       "de-DE": "im Papierkorb",
       "en-GB": "in the trash"
     },
+    "list.letters": {
+      "de-DE": "Buchstaben",
+      "en-GB": "Letters"
+    },
     "list.my-card": {
       "de-DE": "Meine Karte",
       "en-GB": "My Card"

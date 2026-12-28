@@ -1,0 +1,23 @@
+import { expect, test } from 'vitest'
+import { letterAt, MARK_H, marksIn } from '../../src/lib/letterIndex'
+
+test('Mit genug Platz steht jeder Buchstabe da und wird dort getroffen', () => {
+  const marks = marksIn(27, 27 * MARK_H)
+  expect(marks).toEqual([...Array(27).keys()])
+  for (const i of marks) expect(letterAt((i! + 0.5) / 27, 27, 27)).toBe(i)
+})
+
+test('Mit wenig Platz stehen Punkte dazwischen, und trotzdem ist jeder Buchstabe zu treffen', () => {
+  const marks = marksIn(27, 16 * MARK_H)
+  expect(marks).toHaveLength(15)
+  expect([marks[0], marks[1], marks.at(-1)]).toEqual([0, undefined, 26])
+  marks.forEach((m, i) => m !== undefined && expect(letterAt((i + 0.5) / 15, 15, 27)).toBe(m))
+  const hit = new Set(Array.from({ length: 1000 }, (_, y) => letterAt(y / 1000, 15, 27)))
+  expect(hit.size).toBe(27)
+})
+
+test('Über und unter der Leiste gilt der erste und der letzte, ohne Platz gibt es keine', () => {
+  expect(letterAt(-3, 27, 27)).toBe(0)
+  expect(letterAt(4, 27, 27)).toBe(26)
+  expect(marksIn(27, 30)).toEqual([])
+})
