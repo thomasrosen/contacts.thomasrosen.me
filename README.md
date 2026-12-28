@@ -69,6 +69,16 @@ Die **Mac-App** (`mac/`) ist dasselbe mit Symbol in der Menüleiste und Fenster 
 
 Geprüft in `tests/model/archive.test.ts` und `mac/test.mjs`, immer gegen eine eigene Cloud auf demselben Rechner.
 
+### Versionen
+
+App und Server haben dieselbe Nummer, `VERSION` in `src/version.ts`. Was in welcher neu ist, steht in `changelog.yaml`; wann welche Zahl steigt, in `CLAUDE.md`.
+
+- Es passt zusammen, was dieselbe erste Zahl hat (`compare`). Jede Anfrage an einen Server nennt die eigene Version (`x-contacts-version`, in Adressen `v=`). Passt sie nicht, antwortet er mit 426 und seiner Version, auch beim Anmelden. Wer keine nennt, zählt als 1.0.0.
+- Umgekehrt fragt jeder Browser und jedes Archiv vor dem Verbinden `/api/who` nach der Version dort. Passt sie nicht, wird nicht verbunden, und die Liste der Server sagt, welche Seite aktualisiert werden muss. Was noch zu senden ist, bleibt liegen und geht danach raus. Ist der Server neuer, sucht die App gleich nach ihrem Update.
+- Nicht betroffen sind CardDAV, CalDAV und MCP: Sie haben eigene, feste Protokolle.
+- `scripts/changelog.ts` macht aus der Datei beim Bauen `/changelog.json` (öffentlich) und `virtual:changelog` (in der App). Datum, Uhrzeit und Commit nimmt es aus Git: wann die Zeile mit der Version auf `main` kam. Dafür braucht das Bauen die ganze Geschichte (`fetch-depth: 0`).
+- Vor dem Update zeigt die alte App aus `/changelog.json`, was neuer ist als sie selbst (`UpdatePrompt`). Alles steht unter Entwickler-Tools, „Changelog“ (`Changelog.tsx`).
+
 ## Auswahl und Long-Press-Menü
 
 Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Personen an einer Adresse) öffnet ihr Kontextmenü (shadcn/Base UI `ContextMenu`, `src/components/ui/menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail (`src/components/PersonActions.tsx`). Ein Tipp neben das Menü schließt es nur. Am Computer wählt auch Cmd/Shift-Klick aus. Die Auswahl bleibt beim Wechsel zwischen Liste, Graph und Karte erhalten und steht unten links („3 ausgewählt“, antippen: verbinden oder zusammenführen); unten rechts immer „Neue Person“ (Organisationen kommen über eine Person dazu).
@@ -342,7 +352,7 @@ Die Ansicht „Dateien“ (`src/components/doc/`, `src/model/documents.ts`) zeig
 - Geschrieben wird, wie es gelesen aussieht: Die Zeichen von Markdown und von Erwähnungen stehen im Text, sind aber nicht zu sehen (`src/components/doc/signs.ts`). Getippt oder eingefügt werden sie sofort zur Formatierung. Was zusammengehört (`**…**`, `[…](…)`), kommt und geht zusammen, damit nie ein halbes Zeichen übrig bleibt. Ein Knopf zeigt beim Schreiben alle Zeichen, auch `@{…}`. „Fertig“ beendet das Schreiben; erst dann öffnen Links mit einem Klick (sonst mit ⌘ oder Strg).
 - Tabellen (`src/model/table.ts`, in einem Worker): CSV, TSV, Excel und JSON-Listen. Die Zeilen stehen nur in der Datei. Was eine Spalte ist, wird geraten und kann in ihrem Menü geändert werden (`props.table`); bei einem Zählerstand zählt der Zuwachs.
 - Vorschau (`FileTile.tsx`): PDFs und Texte als Blatt mit geknickter Ecke, Tabellen als Ausschnitt, Audio als Streifen mit Wellenform, Gepacktes als Karton. Die Wellenform (`props.wave`, `src/model/wave.ts`) misst das erste Gerät, das die Datei hat; über 40 MB nur an einzelnen Stellen.
-- Quellen (`src/model/sources.ts`, `src/components/Sources.tsx`): Jede Angabe kann mehrere haben, gespeichert als `source:<id>` an der Angabe selbst: eine Datei, wenn bekannt mit Stelle (Seite, Rechtecke, Sekunde), eine Webseite (`url`), ein Fakt oder eigener Text. Steht der Wert im Dokument (Daten in allen üblichen Schreibweisen), findet `findValue` die Stelle selbst. Bei Personen und Organisationen stehen Quellen nur an den Feldern, die sie belegen (die des Namens in der Ansicht neben dem Namen), nie am ganzen Eintrag; Verbindungen, Termine, Orte und Fakten haben sie als Ganzes.
+- Quellen (`src/model/sources.ts`, `src/components/Sources.tsx`): Jede Angabe kann mehrere haben, gespeichert als `source:<id>` an der Angabe selbst: eine Datei, wenn bekannt mit Stelle (Seite, Rechtecke, Sekunde), eine Webseite (`url`), ein Fakt oder eigener Text. Steht der Wert im Dokument (Daten in allen üblichen Schreibweisen), findet `findValue` die Stelle selbst. Bei Personen und Organisationen stehen Quellen nur an den Feldern, die sie belegen (die des Namens in der Ansicht neben dem Namen), nie am ganzen Eintrag; Verbindungen, Termine, Orte und Fakten haben sie als Ganzes. Das Fenster hinter dem Zeichen zeigt jede ganz, ohne etwas abzuschneiden, und ändert sie auch in der Ansicht (`SourceForm`): Datei, Fakt oder Link ersetzen, Titel oder Text, Zitat, Seite, Zeit. Steht dieselbe an mehreren Feldern des Namens, ändert `editSource` alle, eigene Zitate bleiben.
 - Eine Datei, die irgendwo in die App gezogen wird, fragt, wohin sie gehört (`ScreenDrop.tsx`).
 
 ## Suche und Filter

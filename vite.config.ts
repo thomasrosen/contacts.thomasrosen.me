@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin, type UserConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { boot, safeHeaders, writeSizes } from './scripts/boot.ts'
+import { changelog } from './scripts/changelog.ts'
 import { scan } from './scripts/scan.ts'
 
 /** What pdf.js loads by name when a PDF needs it: decoders of scanned pages, fonts, character maps. Under /pdf/. */
@@ -75,7 +76,7 @@ const assetFileNames = ({ names }: { names: string[] }) => `assets/${/\.(css|web
 const componentsPage: UserConfig = {
   ...shared,
   worker: { ...shared.worker, rolldownOptions: { output: { assetFileNames } } },
-  plugins: [components(), react(), tailwindcss()],
+  plugins: [components(), changelog(), react(), tailwindcss()],
   publicDir: false,
   build: {
     outDir: 'dist/client',
@@ -90,6 +91,7 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
   plugins: [
     pdfFiles(),
     components(),
+    changelog(),
     boot(),
     safeHeaders(),
     react(),

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { VERSION } from '../src/version.ts'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 /*
@@ -37,6 +38,6 @@ for (const name of ['app.cjs', 'preload.cjs', 'server.mjs']) {
   files[name] = { url: `/desktop/${at}`, sha256, size: data.length }
   if (web) writeFileSync(`${web}/${at}`, data)
 }
-const latest = JSON.stringify({ version: '1.0.0', commit: git('rev-parse', '--short', 'HEAD'), built: Number(process.env.BUILT) || Math.floor(Date.now() / 1000), shell: SHELL, files }, null, 1)
+const latest = JSON.stringify({ version: VERSION, commit: git('rev-parse', '--short', 'HEAD'), built: Number(process.env.BUILT) || Math.floor(Date.now() / 1000), shell: SHELL, files }, null, 1)
 writeFileSync('dist-desktop/latest.json', latest)
 if (web) writeFileSync(`${web}/latest.json`, latest)

@@ -15,6 +15,7 @@ import { mainHas, mainServer, sourceOf } from './servers'
 import { wayNow } from './door'
 import { reasonOf } from './sendReason'
 import { onSent, onWaiting, partOf, textOf, waitingChanges, waitingFiles } from './waiting'
+import { SAYS_IN_URL } from '../version'
 
 /*
  * The library of photos and files on this page (what it is: media.ts, the server: src/server/media.ts).
@@ -69,7 +70,7 @@ export const libraryTouched = () => notify()
 export const useMediaVersion = () => useSyncExternalStore(subscribe, () => version)
 
 /** The address of something of the library in the cloud, for what the browser loads by itself. */
-export const api = (path: string, server: { url: string } = mainServer(), { url, token } = wayNow(server.url)) => `${url}/parties/address-book/${ROOM}${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(token)}`
+export const api = (path: string, server: { url: string } = mainServer(), { url, token } = wayNow(server.url)) => `${url}/parties/address-book/${ROOM}${path}${path.includes('?') ? '&' : '?'}${SAYS_IN_URL}&key=${encodeURIComponent(token)}`
 
 let loaded: Promise<void> | null = null
 /** Reads what this browser has (once). */

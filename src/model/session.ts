@@ -1,4 +1,5 @@
 import type { ServerKind } from '../server/kinds'
+import { compare, OTHER_VERSION, SAYS } from '../version'
 import { failed, refused, type SendError } from './sendError'
 
 /*
@@ -57,9 +58,9 @@ export type SessionStore = {
 const newKeys = (s: SessionStore) => crypto.subtle.generateKey(CURVE, s.open, ['sign', 'verify']) as Promise<CryptoKeyPair>
 
 const post = (url: string, body: object, init: RequestInit) =>
-  fetch(url, { ...init, method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...(init.headers as Record<string, string>) }, signal: AbortSignal.timeout(20_000) }).catch(() => null)
+  fetch(url, { ...init, method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...SAYS, ...(init.headers as Record<string, string>) }, signal: AbortSignal.timeout(20_000) }).catch(() => null)
 
-export type SignedIn = 'wrong' | 'offline' | 'often' | /** a version without sessions */ 'old' | Opened
+export type SignedIn = 'wrong' | 'offline' | 'often' | /** a version without sessions */ 'old' | /** the app has to be updated first */ 'newer' | Opened
 /** Says the password, once. `init`: what a request to that address needs besides. */
 export async function signIn(store: SessionStore, url: string, password: string, me: Pick<SignIn, 'name' | 'kind'>, init: RequestInit = {}): Promise<SignedIn> {
   const keys = await newKeys(store)
@@ -68,6 +69,7 @@ export async function signIn(store: SessionStore, url: string, password: string,
   if (res?.status === 401) return 'wrong'
   if (res?.status === 429) return 'often'
   if (res?.status === 404) return 'old'
+  if (res?.status === OTHER_VERSION) return compare(((await res.json().catch(() => ({}))) as { version?: string }).version ?? '') === 'newer' ? 'newer' : 'old'
   const opened = res?.ok ? ((await res.json().catch(() => undefined)) as Opened | undefined) : undefined
   if (!opened?.session || !opened.server) return 'offline'
   await store.set(url, { session: opened.session, server: opened.server, keys })

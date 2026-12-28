@@ -44,6 +44,8 @@ import commentSvg from '@material-symbols/svg-400/rounded/comment.svg?raw'
 import commentSvgFill from '@material-symbols/svg-400/rounded/comment-fill.svg?raw'
 import contactPageSvg from '@material-symbols/svg-400/rounded/contact_page.svg?raw'
 import contactsSvg from '@material-symbols/svg-400/rounded/contacts.svg?raw'
+import casinoSvg from '@material-symbols/svg-400/rounded/casino.svg?raw'
+import computerSvg from '@material-symbols/svg-400/rounded/computer.svg?raw'
 import contentCopySvg from '@material-symbols/svg-400/rounded/content_copy.svg?raw'
 import contentPasteSvg from '@material-symbols/svg-400/rounded/content_paste.svg?raw'
 import contrastSvg from '@material-symbols/svg-400/rounded/contrast.svg?raw'
@@ -151,6 +153,7 @@ import schoolSvg from '@material-symbols/svg-400/rounded/school.svg?raw'
 import schoolSvgFill from '@material-symbols/svg-400/rounded/school-fill.svg?raw'
 import scheduleSvg from '@material-symbols/svg-400/rounded/schedule.svg?raw'
 import scienceSvg from '@material-symbols/svg-400/rounded/science.svg?raw'
+import shieldSvg from '@material-symbols/svg-400/rounded/shield.svg?raw'
 import searchSvg from '@material-symbols/svg-400/rounded/search.svg?raw'
 import selectSvg from '@material-symbols/svg-400/rounded/select.svg?raw'
 import sellSvg from '@material-symbols/svg-400/rounded/sell.svg?raw'
@@ -252,6 +255,8 @@ export const Code = /* @__PURE__ */ icon('code', codeSvg)
 export const Columns = /* @__PURE__ */ icon('view_column', viewColumnSvg)
 export const Contact = /* @__PURE__ */ icon('contact_page', contactPageSvg)
 export const Contrast = /* @__PURE__ */ icon('contrast', contrastSvg)
+export const Dice = /* @__PURE__ */ icon('casino', casinoSvg)
+export const Laptop = /* @__PURE__ */ icon('computer', computerSvg)
 export const Copy = /* @__PURE__ */ icon('content_copy', contentCopySvg)
 export const Crop = /* @__PURE__ */ icon('crop', cropSvg)
 export const HardDrive = /* @__PURE__ */ icon('hard_drive', hardDriveSvg)
@@ -277,6 +282,7 @@ export const GraduationCap = /* @__PURE__ */ icon('school', schoolSvg, schoolSvg
 export const Heading = /* @__PURE__ */ icon('format_h1', formatH1Svg)
 export const Heading2 = /* @__PURE__ */ icon('format_h2', formatH2Svg)
 export const Heart = /* @__PURE__ */ icon('favorite', favoriteSvg, favoriteSvgFill)
+export const Shield = /* @__PURE__ */ icon('shield', shieldSvg)
 export const History = /* @__PURE__ */ icon('history', historySvg)
 export const House = /* @__PURE__ */ icon('home', homeSvg)
 export const IdCard = /* @__PURE__ */ icon('id_card', idCardSvg)

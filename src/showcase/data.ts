@@ -182,6 +182,9 @@ async function make() {
   for (const key of ['givenName', 'familyName']) addSource(doc, ME, propsOf(getThing(doc, 'mira'), key)[0][1], board)
   addSource(doc, ME, propsOf(getThing(doc, 'mira'), 'givenName')[0][1], { fact: finn })
   addSource(doc, ME, getThing(doc, ids.trip)!, board)
+  const tel = propsOf(getThing(doc, 'mira'), 'tel')[0][1]
+  addSource(doc, ME, tel, { url: 'https://sternwarte.example.org/aktuelles/2026/oktober/ansprechpersonen-der-langen-nacht-der-sterne.html', text: 'Nachrichten der Sternwarte und des Fördervereins, KW 42/43, abgerufen am 24. Oktober 2026', words: 'Fragen zur Langen Nacht beantwortet Mira Sommer am Telefon' })
+  addSource(doc, ME, tel, { text: 'Am Telefon erzählt' })
 
   // what was made a moment ago would open to be filled in
   doc.transact(() => getRoots(doc).things.forEach((t) => t.set('createdAt', now - 400 * DAY)))

@@ -5,6 +5,7 @@ import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { VERSION } from '@/version'
 import { addressesOf as addressesHere, certificateOf } from '@/archive/certificate'
 import { DEFAULTS, readConfig, writeConfig } from '@/archive/config'
 import { fileSessions } from '@/archive/sessions'
@@ -203,7 +204,7 @@ test('Das Archiv: eigenes Zertifikat, über das Netzwerk nur mit HTTPS, die Sitz
   await door.listen()
   try {
     const who = await new Promise<string>((done, no) => get(`https://localhost:${port}/api/who`, { ca: secure.cert }, (r) => r.on('data', (d) => done(String(d)))).on('error', no))
-    expect(JSON.parse(who)).toEqual({ id: s.book.is().id })
+    expect(JSON.parse(who)).toEqual({ id: s.book.is().id, version: VERSION })
     const plain = await new Promise<string>((done, no) => connect(port, 'localhost', function (this: import('node:net').Socket) { this.write('GET /api/check HTTP/1.1\r\nhost: x\r\n\r\n') }).on('data', (d) => done(String(d))).on('error', no))
     expect(plain).toMatch(/^HTTP\/1\.1 401/)
   } finally {

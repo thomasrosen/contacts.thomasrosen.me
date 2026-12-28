@@ -570,6 +570,10 @@
       "de-DE": "Ort ändern",
       "en-GB": "Change place"
     },
+    "api.change-source": {
+      "de-DE": "Quelle ändern",
+      "en-GB": "Change source"
+    },
     "api.confirm": {
       "de-DE": "Wirklich ausführen?",
       "en-GB": "Do this?"
@@ -1122,6 +1126,10 @@
       "de-DE": "Lädt das Adressbuch … {part} %",
       "en-GB": "Loading the address book … {part}%"
     },
+    "archive.cloud-newer": {
+      "de-DE": "In der Cloud läuft eine neuere Version. Bitte die Server-App aktualisieren.",
+      "en-GB": "The cloud runs a newer version. Please update the server app."
+    },
     "archive.cloud-offline": {
       "de-DE": "Keine Verbindung zur Cloud",
       "en-GB": "No connection to the cloud"
@@ -1647,6 +1655,26 @@
     "category.types-about-part": {
       "de-DE": " Teil von: Start gehört zum Ziel. Dachorganisation: Ziel gehört zum Start.",
       "en-GB": " Part of: the start belongs to the target. Umbrella organisation: the target belongs to the start."
+    },
+    "changelog.commit": {
+      "de-DE": "Commit auf GitHub",
+      "en-GB": "Commit on GitHub"
+    },
+    "changelog.general": {
+      "de-DE": "Allgemein",
+      "en-GB": "General"
+    },
+    "changelog.security": {
+      "de-DE": "Sicherheit",
+      "en-GB": "Security"
+    },
+    "changelog.title": {
+      "de-DE": "Changelog",
+      "en-GB": "Changelog"
+    },
+    "changelog.version": {
+      "de-DE": "Version {version}",
+      "en-GB": "Version {version}"
     },
     "color.blue": {
       "de-DE": "Blau",
@@ -3951,6 +3979,18 @@
       "de-DE": "Erneut versuchen",
       "en-GB": "Try Again"
     },
+    "desktop.app": {
+      "de-DE": "App",
+      "en-GB": "App"
+    },
+    "desktop.auto-update": {
+      "de-DE": "Von selbst aktualisieren",
+      "en-GB": "Update by Itself"
+    },
+    "desktop.auto-update-about": {
+      "de-DE": "Nur, wenn kein Fenster offen ist",
+      "en-GB": "Only while no window is open"
+    },
     "desktop.close": {
       "de-DE": "Schließen",
       "en-GB": "Close"
@@ -3971,6 +4011,26 @@
       "de-DE": "Ausschneiden",
       "en-GB": "Cut"
     },
+    "desktop.database": {
+      "de-DE": "Datenbank",
+      "en-GB": "Database"
+    },
+    "desktop.database-cloud": {
+      "de-DE": "Cloud",
+      "en-GB": "Cloud"
+    },
+    "desktop.database-cloud-about": {
+      "de-DE": "Auf allen Geräten dieselben Kontakte, von überall.",
+      "en-GB": "The same contacts on all devices, from anywhere."
+    },
+    "desktop.database-here": {
+      "de-DE": "Nur auf diesem Computer",
+      "en-GB": "Only on This Computer"
+    },
+    "desktop.database-here-about": {
+      "de-DE": "Geht ganz ohne Internet. Kalender-Abo, Kontakte-Abo und KI-Verbindung gibt es nur mit der Cloud.",
+      "en-GB": "Works entirely without the internet. Calendar and contacts subscriptions and the AI connection need the cloud."
+    },
     "desktop.developer": {
       "de-DE": "Entwickler-Tools",
       "en-GB": "Developer Tools"
@@ -3978,6 +4038,30 @@
     "desktop.edit": {
       "de-DE": "Bearbeiten",
       "en-GB": "Edit"
+    },
+    "desktop.files": {
+      "de-DE": "Fotos und Dateien",
+      "en-GB": "Photos and Files"
+    },
+    "desktop.files-cloud": {
+      "de-DE": "Nur in der Cloud",
+      "en-GB": "Only in the Cloud"
+    },
+    "desktop.files-cloud-about": {
+      "de-DE": "Auf diesem Computer läuft kein Server.",
+      "en-GB": "No server runs on this computer."
+    },
+    "desktop.files-here": {
+      "de-DE": "Ordner auf diesem Computer",
+      "en-GB": "Folder on This Computer"
+    },
+    "desktop.files-here-about": {
+      "de-DE": "Auch eine externe Festplatte. Was darin liegt, bleibt, wo es ist.",
+      "en-GB": "An external disk works too. What is in it stays where it is."
+    },
+    "desktop.folder-missing": {
+      "de-DE": "Erst einen Ordner auswählen.",
+      "en-GB": "Choose a folder first."
     },
     "desktop.full-screen": {
       "de-DE": "Vollbild",
@@ -3995,9 +4079,33 @@
       "de-DE": "Im Dock ablegen",
       "en-GB": "Minimise"
     },
+    "desktop.needs-here": {
+      "de-DE": "Die Datenbank liegt nur hier. Dafür braucht es den Ordner.",
+      "en-GB": "The database is only here. It needs the folder."
+    },
     "desktop.no-page": {
       "de-DE": "Beim ersten Mal lädt die App aus dem Internet. Danach geht es auch ohne.",
       "en-GB": "The first time, the app loads from the internet. After that it works without."
+    },
+    "desktop.not-running": {
+      "de-DE": "Der Server auf diesem Computer läuft gerade nicht.",
+      "en-GB": "The server on this computer isn’t running right now."
+    },
+    "desktop.not-sent": {
+      "de-DE": "Es ist noch nicht alles übertragen. Mit dem Server verbinden und noch einmal versuchen.",
+      "en-GB": "Not everything has been sent yet. Connect to the server and try again."
+    },
+    "desktop.not-whole": {
+      "de-DE": "Das Adressbuch ist noch nicht ganz in diesem Ordner. Erst mit der Cloud speichern, dann wechseln.",
+      "en-GB": "The address book isn’t completely in this folder yet. Save with the cloud first, then switch."
+    },
+    "desktop.password-copy": {
+      "de-DE": "Jetzt kopieren. Nach dem Speichern ist es nicht mehr zu sehen.",
+      "en-GB": "Copy it now. It can’t be seen again after saving."
+    },
+    "desktop.password-missing": {
+      "de-DE": "Für andere Geräte braucht der Server ein Passwort.",
+      "en-GB": "The server needs a password for other devices."
     },
     "desktop.paste": {
       "de-DE": "Einsetzen",
@@ -4007,6 +4115,10 @@
       "de-DE": "Contacts Archiv beenden",
       "en-GB": "Quit Contacts Archive"
     },
+    "desktop.random": {
+      "de-DE": "Zufälliges Passwort",
+      "en-GB": "Random Password"
+    },
     "desktop.redo": {
       "de-DE": "Wiederholen",
       "en-GB": "Redo"
@@ -4015,13 +4127,53 @@
       "de-DE": "Neu laden",
       "en-GB": "Reload"
     },
+    "desktop.saved": {
+      "de-DE": "Gespeichert",
+      "en-GB": "Saved"
+    },
     "desktop.select-all": {
       "de-DE": "Alles auswählen",
       "en-GB": "Select All"
     },
+    "desktop.server": {
+      "de-DE": "Eigener Server",
+      "en-GB": "Own Server"
+    },
+    "desktop.server-about": {
+      "de-DE": "Diese App meldet sich von selbst an. Das Passwort brauchen nur andere Geräte.",
+      "en-GB": "This app signs in by itself. Only other devices need the password."
+    },
     "desktop.show-all": {
       "de-DE": "Alle einblenden",
       "en-GB": "Show All"
+    },
+    "desktop.status": {
+      "de-DE": "Status",
+      "en-GB": "Status"
+    },
+    "desktop.switch": {
+      "de-DE": "Wechseln",
+      "en-GB": "Switch"
+    },
+    "desktop.switch-cloud-about": {
+      "de-DE": "Was nur hier eingetragen wurde, bleibt auf diesem Computer gespeichert, kommt aber nicht in die Cloud. Danach einmal neu anmelden.",
+      "en-GB": "What was only entered here stays stored on this computer but doesn’t go to the cloud. Sign in again once afterwards."
+    },
+    "desktop.switch-cloud-title": {
+      "de-DE": "Wieder die Datenbank der Cloud nehmen?",
+      "en-GB": "Use the Cloud’s Database Again?"
+    },
+    "desktop.switch-here-about": {
+      "de-DE": "Beginnt mit allem, was jetzt da ist. Die Cloud bleibt unverändert, bekommt ab dann aber nichts Neues.",
+      "en-GB": "It starts with everything there is now. The cloud stays as it is but gets nothing new from then on."
+    },
+    "desktop.switch-here-title": {
+      "de-DE": "Datenbank nur noch auf diesem Computer?",
+      "en-GB": "Database Only on This Computer?"
+    },
+    "desktop.this-computer": {
+      "de-DE": "Dieser Computer",
+      "en-GB": "This Computer"
     },
     "desktop.undo": {
       "de-DE": "Widerrufen",
@@ -4043,6 +4195,18 @@
       "de-DE": "Neu starten für Version {version}",
       "en-GB": "Restart for Version {version}"
     },
+    "desktop.update-old": {
+      "de-DE": "App neu laden",
+      "en-GB": "Download App Again"
+    },
+    "desktop.update-old-about": {
+      "de-DE": "Diese Version braucht eine neuere App.",
+      "en-GB": "This version needs a newer app."
+    },
+    "desktop.update-ready": {
+      "de-DE": "Neu starten",
+      "en-GB": "Restart"
+    },
     "desktop.update-search": {
       "de-DE": "Nach Updates suchen …",
       "en-GB": "Search for Updates …"
@@ -4054,6 +4218,10 @@
     "desktop.view": {
       "de-DE": "Darstellung",
       "en-GB": "View"
+    },
+    "desktop.welcome": {
+      "de-DE": "Contacts einrichten",
+      "en-GB": "Set Up Contacts"
     },
     "desktop.window": {
       "de-DE": "Fenster",
@@ -8963,6 +9131,10 @@
       "de-DE": "Zuletzt da: {when}",
       "en-GB": "Last there: {when}"
     },
+    "servers.newer": {
+      "de-DE": "Auf diesem Server läuft eine neuere Version. Bitte die App aktualisieren.",
+      "en-GB": "This server runs a newer version. Please update the app."
+    },
     "servers.off": {
       "de-DE": "Nicht verbunden",
       "en-GB": "Not connected"
@@ -9240,6 +9412,10 @@
     "settings.update-install": {
       "de-DE": "Update installieren",
       "en-GB": "Install Update"
+    },
+    "settings.update-needed": {
+      "de-DE": "Update nötig",
+      "en-GB": "Update Needed"
     },
     "settings.update-search": {
       "de-DE": "Nach Update suchen",
@@ -9997,13 +10173,37 @@
       "de-DE": "Gelöschter Fakt",
       "en-GB": "Deleted Fact"
     },
+    "sources.edit": {
+      "de-DE": "Quelle bearbeiten",
+      "en-GB": "Edit Source"
+    },
+    "sources.find": {
+      "de-DE": "Datei, Link oder Text",
+      "en-GB": "File, link or text"
+    },
+    "sources.own-text": {
+      "de-DE": "Eigener Text",
+      "en-GB": "Own Text"
+    },
     "sources.page": {
       "de-DE": "Seite {page}",
       "en-GB": "Page {page}"
     },
+    "sources.page-number": {
+      "de-DE": "Seite",
+      "en-GB": "Page"
+    },
     "sources.remove": {
       "de-DE": "Quelle entfernen",
       "en-GB": "Remove Source"
+    },
+    "sources.replace": {
+      "de-DE": "Ersetzen",
+      "en-GB": "Replace"
+    },
+    "sources.time": {
+      "de-DE": "Zeit",
+      "en-GB": "Time"
     },
     "sources.title": {
       "de-DE": "Quellen",
@@ -10013,9 +10213,17 @@
       "de-DE": "Datei hochladen",
       "en-GB": "Upload File"
     },
+    "sources.web-page": {
+      "de-DE": "Webseite",
+      "en-GB": "Web Page"
+    },
     "sources.whole": {
       "de-DE": "Ganzer Eintrag",
       "en-GB": "Whole Entry"
+    },
+    "sources.words": {
+      "de-DE": "Zitat",
+      "en-GB": "Quote"
     },
     "steps.uploaded": {
       "de-DE": "{n} % hochgeladen",

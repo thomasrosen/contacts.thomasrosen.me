@@ -49,6 +49,7 @@ import { Segmented } from './calendar/segmented'
 import { CategoryPicker } from './Categories'
 import { CoupleChildren } from './CoupleChildren'
 import { DirectionArrow, DirectionRow } from './ConnectionDialog'
+import { Sources } from './Sources'
 import { Notes } from './Notes'
 import { LinkDetailRows } from './LinkDetails'
 import { NicknameField } from './NicknameField'
@@ -120,6 +121,7 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
       )}
     </Group>
     <Notes thing={l.t} />
+    <Sources of={l.t} className="mx-3 mb-4 px-3" />
     </>
   )
 }

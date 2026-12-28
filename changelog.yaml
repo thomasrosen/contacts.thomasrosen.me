@@ -1,0 +1,55 @@
+# Was in welcher Version neu ist, die neueste oben. Was hier steht, zeigt die App vor dem Update und unter
+# Entwickler-Tools > Changelog. Wann welche Zahl steigt: CLAUDE.md, „Versionen“.
+#
+# - version: dieselbe wie in src/version.ts
+#   summary: höchstens 2 Sätze
+#   breaking: nur bei einer neuen ersten Zahl: was mit älteren Versionen nicht mehr geht
+#   changes: je Punkt ein kurzer Satz
+#     area: security, server, general oder die Ansicht: contacts, map, photos, documents, events, facts,
+#           topics, graph, tree, orgs, stats, search
+#
+# Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
+
+- version: 1.1.0
+  summary:
+    de-DE: Die App für den Mac ist neu. Sie enthält jetzt Contacts selbst und den Server auf diesem Computer.
+    en-GB: The app for the Mac is new. It now has Contacts itself in it, and the server on this computer.
+  changes:
+    - area: server
+      text:
+        de-DE: Datenbank wahlweise in der Cloud oder nur auf dem eigenen Computer.
+        en-GB: The database can be in the cloud or only on your own computer.
+    - area: server
+      text:
+        de-DE: Die App für den Mac aktualisiert sich selbst. Vorher steht dort, was neu ist.
+        en-GB: The app for the Mac updates itself. It says what is new first.
+    - area: server
+      text:
+        de-DE: Alle Einstellungen des Servers stehen in Contacts unter „Dieser Computer“, wenn es in der App läuft.
+        en-GB: All settings of the server are in Contacts under “This Computer” when it runs in the app.
+    - area: security
+      text:
+        de-DE: Im Netzwerk ist der eigene Server erst erreichbar, wenn er ein Passwort hat. Die App kann ein zufälliges erzeugen.
+        en-GB: Other devices can only reach your own server once it has a password. The app can make a random one.
+
+- version: 1.0.0
+  summary:
+    de-DE: Die erste Version mit einer Nummer. App und Server haben immer dieselbe.
+    en-GB: The first version with a number. App and server always have the same one.
+  changes:
+    - area: server
+      text:
+        de-DE: Server und App tauschen nur Daten aus, wenn ihre Versionen zusammenpassen. Was noch nicht übertragen ist, wartet bis zum Update.
+        en-GB: Servers and the app only exchange data when their versions match. Anything not sent yet waits for the update.
+    - area: server
+      text:
+        de-DE: Die Liste der Server zeigt, welche Version wo läuft.
+        en-GB: The list of servers shows which version runs where.
+    - area: general
+      text:
+        de-DE: Vor jedem Update steht, was neu ist.
+        en-GB: Every update says what is new before you install it.
+    - area: general
+      text:
+        de-DE: Alle Versionen stehen unter Entwickler-Tools > Changelog.
+        en-GB: All versions are listed under Developer Tools > Changelog.

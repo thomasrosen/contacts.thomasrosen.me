@@ -12,6 +12,7 @@ import { addressesOf, certificateFile, certificateOf, isTrusted, trust } from '.
 import { claim, configFile, databaseOf, DEFAULTS, hashed, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark } from './config'
 import { cloudUrl, fileSessions, sessionFile } from './sessions'
 import { openDoor } from './web'
+import { compare, VERSION } from '../version'
 
 /*
  * The archive on a computer at home, as a program: `init` sets it up, `start` runs it.
@@ -86,7 +87,7 @@ async function exchangeOld(c: Config): Promise<Config> {
 }
 const signedIn = (c: Config) => sessions.get(cloudUrl(c)).then((s) => !!s)
 /** What is said when settings can't be used. */
-const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated' }
+const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer' }
 
 async function init() {
   const known = readConfig(file)
@@ -137,8 +138,9 @@ const WORDS: Partial<Record<State, Key>> = { setup: 'archive.state-setup', start
 function linesOf(state: State, s: Status | undefined): Line[] {
   if (state !== 'running' || !s) return [{ text: tr(WORDS[state] ?? 'archive.state-starting'), bad: !['starting', 'paused', 'setup'].includes(state) }]
   const { cloud, files, known, archived, reading, loading, previews, waiting, lost, faults } = s, out: Line[] = []
+  const fit = cloud?.version ? compare(cloud.version) : 'fits'
   if (!cloud) out.push({ text: tr('archive.only-here') })
-  else out.push(cloud.rejected ? { text: tr('archive.cloud-rejected'), bad: true } : !cloud.connected ? { text: tr('archive.cloud-offline') } : cloud.outdated ? { text: tr('archive.cloud-outdated'), bad: true } : !cloud.loaded ? { text: tr('archive.cloud-loading', { part: Math.round(cloud.part * 100) }), part: cloud.part } : { text: tr('archive.cloud-connected') })
+  else out.push(fit !== 'fits' ? { text: tr(fit === 'newer' ? 'archive.cloud-newer' : 'archive.cloud-outdated'), bad: true } : cloud.rejected ? { text: tr('archive.cloud-rejected'), bad: true } : !cloud.connected ? { text: tr('archive.cloud-offline') } : cloud.outdated ? { text: tr('archive.cloud-outdated'), bad: true } : !cloud.loaded ? { text: tr('archive.cloud-loading', { part: Math.round(cloud.part * 100) }), part: cloud.part } : { text: tr('archive.cloud-connected') })
   out.push({ text: tr('archive.n-files', { n: number(files.n), size: fmtBytes(files.bytes) }) })
   if (reading.left) out.push({ text: tr('archive.n-reading', { n: number(reading.left) }), part: reading.done / (reading.done + reading.left) })
   if (loading.full) out.push({ text: tr('archive.disk-full'), bad: true })
@@ -303,6 +305,7 @@ const COMMANDS: Record<string, () => unknown> = {
   },
   run,
   status,
+  version: () => print(VERSION),
   set: async () => void (await change(given)),
   trust: () => print(trust(file) ? tr('archive.trusted') : tr('archive.trust-by-hand', { file: certificateFile(file) })),
   where: () => print(`${file}\n${readConfig(file) ? databaseOf(readConfig(file)!) : ''}`),

@@ -61,6 +61,8 @@ import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
 import { enter, exchangeOld, keepWays, nowSignedIn, nowSignedOut, signedInSince } from '@/model/door'
 import { mainServer, remember, signInTo, strip } from '@/model/servers'
+import { desktop } from '@/model/desktop'
+import { DesktopStart } from '@/components/DesktopSettings'
 import { ENTER_ERRORS, ServerChoice, type Choice } from '@/components/Servers'
 import { ask, onServer, serverState, serverTrouble } from '@/browser/page'
 import { syncGeo } from '@/model/geoCache'
@@ -106,6 +108,8 @@ export default function App() {
               setSince(null)
             }}
           />
+        ) : desktop ? (
+          <DesktopStart onDone={setSince} login={<Login rejected={rejected} onDone={setSince} />} />
         ) : (
           <Login
             rejected={rejected}

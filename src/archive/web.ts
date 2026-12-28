@@ -10,6 +10,7 @@ import { shownBy } from '../server/sessions'
 import type { Archive } from './archive'
 import type { Secure } from './certificate'
 import type { Config } from './config'
+import { OTHER_VERSION, refusal } from '../version'
 
 /*
  * The door of an archive: the app in a browser may ask it like the cloud, with a session of this
@@ -97,7 +98,7 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
   const lines = new WebSocketServer({ noServer: true, maxPayload: 200_000_000 })
   const upgrade = async (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const url = urlOf(req), request = new Request(url, { headers: headersOf(req) })
-    const no = !allowed(req.headers.origin) ? 403 : !BOOK.test(url.pathname) ? 404 : await door.refuses(request, toBook)
+    const no = !allowed(req.headers.origin) ? 403 : !BOOK.test(url.pathname) ? 404 : refusal(request) ? OTHER_VERSION : await door.refuses(request, toBook)
     if (no) return void socket.end(`HTTP/1.1 ${no} No\r\nconnection: close\r\n\r\n`)
     lines.handleUpgrade(req, socket, head, (ws) => {
       const { book, clients, peers } = archive

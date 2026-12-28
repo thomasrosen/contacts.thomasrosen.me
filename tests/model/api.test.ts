@@ -98,6 +98,13 @@ describe('Aufnehmen und auslesen', () => {
     const web = await run(c, 'create_fact', { text: 'Ben spielt Schach', about: ['ben'], sources: [{ url: 'https://example.org/schach', words: 'Ben', text: 'Schachclub' }] })
     expect(JSON.stringify(await run(c, 'get', { id: web.id as string }))).toContain('"url":"https://example.org/schach"')
     await expect(run(c, 'add_sources', { id: web.id, sources: [{ url: 'javascript:alert(1)' }] })).rejects.toThrow('not the address')
+    // correcting it keeps what is not named
+    const [old] = (await run(c, 'get', { id: web.id as string })).sources
+    await run(c, 'change_source', { id: web.id, source: old.id, change: { url: 'https://example.org/club' }, clear: ['words'] })
+    const [now] = (await run(c, 'get', { id: web.id as string })).sources
+    expect(now).toMatchObject({ id: old.id, url: 'https://example.org/club', text: 'Schachclub' })
+    expect(now.words).toBeUndefined()
+    await expect(run(c, 'change_source', { id: web.id, source: old.id, change: {}, clear: ['url', 'text'] })).rejects.toThrow('needs')
     const e = await run(c, 'create_event', { title: 'Sommerfest', start: '2026-07-04', guests: ['ben'] }).catch((err: Error) => err)
     expect(e, String(e)).not.toBeInstanceOf(Error)
     expect(JSON.stringify(await run(c, 'get_calendar', { from: '2026-07-01', to: '2026-07-31' }))).toContain('Sommerfest')

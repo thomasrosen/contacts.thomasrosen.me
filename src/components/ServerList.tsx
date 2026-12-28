@@ -9,6 +9,7 @@ import { forgetServer, knownServers, mainServer, onServers, remember, strip, typ
 import { localStorageUse, serverStorageUse, type LocalStorage } from '@/model/storage'
 import type { Archived, ServerInfo, Used } from '@/server/homes'
 import type { SessionInfo } from '@/server/sessions'
+import { compare, VERSION } from '@/version'
 import { fmtTime } from './Fields'
 import { AddRow, Group } from './Grouped'
 import { Notice } from './Notice'
@@ -39,8 +40,14 @@ const json = async <T,>(path: string): Promise<T | undefined> => {
   return res.ok ? ((await res.json()) as T) : undefined
 }
 
-type There = Record<string, { there?: boolean; url: string }>
+type There = Record<string, { there?: boolean; url: string; version?: string }>
 const lines = (...text: (string | false | undefined | 0)[]) => text.filter(Boolean).join('\n')
+const versionLine = (version: string | undefined) => version && tr('changelog.version', { version })
+/** Why nothing is exchanged with a server of this version. */
+const misfit = (version: string | undefined) => {
+  const fit = version ? compare(version) : 'fits'
+  return fit === 'fits' ? undefined : tr(fit === 'newer' ? 'servers.newer' : 'servers.outdated')
+}
 const idLine = (id: string | undefined) => id && tr('servers.id', { id })
 
 /** Where the address book and the originals are: this browser, the server it is kept the same with, and the archives. */
@@ -72,7 +79,7 @@ export function ServerList() {
     <>
       {state.temporary && <Notice className="mx-3 mb-4">{tr('syncOverview.temporary')}</Notice>}
       <Group title={tr('syncOverview.servers')}>
-        <SyncRow on picture={<AppWindow className="size-5" />} title={tr('syncOverview.this-browser')} sub={lines(tr('syncOverview.this-browser-about'), idLine(state.own))}>
+        <SyncRow on picture={<AppWindow className="size-5" />} title={tr('syncOverview.this-browser')} sub={lines(tr('syncOverview.this-browser-about'), versionLine(VERSION), idLine(state.own))}>
           {local && <StorageUse parts={local.parts} />}
         </SyncRow>
         {state.peers.map((p) => {
@@ -83,8 +90,8 @@ export function ServerList() {
               on={p.connected}
               picture={<Icon className="size-5" />}
               title={p.name}
-              sub={lines(p.connected && !p.loaded ? tr('syncOverview.server-loading', { part: Math.round(p.part * 100) }) : !!p.lastSyncAt && tr('servers.last-there', { when: fmtTime(p.lastSyncAt) }), main.url || location.origin, idLine(mainId))}
-              fault={p.rejected ? tr('transfer.password') : undefined}
+              sub={lines(p.connected && !p.loaded ? tr('syncOverview.server-loading', { part: Math.round(p.part * 100) }) : !!p.lastSyncAt && tr('servers.last-there', { when: fmtTime(p.lastSyncAt) }), main.url || location.origin, versionLine(p.version), idLine(mainId))}
+              fault={misfit(p.version) ?? (p.rejected ? tr('transfer.password') : undefined)}
             >
               {used && <UsedBy used={used} />}
             </SyncRow>
@@ -99,8 +106,8 @@ export function ServerList() {
               on={!!now?.there}
               picture={<Icon className="size-5" />}
               title={name}
-              sub={lines(!!info?.seenAt && tr('servers.last-there', { when: fmtTime(info.seenAt) }), addresses.join('\n'), idLine(info?.id ?? at?.id), info?.frees && tr('servers.frees'))}
-              fault={now?.there === false ? tr('transfer.password') : undefined}
+              sub={lines(!!info?.seenAt && tr('servers.last-there', { when: fmtTime(info.seenAt) }), addresses.join('\n'), versionLine(now?.version), idLine(info?.id ?? at?.id), info?.frees && tr('servers.frees'))}
+              fault={misfit(now?.version) ?? (now?.there === false ? tr('transfer.password') : undefined)}
               action={
                 at?.signedIn && now?.there !== false ? (
                   <Button variant="ghost" size="icon" title={tr('servers.disconnect', { name })} onClick={() => disconnect(at)}>

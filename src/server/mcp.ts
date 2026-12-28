@@ -2,6 +2,7 @@ import { ACTIONS, ApiError, BATCH, batchAbout, batchInput, check, runAction, run
 import { tr } from '../i18n'
 import { hashOf } from '../model/apiKeys'
 import type { Signer } from './signed'
+import { VERSION } from '../version'
 
 /*
  * The MCP server: gives an AI the actions of src/api as tools. Every action there is a tool here, by itself;
@@ -24,7 +25,7 @@ const REMIND_TIME = 20 * 60_000
 const FAILED = 'Something went wrong on the server. Nothing in the address book was changed.'
 /** who may call from a web page: nobody but us and the apps this is for */
 const ORIGINS = ['https://claude.ai', 'https://claude.com', 'https://chatgpt.com']
-const SERVER = { name: 'contacts', title: 'Contacts', version: '1.0.0' }
+const SERVER = { name: 'contacts', title: 'Contacts', version: VERSION }
 const META = 'io.modelcontextprotocol/'
 
 const INSTRUCTIONS = `This is somebody's private address book: people, organisations, how they are connected, facts about them, events, places, photos and documents. Most of it is in German; write into it in the language the person uses with you, German if in doubt.
@@ -48,7 +49,7 @@ Taking things in (a document, a transcript, somebody telling you a lot):
    - What you were told: the protocol, as "media". Do not write who said it into notes; that is in the protocol.
    - What you looked up on the web: the full address of exactly that page as "url", with the words that say it there, and its title and the day you looked as "text". One source for each page. Only pages you really opened, never an address from memory or a page of search results.
    - Something has no "sources", such as a photo or document: put the link, or where it is from, into a note on it (add_note).
-   - Added something before without its source? Give it later with add_sources.
+   - Added something before without its source? Give it later with add_sources. A source is wrong or incomplete? Correct it with change_source.
 5. Connect facts as exactly as you can: everybody and everything a sentence names (names, or @{ID|words} in the sentence itself), and whose page it belongs to (about).
 6. Never invent, guess or complete anything. An incomplete date stays incomplete.
 7. Say in the end what you added, and what was unclear.

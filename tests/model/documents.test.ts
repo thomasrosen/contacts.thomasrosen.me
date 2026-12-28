@@ -3,7 +3,7 @@ import * as Y from 'yjs'
 import { findWords, namesIn, writings } from '@/model/documents'
 import { isDocument } from '@/model/media'
 import { createThing } from '@/model/ops'
-import { addSource, removeSource, sourcesOf } from '@/model/sources'
+import { addSource, editSource, removeSource, sourcesOf, tidySource } from '@/model/sources'
 import { Counter, describe as study, readDate, readDuration, readNumber, Table } from '@/model/table'
 
 describe('tables', () => {
@@ -57,4 +57,18 @@ it('keeps several sources on one entry', () => {
   expect(sourcesOf(y)).toHaveLength(2)
   removeSource(doc, y, a)
   expect(sourcesOf(y).map((s) => s.media)).toEqual(['m'])
+})
+
+it('changes the same source on several fields, but keeps what each says itself', () => {
+  const doc = new Y.Doc(), a = doc.getMap<unknown>('a'), b = doc.getMap<unknown>('b')
+  const at = { page: 1, rects: [[1, 2, 3, 4] as [number, number, number, number]] }
+  const copies = [{ y: a, id: addSource(doc, 'u', a, { media: 'm', words: 'Mira', at }) }, { y: b, id: addSource(doc, 'u', b, { media: 'm', words: 'Sommer', at }) }]
+  const was = sourcesOf(a)[0]
+  // the marked rectangles belong to the old words
+  expect(tidySource({ ...was, words: 'Mira S.' }, was)).toEqual({ media: 'm', words: 'Mira S.', at: { page: 1 } })
+  editSource(doc, copies, was, tidySource({ ...was, words: 'Mira S.', text: 'Urkunde' }, was))
+  expect([a, b].map((y) => sourcesOf(y)[0])).toMatchObject([{ words: 'Mira S.', text: 'Urkunde' }, { words: 'Sommer', text: 'Urkunde' }])
+  // another file: the old words are not in it
+  editSource(doc, copies, sourcesOf(a)[0], { media: 'n' })
+  expect([a, b].map((y) => [sourcesOf(y)[0].media, sourcesOf(y)[0].words, sourcesOf(y)[0].by])).toEqual([['n', undefined, 'u'], ['n', undefined, 'u']])
 })
