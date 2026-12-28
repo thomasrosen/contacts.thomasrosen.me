@@ -123,7 +123,7 @@ export function UpdatePrompt() {
             </div>
           )}
           {/* only this scrolls, the buttons can always be reached */}
-          <div className="flex min-h-0 w-full flex-col items-center gap-5 overflow-y-auto overscroll-contain empty:hidden">
+          <div className="flex min-h-0 w-full flex-col items-center gap-5 overflow-y-auto overscroll-contain rounded-2xl empty:hidden">
           {news.map((r) => (
             <ReleaseNotes key={r.version} release={r} className="w-full shrink-0 bg-muted select-text" />
           ))}
