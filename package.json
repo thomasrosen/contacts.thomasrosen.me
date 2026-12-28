@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite build --mode components",
+    "build": "tsc -b && vite build && vite build --mode components && node scripts/desktop.ts",
     "build:archive": "vite build --config vite.archive.ts",
+    "build:desktop": "node desktop/build.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
@@ -75,6 +76,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
+    "@electron/packager": "^20.3.1",
     "@material-symbols/svg-400": "^0.51.0",
     "@playwright/test": "1.63.0",
     "@types/d3-force": "^3.0.10",
@@ -85,6 +87,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.8.2",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",

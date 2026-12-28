@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.desktop.tsbuildinfo",
+    "types": ["vite/client", "node"]
+  },
+  "exclude": [],
+  "include": ["src/desktop", "src/*.d.ts"]
+}

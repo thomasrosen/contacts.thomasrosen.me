@@ -8,7 +8,7 @@ import { tr } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { enter } from '@/model/door'
 import type { Media } from '@/model/media'
-import { addressOf, forgetServer, HOME, knownServers, onServers, remember, sourceOf, type Known } from '@/model/servers'
+import { addressOf, forgetServer, HOME, knownServers, mainHas, mainServer, onServers, remember, sourceOf, type Known } from '@/model/servers'
 import type { ServerInfo, Used } from '@/server/homes'
 import { ListRow, RowText } from './ListRow'
 import { StorageUse } from './StorageBar'
@@ -132,8 +132,9 @@ export function WhereIs({ m }: { m: Media }) {
   const names = useNames(!!(m.homes?.length || m.away))
   useKnown()
   if (!names || !(m.homes?.length || m.away)) return null
-  const at = (m.homes ?? []).map((id) => names.get(id) ?? id).join(', ')
-  const text = !m.away ? tr('servers.original-both', { name: at }) : !at ? tr('servers.original-lost') : sourceOf(m) ? tr('servers.original-on', { name: at }) : tr('servers.original-only', { name: at })
+  const main = mainServer()
+  const at = (m.homes ?? []).map((id) => names.get(id) ?? (id === main.id ? main.name : id)).join(', ')
+  const text = !m.away ? tr('servers.original-both', { name: at }) : !at ? tr('servers.original-lost') : mainHas(m) || sourceOf(m) ? tr('servers.original-on', { name: at }) : tr('servers.original-only', { name: at })
   return (
     <p className="mt-0.5 flex items-start gap-1.5 text-muted-foreground">
       <HardDrive className="mt-px size-4 shrink-0" />

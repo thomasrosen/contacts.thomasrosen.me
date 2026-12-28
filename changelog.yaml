@@ -10,6 +10,28 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.1.0
+  summary:
+    de-DE: Die App für den Mac ist neu. Sie enthält jetzt Contacts selbst und den Server auf diesem Computer.
+    en-GB: The app for the Mac is new. It now has Contacts itself in it, and the server on this computer.
+  changes:
+    - area: server
+      text:
+        de-DE: Datenbank wahlweise in der Cloud oder nur auf dem eigenen Computer.
+        en-GB: The database can be in the cloud or only on your own computer.
+    - area: server
+      text:
+        de-DE: Die App für den Mac aktualisiert sich selbst. Vorher steht dort, was neu ist.
+        en-GB: The app for the Mac updates itself. It says what is new first.
+    - area: server
+      text:
+        de-DE: Alle Einstellungen des Servers stehen in Contacts unter „Dieser Computer“, wenn es in der App läuft.
+        en-GB: All settings of the server are in Contacts under “This Computer” when it runs in the app.
+    - area: security
+      text:
+        de-DE: Im Netzwerk ist der eigene Server erst erreichbar, wenn er ein Passwort hat. Die App kann ein zufälliges erzeugen.
+        en-GB: Other devices can only reach your own server once it has a password. The app can make a random one.
+
 - version: 1.0.1
   summary:
     de-DE: Ein überflüssiger Satz ist weg.

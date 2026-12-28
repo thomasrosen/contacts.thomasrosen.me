@@ -24,7 +24,13 @@ export type Config = {
   https?: { cert: string; key: string }
   /** pages that may ask it */
   apps: string[]
-  /** where the address book comes from */
+  /**
+   * cloud: the address book is the one of `cloud`, this server has a copy and brings its files.
+   * local: it is only here, there is no other one. Each has a database file of its own in the folder,
+   * so that changing this never mixes two address books.
+   */
+  database: 'cloud' | 'local'
+  /** where the address book comes from (`database: cloud`) */
   cloud: {
     url: string
     /** only until it was said once: then there is a session (sessions.ts), and it is gone from here */
@@ -39,7 +45,7 @@ export type Config = {
 }
 
 const APP = 'https://contacts.thomasrosen.me'
-export const DEFAULTS: Omit<Config, 'id' | 'folder' | 'password'> = { name: 'Archiv', port: 4748, network: false, apps: [APP], cloud: { url: APP, deleteOriginals: false }, ignore: [] }
+export const DEFAULTS: Omit<Config, 'id' | 'folder' | 'password'> = { name: 'Archiv', port: 4748, network: false, apps: [APP], database: 'cloud', cloud: { url: APP, deleteOriginals: false }, ignore: [] }
 export const configFile = (given = process.env.CONTACTS_ARCHIVE) => resolve(given || join(homedir(), process.platform === 'darwin' ? 'Library/Application Support/Contacts Archiv' : '.config/contacts-archiv', 'archiv.yaml'))
 
 export function readConfig(file: string): Config | undefined {
@@ -57,6 +63,8 @@ export function writeWhole(file: string, text: string, mode?: number) {
 }
 const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung neu starten.
 # Hier steht kein Passwort: Das des Archivs nur als Prüfsumme, das der Cloud wird nicht aufbewahrt.
+#
+# database: cloud = das Adressbuch der Cloud, hier liegt eine Kopie. local = nur auf diesem Computer.
 #
 # cloud, deleteOriginals: Mit true löscht die Cloud ihr Original einer Datei, sobald es in diesem Ordner
 # liegt und gerade noch einmal ganz gelesen und verglichen wurde. Vorschauen und Einträge bleiben.
@@ -79,8 +87,9 @@ export function isPassword(given: string, stored: string) {
 /** Everything of the server itself, in the folder of the archive. */
 export const OWN = '.contacts'
 export const markOf = (folder: string) => join(folder, OWN, 'archiv.json')
-export const databaseOf = (folder: string) => join(folder, OWN, 'archiv.db')
-export type Mark = { id: string; /** there was a database once */ started?: boolean }
+export type Kept = Pick<Config, 'folder' | 'database'>
+export const databaseOf = ({ folder, database }: Kept) => join(folder, OWN, database === 'local' ? 'local.db' : 'archiv.db')
+export type Mark = { id: string; /** there was a database once: that of the cloud, */ started?: boolean; /** and the one that is only here */ local?: boolean }
 export function readMark(folder: string): Mark | undefined {
   try {
     return JSON.parse(readFileSync(markOf(folder), 'utf8')) as Mark
@@ -91,11 +100,11 @@ export function readMark(folder: string): Mark | undefined {
 export const writeMark = (folder: string, mark: Mark) => writeWhole(markOf(folder), JSON.stringify(mark))
 
 export type FolderState = 'ok' | /** not there: the disk is away */ 'no-folder' | /** there, but not this archive */ 'wrong-folder' | /** the archive without its database */ 'no-database'
-export function stateOf({ folder, id }: Pick<Config, 'folder' | 'id'>): FolderState {
+export function stateOf({ folder, id, database }: Kept & { id: string }): FolderState {
   if (!existsSync(folder)) return 'no-folder'
   const mark = readMark(folder)
   if (mark?.id !== id) return 'wrong-folder'
-  return mark.started && !existsSync(databaseOf(folder)) ? 'no-database' : 'ok'
+  return (database === 'local' ? mark.local : mark.started) && !existsSync(databaseOf({ folder, database })) ? 'no-database' : 'ok'
 }
 /** Makes a folder an archive, or finds out which one it is. Nothing in it is touched. */
 export function claim(folder: string): string {

@@ -65,7 +65,7 @@ async function archive(more: Partial<Config> = {}) {
   mkdirSync(disk(), { recursive: true })
   const config: Config = { ...DEFAULTS, id: claim(disk()), folder: disk(), password: '', cloud: { url: `http://localhost:${PORT}`, deleteOriginals: false }, ...more }
   const now = { status: undefined as Status | undefined }, sessions = fileSessions(join(root, 'archiv.session.json'))
-  if (!(await sessions.get(cloudUrl(config)))) expect(await signIn(sessions, cloudUrl(config), PASSWORD, { name: 'Test', kind: 'archive' })).toMatchObject({ server: { kind: 'relay' } })
+  if (config.database === 'cloud' && !(await sessions.get(cloudUrl(config)))) expect(await signIn(sessions, cloudUrl(config), PASSWORD, { name: 'Test', kind: 'archive' })).toMatchObject({ server: { kind: 'relay' } })
   const a = await openArchive(config, new Access(sessions, cloudUrl(config)), (s) => (now.status = s))
   end.push(() => a.stop())
   return { ...a, config, scan: () => (a.folder.soon(0), a.folder.scan()) }
@@ -75,7 +75,7 @@ const until = (f: () => unknown) => expect.poll(f, { timeout: 12_000, interval: 
 const settled = (a: Awaited<ReturnType<typeof archive>>) =>
   until(() => {
     const s = a.status()
-    return s.known && s.cloud.loaded && !s.reading.left && !s.waiting && !s.loading.left
+    return s.known && s.cloud?.loaded !== false && !s.reading.left && !s.waiting && !s.loading.left
   }).toBe(true)
 const homes = async (c: Cloud, name: string) => {
   const m = await c.one(name)
@@ -228,6 +228,44 @@ test('Das eigene Passwort steht nirgends, und ohne kommt niemand herein', async 
   expect((await fetch(`${at + media}?key=${PASSWORD}`, { headers: { origin: 'https://boese.example' } })).status).toBe(403)
   for (const path of ['/dav/', '/mcp', '/oauth/token']) expect((await fetch(`${at}${path}?key=${PASSWORD}`)).status).toBe(404)
   expect(existsSync(disk())).toBe(false)
+})
+
+test('Nur auf diesem Computer: ohne Cloud, und zurück bleibt jedes Adressbuch, wie es war', async () => {
+  const c = await cloud()
+  file('eins.bin', 'eins')
+  const first = await archive()
+  await settled(first)
+  first.stop()
+  const sent = JSON.stringify(await c.all())
+  const local = await archive({ database: 'local' })
+  await settled(local)
+  expect(local.status().cloud).toBeUndefined()
+  const all = async (a: typeof local) => ((await (await a.peers.request(new Request('https://x/media?since=0'))).json()) as { entries: Media[] }).entries
+  // what was here before is here, too
+  expect((await all(local)).map((m) => m.name)).toEqual(['eins.bin'])
+  file('zwei.bin', 'zwei')
+  await until(async () => (await all(local)).map((m) => m.name).sort()).toEqual(['eins.bin', 'zwei.bin'])
+  const { id } = (await all(local)).find((m) => m.name === 'zwei.bin')!
+  expect(await (await local.peers.request(new Request(`https://x/media/${id}/original`))).text()).toBe('zwei')
+  expect((await local.peers.request(new Request('https://x/backups'))).status).toBe(200)
+  local.stop()
+  expect(JSON.stringify(await c.all())).toBe(sent)
+  // once more: nothing is asked for twice
+  const again = await archive({ database: 'local' })
+  await settled(again)
+  expect(await all(again)).toHaveLength(2)
+  again.stop()
+  const back = await archive()
+  await settled(back)
+  await until(async () => (await c.all()).map((m) => m.name).sort()).toEqual(['eins.bin', 'zwei.bin'])
+})
+
+test('Ein neues Adressbuch, das es nur hier gibt, ist gleich bereit', async () => {
+  const a = await archive({ database: 'local', cloud: { url: 'http://localhost:1', deleteOriginals: false } })
+  await settled(a)
+  const res = await a.peers.request(new Request('https://x/media?since=0'))
+  expect(((await res.json()) as { entries: unknown[] }).entries).toEqual([])
+  expect(a.status()).toMatchObject({ known: true })
 })
 
 test('Ohne die Einstellung löscht die Cloud nichts, und aus ist sie sofort wieder', async () => {

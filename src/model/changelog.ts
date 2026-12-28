@@ -28,10 +28,10 @@ export const byArea = ({ changes }: Release) => AREAS.map((area) => ({ area, tex
 export const newerThan = (all: Release[], version = VERSION) => all.filter((r) => order(r.version, version) > 0)
 
 /** What the server has to say about newer versions; [] if it can't be reached. */
-export async function whatsNew(): Promise<Release[]> {
+export async function whatsNew(version = VERSION): Promise<Release[]> {
   try {
     const res = await fetch('/changelog.json', { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
-    return res.ok ? newerThan((await res.json()) as Release[]) : []
+    return res.ok ? newerThan((await res.json()) as Release[], version) : []
   } catch {
     return []
   }

@@ -1,0 +1,211 @@
+import { execFileSync, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createInterface } from 'node:readline'
+import { _electron } from '@playwright/test'
+
+/*
+ * Tries out the built app: setting it up, the server without a window, an address book that is only on
+ * this computer, new versions, also broken ones. On a Mac also previews of what only a Mac reads, and a
+ * disk that is ejected and comes back. With a cloud on this computer (`wrangler dev` with the built app,
+ * its address in CLOUD, its password in CLOUD_PASSWORD), never with the real one.
+ */
+
+const mac = process.platform === 'darwin', root = mkdtempSync(join(tmpdir(), 'archiv-')), home = join(root, 'home'), { CLOUD, CLOUD_PASSWORD } = process.env
+if (!/^http:\/\/localhost:\d+$/.test(CLOUD ?? '')) throw new Error('CLOUD: only one on this computer')
+const app = 'dist-app/Contacts Archiv.app/Contents', exe = mac ? `${app}/MacOS/Contacts Archiv` : 'dist-app/Contacts Archiv', inside = mac ? `${app}/Resources` : 'dist-app/resources', server = join(inside, 'app/version/server.mjs')
+const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8' })
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const failed = []
+let e, page, picture
+const check = (what, ok, more = '') => {
+  console.log(ok ? '✓' : '✗', what, more)
+  if (!ok) failed.push(what)
+}
+async function until(what, f, ms = 40_000) {
+  const end = Date.now() + ms
+  let last
+  while (Date.now() < end) {
+    last = await f()
+    if (last === true) return check(what, true)
+    await wait(400)
+  }
+  check(what, false, JSON.stringify(last))
+  await page?.screenshot({ path: 'dist-app/fehler.png' }).catch(() => {})
+}
+const env = { ...process.env, CONTACTS_HOME: home, CONTACTS_APP: CLOUD, CONTACTS_LANG: 'de' }
+delete env.CONTACTS_ARCHIVE
+const args = mac ? [] : ['--no-sandbox']
+const state = () => (existsSync(join(home, 'archiv.state.json')) ? JSON.parse(readFileSync(join(home, 'archiv.state.json'), 'utf8')) : {})
+const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': CLOUD_PASSWORD } })).json()).entries
+/** The servers of this test that run, by the version they are from. */
+const servers = () => run('bash', '-c', `ps -axo pid=,command= | grep 'server.mjs start' | grep -v grep || true`).split('\n').filter(Boolean)
+/** Whatever language this computer has: the test looks for German words. */
+const german = async (page) => {
+  await page.waitForLoadState()
+  await page.evaluate(() => (localStorage.setItem('language', 'de-DE'), location.reload()))
+}
+/** The address book is empty: somebody made up. */
+const iAm = async (page) => {
+  await page.getByRole('button', { name: /mich anlegen/ }).click()
+  const fields = page.getByRole('textbox')
+  await fields.nth(0).fill('Mira')
+  await fields.nth(1).fill('Sommer')
+  await page.locator('button[type=submit]').click()
+}
+const open = async () => {
+  const e = await _electron.launch({ executablePath: exe, args, env })
+  const page = await e.firstWindow()
+  page.on('pageerror', (err) => console.log('page:', err.message))
+  await german(page)
+  return { e, page, picture: (name) => page.screenshot({ path: `dist-app/${name}.png` }) }
+}
+
+// ---------------------------------------------------------------- set up, with the cloud
+const folder = join(root, 'Fotos')
+mkdirSync(join(folder, 'Urlaub'), { recursive: true })
+copyFileSync('public/icons/512.png', join(folder, 'Urlaub/Bild.png'))
+;({ e, page, picture } = await open())
+const save = page.getByRole('button', { name: 'Speichern', exact: true })
+await save.waitFor({ timeout: 40_000 })
+const menu = await e.evaluate(({ Menu }) => Menu.getApplicationMenu().items.map((m) => [m.label, ...m.submenu.items.filter((i) => i.type !== 'separator').map((i) => i.label)]))
+check('Jeder Punkt im Menü hat einen Text', menu.length > 3 && menu.flat().every(Boolean), menu.map((m) => m[0]).join(', '))
+await e.evaluate(({ dialog }, path) => void (dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })), folder)
+await page.getByRole('button', { name: 'Ordner auswählen …' }).click()
+await page.getByRole('button', { name: 'Zufälliges Passwort' }).click()
+const own = await page.getByLabel('Eigenes Passwort').inputValue()
+check('Zufälliges Passwort', /^(\w{5}-){3}\w{5}$/.test(own))
+await picture('einrichten')
+await page.getByLabel('Passwort der Cloud').fill('falsch')
+await save.click()
+await page.getByText('Passwort falsch.').waitFor()
+await page.getByLabel('Passwort der Cloud').fill(CLOUD_PASSWORD)
+await save.click()
+await until('Server läuft', () => state().state === 'running' || state())
+await until('Die Datei ist in der Cloud, mit Vorschau, ohne Original', async () => ((all) => (all.length === 1 && all[0].away && (!mac || all[0].preview === 'ok')) || all)(await library()))
+await iAm(page)
+await until('Das Fenster ist auch beim eigenen Server angemeldet', () => page.evaluate(() => (JSON.parse(localStorage.getItem('servers') ?? '[]').some((s) => s.signedIn && s.kind === 'archive') ? true : localStorage.getItem('servers'))))
+check('Kein Passwort in den Einstellungen', ![CLOUD_PASSWORD, own].some((p) => readFileSync(join(home, 'archiv.yaml'), 'utf8').includes(p)))
+const settings = () => e.evaluate(({ Menu }) => Menu.getApplicationMenu().items[0].submenu.items.find((i) => i.label.startsWith('Einstellungen')).click())
+await settings()
+await page.getByRole('dialog').getByText('Eigener Server').waitFor()
+await wait(1500)
+await picture('einstellungen')
+await page.getByRole('dialog').getByText('Nur auf diesem Computer').scrollIntoViewIfNeeded()
+await page.keyboard.press('Escape')
+
+// ---------------------------------------------------------------- without a window
+await page.evaluate(() => globalThis.contactsDesktop.setApp({ autoUpdate: false }))
+await e.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
+await wait(1500)
+check('Ohne Fenster läuft der Server weiter', servers().length === 1 && (await e.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)) === 0, servers().join())
+const again = e.waitForEvent('window')
+await e.evaluate(({ app }) => void app.emit('activate'))
+await until('Das Fenster geht wieder auf', () => e.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length === 1))
+page = await again
+await page.waitForLoadState()
+
+// ---------------------------------------------------------------- only on this computer
+const before = JSON.stringify(await library())
+await settings()
+const dialog = page.getByRole('dialog')
+await dialog.getByRole('radio', { name: /^Nur auf diesem Computer/ }).click()
+await dialog.getByRole('button', { name: 'Speichern' }).click()
+await page.getByRole('button', { name: 'Wechseln' }).click()
+await until('Läuft ohne Cloud', () => (state().state === 'running' && state().database === 'local') || state())
+await until('Von selbst angemeldet', () => page.evaluate(() => JSON.parse(localStorage.getItem('server') ?? '{}').kind === 'archive').catch(() => false))
+await page.getByText('Mira Sommer').first().waitFor({ timeout: 20_000 })
+check('Die Kontakte sind noch da', true)
+copyFileSync('public/icons/192.png', join(folder, 'nur hier.png'))
+await wait(4000)
+check('In der Cloud ist alles wie vorher', JSON.stringify(await library()) === before)
+await page.screenshot({ path: 'dist-app/nur-hier.png' })
+check('Das Fenster nimmt das eigene Zertifikat an', await page.evaluate(() => fetch('https://localhost:4748/api/who').then((r) => r.ok, () => false)))
+
+// ---------------------------------------------------------------- new versions
+const asked = await page.evaluate(() => globalThis.contactsDesktop.state())
+if (asked.update.phase === 'ready') {
+  await page.evaluate(() => globalThis.contactsDesktop.setApp({ autoUpdate: true }))
+  await page.close().catch(() => {})
+  await until('Neue Version läuft von selbst, sobald kein Fenster mehr offen ist', () => servers().some((s) => s.includes(join(home, 'Versionen'))) || servers())
+} else check('Neue Version geladen', false, JSON.stringify(asked.update))
+/** What was started by the app itself, not by Playwright. */
+async function quit() {
+  const from = Date.now()
+  for (const s of servers()) {
+    const parent = run('ps', '-o', 'ppid=', '-p', s.trim().split(' ')[0]).trim()
+    process.kill(Number(parent), 'SIGTERM')
+  }
+  await until('Nach dem Beenden läuft nichts weiter', () => servers().length === 0 || servers(), 15_000)
+  console.log(' ', Date.now() - from, 'ms')
+}
+await quit()
+// one that does not even start
+const loaded = readdirSync(join(home, 'Versionen')).filter((d) => /^\d+$/.test(d)).at(-1), broken = join(home, 'Versionen', String(Number(loaded) + 5))
+mkdirSync(broken)
+const about = JSON.parse(readFileSync(join(home, 'Versionen', loaded, 'latest.json'), 'utf8'))
+for (const f of Object.keys(about.files)) {
+  const data = f === 'app.cjs' ? 'throw new Error("broken")' : readFileSync(join(home, 'Versionen', loaded, f))
+  writeFileSync(join(broken, f), data)
+  about.files[f].sha256 = createHash('sha256').update(data).digest('hex')
+}
+writeFileSync(join(broken, 'latest.json'), JSON.stringify({ ...about, built: about.built + 5 }))
+spawn(exe, args, { env, stdio: 'ignore', detached: true }).unref()
+await until('Eine kaputte Version wird aufgegeben, die davor läuft', () => servers().some((s) => s.includes(loaded)) || servers())
+await quit()
+
+// ---------------------------------------------------------------- only on a Mac
+if (mac) {
+  const src = 'public/icons/512.png', heic = join(root, 'Bild.heic'), pdf = join(root, 'Blatt.pdf')
+  run('sips', '-z', '1800', '2400', src, '--out', join(root, 'gross.png'))
+  run('sips', '-s', 'format', 'heic', join(root, 'gross.png'), '--out', heic)
+  run('sips', '-s', 'format', 'pdf', src, '--out', pdf)
+  const film = run('bash', '-c', 'find /System/Library /Library -name "*.mov" -size +50k 2>/dev/null | head -1 || true').trim()
+  const maker = spawn(join(inside, 'helper'), ['--pictures'], { stdio: ['pipe', 'pipe', 'inherit'] }), answers = new Map()
+  createInterface({ input: maker.stdout }).on('line', (l) => ((a) => answers.set(a.n, a))(JSON.parse(l)))
+  const files = [heic, pdf, ...(film ? [film] : [])]
+  files.forEach((path, n) => maker.stdin.write(`${JSON.stringify({ n, path, out: Object.fromEntries([64, 400, 1600].map((px) => [px, join(root, `${n}-${px}`)])) })}\n`))
+  await until('Vorschauen fertig', () => answers.size === files.length || [...answers])
+  files.forEach((path, n) => {
+    const made = existsSync(join(root, `${n}-1600`)) && run('sips', '-g', 'pixelWidth', '-g', 'pixelHeight', '-g', 'format', join(root, `${n}-1600`)).split('\n').slice(1).join(' ')
+    check(`Vorschau von ${path.split('/').at(-1)}`, !!answers.get(n)?.w && /jpeg/.test(made || ''), `${JSON.stringify(answers.get(n))} ${made}`)
+  })
+  check('HEIC so groß wie das Original', answers.get(0)?.w === 2400 && answers.get(0)?.h === 1800)
+  maker.stdin.end()
+
+  const image = join(root, 'platte.dmg'), disk = '/Volumes/Archivtest', on = join(disk, 'Fotos')
+  run('hdiutil', 'create', '-size', '300m', '-fs', 'APFS', '-volname', 'Archivtest', image)
+  const attach = () => run('hdiutil', 'attach', image, '-nobrowse')
+  attach()
+  mkdirSync(join(on, 'Urlaub/Tag 1'), { recursive: true })
+  copyFileSync(heic, join(on, 'Urlaub/Tag 1/Bild.heic'))
+  copyFileSync(pdf, join(on, 'Blatt.pdf'))
+  const node = { ...env, ELECTRON_RUN_AS_NODE: '1', CONTACTS_ARCHIVE: join(home, 'archiv.yaml') }
+  execFileSync(exe, [server, 'set', '--folder', on, '--database', 'cloud', '--cloud', CLOUD, '--cloud-password', CLOUD_PASSWORD], { env: node, stdio: ['ignore', 'inherit', 'inherit'] })
+  spawn(exe, ['--quiet'], { env, stdio: 'ignore', detached: true }).unref()
+  await until('Läuft von der Platte', () => (state().state === 'running' && state().folder === on) || state())
+  await until('Alle Dateien in der Cloud, mit Vorschau, ohne Original', async () => ((all) => (all.length === 3 && all.every((m) => m.away && m.preview === 'ok')) || all.map((m) => [m.name, m.preview, m.away]))(await library()))
+  check('Mit HTTPS und eigenem Zertifikat', /"id"/.test(run('bash', '-c', `curl -s --cacert '${join(home, 'archiv.cert.pem')}' https://localhost:4748/api/who || true`)))
+  const ids = async () => (await library()).map((m) => m.id).sort().join()
+  const known = await ids(), from = Date.now()
+  console.log('  Auswerfen ab', new Date(from).toISOString())
+  let out = ''
+  try {
+    out = run('diskutil', 'unmount', disk)
+  } catch (err) {
+    out = String(err.stderr ?? err)
+  }
+  check('Lässt sich auswerfen', !existsSync(on), `${Date.now() - from} ms ${out.trim()}`)
+  console.log(readFileSync(join(homedir(), 'Library/Logs/Contacts Archiv.log'), 'utf8').split('\n').filter((l) => / goes, /.test(l)).join('\n'))
+  await until('Sagt, dass der Ordner fehlt', () => state().state === 'no-folder' || state().state, 15_000)
+  if (existsSync(disk)) run('diskutil', 'unmount', 'force', disk)
+  attach()
+  renameSync(join(on, 'Urlaub'), join(on, 'Ferien'))
+  await until('Läuft wieder, sobald die Platte da ist', () => state().state === 'running' || state().state, 20_000)
+  await wait(8000)
+  check('Verschobene Dateien bleiben dieselben', (await ids()) === known)
+  await quit()
+}
+process.exit(failed.length ? 1 : 0)
