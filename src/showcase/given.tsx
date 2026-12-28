@@ -76,6 +76,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'LoadingScreen#LoadingScreen': () => ({ progress: 0.6, label: 'Laden' }),
   'LoadingScreen#ProgressBar': () => ({ progress: 0.6, label: 'Laden' }),
   'SyncOverview#SyncRow': () => ({ picture: <img src={picture} alt="" className="size-full object-cover" />, title: 'Andromeda.jpg', sub: '2,1 MB · 40 %', part: 0.4, fault: 'Zeitüberschreitung, der Server antwortet nicht' }),
+  'Servers#ServerChoice': () => ({ value: { name: 'Cloud', kind: 'relay', url: '' } }),
   'SyncOverview#SyncDialog': () => ({ presence: [] }),
   'Unsent#UnsentList': () => ({ list: UNSENT }),
   'Unsent#DownloadChanges': (s) => ({ doc: s.sync.doc }),

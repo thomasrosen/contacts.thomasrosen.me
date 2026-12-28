@@ -8751,6 +8751,70 @@
       "de-DE": "jünger als",
       "en-GB": "younger than"
     },
+    "servers.add": {
+      "de-DE": "Server hinzufügen",
+      "en-GB": "Add Server"
+    },
+    "servers.address": {
+      "de-DE": "Adresse des Servers",
+      "en-GB": "Server address"
+    },
+    "servers.address-wrong": {
+      "de-DE": "Das ist keine Adresse",
+      "en-GB": "That is not an address"
+    },
+    "servers.connect": {
+      "de-DE": "Verbinden",
+      "en-GB": "Connect"
+    },
+    "servers.disconnect": {
+      "de-DE": "{name} trennen",
+      "en-GB": "Disconnect {name}"
+    },
+    "servers.forget": {
+      "de-DE": "{name} entfernen",
+      "en-GB": "Remove {name}"
+    },
+    "servers.last-there": {
+      "de-DE": "Zuletzt da: {when}",
+      "en-GB": "Last there: {when}"
+    },
+    "servers.original-away": {
+      "de-DE": "Das Original liegt nur in einem Archiv, das gerade nicht erreichbar ist",
+      "en-GB": "The original is only in an archive that can’t be reached right now"
+    },
+    "servers.original-both": {
+      "de-DE": "Original in der Cloud und auf {name}",
+      "en-GB": "Original in the cloud and on {name}"
+    },
+    "servers.original-lost": {
+      "de-DE": "Original gerade nirgends zu finden",
+      "en-GB": "Original can’t be found anywhere right now"
+    },
+    "servers.original-on": {
+      "de-DE": "Original auf {name}",
+      "en-GB": "Original on {name}"
+    },
+    "servers.original-only": {
+      "de-DE": "Original nur auf {name}. Zum Öffnen damit verbinden.",
+      "en-GB": "Original only on {name}. Connect to it to open the file."
+    },
+    "servers.originals": {
+      "de-DE": "Originale",
+      "en-GB": "Originals"
+    },
+    "servers.other": {
+      "de-DE": "Anderer Server",
+      "en-GB": "Other Server"
+    },
+    "servers.server": {
+      "de-DE": "Server",
+      "en-GB": "Server"
+    },
+    "servers.unreachable": {
+      "de-DE": "Server nicht erreichbar",
+      "en-GB": "Server can’t be reached"
+    },
     "settings.addresses-on-map": {
       "de-DE": "Adressen auf die Karte setzen…",
       "en-GB": "Put Addresses on the Map…"

@@ -1,10 +1,12 @@
 import { AddressBook, type Client } from '../server/book'
+import type { ServerKind } from '../server/kinds'
 import type { MediaHost } from '../server/media'
 import { Peers, type Line, type Transport } from '../server/peers'
+import { nearby } from '../model/servers'
 import { stopStalled, putBody, request as send } from '../model/transfer'
 import { deviceFiles, memoryDisk, opfsDisk, streamOf, wipeDisk } from './files'
 import { Room } from './keep'
-import { CHANNEL, channelOf, lockOf, PROTOCOL, type Ask, type DeviceStorage, type FromServer, type FromWorker, type ServerState, type Serving, type ToServer, type ToWorker } from './messages'
+import { CHANNEL, channelOf, lockOf, PROTOCOL, type Ask, type DeviceStorage, type FromServer, type FromWorker, type Other, type ServerState, type Serving, type ToServer, type ToWorker } from './messages'
 import { openDatabase } from './sqlite'
 
 /*
@@ -32,13 +34,15 @@ const cut: MediaHost['cut'] = async (picture, square, turn) => {
   return new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.76 })).arrayBuffer())
 }
 
-/** the password for the other servers, as the page last said it */
+/** the password for the server that is signed in to, as the page last said it */
 let key = ''
+/** those that are only asked for files */
+let others: Other[] = []
 /** How a server like the one in the cloud is reached. `base`: up to the name of the address book. */
-const reach = (base: string): Transport => {
-  const at = (path: string) => `${base}${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}`
+const reach = (base: string, keyOf = () => key): Transport => {
+  const at = (path: string) => `${base}${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(keyOf())}`
   return {
-    request: (path, init) => send(at(path), init),
+    request: (path, init) => send(at(path), { ...init, ...nearby(base) }),
     put: (path, body, type, onProgress) => putBody(at(path), body, type, onProgress),
     open(on): Line {
       const ws = new WebSocket(at('').replace(/^http/, 'ws'))
@@ -55,7 +59,7 @@ const reach = (base: string): Transport => {
       }
     },
     async welcome() {
-      const res = await fetch(new URL(`/api/check?key=${encodeURIComponent(key)}`, base)).catch(() => null)
+      const res = await fetch(new URL(`/api/check?key=${encodeURIComponent(keyOf())}`, base), nearby(base)).catch(() => null)
       return res?.status === 401 ? false : res?.ok ? true : undefined
     },
   }
@@ -64,7 +68,8 @@ const reach = (base: string): Transport => {
 const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })
 const nothing = (status = 204) => new Response(null, { status })
 
-async function start(name: string) {
+async function start(name: string, main: { url: string; name: string; kind: ServerKind }) {
+  const bookOn = (url: string) => `${url || location.origin}/parties/address-book/${name}`
   const db = await openDatabase(name), { sql } = db, spare = memoryDisk(), clients = new Set<Client>()
   const files = deviceFiles(sql, db.temporary ? spare : opfsDisk(spare), () => room.soon())
   const room: Room = new Room(sql, files, (id) => peers.waits(id))
@@ -92,13 +97,15 @@ async function start(name: string) {
       book,
       files,
       clients,
-      transport: reach,
+      transport: (url) => reach(url),
+      sources: () => others.map((o) => ({ id: o.id ?? o.url, name: o.name, server: reach(bookOn(o.url), () => o.key) })),
       online: () => navigator.onLine,
       changed: () => void (stopped || (telling ??= setTimeout(tellState, 60))),
       progress: (id, part) => tell({ progress: [id, part] }),
       stays: room.laid,
     },
-    [{ id: 'cloud', name: 'Cloud', url: `${location.origin}/parties/address-book/${name}`, kind: 'relay' }],
+    // "cloud": whichever it is, there is one, and a new one only after signing out
+    [{ id: 'cloud', name: main.name, url: bookOn(main.url), kind: main.kind }],
   )
   const state = (): ServerState => ({ peers: peers.state(), temporary: db.temporary || spare.size() > 0 })
   const tellState = () => {
@@ -274,6 +281,7 @@ async function hear(m: ToServer) {
     if (!server) tab.tell({ ready: false })
     const s = await starting
     if (!s || stopped) return
+    others = m.others ?? []
     if (m.key !== key) {
       key = m.key
       s.peers.again()
@@ -316,7 +324,7 @@ scope.onmessage = ({ data }) => {
   if ('start' in data) {
     own = scope.name
     key = data.start.key
-    starting = start(data.start.name).then(
+    starting = start(data.start.name, data.start.main).then(
       (s) => (server = s),
       (err) => (console.error('start', err), scope.postMessage({ failed: String(err) }), undefined),
     )

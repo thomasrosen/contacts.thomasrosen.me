@@ -1,3 +1,4 @@
+import { onMain } from './servers'
 import { countryName } from './address'
 import { geoEntry, saveGeo } from './geoCache'
 import {
@@ -54,7 +55,7 @@ export const setGeoFetchKey = (key: string) => {
 async function getJson<T>(path: string, params: Record<string, string>): Promise<T> {
   const q = new URLSearchParams(params)
   q.set('key', accessKey)
-  const res = await fetch(`${path}?${q}`)
+  const res = await fetch(onMain(`${path}?${q}`))
   if (res.status === 503 || res.status === 429) throw new Busy(Math.min(Number(res.headers.get('retry-after') ?? 5), 120) * 1000)
   if (!res.ok) throw new Error(`OSM ${res.status}`)
   return res.json()

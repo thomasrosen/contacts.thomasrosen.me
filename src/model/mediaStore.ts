@@ -11,6 +11,7 @@ import { limit } from './mediaKeep'
 import { justArrived } from './newHere'
 import { idsOf, resolveWho, uid } from './ops'
 import { ROOM } from './room'
+import { mainServer, sourceOf } from './servers'
 import { reasonOf } from './sendReason'
 import { onSent, onWaiting, partOf, textOf, waitingChanges, waitingFiles } from './waiting'
 
@@ -68,7 +69,7 @@ export const useMediaVersion = () => useSyncExternalStore(subscribe, () => versi
 
 let accessKey = ''
 /** The address of something of the library in the cloud, for what the browser loads by itself. */
-export const api = (path: string) => `/parties/address-book/${ROOM}${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(accessKey)}`
+export const api = (path: string, { url, key = accessKey }: { url: string; key?: string } = mainServer()) => `${url}/parties/address-book/${ROOM}${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}`
 
 let loaded: Promise<void> | null = null
 /** Reads what this browser has (once). */
@@ -583,8 +584,10 @@ const MEND_MAX = 30_000_000, MEND_MAX_STRONG = 100_000_000
 /** whoever uploads it is still at it */
 const MEND_AFTER = 2 * 60_000
 const unreadable = new Set<string>()
+/** An archive makes the previews of its files itself; only with a way to the file could this browser help. */
+const inReach = (m: Media) => m.ready && (!m.away || !!sourceOf(m))
 const needsMending = (m: Media) =>
-  m.ready && !m.purged && !m.deletedAt && (isPicture(m) || isPdf(m)) && m.size <= (strong() ? MEND_MAX_STRONG : MEND_MAX) && !unreadable.has(m.id) && !handing.has(m.id) && (m.preview === 'client' || m.preview === 'wait' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isPdf(m)))
+  inReach(m) && !m.purged && !m.deletedAt && (isPicture(m) || isPdf(m)) && m.size <= (strong() ? MEND_MAX_STRONG : MEND_MAX) && !unreadable.has(m.id) && !handing.has(m.id) && (m.preview === 'client' || m.preview === 'wait' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isPdf(m)))
 let mending = false
 /** where the search for older ones that lack something goes on; null: all were looked at */
 let mendFrom: Find['before'] | null
@@ -646,7 +649,7 @@ export const MAX_SECONDS = 40 * 60
 /** whoever added it may still be making it */
 const VIDEO_AFTER = 20 * 60_000
 const making = new Set<string>()
-const needsStream = (m: Media) => m.ready && !m.purged && !m.deletedAt && isVideo(m) && !making.has(m.id) && !unreadable.has(m.id) && !handing.has(m.id) && (m.preview !== 'ok' || (m.props.video?.stream === undefined && (m.props.video?.seconds ?? 0) <= MAX_SECONDS))
+const needsStream = (m: Media) => inReach(m) && !m.purged && !m.deletedAt && isVideo(m) && !making.has(m.id) && !unreadable.has(m.id) && !handing.has(m.id) && (m.preview !== 'ok' || (m.props.video?.stream === undefined && (m.props.video?.seconds ?? 0) <= MAX_SECONDS))
 
 let line: Promise<unknown> = Promise.resolve()
 /** One after the other: each needs the video hardware for itself. */
@@ -979,8 +982,12 @@ export async function mediaFile(m: Media, keep = m.size <= KEEP_FILE): Promise<B
   return (await request(`/media/${m.id}/original${keep ? '' : '?keep=0'}`)).blob()
 }
 
-export const downloadUrl = (id: string) => api(`/media/${id}/original?download=1`)
-export const fileUrl = (id: string) => api(`/media/${id}/original`)
+const whereFrom = (id: string) => {
+  const m = mediaOf(id)
+  return m && sourceOf(m)
+}
+export const downloadUrl = (id: string) => api(`/media/${id}/original?download=1`, whereFrom(id))
+export const fileUrl = (id: string) => api(`/media/${id}/original`, whereFrom(id))
 /** Where a video plays from, best first: what is in this browser, else its small version or the file in the cloud, of which the player only loads what is watched. */
 export async function videoSources(m: Media): Promise<string[]> {
   const out: string[] = []

@@ -4,6 +4,7 @@ import { Notice } from '@/components/Notice'
 import { ListRow, RowText } from '@/components/ListRow'
 import { Check, CloudCheck, CloudUpload, Ellipsis, ScanFace, Scan, X, CircleUser, CircleOff, Sparkles } from '@/components/icons'
 import { useEffect, useMemo, useState } from 'react'
+import { WhereIs } from '../Servers'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
@@ -321,6 +322,7 @@ function Dates({ m }: { m: Media }) {
           {m.ready ? <CloudCheck className="size-4 shrink-0" aria-label={tr('photoPanel.saved')} /> : <CloudUpload className="size-4 shrink-0" aria-label={tr('common.uploading')} />}
           <span className="truncate">{m.name}</span>
         </p>
+        <WhereIs m={m} />
       </div>
     )
   }

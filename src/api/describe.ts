@@ -148,6 +148,8 @@ export function medium(c: Context, m: Media, full = false) {
     type: m.mime,
     bytes: m.size,
     arrived: m.ready ? undefined : 'not yet',
+    // on a disk at home, not in the cloud
+    original: m.away ? (m.homes?.length ? 'only in an archive at home' : 'not found anywhere right now') : m.homes?.length ? 'in the cloud and in an archive at home' : undefined,
     dates: m.props.dates?.map((d) => filled({ date: d.id, label: d.label, value: d.value, approx: d.approx })),
     taken: takenAt(m) || iso(sortTime(m)),
     shows: m.links.flatMap((l) => {

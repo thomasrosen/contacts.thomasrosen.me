@@ -49,6 +49,7 @@ import contentPasteSvg from '@material-symbols/svg-400/rounded/content_paste.svg
 import contrastSvg from '@material-symbols/svg-400/rounded/contrast.svg?raw'
 import cropSvg from '@material-symbols/svg-400/rounded/crop.svg?raw'
 import darkModeSvg from '@material-symbols/svg-400/rounded/dark_mode.svg?raw'
+import hardDriveSvg from '@material-symbols/svg-400/rounded/hard_drive.svg?raw'
 import databaseSvg from '@material-symbols/svg-400/rounded/database.svg?raw'
 import dateRangeSvg from '@material-symbols/svg-400/rounded/date_range.svg?raw'
 import deleteSvg from '@material-symbols/svg-400/rounded/delete.svg?raw'
@@ -252,6 +253,7 @@ export const Contact = /* @__PURE__ */ icon('contact_page', contactPageSvg)
 export const Contrast = /* @__PURE__ */ icon('contrast', contrastSvg)
 export const Copy = /* @__PURE__ */ icon('content_copy', contentCopySvg)
 export const Crop = /* @__PURE__ */ icon('crop', cropSvg)
+export const HardDrive = /* @__PURE__ */ icon('hard_drive', hardDriveSvg)
 export const Database = /* @__PURE__ */ icon('database', databaseSvg)
 export const Download = /* @__PURE__ */ icon('download', downloadSvg)
 export const Ellipsis = /* @__PURE__ */ icon('more_horiz', moreHorizSvg)

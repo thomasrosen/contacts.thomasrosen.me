@@ -12,6 +12,7 @@ import type { YProp, YThing } from '@/model/schema'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { ThingAvatar } from './ThingAvatar'
+import { onMain } from '@/model/servers'
 
 /**
  * Profile photo import for social media entries, via unavatar.io (CORS-enabled, no key needed;
@@ -47,7 +48,7 @@ const PROVIDERS: Record<string, Provider> = {
     name: tr('socialPhoto.snapchat'),
     credit: { label: tr('socialPhoto.from-snapchat'), href: 'https://www.snapchat.com' },
     user: username(/^snapchat\.com$/i, /^\/(?:add\/)?@?([^/?#\s]+)/),
-    url: (u, key) => `/api/snapchat-photo?user=${encodeURIComponent(u)}&key=${encodeURIComponent(key)}`,
+    url: (u, key) => onMain(`/api/snapchat-photo?user=${encodeURIComponent(u)}&key=${encodeURIComponent(key)}`),
   },
   x: X,
   twitter: X,

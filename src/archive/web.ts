@@ -42,6 +42,7 @@ export function openDoor(config: Config, archive: Archive) {
     if (no) return new Response(null, { status: no })
     // what lets devices in with other passwords, or gives them out, is only in the cloud
     if (!/^\/(api\/(check|geo|place-link|snapchat-photo|ai)|parties)(\/|$)/.test(path)) return new Response('Not found', { status: 404 })
+    if (path === '/api/check') return new Response(JSON.stringify({ id: config.id, name: config.name, kind: 'archive' }), { headers: { 'content-type': 'application/json' } })
     url.searchParams.delete('key')
     const body = ['GET', 'HEAD'].includes(req.method!) ? undefined : (Readable.toWeb(req) as unknown as ReadableStream)
     const headers = new Headers(Object.entries(req.headers).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v] as [string, string]] : [])))

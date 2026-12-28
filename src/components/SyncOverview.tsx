@@ -20,6 +20,7 @@ import { ProgressBar } from './LoadingScreen'
 import { Notice } from './Notice'
 import { MediaCrop } from './photo/MediaView'
 import { onlineList, PresenceDots } from './PresenceDots'
+import { Archives } from './Servers'
 import { useSyncState } from './Settings'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { useUnsent } from './Unsent'
@@ -107,6 +108,7 @@ function Servers() {
           />
         ))}
       </Group>
+      <Archives />
     </>
   )
 }
