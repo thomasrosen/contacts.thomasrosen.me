@@ -6,11 +6,10 @@ import type { LngLat } from './geoData'
 import { peoplePlaces, placeSpot } from './geoPeople'
 import type { Media } from './media'
 import { filteredMedia } from './mediaFilter'
-import { photos } from './documents'
 import { library } from './mediaStore'
 import { matching } from './searchMatch'
 import { getThing, kindOf } from './ops'
-import { categoriesOf, livePlaces, parseGeo, placeTitle, type PlaceInfo } from './places'
+import { categoriesOf, livePlaces, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
 import { straight } from './sheetDraw'
 import { fromWorld } from './sheetFit'
@@ -34,14 +33,6 @@ export function mapPeople(doc: Y.Doc, filter: Filter, show: MapShow) {
   const inside = ({ at }: { at: LngLat }) => areas.every((a) => inArea(a, at))
   return { places: all.places.filter(inside), spots: all.spots.filter(inside), unplaced: 0 }
 }
-
-export const mapPhotos = (doc: Y.Doc, filter: Filter, show: MapShow): { m: Media; at: LngLat }[] =>
-  show.photos ? filteredMedia(doc, filter, photos()).flatMap((m) => {
-    // that one stands there as a map
-    if (sheetOn(m)) return []
-    const at = m.props.geo && parseGeo(m.props.geo)
-    return at ? [{ m, at }] : []
-  }) : []
 
 const sheetOn = (m: Media) => !m.props.sheetOff && !!fitOfMedia(m)
 /** Pictures of maps, in the middle of what they show (also those among the documents). */

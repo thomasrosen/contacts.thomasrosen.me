@@ -7,10 +7,10 @@ import { useDocVersion } from '@/hooks/useY'
 import { areaId, metresText, parseArea } from '@/model/area'
 import { addToken, sameToken, type Token } from '@/model/filter'
 import { useGeoVersion } from '@/model/geoCache'
-import { boxOf } from '@/model/mediaMany'
-import { useMediaVersion, want } from '@/model/mediaStore'
+import { useManyPhotos } from '@/model/mediaMany'
+import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { collator, displayName, getThing, kindOf, personSubInfo } from '@/model/ops'
-import { mapPeople, mapPhotos, mapSheets, mapSpots } from '@/model/onMap'
+import { mapPeople, mapSheets, mapSpots } from '@/model/onMap'
 import { orgSubInfo } from '@/model/orgTree'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
@@ -42,14 +42,14 @@ export function AreaPage({ id }: { id: string }) {
   const version = useDocVersion(doc, { throttleMs: 500 }), geo = useGeoVersion(), media = useMediaVersion()
   const allPhotos = useAreaPhotos()
   const token: Token = { k: 'area', id }, area = parseArea(id)
-  want({ box: boxOf(area.at, area.m) }, 'area')
-  const { photos, people, orgs, places, addresses } = useMemo(() => {
-    const inside = { ...addToken(filter, { k: 'area', id }), query: filter.query }
+  const inside = useMemo(() => ({ ...addToken(filter, { k: 'area', id }), query: filter.query }), [filter, id])
+  const { list: taken } = useManyPhotos(doc, show.photos ? inside : null, false, version, true)
+  const { sheets, people, orgs, places, addresses } = useMemo(() => {
     const { places: at, spots } = mapPeople(doc, inside, show)
     const things = [...new Set([...at.flatMap((p) => p.ids), ...spots.map((s) => s.id)])].sort((a, b) => collator.compare(displayName(getThing(doc, a)), displayName(getThing(doc, b))))
     const places = mapSpots(doc, inside, show)
     return {
-      photos: [...mapSheets(doc, inside, show).map((x) => x.l.m), ...mapPhotos(doc, inside, show).map((x) => x.m)],
+      sheets: mapSheets(doc, inside, show).map((x) => x.l.m),
       people: things.filter((x) => kindOf(getThing(doc, x)) !== KIND.org),
       orgs: things.filter((x) => kindOf(getThing(doc, x)) === KIND.org),
       places: places.map((x) => x.p),
@@ -57,8 +57,8 @@ export function AreaPage({ id }: { id: string }) {
       addresses: at.filter((p) => p.target && !places.some((x) => Math.abs(x.at[0] - p.at[0]) < 5e-5 && Math.abs(x.at[1] - p.at[1]) < 5e-5)),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, version, geo, media, filter, show, id])
-  const list = photos.map((m) => m.id)
+  }, [doc, version, geo, media, inside, show])
+  const photos = [...sheets, ...taken], list = photos.map((m) => m.id)
   const rows = (ids: string[]) =>
     ids.map((x) => {
       const t = getThing(doc, x), sub = kindOf(t) === KIND.org ? orgSubInfo(doc, x, t) : personSubInfo(doc, x, t)
@@ -90,11 +90,14 @@ export function AreaPage({ id }: { id: string }) {
       {photos.length > 0 && (
         <Group title={tr('area.photos-n', { n: photos.length.toLocaleString(locale) })}>
           <div className="grid grid-cols-4 gap-1.5 p-2">
-            {photos.slice(0, PHOTOS - 1).map((m) => (
-              <button key={m.id} data-media={m.id} className="aspect-square overflow-hidden rounded-lg transition hover:scale-[1.03] active:scale-95" title={m.props.title || tr('common.photo-open')} onClick={(e) => showPhoto(m.id, { from: e.currentTarget, list })}>
-                <MediaCrop m={m} size={96} className="size-full" />
-              </button>
-            ))}
+            {photos.slice(0, PHOTOS - 1).map(({ id }) => {
+              const m = mediaOf(id)
+              return (
+                <button key={id} data-media={id} className="aspect-square overflow-hidden rounded-lg bg-foreground/5 transition hover:scale-[1.03] active:scale-95" title={m?.props.title || tr('common.photo-open')} onClick={(e) => showPhoto(id, { from: e.currentTarget, list })}>
+                  {m && <MediaCrop m={m} size={96} className="size-full" />}
+                </button>
+              )
+            })}
             <button className="flex aspect-square items-center justify-center rounded-lg bg-foreground/[0.07] transition hover:bg-foreground/[0.12]" title={tr('common.all-photos', { n: photos.length })} aria-label={tr('common.all-photos', { n: photos.length })} onClick={() => allPhotos(id)}>
               <Ellipsis className="size-5" />
             </button>

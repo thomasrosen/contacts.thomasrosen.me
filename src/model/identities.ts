@@ -1,6 +1,7 @@
 import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import type { Media } from './media'
+import type { Counts } from './mediaFar'
 import { linkMedia, mediaWith } from './mediaStore'
 import { getThing, nickOf, resolveWho, val } from './ops'
 
@@ -19,13 +20,18 @@ export function identityOn(doc: Y.Doc, m: Media, thing: string): string {
   return ''
 }
 
-/** The nicknames somebody is on photos by, most photos first; empty for most people. */
-export function identitiesOf(doc: Y.Doc, thing: string): string[] {
+/** Whom and which of their nicknames a tag of the database means (`as:`, server/mediaFind.ts). */
+export function identityOfTag(doc: Y.Doc, tag: string, thing: string): string {
+  const [who, as] = tag.split('/')
+  return resolveWho(doc, who) === thing ? (nickOf(doc, who, as)?.id ?? '') : ''
+}
+
+/** The nicknames somebody is on photos by, most photos first; empty for most people. `far`: as the database counted them (useNicksOn, mediaMany.ts). */
+export function identitiesOf(doc: Y.Doc, thing: string, far?: Counts): string[] {
   const count = new Map<string, number>()
-  for (const m of mediaWith(doc, thing)) {
-    const as = identityOn(doc, m, thing)
-    if (as) count.set(as, (count.get(as) ?? 0) + 1)
-  }
+  const add = (as: string, n: number) => as && count.set(as, (count.get(as) ?? 0) + n)
+  if (far) for (const [tag, n] of far) add(identityOfTag(doc, tag, thing), n)
+  else for (const m of mediaWith(doc, thing)) add(identityOn(doc, m, thing), 1)
   return [...count].sort((a, b) => b[1] - a[1]).map(([as]) => as)
 }
 

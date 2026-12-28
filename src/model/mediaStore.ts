@@ -2,7 +2,7 @@ import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { ask, beforeLeaving, jsonBody, onServer, request } from '@/browser/page'
-import { applyPatch, asShown, asStored, hasPreview, hasPicture, isHeic, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, AT_ONCE_OF, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
+import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, AT_ONCE_OF, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
 import { unpack } from '../server/pack'
 import { stays, type Find, type Found, type Many, type Rest } from './mediaFar'
 import { drawable, fileHash, readFileInfo, redrawn, shrink, turned } from './mediaFile'
@@ -134,7 +134,7 @@ export function library() {
 let index: { version: number; map: Map<string, Media[]> } | null = null
 /** What shows this person, organisation or place (also under the ids of those merged into it). `quiet`: only what is in memory (for many things at once). */
 export function mediaWith(doc: Y.Doc, thing: string, quiet = false): Media[] {
-  if (!quiet) want(showing(doc, thing))
+  if (!quiet) want({ ...photosOn(doc, thing), limit: OF_ONE })
   if (index?.version !== version) {
     const map = new Map<string, Media[]>()
     for (const m of library().live)
@@ -147,9 +147,8 @@ export function mediaWith(doc: Y.Doc, thing: string, quiet = false): Media[] {
   }
   return index.map.get(thing) ?? []
 }
-const showing = (doc: Y.Doc, thing: string): Find => ({ tags: [idsOf(doc, thing).map((id) => `on:${id}`)] })
-/** How many photos and videos show it, also those that are not in memory. */
-export const photosWith = (doc: Y.Doc, thing: string): number => want(showing(doc, thing))?.total ?? mediaWith(doc, thing).filter(hasPicture).length
+/** The question for all photos that show it: `mediaWith` only has the newest of them when there are very many. */
+export const photosOn = (doc: Y.Doc, thing: string): Find => ({ tags: [idsOf(doc, thing).map((id) => `on:${id}`)] })
 
 // ---------------------------------------------------------------- photos that are not in memory
 
@@ -165,8 +164,10 @@ const NEWEST = Number(globalThis.localStorage?.getItem('photosInMemory')) || 500
 const ALL = NEWEST * 1.6
 /** Questions whose answers are held, and single photos. */
 const WANTS = 24, SINGLES = 3000
-/** what is held for one question */
-const OF_ONE = 1000
+/** What is held of one person: somebody can be on most of all photos. Counted is in the database (mediaMany.ts). */
+const OF_ONE = NEWEST / 5
+/** With more than this the answers to the oldest questions go, however few there are (but for the last ones: a view asks several). */
+const HELD = 20_000, LAST = 8
 /** when something changed, the same question is not asked again sooner */
 const ASK_AGAIN = 5000
 
@@ -184,32 +185,50 @@ function changed() {
 export const libraryChanges = () => changes
 export const useLibraryChanges = () => useSyncExternalStore(subscribe, libraryChanges)
 
-type Want = { slot: string; ids: string[]; /** how many there are in all; undefined: not known yet */ total?: number; old: boolean; asked: number; timer?: ReturnType<typeof setTimeout> }
+type Want = { slot: string; ids: string[]; old: boolean; asked: number; /** how long the answer took */ took: number; timer?: ReturnType<typeof setTimeout> }
 const wants = new Map<string, Want>()
 /**
- * Sees to it that the newest photos that fit are in memory. undefined: everything is. `slot`: of all
+ * Sees to it that all photos that fit are in memory, with `limit` only the newest: for whatever isn't bounded by a time or a place. `slot`: of all
  * that is asked for under this name only the last is held (the part of a map one looks at, a word
  * while it is typed). Never for many things in a row: only the last ones asked for are held.
  */
-export function want(q: Find, slot = ''): Want | undefined {
+export function want(q: Find, slot = '') {
   if (complete) return
-  const key = JSON.stringify(q), w: Want = wants.get(key) ?? { slot, ids: [], old: true, asked: 0 }
+  const key = JSON.stringify(q), w: Want = wants.get(key) ?? { slot, ids: [], old: true, asked: 0, took: 0 }
   if (slot) for (const [k, x] of wants) if (x.slot === slot && k !== key) wants.delete(k)
   // used last: goes last
   wants.delete(key)
   wants.set(key, w)
-  if (wants.size > WANTS) wants.delete(wants.keys().next().value!)
-  if (w.old) w.timer ??= setTimeout(() => void bring(w, q).finally(() => (w.timer = undefined)), Math.max(0, w.asked + ASK_AGAIN - Date.now()))
-  return w
+  let held = 0
+  for (const x of wants.values()) held += x.ids.length
+  for (const [k, x] of wants) {
+    if (wants.size <= WANTS && (held <= HELD || wants.size <= LAST)) break
+    held -= x.ids.length
+    wants.delete(k)
+  }
+  if (w.old) w.timer ??= setTimeout(() => void bring(w, q).finally(() => (w.timer = undefined)), Math.max(0, w.asked + Math.max(ASK_AGAIN, w.took * 10) - Date.now()))
 }
 async function bring(w: Want, q: Find) {
   w.asked = Date.now()
   w.old = false
   try {
-    const found = await findMedia({ limit: OF_ONE, count: true, ...q })
-    w.ids = found.entries.map((m) => m.id)
-    w.total = found.total
-    put(found.entries)
+    const { limit: most = Infinity } = q, had = new Set(w.ids), all: Media[] = []
+    let before: Find['before']
+    do {
+      const found: Found = await findMedia({ ...q, limit: Math.min(1000, most - all.length), before })
+      all.push(...found.entries)
+      before = found.next
+      // the first ones show at once, the rest together
+      if (all.length === found.entries.length && before) {
+        w.ids = [...new Set([...all.map((m) => m.id), ...had])]
+        put(all)
+      }
+      // nobody looks at it any more
+      if (![...wants.values()].includes(w)) return
+    } while (before && all.length < most)
+    w.ids = all.map((m) => m.id)
+    w.took = Date.now() - w.asked
+    put(all)
   } catch (err) {
     console.error('find', err)
   }

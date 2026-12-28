@@ -16,20 +16,24 @@ import type { Sql, SqlValue } from './ports'
  * - find_media: when it was taken and where, its size, its words
  * - find_tags:  what it is found by: `on:` who is on it, `by:` who made it, `label:` and `hand:` its
  *               labels (all, and those given by hand), `unnamed`, `todo:picture`, `todo:stream`. Only
- *               of those that are not in the trash. `faces:`, `video-faces:` and `unseen`: see `tagsOf`.
+ *               of those that are not in the trash. `as:somebody/nickname`: by which one they are on it. `faces:`, `video-faces:` and `unseen`: see `tagsOf`.
  */
 
 /** Counts up when something else is written into the tables. */
-const VERSION = 1
+const VERSION = 2
 const PAGE = 500
 
 type Host = { sql: Sql; transaction: <T>(f: () => T) => T; rows: (where: string, ...args: SqlValue[]) => Media[] }
-type Row = { id: string; at: number; w: number | null; h: number | null; ok: number }
+type Row = { id: string; at: number; w: number | null; h: number | null; ok: number; n: number; lng: number; lat: number }
+/** Spots on it nobody said yet who or what it is (as `unnamedIn`, model/unnamed.ts). */
+const unnamedOn = (m: Media) => openFaces(m).length + m.links.filter((l) => !l.thing && l.shape).length
+
 
 function tagsOf(m: Media): string[] {
   const out = [...m.links.filter((l) => l.thing).map((l) => `on:${l.thing}`), ...(m.props.madeBy ?? []).map((id) => `by:${id}`)]
   for (const [id, by] of labelIds(m)) out.push(`label:${id}`, ...(by === '' ? [`hand:${id}`] : []))
-  if (openFaces(m).length || m.links.some((l) => !l.thing && l.shape)) out.push('unnamed')
+  for (const l of m.links) if (l.thing && l.as) out.push(`as:${l.thing}/${l.as}`)
+  if (unnamedOn(m)) out.push('unnamed')
   if (m.ready && (m.preview === 'client' || m.preview === 'wait' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isVideo(m)))) out.push('todo:picture')
   if (m.ready && isVideo(m) && m.props.video?.stream === undefined) out.push('todo:stream')
   // by which version somebody looked for faces, and whether at the rest: devices look for what is left (faceScan.ts)
@@ -54,7 +58,7 @@ export class MediaFind {
       this.setState('seq', 0)
       this.setState('version', VERSION)
     }
-    sql.exec('CREATE TABLE IF NOT EXISTS find_media (id TEXT PRIMARY KEY, at INTEGER NOT NULL, stays INTEGER NOT NULL, trash INTEGER NOT NULL, dated INTEGER NOT NULL, w INTEGER, h INTEGER, ok INTEGER NOT NULL, lng REAL, lat REAL, words TEXT NOT NULL) WITHOUT ROWID')
+    sql.exec('CREATE TABLE IF NOT EXISTS find_media (id TEXT PRIMARY KEY, at INTEGER NOT NULL, stays INTEGER NOT NULL, trash INTEGER NOT NULL, dated INTEGER NOT NULL, w INTEGER, h INTEGER, ok INTEGER NOT NULL, lng REAL, lat REAL, n INTEGER NOT NULL, unnamed INTEGER NOT NULL, words TEXT NOT NULL) WITHOUT ROWID')
     sql.exec('CREATE INDEX IF NOT EXISTS find_media_at ON find_media (stays, trash, at DESC, id)')
     sql.exec('CREATE TABLE IF NOT EXISTS find_tags (tag TEXT NOT NULL, at INTEGER NOT NULL, id TEXT NOT NULL, PRIMARY KEY (tag, at, id)) WITHOUT ROWID')
     sql.exec('CREATE INDEX IF NOT EXISTS find_tags_id ON find_tags (id)')
@@ -86,7 +90,7 @@ export class MediaFind {
     if (m.purged) return void sql.exec('DELETE FROM find_media WHERE id = ?', m.id)
     const at = sortTime(m), { w, h } = asShown(m), spot = m.props.geo ? parseGeo(m.props.geo) : undefined, stay = stays(m)
     const words = stay ? '' : fold([m.props.title, m.name, m.props.camera?.model, m.props.camera?.make].filter(Boolean).join(' \n'))
-    sql.exec('INSERT OR REPLACE INTO find_media (id, at, stays, trash, dated, w, h, ok, lng, lat, words) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', m.id, at, stay ? 1 : 0, m.deletedAt ? 1 : 0, takenAt(m) ? 1 : 0, w ?? null, h ?? null, m.preview === 'ok' ? 1 : 0, spot?.[0] ?? null, spot?.[1] ?? null, words)
+    sql.exec('INSERT OR REPLACE INTO find_media (id, at, stays, trash, dated, w, h, ok, lng, lat, n, unnamed, words) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', m.id, at, stay ? 1 : 0, m.deletedAt ? 1 : 0, takenAt(m) ? 1 : 0, w ?? null, h ?? null, m.preview === 'ok' ? 1 : 0, spot?.[0] ?? null, spot?.[1] ?? null, m.links.length, unnamedOn(m), words)
     if (!stay && !m.deletedAt) for (const tag of tagsOf(m)) sql.exec('INSERT INTO find_tags (tag, at, id) VALUES (?, ?, ?)', tag, at, m.id)
   }
 
@@ -105,6 +109,7 @@ export class MediaFind {
     if (q.to !== undefined) add('at <= ?', q.to)
     if (q.ranges) add('EXISTS (SELECT 1 FROM json_each(?) AS r WHERE at BETWEEN r.value ->> 0 AND r.value ->> 1)', JSON.stringify(q.ranges))
     if (q.dated) add('dated = 1')
+    if (q.spots) add('lng IS NOT NULL')
     if (q.box) add('lng BETWEEN ? AND ? AND lat BETWEEN ? AND ?', q.box[0], q.box[2], q.box[1], q.box[3])
     for (const w of q.words ?? []) add('instr(words, ?) > 0', fold(w))
     if (q.before) add('(at < ? OR (at = ? AND id > ?))', q.before[0], q.before[0], q.before[1])
@@ -112,7 +117,7 @@ export class MediaFind {
   }
   private slim(q: Find, most: number): Row[] {
     const { sql, args } = this.where(q)
-    return this.host.sql.exec<Row>(`SELECT id, at, w, h, ok ${sql} ORDER BY at DESC, id LIMIT ?`, ...args, most).toArray()
+    return this.host.sql.exec<Row>(`SELECT id, at, w, h, ok, n, lng, lat ${sql} ORDER BY at DESC, id LIMIT ?`, ...args, most).toArray()
   }
   private entries(ids: string[]): Media[] {
     const by = new Map<string, Media>()
@@ -125,21 +130,26 @@ export class MediaFind {
     const most = Math.min(q.limit ?? PAGE, FAR), rows = this.slim(q, most + 1), more = rows.length > most
     if (more) rows.pop()
     const last = rows.at(-1), { sql, args } = this.where(q)
+    const all = q.count ? this.host.sql.exec<{ n: number; unnamed: number | null }>(`SELECT COUNT(*) AS n, SUM(unnamed) AS unnamed ${sql}`, ...args).toArray()[0] : undefined
     return {
       entries: this.entries(rows.map((r) => r.id)),
       ...(more && last ? { next: [last.at, last.id] } : {}),
-      ...(q.count ? { total: more ? this.host.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n ${sql}`, ...args).toArray()[0].n : rows.length } : {}),
+      ...(all ? { total: all.n, unnamed: all.unnamed ?? 0 } : {}),
     }
   }
-  /** All that fit, only what a grid needs to know (`SLIM`, mediaFar.ts), one after the other. */
+  /** All that fit, only what a grid needs to know (`SLIM`, mediaFar.ts) or a map (also `SPOT`), one after the other. */
   slimList(q: Find): (string | number)[] {
     const out: (string | number)[] = []
-    for (const r of this.slim(q, 10_000_000)) out.push(r.id, r.at, r.w ?? 0, r.h ?? 0, r.ok)
+    for (const r of this.slim(q, 10_000_000)) {
+      out.push(r.id, r.at, r.w ?? 0, r.h ?? 0, r.ok)
+      if (q.spots) out.push(r.n, r.lng, r.lat)
+    }
     return out
   }
-  /** Of everything found by something that begins like this: how many there are, and the newest one. */
-  counts(begins: string): Counts {
-    return this.host.sql.exec<{ tag: string; n: number; id: string; at: number }>('SELECT tag, COUNT(*) AS n, id, MAX(at) AS at FROM find_tags WHERE tag >= ? AND tag < ? GROUP BY tag', begins, `${begins}\uffff`).toArray().map((r): Counts[number] => [r.tag.slice(begins.length), r.n, r.id])
+  /** Of everything found by something that begins like this: how many there are, and the newest one. `q`: only among those that fit (who is on photos together with somebody). */
+  counts(begins: string, q?: Find): Counts {
+    const { sql, args } = q ? this.where(q) : { sql: '', args: [] }
+    return this.host.sql.exec<{ tag: string; n: number; id: string; at: number }>(`SELECT tag, COUNT(*) AS n, id, MAX(at) AS at FROM find_tags WHERE ${q ? `id IN (SELECT id ${sql}) AND ` : ''}tag >= ? AND tag < ? GROUP BY tag`, ...args, begins, `${begins}\uffff`).toArray().map((r): Counts[number] => [r.tag.slice(begins.length), r.n, r.id])
   }
   /** The years something was taken in. */
   years(): Years {

@@ -9,6 +9,8 @@ import { hasPicture, type Media } from './media'
 export const FAR = 5000
 /** So many values stand for one photo in a slim list: id, time, width, height, whether it has previews. */
 export const SLIM = 5
+/** With `spots` these follow: how many it is connected with, longitude, latitude. */
+export const SPOT = 3
 
 /** Always on every page, because it is needed all the time or there are few of them: documents, notes, pictures of maps. */
 export const stays = (m: Media) => !hasPicture(m) || !!m.props.sheet || !!m.props.comment || !!m.props.fact
@@ -29,6 +31,8 @@ export type Find = {
   /** west, south, east, north */
   box?: [number, number, number, number]
   words?: string[]
+  /** only those that say where they were taken, a slim list also where */
+  spots?: boolean
   /** those in the trash instead (with `ids`: left out, both) */
   trash?: boolean
   /** goes on after this one (`next` of the answer before) */
@@ -37,7 +41,7 @@ export type Find = {
   /** also how many there are in all */
   count?: boolean
 }
-export type Found = { entries: Media[]; next?: [number, string]; total?: number }
+export type Found = { entries: Media[]; next?: [number, string]; total?: number; /** with `count`: spots on all of them nobody has named yet */ unnamed?: number }
 export type Rest = { entries: Media[]; next?: string }
 /** Name, how many, the newest. */
 export type Counts = [string, number, string][]

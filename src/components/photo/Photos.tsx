@@ -264,7 +264,7 @@ function Albums() {
     return liveThings(doc).flatMap(([id, t]) => (kinds.includes(kindOf(t)) ? idsOf(doc, id).map((x) => `on:${x}`) : []))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version])
-  const onThem = usePhotoCounts('on:'), faces = usePhotoCounts('unnamed'), every = usePhotoCount({}), others = usePhotoCount({ without: people })
+  const onThem = usePhotoCounts('on:'), faces = usePhotoCount(UNNAMED), every = usePhotoCount({}), others = usePhotoCount({ without: people })
   const { loose, unnamed, groups } = useMemo(() => {
     const by = new Map<string, Album>()
     const loose: Media[] = [], unnamed: Unnamed[] = []
@@ -306,7 +306,7 @@ function Albums() {
           <div className={cn(albumGrid, 'grid-cols-3')}>
             <AlbumCard name={tr('common.all')} count={every?.total ?? all.length} cover={all[0]} onOpen={() => open(null)} />
             <AlbumCard name={tr('photos.unassigned')} count={others?.total ?? loose.length} cover={others?.entries[0] ?? loose[0]} onOpen={() => open({ k: 'kind', id: LOOSE })} />
-            <AlbumCard name={tr('common.unnamed')} count={faces ? (faces[0]?.[1] ?? 0) : unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().set({ photoPage: 'unnamed' })} />
+            <AlbumCard name={tr('common.unnamed')} count={faces?.unnamed ?? unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().set({ photoPage: 'unnamed' })} />
           </div>
           {groups.map(([title, list]) =>
             list.length ? (
@@ -357,6 +357,7 @@ function AlbumCard({ id, name, count, cover, shape, onOpen }: { id?: string; nam
 // ---------------------------------------------------------------- spots without a name
 
 const MORE = 60
+const UNNAMED = { tags: [['unnamed']] }
 
 /** Every marked spot nobody said yet who or what it is: named right below it, a tap shows the whole photo. */
 function UnnamedSpots() {
@@ -364,9 +365,9 @@ function UnnamedSpots() {
   const media = useMediaVersion()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const spots = useMemo(() => bySamePerson(library().live.flatMap(unnamedIn)), [media])
-  // the newest of older ones: when they are named, others take their place
-  want({ tags: [['unnamed']] })
-  const [shown, setShown] = useState(MORE)
+  const [shown, setShown] = useState(MORE), every = usePhotoCount(UNNAMED)
+  // of older ones as many as are scrolled to: each photo has at least one
+  want({ ...UNNAMED, limit: Math.ceil((shown + MORE) / 1000) * 1000 }, 'unnamed')
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => e.isIntersecting && setShown((n) => n + MORE), { rootMargin: '600px' })
@@ -417,7 +418,7 @@ function UnnamedSpots() {
       <div className={bar}>
         {compact && <AlbumsButton />}
         <GlassGroup className="h-(--ctl) gap-2 px-4 text-sm font-medium">
-          {tr('common.unnamed')} <span className="text-muted-foreground tabular-nums">{spots.length.toLocaleString(locale)}</span>
+          {tr('common.unnamed')} <span className="text-muted-foreground tabular-nums">{(every?.unnamed ?? spots.length).toLocaleString(locale)}</span>
         </GlassGroup>
         {compact && <StepsButton className="ml-auto" />}
       </div>

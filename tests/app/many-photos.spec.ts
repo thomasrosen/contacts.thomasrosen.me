@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { MediaCreate } from '@/model/media'
-import { expect, newPerson, openApp, ready, test } from './app'
+import { expect, newPerson, openApp, ready, reopenApp, test } from './app'
 import { api, URL as SERVER } from './server'
 
 /*
@@ -13,13 +13,13 @@ const few = (page: Page) => page.addInitScript(() => localStorage.setItem('photo
 /** A year no other test has photos of. */
 const longAgo = () => 1100 + Math.floor(Math.random() * 700)
 /** Photos from long ago, each a day later than the one before, with `who` on them. */
-async function oldPhotos(who: string, count: number, year: number) {
+async function oldPhotos(who: string | string[], count: number, year: number, geo = '-45.5,170.5') {
   // the search forgives typing mistakes: nothing that looks like the words of other tests
   const word = Array.from({ length: 12 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('')
   const ids: string[] = []
   for (let i = 0; i < count; i++) {
     const id = crypto.randomUUID()
-    const entry: MediaCreate = { by: 'test', at: Date.now(), name: `${word} ${i}.png`, mime: 'image/png', size: 1, hash: id, w: 3, h: 2, props: { title: `${word} ${i}`, geo: '-45.5,170.5', dates: [{ id: 'd', label: 'Aufgenommen', value: `${year}-03-${String(i + 1).padStart(2, '0')}T12:00` }] }, links: [{ id: crypto.randomUUID(), thing: who }] }
+    const entry: MediaCreate = { by: 'test', at: Date.now(), name: `${word} ${i}.png`, mime: 'image/png', size: 1, hash: id, w: 3, h: 2, props: { title: `${word} ${i}`, geo, dates: [{ id: 'd', label: 'Aufgenommen', value: `${year}-03-${String(i + 1).padStart(2, '0')}T12:00` }] }, links: [who].flat().map((thing) => ({ id: crypto.randomUUID(), thing })) }
     const made = await fetch(SERVER + api(`/media/${id}`), { method: 'POST', body: JSON.stringify(entry) })
     if (!made.ok) throw new Error(`Photo: ${made.status}`)
     ids.push(id)
@@ -80,4 +80,16 @@ test('Der Rückblick zeigt Fotos aus einem Jahr, das nicht im Speicher ist', asy
   await few(page)
   await openApp(page, anna.id, { view: 'events', ui: { calendar: { mode: 'past', span: 'month', day: `${year}-03-10` } as never } })
   await expect(page.getByText('Fotos (20)')).toBeVisible()
+})
+
+test('Auch mit wenig im Speicher stimmt, wie oft zwei zusammen auf Fotos sind und wie viele an einem Ort stehen', async ({ page }) => {
+  const anna = await newPerson('Anna'), ben = await newPerson('Ben')
+  // somewhere in the Pacific, where no other test takes photos
+  const lat = (-10 - Math.random() * 20).toFixed(4), lng = (-150 + Math.random() * 20).toFixed(4)
+  await oldPhotos([anna.id, ben.id], 24, longAgo(), `${lat},${lng}`)
+  await few(page)
+  await openApp(page, anna.id, { open: { kind: 'things', ids: [anna.id] } })
+  await expect(page.getByText('24 Fotos').filter({ visible: true }).first()).toBeVisible()
+  await reopenApp(page, { history: [{ kind: 'area', id: `${lng}0,${lat}0,100` }] })
+  await expect(page.getByText('Fotos · 24').filter({ visible: true }).first()).toBeVisible()
 })

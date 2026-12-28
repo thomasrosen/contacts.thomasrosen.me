@@ -3,6 +3,7 @@ import { tr } from '@/i18n'
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { identitiesOf, usualName } from '@/model/identities'
+import { useNicksOn } from '@/model/mediaMany'
 import { useMediaVersion } from '@/model/mediaStore'
 import { nickOf } from '@/model/ops'
 import { choicesFor } from '@/model/profilePhoto'
@@ -14,7 +15,7 @@ export function useIdentity(id: string) {
   const { doc } = useApp()
   useMediaVersion()
   const [chosen, setChosen] = useState({ id, as: '' })
-  const names = identitiesOf(doc, id)
+  const names = identitiesOf(doc, id, useNicksOn(doc, id))
   const as = chosen.id === id && names.includes(chosen.as) ? chosen.as : ''
   return { names, as: names.length ? as : undefined, setAs: (as: string) => setChosen({ id, as }) }
 }

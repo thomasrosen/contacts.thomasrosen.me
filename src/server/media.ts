@@ -454,7 +454,7 @@ export class MediaLibrary {
       await this.finder.ready()
       if (path === '/media/find' && method === 'POST') return json(this.finder.find((await request.json()) as Find))
       if (path === '/media/find/slim' && method === 'POST') return json(this.finder.slimList((await request.json()) as Find))
-      if (path === '/media/find/counts') return json(this.finder.counts(url.searchParams.get('of') ?? ''))
+      if (path === '/media/find/counts') return json(this.finder.counts(url.searchParams.get('of') ?? '', method === 'POST' ? ((await request.json()) as Find) : undefined))
       if (path === '/media/find/years') return json(this.finder.years())
       if (path === '/media/find/rest') return json(this.finder.rest(url.searchParams.get('after') ?? ''))
       return fail(404, 'Not found')

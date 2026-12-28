@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { eventOf, eventPlace, whenText } from '@/model/events'
 import { addToken, LOOSE, tokenLabel, VIEW_FILTERS, type Filter, type MediaRole, type Sort, type Token, type ViewFilter } from '@/model/filter'
+import { useManyPhotos } from '@/model/mediaMany'
 import { hasAll, useMediaVersion, want } from '@/model/mediaStore'
 import { displayName, getThing, idsOf, isDeleted, kindOf, personSubInfo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
@@ -329,7 +330,10 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
   const { doc, filter, setFilter, mainView } = useApp()
   const { narrow, leave } = useFind(onDone), showsMedia = useShowsMedia(), narrowTo = useNarrow(), openLinked = useOpenLinked()
   const more = useMemo(() => completions(doc, text), [doc, text])
-  const page = !!onWhole, { read, filters, people, orgs, places, areas, events, days, topics, facts, photos, documents } = found
+  // older photos that are not in memory: the photos view has all of them
+  const page = !!onWhole, far = !hasAll(), every = useManyPhotos(doc, page && far ? filter : null, false, useDocVersion(doc, { throttleMs: 500 }))
+  const count = (g: Group) => (g === 'photos' && far ? every.list.length : found.count[g])
+  const { read, filters, people, orgs, places, areas, events, days, topics, facts, photos, documents } = found
   /** People and organisations can't have it. */
   const onlyMedia = (t: Token) => t.k === 'color' || (t.k === 'orgCategory' && !orgCategories(doc).some((c) => c.id === t.id && c.uses.some((u) => u === 'person' || u === 'org')))
   const toSearch = () => {
@@ -483,7 +487,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
         </Section>
       )}
       {found.order.map((g) => (
-        <Section key={g} title={TITLES[g]} action={page && whole !== g && found.count[g] > shown[g] ? <button className={actionClass} onClick={() => onWhole(g)}>{tr('search.show-group', { n: found.count[g] })}</button> : undefined}>
+        <Section key={g} title={TITLES[g]} action={page && whole !== g && count(g) > shown[g] ? <button className={actionClass} onClick={() => (g === 'photos' && far ? useUi.getState().go({ view: 'photos', photoPage: 'all' }) : onWhole(g))}>{tr('search.show-group', { n: count(g) })}</button> : undefined}>
           {rows[g]()}
         </Section>
       ))}

@@ -9,11 +9,11 @@ import { cn } from '@/lib/utils'
 import { calendarFilter } from '@/model/calendarFilter'
 import { mainEventOf, type EventInfo } from '@/model/events'
 import { FactCalendar } from '@/model/factCalendar'
-import { EMPTY_FILTER, filterActive } from '@/model/filter'
+import { EMPTY_FILTER } from '@/model/filter'
 import { holidayWhere } from '@/model/holidays'
 import { holidaysIn, type AnyHoliday } from '@/model/ownHolidays'
 import { takenAt, type Media } from '@/model/media'
-import { usePhotoCount, usePhotoYears } from '@/model/mediaMany'
+import { usePhotoYears } from '@/model/mediaMany'
 import { library, useMediaVersion, want } from '@/model/mediaStore'
 import { getThing, resolveWho } from '@/model/ops'
 import { ageIn, datedPhotos, eventWorth, isIn, knownYears, lifeThen, lookBack, most, pickPhotos, type Moment, type Then } from '@/model/past'
@@ -44,7 +44,6 @@ const SPANS: { value: CalendarSpan; label: string }[] = [
 /** How many of a kind are shown until all are asked for. */
 const FIRST = 5
 
-const pad = (n: number) => String(n).padStart(2, '0')
 /** From the beginning of the first day to the end of the last. */
 const stretch = ({ from, to }: Pick<Period, 'from' | 'to'>): [number, number] => {
   const [y, m, d] = to.split('-').map(Number)
@@ -69,10 +68,9 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
   const place = useUi((u) => u.calendar), choice = useUi((u) => u.holidays), hidden = useUi((u) => u.eventsHidden), { span } = place
   const day = dayIn(place), period = useMemo(() => periodOf(span, day), [span, day])
   const me = resolveWho(doc, user)
-  // older photos: those of this time, of each month a few, and those of this day in other years
-  const taken = { ranges: [stretch(period)], dated: true }, counted = usePhotoCount(taken), photoYears = usePhotoYears()
-  if (span === 'year') for (let m = 0; m < 12; m++) want({ ranges: [stretch({ from: `${period.from.slice(0, 4)}-${pad(m + 1)}-01`, to: `${period.from.slice(0, 4)}-${pad(m + 1)}-31` })], dated: true, limit: 200 }, `month${m}`)
-  else want(taken, 'past')
+  // older photos: those of this time, and those of this day in other years
+  const photoYears = usePhotoYears()
+  want({ ranges: [stretch(period)], dated: true }, 'past')
   if (span === 'day' && photoYears) want({ ranges: photoYears.map((y) => stretch({ from: `${y}${day.slice(4)}`, to: `${y}${day.slice(4)}` })), dated: true }, 'years')
   /* eslint-disable react-hooks/exhaustive-deps */
   const photos = useMemo(() => datedPhotos(doc, filter, library().live), [doc, version, media, filter])
@@ -122,7 +120,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
               <WeekStrip day={dayFrom(day)} onDay={(d) => (span === 'day' ? turnCalendar(isoDay(d)) : open('day', isoDay(d)))} />
             </div>
           )}
-          <Photos photos={past.photos} count={filterActive(filter) ? undefined : counted?.total} period={period} me={me} />
+          <Photos photos={past.photos} period={period} me={me} />
           {/* on a wide page two columns, each group in one piece */}
           <div className="gap-0 @3xl/past:columns-2 [&>*]:break-inside-avoid">
             {span === 'month' && <Days period={period} photos={past.photos} onOpen={(d) => open('day', d)} />}
@@ -233,7 +231,7 @@ const More = ({ count, onClick }: { count: number; onClick: () => void }) => (
 )
 
 /** The best photos over the whole width; one that is opened is followed by all others of that time. */
-function Photos({ photos, count, period, me }: { photos: Media[]; /** how many there are, where not all are in memory */ count?: number; period: Period; me: string }) {
+function Photos({ photos, period, me }: { photos: Media[]; period: Period; me: string }) {
   const { doc } = useApp()
   const [all, setAll] = useState(false)
   if (!photos.length) return null
@@ -243,7 +241,7 @@ function Photos({ photos, count, period, me }: { photos: Media[]; /** how many t
   return (
     <section className="mx-3 mb-4">
       <div className="mb-1 flex items-center justify-between gap-3 px-3">
-        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('past.photos-n', { n: count ?? photos.length })}</h3>
+        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('past.photos-n', { n: photos.length })}</h3>
         {shown.length < photos.length && (
           <button className="text-sm text-primary" onClick={showAll}>
             {tr('common.all')}

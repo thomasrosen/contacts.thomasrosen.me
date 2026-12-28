@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { SLIM, type Counts, type Find, type Found } from '@/model/mediaFar'
+import { SLIM, SPOT, type Counts, type Find, type Found } from '@/model/mediaFar'
 import type { MediaCreate, MediaProps } from '@/model/media'
 import { memoryLibrary } from './library'
 
@@ -20,7 +20,7 @@ async function book() {
   await add(5, { ...taken('2021-07-02') }, ['anna'])
   await ask('PATCH', `/media/${id(5)}`, JSON.stringify({ by: 'me', deleted: true }))
   const post = async <T,>(path: string, q: Find) => (await (await ask('POST', path, JSON.stringify(q))).json()) as T
-  return { ask, library, all, add, taken, find: (q: Find) => post<Found>('/media/find', q), slim: (q: Find) => post<(string | number)[]>('/media/find/slim', q), counts: async (of: string) => (await (await ask('GET', `/media/find/counts?of=${of}`)).json()) as Counts }
+  return { ask, library, all, add, taken, find: (q: Find) => post<Found>('/media/find', q), slim: (q: Find) => post<(string | number)[]>('/media/find/slim', q), counts: async (of: string, q?: Find) => (await (await ask(q ? 'POST' : 'GET', `/media/find/counts?of=${of}`, q && JSON.stringify(q))).json()) as Counts }
 }
 const ids = (f: Found) => f.entries.map((m) => m.id)
 
@@ -75,4 +75,16 @@ test('a server nobody asks has none of these tables', async () => {
   expect(tables()).toEqual([])
   await find({})
   expect(tables()).toHaveLength(3)
+})
+
+test('who is on photos together, by which nickname, where and how many spots have no name is counted over all of them', async () => {
+  const { ask, add, taken, counts, find, slim } = await book()
+  await add(7, { ...taken('2022-07-01T10:00'), geo: '48.1,11.5', faces: [{ x: 10, y: 10, r: 5 }, { x: 50, y: 50, r: 5 }] as never }, ['anna', 'ben'])
+  await ask('PATCH', `/media/${id(7)}`, JSON.stringify({ by: 'me', links: [{ id: 'l7x1', thing: 'ben', as: 'nick' }] }))
+  expect(await counts('on:', { tags: [['on:anna']] })).toEqual([['anna', 3, id(7)], ['ben', 2, id(7)]])
+  expect(await counts('as:', { tags: [['on:ben']] })).toEqual([['ben/nick', 1, id(7)]])
+  expect(await find({ tags: [['unnamed']], count: true })).toMatchObject({ total: 1, unnamed: 2 })
+  const list = await slim({ spots: true, tags: [['on:ben']] })
+  expect(list).toHaveLength(2 * (SLIM + SPOT))
+  expect(list.slice(SLIM, SLIM + SPOT)).toEqual([2, 11.5, 48.1])
 })

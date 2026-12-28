@@ -1,31 +1,33 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { jsonBody, request } from '@/browser/page'
-import { parseArea } from './area'
+import { inArea, parseArea } from './area'
 import { photos } from './documents'
 import type { Box } from './eventArea'
-import { filterActive, type Filter } from './filter'
+import { areasOf, filterActive, type Filter } from './filter'
 import { sortTime, type Media } from './media'
-import { SLIM, stays, type Counts, type Find } from './mediaFar'
+import { SLIM, SPOT, stays, type Counts, type Find } from './mediaFar'
+import { identityOfTag } from './identities'
 import { filteredMedia } from './mediaFilter'
-import { hasAll, libraryChanges, photoPages, useLibraryChanges, useMediaVersion } from './mediaStore'
+import { hasAll, libraryChanges, photoPages, photosOn, useLibraryChanges, useMediaVersion } from './mediaStore'
 import { labelCounts } from './mediaLabels'
 import { docStamp, getThing, idsOf, kindOf } from './ops'
-import { orgCategories } from './places'
+import { orgCategories, parseGeo, type LngLat } from './places'
 import { KIND } from './schema'
+import { fitOfMedia } from './sheetLaid'
 
 /*
  * All photos a view is about, however many there are, without having their entries in memory: only
  * which they are, when they were taken and what shape they have. What is on the screen gets its entry
  * from `mediaOf`. With few photos they are simply the entries.
  *
- * - no filter: the server of this browser has the list
+ * - no filter, or only a circle on the map: the server of this browser has the list
  * - a filter:  the entries pass by a part at a time and the filter looks at each, the newest first;
  *              what is found shows at once
  */
 
 /** One of many: a whole entry, or just this. */
-export type Shown = Pick<Media, 'id' | 'w' | 'h'>
+export type Shown = Pick<Media, 'id' | 'w' | 'h'> & { /** connected with so many */ n?: number; spot?: LngLat }
 type Slim = Shown & { at: number }
 
 /** The square around a circle on the map. */
@@ -52,61 +54,77 @@ export function before(doc: Y.Doc, { tokens }: Filter): Find {
 /** the newest first, as the library is sorted */
 const newer = (a: Slim, b: Slim) => b.at - a.at
 
-type List = { key: string; rows: Slim[]; busy: boolean; /** as of which change */ of: number }
-let list: List = { key: '', rows: [], busy: false, of: -1 }
+type List = { rows: Slim[]; busy: boolean; /** as of which change; -1: never looked */ of: number }
+/** One question and what is known about it, as long as somebody shows it. */
+type Asking = { list: List; run: number; users: number; timer?: ReturnType<typeof setTimeout>; took: number; ended: number }
+const asking = new Map<string, Asking>()
 const listeners = new Set<() => void>()
+const NEVER: List = { rows: [], busy: false, of: -1 }
+function askingOf(key: string) {
+  let a = asking.get(key)
+  if (!a) asking.set(key, (a = { list: NEVER, run: 0, users: 0, took: 0, ended: 0 }))
+  return a
+}
 const subscribe = (f: () => void) => {
   listeners.add(f)
-  return () => {
-    listeners.delete(f)
-    // nobody shows them any more
-    setTimeout(() => listeners.size || !list.key || (run++, (list = { key: '', rows: [], busy: false, of: -1 })), 10_000)
-  }
+  return () => void listeners.delete(f)
 }
-const set = (next: List) => {
-  list = next
+const set = (a: Asking, next: List) => {
+  a.list = next
   listeners.forEach((f) => f())
 }
 
 /** How often at most what is found so far is shown, and the least time between two searches of the same. */
 const SHOW = 400, REST = 3000
-let run = 0, timer: ReturnType<typeof setTimeout> | undefined, took = 0, ended = 0
 
-async function look(doc: Y.Doc, filter: Filter, trash: boolean, key: string) {
-  const mine = ++run, over = () => mine !== run, of = libraryChanges(), start = Date.now(), again = list.key === key
-  const rows: Slim[] = []
-  let shownAt = start
+/** Where it stands on the map; a picture that is laid there as a map doesn't. */
+const spotOf = (m: Media) => (!m.props.sheetOff && fitOfMedia(m) ? undefined : m.props.geo ? parseGeo(m.props.geo) : undefined)
+const slimOf = (m: Media): Slim => ({ id: m.id, at: sortTime(m), w: m.w, h: m.h, n: m.links.length, spot: spotOf(m) })
+function unpack(all: (string | number)[], spots: boolean): Slim[] {
+  const rows: Slim[] = [], step = SLIM + (spots ? SPOT : 0)
+  for (let i = 0; i < all.length; i += step) {
+    const [id, at, w, h, , n, lng, lat] = all.slice(i, i + step) as [string, ...number[]]
+    rows.push({ id, at, w, h, ...(spots ? { n, spot: [lng, lat] } : {}) })
+  }
+  return rows
+}
+
+async function look(doc: Y.Doc, filter: Filter, trash: boolean, spots: boolean, a: Asking) {
+  const mine = ++a.run, over = () => mine !== a.run, of = libraryChanges(), start = Date.now(), again = a.list.of >= 0
+  let rows: Slim[] = [], shownAt = start
   // the same once more: what was found before stays until everything was looked at
-  set(again ? { ...list, busy: true } : { key, rows: [], busy: true, of })
+  set(a, again ? { ...a.list, busy: true } : { rows, busy: true, of })
   try {
-    if (!filterActive(filter) && !filter.query.trim()) {
-      const all = (await (await request('/media/find/slim', jsonBody({ trash } satisfies Find))).json()) as (string | number)[]
-      for (let i = 0; i < all.length; i += SLIM) rows.push({ id: all[i] as string, at: all[i + 1] as number, w: all[i + 2] as number, h: all[i + 3] as number })
+    const areas = areasOf(filter)
+    if (!filterActive({ ...filter, tokens: filter.tokens.filter((t) => t.k !== 'area') }) && !filter.query.trim()) {
+      const near = spots || areas.length > 0
+      rows = unpack(await (await request('/media/find/slim', jsonBody({ ...before(doc, filter), trash, ...(near ? { spots: true } : {}) } satisfies Find))).json(), near)
+      if (areas.length) rows = rows.filter((r) => areas.every((x) => inArea(x, r.spot!)))
     } else {
       // words need an index, which takes the same time for many as for few
       const words = !!filter.query.trim() || filter.tokens.some((t) => t.k === 'text' || t.k === 'query')
-      for await (const page of photoPages({ ...before(doc, filter), trash }, words ? 4000 : 1000)) {
+      for await (const page of photoPages({ ...before(doc, filter), trash, ...(spots ? { spots: true } : {}) }, words ? 4000 : 1000)) {
         if (over()) return
-        for (const m of filteredMedia(doc, filter, page)) rows.push({ id: m.id, at: sortTime(m), w: m.w, h: m.h })
+        for (const m of filteredMedia(doc, filter, page)) rows.push(slimOf(m))
         if (!again && Date.now() - shownAt > SHOW) {
           shownAt = Date.now()
-          set({ key, rows: [...rows], busy: true, of })
+          set(a, { rows: [...rows], busy: true, of })
         }
       }
     }
     if (over()) return
-    set({ key, rows, busy: false, of })
+    set(a, { rows, busy: false, of })
   } catch (err) {
     console.error('photos', err)
-    if (!over()) set({ ...list, busy: false, of })
+    if (!over()) set(a, { ...a.list, busy: false, of })
   }
-  ended = Date.now()
-  took = ended - start
+  a.ended = Date.now()
+  a.took = a.ended - start
 }
 
 /** Those of the database, and what is newer in memory. */
-export function joined(rows: Slim[], here: Media[], isHere: (id: string) => boolean): Shown[] {
-  const mine = here.map((m) => ({ id: m.id, at: sortTime(m), w: m.w, h: m.h })), out: Shown[] = []
+export function joined(rows: Slim[], here: (Media | Slim)[], isHere: (id: string) => boolean): Shown[] {
+  const mine = here.map((m) => ('at' in m ? m : slimOf(m))), out: Shown[] = []
   let i = 0
   for (const r of rows) {
     // what is in memory is as it is now: whether it belongs here is known from there
@@ -118,38 +136,52 @@ export function joined(rows: Slim[], here: Media[], isHere: (id: string) => bool
   return out
 }
 
-/** Everything the filter leaves. `busy`: older ones are still being looked at. */
-export function useManyPhotos(doc: Y.Doc, filter: Filter, trash: boolean, docVersion: number): { list: Shown[]; busy: boolean } {
+/** Everything the filter leaves. `busy`: older ones are still being looked at. `spots`: only what stands somewhere on the map, and where. null: nothing. */
+export function useManyPhotos(doc: Y.Doc, filter: Filter | null, trash: boolean, docVersion: number, spots = false): { list: Shown[]; busy: boolean } {
   const media = useMediaVersion(), changes = useLibraryChanges(), all = hasAll()
-  const far = useSyncExternalStore(subscribe, () => list)
   // only what stands in it counts, not which object it is
-  const key = JSON.stringify([trash, filter.query.trim(), filter.tokens, filter.categories, filter.coreOnly])
+  const key = filter ? JSON.stringify([trash, spots, filter.query.trim(), filter.tokens, filter.categories, filter.coreOnly]) : ''
+  const far = useSyncExternalStore(subscribe, () => asking.get(key)?.list ?? NEVER)
   useEffect(() => {
-    if (all) return
-    const go = () => void look(doc, filter, trash, key)
-    if (list.key !== key) {
-      clearTimeout(timer)
-      // typing
-      timer = setTimeout(go, filter.query.trim() ? 300 : 0)
-    } else if (list.of !== changes && !list.busy) {
-      clearTimeout(timer)
-      timer = setTimeout(go, Math.max(0, ended + Math.max(REST, took * 10) - Date.now()))
+    if (!key) return
+    const a = askingOf(key)
+    a.users++
+    return () => {
+      a.users--
+      // nobody shows them any more
+      setTimeout(() => {
+        if (a.users || asking.get(key) !== a) return
+        a.run++
+        clearTimeout(a.timer)
+        asking.delete(key)
+      }, 10_000)
     }
+  }, [key])
+  useEffect(() => {
+    if (all || !filter) return
+    const a = askingOf(key), go = () => void look(doc, filter, trash, spots, a)
+    if (a.list.busy || a.list.of === changes) return
+    clearTimeout(a.timer)
+    // typing: only when nobody goes on
+    if (a.list.of < 0) a.timer = setTimeout(() => a.users && go(), filter.query.trim() ? 300 : 0)
+    else a.timer = setTimeout(go, Math.max(0, a.ended + Math.max(REST, a.took * 10) - Date.now()))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, key, changes, docVersion, far.busy])
   // more entries in memory say nothing new when the database is asked too
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const [here, known] = useMemo(() => [photos(trash), all ? undefined : new Set([...photos(false), ...photos(true)].map((m) => m.id))], [trash, all, all ? media : changes])
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const fit = useMemo(() => filteredMedia(doc, filter, here), [doc, filter, here, docVersion])
-  const rows = far.key === key ? far.rows : NONE
+  const fit = useMemo(() => {
+    const fit = filter ? filteredMedia(doc, filter, here) : []
+    return spots ? fit.map(slimOf).filter((m) => m.spot) : fit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, key, here, docVersion])
+  const { rows } = far
   const shown = useMemo(() => {
     // as of the same moment as those that fit
     return known ? joined(rows, fit, (id) => known.has(id)) : fit
   }, [known, fit, rows])
-  return { list: shown, busy: !all && (far.key !== key || far.busy) }
+  return { list: shown, busy: !all && !!filter && (far.of < 0 || far.busy) }
 }
-const NONE: Slim[] = []
 
 // ---------------------------------------------------------------- how many there are of something
 
@@ -158,30 +190,58 @@ const subscribeCounts = (f: () => void) => {
   counting.add(f)
   return () => void counting.delete(f)
 }
-const kept = new Map<string, { of: number; at: number; data?: unknown; busy?: boolean }>()
-/** What the database says to a question about all photos; undefined while it is not known, or when they are all in memory. */
-function useAsked<T>(path: string, body?: Find): T | undefined {
-  const changes = useLibraryChanges(), all = hasAll(), key = path + (body ? JSON.stringify(body) : '')
-  useSyncExternalStore(subscribeCounts, () => kept.get(key)?.data)
+const kept = new Map<string, { of: number; at: number; data?: unknown; busy?: boolean; /** answers so far */ n: number; users: number }>()
+/** What the database says to a question about all photos; undefined while it is not known, or when they are all in memory. No path: nothing is asked. */
+function useAsked<T>(path: string, body?: unknown): T | undefined {
+  const changes = useLibraryChanges(), all = hasAll(), key = path && path + (body ? JSON.stringify(body) : '')
+  const answers = useSyncExternalStore(subscribeCounts, () => kept.get(key)?.n ?? 0)
   useEffect(() => {
-    if (all) return
+    if (!key) return
+    const k = kept.get(key) ?? { of: -1, at: 0, n: 0, users: 0 }
+    kept.set(key, k)
+    k.users++
+    return () => {
+      k.users--
+      // nobody shows it any more; an answer can be long
+      setTimeout(() => !k.users && kept.get(key) === k && kept.delete(key), 10_000)
+    }
+  }, [key])
+  useEffect(() => {
     const k = kept.get(key)
-    if (k?.busy || k?.of === changes) return
+    if (all || !k || k.busy || k.of === changes) return
     const t = setTimeout(async () => {
-      kept.set(key, { of: changes, at: Date.now(), data: k?.data, busy: true })
-      const data = await request(path, body && jsonBody(body)).then((r) => r.json(), (err) => (console.error('count', err), k?.data))
-      kept.set(key, { of: changes, at: Date.now(), data })
+      Object.assign(k, { of: changes, busy: true })
+      const data = await request(path, body ? jsonBody(body) : undefined).then((r) => r.json(), (err) => (console.error('count', err), k.data))
+      Object.assign(k, { at: Date.now(), data, busy: false, n: k.n + 1 })
       counting.forEach((f) => f())
-    }, k ? Math.max(0, k.at + REST - Date.now()) : 0)
+    }, Math.max(0, k.at + REST - Date.now()))
     return () => clearTimeout(t)
+    // `answers`: something may have changed while the last one was on its way
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, key, changes])
+  }, [all, key, changes, answers])
   return all ? undefined : (kept.get(key)?.data as T | undefined)
 }
 /** Of everybody on photos (`on:`), of labels (`label:`) and the like: how many there are, and the newest. */
 export const usePhotoCounts = (of: string) => useAsked<Counts>(`/media/find/counts?of=${encodeURIComponent(of)}`)
+/** Who else is on the photos of somebody, and how often. */
+export const useAlsoOn = (doc: Y.Doc, thing: string) => useAsked<Counts>('/media/find/counts?of=on%3A', photosOn(doc, thing))
+/** By which nicknames somebody is on photos. */
+export const useNicksOn = (doc: Y.Doc, thing: string) => useAsked<Counts>('/media/find/counts?of=as%3A', photosOn(doc, thing))
+/** The question for the photos somebody is on by this nickname ('' as usual); null: not to be asked yet. */
+export function photosAs(doc: Y.Doc, thing: string, as: string | undefined, nicks: Counts | undefined): Find | null {
+  const q = photosOn(doc, thing)
+  if (as === undefined) return q
+  if (!nicks) return null
+  const tags = nicks.map(([tag]) => tag).filter((tag) => (as ? identityOfTag(doc, tag, thing) === as : identityOfTag(doc, tag, thing))).map((tag) => `as:${tag}`)
+  return as ? { tags: [tags] } : { ...q, without: tags }
+}
+/** Everything the database finds, only which photos they are, the newest first. null: nothing is asked. */
+export function useFound(q: Find | null): string[] | undefined {
+  const all = useAsked<(string | number)[]>(q ? '/media/find/slim' : '', q)
+  return useMemo(() => all && unpack(all, !!q?.spots).map((m) => m.id), [all, q?.spots])
+}
 /** How many fit. */
-export const usePhotoCount = (q: Find) => useAsked<{ total: number; entries: Media[] }>('/media/find', { ...q, limit: 1, count: true })
+export const usePhotoCount = (q: Find) => useAsked<{ total: number; unnamed: number; entries: Media[] }>('/media/find', { ...q, limit: 1, count: true })
 /** How many photos and files have each label, also photos that are not in memory. */
 export function useLabelCounts(doc: Y.Doc, list: () => Media[], withPhotos = true): Map<string, number> {
   const media = useMediaVersion(), all = usePhotoCounts('label:'), hand = usePhotoCounts('hand:')

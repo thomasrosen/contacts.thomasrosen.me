@@ -17,6 +17,7 @@ import { journeyOf, WAY_COLORS, type Chapter, type Stop } from '@/model/journey'
 import { laidOn, sheetsOf, type JourneySheet as Sheet } from '@/model/journeySheets'
 import { eventTime } from '@/model/eventArea'
 import type { Media } from '@/model/media'
+import type { Shown } from '@/model/mediaMany'
 import { library, useMediaVersion, want } from '@/model/mediaStore'
 import { displayName, getThing, kindOf, val, whoName } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -107,7 +108,7 @@ export function EventPage({ id }: { id: string }) {
   }, [many, compact, id])
 
   const photos = journey?.photos
-  const openPhotos = useCallback((list: Media[], el: HTMLElement) => showPhoto(list[0].id, { from: el, list: (photos ?? list).map((m) => m.id) }), [photos])
+  const openPhotos = useCallback((list: Shown[], el: HTMLElement) => showPhoto(list[0].id, { from: el, list: (photos ?? list).map((m) => m.id) }), [photos])
   const showStop = useCallback((key: string) => {
     const el = root.current?.querySelector<HTMLElement>(`[data-stop="${CSS.escape(key)}"]`)
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
