@@ -7,6 +7,7 @@ import { placeLink } from './placeLink'
 import { appleProfile, PROFILES } from './profiles'
 import { shownBy } from './sessions'
 import { snapchatPhoto } from './snapchat'
+import { refusal } from '../version'
 
 /*
  * What a server answers under which address, and who may ask: the same everywhere. The start script
@@ -64,8 +65,11 @@ export async function serve(request: Request, place: Place): Promise<Response> {
   // the profiles that add both to an iPhone or a Mac
   if (path.startsWith(PROFILES)) return appleProfile(url)
 
-  // which server this is, to find it again at another address: its id, and nothing else
+  // which server this is, to find it again at another address, and whether its version fits: nothing else
   if (path === '/api/who') return place.toBook(request)
+  // whoever has another version would not understand the answers
+  const other = refusal(request)
+  if (other) return other
   // signing in, and new tokens: checks itself who that is, see sessions.ts
   if ((path === '/api/session' || path === '/api/session/renew') && request.method === 'POST') return place.toBook(request)
 

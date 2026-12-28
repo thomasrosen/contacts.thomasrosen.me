@@ -10,6 +10,7 @@ import { deviceFiles, memoryDisk, opfsDisk, streamOf, wipeDisk } from './files'
 import { Room } from './keep'
 import { CHANNEL, channelOf, lockOf, PROTOCOL, type Ask, type DeviceStorage, type FromServer, type FromWorker, type Other, type ServerState, type Serving, type ToServer, type ToWorker, type Way } from './messages'
 import { openDatabase } from './sqlite'
+import { compare, SAYS, SAYS_IN_URL, versionAt } from '../version'
 
 /*
  * The start script for the browser: the same server as in the cloud (src/server/book.ts), in a
@@ -71,7 +72,7 @@ class Reached {
   }
   private header = async (): Promise<Record<string, string>> => {
     const token = await this.access.token()
-    return token ? { 'x-access-key': token } : {}
+    return { ...SAYS, ...(token ? { 'x-access-key': token } : {}) }
   }
   /** With a new token if the old one is not taken any more, and at another address if it is not there. */
   async do<T>(f: (headers: Record<string, string>) => Promise<T>): Promise<T> {
@@ -96,6 +97,12 @@ class Reached {
   }
 }
 
+/** Whether it is there and takes the session, and its version. */
+async function about(to: Reached) {
+  const there = await atMost(8000, to.welcome(), undefined)
+  return { there, url: to.url, version: await atMost(4000, versionAt(to.url, nearby(to.url)), undefined) }
+}
+
 /** How a server like the one in the cloud is reached. `path`: up to the name of the address book. */
 const reach = (to: Reached, path: string): Transport => ({
   request: (at, init) => to.do((headers) => send(to.url + path + at, { ...init, ...nearby(to.url), headers: { ...(init?.headers as Record<string, string>), ...headers } })),
@@ -103,10 +110,15 @@ const reach = (to: Reached, path: string): Transport => ({
   open(on): Line {
     let ws: WebSocket | undefined, over = false
     const start = async () => {
+      // first: with another version there may be no token
+      const version = await versionAt(to.url, nearby(to.url))
+      if (over) return
+      if (version) on.version?.(version)
+      if (version && compare(version) !== 'fits') return on.close()
       const token = await to.access.token()
       if (over) return
       // the browser gives no way to say it in a header
-      ws = new WebSocket(`${(to.url || location.origin).replace(/^http/, 'ws')}${path}?key=${encodeURIComponent(token ?? '')}`)
+      ws = new WebSocket(`${(to.url || location.origin).replace(/^http/, 'ws')}${path}?${SAYS_IN_URL}&key=${encodeURIComponent(token ?? '')}`)
       ws.binaryType = 'arraybuffer'
       ws.onopen = on.open
       ws.onmessage = ({ data }) => on.message(typeof data === 'string' ? data : new Uint8Array(data as ArrayBuffer))
@@ -280,7 +292,7 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
       // which of those that are only asked for files are there, by their address
       case '/device/sources':
         await atMost(5000, peers.main()?.servers().catch(() => {}) ?? Promise.resolve(), undefined)
-        return json(Object.fromEntries(await Promise.all(others.map(async (o) => [o.url, { there: await atMost(8000, to(o.url).welcome(), undefined), url: to(o.url).url }]))))
+        return json(Object.fromEntries(await Promise.all(others.map(async (o) => [o.url, await about(to(o.url))]))))
       case '/device/leave': {
         const { url } = await read<{ url: string }>()
         await to(url).access.end()

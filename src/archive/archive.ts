@@ -54,7 +54,7 @@ const TELLING = 10 * 60_000
 
 export type Status = {
   /** the address book: how it stands with the cloud */
-  cloud: { connected: boolean; loaded: boolean; part: number; rejected: boolean; outdated: boolean; lastSyncAt: number }
+  cloud: { connected: boolean; loaded: boolean; part: number; rejected: boolean; /** which one runs there */ version?: string; outdated: boolean; lastSyncAt: number }
   /** originals here */
   files: { n: number; bytes: number }
   /** of all there are: how many no archive has, how many only an archive has */
@@ -361,7 +361,7 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
   const status = (): Status => {
     const c = peers.main()!
     return {
-      cloud: { connected: c.connected, loaded: c.loaded, part: c.part, rejected: c.rejected, outdated: c.outdated, lastSyncAt: c.lastSyncAt },
+      cloud: { connected: c.connected, loaded: c.loaded, part: c.part, rejected: c.rejected, version: c.version, outdated: c.outdated, lastSyncAt: c.lastSyncAt },
       files: here(),
       known: watched.known,
       archived: book.library.homes.archived(),

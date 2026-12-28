@@ -3,6 +3,7 @@ import { request as send } from '../model/transfer'
 import type { SendError } from '../model/sendError'
 import { Access, type Kept, type ServerIs, type SessionStore } from '../model/session'
 import { writeWhole, type Config } from './config'
+import { SAYS } from '../version'
 
 /*
  * How the archive stays signed in to the cloud: in a file beside its settings that only this user can
@@ -53,7 +54,7 @@ export const cloudUrl = (c: Config) => c.cloud.url.replace(/\/+$/, '')
 export async function withToken<T>(access: Access, f: (headers: Record<string, string>) => Promise<T>): Promise<T> {
   const go = async () => {
     const token = await access.token()
-    return f(token ? { 'x-access-key': token } : {})
+    return f({ ...SAYS, ...(token ? { 'x-access-key': token } : {}) })
   }
   try {
     return await go()

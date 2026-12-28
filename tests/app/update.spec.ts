@@ -1,11 +1,18 @@
 import { createServer, request, type IncomingMessage } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { getThing, liveThings } from '@/model/ops'
+import type { Release } from '@/model/changelog'
 import { KIND } from '@/model/schema'
 import { expect, newPerson, openApp, ready, test as base } from './app'
 import { device, PORT } from './server'
 
 let version = ''
+const text = (t: string) => ({ 'de-DE': t, 'en-GB': t })
+/** What is new, and what this app has already. */
+const NEWS: Release[] = [
+  { version: '98.1.0', summary: text('Kurz gesagt'), changes: [{ area: 'map', text: text('Neue Karte') }, { area: 'security', text: text('Sicherer') }] },
+  { version: '0.9.0', summary: text('Von früher'), changes: [{ area: 'map', text: text('Alte Karte') }] },
+]
 /** The server at an address of its own, where a new version of the app comes out with `version`. */
 const test = base.extend({
   baseURL: async ({}, run) => {
@@ -15,6 +22,7 @@ const test = base.extend({
       if (req.url === '/sw.js') for (const key of ['if-none-match', 'accept-encoding']) delete req.headers[key]
       req.pipe(
         ask(req).on('response', (from) => {
+          if (req.url === '/changelog.json') return void (from.resume(), res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(NEWS)))
           if (req.url !== '/sw.js' || !version) return void from.pipe(res.writeHead(from.statusCode!, from.headers))
           res.writeHead(200, { 'content-type': 'text/javascript' })
           from.on('end', () => res.end(version)).pipe(res, { end: false })
@@ -58,6 +66,8 @@ test('Ein Update zeigt, was noch nicht übertragen ist, und behält es', async (
   await page.getByRole('menuitem', { name: 'Nach Update suchen' }).click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog.getByText('Alles übertragen')).toBeVisible({ timeout: 15_000 })
+  await expect(dialog.getByRole('heading', { name: 'Version 98.1.0' })).toBeVisible()
+  await expect(dialog.getByRole('listitem')).toHaveText(['Sicherer', 'Neue Karte'])
   await dialog.getByRole('button', { name: 'Später' }).click()
   await page.keyboard.press('Escape')
 

@@ -151,6 +151,7 @@ import schoolSvg from '@material-symbols/svg-400/rounded/school.svg?raw'
 import schoolSvgFill from '@material-symbols/svg-400/rounded/school-fill.svg?raw'
 import scheduleSvg from '@material-symbols/svg-400/rounded/schedule.svg?raw'
 import scienceSvg from '@material-symbols/svg-400/rounded/science.svg?raw'
+import shieldSvg from '@material-symbols/svg-400/rounded/shield.svg?raw'
 import searchSvg from '@material-symbols/svg-400/rounded/search.svg?raw'
 import selectSvg from '@material-symbols/svg-400/rounded/select.svg?raw'
 import sellSvg from '@material-symbols/svg-400/rounded/sell.svg?raw'
@@ -277,6 +278,7 @@ export const GraduationCap = /* @__PURE__ */ icon('school', schoolSvg, schoolSvg
 export const Heading = /* @__PURE__ */ icon('format_h1', formatH1Svg)
 export const Heading2 = /* @__PURE__ */ icon('format_h2', formatH2Svg)
 export const Heart = /* @__PURE__ */ icon('favorite', favoriteSvg, favoriteSvgFill)
+export const Shield = /* @__PURE__ */ icon('shield', shieldSvg)
 export const History = /* @__PURE__ */ icon('history', historySvg)
 export const House = /* @__PURE__ */ icon('home', homeSvg)
 export const IdCard = /* @__PURE__ */ icon('id_card', idCardSvg)

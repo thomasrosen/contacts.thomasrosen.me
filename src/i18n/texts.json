@@ -1122,6 +1122,10 @@
       "de-DE": "Lädt das Adressbuch … {part} %",
       "en-GB": "Loading the address book … {part}%"
     },
+    "archive.cloud-newer": {
+      "de-DE": "In der Cloud läuft eine neuere Version. Bitte die Server-App aktualisieren.",
+      "en-GB": "The cloud runs a newer version. Please update the server app."
+    },
     "archive.cloud-offline": {
       "de-DE": "Keine Verbindung zur Cloud",
       "en-GB": "No connection to the cloud"
@@ -1639,6 +1643,26 @@
     "category.types-about-part": {
       "de-DE": " Teil von: Start gehört zum Ziel. Dachorganisation: Ziel gehört zum Start.",
       "en-GB": " Part of: the start belongs to the target. Umbrella organisation: the target belongs to the start."
+    },
+    "changelog.commit": {
+      "de-DE": "Commit auf GitHub",
+      "en-GB": "Commit on GitHub"
+    },
+    "changelog.general": {
+      "de-DE": "Allgemein",
+      "en-GB": "General"
+    },
+    "changelog.security": {
+      "de-DE": "Sicherheit",
+      "en-GB": "Security"
+    },
+    "changelog.title": {
+      "de-DE": "Changelog",
+      "en-GB": "Changelog"
+    },
+    "changelog.version": {
+      "de-DE": "Version {version}",
+      "en-GB": "Version {version}"
     },
     "color.blue": {
       "de-DE": "Blau",
@@ -8823,6 +8847,10 @@
       "de-DE": "Zuletzt da: {when}",
       "en-GB": "Last there: {when}"
     },
+    "servers.newer": {
+      "de-DE": "Auf diesem Server läuft eine neuere Version. Bitte die App aktualisieren.",
+      "en-GB": "This server runs a newer version. Please update the app."
+    },
     "servers.off": {
       "de-DE": "Nicht verbunden",
       "en-GB": "Not connected"
@@ -9100,6 +9128,10 @@
     "settings.update-install": {
       "de-DE": "Update installieren",
       "en-GB": "Install Update"
+    },
+    "settings.update-needed": {
+      "de-DE": "Update nötig",
+      "en-GB": "Update Needed"
     },
     "settings.update-search": {
       "de-DE": "Nach Update suchen",
