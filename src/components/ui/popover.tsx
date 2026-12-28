@@ -43,7 +43,8 @@ function PopoverContent({
           className={cn("z-50 origin-(--transform-origin)", plain ? cn("flex flex-col text-sm outline-none", className) : glassMenu)}
           {...props}
         >
-          {plain ? children : <GlassPane className={cn("flex w-72 flex-col gap-2.5 p-2.5", className)}>{children}</GlassPane>}
+          {/* never higher than there is room, or it would reach under the status bar; lists in it shrink first */}
+          {plain ? children : <GlassPane className={cn("flex max-h-(--available-height) w-72 flex-col gap-2.5 overflow-y-auto overscroll-contain p-2.5", className)}>{children}</GlassPane>}
         </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>

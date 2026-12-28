@@ -4,6 +4,8 @@
  * Measured from the CSS env() values once per viewport size.
  */
 const MARGIN = 8
+/** Right under the status bar a finger still hits that: what is at the top there must be easy to tap. */
+const BELOW_BAR = 20
 let cached: { key: string; value: { top: number; right: number; bottom: number; left: number } } | null = null
 
 export function safeCollisionPadding() {
@@ -15,7 +17,7 @@ export function safeCollisionPadding() {
   document.body.appendChild(probe)
   const s = getComputedStyle(probe)
   const px = (v: string) => (parseFloat(v) || 0) + MARGIN
-  const value = { top: px(s.paddingTop), right: px(s.paddingRight), bottom: px(s.paddingBottom), left: px(s.paddingLeft) }
+  const value = { top: parseFloat(s.paddingTop) > 0 ? parseFloat(s.paddingTop) + BELOW_BAR : MARGIN, right: px(s.paddingRight), bottom: px(s.paddingBottom), left: px(s.paddingLeft) }
   probe.remove()
   cached = { key, value }
   return value

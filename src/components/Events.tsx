@@ -315,7 +315,7 @@ export function Events({ views }: { views: ReactNode }) {
             <PopoverTrigger render={<GlassButton />} className="h-(--ctl) min-w-0 shrink px-5 text-base font-medium">
               <span className="truncate">{others[0].title}</span>
             </PopoverTrigger>
-            <PopoverContent align="start" className="max-h-[60dvh] w-88 max-w-[calc(100vw-1.5rem)] gap-0 overflow-y-auto p-0 pt-3">
+            <PopoverContent align="start" className="max-h-[min(60dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] gap-0 overflow-y-auto p-0 pt-3">
               {others.map((x) => (
                 <div key={x.title}>
                   <p className="px-6 pb-1 text-xs font-medium text-muted-foreground uppercase">{`${x.title} (${x.events.length})`}</p>
