@@ -9,7 +9,7 @@ import type { Actions } from './run'
 
 /**
  * Everything the app can do, by name. Whatever is new in the app goes here too: that alone makes it a
- * tool of the MCP server (worker/mcp.ts) and shows it in the texts.
+ * tool of the MCP server (src/server/mcp.ts) and shows it in the texts.
  */
 export const ACTIONS: Actions = new Map([...reading, ...people, ...facts, ...events, ...lists, ...mediaActions, ...notes].map((a) => [a.name, a]))
 export { BATCH, batchAbout, batchInput, runSteps, stepsOf, type Done, type Step } from './batch'

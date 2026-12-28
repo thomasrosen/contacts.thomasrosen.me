@@ -27,7 +27,7 @@ import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { ThingAvatar } from './ThingAvatar'
 
 /*
- * API keys: letting an AI into the address book over MCP (worker/mcp.ts). Settings → "Mit KI verbinden" makes
+ * API keys: letting an AI into the address book over MCP (src/server/mcp.ts). Settings → "Mit KI verbinden" makes
  * one and says how to set it up; Entwickler-Tools → "API-Schlüssel" has all of them.
  */
 

@@ -13,7 +13,7 @@ import {
 } from './geoData'
 
 /*
- * Fetches the map data of a place from OpenStreetMap (through the worker, see worker/geo.ts:
+ * Fetches the map data of a place from OpenStreetMap (through the worker, see src/server/geo.ts:
  * cached there, spaced out, one identifiable client), turns it into a small entry in the browser
  * (simplifying is done here, not on the server) and stores it for everyone (geoCache.ts).
  *

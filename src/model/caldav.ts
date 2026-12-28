@@ -6,7 +6,7 @@ import { addProp, createThing, DATE_LABELS, displayName, getThing, kindOf, props
 import { getRoots, KIND, type YThing } from './schema'
 
 /*
- * Events for Apple's Calendar app (CalDAV, see worker/caldav.ts).
+ * Events for Apple's Calendar app (CalDAV, see src/server/caldav.ts).
  *
  * `eventData` is an event as the calendar gets it, `toICS` writes that as an iCalendar file for one
  * person, `readICS` reads what a device sends. As with contacts (carddav.ts), a change is applied as

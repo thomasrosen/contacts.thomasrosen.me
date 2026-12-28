@@ -51,8 +51,6 @@ type Row = {
 type LinkRow = { id: string; media: string; thing: string; shape: string | null; identity: string | null }
 
 const PAGE = 500
-/** what Cloudflare stores without charge (R2, all buckets of the account together) */
-const BUCKET_FREE = 10_000_000_000
 const BACKUPS = 'backup/media/'
 /** files of texts that are in the database now */
 const MOVED = 'moved/'
@@ -666,7 +664,7 @@ export class MediaLibrary {
 
   // ---------------------------------------------------------------- once a day
 
-  async daily(gzip: (data: Uint8Array) => Promise<Uint8Array>) {
+  async daily(gzip: (data: Uint8Array<ArrayBuffer>) => Promise<Uint8Array>) {
     const { sql, files } = this.host
     for (const m of this.rows('WHERE purged = 0 AND deleted_at < ?', Date.now() - TRASH_DAYS * DAY)) {
       await files.delete([m.id, streamKey(m.id), ...PREVIEW_SIZES.map((s) => previewKey(m.id, s))])
@@ -686,7 +684,7 @@ export class MediaLibrary {
   }
 
   /** All entries as one gzip'd JSON in the bucket, thinned out like the copies of the document. */
-  private async backup(gzip: (data: Uint8Array) => Promise<Uint8Array>) {
+  private async backup(gzip: (data: Uint8Array<ArrayBuffer>) => Promise<Uint8Array>) {
     const { sql, files } = this.host
     // both only count up: the sum tells whether anything changed
     const last = sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) AS n FROM media').toArray()[0].n + this.texts.last()
@@ -724,6 +722,6 @@ export class MediaLibrary {
     const { sql } = this.host
     const all = sql.exec<{ n: number; pictures: number; bytes: number }>("SELECT COUNT(*) AS n, COALESCE(SUM(mime LIKE 'image/%'), 0) AS pictures, COALESCE(SUM(size), 0) AS bytes FROM media WHERE purged = 0 AND ready = 1").toArray()[0]
     const previews = sql.exec<{ bytes: number }>('SELECT COALESCE(SUM(size), 0) AS bytes FROM media_previews').toArray()[0].bytes
-    return { ...all, bytes: all.bytes + previews, limitBytes: BUCKET_FREE }
+    return { ...all, bytes: all.bytes + previews }
   }
 }

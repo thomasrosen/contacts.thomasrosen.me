@@ -1,6 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { checkFacts, checkImage, checkSearch, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, MAX_SEARCH, READ_TIMEOUT, searchTask, unitVector, wordsToParts, type EmbedItem, type FactToRead, type PlainAnswer, type SearchToRead, type Task, type Transcript, type Word } from '../src/model/aiTasks'
-import { isId } from '../src/model/ids'
+import { checkFacts, checkImage, checkSearch, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, MAX_SEARCH, READ_TIMEOUT, searchTask, unitVector, wordsToParts, type EmbedItem, type FactToRead, type PlainAnswer, type SearchToRead, type Task, type Transcript, type Word } from '../model/aiTasks'
+import { isId } from '../model/ids'
+import type { FileStore } from './ports'
 
 /*
  * What the app asks an AI for (src/model/ai.ts), under /api/ai: reading sentences and pictures,
@@ -8,13 +9,23 @@ import { isId } from '../src/model/ids'
  *
  * Each job has a list of providers. They are asked in that order until one answers; one that is
  * not set up or has used up its amount is passed over:
- * - cloudflare: Workers AI (binding AI). 10,000 neurons a day are free, afterwards it refuses until
+ * - cloudflare: Workers AI (at Cloudflare the binding AI). 10,000 neurons a day are free, afterwards it refuses until
  *   midnight UTC. It keeps nothing of what it is sent.
  * - claude: only with the secret ANTHROPIC_API_KEY. Costs money, so it comes after the free one.
  * How accurate they are has not been compared yet; the better one goes first in ORDER.
  */
 
-export type AiEnv = { AI?: Ai; ANTHROPIC_API_KEY?: string; MEDIA: R2Bucket }
+/** What the models of Workers AI answer, as far as it is used here. */
+type Answer = {
+  choices: { message?: { content?: string | null }; finish_reason?: string }[]
+  usage?: { prompt_tokens?: number; completion_tokens?: number }
+  results?: { channels?: { alternatives?: { words?: Heard[] }[] }[] }
+  segments?: { text?: string; start?: number; end?: number; words?: Heard[] }[]
+  transcription_info?: { language?: string }
+}
+/** The binding of a Worker, or something that asks Cloudflare over the net. */
+export type WorkersAi = { run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown> }
+export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; /** the library's, for its previews */ files: FileStore }
 
 type Provider = 'cloudflare' | 'claude'
 const ORDER = {
@@ -52,16 +63,21 @@ class Refused extends Error {
 class BadRequest extends Error {}
 
 type Picture = { mime: string; base64: string }
-const base64 = (data: ArrayBuffer) => Buffer.from(data).toString('base64')
+function base64(data: ArrayBuffer) {
+  const bytes = new Uint8Array(data)
+  let text = ''
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  return btoa(text)
+}
 const dataUri = (p: Picture) => `data:${p.mime};base64,${p.base64}`
 
 // ---------------------------------------------------------------- Workers AI
 
-/** used up until then (as far as this instance of the worker knows) */
+/** used up until then (as far as this instance of the server knows) */
 let cloudflareOutUntil = 0
 const nextDay = (now: number) => (Math.floor(now / 86_400_000) + 1) * 86_400_000
 
-async function cloudflare<T>(env: AiEnv, run: (ai: Ai) => Promise<T>, again = true): Promise<T> {
+async function cloudflare<T>(env: AiEnv, run: (ai: WorkersAi) => Promise<T>, again = true): Promise<T> {
   if (!env.AI) throw new Refused('unavailable', 'Workers AI is not set up')
   if (Date.now() < cloudflareOutUntil) throw new Refused('limit', 'Workers AI is used up for today', cloudflareOutUntil)
   try {
@@ -97,7 +113,7 @@ type Said = Omit<PlainAnswer, 'by'>
 
 const cloudflareSay = (env: AiEnv, task: Task, picture?: Picture): Promise<Said> =>
   cloudflare(env, async (ai) => {
-    const res = await ai.run(
+    const res = (await ai.run(
       CLOUDFLARE_MODEL,
       {
         messages: [
@@ -111,7 +127,7 @@ const cloudflareSay = (env: AiEnv, task: Task, picture?: Picture): Promise<Said>
         max_completion_tokens: MAX_ANSWER,
       },
       { signal: AbortSignal.timeout(TIMEOUT) },
-    )
+    )) as Answer
     const choice = res.choices[0]
     return { text: choice?.message?.content ?? '', cut: choice?.finish_reason === 'length', tokensIn: res.usage?.prompt_tokens, tokensOut: res.usage?.completion_tokens }
   })
@@ -193,8 +209,8 @@ async function plain(request: Request, env: AiEnv): Promise<Response> {
 async function libraryPicture(env: AiEnv, id: string, px: 400 | 1600): Promise<Picture> {
   if (!isId(id)) throw new BadRequest('Bad id')
   // small pictures have no preview, they are their own
-  const file = (await env.MEDIA.get(`preview/${px}/${id}`)) ?? (await env.MEDIA.get(id))
-  const mime = file?.httpMetadata?.contentType ?? ''
+  const file = (await env.files.get(`preview/${px}/${id}`)) ?? (await env.files.get(id))
+  const mime = file?.type ?? ''
   if (!file || file.size > MAX_IMAGE || !IMAGE.test(mime)) {
     await file?.body.cancel()
     throw new BadRequest('No picture')
@@ -224,7 +240,7 @@ const withSpeakers = (env: AiEnv, body: ReadableStream, contentType: string, lan
   cloudflare(
     env,
     async (ai) => {
-      const res = await ai.run(NOVA, { audio: { body, contentType }, language, diarize: true, punctuate: true, smart_format: true, mip_opt_out: true })
+      const res = (await ai.run(NOVA, { audio: { body, contentType }, language, diarize: true, punctuate: true, smart_format: true, mip_opt_out: true })) as Answer
       return { by: 'Cloudflare nova-3', language, parts: wordsToParts(words(res.results?.channels?.[0]?.alternatives?.[0]?.words ?? [])) }
     },
     // what was read of it is gone, there is no second try
@@ -233,7 +249,7 @@ const withSpeakers = (env: AiEnv, body: ReadableStream, contentType: string, lan
 
 const oneSpeaker = (env: AiEnv, data: ArrayBuffer, language?: string): Promise<Transcript> =>
   cloudflare(env, async (ai) => {
-    const res = await ai.run(WHISPER, { audio: base64(data), task: 'transcribe', vad_filter: true, condition_on_previous_text: false, ...(language ? { language } : {}) }, { signal: AbortSignal.timeout(TIMEOUT) })
+    const res = (await ai.run(WHISPER, { audio: base64(data), task: 'transcribe', vad_filter: true, condition_on_previous_text: false, ...(language ? { language } : {}) }, { signal: AbortSignal.timeout(TIMEOUT) })) as Answer
     const segments = res.segments ?? []
     const single = segments.flatMap((s) => words(s.words ?? []))
     const parts = single.length ? wordsToParts(single) : segments.flatMap((s) => (s.text?.trim() ? [{ text: s.text.trim(), start: s.start ?? 0, end: s.end ?? 0 }] : []))
@@ -241,11 +257,11 @@ const oneSpeaker = (env: AiEnv, data: ArrayBuffer, language?: string): Promise<T
   })
 
 /** Vectors of EMBED_SIZE numbers, one after the other. */
-async function embed(env: AiEnv, items: EmbedItem[]): Promise<Float32Array> {
+async function embed(env: AiEnv, items: EmbedItem[]): Promise<Float32Array<ArrayBuffer>> {
   const out = new Float32Array(items.length * EMBED_SIZE)
   const ask = async (input: Record<string, unknown>, places: number[]) => {
     if (!places.length) return
-    const res = (await cloudflare(env, (ai) => ai.run(EMBED as string, { ...input, dimensions: EMBED_SIZE }, { signal: AbortSignal.timeout(TIMEOUT) }))) as { data?: { embedding: number[] }[] }
+    const res = (await cloudflare(env, (ai) => ai.run(EMBED, { ...input, dimensions: EMBED_SIZE }, { signal: AbortSignal.timeout(TIMEOUT) }))) as { data?: { embedding: number[] }[] }
     if (res.data?.length !== places.length) throw new Refused('failed', 'Vectors are missing')
     res.data.forEach((d, i) => out.set(unitVector(d.embedding), places[i] * EMBED_SIZE))
   }

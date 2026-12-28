@@ -46,8 +46,8 @@ const TEXTS: Record<AppleSync, { title: string; about: string; profile: string; 
 const profileLink = (url: string) => ('standalone' in navigator && navigator.standalone ? url.replace(/^https:/, 'x-safari-https:') : url)
 
 /**
- * How to add the contacts or the events to an iPhone or a Mac (worker/carddav.ts, worker/caldav.ts):
- * a configuration profile that fills in everything but the password (worker/profiles.ts), or by hand.
+ * How to add the contacts or the events to an iPhone or a Mac (src/server/carddav.ts, src/server/caldav.ts):
+ * a configuration profile that fills in everything but the password (src/server/profiles.ts), or by hand.
  */
 export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSync | null; onClose: () => void; doc: Y.Doc; user: string }) {
   // the text stays while the dialog fades out

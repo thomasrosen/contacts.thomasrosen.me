@@ -1,8 +1,9 @@
-import { TEXTS, type Key } from '../src/i18n'
-import { bestOf } from '../src/i18n/locale'
-import { hashOf } from '../src/model/apiKeys'
+import type { Sql } from './ports'
+import { TEXTS, type Key } from '../i18n'
+import { bestOf } from '../i18n/locale'
+import { hashOf } from '../model/apiKeys'
 import { looksLikeKey } from './apiKeys'
-import { DAY } from '../src/server/backups'
+import { DAY } from './backups'
 import { randomText, toUrl64, type Signer } from './signed'
 
 /*
@@ -47,7 +48,7 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 const refuse = (error: string, about: string, status = 400) => json({ error, error_description: about }, status)
 
 export type OAuthHost = {
-  sql: SqlStorage
+  sql: Sql
   signer: Signer
   /** whether this key may be used now */
   valid: (hash: string) => Promise<boolean>

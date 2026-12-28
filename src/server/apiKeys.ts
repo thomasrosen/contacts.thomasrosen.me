@@ -1,6 +1,7 @@
+import type { Sql } from './ports'
 import type * as Y from 'yjs'
-import { apiKeys, isLive, KEY_PREFIX, MAX_DAYS, type ApiKey } from '../src/model/apiKeys'
-import { DAY } from '../src/server/backups'
+import { apiKeys, isLive, KEY_PREFIX, MAX_DAYS, type ApiKey } from '../model/apiKeys'
+import { DAY } from './backups'
 
 /*
  * Who a request with an API key is. The keys themselves come from the address book (src/model/apiKeys.ts),
@@ -19,13 +20,13 @@ type Row = { hash: string; id: string; seen: number; used: number; revoked: numb
 export type Who = { key: ApiKey; hash: string }
 
 export class KeyRing {
-  private sql: SqlStorage
+  private sql: Sql
   private wrong = new Map<string, { n: number; until: number }>()
   private rate = new Map<string, { n: number; until: number }>()
   /** the state of the address book an unknown key was last looked for in */
   private looked = ''
 
-  constructor(sql: SqlStorage) {
+  constructor(sql: Sql) {
     this.sql = sql
     sql.exec(`CREATE TABLE IF NOT EXISTS api_keys (hash TEXT PRIMARY KEY, id TEXT NOT NULL, seen INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, revoked INTEGER NOT NULL DEFAULT 0)`)
   }

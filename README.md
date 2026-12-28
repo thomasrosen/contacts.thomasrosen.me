@@ -4,14 +4,14 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 
 ## Struktur
 
-- `worker/index.ts` – Cloudflare Worker + Durable Object `AddressBook` (Yjs-Relay ohne Dokument im Speicher, SQLite: `chunks` + `pending`)
-- `src/server/` – was jeder Server gleich macht, egal wo er läuft (siehe „Server“). `worker/` ist davon das Startskript für Cloudflare
+- `src/server/` – der Server, egal wo er läuft (siehe „Server“): `book.ts` (das Adressbuch: Yjs-Relay ohne Dokument im Speicher, SQLite: `chunks` + `pending`), `http.ts` (welche Adresse was beantwortet und wer darf)
+- `worker/index.ts` – das Startskript für Cloudflare: Worker + Durable Object `AddressBook`
 - `worker/move.ts` – Umzug des Durable Objects in die EU: Das neue Objekt (`jurisdiction` `eu`) kopiert alle Tabellen aus dem alten, macht nach einem Abbruch dort weiter und zählt erst als fertig, wenn beide Seiten dasselbe enthalten. Das alte Objekt bleibt unverändert und nimmt dann nichts mehr an. `x-data-region` im Kopf jeder Antwort nennt, wo die Daten liegen
 - `src/model/schema.ts` – Datenmodell (Feldnamen nach vCard 4.0), Merge-Regeln
 - `src/model/ops.ts` – alle Änderungen am Dokument (anlegen, verbinden, Soft-Delete …)
 - `src/model/vcard.ts` – vCard-4.0-Export, `src/model/vcardImport.ts` – Import mit Best-Match
-- `src/model/carddav.ts` + `worker/carddav.ts` – Kontakte auf dem iPhone (CardDAV, siehe unten)
-- `src/model/caldav.ts` + `worker/caldav.ts` – Termine im Kalender auf dem iPhone (CalDAV, siehe unten)
+- `src/model/carddav.ts` + `src/server/carddav.ts` – Kontakte auf dem iPhone (CardDAV, siehe unten)
+- `src/model/caldav.ts` + `src/server/caldav.ts` – Termine im Kalender auf dem iPhone (CalDAV, siehe unten)
 - `src/model/sync.ts` – IndexedDB-Persistenz + WebSocket-Provider
 - Social-Media-Vorlagen (Einstellungen → Kategorien → „Vorlagen für Online-Profile“, jede eine eigene Karte): Name + Link mit `%` für den Benutzernamen, z. B. `instagram.com/%`; Dinge der Art `socialService` im Dokument, synchronisiert wie die Kategorien
 - `src/model/conflicts.ts` – bei gleichzeitigen Änderungen eines Felds landet der überschriebene Wert in dessen Historie
@@ -19,7 +19,14 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 
 ## Server
 
-Jeder Ort, der das Adressbuch hat, gilt als Server, auch der Browser: Er arbeitet für sich und gleicht ab, wenn er kann. Was überall gleich ist, steht in `src/server/` und kennt weder Cloudflare noch Browser, nur eine Datenbank und einen Dateispeicher (`ports.ts`). Was der Ort dazu mitbringt, steht im Startskript: bei Cloudflare `worker/index.ts` mit `worker/files.ts` (R2) und `worker/cut.ts` (Profilbilder ausschneiden für die API), in den Tests Node mit SQLite und Dateien im Speicher (`tests/model/library.ts`).
+Jeder Ort, der das Adressbuch hat, gilt als Server, auch der Browser: Er arbeitet für sich und gleicht ab, wenn er kann. Was überall gleich ist, steht in `src/server/` und kennt weder Cloudflare noch Browser: Abgleich der Kontakte, Anmeldung, API-Schlüssel und MCP, Kontakte und Kalender fürs iPhone, Sicherungen, Bibliothek. Was der Ort dazu mitbringt, steht in seinem Startskript.
+
+Ein Startskript für einen anderen Ort macht zwei Dinge:
+
+- `new AddressBook({ … })` aus `book.ts` mit Datenbank, Dateispeicher, verbundenen Geräten, Wecker und Passwort (`BookHost`), danach `start()`. Verbindungen gehen an `connected`, `message` und `disconnected`
+- Anfragen an `serve` aus `http.ts`
+
+Bei Cloudflare sind das `worker/index.ts`, `worker/files.ts` (R2) und `worker/cut.ts` (Profilbilder ausschneiden für die API). `tests/model/own-book.test.ts` startet denselben Server mit Node, SQLite und Dateien im Speicher, ganz ohne Cloudflare.
 
 - Arten (`kinds.ts`): Ein **Archiv** löscht nie ein Original. Die **Cloud** darf es erst löschen, wenn ein Archiv es hat. Der **Browser** löscht seins, sobald irgendein anderer Server es hat. Wie viele Kopien es woanders geben muss, steht dort in `SERVERS` (`copies`, normal 1)
 - Was bleibt (`keep.ts`): Jeder Server zählt selbst, was bei ihm geöffnet wird, bei jeder Art von Datei gleich. Am Limit geht zuerst, was am wenigsten geöffnet wurde; nach drei Monaten zählt ein Öffnen nur noch halb. Was es nirgends sonst gibt, geht nie
@@ -61,7 +68,7 @@ Heißt eine Liste wie eine Kategorie, ist diese vorausgewählt; alle anderen ste
 
 Im Export steht nicht, wo etwas ist. Aus der Nummer lässt sich eine Stelle lesen, die oft auf 200 m stimmt, manchmal aber Kilometer daneben liegt (`src/model/placeLinks.ts`); sie wird mit `rough` am `geo` des Orts gespeichert, auf der Karte blass und gestrichelt gezeichnet und am Ort als „Standort ungefähr“ gezeigt („Stimmt so“ oder Verschieben hebt das auf). Danach sucht das Gerät, von dem importiert wurde, alles bei OpenStreetMap (`src/model/placeQueue.ts`, eine Anfrage pro Sekunde, solange die App offen ist). Übernommen wird nur ein Treffer mit demselben Namen in der Nähe (`src/model/placeFind.ts`); dann bekommt auch die Organisation die Adresse, und was im selben Haus ist, teilt sich einen Ort (`settlePlace`).
 
-Einzelnes kommt über einen geteilten Link aus Google Maps oder Apple Karten: in ein Feld einer Adresse eingefügt oder unter Einstellungen → Importieren → Ort (`src/components/PlaceAdd.tsx`; dort gehen auch Koordinaten, eine Stelle auf der Karte oder ein leerer Ort). In diesem Menü lässt sich alles anlegen, was mit nichts verbunden ist: Person, Organisation, Termin, Ort. Hat der Link einen Namen, wird daraus eine Organisation, und die Adresse einer Person oder eines Termins wird mit ihr verbunden; an einer Organisation füllt er deren eigene Adresse. Kurzen Links folgt der Worker (`worker/placeLink.ts`, nur Google und Apple). Apple nennt Name, Adresse und genaue Stelle, Google nur Name und Adresse, die Stelle kommt dann von OpenStreetMap. Links auf ganze Listen gehen nicht.
+Einzelnes kommt über einen geteilten Link aus Google Maps oder Apple Karten: in ein Feld einer Adresse eingefügt oder unter Einstellungen → Importieren → Ort (`src/components/PlaceAdd.tsx`; dort gehen auch Koordinaten, eine Stelle auf der Karte oder ein leerer Ort). In diesem Menü lässt sich alles anlegen, was mit nichts verbunden ist: Person, Organisation, Termin, Ort. Hat der Link einen Namen, wird daraus eine Organisation, und die Adresse einer Person oder eines Termins wird mit ihr verbunden; an einer Organisation füllt er deren eigene Adresse. Kurzen Links folgt der Worker (`src/server/placeLink.ts`, nur Google und Apple). Apple nennt Name, Adresse und genaue Stelle, Google nur Name und Adresse, die Stelle kommt dann von OpenStreetMap. Links auf ganze Listen gehen nicht.
 
 ## Ungefähre Daten
 
@@ -175,7 +182,7 @@ Mehrere Karten: jede Karte ist Ja, Nein oder offen (Start), importiert werden nu
 
 ## Statistik
 
-Ganz oben der Speicherplatz (`src/components/StorageCards.tsx`, `src/model/storage.ts`): Datenbank (1 GB je Durable Object im kostenlosen Tarif), Fotos in R2 (10 GB sind kostenlos) und was auf diesem Gerät Platz braucht, immer in der Reihenfolge Kontakte, Fotos, Fotodaten, Suche, Gesichter, Karte, die beiden KI-Modelle, App, Browser, jede mit einer Zeile, was darin ist. Der Browser nennt nur die Summe; gezählt wird deshalb jede Datenbank (`src/model/dbBytes.ts`) und jeder Cache einzeln. „Browser“ ist, was danach übrig bleibt: seine Verwaltung und Gelöschtes, das er noch nicht freigegeben hat. Eine neue Datenbank gehört in `localStorageUse`. Darunter steht, wie viel Fotos und Dateien hier höchstens belegen (25 MB bis beliebig viel, `src/model/mediaKeep.ts`, nur auf diesem Gerät, beim Abmelden weg): Wird es mehr, geht zuerst, was hier am wenigsten geöffnet wurde (siehe „Server“); winzige Vorschauen, Profilbilder und noch nicht Gesendetes bleiben immer. „Cache leeren“ (`src/model/cache.ts`) löscht auf Wunsch Fotos, Karte und KI-Modelle. Beides betrifft nur dieses Gerät und ist deshalb keine Aktion der API.
+Ganz oben der Speicherplatz (`src/components/StorageCards.tsx`, `src/model/storage.ts`): Datenbank (1 GB je Durable Object im kostenlosen Tarif), Fotos in R2 (10 GB sind kostenlos) und was auf diesem Gerät Platz braucht, immer in der Reihenfolge Kontakte, Fotos, Fotodaten, Suche, Gesichter, Karte, die beiden KI-Modelle, App, Browser, jede mit einer Zeile, was darin ist. Der Browser nennt nur die Summe; gezählt wird deshalb jede Datenbank (`src/model/dbBytes.ts`) und jeder Cache einzeln. „Browser“ ist, was danach übrig bleibt: seine Verwaltung und Gelöschtes, das er noch nicht freigegeben hat. Eine neue Datenbank gehört in `localStorageUse`. Darunter steht, wie viel Fotos und Dateien hier höchstens belegen (25 MB bis beliebig viel, `src/model/mediaKeep.ts`, nur auf diesem Gerät, beim Abmelden weg): Wird es mehr, geht zuerst, was hier am wenigsten geöffnet wurde (siehe „Server“); die kleinsten Vorschauen, Profilbilder und noch nicht Gesendetes bleiben immer. „Cache leeren“ (`src/model/cache.ts`) löscht auf Wunsch Fotos, Karte und KI-Modelle. Beides betrifft nur dieses Gerät und ist deshalb keine Aktion der API.
 
 Dritte Ansicht neben Graph und Karte (`src/components/Dashboard.tsx`, Zahlen aus `src/model/stats.ts` und `src/model/dashboard.ts`): Personen, Organisationen, Verbindungen, Durchschnittsalter; Geburtsjahre, Geburtstage nach Monat und Wochentag (dieses Jahr oder bei Geburt), nächste Geburtstage, beliebteste Vornamen je Generation (Pew Research Center, Alpha/Beta nach McCrindle); Städte und Länder, in denen jemand gewohnt hat (ohne Arbeitsadressen); Verbindungen, Grade der Trennung, was wir wissen, wer beigetragen hat. Oben lässt sich auswählen, worum es geht: alle Personen oder nur die mit einer Person oder Organisation verbundenen (Suche, du zuerst), und welche Arten von Verbindung zählen (eine oder mehrere, `scopeOf` in `stats.ts`). Generationen stehen von neu nach alt. Ein Klick auf eine Säule zeigt die Personen dahinter, jeder Name öffnet die Person in der Seitenleiste, jede Stadt und jedes Land alle, die dort gewohnt haben.
 
@@ -255,7 +262,8 @@ Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilb
 - Dateien liegen im R2-Bucket `contacts-media` (EU), die ID ist der Dateiname; Name, Angaben und Verbindungen in eigenen Tabellen im Durable Object (`src/server/media.ts`), nicht im Yjs-Dokument
 - Alle Vorschaubilder (64, 400 und 1600 px, WebP oder JPEG) macht das Gerät, das ein Bild hinzufügt, nie der Server. Sie gehen zuerst hoch, dann das Original (ab 16 MB in Teilen, wird fortgesetzt). Fehlen sie (über die API hinzugefügt, oder das Gerät konnte die Datei nicht lesen), holt das nächste Gerät, das die Datei lesen kann, es nach (`mend` in `mediaStore.ts`). HEIC liest außer Safari kein Browser selbst; dort übernimmt es libheif (LGPL, `heic.worker.ts`), geladen erst beim ersten HEIC
 - Das Gerät löscht sein Original erst, wenn der Server es vollständig hat: Der prüft die Prüfsumme, bei Dateien in Teilen die Größe
-- Die kleinste Vorschau (rund 1 KB) holt sich jedes Gerät von allen Bildern, hundert auf einmal (`/media/tiny`, `mediaTiny.ts`); sie steht da, bis die größere geladen ist, und auch ohne Internet. Größere lädt es nur, wenn man sie ansieht, das Original erst beim Hineinzoomen oder Laden. Hinzufügen und Ändern gehen offline, gesendet wird später (`mediaStore.ts`)
+- Vorschauen lädt ein Gerät nur, wenn sie gezeigt werden oder wahrscheinlich gleich kommen (`mediaSoon.ts`): Wer eine Person, einen Termin oder ein Foto öffnet, bekommt deren Bilder dazu und die der engsten Verbindungen, höchstens 200 kleinste (je rund 1 KB) und 24 mittlere. Beim Datensparmodus des Browsers nichts davon. Alle Vorschauen lädt es erst auf Knopfdruck (Statistik, „Alle Vorschauen laden“). Mehrere kommen in einer Antwort (`/media/previews`). Die kleinsten liegen in einer eigenen Datenbank (`mediaTiny.ts`) und bleiben. Das Original kommt erst beim Hineinzoomen oder Laden. Hinzufügen und Ändern gehen offline, gesendet wird später (`mediaStore.ts`)
+- Ein neuer Browser lädt am ersten Tag nichts auf Vorrat (`newHere.ts`): alle Profilbilder, gelegte Karten und der Vergleich von Gesichtern kommen erst ab dem zweiten. Was man ansieht, kommt sofort
 - Was mit neuen Fotos noch passiert (hochladen, Personen finden, Gesichter vergleichen, Inhalt und Text erkennen, Karten positionieren), zeigt ein kleiner Knopf neben „Hinzufügen“ und beim offenen Foto, solange etwas aussteht (`src/components/photo/Steps.tsx`). Der Fortschritt des Hochladens zählt nicht als Änderung der Bibliothek (`useUpload`), sonst würden alle Ansichten mehrmals pro Sekunde neu berechnet
 - dieselbe Datei gibt es nur einmal (Prüfsumme). Gelöschtes bleibt 30 Tage im Papierkorb. Jeden Tag eine Kopie aller Angaben nach `backup/media/`
 - Videos (`src/model/video.ts`, `src/components/photo/VideoSlide.tsx`): Das Original bleibt, wie es ist. Der Browser macht daraus ein Vorschaubild und eine kleine Fassung (`stream/<id>`: 720p, H.264, rund 15 MB je Minute) mit der Video-Hardware des Geräts (WebCodecs über Mediabunny), auf dem Server rechnet nichts. Abgespielt wird direkt aus R2, geladen nur, was man ansieht, und man kann überall hinspringen; dafür braucht es Internet. Gibt es die kleine Fassung noch nicht, läuft das Original. Was das hochladende Gerät nicht kann (am Handy ab 5 Minuten), holt der nächste Computer nach (`mendVideos` in `mediaStore.ts`). Länger als 40 Minuten: nur das Original. Ein Video zählt für Gemeinsamkeiten wie ein Foto
@@ -317,7 +325,7 @@ Schnell bleiben bei vielen Kontakten: Verbindungen, Namen und Listen über das g
 
 Alles in der App funktioniert ohne KI, sie ergänzt nur. Was andere Teile der App aufrufen, steht in `src/model/ai.ts`: `readFacts` (Sätze lesen), `readSearch` (Suchen übersetzen), `readImage` (Bilder), `transcribe` (Ton, auf Wunsch mit Sprechern), `embed` und `similar` (Ähnliches finden). Ohne Antwort werfen sie einen `AiError` mit Grund und Zeitpunkt; `catchUp` holt Arbeit nach, sobald es wieder geht. Anweisungen, Formulare und Prüfung der Antworten sind für alle Anbieter gleich (`src/model/aiTasks.ts`).
 
-Anbieter, die Reihenfolge steht in `ORDER` in `worker/ai.ts`:
+Anbieter, die Reihenfolge steht in `ORDER` in `src/server/ai.ts`:
 - **Cloudflare Workers AI** (Binding `AI`, ohne Schlüssel): 10.000 Neuronen am Tag kostenlos, danach im Free-Plan ein Fehler bis 0 Uhr UTC. Cloudflare speichert die Inhalte nicht, garantiert die Verarbeitung aber nicht in der EU.
 - **Claude**: nur wenn das Secret `ANTHROPIC_API_KEY` gesetzt ist (`npx wrangler secret put ANTHROPIC_API_KEY`), und nur wenn Cloudflare nicht kann. Kostet Geld. Nicht für Ton und Ähnlichkeit.
 - **Auf dem Gerät** (`src/model/aiLocal.ts`), nur in der installierten App und nur nach Nachfrage, beide getrennt zu laden:
@@ -332,13 +340,13 @@ Lokal läuft Workers AI nicht mit. Mit `wrangler login` und `CLOUDFLARE_AI=1 npm
 
 Eine KI wie Claude kann über MCP im Adressbuch nachschlagen und eintragen: Einstellungen > „Mit KI verbinden“ erstellt einen API-Schlüssel und zeigt, wie es geht. Die Adresse ist `/mcp`.
 
-- **Eine API für alles** (`src/api`): Jede Fähigkeit der App ist dort eine Aktion mit Name, Eingaben und nötigen Rechten. Auf dem Gerät läuft sie ohne Schlüssel und offline (`await contacts('search', { query: 'Anna' })` in der Konsole, `src/api/local.ts`), auf dem Server für einen Schlüssel. Von außen ist sie nicht erreichbar, nur über MCP: `worker/mcp.ts` macht aus jeder Aktion von selbst ein Werkzeug.
+- **Eine API für alles** (`src/api`): Jede Fähigkeit der App ist dort eine Aktion mit Name, Eingaben und nötigen Rechten. Auf dem Gerät läuft sie ohne Schlüssel und offline (`await contacts('search', { query: 'Anna' })` in der Konsole, `src/api/local.ts`), auf dem Server für einen Schlüssel. Von außen ist sie nicht erreichbar, nur über MCP: `src/server/mcp.ts` macht aus jeder Aktion von selbst ein Werkzeug.
 - **API-Schlüssel** (Entwickler-Tools > API-Schlüssel): höchstens ein Quartal gültig, Rechte je Bereich (lesen, schreiben, löschen), handeln als eine Person. Gespeichert wird nur der Hash. Wer einen erstellt hat, wird einen Monat vor dem Ende erinnert.
 - **Schlüssel ändert nur die App**: `src/model/apiKeysEdit.ts` läuft nur im Browser, also nach der Anmeldung mit dem Passwort. Weder API noch MCP kennen die Schlüssel; ein Test prüft, dass nichts auf dem Server die Datei benutzt.
 - **Löschen und Ersetzen** passiert erst im zweiten Schritt: Der erste sagt nur, was passieren würde, und gibt einen Code, der zehn Minuten und nur dafür gilt. Programme, die selbst fragen können, zeigen der Person die Frage direkt. Ob eine KI ohne diese Möglichkeit wirklich gefragt hat, kann der Server nicht wissen: Deshalb darf ein neuer Schlüssel nicht löschen.
-- **Protokoll zuerst**: Die Hinweise an die KI (`INSTRUCTIONS` in `worker/mcp.ts`) sagen, dass sie das Gespräch als Dokument oder die Aufnahme mit Transkript ablegt und alles andere damit belegt. Dateien, aus denen sie etwas hat, lädt sie hoch; Webseiten, auf denen sie nachgesehen hat, gibt sie als Quelle mit Link an, und wo es keine Quellen gibt, als Notiz. Fehlt so eine Quelle, steht hinter dem Ergebnis höchstens alle 20 Minuten eine Empfehlung. Nur dort trägt sich die KI selbst ein (`madeWith`).
+- **Protokoll zuerst**: Die Hinweise an die KI (`INSTRUCTIONS` in `src/server/mcp.ts`) sagen, dass sie das Gespräch als Dokument oder die Aufnahme mit Transkript ablegt und alles andere damit belegt. Dateien, aus denen sie etwas hat, lädt sie hoch; Webseiten, auf denen sie nachgesehen hat, gibt sie als Quelle mit Link an, und wo es keine Quellen gibt, als Notiz. Fehlt so eine Quelle, steht hinter dem Ergebnis höchstens alle 20 Minuten eine Empfehlung. Nur dort trägt sich die KI selbst ein (`madeWith`).
 - **Mehreres auf einmal** (`batch`, `src/api/batch.ts`): bis zu 50 Aktionen in einer Anfrage, streng nacheinander. Spätere Schritte können mit `$name` nutzen, was frühere angelegt haben. Ein Fehler hält die anderen nicht auf.
-- **Anmelden** geht mit dem Schlüssel im Kopf (`Authorization: Bearer …`) oder über OAuth (`worker/oauth.ts`), so macht es Claude im Web und auf dem Handy. Zurückgeleitet wird nur zu Claude, ChatGPT und Programmen auf dem eigenen Computer.
+- **Anmelden** geht mit dem Schlüssel im Kopf (`Authorization: Bearer …`) oder über OAuth (`src/server/oauth.ts`), so macht es Claude im Web und auf dem Handy. Zurückgeleitet wird nur zu Claude, ChatGPT und Programmen auf dem eigenen Computer.
 - **Nicht dabei**: API-Schlüssel, Sicherungen zurückspielen, Einstellungen des Geräts, Gesichter erkennen, Dateien über 5 MB und Bilder von Ansichten.
 
 ## Lokal
@@ -389,14 +397,14 @@ Backup vom Server: `GET /parties/address-book/main/backup?key=<ACCESS_KEY>`
 ## Kontakte auf dem iPhone (CardDAV)
 
 Personen und Organisationen erscheinen als normales Kontakte-Konto auf dem iPhone (und am Mac) und lassen sich dort bearbeiten.
-In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src/components/AppleSync.tsx`: Erklärung und Profil zum Installieren, das `worker/profiles.ts` unter `/api/profil/` ausliefert).
+In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src/components/AppleSync.tsx`: Erklärung und Profil zum Installieren, das `src/server/profiles.ts` unter `/api/profil/` ausliefert).
 
 - Server `contacts.thomasrosen.me` (`/.well-known/carddav` → `/dav/`), Benutzername = E-Mail-Adresse einer Person im Adressbuch,
   Passwort = Secret `CARDDAV_PASSWORD` (`npx wrangler secret put CARDDAV_PASSWORD`; ohne gilt `ACCESS_KEY`). Änderungen werden dieser Person zugeordnet.
 - vCard 3.0 im Apple-Format (bei 4.0 zeigt das iPhone Umlaute falsch an). Lesen und schreiben: Namen, Spitzname, Telefon, E-Mail, Webseite,
   Adresse, Daten, Online-Profile, erste Notiz, Foto. Nur lesen: Firma/Position (aus der aktuellen Organisation) und alle Verbindungen als „Verwandte Namen“.
 - Vom iPhone wird nur der Unterschied zur Version übernommen, die das iPhone hatte (`card_versions`), mit den normalen Operationen aus `ops.ts`.
-- Löschen am iPhone ist ausgeschaltet (`CARDDAV_DELETES` in `worker/index.ts`): der Kontakt kommt beim nächsten Abgleich zurück.
+- Löschen am iPhone ist ausgeschaltet (`CARDDAV_DELETES` in `src/server/book.ts`): der Kontakt kommt beim nächsten Abgleich zurück.
 - Kein Push: das iPhone fragt selbst nach (beim Öffnen der Kontakte-App und alle paar Minuten bis stündlich).
 
 ## Components
@@ -428,7 +436,7 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 Termine mit einem genauen Tag erscheinen als Kalender „Termine“ in Apples Kalender-App und lassen sich dort bearbeiten, verschieben und anlegen.
 In der App: Einstellungen → Exportieren → „Termine abonnieren…“. Anmeldung wie bei den Kontakten.
 
-- Server `/.well-known/caldav` → `/caldav/principal/` (ohne diese Weiterleitung lässt sich der Account gar nicht einrichten). `worker/caldav.ts` spricht das Protokoll, `src/model/caldav.ts` übersetzt in beide Richtungen, `worker/index.ts` speichert (`events`, `event_versions`, `event_extras`).
+- Server `/.well-known/caldav` → `/caldav/principal/` (ohne diese Weiterleitung lässt sich der Account gar nicht einrichten). `src/server/caldav.ts` spricht das Protokoll, `src/model/caldav.ts` übersetzt in beide Richtungen, `src/server/book.ts` speichert (`events`, `event_versions`, `event_extras`).
 - Wie bei den Kontakten wird nur der Unterschied zur Version übernommen, die das iPhone hatte.
 - Zeiten sind die Uhrzeit am Ort und gehen ohne Zeitzone raus. Ohne Ende ist ein Termin auf dem iPhone eine Stunde lang; in der App bleibt das Ende offen, auch wenn er verschoben wird. „≈“ kennt der Kalender nicht.
 - Subtermine sind eigene Termine: „Einlass (Winterfest)“. Ort und Leute kommen vom Haupttermin, solange sie keine eigenen haben. Wird der Haupttermin auf dem iPhone verschoben, bleiben sie stehen.

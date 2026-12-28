@@ -5,7 +5,7 @@ import { localEmbed, offerLocal } from './aiLocal'
 import { decode, pieces, RATE, wav } from './aiSound'
 
 /*
- * What the rest of the app asks an AI for. Which one answers is decided here and in worker/ai.ts:
+ * What the rest of the app asks an AI for. Which one answers is decided here and in src/server/ai.ts:
  * Workers AI, Claude or the model on this device (aiLocal.ts). Nothing in the app may depend on
  * getting an answer: every function throws an AiError when there is none right now, and `catchUp`
  * does the work once there is.

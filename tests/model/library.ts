@@ -10,8 +10,9 @@ import { WrongFile, type FileStore, type Sql } from '@/server/ports'
 
 type Any = any // eslint-disable-line @typescript-eslint/no-explicit-any
 
-export function memoryLibrary(more: Partial<MediaHost> = {}) {
-  const db = new DatabaseSync(':memory:'), files = new Map<string, Uint8Array>(), types = new Map<string, string>(), said: Any[] = []
+/** A database and a place for files, in memory. */
+export function memory() {
+  const db = new DatabaseSync(':memory:'), files = new Map<string, Uint8Array>(), types = new Map<string, string>()
   const all = (q: string, ...a: Any[]) => db.prepare(q).all(...a) as Any[]
   const sql = {
     exec: (q: string, ...args: Any[]) => {
@@ -55,6 +56,11 @@ export function memoryLibrary(more: Partial<MediaHost> = {}) {
       return { size: data.byteLength }
     },
   }
+  return { db, files, all, sql, store }
+}
+
+export function memoryLibrary(more: Partial<MediaHost> = {}) {
+  const { db, files, all, sql, store } = memory(), said: Any[] = []
   const library = new MediaLibrary({ sql, files: store, cut: async () => new Uint8Array(), transaction: (f) => f(), changed: () => {}, broadcast: (data) => void said.push(data), noted: () => {}, ...more })
   const ask = (method: string, path: string, body?: BodyInit, headers: Record<string, string> = {}) => library.request(new Request(`https://x${path}`, { method, body, headers }), path.split('?')[0])
   return { library, db, files, all, ask, said }

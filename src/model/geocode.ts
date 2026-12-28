@@ -2,7 +2,7 @@ import { locale } from '../i18n'
 import { HIERARCHY, type AddressParts, type AdrPartKey } from './address'
 
 /*
- * Address suggestions from OpenStreetMap, through the worker (/api/geo/*, see worker/geo.ts).
+ * Address suggestions from OpenStreetMap, through the worker (/api/geo/*, see src/server/geo.ts).
  * Only used while online. Answers are kept in memory, and after a refusal the app stops asking
  * for a few minutes, so typing never floods OSM.
  */
