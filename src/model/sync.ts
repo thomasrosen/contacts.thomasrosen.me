@@ -7,8 +7,10 @@ import { keepConflictLosers } from './conflicts'
 import { freshStart } from './freshStart'
 import { runMigrations } from './migrations'
 import { ROOM } from './room'
+import { forgetPasswords } from './servers'
 import { clearTiles } from './tiles'
 import { decodeUpdates } from './updates'
+import type { Used } from '../server/homes'
 
 export { ROOM }
 
@@ -94,6 +96,8 @@ export async function loadBackup(id: number): Promise<Y.Doc> {
 }
 
 export type StorageInfo = {
+  /** an older server doesn't say it */
+  used?: Used
   databaseBytes: number
   document: number
   photos: { n: number; bytes: number }
@@ -157,7 +161,9 @@ export const reloadFromServer = wipeServer
  * The cloud keeps everything.
  */
 export async function signOutAndWipe() {
+  const remembered = forgetPasswords()
   localStorage.clear()
+  remembered()
   sessionStorage.clear()
   if (current) await wipeServer().catch(() => {})
   // what the faces in the library look like (faceMatch.ts)

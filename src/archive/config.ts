@@ -1,0 +1,107 @@
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { parse, stringify } from 'yaml'
+import { uid } from '../model/ids'
+
+/*
+ * What is set for an archive: one YAML file on this computer. The folder of the archive has a small
+ * file of its own that says which archive it is, so that another folder, an empty one, or a disk that
+ * is not there is never taken for it.
+ */
+
+export type Config = {
+  /** the archive's own, for good; it stands in its folder, too */
+  id: string
+  name: string
+  folder: string
+  port: number
+  /** of this server: only a hash of it */
+  password: string
+  /** false: only this computer reaches it */
+  network: boolean
+  https?: { cert: string; key: string }
+  /** pages that may ask it */
+  apps: string[]
+  /** where the address book comes from */
+  cloud: {
+    url: string
+    password: string
+    /** The cloud deletes its original of a file as soon as it lies here, whole and read once more just now. */
+    deleteOriginals: boolean
+  }
+  /** who added what lies in the folder: the ID of a person */
+  as?: string
+  /** names that are left out, "*" for anything */
+  ignore: string[]
+}
+
+const APP = 'https://contacts.thomasrosen.me'
+export const DEFAULTS: Omit<Config, 'id' | 'folder' | 'password'> = { name: 'Archiv', port: 4748, network: false, apps: [APP], cloud: { url: APP, password: '', deleteOriginals: false }, ignore: [] }
+export const configFile = (given = process.env.CONTACTS_ARCHIVE) => resolve(given || join(homedir(), process.platform === 'darwin' ? 'Library/Application Support/Contacts Archiv' : '.config/contacts-archiv', 'archiv.yaml'))
+
+export function readConfig(file: string): Config | undefined {
+  if (!existsSync(file)) return undefined
+  const c = (parse(readFileSync(file, 'utf8')) ?? {}) as Partial<Config>
+  if (!c.id || !c.folder) return undefined
+  return { ...DEFAULTS, password: '', ...c, cloud: { ...DEFAULTS.cloud, ...c.cloud } } as Config
+}
+/** All of it or nothing: never half a file. */
+export function writeWhole(file: string, text: string, mode?: number) {
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(`${file}.new`, text, { mode })
+  if (mode) chmodSync(`${file}.new`, mode)
+  renameSync(`${file}.new`, file)
+}
+const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung neu starten.
+# In dieser Datei steht das Passwort der Cloud: nicht weitergeben.
+#
+# cloud, deleteOriginals: Mit true löscht die Cloud ihr Original einer Datei, sobald es in diesem Ordner
+# liegt und gerade noch einmal ganz gelesen und verglichen wurde. Vorschauen und Einträge bleiben.
+# Danach ist das Original nur noch hier: Geht die Platte kaputt, ist es weg. Normal ist false.
+`
+export const writeConfig = (file: string, c: Config) => writeWhole(file, ABOUT + stringify(c), 0o600)
+
+export function hashed(password: string) {
+  const salt = randomBytes(16)
+  return `scrypt:${salt.toString('base64')}:${scryptSync(password, salt, 32).toString('base64')}`
+}
+export function isPassword(given: string, stored: string) {
+  const [kind, salt, sum] = stored.split(':')
+  if (kind !== 'scrypt' || !given) return false
+  return timingSafeEqual(scryptSync(given, Buffer.from(salt, 'base64'), 32), Buffer.from(sum, 'base64'))
+}
+
+// ---------------------------------------------------------------- the folder
+
+/** Everything of the server itself, in the folder of the archive. */
+export const OWN = '.contacts'
+export const markOf = (folder: string) => join(folder, OWN, 'archiv.json')
+export const databaseOf = (folder: string) => join(folder, OWN, 'archiv.db')
+export type Mark = { id: string; /** there was a database once */ started?: boolean }
+export function readMark(folder: string): Mark | undefined {
+  try {
+    return JSON.parse(readFileSync(markOf(folder), 'utf8')) as Mark
+  } catch {
+    return undefined
+  }
+}
+export const writeMark = (folder: string, mark: Mark) => writeWhole(markOf(folder), JSON.stringify(mark))
+
+export type FolderState = 'ok' | /** not there: the disk is away */ 'no-folder' | /** there, but not this archive */ 'wrong-folder' | /** the archive without its database */ 'no-database'
+export function stateOf({ folder, id }: Pick<Config, 'folder' | 'id'>): FolderState {
+  if (!existsSync(folder)) return 'no-folder'
+  const mark = readMark(folder)
+  if (mark?.id !== id) return 'wrong-folder'
+  return mark.started && !existsSync(databaseOf(folder)) ? 'no-database' : 'ok'
+}
+/** Makes a folder an archive, or finds out which one it is. Nothing in it is touched. */
+export function claim(folder: string): string {
+  if (!existsSync(folder)) throw new Error('no-folder')
+  const known = readMark(folder)
+  if (known) return known.id
+  const id = uid()
+  writeMark(folder, { id })
+  return id
+}

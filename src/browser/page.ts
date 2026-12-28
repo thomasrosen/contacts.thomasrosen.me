@@ -1,5 +1,6 @@
 import { failed, refused } from '../model/transfer'
 import { ROOM } from '../model/room'
+import { mainServer, onServers, sources } from '../model/servers'
 import { CHANNEL, channelOf, LOCK, lockOf, PROTOCOL, type Answer, type Ask, type FromServer, type FromWorker, type ServerState, type Serving, type ToServer, type ToWorker } from './messages'
 
 /*
@@ -38,7 +39,7 @@ export const serverState = () => last
 export const serverTrouble = () => trouble
 
 const post = (m: ToServer) => (worker ? worker.postMessage(m satisfies ToWorker) : shared?.postMessage(m))
-const hello = () => post({ from: id, hello: PROTOCOL, key })
+const hello = () => post({ from: id, hello: PROTOCOL, key, others: sources().map(({ url, name, id, key = '' }) => ({ url, name, id, key })) })
 
 let heard = 0
 function take(m: FromServer) {
@@ -89,7 +90,7 @@ function serve() {
     }
     worker = w
     ready = false
-    w.postMessage({ start: { name: ROOM, key } } satisfies ToWorker)
+    w.postMessage({ start: { name: ROOM, key, main: mainServer() } } satisfies ToWorker)
     hello()
   })
 }
@@ -126,6 +127,7 @@ export function startServer(now: string) {
   key = now
   started = true
   shared = new BroadcastChannel(CHANNEL)
+  onServers(hello)
   shared.onmessage = ({ data }: MessageEvent<ToServer | Serving>) => {
     if (!('serving' in data) || worker) return
     ready = false

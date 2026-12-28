@@ -1,5 +1,6 @@
 import { locale } from '../i18n'
 import { HIERARCHY, type AddressParts, type AdrPartKey } from './address'
+import { onMain } from './servers'
 
 /*
  * Address suggestions from OpenStreetMap, through the worker (/api/geo/*, see src/server/geo.ts).
@@ -164,7 +165,7 @@ async function getJson(path: string, key: string, signal?: AbortSignal): Promise
   if (cached) return cached
   const p = (async () => {
     const sep = path.includes('?') ? '&' : '?'
-    const res = await fetch(`${path}${sep}key=${encodeURIComponent(key)}`, { signal })
+    const res = await fetch(onMain(`${path}${sep}key=${encodeURIComponent(key)}`), { signal })
     if (res.status === 503 || res.status === 429) {
       pausedUntil = Date.now() + Math.min(Number(res.headers.get('retry-after') ?? 60), 600) * 1000
       throw new Error('paused')

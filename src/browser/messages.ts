@@ -1,3 +1,4 @@
+import type { ServerKind } from '../server/kinds'
 import type { PeerState } from '../server/peers'
 
 /*
@@ -16,10 +17,11 @@ export const LOCK = 'contacts-server'
 /** held by each tab as long as it is open */
 export const lockOf = (client: string) => `${LOCK} ${client}`
 
+export type Other = { url: string; name: string; id?: string; key: string }
 export type Ask = { ask: number; path: string; method?: string; headers?: Record<string, string>; body?: Blob | ArrayBuffer | string }
-export type ToServer = { from: string } & ({ hello: number; key: string } | { sync: Uint8Array; /** a change: `got` says that it is stored */ n?: number } | Ask)
+export type ToServer = { from: string } & ({ hello: number; key: string; /** servers that are only asked for files */ others?: Other[] } | { sync: Uint8Array; /** a change: `got` says that it is stored */ n?: number } | Ask)
 /** only from the tab the server runs in */
-export type ToWorker = ToServer | { start: { name: string; key: string } } | { hidden: true } | { stop: true }
+export type ToWorker = ToServer | { start: { name: string; key: string; /** the one everything is kept the same with */ main: { url: string; name: string; kind: ServerKind } } } | { hidden: true } | { stop: true }
 
 export type ServerState = {
   peers: PeerState[]

@@ -4,6 +4,7 @@ import { nominatimParts } from './geocode'
 import { coordinates, isApple, isShort, mapLinkIn, readLink, sharedName, type LinkedPlace, type LngLat } from './placeLinks'
 import { distance } from './geoData'
 import { fold } from './text'
+import { onMain } from './servers'
 
 /*
  * Where a place from Google Maps is: Google's links and its CSV export name it but do not say where
@@ -25,7 +26,7 @@ export class Busy extends Error {
 }
 
 export async function ask<T>(path: string, params: Record<string, string>, key: string): Promise<T> {
-  const res = await fetch(`${path}?${new URLSearchParams({ ...params, key })}`)
+  const res = await fetch(onMain(`${path}?${new URLSearchParams({ ...params, key })}`))
   if (res.status === 503 || res.status === 429) throw new Busy(Number(res.headers.get('retry-after')))
   if (!res.ok) throw new Error(String(res.status))
   return res.json()

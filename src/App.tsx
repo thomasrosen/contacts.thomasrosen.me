@@ -58,6 +58,8 @@ import { loadTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
+import { checkServer, mainServer, remember, signInTo } from '@/model/servers'
+import { ServerChoice, type Choice } from '@/components/Servers'
 import { ask, onServer, serverState, serverTrouble } from '@/browser/page'
 import { syncGeo } from '@/model/geoCache'
 import { endSplash } from '@/lib/splash'
@@ -122,14 +124,19 @@ export default function App() {
 function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rejected?: boolean }) {
   const [key, setKey] = useState('')
   const [error, setError] = useState('')
+  const [server, setServer] = useState<Choice>(mainServer)
   useEffect(endSplash, [])
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    try {
-      const res = await fetch(`/api/check?key=${encodeURIComponent(key)}`)
-      if (res.status === 401) return setError(tr('app.password-wrong'))
-    } catch {
-      // offline: accept, sync starts once online
+    const { url } = server
+    if (url === undefined) return setError(tr('servers.address-wrong'))
+    const found = await checkServer(url, key)
+    if (found === 'wrong') return setError(tr('app.password-wrong'))
+    // the usual one offline: accept, sync starts once online
+    if (found === 'offline' && url) return setError(tr('servers.unreachable'))
+    if (found !== 'offline') {
+      remember(found)
+      signInTo(found)
     }
     localStorage.setItem('key', key)
     onDone({ key })
@@ -143,6 +150,8 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
           <Label>{tr('common.password')}</Label>
           <Input autoFocus type="password" autoComplete="current-password" className="h-10 text-base" value={key} onChange={(e) => setKey(e.target.value)} />
         </div>
+        {/* with another one what is here would no longer fit: only after signing out */}
+        {!rejected && <ServerChoice value={server} onChange={(s) => (setServer(s), setError(''))} />}
         {rejected && !error && <p className="text-sm text-amber-700 dark:text-amber-400">{tr('app.password-changed')}</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit">{tr('app.sign-in')}</Button>
@@ -389,8 +398,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     let alive = true
     const check = async () => {
       try {
-        const res = await fetch(`/api/check?key=${encodeURIComponent(accessKey)}`)
-        if (alive && res.status === 401) onKeyRejected()
+        if ((await checkServer(mainServer().url, accessKey)) === 'wrong' && alive) onKeyRejected()
       } catch {
         /* offline */
       }

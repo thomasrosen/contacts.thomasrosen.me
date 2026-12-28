@@ -1,0 +1,78 @@
+name: Mac
+
+# Builds the archive for the Mac and tries it out there. From main it is put
+# where the settings of the app link to (release "mac-app"), else it is below the run, under "Artifacts".
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'mac/**'
+      - 'src/archive/**'
+      - 'src/server/**'
+      - 'vite.archive.ts'
+      - '.github/workflows/mac.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App for the Mac
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Contacts-Archiv
+          path: dist-mac/Contacts-Archiv.zip
+      # files that are moved and disks that go are something else on a Mac
+      - run: npx vitest run archive
+      - run: npx vite build
+      - name: Try it out
+        env:
+          CLOUD: http://localhost:4750
+          CLOUD_PASSWORD: nur-zum-testen
+        run: |
+          npx wrangler dev --local -c dist/contacts/wrangler.json --port 4750 --persist-to "$RUNNER_TEMP/cloud" --show-interactive-dev-session=false --var ACCESS_KEY:nur-zum-testen > "$RUNNER_TEMP/cloud.log" 2>&1 &
+          for i in $(seq 60); do curl -s -o /dev/null http://localhost:4750/ && break; sleep 1; done
+          node mac/test.mjs
+      - if: always()
+        run: cat ~/Library/Logs/"Contacts Archiv.log" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: window
+          path: dist-mac/fenster.png
+
+  release:
+    name: Put it up for download
+    if: github.ref == 'refs/heads/main'
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Contacts-Archiv
+      - run: |
+          gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title "Contacts Archiv" --notes "Server-App für den Mac (Apple-Chip, ab macOS 14). Immer die neueste Fassung."
+          gh release upload mac-app Contacts-Archiv.zip --clobber

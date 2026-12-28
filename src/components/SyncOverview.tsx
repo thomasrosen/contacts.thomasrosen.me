@@ -1,6 +1,6 @@
 import { number, tr } from '@/i18n'
 import { CloudCheck, CloudOff, Database, Download, FileText, RefreshCw, ScanFace, ScanSearch, TriangleAlert, X, type IconType } from '@/components/icons'
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { onServer, serverState } from '@/browser/page'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -11,6 +11,8 @@ import { useFaceScan } from '@/model/faceScan'
 import { hasPicture } from '@/model/media'
 import { mediaOf, readingFiles, transfers, type Transfer } from '@/model/mediaStore'
 import { faultOf, retryAll, useSendingNow } from '@/model/sending'
+import { localStorageUse, serverStorageUse, type LocalStorage } from '@/model/storage'
+import type { Used } from '@/server/homes'
 import { DocIcon } from './doc/DocThumb'
 import { Empty } from './Empty'
 import { fmtTime } from './Fields'
@@ -20,8 +22,10 @@ import { ProgressBar } from './LoadingScreen'
 import { Notice } from './Notice'
 import { MediaCrop } from './photo/MediaView'
 import { onlineList, PresenceDots } from './PresenceDots'
+import { Archives, UsedBy } from './Servers'
 import { useSyncState } from './Settings'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
+import { StorageUse } from './StorageBar'
 import { useUnsent } from './Unsent'
 
 /** so many stand in a list; its title counts all */
@@ -30,12 +34,13 @@ const SHOWN = 100
 const percent = (part: number) => `${Math.round(part * 100)} %`
 
 /** Something that is not on the server yet, or that the app is doing: how far it is, and why it doesn't work. */
-export function SyncRow({ picture, title, sub, part, fault }: { picture: ReactNode; title: string; sub?: string; /** 0 to 1: with a bar */ part?: number; fault?: string }) {
+export function SyncRow({ picture, title, sub, part, fault, children }: { picture: ReactNode; title: string; sub?: string; /** below that */ children?: ReactNode; /** 0 to 1: with a bar */ part?: number; fault?: string }) {
   return (
     <div className="flex items-start gap-3 px-3 py-2.5">
       <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">{picture}</span>
       <RowText title={title} wrap>
         {sub && <span className="block text-xs wrap-anywhere whitespace-pre-line text-muted-foreground tabular-nums">{sub}</span>}
+        {children}
         {part !== undefined && (
           <span className="mt-2 mb-1 block text-blue-600 dark:text-blue-400">
             <ProgressBar wide progress={part} label={title} />
@@ -91,12 +96,21 @@ const onState = (f: () => void) => onServer('state', f)
 /** Where the address book is: in this browser, and on every server it is kept the same with. */
 function Servers() {
   const state = useSyncExternalStore(onState, serverState)
+  const [local, setLocal] = useState<LocalStorage>(), [used, setUsed] = useState<Used>()
+  useEffect(() => {
+    let on = true
+    void localStorageUse().then((x) => on && setLocal(x), () => {})
+    void serverStorageUse().then((x) => on && setUsed(x?.used))
+    return () => void (on = false)
+  }, [])
   if (!state) return null
   return (
     <>
       {state.temporary && <Notice className="mx-3 mb-4">{tr('syncOverview.temporary')}</Notice>}
       <Group title={tr('syncOverview.servers')}>
-        <SyncRow picture={<Database className="size-5" />} title={tr('syncOverview.this-browser')} sub={tr('syncOverview.this-browser-about')} />
+        <SyncRow picture={<Database className="size-5" />} title={tr('syncOverview.this-browser')} sub={tr('syncOverview.this-browser-about')}>
+          {local && <StorageUse parts={local.parts} />}
+        </SyncRow>
         {state.peers.map((p) => (
           <SyncRow
             key={p.id}
@@ -104,9 +118,12 @@ function Servers() {
             title={p.name}
             sub={!p.connected ? tr('syncOverview.server-offline') : p.loaded ? tr('syncOverview.server-connected') : tr('syncOverview.server-loading', { part: Math.round(p.part * 100) })}
             fault={p.rejected ? tr('transfer.password') : undefined}
-          />
+          >
+            {used && <UsedBy used={used} />}
+          </SyncRow>
         ))}
       </Group>
+      <Archives />
     </>
   )
 }

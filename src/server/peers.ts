@@ -4,7 +4,9 @@ import { applyPatch, AT_ONCE_OF, PART_BYTES, PREVIEW_SIZES, type Media, type Med
 import { isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { failed, isReadable, isTemporary, refused, type SendError } from '../model/transfer'
 import type { AddressBook, Client } from './book'
+import type { Held, ServerInfo, Used } from './homes'
 import { mayDrop, SERVERS, type ServerKind } from './kinds'
+import { BULK } from './media'
 import { pack, unpack, type Packed } from './pack'
 import type { FileStore, Sql } from './ports'
 import type { UsageRow } from './usage'
@@ -55,7 +57,7 @@ export type PeersHost = {
   sql: Sql
   transaction: <T>(f: () => T) => T
   book: AddressBook
-  files: FileStore & { blob(key: string): Promise<Blob | null>; keep(key: string, blob: Blob, type: string): Promise<void> }
+  files: FileStore & { blob(key: string): Promise<Blob | null>; keep(key: string, blob: Blob, type: string): Promise<void>; /** the file of this entry belongs to that one from now on */ became?(id: string, known: string): void }
   clients: Set<Client>
   transport: (url: string) => Transport
   online: () => boolean
@@ -65,7 +67,15 @@ export type PeersHost = {
   progress: (id: string, part: number) => void
   /** the original of a file stays here, whoever else has it */
   stays: (id: string) => boolean
+  /**
+   * An archive says who it is and which files it has (homes.ts). It never sends originals: what was
+   * put here directly is said to be here, and the others only get its entry and its previews.
+   */
+  archive?: { id: string; name: string; /** the cloud may delete originals that are here */ frees: boolean; used: () => Used }
+  /** servers that are only asked for files nobody else has; nothing else is exchanged with them */
+  sources?: () => Source[]
 }
+export type Source = { id: string; name: string; server: Transport }
 /** One server of the list, as it is written down. */
 export type Peer = { id: string; name: string; url: string; kind: ServerKind }
 
@@ -90,7 +100,7 @@ export type PeerState = Peer & {
   changes: WaitingChange[]
 }
 
-type Kind = 'create' | 'patch' | 'text' | 'parts' | 'photo' | 'geo' | 'usage' | 'preview' | 'file' | 'stream'
+type Kind = 'create' | 'patch' | 'text' | 'parts' | 'photo' | 'geo' | 'usage' | 'preview' | 'file' | 'stream' | 'held' | 'gone'
 type Out = { n: number; peer: string; kind: Kind; id: string; detail: string; data: string | ArrayBuffer | null; at: number; tries: number; fault: string | null }
 /** sent on their own, several at once */
 const BIG: Kind[] = ['preview', 'file', 'stream']
@@ -178,7 +188,7 @@ class Link {
         this.wait = 1000
         this.heard = Date.now()
         const client: Client = {
-          server: true,
+          isServer: true,
           state: null,
           setState: (s) => void (client.state = s),
           send: (m) => typeof m !== 'string' && line.send(m),
@@ -188,14 +198,34 @@ class Link {
         this.host.book.connected(client)
         this.check()
         this.host.changed()
+        void this.greet().then(() => this.outbox.soon(0))
         void this.pull()
-        this.outbox.soon(0)
       },
       message: (data) => this.line === line && this.message(data),
       close: () => this.line === line && this.lost(),
     })
     this.line = line
     this.after('opening', 20_000, () => this.line === line && !this.connected && this.lost())
+  }
+  /** An archive has to be known before it can say what it has. */
+  outdated = false
+  frees = false
+  async greet() {
+    const me = this.host.archive
+    if (!me) return
+    try {
+      const { servers, frees } = (await (await this.server.request('/media/servers', { method: 'POST', body: JSON.stringify({ ...me, used: me.used(), kind: 'archive' }), headers: JSON_TYPE })).json()) as { servers: ServerInfo[]; frees: boolean }
+      this.outdated = false
+      this.frees = frees
+      this.meet(servers)
+    } catch (err) {
+      // a version from before there were archives
+      this.outdated = [400, 404].includes((err as SendError).status ?? 0)
+      this.host.changed()
+    }
+  }
+  private meet(servers: ServerInfo[]) {
+    for (const s of servers) this.host.book.library.homes.meet(s, s.seenAt)
   }
   private closed() {
     const { line, client } = this
@@ -210,6 +240,7 @@ class Link {
   }
   private lost() {
     const never = !this.connected
+    this.outbox.forget()
     this.closed()
     // a wrong password looks like a server that is not there
     if (never && this.host.online())
@@ -306,6 +337,8 @@ class Link {
           this.ahead(what)
         }
       } while (this.more)
+      // names of the archives, for saying where a file is; an older version knows none
+      if (!this.host.archive) this.meet((await (await this.server.request('/media/servers').catch((err: SendError) => (err.status ? json([]) : Promise.reject(err)))).json()) as ServerInfo[])
       this.after('pull', AGAIN, () => void this.pull())
     })()
       .catch((err: SendError) => {
@@ -336,6 +369,7 @@ class Link {
           if (m.seq === this.row.media + 1) this.set({ media: m.seq })
           else if (m.seq > this.row.media) void this.pull()
         }
+        this.host.changed()
       }
       if (mediaText) {
         // something was missed, or it was too long to be sent around
@@ -374,6 +408,7 @@ class Outbox {
   }
 
   private rows = (where: string, ...args: (string | number)[]) => this.host.sql.exec<Out>(`SELECT * FROM outbox WHERE ${where} ORDER BY n`, ...args).toArray()
+  private some = (most: number, where: string, ...args: (string | number)[]) => this.host.sql.exec<Out>(`SELECT * FROM outbox WHERE ${where} ORDER BY n LIMIT ${most}`, ...args).toArray()
   of = (peer: string, kind: Kind) => this.rows('peer = ? AND kind = ?', peer, kind)
   has = (id: string) => this.host.sql.exec('SELECT 1 FROM outbox WHERE id = ? LIMIT 1', id).toArray().length > 0
   private remove = (r: Out) => void this.host.sql.exec('DELETE FROM outbox WHERE n = ?', r.n)
@@ -404,10 +439,17 @@ class Outbox {
 
   // ---------------------------------------------------------------- entries that come from another server
 
+  /** the last number heard of an entry over this connection: an answer that was on its way meanwhile may be older */
+  private last = new Map<string, number>()
+  /** A new connection: that server may have been set back since. */
+  forget = () => this.last.clear()
   /** What is still on its way there stays on top. */
-  take(peer: string, entries: Media[]) {
+  take(peer: string, all: Media[]) {
+    const entries = all.filter((m) => m.seq >= (this.last.get(`${peer}/${m.id}`) ?? 0))
     if (!entries.length) return
-    const waiting = new Set(this.host.sql.exec<{ id: string }>('SELECT DISTINCT id FROM outbox WHERE peer = ?', peer).toArray().map((r) => r.id))
+    for (const m of entries) this.last.set(`${peer}/${m.id}`, m.seq)
+    if (this.last.size > 20_000) for (const k of [...this.last.keys()].slice(0, 10_000)) this.last.delete(k)
+    const waiting = new Set(this.host.sql.exec<{ id: string }>('SELECT DISTINCT id FROM outbox WHERE peer = ? AND id IN (SELECT value FROM json_each(?))', peer, JSON.stringify(entries.map((m) => m.id))).toArray().map((r) => r.id))
     this.host.book.library.take(
       entries.map((entry) => {
         if (!waiting.has(entry.id)) return { entry }
@@ -416,7 +458,7 @@ class Outbox {
         const mine = this.rows('peer = ? AND id = ?', peer, entry.id)
         return {
           entry: mine.reduce((m, r) => (r.kind === 'patch' ? applyPatch(m, JSON.parse(r.data as string) as MediaPatch, r.at) : m), entry),
-          here: { file: mine.some((r) => r.kind === 'file'), preview: mine.some((r) => r.kind === 'preview') },
+          here: { file: mine.some((r) => r.kind === 'file' || r.kind === 'held'), preview: mine.some((r) => r.kind === 'preview') },
         }
       }),
     )
@@ -472,20 +514,33 @@ class Outbox {
 
   /** Everything but files. A problem with one entry doesn't hold up the others. false: not all are sent. */
   private async small(link: Link): Promise<boolean> {
-    const held = new Set<string>(), peer = link.row.id
+    const held = new Set<string>()
     for (;;) {
       if (this.stopped) return true
-      const r = this.rows('peer = ?', peer).find((x) => !isBig(x) && !held.has(x.id))
+      const many = this.next(link, held), r = many[0]
       if (!r) return !held.size
+      if (link.outdated && ['held', 'gone'].includes(r.kind)) {
+        held.add(r.id)
+        continue
+      }
       this.busy.add(r.n)
       try {
+        if (many.length > 1) {
+          await this.sendMany(link, many)
+          this.host.changed()
+          continue
+        }
         await this.sendSmall(link, r)
         this.remove(r)
         this.host.changed()
       } catch (err) {
         const { status } = err as SendError
+        // one of many is the reason: each on its own
+        if (many.length > 1 && !isTemporary(err as SendError)) many.forEach((x) => this.alone.add(x.n))
+        // what an archive has is said until it was heard
+        else if (['held', 'gone'].includes(r.kind) && status && status !== 401) held.add(r.id)
         // there is no entry yet, or none any more
-        if (status === 404 && (r.kind === 'text' || r.kind === 'parts') && this.createAgain(link, r.id)) held.add(r.id)
+        else if (status === 404 && (r.kind === 'text' || r.kind === 'parts') && this.createAgain(link, r.id)) held.add(r.id)
         else if (this.failed(r, err)) {
           // no connection: it would be the same with all others
           if (!status || status === 401) return false
@@ -496,6 +551,42 @@ class Outbox {
       }
     }
   }
+  /** What goes next; of what an archive says about many files as many as fit in one request. */
+  private next({ row: { id: peer }, outdated }: Link, held: Set<string>): Out[] {
+    const where = `peer = ? AND kind NOT IN ('preview', 'file', 'stream') AND id NOT IN (SELECT value FROM json_each(?))`, args = [peer, JSON.stringify([...held])]
+    const [first] = this.some(1, where, ...args)
+    if (!first || !this.host.archive || outdated || !['create', 'held', 'gone'].includes(first.kind) || this.alone.has(first.n)) return first ? [first] : []
+    const list = this.some(BULK, where, ...args), end = list.findIndex((r) => r.kind !== first.kind || this.alone.has(r.n))
+    return end < 0 ? list : list.slice(0, end)
+  }
+  /** those that were refused among many: once more on their own */
+  private alone = new Set<number>()
+  private async sendMany({ server, row }: Link, many: Out[]) {
+    const say = async <T>(path: string, body: unknown) => (await (await server.request(path, { method: 'POST', body: JSON.stringify(body), headers: JSON_TYPE })).json()) as T
+    if (many[0].kind === 'gone') await say('/media/gone', { server: this.host.archive!.id, ids: many.map((r) => r.id) })
+    else if (many[0].kind === 'held') this.refusedHere((await say<{ refused: string[] }>('/media/held', { server: this.host.archive!.id, files: many.map(this.heldIn) })).refused)
+    else {
+      const { entries } = await say<{ entries: (Media | number)[] }>('/media/bulk', many.map((r) => ({ id: r.id, ...(JSON.parse(r.data as string) as MediaCreate) })))
+      const taken: Media[] = []
+      for (const [i, entry] of entries.entries()) {
+        const r = many[i]
+        if (typeof entry === 'number') {
+          this.alone.add(r.n)
+          continue
+        }
+        this.remove(r)
+        if (entry.id !== r.id) await this.becameSame(row.id, r.id, entry)
+        taken.push(entry)
+      }
+      return this.take(row.id, taken)
+    }
+    many.forEach(this.remove)
+  }
+  /** the entry can have got another id since */
+  private heldIn = (r: Out): Held => ({ ...(JSON.parse(r.data as string) as Held), id: r.id })
+  /** That is not the file of the entry there. */
+  private refusedHere = (ids: string[]) => ids.length && console.error('held', 'refused', ids.join(' '))
+
   private async sendSmall({ server, row }: Link, r: Out) {
     const { book, sql } = this.host, at = `/media/${r.id}`
     const send = (path: string, method: string, body: BodyInit, type = 'application/json') => server.request(path, { method, body, headers: { 'content-type': type } })
@@ -507,6 +598,10 @@ class Outbox {
         if (entry.id !== r.id) await this.becameSame(row.id, r.id, entry)
         return this.take(row.id, [entry])
       }
+      case 'held':
+        return this.refusedHere(((await (await send('/media/held', 'POST', JSON.stringify({ server: this.host.archive!.id, files: [this.heldIn(r)] }))).json()) as { refused: string[] }).refused)
+      case 'gone':
+        return void (await send('/media/gone', 'POST', JSON.stringify({ server: this.host.archive!.id, ids: [r.id] })))
       case 'text':
         return void (await send(`${at}/text?by=${encodeURIComponent(r.detail)}`, 'POST', r.data as ArrayBuffer, 'application/octet-stream'))
       case 'parts':
@@ -528,7 +623,8 @@ class Outbox {
   private async becameSame(peer: string, id: string, known: Media) {
     const { sql, files, book } = this.host
     // its file never arrived there: this one is sent for it
-    if (known.ready) sql.exec(`DELETE FROM outbox WHERE peer = ? AND id = ? AND kind IN ('file', 'preview', 'stream')`, peer, id)
+    if (files.became) files.became(id, known.id)
+    else if (known.ready) sql.exec(`DELETE FROM outbox WHERE peer = ? AND id = ? AND kind IN ('file', 'preview', 'stream')`, peer, id)
     else {
       const file = await files.blob(id)
       if (file) await files.keep(known.id, file, file.type)
@@ -559,6 +655,7 @@ class Outbox {
   private lanes?: Promise<void>
   /** What can be sent now: its entry is there, and its previews are all made. */
   private ready({ row }: Link): Out[] {
+    if (!this.some(1, `peer = ? AND kind IN ('preview', 'file', 'stream')`, row.id).length) return []
     const rows = this.rows(`peer = ? AND kind IN ('create', 'preview', 'file', 'stream')`, row.id), late = new Set(rows.filter((r) => r.kind === 'create').map((r) => r.id)), previews = new Map<string, number>()
     for (const r of rows) if (r.kind === 'preview') previews.set(r.id, (previews.get(r.id) ?? 0) + 1)
     return rows.filter((r) => isBig(r) && !late.has(r.id) && (r.kind !== 'preview' || previews.get(r.id)! >= PREVIEW_SIZES.length))
@@ -730,6 +827,21 @@ export class Peers {
   state = () => this.links.map((l) => l.state())
   /** Something of this file is nowhere else yet. */
   waits = (id: string) => this.outbox.has(id)
+  /** Whether what is on another server can be got: everything of it is known here, and there is a connection. */
+  main = () => this.links.map((l) => ({ id: l.row.id, server: l.server, connected: l.connected, loaded: !!l.row.loaded, part: l.row.loaded ? 1 : l.part, rejected: l.rejected, outdated: l.outdated, frees: l.frees, lastSyncAt: l.row.synced_at }))[0]
+  /** How much waits for the others. */
+  left = () => this.host.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM outbox').toArray()[0].n
+  /** An archive says again who it is and how much room it takes. */
+  greet = () => this.links.forEach((l) => l.connected && void l.greet())
+  /** An archive has these files whole, or doesn't find them any more. */
+  has(files: Held[]) {
+    const me = this.host.archive!.id, { library } = this.host.book, news = files.filter((f) => !library.entry(f.id)?.homes?.includes(me)), no = new Set(library.homes.held(me, news))
+    for (const f of news) if (!no.has(f.id)) this.outbox.add('held', f.id, JSON.stringify(f))
+  }
+  lost(ids: string[]) {
+    this.host.book.library.homes.gone(this.host.archive!.id, ids)
+    for (const id of ids) this.outbox.add('gone', id)
+  }
 
   /** From the first that answers. */
   private async elsewhere(path: string, init?: RequestInit): Promise<Response> {
@@ -741,6 +853,12 @@ export class Peers {
         last = err
       }
     }
+    // a file may be somewhere where nothing else is asked
+    if (!init?.method && /^\/media\/[^/]+\/[^/]+$/.test(path))
+      for (const { server } of this.host.sources?.() ?? []) {
+        const res = await server.request(path).catch(() => null)
+        if (res) return res
+      }
     throw last
   }
 
@@ -778,7 +896,10 @@ export class Peers {
     if (only && what && (await files.blob(book.library.keyOf(id, what)))) return new Response(null, { status: 204 })
     const res = await here()
     if (res.status !== 404) return res
-    if (url.searchParams.get('keep') === '0') return this.elsewhere(path)
+    const away = (err: unknown) => {
+      throw m?.away && what === 'original' ? failed('away') : err
+    }
+    if (url.searchParams.get('keep') === '0') return this.elsewhere(path).catch(away)
     let too: Blob | undefined
     const get = async () => {
       const blob = await (await this.elsewhere(path)).blob()
@@ -788,7 +909,7 @@ export class Peers {
     }
     let p = this.fetching.get(path)
     if (!p) this.fetching.set(path, (p = get().finally(() => this.fetching.delete(path))))
-    await p
+    await p.catch(away)
     if (only) return new Response(null, { status: 204 })
     return too ? new Response(too, { headers: { 'content-type': too.type } }) : here()
   }
@@ -840,6 +961,9 @@ export class Peers {
         const { by, links } = JSON.parse(text) as MediaCreate
         outbox.add('patch', entry.id, JSON.stringify({ by, links: (links ?? []).filter((l) => entry.links.some((x) => x.id === l.id)), deleted: false } satisfies MediaPatch))
       }
+    } else if (this.host.archive && !plain && (what === 'file' || (what === 'parts' && !n && method === 'POST' && q.get('of') !== 'stream'))) {
+      const { hash, size } = await entryOf(res.clone())
+      this.has([{ id, hash, size }])
     } else if (what === 'file' || (what === 'parts' && !n && method === 'POST' && q.get('of') !== 'stream')) outbox.add('file', id, plain && plain.byteLength <= MAX_WRITTEN ? plain : null)
     else if (what === 'parts' && !n && method === 'POST') outbox.add('stream', id)
     else if (what === 'preview') outbox.add('preview', id, JSON.stringify({ w: Number(q.get('w')), h: Number(q.get('h')) }), n)

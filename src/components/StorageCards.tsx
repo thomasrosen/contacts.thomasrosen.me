@@ -3,36 +3,20 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ProgressBar } from './LoadingScreen'
+import { PARTS, StorageBar, type Segment } from './StorageBar'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { fmtBytes } from '@/lib/bytes'
 import { cn } from '@/lib/utils'
 import { cacheSizes, emptyCache, limitPictures, type CachePart } from '@/model/cache'
 import { limit, LIMITS } from '@/model/mediaKeep'
 import { loadAllPreviews, stopAllPreviews, useAllPreviews } from '@/model/mediaSoon'
-import { LOCAL_PARTS, localStorageUse, serverStorageUse, type LocalPart, type LocalStorage } from '@/model/storage'
+import { LOCAL_PARTS, localStorageUse, serverStorageUse, type LocalStorage } from '@/model/storage'
 import type { StorageInfo } from '@/model/sync'
 
 /*
  * Top of the statistics: how much of the database and of the cloud storage is used, and what
  * takes the space on this device. One bar each, like the storage in the iPhone's settings.
  */
-
-/** always this order and these colours, however much each takes */
-const PARTS: Record<LocalPart, { label: string; hint: string; color: string }> = {
-  contacts: { label: tr('common.contacts'), hint: tr('storage.contacts-hint'), color: 'bg-[#ff3b30] dark:bg-[#ff453a]' },
-  photos: { label: tr('storage.photos'), hint: tr('storage.photos-hint'), color: 'bg-[#ffb800] dark:bg-[#ffc21a]' },
-  photoData: { label: tr('storage.photo-data'), hint: tr('storage.photo-data-hint'), color: 'bg-[#ff8a00] dark:bg-[#ff9f0a]' },
-  search: { label: tr('storage.search'), hint: tr('storage.search-hint'), color: 'bg-[#30b0c7] dark:bg-[#40c8e0]' },
-  faces: { label: tr('storage.faces'), hint: tr('storage.faces-hint'), color: 'bg-[#ff2d55] dark:bg-[#ff6482]' },
-  map: { label: tr('common.map'), hint: tr('storage.map-hint'), color: 'bg-[#34c759] dark:bg-[#30d158]' },
-  facts: { label: tr('storage.model-facts'), hint: tr('storage.model-facts-hint'), color: 'bg-[#af52de] dark:bg-[#bf5af2]' },
-  similar: { label: tr('storage.model-similar'), hint: tr('storage.model-similar-hint'), color: 'bg-[#5856d6] dark:bg-[#7d7aff]' },
-  app: { label: tr('storage.app'), hint: tr('storage.app-hint'), color: 'bg-[#8e8e93] dark:bg-[#98989d]' },
-  browser: { label: tr('storage.browser'), hint: tr('storage.browser-hint'), color: 'bg-[#c7c7cc] dark:bg-[#545458]' },
-}
-const BAR = 'flex h-4 gap-px overflow-hidden rounded-[5px] bg-foreground/[0.07]'
-
-type Segment = { key: string; color: string; share: number }
 
 function StorageCard({ title, used, of, segments, children, className }: { title: string; used?: string; of?: string; segments: Segment[]; children?: ReactNode; className?: string }) {
   return (
@@ -44,12 +28,7 @@ function StorageCard({ title, used, of, segments, children, className }: { title
           {used && of && <span className="text-muted-foreground"> {tr('storage.of', { of })}</span>}
         </span>
       </header>
-      <div className={BAR} aria-hidden>
-        {segments.map((s) => (
-          // something is always visible as soon as there is anything
-          <div key={s.key} className={cn('h-full transition-[width] duration-700 ease-out', s.color)} style={{ width: `${Math.min(1, s.share) * 100}%`, minWidth: s.share > 0 ? 3 : 0 }} />
-        ))}
-      </div>
+      <StorageBar segments={segments} />
       <div className="mt-2.5 text-xs text-muted-foreground tabular-nums">{children}</div>
     </section>
   )

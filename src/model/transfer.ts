@@ -9,7 +9,7 @@ const STALLED = 60_000
 /** everything is sent, but the server still works on it (it makes the previews of a picture) */
 const ANSWER = 120_000
 
-type Kind = 'offline' | 'timeout' | 'unreadable'
+type Kind = 'offline' | 'timeout' | 'unreadable' | /** the file is only in an archive, which can't be reached */ 'away'
 /** `status`: what the server answered; `kind`: it never did, or there is nothing to send. */
 export type SendError = Error & { status?: number; kind?: Kind }
 export const refused = (status: number): SendError => Object.assign(new Error(String(status)), { status })

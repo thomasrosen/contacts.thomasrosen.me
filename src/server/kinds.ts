@@ -4,7 +4,8 @@
  * when it can.
  *
  * - archive: keeps every file for good (a disk at home)
- * - relay:   takes every file, and is glad to get rid of those an archive has (the cloud)
+ * - relay:   takes every file, and gets rid of those an archive has, if that archive is set to that
+ *            (the cloud; off by default, homes.ts)
  * - device:  gets rid of them as soon as any other server has them (the browser)
  */
 

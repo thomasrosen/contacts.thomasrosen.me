@@ -30,11 +30,12 @@ Bei Cloudflare sind das `worker/index.ts`, `worker/files.ts` (R2) und `worker/cu
 
 - Arten (`kinds.ts`): Ein **Archiv** löscht nie ein Original. Die **Cloud** darf es erst löschen, wenn ein Archiv es hat. Der **Browser** löscht seins, sobald irgendein anderer Server es hat. Wie viele Kopien es woanders geben muss, steht dort in `SERVERS` (`copies`, normal 1)
 - Was bleibt (`keep.ts`): Jeder Server zählt selbst, was bei ihm geöffnet wird, bei jeder Art von Datei gleich. Am Limit geht zuerst, was am wenigsten geöffnet wurde; nach drei Monaten zählt ein Öffnen nur noch halb. Was es nirgends sonst gibt, geht nie
-- Bisher gibt es Browser und Cloud; die Cloud löscht noch nichts
+- Welches Archiv ein Original hat, steht am Eintrag (`homes`), ob es in der Cloud fehlt, auch (`away`). Beides melden die Archive selbst (`homes.ts`)
+- **Die Cloud löscht noch nichts.** Der Weg dafür ist da und ausgeschaltet (`frees` in `kinds.ts`): Ein Archiv liest sein Original dafür noch einmal ganz von der Platte und nennt die Prüfsumme; nur wenn sie, die Größe und alles andere stimmen, geht das Original in der Cloud. Dateien über 256 MB bleiben immer
 
 ### Der Server im Browser
 
-Die App fragt nur den Server in diesem Browser, für alles: Kontakte, Bilder, Dateien, Texte, Umrisse der Karte. Fehlt ihm etwas, holt er es bei den anderen (`src/server/peers.ts`, bisher nur die Cloud, später auch ein Archiv) und behält es. Was in der App geändert wird, steht zuerst bei ihm und geht von dort an die anderen, sobald sie erreichbar sind. Einmal muss er alles geladen haben, danach geht die App auch offline auf, mit dem Stand von zuletzt.
+Die App fragt nur den Server in diesem Browser, für alles: Kontakte, Bilder, Dateien, Texte, Umrisse der Karte. Fehlt ihm etwas, holt er es bei den anderen (`src/server/peers.ts`, normal die Cloud; beim Anmelden lässt sich ein anderer wählen) und behält es. Was in der App geändert wird, steht zuerst bei ihm und geht von dort an die anderen, sobald sie erreichbar sind. Einmal muss er alles geladen haben, danach geht die App auch offline auf, mit dem Stand von zuletzt.
 
 - `server.worker.ts` startet dasselbe `AddressBook` wie bei Cloudflare in einem Worker, mit SQLite als WebAssembly (`sqlite.ts`) und einem Ordner, den nur diese Seite lesen kann (`files.ts`, OPFS). Nur dort liegt, was noch nicht woanders ist
 - Mehrere Tabs: Nur der Worker eines Tabs hat die Datenbank (Web Lock), alle anderen sprechen über einen BroadcastChannel mit ihm. Geht der Tab zu, übernimmt der nächste. Ein gemeinsamer Worker für alle Tabs (SharedWorker) geht nicht: Nur ein eigener Worker darf die Dateien so öffnen, wie SQLite es braucht
@@ -44,6 +45,29 @@ Die App fragt nur den Server in diesem Browser, für alles: Kontakte, Bilder, Da
 - Beim ersten Start mit diesem Server löscht `freshStart.ts` die alten Datenbanken in IndexedDB und lädt alles neu aus der Cloud
 - Geprüft in `tests/app/own-browser.spec.ts`
 - Warum das offizielle SQLite (`@sqlite.org/sqlite-wasm`, 415 KB komprimiert): Es antwortet sofort, wie es der gemeinsame Code braucht, und kommt ohne besondere Kopfzeilen aus. Turso, die Neufassung in Rust, ist im Browser rund 3,9 MB groß und braucht Kopfzeilen, mit denen eingebundene fremde Inhalte schwierig werden
+
+### Das Archiv auf dem eigenen Computer
+
+Für Originale auf einer eigenen Festplatte (`src/archive/`, Node mit seinem eigenen SQLite). Man wählt einen Ordner; er darf schon voll sein und Unterordner haben.
+
+- Was darin liegt, bleibt, wo es ist, und geht nie in die Cloud: Dorthin gehen nur der Eintrag und die Vorschauen (`scan.ts`). Neue Dateien bemerkt es selbst. Verschobene und umbenannte erkennt es an der Prüfsumme, auch wenn es dabei nicht lief. Doppelte bekommen nur einen Eintrag. Ordner, die wie eine Datei aussehen (Fotos-Mediathek), und versteckte bleiben außen vor
+- Was in der Cloud liegt und hier noch nicht, holt es sich und prüft es; es kommt nach `Jahr/Jahr-Monat`
+- Es löscht und ändert nie ein Original. Fehlt eines, steht das am Eintrag, der Eintrag bleibt
+- Auf Wunsch löscht die Cloud ihre Originale, sobald sie hier liegen: `cloud: { deleteOriginals: true }` in der YAML-Datei oder `init --delete-in-cloud true`. Normal ist es aus. Das Archiv liest dafür jede Datei noch einmal ganz und nennt die Prüfsumme, erst dann löscht die Cloud (`src/server/homes.ts`). Einträge und Vorschauen bleiben. Dateien über 256 MB bleiben immer auch in der Cloud
+- Es sagt der Cloud alle 10 Minuten, wie viel Platz es wofür braucht (`used`); zu sehen für jeden Server unter „Synchron“
+- Im Ordner liegt `.contacts`: Datenbank mit den Kopien der letzten 7 Tage, Vorschauen, Nummer des Archivs. Ist die Platte weg, der Ordner ein anderer oder fehlt die Datenbank, tut es nichts und sagt es (`stateOf` in `config.ts`). Datenbank neu aufbauen: `start --new-database`
+- `main.ts`: `start` passt nur auf und startet den Server (`run`) als eigenen Prozess, sobald der Ordner da ist. Einstellungen stehen in einer YAML-Datei (`where` zeigt, wo), mehrere Archive mit `--config`
+- Es hat ein eigenes Passwort und ist normal nur von diesem Computer aus erreichbar (`http://localhost:4748`). In der App: beim Anmelden „Server“, oder unter „Synchron“ als weiterer Server, der nur nach Originalen gefragt wird (`src/model/servers.ts`). Chrome fragt einmal, ob die Seite das darf. Safari erlaubt von einer https-Seite nur https; dafür `https: { cert, key }` in der YAML-Datei
+
+```
+npm run build:archive
+node dist-archive/contacts-archiv.mjs init
+node dist-archive/contacts-archiv.mjs start
+```
+
+Die **Mac-App** (`mac/`) ist dasselbe mit Symbol in der Menüleiste und Fenster für die Einstellungen, und sie macht die Vorschauen (auch HEIC, RAW, Filme, PDF). `mac/build.sh` baut sie auf einem Mac, GitHub bei jeder Änderung daran (Actions, „Mac“) und legt sie von `main` aus als Release `mac-app` ab, darauf verweist „Server-App laden“ in den Einstellungen. Sie ist nicht bei Apple beglaubigt: Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
+
+Geprüft in `tests/model/archive.test.ts` und `mac/test.mjs`, immer gegen eine eigene Cloud auf demselben Rechner.
 
 ## Auswahl und Long-Press-Menü
 
