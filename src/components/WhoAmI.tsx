@@ -32,7 +32,7 @@ export function WhoAmI({ doc, loading, onPick }: { doc: Y.Doc; loading: boolean;
   const shown = people.slice(0, MAX_SHOWN).map((p) => ({ ...p, sub: personSubInfo(doc, p.id, p.t) }))
 
   return (
-    <div className="flex h-svh items-center justify-center bg-muted/30 p-4">
+    <div className="fixed inset-x-0 top-(--seen-t) flex h-(--seen-h) items-center justify-center bg-muted/30 px-4 pt-(--free-t) pb-[max(1rem,var(--seen-b))]">
       <div className="flex max-h-full w-full max-w-md flex-col gap-3 rounded-2xl border bg-background p-5 shadow-sm">
         <div>
           <h1 className="text-lg font-semibold">{tr('whoAmI.title')}</h1>

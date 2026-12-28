@@ -14,7 +14,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { ChevronDown, X, Check } from "@/components/icons"
-import { safeCollisionPadding } from "@/lib/safeArea"
+import { useCollisionPadding } from "@/lib/safeArea"
 
 const Combobox = ComboboxPrimitive.Root
 
@@ -104,7 +104,7 @@ function ComboboxContent({
   return (
     <ComboboxPrimitive.Portal>
       <ComboboxPrimitive.Positioner
-        collisionPadding={safeCollisionPadding()}
+        collisionPadding={useCollisionPadding()}
         side={side}
         sideOffset={sideOffset}
         align={align}

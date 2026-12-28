@@ -104,7 +104,7 @@ export function AiConnectDialog({ open, onOpenChange }: { open: boolean; onOpenC
   }
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <div className="space-y-2 pr-8">
           <DialogTitle className="font-semibold">{tr('apiKeys.connect-title')}</DialogTitle>
           {!secret && <DialogDescription>{tr('apiKeys.connect-about')}</DialogDescription>}

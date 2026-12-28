@@ -80,7 +80,7 @@ export function Linked({ m }: { m: Media }) {
           <DropdownMenuTrigger className={addRowClass}>
             <AddRowContent label={tr('audio.recording-link')} />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="max-h-80 w-72">
+          <DropdownMenuContent align="start" className="max-h-[min(20rem,var(--available-height))] w-72">
             {spoken.map((x) => (
               <MenuItem key={x.id} onClick={() => patchMedia(m.id, { by: user, props: { transcriptOf: x.id } })}>
                 <DocThumb m={x} className="size-5 shrink-0 rounded-sm" /> <span className="truncate">{docTitle(x)}</span>

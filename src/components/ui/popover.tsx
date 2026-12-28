@@ -1,8 +1,10 @@
 import * as React from "react"
+import { useSyncExternalStore } from "react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { cn } from "cn"
 import { GlassPane, glassMenu } from "@/components/glass/Glass"
-import { safeCollisionPadding } from "@/lib/safeArea"
+import { useCollisionPadding } from "@/lib/safeArea"
+import { hasKeys, onKeys } from "@/lib/seen"
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
@@ -27,10 +29,15 @@ function PopoverContent({
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "anchor"
   >) {
+  // While one types in it, what it was opened from matters less than room: it takes all there is above the
+  // keyboard, even over its button, which the keyboard may cover. Not where one types beside it (@ in a text).
+  const typing = useSyncExternalStore(onKeys, hasKeys, () => false) && props.initialFocus !== false
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
-        collisionPadding={safeCollisionPadding()}
+        collisionPadding={useCollisionPadding()}
+        collisionAvoidance={typing ? { side: "shift" } : undefined}
+        sticky={typing}
         align={align}
         alignOffset={alignOffset}
         side={side}
@@ -44,7 +51,7 @@ function PopoverContent({
           {...props}
         >
           {/* never higher than there is room, or it would reach under the status bar; lists in it shrink first */}
-          {plain ? children : <GlassPane className={cn("flex max-h-(--available-height) w-72 flex-col gap-2.5 overflow-y-auto overscroll-contain p-2.5", className)}>{children}</GlassPane>}
+          {plain ? children : <GlassPane className={cn("flex max-h-(--available-height) w-72 flex-col gap-2.5 overflow-y-auto overscroll-contain p-2.5 *:data-[slot=input]:shrink-0", className)}>{children}</GlassPane>}
         </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>

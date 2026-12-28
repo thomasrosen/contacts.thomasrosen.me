@@ -30,7 +30,7 @@ export function HolidaySheet({ holiday, onClose }: { holiday: AnyHoliday; onClos
     if (by !== null && Math.abs(by) < 183) change('shift', by ? String(by) : '')
   }
   return (
-    <SheetDialog onOpenChange={(open) => !open && onClose()} label={name || known.name} className="h-[min(640px,90dvh)] sm:max-w-md">
+    <SheetDialog onOpenChange={(open) => !open && onClose()} label={name || known.name} className="h-[min(640px,var(--free-h))] sm:max-w-md">
       <div className="flex min-w-0 flex-1 flex-col">
         <SheetHeader
           left={

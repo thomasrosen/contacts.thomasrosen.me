@@ -4,7 +4,7 @@ import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { cn } from 'cn'
 import { Check, ChevronRight } from '@/components/icons'
 import { GlassPane, glassMenu } from '@/components/glass/Glass'
-import { safeCollisionPadding } from '@/lib/safeArea'
+import { useCollisionPadding } from '@/lib/safeArea'
 import { menuLabel, menuRow, menuSeparator } from './surface'
 
 /*
@@ -24,7 +24,7 @@ export const DropdownMenuTrigger = (props: MenuPrimitive.Trigger.Props) => <Menu
 export function DropdownMenuContent({ align = 'start', alignOffset = 0, side = 'bottom', sideOffset = 6, className, children, ...props }: MenuPrimitive.Popup.Props & Place) {
   return (
     <MenuPrimitive.Portal>
-      <MenuPrimitive.Positioner collisionPadding={safeCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
+      <MenuPrimitive.Positioner collisionPadding={useCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
         <MenuPrimitive.Popup data-slot="menu-content" className={box} {...props}>
           <GlassPane className={cn(surface, 'w-(--anchor-width)', className)}>{children}</GlassPane>
         </MenuPrimitive.Popup>
@@ -38,7 +38,7 @@ export const ContextMenuTrigger = (props: ContextMenuPrimitive.Trigger.Props) =>
 export function ContextMenuContent({ align = 'start', alignOffset = 4, side = 'right', sideOffset = 0, className, children, ...props }: MenuPrimitive.Popup.Props & Place) {
   return (
     <ContextMenuPrimitive.Portal>
-      <ContextMenuPrimitive.Positioner collisionPadding={safeCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
+      <ContextMenuPrimitive.Positioner collisionPadding={useCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
         <MenuPrimitive.Popup data-slot="menu-content" className={box} {...props}>
           <GlassPane className={cn(surface, className)}>{children}</GlassPane>
         </MenuPrimitive.Popup>

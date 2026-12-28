@@ -14,11 +14,12 @@ export function SheetDialog({ open = true, onOpenChange, label, className, child
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
+        data-full={compact ? '' : undefined}
         className={cn(
           'flex gap-0 overflow-hidden bg-muted p-0 dark:bg-background',
           compact
-            ? 'top-0 left-0 h-dvh w-screen max-w-none translate-x-0 translate-y-0 rounded-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ring-0 sm:max-w-none'
-            : 'h-[min(860px,90dvh)] sm:max-w-lg',
+            ? 'top-(--seen-t) left-0 h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 rounded-none pt-[env(safe-area-inset-top)] pb-(--safe-b) ring-0 sm:max-w-none'
+            : 'h-[min(860px,var(--free-h))] sm:max-w-lg',
           !compact && className,
         )}
       >
