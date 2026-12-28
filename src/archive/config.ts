@@ -65,7 +65,7 @@ export function readConfig(file: string): Config | undefined {
   if (!existsSync(file)) return undefined
   const c = (parse(readFileSync(file, 'utf8')) ?? {}) as Partial<Config>
   if (!c.id || !c.folder) return undefined
-  // up to 1.2.0 the network's name was taken
+  // up to 1.1.0 the network's name was taken
   return { ...DEFAULTS, password: '', ...c, name: !c.name || c.name === IN_NETWORK ? COMPUTER : c.name, cloud: { ...DEFAULTS.cloud, ...c.cloud } } as Config
 }
 /** All of it or nothing: never half a file. */

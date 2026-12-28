@@ -10,11 +10,19 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.3.0
+- version: 1.2.0
   summary:
-    de-DE: Abos und KI-Verbindung gehen jetzt auch, wenn das Adressbuch nur auf deinem Computer liegt.
-    en-GB: Subscriptions and the AI connection now also work when the address book is only on your computer.
+    de-DE: Die App für den Mac heißt jetzt einfach Contacts. Abos und KI-Verbindung gehen auch, wenn die Datenbank auf deinem Computer liegt.
+    en-GB: The app for the Mac is now simply called Contacts. Subscriptions and the AI connection also work when the database is on your computer.
   changes:
+    - area: general
+      text:
+        de-DE: Website und Desktop-App erscheinen immer gleichzeitig.
+        en-GB: The website and the desktop app always come out at the same time.
+    - area: general
+      text:
+        de-DE: Die Desktop-App sagt Bescheid, wenn sie selbst neu geladen werden muss. Das ist selten.
+        en-GB: The desktop app tells you when it has to be downloaded again itself. That is rare.
     - area: general
       text:
         de-DE: Kontakte und Termine von deinem eigenen Server in Apples Kontakte und Kalender.
@@ -27,20 +35,6 @@
       text:
         de-DE: Als Name steht der des Computers aus den Systemeinstellungen da, nicht der aus dem Netzwerk.
         en-GB: The name is that of the computer from System Settings, not the one from the network.
-
-- version: 1.2.0
-  summary:
-    de-DE: Die App für den Mac heißt jetzt einfach Contacts.
-    en-GB: The app for the Mac is now simply called Contacts.
-  changes:
-    - area: general
-      text:
-        de-DE: Website und Desktop-App erscheinen immer gleichzeitig.
-        en-GB: The website and the desktop app always come out at the same time.
-    - area: general
-      text:
-        de-DE: Die Desktop-App sagt Bescheid, wenn sie selbst neu geladen werden muss. Das ist selten.
-        en-GB: The desktop app tells you when it has to be downloaded again itself. That is rare.
 
 - version: 1.1.0
   summary:

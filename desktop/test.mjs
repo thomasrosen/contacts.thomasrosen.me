@@ -56,7 +56,15 @@ const iAm = async (page) => {
   await page.locator('button[type=submit]').click()
 }
 const open = async () => {
-  const e = await _electron.launch({ executablePath: exe, args, env })
+  const e = await _electron.launch({ executablePath: exe, args, env, timeout: 60_000 }).catch((err) => {
+    // what it hangs at: what it does, and what is on the screen
+    if (mac) {
+      const pid = /<launched> pid=(\d+)/.exec(err.message + (err.log ?? []).join())?.[1]
+      mkdirSync('dist-app', { recursive: true })
+      console.log(run('bash', '-c', `screencapture -x dist-app/haengt.png; ps -axo pid,etime,command | grep -iE 'contacts|SecurityAgent|UserNotif' | grep -v grep; sample ${pid} 2 -mayDie 2>&1 | head -150; security find-generic-password -s 'Contacts Safe Storage' 2>&1 | head -20; true`))
+    }
+    throw err
+  })
   const page = await e.firstWindow()
   page.on('pageerror', (err) => console.log('page:', err.message))
   await german(page)
