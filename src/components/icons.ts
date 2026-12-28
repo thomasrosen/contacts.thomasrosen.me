@@ -52,7 +52,6 @@ import darkModeSvg from '@material-symbols/svg-400/rounded/dark_mode.svg?raw'
 import databaseSvg from '@material-symbols/svg-400/rounded/database.svg?raw'
 import dateRangeSvg from '@material-symbols/svg-400/rounded/date_range.svg?raw'
 import deleteSvg from '@material-symbols/svg-400/rounded/delete.svg?raw'
-import deployedCodeSvg from '@material-symbols/svg-400/rounded/deployed_code.svg?raw'
 import descriptionSvg from '@material-symbols/svg-400/rounded/description.svg?raw'
 import devicesSvg from '@material-symbols/svg-400/rounded/devices.svg?raw'
 import dockToLeftSvg from '@material-symbols/svg-400/rounded/dock_to_left.svg?raw'
@@ -219,7 +218,6 @@ export const Bell = /* @__PURE__ */ icon('notifications', notificationsSvg)
 export const Blocks = /* @__PURE__ */ icon('widgets', widgetsSvg)
 export const Bold = /* @__PURE__ */ icon('format_bold', formatBoldSvg)
 export const BookUser = /* @__PURE__ */ icon('contacts', contactsSvg)
-export const Box = /* @__PURE__ */ icon('deployed_code', deployedCodeSvg)
 export const Brain = /* @__PURE__ */ icon('neurology', neurologySvg)
 export const Briefcase = /* @__PURE__ */ icon('work', workSvg)
 export const Building = /* @__PURE__ */ icon('apartment', apartmentSvg, apartmentSvgFill)
