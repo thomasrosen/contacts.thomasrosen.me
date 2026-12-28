@@ -1,10 +1,10 @@
 import { locale, tr } from '@/i18n'
 import { ListRow, RowText } from '@/components/ListRow'
 import { Ellipsis, ListFilter, MapPin } from '@/components/icons'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { areaId, metresText, parseArea } from '@/model/area'
+import { areaId, metresText, parseArea, parseRadius, radiusIdeas } from '@/model/area'
 import { addToken, sameToken, type Token } from '@/model/filter'
 import { useGeoVersion } from '@/model/geoCache'
 import { useManyPhotos } from '@/model/mediaMany'
@@ -14,17 +14,17 @@ import { mapPeople, mapSheets, mapSpots } from '@/model/onMap'
 import { orgSubInfo } from '@/model/orgTree'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
-import { ChoiceRow } from './calendar/setting-row'
+import { SettingRow } from './calendar/setting-row'
 import { Group } from './Grouped'
 import { MediaCrop } from './photo/MediaView'
 import { showPhoto } from './photo/open'
 import { EmojiTile, PlaceRow } from './PlaceParts'
+import { TextSuggest } from './TextSuggest'
 import { ThingAvatar } from './ThingAvatar'
 import { Button } from './ui/button'
 
 /** Up to four rows of four; the last one leads to all of them. */
 const PHOTOS = 16
-const RADII = [100, 250, 500, 1000, 2500, 5000, 10_000]
 
 /** The photos view with only what was taken in this circle; everything else that was chosen stays. */
 export function useAreaPhotos() {
@@ -33,6 +33,37 @@ export function useAreaPhotos() {
     setView('all')
     useUi.getState().go({ view: 'photos', photoPage: 'all', filter: { ...addToken(filter, { k: 'area', id }), query: filter.query } })
   }
+}
+
+/** How far around: any number in m or km, with a few to choose from. Counts once it is chosen or typed to the end. */
+function RadiusRow({ m, onChange }: { m: number; onChange: (m: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null)
+  const done = (text: string) => {
+    const far = parseRadius(text, m)
+    setTyped(null)
+    if (far && far !== m) onChange(far)
+  }
+  return (
+    <SettingRow label={tr('common.radius')} icon={<MapPin />}>
+      <span
+        className="min-w-0 flex-1"
+        onFocus={(e) => e.target instanceof HTMLInputElement && e.target.select()}
+        // with a suggestion marked, Enter takes that one
+        onKeyDown={(e) => e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.getAttribute('aria-activedescendant') && e.target.blur()}
+      >
+        <TextSuggest
+          title={tr('area.radius-hint')}
+          className="[&>button]:opacity-100"
+          inputClassName="text-right text-muted-foreground tabular-nums focus:text-foreground"
+          value={typed ?? metresText(m)}
+          suggestions={radiusIdeas(typed ?? '', m)}
+          onChange={setTyped}
+          onPick={done}
+          onBlur={done}
+        />
+      </span>
+    </SettingRow>
+  )
 }
 
 /** Everything the map shows in one circle: a stack that was opened (mapThings.ts). */
@@ -58,6 +89,12 @@ export function AreaPage({ id }: { id: string }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version, geo, media, inside, show])
+  const setRadius = (m: number) => {
+    const next = areaId({ ...area, m })
+    useUi.getState().replace({ kind: 'area', id: next })
+    // when it is the filter already, that goes along
+    if (filter.tokens.some((t) => sameToken(t, token))) setFilter({ ...addToken(filter, { k: 'area', id: next }), query: filter.query })
+  }
   const photos = [...sheets, ...taken], list = photos.map((m) => m.id)
   const rows = (ids: string[]) =>
     ids.map((x) => {
@@ -72,13 +109,7 @@ export function AreaPage({ id }: { id: string }) {
   return (
     <div className="pt-2 pb-8">
       <Group>
-        <ChoiceRow
-          label={tr('common.radius')}
-          icon={<MapPin />}
-          value={String(area.m)}
-          options={[...new Set([area.m, ...RADII])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: metresText(m) }))}
-          onChange={(m) => useUi.getState().replace({ kind: 'area', id: areaId({ ...area, m: Number(m) }) })}
-        />
+        <RadiusRow m={area.m} onChange={setRadius} />
       </Group>
       {!filter.tokens.some((t) => sameToken(t, token)) && (
         <div className="mx-3 mb-4 flex justify-center">

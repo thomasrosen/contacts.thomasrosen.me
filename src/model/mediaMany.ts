@@ -30,10 +30,12 @@ import { fitOfMedia } from './sheetLaid'
 export type Shown = Pick<Media, 'id' | 'w' | 'h'> & { /** connected with so many */ n?: number; spot?: LngLat }
 type Slim = Shown & { at: number }
 
-/** The square around a circle on the map. */
+/** The square around a circle on the map; all the way round where it holds a pole or crosses the edge of the map. */
 export function boxOf([x, y]: [number, number], metres: number): Box {
-  const dy = metres / 111_320, dx = dy / Math.max(0.1, Math.cos((y * Math.PI) / 180))
-  return [x - dx, y - dy, x + dx, y + dy]
+  // a touch more than the degrees are long, so that nothing at the rim is lost
+  const r = Math.PI / 180, dy = metres / 111_000, s = y - dy, n = y + dy
+  const dx = s > -90 && n < 90 ? Math.asin(Math.min(1, Math.sin(dy * r) / Math.cos(y * r))) / r : 180
+  return x - dx < -180 || x + dx > 180 ? [-180, s, 180, n] : [x - dx, s, x + dx, n]
 }
 
 /** What the database can sort out before the filter looks: never one the filter would leave. */
