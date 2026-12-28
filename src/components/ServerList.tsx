@@ -165,7 +165,6 @@ export function SignedIn() {
           />
         )
       })}
-      <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('servers.signed-in-about')}</p>
     </Group>
   )
 }
