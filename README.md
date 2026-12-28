@@ -65,7 +65,7 @@ node dist-archive/contacts-archiv.mjs init
 node dist-archive/contacts-archiv.mjs start
 ```
 
-Mit `database: local` in der YAML-Datei (`--database local`) gibt es keine Cloud: Das Adressbuch liegt nur auf diesem Computer, in einer eigenen Datei (`local.db`). Beim ersten Mal beginnt sie mit einer Kopie dessen, was da ist. Die Datenbanken werden nie vermischt: Beim Zurückwechseln gilt wieder die der Cloud, was nur hier eingetragen wurde, bleibt in `local.db`. Kalender- und Kontakte-Abo, MCP und API-Schlüssel gibt es nur mit der Cloud.
+Mit `database: local` in der YAML-Datei (`--database local`) gibt es keine Cloud: Das Adressbuch liegt nur auf diesem Computer, in einer eigenen Datei (`local.db`). Beim ersten Mal beginnt sie mit einer Kopie dessen, was da ist. Die Datenbanken werden nie vermischt: Beim Zurückwechseln gilt wieder die der Cloud, was nur hier eingetragen wurde, bleibt in `local.db`. Kalender- und Kontakte-Abo, MCP und API-Schlüssel beantwortet dann dieser Server (`web.ts`), sonst nur die Cloud. Für die Abos braucht er ein eigenes Passwort, für ein iPhone außerdem `network: true`. Programme auf demselben Computer nehmen `http://localhost:4748/mcp`; Claude im Browser kommt nicht heran, weil dort die Server von Anthropic fragen.
 
 ### Die App für den Mac
 

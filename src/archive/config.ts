@@ -1,6 +1,7 @@
+import { execFileSync } from 'node:child_process'
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { homedir, hostname } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { uid } from '../model/ids'
@@ -46,13 +47,26 @@ export type Config = {
 
 const APP = 'https://contacts.thomasrosen.me'
 export const DEFAULTS: Omit<Config, 'id' | 'folder' | 'password'> = { name: 'Archiv', port: 4748, network: false, apps: [APP], database: 'cloud', cloud: { url: APP, deleteOriginals: false }, ignore: [] }
+const quietly = (cmd: string, args: string[]) => {
+  try {
+    return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20_000 }).trim()
+  } catch {
+    return ''
+  }
+}
+/** What the network calls this computer: often the router's idea, like `Mac.fritz.box`. */
+const IN_NETWORK = hostname().replace(/\.local$/, '')
+/** What its owner calls it (System Settings → General → About). '' when only the network has a name for a Mac. */
+export const COMPUTER = process.platform === 'darwin' ? quietly('scutil', ['--get', 'ComputerName']) : IN_NETWORK.replace(/\..*$/, '')
+
 export const configFile = (given = process.env.CONTACTS_ARCHIVE) => resolve(given || join(homedir(), process.platform === 'darwin' ? 'Library/Application Support/Contacts Archiv' : '.config/contacts-archiv', 'archiv.yaml'))
 
 export function readConfig(file: string): Config | undefined {
   if (!existsSync(file)) return undefined
   const c = (parse(readFileSync(file, 'utf8')) ?? {}) as Partial<Config>
   if (!c.id || !c.folder) return undefined
-  return { ...DEFAULTS, password: '', ...c, cloud: { ...DEFAULTS.cloud, ...c.cloud } } as Config
+  // up to 1.2.0 the network's name was taken
+  return { ...DEFAULTS, password: '', ...c, name: !c.name || c.name === IN_NETWORK ? COMPUTER : c.name, cloud: { ...DEFAULTS.cloud, ...c.cloud } } as Config
 }
 /** All of it or nothing: never half a file. */
 export function writeWhole(file: string, text: string, mode?: number) {

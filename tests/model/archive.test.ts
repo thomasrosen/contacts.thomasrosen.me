@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import * as encoding from 'lib0/encoding'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import * as Y from 'yjs'
 import { openArchive, type Archive, type Status } from '@/archive/archive'
 import { claim, DEFAULTS, hashed, isPassword, stateOf, type Config } from '@/archive/config'
 import { cloudUrl, fileSessions } from '@/archive/sessions'
@@ -13,6 +15,9 @@ import { ROOM } from '@/model/room'
 import { AddressBook, type Client } from '@/server/book'
 import type { ServerInfo, Used } from '@/server/homes'
 import { passwordOf } from '@/server/password'
+import { USUAL } from '@/api/permissions'
+import { addProp } from '@/model/ops'
+import { ME, newBook, person, thing } from './book'
 import { memory } from './library'
 
 /*
@@ -266,6 +271,56 @@ test('Ein neues Adressbuch, das es nur hier gibt, ist gleich bereit', async () =
   const res = await a.peers.request(new Request('https://x/media?since=0'))
   expect(((await res.json()) as { entries: unknown[] }).entries).toEqual([])
   expect(a.status()).toMatchObject({ known: true })
+})
+
+test('Ohne Cloud gibt es Abos und KI-Verbindung hier, mit Cloud nicht', async () => {
+  await cloud()
+  const at = `http://localhost:${PORT + 60}`, open = async (more: Partial<Config>) => {
+    const a = await archive({ port: PORT + 60, password: hashed('hier'), ...more })
+    await settled(a)
+    const door = openDoor(a.config, a)
+    await door.listen()
+    return { a, end: () => (door.close(), a.stop()) }
+  }
+  const status = async (path: string, init?: RequestInit) => (await fetch(at + path, { redirect: 'manual', ...init })).status
+  const basic = (password: string) => ({ authorization: `Basic ${btoa(`anna@example.org:${password}`)}` })
+  // what the app may see stays closed to pages from elsewhere
+  const evil = { headers: { origin: 'https://example.org' } }
+  const local = await open({ database: 'local' })
+  const doc = await newBook()
+  person(doc, 'Anna Becker')
+  addProp(doc, ME, thing(doc, 'anna'), 'email', { label: '', value: 'anna@example.org' })
+  // only a browser may make keys
+  for (const g of ['window', 'document']) vi.stubGlobal(g, {})
+  const { createApiKey } = await import('@/model/apiKeysEdit')
+  vi.unstubAllGlobals()
+  const { secret } = await createApiKey(doc, 'anna', { title: 'Test', note: '', actsAs: 'anna', permissions: USUAL, expiresAt: Date.now() + 1e9 })
+  const update = encoding.createEncoder()
+  for (const n of [0, 2]) encoding.writeVarUint(update, n)
+  encoding.writeVarUint8Array(update, Y.encodeStateAsUpdate(doc))
+  local.a.book.message({ state: null, setState() {}, send() {}, close() {} }, encoding.toUint8Array(update))
+  const mcp = (key: string) => status('/mcp', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })
+  expect(await mcp('falsch')).toBe(401)
+  expect(await mcp(secret)).toBe(200)
+  for (const path of ['/dav/principal/', '/caldav/principal/']) {
+    expect(await status(path, { method: 'PROPFIND' })).toBe(401)
+    expect(await status(path, { method: 'PROPFIND', headers: basic('falsch') })).toBe(401)
+    expect(await status(path, { method: 'PROPFIND', headers: basic('hier') })).toBe(207)
+    expect(await status(path, evil)).toBe(403)
+  }
+  expect(await status('/.well-known/caldav')).toBe(301)
+  expect(await status('/mcp', { ...evil, method: 'POST' })).toBe(403)
+  const profile = await (await fetch(`${at}/api/profil/kalender.mobileconfig?user=anna@example.org`)).text()
+  expect(profile).toContain(`<integer>${PORT + 60}</integer>`)
+  expect(profile).toContain('UseSSL</key><false/>')
+  local.end()
+  // without a password of its own nobody gets in, and not everybody
+  const none = await open({ database: 'local', password: '' })
+  expect(await status('/dav/principal/', { method: 'PROPFIND', headers: basic('') })).toBe(401)
+  none.end()
+  const withCloud = await open({})
+  for (const path of ['/dav/principal/', '/caldav/principal/', '/mcp', '/.well-known/caldav', '/api/profil/kalender.mobileconfig']) expect(await status(path)).toBe(404)
+  withCloud.end()
 })
 
 test('Ohne die Einstellung löscht die Cloud nichts, und aus ist sie sofort wieder', async () => {

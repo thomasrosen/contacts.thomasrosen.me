@@ -24,7 +24,8 @@ export function appleProfile(url: URL) {
   if (!Object.hasOwn(KINDS, which)) return new Response('Not found', { status: 404 })
   const { id, name, type, key, principal } = KINDS[which as keyof typeof KINDS]
   const user = (url.searchParams.get('user') ?? '').slice(0, 200)
-  const title = `${name} (${url.hostname})`
+  // without it only on the computer the server runs on (src/archive/web.ts)
+  const secure = url.protocol === 'https:', title = `${name} (${url.hostname})`
   const s = (k: string, v: string) => `<key>${k}</key><string>${xmlEsc(v)}</string>`
   const uuid = () => crypto.randomUUID().toUpperCase()
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -33,9 +34,9 @@ export function appleProfile(url: URL) {
 <key>PayloadContent</key><array><dict>
 ${s(`${key}AccountDescription`, title)}
 ${s(`${key}HostName`, url.hostname)}
-<key>${key}Port</key><integer>443</integer>
-${s(`${key}PrincipalURL`, `https://${url.hostname}${principal}`)}
-<key>${key}UseSSL</key><true/>
+<key>${key}Port</key><integer>${url.port || (secure ? 443 : 80)}</integer>
+${s(`${key}PrincipalURL`, url.origin + principal)}
+<key>${key}UseSSL</key><${secure}/>
 ${user ? s(`${key}Username`, user) : ''}
 ${s('PayloadDisplayName', name)}
 ${s('PayloadIdentifier', `${id}.${type}`)}

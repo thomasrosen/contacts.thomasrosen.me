@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.3.0
+  summary:
+    de-DE: Abos und KI-Verbindung gehen jetzt auch, wenn das Adressbuch nur auf deinem Computer liegt.
+    en-GB: Subscriptions and the AI connection now also work when the address book is only on your computer.
+  changes:
+    - area: general
+      text:
+        de-DE: Kontakte und Termine von deinem eigenen Server in Apples Kontakte und Kalender.
+        en-GB: Contacts and events from your own server in Apple’s Contacts and Calendar.
+    - area: general
+      text:
+        de-DE: KI-Programme auf dem Computer erreichen das Adressbuch direkt dort.
+        en-GB: AI programs on the computer reach the address book right there.
+    - area: server
+      text:
+        de-DE: Als Name steht der des Computers aus den Systemeinstellungen da, nicht der aus dem Netzwerk.
+        en-GB: The name is that of the computer from System Settings, not the one from the network.
+
 - version: 1.2.0
   summary:
     de-DE: Die App für den Mac heißt jetzt einfach Contacts.

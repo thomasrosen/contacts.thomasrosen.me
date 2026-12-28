@@ -1074,6 +1074,22 @@
       "de-DE": "Öffnet sich nichts? Kopiere den Link und öffne ihn in Safari.",
       "en-GB": "Nothing opens? Copy the link and open it in Safari."
     },
+    "appleSync.own-network": {
+      "de-DE": "Abgeglichen wird im selben Netzwerk, solange der Computer läuft.",
+      "en-GB": "Syncs on the same network while the computer is running."
+    },
+    "appleSync.own-only-here": {
+      "de-DE": "Geht nur auf diesem Computer. Für dein iPhone schalte „Auch für andere Geräte im Netzwerk“ ein.",
+      "en-GB": "Only works on this computer. For your iPhone, turn on “Also for Other Devices on the Network”."
+    },
+    "appleSync.own-password": {
+      "de-DE": "Passwort: das eigene Passwort deines Servers.",
+      "en-GB": "Password: your server’s own password."
+    },
+    "appleSync.own-password-first": {
+      "de-DE": "Gib deinem Server zuerst ein eigenes Passwort: Einstellungen > Dieser Computer.",
+      "en-GB": "First give your server its own password: Settings > This Computer."
+    },
     "appleSync.password-is": {
       "de-DE": "Passwort: das Passwort für den Abgleich.",
       "en-GB": "Password: the password for syncing."
@@ -4004,8 +4020,8 @@
       "en-GB": "The same contacts on all devices, from anywhere."
     },
     "desktop.database-here": {
-      "de-DE": "Nur auf diesem Computer",
-      "en-GB": "Only on This Computer"
+      "de-DE": "Auf diesem Computer",
+      "en-GB": "On This Computer"
     },
     "desktop.database-here-about": {
       "de-DE": "Geht ganz ohne Internet.",
@@ -4156,8 +4172,8 @@
       "en-GB": "It starts with everything there is now. The cloud stays as it is but gets nothing new from then on."
     },
     "desktop.switch-here-title": {
-      "de-DE": "Datenbank nur noch auf diesem Computer?",
-      "en-GB": "Database Only on This Computer?"
+      "de-DE": "Datenbank auf diesem Computer?",
+      "en-GB": "Database on This Computer?"
     },
     "desktop.this-computer": {
       "de-DE": "Dieser Computer",

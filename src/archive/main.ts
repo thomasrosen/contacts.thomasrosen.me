@@ -1,6 +1,5 @@
 import { fork, type ChildProcess } from 'node:child_process'
 import { existsSync, readFileSync, statfsSync } from 'node:fs'
-import { hostname } from 'node:os'
 import { resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
@@ -9,7 +8,7 @@ import { fmtBytes } from '../lib/bytes'
 import { Access, signIn } from '../model/session'
 import { openArchive, type Status } from './archive'
 import { addressesOf, certificateFile, certificateOf, isTrusted, trust } from './certificate'
-import { claim, configFile, databaseOf, DEFAULTS, hashed, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark } from './config'
+import { claim, COMPUTER, configFile, databaseOf, DEFAULTS, hashed, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark } from './config'
 import { cloudUrl, fileSessions, sessionFile } from './sessions'
 import { openDoor } from './web'
 import { compare, VERSION } from '../version'
@@ -36,7 +35,6 @@ const { values: given, positionals } = parseArgs({
 })
 const file = configFile(given.config), stateFile = file.replace(/\.ya?ml$/, '') + '.state.json'
 /** what a server is called as long as nobody says otherwise */
-const HOST = hostname().replace(/\.local$/, '')
 const print = (text: string) => process.stdout.write(`${text}\n`)
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -52,7 +50,7 @@ async function change(c: Change): Promise<Config> {
   if (c.database && c.database !== 'cloud' && c.database !== 'local') throw new Error('database')
   const next: Config = {
     ...DEFAULTS,
-    name: HOST,
+    name: COMPUTER,
     password: '',
     ...before,
     folder,
@@ -170,7 +168,7 @@ function start() {
       })
     }
     const addresses = c && addressesOf(c, !!c.https || existsSync(certificateFile(file)))
-    const r: Report = { state, ...(why ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? HOST, password: !!c?.password, signedIn: isIn, addresses, address: addresses?.[0], trusted, cloud: c?.cloud.url, network: c?.network, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: linesOf(state, status) }
+    const r: Report = { state, ...(why ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, address: addresses?.[0], trusted, cloud: c?.cloud.url, network: c?.network, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: linesOf(state, status) }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text

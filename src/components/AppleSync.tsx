@@ -6,6 +6,7 @@ import type * as Y from 'yjs'
 import { buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { getThing, propsOf, propValue } from '@/model/ops'
+import { useOutside } from '@/hooks/useOutside'
 import { cn } from '@/lib/utils'
 import { CopyRow } from './CopyRow'
 
@@ -54,11 +55,11 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
   const [last, setLast] = useState<AppleSync>('contacts')
   if (which && which !== last) setLast(which)
   const text = TEXTS[which ?? last]
-  const host = window.location.hostname
+  const at = useOutside(!!which), { host } = new URL(at.url)
   const email = propsOf(getThing(doc, user), 'email')
     .map(([, p]) => propValue(p).trim())
     .find(Boolean)
-  const url = `${window.location.origin}/api/profil/${text.profile}.mobileconfig?user=${encodeURIComponent(email ?? '')}`
+  const url = `${at.url}/api/profil/${text.profile}.mobileconfig?user=${encodeURIComponent(email ?? '')}`
 
   return (
     <Dialog open={!!which} onOpenChange={(o) => !o && onClose()}>
@@ -67,7 +68,9 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
           <DialogTitle>{text.title}</DialogTitle>
           <DialogDescription>{text.about}</DialogDescription>
         </DialogHeader>
-        {email ? (
+        {at.noPassword ? (
+          <p className="rounded-xl bg-destructive/10 p-3 text-destructive">{tr('appleSync.own-password-first')}</p>
+        ) : email ? (
           <>
             <a className={cn(buttonVariants(), 'h-11 w-full text-base')} href={profileLink(url)}>
               <Download /> {tr('appleSync.load-profile')}
@@ -77,7 +80,7 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
               <li>
                 {trx('appleSync.step-install', { x: <b className="font-medium">{tr('appleSync.profile-loaded')}</b> })}
               </li>
-              <li>{tr('appleSync.step-password')}</li>
+              <li>{at.own ? tr('appleSync.own-password') : tr('appleSync.step-password')}</li>
               <li>{tr('appleSync.step-open', { app: text.app })}</li>
             </ol>
             <CopyRow label={tr('appleSync.nothing-opens')} value={url} short={tr('appleSync.copy-link')} />
@@ -88,12 +91,13 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
         <section>
           <h3 className="mb-1 font-medium">{tr('appleSync.good-to-know')}</h3>
           <ul className="list-disc space-y-1.5 pl-5 text-muted-foreground">
+            {at.own && <li>{tr(at.onlyHere ? 'appleSync.own-only-here' : 'appleSync.own-network')}</li>}
             {text.good.map((x, i) => (
               <li key={i}>{x}</li>
             ))}
           </ul>
         </section>
-        {email && (
+        {email && !at.noPassword && (
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center gap-1 font-medium [&::-webkit-details-marker]:hidden">
               <ChevronRight className="size-4 transition-transform group-open:rotate-90" /> {tr('appleSync.without-profile')}
@@ -102,7 +106,7 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
               <p className="text-muted-foreground">{text.account}</p>
               <CopyRow label={tr('appleSync.server')} value={host} />
               <CopyRow label={tr('common.username')} value={email} />
-              <p className="text-muted-foreground">{tr('appleSync.password-is')}</p>
+              <p className="text-muted-foreground">{at.own ? tr('appleSync.own-password') : tr('appleSync.password-is')}</p>
             </div>
           </details>
         )}

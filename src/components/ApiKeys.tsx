@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
+import { useOutside } from '@/hooks/useOutside'
 import { useDocVersion } from '@/hooks/useY'
 import { tr } from '@/i18n'
 import { trx } from '@/i18n/rich'
@@ -47,8 +48,8 @@ type For = 'claude' | 'code' | 'other'
 
 /** How to give an AI the address and the key; `secret`: the key, right after it was made. */
 export function McpSetup({ secret }: { secret?: string }) {
-  const [app, setApp] = useState<For>('claude')
-  const url = `${window.location.origin}/mcp`, key = secret ?? tr('apiKeys.your-key')
+  const at = useOutside(), [picked, setApp] = useState<For>('claude'), app = at.own && picked === 'claude' ? 'code' : picked
+  const url = `${at.plain ?? at.url}/mcp`, key = secret ?? tr('apiKeys.your-key')
   return (
     <div className="space-y-3">
       <Segmented<For>
@@ -56,7 +57,8 @@ export function McpSetup({ secret }: { secret?: string }) {
         value={app}
         onChange={setApp}
         options={[
-          { value: 'claude', label: 'Claude' },
+          // Claude's own servers ask, and can't reach a computer at home
+          ...(at.own ? [] : [{ value: 'claude' as const, label: 'Claude' }]),
           { value: 'code', label: 'Claude Code' },
           { value: 'other', label: tr('apiKeys.other-app') },
         ]}
