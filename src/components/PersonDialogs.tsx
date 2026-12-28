@@ -84,7 +84,7 @@ export function HistoryDialog({ thingId: personId, open, onOpenChange }: { thing
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent full className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{tr('common.history')}</DialogTitle>
           <DialogDescription>{tr('personHistory.about')}</DialogDescription>

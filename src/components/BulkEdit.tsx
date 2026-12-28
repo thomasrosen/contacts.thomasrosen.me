@@ -236,7 +236,7 @@ function BulkEditContent({ ids, dirtyRef, onClose }: { ids: string[]; dirtyRef: 
   })
 
   return (
-    <DialogContent className="flex flex-col gap-0 overflow-hidden bg-muted p-0 sm:max-w-md">
+    <DialogContent full className="flex flex-col gap-0 overflow-hidden bg-muted p-0 [--full-b:var(--safe-b)] [--full-t:var(--safe-t)] sm:max-w-md">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 pb-2">
         <p className="mx-3 mb-3 mr-11 flex items-start gap-2 rounded-xl bg-blue-500/10 px-3 py-2 text-xs text-blue-800 dark:text-blue-300">
           <Info className="mt-px size-3.5 shrink-0" />

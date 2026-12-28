@@ -196,6 +196,11 @@ html, body, #root { height: 100%; }
   --seen-t: 0px;
   --seen-h: 100dvh;
   --seen-b: env(safe-area-inset-bottom, 0px);
+  /* how much the keyboard covers */
+  --keys: calc(100dvh - var(--seen-h));
+  /* inner distance at the top and bottom of a dialog that fills the screen */
+  --full-t: calc(var(--safe-t) + 1rem);
+  --full-b: max(1rem, var(--safe-b));
   /* and what of that a dialog may fill: not under the status bar, not up to the edges */
   --free-t: max(1rem, calc(var(--safe-t) + 0.5rem));
   --free-h: calc(var(--seen-h) - var(--free-t) - max(1rem, var(--seen-b)));
@@ -204,6 +209,20 @@ html, body, #root { height: 100%; }
   --edge-r: max(0.75rem, var(--safe-r));
   --edge-b: max(0.75rem, var(--safe-b));
   --edge-l: max(0.75rem, var(--safe-l));
+}
+
+/*
+ * A dialog that fills the screen (ui/dialog.tsx, SheetDialog.tsx) also does so behind a keyboard. What
+ * scrolls in it gets as much room at its end as the keyboard covers, so that all of it can be seen.
+ */
+@utility over-keys {
+  scroll-padding-bottom: var(--keys);
+  overscroll-behavior: contain;
+  &::after { content: ''; display: block; flex: none; height: var(--keys); }
+}
+[data-full=''] .flex-1:is(.overflow-y-auto, .overflow-auto) { @apply over-keys; }
+@media (width < 40rem) {
+  [data-full='phone'] .flex-1:is(.overflow-y-auto, .overflow-auto) { @apply over-keys; }
 }
 
 /*
