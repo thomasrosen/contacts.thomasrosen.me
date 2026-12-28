@@ -49,7 +49,7 @@ Taking things in (a document, a transcript, somebody telling you a lot):
    - What you were told: the protocol, as "media". Do not write who said it into notes; that is in the protocol.
    - What you looked up on the web: the full address of exactly that page as "url", with the words that say it there, and its title and the day you looked as "text". One source for each page. Only pages you really opened, never an address from memory or a page of search results.
    - Something has no "sources", such as a photo or document: put the link, or where it is from, into a note on it (add_note).
-   - Added something before without its source? Give it later with add_sources.
+   - Added something before without its source? Give it later with add_sources. A source is wrong or incomplete? Correct it with change_source.
 5. Connect facts as exactly as you can: everybody and everything a sentence names (names, or @{ID|words} in the sentence itself), and whose page it belongs to (about).
 6. Never invent, guess or complete anything. An incomplete date stays incomplete.
 7. Say in the end what you added, and what was unclear.

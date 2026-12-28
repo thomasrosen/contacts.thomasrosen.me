@@ -29,7 +29,7 @@ export function UsageFooter({ id, stamps, changes = [id], added = tr('usage.crea
   const { doc } = useApp()
   useUsageVersion()
   const [open, setOpen] = useState<'views' | 'changes' | ''>('')
-  const views = viewsOf(doc, id), changed: Counts = new Map()
+  const thing = getThing(doc, id), views = viewsOf(doc, id), changed: Counts = new Map()
   for (const c of changes) for (const [who, n] of changesOf(doc, c)) changed.set(who, (changed.get(who) ?? 0) + n)
   const list = open === 'views' ? views : open === 'changes' ? changed : null
   const button = (key: 'views' | 'changes', label: string) => (
@@ -54,8 +54,8 @@ export function UsageFooter({ id, stamps, changes = [id], added = tr('usage.crea
       </div>
       <CopyId id={changes.length === 1 ? changes[0] : id} />
       {list && list.size > 0 && <Who counts={list} />}
-      {/* people and organisations have theirs on their fields */}
-      {[...new Set([id, ...changes])].map((x) => ![KIND.person, KIND.org].includes(kindOf(getThing(doc, x)) as 'person') && sourcesOf(getThing(doc, x)).length > 0 && <Sources key={x} of={getThing(doc, x)} className="mt-2 justify-center" />)}
+      {/* people and organisations have theirs on their fields, connections in their cards */}
+      {([KIND.event, KIND.place] as string[]).includes(kindOf(thing)) || (sourcesOf(thing).length > 0 && ![KIND.person, KIND.org].includes(kindOf(thing) as 'person')) ? <Sources of={thing} className="mt-2 justify-center" /> : null}
     </div>
   )
 }

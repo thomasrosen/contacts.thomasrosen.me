@@ -570,6 +570,10 @@
       "de-DE": "Ort ändern",
       "en-GB": "Change place"
     },
+    "api.change-source": {
+      "de-DE": "Quelle ändern",
+      "en-GB": "Change source"
+    },
     "api.confirm": {
       "de-DE": "Wirklich ausführen?",
       "en-GB": "Do this?"
@@ -9889,13 +9893,37 @@
       "de-DE": "Gelöschter Fakt",
       "en-GB": "Deleted Fact"
     },
+    "sources.edit": {
+      "de-DE": "Quelle bearbeiten",
+      "en-GB": "Edit Source"
+    },
+    "sources.find": {
+      "de-DE": "Datei, Link oder Text",
+      "en-GB": "File, link or text"
+    },
+    "sources.own-text": {
+      "de-DE": "Eigener Text",
+      "en-GB": "Own Text"
+    },
     "sources.page": {
       "de-DE": "Seite {page}",
       "en-GB": "Page {page}"
     },
+    "sources.page-number": {
+      "de-DE": "Seite",
+      "en-GB": "Page"
+    },
     "sources.remove": {
       "de-DE": "Quelle entfernen",
       "en-GB": "Remove Source"
+    },
+    "sources.replace": {
+      "de-DE": "Ersetzen",
+      "en-GB": "Replace"
+    },
+    "sources.time": {
+      "de-DE": "Zeit",
+      "en-GB": "Time"
     },
     "sources.title": {
       "de-DE": "Quellen",
@@ -9905,9 +9933,17 @@
       "de-DE": "Datei hochladen",
       "en-GB": "Upload File"
     },
+    "sources.web-page": {
+      "de-DE": "Webseite",
+      "en-GB": "Web Page"
+    },
     "sources.whole": {
       "de-DE": "Ganzer Eintrag",
       "en-GB": "Whole Entry"
+    },
+    "sources.words": {
+      "de-DE": "Zitat",
+      "en-GB": "Quote"
     },
     "steps.uploaded": {
       "de-DE": "{n} % hochgeladen",

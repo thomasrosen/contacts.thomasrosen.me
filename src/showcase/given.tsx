@@ -280,7 +280,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'PersonDialogs#HistoryDialog': () => ({ thingId: 'mira' }),
   'PhotoUpload#PhotoDropArea': null,
   'SocialPhotoImport#SocialPhotoImport': null,
-  'Sources#SourceMark': null,
+  'Sources#SourceMark': (s) => ({ of: propsOf(getThing(s.sync.doc, 'mira'), 'tel')[0]?.[1] }),
   'Sources#Sources': (s) => ({ of: getThing(s.sync.doc, s.ids.trip) }),
   'Sources#NameSources': null,
   'SheetDialog#SheetDialog': () => ({ label: 'Beispiel', children: <p className="p-4 text-sm">Inhalt</p> }),

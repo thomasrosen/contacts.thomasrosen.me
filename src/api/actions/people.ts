@@ -3,11 +3,11 @@ import { addLink, addProp, categoryFits, categoryOf, createThing, currentPhoto, 
 import { deletePersonLabel, personLabels } from '../../model/places'
 import { deleteRole, orgRoles } from '../../model/roles'
 import { KIND, type YProp, type YThing } from '../../model/schema'
-import { copySources, removeSource, sourcesOf } from '../../model/sources'
+import { copySources, editSource, removeSource, sourcesOf, tidySource, type NewSource } from '../../model/sources'
 import { thingRank } from '../../model/fuzzy'
 import { extraOf } from '../../model/address'
 import { everything, field, link, nameOf, ref, sentence } from '../describe'
-import { addField, addSources, checkedValue, extras, fieldChange, keptLabel, newField, SINGLE, source, sources } from '../given'
+import { addField, addSources, checkedSource, checkedValue, checkSaysWhere, extras, fieldChange, keptLabel, newField, SINGLE, source, sources } from '../given'
 import { areaOfKind, type Permission } from '../permissions'
 import { action, ApiError, areaOf, bad, media, mediaName, need, thing, type Context } from '../run'
 import { approx, date, id, list, maybe, object, oneOf, text, yes } from '../schema'
@@ -212,6 +212,25 @@ export const people = [
       const { t, y } = place(c, i.id, i.field, 'write')
       if (!i.field && PEOPLE.includes(kindOf(t) as 'person')) throw bad('People and organisations have no sources as a whole. Give the "field" it says (see get), once for each, or name the connection')
       return { added: await addSources(c, y, i.sources) }
+    },
+  }),
+  action({
+    name: 'change_source',
+    title: 'api.change-source',
+    about: 'Corrects a source: another document, fact or web page, other words, page, second or text. What is left out stays. With another document or fact, the old words and the spot go unless you give new ones.',
+    effect: 'change',
+    needs: [],
+    input: object({ id: id('Id of the entry.'), field: maybe(id('Id of the field, if it is there.')), source: id('Id of the source, from get.'), change: source, clear: maybe(list(oneOf(['media', 'fact', 'url', 'words', 'page', 'second', 'text'], 'What to empty.'), 'What the source should not have any more.', 7)) }),
+    run: async (c, i) => {
+      const { y } = place(c, i.id, i.field, 'write'), was = sourcesOf(y).find((s) => s.id === i.source)
+      if (!was) throw new ApiError('missing', 'No such source there')
+      const { at, ...change } = await checkedSource(c, i.change), gone = (k: NonNullable<typeof i.clear>[number]) => !!i.clear?.includes(k)
+      const other = (!!change.media && change.media !== was.media) || (!!change.fact && change.fact !== was.fact)
+      const old: NewSource = other ? {} : Object.fromEntries(Object.entries(was).filter(([k]) => !gone(k as 'media')))
+      const next = tidySource({ ...old, ...change, at: { ...(gone('page') ? {} : { page: old.at?.page }), ...(gone('second') ? {} : { start: old.at?.start }), rects: old.at?.rects, ...at } }, other ? undefined : was)
+      checkSaysWhere(next)
+      editSource(c.doc, [{ y, id: was.id }], was, next)
+      return { changed: was.id, source: next }
     },
   }),
   action({
