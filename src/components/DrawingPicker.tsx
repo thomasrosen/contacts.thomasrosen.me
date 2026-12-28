@@ -36,7 +36,7 @@ export function DrawingPicker({ items, current, label, icon: Icon, placeholder, 
         <ChevronDown className="size-4! opacity-60" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1.5rem)] p-1.5">
-        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} className="mb-1 h-9" />
+        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} className="mb-1 h-9 shrink-0" />
         <div className="max-h-[55vh] overflow-y-auto">
           {shown.map((f) => (
             <button
