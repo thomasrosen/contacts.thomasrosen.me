@@ -3,7 +3,8 @@ import type { Map as MLMap } from 'maplibre-gl'
 import { ArrowDownToLine, ArrowUpToLine, FileText, Fold, Image } from '@/components/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { menuRow, menuSurface } from '@/components/ui/surface'
+import { GlassPane, glassMenu } from '@/components/glass/Glass'
+import { menuRow } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import type { LngLat } from '@/model/geoData'
 import type { SheetLies } from '@/state/ui'
@@ -48,7 +49,8 @@ export function SheetPopup({ map, at, icon, title, onClose, ...actions }: Action
     }
   }, [map, at, icon, box])
   return createPortal(
-    <div role="menu" aria-label={title || tr('common.map')} className={cn(menuSurface, 'min-w-60 animate-in p-1.5 fade-in-0 zoom-in-95')}>
+    <div role="menu" aria-label={title || tr('common.map')} className={cn(glassMenu, 'glass-opens relative')}>
+      <GlassPane className="min-w-60 p-1.5">
       <SheetActions
         {...actions}
         item={(icon, label, onClick) => (
@@ -57,6 +59,7 @@ export function SheetPopup({ map, at, icon, title, onClose, ...actions }: Action
           </button>
         )}
       />
+      </GlassPane>
     </div>,
     box,
   )

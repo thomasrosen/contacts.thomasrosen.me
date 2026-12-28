@@ -1,3 +1,4 @@
+import { GlassGroup } from '@/components/glass/GlassButton'
 import { locale, number, tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { useVirtualizer } from '@tanstack/react-virtual'
@@ -148,9 +149,9 @@ function Places({ query, top, className }: { query: string; top?: ReactNode; cla
   )
 }
 
-function Field({ query, onChange, className }: { query: string; onChange: (q: string) => void; className?: string }) {
+function Field({ query, onChange, flat, className }: { /** in a page, not above it */ flat?: boolean; query: string; onChange: (q: string) => void; className?: string }) {
   return (
-    <label className={cn('flex h-11 items-center gap-2 rounded-full bg-background pr-1.5 pl-3.5 ring-1 ring-foreground/5', className)}>
+    <GlassGroup as="label" flat={flat} className={cn('h-11 gap-2 pr-1.5 pl-3.5', className)}>
       <Search className="size-4.5 shrink-0 text-muted-foreground" />
       <input className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" placeholder={tr('common.search')} aria-label={tr('placesList.search')} enterKeyHint="search" autoComplete="off" value={query} onChange={(e) => onChange(e.target.value)} />
       {query && (
@@ -158,7 +159,7 @@ function Field({ query, onChange, className }: { query: string; onChange: (q: st
           <CircleX filled className="size-[18px] text-muted-foreground/40" />
         </button>
       )}
-    </label>
+    </GlassGroup>
   )
 }
 
@@ -177,7 +178,7 @@ export function PlacesPanel({ presence }: { presence: PresenceState[] }) {
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </div>
       <Places query={query} className="pt-(--head) pb-20" />
-      <Field query={query} onChange={setQuery} className="absolute inset-x-3 bottom-3 shadow-lg" />
+      <Field query={query} onChange={setQuery} className="absolute inset-x-3 bottom-3" />
     </div>
   )
 }
@@ -185,5 +186,5 @@ export function PlacesPanel({ presence }: { presence: PresenceState[] }) {
 /** Phone: a page above the map. */
 export function PlacesList() {
   const [query, setQuery] = useState('')
-  return <Places query={query} className="absolute! inset-0 pt-(--head) pb-[calc(var(--safe-b)+5rem)]" top={<Field query={query} onChange={setQuery} className="mx-3 mb-1" />} />
+  return <Places query={query} className="absolute! inset-0 pt-(--head) pb-[calc(var(--safe-b)+5rem)]" top={<Field query={query} onChange={setQuery} flat className="mx-3 mb-1" />} />
 }
