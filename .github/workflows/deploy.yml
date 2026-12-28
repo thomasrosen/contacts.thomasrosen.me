@@ -1,5 +1,8 @@
 name: Deploy
 
+# The website and the desktop app always come out together: if the app itself has to be built again, the
+# website waits for it (about 3 minutes). That is hardly ever so: scripts/appKey.ts says when, everything
+# else the app loads by itself from the website (src/desktop/updates.ts).
 on:
   push:
     branches: [main]
@@ -11,9 +14,62 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  look:
+    name: Does the app have to be built?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      build: ${{ steps.key.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          key=$(node scripts/appKey.ts)
+          there=$(gh release download mac-app --pattern app-key.txt --output - 2>/dev/null || true)
+          echo "here: $key, to download: ${there:-none}"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          if [ "$key" = "$there" ]; then echo "build=no"; else echo "build=yes"; fi >> "$GITHUB_OUTPUT"
+
+  app:
+    name: Desktop app
+    needs: look
+    if: needs.look.outputs.build == 'yes'
+    # it is for Apple chips, but those with one are often all taken
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # tried out before, in the pull request (mac.yml)
+      - run: npm run build:desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Contacts
+          path: dist-app/Contacts.zip
+
   deploy:
+    needs: [look, app]
+    # also when the app did not have to be built, but not when that failed
+    if: ${{ !cancelled() && needs.look.result == 'success' && (needs.app.result == 'success' || needs.app.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     environment:
       name: production
       url: https://contacts.thomasrosen.me
@@ -32,6 +88,28 @@ jobs:
 
       # typecheck (tsc -b) + vite build (client, service worker, worker bundle)
       - run: npm run build
+
+      # first the app, seconds later the website that tells of it
+      - if: needs.look.outputs.build == 'yes'
+        uses: actions/download-artifact@v4
+        with:
+          name: Contacts
+          path: app
+      - name: Put the desktop app up for download
+        if: needs.look.outputs.build == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ needs.look.outputs.key }}
+        run: |
+          cd app
+          printf %s "$KEY" > app-key.txt
+          # the name it had in 1.1.0, for windows that are still open
+          cp Contacts.zip Contacts-Archiv.zip
+          gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title Contacts --notes ""
+          gh release edit mac-app --title Contacts --notes "Contacts als App für den Mac (Apple-Chip, ab macOS 14). Aktualisiert sich danach selbst."
+          gh release upload mac-app Contacts.zip Contacts-Archiv.zip --clobber
+          # last: without it the next deploy builds the app once more
+          gh release upload mac-app app-key.txt --clobber
 
       - run: npx wrangler deploy
         env:

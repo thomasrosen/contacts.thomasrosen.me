@@ -10,6 +10,20 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.2.0
+  summary:
+    de-DE: Die App für den Mac heißt jetzt einfach Contacts.
+    en-GB: The app for the Mac is now simply called Contacts.
+  changes:
+    - area: general
+      text:
+        de-DE: Website und Desktop-App erscheinen immer gleichzeitig.
+        en-GB: The website and the desktop app always come out at the same time.
+    - area: general
+      text:
+        de-DE: Die Desktop-App sagt Bescheid, wenn sie selbst neu geladen werden muss. Das ist selten.
+        en-GB: The desktop app tells you when it has to be downloaded again itself. That is rare.
+
 - version: 1.1.0
   summary:
     de-DE: Die App für den Mac ist neu. Sie enthält jetzt Contacts selbst und den Server auf diesem Computer.

@@ -15,7 +15,7 @@ const { join } = require('node:path')
 /** Counted up when versions need something of this file or of Electron that older apps don't have (scripts/desktop.ts). */
 const SHELL = 1
 
-// where the settings of the server are, too (src/archive/config.ts)
+// where the settings of the server are, too (src/archive/config.ts); the name is from when the app was only that
 const home = process.env.CONTACTS_HOME || join(app.getPath('appData'), 'Contacts Archiv')
 const versions = join(home, 'Versionen'), stateFile = join(versions, 'state.json')
 mkdirSync(versions, { recursive: true })
@@ -52,7 +52,7 @@ function newest() {
 
 function start() {
   const s = state(), v = newest()
-  if (!v) return dialog.showErrorBox('Contacts Archiv', 'Please download the app again.'), app.exit(1)
+  if (!v) return dialog.showErrorBox('Contacts', 'Please download the app again.'), app.exit(1)
   const n = s.trying?.id === v.id ? s.trying.n + 1 : 1
   if (n > 2 && v.dir !== join(__dirname, 'version')) {
     setState({ bad: [...(s.bad ?? []), v.id].slice(-20) })

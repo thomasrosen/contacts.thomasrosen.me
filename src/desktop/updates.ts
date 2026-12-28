@@ -1,5 +1,6 @@
+import { app } from 'electron'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Update } from './bridge'
 
@@ -12,10 +13,14 @@ import type { Update } from './bridge'
  * The page in the window needs none of this: it renews itself as in every browser.
  */
 
-export type About = { version: string; commit: string; /** when it was made, in seconds: the newest is taken */ built: number; /** what the app itself has to be able to do */ shell: number; files: Record<string, { url: string; sha256: string }> }
+export type About = { version: string; commit: string; /** when it was made, in seconds: the newest is taken */ built: number; /** what the app itself has to be able to do */ shell: number; /** the app that belongs to it (scripts/appKey.ts) */ app: string; files: Record<string, { url: string; sha256: string }> }
 export type Shell = { dir: string; about: About; shell: number; inside: boolean; home: string; versions: string; ok: () => void; isBad: (id: number) => boolean; restart: (quiet?: boolean) => void }
 
 const EVERY = 6 * 60 * 60_000
+/** Which app this is; those from before 1.2.0 don't know. */
+function ownKey(): string | undefined {
+  return (JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')) as { key?: string }).key
+}
 /** those before the one that runs, to go back to */
 const KEPT = 2
 
@@ -38,8 +43,9 @@ export class Updates {
     this.timer = setInterval(() => void this.look(), EVERY)
   }
   stop = () => clearInterval(this.timer)
+  private newApp = false
   private set(next: Update) {
-    this.state = next
+    this.state = { ...next, newApp: this.newApp }
     this.changed()
   }
 
@@ -51,6 +57,7 @@ export class Updates {
       const res = await this.fetch(`${this.from}/desktop/latest.json`, { cache: 'no-store', signal: AbortSignal.timeout(20_000) })
       if (!res.ok) throw new Error(`${res.status}`)
       const about = (await res.json()) as About
+      this.newApp = about.app !== ownKey()
       if (!Number.isInteger(about.built) || about.built <= this.shell.about.built || this.shell.isBad(about.built)) return this.set({ ...before, phase: before.phase === 'ready' ? 'ready' : 'none', at })
       // only the website is a newer one
       if (Object.keys(this.shell.about.files).every((name) => about.files[name]?.sha256 === this.shell.about.files[name].sha256)) return this.set({ phase: 'none', at })

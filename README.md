@@ -74,7 +74,9 @@ Electron: ein Fenster mit der Webseite selbst (offline wie im Browser durch den 
 - **Selten neu gebaut:** Fest in der App stehen nur Electron, `desktop/shell.cjs` und ein kleines Swift-Programm für Vorschauen (HEIC, RAW, Filme, PDF) und das Auswerfen von Festplatten (`desktop/mac`). Menüs, Fenster und Server (`src/desktop`, `src/archive`) sind drei Dateien, die `scripts/desktop.ts` bei jedem Bauen der Webseite nach `/desktop/` legt.
 - **Aktualisiert sich selbst:** `src/desktop/updates.ts` sieht beim Start und alle 6 Stunden in `/desktop/latest.json` nach, lädt die Dateien und vergleicht ihre Prüfsummen. Die neue Version startet, sobald kein Fenster offen ist, oder auf Knopfdruck. Startet sie zweimal nicht, nimmt `shell.cjs` wieder die davor.
 - Braucht eine neue Version mehr, als ältere Apps können, `SHELL` in `desktop/shell.cjs` und `scripts/desktop.ts` erhöhen: Dann bittet die App, sie neu zu laden.
-- `npm run build:desktop` baut sie nach `dist-app`, GitHub nur bei Änderungen an `desktop/` und `src/desktop/` (Actions, „Mac“), und legt sie von `main` aus als Release `mac-app` ab. Darauf verweist „Server-App laden“ in den Einstellungen.
+- `npm run build:desktop` baut sie nach `dist-app`. `deploy.yml` tut das nur, wenn sich etwas ändert, das sie nicht selbst laden kann (`scripts/appKey.ts`: Electron, `desktop/shell.cjs`, `desktop/build.mjs`, `desktop/mac`, das Icon). Dann wartet die Website etwa 3 Minuten darauf, und beides erscheint zusammen: erst die App als Release `mac-app`, gleich danach die Website. Ältere Apps gehen weiter und sagen, dass es eine neue gibt
+- Vorher probiert GitHub sie im Pull Request auf einem Mac aus (Actions, „Mac“), auch nur dann. Nach Änderungen an `src/desktop` reicht `desktop/test.mjs` auf dem eigenen Rechner oder „Mac“ von Hand
+- Ihre Einstellungen liegen weiter unter „Contacts Archiv“, wie sie in Version 1.1.0 hieß
 - Sie ist nicht bei Apple beglaubigt: Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
 
 Geprüft in `tests/model/archive.test.ts` und `desktop/test.mjs` (die fertige App), immer gegen eine eigene Cloud auf demselben Rechner.

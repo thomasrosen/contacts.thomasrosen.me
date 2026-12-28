@@ -1,19 +1,15 @@
 name: Mac
 
-# Builds the app for the Mac and tries it out there. From main it is put where the settings of the
-# app link to (release "mac-app"), else it is below the run, under "Artifacts". Only when the app itself
-# changes: everything else in it comes with every deploy of the website (src/desktop/updates.ts).
+# Builds the desktop app on a Mac and tries it out there, before it is published by deploy.yml. Only when
+# something changes that needs a new app (scripts/appKey.ts), or by hand.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: &paths
-      - 'desktop/**'
-      - 'src/desktop/**'
-      - 'vite.desktop.ts'
-      - '.github/workflows/mac.yml'
   pull_request:
-    paths: *paths
+    paths:
+      - 'desktop/**'
+      - 'package-lock.json'
+      - 'public/icons/512.png'
+      - '.github/workflows/mac.yml'
 
 permissions:
   contents: read
@@ -23,10 +19,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  look:
+    name: Does the app have to be built?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.key.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: key
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE" ]; then
+            git fetch -q --depth 1 origin "$BASE"
+            git worktree add -q ../base FETCH_HEAD
+            [ "$(node scripts/appKey.ts)" = "$(node scripts/appKey.ts ../base)" ] && echo "build=no" >> "$GITHUB_OUTPUT" && exit 0
+          fi
+          echo "build=yes" >> "$GITHUB_OUTPUT"
+
   app:
     name: App for the Mac
-    # with Intel: those with an Apple chip are often all taken, and the job is given up after 15 minutes.
-    # What is put up is for Apple chips all the same; the same thing for Intel is tried out here
+    needs: look
+    if: needs.look.outputs.build == 'yes'
+    # with Intel: those with an Apple chip are often all taken, and the job is given up after 15 minutes
     runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
@@ -38,11 +57,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build:desktop
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Contacts-Archiv
-          path: dist-app/Contacts-Archiv.zip
       # files that are moved and disks that go are something else on a Mac
       - run: npx vitest run archive sessions
       - run: npx vite build
@@ -62,22 +76,3 @@ jobs:
         with:
           name: windows
           path: dist-app/*.png
-
-  release:
-    name: Put it up for download
-    if: github.ref == 'refs/heads/main'
-    needs: app
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Contacts-Archiv
-      - run: |
-          gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title "Contacts Archiv" --notes "App für den Mac (Apple-Chip, ab macOS 14). Aktualisiert sich danach selbst."
-          gh release upload mac-app Contacts-Archiv.zip --clobber

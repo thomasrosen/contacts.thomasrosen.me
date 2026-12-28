@@ -15,7 +15,7 @@ import { _electron } from '@playwright/test'
 
 const mac = process.platform === 'darwin', root = mkdtempSync(join(tmpdir(), 'archiv-')), home = join(root, 'home'), { CLOUD, CLOUD_PASSWORD } = process.env
 if (!/^http:\/\/localhost:\d+$/.test(CLOUD ?? '')) throw new Error('CLOUD: only one on this computer')
-const app = 'dist-app/Contacts Archiv.app/Contents', exe = mac ? `${app}/MacOS/Contacts Archiv` : 'dist-app/Contacts Archiv', inside = mac ? `${app}/Resources` : 'dist-app/resources', server = join(inside, 'app/version/server.mjs')
+const app = 'dist-app/Contacts.app/Contents', exe = mac ? `${app}/MacOS/Contacts` : 'dist-app/Contacts', inside = mac ? `${app}/Resources` : 'dist-app/resources', server = join(inside, 'app/version/server.mjs')
 const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8' })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const failed = []
