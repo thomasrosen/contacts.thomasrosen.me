@@ -16,8 +16,8 @@ type Node = any
 type File = { path: string; code: string; body: Node[]; /** what is declared at the top, by name */ own: Map<string, Node>; types: Map<string, Node>; /** name here → file and name there */ from: Map<string, { file: string; name: string }>; exported: Set<string> }
 
 const COMPONENTS = 'src/components/'
-/** This page itself, and pages that only try something out: what they use is not used in the app. Their icons count. */
-const SHOWCASE = /^src\/showcase\//, OUTSIDE = /^src\/scene3d\//
+/** This page itself: what it uses is not used in the app. */
+const SHOWCASE = /^src\/showcase\//
 
 function read(file: string, all: Set<string>): File {
   const code = readFileSync(file, 'utf8')
@@ -164,15 +164,13 @@ export function scan(root: string): Scan {
   }
   for (const file of files.values()) {
     if (SHOWCASE.test(file.path)) continue
-    const outside = OUTSIDE.test(file.path)
     const count = (name: string) => file.code.match(new RegExp(`<${name}(?=[\\s/>])`, 'g'))?.length ?? 0
     const at = (there: string, name: string) => components.get(`${there}#${name === 'default' ? (files.get(there)?.from.get('default')?.name ?? '') : name}`)
     for (const [local, { file: there, name }] of file.from) {
       if (there === ICONS && icons.has(name)) add(icons, name, icons.get(name)!, file.path, Math.max(1, (file.code.match(new RegExp(`\\b${local}\\b`, 'g'))?.length ?? 2) - 1))
-      const n = outside ? 0 : count(local)
+      const n = count(local)
       if (n) at(there, name)?.uses.push({ file: file.path, count: n })
     }
-    if (outside) continue
     for (const name of file.own.keys()) {
       const n = count(name)
       if (n) at(file.path, name)?.uses.push({ file: file.path, count: n })

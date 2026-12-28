@@ -8,10 +8,6 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { boot, writeSizes } from './scripts/boot.ts'
 import { scan } from './scripts/scan.ts'
 
-/** Folder for what only the pages next to the app need; the service worker leaves it out. */
-const ownPage = (ids: string[]) =>
-  ids.some((id) => /\/3d\/((zeit|gruppen|video|ki)\/)?index|\/src\/scene3d\/|\/splat\.js\//.test(id)) ? '3d/' : ''
-
 /** What pdf.js loads by name when a PDF needs it: decoders of scanned pages, fonts, character maps. Under /pdf/. */
 function pdfFiles(): Plugin {
   const root = path.resolve(import.meta.dirname, 'node_modules/pdfjs-dist')
@@ -119,27 +115,14 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
         navigateFallback: '/index.html',
         importScripts: ['/sw-transition.js', '/sw-progress.js'],
         manifestTransforms: [(manifest) => (writeSizes(manifest), { manifest })],
-        // the 3D test is a page of its own; what finds faces is big and loaded when needed
-        globIgnores: ['pdf/**', '3d/**', 'assets/3d/**', '**/{featworker,pairworker,picworker,track_worker}-*', '**/vision_*'],
+        // the app itself is one file of about 2.6 MB; the limit is 2 MB unless said otherwise
+        maximumFileSizeToCacheInBytes: 5_000_000,
+        // what finds faces is big and loaded when needed
+        globIgnores: ['pdf/**', '**/vision_*'],
         // reading PDFs: kept once it was needed, so documents open offline too
         runtimeCaching: [{ urlPattern: /\/(pdf\/.+|assets\/pdf\.worker.+\.mjs)$/, handler: 'CacheFirst', options: { cacheName: 'pdf-reader', cacheableResponse: { statuses: [200] } } }],
-        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/3d(\/|$)/, /^\/components(\/|$)/, /^\/oauth\//, /^\/mcp$/, /^\/\.well-known\//],
+        navigateFallbackDenylist: [/^\/parties\//, /^\/api\//, /^\/components(\/|$)/, /^\/oauth\//, /^\/mcp$/, /^\/\.well-known\//],
       },
     }),
   ],
-  environments: {
-    client: {
-      build: {
-        rolldownOptions: {
-          input: { index: 'index.html', scene3d: '3d/index.html', scene3dTimed: '3d/zeit/index.html', scene3dGroups: '3d/gruppen/index.html', scene3dVideo: '3d/video/index.html', scene3dAi: '3d/ki/index.html' },
-          output: {
-            entryFileNames: ({ facadeModuleId }) => `assets/${ownPage([facadeModuleId ?? ''])}[name]-[hash].js`,
-            chunkFileNames: ({ moduleIds }) => `assets/${ownPage(moduleIds)}[name]-[hash].js`,
-          },
-        },
-      },
-    },
-  },
-  // finds its workers next to its own files, which bundling it for development would move
-  optimizeDeps: { exclude: ['splat.js'] },
 }))
