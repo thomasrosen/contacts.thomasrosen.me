@@ -14,6 +14,8 @@ import type { Config } from './config'
 
 /** Apple takes none that is good for longer than 825 days. */
 const DAYS = 800
+/** On a Mac always the one that comes with it, not whichever is found first. */
+const OPENSSL = process.platform === 'darwin' ? '/usr/bin/openssl' : 'openssl'
 export type Secure = { cert: string; key: string }
 const fileOf = (config: string, what: 'cert' | 'key') => config.replace(/\.ya?ml$/, '') + `.${what}.pem`
 const quietly = (cmd: string, args: string[]) => {
@@ -38,10 +40,11 @@ export function certificateOf(config: string, c: Config): Secure | undefined {
   const work = mkdtempSync(join(dirname(config), '.cert-'))
   try {
     const at = (f: string) => join(work, f)
-    writeFileSync(at('about'), `[req]\nprompt = no\ndistinguished_name = who\nx509_extensions = more\n[who]\nCN = Contacts Archiv (${name})\n[more]\nbasicConstraints = critical, CA:FALSE\nkeyUsage = critical, digitalSignature\nextendedKeyUsage = serverAuth\nsubjectKeyIdentifier = hash\nsubjectAltName = DNS:localhost, DNS:${name}, IP:127.0.0.1, IP:::1\n`)
-    execFileSync('openssl', ['ecparam', '-name', 'prime256v1', '-genkey', '-noout', '-out', at('key')], { stdio: 'pipe' })
+    // the computer's name only below: a CN may have 64 characters at most
+    writeFileSync(at('about'), `[req]\nprompt = no\ndistinguished_name = who\nx509_extensions = more\n[who]\nCN = Contacts Archiv\n[more]\nbasicConstraints = critical, CA:FALSE\nkeyUsage = critical, digitalSignature\nextendedKeyUsage = serverAuth\nsubjectKeyIdentifier = hash\nsubjectAltName = DNS:localhost, DNS:${name}, IP:127.0.0.1, IP:::1\n`)
+    execFileSync(OPENSSL, ['ecparam', '-name', 'prime256v1', '-genkey', '-noout', '-out', at('key')], { stdio: 'pipe' })
     chmodSync(at('key'), 0o600)
-    execFileSync('openssl', ['req', '-new', '-x509', '-sha256', '-key', at('key'), '-days', String(DAYS), '-config', at('about'), '-out', at('cert')], { stdio: 'pipe' })
+    execFileSync(OPENSSL, ['req', '-new', '-x509', '-sha256', '-key', at('key'), '-days', String(DAYS), '-config', at('about'), '-out', at('cert')], { stdio: 'pipe' })
     renameSync(at('key'), key)
     renameSync(at('cert'), cert)
     return read()
