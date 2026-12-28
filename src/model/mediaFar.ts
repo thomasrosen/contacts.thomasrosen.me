@@ -1,0 +1,46 @@
+import { hasPicture, type Media } from './media'
+
+/*
+ * What a page asks its server for when there are more photos than it holds in memory
+ * (src/server/mediaFind.ts answers, mediaStore.ts asks).
+ */
+
+/** The most entries in one answer. */
+export const FAR = 5000
+/** So many values stand for one photo in a slim list: id, time, width, height, whether it has previews. */
+export const SLIM = 5
+
+/** Always on every page, because it is needed all the time or there are few of them: documents, notes, pictures of maps. */
+export const stays = (m: Media) => !hasPicture(m) || !!m.props.sheet || !!m.props.comment || !!m.props.fact
+
+/** All of it has to be true. */
+export type Find = {
+  /** one of each list */
+  tags?: string[][]
+  without?: string[]
+  ids?: string[]
+  /** when it was taken (or added) */
+  from?: number
+  to?: number
+  /** in one of these stretches of time */
+  ranges?: [number, number][]
+  /** only those that say when they were taken */
+  dated?: boolean
+  /** west, south, east, north */
+  box?: [number, number, number, number]
+  words?: string[]
+  /** those in the trash instead (with `ids`: left out, both) */
+  trash?: boolean
+  /** goes on after this one (`next` of the answer before) */
+  before?: [number, string]
+  limit?: number
+  /** also how many there are in all */
+  count?: boolean
+}
+export type Found = { entries: Media[]; next?: [number, string]; total?: number }
+export type Rest = { entries: Media[]; next?: string }
+/** Name, how many, the newest. */
+export type Counts = [string, number, string][]
+export type Years = number[]
+/** How many entries there are, up to which change, and how many ids are taken. */
+export type Many = { entries: number; until: number; ids: number }

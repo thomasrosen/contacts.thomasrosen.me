@@ -7,7 +7,8 @@ import { useDocVersion } from '@/hooks/useY'
 import { areaId, metresText, parseArea } from '@/model/area'
 import { addToken, sameToken, type Token } from '@/model/filter'
 import { useGeoVersion } from '@/model/geoCache'
-import { useMediaVersion } from '@/model/mediaStore'
+import { boxOf } from '@/model/mediaMany'
+import { useMediaVersion, want } from '@/model/mediaStore'
 import { collator, displayName, getThing, kindOf, personSubInfo } from '@/model/ops'
 import { mapPeople, mapPhotos, mapSheets, mapSpots } from '@/model/onMap'
 import { orgSubInfo } from '@/model/orgTree'
@@ -41,6 +42,7 @@ export function AreaPage({ id }: { id: string }) {
   const version = useDocVersion(doc, { throttleMs: 500 }), geo = useGeoVersion(), media = useMediaVersion()
   const allPhotos = useAreaPhotos()
   const token: Token = { k: 'area', id }, area = parseArea(id)
+  want({ box: boxOf(area.at, area.m) }, 'area')
   const { photos, people, orgs, places, addresses } = useMemo(() => {
     const inside = { ...addToken(filter, { k: 'area', id }), query: filter.query }
     const { places: at, spots } = mapPeople(doc, inside, show)

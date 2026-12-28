@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { eventOf, eventPlace, whenText } from '@/model/events'
 import { addToken, LOOSE, tokenLabel, VIEW_FILTERS, type Filter, type MediaRole, type Sort, type Token, type ViewFilter } from '@/model/filter'
-import { useMediaVersion } from '@/model/mediaStore'
-import { displayName, getThing, isDeleted, kindOf, personSubInfo } from '@/model/ops'
+import { hasAll, useMediaVersion, want } from '@/model/mediaStore'
+import { displayName, getThing, idsOf, isDeleted, kindOf, personSubInfo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 import { orgCategories, partsText, placeInfo, placeTitle } from '@/model/places'
@@ -267,6 +267,14 @@ function useFound(whole?: Group) {
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const plain = useMemo(() => search(null), [doc, filter, text, version, media, page, whole])
+  // older photos: those with these words, and those of whom is meant most likely
+  useEffect(() => {
+    if (hasAll() || text.length < 3) return
+    const words = text.split(/\s+/).filter((w) => w.length > 2)
+    for (let i = 0; i < 3; i++) if (words[i]) want({ words: [words[i]] }, `word${i}`)
+    for (const [i, id] of [...(plain?.people ?? []), ...(plain?.orgs ?? []), ...(plain?.topics ?? [])].slice(0, 3).entries()) want({ tags: [idsOf(doc, id).map((x) => `on:${x}`)], limit: 200 }, `who${i}`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, text, plain])
   const ai = useAiSearch(doc, text, plain)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const found = useMemo(() => (ai ? search(ai) : plain), [plain, ai])

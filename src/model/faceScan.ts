@@ -1,12 +1,13 @@
 import type * as Y from 'yjs'
 import { create } from 'zustand'
-import { facesOpen, lookForFaces, lookOf, rateFaces } from './faces'
-import { canMatch, describeFaces, loadPrints, namedFaces, unseen } from './faceMatch'
+import { FACES_OPEN, facesOpen, lookForFaces, lookOf, rateFaces } from './faces'
+import { canMatch, comparable, describeFaces, loadPrints, namedFaces, unseen } from './faceMatch'
 import { docKind, hasPicture, isDocument, isPdf, isPicture, isSvg, isVideo, type Media } from './media'
-import { library, loadMedia, mediaOf, onMediaChange, strong } from './mediaStore'
+import type { Find } from './mediaFar'
+import { hasAll, library, loadMedia, mediaOf, nextPortion, onMediaChange, strong } from './mediaStore'
 import { justArrived, savesData } from './newHere'
 import { hasText, loadTexts, pullTexts } from './mediaText'
-import { liveThings } from './ops'
+import { liveThings, resolveWho } from './ops'
 import { labelFile, lookAtPhoto, lookOpen, textOpen } from './photoLook'
 import { placeSheet, sheetOpen } from './sheetFind'
 import { photoTodo, updatePhoto } from './profilePhoto'
@@ -26,7 +27,9 @@ import { currentSync, getSync } from './sync'
  *   more when asked for in the settings, files too
  * - when it looks like a map: where on the big map it belongs (sheetFind.ts)
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
- *   only those with a name, and only a few of each person; not on the first day (newHere.ts)
+ *   only those with a name, and only a few of each person; not on the first day (newHere.ts). With more
+ *   photos than are in memory (mediaStore.ts) a computer does the same, and those it added itself
+ * - older photos that are not in memory come a part at a time once nothing else is left to do (`older`)
  */
 
 const SINCE_KEY = 'facesSince'
@@ -66,17 +69,15 @@ const byNeed = (a: Media, b: Media) => Number(!!a.props.faces) - Number(!!b.prop
 
 /** Pictures with a face this device has not compared yet: with a name first, they are what the others are compared with. */
 function toCompare(all: Media[]): Media | undefined {
-  if (!canMatch()) return
-  const phone = !strong(), have = new Map<string, number>()
+  if (!canMatch() || !doc) return
+  const phone = !strong()
   // every picture it compares comes over the net
   if (justArrived() || (phone && savesData())) return
-  const names = (m: Media) => m.links.filter((l) => l.thing && l.shape?.t === 'circle').map((l) => l.thing)
-  const open = all.filter((m) => {
-    const left = unseen(m).length > 0
-    if (!left) for (const id of names(m)) have.set(id, (have.get(id) ?? 0) + 1)
-    return left && !resting(m)
-  })
-  return open.find((m) => names(m).some((id) => (have.get(id) ?? 0) < FEW)) ?? (phone ? undefined : open[0])
+  const names = (m: Media) => m.links.filter((l) => l.thing && l.shape?.t === 'circle').map((l) => resolveWho(doc!, l.thing))
+  // with more pictures than fit in memory only those of whoever is here, and a few of everybody: each has to be loaded big
+  const few = phone || !hasAll()
+  const open = all.filter((m) => unseen(m).length > 0 && !resting(m))
+  return open.find((m) => names(m).some((id) => comparable(doc!, id) < FEW)) ?? (few ? open.find(isOwn) : open[0])
 }
 
 const inSync = () => {
@@ -130,12 +131,34 @@ export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
   const steps: { key: StepKey; here: boolean }[] = []
   if (faces) steps.push({ key: 'faces', here })
   // every device compares for itself, a phone only a few: nobody waits for those there
-  if (canMatch() && here && (faces || (computer && unseen(m).length > 0))) steps.push({ key: 'compare', here })
+  if (canMatch() && here && (faces || (computer && hasAll() && unseen(m).length > 0))) steps.push({ key: 'compare', here })
   // a phone only reads the text of its own
   if (text || lookOpen(m)) steps.push({ key: 'see', here: computer || (here && text) })
   if (sheetOpen(m)) steps.push({ key: 'map', here: computer || isOwn(m) })
   return steps
 }
+
+// ---- older photos, which are not in memory
+
+type Walk = { /** all of them, or those nobody looked at yet */ all: boolean; before?: Find['before']; /** looked at, of so many */ done: number; total: number; over?: boolean }
+let walk: Walk | null = null
+/** with what is left for others to do, the older ones are gone through once a day */
+const WALKED = 'olderSeen'
+/** Goes on with older ones once nothing is left to do in memory; false: all were looked at. */
+async function older(): Promise<boolean> {
+  const all = !!since() || !!localStorage.getItem(SEE_KEY)
+  if (hasAll() || (!all && (!strong() || document.hidden || Date.now() - Number(localStorage.getItem(WALKED)) < DAY))) return false
+  if (walk?.all !== all) walk = { all, done: 0, total: 0 }
+  if (walk.over) return false
+  const { next, n, total } = await nextPortion({ ...(all ? {} : { tags: [[...FACES_OPEN, 'unseen']] }), before: walk.before, ...(walk.total ? {} : { count: true }) })
+  walk = { ...walk, before: next, done: walk.done + n, total: walk.total || (total ?? 0), over: !next }
+  if (!next && !all) localStorage.setItem(WALKED, String(Date.now()))
+  return true
+}
+/** Nothing older is left either. */
+const walked = () => hasAll() || (!!walk?.all && !!walk.over)
+/** How far it is, of those in memory or of all. */
+const partDone = (here: number, left: number): Run => (hasAll() || !walk?.all ? { done: here - left, total: here } : { done: Math.max(0, walk.done - left), total: walk.total })
 
 type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean; again?: boolean } | { map: Media } | { rate: Media } | { cut: string })
 function next(): Job | null {
@@ -148,8 +171,9 @@ function next(): Job | null {
   const from = since()
   if (from) {
     const left = all.filter((m) => lookedAt(m) < from && canLook(m) && !resting(m))
-    useFaceScan.setState({ run: { done: all.length - left.length, total: all.length } })
+    useFaceScan.setState({ run: partDone(all.length, left.length) })
     if (left.length) return { m: left.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 0 }
+    if (!walked()) return null
     localStorage.removeItem(SINCE_KEY)
   }
   if (useFaceScan.getState().run) useFaceScan.setState({ run: null })
@@ -160,8 +184,9 @@ function next(): Job | null {
   const asked = Number(localStorage.getItem(SEE_KEY)) || 0, big = strong(), seeable = library().live.filter(visible)
   if (asked) {
     const every = library().live.filter((m) => visible(m) || wordy(m)), left = every.filter((m) => (m.props.seenAt ?? 0) < asked && !resting({ id: `see:${m.id}` }))
-    useFaceScan.setState({ see: left.length ? { done: every.length - left.length, total: every.length } : null })
+    useFaceScan.setState({ see: left.length || !walked() ? partDone(every.length, left.length) : null })
     if (left.length) return { see: left[0], things: true, again: true, pause: 0 }
+    if (!walked()) return null
     localStorage.removeItem(SEE_KEY)
   }
   const unread = seeable.filter((m) => (textOpen(m) || (big && lookOpen(m))) && !resting({ id: `see:${m.id}` }))
@@ -186,7 +211,14 @@ function soon(ms: number) {
 async function work() {
   if (working || !me || !navigator.onLine) return
   const job = next()
-  if (!job) return
+  if (!job) {
+    const wait = since() || localStorage.getItem(SEE_KEY) ? 0 : active + QUIET - Date.now()
+    if (hasAll()) return
+    if (wait > 0) return soon(wait)
+    working = true
+    const more = await older().catch((err) => (console.error('older', err), false)).finally(() => (working = false))
+    return more ? soon(50) : undefined
+  }
   if (job.idle) {
     const wait = active + QUIET - Date.now()
     if (document.hidden) return
@@ -236,6 +268,7 @@ export const wakeFaceScan = () => {
 /** Goes through all photos once. */
 export function scanAllFaces() {
   localStorage.setItem(SINCE_KEY, String(Date.now()))
+  walk = null
   failed.clear()
   soon(0)
 }
@@ -247,6 +280,7 @@ export function stopFaceScan() {
 /** Labels every photo and file anew, right away; what was given or taken off by hand stays. */
 export function seeAll() {
   localStorage.setItem(SEE_KEY, String(Date.now()))
+  walk = null
   failed.clear()
   soon(0)
 }

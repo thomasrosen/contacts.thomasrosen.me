@@ -96,7 +96,7 @@ type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number 
 
 function Viewer({ id }: { id: string }) {
   const { doc, user, compact, selection, history, select } = useApp()
-  const photos = usePhotos()
+  const { list: photos } = usePhotos()
   const own = useUi((u) => u.photoList)
   const list = useMemo(() => {
     const ids = own ?? photos.map((m) => m.id)

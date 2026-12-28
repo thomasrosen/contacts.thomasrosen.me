@@ -707,10 +707,17 @@ export class AddressBook {
     }, wait)
   }
   /** See notes.ts. Looks at the document only when it or a note changed since. */
+  /** as of which change notes and facts were compared the last time */
+  private notesLooked = ''
   private async matchNotes() {
     const size = this.totalSize(), state = () => `${hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))} ${this.media.noteState()}`
     const last = this.getMeta('facts')
-    if (this.closed || !this.host.leads || !size || size > 4 * SMALL_DOC || last === state()) return
+    if (this.closed || !this.host.leads || !size || size > 4 * SMALL_DOC) return
+    // looking through all entries takes a while when there are many, and this is asked with every page of them
+    const now = `${hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))} ${this.media.lastChange()}`
+    if (now === this.notesLooked) return
+    this.notesLooked = now
+    if (last === state()) return
     try {
       await this.withDocument(async (doc) => {
         // the first time every note and every fact there is becomes a document
@@ -719,6 +726,7 @@ export class AddressBook {
       })
       this.setMeta('facts', state())
     } catch (err) {
+      this.notesLooked = ''
       console.error('notes', err)
     }
   }

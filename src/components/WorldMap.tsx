@@ -10,7 +10,8 @@ import { useDocVersion } from '@/hooks/useY'
 import { areaAround, areaId } from '@/model/area'
 import { mapPeople, mapPhotos, mapSheets, mapSpots } from '@/model/onMap'
 import { isPdf } from '@/model/media'
-import { useMediaVersion } from '@/model/mediaStore'
+import type { Box } from '@/model/eventArea'
+import { hasAll, useMediaVersion, want } from '@/model/mediaStore'
 import { straight } from '@/model/sheetDraw'
 import { fromWorld } from '@/model/sheetFit'
 import { sheetsAt, type Laid } from '@/model/sheetLaid'
@@ -77,6 +78,9 @@ export default function WorldMap() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const { places, spots: orgSpots, unplaced } = useMemo(() => mapPeople(doc, filter, mapShow), [doc, version, geoVersion, filter, mapShow])
   const mediaVersion = useMediaVersion()
+  /** the part of the map one looks at, for photos that are not in memory */
+  const [seen, setSeen] = useState<Box | null>(null)
+  if (seen && mapShow.photos) want({ box: seen, limit: 3000 }, 'map')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const photos = useMemo(() => mapPhotos(doc, filter, mapShow), [doc, version, mediaVersion, filter, mapShow])
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -223,6 +227,12 @@ export default function WorldMap() {
       selectRef.current({ kind: 'place', id: createPlace(doc, user, { geo: [e.lngLat.lng, e.lngLat.lat] }) })
     })
     map.on('moveend', save)
+    const look = () => {
+      const b = map.getBounds(), dx = (b.getEast() - b.getWest()) / 4, dy = (b.getNorth() - b.getSouth()) / 4
+      if (!hasAll()) setSeen([b.getWest() - dx, b.getSouth() - dy, b.getEast() + dx, b.getNorth() + dy])
+    }
+    map.on('moveend', look)
+    look()
     const onPitch = () => setTilted(map.getPitch() > 20)
     onPitch()
     map.on('pitchend', onPitch)

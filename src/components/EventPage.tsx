@@ -15,8 +15,9 @@ import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { journeyOf, WAY_COLORS, type Chapter, type Stop } from '@/model/journey'
 import { laidOn, sheetsOf, type JourneySheet as Sheet } from '@/model/journeySheets'
+import { eventTime } from '@/model/eventArea'
 import type { Media } from '@/model/media'
-import { library, useMediaVersion } from '@/model/mediaStore'
+import { library, useMediaVersion, want } from '@/model/mediaStore'
 import { displayName, getThing, kindOf, val, whoName } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { laid } from '@/model/sheetLaid'
@@ -71,6 +72,9 @@ export function EventPage({ id }: { id: string }) {
   const sheets = useMemo(() => journey && sheetsOf(journey, library().live.flatMap((m) => laid(m) ?? [])), [journey, media])
   const onMap = useMemo(() => (sheets ? laidOn(sheets, day) : []), [sheets, day])
   const target = journey?.target
+  const time = t && eventTime(eventOf(id, t))
+  want({ tags: [[`on:${id}`]] })
+  if (time) want({ from: time.from, to: time.to, dated: true })
   useEffect(() => {
     if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target])
     // eslint-disable-next-line react-hooks/exhaustive-deps

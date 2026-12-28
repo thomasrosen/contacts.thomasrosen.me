@@ -75,8 +75,8 @@ function choiceOf(doc: Y.Doc, m: Media, thing: string): Choice | null {
 }
 
 /** The pictures somebody could be shown with, the best first; those in another identity only when there are no others. */
-export function choicesFor(doc: Y.Doc, thing: string, as?: string): Choice[] {
-  const all = mediaWith(doc, thing), like = (name: string) => all.filter((m) => identityOn(doc, m, thing) === name)
+export function choicesFor(doc: Y.Doc, thing: string, as?: string, quiet = false): Choice[] {
+  const all = mediaWith(doc, thing, quiet), like = (name: string) => all.filter((m) => identityOn(doc, m, thing) === name)
   const usual = like(as ?? '')
   return (usual.length || as !== undefined ? usual : all).flatMap((m) => choiceOf(doc, m, thing) ?? []).sort((a, b) => b.score - a.score)
 }
@@ -97,7 +97,8 @@ export function photoTodo(doc: Y.Doc, thing: string): PhotoTodo | undefined {
   // the picture was deleted, or it is somebody else (the connection may take a moment to arrive)
   const gone = !!now && (!!now.deletedAt || (Date.now() - info!.addedAt > 5 * 60_000 && Date.now() - now.updatedAt > 5000 && !now.links.some((l) => resolveWho(doc, l.thing) === thing)))
   if (!info || gone || (now && isAuto(info, t))) {
-    const all = choicesFor(doc, thing), best = all[0], own = gone ? undefined : all.find((c) => c.m.id === now?.id)
+    // everybody is looked at one after the other: only with what is in memory
+    const all = choicesFor(doc, thing, undefined, true), best = all[0], own = gone || !now ? undefined : (all.find((c) => c.m.id === now.id) ?? choiceOf(doc, now, thing) ?? undefined)
     const last = [best?.m, now].flatMap((m) => m ?? []).sort((a, b) => b.updatedAt - a.updatedAt)[0]
     const whose = { by: last?.updatedBy ?? '', since: last?.updatedAt ?? 0 }
     if (best && best.m.id !== now?.id && (!info || gone || (all.every((c) => c.rated) && best.score > (own?.score ?? 0) + BETTER))) return { m: best.m, at: best.at, ...whose }

@@ -6,7 +6,7 @@ import { useWide } from '@/hooks/useEditing'
 import { cn } from '@/lib/utils'
 import { isDocument, hasPicture } from '@/model/media'
 import { identityOn } from '@/model/identities'
-import { mediaWith, useMediaVersion } from '@/model/mediaStore'
+import { mediaWith, photosWith, useMediaVersion } from '@/model/mediaStore'
 import { EMPTY_FILTER, type Filter } from '@/model/filter'
 import { getThing } from '@/model/ops'
 import { spotOn } from '@/model/faceOf'
@@ -38,6 +38,7 @@ export function PhotoStrip({ id, as, className }: { id: string; /** only in this
   const open = useThingPhotos(id), wide = useWide()
   const all = showing(doc, id, as)
   if (!all.length) return null
+  const n = as === undefined ? photosWith(doc, id) : all.length
   const profile = as ? identityPhoto(doc, id, as)?.m.id : profileMedia(getThing(doc, id))
   const shown = all.filter((m) => m.id !== profile && hasPicture(m)).slice(0, wide ? 7 : 3)
   return (
@@ -47,7 +48,7 @@ export function PhotoStrip({ id, as, className }: { id: string; /** only in this
           <MediaCrop m={m} shape={spotOn(doc, m, id)} size={wide ? 160 : 96} className="size-full" />
         </button>
       ))}
-      <button className="flex aspect-square items-center justify-center rounded-xl bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" title={tr('common.all-photos', { n: all.length })} aria-label={tr('common.all-photos', { n: all.length })} onClick={() => open(undefined, undefined, as)}>
+      <button className="flex aspect-square items-center justify-center rounded-xl bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" title={tr('common.all-photos', { n })} aria-label={tr('common.all-photos', { n })} onClick={() => open(undefined, undefined, as)}>
         <Ellipsis className="size-6" />
       </button>
     </div>

@@ -9,7 +9,7 @@ import { createEvent } from '@/model/events'
 import { findDates, onSameDay, plainDate, typedDate } from '@/model/factDates'
 import { docTitle } from '@/model/documents'
 import { mediaPage } from '@/model/facts'
-import { library } from '@/model/mediaStore'
+import { library, want } from '@/model/mediaStore'
 import { asPlace, factPlaceList } from '@/model/factPlaces'
 import { nameRank, namesOf } from '@/model/fuzzy'
 import { getThing, kindOf, liveThings, setVal } from '@/model/ops'
@@ -33,6 +33,8 @@ const NEW: { kind: TagKind; label: string; icon: typeof MapPin }[] = [
 /** Everything a fact can be connected with, by name; of those that fit the same the most relevant first. */
 export function findLinks(doc: Y.Doc, user: string, query: string, max = 8): string[] {
   if (!query.trim()) return []
+  // older photos by their title
+  if (query.trim().length > 2) want({ words: [query.trim()] }, 'link')
   const things = liveThings(doc)
     .flatMap(([id, t]) => {
       const kind = kindOf(t)

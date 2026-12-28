@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import type { Media } from '../model/media'
-import { addFile, library, loadExif, mediaBlob, mediaFile, mediaOf, patchMedia } from '../model/mediaStore'
+import { addFile, allMedia, bringMedia, loadExif, mediaBlob, mediaFile, mediaOf, patchMedia } from '../model/mediaStore'
 import { loadTexts, mediaTextOf, setText, textVersions, writtenTexts } from '../model/mediaText'
 import { mentionsIn } from '../model/writtenText'
 import { uid } from '../model/ops'
@@ -20,8 +20,9 @@ const there = (id: string): Media => {
 const bytes = async (b: Blob | null) => b && { mime: b.type, data: new Uint8Array(await b.arrayBuffer()) }
 
 const port = (by: string): Library => ({
-  all: () => [...library().live, ...library().trash, ...library().comments],
+  all: allMedia,
   change: async (id, patch) => {
+    await bringMedia([id])
     patchMedia(id, { ...patch, by })
     return there(id)
   },

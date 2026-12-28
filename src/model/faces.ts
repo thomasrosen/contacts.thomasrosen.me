@@ -1,7 +1,7 @@
 import type { FaceAnswer, FaceJob } from './faces.worker'
 import { create } from 'zustand'
-import { isVideo, sameSpot, turnOf, type Circle, type Face, type Media } from './media'
-export { sameSpot }
+import { isVideo, openFaces, sameSpot, turnOf, type Circle, type Face, type Media } from './media'
+export { openFaces, sameSpot }
 import { MAX_SECONDS, mediaBlob, mediaOf, patchMedia } from './mediaStore'
 
 /*
@@ -23,6 +23,8 @@ function withAnswers(m: Media, found: Face[]): Face[] {
   return [...found.filter((f) => !off.some((o) => sameSpot(o, f, m))), ...off]
 }
 /** Nobody looked for faces yet, or not as well as it goes now. */
+/** Those for `facesOpen` in the database (server/mediaFind.ts). */
+export const FACES_OPEN = [...Array.from({ length: FACES_VERSION }, (_, i) => `faces:${i}`), ...Array.from({ length: VIDEO_VERSION }, (_, i) => `video-faces:${i}`)]
 export const facesOpen = (m: Media) => (!m.props.faces || (m.props.facesBy ?? 1) < versionFor(m)) && (!isVideo(m) || (m.props.video?.seconds ?? 0) <= MAX_SECONDS)
 
 // ---------------------------------------------------------------- the worker
@@ -123,7 +125,3 @@ export async function rateFaces(m: Media, by: string, spots: Circle[]): Promise<
 }
 
 // ---------------------------------------------------------------- what was found
-
-/** Faces nobody is connected with yet. */
-export const openFaces = (m: Media) =>
-  (m.props.faces ?? []).map((face, i) => ({ face, i })).filter(({ face }) => !face.off && !m.links.some((l) => l.shape?.t === 'circle' && sameSpot(l.shape, face, m)))

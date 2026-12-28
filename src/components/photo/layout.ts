@@ -1,24 +1,24 @@
-import type { Media } from '@/model/media'
-
-export type PhotoRow = { top: number; h: number; tiles: { m: Media; left: number; w: number }[] }
+/** What there has to be known of a photo. */
+type Sized = { w?: number; h?: number }
+export type PhotoRow<T extends Sized> = { top: number; h: number; tiles: { m: T; left: number; w: number }[] }
 
 /** Very long ones would make a row of their own: they get bars instead. */
 const NARROW = 0.45, WIDE = 2.6
-const ratio = (m: Media) => (m.w && m.h ? m.w / m.h : 1)
-const shape = (m: Media) => Math.min(WIDE, Math.max(NARROW, ratio(m)))
+const ratio = (m: Sized) => (m.w && m.h ? m.w / m.h : 1)
+const shape = (m: Sized) => Math.min(WIDE, Math.max(NARROW, ratio(m)))
 /** Its tile has exactly its shape. */
-export const fits = (m: Media) => !!m.w && !!m.h && shape(m) === ratio(m)
+export const fits = (m: Sized) => !!m.w && !!m.h && shape(m) === ratio(m)
 
 /**
  * Where each photo stands. Squares: a grid from edge to edge. Whole: every photo of a row is equally
  * high and as wide as its shape asks for, and the row is as high as it takes to fill the width.
  */
-export function photoRows(photos: Media[], width: number, squares: boolean, compact: boolean, /** how high the last row may get */ last?: number): { rows: PhotoRow[]; height: number } {
-  const rows: PhotoRow[] = []
+export function photoRows<T extends Sized>(photos: T[], width: number, squares: boolean, compact: boolean, /** how high the last row may get */ last?: number): { rows: PhotoRow<T>[]; height: number } {
+  const rows: PhotoRow<T>[] = []
   if (width <= 0) return { rows, height: 0 }
   const gap = squares ? 2 : compact ? 8 : 14
   let top = 0
-  const add = (list: Media[], h: number, wide: (m: Media) => number) => {
+  const add = (list: T[], h: number, wide: (m: T) => number) => {
     let left = 0
     rows.push({ top, h, tiles: list.map((m) => ({ m, left: (left += wide(m) + gap) - wide(m) - gap, w: wide(m) })) })
     top += h + gap
@@ -29,8 +29,8 @@ export function photoRows(photos: Media[], width: number, squares: boolean, comp
   } else {
     const want = compact ? 150 : 230
     /** how high these are when they fill the width */
-    const high = (list: Media[], sum: number) => (width - gap * (list.length - 1)) / sum
-    let row: Media[] = [], sum = 0
+    const high = (list: T[], sum: number) => (width - gap * (list.length - 1)) / sum
+    let row: T[] = [], sum = 0
     for (const m of photos) {
       const s = shape(m)
       if (row.length) {

@@ -12,9 +12,10 @@ import { cn } from '@/lib/utils'
 import { LOOSE, type Token } from '@/model/filter'
 import { photos } from '@/model/documents'
 import { hasPicture, isPicture, isVideo, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
-import { filteredMedia, isLoose, monthTitle } from '@/model/mediaFilter'
-import { library, useMediaVersion, useUpload } from '@/model/mediaStore'
-import { collator, displayName, getThing, isDeleted, kindOf, resolveWho } from '@/model/ops'
+import { useManyPhotos, usePhotoCount, usePhotoCounts, type Shown } from '@/model/mediaMany'
+import { isLoose, monthTitle } from '@/model/mediaFilter'
+import { library, mediaOf, useMediaVersion, useUpload, want } from '@/model/mediaStore'
+import { collator, displayName, getThing, idsOf, isDeleted, kindOf, liveThings, resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { spotOn } from '@/model/faceOf'
 import { bySamePerson } from '@/model/faceMatch'
@@ -39,11 +40,9 @@ import { StepsButton, UploadRing } from './Steps'
 import { createNamed } from './things'
 
 /** The photos the view shows now, also what the open one is paged through with. */
-export function usePhotos(): Media[] {
+export function usePhotos() {
   const { doc, filter, view } = useApp()
-  const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => filteredMedia(doc, filter, photos(view === 'trash')), [doc, filter, view, version, media])
+  return useManyPhotos(doc, filter, view === 'trash', useDocVersion(doc, { throttleMs: 500 }))
 }
 
 /** Who is chosen in the search: new photos show them. */
@@ -88,7 +87,7 @@ const saveScroll = throttledSave('photoScroll')
 
 function Grid({ things }: { things: string[] }) {
   const { user, compact, view } = useApp()
-  const photos = usePhotos()
+  const { list: photos, busy } = usePhotos()
   const squares = useUi((u) => u.photoSquares)
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0, top: 0 })
@@ -117,10 +116,10 @@ function Grid({ things }: { things: string[] }) {
   const { rows, height } = useMemo(() => photoRows(photos, size.w, squares, compact), [photos, size.w, squares, compact])
   // the first row stands below the header when nothing is scrolled: `top` of a row is what is hidden above it then
   const at = Math.max(0, rows.findIndex((r) => r.top + r.h > size.top))
-  const first = rows[at]?.tiles[0].m
+  const first = rows[at] && mediaOf(rows[at].tiles[0].m.id)
 
   // what was on top stays on top when the rows change (other width, squares, new photos), and when the view comes back
-  const before = useRef<PhotoRow[]>([]), top = useRef(0)
+  const before = useRef<PhotoRow<Shown>[]>([]), top = useRef(0)
   useLayoutEffect(() => {
     const el = box.current!, was = before.current
     if (!rows.length) return
@@ -165,11 +164,18 @@ function Grid({ things }: { things: string[] }) {
         <div className="relative" style={{ height }}>
           {rows
             .filter((r) => r.top + r.h > size.top - 800 && r.top < size.top + size.h + 600)
-            .flatMap((r) => r.tiles.map((t) => <Tile key={t.m.id} m={t.m} squares={squares} style={{ left: t.left, top: r.top, width: t.w, height: r.h }} />))}
+            .flatMap((r) =>
+              r.tiles.map((t) => {
+                const m = mediaOf(t.m.id), style = { left: t.left, top: r.top, width: t.w, height: r.h }
+                // its entry comes in a moment
+                return m ? <Tile key={t.m.id} m={m} squares={squares} style={style} /> : <span key={t.m.id} className={cn('absolute bg-foreground/[0.06]', !squares && 'rounded-md')} style={style} />
+              }),
+            )}
         </div>
         {/* not padding: some browsers leave it out at the end */}
         <div className={compact ? 'h-[calc(var(--edge-b)+4.25rem)]' : 'h-(--edge-b)'} />
-        {!photos.length && (
+        {!photos.length && busy && <Loader className="mx-auto mt-16 size-7 animate-spin text-muted-foreground" />}
+        {!photos.length && !busy && (
           <Empty fill icon={Images} title={view === 'trash' ? tr('common.trash-empty') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
             {view !== 'trash' && (
               <Button className="h-11 rounded-full px-5 text-base" onClick={() => pickPhotos(user, things)}>
@@ -252,6 +258,13 @@ function Albums() {
   const open = useOpenAlbum()
   const sort = useUi((u) => u.albumSort), counted = useUsageLoaded()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
+  // with many photos the database counts them
+  const people = useMemo(() => {
+    const kinds: string[] = [KIND.person, KIND.org]
+    return liveThings(doc).flatMap(([id, t]) => (kinds.includes(kindOf(t)) ? idsOf(doc, id).map((x) => `on:${x}`) : []))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, version])
+  const onThem = usePhotoCounts('on:'), faces = usePhotoCounts('unnamed'), every = usePhotoCount({}), others = usePhotoCount({ without: people })
   const { loose, unnamed, groups } = useMemo(() => {
     const by = new Map<string, Album>()
     const loose: Media[] = [], unnamed: Unnamed[] = []
@@ -268,6 +281,15 @@ function Albums() {
         else by.set(id, { token: { k: 'thing', id, role: 'on' }, name: displayName(t), count: 1, cover: m, shape: spotOn(doc, m, id) })
       }
     }
+    if (onThem) {
+      by.clear()
+      for (const [who, count, newest] of onThem) {
+        const id = resolveWho(doc, who), t = getThing(doc, id), known = by.get(id), cover = mediaOf(newest)
+        if (isDeleted(t) || !([KIND.person, KIND.org] as string[]).includes(kindOf(t))) continue
+        if (known) known.count += count
+        else by.set(id, { token: { k: 'thing', id, role: 'on' }, name: displayName(t), count, cover, shape: cover && spotOn(doc, cover, id) })
+      }
+    }
     const has = wordSearch(filter.query)
     const of = (kind: string) => {
       const list = [...by.values()].filter((a) => kindOf(getThing(doc, a.token.id)) === kind && has([a.name]))
@@ -275,16 +297,16 @@ function Albums() {
     }
     return { loose, unnamed, groups: [[tr('common.persons'), of(KIND.person)], [tr('common.orgs'), of(KIND.org)]] as [string, Album[]][] }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, version, media, filter.query, sort, sort === 'relevant' && counted])
+  }, [doc, version, media, onThem, filter.query, sort, sort === 'relevant' && counted])
   const all = photos()
   return (
     <>
       <div className="h-full overflow-y-auto overscroll-contain pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 1.25rem)' }}>
         <div className="@container mx-auto max-w-[90rem] px-1">
           <div className={cn(albumGrid, 'grid-cols-3')}>
-            <AlbumCard name={tr('common.all')} count={all.length} cover={all[0]} onOpen={() => open(null)} />
-            <AlbumCard name={tr('photos.unassigned')} count={loose.length} cover={loose[0]} onOpen={() => open({ k: 'kind', id: LOOSE })} />
-            <AlbumCard name={tr('common.unnamed')} count={unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().set({ photoPage: 'unnamed' })} />
+            <AlbumCard name={tr('common.all')} count={every?.total ?? all.length} cover={all[0]} onOpen={() => open(null)} />
+            <AlbumCard name={tr('photos.unassigned')} count={others?.total ?? loose.length} cover={others?.entries[0] ?? loose[0]} onOpen={() => open({ k: 'kind', id: LOOSE })} />
+            <AlbumCard name={tr('common.unnamed')} count={faces ? (faces[0]?.[1] ?? 0) : unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().set({ photoPage: 'unnamed' })} />
           </div>
           {groups.map(([title, list]) =>
             list.length ? (
@@ -342,6 +364,8 @@ function UnnamedSpots() {
   const media = useMediaVersion()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const spots = useMemo(() => bySamePerson(library().live.flatMap(unnamedIn)), [media])
+  // the newest of older ones: when they are named, others take their place
+  want({ tags: [['unnamed']] })
   const [shown, setShown] = useState(MORE)
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {

@@ -12,9 +12,9 @@ import { useApp } from '@/context'
 import { useOverKeyboard, useSwipeDown } from '@/hooks/useSearchPlace'
 import { cn } from '@/lib/utils'
 import { addToken, dropToken, EMPTY_FILTER, filterActive, sameToken, tokenLabel, type MediaRole, type Sort, type Token, type ViewFilter } from '@/model/filter'
+import { useLabelCounts } from '@/model/mediaMany'
 import { useMediaVersion } from '@/model/mediaStore'
 import { categoryOf, getThing, kindOf, liveCategories } from '@/model/ops'
-import { labelCounts } from '@/model/mediaLabels'
 import { isDocument } from '@/model/media'
 import { library } from '@/model/mediaStore'
 import { orgCategories, orgsByCategory, peopleByCategory } from '@/model/places'
@@ -373,13 +373,13 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'created', label: tr('search.last-added') },
 ]
 
+const everyPhoto = () => library().live.filter((m) => !isDocument(m)), everyFile = () => library().live, nothing = () => []
 /** Every label something in this view has, to tap: the ones chosen narrow it down. */
 function LabelChoice() {
   const { doc, filter, setFilter, side, mainView } = useApp()
   useMediaVersion()
   const view = side === 'list' ? 'list' : mainView
-  const media = view === 'photos' || view === 'map' ? library().live.filter((m) => !isDocument(m)) : view === 'documents' ? library().live : []
-  const counts = labelCounts(doc, media)
+  const counts = new Map(useLabelCounts(doc, view === 'photos' || view === 'map' ? everyPhoto : view === 'documents' ? everyFile : nothing, ['photos', 'map', 'documents'].includes(view)))
   // the map has its organisations by label already (MapOptions)
   if (['list', 'contacts', 'graph'].includes(view)) for (const by of [orgsByCategory(doc), peopleByCategory(doc)]) for (const [id, all] of by) counts.set(id, (counts.get(id) ?? 0) + all.length)
   const chosen = (id: string) => filter.tokens.some((t) => t.k === 'orgCategory' && t.id === id)

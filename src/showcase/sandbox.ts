@@ -126,6 +126,7 @@ async function answer(url: URL, method: string): Promise<Response> {
   if (path === '/device/missing') return Response.json([])
   if (path === '/device/probe') return Response.json(true)
   if (path === '/device/storage') return Response.json({ document: 310_000, files: 48_000_000, removable: 31_000_000, entries: 42_000, texts: 61_000, geo: 12_000 } satisfies DeviceStorage)
+  if (path === '/media/many') return Response.json({ entries: 0, until: 0, ids: 0 })
   if (path === '/media/previews') return new Response(null, { status: 404 })
   if (method !== 'GET') return Response.json({})
   if (['/media', '/media/texts', '/geo', '/usage'].includes(path)) return Response.json({ entries: [], texts: [], rows: [], until: 0, more: false })

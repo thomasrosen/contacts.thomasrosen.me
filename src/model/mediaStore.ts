@@ -2,13 +2,14 @@ import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { ask, beforeLeaving, jsonBody, onServer, request } from '@/browser/page'
-import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, AT_ONCE_OF, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
+import { applyPatch, asShown, asStored, hasPreview, hasPicture, isHeic, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, AT_ONCE_OF, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
 import { unpack } from '../server/pack'
+import { stays, type Find, type Found, type Many, type Rest } from './mediaFar'
 import { drawable, fileHash, readFileInfo, redrawn, shrink, turned } from './mediaFile'
-import { countIds } from './ids'
+import { countIds, isId } from './ids'
 import { limit } from './mediaKeep'
 import { justArrived } from './newHere'
-import { resolveWho, uid } from './ops'
+import { idsOf, resolveWho, uid } from './ops'
 import { ROOM } from './room'
 import { reasonOf } from './sendReason'
 import { onSent, onWaiting, partOf, textOf, waitingChanges, waitingFiles } from './waiting'
@@ -17,7 +18,8 @@ import { onSent, onWaiting, partOf, textOf, waitingChanges, waitingFiles } from 
  * The library of photos and files on this page (what it is: media.ts, the server: src/server/media.ts).
  *
  * - Everything is asked from the server of this browser (src/browser), which has it or gets it from
- *   the cloud. All entries are in memory here, brought up to date with what it says.
+ *   the cloud. Documents and the newest photos are in memory here; older photos only while something
+ *   shows them (`want`, `mediaOf`), found by the server (mediaFar.ts). A small library is here as a whole.
  * - Changes and new files show at once and are handed to that server right away. From there they go
  *   to the cloud as soon as it can be reached (src/server/peers.ts), also after the app was closed.
  * - Previews are loaded when they are shown, and those that probably come next (mediaSoon.ts). The
@@ -85,10 +87,14 @@ function shown(m: Media): Media {
   if (!view) views.set(m, (view = asShown(m)))
   return view
 }
+/** An entry; an older photo that is not in memory comes a moment later, then everybody looks again. */
 export const mediaOf = (id: string) => {
   const m = entries.get(id)
+  if (!complete) single(id, m)
   return m && shown(m)
 }
+/** The newest of a list of entries that were just asked for: what is changed here already counts. */
+const asNow = (m: Media) => shown(entries.get(m.id) ?? m)
 /** How much of a file the cloud has, 0 to 1; undefined: all of it. Doesn't re-render anything: `useUpload` does. */
 export const uploadOf = (id: string) => (handing.has(id) ? 0 : waitingFiles().has(id) ? partOf(id) : undefined)
 /** One file on its way to the cloud. `part`: 0 to 1; `fault`: why it did not work so far. */
@@ -126,8 +132,9 @@ export function library() {
   return sorted
 }
 let index: { version: number; map: Map<string, Media[]> } | null = null
-/** What shows this person, organisation or place (also under the ids of those merged into it). */
-export function mediaWith(doc: Y.Doc, thing: string): Media[] {
+/** What shows this person, organisation or place (also under the ids of those merged into it). `quiet`: only what is in memory (for many things at once). */
+export function mediaWith(doc: Y.Doc, thing: string, quiet = false): Media[] {
+  if (!quiet) want(showing(doc, thing))
   if (index?.version !== version) {
     const map = new Map<string, Media[]>()
     for (const m of library().live)
@@ -139,6 +146,154 @@ export function mediaWith(doc: Y.Doc, thing: string): Media[] {
     index = { version, map }
   }
   return index.map.get(thing) ?? []
+}
+const showing = (doc: Y.Doc, thing: string): Find => ({ tags: [idsOf(doc, thing).map((id) => `on:${id}`)] })
+/** How many photos and videos show it, also those that are not in memory. */
+export const photosWith = (doc: Y.Doc, thing: string): number => want(showing(doc, thing))?.total ?? mediaWith(doc, thing).filter(hasPicture).length
+
+// ---------------------------------------------------------------- photos that are not in memory
+
+/*
+ * With many photos only the newest are held, and those somebody asked for: a view says what it needs
+ * (`want`, or just `mediaOf` and `mediaWith`), gets what is here, and is drawn again when the rest has
+ * come. What nobody asked for in a while is let go of.
+ */
+
+/** So many of the newest are always here (tests set fewer). */
+const NEWEST = Number(globalThis.localStorage?.getItem('photosInMemory')) || 5000
+/** Up to here all of them are. */
+const ALL = NEWEST * 1.6
+/** Questions whose answers are held, and single photos. */
+const WANTS = 24, SINGLES = 3000
+/** what is held for one question */
+const OF_ONE = 1000
+/** when something changed, the same question is not asked again sooner */
+const ASK_AGAIN = 5000
+
+let complete = true
+/** Every photo there is, is in memory. */
+export const hasAll = () => complete
+
+let changes = 0
+/** Something in the library is different now, not only in memory. */
+function changed() {
+  changes++
+  for (const w of wants.values()) w.old = true
+}
+/** Counts up when something in the library changed, not when only more of it is in memory. */
+export const libraryChanges = () => changes
+export const useLibraryChanges = () => useSyncExternalStore(subscribe, libraryChanges)
+
+type Want = { slot: string; ids: string[]; /** how many there are in all; undefined: not known yet */ total?: number; old: boolean; asked: number; timer?: ReturnType<typeof setTimeout> }
+const wants = new Map<string, Want>()
+/**
+ * Sees to it that the newest photos that fit are in memory. undefined: everything is. `slot`: of all
+ * that is asked for under this name only the last is held (the part of a map one looks at, a word
+ * while it is typed). Never for many things in a row: only the last ones asked for are held.
+ */
+export function want(q: Find, slot = ''): Want | undefined {
+  if (complete) return
+  const key = JSON.stringify(q), w: Want = wants.get(key) ?? { slot, ids: [], old: true, asked: 0 }
+  if (slot) for (const [k, x] of wants) if (x.slot === slot && k !== key) wants.delete(k)
+  // used last: goes last
+  wants.delete(key)
+  wants.set(key, w)
+  if (wants.size > WANTS) wants.delete(wants.keys().next().value!)
+  if (w.old) w.timer ??= setTimeout(() => void bring(w, q).finally(() => (w.timer = undefined)), Math.max(0, w.asked + ASK_AGAIN - Date.now()))
+  return w
+}
+async function bring(w: Want, q: Find) {
+  w.asked = Date.now()
+  w.old = false
+  try {
+    const found = await findMedia({ limit: OF_ONE, count: true, ...q })
+    w.ids = found.entries.map((m) => m.id)
+    w.total = found.total
+    put(found.entries)
+  } catch (err) {
+    console.error('find', err)
+  }
+}
+/** Asks the server of this browser; nothing of the answer is held. */
+export const findMedia = async (q: Find): Promise<Found> => (await request('/media/find', jsonBody(q))).json()
+
+/** All photos that fit, a part at a time, the newest first; only the part at hand is in memory. */
+export async function* photoPages(q: Find = {}, size = 500): AsyncGenerator<Media[]> {
+  let before: Find['before']
+  do {
+    const found: Found = await findMedia({ ...q, limit: size, before })
+    yield found.entries.map(asNow)
+    before = found.next
+  } while (before)
+}
+/** Everything there is, also what is in the trash. */
+export async function allMedia(): Promise<Media[]> {
+  const { live, trash, comments } = library(), out = new Map([...live, ...trash, ...comments].map((m) => [m.id, m]))
+  if (!complete) for (const trash of [false, true]) for await (const page of photoPages({ trash }, 2000)) for (const m of page) out.set(m.id, m)
+  return [...out.values()]
+}
+
+/** single photos somebody looked at, the last one last */
+const singles = new Set<string>()
+/** asked for next, and those there are none of */
+let missing = new Set<string>()
+const absent = new Set<string>()
+function single(id: string, m: Media | undefined) {
+  if (m ? stays(m) : absent.has(id) || !isId(id)) return
+  singles.delete(id)
+  singles.add(id)
+  if (singles.size > SINGLES) singles.delete(singles.values().next().value!)
+  if (m || missing.has(id)) return
+  if (!missing.size) setTimeout(() => void bringSingles(), 10)
+  missing.add(id)
+}
+async function bringSingles() {
+  const ids = [...missing]
+  try {
+    for (let i = 0; i < ids.length; i += 500) {
+      const some = ids.slice(i, i + 500), { entries: found } = await findMedia({ ids: some })
+      const there = new Set(found.map((m) => m.id))
+      for (const id of some) if (!there.has(id)) absent.add(id)
+      put(found)
+    }
+  } catch (err) {
+    console.error('find', err)
+  }
+  // those asked for meanwhile
+  const more = [...missing].slice(ids.length)
+  missing = new Set()
+  for (const id of more) single(id, entries.get(id))
+}
+
+/** older ones that are being worked on, one part after the other */
+let portion: string[] = []
+/** Has the next older photos in memory instead of those before, for whoever goes through all of them. */
+export async function nextPortion(q: Find): Promise<{ next?: Find['before']; n: number; total?: number }> {
+  const found = await findMedia({ ...q, limit: 200 })
+  portion = found.entries.map((m) => m.id)
+  put(found.entries)
+  return { next: found.next, n: portion.length, total: found.total }
+}
+
+/** Waits until these are in memory; for whoever changes them right after. */
+export async function bringMedia(ids: string[]) {
+  const some = complete ? [] : ids.filter((id) => !entries.has(id))
+  if (some.length) put((await findMedia({ ids: some })).entries)
+}
+
+let trimAt = ALL
+/** Lets go of photos nobody needs, now and then. */
+function trim() {
+  if (entries.size <= trimAt) return
+  const photos = [...entries.values()].filter((m) => !stays(m))
+  if (photos.length > (complete ? ALL : NEWEST)) {
+    complete = false
+    const needed = new Set([...singles, ...portion, ...handing.keys(), ...making, ...ops.map((op) => op.id), ...[...wants.values()].flatMap((w) => w.ids)])
+    const at = new Map(photos.map((m) => [m.id, m.deletedAt ? -Infinity : sortTime(m)]))
+    photos.sort((a, b) => at.get(b.id)! - at.get(a.id)!)
+    for (const m of photos.slice(NEWEST)) if (!needed.has(m.id)) entries.delete(m.id)
+  }
+  trimAt = Math.max(ALL, entries.size + NEWEST / 5)
 }
 
 // ---------------------------------------------------------------- how far the uploads are
@@ -210,8 +365,12 @@ function put(list: Media[]) {
     // newer than what was asked for before
     else if ((entries.get(m.id)?.seq ?? 0) > m.seq) continue
     // what is still on its way to the server stays on top
-    else entries.set(m.id, ops.reduce((x, op) => (op.kind === 'patch' && op.id === m.id ? applyPatch(x, op.body, op.n) : x), m))
+    else {
+      absent.delete(m.id)
+      entries.set(m.id, ops.reduce((x, op) => (op.kind === 'patch' && op.id === m.id ? applyPatch(x, op.body, op.n) : x), m))
+    }
   }
+  trim()
   notify()
 }
 
@@ -227,6 +386,7 @@ export function patchMedia(id: string, change: MediaPatch) {
   const op: Op = same ? { ...last, body: { ...patch, props: { ...last.body.props, ...patch.props } } } : { n: nextOp(), id, kind: 'patch', body: patch }
   ops = same ? [...ops.slice(0, -1), op] : [...ops, op]
   entries.set(id, applyPatch(m, patch, now))
+  changed()
   notify()
   void flushMedia()
 }
@@ -327,6 +487,7 @@ export function flushMedia(): Promise<void> {
       ops = ops.filter((x) => x.n !== op.n)
       sending = null
       if (entry && entry.id !== op.id) becameSame(op.id, entry)
+      changed()
       if (entry) put([entry])
       else notify()
     }
@@ -406,6 +567,16 @@ const unreadable = new Set<string>()
 const needsMending = (m: Media) =>
   m.ready && !m.purged && !m.deletedAt && (isPicture(m) || isPdf(m)) && m.size <= (strong() ? MEND_MAX_STRONG : MEND_MAX) && !unreadable.has(m.id) && !handing.has(m.id) && (m.preview === 'client' || m.preview === 'wait' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isPdf(m)))
 let mending = false
+/** where the search for older ones that lack something goes on; null: all were looked at */
+let mendFrom: Find['before'] | null
+/** More of those that are not in memory; false: there are none. */
+async function mendOlder() {
+  if (complete || mendFrom === null) return false
+  const found = await findMedia({ tags: [['todo:picture', 'todo:stream']], limit: 100, before: mendFrom })
+  mendFrom = found.next ?? null
+  put(found.entries)
+  return found.entries.length > 0
+}
 let mendTimer: ReturnType<typeof setTimeout> | undefined
 function mendSoon(ms = 3000) {
   clearTimeout(mendTimer)
@@ -421,7 +592,9 @@ async function mend() {
       const m = all.find((x) => Date.now() - x.updatedAt > MEND_AFTER)
       if (!m) {
         if (all.length) mendSoon(MEND_AFTER)
-        return await mendVideos()
+        await mendVideos()
+        if (await mendOlder()) continue
+        return
       }
       // never the same one twice
       unreadable.add(m.id)
@@ -517,14 +690,30 @@ export const libraryKnown = new Promise<void>((r) => (known = r))
 /** Everything that changed since the last time. */
 export function pullMedia(): Promise<void> {
   return (pulling ??= (async () => {
-    const first = !since
+    const first = !since, many = first ? ((await (await request('/media/many')).json()) as Many) : undefined
+    if (many && many.entries > ALL) {
+      complete = false
+      let before: Find['before']
+      for (let left = NEWEST; left > 0; left -= 1000) {
+        const found: Found = await findMedia({ limit: Math.min(left, 1000), before })
+        put(found.entries)
+        if (!(before = found.next)) break
+      }
+      for (let after: string | undefined = ''; after !== undefined; ) {
+        const rest = (await (await request(`/media/find/rest?after=${after}`)).json()) as Rest
+        put(rest.entries)
+        after = rest.next
+      }
+      since = many.until
+    }
     for (let more = true; more; ) {
       const page = (await (await request(`/media?since=${since}`)).json()) as { entries: Media[]; until: number; more: boolean }
+      if (page.entries.length) changed()
       put(page.entries)
       since = page.until
       more = page.more
     }
-    if (first) countIds([...entries.values()].reduce((n, m) => n + 1 + m.links.length, 0))
+    if (many) countIds(many.ids)
     mendSoon()
   })()
     .catch((err) => console.error('library', err))
@@ -584,6 +773,7 @@ export function onMediaMessage(text: string) {
   const { media, mediaText } = JSON.parse(text) as { media?: Media[]; mediaText?: MediaTextRow }
   if (mediaText) textListener?.(mediaText)
   if (!media) return
+  changed()
   put(media)
   if (media.some((m) => needsMending(m) || needsStream(m))) mendSoon()
   for (const m of media) {
