@@ -5,7 +5,7 @@ import { changeOf, MARK, mentionsIn, mentionText } from './writtenText'
 
 /*
  * A fact as a text like every other one: its sentence, with whom its words mean as `@{ID|words}`
- * (writtenText.ts). That is what its document says (worker/facts.ts) and what the API takes and
+ * (writtenText.ts). That is what its document says (src/server/facts.ts) and what the API takes and
  * gives. What nobody confirmed yet stands there as plain words. Also runs on the server.
  */
 

@@ -12,9 +12,8 @@
   "durable_objects": {
     "bindings": [{ "name": "AddressBook", "class_name": "AddressBook" }]
   },
-  // photos and files of the library, see worker/media.ts
+  // photos and files of the library, see src/server/media.ts
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "contacts-media", "jurisdiction": "eu" }],
-  "images": { "binding": "IMAGES" },
   // reads sentences, pictures and sound, see worker/ai.ts
   "ai": { "binding": "AI" },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AddressBook"] }],

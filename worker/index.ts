@@ -6,17 +6,19 @@ import * as Y from 'yjs'
 import { applyEvent, createFromICS, eventData, matchGuestEmails, readICS, standIn, toICS, type EventData, type Extras, type Mails, type ReadEvent, type Viewer } from '../src/model/caldav'
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../src/model/carddav'
 import { ai } from './ai'
+import { cut } from './cut'
+import { r2Files } from './files'
 import { geo } from './geo'
 import { placeLink } from './placeLink'
 import { appleProfile, PROFILES } from './profiles'
 import { snapchatPhoto } from './snapchat'
-import { MediaLibrary } from './media'
+import { MediaLibrary } from '../src/server/media'
 import { KeyRing, looksLikeKey } from './apiKeys'
 import { badOrigin, McpServer, signInAt } from './mcp'
 import { MCP_PATH, OAuth } from './oauth'
 import { randomText, Signer } from './signed'
 import { fingerprint, movedIn, moveIn, plan, readBatch, type MoveCursor, type MoveSource } from './move'
-import { Usage } from './usage'
+import { Usage } from '../src/server/usage'
 import type { Context } from '../src/api'
 import { countIds, isId, uid } from '../src/model/ids'
 import { hashOf } from '../src/model/apiKeys'
@@ -25,7 +27,7 @@ import { currentPhoto, displayName, idsIn, propsOf, propValue, softDeleteThing }
 import { ROOM } from '../src/model/room'
 import { getRoots, KIND, SCHEMA_VERSION } from '../src/model/schema'
 import { decodeUpdates, encodeUpdates } from '../src/model/updates'
-import { backupsToKeep, DAY } from './backups'
+import { backupsToKeep, DAY } from '../src/server/backups'
 import { CAL_FIND, CAL_PRINCIPAL, CAL_ROOT, handleCalDav, type CalPerson, type CalStore } from './caldav'
 import { basicAuth, DAV_ROOT, handleDav, hash, unauthorized, type DavStore } from './carddav'
 
@@ -35,10 +37,8 @@ interface Env {
   ACCESS_KEY?: string
   /** Password of the CardDAV accounts (iPhone); falls back to ACCESS_KEY. */
   CARDDAV_PASSWORD?: string
-  /** Photos and files of the library, see media.ts. */
+  /** Photos and files of the library, see src/server/media.ts. */
   MEDIA: R2Bucket
-  /** Makes their previews. */
-  IMAGES: ImagesBinding
   /** Reads sentences, pictures and sound, see ai.ts. Not there in local development. */
   AI?: Ai
   /** Optional: Claude, asked when Workers AI can't. */
@@ -145,7 +145,7 @@ type ConnState = { awarenessIds?: number[] }
  * Further tables:
  * - backups: daily gzip'd snapshots, thinned out automatically (see backupsToKeep); there is no delete API
  * - photos:  profile pictures (small WebP/JPEG, cut out in the browser), immutable by id
- * - media, media_links, media_exif, media_uploads: the library of photos and files, see media.ts
+ * - media, media_links, media_exif, media_uploads: the library of photos and files, see src/server/media.ts
  * - geo:     map data of the places in the address book (a shared cache, not part of the document,
  *            see src/model/geoData.ts); built in the browsers, every device downloads all of it
  * - cards, events (+ versions, extras): what the iPhone gets, made from the document
@@ -237,8 +237,8 @@ export class AddressBook extends Server<Env> {
     const usage = (this.usage = new Usage(sql, (f) => this.ctx.storage.transactionSync(f)))
     this.media = new MediaLibrary({
       sql,
-      bucket: this.env.MEDIA,
-      images: this.env.IMAGES,
+      files: r2Files(this.env.MEDIA),
+      cut,
       transaction: (f) => this.ctx.storage.transactionSync(f),
       changed: (id, by) => usage.add(id, by, 0, 1),
       // the prefix is how the provider in the browser knows messages that are not Yjs

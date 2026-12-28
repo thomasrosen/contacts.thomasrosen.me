@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
-import type { MediaTextRow, TextPart } from '../src/model/media'
-import { FIELD, mentionsIn, seedUpdate, textIn, type TextVersion } from '../src/model/writtenText'
+import type { MediaTextRow, TextPart } from '../model/media'
+import { FIELD, mentionsIn, seedUpdate, textIn, type TextVersion } from '../model/writtenText'
 import type { MediaHost } from './media'
 
 /*

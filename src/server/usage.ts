@@ -6,6 +6,8 @@
  * A device sends what it counted as a batch with an id; a batch that arrives twice counts once.
  */
 
+import type { Sql } from './ports'
+
 const PAGE = 5000
 const DAY = 24 * 60 * 60 * 1000
 const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })
@@ -13,9 +15,9 @@ const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 
 export type UsageRow = [thing: string, who: string, views: number, changes: number]
 
 export class Usage {
-  private sql: SqlStorage
+  private sql: Sql
   private transaction: <T>(f: () => T) => T
-  constructor(sql: SqlStorage, transaction: <T>(f: () => T) => T) {
+  constructor(sql: Sql, transaction: <T>(f: () => T) => T) {
     this.sql = sql
     this.transaction = transaction
     sql.exec(`CREATE TABLE IF NOT EXISTS usage (thing TEXT NOT NULL, who TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0, changes INTEGER NOT NULL DEFAULT 0, seq INTEGER NOT NULL, PRIMARY KEY (thing, who))`)

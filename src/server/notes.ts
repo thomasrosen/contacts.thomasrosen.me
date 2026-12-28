@@ -1,8 +1,9 @@
 import * as Y from 'yjs'
-import { isId } from '../src/model/ids'
-import { getThing, isDeleted, liveThings, propsOf, propValue, removeProp, setProp } from '../src/model/ops'
-import { type HistoryItem, type YProp, type YThing } from '../src/model/schema'
-import type { Media } from '../src/model/media'
+import { isId } from '../model/ids'
+import { getThing, isDeleted, liveThings, propsOf, propValue, removeProp, setProp } from '../model/ops'
+import { type HistoryItem, type YProp, type YThing } from '../model/schema'
+import type { Media } from '../model/media'
+import type { Sql } from './ports'
 
 /*
  * Notes are documents: each note of a person, event, connection ... has a document in the library
@@ -18,7 +19,7 @@ import type { Media } from '../src/model/media'
 /** Who wrote something first and last, and what it said before. */
 export type Origin = { by: string; at: number; changedBy: string; changedAt: number; before: HistoryItem[] }
 export type NoteHost = {
-  sql: SqlStorage
+  sql: Sql
   /** all documents of notes, also those in the trash */
   all: () => Media[]
   /** number of the last change of its text */
@@ -35,7 +36,7 @@ type Known = { id: string; thing: string; text: string; seq: number; live: numbe
 /** A note nobody wrote anything into is not kept longer. */
 const EMPTY_TIME = 24 * 3600_000
 
-export const notesTable = (sql: SqlStorage) => void sql.exec('CREATE TABLE IF NOT EXISTS media_notes (id TEXT PRIMARY KEY, thing TEXT NOT NULL, text TEXT NOT NULL, seq INTEGER NOT NULL, live INTEGER NOT NULL)')
+export const notesTable = (sql: Sql) => void sql.exec('CREATE TABLE IF NOT EXISTS media_notes (id TEXT PRIMARY KEY, thing TEXT NOT NULL, text TEXT NOT NULL, seq INTEGER NOT NULL, live INTEGER NOT NULL)')
 
 export function matchNotes(doc: Y.Doc, host: NoteHost) {
   const { sql } = host

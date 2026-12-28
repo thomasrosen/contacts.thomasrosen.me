@@ -1,23 +1,29 @@
 import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
-import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
-import { drawable, fileHash, readFileInfo, shrink, turned } from './mediaFile'
+import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
+import { mayDrop, SERVERS } from '../server/kinds'
+import { unpack } from '../server/pack'
+import { drawable, fileHash, readFileInfo, redrawn, shrink, turned } from './mediaFile'
 import { fmtBytes } from '@/lib/bytes'
 import { countIds } from './ids'
 import { added, BIG_CACHE, CACHE, FILE_CACHE, limit, looked, recount, setStays, SHEET_CACHE } from './mediaKeep'
+import { clearTiny, dropTiny, hasTiny, keepTiny, loadTiny, TINY_DB, tinyBytes, tinyOf } from './mediaTiny'
 import { resolveWho, uid } from './ops'
 import { hasPendingPhotos } from './photos'
 import { ROOM } from './room'
-import { atMost, failed, isReadable, isTemporary, putBody as putTo, reasonOf, request, stopStalled, type SendError } from './transfer'
+import { atMost, failed, isReadable, isTemporary, putBody as putTo, reasonOf, refused, request, stopStalled, type SendError } from './transfer'
 
 /*
- * The library of photos and files on this device (what it is: media.ts, the server: worker/media.ts).
+ * The library of photos and files on this device (what it is: media.ts, the server: src/server/media.ts).
  *
  * - All entries are in IndexedDB and in memory, brought up to date with what changed since last time.
  * - Changes and new files work offline: they show at once, wait in a queue and are sent in order.
- * - Of the files only previews are loaded, and only those looked at; they stay in the browser's
- *   cache (how much of it: mediaKeep.ts). The whole file comes when somebody zooms in or downloads it.
+ * - The smallest preview of every picture is here (mediaTiny.ts). The bigger ones are loaded when they
+ *   are looked at and stay in the browser's cache (how much of it: mediaKeep.ts). The whole file
+ *   comes when somebody zooms in or downloads it.
+ * - All previews are made here, by the device that adds a file, and sent along with it.
+ * - A file added here is only deleted from this device when the server has it whole (`upload`).
  */
 
 const DB = 'media'
@@ -298,6 +304,8 @@ function put(list: Media[]) {
       else tx.objectStore('entries').delete(m.id)
     }
   })
+  const gone = list.filter((m) => m.purged).map((m) => m.id)
+  if (gone.length) void dropTiny(gone)
   notify()
 }
 
@@ -354,8 +362,7 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
   }
   const bitmap = hasPreview({ name: file.name, mime: file.type }) ? await drawable(file, file.name) : null
   if (bitmap) {
-    for (const px of [400, 64] as const) await cachePut(id, px, await shrink(bitmap, px))
-    if (mediaKind({ name: file.name, mime: file.type }) !== 'image') await cachePut(id, 1600, await shrink(bitmap, 1600))
+    for (const px of PREVIEW_SIZES) await cachePut(id, px, await shrink(bitmap, px))
   }
   const now = Date.now()
   const body: MediaCreate = { by, at: now, name: file.name || tr('photos.file-name'), mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...(by && !extra.source ? { madeBy: [by] } : {}), ...extra }, links, exif: info.exif }
@@ -546,7 +553,21 @@ function sentFile(id: string) {
   void write(['files'], (tx) => tx.objectStore('files').delete(id))
 }
 
-/** Previews made here and sent to the server; null: this browser can't read the file either. */
+/** Sends the previews made when the file was added, if they are all still here: others see the picture before the whole file is there. */
+async function sendMade(m: Media) {
+  if (m.preview === 'ok' || !m.w || !m.h) return
+  const made = await Promise.all(PREVIEW_SIZES.map((px) => keptHere(m.id, px)))
+  if (!made.every((b) => b && /^image\/(webp|jpeg)$/.test(b.type))) return
+  try {
+    for (const [i, px] of PREVIEW_SIZES.entries()) await putBody(`/media/${m.id}/preview/${px}?w=${m.w}&h=${m.h}`, made[i]!, made[i]!.type)
+  } catch (err) {
+    // refused: the file itself is what matters, the previews are made again after it
+    if ((err as SendError).kind) throw err
+    console.error('preview', m.id, err)
+  }
+}
+
+/** Previews made here and sent to the server; null: this browser can't read the file. */
 async function makePreviews(id: string, file: Blob, name: string): Promise<Media | null> {
   const bitmap = await drawable(file, name)
   return bitmap && sendPreviews(id, bitmap)
@@ -561,14 +582,14 @@ async function sendPreviews(id: string, bitmap: ImageBitmap): Promise<Media> {
   return entry!
 }
 
-// ---- pictures the server could not read (no previews, or no width and height)
+// ---- pictures without previews: added by the API, or by a device that could not read them
 
-const MEND_MAX = 30_000_000
+const MEND_MAX = 30_000_000, MEND_MAX_STRONG = 100_000_000
 /** whoever uploads it is still at it */
 const MEND_AFTER = 2 * 60_000
 const unreadable = new Set<string>()
 const needsMending = (m: Media) =>
-  m.ready && !m.purged && !m.deletedAt && (mediaKind(m) === 'image' || isPdf(m)) && m.size <= MEND_MAX && !unreadable.has(m.id) && !waiting.has(m.id) && (m.preview === 'client' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isPdf(m)))
+  m.ready && !m.purged && !m.deletedAt && (isPicture(m) || isPdf(m)) && m.size <= (strong() ? MEND_MAX_STRONG : MEND_MAX) && !unreadable.has(m.id) && !waiting.has(m.id) && (m.preview === 'client' || m.preview === 'wait' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isPdf(m)))
 let mending = false
 let mendTimer: ReturnType<typeof setTimeout> | undefined
 function mendSoon(ms = 3000) {
@@ -672,7 +693,7 @@ async function mendVideos() {
   }
 }
 
-/** The server can't make previews of it (RAW, very big): this browser does, if it can. The file is there already, so nothing but a lost connection may hold it up. */
+/** The previews made when it was added are gone (an older version of the app, no room for them): made again. The file is there already, so nothing but a lost connection may hold it up. */
 async function previewsFor(id: string, file: File): Promise<Media | null> {
   // still there: the app was closed or crashed on it last time
   const mark = `previewTrying:${id}`
@@ -692,6 +713,9 @@ async function previewsFor(id: string, file: File): Promise<Media | null> {
 }
 const PREVIEW_MOST = 90_000
 
+/** One other server has a file that was sent: whether this device may delete its own then (src/server/kinds.ts). */
+const enough = mayDrop(SERVERS.device, ['relay'])
+
 async function upload(id: string, file: File) {
   // Safari lost what was in it
   if (!file.size && entries.get(id)?.size) throw failed('unreadable')
@@ -699,6 +723,8 @@ async function upload(id: string, file: File) {
     progress.set(id, Math.min(0.99, sent / Math.max(1, file.size)))
     notifySending()
   }
+  const own = entries.get(id)
+  if (own) await sendMade(own)
   let entry: Media
   if (file.size <= PART_BYTES * 2) entry = (JSON.parse(await putBody(`/media/${id}/file`, file, file.type, at)) as { entry: Media }).entry
   else {
@@ -714,9 +740,12 @@ async function upload(id: string, file: File) {
       entry = await answer(await send(`/media/${id}/parts`, { method: 'POST' }))
     }
   }
+  // the last chance to notice that something got lost on the way
+  if (!entry.ready || (!entry.props.written && entry.size !== file.size)) throw refused(409)
   if (entry.preview === 'client') entry = (await previewsFor(id, file)) ?? entry
   if (isVideo(entry) && (strong() || (entry.props.video?.seconds ?? 0) <= PHONE_SECONDS)) void makeStream(entry, file)
   arrived++
+  if (!enough && !entry.props.written) await cachePut(id, 'original', file)
   sentFile(id)
   put([entry])
 }
@@ -734,9 +763,52 @@ export function pullMedia(): Promise<void> {
       more = page.more
     }
     mendSoon()
+    void fillTiny()
   })()
     .catch(() => {})
     .finally(() => (pulling = null)))
+}
+
+// ---- the smallest preview of every picture
+
+/** so many in one request (the server takes no more), and so many requests at once */
+const TINY_AT_ONCE = 100, TINY_LANES = 2
+/** the server has none of these */
+const noTiny = new Set<string>()
+let filling = false
+let tinyTimer: ReturnType<typeof setTimeout> | undefined
+/** Others are adding pictures: not one request for each. */
+function tinySoon() {
+  clearTimeout(tinyTimer)
+  tinyTimer = setTimeout(() => void fillTiny(), 5000)
+}
+/** Gets those that are missing on this device, the newest first. */
+async function fillTiny() {
+  if (filling || !navigator.onLine || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+  filling = true
+  try {
+    await loadTiny()
+    const missing = [...entries.values()].filter((m) => m.preview === 'ok' && !hasTiny(m.id) && !noTiny.has(m.id)).sort((a, b) => sortTime(a) - sortTime(b)).map((m) => m.id)
+    const lane = async () => {
+      while (missing.length) {
+        const ids = missing.splice(-TINY_AT_ONCE)
+        const found = unpack(await (await send('/media/tiny', { method: 'POST', body: JSON.stringify(ids), headers: { 'content-type': 'application/json' } })).arrayBuffer())
+        await keepTiny(found)
+        for (const id of ids) if (!hasTiny(id)) noTiny.add(id)
+      }
+    }
+    await Promise.all(Array.from({ length: TINY_LANES }, lane))
+    // before 2026-12-28 those that were looked at were in the cache
+    if (await caches.has(CACHE)) {
+      const cache = await caches.open(CACHE)
+      for (const req of await cache.keys()) if (/\/media-cache\/64\/[^/]+$/.test(req.url) && hasTiny(req.url.split('/').pop()!)) await cache.delete(req)
+      recount()
+    }
+  } catch {
+    /* offline or no room: when the library is loaded the next time */
+  } finally {
+    filling = false
+  }
 }
 
 /** Texts of files have a store of their own (mediaText.ts), which hears of them here. */
@@ -753,6 +825,7 @@ export function onMediaMessage(text: string) {
   if (!media) return
   put(media)
   if (media.some((m) => needsMending(m) || needsStream(m))) mendSoon()
+  if (media.some((m) => m.preview === 'ok' && !hasTiny(m.id))) tinySoon()
   const since = Number(localStorage.getItem(SINCE_KEY)) || 0
   for (const m of media) {
     if (m.seq === since + 1) localStorage.setItem(SINCE_KEY, String(m.seq))
@@ -781,8 +854,18 @@ function remember(key: string, blob: Blob) {
   return url
 }
 
+/** A picture that is on this device already. */
+async function keptHere(id: string, size: Source, turn: Turn = 0): Promise<Blob | null> {
+  const tiny = size === 64 && !turn ? await tinyOf(id) : null
+  return tiny ?? (await caches.match(cacheKey(id, size, turn)).catch(() => undefined))?.blob() ?? null
+}
+
 async function cachePut(id: string, size: Source, blob: Blob, turn: Turn = 0) {
   const key = cacheKey(id, size, turn)
+  if (size === 64 && !turn) {
+    await keepTiny([{ id, type: blob.type, data: new Uint8Array(await blob.arrayBuffer()) }]).catch(() => {})
+    return remember(key, blob)
+  }
   try {
     const cache = await caches.open(isBig(size) ? BIG_CACHE : CACHE)
     await cache.put(key, new Response(blob, { headers: { 'content-type': blob.type, 'content-length': String(blob.size) } }))
@@ -795,7 +878,7 @@ async function cachePut(id: string, size: Source, blob: Blob, turn: Turn = 0) {
 
 /** How much the pictures take on this device: previews, whole pictures looked at, files still to be sent. */
 export async function mediaBytes() {
-  let bytes = [...waiting.values()].reduce((n, f) => n + f.size, 0)
+  let bytes = [...waiting.values()].reduce((n, f) => n + f.size, 0) + (await tinyBytes().catch(() => 0))
   for (const name of [CACHE, BIG_CACHE, FILE_CACHE, SHEET_CACHE]) {
     if (!(await caches.has(name))) continue
     for (const res of await (await caches.open(name)).matchAll()) bytes += Number(res.headers.get('content-length')) || (await res.blob()).size
@@ -824,8 +907,8 @@ export function mediaSrc(m: Media, size: Source): Promise<string | null> {
   let p = inflight.get(key)
   if (!p) {
     p = (async () => {
-      const res = await caches.match(key).catch(() => undefined)
-      if (res) return remember(key, await res.blob())
+      const here = await keptHere(m.id, size, turn)
+      if (here) return remember(key, here)
       if (turn) {
         const src = await mediaSrc(unturned(m), size)
         const blob = src && (await turned(await (await fetch(src)).blob(), turn, mostPixels()))
@@ -833,13 +916,15 @@ export function mediaSrc(m: Media, size: Source): Promise<string | null> {
       }
       const file = waiting.get(m.id)
       // not sent yet: the file itself, if the browser can show it
+      if (file && size === 'full') return whole(m, file)
       if (file && size !== 64 && size !== 400) return mediaKind(m) === 'raw' || (isHeic(m) && !showsHeic()) || (size === 1600 && isVideo(m)) ? null : remember(key, file)
       if (file && !m.ready) return null
       // no preview yet: big, it is shown from the file itself if the browser can
-      if (size === 1600 && m.preview === 'client' && mediaKind(m) === 'image' && m.size <= MEND_MAX && (!isHeic(m) || showsHeic())) return mediaSrc(m, 'original')
+      if (size === 1600 && m.preview === 'client' && mediaKind(m) === 'image' && m.size <= MEND_MAX) return fullSrc(m)
       if (size !== 'original' && size !== 'full' && m.preview !== 'ok' && m.preview !== 'self') return null
       try {
-        const net = await fetch(api(`/media/${m.id}/${size}`))
+        const net = await fetch(api(`/media/${m.id}/${size === 'full' ? 'original' : size}`))
+        if (net.ok && size === 'full') return whole(m, await net.blob())
         return net.ok ? await cachePut(m.id, size, await net.blob()) : null
       } catch {
         return null
@@ -850,11 +935,17 @@ export function mediaSrc(m: Media, size: Source): Promise<string | null> {
   return p
 }
 
+/** The whole picture of a file this browser can't show itself (HEIC outside Safari). */
+async function whole(m: Media, file: Blob) {
+  const picture = await redrawn(file, m.name)
+  return picture && cachePut(m.id, 'full', picture)
+}
+
 /** The picture itself, for looking at it closely; doesn't push out what somebody looked at. */
 export async function mediaBlob(m: Media, size: PreviewSize): Promise<Blob | null> {
   const turn = turnOf(m)
-  const kept = await caches.match(cacheKey(m.id, size, turn)).catch(() => undefined)
-  if (kept) return kept.blob()
+  const kept = await keptHere(m.id, size, turn)
+  if (kept) return kept
   if (turn) {
     const blob = await mediaBlob(unturned(m), size)
     return blob && turned(blob, turn, mostPixels())
@@ -909,7 +1000,7 @@ export async function fullSrc(m: Media): Promise<string | null> {
 /** laid maps whose files stay */
 const laid = new Set<string>()
 // not on the server yet: there is nowhere else to get it from
-setStays((id, size) => waiting.has(id) || entries.get(id)?.ready === false || (size === 'file' && laid.has(id)))
+setStays((id, size) => waiting.has(id) || entries.get(id)?.ready === false || (size === 'file' && laid.has(id)) || (size === 'original' && !enough))
 
 let keeping: Promise<void> = Promise.resolve()
 /** Has the pictures of all laid maps on this device before they are needed, the newest first; those no longer laid go. */
@@ -928,6 +1019,8 @@ export function keepSheets(): Promise<void> {
         const key = cacheKey(m.id, size)
         wanted.add(new URL(key, location.origin).href)
         if (!navigator.onLine || (await cache.match(key))) continue
+        // decoded here first
+        if (size === 'full') await mediaSrc(m, size)
         const res = (await caches.match(key)) ?? (await fetch(api(`/media/${m.id}/${size}`)))
         if (!res.ok) continue
         const blob = await res.blob()
@@ -984,7 +1077,8 @@ export async function clearMedia() {
   d?.close()
   dbp = null
   // and what the faces in it look like (faceMatch.ts)
-  for (const name of [DB, 'mediaTexts', 'faceprints'])
+  await clearTiny()
+  for (const name of [DB, TINY_DB, 'mediaTexts', 'faceprints'])
     await new Promise<void>((resolve) => {
       const req = indexedDB.deleteDatabase(name)
       req.onsuccess = req.onerror = req.onblocked = () => resolve()

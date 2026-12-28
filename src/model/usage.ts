@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { mediaOf } from './mediaStore'
+import { countOpened } from './mediaTiny'
 import { collator, getThing, uid } from './ops'
 import { addChanges, addCount as add, countElsewhere, type Counts } from './relevance'
 import { ROOM } from './room'
@@ -10,7 +11,7 @@ export { relevance, type Counts } from './relevance'
 /*
  * How often who opened something, and how often who changed it.
  *
- * - Views are counted on the server (worker/usage.ts) and not in the document. A device keeps what
+ * - Views are counted on the server (src/server/usage.ts) and not in the document. A device keeps what
  *   it counted until it could send it, so they also count offline.
  * - Changes are read from the document: every creation, every saved version of a field and every
  *   deletion counts once. Those of photos and files come from the server like the views.
@@ -72,6 +73,8 @@ globalThis.window?.addEventListener('pagehide', store)
 
 /** `who` opened `thing`. */
 export function countView(thing: string, who: string) {
+  // files are counted for this device too: those opened most stay on it
+  if (mediaOf(thing)) countOpened(thing)
   if (!who) return
   let b = batches.at(-1)
   if (!b || b.who !== who || b.tried) batches.push((b = { id: uid(), who, views: {} }))

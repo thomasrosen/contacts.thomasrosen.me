@@ -2,7 +2,7 @@ import { TEXTS, type Key } from '../src/i18n'
 import { bestOf } from '../src/i18n/locale'
 import { hashOf } from '../src/model/apiKeys'
 import { looksLikeKey } from './apiKeys'
-import { DAY } from './backups'
+import { DAY } from '../src/server/backups'
 import { randomText, toUrl64, type Signer } from './signed'
 
 /*

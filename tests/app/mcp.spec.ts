@@ -4,7 +4,7 @@ import * as Y from 'yjs'
 import { ALL, USUAL, type Permission } from '@/api/permissions'
 import { createThing, getThing, isDeleted } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { newName } from './app'
+import { newName, newPerson } from './app'
 import { api, device, PASSWORD, URL as SERVER } from './server'
 
 /* What reaches the address book from outside: the MCP server and signing in to it. */
@@ -169,6 +169,21 @@ test.describe('MCP: was damit geht', () => {
     // written first, the recording comes later
     const before = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: `[0:01 Anna] ${newName()}` })
     expect((await call(request, secret, 'change_media', { id: before.json.id, transcriptOf: made.json.id })).json.transcriptOf).toBe(made.json.id)
+  })
+
+  test('ein Profilbild, ausgeschnitten auf dem Server, ohne dass ein Gerät dabei ist', async ({ request }) => {
+    const { secret } = await newKey(), person = await newPerson('Mia')
+    // 40 × 30, blue left, red right; the bytes behind its end make it a file nobody else has
+    const jpeg = Buffer.concat([Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAeACgDASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAAAAUGB//EABgQAQADAQAAAAAAAAAAAAAAAAAFQ4LB/8QAFwEBAQEBAAAAAAAAAAAAAAAABwUGCP/EABsRAAEFAQEAAAAAAAAAAAAAAAABAwY1soGC/9oADAMBAAIRAxEAPwDiwBhJ5Vgr89VUqCvz1VDsqtXfOUFWN1rXdKAGfLhlQHQQHFWCvz1VSoK/PVUOyq1d85QVY3Wtd0oAZ8uH/9k=', 'base64'), Buffer.from(newName())])
+    const photo = await call(request, secret, 'add_file', { name: 'See.jpg', type: 'image/jpeg', base64: jpeg.toString('base64') })
+    expect(photo.error, photo.text).toBe(false)
+    const set = await call(request, secret, 'set_portrait', { id: person.id, media: photo.json.id })
+    expect(set.error, set.text).toBe(false)
+    const d = await device(), id = String(getThing(d.doc, person.id)!.get('photo'))
+    await d.close()
+    const res = await request.get(api(`/photos/${id}`))
+    expect(res.headers()['content-type']).toBe('image/jpeg')
+    expect((await res.body()).subarray(0, 2).toString('hex')).toBe('ffd8')
   })
 
   test('mehreres auf einmal: Protokoll, Person und Fakt, und eine Erinnerung nur ab und zu', async ({ request }) => {

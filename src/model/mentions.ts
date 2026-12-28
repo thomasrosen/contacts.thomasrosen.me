@@ -8,7 +8,7 @@ import { mentionsIn } from './writtenText'
 /*
  * Who and what is mentioned in the texts on this device (`@{ID}`, writtenText.ts), so that a page
  * can show at once where. Each text is only looked through again when it changed. The server has a
- * table for the same (worker/mediaText.ts).
+ * table for the same (src/server/mediaText.ts).
  */
 
 /** Whom an ID in a text means now, as facts say it: somebody may have been merged, and files have a prefix. '' when nobody. */

@@ -7,7 +7,7 @@ Vor jedem Test fragen: Kann diese Änderung das kaputt machen, was er prüft? We
 | Nur Aussehen (Farben, Ränder, Abstände, Icons, Texte) | `npm run typecheck`. Keine Klicktests. Ein Bildschirmfoto zum Ansehen genügt |
 | Logik ohne Oberfläche (`src/model`) | `npm run typecheck` und der passende Test: `npx vitest run <thema>` |
 | Was beim Klicken, Wischen oder Tippen passiert | dazu nur der Klicktest für genau diese Sache: `npx playwright test <datei> -g "<name>" --project=computer` (oder `phone`, wenn es ums Handy geht) |
-| Server, Anmeldung, Passwort, API-Schlüssel, MCP, Freigaben, Sicherungen, Abgleich, CardDAV/CalDAV | `npm run test:server`. Das hat Vorrang und wird nie ausgelassen |
+| Server (`worker`, `src/server`), Anmeldung, Passwort, API-Schlüssel, MCP, Freigaben, Sicherungen, Abgleich, CardDAV/CalDAV | `npm run test:server`. Das hat Vorrang und wird nie ausgelassen |
 | Nur Texte wie README | nichts |
 
 - Alle Klicktests (`npm run test:app`) nur bei großen Umbauten, die viele Ansichten betreffen, oder wenn es ausdrücklich gewünscht ist.

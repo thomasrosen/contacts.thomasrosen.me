@@ -1,3 +1,5 @@
+import { whatGoes, worth } from '../server/keep'
+import { loadTiny, openedOf } from './mediaTiny'
 import { photoCacheBytes } from './photos'
 
 /*
@@ -6,10 +8,10 @@ import { photoCacheBytes } from './photos'
  *
  * - How much they may take is chosen in the statistics (`limit`), on this device only. Without a
  *   limit something goes only when the browser is running out of room.
- * - First goes what was not looked at since the app was opened, the oldest downloads first, then
- *   what was looked at longest ago.
- * - The smallest previews, the profile pictures, files still to be sent and the pictures of laid
- *   maps always stay (those have a limit of their own, `keepSheets`).
+ * - What was opened most on this device stays longest, of whatever kind it is (src/server/keep.ts,
+ *   the same for every server). Of those never opened the ones shown longest ago go first.
+ * - The smallest previews (mediaTiny.ts), the profile pictures, files still to be sent and the
+ *   pictures of laid maps always stay (those have a limit of their own, `keepSheets`).
  */
 
 export const CACHE = 'media-v1'
@@ -34,25 +36,17 @@ export type Kept = { key: string; cache: string; size: number }
 /** Whether it has to stay; the id of its entry and which size of it this is. */
 export type Stays = (id: string, size: string) => boolean
 
+const named = (k: Kept) => k.key.split('/media-cache/')[1]?.split('/') ?? []
 const staysHere = (k: Kept, stays: Stays) => {
-  const [size, id] = k.key.split('/media-cache/')[1]?.split('/') ?? []
+  const [size, id] = named(k)
   return k.cache === SHEET_CACHE || size === '64' || stays(id, size)
 }
+/** what was shown so shortly ago is probably still looked at */
+const NOW = 10 * 60_000
 
-/** What has to go so that all of it takes no more than `goal`. `seen`: when something was looked at, higher is later. */
-export function whatGoes(all: Kept[], goal: number, seen: (key: string) => number, stays: Stays): Kept[] {
-  let total = all.reduce((n, k) => n + k.size, 0)
-  if (total <= goal) return []
-  const gone: Kept[] = []
-  // sort keeps the order in which they were downloaded where nothing was looked at
-  for (const k of all.filter((x) => !staysHere(x, stays)).sort((a, b) => seen(a.key) - seen(b.key))) {
-    // a little more, so that not every new picture starts this again
-    if (total <= goal * 0.95) break
-    total -= k.size
-    gone.push(k)
-  }
-  return gone
-}
+/** What has to go so that all of it takes no more than `goal`. `shown`: when it was last shown; `opened`: how much a file is worth. */
+export const goingFrom = (all: Kept[], goal: number, now: number, shown: (key: string) => number, opened: (id: string) => number, stays: Stays) =>
+  whatGoes(all, goal, (k) => ({ size: k.size, stays: staysHere(k, stays), now: now - shown(k.key) < NOW, worth: opened(named(k)[1]), seen: shown(k.key) }))
 
 const sizeOf = async (res: Response) => Number(res.headers.get('content-length')) || (await res.blob()).size
 async function readAll(): Promise<Map<string, Kept>> {
@@ -68,10 +62,10 @@ async function readAll(): Promise<Map<string, Kept>> {
 
 /** what is there; read once something may have to go, then kept up to date */
 let index: Promise<Map<string, Kept>> | null = null
+/** when something was shown last */
 const seen = new Map<string, number>()
-let clock = 0
 const href = (key: string) => new URL(key, location.origin).href
-export const looked = (key: string) => void seen.set(href(key), ++clock)
+export const looked = (key: string) => void seen.set(href(key), Date.now())
 
 let stays: Stays = () => true
 /** The library says what has to stay (mediaStore.ts). */
@@ -115,7 +109,9 @@ export const tidy = () =>
     const all = [...(await (index ??= readAll())).values()]
     const total = all.reduce((n, k) => n + k.size, 0)
     const faces = await photoCacheBytes().catch(() => 0)
-    await drop(whatGoes(all, Math.max(0, Math.min(limit() - faces, over > 0 ? total - over : Infinity)), (key) => seen.get(key) ?? 0, stays))
+    const now = Date.now(), goal = Math.max(0, Math.min(limit() - faces, over > 0 ? total - over : Infinity))
+    await loadTiny()
+    await drop(goingFrom(all, goal, now, (key) => seen.get(key) ?? 0, (id) => worth(openedOf(id), now), stays))
   })
 
 /** What `emptyPictures` would free. */

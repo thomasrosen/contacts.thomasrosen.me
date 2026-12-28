@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { apiKeys, isLive, KEY_PREFIX, MAX_DAYS, type ApiKey } from '../src/model/apiKeys'
-import { DAY } from './backups'
+import { DAY } from '../src/server/backups'
 
 /*
  * Who a request with an API key is. The keys themselves come from the address book (src/model/apiKeys.ts),

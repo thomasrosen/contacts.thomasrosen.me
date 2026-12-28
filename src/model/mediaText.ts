@@ -9,7 +9,7 @@ import { reasonOf, type SendError } from './transfer'
 import { FIELD, seedUpdate, textIn, withoutMarks, type TextVersion } from './writtenText'
 
 /*
- * Text that belongs to a file of the library, on this device (the server: worker/mediaText.ts).
+ * Text that belongs to a file of the library, on this device (the server: src/server/mediaText.ts).
  *
  * - read:    what a PDF, a picture or a recording says (`setMediaText`), found by the search
  * - written: a text people edit together (`openText`), a Yjs document of its own per file, so that

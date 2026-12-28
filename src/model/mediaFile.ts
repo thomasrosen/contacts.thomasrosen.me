@@ -1,4 +1,5 @@
-import { isPdf, isSvg, isPicture, isVideo, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize, type Turn } from './media'
+import { decodeHeic } from './heic'
+import { isHeic, isPdf, isSvg, isPicture, isVideo, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize, type Turn } from './media'
 import { uid } from './ops'
 
 /*
@@ -130,7 +131,7 @@ export async function drawable(file: Blob, name: string): Promise<ImageBitmap | 
     const source = raw ? await jpegInRaw(file) : file
     return source && (await createImageBitmap(source, { imageOrientation: 'from-image' }))
   } catch {
-    return null
+    return isHeic({ name, mime: file.type }) ? decodeHeic(file) : null
   }
 }
 
@@ -155,6 +156,16 @@ export async function turned(file: Blob, turn: Turn, most: number): Promise<Blob
   return !out || out.type === type || file.type === 'image/png' ? out : encode('image/jpeg')
 }
 
+/** The whole picture as every browser can show it; null: it can't be read here. */
+export async function redrawn(file: Blob, name: string): Promise<Blob | null> {
+  const bitmap = await drawable(file, name)
+  if (!bitmap) return null
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0)
+  bitmap.close()
+  return canvas.convertToBlob({ type: 'image/jpeg', quality: 0.92 })
+}
+
 /** A smaller copy: at most `size` px on its longer side. WebP, or JPEG where the browser can't write that (Safari). */
 export async function shrink(bitmap: ImageBitmap, size: PreviewSize): Promise<Blob> {
   const k = Math.min(1, size / Math.max(bitmap.width, bitmap.height))
@@ -164,7 +175,7 @@ export async function shrink(bitmap: ImageBitmap, size: PreviewSize): Promise<Bl
   const ctx = canvas.getContext('2d')!
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  const encode = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.78))
+  const encode = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, size === 64 ? 0.7 : 0.78))
   const webp = await encode('image/webp')
   return webp?.type === 'image/webp' ? webp : (await encode('image/jpeg'))!
 }

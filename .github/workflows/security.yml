@@ -7,6 +7,7 @@ on:
       - 'worker/**'
       - 'wrangler.jsonc'
       - 'package-lock.json'
+      - 'src/server/**'
       - 'src/api/**'
       - 'src/model/apiKeys*.ts'
       - 'src/model/ops.ts'

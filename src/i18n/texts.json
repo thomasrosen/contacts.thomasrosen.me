@@ -9634,8 +9634,8 @@
       "en-GB": "Photos Take at Most"
     },
     "storage.limit-hint": {
-      "de-DE": "Der Rest liegt in der Cloud und lädt beim Ansehen.",
-      "en-GB": "The rest is in the cloud and loads when you look at it."
+      "de-DE": "Was du hier oft öffnest, bleibt. Der Rest liegt in der Cloud und lädt beim Ansehen.",
+      "en-GB": "What you open often here stays. The rest is in the cloud and loads when you look at it."
     },
     "storage.limit-none": {
       "de-DE": "Beliebig viel",

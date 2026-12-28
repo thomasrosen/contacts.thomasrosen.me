@@ -7,7 +7,7 @@ import { addProp, propValue, thingIdOf, uid } from './ops'
 import type { YProp, YThing } from './schema'
 
 /*
- * A note is a document (worker/notes.ts): written in like every other one, and with the id the note
+ * A note is a document (src/server/notes.ts): written in like every other one, and with the id the note
  * has at the person, event, place or connection it is on.
  */
 
@@ -22,7 +22,7 @@ export async function noteDocument(user: string, t: YThing, propId: string, prop
   if (on && !mediaOf(propId)) await addText({ id: propId, name: 'Notiz.md', text: propValue(prop), by: (prop.get('createdBy') as string) || user, props: { noteOf: on } })
   return propId
 }
-/** The document of a fact, made if the server did not do it yet (worker/facts.ts). Gives its id. */
+/** The document of a fact, made if the server did not do it yet (src/server/facts.ts). Gives its id. */
 export async function factDocument(doc: Y.Doc, user: string, f: Fact): Promise<string> {
   if (!mediaOf(f.id)) await addText({ id: f.id, name: 'Fakt.md', text: factSource(f), by: f.by || user, props: { fact: true }, links: factPages(doc, f).map((thing) => ({ id: uid(), thing })) })
   return f.id

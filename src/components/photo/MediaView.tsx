@@ -1,6 +1,6 @@
 import { FileText, Film, Music } from '@/components/icons'
 import { useState } from 'react'
-import { useFrameSrc, useMediaSrc } from '@/hooks/useMedia'
+import { useAnySrc, useFrameSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { cropAlone, cropSquare, hasPicture, mediaKind, type Media, spotsOf, type Shape } from '@/model/media'
 
@@ -22,10 +22,8 @@ export function MediaCrop({ m, shape, alone = false, size, className }: { m: Med
   const zoom = crop ? Math.min(w, h) / crop.side : 1
   // in a video: the picture it was found on
   const at = shape?.at, frame = useFrameSrc(m, at)
-  const src = useMediaSrc(m, size * zoom * Math.min(devicePixelRatio, 2) > 420 ? 1600 : 400, hasPicture(m) && at === undefined)
-  // while the bigger one loads
-  const small = useMediaSrc(m, 400, hasPicture(m) && at === undefined && !src)
-  const show = at === undefined ? (src ?? small) : frame
+  const src = useAnySrc(m, size * zoom * Math.min(devicePixelRatio, 2) > 420 ? 1600 : 400, hasPicture(m) && at === undefined)
+  const show = at === undefined ? src : frame
   return (
     <span className={cn('relative flex items-center justify-center overflow-hidden bg-foreground/5 text-muted-foreground', className)}>
       {show ? (

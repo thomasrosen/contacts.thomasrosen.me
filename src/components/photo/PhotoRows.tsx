@@ -1,6 +1,6 @@
 import { tr } from '@/i18n'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useMediaSrc } from '@/hooks/useMedia'
+import { useAnySrc } from '@/hooks/useMedia'
 import type { Media } from '@/model/media'
 import { photoRows } from './layout'
 import { showPhoto } from './open'
@@ -50,6 +50,6 @@ export function PhotoRows({ photos, all }: { photos: Media[]; all: Media[] }) {
 }
 
 function Picture({ m, big }: { m: Media; big: boolean }) {
-  const small = useMediaSrc(m, 400), large = useMediaSrc(m, 1600, big), src = large ?? small
+  const src = useAnySrc(m, big ? 1600 : 400)
   return src ? <img src={src} alt="" draggable={false} className="size-full object-cover" /> : null
 }

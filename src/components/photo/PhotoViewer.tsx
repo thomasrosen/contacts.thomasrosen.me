@@ -5,7 +5,7 @@ import { AddComment, ArchiveRestore, FaceUnknown, Download, Ellipsis, ExternalLi
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { useMediaSrc } from '@/hooks/useMedia'
+import { useAnySrc, useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { circleOf, hasPicture, isDocument, isPicture, isVideo, sameMoment, takenAt, turnOf, type Media } from '@/model/media'
 import { downloadUrl, fileUrl, fullSrc, mediaOf, mediaSrc, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
@@ -1004,7 +1004,7 @@ function fitWidth(m: Media, w: number, h: number, ratio = m.w && m.h ? m.w / m.h
 /** One picture in the row: as big as it fits, above it who is on it. */
 function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w: number; h: number; left: number; zoomed: boolean; show: boolean }) {
   const picture = isPicture(m), commenting = useMarks((s) => s.commenting)
-  const big = useMediaSrc(m, 1600, picture), small = useMediaSrc(m, 400, picture && !big)
+  const preview = useAnySrc(m, 1600, picture)
   const turn = turnOf(m), [whole, setWhole] = useState({ turn, src: '' })
   const full = whole.turn === turn ? whole.src : ''
   const [natural, setNatural] = useState(0)
@@ -1024,7 +1024,7 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoomed, full, turn])
-  const src = full || big || small
+  const src = full || preview
   const ratio = m.w && m.h ? m.w / m.h : natural || 1.5
   const fw = fitWidth(m, w, h, ratio)
   return (
